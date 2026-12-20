@@ -73,9 +73,12 @@ export function installLlmPane({ doc = document, win = window } = {}) {
     // v0.8.19.160 (AI Model Activity's POWER icon, lit, does what the burger menu's POWER does): this screen's Quit dialog
     win.addEventListener("message", (event) => { if (event.source === frame.contentWindow && event.data?.type === "yaori-llm-activity-power") doc.querySelector("#shutdown-open")?.click(); });
     // Dragging the line: the pane's share of the window, from where the pointer is (the frame does not take the pointer meanwhile).
+    // T166 (v0.9.2): side by side the pane is at the inline end of the row: the right, or the left in a right-to-left language.
+    const rightToLeft = () => doc.documentElement.dir === "rtl";
     const sizeAt = (event) => {
         const rect = workspace.getBoundingClientRect();
-        return clamp(portrait() ? (rect.bottom - event.clientY) / rect.height : (rect.right - event.clientX) / rect.width);
+        if (portrait()) return clamp((rect.bottom - event.clientY) / rect.height);
+        return clamp((rightToLeft() ? event.clientX - rect.left : rect.right - event.clientX) / rect.width);
     };
     let dragging = false;
     splitter.addEventListener("pointerdown", (event) => { dragging = true; splitter.setPointerCapture?.(event.pointerId); workspace.classList.add("dragging"); event.preventDefault(); });
@@ -83,7 +86,8 @@ export function installLlmPane({ doc = document, win = window } = {}) {
     const end = () => { if (!dragging) return; dragging = false; workspace.classList.remove("dragging"); write(SIZE_KEY, size.toFixed(3)); };
     splitter.addEventListener("pointerup", end); splitter.addEventListener("pointercancel", end);
     splitter.addEventListener("keydown", (event) => {
-        const step = { ArrowUp: 0.02, ArrowLeft: 0.02, ArrowDown: -0.02, ArrowRight: -0.02 }[event.key];
+        const toStart = rightToLeft() ? -0.02 : 0.02; // the line moved toward the row's start makes the pane larger
+        const step = { ArrowUp: 0.02, ArrowLeft: toStart, ArrowDown: -0.02, ArrowRight: -toStart }[event.key];
         if (step === undefined) return;
         size = clamp(size + step); layout(); write(SIZE_KEY, size.toFixed(3)); event.preventDefault();
     });
@@ -93,6 +97,8 @@ export function installLlmPane({ doc = document, win = window } = {}) {
         inline: () => mode.value !== "tab",
         isOpen: () => !pane.hidden,
         show, close,
+        /** T209 (A92-10): Settings was closed: the page in the pane asks for its taste again (a taste chosen there is shown at once). */
+        settingsClosed: () => frame.contentWindow?.postMessage({ type: "yaori-llm-activity-taste" }, "*"),
         /** Open again after a reload or a restart when it was open (v0.8.13.31: LLM Activity is started again if it stopped). */
         wasOpen: () => read(OPEN_KEY) === "1" && mode.value !== "tab",
     };

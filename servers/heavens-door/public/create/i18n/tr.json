@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat yanıt vermediği için Karakterin kaydedilip kaydedilmediği doğrulanamadı. Karakterin klasörü bırakıldı. Akane Chat'in çalıştığını denetleyip Karakter listesine bakın: listedeyse oluşturulmuştur. Yoksa, bir sonraki Karakter ekleme ya da çatallamada kalan klasör temizlenir.",
     "busy": "Başka bir Karakter oluşturuluyor.",
     "idInUse": "{id} ID'li bir Karakter zaten var.",
+    "imageSize": "Resim {width} × {height} px. Resmin her kenarı en fazla {max} px olabilir. Daha küçük bir resim seçin veya daha küçük bir kısmını kırpın.",
     "sourceMissing": "Kurulu IC-Source bulunamadı. Yaori'yi deploy ile güncelleyin.",
     "sourceVersion": "IC-Source (v{source}), “Karakter ekle” (v{version}) ile aynı sürüm değil. Yaori'yi deploy ile güncelleyin.",
     "sourceIncomplete": "IC-Source içinde {file} yok. Yaori'yi deploy ile güncelleyin.",

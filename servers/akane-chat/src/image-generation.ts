@@ -86,6 +86,21 @@ export type ImageCallRecorder = { begin(provider: ImageModelEntry["provider"], m
  * Heaven's Door can ship the same file for their [Draw a test picture] (T189: recorded there too, by the recorder they give).
  */
 type Deps = { fetchImpl?: typeof fetch; apiKey: (envName: string) => string | undefined; signal?: AbortSignal; record?: ImageCallRecorder };
+
+/**
+ * T200 (Q71-A: asked to stop, a program stopped only once a local image server had finished the picture
+ * it waited for, up to the entry's timeout, while the GPU went on drawing): `stopDrawing()`, called once when this program
+ * is asked to stop, gives up the picture a local image server is drawing for it and begins no picture any more (none of
+ * the image models of a chain is asked after it). A cloud model's picture already asked is waited for (its call is bounded).
+ */
+const stopping = new AbortController();
+const STOPPING = "this program is stopping, so the picture is not drawn.";
+export function stopDrawing(): void { stopping.abort(new ImageGenerationError(STOPPING)); }
+/** The signal a call waits with: the caller's, and for a local image server also the program's stop. */
+function callSignal(entry: ImageModelEntry, signal: AbortSignal | undefined): AbortSignal | undefined {
+    if (entry.provider !== "local") return signal;
+    return signal ? AbortSignal.any([signal, stopping.signal]) : stopping.signal;
+}
 /** v0.8.15.177: what the test picture changes of a request: the size (every provider) and the sampling steps (the local server only). */
 /** v0.8.19.70: `drawing`, this call's own (the 🎨 dialog), over the entry's drawing field by field (a local image server only). */
 export type ImageRequestOverride = { size?: string; steps?: number; references?: ReferenceImage[]; drawing?: ImageDrawingSettings };
@@ -340,8 +355,9 @@ function generatedImage(entry: ImageModelEntry, text: string, answer: Awaited<Re
 
 /** Asks the model for one picture of the entry's size (or `override.size`; `override.steps` goes to a local server only). */
 export async function generateImage(entry: ImageModelEntry, prompt: string, deps: Deps, override: ImageRequestOverride = {}): Promise<GeneratedImage> {
+    if (stopping.signal.aborted) throw new ImageGenerationError(STOPPING); // T200: no picture is begun once the program is stopping
     const call = imageCallOf(entry, prompt, deps, override);
-    const wait = imageWait(entry, deps.signal, call.fetchImpl, call.key); // v0.8.19.209: a local image server is watched
+    const wait = imageWait(entry, callSignal(entry, deps.signal), call.fetchImpl, call.key); // v0.8.19.209: a local image server is watched
     const signal = wait.signal;
     // v0.8.15.175: recorded for LLM Activity (the Character, image_generation, the entry's provider and id); the tokens when the answer says them
     const callId = deps.record ? deps.record.begin(entry.provider, entry.id) : null;

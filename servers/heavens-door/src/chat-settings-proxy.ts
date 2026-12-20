@@ -19,6 +19,7 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     { path: "/api/info", methods: ["GET"] }, // the settings mode, migrationInSettings, the version
     { path: "/api/ui/settings-mode", methods: ["GET", "PUT"] },
     { path: "/api/ui/llm-activity-mode", methods: ["GET", "PUT"] }, // v0.8.19.125: where LLM Activity is shown, kept by Akane Chat
+    { path: "/api/ui/llm-activity-taste", methods: ["GET", "PUT"] }, // T135: AI Model Activity's look, kept by Akane Chat
     { path: "/api/ui/languages", prefix: true, methods: ["GET", "POST"] }, // T165: the UI languages the user added, [Add language], [Translate the rest] (/translate)
     { path: "/api/admin/api-keys", methods: ["GET", "PUT"] },
     { path: "/api/admin/local-llms", methods: ["GET", "PUT"] },
@@ -41,6 +42,7 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     { path: "/api/admin/backup", methods: ["GET", "PUT"] }, // v0.8.19.112: the backup (Akane Chat keeps it, the Launcher does it)
     { path: "/api/admin/backup/folder", methods: ["POST"] }, // [Settings]: Akane Chat shows this PC's folder dialog
     { path: "/api/admin/backup/run", methods: ["POST"] },
+    { path: "/api/admin/lan-access", methods: ["GET", "PUT"] }, // T192: [Use from other devices on the LAN] (Akane Chat keeps it; turned on, Windows' firewall)
     // v0.8.19.225: [Update Yaori] of the first-run page (Akane Chat finds the folders, shows the folder dialog, starts the Launcher's update)
     { path: "/api/admin/update/candidates", methods: ["GET"] },
     { path: "/api/admin/update/folder", methods: ["POST"] },
@@ -66,7 +68,7 @@ export function chatSettingsTarget(method: string, pathname: string): string | n
 }
 
 /** How long Akane Chat may take for the request (a test picture of an image model as long as Akane Chat waits for it). */
-const LONG_TARGETS = ["/api/admin/default-model/apply-all", "/api/admin/router", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/backup/folder", "/api/admin/update/folder"];
+const LONG_TARGETS = ["/api/admin/default-model/apply-all", "/api/admin/router", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/backup/folder", "/api/admin/update/folder", "/api/admin/lan-access"];
 export function chatTimeoutMs(target: string): number {
     if (target.endsWith("/image-model/test")) return 2_147_483_000; // v0.8.19.64: as long as Akane Chat waits (IMAGE_TEST_TIMEOUT_MS; no 30-minute limit since 0.8.19.63)
     return LONG_TARGETS.includes(target) ? 600_000 : 130_000;

@@ -158,6 +158,7 @@
     "proceduralMemory": "Memoria procedurale (Procedural memory)",
     "consultModelsHint": "Con [＋] aggiungi un \"altro me\" e ne scegli il modello IA e il modo di pensare. Quando il personaggio ritiene di dover riflettere con attenzione, convoca i suoi \"altri me\" a un consiglio interiore d'emergenza, mette a punto la propria opinione e poi parla con cautela.",
     "consultUnavailable": "{id} (non utilizzabile ora)",
+    "consultMadeByCharacter": "Creato da questo personaggio",
     "consultAdd": "Aggiungi un altro me",
     "consultModel": "Modello IA",
     "consultPattern": "Modo di pensare",

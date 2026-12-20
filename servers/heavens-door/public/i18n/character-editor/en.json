@@ -158,6 +158,7 @@
     "proceduralMemory": "Procedural memory",
     "consultModelsHint": "Add \"another self\" with [＋] and choose its AI model and way of thinking. When the Character thinks it must think carefully, it calls its \"other selves\" to an emergency Deliberation meeting, settles its own view, and then speaks carefully.",
     "consultUnavailable": "{id} (not usable now)",
+    "consultMadeByCharacter": "Made by this Character itself",
     "consultAdd": "Add another self",
     "consultModel": "AI model",
     "consultPattern": "Way of thinking",

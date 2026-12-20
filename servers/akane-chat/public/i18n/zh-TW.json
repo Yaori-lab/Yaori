@@ -466,6 +466,7 @@
     "reload": "重新載入",
     "copy": "複製",
     "copied": "已複製。",
+    "selected": "已選取。請用裝置的選單複製。",
     "close": "關閉",
     "loading": "正在讀取…",
     "failed": "無法讀取：{message}",

@@ -191,6 +191,18 @@
     "includeLocalHint": "Per impostazione predefinita non sono inclusi: sono grandi (spesso decine di GB) e alcuni non possono essere ridistribuiti secondo le loro licenze. Le loro impostazioni vengono salvate comunque; se non includi i file, dopo il ripristino configura di nuovo i server locali.",
     "includeLocalWarning": "Verranno copiati nei backup anche i file scaricati con la preparazione dei server locali (modelli di disegno, il programma stable-diffusion.cpp, l'ambiente Python e il modello di BGE-M3).\n\nSono grandi e alcuni non possono essere ridistribuiti secondo le loro licenze: non copiare né dare a nessuno un backup del genere.\n\nPremi [OK] per includerli."
   },
+  "lanAccess": {
+    "title": "Usa da altri dispositivi della LAN",
+    "enabled": "Usa la chat da telefoni e tablet della LAN di questo PC (rete domestica)",
+    "hint": "Telefoni, tablet e altri PC della stessa rete domestica (Wi-Fi o cablata) aprono la chat nel browser all'indirizzo di questo PC. Non viene chiesta alcuna chiave: chiunque nella LAN può usarla, quindi attivala solo in una rete di cui ti fidi. Su Windows, attivandola il firewall viene aperto solo alla rete locale (Windows chiede l'approvazione di un amministratore).",
+    "served": "Ora è usata nella LAN. Apri uno di questi indirizzi nel browser di un telefono o di un tablet della stessa rete:",
+    "servedUntilRestart": "Disattivata: dal prossimo avvio di Yaori è usata solo su questo PC. Fino ad allora è ancora usata nella LAN:",
+    "fromNextStart": "Attivata: è usata dal prossimo avvio di Yaori (chiudi Yaori e avvialo di nuovo). Gli indirizzi da aprire compariranno qui allora.",
+    "noAddress": "Questo PC non è in nessuna LAN (non ha un indirizzo di una rete domestica), quindi la chat è usata solo su questo PC.",
+    "firewallOpened": "Il firewall di Windows è aperto alla rete locale per Yaori.",
+    "firewallFailed": "Impossibile aprire il firewall: {detail}",
+    "firewallOther": "Se questo PC ha un firewall, consenti le porte TCP {ports} dalla LAN."
+  },
   "recentErrors": {
     "title": "Errori recenti",
     "open": "Mostra gli errori",
@@ -206,7 +218,8 @@
     "noLog": "Nessun registro",
     "none": "Nessun errore",
     "times": "{count} volte. Prima {first} (v{firstVersion}), ultima {last} (v{lastVersion})",
-    "more": "Ci sono errori più vecchi (sono mostrati i {count} più recenti)."
+    "more": "Ci sono errori più vecchi (sono mostrati i {count} più recenti).",
+    "selected": "Selezionato. Copialo con il menu del tuo dispositivo."
   },
   "localRemote": {
     "llmOk": "Connesso a {url}. Impostato per {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Dove mostrare AI Model Activity",
-    "inline": "Mostra nella pagina della chat",
-    "tab": "Apri in una scheda separata",
+    "inline": "Nella chat",
+    "tab": "Scheda separata",
     "open": "Avvia",
-    "hint": "La schermata delle chiamate all'LLM e dei loro token. \"Mostra nella pagina della chat\" chiude questa scheda e la mostra all'interno della pagina della chat."
+    "hint": "La schermata delle chiamate all'LLM e dei loro token, nello stile scelto a sinistra. \"Nella chat\" chiude questa scheda e la mostra all'interno della pagina della chat.",
+    "tasteLabel": "Stile di AI Model Activity",
+    "taste70s": "Anni '70",
+    "taste80s": "Anni '80",
+    "taste90s": "Anni '90",
+    "tasteMillennium": "Millennio",
+    "tasteFailed": "Impossibile leggere o salvare lo stile: {message}"
   },
   "localCurrent": {
     "title": "Impostazioni attuali",

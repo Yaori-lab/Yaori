@@ -191,6 +191,18 @@
     "includeLocalHint": "No se incluyen de forma predeterminada: son grandes (a veces decenas de GB) y algunos no se pueden redistribuir según sus licencias. Su configuración se incluye de todos modos. Si no los incluye, vuelva a configurar los servidores locales después de restaurar.",
     "includeLocalWarning": "Los archivos que descargó la configuración de los servidores locales (modelos de dibujo, el programa stable-diffusion.cpp, el entorno de Python y el modelo de BGE-M3) también se copiarán en la copia de seguridad.\n\nSon grandes, y algunos no se pueden redistribuir según sus licencias. No copie ni entregue esta copia de seguridad a otras personas.\n\nPulse [OK] para incluirlos."
   },
+  "lanAccess": {
+    "title": "Usar desde otros dispositivos de la LAN",
+    "enabled": "Usar el chat desde teléfonos y tabletas de la LAN de este PC (red doméstica)",
+    "hint": "Los teléfonos, tabletas y otros PC de la misma red doméstica (Wi-Fi o cable) abren el chat en su navegador con la dirección de este PC. No se pide ninguna clave: cualquiera en la LAN puede usarlo, así que actívelo solo en una red de confianza. En Windows, al activarlo se abre el cortafuegos solo a la red local (Windows pide la aprobación de un administrador).",
+    "served": "Ahora se usa en la LAN. Abra una de estas direcciones en el navegador de un teléfono o una tableta de la misma red:",
+    "servedUntilRestart": "Desactivado: desde el próximo inicio de Yaori se usa solo en este PC. Hasta entonces se sigue usando en la LAN:",
+    "fromNextStart": "Activado: se usa desde el próximo inicio de Yaori (cierre Yaori y vuelva a iniciarlo). Las direcciones que abrir aparecerán aquí entonces.",
+    "noAddress": "Este PC no está en ninguna LAN (no tiene dirección de una red doméstica), así que el chat se usa solo en este PC.",
+    "firewallOpened": "El cortafuegos de Windows está abierto a la red local para Yaori.",
+    "firewallFailed": "No se pudo abrir el cortafuegos: {detail}",
+    "firewallOther": "Si este PC tiene un cortafuegos, permita los puertos TCP {ports} desde la LAN."
+  },
   "recentErrors": {
     "title": "Errores recientes",
     "open": "Mostrar errores",
@@ -206,7 +218,8 @@
     "noLog": "No hay registro",
     "none": "Sin errores",
     "times": "{count} veces. Primera: {first} (v{firstVersion}); última: {last} (v{lastVersion})",
-    "more": "Hay errores más antiguos (se muestran los {count} más recientes)."
+    "more": "Hay errores más antiguos (se muestran los {count} más recientes).",
+    "selected": "Seleccionado. Cópielo con el menú de su dispositivo."
   },
   "localRemote": {
     "llmOk": "Se conectó con {url}. Se configuró para {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Dónde se muestra AI Model Activity",
-    "inline": "Mostrar dentro de la pantalla del chat",
-    "tab": "Abrir en otra pestaña",
+    "inline": "En el chat",
+    "tab": "Otra pestaña",
     "open": "Iniciar",
-    "hint": "Pantalla para ver las llamadas al LLM y sus tokens. \"Mostrar dentro de la pantalla del chat\" cierra esta pestaña y la muestra dentro de la pantalla del chat."
+    "hint": "Pantalla para ver las llamadas al LLM y sus tokens, con el estilo elegido a la izquierda. \"En el chat\" cierra esta pestaña y la muestra dentro de la pantalla del chat.",
+    "tasteLabel": "Estilo de AI Model Activity",
+    "taste70s": "Años 70",
+    "taste80s": "Años 80",
+    "taste90s": "Años 90",
+    "tasteMillennium": "Milenio",
+    "tasteFailed": "No se pudo leer ni guardar el estilo: {message}"
   },
   "localCurrent": {
     "title": "Configuración actual",

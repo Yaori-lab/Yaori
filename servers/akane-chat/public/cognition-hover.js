@@ -40,9 +40,13 @@ export function installCognitionHover({ root, t, isActive = () => true, document
     function position() {
         if (!anchor || panel.hidden) return;
         const box = anchor.getBoundingClientRect(), width = panel.offsetWidth, height = panel.offsetHeight;
-        const left = Math.max(8, Math.min(box.right + 10, win.innerWidth - width - 8));
+        // T166 (v0.9.2): beside the anchor on its end side (its right, or its left in a right-to-left language), counted from the
+        // window's inline start
+        const page = doc.documentElement;
+        const after = page.dir === "rtl" ? page.clientWidth - box.left + 10 : box.right + 10;
+        const start = Math.max(8, Math.min(after, win.innerWidth - width - 8));
         const top = Math.max(8, Math.min(box.top, win.innerHeight - height - 8));
-        panel.style.left = `${left}px`; panel.style.top = `${top}px`;
+        panel.style.insetInlineStart = `${start}px`; panel.style.top = `${top}px`;
     }
     const textNode = (tag, value, className = "") => {
         const node = doc.createElement(tag); node.className = className;

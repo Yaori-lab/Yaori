@@ -191,6 +191,18 @@
     "includeLocalHint": "Varsayılan olarak dahil edilmez: boyutları büyüktür (onlarca GB olabilir) ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Ayarları dahil edilmese de yedeklenir. Dahil edilmezse geri yükledikten sonra yerel sunucuları yeniden kurun.",
     "includeLocalWarning": "Yerel sunucuların kurulumunda indirilen dosyalar (resim modelleri, stable-diffusion.cpp programı, BGE-M3'ün Python ortamı ve modeli) de yedeğe kopyalanacak.\n\nBunlar büyüktür ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Bu yedeği başkasına kopyalamayın ya da vermeyin.\n\nDahil etmek için [Tamam] düğmesine basın."
   },
+  "lanAccess": {
+    "title": "LAN'daki diğer cihazlardan kullan",
+    "enabled": "Sohbeti bu PC'nin LAN'ındaki (ev ağı) telefon ve tabletlerden kullan",
+    "hint": "Aynı ev ağındaki (Wi-Fi veya kablolu) telefonlar, tabletler ve diğer PC'ler sohbeti tarayıcılarında bu PC'nin adresiyle açar. Anahtar istenmez: LAN'daki herkes kullanabilir, bu yüzden yalnızca güvendiğiniz bir ağda açın. Windows'ta açmak güvenlik duvarını yalnızca yerel ağa açar (Windows bir yöneticinin onayını ister).",
+    "served": "Şu an LAN'da kullanılıyor. Aynı ağdaki bir telefonun veya tabletin tarayıcısında bu adreslerden birini açın:",
+    "servedUntilRestart": "Kapatıldı: Yaori'nin bir sonraki başlatılmasından itibaren yalnızca bu PC'de kullanılır. O zamana kadar LAN'da kullanılmaya devam eder:",
+    "fromNextStart": "Açıldı: Yaori'nin bir sonraki başlatılmasından itibaren kullanılır (Yaori'yi kapatıp yeniden başlatın). Açılacak adresler o zaman burada görünür.",
+    "noAddress": "Bu PC hiçbir LAN'da değil (bir ev ağı adresi yok), bu yüzden sohbet yalnızca bu PC'de kullanılır.",
+    "firewallOpened": "Windows güvenlik duvarı Yaori için yerel ağa açıldı.",
+    "firewallFailed": "Güvenlik duvarı açılamadı: {detail}",
+    "firewallOther": "Bu PC'de bir güvenlik duvarı varsa LAN'dan TCP {ports} bağlantı noktalarına izin verin."
+  },
   "recentErrors": {
     "title": "Son hatalar",
     "open": "Hataları göster",
@@ -206,7 +218,8 @@
     "noLog": "Kayıt yok",
     "none": "Hata yok",
     "times": "{count} kez. İlk {first} (v{firstVersion}), son {last} (v{lastVersion})",
-    "more": "Daha eski hatalar var (en yeni {count} hata gösteriliyor)."
+    "more": "Daha eski hatalar var (en yeni {count} hata gösteriliyor).",
+    "selected": "Seçildi. Cihazınızın menüsüyle kopyalayın."
   },
   "localRemote": {
     "llmOk": "{url} adresine bağlanıldı. Şunlar için ayarlandı: {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "AI Model Activity'nin gösterileceği yer",
-    "inline": "Sohbet sayfasının içinde göster",
-    "tab": "Ayrı sekmede göster",
+    "inline": "Sohbette",
+    "tab": "Ayrı sekme",
     "open": "Başlat",
-    "hint": "LLM çağrılarını ve token'larını gösteren ekrandır. “Sohbet sayfasının içinde göster” bu sekmeyi kapatıp ekranı sohbet sayfasının içinde gösterir."
+    "hint": "LLM çağrılarını ve token'larını gösteren ekrandır; görünümü soldan seçilen tarzdadır. “Sohbette” bu sekmeyi kapatıp ekranı sohbet sayfasının içinde gösterir.",
+    "tasteLabel": "AI Model Activity tarzı",
+    "taste70s": "70'ler",
+    "taste80s": "80'ler",
+    "taste90s": "90'lar",
+    "tasteMillennium": "Milenyum",
+    "tasteFailed": "Tarz okunamadı veya kaydedilemedi: {message}"
   },
   "localCurrent": {
     "title": "Geçerli ayarlar",

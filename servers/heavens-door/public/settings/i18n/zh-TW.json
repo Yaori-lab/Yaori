@@ -191,6 +191,18 @@
     "includeLocalHint": "預設不包含。因為檔案很大（有時達數十 GB），而且有些依各自的授權不能再散布。即使不包含，設定也會備份。不包含時，還原後請重新安裝本機伺服器。",
     "includeLocalWarning": "本機伺服器安裝時下載的檔案（繪圖模型、stable-diffusion.cpp 程式、BGE-M3 的 Python 環境與模型）也會複製到備份中。\n\n這些檔案很大，而且有些依各自的授權不能再散布。請不要把這份備份複製或交給他人。\n\n要包含時，請按［OK］。"
   },
+  "lanAccess": {
+    "title": "從區域網路中的其他裝置使用",
+    "enabled": "從本機所在區域網路（家用網路）中的手機和平板使用聊天",
+    "hint": "同一家用網路（Wi-Fi 或有線）中的手機、平板和其他電腦，可在瀏覽器中開啟本機的位址來使用聊天。不要求金鑰：區域網路中的任何人都能使用，因此請只在可信任的網路中開啟。在 Windows 上，開啟後防火牆僅對區域網路開放（Windows 會要求系統管理員核准）。",
+    "served": "現在可在區域網路中使用。請在同一網路中手機或平板的瀏覽器裡開啟以下任一位址：",
+    "servedUntilRestart": "已關閉：從下次啟動 Yaori 起只在本機使用。在此之前仍可在區域網路中使用：",
+    "fromNextStart": "已開啟：從下次啟動 Yaori 起可以使用（請結束 Yaori 後重新啟動）。屆時要開啟的位址會顯示在這裡。",
+    "noAddress": "本機未連上任何區域網路（沒有家用網路的位址），因此聊天只在本機使用。",
+    "firewallOpened": "已為 Yaori 將 Windows 防火牆僅對區域網路開放。",
+    "firewallFailed": "無法開放防火牆：{detail}",
+    "firewallOther": "如果本機有防火牆，請允許來自區域網路的 TCP 連接埠 {ports}。"
+  },
   "recentErrors": {
     "title": "最近的錯誤",
     "open": "顯示錯誤",
@@ -206,7 +218,8 @@
     "noLog": "沒有日誌",
     "none": "沒有錯誤",
     "times": "{count} 次。第一次 {first}（v{firstVersion}）、最後一次 {last}（v{lastVersion}）",
-    "more": "還有更早的錯誤（顯示最新的 {count} 筆）。"
+    "more": "還有更早的錯誤（顯示最新的 {count} 筆）。",
+    "selected": "已選取。請用裝置的選單複製。"
   },
   "localRemote": {
     "llmOk": "已連線到 {url}。已設定給 {models}。",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "AI Model Activity 的顯示位置",
-    "inline": "在聊天畫面內顯示",
-    "tab": "在其他分頁顯示",
+    "inline": "聊天內",
+    "tab": "其他分頁",
     "open": "啟動",
-    "hint": "查看 LLM 呼叫與 token 的畫面。「在聊天畫面內顯示」會關閉這個分頁，改在聊天畫面中顯示。"
+    "hint": "查看 LLM 呼叫與 token 的畫面，外觀為左側選擇的風格。「聊天內」會關閉這個分頁，改在聊天畫面中顯示。",
+    "tasteLabel": "AI Model Activity 的風格",
+    "taste70s": "70年代",
+    "taste80s": "80年代",
+    "taste90s": "90年代",
+    "tasteMillennium": "千禧年",
+    "tasteFailed": "無法讀取或保存風格：{message}"
   },
   "localCurrent": {
     "title": "目前的設定",

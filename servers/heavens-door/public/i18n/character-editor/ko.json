@@ -158,6 +158,7 @@
     "proceduralMemory": "절차 기억(Procedural memory)",
     "consultModelsHint": "[＋]로 \"또 하나의 나\"를 추가하고 AI 모델과 사고방식을 선택합니다. 캐릭터가 신중하게 생각할 필요가 있다고 느낄 때 \"또 하나의 나\"를 불러 긴급 머릿속 회의를 열고, 자신의 의견을 정리한 뒤 신중하게 발언합니다.",
     "consultUnavailable": "{id}(지금은 사용할 수 없음)",
+    "consultMadeByCharacter": "이 캐릭터가 직접 만들었습니다",
     "consultAdd": "또 하나의 나 추가",
     "consultModel": "AI 모델",
     "consultPattern": "사고방식",

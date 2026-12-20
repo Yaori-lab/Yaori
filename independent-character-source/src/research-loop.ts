@@ -793,11 +793,13 @@ class ResearchRun {
         const fresh = claimIds.filter((id) => (this.db.claim(id)?.createdAt ?? "") >= this.startedAt && !this.result.newClaimIds.includes(id));
         this.result.newClaimIds.push(...fresh);
         const sourceId = source?.sourceId ?? null;
+        // T48: the page kind as recorded after reading (the reading model names a page the program left as other), as the library gives it later
+        const read = sourceId ? { ...got, pageKind: sourcePageKind(this.db.source(sourceId)) } : got;
         this.learnUrl(got.prepared.locator); for (const reference of got.references) this.learnUrl(reference.url);
-        this.lastResult = this.readReport(got, source, claimIds, fresh, `${action.focus} ${question}`);
+        this.lastResult = this.readReport(read, source, claimIds, fresh, `${action.focus} ${question}`);
         state.progress = got.how === "fetched" || fresh.length > 0;
         state.outcome = `${got.how}, ${fresh.length} new`;
-        state.log(`Read ${got.prepared.locator} (${got.how}, ${got.pageKind}): ${claimIds.length} pieces of knowledge, ${fresh.length} new`, { url: got.prepared.locator, sourceId, newClaimIds: fresh });
+        state.log(`Read ${got.prepared.locator} (${got.how}, ${read.pageKind}): ${claimIds.length} pieces of knowledge, ${fresh.length} new`, { url: got.prepared.locator, sourceId, newClaimIds: fresh });
     }
     /** v0.8.23.4.2 (from read, R24): what the step is told of a page it read: how, the knowledge from it and on its focus, the work, its references. */
     readReport(got: Extract<Acquired, { ok: true }>, source: { sourceId?: string | null; status?: string; error?: string | null } | undefined, claimIds: string[], fresh: string[], focus: string): string {

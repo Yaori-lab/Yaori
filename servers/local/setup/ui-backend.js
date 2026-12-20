@@ -24,6 +24,7 @@ const qwen = require('./setup-qwen-embedding.js');
 const llm = require('./setup-local-llm.js');
 const searxng = require('./setup-searxng.js');
 const sparse = require('./setup-bge-m3-sparse.js');
+const vlEmbedding = require('./setup-qwen-vl-embedding.js'); // T162: the Embedding of pictures (Qwen3-VL-Embedding on llama-server)
 const balancerImages = require('./balancer-images.js'); // v0.8.19.205
 const localLaunch = require('./local-launch.js'); // v0.8.22.15: the list of the local servers, through its own check
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
@@ -41,8 +42,8 @@ const VERSION = storedFile.requiredStoredObject(path.join(HERE, 'package.json'))
 const EMBEDDING_SIZES = qwen.SIZES;
 const LLM_SIZES = llm.SIZES;
 const OLLAMA_PORT = 11434;
-const STEP_ORDER = ['embedding', 'sparse', 'llm', 'catalog', 'image', 'search']; // v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each)
-const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
+const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'image', 'search']; // v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each); T162: vlEmbedding
+const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
 const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
 
 /** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
@@ -100,6 +101,7 @@ function recommend(gpus) {
         multiGpu,
         gpus: multiGpu ? pair.map((gpu) => gpu.index) : gpus.map((gpu) => gpu.index),
         embeddingSize: largest >= 8 * 1024 ? '4b' : '0.6b',
+        vlEmbeddingSize: largest >= 16 * 1024 ? '8b' : '2b', // T162: Qwen3-VL-Embedding 8B takes about 12 GB with its pictures
         // v0.8.19.195: BGE-M3 sparse's PyTorch is installed for CUDA (NVIDIA) only; other GPUs: its CPU build
         sparseCpu: !gpus.some(isNvidia),
         // v0.8.15.172: the image server's backend: CUDA for a NVIDIA GPU, else Vulkan (AMD, Intel and others; v0.8.19.195: by the
@@ -287,7 +289,9 @@ function withProduct(facts, deps = {}) {
     return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: [...IMAGE_BACKENDS], imageCatalog: imageCatalog(), recommended: recommend(facts.gpus),
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
-        sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })), llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })) } };
+        sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
+            vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
+            llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })) } };
 }
 
 /** v0.8.19.161: the line of the memory a local LLM may take ([] when detect did not say it). */
@@ -345,6 +349,7 @@ function planSteps(choices) {
     const embedding = embeddingPlace(c, on, [...lan, ...keep, ...installer]); // v0.8.19.200: after the speech AI's when the GPUs share the work
     steps.push(...embedding.before);
     if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)], terms: [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3] }); // v0.8.19.200: sparseDevice
+    if (on('vlEmbedding')) steps.push(vlEmbeddingStep(c.vlEmbedding)); // T162
     if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
@@ -387,6 +392,12 @@ function embeddingPlace(c, on, common) {
     if (!EMBEDDING_SIZES.includes(size)) throw new ChoiceError('errorChoice');
     const step = { id: 'embedding', args: [size, ...common], terms: [TERMS_OF.ollama, TERMS_OF.qwenEmbedding] };
     return on('llm') && c.llm.multiGpu ? { before: [], after: [step] } : { before: [step], after: [] };
+}
+/** T162: Qwen3-VL-Embedding's step (its size), under the licenses its setup names (llama.cpp, the model). */
+function vlEmbeddingStep(choice) {
+    const size = choice.size || vlEmbedding.DEFAULT_SIZE;
+    if (!vlEmbedding.SIZES.includes(size)) throw new ChoiceError('errorChoice');
+    return { id: 'vlEmbedding', args: [size], terms: vlEmbedding.licensesOf(size) };
 }
 /** v0.8.15.160: --multi-gpu and its GPUs; the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
 function multiArgs(c) {
@@ -604,6 +615,7 @@ function serverUrls(choices, lan, strings) {
     const urls = [];
     if (on('embedding')) urls.push({ label: format(strings.urlEmbedding, { model: qwen.MODELS[c.embedding.size || '4b'].label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' });
     if (on('sparse')) urls.push({ label: strings.urlSparse, url: 'http://' + host + ':' + sparse.DEFAULT_PORT });
+    if (on('vlEmbedding')) urls.push({ label: format(strings.urlEmbedding, { model: vlEmbedding.MODELS[c.vlEmbedding.size || vlEmbedding.DEFAULT_SIZE].label }), url: 'http://127.0.0.1:' + vlEmbedding.DEFAULT_PORT + '/v1' }); // T162: this PC only
     if (on('llm')) urls.push(llmUrl(c, host, strings)); // v0.8.19.199: llmUrl
     urls.push(...catalogUrls(c, on, host, strings)); // v0.8.19.161
     if (on('image')) urls.push(...imageUrlsAt(c.image, imageBase(host, balancerHere(c)), strings)); // v0.8.19.199: one per image model; v0.8.19.205: through the balancer when this PC has it
@@ -670,29 +682,38 @@ class LineCleaner {
         const startsDrawing = parameter === '?25' && final === 'l';
         if (!this.block) {
             if (!startsDrawing && final !== 'A') return;
-            if (this.carriageReturn) { this.carriageReturn = false; if (this.current.trim()) this.progress(this.current.trim()); this.current = ''; }
-            this.block = { rows: [this.current], logged: [null], shown: [null], row: 0, drawing: false, fresh: false, pulled: 0 };
+            this.openBlock();
         }
-        const block = this.block;
-        if (startsDrawing) block.drawing = true;
+        this.blockSequence(this.block, parameter, final);
+    }
+    /** A control sequence inside a block: the cursor hidden or shown, moved up, back to the line's start, or the line erased. */
+    blockSequence(block, parameter, final) {
+        if (parameter === '?25' && final === 'l') block.drawing = true;
         else if (parameter === '?25' && final === 'h') { block.drawing = false; this.shown(block, block.row, this.current); } // a drawing done: its last line too
-        else if (final === 'A') {
-            block.rows[block.row] = this.current;
-            let up = Math.max(1, Number.parseInt(parameter, 10) || 1);
-            // above the block: the lines already in the log become its rows (a row redrawn as it is is not written again)
-            while (up > block.row && block.pulled < this.recent.length) {
-                const line = this.recent[this.recent.length - 1 - block.pulled];
-                block.pulled++;
-                block.rows.unshift(line); block.logged.unshift(line); block.shown.unshift(line); block.row++;
-            }
-            block.row = Math.max(0, block.row - up);
-            this.current = block.rows[block.row];
-            block.fresh = false;
-        } else if (final === 'G' || (final === 'K' && parameter === '2')) {
+        else if (final === 'A') this.cursorUp(block, parameter);
+        else if (final === 'G' || (final === 'K' && parameter === '2')) {
             block.fresh = true; // back to the line's start (and erased): what is written next replaces the row
         } else if (final === 'K') {
             if (block.fresh) { this.current = ''; block.fresh = false; }
         }
+    }
+    /** A block begins (a cursor hidden or moved up): a line a carriage return left open goes to the progress, the current line is its first row. */
+    openBlock() {
+        if (this.carriageReturn) { this.carriageReturn = false; if (this.current.trim()) this.progress(this.current.trim()); this.current = ''; }
+        this.block = { rows: [this.current], logged: [null], shown: [null], row: 0, drawing: false, fresh: false, pulled: 0 };
+    }
+    /** ESC[nA: the cursor `parameter` rows up (at least 1); above the block, the lines already in the log become its rows (a row redrawn as it is is not written again). */
+    cursorUp(block, parameter) {
+        block.rows[block.row] = this.current;
+        const up = Math.max(1, Number.parseInt(parameter, 10) || 1);
+        while (up > block.row && block.pulled < this.recent.length) {
+            const line = this.recent[this.recent.length - 1 - block.pulled];
+            block.pulled++;
+            block.rows.unshift(line); block.logged.unshift(line); block.shown.unshift(line); block.row++;
+        }
+        block.row = Math.max(0, block.row - up);
+        this.current = block.rows[block.row];
+        block.fresh = false;
     }
     blockChar(char) {
         const block = this.block;

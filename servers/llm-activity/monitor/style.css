@@ -106,6 +106,89 @@
     --viz-radius-index: 3px;
     --viz-radius-clock: 2px;
 }
+/* T135 (four era tastes; taste.js gives the 80s the dark colors of ui-theme.css, the others the light ones): the 70s and the 80s take
+   the palette above (until T135 the light and the dark mode's). The 90s, a CD boombox's monochrome LCD: black (its unlit segments a
+   faint shadow of it) on grey-green, in a dark frame, on the boombox's silver plastic. */
+:root[data-taste="90s"] {
+    --viz-lcd-bg: #A3AD8A;
+    --viz-lcd-ink: #141A10;
+    --viz-lcd-label: #39432F;
+    --viz-lcd-frame: #4B5242;
+    --viz-lcd-shade: rgba(20, 26, 16, 0.22);
+    --viz-body-top: #DCDCD7;
+    --viz-body-bottom: #B5B6B0;
+    --viz-page-glow: rgba(255, 255, 255, 0.45);
+    --viz-panel-border: #4B5242;
+    --viz-panel-bg: #A3AD8A;
+    --viz-grid-line: rgba(20, 26, 16, 0.2);
+    --viz-axis-bg: #9AA482;
+    --viz-character-bg: #A3AD8A;
+    --viz-divider: rgba(20, 26, 16, 0.3);
+    --viz-meter-cell-glow: rgba(0, 0, 0, 0);
+    --viz-meter-cell-fade: rgba(0, 0, 0, 0);
+    --viz-meter-border: rgba(20, 26, 16, 0.3);
+    --viz-meter-bg: #9CA683;
+    --viz-meter-shadow: rgba(20, 26, 16, 0.12);
+    --viz-segment-off: rgba(20, 26, 16, 0.08);
+    --viz-clock-lit: #141A10;
+    --viz-clock-unlit: rgba(20, 26, 16, 0.08);
+    --viz-clock-bg: #A3AD8A;
+    --viz-meter-active-border: #141A10;
+    --viz-active: #141A10;
+    --viz-active-glow: rgba(0, 0, 0, 0);
+    --viz-route-border-base: #141A10;
+    --viz-route-bg-base: #A3AD8A;
+    --viz-route-index-base: #141A10;
+    --viz-route-text: #141A10;
+    --viz-route-index-text: #A3AD8A;
+    --viz-radius-segment: 0;
+}
+/* T135: the millennium, an early-2000s flip phone's color screen in coarse pixels of 256 colors: white panels in blue frames with a
+   hard shadow, blue title bands with white words, the meters' blocks in the models' colors on navy, each lit at its top left. */
+:root[data-taste="millennium"] {
+    --viz-phone-page: #CCDDFF;
+    --viz-phone-ink: #000033;
+    --viz-phone-label: #333399;
+    --viz-phone-frame: #003399;
+    --viz-phone-shadow: #6699CC;
+    --viz-phone-title: #3366CC;
+    --viz-phone-title-text: #FFFFFF;
+    --viz-phone-title-note: #CCFFFF;
+    --viz-phone-band-top: #FFFFFF;
+    --viz-phone-band-bottom: #99CCFF;
+    --viz-phone-bar: #000033;
+    --viz-phone-cell: #33CC00;
+    --viz-phone-hover: #CCE6FF;
+    --viz-phone-block-light: rgba(255, 255, 255, 0.5);
+    --viz-phone-block-dark: rgba(0, 0, 0, 0.4);
+    --viz-page-glow: rgba(255, 255, 255, 0);
+    --viz-panel-border: #003399;
+    --viz-panel-bg: #FFFFFF;
+    --viz-grid-line: #99CCFF;
+    --viz-axis-bg: #3366CC;
+    --viz-character-bg: #EEF4FF;
+    --viz-divider: #99CCFF;
+    --viz-meter-cell-glow: rgba(0, 0, 0, 0);
+    --viz-meter-cell-fade: rgba(0, 0, 0, 0);
+    --viz-meter-border: #003399;
+    --viz-meter-bg: #000033;
+    --viz-meter-shadow: rgba(0, 0, 0, 0);
+    --viz-segment-off: #1A1A4D;
+    --viz-meter-active-border: #FF6600;
+    --viz-active: #FF6600;
+    --viz-active-glow: rgba(0, 0, 0, 0);
+    --viz-route-border-base: #003399;
+    --viz-route-bg-base: #FFFFFF;
+    --viz-route-index-base: #3366CC;
+    --viz-route-text: #000033;
+    --viz-route-index-text: #FFFFFF;
+    --viz-radius-swatch: 0;
+    --viz-radius-meter: 0;
+    --viz-radius-segment: 0;
+    --viz-radius-chip: 0;
+    --viz-radius-index: 0;
+    --viz-radius-clock: 0;
+}
 /* end ui-guidelines exception */
 
 :root {
@@ -120,7 +203,7 @@ body {
     margin: 0;
     min-width: 0;
     background:
-        radial-gradient(circle at top left, var(--viz-page-glow), transparent 34rem),
+        radial-gradient(circle at top left, var(--viz-page-glow), transparent 34rem), /* T166: a light from the top left in every language (not a direction of the text) */
         var(--color-page-bg);
 }
 
@@ -167,7 +250,7 @@ h1 {
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: 12px;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 /* v0.8.15.123: the month's usage as a CSV file. */
@@ -212,15 +295,15 @@ h1 {
     content: "";
     position: absolute;
     top: 2px;
-    left: 2px;
+    inset-inline-start: 2px;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--color-accent-text);
-    transition: transform 0.15s;
+    transition: inset-inline-start 0.15s;
 }
 
-.sort-switch-input:checked + .sort-switch-track::after { transform: translateX(16px); }
+.sort-switch-input:checked + .sort-switch-track::after { inset-inline-start: 18px; } /* T166: the knob goes to the end */
 .sort-switch-input:focus-visible + .sort-switch-track { outline: 2px solid var(--color-focus-visible); outline-offset: 2px; }
 .sort-switch-input:checked ~ .sort-switch-option[data-order="recent"] { color: var(--color-text); }
 .sort-switch:has(.sort-switch-input:not(:checked)) .sort-switch-option[data-order="tokens"] { color: var(--color-text); }
@@ -259,7 +342,7 @@ h1 {
     background: linear-gradient(180deg, var(--viz-power-key-light-top), var(--viz-power-key-light-bottom));
     box-shadow: inset 0 1px 0 var(--viz-power-key-light-shine), 0 1px 2px var(--viz-power-key-shadow);
 }
-:root[data-theme="dark"] .power-key { /* v0.8.19.193: light grey edges, lit from the top left */
+:root[data-taste="80s"] .power-key { /* v0.8.19.193: light grey edges, lit from the top left (T166: in every language, not a direction of the text) */
     color: var(--viz-power-key-dark-text);
     border-color: var(--viz-power-key-dark-edge-top) var(--viz-power-key-dark-edge-right) var(--viz-power-key-dark-edge-bottom) var(--viz-power-key-dark-edge-left);
     background: linear-gradient(180deg, var(--viz-power-key-dark-top), var(--viz-power-key-dark-bottom));
@@ -273,7 +356,7 @@ h1 {
 .power-dialog h2 { margin: 0 0 8px; font-size: 18px; }
 .power-dialog p { margin: 0 0 12px; line-height: 1.6; }
 .power-choices { display: grid; gap: 8px; margin-bottom: 12px; }
-.power-choice { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-text); font: inherit; cursor: pointer; }
+.power-choice { display: grid; gap: 2px; text-align: start; padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-text); font: inherit; cursor: pointer; }
 .power-choice span { color: var(--color-status); font-size: 12px; }
 .power-choice.danger strong { color: var(--viz-error); }
 .power-choice:disabled { opacity: var(--opacity-disabled); cursor: default; }
@@ -311,34 +394,34 @@ h1 {
 /* v0.8.19.160: the connection on 12 digits beside the clock, one black panel in the clock's colors (led-display.js) */
 .led-panel { display: inline-flex; align-items: center; flex: none; background: var(--viz-clock-bg); border-radius: var(--viz-radius-clock); }
 #connection-text { display: inline-flex; align-items: center; height: 14px; padding: 0 3px; }
-:root:not([data-theme="dark"]) #connection-text { height: 18px; padding: 0 6px; }
+:root[data-taste="70s"] #connection-text { height: 18px; padding: 0 6px; }
 #connection-text svg { display: block; height: 11px; width: auto; }
 #connection-text .seg-on { fill: var(--viz-clock-lit); }
 #connection-text .seg-off { fill: var(--viz-clock-unlit); }
-:root[data-theme="dark"] #connection-text .seg-on { fill: var(--viz-clock-vfd-lit); }
-:root[data-theme="dark"] #connection-text .seg-off { fill: var(--viz-clock-vfd-unlit); }
+:root[data-taste="80s"] #connection-text .seg-on { fill: var(--viz-clock-vfd-lit); }
+:root[data-taste="80s"] #connection-text .seg-off { fill: var(--viz-clock-vfd-unlit); }
 #updated-at:empty { display: none; }
 /* v0.8.19.141: in the light mode the black a little wider around the digits (18 px high; the digits as they were) */
-:root:not([data-theme="dark"]) #updated-at { height: 18px; padding: 0 6px; }
+:root[data-taste="70s"] #updated-at { height: 18px; padding: 0 6px; }
 #updated-at svg { display: block; height: 11px; width: auto; overflow: visible; }
 #updated-at .seg-on { fill: var(--viz-clock-lit); }
 #updated-at .seg-off { fill: var(--viz-clock-unlit); }
-:root[data-theme="dark"] #updated-at .seg-on { fill: var(--viz-clock-vfd-lit); } /* v0.8.19.149: a VFD in the dark mode */
-:root[data-theme="dark"] #updated-at .seg-off { fill: var(--viz-clock-vfd-unlit); }
+:root[data-taste="80s"] #updated-at .seg-on { fill: var(--viz-clock-vfd-lit); } /* v0.8.19.149: a VFD in the dark mode */
+:root[data-taste="80s"] #updated-at .seg-off { fill: var(--viz-clock-vfd-unlit); }
 /* v0.8.19.148: AM (upper) and PM (lower) left of the time, in the digits' colors (the other one unlit, as a segment) */
 #updated-at .clock-meridiem { font-family: var(--font-ui); font-size: 7.6px; font-weight: 700; letter-spacing: -0.2px; }
 /* v0.8.19.182: the panel in two rows as high as the POWER icon: the connection above at the left, the clock below at the right */
-.led-panel { display: inline-grid; grid-template-rows: 1fr 1fr; align-items: center; height: 42px; box-sizing: border-box; padding: 2px 0; }
+.led-panel { display: inline-grid; grid-template-rows: 1fr 1fr; align-items: center; height: 42px; box-sizing: border-box; padding: 2px 0; direction: ltr; } /* T166: a picture of a clock panel: the same in a right-to-left language */
 :root .led-panel #connection-text { justify-self: start; height: 19px; }
 :root .led-panel #updated-at { justify-self: end; height: 19px; background: transparent; }
 :root .led-panel #connection-text svg, :root .led-panel #updated-at svg { height: 13px; }
 /* v0.8.23.23.1 (T133): the lamps in the light mode. v0.8.23.24: in three rows on the whole panel; the clock over the top right,
    as wide as a lamp and as high as two rows (led-display.js LAMP: 62 x 11.5, 1.5 apart; the drawing 37px high) */
-:root:not([data-theme="dark"]) .led-panel { grid-template-rows: none; grid-template-columns: none; padding: 2px 3px; }
-:root:not([data-theme="dark"]) .led-panel #connection-text { grid-area: 1 / 1; height: 38px; padding: 0; }
-:root:not([data-theme="dark"]) .led-panel #connection-text svg { height: 37px; }
-:root:not([data-theme="dark"]) .led-panel #updated-at { grid-area: 1 / 1; justify-self: end; align-self: start; justify-content: center; width: 61px; height: 24px; padding: 0; }
-:root:not([data-theme="dark"]) .led-panel #updated-at svg { height: 15px; }
+:root[data-taste="70s"] .led-panel { grid-template-rows: none; grid-template-columns: none; padding: 2px 3px; }
+:root[data-taste="70s"] .led-panel #connection-text { grid-area: 1 / 1; height: 38px; padding: 0; }
+:root[data-taste="70s"] .led-panel #connection-text svg { height: 37px; }
+:root[data-taste="70s"] .led-panel #updated-at { grid-area: 1 / 1; justify-self: end; align-self: start; justify-content: center; width: 61px; height: 24px; padding: 0; }
+:root[data-taste="70s"] .led-panel #updated-at svg { height: 15px; }
 #connection-text .lamp text { fill: var(--viz-lamp-off-text); font-family: var(--font-ui); font-weight: 700; letter-spacing: 0.1px; }
 #connection-text .lamp-stop-rim-top { stop-color: var(--viz-lamp-rim-top); } /* v0.8.23.48 (T176): the clear cover (led-display.js lampGlass) */
 #connection-text .lamp-stop-rim-bottom { stop-color: var(--viz-lamp-rim-bottom); }
@@ -446,11 +529,11 @@ h1 {
 
 .grid-cell {
     min-width: 0;
-    border-right: 1px solid var(--viz-grid-line);
+    border-inline-end: 1px solid var(--viz-grid-line);
     border-bottom: 1px solid var(--viz-grid-line);
 }
 
-.grid-cell:nth-child(7n) { border-right: 0; }
+.grid-cell:nth-child(7n) { border-inline-end: 0; }
 
 .axis-header {
     min-height: 56px;
@@ -485,7 +568,7 @@ h1 {
 .axis-header.character-heading {
     align-items: flex-start;
     justify-content: center;
-    padding-left: 14px;
+    padding-inline-start: 14px;
     color: var(--color-status);
     font-size: 10px;
     text-transform: uppercase;
@@ -498,7 +581,8 @@ h1 {
 
 .character-cell {
     min-height: 148px;
-    padding: 14px 10px 14px 14px;
+    padding-block: 14px;
+    padding-inline: 14px 10px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -548,7 +632,7 @@ h1 {
     color: var(--color-text);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    text-align: right;
+    text-align: end;
     white-space: nowrap;
 }
 
@@ -597,8 +681,8 @@ h1 {
    jumps once each 0.5 s, a short snap with a little overshoot: a chronometric movement), the scale at the right (its upper
    quarter red), the needle across (its shadow on the face), the glass over it. */
 .edgewise { display: none; }
-:root:not([data-theme="dark"]) .meter-cell .meter { display: none; }
-:root:not([data-theme="dark"]) .meter-cell .edgewise { display: block; }
+:root[data-taste="70s"] .meter-cell .meter { display: none; }
+:root[data-taste="70s"] .meter-cell .edgewise { display: block; }
 .edgewise {
     --needle: 0;
     width: 50px;
@@ -629,6 +713,8 @@ h1 {
     transition: opacity 700ms ease;
 }
 body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opacity: 1; }
+/* T166: the edgewise meter is a picture of an analog instrument: its band, scale and needle keep their physical left and right
+   in a right-to-left language too (the physical left/right below, up to the Aux meter's mirror image) */
 .edgewise-band { position: absolute; left: 5px; top: 7px; bottom: 7px; width: 9px; border-radius: var(--viz-radius-segment); background: var(--viz-edgewise-band-track); box-shadow: inset 0 0 2px var(--viz-edgewise-face-shade); }
 .edgewise-band-fill {
     position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
@@ -674,7 +760,7 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
 
 /* v0.8.19.228: an axis whose calls use both the main model and the auxModel: two narrower meters side by side in the same
    place, "Main" and "Aux" above them (app.js splitMeterCell); the edgewise gauge's band and scale closer for its width */
-.meter-pair { display: flex; gap: 4px; justify-content: center; }
+.meter-pair { display: flex; gap: 4px; justify-content: center; direction: ltr; } /* T166: the pair of instruments as it is (Main, then Aux) in every language */
 .meter-half { display: flex; flex-direction: column; align-items: center; }
 .meter-role { margin: -14px 0 2px; height: 12px; color: var(--color-status); font-size: 9px; font-weight: 650; letter-spacing: 0.04em; line-height: 12px; }
 .meter-pair .meter, .meter-pair .edgewise { width: 30px; }
@@ -696,7 +782,7 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
     content: "";
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 5px;
     height: 5px;
     border-radius: 50%;
@@ -708,7 +794,7 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
     content: "";
     position: absolute;
     bottom: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 5px;
     height: 5px;
     border-radius: 50%;
@@ -751,7 +837,8 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 0 5px 0 3px;
+    padding-block: 0;
+    padding-inline: 3px 5px;
     border: 1px solid color-mix(in srgb, var(--route-color) 52%, var(--viz-route-border-base));
     border-radius: var(--viz-radius-chip);
     background: color-mix(in srgb, var(--route-color) 9%, var(--viz-route-bg-base));
@@ -827,12 +914,71 @@ html, body { height: 100%; overflow: hidden; }
 .reply-timing > summary::before { content: "▸"; color: var(--color-status); }
 .reply-timing[open] > summary::before { content: "▾"; }
 .reply-timing > summary .timing-calls { color: var(--color-status); font-variant-numeric: tabular-nums; }
-.reply-timing > summary .timing-total { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--color-text); font-weight: 600; }
+.reply-timing > summary .timing-total { margin-inline-start: auto; font-variant-numeric: tabular-nums; color: var(--color-text); font-weight: 600; }
 .timing-rows { display: grid; grid-template-columns: minmax(160px, 22%) 1fr 64px 170px; gap: 3px 10px; align-items: center; padding: 4px 0 8px; font-size: 11px; }
 .timing-label { color: var(--color-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .timing-label.is-call { color: var(--color-status); }
 .timing-track { position: relative; height: 12px; background: var(--viz-panel-border); border-radius: var(--radius-control); }
+/* T166: a time axis: time runs from left to right in every language */
 .timing-bar { position: absolute; top: 0; bottom: 0; left: calc(var(--bar-start) * 100%); width: max(2px, calc(var(--bar-width) * 100%)); background: var(--bar-color, var(--color-status)); border-radius: var(--radius-control); }
 .timing-bar.is-failed { opacity: 0.5; }
-.timing-seconds { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.timing-seconds { text-align: end; font-variant-numeric: tabular-nums; color: var(--color-text); }
 .timing-tokens { font-variant-numeric: tabular-nums; color: var(--color-status); white-space: nowrap; }
+
+/* T135: the 90s taste. The page the boombox's silver plastic; every panel (data-surface="dark") its LCD: the words, the buttons and the
+   lines in its black; the meters bars of black segments (monochrome: the models' colors stay in the legend and the chips' names); the
+   connection's dots and the clock its segments, without the glow of a lit display. */
+:root[data-taste="90s"] body { background: linear-gradient(180deg, var(--viz-body-top), var(--viz-body-bottom)); }
+:root[data-taste="90s"] [data-surface="dark"] {
+    color-scheme: light;
+    --color-text: var(--viz-lcd-ink);
+    --color-label: var(--viz-lcd-ink);
+    --color-status: var(--viz-lcd-label);
+    --color-button-bg: var(--viz-lcd-bg);
+    --color-button-border: var(--viz-lcd-ink);
+    --color-button-text: var(--viz-lcd-ink);
+    --color-button-hover: var(--viz-segment-off);
+}
+:root[data-taste="90s"] :is(.legend-panel, .model-colors-panel, .equalizer-panel, .timing-panel) { border: 2px solid var(--viz-lcd-frame); box-shadow: inset 0 2px 6px var(--viz-lcd-shade); }
+:root[data-taste="90s"] .meter { box-shadow: none; }
+:root[data-taste="90s"] .meter-segment { opacity: 1; transition: none; }
+:root[data-taste="90s"] .meter-segment.on { background: var(--viz-lcd-ink); box-shadow: none; }
+:root[data-taste="90s"] .route-chip { border-color: var(--viz-lcd-ink); background: var(--viz-lcd-bg); box-shadow: none; }
+:root[data-taste="90s"] .route-index { background: var(--viz-lcd-ink); }
+:root[data-taste="90s"] .timing-track { background: var(--viz-segment-off); }
+:root[data-taste="90s"] .timing-bar { background: var(--viz-lcd-ink); }
+:root[data-taste="90s"] .meter-cell.active::after { box-shadow: none; }
+:root[data-taste="90s"] .led-panel { border: 2px solid var(--viz-lcd-frame); box-shadow: inset 0 2px 4px var(--viz-lcd-shade); }
+:root[data-taste="90s"] :is(#connection-text, #updated-at) .seg-on { filter: none; }
+
+/* T135: the millennium taste. The page the phone's pale blue; every panel white in a blue frame with a hard shadow, no rounded
+   corners; the headings a blue band with white words; the meters blocks of the models' colors on navy, each lit at its top left
+   and shaded at its bottom right; the connection and the clock its top band (led-display.js antennaSvg, phoneClockSvg), its pixels
+   two screen pixels each. */
+:root[data-taste="millennium"] { --radius-box: 0; --radius-control: 0; --radius-tiny: 0; }
+:root[data-taste="millennium"] body { background: var(--viz-phone-page); }
+:root[data-taste="millennium"] h1 { color: var(--viz-phone-frame); }
+:root[data-taste="millennium"] [data-surface="dark"] {
+    color-scheme: light;
+    --color-text: var(--viz-phone-ink);
+    --color-label: var(--viz-phone-ink);
+    --color-status: var(--viz-phone-label);
+    --color-button-bg: var(--viz-panel-bg);
+    --color-button-border: var(--viz-phone-frame);
+    --color-button-text: var(--viz-phone-ink);
+    --color-button-hover: var(--viz-phone-hover);
+}
+:root[data-taste="millennium"] :is(.legend-panel, .model-colors-panel, .equalizer-panel, .timing-panel) { border: 2px solid var(--viz-phone-frame); box-shadow: 4px 4px 0 var(--viz-phone-shadow); }
+:root[data-taste="millennium"] .axis-header { --color-label: var(--viz-phone-title-text); --color-status: var(--viz-phone-title-note); }
+:root[data-taste="millennium"] .meter { border-width: 2px; box-shadow: none; padding: 2px; }
+:root[data-taste="millennium"] .meter-segment { opacity: 1; transition: none; }
+:root[data-taste="millennium"] .meter-segment.on { box-shadow: inset 1px 1px 0 var(--viz-phone-block-light), inset -1px -1px 0 var(--viz-phone-block-dark); }
+:root[data-taste="millennium"] .legend-swatch { box-shadow: none; }
+:root[data-taste="millennium"] .route-chip.status-active { box-shadow: none; }
+:root[data-taste="millennium"] .meter-cell.active::after { border-radius: 0; box-shadow: none; }
+:root[data-taste="millennium"] .led-panel { grid-template-rows: none; grid-template-columns: auto auto; justify-content: space-between; gap: 14px; height: 26px; padding: 0 6px; border: 2px solid var(--viz-phone-frame); background: linear-gradient(180deg, var(--viz-phone-band-top) 0 50%, var(--viz-phone-band-bottom) 50% 100%); }
+:root[data-taste="millennium"] .led-panel :is(#connection-text, #updated-at) { height: 14px; padding: 0; background: transparent; }
+:root[data-taste="millennium"] .led-panel :is(#connection-text, #updated-at) svg { height: 14px; }
+:root[data-taste="millennium"] .led-panel .px-ink { fill: var(--viz-phone-ink); }
+:root[data-taste="millennium"] .led-panel .px-bar { fill: var(--viz-phone-bar); }
+:root[data-taste="millennium"] .led-panel .px-cell { fill: var(--viz-phone-cell); }

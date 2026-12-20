@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.1.1
+Applies to: Yaori (working title), formerly AkaneChat v0.9.3
 
 ## 0. Before you start: use the screens
 
@@ -110,7 +110,7 @@ The model definitions themselves remain.
 
 ## 4. Model fields
 
-Only these 18 fields are accepted. Any other field (including `thinkingLevel`) is an error.
+Only these 25 fields are accepted. Any other field (including `thinkingLevel`) is an error.
 
 | Field | Required | Type / range | Default |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Only these 18 fields are accepted. Any other field (including `thinkingLevel`) i
 | `provider` | yes | one of the eight in 3. | — |
 | `apiModel` | yes | 1–160 characters | — |
 | `auxModel` | yes | the `id` of a model of the same provider | — |
+| `deliberationModel` | no | the `id` of a model of the same provider (the deliberation model that writes the reply after the inner council; one level; → 4.5; the shipped OpenAI, Anthropic, Meta, xAI and DeepSeek AI models name their maker's top model) | the AI model itself |
 | `apiKeyEnv` | yes except Sakana and local | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`; local: `LOCAL_LLM_API_KEY` (called without one too) |
 | `fallback` | yes | array of model `id`s (may be empty) | — |
 | `selectable` | no | true / false | true |
@@ -194,6 +195,9 @@ semantic_revalidation / semantic_extract / research_interest / research_discover
 - It must be a model of **the same provider** (otherwise an error). A model may name itself.
 - Only one level is followed (an `auxModel`'s own `auxModel` is not used).
 - The Aux model's route is the Aux model's own `fallback`.
+- In a 1:1 chat the Aux model reads the reply's own prompt first and chooses how to answer: say nothing, answer as everyday talk (the Aux model writes the reply in that one call), answer with care (the AI model writes it with the same prompt), or think it over first (after the inner council, the `deliberationModel` writes it). When the `auxModel` is the model itself, the AI model answers in one call.
+
+`deliberationModel` (optional) is the `id` of the model that writes a reply after the Character talked it over in its own mind (the inner council). The same rules as `auxModel`: a model of **the same provider**, one level. Without it, the AI model itself writes that reply. The shipped OpenAI, Anthropic, Meta, xAI and DeepSeek AI models name their maker's top model (GPT 6.3 Astra, Claude Fable 5.2, Muse Wonder, Grok 4.7, DeepSeek V4 Pro); the top model itself and the light `claude-opus-4-8-aux` have none.
 
 ### 4.6 `apiKeyEnv`
 
@@ -539,10 +543,11 @@ The Embedding models used to recall long-term memories and the research memory. 
 | `recallFloor` | Optional. The recall floor (0 to 1): memories and knowledge with at least this similarity by this model are its candidates (from half of it when none reaches it). When not written: 0.22 for dense (`openai`, `google`, `openai-compatible`, `router`), 0 for `sparse` (a sparse score is the sum of the products of the shared tokens' weights, not a similarity, so anything above 0 is a candidate). Models give similarities differently, so each has its own. It can also be changed on the screen beside the dimensions |
 | `dense` | Optional. A `sparse` model only (a boolean). When `true`, its server is asked for the dense vector in the same request; it is stored in the same row as the weights, and recall puts the list of the weights and the list of the dense vectors together by rank. A change makes the memories and knowledge again. `false` stays as written (an update adds only what is not written). On the screen: "Use its dense vector too" in Details |
 | `denseRecallFloor` | Optional. A `sparse` model only (0 to 1). The dense list's floor; 0.22 when omitted |
-| `vision` | Optional. A `google` model only (true or false). When `true`, the model also makes vectors of the pictures the Character remembers (the PNGs pasted in its chats); they are in the same space as words, so a picture can be found by what it shows. Words only when omitted |
-| `visionLimits` | Optional, only with `vision` `true`. The largest picture the model is given (written as under "visionLimits" below; a Google model is held to `maxBytes` only). A larger picture is scaled down whole, keeping its shape, before it is sent. The two shipped have `maxBytes` 14000000 |
+| `vision` | Optional. A `google` or `openai-compatible` model only (true or false). When `true`, the model also makes vectors of the pictures the Character remembers (the PNGs pasted in its chats); they are in the same space as words, so a picture can be found by what it shows. Words only when omitted |
+| `visionLimits` | Optional, only with `vision` `true`. The largest picture the model is given (written as under "visionLimits" below; a Google model is held to `maxBytes` only). A larger picture is scaled down whole, keeping its shape, before it is sent. The two Google ones shipped have `maxBytes` 14000000, the two Qwen3-VL-Embedding ones `patchSide` 32 and `maxPatches` 1800 (the model's largest picture) |
+| `inputFormat` | Optional. An `openai-compatible` model only. `qwen3-vl-embedding`: each text and each picture is sent written in Qwen3-VL-Embedding's own form (its chat template with the instruction "Represent the user's input."), because llama.cpp's llama-server gives the model what it is sent as it is. A picture goes as an object of parts with the PNG as a data URL (`{"content": [...]}`), one vector each. Without it, a text is sent as it is |
 
-Seven are shipped: OpenAI `text-embedding-3-small` (1536) and `text-embedding-3-large` (3072), Google `gemini-embedding-2` with 1536 and 3072 dimensions, and the local Qwen3-Embedding 0.6B (1024), 4B (2560) and 8B (4096) (Ollama's model names; not usable until `baseUrl` is written. To run them with Ollama on this PC, set them up under "Embedding" in "Add local AI models" on the Settings page (it installs Ollama, downloads the model, checks the URL `http://127.0.0.1:11434/v1` and sets it). With Ollama on another PC of the LAN: "Let Yaori on other PCs use these servers" in that PC's window, [Check the connection] with its address under [Local server / other PC] of "Add local AI models" on the Yaori PC, and `baseUrl` is `http://<that PC's address>:11434/v1`). Any number of local LLMs can be added. A local model's dimensions (`dimensions`) can also be entered on the screen. The floor (`recallFloor`) is shipped as 0.22 for all seven. The eighth is `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (the keyword key; usable once the `baseUrl` of the server you prepare is written; BGE-M3 under "Embedding" in "Add local AI models" installs one on this PC (that screen runs `setup-bge-m3-sparse`); never a default, used only when checked; it ships with `"dense": true, "denseRecallFloor": 0.22` too, using BGE-M3's sparse weights and its dense vector from the same computation (ColBERT is not used); a `sparse` model's `recallFloor` is 0 when not written). The two Google `gemini-embedding-2` entries ship with `"vision": true` (the model takes pictures too).
+Seven are shipped: OpenAI `text-embedding-3-small` (1536) and `text-embedding-3-large` (3072), Google `gemini-embedding-2` with 1536 and 3072 dimensions, and the local Qwen3-Embedding 0.6B (1024), 4B (2560) and 8B (4096) (Ollama's model names; not usable until `baseUrl` is written. To run them with Ollama on this PC, set them up under "Embedding" in "Add local AI models" on the Settings page (it installs Ollama, downloads the model, checks the URL `http://127.0.0.1:11434/v1` and sets it). With Ollama on another PC of the LAN: "Let Yaori on other PCs use these servers" in that PC's window, [Check the connection] with its address under [Local server / other PC] of "Add local AI models" on the Yaori PC, and `baseUrl` is `http://<that PC's address>:11434/v1`). Any number of local LLMs can be added. A local model's dimensions (`dimensions`) can also be entered on the screen. The floor (`recallFloor`) is shipped as 0.22 for all seven. The eighth is `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (the keyword key; usable once the `baseUrl` of the server you prepare is written; BGE-M3 under "Embedding" in "Add local AI models" installs one on this PC (that screen runs `setup-bge-m3-sparse`); never a default, used only when checked; it ships with `"dense": true, "denseRecallFloor": 0.22` too, using BGE-M3's sparse weights and its dense vector from the same computation (ColBERT is not used); a `sparse` model's `recallFloor` is 0 when not written). The two Google `gemini-embedding-2` entries ship with `"vision": true` (the model takes pictures too). The two local Qwen3-VL-Embedding entries, 2B (`qwen3-vl-embedding-2b`, 2048) and 8B (`qwen3-vl-embedding-8b`, 4096), the ninth and tenth (floor 0.22), ship with `"vision": true` and `"inputFormat": "qwen3-vl-embedding"` (pictures and words in one space). They run on llama.cpp's llama-server, not on Ollama, and are not usable until `baseUrl` is written: "Embedding of pictures (Qwen3-VL-Embedding)" under "Embedding" in "Add local AI models" sets one up on this PC (it downloads llama.cpp's Vulkan build, which runs on a GPU of any maker, and the model's GGUF and vision part, about 2.7 GB for 2B and 9.2 GB for 8B, starts the server at `http://127.0.0.1:8095/v1`, which start-all starts from then on, and sets it).
 
 **Each AI model's `embedding`**: an array of IDs of the list (each once). With several, each makes its own vectors and recalling searches with all at once (found by any, recalled; time and cost grow with the number). The models' results (each cut by its own floor) and keyword search's (BM25) are put together by rank (RRF), not by similarity. `[]` uses none (text search only). **Without it, the default**:
 
@@ -726,8 +731,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
-    vision: boolean (google only)
+    vision: boolean (google, openai-compatible)
     visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -735,6 +741,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

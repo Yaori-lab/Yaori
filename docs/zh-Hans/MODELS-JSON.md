@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.1.1
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.3
 
 ## 0. 开始之前：请使用界面
 
@@ -110,7 +110,7 @@ router
 
 ## 4. 模型的字段
 
-只接受以下 18 个字段。其他任何字段（包括 `thinkingLevel`）都是错误。
+只接受以下 25 个字段。其他任何字段（包括 `thinkingLevel`）都是错误。
 
 | 字段 | 必需 | 类型／范围 | 默认值 |
 |---|---|---|---|
@@ -119,6 +119,7 @@ router
 | `provider` | 是 | 第 3. 节的八个之一 | — |
 | `apiModel` | 是 | 1–160 个字符 | — |
 | `auxModel` | 是 | 同一服务商的某个模型的 `id` | — |
+| `deliberationModel` | 否 | 同一服务商的某个模型的 `id`（脑内会议之后写回复的深思模型。只有一层。→ 4.5。随附的 OpenAI、Anthropic、Meta、xAI、DeepSeek 的 AI 模型写的是本公司的最高级模型） | 该 AI 模型自身 |
 | `apiKeyEnv` | Sakana 和 local 以外必需 | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana：`SAKANA_API_KEY`；local：`LOCAL_LLM_API_KEY`（没有也会调用） |
 | `fallback` | 是 | 模型 `id` 的数组（可以为空） | — |
 | `selectable` | 否 | true / false | true |
@@ -537,10 +538,11 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 | `recallFloor` | 可选。回想的下限（0 到 1）：此模型给出的相似度达到此值的记忆和知识成为其候选（没有达到的时，从其一半开始）。未写入时：dense（`openai`、`google`、`openai-compatible`、`router`）为 0.22，`sparse` 为 0（稀疏分数是共有 token 权重乘积之和，而不是相似度，因此大于 0 的都是候选）。各模型给出相似度的方式不同，因此各有各的值。也可以在界面上维数旁边更改 |
 | `dense` | 可选。仅限 `sparse` 模型（布尔值）。为 `true` 时，在同一个请求中向其服务器请求稠密向量；它与权重存储在同一行中，回想时按排名合并权重的列表和稠密向量的列表。更改后会重新生成记忆和知识。`false` 按写入的保留（更新只添加未写入的内容）。界面上：高级设置中的“也使用稠密向量（dense）” |
 | `denseRecallFloor` | 可选。仅限 `sparse` 模型（0 到 1）。稠密列表的下限；省略时为 0.22 |
-| `vision` | 可选。仅限 `google` 模型（true 或 false）。为 `true` 时，该模型还会为 Character 记住的图片（在其聊天中粘贴的 PNG）生成向量；它们与文字处于同一空间，因此可以按图片所显示的内容找到图片。省略时仅限文字 |
-| `visionLimits` | 可选，仅在 `vision` 为 `true` 时。交给模型的最大图片（写法同下文“visionLimits”；Google 模型只受 `maxBytes` 限制）。更大的图片在发送前会保持比例整体缩小。随附的两个模型的 `maxBytes` 为 14000000 |
+| `vision` | 可选。仅限 `google` 或 `openai-compatible` 模型（true 或 false）。为 `true` 时，该模型还会为 Character 记住的图片（在其聊天中粘贴的 PNG）生成向量；它们与文字处于同一空间，因此可以按图片所显示的内容找到图片。省略时仅限文字 |
+| `visionLimits` | 可选，仅在 `vision` 为 `true` 时。交给模型的最大图片（写法同下文“visionLimits”；Google 模型只受 `maxBytes` 限制）。更大的图片在发送前会保持比例整体缩小。随附的两个 Google 模型的 `maxBytes` 为 14000000，两个 Qwen3-VL-Embedding 模型为 `patchSide` 32、`maxPatches` 1800（该模型的最大图片） |
+| `inputFormat` | 可选。仅限 `openai-compatible` 模型。`qwen3-vl-embedding`：每段文字和每张图片都按 Qwen3-VL-Embedding 自己的格式（带指令 "Represent the user's input." 的聊天模板）写好后发送，因为 llama.cpp 的 llama-server 会把收到的内容原样交给模型。图片以部件组成的对象发送，PNG 为 data URL（`{"content": [...]}`），每张一个向量。省略时文字原样发送 |
 
-附带七个：OpenAI 的 `text-embedding-3-small`（1536）和 `text-embedding-3-large`（3072），Google 的 `gemini-embedding-2` 的 1536 维和 3072 维，以及本地的 Qwen3-Embedding 0.6B（1024）、4B（2560）和 8B（4096）（Ollama 的模型名称；写入 `baseUrl` 前不可用。要在此 PC 上用 Ollama 运行，请在设置页面的“添加本地 AI 模型”的“Embedding”中安装设置（它会安装 Ollama、下载模型、确认 URL `http://127.0.0.1:11434/v1` 并设置）。在局域网内的其他 PC 上运行 Ollama 时：在那台 PC 的窗口中勾选“供局域网内的其他 PC 使用。”，在 Yaori 所在 PC 的“添加本地 AI 模型”的［本地服务器／其他 PC］中输入其地址并点击［确认连接］，`baseUrl` 为 `http://<that PC's address>:11434/v1`）。可以添加任意数量的本地 LLM。本地模型的维数（`dimensions`）也可以在界面上输入。下限（`recallFloor`）七个附带的都是 0.22。第八个是 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`（关键词的键；写入您准备的服务器的 `baseUrl` 后即可使用；“添加本地 AI 模型”的“Embedding”中的 BGE-M3 会在此 PC 上安装一个（该界面运行 `setup-bge-m3-sparse`）；永远不会成为默认，只在勾选时使用；附带时还带有 `"dense": true, "denseRecallFloor": 0.22`，使用 BGE-M3 同一次计算得到的稀疏权重和稠密向量（不使用 ColBERT）；`sparse` 模型的 `recallFloor` 未写入时为 0）。
+附带七个：OpenAI 的 `text-embedding-3-small`（1536）和 `text-embedding-3-large`（3072），Google 的 `gemini-embedding-2` 的 1536 维和 3072 维，以及本地的 Qwen3-Embedding 0.6B（1024）、4B（2560）和 8B（4096）（Ollama 的模型名称；写入 `baseUrl` 前不可用。要在此 PC 上用 Ollama 运行，请在设置页面的“添加本地 AI 模型”的“Embedding”中安装设置（它会安装 Ollama、下载模型、确认 URL `http://127.0.0.1:11434/v1` 并设置）。在局域网内的其他 PC 上运行 Ollama 时：在那台 PC 的窗口中勾选“供局域网内的其他 PC 使用。”，在 Yaori 所在 PC 的“添加本地 AI 模型”的［本地服务器／其他 PC］中输入其地址并点击［确认连接］，`baseUrl` 为 `http://<that PC's address>:11434/v1`）。可以添加任意数量的本地 LLM。本地模型的维数（`dimensions`）也可以在界面上输入。下限（`recallFloor`）七个附带的都是 0.22。第八个是 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`（关键词的键；写入您准备的服务器的 `baseUrl` 后即可使用；“添加本地 AI 模型”的“Embedding”中的 BGE-M3 会在此 PC 上安装一个（该界面运行 `setup-bge-m3-sparse`）；永远不会成为默认，只在勾选时使用；附带时还带有 `"dense": true, "denseRecallFloor": 0.22`，使用 BGE-M3 同一次计算得到的稀疏权重和稠密向量（不使用 ColBERT）；`sparse` 模型的 `recallFloor` 未写入时为 0）。两个本地 Qwen3-VL-Embedding 条目，2B（`qwen3-vl-embedding-2b`，2048）和 8B（`qwen3-vl-embedding-8b`，4096）（第九和第十个，下限 0.22），随附 `"vision": true` 和 `"inputFormat": "qwen3-vl-embedding"`（图片和文字在同一空间）。它们运行在 llama.cpp 的 llama-server 上，而不是 Ollama，在写入 `baseUrl` 之前不能使用：“添加本地 AI 模型”的“Embedding”中的“图片 Embedding（Qwen3-VL-Embedding）”会在本机安装其中一个（下载可在任何厂商 GPU 上运行的 llama.cpp Vulkan 版本，以及模型的 GGUF 和图像部分，2B 约 2.7 GB、8B 约 9.2 GB，在 `http://127.0.0.1:8095/v1` 启动服务器，之后由 start-all 启动，并完成设置）。
 
 **各 AI 模型的 `embedding`**：列表中 ID 的数组（每个一次）。有多个时，各自生成自己的向量，回想时同时用全部搜索（任何一个找到即回想；时间和费用随数量增加）。各模型的结果（各自按自己的下限截取）与关键词搜索（BM25）的结果按排名（RRF）合并，而不是按相似度。`[]` 表示不使用任何模型（只用文本搜索）。**没有它时，使用默认值**：
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

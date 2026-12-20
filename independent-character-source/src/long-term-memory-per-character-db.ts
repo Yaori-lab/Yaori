@@ -25,6 +25,7 @@ import type {
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { requiredColumn, storedAnyJson, storedStrings } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
+import { earlierViewChainSql, earlierViewsOfRows, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, StoredMessage } from "./types.ts";
 
 /**
@@ -944,6 +945,13 @@ class CharacterEpisodicMemoryDatabase {
         }));
     }
 
+    /** T35: each current memory's earlier views (the memories it replaced, and those they replaced), the newest first (memory-correction.ts). */
+    earlierViews(memoryIds: readonly string[]): Map<string, EarlierView[]> {
+        const ids = [...new Set(memoryIds)];
+        if (ids.length === 0) return new Map();
+        return earlierViewsOfRows(this.db.prepare(earlierViewChainSql(ids.length)).all(...ids) as EarlierViewRow[], this.dbPath);
+    }
+
     private activeMemoryByKey(memoryKey: string): { id: string; memoryText: string; occurredAt: string | null } | null {
         const row = this.db.prepare("SELECT id,memory_text,occurred_at FROM episodic_memories WHERE status='active' AND memory_key=? ORDER BY created_at ASC,id ASC LIMIT 1")
             .get(memoryKey) as { id?: unknown; memory_text?: unknown; occurred_at?: unknown } | undefined;
@@ -1551,6 +1559,8 @@ export class PerCharacterLongTermMemoryWriteStore implements LongTermMemoryWrite
         store.splitBlockedBatch(runId, batchKey, parts, at);
     }
     activeMemoriesByIds(characterId: string, memoryIds: readonly string[]): ActiveMemoryLookup[] { return this.store(characterId)?.activeMemoriesByIds(memoryIds) ?? []; }
+    /** T35: see CharacterEpisodicMemoryDatabase.earlierViews (null when the Character's store is not here). */
+    earlierViews(characterId: string, memoryIds: readonly string[]): Map<string, EarlierView[]> | null { return this.store(characterId)?.earlierViews(memoryIds) ?? null; }
     commitBatch(input: Parameters<LongTermMemoryWriteStore["commitBatch"]>[0]): number {
         const store = this.store(input.characterId); if (!store) throw new Error(`LongMemory write store unavailable for ${input.characterId}`);
         const { characterId: _characterId, ...scoped } = input;

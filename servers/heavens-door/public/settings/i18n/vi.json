@@ -191,6 +191,18 @@
     "includeLocalHint": "Mặc định không bao gồm, vì chúng lớn (có khi tới vài chục GB) và có cái không được phân phối lại theo giấy phép của chúng. Cài đặt của chúng vẫn được sao lưu dù không bao gồm. Khi không bao gồm, sau khi khôi phục hãy cài đặt lại các máy chủ cục bộ.",
     "includeLocalWarning": "Các tệp mà việc cài đặt máy chủ cục bộ đã tải về (mô hình vẽ, chương trình stable-diffusion.cpp, môi trường Python và mô hình BGE-M3) cũng sẽ được sao chép vào bản sao lưu.\n\nChúng có dung lượng lớn, và có cái không được phân phối lại theo giấy phép của chúng. Đừng sao chép hay đưa bản sao lưu này cho người khác.\n\nNếu muốn bao gồm, hãy nhấn [OK]."
   },
+  "lanAccess": {
+    "title": "Dùng từ thiết bị khác trong mạng LAN",
+    "enabled": "Dùng trò chuyện từ điện thoại và máy tính bảng trong mạng LAN của PC này (mạng gia đình)",
+    "hint": "Điện thoại, máy tính bảng và các PC khác trong cùng mạng gia đình (Wi-Fi hoặc có dây) mở trò chuyện trong trình duyệt bằng địa chỉ của PC này. Không cần khóa: ai trong mạng LAN cũng dùng được, vì vậy chỉ bật trên mạng bạn tin cậy. Trên Windows, khi bật, tường lửa chỉ mở cho mạng cục bộ (Windows sẽ hỏi sự chấp thuận của quản trị viên).",
+    "served": "Hiện đang dùng được trong mạng LAN. Hãy mở một trong các địa chỉ sau trong trình duyệt của điện thoại hoặc máy tính bảng cùng mạng:",
+    "servedUntilRestart": "Đã tắt: từ lần khởi động Yaori tiếp theo chỉ dùng trên PC này. Đến lúc đó vẫn dùng được trong mạng LAN:",
+    "fromNextStart": "Đã bật: dùng được từ lần khởi động Yaori tiếp theo (thoát Yaori rồi khởi động lại). Khi đó các địa chỉ cần mở sẽ hiện ở đây.",
+    "noAddress": "PC này không ở trong mạng LAN nào (không có địa chỉ của mạng gia đình), nên trò chuyện chỉ dùng trên PC này.",
+    "firewallOpened": "Tường lửa Windows đã mở cho mạng cục bộ dành cho Yaori.",
+    "firewallFailed": "Không thể mở tường lửa: {detail}",
+    "firewallOther": "Nếu PC này có tường lửa, hãy cho phép các cổng TCP {ports} từ mạng LAN."
+  },
   "recentErrors": {
     "title": "Lỗi gần đây",
     "open": "Hiện lỗi",
@@ -206,7 +218,8 @@
     "noLog": "Không có nhật ký",
     "none": "Không có lỗi",
     "times": "{count} lần. Lần đầu {first} (v{firstVersion}), lần cuối {last} (v{lastVersion})",
-    "more": "Còn các lỗi cũ hơn (đang hiện {count} lỗi mới nhất)."
+    "more": "Còn các lỗi cũ hơn (đang hiện {count} lỗi mới nhất).",
+    "selected": "Đã chọn. Hãy sao chép bằng menu của thiết bị."
   },
   "localRemote": {
     "llmOk": "Đã kết nối được {url}. Đã đặt cho {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Nơi hiển thị AI Model Activity",
-    "inline": "Hiện trong trang trò chuyện",
-    "tab": "Hiện ở tab riêng",
+    "inline": "Trong trò chuyện",
+    "tab": "Tab riêng",
     "open": "Khởi động",
-    "hint": "Màn hình xem các lần gọi LLM và token. “Hiện trong trang trò chuyện” sẽ đóng tab này và hiện màn hình bên trong trang trò chuyện."
+    "hint": "Màn hình xem các lần gọi LLM và token, theo phong cách chọn ở bên trái. “Trong trò chuyện” sẽ đóng tab này và hiện màn hình bên trong trang trò chuyện.",
+    "tasteLabel": "Phong cách của AI Model Activity",
+    "taste70s": "Thập niên 70",
+    "taste80s": "Thập niên 80",
+    "taste90s": "Thập niên 90",
+    "tasteMillennium": "Thiên niên kỷ",
+    "tasteFailed": "Không đọc hoặc lưu được phong cách: {message}"
   },
   "localCurrent": {
     "title": "Cài đặt hiện tại",

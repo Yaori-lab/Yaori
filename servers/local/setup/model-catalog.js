@@ -706,4 +706,4 @@ function catalogPromptStyle(name) {
 /** v0.8.19.116: whether a catalogue entry takes a file from CivitAI (the window then offers the CivitAI key and a file at hand). */
 function catalogFromCivitai(entry) { return Boolean(entry && entry.files.some((spec) => spec.civitai)); }
 
-module.exports = { HF, CATALOG, catalogEntry, catalogBestSize, catalogPromptStyle, catalogFromCivitai, catalogServerArgs, entryLicenses, licenseLines, hfFile, downloadCatalogModel, downloadUrlModel, fileSha256, CIVITAI_SITES, CIVITAI_KEY_ENV, PROMPT_STYLES, civitaiFile, civitaiSignedUrl };
+module.exports = { HF, CATALOG, catalogEntry, catalogBestSize, catalogPromptStyle, catalogFromCivitai, catalogServerArgs, entryLicenses, licenseLines, hfFile, placeHfFile /* T162 */, downloadCatalogModel, downloadUrlModel, fileSha256, CIVITAI_SITES, CIVITAI_KEY_ENV, PROMPT_STYLES, civitaiFile, civitaiSignedUrl };

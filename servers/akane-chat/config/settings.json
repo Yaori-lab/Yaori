@@ -10,7 +10,8 @@
     "migrationInSettings": false,
     "theme": "light",
     "autoLocale": "",
-    "llmActivityMode": "inline"
+    "llmActivityMode": "inline",
+    "llmActivityTaste": "70s"
   },
   "ports": {
     "akaneChat": 8010
@@ -24,5 +25,6 @@
     "time": "04:00",
     "keep": 7,
     "includeLocalDownloads": false
-  }
+  },
+  "lanAccess": false
 }

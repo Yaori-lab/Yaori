@@ -14,6 +14,7 @@ import { formatPromptTimestampLocal } from "./storage.ts";
 import type { CharacterId } from "./types.ts";
 import { promptRecord, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { memoryRecallWeights } from "./recall-firing.ts";
+import { withEarlierViews, withEarlierViewsBelow } from "./memory-correction.ts"; // T35
 
 export const UNIFIED_RECALL_MAX_ITEMS = 16;
 
@@ -126,12 +127,14 @@ function formatLongCandidate(candidate: UnifiedRecallLongCandidate, targetCharac
     const inherited = memory.characterId !== targetCharacterId;
     const sourceName = inherited ? (CHARACTERS[memory.characterId]?.name ?? memory.characterId) : "";
     // v0.8.15.36: the rank score is not given to the speaking model; the order already shows it.
-    return promptRecord([
+    const record = promptRecord([
         "EPISODIC", `confidence=${memory.confidence == null ? "unknown" : clamp01(memory.confidence).toFixed(2)}`, occurred,
         ...(inherited ? [`pre-fork-origin=${sourceName}`] : []), ...(memory.hasUnresolvedConflict ? ["unresolved-conflict"] : []),
         // v0.8.22.98 (T34, Q41-A): a memory the association brought, with the chat where its link was made (where it was heard of together)
         ...(memory.linkedIn ? [`linked-in=${CHATS[memory.linkedIn.chatId]?.title ?? memory.linkedIn.chatId} ${formatPromptTimestampLocal(memory.linkedIn.at)}`] : []),
     ], memory.memoryText);
+    // T35: what it had understood before this memory replaced it, right under it (memory-correction.ts)
+    return withEarlierViewsBelow(record, memory.earlierViews);
 }
 
 function formatSemanticCandidate(candidate: UnifiedRecallSemanticCandidate): PromptRecord {
@@ -264,6 +267,20 @@ export function withPinnedLongMemories(result: UnifiedRecallResult | null, chara
     const others = base.candidates.filter((candidate) => !keys.has(candidate.key) && !(texts.has(normalizedRecallText(candidate.text))));
     const candidates = [...pinned, ...others].sort(rankOrder);
     return { ...base, candidateCount: base.candidateCount + pinned.length, deduplicatedCandidateCount: candidates.length, candidates };
+}
+
+/**
+ * T35: the long-term memories among the candidates, each with its earlier views (what the Character had understood before it
+ * replaced them), before the budget is fitted, so each item's cost holds them.
+ */
+export function withCorrectionHistory(result: UnifiedRecallResult): UnifiedRecallResult {
+    const longs = result.candidates.flatMap((candidate) => candidate.source === "long-memory" ? [candidate.memory] : []);
+    if (longs.length === 0) return result;
+    const withViews = new Map(withEarlierViews(longs).map((memory) => [`${memory.characterId}\n${memory.id}`, memory] as const));
+    const candidates = result.candidates.map((candidate) => candidate.source === "long-memory"
+        ? { ...candidate, memory: withViews.get(`${candidate.memory.characterId}\n${candidate.memory.id}`) ?? candidate.memory }
+        : candidate);
+    return { ...result, candidates };
 }
 
 /** T54 (from fitUnifiedRecallResult): the result that recalls nothing (no budget, no candidate, or no candidate fits). */

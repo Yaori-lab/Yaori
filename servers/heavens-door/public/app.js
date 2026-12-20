@@ -117,7 +117,7 @@ const PAGE_OVERLAY = !PAGE_LEVEL && pageQuery.get("overlay") === "1" && window.p
 function followOverlayHost() { if (PAGE_OVERLAY) tellPopupHost({ shown: true }); }
 /**
  * v0.8.19.218: Akane Chat's burger button at the top left, when the chat page is under the Settings page this page is drawn over
- * (&burger=1, settings/app.js): a press says where the button is ({ menu: { left, top } }; the screens fill the window, so the place
+ * (&burger=1, settings/app.js): a press says where the button is ({ menu: { start, top } }; the screens fill the window, so the place
  * is the same in the chat page), and the chat page shows its burger menu there.
  */
 const CHAT_MENU = PAGE_OVERLAY && pageQuery.get("burger") === "1";

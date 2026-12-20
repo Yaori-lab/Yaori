@@ -490,6 +490,10 @@ export function indexedMessageById(dir: string, chatId: string, id: string): Ind
     const raw = openChatIndex(dir, chatId).prepare(`${SELECT} WHERE chat_id = ? AND kind = 'message' AND id = ? ORDER BY offset LIMIT 1`).get(chatId, id) as Record<string, unknown> | undefined;
     return raw ? toLine(raw) : undefined;
 }
+/** T209 (A92-04): up to `count` messages after the line at `offset`, in record order (only as many as asked are read). */
+export function indexedMessagesAfter(dir: string, chatId: string, offset: number, count: number): IndexedLine[] {
+    return (openChatIndex(dir, chatId).prepare(`${SELECT} WHERE chat_id = ? AND kind = 'message' AND offset > ? ORDER BY offset LIMIT ?`).all(chatId, offset, count) as Record<string, unknown>[]).map(toLine);
+}
 /** The messages with this generationId, or with this turn identity, in record order (the Character's own utterance). */
 export function indexedMessagesByGeneration(dir: string, chatId: string, generationId: string): IndexedLine[] {
     return (openChatIndex(dir, chatId).prepare(`${SELECT} WHERE chat_id = ? AND kind = 'message' AND generation_id = ? ORDER BY offset`).all(chatId, generationId) as Record<string, unknown>[]).map(toLine);

@@ -158,6 +158,7 @@
     "proceduralMemory": "Prozedurales Gedächtnis (Procedural memory)",
     "consultModelsHint": "Fügen Sie mit [＋] ein „anderes Ich“ hinzu und wählen Sie dessen KI-Modell und Denkweise. Wenn der Charakter meint, sorgfältig nachdenken zu müssen, ruft er seine „anderen Ichs“ zu einer dringenden inneren Beratung zusammen, bildet sich seine eigene Meinung und spricht dann mit Bedacht.",
     "consultUnavailable": "{id} (derzeit nicht verwendbar)",
+    "consultMadeByCharacter": "Von diesem Charakter selbst erstellt",
     "consultAdd": "Anderes Ich hinzufügen",
     "consultModel": "KI-Modell",
     "consultPattern": "Denkweise",

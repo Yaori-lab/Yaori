@@ -158,6 +158,7 @@
     "proceduralMemory": "程序記憶（Procedural memory）",
     "consultModelsHint": "用［＋］加入「另一個自己」，並選擇 AI 模型與思考方式。角色認為需要慎重思考時，會叫出「另一個自己」召開緊急腦內會議，整理好自己的意見後再慎重發言。",
     "consultUnavailable": "{id}（目前無法使用）",
+    "consultMadeByCharacter": "由此角色自己建立",
     "consultAdd": "新增另一個自己",
     "consultModel": "AI 模型",
     "consultPattern": "思考方式",

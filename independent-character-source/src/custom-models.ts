@@ -137,9 +137,9 @@ export function customModelReferences(raw: RawModels, id: string): string | null
     const users = customModelUsers(raw, id);
     return users.length ? users.join(", ") : null;
 }
-/** v0.8.22.75: the names of the AI models that have this one as their Aux model or a fallback (each its own: a page words them). */
+/** v0.8.22.75: the names of the AI models that have this one as their Aux model or a fallback (T131: or deliberation model) (each its own: a page words them). */
 export function customModelUsers(raw: RawModels, id: string): string[] {
-    return models(raw).filter((entry) => entry.id !== id && (entry.auxModel === id || (Array.isArray(entry.fallback) && entry.fallback.includes(id)))).map((entry) => String(entry.label ?? entry.id));
+    return models(raw).filter((entry) => entry.id !== id && (entry.auxModel === id || entry.deliberationModel === id || (Array.isArray(entry.fallback) && entry.fallback.includes(id)))).map((entry) => String(entry.label ?? entry.id));
 }
 
 /** The request file read (version 1), or a ModelDetailsError that says what is wrong. */

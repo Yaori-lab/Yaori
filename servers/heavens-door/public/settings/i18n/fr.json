@@ -191,6 +191,18 @@
     "includeLocalHint": "Désactivé par défaut : ils sont volumineux (souvent plusieurs dizaines de Go) et certains ne peuvent pas être redistribués selon leur licence. Leurs paramètres sont sauvegardés dans tous les cas ; s'ils ne sont pas inclus, configurez de nouveau les serveurs locaux après la restauration.",
     "includeLocalWarning": "Les fichiers téléchargés lors de la configuration des serveurs locaux (modèles de dessin, programme stable-diffusion.cpp, environnement Python et modèle BGE-M3) seront aussi copiés dans les sauvegardes.\n\nIls sont volumineux, et certains ne peuvent pas être redistribués selon leur licence : ne copiez ni ne donnez jamais une telle sauvegarde à quelqu'un d'autre.\n\nCliquez sur [OK] pour les inclure."
   },
+  "lanAccess": {
+    "title": "Utiliser depuis d'autres appareils du réseau local",
+    "enabled": "Utiliser le chat depuis les téléphones et tablettes du réseau local de ce PC (réseau domestique)",
+    "hint": "Les téléphones, tablettes et autres PC du même réseau domestique (Wi-Fi ou filaire) ouvrent le chat dans leur navigateur à l'adresse de ce PC. Aucune clé n'est demandée : toute personne du réseau local peut l'utiliser, activez-le donc seulement sur un réseau de confiance. Sous Windows, l'activation ouvre le pare-feu au réseau local seulement (Windows demande l'accord d'un administrateur).",
+    "served": "Utilisé sur le réseau local maintenant. Ouvrez l'une de ces adresses dans le navigateur d'un téléphone ou d'une tablette du même réseau :",
+    "servedUntilRestart": "Désactivé : dès le prochain démarrage de Yaori, il n'est utilisé que sur ce PC. D'ici là, il reste utilisé sur le réseau local :",
+    "fromNextStart": "Activé : il est utilisé dès le prochain démarrage de Yaori (quittez Yaori et redémarrez-le). Les adresses à ouvrir s'afficheront alors ici.",
+    "noAddress": "Ce PC n'est sur aucun réseau local (il n'a pas d'adresse de réseau domestique), le chat n'est donc utilisé que sur ce PC.",
+    "firewallOpened": "Le pare-feu Windows est ouvert au réseau local pour Yaori.",
+    "firewallFailed": "Le pare-feu n'a pas pu être ouvert : {detail}",
+    "firewallOther": "Si ce PC a un pare-feu, autorisez les ports TCP {ports} depuis le réseau local."
+  },
   "recentErrors": {
     "title": "Erreurs récentes",
     "open": "Afficher les erreurs",
@@ -206,7 +218,8 @@
     "noLog": "Pas de journal",
     "none": "Aucune erreur",
     "times": "{count} fois. Première : {first} (v{firstVersion}), dernière : {last} (v{lastVersion})",
-    "more": "Il existe des erreurs plus anciennes (les {count} plus récentes sont affichées)."
+    "more": "Il existe des erreurs plus anciennes (les {count} plus récentes sont affichées).",
+    "selected": "Sélectionné. Copiez-le avec le menu de votre appareil."
   },
   "localRemote": {
     "llmOk": "Connecté à {url}. Configuré pour {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Emplacement d'AI Model Activity",
-    "inline": "Afficher dans la page de discussion",
-    "tab": "Afficher dans un autre onglet",
+    "inline": "Dans la discussion",
+    "tab": "Autre onglet",
     "open": "Démarrer",
-    "hint": "Écran qui montre les appels au LLM et leurs tokens. « Afficher dans la page de discussion » ferme cet onglet et l'affiche dans la page de discussion."
+    "hint": "Écran qui montre les appels au LLM et leurs tokens, dans le style choisi à gauche. « Dans la discussion » ferme cet onglet et l'affiche dans la page de discussion.",
+    "tasteLabel": "Style d'AI Model Activity",
+    "taste70s": "Années 70",
+    "taste80s": "Années 80",
+    "taste90s": "Années 90",
+    "tasteMillennium": "An 2000",
+    "tasteFailed": "Impossible de lire ou d'enregistrer le style : {message}"
   },
   "localCurrent": {
     "title": "Paramètres actuels",

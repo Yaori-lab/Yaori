@@ -16,20 +16,41 @@ export type SakanaKeyKind = "payg" | "subscription" | "invalid" | "unknown";
 export const SAKANA_API_BASE = "https://api.sakana.ai/v1";
 export const NAMAZU_MODEL = "sakana-namazu";
 
-export async function probeSakanaKey(key: string, options: { baseUrl?: string; fetchImpl?: typeof fetch; timeoutMs?: number } = {}): Promise<SakanaKeyKind> {
+type ProbeOptions = { baseUrl?: string; fetchImpl?: typeof fetch; timeoutMs?: number };
+/** Where and how both steps ask Sakana's API. */
+type ProbeRequest = { base: string; doFetch: typeof fetch; timeoutMs: number; headers: { authorization: string; accept: string } };
+
+export async function probeSakanaKey(key: string, options: ProbeOptions = {}): Promise<SakanaKeyKind> {
+    const request = probeRequest(key, options);
+    const listed = await askListing(request);
+    return listed === "rejected" ? askSubscriptionCheck(request) : listed;
+}
+
+function probeRequest(key: string, options: ProbeOptions): ProbeRequest {
     const base = (options.baseUrl ?? process.env.D4C_SAKANA_API_BASE ?? SAKANA_API_BASE).replace(/\/+$/u, "");
     const doFetch = options.fetchImpl ?? fetch;
     const timeoutMs = options.timeoutMs ?? 10_000;
     const headers = { authorization: `Bearer ${key}`, accept: "application/json" };
+    return { base, doFetch, timeoutMs, headers };
+}
+
+/** Step 1: the listing. "rejected" (401 / 403) sends the key on to step 2. */
+async function askListing({ base, doFetch, timeoutMs, headers }: ProbeRequest): Promise<SakanaKeyKind | "rejected"> {
     let listing: Response;
     try { listing = await doFetch(`${base}/models`, { headers, signal: AbortSignal.timeout(timeoutMs) }); }
     catch { return "unknown"; }
-    if (listing.ok) {
-        const body = await listing.json().catch(() => null) as { data?: Array<{ id?: unknown }> } | null;
-        const ids = Array.isArray(body?.data) ? body!.data.map((item) => String(item?.id ?? "")) : [];
-        return ids.length && !ids.includes(NAMAZU_MODEL) ? "subscription" : "payg";
-    }
-    if (listing.status !== 401 && listing.status !== 403) return "unknown";
+    if (listing.ok) return listedKind(await listing.json().catch(() => null) as { data?: Array<{ id?: unknown }> } | null);
+    return listing.status !== 401 && listing.status !== 403 ? "unknown" : "rejected";
+}
+
+/** A listing that names models but not Sakana Namazu is a subscription; any other is pay-as-you-go. */
+function listedKind(body: { data?: Array<{ id?: unknown }> } | null): SakanaKeyKind {
+    const ids = Array.isArray(body?.data) ? body!.data.map((item) => String(item?.id ?? "")) : [];
+    return ids.length && !ids.includes(NAMAZU_MODEL) ? "subscription" : "payg";
+}
+
+/** Step 2: the incomplete request, rejected after the key is authenticated and before anything is generated. */
+async function askSubscriptionCheck({ base, doFetch, timeoutMs, headers }: ProbeRequest): Promise<SakanaKeyKind> {
     let check: Response;
     try {
         check = await doFetch(`${base}/responses`, {

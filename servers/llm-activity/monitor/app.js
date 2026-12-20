@@ -705,11 +705,13 @@ function clockSvg(text, meridiem) {
     const marks = meridiemMarks(meridiem), parts = sevenSegmentParts(text, SEG.meridiem);
     return sevenSegmentDisplay(marks.off + parts.off, marks.on + parts.on, parts.x);
 }
+const two = (value) => String(value).padStart(2, "0");
 /** The clock's time, h:MM in 12 hours (v0.8.19.154; h:MM:SS from v0.8.19.148, HH:MM:SS in 24 hours before), a blank before a single hour digit. */
 function clockText(time) {
-    const two = (value) => String(value).padStart(2, "0");
     return `${String((time.getHours() + 11) % 12 + 1).padStart(2, " ")}:${two(time.getMinutes())}`;
 }
+/** T135: the millennium taste's clock, HH:MM in 24 hours (a flip phone's). */
+function clockText24(time) { return `${two(time.getHours())}:${two(time.getMinutes())}`; }
 /**
  * v0.8.19.154: the colon blinks. v0.8.19.157 (as the 80s digital clocks, whose colon was driven by the 1 Hz
  * square wave): lit in the first half of every second, unlit in the second half, one cycle a second (0.8.19.154 to 156: lit on an
@@ -719,9 +721,16 @@ function blinking(text, time) { return time.getMilliseconds() >= 500 ? text.repl
 /** v0.8.19.148: AM before noon, PM from noon. */
 function meridiemOf(time) { return ["AM", "PM"][Math.floor(time.getHours() / 12)]; }
 function showClock(time) {
+    if (look().hours === 24) { showPhoneClock(time); return; } // T135: the millennium taste
     const text = clockText(time), meridiem = meridiemOf(time);
     updatedAt.innerHTML = clockSvg(blinking(text, time), meridiem); // v0.8.19.154: the colon blinks
     updatedAt.setAttribute("aria-label", `${text.trim()} ${meridiem}`);
+}
+/** T135: the flip phone's top band at the right: the time in 24 hours in its pixels, the battery mark after it (led-display.js). */
+function showPhoneClock(time) {
+    const text = clockText24(time);
+    updatedAt.innerHTML = phoneClockSvg(text);
+    updatedAt.setAttribute("aria-label", text);
 }
 
 /**
@@ -761,14 +770,28 @@ const STOP_WAIT_MS = 120_000;
 let stoppingUntil = 0, standbyStopping = false;
 const MARQUEE_STEP_MS = 70;
 let connectionState = "connecting", marqueeStep = 0, drawnConnection = "", startingUntil = 0, akaneChatUrl = "";
-function darkMode() { return document.documentElement.dataset.theme === "dark"; }
 /**
- * v0.8.19.220: the dark mode's dot matrix says "Connecting to Characters" (a word running through the display may be long; this screen
- * waits for the Characters). The light mode's 12-digit display keeps "Connecting" (it stands still), and so does what is read out.
+ * T135 (AI Model Activity no longer follows the light or dark mode of the other screens; taste.js gives each taste its brightness): what
+ * each era taste draws. connection: "lamps", the 70s annunciator (T133); "dots", the 80s fluorescent 5x7 dots, the word running while
+ * it moves (until T135 the dark mode's); "lcd", the 90s boombox's LCD dots, the word standing, Connecting and Stopping blinking as the
+ * lamps; "antenna", the millennium flip phone's antenna and its bars, or the two characters of "kengai" (out of range, in Japanese) when it is not connected. hours: the clock's, 12 (AM / PM) or 24.
  */
-function pictureWord(word) { return darkMode() && connectionState === "connecting" ? t("status.connectingDark") : word; }
-/** The word runs (the dark mode's dot matrix, Connecting). */
-function marqueeRuns() { return MOVING_STATES.has(connectionState) && darkMode(); }
+const TASTE_LOOKS = {
+    "70s": { connection: "lamps", hours: 12 },
+    "80s": { connection: "dots", hours: 12 },
+    "90s": { connection: "lcd", hours: 12 },
+    millennium: { connection: "antenna", hours: 24 },
+};
+/** The look of the taste shown (data-taste on <html>, taste.js); the file's own, the 70s, for a taste this page does not know. */
+function look() { return TASTE_LOOKS[document.documentElement.dataset.taste] ?? TASTE_LOOKS["70s"]; }
+function runningDots() { return look().connection === "dots"; }
+/**
+ * v0.8.19.220: the dark mode's dot matrix (T135: the 80s taste's) says "Connecting to Characters" (a word running through the display
+ * may be long; this screen waits for the Characters). The other displays keep "Connecting" (they stand still), and so does what is read out.
+ */
+function pictureWord(word) { return runningDots() && connectionState === "connecting" ? t("status.connectingDark") : word; }
+/** The word runs (the 80s taste's dot matrix, Connecting and Stopping). */
+function marqueeRuns() { return MOVING_STATES.has(connectionState) && runningDots(); }
 /**
  * v0.8.19.203: the picture of what the display shows now, made once while it stays the same (the mode, the word shown, the
  * marquee's step). It was made again for every answer of the server (every 400 ms) and then found to be the one already shown.
@@ -779,11 +802,21 @@ function connectionSvg(word) {
     if (keptPicture.key !== key) keptPicture = { key, svg: wordPicture(word) };
     return keptPicture.svg;
 }
-function pictureKey(word) { return [darkMode(), marqueeRuns() && marqueeStep, darkMode() ? word : litLamp()].join("|"); }
-function wordPicture(word) {
-    if (!darkMode()) return annunciatorSvg(lampLegends(), litLamp()); // v0.8.23.23.1 (T133): Connecting and Stopping blink
-    return dotMatrixSvg(marqueeRuns() ? marqueeColumns(word, marqueeStep) : statusColumns(word));
-}
+function pictureKey(word) { const { connection } = look(); return [connection, marqueeRuns() && marqueeStep, CONNECTION_PICTURES[connection].key(word)].join("|"); }
+function wordPicture(word) { return CONNECTION_PICTURES[look().connection].draw(word); }
+/** T135: each display's drawing of the connection (draw), and what it changes with (key: the same key, the same drawing). */
+const CONNECTION_PICTURES = {
+    lamps: { key: () => litLamp(), draw: () => annunciatorSvg(lampLegends(), litLamp()) }, // v0.8.23.23.1 (T133): Connecting and Stopping blink
+    dots: { key: (word) => word, draw: (word) => dotMatrixSvg(marqueeRuns() ? marqueeColumns(word, marqueeStep) : statusColumns(word)) },
+    lcd: { key: (word) => (litLamp() ? word : ""), draw: (word) => dotMatrixSvg(statusColumns(litLamp() ? word : "")) },
+    antenna: { key: () => antennaBars(), draw: () => antennaSvg(antennaBars()) },
+};
+/**
+ * T135: the flip phone's bars: 3 connected; while connecting one more every half second (0 to 3, searching), as the lamps blink with
+ * the clock's colon; stopping 1, blinking; disconnected none: "kengai", out of range (null).
+ */
+const ANTENNA_BARS = { connected: () => 3, connecting: (half) => half % 4, stopping: (half) => half % 2, disconnected: () => null };
+function antennaBars() { return ANTENNA_BARS[connectionState](Math.floor(clockTime().getTime() / HALF_SECOND_MS)); }
 /**
  * v0.8.19.182: Connecting turning Connected. The dark mode sweeps the dots to the left, blinks, spreads them into Connected
  * (led-display.js connectedFrame, drawn every ARRIVAL_TICK_MS). v0.8.23.23.1 (T133): the light mode's lamps only change (0.8.19.182 to
@@ -793,7 +826,7 @@ const ARRIVAL_TICK_MS = 30;
 let arrival = null;
 /** What the change from `from` to Connected shows: the dark mode's dots shown at that moment (the light mode shows no change). */
 function arrivalFrom(from) {
-    if (from !== "connecting" || !darkMode()) return null;
+    if (from !== "connecting" || !runningDots()) return null;
     return { from: marqueeColumns(t("status.connectingDark"), marqueeStep), started: Date.now() };
 }
 function arrivalOf(state) { return state === "connected" ? arrivalFrom(connectionState) : null; }
@@ -803,7 +836,7 @@ function changeConnection(state) {
 }
 /** The drawing of the change now, or null once it is over (or the mode changed meanwhile). */
 function arrivalSvg(word) {
-    if (!darkMode()) return null;
+    if (!runningDots()) return null;
     const frame = connectedFrame(arrival.from, statusColumns(word), Date.now() - arrival.started);
     return frame && dotMatrixSvg(frame);
 }
@@ -820,7 +853,7 @@ function shownSvg(word) {
 function litLamp() { return MOVING_STATES.has(connectionState) && clockTime().getMilliseconds() >= HALF_SECOND_MS ? "" : connectionState; }
 /** The lamps' words, in the order of the lamps (CONNECTION_WORD_KEYS: Disconnected, Connecting, Connected, Stopping). */
 function lampLegends() { return Object.entries(CONNECTION_WORD_KEYS).map(([state, key]) => [state, t(key)]); }
-function followClock() { if (!darkMode()) drawConnection(); }
+function followClock() { if (!runningDots()) drawConnection(); }
 function tickArrival() { if (arrival && !document.hidden) drawConnection(); }
 function drawConnection() {
     const word = t(CONNECTION_WORD_KEYS[connectionState]), svg = shownSvg(pictureWord(word));
@@ -858,10 +891,10 @@ function tickMarquee() {
     marqueeStep++;
     drawConnection();
 }
-/** Drawn again when the light or dark mode changes (ui-theme.js data-theme). */
-function followTheme() {
+/** T135: the connection and the clock drawn again when the taste changes (taste.js data-taste; until T135 the light or dark mode). */
+function followTaste() {
     if (typeof MutationObserver !== "function") return;
-    new MutationObserver(() => drawConnection()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(() => { shownHalf = NaN; tickClock(); drawConnection(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-taste"] });
 }
 /**
  * v0.8.19.203: an answer of the server is drawn when it says something else than the one drawn, or while something moves (a
@@ -1034,7 +1067,7 @@ document.getElementById("model-colors-close")?.addEventListener("click", () => s
 void poll();
 setInterval(() => { void poll(); }, POLL_INTERVAL_MS);
 tickClock(); setInterval(tickClock, CLOCK_TICK_MS); // v0.8.19.153: the clock on standby power
-showConnection(connectionState); followTheme(); setInterval(tickMarquee, MARQUEE_STEP_MS); // v0.8.19.160
+showConnection(connectionState); followTaste(); setInterval(tickMarquee, MARQUEE_STEP_MS); // v0.8.19.160
 setInterval(tickArrival, ARRIVAL_TICK_MS); // v0.8.19.182: the dark mode's sweep to Connected
 document.addEventListener?.("visibilitychange", () => { if (!document.hidden) void poll(); });
 

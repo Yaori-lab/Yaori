@@ -467,6 +467,7 @@
     "reload": "Neu laden",
     "copy": "Kopieren",
     "copied": "Kopiert.",
+    "selected": "Ausgewählt. Kopieren Sie es über das Menü Ihres Geräts.",
     "close": "Schließen",
     "loading": "Wird geladen …",
     "failed": "Konnte nicht geladen werden: {message}",

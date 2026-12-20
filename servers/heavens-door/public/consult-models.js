@@ -12,6 +12,9 @@
 // pull-down of a row names its models with their prices, as the AI model's own pull-down (model-price.js, its columns lined up).
 // (17:17) Otaku and Fujoshi; Prompt ("custom"): chosen, a field shows under its row for the way of thinking (Leaning) as a prompt
 // ({ model, pattern: "custom", prompt }; of any length from v0.8.23.4.1, T87: until then at most 1000 characters).
+// v0.9.2 (T49): a row the Character made itself ({ ..., by: "character" }; the Character's deliberation.ts newVoiceEntry) is shown with
+// a mark (character.consultMadeByCharacter) and kept so; changed here (its AI model, way of thinking or prompt), it is no longer the
+// Character's own one and is kept without the mark.
 import { alignModelChoices, modelChoiceLabel } from "./model-price.js";
 import { companyIn, followModelIcons } from "./user-icons.js"; // v0.8.19.151: the pull-downs' pictures
 
@@ -24,15 +27,18 @@ const keyOf = (pattern) => pattern[0].toUpperCase() + pattern.slice(1);
 /** A kept entry as a row ({ model, pattern }), or null when it is not one. */
 function rowOf(entry) {
     if (typeof entry === "string") return { model: entry, pattern: "flat" };
-    if (entry && typeof entry.model === "string" && THINKING_PATTERNS.includes(entry.pattern)) return { model: entry.model, pattern: entry.pattern, prompt: promptOf(entry) };
+    if (entry && typeof entry.model === "string" && THINKING_PATTERNS.includes(entry.pattern)) return { model: entry.model, pattern: entry.pattern, prompt: promptOf(entry), ...byOf(entry) };
     return null;
 }
 /** v0.8.19.133: a kept entry's prompt ("" when it has none). */
 function promptOf(entry) { return typeof entry.prompt === "string" ? entry.prompt : ""; }
+/** v0.9.2 (T49): { by: "character" } for an entry the Character made itself, else nothing. */
+function byOf(entry) { return entry.by === "character" ? { by: "character" } : {}; }
 /** v0.8.19.133: a row's prompt field as the card keeps it (only a "custom" one has it). */
 function promptField(row) { return row.pattern === "custom" ? { prompt: row.prompt.trim() } : {}; }
 /** A row as the card keeps it. */
-const entryOf = (row) => (row.pattern === "flat" ? row.model : { model: row.model, pattern: row.pattern, ...promptField(row) });
+// v0.9.2 (T49): with the Character's mark while the row is as it made it (a "custom" one: changedHere takes it off).
+const entryOf = (row) => (row.pattern === "flat" ? row.model : { model: row.model, pattern: row.pattern, ...promptField(row), ...byOf(row) });
 
 function option(value, label, selected) {
     const item = document.createElement("option"); item.value = value; item.textContent = label; item.selected = selected;
@@ -68,23 +74,32 @@ export function installConsultModels({ t }) {
         select.append(...options);
         alignModelChoices(select); // v0.8.19.133: the prices' columns (done once the row is on the page)
         followModelIcons(select, companyIn(usable)); // v0.8.19.151: the model's picture, else its company's
-        select.addEventListener("change", () => { row.model = select.value; keep(); });
+        select.addEventListener("change", () => { row.model = select.value; changedHere(row); keep(); });
         return select;
     }
     // v0.8.19.133: `changed` after a choice (the prompt field shown or hidden)
     function patternSelect(row, changed) {
         const select = document.createElement("select"); select.className = "consult-pattern-select"; select.setAttribute("aria-label", t("character.consultPattern"));
         select.append(...THINKING_PATTERNS.map((pattern) => option(pattern, t(`character.consultPattern${keyOf(pattern)}`), pattern === row.pattern)));
-        select.addEventListener("change", () => { row.pattern = select.value; keep(); changed(); });
+        select.addEventListener("change", () => { row.pattern = select.value; changedHere(row); keep(); changed(); });
         return select;
     }
     /** v0.8.19.133: the field of a "custom" row's way of thinking, shown only while Prompt is chosen. */
     function promptInput(row) {
         const field = document.createElement("textarea"); field.className = "consult-prompt"; field.rows = 2; field.value = row.prompt ?? "";
         field.placeholder = t("character.consultPromptPlaceholder"); field.setAttribute("aria-label", t("character.consultPromptLabel")); field.hidden = row.pattern !== "custom";
-        field.addEventListener("input", () => { row.prompt = field.value; keep(); });
+        field.addEventListener("input", () => { row.prompt = field.value; changedHere(row); keep(); });
         return field;
     }
+    /** v0.9.2 (T49): the mark of a row the Character made itself (hidden once it is changed here). */
+    function madeMark(row) {
+        const mark = document.createElement("span"); mark.className = "consult-made-by-character"; mark.textContent = t("character.consultMadeByCharacter");
+        mark.hidden = row.by !== "character";
+        row.mark = mark;
+        return mark;
+    }
+    /** v0.9.2 (T49): a row changed here is no longer as the Character made it. */
+    function changedHere(row) { delete row.by; if (row.mark) row.mark.hidden = true; }
     function rowElement(row) {
         const item = document.createElement("div"); item.className = "consult-row";
         const remove = document.createElement("button"); remove.type = "button"; remove.className = "small-button danger consult-remove"; remove.textContent = t("common.delete");
@@ -92,6 +107,7 @@ export function installConsultModels({ t }) {
         const prompt = promptInput(row);
         const showPrompt = () => { prompt.hidden = row.pattern !== "custom"; if (!prompt.hidden) prompt.focus(); };
         item.append(modelSelect(row), patternSelect(row, showPrompt), remove, prompt);
+        prompt.before(madeMark(row)); // v0.9.2 (T49): under the row, above the prompt's field
         return item;
     }
     function draw() {

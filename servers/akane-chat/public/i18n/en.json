@@ -469,6 +469,7 @@
     "reload": "Reload",
     "copy": "Copy",
     "copied": "Copied.",
+    "selected": "Selected. Copy it with your device's menu.",
     "close": "Close",
     "loading": "Loading…",
     "failed": "Could not load: {message}",

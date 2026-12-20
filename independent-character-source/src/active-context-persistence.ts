@@ -11,6 +11,7 @@ import { persistenceFromTrace, validTrace, type ActiveContextActivationStoreLike
 import { interestProfileContext, interestProfileHash, validStoredResearchInterest, withResearchInterestContext } from "./research-interest-state.ts";
 import { researchProfileKey, researchTopicText } from "./research-active-context.ts";
 import type { ActiveContextResult } from "./long-term-memory-recall.ts";
+import { topicName } from "./perception.ts";
 import { MAX_STORED_QUERY_VECTORS, validStoredQueryVector, type StoredQueryVector } from "./query-embedding-cache.ts";
 
 export type PersistentAttentionCharacter = {
@@ -124,7 +125,8 @@ function validSelections(selections: StoredActiveContext["result"]["selections"]
     const seen = new Set<string>();
     for (const item of selections) {
         if (!item || !keys.has(item.key) || seen.has(item.key) || typeof item.text !== "string"
-            || !Number.isFinite(item.activation) || item.activation < 0 || item.activation > 1) return false;
+            || !Number.isFinite(item.activation) || item.activation < 0 || item.activation > 1
+            || (item.topic !== undefined && topicName(item.topic) !== item.topic)) return false; // T47: a topic is a name as the Character gave it
         seen.add(item.key);
     }
     return true;

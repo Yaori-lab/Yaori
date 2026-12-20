@@ -5,6 +5,7 @@
 // candidates, a shipped model on every GPU) and Qwen3-Embedding. A model Ollama already has needs nothing; a model in several
 // files needs twice its size (the parts and the joined file, then the joined file and Ollama's copy). Less free space than
 // that: the setup is refused before anything is downloaded; less than that and SPARE_BYTES more: it goes on with a warning.
+// T162: Qwen3-VL-Embedding's files too (servers/local/vl-embedding/models; nothing when its model file is there).
 // Plain JavaScript, English text only.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,7 +31,7 @@ function manifestOf(tag, modelsDir) {
 /** The folders a model goes to: Ollama's (`ollama`: of the product, `service`: of this PC's Ollama) and llm-files. */
 function foldersOf(localDir, platform) {
     const own = place.ollamaModelsDir(localDir);
-    return { own, ollama: platform === 'linux' ? LINUX_SERVICE_MODELS : own, files: path.join(localDir, 'llm-files') };
+    return { own, ollama: platform === 'linux' ? LINUX_SERVICE_MODELS : own, files: path.join(localDir, 'llm-files'), local: localDir };
 }
 /** One candidate to make room for: { label, tag, models (Ollama's folder it goes to), dir (the folder its bytes are on), bytes }. */
 function catalogItem(entry, models, folders) {
@@ -50,7 +51,14 @@ function chosenModels(choices, embeddingModels, folders) {
     ];
     const embedding = on('embedding') ? embeddingModels[c.embedding.size] : null;
     if (embedding) models.push({ label: embedding.label, tag: embedding.tag, models: folders.ollama, dir: folders.ollama, bytes: bytesOf(embedding.download) });
-    return models;
+    return [...models, ...vlEmbeddingItems(c, on, folders)];
+}
+/** T162: Qwen3-VL-Embedding's files ({ label, present: its model file, which says it is here, dir, bytes }), when it is chosen. */
+function vlEmbeddingItems(c, on, folders) {
+    if (!on('vlEmbedding')) return [];
+    const vl = require('./setup-qwen-vl-embedding.js');
+    const size = vl.SIZES.includes(c.vlEmbedding.size) ? c.vlEmbedding.size : vl.DEFAULT_SIZE;
+    return [{ label: vl.MODELS[size].label, present: vl.modelPath(size, folders.local), dir: path.dirname(vl.modelPath(size, folders.local)), bytes: vl.modelBytes(size) }];
 }
 /** The nearest folder of `dir` that is there (the disk it will be on). */
 function existingDir(dir, exists) {
@@ -72,7 +80,7 @@ function freeOn(dir, statfs) {
 function diskCheck(choices, deps = {}) {
     const exists = deps.exists || fs.existsSync;
     const folders = foldersOf(deps.localDir || LOCAL_DIR, deps.platform || process.platform);
-    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(manifestOf(model.tag, model.models)));
+    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models))); // T162: present
     const disks = new Map();
     for (const model of models) {
         const dir = existingDir(model.dir, exists);

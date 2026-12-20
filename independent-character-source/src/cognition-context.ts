@@ -74,14 +74,14 @@ export function buildCognitionConversationContext(
      * one per decision with its own reason). Those within the live window are shown in their place, as SELF_UNSPOKEN.
      */
     ownDecisions: readonly StoredMessage[] = [],
-): { content: string | null; messageCount: number; estimatedTokens: number; messageIds: string[] } {
+): LiveConversation {
     const fixedTokens = estimateInputTokens(fixedInput);
     const history = sinceSleep(targetSpeakerId, profile, given); // v0.8.22.81 (T32): after the Character's boundary after sleep
     // v0.8.15.156 (an error on exceeding the budget would end the conversation): never an error. The fixed part is what must be
     // given (the speaking path fits its memory layers to the budget first, prompt-fit.ts); when it alone is over, the
     // newest message is still given, so the conversation goes on (until 155 this was an error and the Character did not speak).
     if (!history.length || profile.liveMessages === 0) {
-        return { content: null, messageCount: 0, estimatedTokens: fixedTokens, messageIds: [] };
+        return { content: null, earlier: null, newest: null, messageCount: 0, estimatedTokens: fixedTokens, messageIds: [] };
     }
     const lines = liveLines(history.slice(Math.max(0, history.length - profile.liveMessages)), ownDecisions);
     // v0.8.15.36: the trust rules and the SELF_UNSPOKEN rule are said once in each prompt that uses this.
@@ -89,6 +89,7 @@ export function buildCognitionConversationContext(
     // v0.8.15.8: the records and their block are written by prompt-trust.ts (a message cannot pose as another record or end the block).
     let tokens = fixedTokens + estimateInputTokens(header + recordsBlock("live-conversation", [])) + 16;
     const blocks: PromptRecord[] = [];
+    const ownAt: boolean[] = []; // T73: which of the blocks are its own decisions not to speak (the newest message is told apart by it)
     let messageCount = 0;
     const messageIds: string[] = []; // v0.8.22.99 (T31): the messages given, as the boundary of what else of them is given (their pictures)
     for (let i = lines.length - 1; i >= 0; i--) {
@@ -101,9 +102,32 @@ export function buildCognitionConversationContext(
             if (blocks.length) break;
             // v0.8.15.156: the newest message is always given, whole (the one the Character answers), even over the budget.
         }
-        blocks.push(block); tokens += cost;
+        blocks.push(block); ownAt.push(own); tokens += cost;
         if (!own) { messageCount++; messageIds.push(m.id); }
     }
     const content = `${header}${recordsBlock("live-conversation", blocks.reverse())}`;
-    return { content, messageCount, estimatedTokens: estimateInputTokens(fixedInput + "\n\n" + content), messageIds };
+    return { content, ...liveConversationParts(header, blocks, ownAt.reverse()), messageCount, estimatedTokens: estimateInputTokens(fixedInput + "\n\n" + content), messageIds };
+}
+
+/**
+ * T73 (the speaking prompt from its unchanging parts first, so that a local server's cache of the prompt's beginning is used
+ * again): the Live Conversation as two parts, the same records as `content`. `earlier`: the records before the newest message,
+ * under the same header; the next reply's `earlier` begins with the same text and only adds to its end (as long as the window's
+ * first message stays). `newest`: the newest message and the Character's own decisions not to speak taken after it, given last
+ * in the speaking prompt (speech-sections.ts). The speaking path reserves NEWEST_PART_ROOM beside its fixed input, so that the two
+ * parts fit the budget as `content` does.
+ */
+export type LiveConversation = { content: string | null; earlier: string | null; newest: string | null; messageCount: number; estimatedTokens: number; messageIds: string[] };
+const NEWEST_HEADER = "# Live Conversation: newest\n- The newest records of the Live Conversation, in the same form (SELF is this character; PARTICIPANT is a separate named person). The records before them, if any, are under # Live Conversation.\n";
+const NEWEST_KIND = "live-conversation-newest";
+/** T73: the text the newest part adds beside the records themselves (its header and its block), for the budget. */
+export const NEWEST_PART_ROOM = `${NEWEST_HEADER}${recordsBlock(NEWEST_KIND, [])}`;
+function liveConversationParts(header: string, records: readonly PromptRecord[], ownAt: readonly boolean[]): { earlier: string | null; newest: string | null } {
+    const at = ownAt.lastIndexOf(false);
+    if (at < 0) return { earlier: `${header}${recordsBlock("live-conversation", records)}`, newest: null };
+    const earlier = records.slice(0, at), newest = records.slice(at);
+    return {
+        earlier: earlier.length ? `${header}${recordsBlock("live-conversation", earlier)}` : null,
+        newest: `${NEWEST_HEADER}${recordsBlock(NEWEST_KIND, newest)}`,
+    };
 }

@@ -1,6 +1,6 @@
 # `models.json` सेटिंग मैनुअल
 
-लागू संस्करण: Yaori (अस्थायी नाम), पूर्व नाम AkaneChat, v0.9.1.1
+लागू संस्करण: Yaori (अस्थायी नाम), पूर्व नाम AkaneChat, v0.9.3
 
 ## 0. शुरू करने से पहले: स्क्रीन का उपयोग करें
 
@@ -110,7 +110,7 @@ router
 
 ## 4. मॉडल के फ़ील्ड
 
-केवल ये 18 फ़ील्ड स्वीकार किए जाते हैं। कोई भी दूसरा फ़ील्ड (`thinkingLevel` समेत) त्रुटि है।
+केवल ये 25 फ़ील्ड स्वीकार किए जाते हैं। कोई भी दूसरा फ़ील्ड (`thinkingLevel` समेत) त्रुटि है।
 
 | फ़ील्ड | आवश्यक | प्रकार / सीमा | डिफ़ॉल्ट |
 |---|---|---|---|
@@ -119,6 +119,7 @@ router
 | `provider` | हाँ | 3. के आठ में से एक | — |
 | `apiModel` | हाँ | 1–160 वर्ण | — |
 | `auxModel` | हाँ | उसी प्रोवाइडर के किसी मॉडल का `id` | — |
+| `deliberationModel` | नहीं | उसी प्रोवाइडर के किसी मॉडल का `id` (मन की बैठक के बाद जवाब लिखने वाला मॉडल; केवल एक स्तर; → 4.5; साथ आने वाले OpenAI, Anthropic, Meta, xAI और DeepSeek के AI मॉडल अपनी कंपनी का सबसे ऊँचा मॉडल लिखते हैं) | वही AI मॉडल |
 | `apiKeyEnv` | Sakana और local को छोड़कर हाँ | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`; local: `LOCAL_LLM_API_KEY` (इसके बिना भी कॉल होता है) |
 | `fallback` | हाँ | मॉडल `id` की सरणी (ख़ाली हो सकती है) | — |
 | `selectable` | नहीं | true / false | true |
@@ -537,10 +538,11 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) साथ आए `models.json` �
 | `recallFloor` | वैकल्पिक। रिकॉल की निचली सीमा (0 से 1): इस मॉडल के अनुसार कम से कम इतनी समानता वाली स्मृतियाँ और ज्ञान इसके उम्मीदवार होते हैं (कोई इस तक न पहुँचे तो इसके आधे से)। न लिखे जाने पर: dense (`openai`, `google`, `openai-compatible`, `router`) के लिए 0.22, `sparse` के लिए 0 (sparse स्कोर साझा टोकनों के भारों के गुणनफलों का योग है, समानता नहीं, इसलिए 0 से ऊपर कुछ भी उम्मीदवार है)। मॉडल समानता अलग-अलग तरह से देते हैं, इसलिए हर एक की अपनी है। इसे स्क्रीन पर आयामों के बगल में भी बदला जा सकता है |
 | `dense` | वैकल्पिक। केवल `sparse` मॉडल (बूलियन)। `true` होने पर उसके सर्वर से उसी अनुरोध में dense वेक्टर माँगा जाता है; यह भारों वाली उसी पंक्ति में रखा जाता है, और रिकॉल भारों की सूची और dense वेक्टरों की सूची को रैंक के अनुसार मिलाता है। बदलाव स्मृतियाँ और ज्ञान फिर से बनाता है। `false` जैसा लिखा है वैसा रहता है (अपडेट केवल वही जोड़ता है जो लिखा नहीं है)। स्क्रीन पर: विस्तृत सेटिंग्स में "डेंस वेक्टर (dense) भी इस्तेमाल करें" |
 | `denseRecallFloor` | वैकल्पिक। केवल `sparse` मॉडल (0 से 1)। dense सूची की निचली सीमा; छोड़ने पर 0.22 |
-| `vision` | वैकल्पिक। केवल `google` मॉडल (true या false)। `true` होने पर मॉडल उन चित्रों के वेक्टर भी बनाता है जो Character याद रखता है (उसकी चैट में चिपकाए गए PNG); वे शब्दों वाले ही स्थान में होते हैं, इसलिए किसी चित्र को उसमें दिखी चीज़ से खोजा जा सकता है। न लिखा हो तो केवल शब्द |
-| `visionLimits` | वैकल्पिक, केवल `vision` `true` होने पर। मॉडल को दिया जाने वाला सबसे बड़ा चित्र (नीचे "visionLimits" के अनुसार लिखा जाता है; Google मॉडल पर केवल `maxBytes` लागू होता है)। बड़ा चित्र भेजने से पहले उसका आकार-अनुपात रखते हुए पूरा छोटा किया जाता है। साथ आए दोनों मॉडलों में `maxBytes` 14000000 है |
+| `vision` | वैकल्पिक। केवल `google` या `openai-compatible` मॉडल (true या false)। `true` होने पर मॉडल उन चित्रों के वेक्टर भी बनाता है जो Character याद रखता है (उसकी चैट में चिपकाए गए PNG); वे शब्दों वाले ही स्थान में होते हैं, इसलिए किसी चित्र को उसमें दिखी चीज़ से खोजा जा सकता है। न लिखा हो तो केवल शब्द |
+| `visionLimits` | वैकल्पिक, केवल `vision` `true` होने पर। मॉडल को दिया जाने वाला सबसे बड़ा चित्र (नीचे "visionLimits" के अनुसार लिखा जाता है; Google मॉडल पर केवल `maxBytes` लागू होता है)। बड़ा चित्र भेजने से पहले उसका आकार-अनुपात रखते हुए पूरा छोटा किया जाता है। साथ आए दोनों Google मॉडलों में `maxBytes` 14000000 है, दोनों Qwen3-VL-Embedding मॉडलों में `patchSide` 32 और `maxPatches` 1800 (मॉडल का सबसे बड़ा चित्र) |
+| `inputFormat` | वैकल्पिक। केवल `openai-compatible` मॉडल। `qwen3-vl-embedding`: हर पाठ और हर चित्र Qwen3-VL-Embedding के अपने रूप में लिखकर भेजा जाता है ("Represent the user's input." निर्देश के साथ उसका चैट टेम्पलेट), क्योंकि llama.cpp का llama-server जो भेजा जाए उसे वैसे ही मॉडल को देता है। चित्र भागों की एक वस्तु के रूप में जाता है जिसमें PNG data URL होता है (`{"content": [...]}`), हर चित्र का एक वेक्टर। न लिखने पर पाठ जैसा है वैसा भेजा जाता है |
 
-सात साथ आते हैं: OpenAI `text-embedding-3-small` (1536) और `text-embedding-3-large` (3072), 1536 और 3072 आयामों वाला Google `gemini-embedding-2`, और लोकल Qwen3-Embedding 0.6B (1024), 4B (2560) और 8B (4096) (Ollama के मॉडल नाम; `baseUrl` लिखे जाने तक इस्तेमाल लायक नहीं। इन्हें इस PC पर Ollama से चलाने के लिए, सेटिंग्स पेज पर "लोकल AI मॉडल जोड़ें" में "Embedding" के तहत इन्हें सेट करें (यह Ollama इंस्टॉल करता है, मॉडल डाउनलोड करता है, URL `http://127.0.0.1:11434/v1` जाँचता है और उसे सेट करता है)। LAN के किसी दूसरे PC पर Ollama हो तो: उस PC की विंडो में "दूसरे PC के Yaori से इस्तेमाल करने दें", Yaori वाले PC पर "लोकल AI मॉडल जोड़ें" के [लोकल सर्वर / दूसरा PC] में उसके पते के साथ [कनेक्शन जाँचें], और `baseUrl` `http://<that PC's address>:11434/v1` है)। कितने भी लोकल LLM जोड़े जा सकते हैं। लोकल मॉडल के आयाम (`dimensions`) स्क्रीन पर भी दर्ज किए जा सकते हैं। निचली सीमा (`recallFloor`) सातों के लिए 0.22 के साथ आती है। आठवाँ `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` है (कीवर्ड कुंजी; आपके तैयार किए सर्वर का `baseUrl` लिखे जाने पर इस्तेमाल लायक; "लोकल AI मॉडल जोड़ें" में "Embedding" के तहत BGE-M3 इसे इस PC पर इंस्टॉल करता है (वह स्क्रीन `setup-bge-m3-sparse` चलाती है); कभी डिफ़ॉल्ट नहीं, केवल चुने जाने पर इस्तेमाल होता है; यह `"dense": true, "denseRecallFloor": 0.22` के साथ भी आता है, एक ही गणना से BGE-M3 के sparse भार और उसका dense वेक्टर इस्तेमाल करते हुए (ColBERT इस्तेमाल नहीं होता); `sparse` मॉडल का `recallFloor` न लिखे जाने पर 0 है)।
+सात साथ आते हैं: OpenAI `text-embedding-3-small` (1536) और `text-embedding-3-large` (3072), 1536 और 3072 आयामों वाला Google `gemini-embedding-2`, और लोकल Qwen3-Embedding 0.6B (1024), 4B (2560) और 8B (4096) (Ollama के मॉडल नाम; `baseUrl` लिखे जाने तक इस्तेमाल लायक नहीं। इन्हें इस PC पर Ollama से चलाने के लिए, सेटिंग्स पेज पर "लोकल AI मॉडल जोड़ें" में "Embedding" के तहत इन्हें सेट करें (यह Ollama इंस्टॉल करता है, मॉडल डाउनलोड करता है, URL `http://127.0.0.1:11434/v1` जाँचता है और उसे सेट करता है)। LAN के किसी दूसरे PC पर Ollama हो तो: उस PC की विंडो में "दूसरे PC के Yaori से इस्तेमाल करने दें", Yaori वाले PC पर "लोकल AI मॉडल जोड़ें" के [लोकल सर्वर / दूसरा PC] में उसके पते के साथ [कनेक्शन जाँचें], और `baseUrl` `http://<that PC's address>:11434/v1` है)। कितने भी लोकल LLM जोड़े जा सकते हैं। लोकल मॉडल के आयाम (`dimensions`) स्क्रीन पर भी दर्ज किए जा सकते हैं। निचली सीमा (`recallFloor`) सातों के लिए 0.22 के साथ आती है। आठवाँ `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` है (कीवर्ड कुंजी; आपके तैयार किए सर्वर का `baseUrl` लिखे जाने पर इस्तेमाल लायक; "लोकल AI मॉडल जोड़ें" में "Embedding" के तहत BGE-M3 इसे इस PC पर इंस्टॉल करता है (वह स्क्रीन `setup-bge-m3-sparse` चलाती है); कभी डिफ़ॉल्ट नहीं, केवल चुने जाने पर इस्तेमाल होता है; यह `"dense": true, "denseRecallFloor": 0.22` के साथ भी आता है, एक ही गणना से BGE-M3 के sparse भार और उसका dense वेक्टर इस्तेमाल करते हुए (ColBERT इस्तेमाल नहीं होता); `sparse` मॉडल का `recallFloor` न लिखे जाने पर 0 है)। दो स्थानीय Qwen3-VL-Embedding प्रविष्टियाँ, 2B (`qwen3-vl-embedding-2b`, 2048) और 8B (`qwen3-vl-embedding-8b`, 4096), नौवीं और दसवीं (सीमा 0.22), `"vision": true` और `"inputFormat": "qwen3-vl-embedding"` के साथ आती हैं (चित्र और शब्द एक ही स्थान में)। ये Ollama पर नहीं, llama.cpp के llama-server पर चलती हैं और `baseUrl` लिखे जाने तक इस्तेमाल नहीं होतीं: "स्थानीय AI मॉडल जोड़ें" के "Embedding" में "चित्रों का Embedding (Qwen3-VL-Embedding)" इस PC पर एक स्थापित करता है (यह llama.cpp का Vulkan बिल्ड, जो किसी भी निर्माता के GPU पर चलता है, और मॉडल का GGUF व चित्र वाला भाग डाउनलोड करता है, 2B के लिए लगभग 2.7 GB और 8B के लिए 9.2 GB, सर्वर को `http://127.0.0.1:8095/v1` पर शुरू करता है, जिसे उसके बाद start-all शुरू करता है, और उसे सेट करता है)।
 
 **हर AI मॉडल का `embedding`**: सूची की IDs की सरणी (हर एक एक बार)। कई होने पर हर एक अपने वेक्टर बनाता है और याद करते समय सबसे एक साथ सर्च होता है (किसी से भी मिला, तो याद किया गया; समय और लागत संख्या के साथ बढ़ते हैं)। मॉडलों के नतीजे (हर एक अपनी निचली सीमा से कटा हुआ) और कीवर्ड सर्च (BM25) के नतीजे समानता से नहीं, रैंक (RRF) से मिलाए जाते हैं। `[]` कोई इस्तेमाल नहीं करता (केवल टेक्स्ट सर्च)। **इसके बिना, डिफ़ॉल्ट**:
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

@@ -33,8 +33,12 @@ export function embeddingConfigOf(entry: EmbeddingModelEntry): LongMemoryEmbeddi
         ...(entry.baseUrl ? { baseUrl: entry.baseUrl } : {}), ...(entry.dimensions === undefined ? {} : { dimensions: entry.dimensions }),
         ...(entry.recallFloor === undefined ? {} : { recallFloor: entry.recallFloor }),
         ...(entry.timeoutSeconds === undefined ? {} : { timeoutSeconds: entry.timeoutSeconds }), // v0.8.19.74
-        ...(entry.vision === true ? { vision: true, ...(entry.visionLimits ? { visionLimits: entry.visionLimits } : {}) } : {}), // T160
-        ...sparseDenseConfigOf(entry) };
+        ...pictureConfigOf(entry), ...sparseDenseConfigOf(entry) };
+}
+/** T160: a model that embeds pictures, with its largest picture; T162: the form its input is written in. */
+function pictureConfigOf(entry: EmbeddingModelEntry): Pick<LongMemoryEmbeddingConfig, "vision" | "visionLimits" | "inputFormat"> {
+    return { ...(entry.vision === true ? { vision: true, ...(entry.visionLimits ? { visionLimits: entry.visionLimits } : {}) } : {}),
+        ...(entry.inputFormat ? { inputFormat: entry.inputFormat } : {}) };
 }
 /** v0.8.19.191: a sparse model's dense vector (asked for when `dense` is true) and that vector's floor, for the Character. */
 function sparseDenseConfigOf(entry: EmbeddingModelEntry): Pick<LongMemoryEmbeddingConfig, "dense" | "denseRecallFloor"> {
@@ -164,7 +168,16 @@ function localModelChange(raw: unknown, current: readonly EmbeddingModelEntry[])
     const provider = localModelKind(value, known);
     return { id, label: sentText(value, "label") ?? known?.label ?? sentText(value, "model") ?? "", provider, model: sentText(value, "model") ?? "",
         ...localModelSizes(value, provider, known), ...localModelServer(value), ...localModelLimits(value, known),
-        ...sparseDenseChange(value, provider, known) }; // v0.8.19.191
+        ...sparseDenseChange(value, provider, known), ...localModelPictures(known) }; // v0.8.19.191; T162
+}
+/**
+ * T162: what the list says of a local model's pictures (`vision`, `visionLimits`) and of the form of its input (`inputFormat`) stays as
+ * the list has it: the screen sends its server and numbers only, and a model registered there would else take texts only.
+ */
+function localModelPictures(known: EmbeddingModelEntry | undefined): Pick<EmbeddingModelEntry, "vision" | "visionLimits" | "inputFormat"> {
+    if (!known) return {};
+    return { ...(known.vision === undefined ? {} : { vision: known.vision }), ...(known.visionLimits ? { visionLimits: known.visionLimits } : {}),
+        ...(known.inputFormat ? { inputFormat: known.inputFormat } : {}) };
 }
 /** v0.8.15.143: a sparse model of the list keeps its kind (a new one is a local LLM, as before). */
 function localModelKind(value: Record<string, unknown>, known: EmbeddingModelEntry | undefined): "sparse" | "openai-compatible" {

@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat hat nicht geantwortet, daher ist unklar, ob der Charakter registriert wurde. Sein Ordner wurde behalten. Prüfen Sie, ob Akane Chat läuft, und suchen Sie den Charakter dann in der Charakterliste: Ist er dort, wurde er erstellt. Ist er nicht dort, wird der übrig gebliebene Ordner beim nächsten Hinzufügen oder Forken eines Charakters aufgeräumt.",
     "busy": "Gerade wird ein anderer Charakter erstellt.",
     "idInUse": "Ein Charakter mit der ID {id} ist bereits vorhanden.",
+    "imageSize": "Das Bild ist {width} × {height} px groß. Jede Seite des Bildes darf höchstens {max} px lang sein. Wählen Sie ein kleineres Bild oder schneiden Sie einen kleineren Ausschnitt zu.",
     "sourceMissing": "Die installierte IC-Source wurde nicht gefunden. Aktualisieren Sie Yaori mit deploy.",
     "sourceVersion": "IC-Source (v{source}) hat nicht dieselbe Version wie „Charakter hinzufügen“ (v{version}). Aktualisieren Sie Yaori mit deploy.",
     "sourceIncomplete": "In IC-Source fehlt {file}. Aktualisieren Sie Yaori mit deploy.",

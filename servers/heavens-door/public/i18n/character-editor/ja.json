@@ -158,6 +158,7 @@
     "proceduralMemory": "手続記憶（Procedural memory）",
     "consultModelsHint": "［＋］で\"もう一人の自分\"を足し、AIモデルと考え方を選びます。キャラが慎重に考える必要が有ると思ったとき\"もう一人の自分\"を呼び出して緊急脳内会議を開催し、自分の意見をまとめてから慎重に発言します。",
     "consultUnavailable": "{id}（今は使えません）",
+    "consultMadeByCharacter": "このキャラが自分で作りました",
     "consultAdd": "もう一人の自分を追加",
     "consultModel": "AIモデル",
     "consultPattern": "考え方",

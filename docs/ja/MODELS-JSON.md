@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.1.1
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.3
 
 ## 0. はじめに：設定は画面で
 
@@ -110,7 +110,7 @@ router
 
 ## 4. モデル定義の項目
 
-使える項目は次の18個だけです。これ以外の項目（`thinkingLevel` を含む）があるとエラーになります。
+使える項目は次の25個だけです。これ以外の項目（`thinkingLevel` を含む）があるとエラーになります。
 
 | 項目 | 必須 | 型・範囲 | 既定値 |
 |---|---|---|---|
@@ -119,6 +119,7 @@ router
 | `provider` | 必須 | 3. の8つのどれか | — |
 | `apiModel` | 必須 | 1〜160文字 | — |
 | `auxModel` | 必須 | 同じプロバイダのモデルの `id` | — |
+| `deliberationModel` | 任意 | 同じプロバイダのモデルの `id`（脳内会議の後に返事を書く熟考のモデル。1段だけ。→ 4.5。同梱の OpenAI・Anthropic・Meta・xAI・DeepSeek のAIモデルには自社の最上位を書く） | そのAIモデル自身 |
 | `apiKeyEnv` | Sakana・local 以外は必須 | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana は `SAKANA_API_KEY`、local は `LOCAL_LLM_API_KEY`（無くても呼ぶ） |
 | `fallback` | 必須 | モデルの `id` の配列（空でも可） | — |
 | `selectable` | 任意 | true / false | true |
@@ -194,6 +195,9 @@ semantic_revalidation / semantic_extract / research_interest / research_discover
 - **同じプロバイダ** のモデルでなければいけません（違うとエラー）。自分自身を指定しても構いません。
 - たどるのは1段だけです（`auxModel` の `auxModel` は使いません）。
 - Auxモデルの経路は、Auxモデル自身の `fallback` です。
+- 1対1のチャットでは、まず Auxモデルが返事のプロンプトを読み、答え方を選びます：黙る・雑談として答える（Auxモデルがその 1 回で返事を書く）・丁寧に答える（同じプロンプトで AIモデルが書く）・熟考してから答える（脳内会議の後に `deliberationModel` が書く）。`auxModel` が自分自身のときは、AIモデルが 1 回で答えます。
+
+`deliberationModel`（任意）は、キャラが心の中で相談した（脳内会議の）後に返事を書くモデルの `id` です。決まりは `auxModel` と同じで、**同じプロバイダ** のモデル、1段だけです。書かなければ、AIモデル自身が書きます。同梱の OpenAI・Anthropic・Meta・xAI・DeepSeek のAIモデルには、自社の最上位（GPT 6.3 Astra・Claude Fable 5.2・Muse Wonder・Grok 4.7・DeepSeek V4 Pro）を書いています（最上位そのものと、軽い `claude-opus-4-8-aux` には書いていません）。
 
 ### 4.6 `apiKeyEnv`
 
@@ -539,10 +543,11 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 | `recallFloor` | 任意。想起の下限（0〜1）。このモデルの類似度がこれ以上の記憶・知識を、このモデルの候補にします（どれも届かないときはその半分から）。省略時は dense（`openai`・`google`・`openai-compatible`・`router`）が 0.22、`sparse` が 0（sparse の点は類似度ではなく共通トークンの重みの積の合計なので、0 より大きければ候補）。モデルによって類似度の出方が違うので、モデルごとに決めます。画面の次元数の隣でも変えられます |
 | `dense` | 任意。`sparse` のものだけ（真偽値）。`true` なら、サーバに同じ要求で dense（密ベクトル）も頼み、重みと同じ 1 行に保存し、思い出すときは重みの一覧と dense の一覧を順位で合わせます。切り替えると記憶・知識を作り直します。`false` も書いたまま残ります（更新は書いていない項目だけを足すため）。画面の［詳細設定］の「密ベクトル（dense）も使う」 |
 | `denseRecallFloor` | 任意。`sparse` のものだけ（0〜1）。dense の一覧の下限。省略時は 0.22 |
-| `vision` | 任意。`google` のものだけ（真偽値）。`true` なら、そのモデルで、キャラが覚えている絵（チャットに貼られた PNG）にもベクトルを作ります（言葉と同じ空間に入るので、絵をその中身で探せます）。省略時は言葉だけ |
-| `visionLimits` | 任意。`vision` が `true` のときだけ。渡す絵の最大（書き方は下の「visionLimits」と同じ。Google のモデルには `maxBytes` だけが当たります）。これより大きな絵は、形を保って縮めてから渡します。出荷時の 2 つは `maxBytes` 14000000 |
+| `vision` | 任意。`google` と `openai-compatible` のものだけ（真偽値）。`true` なら、そのモデルで、キャラが覚えている絵（チャットに貼られた PNG）にもベクトルを作ります（言葉と同じ空間に入るので、絵をその中身で探せます）。省略時は言葉だけ |
+| `visionLimits` | 任意。`vision` が `true` のときだけ。渡す絵の最大（書き方は下の「visionLimits」と同じ。Google のモデルには `maxBytes` だけが当たります）。これより大きな絵は、形を保って縮めてから渡します。出荷時は Google の 2 つが `maxBytes` 14000000、Qwen3-VL-Embedding の 2 つが `patchSide` 32・`maxPatches` 1800（そのモデルの最大の絵） |
+| `inputFormat` | 任意。`openai-compatible` のものだけ。`qwen3-vl-embedding`：言葉も絵も Qwen3-VL-Embedding の決まった形（指示「Represent the user's input.」を付けたチャットの形）に書いて送ります（llama.cpp の llama-server は、送られたものをそのままモデルに入れるため）。絵は PNG を data URL にした部品の組（`{"content": [...]}`）で送り、1 枚に 1 つのベクトルを受け取ります。省略時は言葉をそのまま送ります |
 
-出荷時の一覧は 7 つです：OpenAI `text-embedding-3-small`（1536）・`text-embedding-3-large`（3072）、Google `gemini-embedding-2` の 1536 次元・3072 次元、ローカルの Qwen3-Embedding 0.6B（1024）・4B（2560）・8B（4096）（Ollama のモデル名。`baseUrl` を書くまでは使えません。この PC の Ollama で動かすには、設定のページの「ローカルAIモデルの追加」の「Embedding」で入れます（Ollama を入れてモデルを取り、URL `http://127.0.0.1:11434/v1` を確かめて設定します）。Ollama が LAN の別の PC にあるときは、その PC の窓で「ほかの PC の Yaori から使う」、Yaori の PC では「ローカルAIモデルの追加」の［ローカルサーバ／別 PC］にアドレスを入れて［接続を確認］。`baseUrl` は `http://<その PC のアドレス>:11434/v1`）。ローカル LLM はいくつでも足せます。ローカルのものの次元数（`dimensions`）は、画面でも入れられます。下限（`recallFloor`）は 7 つとも 0.22 で出荷します。8 つ目に `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` があります（キーワードの枠。用意したサーバの `baseUrl` を書くと使えます。この PC にサーバを入れるには「ローカルAIモデルの追加」の「Embedding」の BGE-M3（`setup-bge-m3-sparse` を、その画面が実行します）。既定には選ばれず、チェックしたときだけ使います。`"dense": true, "denseRecallFloor": 0.22` も付けて出荷し、BGE-M3 の sparse の重みと dense を同じ 1 回の計算で使います（ColBERT は使いません）。`sparse` の `recallFloor` を書かないときは 0）。Google `gemini-embedding-2` の 2 つは `"vision": true` で出荷します（絵も入れられるモデルです）。
+出荷時の一覧は 7 つです：OpenAI `text-embedding-3-small`（1536）・`text-embedding-3-large`（3072）、Google `gemini-embedding-2` の 1536 次元・3072 次元、ローカルの Qwen3-Embedding 0.6B（1024）・4B（2560）・8B（4096）（Ollama のモデル名。`baseUrl` を書くまでは使えません。この PC の Ollama で動かすには、設定のページの「ローカルAIモデルの追加」の「Embedding」で入れます（Ollama を入れてモデルを取り、URL `http://127.0.0.1:11434/v1` を確かめて設定します）。Ollama が LAN の別の PC にあるときは、その PC の窓で「ほかの PC の Yaori から使う」、Yaori の PC では「ローカルAIモデルの追加」の［ローカルサーバ／別 PC］にアドレスを入れて［接続を確認］。`baseUrl` は `http://<その PC のアドレス>:11434/v1`）。ローカル LLM はいくつでも足せます。ローカルのものの次元数（`dimensions`）は、画面でも入れられます。下限（`recallFloor`）は 7 つとも 0.22 で出荷します。8 つ目に `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` があります（キーワードの枠。用意したサーバの `baseUrl` を書くと使えます。この PC にサーバを入れるには「ローカルAIモデルの追加」の「Embedding」の BGE-M3（`setup-bge-m3-sparse` を、その画面が実行します）。既定には選ばれず、チェックしたときだけ使います。`"dense": true, "denseRecallFloor": 0.22` も付けて出荷し、BGE-M3 の sparse の重みと dense を同じ 1 回の計算で使います（ColBERT は使いません）。`sparse` の `recallFloor` を書かないときは 0）。Google `gemini-embedding-2` の 2 つは `"vision": true` で出荷します（絵も入れられるモデルです）。ローカルの Qwen3-VL-Embedding 2B（`qwen3-vl-embedding-2b`、2048）・8B（`qwen3-vl-embedding-8b`、4096）（9 個目と 10 個目。下限は 0.22）の 2 つは `"vision": true` と `"inputFormat": "qwen3-vl-embedding"` で出荷します（絵と言葉を 1 つの空間に入れます）。Ollama ではなく llama.cpp の llama-server で動き、`baseUrl` を書くまでは使えません。この PC に入れるには「ローカルAIモデルの追加」の「Embedding」の「画像の Embedding（Qwen3-VL-Embedding）」で入れます（どのメーカーの GPU でも動く llama.cpp の Vulkan 版と、モデルの GGUF と画像の部分（2B は約 2.7 GB、8B は約 9.2 GB）を取り、サーバを `http://127.0.0.1:8095/v1` で起こし（それからは start-all が起こします）、設定します）。
 
 **各AIモデルの `embedding`**: 一覧の ID の配列（重ならないこと）。複数書くと、それぞれのモデルでベクトルを作り、思い出すときは全部で同時に探します（どれかで見つかれば思い出します。モデルの数だけ時間と料金がかかります）。各モデルの結果（そのモデルの下限で切ったもの）とキーワード検索（BM25）の結果は、類似度ではなく順位で合わせます（RRF）。`[]` は使いません（文字による検索だけ）。**書かないときは既定**です：
 
@@ -726,8 +731,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
-    vision: boolean (google only)
+    vision: boolean (google, openai-compatible)
     visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -735,6 +741,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

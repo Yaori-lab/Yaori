@@ -58,5 +58,38 @@ export async function pageLanguage(acceptLanguage: string, settingsFile = AKANE_
 
 /** The page with its <html lang> set to `lang`. */
 export function withPageLanguage(body: Buffer, lang: string): Buffer {
-    return Buffer.from(body.toString("utf8").replace(/<html lang="[^"]*">/u, `<html lang="${tagOf(lang) || "en"}">`), "utf8");
+    return Buffer.from(body.toString("utf8").replace(/<html lang="[^"]*"/u, `<html lang="${tagOf(lang) || "en"}"`), "utf8");
+}
+
+/**
+ * T135 (AI Model Activity no longer follows the light or dark mode of the other screens): its look is the era taste Akane Chat keeps
+ * (config/settings.json ui.llmActivityTaste, chosen in Settings; Akane Chat checks it is one of its tastes). Asked of Akane Chat
+ * (GET /api/ui/llm-activity-taste) for the page (data-taste on its <html>) and for the page's own question (GET /api/taste, when it
+ * comes back to the front). Akane Chat not answering, or answering no taste: "" (the page keeps the taste it shows; the file's is
+ * the 70s, Akane Chat's default).
+ */
+const TASTE_WORD = /^[a-z0-9]{1,20}$/u;
+export async function pageTaste(settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 1500): Promise<string> {
+    const port = akaneChatPort(settingsFile);
+    try {
+        const response = await fetch(`http://127.0.0.1:${port}/api/ui/llm-activity-taste`, { signal: AbortSignal.timeout(timeoutMs) });
+        const taste = ((await response.json()) as { taste?: unknown }).taste;
+        if (response.ok && typeof taste === "string" && TASTE_WORD.test(taste)) return taste;
+    } catch { /* Akane Chat does not run (or has no port) */ }
+    return "";
+}
+/** The page with data-taste on its <html> set to `taste` ("": as the file has it). */
+export function withPageTaste(body: Buffer, taste: string): Buffer {
+    if (!TASTE_WORD.test(taste)) return body;
+    return Buffer.from(body.toString("utf8").replace(/(<html [^>]*)data-taste="[^"]*"/u, `$1data-taste="${taste}"`), "utf8");
+}
+/** The page as it is served (by this server and by its standby): in the UI language and the taste, both asked of Akane Chat at once. */
+export async function servedPage(body: Buffer, acceptLanguage: string): Promise<Buffer> {
+    const [lang, taste] = await Promise.all([pageLanguage(acceptLanguage), pageTaste()]);
+    return withPageTaste(withPageLanguage(body, lang), taste);
+}
+/** T135: the answer of GET /api/taste: [status, body]. */
+export async function tasteAnswer(): Promise<[number, Record<string, string>]> {
+    const taste = await pageTaste();
+    return taste ? [200, { taste }] : [503, { error: "Akane Chat did not answer the taste of AI Model Activity." }];
 }

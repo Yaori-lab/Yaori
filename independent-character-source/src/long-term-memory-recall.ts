@@ -22,6 +22,8 @@ import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 import { recallWordingForChat, type RecallWording } from "./recall-language.ts";
 import { associatedMemoryIds, associationSteps } from "./concept-map.ts"; // v0.8.19.233
 import { promptRecord, promptRecordHeader, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
+import { earlierViewKey, earlierViewsFor, withEarlierViewsBelow } from "./memory-correction.ts"; // T35
+import { topicBlocks } from "./perception.ts";
 
 const RECALL_QUERY_MESSAGES = 6;
 export const RECALL_QUERY_MAX_CHARS = EMBEDDING_INPUT_MAX_CHARS; // v0.8.22.83 (R13): the one length
@@ -59,6 +61,8 @@ export type ActiveContextSelection = {
     text: string;
     /** v0.5.7 human-attention share after source-aware LLM balancing. */
     attentionWeight?: number;
+    /** T47: the short name of the topic the Character puts this interest under (none named yet: left out). */
+    topic?: string;
 };
 
 export type ActiveContextResult = {
@@ -326,6 +330,10 @@ type ActiveContextInput = {
     retrievedLongMemory?: RetrievedLongMemory;
     /** v0.7.2.4: accepted carry-over topics that must keep an attention slot while their normal decay remains eligible. */
     pinnedCandidateKeys?: ReadonlySet<string>;
+    /** T47: the topic names the Character gave its interests before, by key (kept while it gives no other). */
+    knownTopics?: ReadonlyMap<string, string>;
+    /** T47: the topic the Character last said is in front of its mind in this chat: its interests' block comes first. */
+    frontTopic?: string | null;
 };
 
 // v0.8.19.205: buildActiveContext in its steps (the candidates, their scores, the choice, the weighing, what is written of it).
@@ -509,8 +517,8 @@ function activeContextRecord(candidate: ScoredCandidate, characterId: CharacterI
     return promptRecord([label, occurred, ...(inherited ? [`shared-origin=${sourceName}`] : []), ...cognitiveFields], candidate.text);
 }
 
-/** The Active Context as the speaking model reads it. */
-function attentionContentOf(chosen: ChosenActiveContext, characterName: string, chunks: readonly PromptRecord[]): string {
+/** The Active Context as the speaking model reads it (T47: its records by topic, the topic in front first). */
+function attentionContentOf(chosen: ChosenActiveContext, characterName: string, chunks: ReadonlyArray<{ topic?: string; record: PromptRecord }>): string {
     const { domainWeighting, activeChunks, selected } = chosen;
     const externalCognitiveLine = domainWeighting?.external
         ? `- Treat the current attachment/reopened source as an external stimulus that does not consume one of the ${activeChunks} interest slots. attention=${domainWeighting.external.attentionWeight.toFixed(3)}. Together with selected interests, attention sums to 1.\n`
@@ -528,11 +536,12 @@ function attentionContentOf(chosen: ChosenActiveContext, characterName: string, 
         externalCognitiveLine +
         `- EPISODIC-PREFORK-SHARED is self-history inherited from the same origin before a Fork split. Even if a source-branch person name remains, treat the pre-fork experience as your own past while preserving the recorded historical name and acting/speaking agent.\n` +
         `- EPISODIC-CONFLICT / EPISODIC-PREFORK-SHARED-CONFLICT indicates an unresolved contradiction with another ACTIVE memory. Do not state it alone as settled fact; treat it as uncertain until current conversation or an explicit correction resolves it.\n` +
-        recordsBlock("active-context", chunks);
+        (chunks.some((chunk) => chunk.topic) ? `- The records are grouped by the topics you gave them (each block's label); the topic in front of your mind now comes first.\n` : "") +
+        topicBlocks("active-context", chunks, chosen.input.frontTopic);
 }
 
 /** One selected candidate as the result tells it (diagnostics, the Speaker Selector's preview). */
-function selectionOf(candidate: ScoredCandidate, weighted: DomainWeightedItem | undefined): ActiveContextSelection {
+function selectionOf(candidate: ScoredCandidate, weighted: DomainWeightedItem | undefined, topic: string | undefined): ActiveContextSelection {
     return {
         key: candidate.key,
         layer: candidate.layer,
@@ -546,7 +555,13 @@ function selectionOf(candidate: ScoredCandidate, weighted: DomainWeightedItem | 
         ...(weighted ? {
             attentionWeight: weighted.attentionWeight,
         } : {}),
+        ...(topic ? { topic } : {}),
     };
+}
+
+/** T47: the topic of a selected interest: the one the Character named now, else the one it gave before. */
+function topicOf(input: ActiveContextInput, key: string, weighted: DomainWeightedItem | undefined): string | undefined {
+    return weighted?.topic ?? input.knownTopics?.get(key);
 }
 
 /** The trace a selected candidate has for the research projection: the new one, the stored one, the carried one, or its own beginning. */
@@ -577,7 +592,18 @@ function selectionLogText(item: ActiveContextSelection): string {
     return `${item.layer}:${item.key.slice(item.layer.length + 1, item.layer.length + 13)} ` +
         `rel=${item.relevance.toFixed(2)} imp=${item.importance.toFixed(2)} ` +
         `persist=${item.persistence.toFixed(2)} act=${item.activation.toFixed(2)}${item.reactivated ? "*" : ""}` +
-        (item.attentionWeight !== undefined ? ` share=${item.attentionWeight.toFixed(2)}` : "");
+        (item.attentionWeight !== undefined ? ` share=${item.attentionWeight.toFixed(2)}` : "") +
+        (item.topic ? ` topic=${JSON.stringify(item.topic)}` : ""); // T47
+}
+
+/** The diagnostic line of what was selected (T47: from selectedActiveContext, by its parts). */
+function logSelections(chosen: ChosenActiveContext, characterName: string, selections: readonly ActiveContextSelection[]): void {
+    const { selected, activeChunks, domainWeighting } = chosen;
+    console.log(
+        `[ActiveContext] ${characterName}: ${selected.length}/${activeChunks} selected; ` +
+        selections.map(selectionLogText).join(" | ") +
+        (domainWeighting?.external ? ` | external share=${domainWeighting.external.attentionWeight.toFixed(2)}` : ""),
+    );
 }
 
 /** What was selected, as the result: the prompt's text, the selections, the research projection, the counts. */
@@ -585,23 +611,20 @@ function selectedActiveContext(chosen: ChosenActiveContext): ActiveContextResult
     const { input, activeChunks, selected, domainWeighting } = chosen;
     const characterName = CHARACTERS[input.characterId]?.name ?? input.characterId;
     const weightedByKey = new Map(domainWeighting?.items.map((item) => [item.key, item]) ?? []);
-    const chunks = selected.map((candidate) => activeContextRecord(candidate, input.characterId, weightedByKey.get(candidate.key)));
-    const attentionContent = attentionContentOf(chosen, characterName, chunks);
+    // T35: the selected long-term memories' earlier views, read once (memory-correction.ts)
+    const earlier = earlierViewsFor(selected.flatMap((candidate) => candidate.layer === "long" ? [{ characterId: candidate.ownerCharacterId, id: candidate.id }] : []));
+    const chunks = selected.map((candidate) => ({ topic: topicOf(input, candidate.key, weightedByKey.get(candidate.key)),
+        record: withEarlierViewsBelow(activeContextRecord(candidate, input.characterId, weightedByKey.get(candidate.key)),
+            candidate.layer === "long" ? earlier.get(earlierViewKey(candidate.ownerCharacterId, candidate.id)) : undefined) }));
     let content = input.memoryOnly
-        ? `# Retrieved episodic memory\n- These are retrieved records, not current attention. Preserve speaker identity and source conflicts.\n${recordsBlock("retrieved-episodic-memory", chunks)}`
-        : attentionContent;
-    const selections = selected.map((candidate) => selectionOf(candidate, weightedByKey.get(candidate.key)));
+        ? `# Retrieved episodic memory\n- These are retrieved records, not current attention. Preserve speaker identity and source conflicts.\n${recordsBlock("retrieved-episodic-memory", chunks.map((chunk) => chunk.record))}`
+        : attentionContentOf(chosen, characterName, chunks);
+    const selections = selected.map((candidate, index) => selectionOf(candidate, weightedByKey.get(candidate.key), chunks[index]!.topic));
     const researchSnapshot = input.memoryOnly ? undefined : researchSnapshotOf(chosen);
     const interestBaseContent = content;
     if (!input.memoryOnly) content = withResearchInterestContext(content, researchSnapshot?.items ?? [])!;
     const recentChunks = selected.filter((candidate) => candidate.layer === "recent").length;
-    if (input.logSelection !== false) {
-        console.log(
-            `[ActiveContext] ${characterName}: ${selected.length}/${activeChunks} selected; ` +
-            selections.map(selectionLogText).join(" | ") +
-            (domainWeighting?.external ? ` | external share=${domainWeighting.external.attentionWeight.toFixed(2)}` : ""),
-        );
-    }
+    if (input.logSelection !== false) logSelections(chosen, characterName, selections);
     return {
         ...(researchSnapshot ? { researchSnapshot } : {}),
         content, interestBaseContent,
@@ -942,7 +965,9 @@ export class LongTermMemoryRecall {
                     relevance: candidate.relevance,
                     importance: candidate.importance,
                     persistence: candidate.persistence,
+                    ...(input.knownTopics?.get(candidate.key) ? { topic: input.knownTopics.get(candidate.key) } : {}),
                 })),
+                frontTopic: input.frontTopic,
                 targetCount: Math.min(activeChunks, shortlist.length),
                 externalAttentionContext: input.externalAttentionContext,
                 semanticKnowledgeContext: input.semanticKnowledgeContext,

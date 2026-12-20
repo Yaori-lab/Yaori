@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.1.1
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.3
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -110,7 +110,7 @@ Definisi modelnya sendiri tetap ada.
 
 ## 4. Field model
 
-Hanya 18 field ini yang diterima. Field lain apa pun (termasuk `thinkingLevel`) adalah galat.
+Hanya 25 field ini yang diterima. Field lain apa pun (termasuk `thinkingLevel`) adalah galat.
 
 | Field | Wajib | Tipe / rentang | Bawaan |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Hanya 18 field ini yang diterima. Field lain apa pun (termasuk `thinkingLevel`) 
 | `provider` | ya | salah satu dari delapan di bagian 3. | — |
 | `apiModel` | ya | 1–160 karakter | — |
 | `auxModel` | ya | `id` model dari penyedia yang sama | — |
+| `deliberationModel` | tidak | `id` model dari penyedia yang sama (model yang menulis balasan setelah rapat batin; hanya satu tingkat; → 4.5; model AI bawaan OpenAI, Anthropic, Meta, xAI, dan DeepSeek menuliskan model teratas pembuatnya) | model AI itu sendiri |
 | `apiKeyEnv` | ya, kecuali Sakana dan local | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`; local: `LOCAL_LLM_API_KEY` (juga dipanggil tanpa kunci) |
 | `fallback` | ya | array `id` model (boleh kosong) | — |
 | `selectable` | tidak | true / false | true |
@@ -537,10 +538,11 @@ Model Embedding yang dipakai untuk mengingat memori jangka panjang dan memori ri
 | `recallFloor` | Opsional. Batas bawah pengingatan (0 sampai 1): memori dan pengetahuan dengan kemiripan setidaknya sebesar ini menurut model ini menjadi kandidatnya (mulai dari setengahnya bila tidak ada yang mencapainya). Bila tidak ditulis: 0.22 untuk dense (`openai`, `google`, `openai-compatible`, `router`), 0 untuk `sparse` (skor sparse adalah jumlah hasil kali bobot token yang sama, bukan kemiripan, jadi apa pun di atas 0 adalah kandidat). Model memberi kemiripan dengan cara berbeda, jadi masing-masing punya nilainya sendiri. Bisa juga diubah di layar di sebelah dimensi |
 | `dense` | Opsional. Hanya model `sparse` (boolean). Bila `true`, servernya diminta vektor padat (dense) dalam permintaan yang sama; vektor itu disimpan di baris yang sama dengan bobotnya, dan pengingatan menggabungkan daftar bobot dan daftar vektor padat berdasarkan peringkat. Perubahan membuat ulang memori dan pengetahuan. `false` tetap seperti yang ditulis (pembaruan hanya menambahkan yang belum ditulis). Di layar: "Pakai juga vektor padat (dense)" di Pengaturan lanjutan |
 | `denseRecallFloor` | Opsional. Hanya model `sparse` (0 sampai 1). Batas bawah daftar dense; 0.22 bila dihilangkan |
-| `vision` | Opsional. Hanya model `google` (true atau false). Jika `true`, model juga membuat vektor dari gambar yang diingat Character (PNG yang ditempel di obrolannya); vektor itu berada di ruang yang sama dengan kata, sehingga gambar bisa ditemukan dari apa yang ditampilkannya. Hanya kata jika tidak ditulis |
-| `visionLimits` | Opsional, hanya dengan `vision` `true`. Gambar terbesar yang diberikan ke model (ditulis seperti di bawah "visionLimits"; model Google hanya dibatasi `maxBytes`). Gambar yang lebih besar diperkecil utuh, dengan bentuk tetap, sebelum dikirim. Dua yang disertakan memiliki `maxBytes` 14000000 |
+| `vision` | Opsional. Hanya model `google` atau `openai-compatible` (true atau false). Jika `true`, model juga membuat vektor dari gambar yang diingat Character (PNG yang ditempel di obrolannya); vektor itu berada di ruang yang sama dengan kata, sehingga gambar bisa ditemukan dari apa yang ditampilkannya. Hanya kata jika tidak ditulis |
+| `visionLimits` | Opsional, hanya dengan `vision` `true`. Gambar terbesar yang diberikan ke model (ditulis seperti di bawah "visionLimits"; model Google hanya dibatasi `maxBytes`). Gambar yang lebih besar diperkecil utuh, dengan bentuk tetap, sebelum dikirim. Dua model Google yang disertakan memiliki `maxBytes` 14000000, dua model Qwen3-VL-Embedding `patchSide` 32 dan `maxPatches` 1800 (gambar terbesar model itu) |
+| `inputFormat` | Opsional. Hanya model `openai-compatible`. `qwen3-vl-embedding`: setiap teks dan setiap gambar dikirim dalam bentuk khas Qwen3-VL-Embedding (templat obrolannya dengan instruksi "Represent the user's input."), karena llama-server dari llama.cpp memberikan apa yang dikirim kepada model apa adanya. Gambar dikirim sebagai objek bagian-bagian dengan PNG sebagai data URL (`{"content": [...]}`), satu vektor per gambar. Tanpa ini, teks dikirim apa adanya |
 
-Tujuh dibawa: OpenAI `text-embedding-3-small` (1536) dan `text-embedding-3-large` (3072), Google `gemini-embedding-2` dengan 1536 dan 3072 dimensi, serta Qwen3-Embedding lokal 0.6B (1024), 4B (2560), dan 8B (4096) (nama model Ollama; tidak bisa dipakai sampai `baseUrl` ditulis. Untuk menjalankannya dengan Ollama di PC ini, pasang di "Embedding" pada "Tambah model AI lokal" di halaman Pengaturan (memasang Ollama, mengunduh model, memeriksa URL `http://127.0.0.1:11434/v1` dan mengaturnya). Dengan Ollama di PC lain di LAN: "Dipakai dari Yaori di PC lain" di jendela PC itu, [Periksa koneksi] dengan alamatnya di [Server lokal / PC lain] pada "Tambah model AI lokal" di PC Yaori, dan `baseUrl` adalah `http://<that PC's address>:11434/v1`). LLM lokal bisa ditambahkan berapa pun banyaknya. Dimensi (`dimensions`) model lokal juga bisa dimasukkan di layar. Batas bawah (`recallFloor`) dibawa dengan nilai 0.22 untuk ketujuhnya. Yang kedelapan adalah `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (kunci kata kunci; bisa dipakai begitu `baseUrl` server yang Anda siapkan ditulis; BGE-M3 di "Embedding" pada "Tambah model AI lokal" memasangnya di PC ini (layar itu menjalankan `setup-bge-m3-sparse`); tidak pernah menjadi bawaan, hanya dipakai bila dicentang; ia juga dibawa dengan `"dense": true, "denseRecallFloor": 0.22`, memakai bobot sparse BGE-M3 dan vektor padatnya dari komputasi yang sama (ColBERT tidak dipakai); `recallFloor` model `sparse` bernilai 0 bila tidak ditulis).
+Tujuh dibawa: OpenAI `text-embedding-3-small` (1536) dan `text-embedding-3-large` (3072), Google `gemini-embedding-2` dengan 1536 dan 3072 dimensi, serta Qwen3-Embedding lokal 0.6B (1024), 4B (2560), dan 8B (4096) (nama model Ollama; tidak bisa dipakai sampai `baseUrl` ditulis. Untuk menjalankannya dengan Ollama di PC ini, pasang di "Embedding" pada "Tambah model AI lokal" di halaman Pengaturan (memasang Ollama, mengunduh model, memeriksa URL `http://127.0.0.1:11434/v1` dan mengaturnya). Dengan Ollama di PC lain di LAN: "Dipakai dari Yaori di PC lain" di jendela PC itu, [Periksa koneksi] dengan alamatnya di [Server lokal / PC lain] pada "Tambah model AI lokal" di PC Yaori, dan `baseUrl` adalah `http://<that PC's address>:11434/v1`). LLM lokal bisa ditambahkan berapa pun banyaknya. Dimensi (`dimensions`) model lokal juga bisa dimasukkan di layar. Batas bawah (`recallFloor`) dibawa dengan nilai 0.22 untuk ketujuhnya. Yang kedelapan adalah `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (kunci kata kunci; bisa dipakai begitu `baseUrl` server yang Anda siapkan ditulis; BGE-M3 di "Embedding" pada "Tambah model AI lokal" memasangnya di PC ini (layar itu menjalankan `setup-bge-m3-sparse`); tidak pernah menjadi bawaan, hanya dipakai bila dicentang; ia juga dibawa dengan `"dense": true, "denseRecallFloor": 0.22`, memakai bobot sparse BGE-M3 dan vektor padatnya dari komputasi yang sama (ColBERT tidak dipakai); `recallFloor` model `sparse` bernilai 0 bila tidak ditulis). Dua entri lokal Qwen3-VL-Embedding, 2B (`qwen3-vl-embedding-2b`, 2048) dan 8B (`qwen3-vl-embedding-8b`, 4096), yang kesembilan dan kesepuluh (ambang 0,22), disertakan dengan `"vision": true` dan `"inputFormat": "qwen3-vl-embedding"` (gambar dan kata dalam satu ruang). Keduanya berjalan di llama-server dari llama.cpp, bukan di Ollama, dan belum bisa dipakai sampai `baseUrl` ditulis: "Embedding gambar (Qwen3-VL-Embedding)" di bagian "Embedding" pada "Tambah model AI lokal" memasang salah satunya di PC ini (mengunduh versi Vulkan llama.cpp, yang berjalan di GPU merek apa pun, serta GGUF dan bagian visual model, sekitar 2,7 GB untuk 2B dan 9,2 GB untuk 8B, menjalankan server di `http://127.0.0.1:8095/v1`, yang sejak itu dijalankan start-all, dan menyetelnya).
 
 **`embedding` setiap model AI**: array ID dari daftar (masing-masing sekali). Bila ada beberapa, masing-masing membuat vektornya sendiri dan pengingatan mencari dengan semuanya sekaligus (ditemukan oleh salah satu, diingat; waktu dan biaya bertambah sesuai jumlahnya). Hasil model-model itu (masing-masing dipotong oleh batas bawahnya sendiri) dan hasil pencarian kata kunci (BM25) digabungkan berdasarkan peringkat (RRF), bukan kemiripan. `[]` tidak memakai satu pun (hanya pencarian teks). **Tanpanya, bawaannya**:
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

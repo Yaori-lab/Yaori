@@ -15,8 +15,8 @@ import { appendLlmActivityDebugLog } from "./debug-log.ts";
 import { llmActivitySettings, monitorOrigin } from "./service-settings.ts";
 import { callLogMonth, isCallLogMonth, type CallLog } from "./call-log.ts";
 import { loadPriceBook, type PriceBook } from "./model-prices.ts";
-import { pageLanguage, withPageLanguage, akaneChatUrl } from "./page-language.ts"; // v0.8.19.153: <html lang> in the UI language
-import { refuseForeignHost } from "./loopback-host.ts";
+import { servedPage, tasteAnswer, akaneChatUrl } from "./page-language.ts"; // v0.8.19.153: <html lang> in the UI language; T135: and the taste
+import { browserHostName, isOwnOrigin, listenHost, refuseForeignHost } from "./loopback-host.ts";
 import { MONITOR_ROOT, SECURITY_HEADERS, STATIC_FILES } from "./monitor-files.ts"; // v0.8.19.167: shared with standby.ts
 import { createScreenPresence } from "./screen-presence.ts"; // v0.8.19.158
 import { DEFAULT_MODEL_COLORS_FILE, ModelColors } from "./model-colors.ts"; // v0.8.19.59
@@ -121,18 +121,7 @@ function parseRecentLimit(req: IncomingMessage): number {
     }
 }
 
-function isAllowedBrowserOrigin(req: IncomingMessage): boolean {
-    const origin = req.headers.origin;
-    if (!origin) return true;
-    try {
-        const value = new URL(origin);
-        return ["127.0.0.1", "localhost", "[::1]"].includes(value.hostname)
-            && value.port === String(monitorPort())
-            && ["http:", "https:"].includes(value.protocol);
-    } catch {
-        return false;
-    }
-}
+function isAllowedBrowserOrigin(req: IncomingMessage): boolean { return isOwnOrigin(req.headers.origin, monitorPort()); } // T192: this PC's LAN addresses too, while served
 
 function mutationAllowed(req: IncomingMessage, res: ServerResponse): boolean {
     if (!isAllowedBrowserOrigin(req)) {
@@ -311,10 +300,10 @@ export function llmMonitorStatePayload(recentLimit: number): unknown {
     };
 }
 
-/** v0.8.19.153: the page in the UI language (<html lang>; its words stay English), the other files as they are. */
+/** v0.8.19.153: the page in the UI language (<html lang>; its words stay English), T135: in its taste; the other files as they are. */
 async function staticBody(file: string, acceptLanguage: string): Promise<Buffer> {
     const body = await readFile(path.join(MONITOR_ROOT, file));
-    return file === "index.html" ? withPageLanguage(body, await pageLanguage(acceptLanguage)) : body;
+    return file === "index.html" ? servedPage(body, acceptLanguage) : body;
 }
 
 /** v0.8.19.153: the request's Accept-Language ("*" when it has none). */
@@ -431,10 +420,11 @@ function answerUsage(res: ServerResponse, url: URL, options: LlmMonitorServerOpt
 async function answerGet(req: IncomingMessage, res: ServerResponse, url: URL, options: LlmMonitorServerOptions, modelColors: ModelColors): Promise<void> {
     if (url.pathname === "/api/state") {
         // v0.8.19.59: and the chosen colors; v0.8.19.160: and Akane Chat's address (the POWER icon asks it, also while this server is down)
-        json(res, 200, { ...(llmMonitorStatePayload(parseRecentLimit(req)) as Record<string, unknown>), modelColors: modelColors.all(), akaneChatUrl: akaneChatUrl() });
+        json(res, 200, { ...(llmMonitorStatePayload(parseRecentLimit(req)) as Record<string, unknown>), modelColors: modelColors.all(), akaneChatUrl: akaneChatUrl().replace("//127.0.0.1:", `//${browserHostName(req)}:`) }); // T192: at the host the page reached this server by
         return;
     }
     if (answerUsage(res, url, options)) return;
+    if (url.pathname === "/api/taste") { json(res, ...(await tasteAnswer())); return; } // T135: the page asks again when it comes back to the front
     if (url.pathname === "/favicon.ico") {
         res.writeHead(204, { ...SECURITY_HEADERS, "cache-control": "no-store" });
         res.end();
@@ -488,7 +478,7 @@ export function startLlmMonitorServer(options: LlmMonitorServerOptions = {}): Pr
             }
             console.error(`[AI Model Activity] server error (${code ?? "ERROR"}): ${error.message}`);
         });
-        server.listen(monitorPort(), monitorHost(), () => {
+        server.listen(monitorPort(), listenHost(monitorHost()), () => { // T192: every address while the LAN addresses are served
             if (startupSettled) return;
             startupSettled = true;
             console.log(`[AI Model Activity] URL: ${monitorOrigin()}/`);

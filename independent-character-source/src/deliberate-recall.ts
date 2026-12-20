@@ -18,6 +18,7 @@ import { llmLanguageContextForChat } from "./llm-language.ts";
 import type { StoredMessage } from "./types.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
 import type { KnownPartner, KnownSituations } from "./gestalt-db.ts";
+import { expectationLine } from "./expectation.ts";
 
 export const DELIBERATE_RECALL_MAX_CUES = 3;
 /** The conversation the Character reads to decide: the last messages, each and all bounded. */
@@ -67,6 +68,8 @@ export function deliberateRecallPrompt(input: {
     situations?: KnownSituations | null;
     /** v0.8.21.1: what the one about to be answered has been to the Character before (null: nothing judged with them yet). */
     partner?: KnownPartner | null;
+    /** T47: the topic names of the Character's interests now (perception.ts), the options for the topic in front. */
+    topics?: readonly string[];
 }): { system: string; user: string } {
     const records = [];
     let left = CONVERSATION_CHARS;
@@ -92,7 +95,7 @@ export function deliberateRecallPrompt(input: {
         "Never invent the memory itself: write only what you are trying to remember, not what you think the answer is.",
         // v0.8.19.234 (stage 4b of the redesign: 9B): a value noticed in the conversation becomes a point of the Character's map (concept-map.ts)
         `If, in this conversation, ${input.name} notices something ${input.name} holds important (a value of ${input.name}'s), add "value": {"name": "the value in a few words", "words": "the words of the conversation that made ${input.name} notice it, copied exactly as they are written"}. Otherwise leave "value" out.`,
-        ...situationAndPartnerLines(input.name, input.situations, input.partner),
+        ...situationAndPartnerLines(input.name, input.situations, input.partner, input.topics),
         input.identity ? dataBlock("who-you-are", input.identity) : "",
         promptTrustBoundary(1, "en"),
         records.length ? recordsBlock("conversation", records) : "The conversation is empty.",
@@ -106,12 +109,25 @@ export function deliberateRecallPrompt(input: {
  * v0.8.20.3 (stage 5c of the redesign: 12, 13A; gestalt.ts): the Character also says what is going on now, in the words its views
  * already use when they fit (so that the same situation is the same kind). Nothing when it keeps no views.
  */
-function situationLines(name: string, known: KnownSituations | null | undefined): string[] {
+function situationLines(name: string, known: KnownSituations | null | undefined, topics: readonly string[] = []): string[] {
     if (!known) return [];
     const words = known.activity.length + known.role.length + known.partner.length > 0;
     return [
         `Also say what is going on right now as ${name} sees it, in "situation": {"activity": "what is going on here (at work, on a break, exhibiting at a trade fair, sightseeing privately, on holiday at home...)", "role": "${name}'s own role in it", "partner": "the standing to ${name} of the one ${name} is about to answer (customer, subordinate, boss, colleague, relative, friend, family, or other)"}. A few words each, in the language of the conversation; leave out what you cannot tell.${words ? " When words you have used before fit (below), write them exactly as they are; write new words only when none fits." : ""}`,
         ...(words ? [dataBlock("words-you-have-used-for-situations", promptJson(known))] : []),
+        ...topicLines(name, topics),
+        expectationLine(name), // T27: what it expects to come next, kept with the reply
+    ];
+}
+
+/**
+ * T47 (Q23-A, the gestalt switch): with the situation, the Character says which topic is in front of its mind there (its
+ * interests are grouped under topic names it gave them). Its interests and self-recognitions of that topic then come first.
+ */
+function topicLines(name: string, topics: readonly string[]): string[] {
+    return [
+        `Add to "situation" also "topic": a short name (a few words) for the topic that is in front of ${name}'s mind in this situation.${topics.length ? ` ${name}'s current interests are grouped under the topic names below: when one of them is the one in front, write it exactly as it is; a new name is for a topic none of them is.` : ""}`,
+        ...(topics.length ? [dataBlock("your-topic-names", promptJson(topics))] : []),
     ];
 }
 
@@ -129,8 +145,8 @@ function partnerLines(name: string, partner: KnownPartner | null | undefined): s
 }
 
 /** v0.8.21.1: the question of the situation, and with it what the partner has been before (neither when the Character keeps no views). */
-function situationAndPartnerLines(name: string, known: KnownSituations | null | undefined, partner: KnownPartner | null | undefined): string[] {
-    return known ? [...situationLines(name, known), ...partnerLines(name, partner)] : [];
+function situationAndPartnerLines(name: string, known: KnownSituations | null | undefined, partner: KnownPartner | null | undefined, topics?: readonly string[]): string[] {
+    return known ? [...situationLines(name, known, topics), ...partnerLines(name, partner)] : [];
 }
 
 /** v0.8.19.33: the cues with how and when: an object { text, how, when } (how other than words / meaning: both), or a plain string (both).
@@ -261,6 +277,8 @@ export type DeliberateRecallInput = {
     situations?: KnownSituations | null;
     /** v0.8.21.1: what the one about to be answered has been to the Character before (deliberateRecallPrompt), read when the decision is made: a failure to read it is a failure of the decision. */
     partner?: () => KnownPartner | null;
+    /** T47: the topic names of its interests now (deliberateRecallPrompt). */
+    topics?: readonly string[];
     completeMemory: boolean;
     /** v0.8.19.42: `order` when the Character asked for the first or the last time (the cue's other words with it). */
     search: ((cue: string, order?: { which: "first" | "last"; words: string[] }) => Promise<LongTermMemorySearchResult[]>) | null;

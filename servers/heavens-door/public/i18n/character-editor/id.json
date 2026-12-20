@@ -158,6 +158,7 @@
     "proceduralMemory": "Memori prosedural (Procedural memory)",
     "consultModelsHint": "Tambahkan \"diri yang lain\" dengan [＋] lalu pilih model AI dan cara berpikirnya. Bila Karakter merasa perlu berpikir dengan hati-hati, Karakter memanggil \"diri yang lain\" untuk mengadakan musyawarah batin darurat, merumuskan pendapatnya sendiri, lalu berbicara dengan hati-hati.",
     "consultUnavailable": "{id} (saat ini tidak bisa dipakai)",
+    "consultMadeByCharacter": "Dibuat oleh karakter ini sendiri",
     "consultAdd": "Tambah diri yang lain",
     "consultModel": "Model AI",
     "consultPattern": "Cara berpikir",

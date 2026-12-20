@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlin
 import type { BackupSettings } from "./backup.ts"; // v0.8.19.112
 import path from "node:path";
 import { isTimeZoneSetting, resolveTimeZone, setConfiguredTimeZone } from "./time-zone.ts";
-import { readSettingsFile, SETTINGS_PATH, validateSettings, type LlmActivityMode, type SettingsFile, type UiTheme } from "./settings-file.ts";
+import { readSettingsFile, SETTINGS_PATH, validateSettings, llmActivityTasteOf, type LlmActivityMode, type LlmActivityTaste, type SettingsFile, type UiTheme } from "./settings-file.ts";
 import { setDetailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import { charactersProducedBy, REGISTRY_FILE, registeredCharacterProducers } from "./producer-users.ts";
 import { sharedDefaultCharacterIds } from "./concierge.ts";
@@ -298,9 +298,21 @@ export function setUiLlmActivityMode(mode: unknown): LlmActivityMode {
     if (mode !== "inline" && mode !== "tab") throw new Error("mode must be inline or tab.");
     commitSettings({ ...settingsFile, ui: { ...settingsFile.ui, llmActivityMode: mode } }); return mode;
 }
+/** T135: AI Model Activity's look (ui.llmActivityTaste), chosen in Settings left of where it is shown; 70s by default. */
+export function getUiLlmActivityTaste(): LlmActivityTaste { return settingsFile.ui.llmActivityTaste; }
+export function setUiLlmActivityTaste(taste: unknown): LlmActivityTaste {
+    const value = llmActivityTasteOf(taste, "taste");
+    commitSettings({ ...settingsFile, ui: { ...settingsFile.ui, llmActivityTaste: value } }); return value;
+}
 /** v0.8.19.110 (a dark mode switch right of [UI language], light by default): the mode of every screen (ui.theme). */
 /** v0.8.19.112 ([Backup] in Settings): the backup folder and the schedule (off until set). */
 export function getBackupSettings(): BackupSettings { return settingsFile.backup; }
+/** T192: [Use from other devices on the LAN] as saved (Akane Chat reads it when it starts: lan-access.ts). */
+export function getLanAccess(): boolean { return settingsFile.lanAccess; }
+export function setLanAccess(on: unknown): boolean {
+    if (typeof on !== "boolean") throw new Error("lanAccess must be true or false.");
+    commitSettings({ ...settingsFile, lanAccess: on }); return on;
+}
 export function setBackupSettings(next: BackupSettings): BackupSettings { commitSettings({ ...settingsFile, backup: next }); return next; }
 export function getUiTheme(): UiTheme { return settingsFile.ui.theme; }
 export function setUiTheme(theme: unknown): UiTheme {

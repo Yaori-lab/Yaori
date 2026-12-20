@@ -191,6 +191,18 @@
     "includeLocalHint": "Off by default: they are large (often tens of GB) and some of them may not be passed on under their licenses. Their settings are backed up either way; without the files, set the local servers up again after restoring.",
     "includeLocalWarning": "The files the local servers' setups downloaded (image models, the stable-diffusion.cpp program, the BGE-M3 Python environment and model) will be copied into the backups.\n\nThey are large, and some of them may not be passed on under their licenses: never copy or give such a backup to anyone else.\n\nPress OK to include them."
   },
+  "lanAccess": {
+    "title": "Use from other devices on the LAN",
+    "enabled": "Use the chat from phones and tablets on this PC's LAN (home network)",
+    "hint": "Phones, tablets and other PCs on the same home network (Wi-Fi or wired) open the chat in their browser at this PC's address. No key is asked: anyone on the LAN can use it, so turn it on only on a network you trust. On Windows, turning it on opens the firewall to the local network only (Windows asks for an administrator's approval).",
+    "served": "Used on the LAN now. Open one of these addresses in the browser of a phone or a tablet on the same network:",
+    "servedUntilRestart": "Turned off: from the next start of Yaori it is used on this PC only. Until then it is still used on the LAN:",
+    "fromNextStart": "Turned on: it is used from the next start of Yaori (quit Yaori and start it again). The addresses to open are shown here then.",
+    "noAddress": "This PC is on no LAN (it has no address of a home network), so the chat is used on this PC only.",
+    "firewallOpened": "The Windows firewall is open to the local network for Yaori.",
+    "firewallFailed": "The firewall could not be opened: {detail}",
+    "firewallOther": "If this PC has a firewall, allow TCP ports {ports} from the LAN."
+  },
   "recentErrors": {
     "title": "Recent errors",
     "open": "Show errors",
@@ -206,7 +218,8 @@
     "noLog": "No log",
     "none": "No errors",
     "times": "{count} time(s). First {first} (v{firstVersion}), last {last} (v{lastVersion})",
-    "more": "There are older errors (the newest {count} are shown)."
+    "more": "There are older errors (the newest {count} are shown).",
+    "selected": "Selected. Copy it with your device's menu."
   },
   "localRemote": {
     "llmOk": "Connected to {url}. Set for {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Where AI Model Activity is shown",
-    "inline": "Show inside the chat page",
-    "tab": "Open in a separate tab",
+    "inline": "In the chat",
+    "tab": "Separate tab",
     "open": "Start",
-    "hint": "The screen of the LLM calls and their tokens. \"Show inside the chat page\" closes this tab and shows it inside the chat page."
+    "hint": "The screen of the LLM calls and their tokens, in the look chosen at the left. \"In the chat\" closes this tab and shows it inside the chat page.",
+    "tasteLabel": "Look of AI Model Activity",
+    "taste70s": "70s",
+    "taste80s": "80s",
+    "taste90s": "90s",
+    "tasteMillennium": "Millennium",
+    "tasteFailed": "The look could not be read or kept: {message}"
   },
   "localCurrent": {
     "title": "Current settings",

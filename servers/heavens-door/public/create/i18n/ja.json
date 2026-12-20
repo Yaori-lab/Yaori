@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat から応答がなく、キャラを登録できたかどうかを確かめられませんでした。キャラのフォルダは残しています。Akane Chat が動いていることを確かめてから、キャラの一覧を見てください。一覧にあれば作成できています。無ければ、次にキャラを追加・フォークするときに、残ったフォルダを片付けます。",
     "busy": "別のキャラを作成中です。",
     "idInUse": "ID {id} のキャラが今います。",
+    "imageSize": "選んだ画像は {width} × {height} px です。画像は 1 辺 {max} px までです。小さい画像を選ぶか、切り抜く範囲を小さくしてください。",
     "sourceMissing": "インストール済みの IC-Source が見つかりません。deploy で Yaori を更新してください。",
     "sourceVersion": "IC-Source（v{source}）が「キャラの追加」（v{version}）と同じ版ではありません。deploy で Yaori を更新してください。",
     "sourceIncomplete": "IC-Source に {file} がありません。deploy で Yaori を更新してください。",

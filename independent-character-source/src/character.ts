@@ -31,6 +31,7 @@ import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
 import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
 import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
+import type { CharacterCardRecord } from "./character-card.ts";
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -84,24 +85,33 @@ function formatBirthDate(birthDate: string): string {
     return `${year}/${month}/${day}`;
 }
 
-function loadDescription(config: CharacterConfig): string {
+/**
+ * T131: the Character's card, read once for its description and its texts (undefined: not a PNG card in the folder of the
+ * cards; null: there is no card). v0.8.22.37 (R10): a card that is there and cannot be read is an error naming it.
+ */
+function readCard(config: CharacterConfig): CharacterCardRecord | null | undefined {
+    if (!config.cardFile.toLowerCase().endsWith(".png")) return undefined;
+    const filePath = path.resolve(characterImageDir, config.cardFile);
+    if (!filePath.startsWith(characterImageDir + path.sep)) return undefined;
+    return storedCharacterCard(filePath);
+}
+
+function loadDescription(config: CharacterConfig, card: CharacterCardRecord | null | undefined): string {
     const fallback = GENERIC_FALLBACK_DESCRIPTION;
     if (!config.cardFile.toLowerCase().endsWith(".png")) {
         console.log(`[Character] ${config.name}: ${config.cardFile} is not a PNG character card; using built-in fallback.`);
         return fallback;
     }
-
-    const filePath = path.resolve(characterImageDir, config.cardFile);
-    if (!filePath.startsWith(characterImageDir + path.sep)) return fallback;
+    if (card === undefined) return fallback;
 
     // v0.8.22.37 (R10): the built-in description only when there is no card; a card that is there and cannot be read is an
     // error naming it (the Character went on speaking with the built-in description, a line of the log aside).
-    const card = storedCharacterCard(filePath);
     if (!card) {
         console.log(`[Character] ${config.name}: there is no card ${config.cardFile}; using built-in fallback.`);
         return fallback;
     }
-    // v0.8.10.13: the card's personality field comes first, then description (scenario / mes_example are not used).
+    // v0.8.10.13: the card's personality field comes first, then description (scenario is not used; T131: mes_example is given
+    // to the reply by itself, loadCardTexts).
     // v0.8.19.227: the card's values between them (card-budget.ts cardPromptText, the one text the size check counts).
     const description = cardPromptText({ personality: card.personality, description: card.description, values: config.values });
     if (!description.trim()) {
@@ -112,19 +122,25 @@ function loadDescription(config: CharacterConfig): string {
     return description;
 }
 
-/** v0.8.10.14: the card's own instructions are read only when their switch is on. */
-function loadCardInstructionTexts(config: CharacterConfig): { systemPrompt: string; postHistoryInstructions: string } {
-    const empty = { systemPrompt: "", postHistoryInstructions: "" };
-    if (!config.cardSystemPrompt && !config.cardPostHistoryInstructions) return empty;
-    const filePath = path.resolve(characterImageDir, config.cardFile);
-    if (!filePath.startsWith(characterImageDir + path.sep) || !config.cardFile.toLowerCase().endsWith(".png")) return empty;
-    // v0.8.22.37 (R10): none only when there is no card; a card that cannot be read is an error naming it (it was "not used").
-    const card = storedCharacterCard(filePath);
-    if (!card) return empty;
+/**
+ * v0.8.10.14: the card's own instructions are used only when their switch is on. T131 (the same way of speaking at every
+ * weight of a reply): and its example dialogue (mes_example), always.
+ */
+function loadCardTexts(config: CharacterConfig, card: CharacterCardRecord | null | undefined): { systemPrompt: string; postHistoryInstructions: string; mesExample: string } {
+    if (!card) return { systemPrompt: "", postHistoryInstructions: "", mesExample: "" };
     return {
         systemPrompt: config.cardSystemPrompt ? card.systemPrompt : "",
         postHistoryInstructions: config.cardPostHistoryInstructions ? card.postHistoryInstructions : "",
+        mesExample: card.mesExample,
     };
+}
+
+/** T131: the card's example dialogue in the reply's system prompt, its participant macros expanded (empty: none). */
+function exampleDialogueSection(text: string, context: ParticipantMacroContext): string {
+    const expanded = cardInstructionText(text, context);
+    return expanded ? "# Character Card / Example dialogue (from the card author)\n" +
+        "- Examples of how this Character talks: its wording, tone and manner. They are not things that happened in any conversation.\n" +
+        `${expanded}\n\n` : "";
 }
 
 /** SillyTavern's {{original}} (its own default prompt) is removed: Yaori's prompt is always kept. */
@@ -750,10 +766,17 @@ export function effectiveModelId(config: CharacterConfig): string {
 }
 
 function makeModel(config: CharacterConfig): LLMModel {
-    // v0.8.23.18 (T130): a refused remark made once more by a model of another cultural sphere, when features.json says so
-    // (v0.8.23.21: by the model chosen there, when one is)
+    return speakingModelOf(effectiveModelId(config));
+}
+
+/**
+ * A model that writes the Character's utterance (its AI model; T131: or its deliberation model). v0.8.23.18 (T130): a refused
+ * remark made once more by a model of another cultural sphere, when features.json says so (v0.8.23.21: by the model chosen
+ * there, when one is).
+ */
+export function speakingModelOf(modelId: string): ConfiguredFallbackModel {
     const features = getFeatureConfig();
-    return new ConfiguredFallbackModel(effectiveModelId(config), undefined, undefined, { switchJurisdictionOnPolicyRefusal: features.jurisdictionSwitch, jurisdictionModelId: features.jurisdictionModel });
+    return new ConfiguredFallbackModel(modelId, undefined, undefined, { switchJurisdictionOnPolicyRefusal: features.jurisdictionSwitch, jurisdictionModelId: features.jurisdictionModel });
 }
 
 function semanticInterpretationContext(
@@ -774,8 +797,9 @@ function semanticInterpretationContext(
 }
 
 function makeCharacter(config: CharacterConfig): CharacterDefinition {
-    const description = loadDescription(config);
-    const cardInstructionTexts = loadCardInstructionTexts(config);
+    const card = readCard(config); // T131: read once
+    const description = loadDescription(config, card);
+    const cardInstructionTexts = loadCardTexts(config, card);
     if (getFeatureConfig().reproductiveLifecycle && adultPreMenarcheNeedsConfirmation(config)) {
         console.warn(
             `[Reproductive] ${config.name}: adult pre_menarche is unconfirmed; ` +
@@ -827,6 +851,7 @@ function makeCharacter(config: CharacterConfig): CharacterDefinition {
                       `the rules about being this single Character, memory, honesty about tools, and the safety rules given elsewhere in this system prompt.\n` +
                       `${cardSystemPrompt}\n\n`
                     : "") +
+                exampleDialogueSection(cardInstructionTexts.mesExample, macroContext) + // T131
                 (acquiredIdentity ? `${acquiredIdentity}\n\n` : "") +
                 (inputParticipant ? `${inputParticipant}\n\n` : "") +
                 (ages ? `${ages}\n\n` : "") +

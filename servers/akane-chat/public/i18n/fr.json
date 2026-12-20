@@ -470,6 +470,7 @@
     "reload": "Recharger",
     "copy": "Copier",
     "copied": "Copié.",
+    "selected": "Sélectionné. Copiez-le avec le menu de votre appareil.",
     "close": "Fermer",
     "loading": "Chargement…",
     "failed": "Chargement impossible : {message}",

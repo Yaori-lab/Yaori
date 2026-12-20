@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat n'a pas répondu ; impossible de savoir si le personnage a été enregistré. Son dossier a été conservé. Vérifiez qu'Akane Chat fonctionne, puis cherchez le personnage dans la liste des personnages : s'il y figure, il a bien été créé. Sinon, le dossier restant sera nettoyé la prochaine fois qu'un personnage sera ajouté ou dupliqué.",
     "busy": "Un autre personnage est en cours de création.",
     "idInUse": "Un personnage avec l'ID {id} existe déjà.",
+    "imageSize": "L'image fait {width} × {height} px. Chaque côté de l'image peut mesurer au plus {max} px. Choisissez une image plus petite ou recadrez une partie plus petite.",
     "sourceMissing": "L'IC-Source installé est introuvable. Mettez Yaori à jour avec deploy.",
     "sourceVersion": "IC-Source (v{source}) n'est pas de la même version qu'« Ajouter un personnage » (v{version}). Mettez Yaori à jour avec deploy.",
     "sourceIncomplete": "Il manque {file} dans IC-Source. Mettez Yaori à jour avec deploy.",

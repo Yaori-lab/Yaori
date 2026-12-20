@@ -320,4 +320,10 @@ function checkFromAkaneChat(address) {
     return '  - check it from the PC that runs Yaori (installs nothing): in "Add local AI models" choose "Local server / another PC", enter ' + address + ' and press [Check the connection]';
 }
 
-module.exports = { checkFromAkaneChat, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };
+/** An Embedding server's vector, as the setups check it: an array of `length` (any, when not given) finite numbers, not all zero. */
+function embeddingVector(vector, length = null) {
+    return Array.isArray(vector) && vector.length > 0 && (length === null || vector.length === length)
+        && vector.every((value) => typeof value === 'number' && Number.isFinite(value)) && vector.some((value) => value !== 0);
+}
+
+module.exports = { embeddingVector, checkFromAkaneChat, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };

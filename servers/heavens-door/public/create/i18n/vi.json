@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat không phản hồi nên không xác định được nhân vật đã được đăng ký hay chưa. Thư mục của nhân vật vẫn được giữ lại. Hãy kiểm tra Akane Chat đang chạy, rồi xem danh sách nhân vật: nếu có trong danh sách thì đã tạo xong. Nếu không có, thư mục còn lại sẽ được dọn vào lần tới khi thêm hoặc phân nhánh nhân vật.",
     "busy": "Đang tạo một nhân vật khác.",
     "idInUse": "Hiện đang có nhân vật với ID {id}.",
+    "imageSize": "Ảnh có kích thước {width} × {height} px. Mỗi cạnh của ảnh tối đa {max} px. Hãy chọn ảnh nhỏ hơn hoặc cắt một phần nhỏ hơn.",
     "sourceMissing": "Không tìm thấy IC-Source đã cài. Hãy cập nhật Yaori bằng deploy.",
     "sourceVersion": "IC-Source (v{source}) không cùng phiên bản với “Thêm nhân vật” (v{version}). Hãy cập nhật Yaori bằng deploy.",
     "sourceIncomplete": "IC-Source thiếu {file}. Hãy cập nhật Yaori bằng deploy.",

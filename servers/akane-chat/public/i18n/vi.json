@@ -467,6 +467,7 @@
     "reload": "Tải lại",
     "copy": "Sao chép",
     "copied": "Đã sao chép.",
+    "selected": "Đã chọn. Hãy sao chép bằng menu của thiết bị.",
     "close": "Đóng",
     "loading": "Đang tải…",
     "failed": "Không tải được: {message}",

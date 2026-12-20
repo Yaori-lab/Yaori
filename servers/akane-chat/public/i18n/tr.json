@@ -467,6 +467,7 @@
     "reload": "Yeniden yükle",
     "copy": "Kopyala",
     "copied": "Kopyalandı.",
+    "selected": "Seçildi. Cihazınızın menüsüyle kopyalayın.",
     "close": "Kapat",
     "loading": "Yükleniyor…",
     "failed": "Yüklenemedi: {message}",

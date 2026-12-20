@@ -44,13 +44,13 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .avatar.has-image .avatar-fallback { visibility: hidden; }
 .manage-pick-row .icon-select { flex: 1 1 auto; }
 .icon-select { position: relative; min-width: 0; }
-.icon-select-button { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 5px 10px; min-height: 40px; color: var(--color-input-text); text-align: left; cursor: pointer; }
+.icon-select-button { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 5px 10px; min-height: 40px; color: var(--color-input-text); text-align: start; cursor: pointer; }
 .icon-select-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .icon-select-button:focus { outline: none; border-color: var(--color-focus); }
 .icon-select-button:focus-visible { border-color: var(--color-focus-visible); }
 .icon-select-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-select-chevron { flex: 0 0 auto; color: var(--color-label); font-size: 12px; }
-.icon-select-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-control); background: var(--color-dialog-bg); box-shadow: 0 8px 24px var(--color-shadow); }
+.icon-select-list { position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 4px); max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-control); background: var(--color-dialog-bg); box-shadow: 0 8px 24px var(--color-shadow); }
 .icon-select-list:focus { outline: none; }
 .icon-select-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-small); cursor: pointer; }
 .icon-select-option.active { background: var(--color-row-hover); }
@@ -63,13 +63,13 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 body:not([data-settings-mode="detailed"]) :is(#llm-activity-section, #image-partner-section, #migration-section, #recent-errors-section) { display: none !important; }
 .local-servers-dialog { width: min(820px, calc(100vw - 28px)); }
 .local-servers-dialog .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.local-servers-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+.local-servers-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
 .local-servers-dialog.hints-off .local-servers-hint { display: none; }
 .local-servers-section { display: grid; gap: 8px; }
 .local-servers-section-title { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
 .local-servers-dialog .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-text); }
 .local-servers-dialog .checkbox-label input { width: auto; }
-.local-servers-sub { display: grid; gap: 8px; padding-left: 26px; }
+.local-servers-sub { display: grid; gap: 8px; padding-inline-start: 26px; }
 .local-servers-field { display: grid; gap: 6px; }
 .local-servers-field.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .local-servers-field-title { font-size: 13px; color: var(--color-label); }
@@ -125,7 +125,7 @@ body.hints-off .settings-hint { display: none; }
 .group-member-row { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); /* v0.8.15.78: ↑ ↓ on the left */ align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
 .group-member-row input[type=checkbox] { width: 18px; height: 18px; }
 .group-member-row .group-member-name { min-width: 0; overflow-wrap: anywhere; }
-.group-member-row .group-member-name small { color: var(--color-status); margin-left: 7px; }
+.group-member-row .group-member-name small { color: var(--color-status); margin-inline-start: 7px; }
 .group-member-row.unregistered .group-member-name strong { color: var(--color-warning-text); }
 .group-users-section { display: grid; gap: 6px; }
 .group-user-editor { display: grid; gap: 6px; }
@@ -133,7 +133,7 @@ body.hints-off .settings-hint { display: none; }
 .group-user-row input[type=checkbox] { width: 18px; height: 18px; }
 .group-user-row strong { min-width: 0; overflow-wrap: anywhere; }
 .group-user-row small { color: var(--color-status); }
-.member-state { color: var(--color-status); margin-left: 7px; font-size: 12px; }
+.member-state { color: var(--color-status); margin-inline-start: 7px; font-size: 12px; }
 .member-state.declined { color: var(--color-warning-text); }
 .manage-pick { display: grid; gap: 6px; padding: 4px 14px 6px; } /* v0.8.15.95: the inner space the list rows had; v0.8.15.122: under its item title, as in GE */
 .manage-pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; } /* v0.8.19.152: [+ Add] [Edit] [Remove] */
@@ -143,7 +143,7 @@ body.hints-off .settings-hint { display: none; }
 .settings-app.pick-rows-stacked .manage-pick-row, .settings-app.pick-rows-stacked .default-model-row { grid-template-columns: repeat(3, minmax(max-content, 1fr)); }
 .settings-app.pick-rows-stacked .manage-pick-row > :first-child, .settings-app.pick-rows-stacked .default-model-row > :first-child { grid-column: 1 / -1; }
 /* v0.8.19.153: the hidden copy pick-row-fit.js measures: one line, nothing cut */
-.pick-row-probe { position: absolute; left: 0; top: 0; display: flex !important; gap: 8px; width: max-content !important; white-space: nowrap; visibility: hidden; pointer-events: none; }
+.pick-row-probe { position: absolute; inset-inline-start: 0; top: 0; display: flex !important; gap: 8px; width: max-content !important; white-space: nowrap; visibility: hidden; pointer-events: none; }
 .pick-row-probe * { max-width: none !important; }
 .pick-row-probe .icon-select, .pick-row-probe .icon-select-button { width: max-content !important; }
 .pick-row-probe .icon-select-text { overflow: visible !important; text-overflow: clip !important; }
@@ -163,12 +163,14 @@ body.hints-off .settings-hint { display: none; }
 body.settings-page .editor-form { grid-template-columns: minmax(0, 1fr); }
 body.settings-page .editor-form label, body.settings-page .editor-form .model-details-field { grid-template-columns: minmax(0, 1fr); } /* v0.8.22.76: and a row's holder that is a div (a group of fields, image-size.js titledRow) */
 body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max-width: 100%; }
-/* v0.8.19.26: LLM Activity's row (where it is shown, [Start]), as the other rows of a section */
-.llm-activity-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+/* v0.8.19.26: LLM Activity's row, as the other rows of a section. T135: its taste's pull-down at the left, right of it
+   "In the chat [switch] Separate tab" (.state-switch of /style.css; the switch on is the separate tab), [Start] at the right */
+.llm-activity-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
+.llm-activity-row #llm-activity-open { grid-column: 4; }
 .llm-activity-row select { min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
 .llm-activity-row button { white-space: nowrap; }
 /* v0.8.19.138: [Start] has LLM Activity's lamp as the burger menu's [LLM Activity] (Akane Chat style.css): lit while it runs */
-#llm-activity-open::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: middle; background: var(--color-led-off); box-shadow: none; }
+#llm-activity-open::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: middle; background: var(--color-led-off); box-shadow: none; }
 #llm-activity-open.running.ready { --color-led-on: var(--color-led-green); --color-led-on-glow: var(--color-led-green-glow); --color-led-on-halo: var(--color-led-green-halo); } /* v0.8.19.148: green once the Characters' names are all there (red before) */
 #llm-activity-open.running::before { background: var(--color-led-on-shine), var(--color-led-on); box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-on-halo), 0 0 10px var(--color-led-on-glow); } /* v0.8.19.140: the ring; v0.8.19.141: the halo and the spot (light mode) */
 #llm-activity-message.error { color: var(--color-error-text); }
@@ -193,19 +195,19 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .local-servers-add-pick { justify-self: start; }
 .local-servers-candidate-pick { display: grid; gap: 4px; }
 .local-servers-candidate-pick select { min-width: 0; width: 100%; }
-.local-servers-candidate-text { display: grid; gap: 2px; min-width: 0; padding-left: 4px; }
+.local-servers-candidate-text { display: grid; gap: 2px; min-width: 0; padding-inline-start: 4px; }
 .local-servers-candidate-text:empty { display: none; }
 .local-servers-candidate-meta { margin: 0; }
 .local-servers-candidate-meta.warning { color: var(--color-warning-text); }
 .local-servers-candidate-more summary { font-size: 12px; color: var(--color-label); cursor: pointer; }
 .local-servers-candidate-more p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 /* "Light mode [switch] Dark mode" (.state-switch of /style.css) right of the [UI language] picker */
-.settings-theme { margin-left: 24px; font-size: 13px; }
+.settings-theme { margin-inline-start: 24px; font-size: 13px; }
 /* v0.8.19.111: the group chats' pull-down: the first two Characters, as in Akane Chat's menu */
 .icon-select-icon.picker-avatar-group { position: relative; width: 26px; height: 26px; flex: 0 0 26px; }
 .picker-avatar-group .avatar { position: absolute; width: 18px; height: 18px; border-radius: var(--radius-tiny); font-size: 10px; border: 1px solid var(--color-page-bg); }
-.picker-avatar-group .avatar:first-child { left: 0; top: 0; }
-.picker-avatar-group .avatar:last-child { right: 0; bottom: 0; }
+.picker-avatar-group .avatar:first-child { inset-inline-start: 0; top: 0; }
+.picker-avatar-group .avatar:last-child { inset-inline-end: 0; bottom: 0; }
 /* v0.8.19.112: Backup */
 .backup-row { flex-wrap: wrap; }
 .settings-row-label { flex: 0 0 auto; white-space: nowrap; font-size: 13px; color: var(--color-label); } /* v0.8.19.152: [UI language] left of its pull-down */
@@ -220,6 +222,12 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .backup-status.error, .ui-language-status.error { color: var(--color-error-text); }
 /* v0.8.19.127: the warning not to give a backup to others, always shown and in red */
 .backup-warning { padding: 6px 14px 2px; color: var(--color-error-text); }
+
+/* T192: [Use from other devices on the LAN]: when it is used, and the addresses to open on a phone (to select and copy) */
+.lan-access-state { padding: 2px 14px 4px; overflow-wrap: anywhere; }
+.lan-access-state.error { color: var(--color-error-text); }
+.lan-access-urls { margin: 0; padding-block: 0 8px; padding-inline: 32px 14px; font-family: var(--font-mono); font-size: 14px; }
+.lan-access-urls li { overflow-wrap: anywhere; user-select: all; }
 
 /* v0.8.19.121: the user's own pictures (user-icons.js): a row to choose, change or remove one */
 .user-icon-rows { display: grid; gap: 6px; margin: 8px 0; }
@@ -240,10 +248,10 @@ body.single-local .settings-app { display: none !important; }
 html.in-popup, html.in-popup body.settings-page { background: transparent; }
 /* v0.8.19.129 (one look for add and edit, UI-GUIDELINES 4.5): [Show descriptions] left of [Cancel] in the title row; the user's
    Name | Sex / gender | Date of birth in one row; [User image] at the bottom left */
-.editor-dialog .dialog-hints { margin-left: auto; }
+.editor-dialog .dialog-hints { margin-inline-start: auto; }
 .editor-dialog .dialog-actions-top { margin-top: 0; flex: 0 0 auto; }
 #user-dialog .user-identity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
-#user-dialog .user-image-box { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+#user-dialog .user-image-box { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; min-width: 0; }
 #user-dialog .user-image-name { font-size: 12px; color: var(--color-note); overflow-wrap: anywhere; }
 @media (max-width: 640px) { #user-dialog .user-identity-grid { grid-template-columns: 1fr; } }
 /* v0.8.19.157 (tabs only for the chat, Settings and AI Model Activity): a whole screen over this page (as Akane Chat's style.css) (popup-frame.js
@@ -251,7 +259,7 @@ html.in-popup, html.in-popup body.settings-page { background: transparent; }
 .screen-frame-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
 .screen-frame-dialog::backdrop { background: transparent; }
 .screen-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-.popup-waiting-close { margin-left: 8px; }
+.popup-waiting-close { margin-inline-start: 8px; }
 /* v0.8.19.130: while a popup is on its way, an hourglass and Starting… over the page (popup-frame.js showPopupWaiting) */
 .popup-waiting { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; background: var(--color-backdrop); }
 .popup-waiting-card { display: inline-flex; align-items: center; gap: 10px; padding: 16px 24px; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-dialog); background: var(--color-dialog-bg); color: var(--color-text); font-size: 15px; }
@@ -286,10 +294,10 @@ body:not(.setup-only) #update-box { display: none; }
 .local-servers-details > * + * { margin-top: 8px; }
 /* v0.8.23.35.2 (T158): over the chat page, Akane Chat's burger button left of the title (the look of Heaven's Door's page's, one rule in
    /style.css) and the burger menu's update and power icons at the left end of the bottom row (Akane Chat's look) */
-.settings-title-row > .menu-button { margin-right: -8px; } /* its look: /style.css, with Heaven's Door's page's */
+.settings-title-row > .menu-button { margin-inline-end: -8px; } /* its look: /style.css, with Heaven's Door's page's */
 .menu-icon-button:hover { background: var(--color-button-hover); }
 .menu-icon-button { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-box); background: transparent; cursor: pointer; }
 .menu-icon-button[hidden] { display: none; }
 .menu-icon-button > img { width: 30px; height: 30px; display: block; object-fit: contain; }
-.page-bottom-actions > .menu-icon-button + .menu-icon-button { margin-left: 10px; }
-.page-bottom-actions > .back-to-chat { margin-left: auto; align-self: center; }
+.page-bottom-actions > .menu-icon-button + .menu-icon-button { margin-inline-start: 10px; }
+.page-bottom-actions > .back-to-chat { margin-inline-start: auto; align-self: center; }

@@ -3,6 +3,8 @@
 // asked to show it in its pane (services.js, "yaori-settings-open-llm-activity"; Akane Chat checks that the message comes from
 // Heaven's Door), and this tab goes back to it as [Chats] does. A separate tab, or no Akane Chat page to show it in: LLM Activity
 // is started through Akane Chat (/api/admin/services, as the migration's D4C) and opened in a new tab from here.
+// T135: the row is its taste's pull-down (Akane Chat keeps it: /api/ui/llm-activity-taste; AI Model Activity asks it when it is shown),
+// then "In the chat [switch] Separate tab" (the switch on: a separate tab; it replaced the pull-down of where), then [Start].
 import { focusOpened, keepTab } from "../open-once.js"; // v0.8.19.125
 /** v0.8.19.157 (the hourglass while a server starts, everywhere): the tab shows it until AI Model Activity is there. */
 function waitInTab(tab, text) {
@@ -19,20 +21,28 @@ const write = (value) => { try { localStorage.setItem(MODE_KEY, value); } catch 
 
 export function installLlmActivity({ t, request, backToChat }) {
     const $ = (selector) => document.querySelector(selector);
-    const mode = $("#llm-activity-mode"), button = $("#llm-activity-open"), result = $("#llm-activity-message");
+    const mode = $("#llm-activity-mode"), taste = $("#llm-activity-taste"), button = $("#llm-activity-open"), result = $("#llm-activity-message");
     const report = (text, error = false) => { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };
     // v0.8.19.214: the chat page is the page around this one (Settings over the chat), else the one that opened this tab
     const framingChat = () => (window.parent !== window ? window.parent : null);
     const openingChat = () => { try { return window.opener && !window.opener.closed ? window.opener : null; } catch { return null; } };
     const chatPage = () => framingChat() ?? openingChat();
-    mode.value = read() === "tab" ? "tab" : "inline";
+    /** T135: where it is shown, as the switch says: on, a separate tab ("tab"); off, inside the chat page ("inline"). */
+    const place = () => (mode.checked ? "tab" : "inline");
+    mode.checked = read() === "tab";
     // v0.8.19.125 (reset by an update): Akane Chat keeps the choice (config/settings.json); the browser's copy is shown until it answers
-    void request("/api/ui/llm-activity-mode").then((saved) => { if (saved?.mode === "inline" || saved?.mode === "tab") { mode.value = saved.mode; write(saved.mode); } }).catch(() => { /* the browser's copy stays */ });
+    void request("/api/ui/llm-activity-mode").then((saved) => { if (saved?.mode === "inline" || saved?.mode === "tab") { mode.checked = saved.mode === "tab"; write(saved.mode); } }).catch(() => { /* the browser's copy stays */ });
     mode.addEventListener("change", () => {
-        write(mode.value);
-        void request("/api/ui/llm-activity-mode", { method: "PUT", body: JSON.stringify({ mode: mode.value }) }).catch(() => { /* kept in the browser only */ });
+        write(place());
+        void request("/api/ui/llm-activity-mode", { method: "PUT", body: JSON.stringify({ mode: place() }) }).catch(() => { /* kept in the browser only */ });
         // Akane Chat keeps its own choice too (its pane is closed for "a separate tab", and not opened again after a reload)
-        chatPage()?.postMessage({ type: "yaori-settings-llm-activity-mode", mode: mode.value }, "*");
+        chatPage()?.postMessage({ type: "yaori-settings-llm-activity-mode", mode: place() }, "*");
+    });
+    // T135: the taste Akane Chat keeps is shown (the pull-down is disabled until it answers: nothing else is known); a choice is kept there
+    taste.disabled = true;
+    void request("/api/ui/llm-activity-taste").then((saved) => { taste.value = saved.taste; taste.disabled = false; }).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
+    taste.addEventListener("change", () => {
+        void request("/api/ui/llm-activity-taste", { method: "PUT", body: JSON.stringify({ taste: taste.value }) }).then(() => report("")).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
     });
     /** v0.8.19.125: LLM Activity already open in a tab from here comes to the front. */
     async function openTabOnce() { if (!focusOpened("llmActivity")) await openInTab(); }
@@ -74,7 +84,7 @@ export function installLlmActivity({ t, request, backToChat }) {
     window.addEventListener("focus", () => void lamp());
     button.addEventListener("click", () => {
         const chat = chatPage();
-        if (mode.value === "inline" && chat) {
+        if (place() === "inline" && chat) {
             chat.postMessage({ type: "yaori-settings-open-llm-activity" }, "*");
             backToChat();
             return;

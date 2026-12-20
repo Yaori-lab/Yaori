@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.1.1
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.3
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -110,7 +110,7 @@ router
 
 ## 4. 모델의 필드
 
-다음 18개 필드만 받아들입니다. 그 밖의 필드(`thinkingLevel` 포함)는 오류입니다.
+다음 25개 필드만 받아들입니다. 그 밖의 필드(`thinkingLevel` 포함)는 오류입니다.
 
 | 필드 | 필수 | 형식 / 범위 | 기본값 |
 |---|---|---|---|
@@ -119,6 +119,7 @@ router
 | `provider` | 예 | 3.의 8개 중 하나 | — |
 | `apiModel` | 예 | 1~160자 | — |
 | `auxModel` | 예 | 같은 프로바이더 모델의 `id` | — |
+| `deliberationModel` | 아니요 | 같은 프로바이더 모델의 `id`(마음속 회의 뒤에 답을 쓰는 숙고 모델. 1단계만. → 4.5. 동봉된 OpenAI·Anthropic·Meta·xAI·DeepSeek의 AI 모델에는 자사의 최상위 모델을 적는다) | 그 AI 모델 자신 |
 | `apiKeyEnv` | Sakana와 local 외에는 예 | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`. local: `LOCAL_LLM_API_KEY`(없어도 호출합니다) |
 | `fallback` | 예 | 모델 `id`의 배열(비어 있어도 됨) | — |
 | `selectable` | 아니요 | true / false | true |
@@ -537,10 +538,11 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 | `recallFloor` | 선택. 떠올리기의 하한(0~1): 이 모델로 유사도가 이 값 이상인 기억과 지식이 후보가 됩니다(어느 것도 미치지 못하면 그 절반부터). 적지 않았을 때: dense(`openai`, `google`, `openai-compatible`, `router`)는 0.22, `sparse`는 0(희소 점수는 유사도가 아니라 공통 토큰 가중치의 곱의 합이므로 0보다 크면 후보). 모델마다 유사도를 내는 방식이 다르므로 각자 따로 가집니다. 화면에서 차원 수 옆에서도 바꿀 수 있습니다 |
 | `dense` | 선택. `sparse` 모델만(불리언). `true`이면 같은 요청에서 서버에 밀집 벡터도 요청합니다. 가중치와 같은 행에 저장되며, 떠올릴 때는 가중치 목록과 밀집 벡터 목록을 순위로 합칩니다. 바꾸면 기억과 지식을 다시 만듭니다. `false`는 적은 대로 둡니다(업데이트는 적혀 있지 않은 것만 추가). 화면에서는 [고급 설정]의 "밀집 벡터(dense)도 사용" |
 | `denseRecallFloor` | 선택. `sparse` 모델만(0~1). 밀집 목록의 하한. 생략하면 0.22 |
-| `vision` | 선택. `google` 모델만 (true 또는 false). `true`이면 모델이 Character가 기억하는 그림(채팅에 붙여 넣은 PNG)의 벡터도 만든다. 단어와 같은 공간에 있으므로 그림이 보여 주는 내용으로 그림을 찾을 수 있다. 생략하면 단어만 |
-| `visionLimits` | 선택. `vision`이 `true`일 때만. 모델에 주는 가장 큰 그림(아래 "visionLimits"처럼 쓴다. Google 모델은 `maxBytes`만 적용). 더 큰 그림은 보내기 전에 모양을 유지한 채 통째로 축소된다. 동봉된 두 모델은 `maxBytes` 14000000 |
+| `vision` | 선택. `google` 또는 `openai-compatible` 모델만 (true 또는 false). `true`이면 모델이 Character가 기억하는 그림(채팅에 붙여 넣은 PNG)의 벡터도 만든다. 단어와 같은 공간에 있으므로 그림이 보여 주는 내용으로 그림을 찾을 수 있다. 생략하면 단어만 |
+| `visionLimits` | 선택. `vision`이 `true`일 때만. 모델에 주는 가장 큰 그림(아래 "visionLimits"처럼 쓴다. Google 모델은 `maxBytes`만 적용). 더 큰 그림은 보내기 전에 모양을 유지한 채 통째로 축소된다. 동봉된 Google 두 모델은 `maxBytes` 14000000, Qwen3-VL-Embedding 두 모델은 `patchSide` 32와 `maxPatches` 1800(모델의 최대 그림) |
+| `inputFormat` | 선택. `openai-compatible` 모델만. `qwen3-vl-embedding`: 각 텍스트와 각 그림을 Qwen3-VL-Embedding 고유의 형식("Represent the user's input." 지시를 붙인 채팅 템플릿)으로 적어서 보낸다. llama.cpp의 llama-server는 보낸 것을 그대로 모델에 넣기 때문이다. 그림은 PNG를 data URL로 한 부품의 객체(`{"content": [...]}`)로 보내며, 한 장에 벡터 하나. 생략하면 텍스트를 그대로 보낸다 |
 
-7개를 동봉합니다: OpenAI `text-embedding-3-small`(1536)과 `text-embedding-3-large`(3072), Google `gemini-embedding-2`의 1536차원과 3072차원, 로컬 Qwen3-Embedding 0.6B(1024)·4B(2560)·8B(4096)(Ollama의 모델 이름. `baseUrl`을 적기 전에는 사용할 수 없습니다. 이 PC의 Ollama로 실행하려면 설정 페이지의 "로컬 AI 모델 추가"의 "Embedding"에서 설정하세요(Ollama 설치, 모델 다운로드, URL `http://127.0.0.1:11434/v1` 확인과 설정을 합니다). LAN 안의 다른 PC의 Ollama라면: 그 PC의 창에서 "다른 PC의 Yaori에서 사용(LAN에 공개)", Yaori PC의 "로컬 AI 모델 추가"의 [로컬 서버/다른 PC]에서 그 주소로 [연결 확인]을 하고, `baseUrl`은 `http://<that PC's address>:11434/v1`). 로컬 LLM은 몇 개든 추가할 수 있습니다. 로컬 모델의 차원 수(`dimensions`)는 화면에서도 입력할 수 있습니다. 하한(`recallFloor`)은 7개 모두 0.22로 동봉합니다. 8번째는 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`입니다(키워드의 열쇠. 준비한 서버의 `baseUrl`을 적으면 사용 가능. "로컬 AI 모델 추가"의 "Embedding"에 있는 BGE-M3가 이 PC에 설치합니다(그 화면이 `setup-bge-m3-sparse`를 실행). 기본값이 되는 일은 없으며 체크했을 때만 사용. `"dense": true, "denseRecallFloor": 0.22`도 함께 동봉하며, 같은 계산에서 나온 BGE-M3의 희소 가중치와 밀집 벡터를 사용합니다(ColBERT는 사용하지 않음). `sparse` 모델의 `recallFloor`는 적지 않으면 0).
+7개를 동봉합니다: OpenAI `text-embedding-3-small`(1536)과 `text-embedding-3-large`(3072), Google `gemini-embedding-2`의 1536차원과 3072차원, 로컬 Qwen3-Embedding 0.6B(1024)·4B(2560)·8B(4096)(Ollama의 모델 이름. `baseUrl`을 적기 전에는 사용할 수 없습니다. 이 PC의 Ollama로 실행하려면 설정 페이지의 "로컬 AI 모델 추가"의 "Embedding"에서 설정하세요(Ollama 설치, 모델 다운로드, URL `http://127.0.0.1:11434/v1` 확인과 설정을 합니다). LAN 안의 다른 PC의 Ollama라면: 그 PC의 창에서 "다른 PC의 Yaori에서 사용(LAN에 공개)", Yaori PC의 "로컬 AI 모델 추가"의 [로컬 서버/다른 PC]에서 그 주소로 [연결 확인]을 하고, `baseUrl`은 `http://<that PC's address>:11434/v1`). 로컬 LLM은 몇 개든 추가할 수 있습니다. 로컬 모델의 차원 수(`dimensions`)는 화면에서도 입력할 수 있습니다. 하한(`recallFloor`)은 7개 모두 0.22로 동봉합니다. 8번째는 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`입니다(키워드의 열쇠. 준비한 서버의 `baseUrl`을 적으면 사용 가능. "로컬 AI 모델 추가"의 "Embedding"에 있는 BGE-M3가 이 PC에 설치합니다(그 화면이 `setup-bge-m3-sparse`를 실행). 기본값이 되는 일은 없으며 체크했을 때만 사용. `"dense": true, "denseRecallFloor": 0.22`도 함께 동봉하며, 같은 계산에서 나온 BGE-M3의 희소 가중치와 밀집 벡터를 사용합니다(ColBERT는 사용하지 않음). `sparse` 모델의 `recallFloor`는 적지 않으면 0). 로컬 Qwen3-VL-Embedding 2B(`qwen3-vl-embedding-2b`, 2048)와 8B(`qwen3-vl-embedding-8b`, 4096)(아홉째와 열째, 하한 0.22) 두 항목은 `"vision": true`와 `"inputFormat": "qwen3-vl-embedding"`으로 동봉됩니다(그림과 말을 하나의 공간에). Ollama가 아니라 llama.cpp의 llama-server에서 동작하며, `baseUrl`을 적기 전에는 쓸 수 없습니다. "로컬 AI 모델 추가"의 "Embedding"에 있는 "이미지 Embedding(Qwen3-VL-Embedding)"으로 이 PC에 설치합니다(어느 제조사의 GPU에서도 동작하는 llama.cpp의 Vulkan 빌드와 모델의 GGUF·그림 부분을 내려받고(2B 약 2.7 GB, 8B 약 9.2 GB), 서버를 `http://127.0.0.1:8095/v1`에서 띄우며(이후에는 start-all이 띄움), 설정합니다).
 
 **각 AI 모델의 `embedding`**: 목록의 ID 배열(각각 한 번씩). 여러 개면 각자 자신의 벡터를 만들고, 떠올릴 때는 모두로 한꺼번에 찾습니다(어느 하나가 찾으면 떠올림. 시간과 비용은 개수만큼 늘어납니다). 모델들의 결과(각자의 하한으로 거른 것)와 키워드 검색(BM25)의 결과는 유사도가 아니라 순위로 합칩니다(RRF). `[]`는 아무것도 쓰지 않습니다(텍스트 검색만). **없으면 기본값**:
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

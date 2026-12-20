@@ -1,5 +1,5 @@
 import { isMainThread, workerData } from "node:worker_threads";
-import { assertKnownCognitionFields, characterType, cognitionFamily, normalizeCognitionOverrides, type CharacterType, type CognitionOverrides } from "./cognition.ts";
+import { assertKnownCognitionFields, characterType, cognitionFamily, normalizeCognitionOverrides, type CharacterType, type CognitionOverrides, type ConsultEntry } from "./cognition.ts";
 import { parseJsonWithSource } from "./json-diagnostics.ts";
 import { setDetailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import {
@@ -1748,6 +1748,31 @@ export function rememberCharacterProducerName(characterId: string, producerId: s
     updateCharacterYaoriConfigInPng(characterCardPath(character.cardFile), toCardConfig(character), character.name);
     reloadOwnCharacter();
     return true;
+}
+
+/**
+ * v0.9.2 (T49, R01: the Character makes the voices of its own inner meeting): the voices it made itself (deliberation.ts newVoiceEntry,
+ * "custom" ones with by: "character") are added to the end of its own card's cognition.consultModels, kept with the others (the
+ * same place and shape as the voices set in Heaven's Door: R07). For each, whether it was added: false when the same voice (model,
+ * way of thinking) is already there. T209 (A92-05, R16): the card is written once for all of them (none added: not written).
+ * Everything else on the card is kept.
+ */
+export function addOwnConsultVoices(characterId: string, entries: readonly ConsultEntry[]): boolean[] {
+    const existing = characterConfigs.find((item) => item.id === characterId);
+    if (!existing) throw new Error(`Character ${characterId} does not exist.`);
+    let character = existing;
+    const added = entries.map((entry) => {
+        const voices = character.cognition?.consultModels ? character.cognition.consultModels : []; // absent: it consults nobody yet
+        const next = validateCharacter({ ...character, cognition: { ...character.cognition, consultModels: [...voices, entry] } });
+        const before = voices.length;
+        if (next.cognition?.consultModels?.length === before) return false;
+        character = next;
+        return true;
+    });
+    if (!added.includes(true)) return added;
+    updateCharacterYaoriConfigInPng(characterCardPath(character.cardFile), toCardConfig(character), character.name);
+    reloadOwnCharacter();
+    return added;
 }
 
 export function cyberizeCharacter(characterId: string, reason: CyberizationReason, at = new Date()): CharacterConfig {

@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--color-page-bg); }
 button, select, input, textarea { font: inherit; color: inherit; }
-.app { width: min(100%, 980px); min-height: 100dvh; margin: 0 auto; background: var(--color-panel-bg); border-left: 1px solid var(--color-divider); border-right: 1px solid var(--color-divider); }
+.app { width: min(100%, 980px); min-height: 100dvh; margin: 0 auto; background: var(--color-panel-bg); border-inline: 1px solid var(--color-divider); }
 .screen { display: none; }
 .screen.active { display: block; }
 [hidden] { display: none !important; }
@@ -52,22 +52,22 @@ html, body { height: 100%; overflow: hidden; }
 .banner.strong { font-size: 14px; font-weight: 700; border-width: 2px; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--color-divider); border-radius: var(--radius-box); }
 .grid-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.grid-table th { text-align: left; font-weight: 600; color: var(--color-status); background: var(--color-panel-bg); padding: 7px 8px; white-space: nowrap; }
+.grid-table th { text-align: start; font-weight: 600; color: var(--color-status); background: var(--color-panel-bg); padding: 7px 8px; white-space: nowrap; }
 .grid-table td { padding: 7px 8px; border-top: 1px solid var(--color-divider); vertical-align: top; }
 .grid-table tr.migrated td { opacity: .7; }
 .grid-table .name { font-weight: 600; }
 .note.small { font-size: 11px; }
-.badge { display: inline-block; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: var(--radius-round); font-size: 11px; border: 1px solid var(--color-accent-border); color: var(--color-accent-text); }
+.badge { display: inline-block; margin-block: 3px 0; margin-inline: 0 4px; padding: 1px 7px; border-radius: var(--radius-round); font-size: 11px; border: 1px solid var(--color-accent-border); color: var(--color-accent-text); }
 .badge.ok { border-color: var(--color-success-border); color: var(--color-success-text); }
 .badge.warn { border-color: var(--color-warning-border); color: var(--color-warning-text); }
-.warning-list { margin: 0; padding-left: 18px; color: var(--color-warning-text); font-size: 13px; line-height: 1.55; }
+.warning-list { margin: 0; padding-inline-start: 18px; color: var(--color-warning-text); font-size: 13px; line-height: 1.55; }
 .warning-list:empty { display: none; }
 .progress-list { display: grid; gap: 6px; }
 .progress-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-size: 13px; }
 .progress-row progress { width: 100%; }
 .report p { margin: 4px 0; font-size: 13px; line-height: 1.55; }
 @media (max-width: 640px) { .progress-row { grid-template-columns: 1fr; } }
-.grid-table td > span + .badge { margin-left: 6px; }
+.grid-table td > span + .badge { margin-inline-start: 6px; }
 .select-tools { display: flex; gap: 6px; justify-content: flex-end; }
 .ghost-button.small { padding: 3px 10px; font-size: 12px; }
 .grid-table tr.unselected td:not(:first-child) { opacity: .45; }
@@ -87,7 +87,7 @@ html, body { height: 100%; overflow: hidden; }
 :is(input, select, textarea):focus-visible { border-color: var(--color-focus-visible); }
 
 /* v0.8.13.52: the server notice (server-watch.js) stays in view at the very top; the page moves down while it is shown. */
-.server-notice { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; padding: 8px 16px; background: var(--color-success-bg); color: var(--color-success-text); border-bottom: 1px solid var(--color-success-border); font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+.server-notice { position: fixed; top: 0; inset-inline: 0; z-index: 1000; padding: 8px 16px; background: var(--color-success-bg); color: var(--color-success-text); border-bottom: 1px solid var(--color-success-border); font-size: 13px; text-align: center; overflow-wrap: anywhere; }
 .server-notice.error { background: var(--color-error-bg); color: var(--color-error-text); border-bottom-color: var(--color-error-border); }
 .server-notice[hidden] { display: none; }
 body:has(> .server-notice:not([hidden])) > main { padding-top: 36px; }

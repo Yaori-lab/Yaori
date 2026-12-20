@@ -5,6 +5,7 @@ import { dataBlock, externalMaterial, promptJson, promptTrustBoundary, promptTru
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { detailedDiagnostic } from "./detailed-diagnostics.ts";
 import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
+import { topicName } from "./perception.ts";
 
 export type ActiveContextProvenance = "recent_episodic_memory" | "long_term_memory" | "attachment";
 
@@ -16,11 +17,15 @@ export type ActiveContextDomainCandidate = {
     relevance: number;
     importance: number;
     persistence: number;
+    /** T47: the topic the Character named this interest by before (none yet: left out). */
+    topic?: string;
 };
 
 export type ActiveContextDomainWeightedItem = {
     key: string;
     attentionWeight: number;
+    /** T47: the short name of the topic the Character puts this interest under (none given: left out). */
+    topic?: string;
 };
 
 export type ActiveContextExternalWeight = {
@@ -43,6 +48,8 @@ export interface ActiveContextDomainWeighterLike {
         externalAttentionContext?: string | null;
         semanticKnowledgeContext?: string | null;
         characterContext?: string | null;
+        /** T47: the topic the Character last said is in front of its mind in this chat (perception.ts). */
+        frontTopic?: string | null;
     }): Promise<ActiveContextDomainWeighting | null>;
 }
 
@@ -98,7 +105,8 @@ function selectedWeightedItems(
         const attentionWeight = positiveRawAttentionScore(item.attentionWeight);
         if (!(attentionWeight > 0)) continue;
         seen.add(key);
-        items.push({ key, attentionWeight });
+        const topic = topicName(item.topic); // T47: the Character's own name of its topic, when it gave one
+        items.push({ key, attentionWeight, ...(topic ? { topic } : {}) });
     }
     return items;
 }
@@ -155,6 +163,58 @@ function bounded(text: string, maxChars: number): string {
     return chars.slice(0, head).join("") + marker + chars.slice(-(remaining - head)).join("");
 }
 
+/**
+ * T47 (Q23-A): the topics of the interests, named by the Character in the same call (facts and options, R09). A candidate's
+ * "topic" is the name it gave before.
+ */
+const TOPIC_LINES = [
+    "Each selected item may also carry \"topic\": a short name (a few words, in the character's own words and in the language of the items) for the topic this item belongs to for this character. Items that belong together can share one name.",
+    "A candidate's \"topic\" is the name this character gave it before: it can be kept while it still fits, or another name can be given. A selected item without \"topic\" keeps the name it had.",
+    'Item schema with a topic: {"key":"candidate-key","attentionWeight":0.2,"topic":"short topic name"}',
+];
+
+/** The candidates as the model is given them (T47: with the topic named before; from weigh, by its parts). */
+function candidatePayloadOf(candidates: readonly ActiveContextDomainCandidate[]): Array<Record<string, unknown>> {
+    return candidates.map((candidate) => ({
+        key: candidate.key,
+        source: candidate.source,
+        text: bounded(candidate.text, 1200),
+        activation: Number(candidate.activation.toFixed(4)),
+        relevance: Number(candidate.relevance.toFixed(4)),
+        importance: Number(candidate.importance.toFixed(4)),
+        persistence: Number(candidate.persistence.toFixed(4)),
+        ...(candidate.topic ? { topic: candidate.topic } : {}),
+    }));
+}
+
+/**
+ * The attachment context and the learned reference as the model is given them (from weigh, by its parts).
+ * v0.8.15.8: they arrive as finished sections (attachments.ts attachmentPromptContext, semantic-knowledge-context.ts), each
+ * already holding its blocks of external material. One that fits is used as it is; one that must be cut is never cut as a
+ * section (that would lose a block's end): its text is cut and put into one new block of external material. Both carry raw
+ * external material, so either one gives the L3 trust rule. Before, they were cut as sections and only the attachment raised
+ * the trust level.
+ */
+function weighingSources(input: { externalAttentionContext?: string | null; semanticKnowledgeContext?: string | null }): { external: string; knowledge: string } {
+    const fitSection = (section: string, maxChars: number, kind: string): string => {
+        const whole = section.trim(), cut = bounded(whole, maxChars);
+        return cut === whole ? whole : externalMaterial(kind, cut);
+    };
+    const external = input.externalAttentionContext?.trim()
+        ? `\n\nCURRENT EXTERNAL MATERIAL / source=attachment_or_reopened_reference:\n${fitSection(input.externalAttentionContext, 6000, "attachment-or-reopened-reference")}`
+        : "";
+    const knowledge = input.semanticKnowledgeContext?.trim()
+        ? `\n\nCOMPLETED LEARNED REFERENCE / not autobiographical evidence:\n${fitSection(input.semanticKnowledgeContext, 12000, "completed-learned-reference")}`
+        : "";
+    return { external, knowledge };
+}
+
+/** T47: the topic the Character last said is in front of it, as the model is given it (nothing when it named none). */
+function frontTopicLine(frontTopic: string | null | undefined): string {
+    const front = topicName(frontTopic);
+    return front ? `\n\nTOPIC IN FRONT NOW (what this character last said is in front of its mind in this situation):\n${promptJson(front)}` : "";
+}
+
 export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeighterLike {
     async weigh(input: {
         characterId: CharacterId;
@@ -165,6 +225,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         externalAttentionContext?: string | null;
         semanticKnowledgeContext?: string | null;
         characterContext?: string | null;
+        frontTopic?: string | null;
     }): Promise<ActiveContextDomainWeighting | null> {
         const character = CHARACTERS[input.characterId];
         const hasExternalContext = Boolean(input.externalAttentionContext?.trim());
@@ -185,30 +246,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         const profileBase = input.characterContext?.trim() || character.semanticInterpretationContext;
         const acquiredIdentity = acquiredIdentityCoreContext(character.id);
         const profile = acquiredIdentity ? `${profileBase}\n\n${acquiredIdentity}` : profileBase;
-        const candidatePayload = input.candidates.map((candidate) => ({
-            key: candidate.key,
-            source: candidate.source,
-            text: bounded(candidate.text, 1200),
-            activation: Number(candidate.activation.toFixed(4)),
-            relevance: Number(candidate.relevance.toFixed(4)),
-            importance: Number(candidate.importance.toFixed(4)),
-            persistence: Number(candidate.persistence.toFixed(4)),
-        }));
-        // v0.8.15.8: the attachment context and the learned reference arrive as finished sections (attachments.ts
-        // attachmentPromptContext, semantic-knowledge-context.ts), each already holding its blocks of external material.
-        // One that fits is used as it is; one that must be cut is never cut as a section (that would lose a block's end):
-        // its text is cut and put into one new block of external material. Both carry raw external material, so either one
-        // gives the L3 trust rule. Before, they were cut as sections and only the attachment raised the trust level.
-        const fitSection = (section: string, maxChars: number, kind: string): string => {
-            const whole = section.trim(), cut = bounded(whole, maxChars);
-            return cut === whole ? whole : externalMaterial(kind, cut);
-        };
-        const external = input.externalAttentionContext?.trim()
-            ? `\n\nCURRENT EXTERNAL MATERIAL / source=attachment_or_reopened_reference:\n${fitSection(input.externalAttentionContext, 6000, "attachment-or-reopened-reference")}`
-            : "";
-        const knowledge = input.semanticKnowledgeContext?.trim()
-            ? `\n\nCOMPLETED LEARNED REFERENCE / not autobiographical evidence:\n${fitSection(input.semanticKnowledgeContext, 12000, "completed-learned-reference")}`
-            : "";
+        const { external, knowledge } = weighingSources(input);
         const system = [
             "You are Akane Chat's internal Active Context attention balancer. You do not write dialogue.",
             external || knowledge ? promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en") : promptTrustBoundary(1, "en"),
@@ -222,8 +260,9 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
             "Return JSON only and use only provided candidate keys.",
             'Schema without external material: {"selected":[{"key":"candidate-key","attentionWeight":0.2}]}',
             'Schema with external material: {"selected":[...],"external":{"attentionWeight":0.2}}',
+            ...TOPIC_LINES,
         ].join("\n");
-        const user = `CHARACTER:\n${profile}\n\nCURRENT CONTEXT:\n${dataBlock("current-context", bounded(input.currentContext, 6000))}${external}${knowledge}\n\nCANDIDATES:\n${promptJson(candidatePayload)}`;
+        const user = `CHARACTER:\n${profile}\n\nCURRENT CONTEXT:\n${dataBlock("current-context", bounded(input.currentContext, 6000))}${external}${knowledge}${frontTopicLine(input.frontTopic)}\n\nCANDIDATES:\n${promptJson(candidatePayloadOf(input.candidates))}`;
         const result = await model.streamText({
             system,
             messages: [{ role: "user", content: user }],

@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat tidak merespons, jadi tidak bisa dipastikan apakah Karakter sudah terdaftar. Folder Karakter tetap disimpan. Pastikan Akane Chat berjalan, lalu periksa daftar Karakter. Jika ada di daftar, Karakter sudah dibuat. Jika tidak ada, folder yang tersisa akan dibereskan saat berikutnya Karakter ditambahkan atau di-fork.",
     "busy": "Karakter lain sedang dibuat.",
     "idInUse": "Sudah ada Karakter dengan ID {id}.",
+    "imageSize": "Gambar ini berukuran {width} × {height} px. Setiap sisi gambar paling besar {max} px. Pilih gambar yang lebih kecil, atau potong bagian yang lebih kecil.",
     "sourceMissing": "IC-Source yang terpasang tidak ditemukan. Perbarui Yaori dengan deploy.",
     "sourceVersion": "IC-Source (v{source}) tidak sama versinya dengan “Tambah Karakter” (v{version}). Perbarui Yaori dengan deploy.",
     "sourceIncomplete": "IC-Source tidak memiliki {file}. Perbarui Yaori dengan deploy.",

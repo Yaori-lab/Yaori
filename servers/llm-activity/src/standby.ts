@@ -4,9 +4,9 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { refuseForeignHost } from "./loopback-host.ts";
+import { isOwnOrigin, listenHost, refuseForeignHost } from "./loopback-host.ts";
 import { MONITOR_ROOT, SECURITY_HEADERS, STATIC_FILES } from "./monitor-files.ts";
-import { pageLanguage, withPageLanguage } from "./page-language.ts";
+import { servedPage, tasteAnswer } from "./page-language.ts";
 import { llmActivitySettings } from "./service-settings.ts";
 import { sayStoredDataErrors } from "./stored-file.ts";
 
@@ -86,19 +86,14 @@ function answer(res: ServerResponse, status: number, body: unknown): void {
 
 /** A POST from a page of another address (its Origin) is refused; a request without one (not a browser) is not. */
 function ownOrigin(req: IncomingMessage, port: number): boolean {
-    const origin = req.headers.origin;
-    if (!origin) return true;
-    try {
-        const value = new URL(origin);
-        return ["127.0.0.1", "localhost", "[::1]"].includes(value.hostname) && value.port === String(port);
-    } catch { return false; }
+    return isOwnOrigin(req.headers.origin, port); // T192: this PC's LAN addresses too, while served
 }
 
 async function serveFile(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
     const entry = STATIC_FILES.get(pathname);
     if (!entry) { answer(res, 404, { error: "Not found" }); return; }
     const body = await readFile(path.join(MONITOR_ROOT, entry.file));
-    const shown = entry.file === "index.html" ? withPageLanguage(body, await pageLanguage(String(req.headers["accept-language"] ?? "*"))) : body;
+    const shown = entry.file === "index.html" ? await servedPage(body, String(req.headers["accept-language"] ?? "*")) : body;
     res.writeHead(200, { ...SECURITY_HEADERS, "content-type": entry.contentType, "cache-control": "no-store" });
     res.end(shown);
 }
@@ -130,6 +125,7 @@ function answerGet(req: IncomingMessage, res: ServerResponse, pathname: string, 
     if (req.method !== "GET") { answer(res, 405, { error: "Method not allowed" }); return; }
     if (pathname === "/api/state") { answer(res, 503, { standby: true, stopping: stopping?.stopping() === true, error: "AI Model Activity is on standby: its POWER icon starts everything." }); return; }
     if (pathname === STANDBY_PATH) { answer(res, 200, { standby: true, pid: process.pid }); return; }
+    if (pathname === "/api/taste") { void tasteAnswer().then(([status, body]) => answer(res, status, body)); return; } // T135
     serveFile(req, res, pathname).catch((error) => answer(res, 500, { error: error instanceof Error ? error.message : String(error) }));
 }
 
@@ -174,7 +170,7 @@ function main(): void {
     }, standbyStopping(leftSince(process.argv))); // v0.8.19.191: left by stop-all, which goes on with the local servers
     // v0.8.22.17 (R10): started. Akane Chat's settings, read for each page, are said in the log when they cannot be read (stored-file.ts)
     sayStoredDataErrors((message) => console.error(`[AI Model Activity standby] ${message}`));
-    listen(server, llmActivity.host, ports.llmActivity);
+    listen(server, listenHost(llmActivity.host), ports.llmActivity); // T192: every address while the LAN addresses are served (monitor-files.ts)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

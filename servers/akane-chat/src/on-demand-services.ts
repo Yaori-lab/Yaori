@@ -1,6 +1,7 @@
 import { startScriptDetached } from "./console-windows.ts";
 import { installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { existsSync } from "node:fs";
+import { isOwnOrigin, isThisComputerName, LAN_HOSTS_ENV, servedLanHosts } from "./loopback-host.ts"; // T192
 import path from "node:path";
 
 /**
@@ -14,11 +15,13 @@ import path from "node:path";
 // and its creation API, on Heaven's Door's port.
 export type ServiceId = "llmActivity" | "heavensDoor" | "d4c";
 // v0.8.15.19: no default ports. A screen's port comes only from its own config/settings.json (ServiceDeps.portOf).
-export const ON_DEMAND_SERVICES: ReadonlyArray<{ id: ServiceId; name: string; dir: ServerName }> = [ // dir: the folder under servers/ (v0.8.16.0, install-layout.ts)
-    { id: "llmActivity", name: "AI Model Activity", dir: "llm-activity" }, // v0.8.19.157: the name shown
-    { id: "heavensDoor", name: "Heaven's Door", dir: "heavens-door" },
+// T192: lan: the screen is also served on the LAN while Akane Chat is ([Use from other devices on the LAN]): the chat page's own
+// screens (AI Model Activity in its pane, Heaven's Door's editor and Settings over it); D4C stays on this PC.
+export const ON_DEMAND_SERVICES: ReadonlyArray<{ id: ServiceId; name: string; dir: ServerName; lan: boolean }> = [ // dir: the folder under servers/ (v0.8.16.0, install-layout.ts)
+    { id: "llmActivity", name: "AI Model Activity", dir: "llm-activity", lan: true }, // v0.8.19.157: the name shown
+    { id: "heavensDoor", name: "Heaven's Door", dir: "heavens-door", lan: true },
     // D4C: the migration from SillyTavern (usable before any API key is set).
-    { id: "d4c", name: "Migrate from SillyTavern", dir: "d4c" },
+    { id: "d4c", name: "Migrate from SillyTavern", dir: "d4c", lan: false },
 ];
 /*
  * No maintenance while D4C writes migrated data (v0.8.18.0: the revival in Akane Chat is refused by its migration guard).
@@ -39,6 +42,8 @@ export type ServiceDeps = {
     namesSettled?(port: number): Promise<boolean>;
     /** v0.8.19.167: whether what answers on this port is AI Model Activity's standby (it does not run then). */
     onStandby?(port: number): Promise<boolean>;
+    /** T192: the host name the page reached Akane Chat by (loopback-host.ts browserHostName): a screen served on the LAN is given at it. */
+    browserHost?: string;
 };
 // v0.8.10.3.2: one start per screen at a time. A second request (another tab, a double click) that arrives
 // while the first start is still coming up joins it instead of starting a second process.
@@ -70,7 +75,8 @@ export async function serviceStatuses(deps: ServiceDeps): Promise<ServiceStatus[
         const running = await runningOn(service.id, port, deps);
         // v0.8.13.15: once it is seen running, its start has come up; opening it again after it was quit starts it anew.
         if (running) startingUntil.delete(service.id);
-        return { id: service.id, name: service.name, url: `http://127.0.0.1:${port}/`, installed, running, ...(await readinessOf(service.id, running, port, deps)) };
+        const host = service.lan ? deps.browserHost ?? "127.0.0.1" : "127.0.0.1";
+        return { id: service.id, name: service.name, url: `http://${host}:${port}/`, installed, running, ...(await readinessOf(service.id, running, port, deps)) };
     }));
 }
 
@@ -100,14 +106,15 @@ export async function startService(id: string, deps: ServiceDeps & { now?: () =>
  * v0.8.13.51: a screen whose server went down while its page stayed open (a deploy stops it, the page does not close)
  * asks Akane Chat to start that same screen again. Only this one request is accepted from another origin, and only
  * from the screen's own address (loopback, its own port): a page can restart its own screen, nothing else.
+ * T192: its own address on the LAN too while it is served there (loopback-host.ts isOwnOrigin).
  */
 export function selfRestartAllowed(id: string, origin: string | undefined, portOf: ServiceDeps["portOf"]): boolean {
     const service = ON_DEMAND_SERVICES.find((item) => item.id === id);
-    if (!service || !origin) return false;
+    if (!service || !origin || !origin.startsWith("http:")) return false;
     let value: URL;
     try { value = new URL(origin); } catch { return false; }
-    return value.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(value.hostname)
-        && value.port === String(portOf(service.dir, service.id));
+    // The name first: another page's request does not read the screen's port (it may not be installed).
+    return isThisComputerName(value.hostname) && isOwnOrigin(origin, portOf(service.dir, service.id));
 }
 
 /**
@@ -150,5 +157,6 @@ export async function migrationWriting(port: number): Promise<boolean> {
  */
 export function startServiceProcess(directory: string): void {
     // v0.8.10.5: console shown or hidden per the Launcher setting (consoleWindows.screens).
-    startScriptDetached(directory, installRootFrom(directory), "screens", { YAORI_NO_BROWSER: "1" }); // v0.8.16.0: a screen is two levels below the root
+    // T192: the LAN addresses Akane Chat serves (none: this PC only), which the screen serves too
+    startScriptDetached(directory, installRootFrom(directory), "screens", { YAORI_NO_BROWSER: "1", [LAN_HOSTS_ENV]: servedLanHosts().join(",") }); // v0.8.16.0: a screen is two levels below the root
 }

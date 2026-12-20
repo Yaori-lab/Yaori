@@ -6,9 +6,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHATS, chatHasUser, isChatId, reloadChats } from "./chats.ts";
 import { registeredCharacterProducers } from "./producer-users.ts";
+import { llmActivityTasteOf, type LlmActivityTaste } from "./settings-file.ts"; // T135: the one check of a taste
 import {
     addUsersToGroup, answerInvitation, configPaths, deleteGroup, deleteUser, leaveGroupsOnBan, formerGroupsOf, getActiveUserProfile, getChatPort, getGroupConfigs, getUiLocale, getUiLocaleSetting, setUiAutoLocale, uiLocaleKnown, UI_LOCALE_AUTO, getUiTimeZone, getUiTimeZoneSetting,
-    getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getBackupSettings, setBackupSettings, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
+    getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
     type GroupInput, type UserProfile,
 } from "./config.ts";
 import { appendImportedHistory, appendIndependentCharacterMessage, appendMessage, chatDigest, CorrectionError, fileSize, findStoredGeneration, forgetChatDigest, HistoryImportError, listStoredChatIds, loadMessages, storedSpeakerName, storedHistory } from "./storage.ts";
@@ -57,7 +58,7 @@ import { isRouterModelId, type KeptModel, type ModelUse, ofRouter, ROUTER_PROVID
 import { freeRouterSlot, isRouterSlot, routerKeyOfModel, routerNumber, routerSlotOfEnv } from "./router-slots.ts"; // v0.8.22.61: several routers
 import { candidateLanguages, customEntriesOf, newCandidatesOf } from "./local-llm-catalog.ts"; // v0.8.19.161: the local LLM candidates; v0.8.19.177: customEntriesOf
 import { handServedLlms } from "./served-llm-hand-over.ts"; // v0.8.19.178
-import { testImageModel, unlimitedFetch, type ImageCallRecorder } from "./image-generation.ts"; // v0.8.19.180; v0.8.22.48: the test picture of a router's image model typed by name
+import { testImageModel, unlimitedFetch, stopDrawing, type ImageCallRecorder } from "./image-generation.ts"; // T200: stopDrawing; // v0.8.19.180; v0.8.22.48: the test picture of a router's image model typed by name
 import { ModelDetailsError, readModelDetails, readSourceEmbedding, readSourceImageModel, sourceImageModelIfThere, readSourceImageModels, saveModelDetails, saveSourceEmbedding, saveSourceImageModels, sourceEmbeddingChange, sourceImageModelsChange, writePendingEmbedding, writePendingEntry, writePendingImageModels, testSourceImageModel, drawWithSourceImageModel, refreshServedImageModels } from "./model-details.ts";
 import { checkImageServer, mergeServedImageModels } from "./image-server-choice.ts";
 import { imageServersMoved, servedImageAddress } from "./image-entrance.ts"; // v0.8.19.205
@@ -71,7 +72,8 @@ import { cyberizationRequests } from "./cyberization-requests.ts";
 import { forkConsents } from "./fork-consents.ts";
 import { folderSummary, followUpChatTitle } from "./chat-folders.ts";
 import { removeLeftoverTempFiles } from "./durable-file.ts";
-import { refuseForeignHost } from "./loopback-host.ts";
+import { browserHostName, isOwnOrigin, lanSources, listenHost, refuseForeignHost, servedLanHosts } from "./loopback-host.ts";
+import { lanAddressesOfThisPc, openLanFirewall, startLanAccess } from "./lan-access.ts"; // T192
 import { createScreenPresence, screenSeenLately } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
 import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps, type CreationResult } from "./concierge.ts";
@@ -91,6 +93,9 @@ await holdInstanceLockOrEnd("Akane Chat");
 // config/settings.json ports.akaneChat (validated strictly at configuration load).
 const PORT = getChatPort();
 const CHAT_URL = `http://${CHAT_HOST}:${PORT}/`;
+// T192: [Use from other devices on the LAN] as it was when Akane Chat started (lan-access.ts); before the headers that name the LAN addresses
+const LAN_AT_START = getLanAccess();
+startLanAccess(LAN_AT_START, () => lanAddressesOfThisPc(installRootFrom()), consoleVisible);
 const VERSION = AKANE_CHAT_VERSION;
 /**
  * T189 (audit 0.8.23.52 MA-03, MA-04): Akane Chat's calls in AI Model Activity for one operation (a save of a key or of the router,
@@ -114,8 +119,8 @@ const SECURITY_HEADERS: Record<string, string> = {
     "cross-origin-resource-policy": "same-origin",
     // v0.8.13.17: frame-src: LLM Activity is shown inside the chat screen (pages on this computer only).
     // v0.8.15.117: without http://[::1]:* — an IPv6 address is not a host source in CSP, and the browser dropped it with
-    // a console error on every page.
-    "content-security-policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src http://127.0.0.1:* http://localhost:*; form-action 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'",
+    // a console error on every page. T192: and this PC's LAN addresses while they are served (lan-access.ts).
+    "content-security-policy": `default-src 'self'; base-uri 'none'; frame-ancestors 'none'; frame-src http://127.0.0.1:* http://localhost:*${lanSources()}; form-action 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'`,
 };
 let startupReady = false;
 let shutdownInProgress = false;
@@ -218,11 +223,7 @@ function json(res: ServerResponse, status: number, value: unknown): void {
 function text(res: ServerResponse, status: number, value: string, type = "text/plain; charset=utf-8"): void {
     res.writeHead(status, { ...SECURITY_HEADERS, "content-type": type, "cache-control": "no-store" }); res.end(value);
 }
-function isAllowedBrowserOrigin(req: IncomingMessage): boolean {
-    const origin = req.headers.origin; if (!origin) return true;
-    try { const value = new URL(origin); return ["127.0.0.1", "localhost", "[::1]"].includes(value.hostname) && value.port === String(PORT) && ["http:", "https:"].includes(value.protocol); }
-    catch { return false; }
-}
+function isAllowedBrowserOrigin(req: IncomingMessage): boolean { return isOwnOrigin(req.headers.origin, PORT); } // T192: this PC's LAN addresses too, while served
 /**
  * v0.8.19.160 (AI Model Activity's POWER icon, lit, does what the burger menu's POWER does): AI Model Activity's own
  * page (its address on this computer) may ask to quit everything or the chat, and read the answer; any other page as
@@ -345,7 +346,7 @@ function pageHeaders(relative: string): Record<string, string> {
     if (!FRAMED_PAGES.includes(relative)) return SECURITY_HEADERS;
     const { "x-frame-options": denied, ...others } = SECURITY_HEADERS;
     void denied;
-    return { ...others, "content-security-policy": others["content-security-policy"]!.replace("frame-ancestors 'none'", "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*") };
+    return { ...others, "content-security-policy": others["content-security-policy"]!.replace("frame-ancestors 'none'", `frame-ancestors 'self' http://127.0.0.1:* http://localhost:*${lanSources()}`) };
 }
 /** v0.8.19.110 ([Compare AI models] was English while [UI language] was Auto): the pages served in the screen language. */
 const PAGES_IN_UI_LANGUAGE: readonly string[] = ["index.html", "compare.html"];
@@ -462,9 +463,10 @@ function llmActivityPortIfThere(): number | null {
     const settings = storedJson(file, storedObject);
     return settings === null ? null : portIn(settings, file, "llmActivity");
 }
-function serviceDeps(): ServiceDeps {
+/** T192: `req`: the page's request, whose host the screens served on the LAN are given at (loopback-host.ts browserHostName). */
+function serviceDeps(req?: IncomingMessage): ServiceDeps {
     return {
-        installRoot: INSTALL_ROOT, portOf: (dir, key) => siblingPort(dir, key), isPortOpen: (port) => isLoopbackPortOpen(port), startProcess: startServiceProcess,
+        installRoot: INSTALL_ROOT, ...(req ? { browserHost: browserHostName(req) } : {}), portOf: (dir, key) => siblingPort(dir, key), isPortOpen: (port) => isLoopbackPortOpen(port), startProcess: startServiceProcess,
         namesSettled: llmActivityNamesSettled, // v0.8.19.148: [LLM Activity]'s lamp green
         onStandby: llmActivityOnStandby, // v0.8.19.167: AI Model Activity's standby is not AI Model Activity running
         // D4C not installed: nothing is migrating.
@@ -669,6 +671,7 @@ function saveLocalLlmUrl(sourceDir: string, model: string, baseUrl: string, sear
 const LOCAL_LLM_PORT = 11434;
 const LOCAL_IMAGE_PORT = 8070;
 const LOCAL_SPARSE_PORT = 8090; // BGE-M3 sparse (servers/local setup-bge-m3-sparse.js)
+const LOCAL_VL_EMBEDDING_PORT = 8095; // T162: Qwen3-VL-Embedding on llama.cpp's llama-server (servers/local setup-qwen-vl-embedding.js)
 const LOCAL_SEARCH_PORT = 8888; // v0.8.18.7: SearXNG (servers/local setup-searxng.js)
 /** v0.8.18.7: whether a server answers GET `url` (SearXNG's /healthz answers "OK", not JSON). */
 async function answersOk(url: string): Promise<boolean> {
@@ -882,6 +885,19 @@ async function requestsForLlmActivityMode(req: IncomingMessage, res: ServerRespo
     }
     return false;
 }
+/** T135: answers GET, PUT /api/ui/llm-activity-taste: AI Model Activity's look (its server passes it on to its page; Settings changes it). */
+async function requestsForLlmActivityTaste(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    if (pathname !== "/api/ui/llm-activity-taste") return false;
+    if (req.method === "GET") { json(res, 200, { taste: getUiLlmActivityTaste() }); return true; }
+    if (req.method === "PUT") { if (!mutationAllowed(req, res)) return true; const body = await readJsonBody(req) as { taste?: unknown }; keptTaste(res, body.taste); return true; }
+    return false;
+}
+/** T135: a taste kept (200 with it), or refused when it is not one of the tastes (400, nothing changed). */
+function keptTaste(res: ServerResponse, taste: unknown): void {
+    let value: LlmActivityTaste;
+    try { value = llmActivityTasteOf(taste, "taste"); } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : String(error) }); return; }
+    json(res, 200, { taste: setUiLlmActivityTaste(value) });
+}
 
 /** v0.8.19.83: answers GET, PUT /api/ui/settings-mode. */
 async function requestsForUiSettingsMode(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
@@ -939,10 +955,40 @@ async function answerBackup(req: IncomingMessage, res: ServerResponse, answer: (
     try { json(res, 200, await answer(req)); }
     catch (error) { json(res, error instanceof BackupError || error instanceof FolderDialogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error) }); }
 }
+/**
+ * T192: [Use from other devices on the LAN] (lan-access.ts): GET { enabled (as saved), enabledAtStart, served (the LAN addresses
+ * served since this start: none when off or when this PC has none), port }; PUT { enabled }: saved, used from the next start; turned on, on Windows the firewall is
+ * opened to the local subnet for Akane Chat's, Heaven's Door's and AI Model Activity's ports ({ firewall: { opened, failures, ports } }).
+ */
+function lanAccessState(): Record<string, unknown> { return { enabled: getLanAccess(), enabledAtStart: LAN_AT_START, served: servedLanHosts(), port: PORT }; }
+const LAN_SCREENS: ReadonlyArray<[ServerName, string]> = [["heavens-door", "heavensDoor"], ["llm-activity", "llmActivity"]];
+async function savedLanAccess(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const body = await readJsonBody(req) as { enabled?: unknown };
+    const enabled = setLanAccess(body.enabled);
+    console.log(`[LAN] Use from other devices on the LAN is ${enabled ? "on" : "off"} from the next start.`);
+    if (!enabled) return lanAccessState();
+    const ports = [PORT, ...LAN_SCREENS.filter(([dir]) => fileExists(path.join(serverDir(INSTALL_ROOT, dir), "start.cmd"))).map(([dir, key]) => siblingPort(dir, key))];
+    const firewall = await openLanFirewall(INSTALL_ROOT, ports);
+    for (const failure of firewall.failures) console.error(`[ERROR] [LAN] ${failure}`);
+    return { ...lanAccessState(), firewall };
+}
 /** v0.8.19.112: answers GET, PUT /api/admin/backup, POST /api/admin/backup/folder, POST /api/admin/backup/run. */
 async function requestsForBackup(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     const answer = backupAnswerOf(req.method, pathname);
     if (answer) { await answerBackup(req, res, answer); return true; }
+    return false;
+}
+
+/** T192: the answer of requestsForLanAccess (GET: the state; PUT: { enabled }, saved). */
+async function answerLanAccess(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method === "GET") { json(res, 200, lanAccessState()); return; }
+    if (!mutationAllowed(req, res)) return;
+    try { json(res, 200, await savedLanAccess(req)); }
+    catch (error) { json(res, 400, { error: error instanceof Error ? error.message : String(error) }); }
+}
+/** T192: answers GET, PUT /api/admin/lan-access. */
+async function requestsForLanAccess(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    if (pathname === "/api/admin/lan-access" && (req.method === "GET" || req.method === "PUT")) { await answerLanAccess(req, res); return true; }
     return false;
 }
 
@@ -1431,8 +1477,9 @@ async function remoteEmbedding(res: ServerResponse, host: string, sourceDir: str
     // http://<address>:11434/v1 (Ollama, the models that server has) and BGE-M3 sparse behind http://<address>:8090; the
     // local Embedding models of IC-Source's list get those URLs (new Characters and "Set for all Characters" take them,
     // as the settings' [Detailed settings] of the Embedding model). Which Embedding model an AI model uses is not changed here.
-    const ollamaUrl = `http://${host}:${LOCAL_LLM_PORT}/v1`, sparseUrl = `http://${host}:${LOCAL_SPARSE_PORT}`;
-    const [served, sparse] = await Promise.all([serverModelIds(ollamaUrl), sparseServerAnswers(sparseUrl)]);
+    // T162: and Qwen3-VL-Embedding behind http://<address>:8095/v1 (llama-server, which answers with the model's name)
+    const ollamaUrl = `http://${host}:${LOCAL_LLM_PORT}/v1`, sparseUrl = `http://${host}:${LOCAL_SPARSE_PORT}`, vlUrl = `http://${host}:${LOCAL_VL_EMBEDDING_PORT}/v1`;
+    const [served, sparse, vl] = await Promise.all([serverModelIds(ollamaUrl), sparseServerAnswers(sparseUrl), serverModelIds(vlUrl)]);
     const choiceModel = getDefaultModel() || sourceModelOptions(sourceDir)[0]?.id || "";
     if (!choiceModel) { json(res, 200, { ok: false, baseUrl: ollamaUrl, message: "IC-Source has no AI model to keep the Embedding models' list with." }); return; }
     const current = readSourceEmbedding(sourceDir, choiceModel).current as { ids: string[]; defaulted: boolean; entries: Array<Record<string, unknown> & { id: string; provider: string; model: string }> };
@@ -1440,7 +1487,8 @@ async function remoteEmbedding(res: ServerResponse, host: string, sourceDir: str
     const localModels = current.entries.filter((entry) => entry.provider === "openai-compatible" || entry.provider === "sparse").map((entry) => {
         const { available: _a, own: _o, shownDimensions: _s, ...kept } = entry;
         if (entry.provider === "sparse" && sparse.ok) { found.push(String(entry.label)); return { ...kept, baseUrl: sparseUrl, ...denseOf(dense) }; }
-        if (entry.provider === "openai-compatible" && served.ok && served.ids.some((id) => id === entry.model || id === `${entry.model}:latest`)) { found.push(String(entry.label)); return { ...kept, baseUrl: ollamaUrl }; }
+        const url = entry.provider === "openai-compatible" ? servingUrl(entry.model, [[served, ollamaUrl], [vl, vlUrl]]) : null; // T162: Ollama's or llama-server's
+        if (url) { found.push(String(entry.label)); return { ...kept, baseUrl: url }; }
         return kept;
     });
     if (!found.length) { json(res, 200, { ok: false, baseUrl: ollamaUrl, message: [served.ok ? `${ollamaUrl} has none of IC-Source's Embedding models (it has: ${served.ids.join(", ") || "nothing"}).` : served.message, sparse.ok ? "" : sparse.message].filter(Boolean).join(" ") }); return; }
@@ -1449,6 +1497,11 @@ async function remoteEmbedding(res: ServerResponse, host: string, sourceDir: str
     json(res, 200, { ok: true, baseUrl: ollamaUrl, models: found, linked: linkLocalEmbedding(sourceDir) }); return; // v0.8.18.7: with the local LLMs set
 }
 
+/** T162: the URL of the first server that has the model (by its name, or Ollama's "<name>:latest"), or null. */
+function servingUrl(model: string, servers: ReadonlyArray<readonly [Awaited<ReturnType<typeof serverModelIds>>, string]>): string | null {
+    const has = (answer: Awaited<ReturnType<typeof serverModelIds>>) => answer.ok && answer.ids.some((id) => id === model || id === `${model}:latest`);
+    return servers.find(([answer]) => has(answer))?.[1] ?? null;
+}
 /** v0.8.19.83: answers POST /api/admin/local-remote. */
 async function postAdminLocalRemote(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     if (pathname === "/api/admin/local-remote" && req.method === "POST") {
@@ -2093,7 +2146,7 @@ async function answerAlwaysOn(req: IncomingMessage, res: ServerResponse, instanc
 /** v0.8.19.83: answers GET /api/admin/services. */
 async function getAdminServices(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // v0.8.10.3: LLM Activity and Heaven's Door are started from the menu when wanted (v0.8.18.0: Crazy Diamond is gone).
-    if (pathname === "/api/admin/services" && req.method === "GET") { json(res, 200, { services: await serviceStatuses(serviceDeps()) }); return true; }
+    if (pathname === "/api/admin/services" && req.method === "GET") { json(res, 200, { services: await serviceStatuses(serviceDeps(req)) }); return true; }
     return false;
 }
 
@@ -2106,7 +2159,7 @@ async function postServiceStart(req: IncomingMessage, res: ServerResponse, pathn
         if (selfRestart) { res.setHeader("access-control-allow-origin", String(req.headers.origin)); res.setHeader("vary", "origin"); }
         if (selfRestart && shutdownInProgress) { json(res, 503, { error: "Akane Chat is shutting down." }); return true; }
         if (!selfRestart && !mutationAllowed(req, res)) return true;
-        try { json(res, 200, await startService(serviceMatch[1]!, serviceDeps())); }
+        try { json(res, 200, await startService(serviceMatch[1]!, serviceDeps(req))); }
         catch (error) { if (error instanceof ServiceStartError) { json(res, error.status, { error: error.message }); return true; } throw error; }
         return true;
     }
@@ -3281,9 +3334,11 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     // the screens' events and settings
     requestsForUiHints,
     requestsForLlmActivityMode,
+    requestsForLlmActivityTaste,
     requestsForUiSettingsMode,
     requestsForUiTheme,
     requestsForBackup,
+    requestsForLanAccess,
     requestsForUpdate,
     requestsForChatDeliberation,
     // Characters, services and this PC's local servers
@@ -3376,7 +3431,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 async function gracefulShutdown(source: string): Promise<void> {
     if (shutdownPromise) return shutdownPromise;
     shutdownPromise = (async () => {
-        shutdownInProgress = true; consoleVisible(`[Shutdown] requested by ${source}.`); broadcastBrowserEvent("shutdown-start"); await independentCharacterInterface.stop();
+        shutdownInProgress = true; stopDrawing(); /* T200 (Q71-A): a picture a local image server is drawing is given up */ consoleVisible(`[Shutdown] requested by ${source}.`); broadcastBrowserEvent("shutdown-start"); await independentCharacterInterface.stop();
         await Promise.allSettled([...activeRequests]); await chatSchedules.drain(); await scheduleReminders.drain();
         const serverClosePromise = new Promise<void>((resolve) => server.close(() => resolve()));
         broadcastBrowserEvent("shutdown-complete", true);
@@ -3401,7 +3456,7 @@ async function answerCutImageJobs(): Promise<void> {
     }
 }
 independentCharacterFile();
-server.listen(PORT, CHAT_HOST, async () => {
+server.listen(PORT, listenHost(CHAT_HOST), async () => { // T192: every address while the LAN addresses are served
     independentCharacterInterface.loadRegistered(); // v0.8.18.8: before the first request (no await before it)
     // v0.8.13.8.4: temporary files left by writes cut off by a power cut or a forced end.
     for (const file of removeLeftoverTempFiles([path.resolve(moduleDir, "..")])) console.log(`[Startup] removed a leftover temporary file: ${file}`);

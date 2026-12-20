@@ -6,6 +6,7 @@ import { embedQueryTexts } from "./query-embedding-cache.ts";
 import { SearchResultCache, storeRevision, vectorKey } from "./search-result-cache.ts";
 import { reciprocalRankFusion } from "./rank-fusion.ts";
 import { recallFloorOf } from "./recall-floor.ts";
+import type { EarlierView } from "./memory-correction.ts";
 
 /**
  * v0.8.15.40: the query vector with its kind of embedding and model (memories are searched by the vector of that kind).
@@ -47,6 +48,8 @@ export type LongTermMemorySearchResult = {
      * reply in which the memories at its two ends took part together; concept-map.ts).
      */
     linkedIn?: { chatId: string; at: string };
+    /** T35: what the Character had understood before this memory replaced it (updated or corrected), the newest first (memory-correction.ts). */
+    earlierViews?: EarlierView[];
 };
 
 type WorkerResult = {

@@ -41,8 +41,11 @@ const RESTARTED_KINDS = ['akaneChat', 'independentCharacter', 'heavensDoor']; //
  * program, the BGE-M3 sparse server's Python environment and model cache): left out unless backup.includeLocalDownloads.
  * Their settings (config.json, launch.json, the keys) are small and are copied.
  * v0.8.19.174: Ollama's models and program too (inside the product since 0.8.19.168: servers/local/ollama).
+ * T209 (A92-02): and llama.cpp's programs (servers/local/llama-cpp), the picture Embedding's model files (vl-embedding/models) and
+ * a local LLM's parts joined before Ollama takes it (llm-files).
  */
-const LOCAL_DOWNLOADS = Object.freeze(['servers/local/image-server/models', 'servers/local/image-server/sd', 'servers/local/bge-m3-sparse/venv', 'servers/local/bge-m3-sparse/hf-cache', 'servers/local/ollama/models', 'servers/local/ollama/program']);
+const LOCAL_DOWNLOADS = Object.freeze(['servers/local/image-server/models', 'servers/local/image-server/sd', 'servers/local/bge-m3-sparse/venv', 'servers/local/bge-m3-sparse/hf-cache', 'servers/local/ollama/models', 'servers/local/ollama/program',
+    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files']);
 const PAGE_DIR = path.join(__dirname, 'public', 'backup');
 const AUTO_PREFIX = 'Yaori-autobackup-';
 /**

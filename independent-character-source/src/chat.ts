@@ -7,12 +7,12 @@ import { emptySpeechSections, orderedSpeechSections, type SpeechSections } from 
 import { researchRemarkContext, type ResearchRemarkStore } from "./research-remark.ts";
 import type { ScheduleReminder } from "./schedule-reminders.ts";
 import { scheduleContext, type ScheduleOutcome, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
-import { resolveCognitionProfile } from "./cognition.ts";
-import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter } from "./cognition-context.ts";
+import { resolveCognitionProfile, type ConsultEntry } from "./cognition.ts";
+import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter, NEWEST_PART_ROOM } from "./cognition-context.ts";
 import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
 import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type RecallCueHit } from "./direct-chat-archive.ts";
 import { semanticArchiveFooter } from "./semantic-knowledge-context.ts";
-import { fitUnifiedRecallResult, withoutLongMemories, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
+import { fitUnifiedRecallResult, withCorrectionHistory, withoutLongMemories, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
 import type { SemanticKnowledgeRecallResult } from "./semantic-knowledge-recall.ts";
 import { randomUUID } from "node:crypto";
@@ -24,13 +24,16 @@ import {
     currentUserRecallHint,
     firstMessageGreetingTopic,
     getCharacterApiKey,
+    reloadCharacters, // v0.9.2 (T49): after it made a voice of its own
     effectiveModelId,
     expandChatMacros,
     type CardInstructions,
     type CharacterDefinition,
+    speakingModelOf, // T131
 } from "./character.ts";
 import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
-import { characterImageChain, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
+import { addOwnConsultVoices, characterImageChain, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
+import { availableCharacterModels } from "./usable-character-models.ts"; // v0.9.2 (T49)
 import { characterFaceReference } from "./character-face.ts"; // v0.8.19.73
 import { characterFaceSize, faceUseSentence, learnFaceUse } from "./face-use.ts"; // v0.8.20.2
 import { IMAGE_EDITED_KEY, IMAGE_PROMPT_KEY, imageRequestTexts, MAX_REFERENCE_IMAGES, referenceImage, type ImageRequestOverride, type ReferenceImage } from "./image-generation.ts";
@@ -41,7 +44,8 @@ import { ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
-import { ConfiguredFallbackModel, isPolicyError, modelHttpStatus } from "./model-router.ts";
+import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
+import { fromTierMark, noteTier, previousTier, seriousNote, tierChoiceSection, tierOf, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
 import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
 import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
@@ -56,7 +60,7 @@ import type { CyberizationRequestChoice } from "./speech-intent.ts";
 import { resolveSpeechPacing, revealSpeech, eraseSpeech, sharedRevealedPrefix, isPacedSpeech, speechFrames, type SpeechFrame, type SpeechPacingPlan } from "./speech-pacing.ts";
 import { reconsiderDraft, type DraftReconsideration } from "./speech-intent.ts";
 import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.19.135: the reasoning in the chat's language
-import { consultTitle, consultVoices, deliberateAsked, deliberatedDeed, deliberationOfferLines, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, type ConsultVoice, type Deliberation } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
+import { consultTitle, consultVoices, deliberateAsked, deliberatedDeed, deliberationOfferLines, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, type ConsultVoice, type Deliberation, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
 import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, type DirectReply } from "./direct-reply.ts";
 import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -67,7 +71,8 @@ import { appendMessage, detectUserIdentityAmbiguity, recentConversationMessages,
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { attachmentPromptContext, historicalAttachmentPromptContext, historicalAttachmentsAskedFor, resolveHistoricalAttachments, type AttachmentRef, type HistoricalAttachmentChoice, type LoadedAttachment } from "./attachments.ts";
 import { logChatProcessEvent } from "./chat-process-log.ts";
-import { acquiredIdentityContextualContext, acquiredIdentityCoreContext } from "./acquired-identity.ts";
+import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentityText, type IdentityFront } from "./acquired-identity.ts";
+import { notePerception, perceptionOf, topicKey, topicNamesOf, withTopicFirst, type Perception } from "./perception.ts"; // T47
 import { getDetailedLogsEnabled } from "./config.ts";
 import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type NoticedWhileSpeaking } from "./cognition-lanes.ts";
 import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallNote, RECALLED_BEFORE_SPEAKING, RECALLED_WHILE_SPEAKING, type DeliberateRecallCall, type DeliberateRecallCueResult } from "./deliberate-recall.ts";
@@ -78,7 +83,7 @@ import { dataBlock, promptField, promptText } from "./prompt-trust.ts";
 import { isVenueChatId } from "./venues/venue-ids.ts";
 import { recallTraceOf, recordRecallTrace } from "./recall-firing.ts"; // v0.8.19.230
 import { noticingValues } from "./concept-map.ts"; // v0.8.19.234
-import { knownPartnerOf, knownSituationsOf, recordViewMix, seeingSituation, viewMixFor, viewMixNote } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1
+import { knownPartnerOf, knownSituationsOf, recordExpectation, recordViewMix, seeingSituation, viewMixFor, viewMixNote } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1, T27
 import type { SituationKind, ViewMix } from "./gestalt-db.ts";
 
 /**
@@ -467,7 +472,8 @@ export function keywordRecallText(history: readonly StoredMessage[], selfId: Cha
 }
 
 /** v0.8.13.60 / v0.8.15.24: a 1:1 reply without Speech Intent (the choices offered, what the speaking model chose, the stored reply). */
-type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
+// T131: oneToOne, a reply in the 1:1 chat (false: a group reply without Speech Intent).
+type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; oneToOne: boolean; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
 // v0.8.19.115: deliberate (Speech Intent chose it). T124: readUpTo, the chat's last message it read before writing (rereadBeforeSpeech).
 // T126: wokenBy, the message its wake decided on (Speech Intent's target, or the message a 1:1 reply answers).
 type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; readUpTo?: string; wokenBy?: string };
@@ -544,6 +550,12 @@ class ReplyRun {
     deliberate!: Awaited<ReturnType<typeof runDeliberateRecall>>;
     /** v0.8.20.3 (stage 5c): what the Character said is going on now (its deliberate recall's answer), and the views mixed into this reply. */
     situationNow: SituationKind | null = null;
+    /** T47: the topic it said is in front of its mind now (with the situation), else the one it said last in this chat. */
+    topicNow: string | null = null;
+    /** T47: its perception of the chat, when it said the topic in front just now (kept once the reply uses it: markRecallUsed). */
+    perceivedNow: Perception | null = null;
+    /** T27: what it said it expects to come next (with the situation), kept with the reply. */
+    expectNow: string | null = null;
     viewMix: ViewMix | null = null;
     wordCues: Awaited<ReturnType<typeof runDeliberateRecall>>["results"] = [];
     cueHits: RecallCueHit[] = [];
@@ -576,11 +588,25 @@ class ReplyRun {
     offeredDeliberation: ConsultVoice[] | null = null;
     /** v0.8.19.115: the comparison window offers the choice too (its speaking call). */
     offersDeliberation = false;
+    /** T131: a reply of the comparison window: the window's AI model writes it, also after the inner council (no deliberation model). */
+    comparing = false;
     /** v0.8.19.115: the inner deliberation of this reply (null: none). */
     deliberation: Deliberation | null = null;
+    /** v0.9.2 (T49): whether its inner meeting may make a voice of its own (the comparison window: no, nothing of it is kept). */
+    makesOwnVoices = true;
+    /** v0.9.2 (T49): the NEW_VOICE_MARKER lines of its decision after the inner meeting (made once the reply is kept). */
+    newVoices: string[] = [];
     /** v0.8.19.122: the reasoning the reply's AI model gave back as text (kept only when the Character shows its inner talk). */
     reasoning = "";
     assistantText = "";
+    /** T131: the model whose call writes now: its AI model, the Aux model choosing the weight of a 1:1 reply, its deliberation model. */
+    speakingModel: CharacterDefinition["model"];
+    /** T131: the Aux model that chooses the weight of this 1:1 reply (null: none; one call, as before: a group, or the Aux model is its AI model). */
+    tierAux: ConfiguredFallbackModel | null = null;
+    /** T131: the weight its Aux model chose (null: not chosen so). */
+    tier: TierChoice | null = null;
+    /** T131: the model whose call wrote the text last (null: none yet). */
+    writtenBy: CharacterDefinition["model"] | null = null;
     made: Awaited<ReturnType<typeof makeImages>> | null = null;
     generationModelId = "";
     constructor(input: {
@@ -595,6 +621,7 @@ class ReplyRun {
         this.archiveRetriever = input.archiveRetriever; this.trace = input.trace; this.speechIntentContext = input.speechIntentContext; this.pacing = input.pacing;
         this.io = input.io; this.directReply = input.directReply; this.images = [...input.images]; this.newestAttachments = input.newestAttachments ?? null;
         this.look = input.look ?? null;
+        this.speakingModel = input.character.model;
     }
     /** v0.8.15.8: every section has its named place (speech-sections.ts); these first ones are the durable ones. */
     get contextSections(): string[] { return this.sections.durable; }
@@ -726,6 +753,8 @@ export async function trialCharacterReply(input: { characterId: CharacterId; cha
     run.openCall = auxModelDeliberateOpenCallFor(input.modelId);
     run.imageKeeping = trialImageKeeping(input.modelId, input.imageModelId); // v0.8.19.153: the window's image model
     run.offersDeliberation = true; // v0.8.19.115: the window's AI model chooses (1A of 0.8.19.107)
+    run.comparing = true; // T131: and writes the reply itself
+    run.makesOwnVoices = false; // v0.9.2 (T49): nothing of the window is kept, so it makes no voice of its own
     await trialReplySteps(run);
     return { text: run.assistantText.trim(), modelId: input.modelId, images: trialReplyImages(run, input.session), ...(await trialDeliberationInLanguage(run)) }; // v0.8.19.135
 }
@@ -972,8 +1001,76 @@ function ownWakeSuperseded(run: ReplyRun, latest: ChatHistory): boolean {
  */
 async function speakThinking(run: ReplyRun): Promise<void> {
     startIntentDeliberation(run);
-    if (!run.deliberation) { await streamReplyText(run); deliberationAsked(run); }
+    if (!run.deliberation && run.tierAux) await chooseTier(run, run.tierAux);
+    else if (!run.deliberation) { await streamReplyText(run); deliberationAsked(run); }
     if (run.deliberation) await deliberate(run);
+}
+
+/**
+ * T131 (reply-tier.ts): the Aux model of the Character's AI model, for a 1:1 reply (null: a group reply, a trial, or the Aux model
+ * is its AI model: one call as before). Its route is its own fallback (as Speech Intent's, one auxModel hop).
+ */
+function tierAuxModel(run: ReplyRun): ConfiguredFallbackModel | null {
+    if (!run.directReply?.oneToOne) return null;
+    const mainId = run.character.model.id;
+    const route = characterInternalModelRouteForPurpose(mainId, "speech_intent");
+    if (route[0]!.id === mainId) return null;
+    return new ConfiguredFallbackModel(route[0]!.id, undefined, route.map((entry) => entry.id));
+}
+
+/**
+ * T131: the Aux model reads the reply's prompt with the choices of weight and answers (silent and chat: its answer is the
+ * reply's, read by settleDirectReply); serious: the AI model writes with the same prompt; deliberate: the inner council, then
+ * the deliberation model (deliberate). What it chose is kept with its perception of the chat (in memory).
+ */
+async function chooseTier(run: ReplyRun, aux: ConfiguredFallbackModel): Promise<void> {
+    const { character, chatId } = run;
+    const consults = consultVoices(character.config.cognition);
+    const perception = run.perceivedNow ?? perceptionOf(character.id, chatId);
+    const section = tierChoiceSection(character.name, { voices: consults.map((voice) => consultTitle(voice, character.name)), language: innerTalkLanguage(chatId),
+        perception, previous: previousTier(character.id, chatId, perception) });
+    const tier = await auxTierAnswer(run, aux, section, consults.length > 0);
+    run.tier = tier;
+    noteTier(character.id, chatId, perception, tier.tier);
+    console.log(`[ReplyTier] ${character.name}: ${tier.tier} (chosen by ${aux.id})${tier.problem ? `; ${tier.problem}` : ""}`);
+    if (tier.tier === "deliberate") run.deliberation = newDeliberationIn(tier.reason, consults, chatId);
+    if (tier.tier === "serious") await withSystemAdded(run, `\n\n${seriousNote(tier.reason)}`, () => streamReplyText(run));
+}
+
+/** T131: the Aux model's answer and the weight it chose; an Aux model that cannot answer is taken as serious (the AI model writes). */
+async function auxTierAnswer(run: ReplyRun, aux: ConfiguredFallbackModel, section: string, canDeliberate: boolean): Promise<TierChoice> {
+    try {
+        await withSpeakingModel(run, aux, () => withSystemAdded(run, `\n\n${section}`, () => streamReplyText(run)));
+        run.assistantText = fromTierMark(run.assistantText); // T209 (A92-03): a line before the mark is neither the reply nor kept
+        return tierOf(run.assistantText, canDeliberate);
+    } catch (error) {
+        if (run.signal?.aborted) throw error;
+        run.assistantText = "";
+        return { tier: "serious", reason: null, problem: `the Aux model did not answer: ${error instanceof Error ? error.message : String(error)}` };
+    }
+}
+
+/** T131: a step written by another model than the Character's AI model (the Aux model, the deliberation model). */
+async function withSpeakingModel<T>(run: ReplyRun, model: CharacterDefinition["model"], step: () => Promise<T>): Promise<T> {
+    const before = run.speakingModel;
+    run.speakingModel = model;
+    try { return await step(); } finally { run.speakingModel = before; }
+}
+
+/** What a step puts after the fitted system prompt for its call (the other models' inputs get it too: replySystemFor). */
+async function withSystemAdded<T>(run: ReplyRun, added: string, step: () => Promise<T>): Promise<T> {
+    const base = run.system;
+    run.systemAdded = added;
+    run.system = `${base}${added}`;
+    try { return await step(); } finally { run.system = base; run.systemAdded = ""; }
+}
+
+/** T131 (Q55-A): the model that writes after the inner council: the AI model's deliberationModel, else the AI model itself. */
+function deliberationWriter(run: ReplyRun): CharacterDefinition["model"] {
+    if (run.comparing) return run.character.model;
+    const mainId = run.character.model.id;
+    const writerId = resolveDeliberationModelId(mainId);
+    return writerId === mainId ? run.character.model : speakingModelOf(writerId);
 }
 /** Speech Intent chose it (and the card names models to consult). */
 function startIntentDeliberation(run: ReplyRun): void {
@@ -990,7 +1087,8 @@ function deliberationAsked(run: ReplyRun): void {
 /** The choice offered in the speaking call: a 1:1 reply, a group reply without Speech Intent, the comparison window. */
 function addDeliberationOffer(run: ReplyRun): void {
     const consults = consultVoices(run.character.config.cognition); // v0.8.19.132
-    const offers = Boolean(run.directReply || run.offersDeliberation) && !run.trace?.deliberate && consults.length > 0;
+    // T131: a 1:1 reply whose weight its Aux model chooses has deliberate among those choices (reply-tier.ts)
+    const offers = Boolean(run.directReply || run.offersDeliberation) && !run.trace?.deliberate && !run.tierAux && consults.length > 0;
     if (!offers) return;
     run.offeredDeliberation = consults;
     run.contextSections.push(deliberationOfferLines(consults, run.character.name, innerTalkLanguage(run.chatId)).join("\n").trim()); // v0.8.19.135: the reason in its language
@@ -1008,24 +1106,28 @@ function deliberateTrace(decision: { deliberate?: { reason: string | null } }): 
 async function deliberate(run: ReplyRun): Promise<void> {
     const deliberation = run.deliberation!;
     const base = run.system;
+    const models = ownVoiceModels(run); // v0.9.2 (T49)
     console.log(`[Deliberation] ${run.character.name}: talks it over with ${deliberation.consults.map((voice) => consultTitle(voice, run.character.name)).join(", ")}`);
     await voicesSpeak(run, base, "proposal", 0);
     deliberation.allFailed = !deliberation.voices.some((voice) => voice.text);
-    try {
-        for (let deciding = true; deciding;) {
-            if (!deliberation.allFailed) { deliberation.rounds += 1; await voicesSpeak(run, base, "answer", deliberation.rounds); }
-            run.systemAdded = `\n\n${judgeSection(run.character.name, deliberation)}`;
-            run.system = `${base}${run.systemAdded}`;
-            await streamReplyText(run);
-            const again = deliberation.rounds < MAX_ROUNDS && !deliberation.allFailed ? againAsked(run.assistantText) : null;
-            if (again) deliberation.focus.push(again.focus);
-            deciding = Boolean(again);
-        }
-    } finally { run.system = base; run.systemAdded = ""; }
-    const { reply, decided } = splitDecided(run.assistantText);
+    const writer = deliberationWriter(run); // T131 (Q55-A)
+    for (let deciding = true; deciding;) {
+        if (!deliberation.allFailed) { deliberation.rounds += 1; await voicesSpeak(run, base, "answer", deliberation.rounds); }
+        await withSpeakingModel(run, writer, () => withSystemAdded(run, `\n\n${judgeSection(run.character.name, deliberation, models)}`, () => streamReplyText(run)));
+        const again = deliberation.rounds < MAX_ROUNDS && !deliberation.allFailed ? againAsked(run.assistantText) : null;
+        if (again) deliberation.focus.push(again.focus);
+        deciding = Boolean(again);
+    }
+    const { reply, decided, newVoices } = splitDecided(run.assistantText);
     run.assistantText = reply;
     deliberation.decided = decided;
+    run.newVoices = models.length ? newVoices : []; // v0.9.2 (T49): only when it was offered
     console.log(`[Deliberation] ${run.character.name}: decided after ${deliberation.rounds} round(s)${deliberation.allFailed ? " (its inner voices could not be reached)" : ""}`);
+}
+/** v0.9.2 (T49): the AI models it may make a voice of its own with: those it can use now (none in the comparison window). */
+function ownVoiceModels(run: ReplyRun): VoiceModel[] {
+    if (!run.makesOwnVoices) return [];
+    return availableCharacterModels(run.character.id).filter((model) => model.registered !== false).map((model) => ({ id: model.id, label: model.label }));
 }
 /** One stage of the voices, in parallel: each that has spoken so far (all of them at first); a failure is kept with its error. */
 // v0.8.19.132: the voices by their place in the list (one AI model may be two voices with two ways of thinking).
@@ -1105,7 +1207,37 @@ async function trialDeliberationInLanguage(run: ReplyRun): Promise<{ deliberatio
 }
 /** v0.8.19.122: what it weighed and decided, in its memory (a deliberation only, not a model's reasoning). */
 async function rememberDeliberatedDeed(run: ReplyRun, stored: { id: string; timestamp: string }): Promise<void> {
-    if (run.deliberation) await recordActed({ chatId: run.chatId, reply: stored, deeds: [deliberatedDeed(run.deliberation, run.character.name)] }); // v0.8.19.132: who
+    if (run.deliberation) await recordActed({ chatId: run.chatId, reply: stored, deeds: [deliberatedDeed(run.deliberation, run.character.name), ...madeOwnVoices(run)] }); // v0.8.19.132: who
+}
+/**
+ * v0.9.2 (T49, R01: the Character makes the voices of its inner meeting itself): each voice it wrote after its reply is added to
+ * its own card (config.ts addOwnConsultVoices: written once for all of them), from its next inner meeting on; what became of each
+ * is remembered with the reply.
+ */
+function madeOwnVoices(run: ReplyRun): SpeechIntentDeed[] {
+    const models = run.newVoices.length ? ownVoiceModels(run) : [];
+    const voices = run.newVoices.map((line) => newVoiceEntry(line, models));
+    const errors = addedOwnVoices(run, voices);
+    const deeds = voices.map((voice, at): SpeechIntentDeed => {
+        const error = errors[at] ?? null;
+        if (error) console.warn(`[Deliberation] ${run.character.name}: a voice of its own was not made: ${error}`);
+        else console.log(`[Deliberation] ${run.character.name}: made a voice of its own (${voice.title})`);
+        return { kind: "made-voice", model: voice.title, way: voice.way, error };
+    });
+    if (deeds.some((deed) => deed.kind === "made-voice" && !deed.error)) reloadCharacters(); // its next replies read its card as it is now
+    return deeds;
+}
+/**
+ * v0.9.2 (T49): per voice, null when it is added to its card, else why not (it could not be made, the same voice is there, or the
+ * card could not be written). T209 (A92-05, R16): the voices that could be made are added in one write.
+ */
+function addedOwnVoices(run: ReplyRun, voices: ReadonlyArray<{ entry: ConsultEntry | null; error: string | null }>): Array<string | null> {
+    const made = voices.filter((voice) => !voice.error);
+    let added: boolean[];
+    try { added = made.length ? addOwnConsultVoices(run.character.id, made.map((voice) => voice.entry!)) : []; }
+    catch (error) { const why = `its card could not be written: ${error instanceof Error ? error.message : String(error)}`; return voices.map((voice) => voice.error ?? why); }
+    let at = 0;
+    return voices.map((voice) => voice.error ?? (added[at++] ? null : "the same voice is already among its voices"));
 }
 /** v0.8.19.122: a deliberation, or the model's reasoning kept: the reply carries `deliberated` (it has an inner talk to show). */
 function hasInnerTalk(run: ReplyRun): boolean { return Boolean(run.deliberation) || reasoningField(run.reasoning).reasoning !== undefined; }
@@ -1147,13 +1279,10 @@ async function beginReply(run: ReplyRun): Promise<void> {
 function addDurableSections(run: ReplyRun): void {
     const contextSections = run.contextSections;
     if (run.identityAmbiguity) contextSections.push(run.identityAmbiguity.context);
-    run.acquiredIdentityContext = acquiredIdentityContextualContext(
-        run.character.id,
-        run.recentHistory.slice(-8).map((message) => `${message.speakerName ?? message.speakerId}: ${message.content}`).join("\n"),
-    );
-    if (run.acquiredIdentityContext) contextSections.push(run.acquiredIdentityContext);
+    // T47: the contextual Acquired Identity is given after the Character said what is in front of it (useRecalled: frontPerception)
     if (run.speechIntentContext) contextSections.push(run.speechIntentContext);
     if (run.directReply) contextSections.push(run.directReply.context);
+    run.tierAux = tierAuxModel(run); // T131
     addDeliberationOffer(run); // v0.8.19.115
 }
 
@@ -1277,8 +1406,9 @@ async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], 
     return { system: view.system, leftOut: run.images.length - view.images.length };
 }
 /** The reply's calls of the Character's own model: each model of its route gets the input made for it (v0.8.22.99: and its pictures). */
-function replySystemOfRoute(run: ReplyRun): Pick<Parameters<CharacterDefinition["model"]["streamText"]>[0], "systemFor" | "imagesLeftOutFor"> {
-    const route = replyRoute(run.character.model);
+// T131: of `model`'s route (the Aux model's, the deliberation model's), the Character's AI model's when none is named.
+function replySystemOfRoute(run: ReplyRun, model: CharacterDefinition["model"] = run.character.model): Pick<Parameters<CharacterDefinition["model"]["streamText"]>[0], "systemFor" | "imagesLeftOutFor"> {
+    const route = replyRoute(model);
     return { systemFor: async (config) => (await replySystemFor(run, route, config))?.system, imagesLeftOutFor: async (config) => (await replySystemFor(run, route, config))?.leftOut };
 }
 
@@ -1407,9 +1537,9 @@ function keywordRecallForReply(run: ReplyRun): void {
 async function deliberateRecallFor(run: ReplyRun): Promise<NoticedWhileSpeaking["recalled"]> {
     const longMemoryOn = run.profile.longTermMemory && Boolean(run.cognitionLanes);
     if (!longMemoryOn && !run.completeMemoryOn) return null;
-    let situationNow: SituationKind | null = null;
-    const outcome = await runDeliberateRecall(deliberateRecallInput(run, longMemoryOn, (situation) => { situationNow = situation; }));
-    return { ...outcome, situationNow };
+    let situationNow: SituationKind | null = null, topicNow: string | null = null, expectNow: string | null = null;
+    const outcome = await runDeliberateRecall(deliberateRecallInput(run, longMemoryOn, (situation, topic, expect) => { situationNow = situation; topicNow = topic; expectNow = expect; }));
+    return { ...outcome, situationNow, topicNow, expectNow };
 }
 
 /**
@@ -1419,12 +1549,15 @@ async function deliberateRecallFor(run: ReplyRun): Promise<NoticedWhileSpeaking[
 async function useRecalled(run: ReplyRun, recalled: NoticedWhileSpeaking["recalled"], heading = RECALLED_BEFORE_SPEAKING): Promise<void> {
     run.deliberate = recalled ? { results: recalled.results, memories: recalled.memories } : { results: [], memories: [] };
     if (recalled?.situationNow) run.situationNow = recalled.situationNow;
+    if (recalled?.topicNow) run.perceivedNow = { topic: recalled.topicNow, situation: recalled.situationNow, seenAt: new Date().toISOString() };
+    if (recalled?.expectNow) run.expectNow = recalled.expectNow; // T27
     run.deliberateHeading = heading;
     await findCueHits(run);
     const deliberateNote = deliberateRecallNote(run.deliberate.results, heading);
     run.deliberateNoteAt = deliberateNote ? run.contextSections.length : -1; // v0.8.19.71: written again after the fit (S68-02)
     if (deliberateNote) run.contextSections.push(deliberateNote);
     mixViews(run); // v0.8.20.3
+    frontPerception(run); // T47
     // Complete Memory looks for the rare words of what is answered and of what the Character wants to remember.
     // v0.8.19.33: a cue by its words is looked for by itself (cueHits), not as a rare word among the others.
     run.archiveKeywordText = [run.keywordText, ...run.deliberate.results.filter((result) => result.how !== "words").map((result) => result.cue)].filter(Boolean).join("\n");
@@ -1442,12 +1575,35 @@ function mixViews(run: ReplyRun): void {
     console.log(`[Gestalt] ${run.character.name}: views mixed (${run.viewMix!.from}): ${run.viewMix!.views.map((view) => `${Math.round(view.share * 100)}% ${view.id}`).join(", ")}`);
 }
 
+/**
+ * T47 (Q23-A, the gestalt switch): the topic in front of the Character is the one it said now, else the one it said last in this
+ * chat; the self-recognitions that belong to that topic come first among the contextual Acquired Identity (read once for the
+ * reply). Its Active Context gives that topic's interests first (unifiedRecallForReply). What it said becomes its perception of
+ * the chat when the reply uses it (markRecallUsed: a trial reply keeps none).
+ */
+function frontPerception(run: ReplyRun): void {
+    const { character, chatId } = run;
+    run.topicNow = run.perceivedNow ? run.perceivedNow.topic : perceptionOf(character.id, chatId)?.topic ?? null;
+    const records = acquiredIdentitiesInUse(character.id);
+    if (!records) return;
+    const conversation = run.recentHistory.slice(-8).map((message) => `${message.speakerName ?? message.speakerId}: ${message.content}`).join("\n");
+    run.acquiredIdentityContext = contextualIdentityText(records, conversation, identityFront(run));
+    if (run.acquiredIdentityContext) run.contextSections.push(run.acquiredIdentityContext);
+}
+
+/** T47: the topic in front of the Character with the texts of its interests under it (null when it named none). */
+function identityFront(run: ReplyRun): IdentityFront | null {
+    if (!run.topicNow) return null;
+    const interests = run.cognitionLanes ? run.cognitionLanes.activeInterests(run.character.id) : [];
+    return { topic: run.topicNow, texts: interests.filter((item) => topicKey(item.topic) === topicKey(run.topicNow)).map((item) => item.text) };
+}
+
 /** v0.8.21.1: the message a reply answers (the one that set it off), if it is in the conversation read. Also the recall trace's. */
 function answeredMessage(run: ReplyRun): StoredMessage | undefined {
     return run.history.find((message) => message.id === run.triggerMessageId);
 }
 
-function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituation: (situation: SituationKind) => void): Parameters<typeof runDeliberateRecall>[0] {
+function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituation: (situation: SituationKind | null, topic: string | null, expect: string | null) => void): Parameters<typeof runDeliberateRecall>[0] {
     const { character, chatId, cognitionLanes } = run;
     return {
         characterId: character.id, chatId, name: character.name,
@@ -1459,6 +1615,7 @@ function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituatio
         ],
         situations: knownSituationsOf(character.id), // v0.8.20.3
         partner: () => knownPartnerOf(character.id, answeredMessage(run)), // v0.8.21.1: what the one answered has been before
+        topics: topicNamesOf(cognitionLanes ? cognitionLanes.activeInterests(character.id) : []), // T47: the options for the topic in front
         completeMemory: run.completeMemoryOn,
         // v0.8.19.234: and the value it noticed; v0.8.20.3: and what is going on now
         call: seeingSituation(noticingValues(character.id, chatId, run.history, run.recallCall), sawSituation),
@@ -1583,11 +1740,25 @@ async function giveLongMemorySources(run: ReplyRun, memories: readonly LongTermM
 }
 
 async function unifiedRecallForReply(run: ReplyRun): Promise<void> {
-    const { character, chatId } = run;
-    // v0.6.8: cognition does not block speech. Capture only snapshots that have completed
-    // by this cutoff. Anything completing later remains available for the next utterance and
-    // Late recall remains owner-local; v0.7.3 wakes Speech Intent when the completed memory arrives.
-    const cognitionSnapshot = run.cognitionLanes?.promptSnapshot(character.id, chatId);
+    const { character } = run;
+    const cognitionSnapshot = takeCognition(run);
+    // Keyword Recall (above) goes first in Unified Recall, after what the Character itself wanted to remember (v0.8.19.7).
+    const unifiedSource = withPinnedLongMemories(cognitionSnapshot?.unifiedRecall ?? null, character.id, [...run.deliberate.memories, ...run.keywordMemories]);
+    // What left Unified Recall because it is given elsewhere; put back below when that place lost it to the budget.
+    run.shownByActiveContext = new Set<string>(cognitionSnapshot?.activeLongMemoryIds ?? []);
+    if (unifiedSource) await fitUnifiedRecall(run, unifiedSource);
+    // No recall yet: Complete Memory still gives the current chat tail when there is no live conversation.
+    if (run.archiveFollowsLongMemory && !unifiedSource) await giveLongMemorySources(run, []);
+}
+
+/**
+ * The cognition completed by now goes into the reply (T47: from unifiedRecallForReply, by its parts).
+ * v0.6.8: cognition does not block speech. Capture only snapshots that have completed
+ * by this cutoff. Anything completing later remains available for the next utterance and
+ * Late recall remains owner-local; v0.7.3 wakes Speech Intent when the completed memory arrives.
+ */
+function takeCognition(run: ReplyRun): CognitionPromptSnapshot | undefined {
+    const cognitionSnapshot = replySnapshot(run);
     run.cognitionSnapshot = cognitionSnapshot;
     const completedCognition = [
         cognitionSnapshot?.recentEpisodicMemory ?? null,
@@ -1598,18 +1769,19 @@ async function unifiedRecallForReply(run: ReplyRun): Promise<void> {
     }
     // v0.8.2.12: LongMemory and Semantic Knowledge are generation-facing through one ranked stream.
     run.speechKnowledge = cognitionSnapshot?.recentResearchKnowledge ?? null;
-    // Keyword Recall (above) goes first in Unified Recall, after what the Character itself wanted to remember (v0.8.19.7).
-    const unifiedSource = withPinnedLongMemories(cognitionSnapshot?.unifiedRecall ?? null, character.id, [...run.deliberate.memories, ...run.keywordMemories]);
-    // What left Unified Recall because it is given elsewhere; put back below when that place lost it to the budget.
-    run.shownByActiveContext = new Set<string>(cognitionSnapshot?.activeLongMemoryIds ?? []);
-    if (unifiedSource) await fitUnifiedRecall(run, unifiedSource);
-    // No recall yet: Complete Memory still gives the current chat tail when there is no live conversation.
-    if (run.archiveFollowsLongMemory && !unifiedSource) await giveLongMemorySources(run, []);
+    return cognitionSnapshot;
+}
+
+/** The cognition this reply takes (T47: its Active Context with the interests of the topic in front of it first, the others after them as they were). */
+function replySnapshot(run: ReplyRun): CognitionPromptSnapshot | undefined {
+    const taken = run.cognitionLanes?.promptSnapshot(run.character.id, run.chatId);
+    return taken ? { ...taken, activeContext: withTopicFirst(taken.activeContext, run.topicNow) } : taken;
 }
 
 /** What was recalled for this chat up to now has been used by an utterance (v0.8.19.107: its own step; a trial reply marks nothing). */
 function markRecallUsed(run: ReplyRun): void {
     run.cognitionLanes?.markGenerationCutoff(run.character.id, run.chatId, run.cognitionSnapshot?.sequence ?? 0);
+    if (run.perceivedNow) notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
 }
 
 async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResult): Promise<void> {
@@ -1617,7 +1789,8 @@ async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResul
     const fixedTokens = estimateInputTokens([run.baseSystem, ...orderedSpeechSections(run.sections), run.messages[0]!.content].join("\n\n"));
     const liveReserve = profile.liveMessages > 0 ? Math.min(6000, Math.max(1000, Math.floor(inputBudget * 0.20))) : 256;
     const unifiedBudget = Math.max(0, Math.min(12000, Math.floor(inputBudget * 0.18), inputBudget - fixedTokens - liveReserve));
-    let unified = fitUnifiedRecallResult(unifiedSource, unifiedBudget);
+    // T35: each long-term memory with what the Character had understood before it (memory-correction.ts), in its cost too
+    let unified = fitUnifiedRecallResult(withCorrectionHistory(unifiedSource), unifiedBudget);
     run.unifiedBeforeRemoval = unified;
     if (run.archiveFollowsLongMemory) {
         // The recalled long-term memories whose original messages are found and fit are given as those messages
@@ -1660,20 +1833,22 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     const mustSystem = [run.baseSystem, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
     const mustInput = mustSystem + "\n" + run.messages[0]!.content;
     const mustTokens = estimateInputTokens(mustInput);
+    // T73: the newest message is given apart, last (speech-sections.ts); the room its part adds is kept beside the fixed input
     const conversation = buildCognitionConversationContext(
-        run.history, character.id, run.profile, mustInput,
+        run.history, character.id, run.profile, `${mustInput}\n${NEWEST_PART_ROOM}`,
         inputBudget, ownDecisions,
     );
     leaveOutNewestOutOfConversation(run, conversation.messageIds); // v0.8.22.99 (T31)
-    const leftForLayers = inputBudget - mustTokens - (conversation.content ? estimateInputTokens(conversation.content) + 16 : 0);
+    const leftForLayers = inputBudget - mustTokens - [conversation.earlier, conversation.newest].reduce((sum, part) => sum + (part ? estimateInputTokens(part) + 16 : 0), 0);
     const recent = splitResearchReferences(run.cognitionSnapshot?.recentEpisodicMemory);
     const fitLayers = (unifiedText: string | null): FittedReplyLayers => fitReplyLayers(run, leftForLayers, recent, unifiedText);
     const fittedNow = putBackLostLongMemories(run, fitLayers(sections.unifiedRecall), fitLayers);
     applyFittedLayers(run, fittedNow);
     rewriteDeliberateNoteAfterFit(run);
     logInputBudget(run, fittedNow, mustTokens);
-    // Current person frame stays nearest to the generation control message.
-    sections.conversation = conversation.content || null;
+    // T73: the Live Conversation before its newest message right after the base system prompt, the newest message last (speech-sections.ts)
+    sections.conversation = conversation.earlier;
+    sections.newest = conversation.newest;
     // the attachments as fitted (again only when the newest message's left them: leaveOutNewestOutOfConversation)
     const given = sections.attachment === attachments ? attachment : attachmentsThatFit(run, sections.attachment, others);
     run.system = [run.baseSystem, ...orderedSpeechSections({ ...sections, attachment: given })].join("\n\n");
@@ -1879,8 +2054,9 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
         run.assistantText = "";
         filters = freshStreamFilters(run);
         try {
-            run.assistantText = await run.character.model.streamText(replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId));
+            run.assistantText = await run.speakingModel.streamText(replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId)); // T131: the model writing now
             requireReasonOfChoice(run);
+            run.writtenBy = run.speakingModel; // T131
             completed = true;
             break;
         } catch (error) {
@@ -1895,7 +2071,7 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
     return {
         getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
         system: run.system,
-        ...replySystemOfRoute(run),
+        ...replySystemOfRoute(run, run.speakingModel), // T131
         messages: run.messages,
         ...(run.images.length ? { images: run.images } : {}),
         allowWebSearch: run.cognition.webSearch,
@@ -1926,7 +2102,8 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
  */
 class ChoiceWithoutReasonError extends Error {}
 function requireReasonOfChoice(run: ReplyRun): void {
-    if (run.directReply && choiceWithoutReason(run.assistantText)) throw new ChoiceWithoutReasonError("chose not to speak without its reason");
+    // T209 (A92-03): read from the mark of weight, as the answer is read after (a line before "[[silent]]" gives no reason)
+    if (run.directReply && choiceWithoutReason(fromTierMark(run.assistantText))) throw new ChoiceWithoutReasonError("chose not to speak without its reason");
 }
 /** A reply that has to be made again: a choice without its reason, or a stream that ended incomplete. Anything else is thrown. */
 function retryReply(run: ReplyRun, error: unknown, attempt: number): void {
@@ -2092,9 +2269,8 @@ function addArchiveFooter(run: ReplyRun): void {
         run.assistantText += archiveFooter;
         if (!isPacedSpeech(run.pacing)) run.onEvent({ type: "delta", speakerId: character.id, text: archiveFooter });
     }
-    run.generationModelId = character.model instanceof ConfiguredFallbackModel
-        ? (character.model.lastUsedModelId ?? character.model.id)
-        : character.model.id;
+    const wrote = run.writtenBy ?? character.model; // T131: the model that wrote the reply (the Aux model, the AI model, the deliberation model)
+    run.generationModelId = wrote instanceof ConfiguredFallbackModel ? (wrote.lastUsedModelId ?? wrote.id) : wrote.id;
 }
 
 /** A reply typed at a person's pace: what it shows, what it has typed, and what it decided on reading the chat meanwhile. */
@@ -2403,6 +2579,7 @@ function rememberRecalled(run: ReplyRun, stored: { id: string; timestamp: string
         recent: run.history.slice(-12), characterId: run.character.id, // v0.8.19.236: who was there
     }));
     recordViewMix(run.character.id, { replyId: stored.id, chatId: run.chatId, utteredAt: stored.timestamp }, run.viewMix); // v0.8.20.3
+    recordExpectation(run.character.id, { replyId: stored.id, chatId: run.chatId, utteredAt: stored.timestamp }, run.expectNow, run.situationNow); // T27
 }
 
 async function requestPublication(run: ReplyRun, stored: { id: string }, utteredAt: string, turnId: string): Promise<void> {
@@ -2751,6 +2928,7 @@ function directReplyRequest(decision: SpeechIntentDecision, chatId: ChatId): Dir
     return decision.direct ? {
         context: directReplyContext(CHARACTERS[decision.characterId]?.name ?? decision.characterId, chatId, decision.direct),
         parse: (text: string) => parseDirectReply(text, decision.characterId, chatId, decision.direct!),
+        oneToOne: !decision.direct.group, // T131
     } : null;
 }
 

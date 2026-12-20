@@ -10,6 +10,9 @@
  * v0.8.21.1 (13A: the partner's standing, by person and by situation): what a person has been to the Character in each situation
  * is not kept a second time; it is counted from the situations its nights judged (recall_situations, each with whom it answered;
  * partner-standings.ts).
+ * T27 (0.9.2, part 1 of the gestalt's expectations): gestalt_expectations: what the Character expected to come next when it replied
+ * (said with the situation it saw, before anyone reacted), and, once its night has looked at what came after, whether it held, went
+ * otherwise (with what happened) or is not clear yet, and when a way of seeing was looked at again with it. Never removed.
  */
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
@@ -51,7 +54,24 @@ const STORED_MIX = storedShape<ViewMix>({
     situation: { "activity?": "string", "role?": "string", "partner?": "string" }, from: storedOneOf("now", "before"),
     views: [{ id: "string", name: "string", description: "string", share: "number" }],
 });
+/** T27: an expectation as addExpectation and saveExpectation write it. */
+const STORED_EXPECTATION = storedShape<Expectation>({
+    replyId: "string", chatId: "string", utteredAt: "string", expect: "string",
+    situation: storedOrNull({ "activity?": "string", "role?": "string", "partner?": "string" }),
+    outcome: storedOrNull({ verdict: storedOneOf("held", "otherwise", "unclear"), happened: "string", followed: "number", checkedAt: "string" }),
+    revisited: storedOrNull({ at: "string", views: ["string"] }),
+});
 const storedView = (row: { id: string; data_json: unknown }): GestaltView => requiredColumn(row.data_json, `gestalt_views.data_json of ${row.id}`, STORED_VIEW);
+
+/** T27: how what came after a reply stood to what the Character expected: as expected, otherwise (what happened instead), or not clear yet. */
+export type ExpectationOutcome = { verdict: "held" | "otherwise" | "unclear"; happened: string; followed: number; checkedAt: string };
+/** T27: what the Character expected to come next when it replied, with the situation it saw then, what came of it, and when it was looked at again (the views it was looked at with). */
+export type Expectation = {
+    replyId: string; chatId: string; utteredAt: string; expect: string; situation: SituationKind | null;
+    outcome: ExpectationOutcome | null; revisited: { at: string; views: string[] } | null;
+};
+/** T27: where an expectation stands: to be looked at against what came after, to be looked at again with a view (it went otherwise), or done. */
+export type ExpectationState = "to-check" | "to-revisit" | "done";
 
 /** v0.8.21.1: the one about to be answered, with what they have been to the Character before. */
 export type KnownPartner = { name: string; standings: PartnerStanding[] };
@@ -89,6 +109,14 @@ export class GestaltDatabase {
                 data_json TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_gestalt_mixes_time ON gestalt_mixes(uttered_at);
+            CREATE TABLE IF NOT EXISTS gestalt_expectations (
+                reply_id TEXT PRIMARY KEY,
+                chat_id TEXT NOT NULL,
+                uttered_at TEXT NOT NULL,
+                state TEXT NOT NULL,
+                data_json TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_gestalt_expectations_state ON gestalt_expectations(state, uttered_at);
         `);
     }
 
@@ -123,6 +151,32 @@ export class GestaltDatabase {
     mixOf(replyId: string): ViewMix | null {
         const row = this.db.prepare("SELECT data_json FROM gestalt_mixes WHERE reply_id = ?").get(replyId) as { data_json: string } | undefined;
         return row ? requiredColumn(row.data_json, `gestalt_mixes.data_json of ${replyId}`, STORED_MIX) : null;
+    }
+
+    /** T27: the situation a night judged for a reply, if it has judged it. */
+    situationOfReply(replyId: string): RecallSituation | null {
+        if (!this.hasTable("recall_situations")) return null;
+        const row = this.db.prepare("SELECT reply_id, data_json FROM recall_situations WHERE reply_id = ?").get(replyId) as { reply_id: string; data_json: string } | undefined;
+        return row ? storedSituation(row) : null;
+    }
+
+    /** T27: an expectation kept, where it stands now (a reply's one expectation: kept again, it is replaced). */
+    saveExpectation(expectation: Expectation, state: ExpectationState): void {
+        this.db.prepare(`INSERT INTO gestalt_expectations (reply_id, chat_id, uttered_at, state, data_json) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(reply_id) DO UPDATE SET state = excluded.state, data_json = excluded.data_json`)
+            .run(expectation.replyId, expectation.chatId, expectation.utteredAt, state, JSON.stringify(expectation));
+    }
+
+    /** T27: the expectations that stand so, the oldest first. */
+    expectations(state: ExpectationState): Expectation[] {
+        return (this.db.prepare("SELECT reply_id, data_json FROM gestalt_expectations WHERE state = ? ORDER BY uttered_at, reply_id").all(state) as Array<{ reply_id: string; data_json: string }>)
+            .map((row) => requiredColumn(row.data_json, `gestalt_expectations.data_json of ${row.reply_id}`, STORED_EXPECTATION));
+    }
+
+    /** T27: a reply's expectation, if the Character said one. */
+    expectationOf(replyId: string): Expectation | null {
+        const row = this.db.prepare("SELECT data_json FROM gestalt_expectations WHERE reply_id = ?").get(replyId) as { data_json: string } | undefined;
+        return row ? requiredColumn(row.data_json, `gestalt_expectations.data_json of ${replyId}`, STORED_EXPECTATION) : null;
     }
 
     /** The points of the map that what took part in a reply hangs on, with their names. */

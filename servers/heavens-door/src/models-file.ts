@@ -96,6 +96,11 @@ export type ModelConfig = {
     apiModel: string;
     /** One-level auxiliary model reference for internal low-cost cognition. */
     auxModel: string;
+    /**
+     * T131 (Q55-A): the same provider's model that writes a reply after the Character talked it over in its own mind (the
+     * deliberate weight of a reply), one level like auxModel. Absent: the model itself writes it.
+     */
+    deliberationModel?: string;
     /** Preferred Character Model for new Characters within this provider. First available match wins. */
     defaultCharacterModel?: boolean;
     /** Optional documented context limit; absent uses a conservative local budget, not a provider claim. */
@@ -231,6 +236,8 @@ export type LongMemoryEmbeddingConfig = {
     vision?: boolean;
     /** T160: the largest picture the model is given (EmbeddingModelEntry.visionLimits). */
     visionLimits?: VisionLimits;
+    /** T162: how a text and a picture are written for the model (EmbeddingModelEntry.inputFormat). */
+    inputFormat?: EmbeddingInputFormat;
 };
 
 export type SemanticKnowledgeEmbeddingConfig = LongMemoryEmbeddingConfig;
@@ -287,7 +294,17 @@ export type EmbeddingModelEntry = {
      * maxBytes only, past which the request itself fails: limitsFor). Only with `vision` true.
      */
     visionLimits?: VisionLimits;
+    /**
+     * T162 (the chat's pictures recalled with a local model too): how a text and a picture are written for an `openai-compatible`
+     * model that needs its own form. "qwen3-vl-embedding": Qwen3-VL-Embedding run by llama.cpp's llama-server, which puts what it is
+     * given into the model as it is; each text and each picture is written in the model's chat form with its instruction
+     * (embedding-client.ts qwenVlEmbeddingInput). Absent: a text is sent as it is.
+     */
+    inputFormat?: EmbeddingInputFormat;
 };
+/** T162: the forms an Embedding model's input can be written in (EmbeddingModelEntry.inputFormat). */
+export const EMBEDDING_INPUT_FORMATS = ["qwen3-vl-embedding"] as const;
+export type EmbeddingInputFormat = typeof EMBEDDING_INPUT_FORMATS[number];
 /** v0.8.19.74: an Embedding model's time-out when its entry has none (embedding-client.ts EMBEDDING_TIMEOUT_MS). */
 export const EMBEDDING_TIMEOUT_SECONDS = 300;
 
@@ -464,7 +481,7 @@ const MODELS_FILE_FIELDS = {
     version: true, disabledProviders: true, embeddingModels: true, imageModels: true, models: true, // imageModels: v0.8.15.171
 } satisfies Record<keyof ModelsFile, true>;
 export const MODEL_FIELDS = {
-    id: true, label: true, provider: true, apiModel: true, auxModel: true, defaultCharacterModel: true,
+    id: true, label: true, provider: true, apiModel: true, auxModel: true, deliberationModel: true /* T131 */, defaultCharacterModel: true,
     contextWindowTokens: true, vision: true, apiKeyEnv: true, fallback: true, selectable: true, maxTokens: true,
     temperature: true, reasoning: true, verbosity: true, idleTimeoutSeconds: true, embedding: true, baseUrl: true, searchUrl: true,
     imageModel: true, custom: true, // v0.8.18.11
@@ -475,7 +492,7 @@ export const MODEL_FIELDS = {
 /** v0.8.15.170: the providers whose requests carry images (model.ts). v0.8.22.79: Sakana and Meta too (every provider now). */
 export const VISION_PROVIDERS: readonly ApiKeyProvider[] = ["anthropic", "openai", "google", "xai", "sakana", "meta", "mistral", "deepseek", "moonshot", "local", "router"]; // v0.8.19.219: router; T171: Mistral (Chat Completions image_url)
 const MODEL_REASONING_FIELDS = { enabled: true, effort: true } satisfies Record<keyof ModelReasoningConfig, true>;
-const EMBEDDING_MODEL_FIELDS = { id: true, label: true, provider: true, model: true, size: true, dimensions: true, baseUrl: true, apiKeyEnv: true, recallFloor: true, pricing: true /* v0.8.19.53 */, timeoutSeconds: true /* v0.8.19.74 */, dense: true, denseRecallFloor: true /* v0.8.19.191 */, vision: true /* T160 */, visionLimits: true /* T160 */ } satisfies Record<keyof EmbeddingModelEntry, true>;
+const EMBEDDING_MODEL_FIELDS = { id: true, label: true, provider: true, model: true, size: true, dimensions: true, baseUrl: true, apiKeyEnv: true, recallFloor: true, pricing: true /* v0.8.19.53 */, timeoutSeconds: true /* v0.8.19.74 */, dense: true, denseRecallFloor: true /* v0.8.19.191 */, vision: true /* T160 */, visionLimits: true /* T160 */, inputFormat: true /* T162 */ } satisfies Record<keyof EmbeddingModelEntry, true>;
 const EMBEDDING_ENTRY_PROVIDERS = ["openai", "google", "openai-compatible", "sparse", "router"] as const; // v0.8.22.45: router
 
 function validateModelId(id: string): void {
@@ -653,7 +670,16 @@ function modelImages(raw: RawModel, id: string, imageModels: ModelCheck["imageMo
 }
 
 type ModelParts = ReturnType<typeof modelIdentity> & ReturnType<typeof modelLimits> & ReturnType<typeof modelVisionAndPricing>
-    & ReturnType<typeof modelImages> & { fallback: string[]; embedding: string[] | undefined; baseUrl: string | undefined; searchUrl: string | undefined };
+    & ReturnType<typeof modelImages> & { fallback: string[]; embedding: string[] | undefined; baseUrl: string | undefined; searchUrl: string | undefined; deliberationModel: string | undefined };
+
+/** T131: the ID of the model's deliberation model as written (undefined: none written; the model itself writes it). */
+function modelDeliberation(raw: RawModel, id: string): string | undefined {
+    if (raw.deliberationModel === undefined) return undefined;
+    const deliberationModel = String(raw.deliberationModel).trim();
+    if (!deliberationModel) throw new Error(`Model ${id}: deliberationModel is invalid.`);
+    validateModelId(deliberationModel);
+    return deliberationModel;
+}
 
 /** One AI model of the file, checked part by part (see above). */
 function validateModelEntry(raw: RawModel, index: number, check: ModelCheck): ModelConfig {
@@ -664,27 +690,42 @@ function validateModelEntry(raw: RawModel, index: number, check: ModelCheck): Mo
     const sees = modelVisionAndPricing(raw, who.id, who.provider);
     const embedding = knownIdList(raw.embedding, who.id, "embedding", "embeddingModels", (entry) => check.embeddingIds.has(entry));
     const images = modelImages(raw, who.id, check.imageModels);
-    return modelEntry(raw, { ...who, ...limits, ...sees, ...images, fallback, embedding, baseUrl, searchUrl });
+    const deliberationModel = modelDeliberation(raw, who.id); // T131
+    return modelEntry(raw, { ...who, ...limits, ...sees, ...images, fallback, embedding, baseUrl, searchUrl, deliberationModel });
 }
 
 /** The model's entry, its fields in the order they are written (the fields not given are left out). */
+// T131 (R24: 17 with deliberationModel): what it sees and costs, and its own settings, each a part of their own, in the same order.
 function modelEntry(raw: RawModel, m: ModelParts): ModelConfig {
     return {
         id: m.id,
         label: m.label,
         provider: m.provider,
-        ...(m.contextWindowTokens === undefined ? {} : { contextWindowTokens: m.contextWindowTokens }),
-        ...(m.vision ? { vision: true } : {}),
-        ...(m.visionLimits ? { visionLimits: m.visionLimits } : {}), // v0.8.19.52
-        ...(m.pricing ? { pricing: m.pricing } : {}), // v0.8.19.50
+        ...modelSightAndPrice(m),
         apiModel: m.apiModel,
         auxModel: m.auxModel,
+        ...(m.deliberationModel === undefined ? {} : { deliberationModel: m.deliberationModel }), // T131
         ...(m.defaultCharacterModel === undefined ? {} : { defaultCharacterModel: m.defaultCharacterModel }),
         ...(m.apiKeyEnv ? { apiKeyEnv: m.apiKeyEnv } : {}),
         fallback: m.fallback,
         selectable: raw.selectable !== false,
         maxTokens: m.maxTokens,
         idleTimeoutSeconds: m.idleTimeoutSeconds,
+        ...modelOwnSettings(raw, m),
+    } satisfies ModelConfig;
+}
+/** The entry's context window, vision and price (those given). */
+function modelSightAndPrice(m: ModelParts): Pick<ModelConfig, "contextWindowTokens" | "vision" | "visionLimits" | "pricing"> {
+    return {
+        ...(m.contextWindowTokens === undefined ? {} : { contextWindowTokens: m.contextWindowTokens }),
+        ...(m.vision ? { vision: true } : {}),
+        ...(m.visionLimits ? { visionLimits: m.visionLimits } : {}), // v0.8.19.52
+        ...(m.pricing ? { pricing: m.pricing } : {}), // v0.8.19.50
+    };
+}
+/** The entry's own settings after its limits: sampling, reasoning, its Embedding, its servers, its image models, custom (those given). */
+function modelOwnSettings(raw: RawModel, m: ModelParts): Partial<ModelConfig> {
+    return {
         ...(m.temperature === undefined ? {} : { temperature: m.temperature }),
         ...(m.reasoning ? { reasoning: m.reasoning } : {}),
         ...(m.verbosity === undefined ? {} : { verbosity: m.verbosity }),
@@ -694,7 +735,7 @@ function modelEntry(raw: RawModel, m: ModelParts): ModelConfig {
         ...(m.imageModel === undefined ? {} : { imageModel: m.imageModel }),
         ...(m.imageFallback === undefined ? {} : { imageFallback: m.imageFallback }),
         ...(raw.custom === true ? { custom: true as const } : {}),
-    } satisfies ModelConfig;
+    };
 }
 
 export function validateModels(file: ModelsFile): ModelsFile {
@@ -738,7 +779,7 @@ function validateDisabledProviders(file: ModelsFile): ApiKeyProvider[] {
     return disabledProviders;
 }
 
-/** What the models say of each other: a custom model's own name, an auxModel of the same provider, fallbacks that exist. */
+/** What the models say of each other: a custom model's own name, an auxModel (T131: and a deliberationModel) of the same provider, fallbacks that exist. */
 function assertModelLinks(models: readonly ModelConfig[]): void {
     // v0.8.18.11: a custom AI model's name is its own (the pull-downs show names).
     for (const model of models) {
@@ -746,15 +787,19 @@ function assertModelLinks(models: readonly ModelConfig[]): void {
     }
     const byId = new Map(models.map((model) => [model.id, model]));
     for (const model of models) {
-        const aux = byId.get(model.auxModel);
-        if (!aux) throw new Error(`Model ${model.id}: auxModel ${model.auxModel} does not exist.`);
-        if (aux.provider !== model.provider) {
-            throw new Error(`Model ${model.id}: auxModel ${model.auxModel} must use the same provider.`);
-        }
+        assertSameProviderLink(model, "auxModel", model.auxModel, byId);
+        if (model.deliberationModel !== undefined) assertSameProviderLink(model, "deliberationModel", model.deliberationModel, byId); // T131
         for (const fallbackId of model.fallback) {
             if (!byId.has(fallbackId)) throw new Error(`Model ${model.id}: fallback ${fallbackId} does not exist.`);
         }
     }
+}
+
+/** A model another model names for a part of its work (auxModel, T131 deliberationModel): one that exists, of the same provider. */
+function assertSameProviderLink(model: ModelConfig, field: string, linked: string, byId: ReadonlyMap<string, ModelConfig>): void {
+    const other = byId.get(linked);
+    if (!other) throw new Error(`Model ${model.id}: ${field} ${linked} does not exist.`);
+    if (other.provider !== model.provider) throw new Error(`Model ${model.id}: ${field} ${linked} must use the same provider.`);
 }
 
 /**
@@ -961,7 +1006,7 @@ function embeddingEntry(raw: EmbeddingModelEntry, index: number, ids: Set<string
     return { id, label, provider, model, ...(size === undefined ? {} : { size }), ...(dimensions === undefined ? {} : { dimensions }),
         ...(baseUrl ? { baseUrl } : {}), ...(apiKeyEnv ? { apiKeyEnv } : {}), ...(recallFloor === undefined ? {} : { recallFloor }),
         ...(timeoutSeconds === undefined ? {} : { timeoutSeconds }), ...sparseDenseOf(raw, provider, location), // v0.8.19.191
-        ...embeddingVisionOf(raw, provider, location), // T160
+        ...embeddingVisionOf(raw, provider, location), ...embeddingInputFormatOf(raw, provider, location), // T160, T162
         ...(raw.pricing === undefined ? {} : { pricing: validatePricing(raw.pricing, id) }) }; // v0.8.19.53
 }
 /** What an Embedding model of the list is: its id (once), its name, its kind and its model's name. */
@@ -1035,17 +1080,27 @@ function embeddingUse(raw: EmbeddingModelEntry, location: string): Pick<Embeddin
     }
     return { recallFloor, timeoutSeconds };
 }
+/** T160, T162: the kinds of Embedding model that are asked with pictures (embedding-client.ts: Gemini's, and an OpenAI-compatible server's). */
+const PICTURE_EMBEDDING_PROVIDERS: readonly EmbeddingModelEntry["provider"][] = ["google", "openai-compatible"];
 /**
- * T160: whether the model embeds pictures (`vision`, true or false, as written). Gemini's Embedding model is the one asked with
- * pictures (embedding-client.ts GeminiEmbeddingClient); another kind is not asked so (a local one: T162). Its `visionLimits`, as an AI
- * model's (validateVisionLimits), only with vision true.
+ * T160: whether the model embeds pictures (`vision`, true or false, as written). Gemini's Embedding model (embedding-client.ts
+ * GeminiEmbeddingClient) and, T162, a local OpenAI-compatible server's (llama.cpp's llama-server with Qwen3-VL-Embedding:
+ * OpenAICompatibleEmbeddingClient) are asked with pictures; another kind is not. Its `visionLimits`, as an AI model's
+ * (validateVisionLimits), only with vision true.
  */
 function embeddingVisionOf(raw: EmbeddingModelEntry, provider: EmbeddingModelEntry["provider"], location: string): Pick<EmbeddingModelEntry, "vision" | "visionLimits"> {
     if (raw.vision !== undefined && typeof raw.vision !== "boolean") throw new Error(`${location}: vision must be true or false.`);
     if (raw.visionLimits !== undefined && raw.vision !== true) throw new Error(`${location}: visionLimits needs vision true.`);
     if (raw.vision === undefined) return {};
-    if (raw.vision && provider !== "google") throw new Error(`${location}: only a Google model embeds pictures (vision).`);
+    if (raw.vision && !PICTURE_EMBEDDING_PROVIDERS.includes(provider)) throw new Error(`${location}: only a Google or an openai-compatible model embeds pictures (vision).`);
     return { vision: raw.vision, ...(raw.visionLimits === undefined ? {} : { visionLimits: validateVisionLimits(raw.visionLimits, raw.id) }) };
+}
+/** T162: the form of a model's input (one of EMBEDDING_INPUT_FORMATS), an `openai-compatible` model's only. */
+function embeddingInputFormatOf(raw: EmbeddingModelEntry, provider: EmbeddingModelEntry["provider"], location: string): Pick<EmbeddingModelEntry, "inputFormat"> {
+    if (raw.inputFormat === undefined) return {};
+    if (provider !== "openai-compatible") throw new Error(`${location}: only an openai-compatible model has inputFormat.`);
+    if (!(EMBEDDING_INPUT_FORMATS as readonly string[]).includes(raw.inputFormat)) throw new Error(`${location}: inputFormat must be ${EMBEDDING_INPUT_FORMATS.join(" or ")}.`);
+    return { inputFormat: raw.inputFormat };
 }
 /**
  * v0.8.19.191: a sparse model's `dense` (true or false, as written) and `denseRecallFloor` (0 to 1); another kind of model

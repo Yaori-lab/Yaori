@@ -108,6 +108,34 @@
       "recallFloor": 0,
       "dense": true,
       "denseRecallFloor": 0.22
+    },
+    {
+      "id": "qwen3-vl-embedding-2b",
+      "label": "Qwen3-VL-Embedding 2B",
+      "provider": "openai-compatible",
+      "model": "qwen3-vl-embedding-2b",
+      "size": 2048,
+      "recallFloor": 0.22,
+      "vision": true,
+      "visionLimits": {
+        "patchSide": 32,
+        "maxPatches": 1800
+      },
+      "inputFormat": "qwen3-vl-embedding"
+    },
+    {
+      "id": "qwen3-vl-embedding-8b",
+      "label": "Qwen3-VL-Embedding 8B",
+      "provider": "openai-compatible",
+      "model": "qwen3-vl-embedding-8b",
+      "size": 4096,
+      "recallFloor": 0.22,
+      "vision": true,
+      "visionLimits": {
+        "patchSide": 32,
+        "maxPatches": 1800
+      },
+      "inputFormat": "qwen3-vl-embedding"
     }
   ],
   "imageModels": [
@@ -537,6 +565,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -580,6 +609,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -625,6 +655,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -668,6 +699,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -713,6 +745,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -758,6 +791,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -808,6 +842,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -853,6 +888,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -898,6 +934,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -943,6 +980,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -988,6 +1026,7 @@
         "openai-3-small"
       ],
       "imageModel": "gpt-image-2.6-sunburst",
+      "deliberationModel": "gpt-6.3-astra",
       "apiKeyEnv": "OPENAI_API_KEY",
       "fallback": [
         "fugu",
@@ -1068,6 +1107,7 @@
       "provider": "anthropic",
       "apiModel": "claude-fable-5-1",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1108,6 +1148,7 @@
       "provider": "anthropic",
       "apiModel": "claude-fable-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1150,6 +1191,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-5-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1192,6 +1234,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1234,6 +1277,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-4-8",
       "auxModel": "claude-opus-4-8-aux",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-7",
@@ -1311,6 +1355,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-4-7",
       "auxModel": "claude-opus-4-8-aux",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1353,6 +1398,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-4-6",
       "auxModel": "claude-opus-4-8-aux",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1396,6 +1442,7 @@
       "provider": "anthropic",
       "apiModel": "claude-opus-4-5-20251101",
       "auxModel": "claude-opus-4-8-aux",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1439,6 +1486,7 @@
       "provider": "anthropic",
       "apiModel": "claude-sonnet-5-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1482,6 +1530,7 @@
       "provider": "anthropic",
       "apiModel": "claude-sonnet-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1524,6 +1573,7 @@
       "provider": "anthropic",
       "apiModel": "claude-sonnet-4-6",
       "auxModel": "claude-opus-4-8-aux",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8",
@@ -1567,6 +1617,7 @@
       "provider": "anthropic",
       "apiModel": "claude-haiku-5-5",
       "auxModel": "claude-haiku-5-5",
+      "deliberationModel": "claude-fable-5-2",
       "apiKeyEnv": "ANTHROPIC_API_KEY",
       "fallback": [
         "claude-opus-4-8-aux",
@@ -1647,6 +1698,7 @@
       "provider": "deepseek",
       "apiModel": "deepseek-flash",
       "auxModel": "deepseek-flash",
+      "deliberationModel": "deepseek-v4-pro",
       "apiKeyEnv": "DEEPSEEK_API_KEY",
       "fallback": [
         "fugu",
@@ -2363,6 +2415,7 @@
       "provider": "meta",
       "apiModel": "muse-spark-1.3",
       "auxModel": "muse-ember-1.0",
+      "deliberationModel": "muse-wonder-1.0",
       "apiKeyEnv": "META_API_KEY",
       "fallback": [
         "fugu",
@@ -2400,6 +2453,7 @@
       "provider": "meta",
       "apiModel": "muse-spark-1.2",
       "auxModel": "muse-ember-1.0",
+      "deliberationModel": "muse-wonder-1.0",
       "apiKeyEnv": "META_API_KEY",
       "fallback": [
         "fugu",
@@ -2438,6 +2492,7 @@
       "provider": "meta",
       "apiModel": "muse-ember-1.0",
       "auxModel": "muse-ember-1.0",
+      "deliberationModel": "muse-wonder-1.0",
       "apiKeyEnv": "META_API_KEY",
       "fallback": [
         "muse-spark-1.2",
@@ -3190,6 +3245,7 @@
       "apiModel": "grok-4.3",
       "auxModel": "grok-4.3",
       "imageModel": "grok-imagine-image-2.0",
+      "deliberationModel": "grok-4.7",
       "apiKeyEnv": "XAI_API_KEY",
       "fallback": [
         "fugu",

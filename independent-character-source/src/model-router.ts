@@ -107,6 +107,19 @@ export function resolveAuxModelId(primaryModelId: string): string {
     return aux.id;
 }
 
+/**
+ * T131 (Q55-A): the model that writes a reply after the Character talked it over in its own mind: the model's deliberationModel
+ * (one level, the same provider: models-file.ts checks it), else the model itself.
+ */
+export function resolveDeliberationModelId(primaryModelId: string): string {
+    const primary = getModelConfig(primaryModelId);
+    if (!primary) throw new Error(`Model ${primaryModelId} does not exist in models.json.`);
+    if (primary.deliberationModel === undefined) return primary.id;
+    const chosen = getModelConfig(primary.deliberationModel);
+    if (!chosen) throw new Error(`deliberationModel ${primary.deliberationModel} of model ${primary.id} was not found.`);
+    return chosen.id;
+}
+
 export function characterInternalModelRouteForPurpose(primaryModelId: string, purpose: LlmCallPurpose): ModelConfig[] {
     const routePrimary = purposeUsesAuxModel(purpose) ? resolveAuxModelId(primaryModelId) : primaryModelId;
     return characterInternalModelRoute(routePrimary);

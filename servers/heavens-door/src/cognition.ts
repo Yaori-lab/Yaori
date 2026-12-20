@@ -458,7 +458,8 @@ export const THINKING_PATTERNS = ["flat", "humor", "logic", "rational", "conserv
 export type ThinkingPattern = (typeof THINKING_PATTERNS)[number];
 /** v0.8.19.132: a consulted AI model as the card keeps it: its id (flat) or { model, pattern }. */
 // v0.8.19.133: a "custom" one with its prompt.
-export type ConsultEntry = string | { model: string; pattern: ThinkingPattern; prompt?: string };
+// v0.9.2 (T49): `by: "character"`, a "custom" voice the Character made itself (deliberation.ts newVoiceEntry); absent: set in Heaven's Door.
+export type ConsultEntry = string | { model: string; pattern: ThinkingPattern; prompt?: string; by?: "character" };
 const CONSULT_MODEL_ID = /^[A-Za-z0-9._:-]{1,200}$/u;
 /** v0.8.19.132: one entry as it is stored (a flat one as the bare id), or null when it is not one. */
 export function consultEntry(value: unknown): ConsultEntry | null {
@@ -472,11 +473,13 @@ export function consultEntry(value: unknown): ConsultEntry | null {
  * T87; until then at most 1,000 characters), else null.
  */
 function entryOf(model: string, pattern: ThinkingPattern, value: unknown): ConsultEntry | null {
+    const by = (value as { by?: unknown }).by;
+    if (by !== undefined && (by !== "character" || pattern !== "custom")) return null; // v0.9.2 (T49): only a "custom" one is made by the Character
     if (pattern === "flat") return model;
     if (pattern !== "custom") return { model, pattern };
     const prompt = (value as { prompt?: unknown }).prompt;
     const text = typeof prompt === "string" ? prompt.trim() : "";
-    return text ? { model, pattern, prompt: text } : null;
+    return text ? { model, pattern, prompt: text, ...(by ? { by } : {}) } : null;
 }
 /** v0.8.19.132: the model and the pattern of an entry. */
 export function consultParts(entry: ConsultEntry): { model: string; pattern: ThinkingPattern } {
@@ -486,7 +489,8 @@ export function consultParts(entry: ConsultEntry): { model: string; pattern: Thi
 function uniqueConsultEntries(entries: ConsultEntry[]): ConsultEntry[] {
     const seen = new Set<string>();
     return entries.filter((entry) => {
-        const key = JSON.stringify(consultParts(entry)); // v0.8.19.133: the model, the pattern and a custom one's prompt
+        const { model, pattern, prompt } = consultParts(entry) as { model: string; pattern: ThinkingPattern; prompt?: string };
+        const key = JSON.stringify([model, pattern, prompt]); // v0.8.19.133: the model, the pattern and a custom one's prompt (v0.9.2, T49: not who made it)
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -499,7 +503,7 @@ function withConsultModels(raw: CognitionOverrides, result: CognitionOverrides, 
     if (raw.consultModels === undefined) return;
     const entries = Array.isArray(raw.consultModels) ? (raw.consultModels as unknown[]).map(consultEntry) : [null];
     const valid = entries.every((entry) => entry !== null);
-    if (strict && !valid) throw new Error(`cognition.consultModels must be a list of AI model ids or of { model, pattern } (a "custom" one with its prompt, not empty).`);
+    if (strict && !valid) throw new Error(`cognition.consultModels must be a list of AI model ids or of { model, pattern } (a "custom" one with its prompt, not empty, and by: "character" when the Character made it).`);
     const kept = valid ? uniqueConsultEntries(entries as ConsultEntry[]) : [];
     if (kept.length) result.consultModels = kept;
 }

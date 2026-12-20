@@ -191,6 +191,18 @@
     "includeLocalHint": "Standardmäßig nicht enthalten: Sie sind groß (oft mehrere Dutzend GB), und manche dürfen nach ihren Lizenzen nicht weitergegeben werden. Ihre Einstellungen werden in jedem Fall gesichert; ohne die Dateien richten Sie die lokalen Server nach dem Wiederherstellen erneut ein.",
     "includeLocalWarning": "Die Dateien, die bei der Einrichtung der lokalen Server heruntergeladen wurden (Zeichenmodelle, das Programm stable-diffusion.cpp, die Python-Umgebung und das Modell von BGE-M3), werden ebenfalls in die Sicherungen kopiert.\n\nSie sind groß, und manche dürfen nach ihren Lizenzen nicht weitergegeben werden. Kopieren Sie eine solche Sicherung nie für andere und geben Sie sie nicht weiter.\n\nKlicken Sie auf [OK], um sie einzuschließen."
   },
+  "lanAccess": {
+    "title": "Von anderen Geräten im LAN verwenden",
+    "enabled": "Den Chat von Smartphones und Tablets im LAN dieses PCs (Heimnetz) verwenden",
+    "hint": "Smartphones, Tablets und andere PCs im selben Heimnetz (WLAN oder Kabel) öffnen den Chat im Browser unter der Adresse dieses PCs. Es wird kein Schlüssel verlangt: Jeder im LAN kann ihn verwenden, schalten Sie es also nur in einem vertrauenswürdigen Netz ein. Unter Windows öffnet das Einschalten die Firewall nur für das lokale Netz (Windows fragt nach der Zustimmung eines Administrators).",
+    "served": "Jetzt im LAN verwendbar. Öffnen Sie eine dieser Adressen im Browser eines Smartphones oder Tablets im selben Netz:",
+    "servedUntilRestart": "Ausgeschaltet: Ab dem nächsten Start von Yaori nur auf diesem PC verwendbar. Bis dahin weiterhin im LAN:",
+    "fromNextStart": "Eingeschaltet: Verwendbar ab dem nächsten Start von Yaori (Yaori beenden und neu starten). Die zu öffnenden Adressen erscheinen dann hier.",
+    "noAddress": "Dieser PC ist in keinem LAN (er hat keine Adresse eines Heimnetzes), daher wird der Chat nur auf diesem PC verwendet.",
+    "firewallOpened": "Die Windows-Firewall ist für Yaori zum lokalen Netz hin geöffnet.",
+    "firewallFailed": "Die Firewall konnte nicht geöffnet werden: {detail}",
+    "firewallOther": "Falls dieser PC eine Firewall hat, erlauben Sie die TCP-Ports {ports} aus dem LAN."
+  },
   "recentErrors": {
     "title": "Letzte Fehler",
     "open": "Fehler anzeigen",
@@ -206,7 +218,8 @@
     "noLog": "Kein Protokoll",
     "none": "Keine Fehler",
     "times": "{count}-mal. Erstmals {first} (v{firstVersion}), zuletzt {last} (v{lastVersion})",
-    "more": "Es gibt ältere Fehler (die neuesten {count} werden angezeigt)."
+    "more": "Es gibt ältere Fehler (die neuesten {count} werden angezeigt).",
+    "selected": "Markiert. Kopieren Sie es über das Menü Ihres Geräts."
   },
   "localRemote": {
     "llmOk": "Verbunden mit {url}. Für {models} festgelegt.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Wo AI Model Activity angezeigt wird",
-    "inline": "Im Chat-Bildschirm anzeigen",
-    "tab": "In einem eigenen Tab anzeigen",
+    "inline": "Im Chat",
+    "tab": "Eigener Tab",
     "open": "Starten",
-    "hint": "Der Bildschirm mit den LLM-Aufrufen und ihren Tokens. „Im Chat-Bildschirm anzeigen“ schließt diesen Tab und zeigt ihn im Chat-Bildschirm an."
+    "hint": "Der Bildschirm mit den LLM-Aufrufen und ihren Tokens, im links gewählten Stil. „Im Chat“ schließt diesen Tab und zeigt ihn im Chat-Bildschirm an.",
+    "tasteLabel": "Stil von AI Model Activity",
+    "taste70s": "70er",
+    "taste80s": "80er",
+    "taste90s": "90er",
+    "tasteMillennium": "Jahrtausendwende",
+    "tasteFailed": "Der Stil konnte nicht gelesen oder gespeichert werden: {message}"
   },
   "localCurrent": {
     "title": "Aktuelle Einstellungen",

@@ -8,6 +8,9 @@
  * - dotMatrixSvg(columns): 12 cells of 5 x 7 dots (and a blank column after each), lit or unlit, on the same height (20).
  * - statusColumns(text) / marqueeColumns(text, step): the dot columns of a word standing still, or running from the right.
  * Only the letters of the words (and a blank) are drawn on the dots; another character is a blank.
+ * T135 (the millennium taste, an early-2000s flip phone's color screen in coarse pixels): its top band.
+ * - antennaSvg(bars): the antenna and 0 to 3 bars; null: the antenna and the two characters of "kengai" (out of range, in Japanese).
+ * - phoneClockSvg(text): the time ("HH:MM") in 3 x 5 pixel digits, then the battery mark.
  */
 const LED_CELLS = 12;
 /** The word as LED_CELLS characters: upper case, cut or filled with blanks at the right (left aligned). */
@@ -144,4 +147,52 @@ function connectedFrame(from, to, elapsed) {
         start += length;
     }
     return null;
+}
+
+/**
+ * T135: the flip phone's top band, drawn in its own coarse pixels (each a 1 x 1 square of a 7 pixels high band; style.css scales it
+ * so that a pixel is a few screen pixels, crisp). A drawing is rows of "#" (a pixel of its class) and "." (none).
+ * PHONE_PIXELS: the antenna (5 x 7), "kengai" (out of range) in two characters of 7 x 7, the battery (13 x 5: its frame, three cells,
+ * the knob at the right), the digits and the colon (3 x 5 and 1 x 5).
+ */
+const PHONE_PIXELS = {
+    antenna: ["#.#.#", ".###.", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    ken: ["#######", "#.#.#.#", "#.###.#", "#..#..#", "#.###.#", "#.#.#.#", "#######"],
+    gai: [".#...#.", ".###.#.", "#..#.##", ".#.#.#.", "..#..#.", ".#...#.", "#....#."],
+    battery: ["############.", "#..........##", "#..........##", "#..........##", "############."],
+    cells: [".............", "..##.##.##...", "..##.##.##...", "..##.##.##...", "............."],
+    ":": [".", "#", ".", "#", "."],
+    0: ["###", "#.#", "#.#", "#.#", "###"], 1: [".#.", "##.", ".#.", ".#.", "###"], 2: ["###", "..#", "###", "#..", "###"],
+    3: ["###", "..#", "###", "..#", "###"], 4: ["#.#", "#.#", "###", "..#", "..#"], 5: ["###", "#..", "###", "..#", "###"],
+    6: ["###", "#..", "###", "#.#", "###"], 7: ["###", "..#", "..#", ".#.", ".#."], 8: ["###", "#.#", "###", "#.#", "###"],
+    9: ["###", "#.#", "###", "..#", "###"],
+};
+const PHONE_BAND = 7;
+/** A drawing's pixels from (x, y), each a <rect> of 1 x 1, in a <g> of `kind` (style.css colors it: px-ink, px-bar, px-cell). */
+function pixels(rows, x, y, kind) {
+    const squares = rows.flatMap((row, dy) => [...row].flatMap((dot, dx) => (dot === "#" ? [`<rect x="${x + dx}" y="${y + dy}" width="1" height="1"/>`] : [])));
+    return `<g class="${kind}">${squares.join("")}</g>`;
+}
+function phoneSvg(width, body) {
+    return `<svg viewBox="0 0 ${width} ${PHONE_BAND}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+/** The bars, 2 pixels wide and 3, 5, 7 high, from x: the first `bars` of them. */
+function antennaBarPixels(bars, x) {
+    return Array.from({ length: bars }, (_, index) => `<rect x="${x + 3 * index}" y="${PHONE_BAND - 3 - 2 * index}" width="2" height="${3 + 2 * index}"/>`).join("");
+}
+function antennaSvg(bars) {
+    const antenna = pixels(PHONE_PIXELS.antenna, 0, 0, "px-ink");
+    if (bars === null) return phoneSvg(21, antenna + pixels(PHONE_PIXELS.ken, 6, 0, "px-ink") + pixels(PHONE_PIXELS.gai, 14, 0, "px-ink"));
+    return phoneSvg(14, `${antenna}<g class="px-bar">${antennaBarPixels(bars, 6)}</g>`);
+}
+function phoneClockSvg(text) {
+    let x = 0, body = "";
+    for (const char of text) {
+        const rows = PHONE_PIXELS[char];
+        if (!rows) continue;
+        body += pixels(rows, x, 1, "px-ink");
+        x += rows[0].length + 1;
+    }
+    body += pixels(PHONE_PIXELS.battery, x + 3, 1, "px-ink") + pixels(PHONE_PIXELS.cells, x + 3, 1, "px-cell");
+    return phoneSvg(x + 3 + PHONE_PIXELS.battery[0].length, body);
 }

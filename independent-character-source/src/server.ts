@@ -46,7 +46,6 @@ import { characterUsableImageModels,
     getServicePortsConfig,
     getModelConfig,
     getModelConfigs,
-    getSelectableModelConfigs,
     setExternalActiveUserSource,
     setExternalProducerUserNameSource,
     getUiTimeZone,
@@ -63,6 +62,7 @@ import { characterUsableImageModels,
 } from "./config.ts";
 import { appendChatRecord, appendMessage, checkStoredChatIndexes, closeStoredChatIndexes, forgetRecentWindow, listStoredChatIds, loadMessages, recentMessages, rememberCanonicalMessage, storedSpeakers } from "./storage.ts";
 import { setConsolidatedThrough } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
+import { setEarlierViewReader } from "./memory-correction.ts"; // T35
 import { beginRecentEpisodicMemoryShutdown, forgetRecentEpisodesOfChat, setLongMemoryExtractedThrough, waitForRecentEpisodicMemoryIdle } from "./recent-episodic-memory.ts";
 import { readRagDocuments, whenPdfReadingDamaged } from "./rag.ts";
 import { ragVectorIndex } from "./rag-vectors.ts";
@@ -87,12 +87,12 @@ import {
     GLOBAL_API_KEY_ENVS,
     apiKeySlotStatus,
     apiKeyStatusLine,
-    isCharacterModelApiKeyConfigured,
     setApiKeySlot,
     type ApiKeySlot,
 } from "./api-keys.ts";
 import { boundedPromptText, promptRecord, recordsBlock } from "./prompt-trust.ts";
-import { inPullDownOrder, localModelRegistered, shownModelLabel, usableModelRoutes } from "./models-file.ts";
+import { shownModelLabel } from "./models-file.ts";
+import { availableCharacterModels } from "./usable-character-models.ts"; // v0.9.2 (T49): out of server.ts, the one list
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, expandConfiguredFallbackRoute } from "./model-router.ts";
 import { randomUUID as maintenanceUuid } from "node:crypto";
 import { llmLanguageContextForChat } from "./llm-language.ts";
@@ -122,7 +122,7 @@ import { ChatActivityRegistry } from "./chat-activity.ts";
 import { MISSKEY_CONNECT_ENV, MISSKEY_TOKEN_ENV, MISSKEY_URL_ENV, resolveMisskeyVenueConfig, type MisskeyVenueConfig } from "./venues/misskey-config.ts";
 import { checkEmbedding } from "./embedding-check.ts";
 import { checkImageServer } from "./image-server-choice.ts"; // v0.8.15.174
-import { testImageModel } from "./image-generation.ts"; // v0.8.15.176
+import { testImageModel, stopDrawing } from "./image-generation.ts"; // v0.8.15.176; T200: stopDrawing
 import { ModelDetailsError as ImageModelDetailsError } from "./model-entry.ts";
 import { beginLlmCallTelemetry, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
 import { resolveCharacterApiKey } from "./api-keys.ts";
@@ -499,6 +499,7 @@ async function initializeLongTermMemory(): Promise<void> {
         setLongMemoryOriginals((characterId, memoryId) => store.memoryOriginal(characterId, memoryId));
         setLongMemoryExtractedThrough((characterId) => store.extractedThrough(characterId)); // v0.8.19.39
         setConsolidatedThrough((characterId) => store.characterState(characterId)?.lastConsolidatedAt ?? null); // v0.8.22.81 (T32): the boundary after sleep
+        setEarlierViewReader((characterId, memoryIds) => store.earlierViews(characterId, memoryIds)); // T35: what a memory replaced, given with it
         await applyPendingMemoryEdits();
         const longMemoryEmbeddingClient = createLongMemoryEmbeddingClient();
         // v0.8.15.127: and the Embedding models used beside it (each gives every memory a vector and searches with its own).
@@ -1406,30 +1407,6 @@ async function trialReplyOf(characterId: string, body: Record<string, unknown>):
     return await trialCharacterReply({ ...request, characterId, cognitionLanes: cognitionLanes ?? undefined });
 }
 
-function availableCharacterModels(characterId: string) {
-    // v0.8.10.15: each model also carries the models it would actually try (usable fallback order) and its auxModel's.
-    const { usable, route } = usableModelRoutes({ disabledProviders: getDisabledProviders(), models: getModelConfigs() },
-        (model) => isCharacterModelApiKeyConfigured(characterId, model.provider, model.apiKeyEnv));
-    // v0.8.18.5 (the AI model pull-down does not show a local LLM that is not installed: only the models set up in [API keys / local LLM settings]): a local LLM is offered only once its server URL is set (Akane Chat's [API keys / local LLM settings]),
-    // as any other model only with its key (v0.8.15.152 offered every local LLM, its URL to be entered in [Detailed settings]). A Character
-    // whose own model is not offered is told so by the editors (currentModelUnavailable), as before.
-    // v0.8.18.13: in the order of models.json, a custom AI model after its base (models-file.ts inPullDownOrder)
-    return inPullDownOrder(getSelectableModelConfigs())
-        .filter((model) => usable.has(model.id))
-        .map((model) => ({
-            id: model.id,
-            label: shownModelLabel(model), // v0.8.19.31: a local model as "(local:<address>)"
-            provider: model.provider,
-            ...(model.provider === "local" ? { registered: localModelRegistered(model) } : {}),
-            apiKeyEnv: model.apiKeyEnv ?? GLOBAL_API_KEY_ENVS[model.provider],
-            ...(model.pricing ? { pricing: model.pricing } : {}), // v0.8.19.50: the price the pull-down shows
-            defaultCharacterModel: model.defaultCharacterModel === true,
-            route: route(model.id),
-            auxModel: model.auxModel,
-            auxRoute: route(model.auxModel),
-        }));
-}
-
 /** v0.8.10.15: labels for every model a route can name, including ones that cannot be selected. */
 function routeModelLabels() {
     return getModelConfigs().map((model) => ({ id: model.id, label: shownModelLabel(model), provider: model.provider, /* v0.8.19.31: a local model as "(local:<address>)" */ apiKeyEnv: model.apiKeyEnv ?? GLOBAL_API_KEY_ENVS[model.provider] }));
@@ -1892,6 +1869,7 @@ function requestGracefulShutdown(source: string): Promise<void> {
     independentCharacterPhase2.stop();
     misskeyVenue?.stop();
     beginSpeechIntentShutdown();
+    stopDrawing(); // T200 (Q71-A): a picture a local image server is drawing is given up; the utterance goes on without it
     autonomousResearchScheduler.stop();
     shutdownPromise = (async () => {
         consoleVisible(`[Shutdown] requested by ${source}.`);

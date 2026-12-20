@@ -125,14 +125,14 @@ function showMenuOverScreen(event) {
     shade.addEventListener("click", closeMenu);
     holder.append(shade, menu);
     menu.classList.add("over-screen");
-    menu.style.left = `${place.left}px`; menu.style.top = `${place.top}px`;
+    menu.style.insetInlineStart = `${place.start}px`; menu.style.top = `${place.top}px`; // T166: from the inline start (popup-frame.js menuPlaceUnder)
     $("#main-menu-toggle").click(); // opens it as the button does (its parts are brought up to date)
 }
 function menuBackHome() {
     const menu = $("#main-menu");
     if (!menu.classList.contains("over-screen")) return;
     menu.classList.remove("over-screen");
-    menu.style.left = ""; menu.style.top = "";
+    menu.style.insetInlineStart = ""; menu.style.top = "";
     document.querySelector(".screen-menu-shade")?.remove();
     $(".list-menu-wrap").append(menu);
 }
@@ -782,6 +782,7 @@ function manageMessage(message, error = false) { if (error && message) alert(mes
 // Characters (v0.8.9.3.0) are added and edited on Heaven's Door's pages (v0.8.19.3, v0.8.19.130; v0.8.19.136: Akane Chat's own
 // "+ Add" dialog, character-editor.js, is gone).
 let services = null;
+let llmPane = null; // T209 (A92-10): told when Settings closes, so that a taste chosen there is shown at once
 // T99: the user dialog is editor-dialog.js's installUserDialog (the same as Heaven's Door's Settings page): the profile, then the picture
 const userDialog = installUserDialog({ request, t, saved: () => refreshInfo() }); // v0.8.19.9: the menu's pickers
 function openUserDialog(user = null) {
@@ -1178,7 +1179,8 @@ async function init() {
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); } });
     installUpdateMenu({ t, request, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); }); // v0.8.15.156
-    services = installServices({ t, pane: installLlmPane() });
+    llmPane = installLlmPane();
+    services = installServices({ t, pane: llmPane });
     // v0.8.19.6 (until an API key or a local LLM is set, and again when all are removed, the simple Settings is shown
     // at the start): this tab goes to Heaven's Door's Settings page (simple); when Heaven's Door cannot be started, the menu's
     // first-run state of before (api-keys.js) is the way in.
@@ -1231,6 +1233,7 @@ function openSettingsScreen(extra) {
 /** v0.8.19.214: after the Settings page: what it changed is read again here (the UI language, API keys, Characters, groups, the screens' lamps). */
 function afterSettingsScreen(answer) {
     afterHeavensDoorPopup(answer);
+    llmPane?.settingsClosed(); // T209 (A92-10): the pane open beside the chat shows the taste chosen meanwhile
     followSharedLocale();
     void services.refresh();
 }

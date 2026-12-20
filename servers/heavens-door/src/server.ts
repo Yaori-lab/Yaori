@@ -1,6 +1,6 @@
 import "./fetch-limits.ts"; // v0.8.19.64: Node's fetch no longer gives up after 300 s by itself (a test picture through Akane Chat waits as long as it)
 import { openStartPage } from "./open-start-page.ts"; // v0.8.19.168
-import { unlimitedFetch, type ImageCallRecorder } from "./image-generation.ts"; // v0.8.19.180: what is relayed to Akane Chat may take longer than Node's fetch waits
+import { unlimitedFetch, stopDrawing, type ImageCallRecorder } from "./image-generation.ts"; // T200: stopDrawing; // v0.8.19.180: what is relayed to Akane Chat may take longer than Node's fetch waits
 import { imageChatRecorder, llmActivityPost } from "./image-chat-activity.ts"; // T189: the same file as Akane Chat's
 import { createReadStream, existsSync } from "node:fs";
 import { storedRegistryOf } from "./registration-shape.ts"; // v0.8.22.18
@@ -62,7 +62,7 @@ import { readCharacterEmbedding, saveCharacterEmbedding } from "./character-embe
 import { readCharacterImageModels, saveCharacterImageModels } from "./character-image-models.ts"; // v0.8.15.174
 import { readCharacterImageModel, testCharacterImageModel } from "./character-image-model.ts"; // v0.8.15.176
 import { checkImageServer } from "./image-server-choice.ts"; // v0.8.15.174
-import { refuseForeignHost } from "./loopback-host.ts";
+import { browserHostName, isOwnOrigin, lanSources, listenHost, refuseForeignHost, serveLanHostsOfEnv } from "./loopback-host.ts";
 import { createScreenPresence } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
 import { createMigrationGuard, MIGRATION_ALLOWED_PATHS } from "./migration-guard.ts";
@@ -77,7 +77,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.1.1";
+const VERSION = "0.9.3";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -96,6 +96,8 @@ const publicDir = path.resolve(thisDir, "../public");
 
 // config/settings.json is read and strictly validated once here; any error stops startup.
 const PORT = serviceSettings().ports.heavensDoor;
+// T192 ([Use from other devices on the LAN]): the LAN addresses Akane Chat serves, when it started this screen (none: this PC only)
+serveLanHostsOfEnv();
 setDetailedDiagnosticsEnabled(serviceSettings().detailedLogs);
 supportedUiLocales(); // v0.8.22.18 (R10): the list of the UI languages is read at the start: one that cannot be read ends the start, and no page meets it later
 
@@ -121,13 +123,15 @@ const SECURITY_HEADERS: Record<string, string> = {
     // v0.8.19.128: no x-frame-options (it cannot name Akane Chat); the CSP's frame-ancestors says who may frame these pages
     "referrer-policy": "no-referrer",
     "cross-origin-resource-policy": "same-origin",
-    "content-security-policy": `default-src 'self'; base-uri 'none'; frame-ancestors 'self' ${chatOrigin()} ${chatOrigin().replace("127.0.0.1", "localhost")}; frame-src 'self' http://127.0.0.1:* http://localhost:*; form-action 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' ${chatOrigin()}`,
+    "content-security-policy": `default-src 'self'; base-uri 'none'; frame-ancestors 'self' ${chatOrigin()} ${chatOrigin().replace("127.0.0.1", "localhost")}${lanSources(chatPort())}; frame-src 'self' http://127.0.0.1:* http://localhost:*${lanSources()}; form-action 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' ${chatOrigin()}${lanSources(chatPort())}`,
 };
 /** v0.8.19.157: frame-src: D4C and Akane Chat's [Compare AI models] are drawn over these pages (pages of this computer only).
  *  v0.8.13.51: the page may ask Akane Chat to start Heaven's Door again when this server went down (only that request).
  *  v0.8.19.128: and Akane Chat's chat page may frame Heaven's Door's pages (the burger menu's [Edit] and [+ Add], popup-frame.js);
  *  v0.8.19.127: its own Settings page frames the editor of a Character and /create/. */
-function chatOrigin(): string { return `http://127.0.0.1:${siblingPort("akane-chat", "akaneChat")}`; }
+function chatOrigin(): string { return `http://127.0.0.1:${chatPort()}`; }
+/** T192: also Akane Chat at this PC's LAN addresses while they are served (lanSources). */
+function chatPort(): number { return siblingPort("akane-chat", "akaneChat"); }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
     res.writeHead(status, {
@@ -138,17 +142,7 @@ function json(res: ServerResponse, status: number, body: unknown): void {
     res.end(JSON.stringify(body));
 }
 
-function isAllowedBrowserOrigin(req: IncomingMessage): boolean {
-    const origin = req.headers.origin;
-    if (!origin) return true;
-    try {
-        const url = new URL(origin);
-        const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]";
-        return loopback && url.port === String(PORT) && (url.protocol === "http:" || url.protocol === "https:");
-    } catch {
-        return false;
-    }
-}
+function isAllowedBrowserOrigin(req: IncomingMessage): boolean { return isOwnOrigin(req.headers.origin, PORT); } // T192: this PC's LAN addresses too, while served
 
 function mutationAllowed(req: IncomingMessage, res: ServerResponse): boolean {
     if (shutdownInProgress) {
@@ -551,7 +545,8 @@ function routeHealth(req: IncomingMessage, res: ServerResponse): boolean {
 }
 async function routeConfig(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (!(req.method === "GET" && req.url === "/api/admin/config")) return false;
-    json(res, 200, { ...await withCharacterStates(adminInfo()), uiLocale: await sharedUiLocale(chatUrl(), ownLocale()) });
+    // T192: Akane Chat's address for the page at the host the page reached this server by (another device of the LAN: this PC's LAN address)
+    json(res, 200, { ...await withCharacterStates(adminInfo()), akaneChatUrl: `http://${browserHostName(req)}:${chatPort()}`, uiLocale: await sharedUiLocale(chatUrl(), ownLocale()) });
     return true;
 }
 // v0.8.10.5: Turn into a book (stop the Character so it can be read and edited) / Wake up (start it again).
@@ -1290,7 +1285,7 @@ const server = createServer(async (req, res) => {
     }
 });
 
-server.listen(PORT, "127.0.0.1", () => {
+server.listen(PORT, listenHost(), () => {
     console.log(`[Heaven's Door] v${VERSION} listening on http://127.0.0.1:${PORT}`);
     // v0.8.22.18 (R10): from here a stored file that cannot be read is an error in the log when the error is made, whoever catches it
     // (stored-file.ts; a request that failed was answered 400 with the error, and said in the log only with the detailed logs on)
@@ -1316,6 +1311,7 @@ function beginShutdown(source: string): boolean {
 
     // Ordering is deliberate: block all future mutations before stopping HTTP acceptance.
     shutdownInProgress = true;
+    stopDrawing(); // T200 (Q71-A): a test picture a local image server is drawing is given up
     console.log(`[Heaven's Door] ${source}; shutting down after ${activeRequestCount} active request(s) drain.`);
 
     const closePromise = closeHttpServer();

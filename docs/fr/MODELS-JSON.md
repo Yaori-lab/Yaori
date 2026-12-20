@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.1.1
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.3
 
 ## 0. Avant de commencer : utilisez les écrans
 
@@ -110,7 +110,7 @@ Les définitions des modèles elles-mêmes restent.
 
 ## 4. Champs d'un modèle
 
-Seuls ces 18 champs sont acceptés. Tout autre champ (y compris `thinkingLevel`) est une erreur.
+Seuls ces 25 champs sont acceptés. Tout autre champ (y compris `thinkingLevel`) est une erreur.
 
 | Champ | Obligatoire | Type / plage | Par défaut |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Seuls ces 18 champs sont acceptés. Tout autre champ (y compris `thinkingLevel`)
 | `provider` | oui | l'un des huit de 3. | — |
 | `apiModel` | oui | 1 à 160 caractères | — |
 | `auxModel` | oui | l'`id` d'un modèle du même fournisseur | — |
+| `deliberationModel` | non | l'`id` d'un modèle du même fournisseur (le modèle qui écrit la réponse après le conseil intérieur ; un seul niveau ; → 4.5 ; les modèles d'IA fournis d'OpenAI, Anthropic, Meta, xAI et DeepSeek indiquent le modèle haut de gamme de leur fabricant) | le modèle d'IA lui-même |
 | `apiKeyEnv` | oui, sauf Sakana et local | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana : `SAKANA_API_KEY` ; local : `LOCAL_LLM_API_KEY` (appelé aussi sans clé) |
 | `fallback` | oui | tableau d'`id` de modèles (peut être vide) | — |
 | `selectable` | non | true / false | true |
@@ -537,10 +538,11 @@ Les modèles d'embedding servant à rappeler les souvenirs à long terme et la m
 | `recallFloor` | Facultatif. Le seuil de rappel (0 à 1) : les souvenirs et connaissances ayant au moins cette similarité selon ce modèle sont ses candidats (à partir de la moitié si aucun ne l'atteint). S'il n'est pas écrit : 0.22 pour les denses (`openai`, `google`, `openai-compatible`, `router`), 0 pour `sparse` (un score creux est la somme des produits des poids des tokens communs, pas une similarité ; tout ce qui dépasse 0 est donc candidat). Les modèles donnent des similarités différentes ; chacun a donc le sien. Il peut aussi être modifié à l'écran à côté des dimensions |
 | `dense` | Facultatif. Pour un modèle `sparse` uniquement (un booléen). Avec `true`, son serveur est aussi interrogé sur le vecteur dense dans la même requête ; celui-ci est stocké dans la même ligne que les poids, et le rappel fusionne par rang la liste des poids et celle des vecteurs denses. Un changement régénère les souvenirs et les connaissances. `false` reste tel qu'il est écrit (une mise à jour n'ajoute que ce qui n'est pas écrit). À l'écran : « Utiliser aussi le vecteur dense » dans les Paramètres détaillés |
 | `denseRecallFloor` | Facultatif. Pour un modèle `sparse` uniquement (0 à 1). Le seuil de la liste dense ; 0.22 s'il est omis |
-| `vision` | Facultatif. Pour un modèle `google` uniquement (true ou false). Avec `true`, le modèle crée aussi des vecteurs des images dont le Character se souvient (les PNG collés dans ses chats) ; ils sont dans le même espace que les mots, de sorte qu'une image peut être retrouvée par ce qu'elle montre. Mots seulement s'il est omis |
-| `visionLimits` | Facultatif, seulement avec `vision` `true`. La plus grande image donnée au modèle (écrite comme sous « visionLimits » plus bas ; un modèle Google n'est tenu qu'à `maxBytes`). Une image plus grande est réduite en entier, en gardant sa forme, avant d'être envoyée. Les deux fournis ont `maxBytes` 14000000 |
+| `vision` | Facultatif. Pour un modèle `google` ou `openai-compatible` uniquement (true ou false). Avec `true`, le modèle crée aussi des vecteurs des images dont le Character se souvient (les PNG collés dans ses chats) ; ils sont dans le même espace que les mots, de sorte qu'une image peut être retrouvée par ce qu'elle montre. Mots seulement s'il est omis |
+| `visionLimits` | Facultatif, seulement avec `vision` `true`. La plus grande image donnée au modèle (écrite comme sous « visionLimits » plus bas ; un modèle Google n'est tenu qu'à `maxBytes`). Une image plus grande est réduite en entier, en gardant sa forme, avant d'être envoyée. Les deux de Google fournis ont `maxBytes` 14000000, les deux Qwen3-VL-Embedding `patchSide` 32 et `maxPatches` 1800 (la plus grande image du modèle) |
+| `inputFormat` | Facultatif. Pour un modèle `openai-compatible` uniquement. `qwen3-vl-embedding` : chaque texte et chaque image est envoyé écrit dans la forme propre à Qwen3-VL-Embedding (son modèle de chat avec l'instruction "Represent the user's input."), car llama-server de llama.cpp donne au modèle ce qu'il reçoit tel quel. Une image part comme un objet de parties avec le PNG en URL de données (`{"content": [...]}`), un vecteur chacune. Sans lui, un texte est envoyé tel quel |
 
-Sept sont fournis : OpenAI `text-embedding-3-small` (1536) et `text-embedding-3-large` (3072), Google `gemini-embedding-2` en 1536 et 3072 dimensions, et les locaux Qwen3-Embedding 0.6B (1024), 4B (2560) et 8B (4096) (noms de modèles d'Ollama ; inutilisables tant que `baseUrl` n'est pas écrit. Pour les faire tourner avec Ollama sur ce PC, installez-les sous « Embedding » dans « Ajouter des modèles d'IA locaux » de la page des paramètres (cela installe Ollama, télécharge le modèle, vérifie l'URL `http://127.0.0.1:11434/v1` et la définit). Avec Ollama sur un autre PC du LAN : « Utiliser depuis d'autres PC du LAN. » dans la fenêtre de ce PC, [Vérifier la connexion] avec son adresse sous [Serveur local / autre PC] de « Ajouter des modèles d'IA locaux » sur le PC de Yaori, et `baseUrl` vaut `http://<that PC's address>:11434/v1`). On peut ajouter autant de LLM locaux que l'on veut. Les dimensions d'un modèle local (`dimensions`) peuvent aussi être saisies à l'écran. Le seuil (`recallFloor`) est fourni à 0.22 pour les sept. Le huitième est `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (la clé par mots-clés ; utilisable dès que le `baseUrl` du serveur que vous préparez est écrit ; BGE-M3 sous « Embedding » dans « Ajouter des modèles d'IA locaux » en installe un sur ce PC (cet écran exécute `setup-bge-m3-sparse`) ; jamais par défaut, utilisé seulement s'il est coché ; il est aussi fourni avec `"dense": true, "denseRecallFloor": 0.22`, utilisant les poids creux de BGE-M3 et son vecteur dense issus du même calcul (ColBERT n'est pas utilisé) ; le `recallFloor` d'un modèle `sparse` vaut 0 s'il n'est pas écrit).
+Sept sont fournis : OpenAI `text-embedding-3-small` (1536) et `text-embedding-3-large` (3072), Google `gemini-embedding-2` en 1536 et 3072 dimensions, et les locaux Qwen3-Embedding 0.6B (1024), 4B (2560) et 8B (4096) (noms de modèles d'Ollama ; inutilisables tant que `baseUrl` n'est pas écrit. Pour les faire tourner avec Ollama sur ce PC, installez-les sous « Embedding » dans « Ajouter des modèles d'IA locaux » de la page des paramètres (cela installe Ollama, télécharge le modèle, vérifie l'URL `http://127.0.0.1:11434/v1` et la définit). Avec Ollama sur un autre PC du LAN : « Utiliser depuis d'autres PC du LAN. » dans la fenêtre de ce PC, [Vérifier la connexion] avec son adresse sous [Serveur local / autre PC] de « Ajouter des modèles d'IA locaux » sur le PC de Yaori, et `baseUrl` vaut `http://<that PC's address>:11434/v1`). On peut ajouter autant de LLM locaux que l'on veut. Les dimensions d'un modèle local (`dimensions`) peuvent aussi être saisies à l'écran. Le seuil (`recallFloor`) est fourni à 0.22 pour les sept. Le huitième est `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (la clé par mots-clés ; utilisable dès que le `baseUrl` du serveur que vous préparez est écrit ; BGE-M3 sous « Embedding » dans « Ajouter des modèles d'IA locaux » en installe un sur ce PC (cet écran exécute `setup-bge-m3-sparse`) ; jamais par défaut, utilisé seulement s'il est coché ; il est aussi fourni avec `"dense": true, "denseRecallFloor": 0.22`, utilisant les poids creux de BGE-M3 et son vecteur dense issus du même calcul (ColBERT n'est pas utilisé) ; le `recallFloor` d'un modèle `sparse` vaut 0 s'il n'est pas écrit). Les deux entrées locales Qwen3-VL-Embedding, 2B (`qwen3-vl-embedding-2b`, 2048) et 8B (`qwen3-vl-embedding-8b`, 4096), les neuvième et dixième (seuil 0,22), sont fournies avec `"vision": true` et `"inputFormat": "qwen3-vl-embedding"` (images et mots dans un même espace). Elles tournent sur llama-server de llama.cpp, pas sur Ollama, et ne sont utilisables qu'une fois `baseUrl` écrit : « Embedding des images (Qwen3-VL-Embedding) » sous « Embedding » dans « Ajouter des modèles d'IA locaux » en installe un sur ce PC (il télécharge la version Vulkan de llama.cpp, qui tourne sur un GPU de tout fabricant, ainsi que le GGUF et la partie vision du modèle, environ 2,7 Go pour 2B et 9,2 Go pour 8B, démarre le serveur à `http://127.0.0.1:8095/v1`, que start-all démarre ensuite, et le règle).
 
 **L'`embedding` de chaque modèle d'IA** : un tableau d'ID de la liste (chacun une seule fois). Avec plusieurs, chacun produit ses propres vecteurs et le rappel cherche avec tous à la fois (ce que l'un d'eux trouve est rappelé ; le temps et le coût augmentent avec leur nombre). Les résultats des modèles (chacun coupé par son propre seuil) et ceux de la recherche par mots-clés (BM25) sont fusionnés par rang (RRF), pas par similarité. `[]` n'en utilise aucun (recherche textuelle seule). **Sans lui, la valeur par défaut** :
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

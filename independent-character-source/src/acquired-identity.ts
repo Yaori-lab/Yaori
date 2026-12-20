@@ -83,12 +83,28 @@ function lexicalOverlap(a: string, b: string): number {
     return common / Math.max(1, Math.min(left.size, right.size));
 }
 
+/** T47: the topic in front of the Character now (perception.ts) and the texts of its interests under it. */
+export type IdentityFront = { topic: string; texts: readonly string[] };
+
+/**
+ * The contextual identities (at most 3, not the core ones): T47 (Q23-A) first those that belong to the topic in front of the
+ * Character now (related to its name and its interests' texts), then those related to the conversation. When the topic in front
+ * changes, the self-recognitions of the new one come to the front together; none is changed (only which are given).
+ */
 export function selectContextualAcquiredIdentities(
     records: readonly AcquiredIdentityRecord[],
     queryText: string,
     excludeIds: ReadonlySet<string> = new Set(),
+    front?: IdentityFront | null,
 ): AcquiredIdentityRecord[] {
-    const query = queryText.trim();
+    const ofFront = front ? relatedIdentities(records, [front.topic, ...front.texts].join("\n"), excludeIds) : [];
+    const taken = new Set([...excludeIds, ...ofFront.map((identity) => identity.id)]);
+    return [...ofFront, ...relatedIdentities(records, queryText, taken)].slice(0, ACQUIRED_IDENTITY_CONTEXT_LIMIT);
+}
+
+/** The identities related to a text (by the overlap of their words), the most related first (at most 3). */
+function relatedIdentities(records: readonly AcquiredIdentityRecord[], text: string, excludeIds: ReadonlySet<string>): AcquiredIdentityRecord[] {
+    const query = text.trim();
     if (!query) return [];
     return records
         .filter((identity) => !excludeIds.has(identity.id) && identity.status !== "retired" && identity.status !== "superseded")
@@ -125,13 +141,23 @@ export function acquiredIdentityContextualContext(
     queryText: string,
     rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR,
 ): string | null {
-    if (!identityInUse(characterId)) return null;
-    const records = loadAcquiredIdentities(characterId, rootDir);
+    const records = acquiredIdentitiesInUse(characterId, rootDir);
+    return records ? contextualIdentityText(records, queryText) : null;
+}
+
+/** T47: the identities a Character can be given now (read once for a reply); null with its Acquired Identity OFF. */
+export function acquiredIdentitiesInUse(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR): AcquiredIdentityRecord[] | null {
+    return identityInUse(characterId) ? loadAcquiredIdentities(characterId, rootDir) : null;
+}
+
+/** The contextual identities as the prompt gives them (T47: those of the topic in front first); null when none is related. */
+export function contextualIdentityText(records: readonly AcquiredIdentityRecord[], queryText: string, front?: IdentityFront | null): string | null {
     const core = selectCoreAcquiredIdentities(records);
-    const selected = selectContextualAcquiredIdentities(records, queryText, new Set(core.map((identity) => identity.id)));
+    const selected = selectContextualAcquiredIdentities(records, queryText, new Set(core.map((identity) => identity.id)), front);
     if (selected.length === 0) return null;
     return `# Acquired Identity: contextually relevant\n` +
         `- These are experience-derived self-understandings relevant to the current context but not part of the always-injected core set.\n` +
+        (front ? `- The topic in front of your mind now: ${promptField(front.topic, 60)}. Those that belong to it come first.\n` : "") +
         `- Character Card / Core Personality remains higher priority. Candidate or challenged items are not absolute truths; use them with appropriate uncertainty.\n` +
         selected.map((identity) => `- ${promptField(identity.statement, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.22.83: whole (until then 1,200 characters)
 }

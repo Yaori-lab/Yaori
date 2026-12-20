@@ -158,6 +158,7 @@
     "proceduralMemory": "Memoria procedimental (Procedural memory)",
     "consultModelsHint": "Con [＋] se añade \"otro yo\" y se eligen su modelo de IA y su forma de pensar. Cuando el personaje cree que tiene que pensar algo con cuidado, convoca a sus \"otros yo\" a una reunión de deliberación interna de urgencia, ordena su propia opinión y luego habla con cuidado.",
     "consultUnavailable": "{id} (no disponible ahora)",
+    "consultMadeByCharacter": "Creado por este personaje",
     "consultAdd": "Añadir otro yo",
     "consultModel": "Modelo de IA",
     "consultPattern": "Forma de pensar",

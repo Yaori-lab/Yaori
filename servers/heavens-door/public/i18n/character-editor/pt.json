@@ -158,6 +158,7 @@
     "proceduralMemory": "Memória procedural (Procedural memory)",
     "consultModelsHint": "Com [＋], adicione “outro eu” e escolha o modelo de IA e a forma de pensar dele. Quando o personagem achar que precisa pensar com cuidado, ele chama seus “outros eus” para uma deliberação interna de emergência, organiza a própria opinião e só então fala, com cuidado.",
     "consultUnavailable": "{id} (indisponível no momento)",
+    "consultMadeByCharacter": "Criado por este personagem",
     "consultAdd": "Adicionar outro eu",
     "consultModel": "Modelo de IA",
     "consultPattern": "Forma de pensar",

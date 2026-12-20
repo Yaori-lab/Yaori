@@ -38,6 +38,12 @@ export const DELIBERATE_MARKER = "[[deliberate]]";
 export const AGAIN_MARKER = "[[deliberate-again]]";
 export const DECIDED_MARKER = "[[decided]]";
 export const DELIBERATION_RECORD = "deliberation";
+/**
+ * v0.9.2 (T49: the Character makes the partners of its inner meeting itself): after its reply, a line
+ * NEW_VOICE_MARKER "<AI model id> | <its way of thinking in the Character's own words>" makes a voice of its own mind for its later
+ * inner meetings (never shown; chat.ts adds it to its own card: config.ts addOwnConsultVoices). One line per voice.
+ */
+export const NEW_VOICE_MARKER = "[[new-voice]]";
 /** one round of answers by default, the speaking model may ask for more, three at most. */
 export const MAX_ROUNDS = 3;
 /** v0.8.19.122: the reasoning a model's API gave back, kept with the reply up to this many characters. */
@@ -163,15 +169,44 @@ export function againAsked(text: string): { focus: string } | null {
     return trimmed.startsWith(AGAIN_MARKER) ? { focus: trimmed.slice(AGAIN_MARKER.length).trim() /* v0.8.22.85 (T68): whole (until then 2,000) */ } : null;
 }
 /** The reply without its DECIDED_MARKER line (and without any other deliberation marker), and what it decided. */
-export function splitDecided(text: string): { reply: string; decided: string | null } {
+// v0.9.2 (T49): and the NEW_VOICE_MARKER lines (newVoices: what follows each marker), never part of the reply.
+export function splitDecided(text: string): { reply: string; decided: string | null; newVoices: string[] } {
     const kept: string[] = [];
+    const newVoices: string[] = [];
     let decided: string | null = null;
     for (const line of text.split("\n")) {
         const at = line.indexOf(DECIDED_MARKER);
         if (at >= 0 && !line.slice(0, at).trim()) { decided = ownReason(line.slice(at + DECIDED_MARKER.length)) ?? decided; continue; }
+        if (line.trim().startsWith(NEW_VOICE_MARKER)) { newVoices.push(line.trim().slice(NEW_VOICE_MARKER.length).trim()); continue; }
         kept.push(line.split(DELIBERATE_MARKER).join("").split(AGAIN_MARKER).join(""));
     }
-    return { reply: kept.join("\n").trim(), decided };
+    return { reply: kept.join("\n").trim(), decided, newVoices };
+}
+
+/** v0.9.2 (T49): an AI model the Character can use now, as it is offered for a voice of its own (usable-character-models.ts). */
+export type VoiceModel = { id: string; label: string };
+/**
+ * v0.9.2 (T49, R09: the facts and the choice, no order): what the speaking model is told after its inner meeting: it may make a new
+ * voice of its own mind, and with which AI models (none usable: nothing is said).
+ */
+export function newVoiceLines(models: readonly VoiceModel[]): string[] {
+    if (!models.length) return [];
+    return [`You can also make a new voice of your own mind for your later inner meetings: an AI model and a way of thinking you write in your own words. It joins your voices from the next time (the person can see it in Heaven's Door); whether to make one is yours.`,
+        `To make one, add after the reply one line per voice: ${NEW_VOICE_MARKER} <AI model id> | <its way of thinking, in your own words>. It is never shown.`,
+        `AI models you can use for it: ${models.map((model) => `${model.id} (${model.label})`).join(", ")}.`];
+}
+/**
+ * v0.9.2 (T49): one NEW_VOICE_MARKER line as the voice it makes ({ model, pattern: "custom", prompt, by: "character" }), or why it
+ * cannot be made (an AI model it cannot use now, or no way of thinking written). `title` names it in its memory.
+ */
+export function newVoiceEntry(text: string, models: readonly VoiceModel[]): { entry: ConsultEntry | null; title: string; way: string; error: string | null } {
+    const bar = text.indexOf("|");
+    const id = (bar >= 0 ? text.slice(0, bar) : text).trim();
+    const way = bar >= 0 ? text.slice(bar + 1).trim() : "";
+    const model = models.find((item) => item.id === id);
+    const error = !model ? `${id || "no AI model"} is not an AI model it can use now` : !way ? "no way of thinking was written" : null;
+    const entry: ConsultEntry | null = error ? null : { model: id, pattern: "custom", prompt: way, by: "character" };
+    return { entry, title: model ? model.label : id, way, error };
 }
 
 export function newDeliberation(reason: string | null, consults: readonly ConsultVoice[]): Deliberation {
@@ -238,7 +273,8 @@ function patternNote(deliberation: Deliberation): string | null {
     return named ? "A voice named with a way of thinking was asked to think only in that way and not to weigh everything; weighing them is yours." : null;
 }
 /** The section the speaking model reads before it decides (and the rule of AGAIN_MARKER while rounds are left). */
-export function judgeSection(name: string, deliberation: Deliberation): string {
+// v0.9.2 (T49): `models`, the AI models it may make a new voice of its own with (newVoiceLines; none: not offered).
+export function judgeSection(name: string, deliberation: Deliberation, models: readonly VoiceModel[] = []): string {
     const more = deliberation.rounds < MAX_ROUNDS;
     const lines = [
         "# Your inner deliberation (private; nobody else sees it)",
@@ -248,6 +284,7 @@ export function judgeSection(name: string, deliberation: Deliberation): string {
         "Now decide what to convey and write your reply in your own voice, as you always do (what you say is yours; you need not follow any voice).",
         `After the reply, add one last line: ${DECIDED_MARKER} followed by what you decided to convey and why, in a sentence. It is never shown; you will remember it.`,
         decidedLanguageLine(deliberation), // v0.8.19.135
+        ...newVoiceLines(models), // v0.9.2 (T49)
         more && !deliberation.allFailed ? `If you are not ready to decide, output instead only one line: ${AGAIN_MARKER} followed by what the voices should think over once more (${MAX_ROUNDS - deliberation.rounds} more round(s) at most).` : null,
         `Do not output ${DELIBERATE_MARKER} again.`,
     ];

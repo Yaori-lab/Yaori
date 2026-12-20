@@ -66,6 +66,10 @@ export function installRecentErrors({ t, request }) {
     $("#recent-errors-copy").addEventListener("click", async () => {
         if (!last) return;
         try { await navigator.clipboard.writeText(asText(last)); status.textContent = t("recentErrors.copied"); }
-        catch (error) { status.textContent = t("recentErrors.failed", { message: error.message }); }
+        catch (error) {
+            // T192: a page opened from another device of the LAN (plain http) has no clipboard: the list is selected, to copy with the device's menu
+            if (!navigator.clipboard) { window.getSelection()?.selectAllChildren(list); status.textContent = t("recentErrors.selected"); return; }
+            status.textContent = t("recentErrors.failed", { message: error.message });
+        }
     });
 }

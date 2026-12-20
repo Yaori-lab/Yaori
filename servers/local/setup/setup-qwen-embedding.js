@@ -14,7 +14,7 @@
 // one for a profile (EMBEDDING_PROFILE here; setup-local-llm.js gives the profile of the speech models).
 const fs = require('node:fs');
 const path = require('node:path');
-const { fetchFailure, lanAddresses, firewallPlan, runQuiet, runShown, startDetached, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { embeddingVector, fetchFailure, lanAddresses, firewallPlan, runQuiet, runShown, startDetached, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
 const place = require('./ollama-place.js'); // v0.8.19.168: Ollama's program and models inside the product
 const LOCAL_DIR = path.resolve(__dirname, '..');
 
@@ -418,7 +418,7 @@ async function checkEmbedding(base, model, fetchImpl = fetch) {
     let body;
     try { body = JSON.parse(text); } catch { throw new Error('the answer is not JSON: ' + text.slice(0, 300)); }
     const vector = body && Array.isArray(body.data) && body.data[0] && body.data[0].embedding;
-    if (!Array.isArray(vector) || vector.length === 0 || !vector.every((value) => typeof value === 'number' && Number.isFinite(value))) {
+    if (!embeddingVector(vector)) { // T209 (R13): the setups' one check of a vector (an all-zero one is no vector either)
         throw new Error('the answer has no embedding: ' + text.slice(0, 300));
     }
     return { dimensions: vector.length, ms: Date.now() - started };

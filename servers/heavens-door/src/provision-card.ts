@@ -8,11 +8,17 @@
  *   chara), in the card's data like any other card field. Everything else in the card is kept.
  * The Character's provisioning keeps every card field it does not set itself, so these reach its own card.
  */
+import type { Problem } from "./creation.ts";
+
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const CARD_KEYWORDS = new Set(["ccv3", "chara"]);
 const MAX_IMAGE_SIDE = 8192;
 
-export class ProvisionCardError extends Error {}
+/** v0.9.2 (T100): `problems` say on the screen, in the UI language, what was refused (create/i18n problem.<code>). */
+export class ProvisionCardError extends Error {
+    readonly problems: Problem[];
+    constructor(message: string, problems: Problem[] = []) { super(message); this.problems = problems; }
+}
 type Chunk = { type: string; start: number; end: number; data: Buffer };
 
 /** The PNG's chunks up to IEND; throws when it is not a complete PNG (signature, IHDR first, IDAT, IEND, lengths). */
@@ -43,7 +49,11 @@ export function chosenImagePng(base64: unknown): Buffer {
     let chunks: Chunk[];
     try { chunks = pngChunks(png); } catch (error) { throw new ProvisionCardError(`The picture is not a PNG image (${(error as Error).message}).`); }
     const width = chunks[0]!.data.readUInt32BE(0), height = chunks[0]!.data.readUInt32BE(4);
-    if (!width || !height || width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE) throw new ProvisionCardError("The picture's size is invalid.");
+    // v0.9.2 (T100): the refusal names the picture's size and the limit (problem imageSize)
+    if (!width || !height || width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE) {
+        throw new ProvisionCardError(`The picture's size is invalid: ${width} x ${height} px (each side 1 to ${MAX_IMAGE_SIDE} px).`,
+            [{ code: "imageSize", params: { width, height, max: MAX_IMAGE_SIDE } }]);
+    }
     return png;
 }
 

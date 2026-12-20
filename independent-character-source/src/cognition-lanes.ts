@@ -38,6 +38,7 @@ import { isUserMessage, recentConversationMessages, storedMessageContentForModel
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { CHATS } from "./chats.ts";
 import { liveConversationActiveContext } from "./live-active-context.ts";
+import { perceptionOf } from "./perception.ts";
 import { detailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import type { CharacterConfig } from "./config.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
@@ -108,7 +109,7 @@ type LateRecallCue = {
 export type NoticedWhileSpeaking = {
     /** What came to mind, as Speech Intent's cognition context reads it. */
     note: string;
-    recalled: { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[]; situationNow: SituationKind | null } | null;
+    recalled: { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[]; situationNow: SituationKind | null; topicNow?: string | null; expectNow?: string | null } | null;
     /** What it chose to look at: its section of the attachments, its pictures, and their names. */
     looked: { section: string | null; images: ModelImageInput[]; names: string[] } | null;
 };
@@ -312,7 +313,7 @@ function mergedRecalled(before: NoticedWhileSpeaking["recalled"], now: NoticedWh
     if (!before || !now) return now ?? before;
     const kept = new Set(before.memories.map((memory) => memory.id));
     return { results: [...before.results, ...now.results], memories: [...before.memories, ...now.memories.filter((memory) => !kept.has(memory.id))],
-        situationNow: now.situationNow ?? before.situationNow };
+        situationNow: now.situationNow ?? before.situationNow, topicNow: now.topicNow ?? before.topicNow, expectNow: now.expectNow ?? before.expectNow };
 }
 function mergedLooked(before: NoticedWhileSpeaking["looked"], now: NoticedWhileSpeaking["looked"]): NoticedWhileSpeaking["looked"] {
     if (!before || !now) return now ?? before;
@@ -507,6 +508,12 @@ export class CognitionLaneCoordinator {
             console.error(`[ActiveContextSave] ${characterId}: ${error instanceof Error ? error.message : String(error)}`);
             return false;
         }
+    }
+
+    /** T47: the Character's interests now (its Active Context: none when it has none yet), each with the topic it put it under. */
+    activeInterests(characterId: string): Array<{ key: string; text: string; topic?: string }> {
+        const active = this.currentActiveResult(characterId);
+        return active ? active.selections.map(({ key, text, topic }) => ({ key, text, ...(topic ? { topic } : {}) })) : [];
     }
 
     /** Pure projection shared with speech; no I/O, activation or work scheduling. */
@@ -1123,6 +1130,9 @@ export class CognitionLaneCoordinator {
                 ? character.semanticInterpretationContextForChat(CHATS[stimulus.chatId]!)
                 : character.semanticInterpretationContext,
             retrievedLongMemory: sources.retrievedLongMemory,
+            // T47: the topics it named its interests by, and the one it last said is in front of it in this chat
+            knownTopics: new Map(this.activeInterests(characterId).flatMap((item) => item.topic ? [[item.key, item.topic] as const] : [])),
+            frontTopic: perceptionOf(characterId, stimulus.chatId)?.topic ?? null,
         } satisfies Parameters<LongTermMemoryRecall["buildActiveContext"]>[0];
     }
 

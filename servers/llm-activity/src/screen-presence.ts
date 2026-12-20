@@ -10,6 +10,7 @@
  * The same file in Akane Chat, Heaven's Door, D4C and AI Model Activity (llm-activity).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isThisComputerHost } from "./loopback-host.ts";
 
 export const SCREEN_BEAT_PATH = "/api/screen/beat";
 export const SCREEN_STATE_PATH = "/api/screen";
@@ -79,11 +80,13 @@ async function anotherScreen(options: ScreenPresenceOptions): Promise<boolean> {
     return options.screenElsewhere().catch(() => false);
 }
 
-const LOOPBACK = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/u;
-/** Only this computer's pages (as every request of these programs: loopback-host.ts); a beat only delays a stop. */
+/**
+ * Only this computer's pages (as every request of these programs: loopback-host.ts); a beat only delays a stop. T192: a page
+ * opened on another device of the LAN by this PC's LAN address is one of them while that is served.
+ */
 function fromThisComputer(req: IncomingMessage): boolean {
     const origin = req.headers.origin;
-    return LOOPBACK.test(req.headers.host ?? "") && (origin === undefined || LOOPBACK.test(origin.replace(/^https?:\/\//u, "")));
+    return req.headers.host !== undefined && isThisComputerHost(req.headers.host) && (origin === undefined || isThisComputerHost(origin.replace(/^https?:\/\//u, "")));
 }
 function reply(res: ServerResponse, status: number, body?: unknown): void {
     res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });

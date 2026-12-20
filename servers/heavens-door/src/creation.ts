@@ -43,7 +43,7 @@ export class CreationError extends Error {
     constructor(status: number, message: string, problems: Problem[] = []) { super(message); this.status = status; this.problems = problems; }
 }
 export type Problem = { code: string; params?: Record<string, string | number> };
-const invalid = (message: string) => new CreationError(400, message);
+const invalid = (message: string, problems: Problem[] = []) => new CreationError(400, message, problems);
 const conflict = (message: string, problems: Problem[] = []) => new CreationError(409, message, problems);
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
@@ -388,7 +388,7 @@ function readCreationRequest(rawInput: unknown): CreationRequest {
     try {
         image = given(raw.image) ? chosenImagePng(raw.image) : null;
         texts = cardTexts(rawInput);
-    } catch (error) { if (error instanceof ProvisionCardError) throw invalid(error.message); throw error; }
+    } catch (error) { if (error instanceof ProvisionCardError) throw invalid(error.message, error.problems); throw error; }
     return { input, producerUserId, ragDocuments, card, image, texts, venueValues: venueEnvValues(raw.venues) }; // v0.8.18.10: the venues
 }
 
@@ -590,7 +590,7 @@ export async function createCharacter(rawInput: unknown, deps: CreationDeps): Pr
         // v0.8.10.19: the first-registration card (the loaded card or the default one, with the chosen picture and texts).
         let provisionCard: Buffer | null;
         try { provisionCard = provisionCardPng(request.card, request.image, request.texts, () => readFileSync(path.join(template, "assets", "default-character.png"))); }
-        catch (error) { if (error instanceof ProvisionCardError) throw invalid(error.message); throw error; }
+        catch (error) { if (error instanceof ProvisionCardError) throw invalid(error.message, error.problems); throw error; }
         if (!input.id) input.id = newCharacterId(root, registry(paths).map((entry) => entry.instanceId));
         const directory = path.join(root, input.id);
         // v0.8.13.27: aged 18 or over in the configured time zone.

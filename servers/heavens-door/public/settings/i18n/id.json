@@ -191,6 +191,18 @@
     "includeLocalHint": "Secara bawaan tidak disertakan, karena ukurannya besar (sering puluhan GB) dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Pengaturannya tetap dicadangkan. Jika tidak disertakan, atur ulang server lokal setelah pemulihan.",
     "includeLocalWarning": "Berkas yang diunduh saat pengaturan server lokal (model gambar, program stable-diffusion.cpp, lingkungan Python dan model BGE-M3) juga akan disalin ke cadangan.\n\nBerkas ini besar, dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Jangan salin atau berikan cadangan ini kepada orang lain.\n\nTekan [OK] untuk menyertakannya."
   },
+  "lanAccess": {
+    "title": "Gunakan dari perangkat lain di LAN",
+    "enabled": "Gunakan obrolan dari ponsel dan tablet di LAN PC ini (jaringan rumah)",
+    "hint": "Ponsel, tablet, dan PC lain di jaringan rumah yang sama (Wi-Fi atau kabel) membuka obrolan di peramban mereka dengan alamat PC ini. Tidak ada kunci yang diminta: siapa pun di LAN dapat menggunakannya, jadi aktifkan hanya di jaringan yang Anda percayai. Di Windows, mengaktifkannya membuka firewall hanya untuk jaringan lokal (Windows meminta persetujuan administrator).",
+    "served": "Sekarang digunakan di LAN. Buka salah satu alamat ini di peramban ponsel atau tablet di jaringan yang sama:",
+    "servedUntilRestart": "Dinonaktifkan: sejak Yaori dijalankan berikutnya, hanya digunakan di PC ini. Sampai saat itu masih digunakan di LAN:",
+    "fromNextStart": "Diaktifkan: digunakan sejak Yaori dijalankan berikutnya (tutup Yaori lalu jalankan lagi). Alamat yang harus dibuka akan tampil di sini saat itu.",
+    "noAddress": "PC ini tidak berada di LAN mana pun (tidak punya alamat jaringan rumah), jadi obrolan hanya digunakan di PC ini.",
+    "firewallOpened": "Firewall Windows telah dibuka untuk jaringan lokal bagi Yaori.",
+    "firewallFailed": "Firewall tidak dapat dibuka: {detail}",
+    "firewallOther": "Jika PC ini memiliki firewall, izinkan port TCP {ports} dari LAN."
+  },
   "recentErrors": {
     "title": "Galat terbaru",
     "open": "Tampilkan galat",
@@ -206,7 +218,8 @@
     "noLog": "Tidak ada log",
     "none": "Tidak ada galat",
     "times": "{count} kali. Pertama {first} (v{firstVersion}), terakhir {last} (v{lastVersion})",
-    "more": "Ada galat yang lebih lama ({count} yang terbaru ditampilkan)."
+    "more": "Ada galat yang lebih lama ({count} yang terbaru ditampilkan).",
+    "selected": "Terpilih. Salin dengan menu perangkat Anda."
   },
   "localRemote": {
     "llmOk": "Tersambung ke {url}. Diatur untuk {models}.",
@@ -360,10 +373,16 @@
   },
   "llmActivity": {
     "modeLabel": "Tempat AI Model Activity ditampilkan",
-    "inline": "Tampilkan di dalam halaman chat",
-    "tab": "Buka di tab terpisah",
+    "inline": "Di chat",
+    "tab": "Tab terpisah",
     "open": "Jalankan",
-    "hint": "Layar untuk melihat panggilan LLM dan tokennya. \"Tampilkan di dalam halaman chat\" menutup tab ini dan menampilkannya di dalam halaman chat."
+    "hint": "Layar untuk melihat panggilan LLM dan tokennya, dengan gaya yang dipilih di kiri. \"Di chat\" menutup tab ini dan menampilkannya di dalam halaman chat.",
+    "tasteLabel": "Gaya AI Model Activity",
+    "taste70s": "Era 70-an",
+    "taste80s": "Era 80-an",
+    "taste90s": "Era 90-an",
+    "tasteMillennium": "Milenium",
+    "tasteFailed": "Gaya tidak dapat dibaca atau disimpan: {message}"
   },
   "localCurrent": {
     "title": "Pengaturan saat ini",

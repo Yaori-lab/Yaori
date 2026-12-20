@@ -3,7 +3,7 @@ import { clientErrorLine, keyTakenOut, sparseServerLoading } from "./service-sai
 import { getLongMemoryEmbeddingConfig, getSemanticKnowledgeEmbeddingConfig, ownCharacterId } from "./config.ts";
 import { embeddingApiKey } from "./api-keys.ts";
 import { isPolicyError } from "./policy-refusal.ts"; // v0.8.23.20 (T130): the one judgment of a refusal
-import type { VisionLimits } from "./models-file.ts";
+import type { EmbeddingInputFormat, VisionLimits } from "./models-file.ts";
 import { fitPngForModel, limitsFor } from "./vision-image.ts"; // T160: a picture as the model takes it
 import {
     beginLlmCallTelemetry,
@@ -80,7 +80,34 @@ export type EmbeddingClientConfig = {
     vision?: boolean;
     /** T160: the largest picture it is given (models.json `visionLimits`; vision-image.ts fitPngForModel). */
     visionLimits?: VisionLimits;
+    /** T162: how a text and a picture are written for the model (models.json `inputFormat`). */
+    inputFormat?: EmbeddingInputFormat;
 };
+
+/**
+ * T162: one input of an OpenAI-compatible Embeddings API: a text, or (a picture) an object with a `content` list of the parts of
+ * Chat Completions, which llama.cpp's llama-server takes for a model loaded with its vision part (--mmproj) and answers with one
+ * vector per object (the shape providers of picture Embedding models use; not part of OpenAI's own API).
+ */
+type OpenAIEmbeddingInput = string | { content: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> };
+/**
+ * T162: Qwen3-VL-Embedding's own form (its model card: each input is a conversation of the instruction as the system's words and
+ * the input as the user's, written with the chat template and the assistant's turn opened; the vector is the last token's).
+ * llama-server puts an input into the model as it is, so the form is written here: the same for a text and a picture, so both
+ * land in one space. The words are the model card's default instruction.
+ */
+const QWEN_VL_EMBEDDING_BEFORE = "<|im_start|>system\nRepresent the user's input.<|im_end|>\n<|im_start|>user\n";
+const QWEN_VL_EMBEDDING_AFTER = "<|im_end|>\n<|im_start|>assistant\n";
+/** T162: a text in the form `format` names (absent: as it is). */
+export function embeddingTextInput(text: string, format?: EmbeddingInputFormat): string {
+    return format === "qwen3-vl-embedding" ? QWEN_VL_EMBEDDING_BEFORE + text + QWEN_VL_EMBEDDING_AFTER : text;
+}
+/** T162: a picture (PNG bytes) as one input object, in the form `format` names (absent: the picture alone). */
+export function embeddingPictureInput(png: Buffer, format?: EmbeddingInputFormat): OpenAIEmbeddingInput {
+    const picture = { type: "image_url" as const, image_url: { url: `data:image/png;base64,${png.toString("base64")}` } };
+    if (format !== "qwen3-vl-embedding") return { content: [picture] };
+    return { content: [{ type: "text", text: QWEN_VL_EMBEDDING_BEFORE }, picture, { type: "text", text: QWEN_VL_EMBEDDING_AFTER }] };
+}
 
 type OpenAIEmbeddingResponse = {
     model?: string;
@@ -223,6 +250,12 @@ export class OpenAICompatibleEmbeddingClient implements EmbeddingClient {
     recallFloor?: number;
     /** v0.8.19.74: set by createEmbeddingClient from the model's entry (seconds). */
     timeoutSeconds?: number;
+    /** T162: there when the model's entry says it embeds pictures (models.json `vision`; a local llama-server with its vision part). */
+    readonly embedPictures?: EmbedPictures;
+    /** T162: the largest picture it is given (models.json `visionLimits`; vision-image.ts fitPngForModel). */
+    private readonly pictureLimits: VisionLimits;
+    /** T162: how a text and a picture are written for the model (models.json `inputFormat`). */
+    private readonly inputFormat?: EmbeddingInputFormat;
 
     constructor(
         model: string,
@@ -230,12 +263,16 @@ export class OpenAICompatibleEmbeddingClient implements EmbeddingClient {
         apiKeyEnv?: string,
         dimensions?: number,
         provider: "openai" | "openai-compatible" = "openai-compatible",
+        pictures: Pick<EmbeddingClientConfig, "vision" | "visionLimits" | "inputFormat"> = {},
     ) {
         this.provider = provider;
         this.model = model;
         this.baseUrl = baseUrl.replace(/\/+$/u, "");
         this.apiKeyEnv = apiKeyEnv;
         this.dimensions = dimensions;
+        this.pictureLimits = limitsFor(pictures.visionLimits, provider);
+        this.inputFormat = pictures.inputFormat;
+        if (pictures.vision === true) this.embedPictures = this.picturesOf;
     }
 
     enabled(): boolean {
@@ -244,9 +281,26 @@ export class OpenAICompatibleEmbeddingClient implements EmbeddingClient {
     }
 
     async embed(inputs: string[], signal?: AbortSignal, _purpose: EmbeddingPurpose = "document", telemetry?: LlmCallTelemetryContext): Promise<EmbeddingBatchResult> {
-        signal ??= embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds)); // v0.8.19.74: its model's own time-out
         if (inputs.length === 0) return { provider: this.provider, model: this.model, vectors: [], usageTokens: 0 };
         this.assertCanEmbed(inputs);
+        return await this.request(inputs.map((text) => embeddingTextInput(text, this.inputFormat)), signal, telemetry); // T162: in the model's form
+    }
+
+    /**
+     * T162: one object per picture (one vector each), its PNG bytes as a data URL, in the model's form; a picture larger than the
+     * model takes is scaled down whole first (as for an AI model: vision-image.ts).
+     */
+    private readonly picturesOf: EmbedPictures = async (pictures, signal, telemetry) => {
+        if (pictures.length === 0) return { provider: this.provider, model: this.model, vectors: [], usageTokens: 0 };
+        if (pictures.some((png) => png.length === 0)) throw new Error("Embedding input cannot be empty");
+        this.assertCanEmbed([]);
+        const fitted = Object.keys(this.pictureLimits).length ? pictures.map((png) => fitPngForModel(png, this.pictureLimits).png) : pictures;
+        return await this.request(fitted.map((png) => embeddingPictureInput(png, this.inputFormat)), signal, telemetry);
+    };
+
+    /** T162 (out of embed, for the pictures too): one request of the inputs, with its telemetry, its time-out and its failure said. */
+    private async request(inputs: OpenAIEmbeddingInput[], signal: AbortSignal | undefined, telemetry: LlmCallTelemetryContext | undefined): Promise<EmbeddingBatchResult> {
+        signal ??= embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds)); // v0.8.19.74: its model's own time-out
         const headers = this.requestHeaders();
 
         const telemetryCallId = telemetry ? beginLlmCallTelemetry(telemetry, this.provider, this.model) : null;
@@ -293,7 +347,7 @@ export class OpenAICompatibleEmbeddingClient implements EmbeddingClient {
     }
 
     /** v0.8.23.53 (R24, T54: embed, 22, by its parts): sends the inputs to the Embeddings API and returns its answer; a refused call throws with the start of its body. */
-    private async requestEmbeddings(inputs: string[], headers: Record<string, string>, signal: AbortSignal): Promise<OpenAIEmbeddingResponse> {
+    private async requestEmbeddings(inputs: OpenAIEmbeddingInput[], headers: Record<string, string>, signal: AbortSignal): Promise<OpenAIEmbeddingResponse> {
         const response = await unlimitedFetch(`${this.baseUrl}/embeddings`, {
             method: "POST",
             headers,
@@ -654,6 +708,7 @@ export function createEmbeddingClient(config: EmbeddingClientConfig): EmbeddingC
             config.apiKeyEnv,
             config.dimensions,
             "openai-compatible",
+            { vision: config.vision, visionLimits: config.visionLimits, inputFormat: config.inputFormat }, // T162
         );
     } else {
         client = new GeminiEmbeddingClient(config.model, config.dimensions ?? 1536, config.apiKeyEnv ?? "GEMINI_API_KEY", config.vision === true, config.visionLimits);

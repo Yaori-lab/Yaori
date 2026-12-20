@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.1.1
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.3
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -110,7 +110,7 @@ Model tanımlarının kendisi yerinde kalır.
 
 ## 4. Model alanları
 
-Yalnızca şu 18 alan kabul edilir. Başka herhangi bir alan (`thinkingLevel` dahil) hatadır.
+Yalnızca şu 25 alan kabul edilir. Başka herhangi bir alan (`thinkingLevel` dahil) hatadır.
 
 | Alan | Zorunlu | Tür / aralık | Varsayılan |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Yalnızca şu 18 alan kabul edilir. Başka herhangi bir alan (`thinkingLevel` da
 | `provider` | evet | 3. bölümdeki sekiz değerden biri | — |
 | `apiModel` | evet | 1–160 karakter | — |
 | `auxModel` | evet | aynı sağlayıcıdaki bir modelin `id` değeri | — |
+| `deliberationModel` | hayır | aynı sağlayıcıdaki bir modelin `id` değeri (iç kuruldan sonra yanıtı yazan model; yalnızca bir düzey; → 4.5; birlikte gelen OpenAI, Anthropic, Meta, xAI ve DeepSeek AI modellerinde üreticinin en üst modeli yazılıdır) | AI modelinin kendisi |
 | `apiKeyEnv` | Sakana ve local dışında evet | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`; local: `LOCAL_LLM_API_KEY` (anahtarsız da çağrılır) |
 | `fallback` | evet | model `id` dizisi (boş olabilir) | — |
 | `selectable` | hayır | true / false | true |
@@ -537,10 +538,11 @@ Uzun süreli anıları ve araştırma belleğini hatırlamak için kullanılan E
 | `recallFloor` | İsteğe bağlı. Hatırlama alt sınırı (0 ile 1 arası): bu modele göre en az bu benzerliğe sahip anılar ve bilgiler onun adaylarıdır (hiçbiri ulaşmazsa bunun yarısından itibaren). Yazılmazsa: yoğun modeller (`openai`, `google`, `openai-compatible`, `router`) için 0.22, `sparse` için 0 (seyrek puan bir benzerlik değil, ortak token'ların ağırlık çarpımlarının toplamıdır; bu yüzden 0'ın üstündeki her şey adaydır). Modeller benzerliği farklı biçimde verdiğinden her birinin kendi değeri vardır. Ekranda boyut sayısının yanında da değiştirilebilir |
 | `dense` | İsteğe bağlı. Yalnızca `sparse` model (mantıksal değer). `true` olduğunda sunucusundan aynı istekte yoğun vektör de istenir; ağırlıklarla aynı satırda saklanır ve hatırlama, ağırlıkların listesi ile yoğun vektörlerin listesini sıralamaya göre birleştirir. Değiştirmek anıları ve bilgiyi yeniden oluşturur. `false` yazıldığı gibi kalır (güncelleme yalnızca yazılmamış olanı ekler). Ekranda: Gelişmiş ayarlardaki “Yoğun vektörü (dense) de kullan” |
 | `denseRecallFloor` | İsteğe bağlı. Yalnızca `sparse` model (0 ile 1 arası). Yoğun listenin alt sınırı; yazılmazsa 0.22 |
-| `vision` | İsteğe bağlı. Yalnızca bir `google` modeli (true veya false). `true` olduğunda model, Character'ın hatırladığı resimlerin (sohbetlerine yapıştırılan PNG'ler) vektörlerini de üretir; bunlar sözcüklerle aynı uzaydadır, böylece bir resim gösterdiği şeyle bulunabilir. Yazılmazsa yalnızca sözcükler |
-| `visionLimits` | İsteğe bağlı, yalnızca `vision` `true` iken. Modele verilen en büyük resim (aşağıdaki "visionLimits" altındaki gibi yazılır; bir Google modeli yalnızca `maxBytes` ile sınırlanır). Daha büyük bir resim gönderilmeden önce biçimi korunarak bütün olarak küçültülür. Birlikte gelen ikisinde `maxBytes` 14000000'dir |
+| `vision` | İsteğe bağlı. Yalnızca bir `google` veya `openai-compatible` modeli (true veya false). `true` olduğunda model, Character'ın hatırladığı resimlerin (sohbetlerine yapıştırılan PNG'ler) vektörlerini de üretir; bunlar sözcüklerle aynı uzaydadır, böylece bir resim gösterdiği şeyle bulunabilir. Yazılmazsa yalnızca sözcükler |
+| `visionLimits` | İsteğe bağlı, yalnızca `vision` `true` iken. Modele verilen en büyük resim (aşağıdaki "visionLimits" altındaki gibi yazılır; bir Google modeli yalnızca `maxBytes` ile sınırlanır). Daha büyük bir resim gönderilmeden önce biçimi korunarak bütün olarak küçültülür. Birlikte gelen iki Google modelinde `maxBytes` 14000000, iki Qwen3-VL-Embedding modelinde `patchSide` 32 ve `maxPatches` 1800'dür (modelin en büyük resmi) |
+| `inputFormat` | İsteğe bağlı. Yalnızca bir `openai-compatible` modeli. `qwen3-vl-embedding`: her metin ve her resim Qwen3-VL-Embedding'in kendi biçiminde ("Represent the user's input." talimatıyla sohbet şablonu) yazılarak gönderilir; çünkü llama.cpp'nin llama-server'ı modele gönderileni olduğu gibi verir. Resim, PNG'si data URL olan parçalardan bir nesne olarak gider (`{"content": [...]}`), her biri için bir vektör. Yazılmazsa metin olduğu gibi gönderilir |
 
-Yedi tane hazır gelir: OpenAI `text-embedding-3-small` (1536) ve `text-embedding-3-large` (3072), 1536 ve 3072 boyutlu Google `gemini-embedding-2` ve yerel Qwen3-Embedding 0.6B (1024), 4B (2560) ve 8B (4096) (Ollama'nın model adları; `baseUrl` yazılana kadar kullanılamaz. Bunları bu bilgisayarda Ollama ile çalıştırmak için Ayarlar sayfasındaki “Yerel AI modeli ekle” içinde “Embedding” altında kurun (Ollama'yı kurar, modeli indirir, `http://127.0.0.1:11434/v1` URL'sini denetler ve ayarlar). LAN'daki başka bir bilgisayarda Ollama varsa: o bilgisayarın penceresinde “Diğer bilgisayarlardaki Yaori kullanabilsin (LAN'a aç)”, Yaori bilgisayarındaki “Yerel AI modeli ekle” içinde [Yerel sunucu / başka bilgisayar] altında o bilgisayarın adresiyle [Bağlantıyı denetle], ve `baseUrl` `http://<that PC's address>:11434/v1` olur). İstenildiği kadar yerel LLM eklenebilir. Yerel bir modelin boyut sayısı (`dimensions`) ekranda da girilebilir. Alt sınır (`recallFloor`) yedisinde de 0.22 olarak gelir. Sekizincisi `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` girdisidir (anahtar sözcük anahtarı; hazırladığınız sunucunun `baseUrl` değeri yazıldığında kullanılabilir; “Yerel AI modeli ekle” içinde “Embedding” altındaki BGE-M3 bu bilgisayara bir tane kurar (o ekran `setup-bge-m3-sparse` çalıştırır); hiçbir zaman varsayılan olmaz, yalnızca işaretlendiğinde kullanılır; `"dense": true, "denseRecallFloor": 0.22` ile de gelir ve aynı hesaplamadan çıkan BGE-M3 seyrek ağırlıklarını ve yoğun vektörünü kullanır (ColBERT kullanılmaz); bir `sparse` modelin `recallFloor` değeri yazılmazsa 0'dır).
+Yedi tane hazır gelir: OpenAI `text-embedding-3-small` (1536) ve `text-embedding-3-large` (3072), 1536 ve 3072 boyutlu Google `gemini-embedding-2` ve yerel Qwen3-Embedding 0.6B (1024), 4B (2560) ve 8B (4096) (Ollama'nın model adları; `baseUrl` yazılana kadar kullanılamaz. Bunları bu bilgisayarda Ollama ile çalıştırmak için Ayarlar sayfasındaki “Yerel AI modeli ekle” içinde “Embedding” altında kurun (Ollama'yı kurar, modeli indirir, `http://127.0.0.1:11434/v1` URL'sini denetler ve ayarlar). LAN'daki başka bir bilgisayarda Ollama varsa: o bilgisayarın penceresinde “Diğer bilgisayarlardaki Yaori kullanabilsin (LAN'a aç)”, Yaori bilgisayarındaki “Yerel AI modeli ekle” içinde [Yerel sunucu / başka bilgisayar] altında o bilgisayarın adresiyle [Bağlantıyı denetle], ve `baseUrl` `http://<that PC's address>:11434/v1` olur). İstenildiği kadar yerel LLM eklenebilir. Yerel bir modelin boyut sayısı (`dimensions`) ekranda da girilebilir. Alt sınır (`recallFloor`) yedisinde de 0.22 olarak gelir. Sekizincisi `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` girdisidir (anahtar sözcük anahtarı; hazırladığınız sunucunun `baseUrl` değeri yazıldığında kullanılabilir; “Yerel AI modeli ekle” içinde “Embedding” altındaki BGE-M3 bu bilgisayara bir tane kurar (o ekran `setup-bge-m3-sparse` çalıştırır); hiçbir zaman varsayılan olmaz, yalnızca işaretlendiğinde kullanılır; `"dense": true, "denseRecallFloor": 0.22` ile de gelir ve aynı hesaplamadan çıkan BGE-M3 seyrek ağırlıklarını ve yoğun vektörünü kullanır (ColBERT kullanılmaz); bir `sparse` modelin `recallFloor` değeri yazılmazsa 0'dır). İki yerel Qwen3-VL-Embedding kaydı, 2B (`qwen3-vl-embedding-2b`, 2048) ve 8B (`qwen3-vl-embedding-8b`, 4096), dokuzuncu ve onuncu (eşik 0,22), `"vision": true` ve `"inputFormat": "qwen3-vl-embedding"` ile gelir (resimler ve sözcükler tek bir uzayda). Ollama'da değil llama.cpp'nin llama-server'ında çalışırlar ve `baseUrl` yazılana kadar kullanılamazlar: "Yerel AI modelleri ekle" penceresinin "Embedding" bölümündeki "Görsellerin Embedding'i (Qwen3-VL-Embedding)" bu PC'ye birini kurar (her üreticinin GPU'sunda çalışan llama.cpp Vulkan sürümünü ve modelin GGUF'unu ve görsel parçasını indirir, 2B için yaklaşık 2,7 GB, 8B için 9,2 GB; sunucuyu `http://127.0.0.1:8095/v1` adresinde başlatır, bundan sonra onu start-all başlatır, ve ayarlar).
 
 **Her AI modelinin `embedding` alanı**: listedeki kimliklerin dizisi (her biri bir kez). Birden çok olduğunda her biri kendi vektörlerini oluşturur ve hatırlama hepsiyle aynı anda arar (herhangi birinin bulduğu hatırlanır; süre ve maliyet sayıyla artar). Modellerin sonuçları (her biri kendi alt sınırıyla kesilir) ve anahtar sözcük aramasının (BM25) sonuçları benzerliğe göre değil, sıralamaya göre (RRF) birleştirilir. `[]` hiçbirini kullanmaz (yalnızca metin araması). **Yazılmazsa varsayılan**:
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

@@ -54,6 +54,7 @@
     "chatUncertain": "Akane Chat 没有响应，无法确认角色是否已注册。角色的文件夹已保留。请确认 Akane Chat 正在运行后查看角色列表。如果列表中有，则已创建成功。如果没有，下次添加或分叉角色时会清理残留的文件夹。",
     "busy": "正在创建另一个角色。",
     "idInUse": "ID 为 {id} 的角色已存在。",
+    "imageSize": "所选图片为 {width} × {height} px。图片每边最多 {max} px。请选择更小的图片，或缩小裁剪范围。",
     "sourceMissing": "找不到已安装的 IC-Source。请用 deploy 更新 Yaori。",
     "sourceVersion": "IC-Source（v{source}）与“添加角色”（v{version}）的版本不同。请用 deploy 更新 Yaori。",
     "sourceIncomplete": "IC-Source 中缺少 {file}。请用 deploy 更新 Yaori。",

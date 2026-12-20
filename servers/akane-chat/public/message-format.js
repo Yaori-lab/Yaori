@@ -125,7 +125,7 @@ function tableAlignment(cell) {
     if (value.startsWith(":") && value.endsWith(":")) return "center";
     if (value.endsWith(":")) return "right";
     if (value.startsWith(":")) return "left";
-    return "left";
+    return "start"; // T166: no alignment written: the start of the line (the left, or the right in a right-to-left language)
 }
 
 function parseTableAt(lines, start) {

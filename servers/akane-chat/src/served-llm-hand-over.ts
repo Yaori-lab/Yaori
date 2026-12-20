@@ -35,6 +35,7 @@ export function fittedEntry(entry: Entry, view: RawModels, coming: ReadonlySet<s
     const next = structuredClone(entry);
     if (Array.isArray(next.fallback)) next.fallback = keptOf(next.fallback, models);
     if (typeof next.auxModel === "string" && !models.has(next.auxModel)) next.auxModel = next.id;
+    if (typeof next.deliberationModel === "string" && !models.has(next.deliberationModel)) delete next.deliberationModel; // T131: the model itself writes it then
     if (Array.isArray(next.imageFallback)) next.imageFallback = keptOf(next.imageFallback, images);
     if (typeof next.imageModel === "string" && !images.has(next.imageModel)) delete next.imageModel;
     if (Array.isArray(next.embedding)) next.embedding = keptOf(next.embedding, embeddings);

@@ -2,6 +2,7 @@
 import "./fetch-limits.ts";
 import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.179; v0.8.19.180: every AI model, not the local ones only
 import { watchedLocalFetch } from "./local-server-watch.ts"; // v0.8.19.209
+import { characterSlot, forgetSlots, knownSlots, noteServerAnswer } from "./local-slots.ts"; // T73
 import { openAIRequestControls, validateModelGenerationParameters } from "./model-parameters.ts";
 import type { ModelMessage } from "./types.ts";
 import type { ModelReasoningConfig, ModelVerbosity } from "./config.ts";
@@ -2227,6 +2228,22 @@ export class LocalModel extends LLMModel {
         };
     }
     /**
+     * T73 part 1 (from streamText; a router is sent neither): what keeps the prompt's read beginning on the server. cache_prompt
+     * (llama-server: read only what follows the part that is the same as last time; its default, said so that it holds); a
+     * Character's speech also names its own slot (id_slot, local-slots.ts) when the server's slots are known. The other calls
+     * name none: their prompts would take the place of the speech's in its slot.
+     */
+    protected cacheFields(options: StreamTextOptions): Record<string, unknown> {
+        const characterId = options.telemetry?.characterId;
+        const slots = knownSlots(this.baseUrl);
+        if (options.telemetry?.purpose !== "speech" || !characterId || slots === null) return { cache_prompt: true };
+        return { cache_prompt: true, id_slot: characterSlot(characterId, slots) };
+    }
+    /** T73 (from openStream; a router learns nothing): what the server's answer says of it (llama.cpp: its slots are asked for, local-slots.ts). */
+    protected noteAnswer(response: Response, key: string): void {
+        noteServerAnswer(this.fetchImpl, this.baseUrl, key, response.headers);
+    }
+    /**
      * v0.8.19.183: the time-out counts from the request's start, not the wait in the load balancer's queue: it sends
      * "102 Processing" while the request waits (x-yaori-queue-notice), each taken for activity (the idle timer starts again).
      * v0.8.19.209: the call is watched (local-server-watch.ts): the server's states are asked for (a wait in the queue
@@ -2321,7 +2338,7 @@ export class LocalModel extends LLMModel {
         let searches = 0;
         let invalidCalls = 0;
         const usage: LocalUsageTotals = { seen: false, input: 0, output: 0 };
-        const routing = this.routingFields(options); // v0.8.15.160; v0.8.19.219: routingFields
+        const routing = { ...this.routingFields(options), ...this.cacheFields(options) }; // v0.8.15.160; v0.8.19.219: routingFields; T73: cacheFields
         const diagnostic: LocalCallDiagnostic = { requestBody: "", rawResponse: "" };
         try {
             for (let round = 0; ; round++) {
@@ -2350,6 +2367,7 @@ export class LocalModel extends LLMModel {
                 return text;
             }
         } catch (error) {
+            forgetSlots(this.baseUrl); // T73: the server may have been started again with other settings
             throw attachApiCallDiagnostic(error, {
                 provider: this.provider, modelId: this.id, endpoint, method: "POST",
                 requestHeaders: { "content-type": "application/json", accept: "text/event-stream" },
@@ -2363,7 +2381,7 @@ export class LocalModel extends LLMModel {
      * says so, the Web search tool when this round offers it, and the balancer's fields.
      * v0.8.23.4.3 (T54): from streamText.
      */
-    private requestBody(messages: LocalChatMessage[], offerTool: boolean, routing: Record<string, string>): Record<string, unknown> {
+    private requestBody(messages: LocalChatMessage[], offerTool: boolean, routing: Record<string, unknown>): Record<string, unknown> {
         return {
             model: this.id,
             messages,
@@ -2399,6 +2417,7 @@ export class LocalModel extends LLMModel {
             diagnostic.rawResponse = await response.text();
             throw new Error(`${this.serverName} API ${response.status} (${this.id} at ${this.baseUrl}): ${diagnostic.rawResponse.slice(0, 2000)}`);
         }
+        this.noteAnswer(response, key);
         if (!response.body) throw new Error(`Could not obtain a stream from the ${this.serverName} ${this.id} at ${this.baseUrl}.`);
         return response.body.getReader();
     }
@@ -2521,6 +2540,8 @@ export class RouterModel extends LocalModel {
     protected override readonly serverName: string = "Router";
     protected override localKey(options: StreamTextOptions): string { return options.getApiKey("router"); }
     protected override routingFields(): Record<string, string> { return {}; }
+    protected override cacheFields(): Record<string, unknown> { return {}; } // T73: a local server's fields only
+    protected override noteAnswer(): void {}
     protected override sendRequest(endpoint: string, init: RequestInit): Promise<Response> { return this.fetchImpl(endpoint, init); }
 }
 

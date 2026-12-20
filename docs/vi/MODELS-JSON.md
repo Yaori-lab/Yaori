@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.1.1
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.3
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -110,7 +110,7 @@ Bản thân định nghĩa mô hình vẫn được giữ lại.
 
 ## 4. Các trường của mô hình
 
-Chỉ chấp nhận 18 trường sau. Mọi trường khác (kể cả `thinkingLevel`) đều là lỗi.
+Chỉ chấp nhận 25 trường sau. Mọi trường khác (kể cả `thinkingLevel`) đều là lỗi.
 
 | Trường | Bắt buộc | Kiểu / phạm vi | Mặc định |
 |---|---|---|---|
@@ -119,6 +119,7 @@ Chỉ chấp nhận 18 trường sau. Mọi trường khác (kể cả `thinking
 | `provider` | có | một trong tám giá trị ở mục 3 | — |
 | `apiModel` | có | 1–160 ký tự | — |
 | `auxModel` | có | `id` của một mô hình cùng nhà cung cấp | — |
+| `deliberationModel` | không | `id` của một mô hình cùng nhà cung cấp (mô hình viết câu trả lời sau cuộc họp trong tâm trí; chỉ một cấp; → 4.5; các mô hình AI đi kèm của OpenAI, Anthropic, Meta, xAI và DeepSeek ghi mô hình cao nhất của hãng) | chính mô hình AI đó |
 | `apiKeyEnv` | có, trừ Sakana và local | `^[A-Z][A-Z0-9_]{1,79}$` | Sakana: `SAKANA_API_KEY`; local: `LOCAL_LLM_API_KEY` (cũng được gọi khi không có khóa) |
 | `fallback` | có | mảng các `id` mô hình (có thể rỗng) | — |
 | `selectable` | không | true / false | true |
@@ -537,10 +538,11 @@ Các mô hình Embedding dùng để gợi lại ký ức dài hạn và ký ứ
 | `recallFloor` | Không bắt buộc. Ngưỡng gợi nhớ (0 đến 1): ký ức và kiến thức có độ tương đồng theo mô hình này từ mức này trở lên là ứng viên của nó (từ một nửa mức này khi không cái nào đạt). Khi không ghi: 0.22 cho mô hình dày (`openai`, `google`, `openai-compatible`, `router`), 0 cho `sparse` (điểm thưa là tổng tích trọng số của các token chung, không phải độ tương đồng, nên mọi giá trị trên 0 đều là ứng viên). Các mô hình cho độ tương đồng khác nhau, nên mỗi mô hình có giá trị riêng. Cũng có thể thay đổi trên màn hình, bên cạnh số chiều |
 | `dense` | Không bắt buộc. Chỉ cho mô hình `sparse` (giá trị boolean). Khi là `true`, máy chủ của nó được yêu cầu trả cả vectơ dày trong cùng một yêu cầu; vectơ được lưu cùng hàng với các trọng số, và khi gợi nhớ, danh sách theo trọng số và danh sách theo vectơ dày được gộp theo thứ hạng. Thay đổi giá trị này sẽ tạo lại ký ức và kiến thức. `false` được giữ như đã ghi (bản cập nhật chỉ thêm những gì chưa được ghi). Trên màn hình: “Dùng cả vectơ dày (dense)” trong Cài đặt chi tiết |
 | `denseRecallFloor` | Không bắt buộc. Chỉ cho mô hình `sparse` (0 đến 1). Ngưỡng của danh sách dày; bỏ trống là 0.22 |
-| `vision` | Không bắt buộc. Chỉ cho mô hình `google` (true hoặc false). Khi là `true`, mô hình cũng tạo vectơ cho các hình ảnh mà Character ghi nhớ (các PNG được dán trong các cuộc trò chuyện của nó); chúng nằm trong cùng không gian với từ ngữ, nên có thể tìm một hình ảnh theo nội dung nó thể hiện. Bỏ trống thì chỉ có từ ngữ |
-| `visionLimits` | Không bắt buộc, chỉ khi `vision` là `true`. Hình ảnh lớn nhất được đưa cho mô hình (viết như trong "visionLimits" bên dưới; mô hình Google chỉ bị giới hạn bởi `maxBytes`). Hình ảnh lớn hơn được thu nhỏ toàn bộ, giữ nguyên tỉ lệ, trước khi gửi. Hai mô hình đi kèm có `maxBytes` 14000000 |
+| `vision` | Không bắt buộc. Chỉ cho mô hình `google` hoặc `openai-compatible` (true hoặc false). Khi là `true`, mô hình cũng tạo vectơ cho các hình ảnh mà Character ghi nhớ (các PNG được dán trong các cuộc trò chuyện của nó); chúng nằm trong cùng không gian với từ ngữ, nên có thể tìm một hình ảnh theo nội dung nó thể hiện. Bỏ trống thì chỉ có từ ngữ |
+| `visionLimits` | Không bắt buộc, chỉ khi `vision` là `true`. Hình ảnh lớn nhất được đưa cho mô hình (viết như trong "visionLimits" bên dưới; mô hình Google chỉ bị giới hạn bởi `maxBytes`). Hình ảnh lớn hơn được thu nhỏ toàn bộ, giữ nguyên tỉ lệ, trước khi gửi. Hai mô hình Google đi kèm có `maxBytes` 14000000, hai mô hình Qwen3-VL-Embedding có `patchSide` 32 và `maxPatches` 1800 (hình lớn nhất của mô hình) |
+| `inputFormat` | Không bắt buộc. Chỉ cho mô hình `openai-compatible`. `qwen3-vl-embedding`: mỗi văn bản và mỗi hình được gửi theo dạng riêng của Qwen3-VL-Embedding (mẫu trò chuyện của nó với chỉ dẫn "Represent the user's input."), vì llama-server của llama.cpp đưa cho mô hình đúng những gì được gửi. Một hình được gửi dưới dạng một đối tượng gồm các phần với PNG là data URL (`{"content": [...]}`), mỗi hình một vectơ. Khi không ghi, văn bản được gửi nguyên như vậy |
 
-Kèm sẵn bảy mô hình: OpenAI `text-embedding-3-small` (1536) và `text-embedding-3-large` (3072), Google `gemini-embedding-2` với 1536 và 3072 chiều, và Qwen3-Embedding cục bộ 0.6B (1024), 4B (2560) và 8B (4096) (tên mô hình của Ollama; chưa dùng được cho đến khi ghi `baseUrl`. Để chạy chúng bằng Ollama trên máy này, hãy cài trong “Embedding” của “Thêm mô hình AI cục bộ” trên trang Cài đặt (nó cài Ollama, tải mô hình, kiểm tra URL `http://127.0.0.1:11434/v1` và đặt URL đó). Với Ollama trên một máy khác trong mạng LAN: bật “Cho Yaori trên các máy khác dùng (mở ra mạng LAN)” trong cửa sổ của máy đó, dùng [Kiểm tra kết nối] với địa chỉ của máy đó trong [Máy chủ cục bộ / máy khác] của “Thêm mô hình AI cục bộ” trên máy chạy Yaori, và `baseUrl` là `http://<that PC's address>:11434/v1`). Có thể thêm bao nhiêu LLM cục bộ cũng được. Số chiều (`dimensions`) của mô hình cục bộ cũng có thể nhập trên màn hình. Ngưỡng (`recallFloor`) được kèm sẵn là 0.22 cho cả bảy. Mô hình thứ tám là `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (khóa theo từ khóa; dùng được khi ghi `baseUrl` của máy chủ bạn chuẩn bị; BGE-M3 trong “Embedding” của “Thêm mô hình AI cục bộ” cài một máy chủ trên máy này (màn hình đó chạy `setup-bge-m3-sparse`); không bao giờ là mặc định, chỉ dùng khi được đánh dấu; cũng được kèm sẵn với `"dense": true, "denseRecallFloor": 0.22`, dùng trọng số thưa và vectơ dày của BGE-M3 từ cùng một lần tính (không dùng ColBERT); `recallFloor` của mô hình `sparse` là 0 khi không ghi).
+Kèm sẵn bảy mô hình: OpenAI `text-embedding-3-small` (1536) và `text-embedding-3-large` (3072), Google `gemini-embedding-2` với 1536 và 3072 chiều, và Qwen3-Embedding cục bộ 0.6B (1024), 4B (2560) và 8B (4096) (tên mô hình của Ollama; chưa dùng được cho đến khi ghi `baseUrl`. Để chạy chúng bằng Ollama trên máy này, hãy cài trong “Embedding” của “Thêm mô hình AI cục bộ” trên trang Cài đặt (nó cài Ollama, tải mô hình, kiểm tra URL `http://127.0.0.1:11434/v1` và đặt URL đó). Với Ollama trên một máy khác trong mạng LAN: bật “Cho Yaori trên các máy khác dùng (mở ra mạng LAN)” trong cửa sổ của máy đó, dùng [Kiểm tra kết nối] với địa chỉ của máy đó trong [Máy chủ cục bộ / máy khác] của “Thêm mô hình AI cục bộ” trên máy chạy Yaori, và `baseUrl` là `http://<that PC's address>:11434/v1`). Có thể thêm bao nhiêu LLM cục bộ cũng được. Số chiều (`dimensions`) của mô hình cục bộ cũng có thể nhập trên màn hình. Ngưỡng (`recallFloor`) được kèm sẵn là 0.22 cho cả bảy. Mô hình thứ tám là `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}` (khóa theo từ khóa; dùng được khi ghi `baseUrl` của máy chủ bạn chuẩn bị; BGE-M3 trong “Embedding” của “Thêm mô hình AI cục bộ” cài một máy chủ trên máy này (màn hình đó chạy `setup-bge-m3-sparse`); không bao giờ là mặc định, chỉ dùng khi được đánh dấu; cũng được kèm sẵn với `"dense": true, "denseRecallFloor": 0.22`, dùng trọng số thưa và vectơ dày của BGE-M3 từ cùng một lần tính (không dùng ColBERT); `recallFloor` của mô hình `sparse` là 0 khi không ghi). Hai mục Qwen3-VL-Embedding cục bộ, 2B (`qwen3-vl-embedding-2b`, 2048) và 8B (`qwen3-vl-embedding-8b`, 4096), mục thứ chín và thứ mười (ngưỡng 0,22), đi kèm với `"vision": true` và `"inputFormat": "qwen3-vl-embedding"` (hình và từ ngữ trong cùng một không gian). Chúng chạy trên llama-server của llama.cpp, không phải Ollama, và chỉ dùng được khi đã ghi `baseUrl`: "Embedding hình ảnh (Qwen3-VL-Embedding)" trong mục "Embedding" của "Thêm mô hình AI cục bộ" cài một mô hình lên PC này (tải bản Vulkan của llama.cpp, chạy được trên GPU của mọi hãng, cùng GGUF và phần thị giác của mô hình, khoảng 2,7 GB cho 2B và 9,2 GB cho 8B, khởi động máy chủ tại `http://127.0.0.1:8095/v1`, từ đó start-all sẽ khởi động nó, và thiết lập nó).
 
 **`embedding` của từng mô hình AI**: một mảng các ID trong danh sách (mỗi ID một lần). Khi có nhiều mô hình, mỗi mô hình tạo vectơ riêng và khi gợi nhớ sẽ tìm bằng tất cả cùng lúc (cái nào tìm thấy thì được gợi lại; thời gian và chi phí tăng theo số lượng). Kết quả của các mô hình (mỗi kết quả được cắt theo ngưỡng riêng) và của tìm kiếm từ khóa (BM25) được gộp theo thứ hạng (RRF), không theo độ tương đồng. `[]` không dùng mô hình nào (chỉ tìm kiếm văn bản). **Khi không ghi, mặc định là**:
 
@@ -724,6 +726,9 @@ TOP LEVEL
     recallFloor: number 0..1 (absent: 0.22 for dense, 0 for sparse)
     dense: boolean (sparse only)
     denseRecallFloor: number 0..1 (sparse only; absent: 0.22)
+    vision: boolean (google, openai-compatible)
+    visionLimits: { maxSide?, patchSide?, maxPatches?, maxBytes? } (with vision true)
+    inputFormat: qwen3-vl-embedding (openai-compatible only)
 
 MODEL
   id: [A-Za-z0-9._-]{1,80}
@@ -731,6 +736,7 @@ MODEL
   provider: anthropic | google | sakana | openai | meta | xai | mistral | deepseek | moonshot | local
   apiModel: 1..160 chars
   auxModel: model id, same provider, one level
+  deliberationModel: model id, same provider, one level (absent: the model itself)
   apiKeyEnv: [A-Z][A-Z0-9_]{1,79} (required except sakana and local)
   baseUrl: http(s) URL, local only (absent: not registered)
   searchUrl: http(s) URL, local only (absent: the Brave Search API key if any, else no Web search)

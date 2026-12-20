@@ -470,6 +470,7 @@
     "reload": "Recarregar",
     "copy": "Copiar",
     "copied": "Copiado.",
+    "selected": "Selecionado. Copie com o menu do seu dispositivo.",
     "close": "Fechar",
     "loading": "Carregando…",
     "failed": "Não foi possível carregar: {message}",

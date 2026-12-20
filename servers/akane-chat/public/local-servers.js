@@ -37,6 +37,7 @@ import { canAddPick, candidateGroups, candidateRows, keptChoices } from "./local
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const format = (text, values = {}) => String(text ?? "").replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
 const EMBEDDING_SIZES = ["0.6b", "4b", "8b"];
+const VL_EMBEDDING_SIZES = ["2b", "8b"]; // T162: Qwen3-VL-Embedding (servers/local setup-qwen-vl-embedding.js)
 const POLL_MS = 1000;
 
 export function installLocalServers({ t, request: rawRequest, showHints, onDone = () => {} }) {
@@ -115,7 +116,11 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.sparseMode.lastChild.disabled = true; controls.sparseMode.setAttribute("aria-label", w("sparseUse"));
         controls.sparseDevice = select([["cpu", w("sparseDeviceCpu")]]); controls.sparseDevice.setAttribute("aria-label", w("sparseDevice"));
         controls.sparseNote = hint(w("sparseCpuNote")); controls.sparseNote.hidden = true;
-        embedding.here.append(line(controls.embedding.label, controls.embeddingSize), line(controls.sparse.label, controls.sparseMode, controls.sparseDevice), hint(w("sparseColbertNote")), controls.sparseNote);
+        // T162: the Embedding of pictures too (Qwen3-VL-Embedding on llama.cpp's llama-server), its box and size on a line of their own
+        controls.vlEmbedding = check("vlEmbedding"); controls.vlEmbeddingSize = select(VL_EMBEDDING_SIZES.map((size) => [size, size.toUpperCase()]));
+        controls.vlEmbeddingSize.setAttribute("aria-label", w("vlEmbeddingSize"));
+        embedding.here.append(line(controls.embedding.label, controls.embeddingSize), line(controls.sparse.label, controls.sparseMode, controls.sparseDevice), hint(w("sparseColbertNote")), controls.sparseNote,
+            line(controls.vlEmbedding.label, controls.vlEmbeddingSize), hint(w("vlEmbeddingNote")));
 
         const image = part("image", "image");
         // v0.8.19.199: the model pull-downs (more with [+]) and the licenses first; the program, the GPU and the size under [Details]
@@ -177,7 +182,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         bottom.append(localIcon(), controls.cancel2, controls.close2, controls.setUp2); // v0.8.19.149: [Icon picture] at the left; v0.8.19.155: [Stop] [Close] [Set up]
         body.append(pc, llm.box, embedding.box, image.box, options, state, bottom);
 
-        for (const box of [controls.embedding.box, controls.sparse.box, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box]) box.addEventListener("change", update);
+        for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box]) box.addEventListener("change", update);
         controls.diagnose.addEventListener("click", () => { void diagnose(true); }); // v0.8.19.199: [Diagnose this PC again]
         controls.addImageModel.addEventListener("click", () => { addImagePick(""); showLicense(); update(); }); // v0.8.19.199
         for (const control of [controls.backend, controls.device]) control.addEventListener("change", () => { fillImageModels(); showLicense(); update(); });
@@ -360,7 +365,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function chosenNeedMiB() { return chosenCandidates.filter(Boolean).reduce((most, id) => Math.max(most, candidateList.find((row) => row.entry.id === id)?.entry.needMiB ?? Infinity), 0); }
     /** Whether a part was set up on this PC (v0.8.19.161: out of finished; the speech AI's by its model or a candidate). */
     function partDone(kind, done) {
-        if (kind === "embedding") return done.has("embedding") || done.has("sparse");
+        if (kind === "embedding") return done.has("embedding") || done.has("sparse") || done.has("vlEmbedding"); // T162
         return done.has(kind) || (kind === "llm" && done.has("catalog"));
     }
     /** v0.8.18.7: a file at hand: its place (read-only) and [Browse...] (this PC's file dialog through Akane Chat's server). */
@@ -610,7 +615,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      */
     function somethingChosen() {
         const here = (kind) => controls.parts[kind].thisPc.checked;
-        const embedding = here("embedding") && (controls.embedding.box.checked || controls.sparse.box.checked);
+        const embedding = here("embedding") && (controls.embedding.box.checked || controls.sparse.box.checked || controls.vlEmbedding.box.checked); // T162
         return speechChosen() || embedding || here("image") || (here("llm") && controls.search.box.checked);
     }
     /** What can be chosen now (a control that does nothing is inactive); a section shows what its choice needs. */
@@ -646,6 +651,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         // v0.8.19.200: Qwen3-Embedding with the balancer too (set up after the speech AI's, behind the balancer); until 0.8.19.199 on another PC then
         controls.embedding.box.disabled = !ready;
         controls.embeddingSize.disabled = !ready || !controls.embedding.box.checked;
+        controls.vlEmbedding.box.disabled = !ready; controls.vlEmbeddingSize.disabled = !ready || !controls.vlEmbedding.box.checked; // T162
         syncSparse(ready); // v0.8.19.201
     }
     /** Ollama's installer, needed by Qwen3-Embedding or the speech AI of this PC. */
@@ -675,11 +681,16 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         for (const node of [controls.setUp, controls.setUp2]) node.disabled = !ready || !somethingChosen();
         for (const node of [controls.cancel, controls.cancel2]) node.disabled = !running;
     }
+    /** T162 (out of showFound, R24): the Embedding models' sizes offered first (Qwen3-VL-Embedding's box starts unchecked: chosen when wanted). */
+    function showEmbeddingSizes(advice) {
+        controls.embeddingSize.value = EMBEDDING_SIZES.includes(advice.embeddingSize) ? advice.embeddingSize : "4b";
+        controls.vlEmbeddingSize.value = VL_EMBEDDING_SIZES.includes(advice.vlEmbeddingSize) ? advice.vlEmbeddingSize : "2b";
+    }
     /** What this PC has, and the window's starting point for it. */
     function showFound() {
         controls.found.replaceChildren(...(found.summary ?? []).map((line) => el("p", "form-note", line)));
         const advice = found.recommended ?? {};
-        controls.embeddingSize.value = EMBEDDING_SIZES.includes(advice.embeddingSize) ? advice.embeddingSize : "4b";
+        showEmbeddingSizes(advice); // T162: with Qwen3-VL-Embedding's
         // v0.8.19.199: BGE-M3 starts with sparse and dense (the CPU's sparse only where PyTorch's GPU build, CUDA's, cannot run)
         showSparse(); // v0.8.19.201
         controls.embedding.box.checked = true; // v0.8.18.7: Embedding on this PC starts with both (each can be unchecked)
@@ -831,6 +842,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             // v0.8.18.7: only the parts chosen as "This PC"
             embedding: { enabled: here("embedding") && controls.embedding.box.checked, size: controls.embeddingSize.value },
             sparse: sparseChoice(here("embedding")), // v0.8.19.201
+            vlEmbedding: { enabled: here("embedding") && controls.vlEmbedding.box.checked, size: controls.vlEmbeddingSize.value }, // T162
             llm: balancedChoice(), // v0.8.19.162: a shipped model alone on every GPU; else the candidates' steps
             catalog: candidatesChoice(), // v0.8.19.161: the candidates chosen
             image: { enabled: here("image"), models: imageModelsChoice() /* v0.8.19.199 */, programSource: controls.programSource.value, sd: controls.program.value.trim(), modelSource: controls.modelSource.value, model: imageModelChoice() /* v0.8.19.116 */, acceptLicense: controls.accept.box.checked, backend: controls.backend.value, device: controls.device.value.trim() || "0" /* v0.8.19.207: one number or several ("0,2") */, size: sizeUsed(controls.sizeFields) /* v0.8.22.65: both empty: the size in grey */ },

@@ -466,6 +466,7 @@
     "reload": "Muat ulang",
     "copy": "Salin",
     "copied": "Sudah disalin.",
+    "selected": "Sudah dipilih. Salin dengan menu perangkat Anda.",
     "close": "Tutup",
     "loading": "Memuat…",
     "failed": "Tidak bisa dimuat: {message}",

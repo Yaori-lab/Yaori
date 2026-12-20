@@ -158,6 +158,7 @@
     "proceduralMemory": "Mémoire procédurale (Procedural memory)",
     "consultModelsHint": "Ajoutez un « autre soi » avec [＋] et choisissez son modèle d'IA et sa manière de penser. Quand le personnage estime devoir réfléchir avec soin, il convoque ses « autres soi » en conseil intérieur d'urgence, forge son propre avis, puis parle avec prudence.",
     "consultUnavailable": "{id} (inutilisable actuellement)",
+    "consultMadeByCharacter": "Créé par ce personnage lui-même",
     "consultAdd": "Ajouter un autre soi",
     "consultModel": "Modèle d'IA",
     "consultPattern": "Manière de penser",

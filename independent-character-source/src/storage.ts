@@ -3,7 +3,7 @@ import { mkdir, open, readdir } from "node:fs/promises";
 import { editFor, loadChatEdits } from "./chat-edits.ts";
 import { endsInCutOffLine } from "./durable-file.ts";
 import {
-    catchUpChatIndex, closeAllChatIndexes, createChatIndex, indexedByteCount, indexedLinesBetween, indexedMessageById, indexedMessagesByGeneration,
+    catchUpChatIndex, closeAllChatIndexes, createChatIndex, indexedByteCount, indexedLinesBetween, indexedMessageById, indexedMessagesAfter, indexedMessagesByGeneration,
     indexedMessagesByTurn, indexedSpeakers, indexedTail, lineEntry, noteAppendedLines, openChatIndex, readIndexedLine, readIndexedLines, rebuildAllChatIndexes, rebuildChatIndex, type IndexedLine,
 } from "./chat-index.ts";
 import path from "node:path";
@@ -369,6 +369,18 @@ export async function messagesById(chatId: ChatId, ids: Iterable<string>): Promi
     for (const id of new Set(ids)) { const line = indexedMessageById(DATA_DIR, chatId, id); if (line) lines.push(line); }
     lines.sort((a, b) => a.offset - b.offset);
     return lines.map((line) => storedMessageAt(chatId, line));
+}
+
+/**
+ * T209 (A92-04: the night's look at an expectation read every message after its reply, however many, to use the first few): the
+ * message with this ID and up to `count` messages after it in the record, by the index (null: no such message in the record).
+ */
+export async function messageAndFollowing(chatId: ChatId, id: string, count: number): Promise<{ message: StoredMessage; following: StoredMessage[] } | null> {
+    await ensureDataDir();
+    if (!existsSync(chatFile(chatId))) return null;
+    const line = indexedMessageById(DATA_DIR, chatId, id);
+    if (!line) return null;
+    return { message: storedMessageAt(chatId, line), following: indexedMessagesAfter(DATA_DIR, chatId, line.offset, count).map((next) => storedMessageAt(chatId, next)) };
 }
 
 /** v0.8.13.57: appends a non-message record to the chat's file (after the messages already in it). */

@@ -158,6 +158,7 @@
     "proceduralMemory": "Ký ức thủ tục (Procedural memory)",
     "consultModelsHint": "Thêm “một bản thân khác” bằng [＋], rồi chọn mô hình AI và cách suy nghĩ. Khi nhân vật thấy cần suy nghĩ thận trọng, nhân vật sẽ gọi “những bản thân khác” để mở một cuộc hội nghị trong đầu khẩn cấp, tổng hợp ý kiến của mình rồi mới nói một cách thận trọng.",
     "consultUnavailable": "{id} (hiện không dùng được)",
+    "consultMadeByCharacter": "Do chính nhân vật này tạo",
     "consultAdd": "Thêm một bản thân khác",
     "consultModel": "Mô hình AI",
     "consultPattern": "Cách suy nghĩ",

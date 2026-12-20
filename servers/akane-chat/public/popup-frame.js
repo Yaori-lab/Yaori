@@ -104,16 +104,21 @@ export function hidePopupWaiting() {
 }
 
 /**
- * v0.8.19.218: what a screen says without going away: that it is shown, or that its burger button was pressed ({ menu: { left, top } },
+ * v0.8.19.218: what a screen says without going away: that it is shown, or that its burger button was pressed ({ menu: { start, top } },
  * the place under the button). The page it is drawn over hears "yaori-screen-menu" with the place and the screen's holder: Akane Chat's
  * chat page shows its burger menu there (app.js), the Settings page passes it on to the page it is drawn over (settings/app.js).
  * v0.8.23.35.2 (T158): or that its update or power icon was pressed ({ menuAction: "update" | "shutdown" }): the page hears
  * "yaori-screen-menu-action" with it, and Akane Chat's chat page does what the burger menu's same icon does (app.js).
  */
-/** v0.8.23.35.2 (T158; the place of v0.8.19.218): where a screen's burger button has the chat page's menu open: under the button. */
+/**
+ * v0.8.23.35.2 (T158; the place of v0.8.19.218): where a screen's burger button has the chat page's menu open: under the button.
+ * T166 (v0.9.2): `start` is the distance from the window's inline start (its left, or its right in a right-to-left language) to the
+ * button's start, so the menu opens toward the inside of the window in both.
+ */
 export function menuPlaceUnder(button) {
-    const box = button.getBoundingClientRect();
-    return { left: Math.round(box.left), top: Math.round(box.bottom + 6) };
+    const box = button.getBoundingClientRect(), page = document.documentElement;
+    const start = page.dir === "rtl" ? page.clientWidth - box.right : box.left;
+    return { start: Math.round(start), top: Math.round(box.bottom + 6) };
 }
 function staysOpen(answer) {
     if (answer.menu) window.dispatchEvent(new CustomEvent("yaori-screen-menu", { detail: { place: answer.menu, holder: current.holder } }));

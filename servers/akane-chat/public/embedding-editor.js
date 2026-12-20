@@ -114,7 +114,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
             // stay as written). v0.8.19.152: none is added here any more.
             const localItem = (entry) => {
                 const dimensions = input(entry.dimensions ?? "", entry.size ? String(entry.size) : "", "number"); dimensions.min = "1"; dimensions.max = "65536";
-                return { entry, baseUrl: input(entry.baseUrl, isSparse(entry) ? "http://127.0.0.1:8090" : "http://127.0.0.1:11434/v1"), dimensions, ...denseControls(entry) }; // v0.8.19.191
+                return { entry, baseUrl: input(entry.baseUrl, isSparse(entry) ? "http://127.0.0.1:8090" : entry.vision === true ? "http://127.0.0.1:8095/v1" : "http://127.0.0.1:11434/v1"), dimensions, ...denseControls(entry) }; // v0.8.19.191; T162: a local model of pictures is llama-server's
             };
             const locals = start.entries.filter(isLocal).map((entry) => localItem(entry));
             const others = start.entries.filter((entry) => !isLocal(entry));

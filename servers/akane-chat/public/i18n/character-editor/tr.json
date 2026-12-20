@@ -158,6 +158,7 @@
     "proceduralMemory": "İşlemsel bellek (Procedural memory)",
     "consultModelsHint": "[＋] ile bir “öteki ben” ekleyin ve AI modelini ve düşünme biçimini seçin. Karakter dikkatle düşünmesi gerektiğini düşündüğünde “öteki ben”lerini çağırarak acil bir iç müzakere toplantısı yapar, kendi görüşünü netleştirir ve ardından dikkatle konuşur.",
     "consultUnavailable": "{id} (şu anda kullanılamıyor)",
+    "consultMadeByCharacter": "Bu karakterin kendisi oluşturdu",
     "consultAdd": "Öteki ben ekle",
     "consultModel": "AI modeli",
     "consultPattern": "Düşünme biçimi",
