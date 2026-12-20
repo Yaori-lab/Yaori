@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "가지고 있는 파일: 아무것도 다운로드하지 않습니다.",
   "imageCatalogRecommended": "(추천)",
   "errorImageLicense": "설치하기 전에 모델의 라이선스에 동의하세요(체크).",
+  "errorPlanNotAgreed": "설치될 내용이 동의한 목록(설치되는 것과 그 라이선스·약관)과 달라서 아무것도 설치하지 않았습니다. 다시 시작하고 표시된 목록을 확인하세요.",
   "embeddingSection": "Embedding",
   "placeThisPc": "이 PC",
   "placeRemote": "로컬 서버/다른 PC",

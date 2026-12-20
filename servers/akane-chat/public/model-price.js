@@ -96,31 +96,65 @@ export function alignModelChoices(select, tries = 3) {
     try {
         if (!select?.options) return;
         const view = select.ownerDocument?.defaultView;
-        if (!select.isConnected) { if (tries > 0 && view?.requestAnimationFrame) view.requestAnimationFrame(() => alignModelChoices(select, tries - 1)); return; }
-        const rows = [];
-        for (const option of select.options) {
-            const text = option.dataset.choice ?? option.textContent ?? "";
-            if (!text.includes(COLUMN)) continue;
-            option.dataset.choice = text;
-            rows.push({ option, parts: text.split(COLUMN) });
-        }
+        if (!select.isConnected) { alignWhenOnPage(select, view, tries); return; }
+        const rows = choiceRows(select);
         if (!rows.length) return;
-        const style = view.getComputedStyle(select);
-        alignModelChoices.canvas ??= select.ownerDocument.createElement("canvas");
-        const context = alignModelChoices.canvas.getContext("2d");
+        const context = measuringContext(select, view);
         if (!context) { for (const { option, parts } of rows) option.textContent = parts.join(""); return; }
-        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        const width = (text) => context.measureText(text).width;
-        const pads = PADS.map((pad) => [pad, width(pad)]).filter(([, w]) => w > 0);
-        const fill = (gap) => {
-            let text = "";
-            for (const [pad, w] of pads) while (gap >= w - 0.01) { text += pad; gap -= w; }
-            return text;
-        };
-        const widest = [];
-        for (const { parts } of columnRows(rows)) parts.slice(0, -1).forEach((part, index) => { widest[index] = Math.max(widest[index] ?? 0, width(part)); });
-        for (const { option, parts } of rows) {
-            option.textContent = parts.map((part, index) => (index < parts.length - 1 ? part + fill(widest[index] - width(part)) : part)).join("");
-        }
+        lineUpRows(rows, context);
     } catch { /* a pull-down whose names cannot be measured keeps them as they are */ }
+}
+
+/** A pull-down not yet on the page: tried again on the next frame, while tries are left. */
+function alignWhenOnPage(select, view, tries) {
+    if (tries > 0 && view?.requestAnimationFrame) view.requestAnimationFrame(() => alignModelChoices(select, tries - 1));
+}
+
+/** The pull-down's names that have columns, as { option, parts }; each keeps its name in data-choice. */
+function choiceRows(select) {
+    const rows = [];
+    for (const option of select.options) {
+        const text = option.dataset.choice ?? option.textContent ?? "";
+        if (!text.includes(COLUMN)) continue;
+        option.dataset.choice = text;
+        rows.push({ option, parts: text.split(COLUMN) });
+    }
+    return rows;
+}
+
+/** A canvas context set to the pull-down's own font, or null when there is none. */
+function measuringContext(select, view) {
+    const style = view.getComputedStyle(select);
+    alignModelChoices.canvas ??= select.ownerDocument.createElement("canvas");
+    const context = alignModelChoices.canvas.getContext("2d");
+    if (!context) return null;
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    return context;
+}
+
+/** Spaces (PADS, widest first) that fill a gap as nearly as the font allows. */
+function padFiller(width) {
+    const pads = PADS.map((pad) => [pad, width(pad)]).filter(([, w]) => w > 0);
+    return (gap) => {
+        let text = "";
+        for (const [pad, w] of pads) while (gap >= w - 0.01) { text += pad; gap -= w; }
+        return text;
+    };
+}
+
+/** The width of each column but the last: the widest of the rows that set the columns (columnRows). */
+function columnWidths(rows, width) {
+    const widest = [];
+    for (const { parts } of columnRows(rows)) parts.slice(0, -1).forEach((part, index) => { widest[index] = Math.max(widest[index] ?? 0, width(part)); });
+    return widest;
+}
+
+/** Writes each row's name with every column but the last filled to its column's width. */
+function lineUpRows(rows, context) {
+    const width = (text) => context.measureText(text).width;
+    const fill = padFiller(width);
+    const widest = columnWidths(rows, width);
+    for (const { option, parts } of rows) {
+        option.textContent = parts.map((part, index) => (index < parts.length - 1 ? part + fill(widest[index] - width(part)) : part)).join("");
+    }
 }

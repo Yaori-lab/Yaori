@@ -285,6 +285,8 @@
     "profilePlaceholder": "Perfil básico de USER",
     "profileHint": "O perfil é informado, como informação básica que pode ser contada a qualquer um, aos personagens com quem você conversa no chat (no chat em grupo, aos personagens participantes). Não escreva o que você não quer que saibam.",
     "imageHint": "A imagem de USER é armazenada pelo Akane Chat.",
+    "imageNotSaved": "O perfil foi salvo, mas não foi possível salvar a imagem de avatar: {message}",
+    "imageRetry": "Reenviar só a imagem",
     "sexLabel": "Sexo",
     "sexUnspecified": "Não definido",
     "male": "Homem",

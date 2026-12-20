@@ -81,7 +81,7 @@ import { SqliteRecentEpisodes } from "./recent-episodic-state.ts";
 import { createSparseEmbeddingClients } from "./sparse-embedding.ts";
 import { LongTermMemoryVectorSearch } from "./long-term-memory-vector-search.ts";
 import type { AttachmentRef, ChatDefinition, ChatId, ChatParticipant, StoredMessage } from "./types.ts";
-import type { KnownChat } from "./akane-chat-state.ts";
+import { validateCanonicalAttachments, type KnownChat } from "./akane-chat-state.ts";
 import { refuseForeignHost } from "./loopback-host.ts";
 import {
     GLOBAL_API_KEY_ENVS,
@@ -676,25 +676,16 @@ function projectIndependentCharacterChat(chatId: string): boolean {
     return true;
 }
 
-// v0.8.23.2 (T101; no limit on size): any number of attachments (9 or more were all dropped before); one reference is read by canonicalAttachmentRef.
-function canonicalAttachmentRefs(value: unknown): AttachmentRef[] | undefined {
-    if (!Array.isArray(value)) return undefined;
-    const refs: AttachmentRef[] = [];
-    for (const raw of value) {
-        const ref = canonicalAttachmentRef(raw);
-        if (!ref) return undefined;
-        refs.push(ref);
-    }
-    return refs;
-}
-
-/** v0.8.23.2 (T101): one attachment reference of a canonical message (its ID, name, kind and size); undefined when it is not one. */
-function canonicalAttachmentRef(raw: unknown): AttachmentRef | undefined {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-    const ref = raw as Record<string, unknown>;
-    if (typeof ref.id !== "string" || !ref.id || typeof ref.name !== "string" || !ref.name
-        || typeof ref.mimeType !== "string" || !ref.mimeType || !Number.isSafeInteger(ref.size) || (ref.size as number) <= 0) return undefined;
-    return { id: ref.id, name: ref.name, mimeType: ref.mimeType, size: ref.size as number };
+/**
+ * v0.8.23.2 (T101; no limit on size): any number of attachments (9 or more were all dropped before).
+ * v0.8.23.71 (T113; R10, R27, R13): a reference that cannot be read is an error (validateCanonicalAttachments, the one check
+ * of a reference, which the inbox and the catch-up use too); until then one such reference dropped every attachment of the
+ * message, which was remembered without them. No attachments: an empty list.
+ */
+function canonicalAttachmentRefs(message: Record<string, unknown>): AttachmentRef[] {
+    validateCanonicalAttachments(message);
+    if (message.attachments === undefined) return [];
+    return (message.attachments as AttachmentRef[]).map((ref) => ({ id: ref.id, name: ref.name, mimeType: ref.mimeType, size: ref.size }));
 }
 
 function canonicalRecordToStored(message: Record<string, unknown>): StoredMessage | null {
@@ -702,10 +693,10 @@ function canonicalRecordToStored(message: Record<string, unknown>): StoredMessag
     if (!resolution.ok) return null;
     const core = canonicalMessageCore(message, resolution.config);
     if (!core) return null;
-    const attachments = canonicalAttachmentRefs(message.attachments);
+    const attachments = canonicalAttachmentRefs(message);
     return {
         ...core,
-        ...(attachments?.length ? { attachments } : {}),
+        ...(attachments.length ? { attachments } : {}),
         ...canonicalSpeakerProfile(message),
         ...canonicalProcessingIds(message),
         ...(typeof message.corrects === "string" ? { corrects: message.corrects } : {}), // v0.8.23.65 (T193)
@@ -795,8 +786,10 @@ async function rememberAkaneChatMessages(chatId: string, records: readonly Recor
     let appended = 0;
     let matchedSelf = 0;
     const fresh: string[] = [];
-    for (const record of records) {
-        const stored = canonicalRecordToStored(record);
+    // v0.8.23.71 (T113): every record is read before any is remembered: one that cannot be read (an attachment reference) is
+    // an error and none of them is remembered, not some.
+    const readRecords = records.map((record) => canonicalRecordToStored(record));
+    for (const stored of readRecords) {
         if (!stored) continue;
         const result = await rememberCanonicalMessage(stored, resolution.config.characterId);
         if (result.appended) { appended++; noteRememberedPerson(result.message); }

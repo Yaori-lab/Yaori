@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Tệp có sẵn: không tải gì cả.",
   "imageCatalogRecommended": "(khuyến nghị)",
   "errorImageLicense": "Trước khi cài đặt, hãy đồng ý với giấy phép của mô hình (đánh dấu ô).",
+  "errorPlanNotAgreed": "Những gì sẽ được cài đặt không khớp với danh sách đã đồng ý (những gì được cài và giấy phép, điều khoản của chúng), nên không có gì được cài đặt. Hãy bắt đầu lại và kiểm tra danh sách hiển thị.",
   "embeddingSection": "Embedding",
   "placeThisPc": "Máy này",
   "placeRemote": "Máy chủ cục bộ / máy khác",

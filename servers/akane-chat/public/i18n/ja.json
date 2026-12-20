@@ -76,6 +76,8 @@
     "profilePlaceholder": "USERの基本プロフィール",
     "profileHint": "プロフィールは、だれにでも話してよい基本の情報として、チャットで話す相手のキャラ（グループチャットでは参加しているキャラ）に伝わります。知られたくないことは書かないでください。",
     "imageHint": "USER画像はAkane Chatが保存します。",
+    "imageNotSaved": "プロフィールは保存しましたが、アバター画像を保存できませんでした：{message}",
+    "imageRetry": "画像だけ送り直す",
     "sexLabel": "性別",
     "sexUnspecified": "未設定",
     "male": "男",

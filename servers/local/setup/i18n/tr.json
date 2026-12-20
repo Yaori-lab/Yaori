@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Eldeki dosya: hiçbir şey indirilmez.",
   "imageCatalogRecommended": "(önerilen)",
   "errorImageLicense": "Kurmadan önce modelin lisansını kabul edin (onay kutusu).",
+  "errorPlanNotAgreed": "Kurulacak olanlar, onaylanan liste (kurulanlar ve lisansları ile koşulları) ile aynı değil; bu yüzden hiçbir şey kurulmadı. Yeniden başlayın ve gösterilen listeyi kontrol edin.",
   "embeddingSection": "Embedding",
   "placeThisPc": "Bu bilgisayar",
   "placeRemote": "Yerel sunucu / başka bilgisayar",

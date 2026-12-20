@@ -285,6 +285,8 @@
     "profilePlaceholder": "Profil de base de l'USER",
     "profileHint": "Le profil est communiqué, comme information de base que l'on peut dire à tout le monde, aux personnages avec qui vous parlez dans une discussion (dans une discussion de groupe, aux personnages qui y participent). N'y écrivez pas ce que vous ne voulez pas qu'ils sachent.",
     "imageHint": "Akane Chat enregistre l'image de l'USER.",
+    "imageNotSaved": "Le profil a été enregistré, mais l’image d’avatar n’a pas pu l’être : {message}",
+    "imageRetry": "Renvoyer uniquement l’image",
     "sexLabel": "Sexe",
     "sexUnspecified": "Non défini",
     "male": "Homme",

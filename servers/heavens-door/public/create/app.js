@@ -754,24 +754,7 @@ const problemText = (problem) => t(`problem.${problem.code}`, problem.params ?? 
 let creating = false;
 $("#create-form").addEventListener("submit", async (event) => {
     event.preventDefault(); if (creating) return;
-    // v0.8.13.16: no ID is asked for; Gold Experience makes one.
-    const body = { name: $("#character-name").value.trim(), birthDate: $("#character-birth-date").value, sex: $("#character-sex").value };
-    // v0.8.10.18: the settings (the form wins over a Yaori card's own settings; it was prefilled from them).
-    if (!confirmResearchWebSearch()) return;
-    try {
-        body.settings = { model: $("#character-model").value, ...cognitionPayload(),
-            cardSystemPrompt: $("#character-card-system-prompt").checked, cardPostHistoryInstructions: $("#character-card-post-history").checked, ...displayPayload(), ...reproductivePayload() };
-        Object.assign(body, cardOptionTexts()); // v0.8.10.19: written into the new Character's card
-        Object.assign(body, ragPayload()); // v0.8.15.13: the first RAG documents
-        if (creationModelEntries.length) body.modelDetails = creationModelEntries; // v0.8.15.80: the [Detailed settings] saved in the form
-        if (creationEmbedding) body.embedding = creationEmbedding; // v0.8.15.137: and its Embedding model
-        if (creationImageServers) body.imageServers = creationImageServers; // v0.8.15.176: and the local image servers typed there
-        const venues = venueEditor.pendingVenues(); if (venues.length) body.venues = venues; // v0.8.18.10
-    } catch (error) { showFormError(error.message); return; }
-    if (body.sex === "prosthetic" && $("#pre-cyberization-sex").value) body.preCyberizationSex = $("#pre-cyberization-sex").value;
-    const description = $("#character-description").value; if (description.trim()) body.description = description;
-    // v0.8.10.13: sent as they are (may be empty); prefilled from a SillyTavern card, so the form wins.
-    body.personality = $("#character-personality").value; body.firstMes = $("#character-first-mes").value;
+    const body = creationBody(); if (!body) return;
     const card = chosenCard, image = chosenImage;
     showMessage(""); showFormError("");
     if (!await watch.ready()) { showFormError([t("status.failed", { message: watch.notDone() }), t("status.nothingChanged")].join("\n")); return; }
@@ -779,27 +762,64 @@ $("#create-form").addEventListener("submit", async (event) => {
     const controls = [...$("#create-form").querySelectorAll("input, select, textarea, button")].filter((control) => !control.closest("#character-venue-section"));
     creating = true; for (const control of controls) control.disabled = true;
     showProgress(t("status.creating", { name: body.name }));
-    try {
-        if (card) body.card = await fileToBase64(card);
-        if (image) body.image = await fileToBase64(image);
-        const created = await apiJson("/api/characters?level=full", { method: "POST", body: JSON.stringify(body) }); // v0.8.19.2: this page is the whole form
-        resetForm();
-        if (!created.started) { showProgress(""); showMessage(t("status.startFailed", { name: body.name, id: created.instanceId, message: created.startError || "" }), true); return; }
-        showProgress(t("status.waiting", { name: body.name }));
-        const connected = await waitForCharacter(created.instanceId);
-        showProgress("");
-        afterCreated(body.name, created.instanceId, connected); // v0.8.19.127
-    } catch (error) {
-        showProgress("");
-        const reasons = (error.problems ?? []).map(problemText);
-        showFormError([t("status.failed", { message: reasons.length ? reasons.join(" ") : error.message }), t("status.nothingChanged")].join("\n"));
-        watch.failed(error);
-    } finally {
+    try { await createCharacter(body, card, image); }
+    catch (error) { creationFailed(error); }
+    finally {
         creating = false; for (const control of controls) control.disabled = false;
         updateExport();
         void refreshInfo();
     }
 });
+
+/**
+ * v0.8.23.71 (R24, T54: the form's submit handler, 21, by its roles): what the form asks Gold Experience to make; null when
+ * it is not to be sent (web search for research not confirmed, or a setting that cannot be read: its error is shown).
+ */
+function creationBody() {
+    // v0.8.13.16: no ID is asked for; Gold Experience makes one.
+    const body = { name: $("#character-name").value.trim(), birthDate: $("#character-birth-date").value, sex: $("#character-sex").value };
+    // v0.8.10.18: the settings (the form wins over a Yaori card's own settings; it was prefilled from them).
+    if (!confirmResearchWebSearch()) return null;
+    try { addCreationSettings(body); } catch (error) { showFormError(error.message); return null; }
+    if (body.sex === "prosthetic" && $("#pre-cyberization-sex").value) body.preCyberizationSex = $("#pre-cyberization-sex").value;
+    const description = $("#character-description").value; if (description.trim()) body.description = description;
+    // v0.8.10.13: sent as they are (may be empty); prefilled from a SillyTavern card, so the form wins.
+    body.personality = $("#character-personality").value; body.firstMes = $("#character-first-mes").value;
+    return body;
+}
+
+/** v0.8.23.71 (R24, T54): the settings, card texts, RAG documents, models, image servers and venues of the form, into `body`. */
+function addCreationSettings(body) {
+    body.settings = { model: $("#character-model").value, ...cognitionPayload(),
+        cardSystemPrompt: $("#character-card-system-prompt").checked, cardPostHistoryInstructions: $("#character-card-post-history").checked, ...displayPayload(), ...reproductivePayload() };
+    Object.assign(body, cardOptionTexts()); // v0.8.10.19: written into the new Character's card
+    Object.assign(body, ragPayload()); // v0.8.15.13: the first RAG documents
+    if (creationModelEntries.length) body.modelDetails = creationModelEntries; // v0.8.15.80: the [Detailed settings] saved in the form
+    if (creationEmbedding) body.embedding = creationEmbedding; // v0.8.15.137: and its Embedding model
+    if (creationImageServers) body.imageServers = creationImageServers; // v0.8.15.176: and the local image servers typed there
+    const venues = venueEditor.pendingVenues(); if (venues.length) body.venues = venues; // v0.8.18.10
+}
+
+/** v0.8.23.71 (R24, T54): Gold Experience makes the Character (with its card and picture) and starts it; then it is waited for. */
+async function createCharacter(body, card, image) {
+    if (card) body.card = await fileToBase64(card);
+    if (image) body.image = await fileToBase64(image);
+    const created = await apiJson("/api/characters?level=full", { method: "POST", body: JSON.stringify(body) }); // v0.8.19.2: this page is the whole form
+    resetForm();
+    if (!created.started) { showProgress(""); showMessage(t("status.startFailed", { name: body.name, id: created.instanceId, message: created.startError || "" }), true); return; }
+    showProgress(t("status.waiting", { name: body.name }));
+    const connected = await waitForCharacter(created.instanceId);
+    showProgress("");
+    afterCreated(body.name, created.instanceId, connected); // v0.8.19.127
+}
+
+/** v0.8.23.71 (R24, T54): making the Character failed: why (Gold Experience's problems, or the error), and nothing changed. */
+function creationFailed(error) {
+    showProgress("");
+    const reasons = (error.problems ?? []).map(problemText);
+    showFormError([t("status.failed", { message: reasons.length ? reasons.join(" ") : error.message }), t("status.nothingChanged")].join("\n"));
+    watch.failed(error);
+}
 
 /** The Character made: said here (v0.8.19.127: in a popup, one that answers closes the popup and the Settings page says it) */
 function afterCreated(name, instanceId, connected) {

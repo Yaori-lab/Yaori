@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "手邊的檔案：不會下載任何東西。",
   "imageCatalogRecommended": "（推薦）",
   "errorImageLicense": "安裝前，請同意模型的授權（勾選）。",
+  "errorPlanNotAgreed": "將要安裝的內容與已同意的清單（安裝的內容及其授權與條款）不一致，因此未安裝任何內容。請重新開始並確認顯示的清單。",
   "embeddingSection": "Embedding",
   "placeThisPc": "這台 PC",
   "placeRemote": "本機伺服器／其他 PC",

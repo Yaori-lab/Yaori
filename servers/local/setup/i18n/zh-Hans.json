@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "本地文件：不会下载任何内容。",
   "imageCatalogRecommended": "（推荐）",
   "errorImageLicense": "安装设置前，请同意模型的许可证（勾选）。",
+  "errorPlanNotAgreed": "将要安装的内容与已同意的列表（安装的内容及其许可和条款）不一致，因此没有安装任何内容。请重新开始并确认显示的列表。",
   "embeddingSection": "Embedding",
   "placeThisPc": "此 PC",
   "placeRemote": "本地服务器／其他 PC",

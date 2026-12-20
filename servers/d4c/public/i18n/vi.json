@@ -233,6 +233,7 @@
     "skipped": "Bỏ qua vì đã chuyển — USER: {users} · nhân vật: {characters} · nhóm: {groups} · trò chuyện: {chats} · khóa API: {apiKeys}",
     "chat": "{title}: đã đưa vào {imported} (đã có từ trước: {already} · lời nói của người ngoài nhóm: {notMembers})",
     "notStarted": "Nhân vật chưa chạy sẽ đưa các cuộc trò chuyện vào ký ức khi được khởi động bằng Launcher (start-all) hoặc start.cmd của từng nhân vật.",
+    "userImageNotMigrated": "{name} ({id}) đã có trong Yaori nhưng không thể chuyển ảnh. Hãy chạy lại quá trình chuyển để chỉ gửi lại ảnh (USER không bị tạo lại).",
     "goldExperienceStopped": "Đã dừng “Thêm nhân vật” vốn được khởi động cho lần di chuyển này.",
     "mergedYaoriCard": "{name}: đã hợp nhất vào {id} (giữ thẻ nhân vật của Yaori)",
     "noUser": "Đã bỏ qua, không đưa vào {count} tin nhắn của các persona không có USER trong Akane Chat.",

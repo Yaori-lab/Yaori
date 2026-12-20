@@ -66,21 +66,15 @@ function textMetadataChunk(png: Buffer, keyword: string): { chunk: Chunk; value:
     return null;
 }
 
-function upsertTextMetadataChunk(filePath: string, png: Buffer, keyword: string, value: string): void {
+/** The PNG with the text chunk `keyword` set to `value` (replacing one already there), built in memory; nothing is written. */
+function withTextMetadataChunk(png: Buffer, keyword: string, value: string): Buffer {
     const data = Buffer.concat([Buffer.from(keyword, "latin1"), Buffer.from([0]), Buffer.from(value, "latin1")]);
     const replacement = makeChunk("tEXt", data);
     const existing = textMetadataChunk(png, keyword);
-    let updated: Buffer;
-    if (existing) {
-        updated = Buffer.concat([png.subarray(0, existing.chunk.offset), replacement, png.subarray(existing.chunk.chunkEnd)]);
-    } else {
-        const insertBefore = parsePngChunks(png).find((item) => item.type === "IDAT" || item.type === "IEND");
-        if (!insertBefore) throw new Error("PNG has no metadata insertion point.");
-        updated = Buffer.concat([png.subarray(0, insertBefore.offset), replacement, png.subarray(insertBefore.offset)]);
-    }
-    const tempPath = `${filePath}.yaori-user-edit.tmp`;
-    writeFileDurableSync(tempPath, updated);
-    renameSync(tempPath, filePath);
+    if (existing) return Buffer.concat([png.subarray(0, existing.chunk.offset), replacement, png.subarray(existing.chunk.chunkEnd)]);
+    const insertBefore = parsePngChunks(png).find((item) => item.type === "IDAT" || item.type === "IEND");
+    if (!insertBefore) throw new Error("PNG has no metadata insertion point.");
+    return Buffer.concat([png.subarray(0, insertBefore.offset), replacement, png.subarray(insertBefore.offset)]);
 }
 
 /**
@@ -111,10 +105,26 @@ export function loadUserCardFromPng(filePath: string): UserCardRecord {
     return user;
 }
 
+/**
+ * T99: a USER card is written whole, once. The card (the picture with the USER's record) is made in memory and read back as a
+ * USER card (its picture complete, its record of the USER card's shape and the one given) before it replaces the file in one
+ * rename (replaceFileDurableSync). A card that cannot be made or read back throws, and the card already there is untouched.
+ * Until then a new picture replaced the card first and the record was written after it: stopped between the two, a card
+ * without its record was left, and Akane Chat could not start.
+ */
+function writeUserCard(filePath: string, picture: Buffer, user: UserCardRecord): UserCardRecord {
+    const card = withTextMetadataChunk(picture, AKANE_CHAT_USER_CARD_KEYWORD, Buffer.from(JSON.stringify(user), "utf8").toString("base64"));
+    stripPngMetadata(card); // throws when the picture is not whole (no IHDR, IDAT or IEND)
+    const written = textMetadataChunk(card, AKANE_CHAT_USER_CARD_KEYWORD);
+    const record = written ? decodeUserCardMetadata(filePath, written.value) : null;
+    if (!record || JSON.stringify(record) !== JSON.stringify(user)) throw new Error(`The USER card made for ${filePath} does not read back as the USER's record; the card was not replaced.`);
+    replaceFileDurableSync(filePath, card);
+    return record;
+}
+
 export function updateUserCardInPng(filePath: string, user: UserCardRecord): UserCardRecord {
     const png = readFileSync(filePath);
-    upsertTextMetadataChunk(filePath, png, AKANE_CHAT_USER_CARD_KEYWORD, Buffer.from(JSON.stringify(user), "utf8").toString("base64"));
-    return loadUserCardFromPng(filePath);
+    return writeUserCard(filePath, png, user);
 }
 
 export function stripPngMetadata(png: Buffer): Buffer {
@@ -135,12 +145,9 @@ export function writeMetadataFreePng(sourcePath: string, targetPath: string): vo
 
 export function initializeUserCardFromPng(image: Buffer, targetPath: string, user: UserCardRecord): UserCardRecord {
     mkdirSync(path.dirname(targetPath), { recursive: true });
-    replaceFileDurableSync(targetPath, stripPngMetadata(image));
-    return updateUserCardInPng(targetPath, user);
+    return writeUserCard(targetPath, stripPngMetadata(image), user);
 }
 
 export function replaceUserImageInPng(filePath: string, replacementPng: Buffer): UserCardRecord {
-    const existing = loadUserCardFromPng(filePath);
-    replaceFileDurableSync(filePath, stripPngMetadata(replacementPng));
-    return updateUserCardInPng(filePath, existing);
+    return writeUserCard(filePath, stripPngMetadata(replacementPng), loadUserCardFromPng(filePath));
 }

@@ -76,6 +76,8 @@
     "profilePlaceholder": "USER'ın temel profili",
     "profileHint": "Profil, herkese anlatılabilecek temel bilgi olarak sohbette konuştuğunuz Karakterlere (grup sohbetinde katılan Karakterlere) bildirilir. Bilinmesini istemediğiniz şeyleri yazmayın.",
     "imageHint": "USER resmini Akane Chat saklar.",
+    "imageNotSaved": "Profil kaydedildi, ancak avatar resmi kaydedilemedi: {message}",
+    "imageRetry": "Yalnızca resmi yeniden gönder",
     "sexLabel": "Cinsiyet",
     "sexUnspecified": "Belirtilmemiş",
     "male": "Erkek",

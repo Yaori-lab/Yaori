@@ -76,6 +76,8 @@
     "profilePlaceholder": "Profilo di base dello USER",
     "profileHint": "Il profilo viene comunicato ai personaggi con cui parli in chat (in una chat di gruppo, ai personaggi che vi partecipano) come informazione di base che si può dire a chiunque. Non scrivere ciò che non vuoi far sapere.",
     "imageHint": "Akane Chat salva l'immagine USER.",
+    "imageNotSaved": "Il profilo è stato salvato, ma non è stato possibile salvare l'immagine avatar: {message}",
+    "imageRetry": "Invia di nuovo solo l'immagine",
     "sexLabel": "Sesso",
     "sexUnspecified": "Non impostato",
     "male": "Uomo",

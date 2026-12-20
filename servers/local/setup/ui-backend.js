@@ -16,6 +16,7 @@
 // run:    { ok, again, steps[{id,title,ok,again,code}], urls[{label,url}], title, message, logFile }. While it runs, the log file
 //         gets every line the setups print, and <log file>.progress the line a download is updating (overwritten).
 const childProcess = require('node:child_process');
+const crypto = require('node:crypto'); // T104: the id of the plan agreed to
 const fs = require('node:fs');
 const path = require('node:path');
 const { sixteenLanguageOf } = require('./sixteen-languages.cjs');
@@ -329,7 +330,10 @@ class DiskError extends ChoiceError {
     constructor(text) { super('errorDiskShort'); this.text = text; }
 }
 
-/** The setups to run for the choices of the window, in order; a choice that cannot be made throws a ChoiceError(key). */
+/**
+ * The setups to run for the choices of the window, in order; a choice that cannot be made throws a ChoiceError(key).
+ * T104: each step with `terms`, what it installs under which license or terms (stepTerms adds what depends on the PC's system).
+ */
 function planSteps(choices) {
     const c = choices || {};
     const on = (part) => Boolean(c[part] && c[part].enabled);
@@ -340,12 +344,12 @@ function planSteps(choices) {
     const steps = [];
     const embedding = embeddingPlace(c, on, [...lan, ...keep, ...installer]); // v0.8.19.200: after the speech AI's when the GPUs share the work
     steps.push(...embedding.before);
-    if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)] }); // v0.8.19.200: sparseDevice
+    if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)], terms: [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3] }); // v0.8.19.200: sparseDevice
     if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
     if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
-    if (on('search')) steps.push({ id: 'search', args: [...lan] });
+    if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
 }
 
@@ -358,11 +362,12 @@ function llmStep(c, on, common) {
     const candidates = c.llm.multiGpu && Array.isArray(c.llm.candidates) ? [...new Set(c.llm.candidates.map(String))] : null;
     if (candidates) {
         if (!candidates.length || !candidates.every((id) => llmCatalog.entryOf(id) && llmCatalog.installable(llmCatalog.entryOf(id)))) throw new ChoiceError('errorChoice');
-        return { id: 'llm', args: [...multi, '--candidates', candidates.join(','), ...common] };
+        const entries = candidates.map((id) => llmCatalog.entryOf(id));
+        return { id: 'llm', args: [...multi, '--candidates', candidates.join(','), ...common], terms: [TERMS_OF.ollama, ...candidatesTerms(entries)] }; // T104: each candidate's own
     }
     const size = c.llm.size || llm.DEFAULT_SIZE;
     if (!LLM_SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    return { id: 'llm', args: [size, ...multi, ...common] };
+    return { id: 'llm', args: [size, ...multi, ...common], terms: [TERMS_OF.ollama, size.startsWith('gemma4') ? TERMS_OF.gemma4 : TERMS_OF.qwen35] };
 }
 /** v0.8.19.200: BGE-M3 on the CPU (--cpu), on the NVIDIA GPU chosen (--gpu, CUDA's number), or on PyTorch's first GPU. */
 function sparseDevice(sparse) {
@@ -380,7 +385,7 @@ function embeddingPlace(c, on, common) {
     if (!on('embedding')) return { before: [], after: [] };
     const size = c.embedding.size || '4b';
     if (!EMBEDDING_SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    const step = { id: 'embedding', args: [size, ...common] };
+    const step = { id: 'embedding', args: [size, ...common], terms: [TERMS_OF.ollama, TERMS_OF.qwenEmbedding] };
     return on('llm') && c.llm.multiGpu ? { before: [], after: [step] } : { before: [step], after: [] };
 }
 /** v0.8.15.160: --multi-gpu and its GPUs; the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
@@ -420,7 +425,8 @@ function imageStep(img, lan) {
     const best = catalog.catalogEntry(modelSource) ? catalog.catalogBestSize(modelSource) : null;
     try { require('./image-server.js').parseSize(size, best ? best.split('x').map(Number) : null); } catch { throw new ChoiceError('errorImageSize'); }
     const program = programSource === 'download' ? ['--get-program'] : ['--sd', sd];
-    return { id: 'image', args: [...program, ...imageModelArgs(modelSource, model), ...catalogFileArgs(modelSource, model), '--device', backend === 'cpu' ? 'cpu' : backend + ':' + device, '--size', size, ...lan] };
+    const args = [...program, ...imageModelArgs(modelSource, model), ...catalogFileArgs(modelSource, model), '--device', backend === 'cpu' ? 'cpu' : backend + ':' + device, '--size', size, ...lan];
+    return { id: 'image', args, terms: imageTerms({ programSource, modelSource, model }) }; // T104: each image model's own (the first and those added)
 }
 /**
  * v0.8.15.173: the program from the official releases (programSource "download") or a file, the model from the catalogue
@@ -456,7 +462,8 @@ function catalogSteps(c, on, common) {
 }
 /** v0.8.19.162: one candidate's step: a shipped model by setup-local-llm.js (its size), another by setup-catalog-llm.js. */
 function candidateStep(entry, common) {
-    return entry.install.builtin ? { id: 'llm', args: [entry.install.builtin, ...common] } : { id: 'catalog', model: entry.id, name: entry.name, args: [entry.id, ...common] };
+    const terms = [TERMS_OF.ollama, ...candidatesTerms([entry])]; // T104
+    return entry.install.builtin ? { id: 'llm', args: [entry.install.builtin, ...common], terms } : { id: 'catalog', model: entry.id, name: entry.name, args: [entry.id, ...common], terms };
 }
 
 /**
@@ -481,31 +488,44 @@ const TERMS_OF = Object.freeze({
     sdcpp: { name: 'stable-diffusion.cpp (the program)', terms: 'MIT License', url: 'https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE' },
     llamacpp: { name: 'llama.cpp (its llama-gguf-split joins a model in parts; v0.8.19.162)', terms: 'MIT License', url: 'https://github.com/ggml-org/llama.cpp/blob/master/LICENSE' },
 });
-function thirdPartyTerms(choices, platform = process.platform) {
-    const c = choices || {};
-    const on = (part) => Boolean(c[part] && c[part].enabled);
-    const list = [];
-    const add = (entry) => { if (!list.includes(entry)) list.push(entry); };
-    const winget = platform === 'win32' && (on('embedding') || on('llm') || on('sparse') || on('search'));
-    if (winget) add(TERMS_OF.winget);
-    if (on('embedding') || on('llm')) add(TERMS_OF.ollama);
-    if (on('llm')) add(String(c.llm.size || '').startsWith('gemma4') ? TERMS_OF.gemma4 : TERMS_OF.qwen35);
-    catalogTerms(c, on, platform).forEach(add); // v0.8.19.161
-    if (on('embedding')) add(TERMS_OF.qwenEmbedding);
-    if (on('sparse')) [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3].forEach(add);
-    if (on('search')) { add(platform === 'linux' ? TERMS_OF.dockerEngine : TERMS_OF.dockerDesktop); add(TERMS_OF.searxng); }
-    if (on('image')) imageTerms(c.image).forEach(add);
-    return list;
+/** T104: the steps whose setups may install their programs with winget on Windows (Ollama, Python, Docker Desktop). */
+const WINGET_STEPS = new Set(['embedding', 'sparse', 'llm', 'catalog', 'search']);
+/** T104: what one step installs: winget's agreements (Windows), Docker for the web search (Engine on Linux, else Desktop), then the step's own. */
+function stepTerms(step, platform) {
+    const winget = platform === 'win32' && WINGET_STEPS.has(step.id) ? [TERMS_OF.winget] : [];
+    const docker = step.id === 'search' ? [platform === 'linux' ? TERMS_OF.dockerEngine : TERMS_OF.dockerDesktop] : [];
+    return [...winget, ...docker, ...step.terms];
 }
-/** v0.8.19.161: what the candidates chosen install: winget's agreements (Windows), Ollama, and each candidate under its license. */
-function catalogTerms(c, on, platform) {
-    if (!on('catalog')) return [];
-    return [...(platform === 'win32' ? [TERMS_OF.winget] : []), TERMS_OF.ollama, ...splitTerms(catalogEntries(c)), ...catalogEntries(c).map((entry) => ({ name: entry.name, terms: entry.license, url: entry.url }))];
+/** T104: each thing once, in the order the steps install them. */
+function uniqueTerms(list) {
+    const seen = new Set();
+    return list.filter((item) => { const key = [item.name, item.terms, item.url].join('\n'); if (seen.has(key)) return false; seen.add(key); return true; });
 }
-/** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts). */
-function splitTerms(entries) { return entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []; }
+/** T104: a plan's id: the SHA-256 of the steps it runs and of the licenses and terms it shows. */
+function planId(steps, terms) {
+    const text = JSON.stringify({ steps: steps.map((step) => [step.script, ...step.args]), terms: terms.map((item) => [item.name, item.terms, item.url, item.ifMissing === true]) });
+    return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+}
+/**
+ * T104 (the confirmation listed what it guessed from the choices, apart from the steps: the candidates on every GPU and the image
+ * models added were missing from it): the setup of the choices, resolved once: its steps (planSteps), what they install under
+ * which licenses and terms (each step's own, stepTerms) and its id (planId). The question shows these terms with the id, and a
+ * run sets up these steps only when given that id (plannedSteps); a ChoiceError when the choices cannot be set up.
+ */
+function setupPlan(choices, platform = process.platform) {
+    const steps = planSteps(choices);
+    const terms = uniqueTerms(steps.flatMap((step) => stepTerms(step, platform)));
+    return { steps, terms, id: planId(steps, terms) };
+}
+/** What the chosen setups install, each with its license or terms and where to read them (setupPlan's terms). */
+function thirdPartyTerms(choices, platform = process.platform) { return setupPlan(choices, platform).terms; }
+/** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts), then each candidate under its license. */
+function candidatesTerms(entries) {
+    return [...(entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []), ...entries.map((entry) => ({ name: entry.name, terms: entry.license, url: entry.url }))];
+}
 /** v0.8.19.161: the candidates chosen that the list has. */
 function catalogEntries(c) { return (Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((id) => llmCatalog.entryOf(String(id))).filter(Boolean); }
+/** One image model's: stable-diffusion.cpp when it is downloaded, the catalogue model's licenses, or the file at a URL (yours to check). */
 function imageTerms(image) {
     const list = image.programSource === 'download' ? [TERMS_OF.sdcpp] : [];
     const entry = catalog.catalogEntry(String(image.modelSource));
@@ -513,10 +533,10 @@ function imageTerms(image) {
     if (image.modelSource === 'url') list.push({ name: String(image.model || ''), terms: 'the license of the file at that address (yours to check)', url: String(image.model || '') });
     return list;
 }
-/** The lines shown before the setup starts (the intro, one line per thing, the question is the caller's). */
-function termsLines(choices, strings, platform = process.platform) {
+/** The lines shown before the setup starts (the intro, one line per thing of a plan's `terms`; the question is the caller's). */
+function termsLines(terms, strings) {
     const lines = [strings.termsIntro];
-    for (const item of thirdPartyTerms(choices, platform)) lines.push('- ' + item.name + (item.ifMissing ? ' ' + strings.termsIfMissing : '') + ': ' + item.terms + '  ' + item.url);
+    for (const item of terms) lines.push('- ' + item.name + (item.ifMissing ? ' ' + strings.termsIfMissing : '') + ': ' + item.terms + '  ' + item.url);
     return lines;
 }
 
@@ -794,9 +814,13 @@ function diskText(key, disk, strings) {
 /**
  * v0.8.19.195: the steps of the choices (planSteps), refused (DiskError) when a disk has less free space than the models
  * chosen need, with a warning in the log for each disk that would have less than 1 GB left; the warnings are returned too.
+ * T104: the steps of the plan agreed to only: refused (errorPlanNotAgreed) unless `agreedPlan` is the id of these choices' plan
+ * (setupPlan), the one whose licenses and terms were asked; then nothing is set up.
  */
-function plannedSteps(choices, strings, appendLog, check) {
-    const steps = planSteps(choices);
+function plannedSteps(choices, strings, appendLog, check, agreedPlan) {
+    const { steps, id } = setupPlan(choices);
+    appendLog('Plan: ' + id + ', agreed to: ' + (typeof agreedPlan === 'string' && agreedPlan ? agreedPlan : 'none'));
+    if (agreedPlan !== id) throw new ChoiceError('errorPlanNotAgreed');
     const disks = (check || diskSpace.diskCheck)(choices);
     const short = disks.filter((disk) => disk.level === 'short');
     if (short.length) throw new DiskError(short.map((disk) => diskText('errorDiskShort', disk, strings)).join('\n'));
@@ -863,13 +887,16 @@ function planOutcome(choices, results, warnings, addresses, strings) {
     ].join('\n');
     return { ok, again, steps: results, urls, title: ok ? strings.doneTitle : again ? strings.againTitle : strings.failedTitle, message };
 }
-/** Runs the setups of the choices one after another (each one even when one before it failed) and reports each. */
-async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck } = {}) {
+/**
+ * Runs the setups of the choices one after another (each one even when one before it failed) and reports each.
+ * T104: `agreedPlan`, the id of the plan agreed to (the terms' `plan`); a run without it, or of other choices, sets up nothing.
+ */
+async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck, agreedPlan } = {}) {
     const strings = loadStrings(language);
     const { appendLog, progress } = setupLog(logFile, onLine, onProgress);
     logHeader(appendLog, choices, now, env);
     let steps, warnings;
-    try { ({ steps, warnings } = plannedSteps(choices, strings, appendLog, diskCheck)); } catch (error) { // v0.8.19.195: and the disks' space
+    try { ({ steps, warnings } = plannedSteps(choices, strings, appendLog, diskCheck, agreedPlan)); } catch (error) { // v0.8.19.195: and the disks' space
         const failure = choiceFailure(error, strings);
         appendLog('ERROR: ' + failure.log);
         return { ok: false, again: false, steps: [], urls: [], title: strings.failedTitle, message: failure.message, logFile: logFile || '' };
@@ -885,10 +912,23 @@ function stamp(date = new Date()) {
     const p = (n) => String(n).padStart(2, '0');
     return date.getFullYear() + p(date.getMonth() + 1) + p(date.getDate()) + '-' + p(date.getHours()) + p(date.getMinutes()) + p(date.getSeconds());
 }
+/**
+ * T104: the answer of `terms`: the question, the lines of what the plan of the choices installs and the plan's id
+ * ({ question, lines, plan }), or, when the choices cannot be set up, why ({ error }: the window's words, as a run would say).
+ */
+function termsAnswer(choices, strings) {
+    try {
+        const plan = setupPlan(choices);
+        return { question: strings.confirm, lines: termsLines(plan.terms, strings), plan: plan.id };
+    } catch (error) {
+        if (!(error instanceof ChoiceError)) throw error;
+        return { error: choiceFailure(error, strings).message };
+    }
+}
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);
@@ -908,7 +948,8 @@ if (require.main === module) {
         } catch (error) { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; }
     } else if (mode === 'run' && rest[2]) {
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^﻿/u, ''));
-        runPlan(choices, { logFile: rest[1], language: rest[3] }).then((result) => {
+        // T104: node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]
+        runPlan(choices, { logFile: rest[1], language: rest[3], agreedPlan: rest[4] }).then((result) => {
             write(rest[2], result);
             process.exitCode = result.ok ? 0 : 1;
         }, (error) => {
@@ -918,9 +959,10 @@ if (require.main === module) {
     } else if (mode === 'terms' && rest[1]) {
         // v0.8.19.114: node ui-backend.js terms <choices.json> <result.json> [language]: the window's lines before it asks;
         // T195: with the question asked over them (every screen that installs asks the same, image-server-editor.js agreedToTerms)
+        // T104: and the plan's id (`plan`), which the run is given once they are agreed to; choices that cannot be set up: their reason (`error`)
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/u, ''));
         const strings = loadStrings(rest[2]);
-        write(rest[1], { question: strings.confirm, lines: termsLines(choices, strings) });
+        write(rest[1], termsAnswer(choices, strings));
     } else if (mode === 'image-server' && rest[2]) {
         // v0.8.19.207: node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]
         imageServerAction(rest[0], rest[1], { language: rest[3] }).then((result) => { write(rest[2], result); process.exitCode = result.ok ? 0 : 1; }, (error) => {
@@ -935,7 +977,7 @@ if (require.main === module) {
         console.error('Usage: node ui-backend.js detect <result.json> [language]');
         console.error('       node ui-backend.js devices <program or ""> <result.json> [language]');
         console.error('       node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]');
-        console.error('       node ui-backend.js run <choices.json> <log file> <result.json> [language]');
+        console.error('       node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]');
         console.error('       node ui-backend.js terms <choices.json> <result.json> [language]');
         process.exitCode = 2;
     }

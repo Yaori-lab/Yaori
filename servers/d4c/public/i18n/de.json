@@ -233,6 +233,7 @@
     "skipped": "Bereits übertragen, übersprungen — USER: {users} · Charaktere: {characters} · Gruppen: {groups} · Chats: {chats} · API-Schlüssel: {apiKeys}",
     "chat": "{title}: {imported} übernommen (bereits vorhanden: {already} · von Nichtmitgliedern: {notMembers})",
     "notStarted": "Charaktere, die nicht laufen, übernehmen die Chats in ihre Erinnerung, sobald sie gestartet werden (über start-all des Launcher oder die start.cmd des jeweiligen Charakters).",
+    "userImageNotMigrated": "{name} ({id}) ist in Yaori, aber das Bild konnte nicht übertragen werden. Starten Sie die Migration erneut, um nur das Bild zu senden (der USER wird nicht erneut angelegt).",
     "goldExperienceStopped": "„Charakter hinzufügen“ wurde für diese Migration gestartet und wieder beendet.",
     "mergedYaoriCard": "{name}: mit {id} zusammengeführt (Yaori-Charakterkarte beibehalten)",
     "noUser": "{count} Nachrichten von Personas ohne USER in Akane Chat wurden übersprungen (nicht übernommen).",

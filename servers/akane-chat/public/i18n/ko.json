@@ -76,6 +76,8 @@
     "profilePlaceholder": "USER의 기본 프로필",
     "profileHint": "프로필은 누구에게 말해도 되는 기본 정보로서, 채팅에서 대화하는 상대 캐릭터(그룹 채팅에서는 참여 중인 캐릭터)에게 전달됩니다. 알리고 싶지 않은 것은 쓰지 마세요.",
     "imageHint": "USER 이미지는 Akane Chat이 저장합니다.",
+    "imageNotSaved": "프로필은 저장했지만 아바타 이미지를 저장하지 못했습니다: {message}",
+    "imageRetry": "이미지만 다시 보내기",
     "sexLabel": "성별",
     "sexUnspecified": "미설정",
     "male": "남",

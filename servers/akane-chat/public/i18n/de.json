@@ -76,6 +76,8 @@
     "profilePlaceholder": "Grundprofil des USER",
     "profileHint": "Das Profil wird als Grundinformation, die Sie mit allen teilen, den Charakteren mitgeteilt, mit denen Sie in einem Chat sprechen (in einem Gruppenchat den teilnehmenden Charakteren). Schreiben Sie nichts hinein, was diese nicht wissen sollen.",
     "imageHint": "Akane Chat speichert das USER-Bild.",
+    "imageNotSaved": "Das Profil wurde gespeichert, aber das Avatarbild konnte nicht gespeichert werden: {message}",
+    "imageRetry": "Nur das Bild erneut senden",
     "sexLabel": "Geschlecht",
     "sexUnspecified": "Nicht angegeben",
     "male": "Männlich",

@@ -285,6 +285,8 @@
     "profilePlaceholder": "Hồ sơ cơ bản của USER",
     "profileHint": "Hồ sơ được cho các nhân vật bạn trò chuyện cùng biết (trong trò chuyện nhóm là các nhân vật tham gia), như thông tin cơ bản có thể nói với bất kỳ ai. Đừng viết những điều bạn không muốn người khác biết.",
     "imageHint": "Akane Chat lưu ảnh USER.",
+    "imageNotSaved": "Đã lưu hồ sơ, nhưng không thể lưu ảnh đại diện: {message}",
+    "imageRetry": "Chỉ gửi lại ảnh",
     "sexLabel": "Giới tính",
     "sexUnspecified": "Chưa đặt",
     "male": "Nam",

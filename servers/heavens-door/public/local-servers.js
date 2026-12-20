@@ -804,12 +804,13 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const here = (kind) => controls.parts[kind].thisPc.checked;
         if (here("image") && !imageReady()) return; // v0.8.19.152: imageReady (and the CivitAI key)
         const choices = setupChoices(here);
-        if (!(await agreedTo(choices))) return; // v0.8.22.96 (T77)
+        const agreed = await agreedTo(choices); // v0.8.22.96 (T77); T104: the plan agreed to, the run's `agreed`
+        if (!agreed) return;
         const mine = session;
         controls.log.textContent = "";
         controls.warnings.textContent = ""; controls.warnings.hidden = true;
         showStatus(w("running")); showMessage("");
-        try { await saveTypedCivitaiKey(); ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed: true }) })); } // v0.8.19.152: the typed key first
+        try { await saveTypedCivitaiKey(); ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); } // v0.8.19.152: the typed key first
         catch (error) { showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
         running = true; from = 0; update();
         await followRun(mine);
@@ -818,11 +819,11 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      * v0.8.22.96 (T77: the terms of what a setup installs, agreed to before it starts, were lost with the old windows in 0.8.19.204):
      * the question before [Set up] with what the choices install, each under its license or terms and where to read them
      * (T195: image-server-editor.js agreedToTerms, the same question as "Install on this PC"). Nothing is started when it is not
-     * answered yes, or when the list cannot be had.
+     * answered yes, or when the list cannot be had. T104: the plan agreed to (agreedToTerms), else null.
      */
     async function agreedTo(choices) {
         try { return await agreedToTerms(request, "/api/admin/local-setup", choices); }
-        catch (error) { showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return false; }
+        catch (error) { showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return null; }
     }
     /** The window's choices for the setup (`here`: whether a part is set up on this PC). */
     function setupChoices(here) {

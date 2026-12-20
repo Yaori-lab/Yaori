@@ -233,6 +233,7 @@
     "skipped": "আগেই স্থানান্তরিত বলে বাদ: USER {users} · চরিত্র {characters} · গ্রুপ {groups} · চ্যাট {chats} · API কী {apiKeys}",
     "chat": "{title}: {imported} টি নেওয়া হয়েছে (আগেই নেওয়া {already} · সদস্য নয় এমনদের বার্তা {notMembers})",
     "notStarted": "চালু নেই এমন চরিত্র, Launcher (start-all) বা প্রতিটি চরিত্রের start.cmd দিয়ে চালু করলে চ্যাটগুলো স্মৃতিতে নেয়।",
+    "userImageNotMigrated": "{name} ({id}) Yaori-তে এসেছে, কিন্তু এর ছবি স্থানান্তর করা যায়নি। শুধু ছবিটি আবার পাঠাতে স্থানান্তর আবার চালান (USER আবার তৈরি হয় না)।",
     "goldExperienceStopped": "এই স্থানান্তরের জন্য চালু করা “চরিত্র যোগ করুন” বন্ধ করা হয়েছে।",
     "mergedYaoriCard": "{name}: {id}-এর সাথে একত্র করা হয়েছে (Yaori-এর চরিত্র কার্ড রেখে)",
     "noUser": "Akane Chat-এ USER নেই এমন পারসোনার {count} টি বার্তা না নিয়ে বাদ দেওয়া হয়েছে।",

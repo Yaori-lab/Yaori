@@ -233,6 +233,7 @@
     "skipped": "已迁移而跳过：USER {users}·角色 {characters}·群组 {groups}·聊天 {chats}·API 密钥 {apiKeys}",
     "chat": "{title}：导入 {imported} 条（已导入 {already}·非成员的发言 {notMembers}）",
     "notStarted": "未启动的角色在用 Launcher（start-all）或各角色的 start.cmd 启动后，会把聊天纳入记忆。",
+    "userImageNotMigrated": "{name}（{id}）已迁移到 Yaori，但其图片未能迁移。再次运行迁移即可只重新发送图片（不会重复创建 USER）。",
     "goldExperienceStopped": "已停止为此次迁移而启动的“添加角色”。",
     "mergedYaoriCard": "{name}：已合并到 {id}（保留 Yaori 的角色卡）",
     "noUser": "Akane Chat 中没有对应 USER 的人设的 {count} 条发言未导入，已跳过。",

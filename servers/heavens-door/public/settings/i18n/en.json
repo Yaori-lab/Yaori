@@ -285,6 +285,8 @@
     "profilePlaceholder": "Basic USER profile",
     "profileHint": "The profile is told, as basic information you share with everyone, to the Characters you talk with in a chat (in a group chat, its Characters). Do not write what you do not want them to know.",
     "imageHint": "Akane Chat stores the USER image.",
+    "imageNotSaved": "The profile was saved, but the avatar image could not be saved: {message}",
+    "imageRetry": "Send only the image again",
     "sexLabel": "Sex / gender",
     "sexUnspecified": "Unspecified",
     "male": "Male",

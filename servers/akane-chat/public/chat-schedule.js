@@ -206,50 +206,62 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
         time.disabled = !day; summary.disabled = !day; repeat.disabled = !day;
         if (!day) resetButton.hidden = true;
     }
-    function renderCalendar() {
-        const today = todayIn(defaultZone);
-        if (!shownMonth) { const [year, month] = today.split("-").map(Number); shownMonth = { year, month }; }
-        const { year, month } = shownMonth;
+    // v0.8.23.72 (R24, T54): renderCalendar (20) in its parts: the month's name, the weekdays' heads, a day's button and what it lists.
+    function showMonthLabel(year, month) {
         try { el("month-label").textContent = new Intl.DateTimeFormat(locale(), { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1))); }
         catch { el("month-label").textContent = `${year}-${pad(month)}`; }
-        const weekStart = firstWeekday(locale());
-        const grid = monthGrid(year, month, weekStart);
-        const byDate = entriesByDate(documentState?.entries, grid[0].date, grid[grid.length - 1].date);
-        const cells = [];
+    }
+    /** The seven heads of the weekdays, from the locale's first day of the week. */
+    function weekdayHeads(weekStart) {
         let weekdayFormat;
         try { weekdayFormat = new Intl.DateTimeFormat(locale(), { weekday: "short", timeZone: "UTC" }); } catch { weekdayFormat = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }); }
+        const heads = [];
         for (let index = 0; index < 7; index++) {
             const weekday = (weekStart + index) % 7;
             const head = document.createElement("div"); head.className = "schedule-weekday"; head.setAttribute("role", "columnheader");
             // 2023-01-01 was a Sunday.
             head.textContent = weekdayFormat.format(new Date(Date.UTC(2023, 0, 1 + weekday)));
             if (weekday === 0) head.classList.add("sunday"); if (weekday === 6) head.classList.add("saturday");
-            cells.push(head);
+            heads.push(head);
         }
-        for (const cell of grid) {
-            const entries = byDate.get(cell.date) ?? [];
-            const info = dayCellSummary(entries);
-            const button = document.createElement("button"); button.type = "button"; button.className = "schedule-day"; button.dataset.date = cell.date;
-            button.setAttribute("role", "gridcell");
-            if (!cell.inMonth) button.classList.add("outside");
-            if (cell.date === today) { button.classList.add("today"); button.setAttribute("aria-current", "date"); }
-            if (info.count) button.classList.add("has-entries");
-            const weekday = new Date(cell.date + "T00:00:00Z").getUTCDay();
-            if (weekday === 0) button.classList.add("sunday"); if (weekday === 6) button.classList.add("saturday");
-            const number = document.createElement("span"); number.className = "schedule-day-number"; number.textContent = String(cell.day);
-            button.append(number);
-            if (info.count) {
-                const items = document.createElement("span"); items.className = "schedule-day-items";
-                for (const line of info.lines) { const item = document.createElement("span"); item.className = "schedule-day-item"; item.textContent = line; items.append(item); }
-                if (info.more) { const more = document.createElement("span"); more.className = "schedule-day-more"; more.textContent = `+${info.more}`; items.append(more); }
-                const count = document.createElement("span"); count.className = "schedule-day-count"; count.textContent = String(info.count); count.setAttribute("aria-hidden", "true");
-                button.append(items, count);
-            }
-            button.setAttribute("aria-label", info.count ? `${dayTitle(cell.date)} — ${t("schedule.entryCount", { count: info.count })}` : dayTitle(cell.date));
-            button.title = info.count ? entries.map((entry) => `${entry.time} ${entry.summary}`).join("\n") : "";
-            button.addEventListener("click", () => openDay(cell.date));
-            cells.push(button);
-        }
+        return heads;
+    }
+    /** What a day with entries shows in its button: its first lines, how many more, and the count. */
+    function dayItems(info) {
+        const items = document.createElement("span"); items.className = "schedule-day-items";
+        for (const line of info.lines) { const item = document.createElement("span"); item.className = "schedule-day-item"; item.textContent = line; items.append(item); }
+        if (info.more) { const more = document.createElement("span"); more.className = "schedule-day-more"; more.textContent = `+${info.more}`; items.append(more); }
+        const count = document.createElement("span"); count.className = "schedule-day-count"; count.textContent = String(info.count); count.setAttribute("aria-hidden", "true");
+        return [items, count];
+    }
+    /** A day's button in the month's grid, opening the day. */
+    function dayButton(cell, entries, today) {
+        const info = dayCellSummary(entries);
+        const button = document.createElement("button"); button.type = "button"; button.className = "schedule-day"; button.dataset.date = cell.date;
+        button.setAttribute("role", "gridcell");
+        if (!cell.inMonth) button.classList.add("outside");
+        if (cell.date === today) { button.classList.add("today"); button.setAttribute("aria-current", "date"); }
+        if (info.count) button.classList.add("has-entries");
+        const weekday = new Date(cell.date + "T00:00:00Z").getUTCDay();
+        if (weekday === 0) button.classList.add("sunday"); if (weekday === 6) button.classList.add("saturday");
+        const number = document.createElement("span"); number.className = "schedule-day-number"; number.textContent = String(cell.day);
+        button.append(number);
+        if (info.count) button.append(...dayItems(info));
+        button.setAttribute("aria-label", info.count ? `${dayTitle(cell.date)} — ${t("schedule.entryCount", { count: info.count })}` : dayTitle(cell.date));
+        button.title = info.count ? entries.map((entry) => `${entry.time} ${entry.summary}`).join("\n") : "";
+        button.addEventListener("click", () => openDay(cell.date));
+        return button;
+    }
+    function renderCalendar() {
+        const today = todayIn(defaultZone);
+        if (!shownMonth) { const [year, month] = today.split("-").map(Number); shownMonth = { year, month }; }
+        const { year, month } = shownMonth;
+        showMonthLabel(year, month);
+        const weekStart = firstWeekday(locale());
+        const grid = monthGrid(year, month, weekStart);
+        const byDate = entriesByDate(documentState?.entries, grid[0].date, grid[grid.length - 1].date);
+        const cells = weekdayHeads(weekStart);
+        for (const cell of grid) cells.push(dayButton(cell, byDate.get(cell.date) ?? [], today));
         calendar.replaceChildren(...cells);
     }
     function renderDay() {

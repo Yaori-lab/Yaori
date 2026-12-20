@@ -233,6 +233,7 @@
     "skipped": "Already migrated, skipped — USERs: {users} · Characters: {characters} · groups: {groups} · chats: {chats} · API keys: {apiKeys}",
     "chat": "{title}: imported {imported} (already there: {already} · by non-members: {notMembers})",
     "notStarted": "Characters that are not running take the chats into their memory once started (Launcher start-all, or the Character's start.cmd).",
+    "userImageNotMigrated": "{name} ({id}) is in Yaori, but its picture could not be migrated. Run the migration again to send only the picture (the USER is not created again).",
     "goldExperienceStopped": "“Add character” was started for this migration and has been shut down again.",
     "mergedYaoriCard": "{name}: merged into {id} (Yaori card kept)",
     "noUser": "{count} messages by personas that have no USER in Akane Chat were skipped (not imported).",

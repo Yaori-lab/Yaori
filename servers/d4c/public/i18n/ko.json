@@ -233,6 +233,7 @@
     "skipped": "이미 이전되어 생략: USER {users} · 캐릭터 {characters} · 그룹 {groups} · 채팅 {chats} · API 키 {apiKeys}",
     "chat": "{title}: {imported}건 가져옴(이미 가져옴 {already} · 멤버 외 발언 {notMembers})",
     "notStarted": "실행 중이 아닌 캐릭터는 Launcher(start-all) 또는 각 캐릭터의 start.cmd로 시작하면 채팅을 기억으로 가져옵니다.",
+    "userImageNotMigrated": "{name}({id})은(는) Yaori로 옮겨졌지만 이미지를 옮기지 못했습니다. 이전을 다시 실행하면 이미지만 다시 보냅니다(USER는 다시 만들지 않습니다).",
     "goldExperienceStopped": "이 이전을 위해 시작한 \"캐릭터 추가\"를 중지했습니다.",
     "mergedYaoriCard": "{name}: {id}에 통합(Yaori 캐릭터 카드 그대로)",
     "noUser": "Akane Chat에 USER가 없는 페르소나의 발언 {count}건은 가져오지 않고 건너뛰었습니다.",

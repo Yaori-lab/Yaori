@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Arquivo que você já tem: nada é baixado.",
   "imageCatalogRecommended": "(recomendado)",
   "errorImageLicense": "Antes de configurar, concorde com a licença do modelo (marque a caixa).",
+  "errorPlanNotAgreed": "O que seria configurado não é a lista que foi aceita (o que é instalado e suas licenças e termos), então nada foi configurado. Comece de novo e confira a lista exibida.",
   "embeddingSection": "Embedding",
   "placeThisPc": "Este PC",
   "placeRemote": "Servidor local / outro PC",

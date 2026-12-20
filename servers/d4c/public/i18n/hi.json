@@ -233,6 +233,7 @@
     "skipped": "पहले ही माइग्रेट हो चुके, छोड़े गए: USER {users} · पात्र {characters} · समूह {groups} · चैट {chats} · API कुंजियाँ {apiKeys}",
     "chat": "{title}: {imported} लिए गए (पहले से लिए गए {already} · गैर-सदस्यों के संदेश {notMembers})",
     "notStarted": "जो पात्र चालू नहीं हैं, वे Launcher (start-all) या अपने start.cmd से शुरू होने पर चैट को अपनी स्मृति में ले लेते हैं।",
+    "userImageNotMigrated": "{name} ({id}) Yaori में आ गया है, लेकिन उसकी तस्वीर माइग्रेट नहीं हो सकी। केवल तस्वीर फिर से भेजने के लिए माइग्रेशन दोबारा चलाएँ (USER दोबारा नहीं बनाया जाता)।",
     "goldExperienceStopped": "इस माइग्रेशन के लिए शुरू किया गया \"पात्र जोड़ें\" बंद कर दिया गया।",
     "mergedYaoriCard": "{name}: {id} में विलय (Yaori का पात्र कार्ड वैसा ही)",
     "noUser": "जिन पर्सोना का Akane Chat में कोई USER नहीं है, उनके {count} संदेश नहीं लिए गए, छोड़ दिए गए।",

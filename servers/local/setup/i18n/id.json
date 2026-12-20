@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Berkas yang sudah ada: tidak ada yang diunduh.",
   "imageCatalogRecommended": "(disarankan)",
   "errorImageLicense": "Setujui lisensi model (kotak centang) sebelum penyiapan.",
+  "errorPlanNotAgreed": "Yang akan dipasang bukan daftar yang disetujui (yang dipasang beserta lisensi dan ketentuannya), jadi tidak ada yang dipasang. Mulai lagi dan periksa daftar yang ditampilkan.",
   "embeddingSection": "Embedding",
   "placeThisPc": "PC ini",
   "placeRemote": "Server lokal / PC lain",

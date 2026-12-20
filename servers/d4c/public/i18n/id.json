@@ -233,6 +233,7 @@
     "skipped": "Sudah dimigrasikan, dilewati — USER: {users} · Karakter: {characters} · grup: {groups} · chat: {chats} · kunci API: {apiKeys}",
     "chat": "{title}: {imported} diimpor (sudah ada: {already} · pesan bukan anggota: {notMembers})",
     "notStarted": "Karakter yang tidak sedang berjalan akan memasukkan chat ke memorinya setelah dijalankan (Launcher start-all, atau start.cmd milik Karakter).",
+    "userImageNotMigrated": "{name} ({id}) sudah ada di Yaori, tetapi gambarnya tidak dapat dipindahkan. Jalankan migrasi lagi untuk mengirim gambarnya saja (USER tidak dibuat dua kali).",
     "goldExperienceStopped": "“Tambah Karakter” yang dijalankan untuk migrasi ini sudah dihentikan.",
     "mergedYaoriCard": "{name}: digabung ke {id} (kartu Yaori dipertahankan)",
     "noUser": "{count} pesan dari persona yang tidak memiliki USER di Akane Chat dilewati (tidak diimpor).",

@@ -1,7 +1,7 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, readdirSync, openSync, closeSync, fsyncSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readdirSync, openSync, closeSync,
   renameSync, rmSync, rmdirSync, statSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,11 @@ import { SERVER_DIRS, serverDir, charactersDir, characterSourceDir, launcherDir,
 // v0.8.17.0: the migration of an installation (migration.js) is a part of the update: planned with the check, done first by
 // the update. It lives here in deploy/ only, never in the product's programs. (v0.8.22.8 took it out; v0.8.22.13 put the
 // frame back: from 0.9 an update needs it. It has no step in 0.8.)
-import { planMigration, applyMigration, migrationLines } from './migration.js';
+// T123 (Y52-01): the migration's writes are kept in its backup, which is put back with the programs when the update fails.
+import {
+  planMigration, migrateInstallation, migrationLines, migrationBackupDir, openMigrationBackup, restoreMigrationBackup,
+  removeMigrationBackup, recoverMigrationBackups, writeFileWhole,
+} from './migration.js';
 // v0.8.20.18 (R10): what is stored is read through the one entry (the same file as the Launcher's): "none" is only a file that is
 // not there; one that cannot be read, is not JSON or has another shape is an error naming it.
 import { storedText, storedJson, storedObject, storedShape, requiredStoredObject, requiredStoredText } from './stored-file.cjs';
@@ -22,7 +26,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.8.23.69';
+export const TOOL_VERSION = '0.9.0';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -525,17 +529,8 @@ function withDeployLock(root, fn) {
   try { return fn(); } finally { if (existsSync(lock)) rmSync(lock); }
 }
 
-function writeAtomicJson(file, value) {
-  mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-    renameSync(tmp, file);
-  } catch (error) {
-    rmSync(tmp, { force: true });
-    throw error;
-  }
-}
+/** T123 (R13): written whole by the migration's one writer (a temporary file, synced, then renamed). */
+function writeAtomicJson(file, value) { writeFileWhole(file, `${JSON.stringify(value, null, 2)}\n`); }
 /** The Launcher's command line: `from`'s launcher.js, --shutdown to stop, and --base when it works on another installation. */
 function launcherArgs(root, action, from) {
   const base = samePath(from, root) ? [] : ['--base', launcherDir(root)];
@@ -624,12 +619,7 @@ function applyDataWrites(step) {
     renameSync(current, saved);
   }
   for (const [entry, content] of Object.entries(step.dataWrites ?? {})) {
-    const dest = path.join(step.target, entry);
-    mkdirSync(path.dirname(dest), { recursive: true });
-    const temp = `${dest}.${process.pid}.tmp`;
-    writeFileSync(temp, content, { encoding: 'utf8', flag: 'wx' });
-    const fd = openSync(temp, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temp, dest);
+    writeFileWhole(path.join(step.target, entry), content);
   }
 }
 function rollbackData(step) {
@@ -787,20 +777,34 @@ function assertJournalStep(root, journal, file, step) {
   if (step.dataEntries !== undefined && (step.type !== 'Independent Character' || !Array.isArray(step.dataEntries)
     || step.dataEntries.some((name) => typeof name !== 'string' || !DATA_ENTRY_RE.test(name)))) fail('Unsafe transaction data entry.');
 }
-function restorePreviousTransaction(root, lifecycle, ops = FS_OPS) {
-  const file = path.join(root, TRANSACTION_FILE);
-  if (!existsSync(file)) return;
+/** T123: the migration's backup a journal names is the one of its update (.yaori-migration-backup-<id> in the installation). */
+function assertJournalMigration(root, journal) {
+  if (journal.migrationBackup !== undefined && journal.migrationBackup !== migrationBackupDir(root, journal.id)) fail('Unsafe transaction directory.');
+}
+/** The programs of an update left behind: rolled back, or (committed) only cleaned up. Answers its migration's backup when committed (kept, not put back). */
+function restorePreviousPrograms(root, file, lifecycle, ops) {
   const journal = readJson(file);
   if (journal.schemaVersion !== 1 || journal.root !== root || !Array.isArray(journal.steps)) fail(`Unrecognized pending deploy journal: ${file}`);
   for (const step of journal.steps) assertJournalStep(root, journal, file, step);
-  if (journal.state !== 'committed') {
-    lifecycle.stop(root);
-    rollback(journal.steps, ops, () => writeAtomicJson(file, journal));
+  assertJournalMigration(root, journal);
+  if (journal.state === 'committed') {
     cleanup(journal.steps);
-  } else {
-    cleanup(journal.steps);
+    return journal.migrationBackup ?? null;
   }
-  rmSync(file);
+  lifecycle.stop(root);
+  rollback(journal.steps, ops, () => writeAtomicJson(file, journal));
+  cleanup(journal.steps);
+  return null;
+}
+/**
+ * A run cut off: its programs are rolled back (journal), then the migration's backup it left is put back (T123), so the old programs
+ * have the data as it was. A committed update's backup is only removed. The journal goes last.
+ */
+function restorePreviousTransaction(root, lifecycle, ops = FS_OPS) {
+  const file = path.join(root, TRANSACTION_FILE);
+  const committedBackup = existsSync(file) ? restorePreviousPrograms(root, file, lifecycle, ops) : null;
+  recoverMigrationBackups(root, committedBackup);
+  if (existsSync(file)) rmSync(file);
 }
 /**
  * The plan (the check): what the update would change. v0.8.17.0: when the installation needs a migration (migration.js), the
@@ -823,16 +827,21 @@ function migrationOrProgramsPlan(root, dryRun, releaseRoot, migration) {
  * v0.8.17.0: the migration comes first, with the installation stopped by its own Launcher (v0.8.17.1: the steps that
  * Launcher needs before it can stop come before the stop). T196: only this stop is the installed Launcher's: it reads the
  * installation as it was before the migration (0.8.23.66 asked it to stop again after the migration had renamed what it reads to
- * Yaori's names, and the update failed with the installation half renamed). A failure in it stops the update before anything of the update has
- * begun, and the next run plans the steps that remain. Answers the migration and that stop (null when there was nothing to do).
+ * Yaori's names, and the update failed with the installation half renamed). T123 (Y52-01): every write is kept in `backup`; a
+ * failure in the migration (or in that stop) puts back what it wrote and stops the update before anything of the programs has begun.
+ * Answers the migration done and that stop (null when there was nothing to do).
  */
-function migrateFirst(root, releaseRoot, lifecycle, migrationOptions) {
-  const migration = planMigration(root, releaseRoot, migrationOptions);
-  if (!migration.steps.length) return { migration, stop: null };
-  applyMigration(migration, { phase: 'beforeStop' });
-  const stop = lifecycle.stop(root, root);
-  applyMigration(migration, { phase: 'afterStop' });
-  return { migration, stop };
+function migrateFirst(root, releaseRoot, lifecycle, migrationOptions, backup) {
+  try {
+    const { steps, stop } = migrateInstallation(root, releaseRoot, migrationOptions, { backup, stop: () => lifecycle.stop(root, root) });
+    return { migration: { steps, warnings: [] }, stop };
+  } catch (e) { putMigrationBack(root, backup, e); throw e; }
+}
+/** T123 (Y52-01): what the migration wrote is put back (a failed migration, or an update that failed after it). */
+function putMigrationBack(root, backup, e) {
+  try { restoreMigrationBackup(root, backup.dir); } catch (restoreError) {
+    fail(`Deploy failed and the migration could not be put back (its backup is kept for the next run): ${restoreError.message}; original error: ${e.message}`);
+  }
 }
 /** Whether any of these stops found the installation running (it is started again at the end then). */
 const wasRunning = (...stops) => stops.some((stop) => Boolean(stop?.wasRunning));
@@ -891,6 +900,48 @@ function undoStoppedUpdate(e, root, lifecycle, staged, journalFile, journal, fsO
     fail(`Deploy failed; ${rollbackError.message}; original error: ${e.message}`);
   }
 }
+/**
+ * The programs' part of the update, after the migration: planned, staged, swapped inside the journal (which names the migration's
+ * backup, T123), Yaori started again when it was running. `run` holds what a failure has to undo (the staged steps, the journal, whether
+ * the release's Launcher stopped it).
+ */
+function updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fsOps) {
+  const updates = buildPlan(root, releaseRoot);
+  const report = publicPlan(root, updates, false, releaseRoot, migrated.migration);
+  run.staged = stageUpdates(updates, run.id);
+  const { staged, journal, journalFile } = run;
+  journal.steps = journalSteps(staged);
+  writeAtomicJson(journalFile, journal);
+  const stopResult = current.stop(root);
+  run.stopped = true;
+  const restart = wasRunning(stopResult, migrated.stop); // also when the migration's stop found it running
+  planGuideWrites(staged, conciergeGuides(root, releaseRoot), report);
+  // v0.8.19.202: every step's list of finished moves is in the journal (empty) before the first item moves. It used to be
+  // set after the journal was written, so an update cut during the first entry's item-by-item move left a journal without
+  // the list, which the recovery read as "moved out whole" and removed what was still in place.
+  emptyMoveLists(staged);
+  journal.steps = journalSteps(staged);
+  journal.state = 'swapping';
+  writeAtomicJson(journalFile, journal);
+  swapPrograms(staged, journalFile, journal, fsOps);
+  journal.state = 'applied';
+  writeAtomicJson(journalFile, journal);
+  if (restart) lifecycle.start(root);
+  journal.state = 'committed';
+  writeAtomicJson(journalFile, journal);
+  return { report, restart };
+}
+/**
+ * A failed update: the programs rolled back (when the release's Launcher had stopped them; a rollback that fails keeps the journal
+ * and the migration's backup for the next run), then the migration put back (T123: the old programs never keep data of the new
+ * shape), then the staging and the journal removed.
+ */
+function undoFailedUpdate(e, root, current, run, fsOps) {
+  if (run.stopped) undoStoppedUpdate(e, root, current, run.staged, run.journalFile, run.journal, fsOps);
+  putMigrationBack(root, run.backup, e);
+  cleanup(run.staged);
+  if (existsSync(run.journalFile)) rmSync(run.journalFile);
+}
 /** The update. `options.migration` (tests): `steps` in place of the release's migration steps (migration.js MIGRATION_STEPS). */
 export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: (root, from) => launcherCommand(root, 'stop', from), start: (root) => launcherCommand(root, 'start') }, { releaseRoot = DEFAULT_RELEASE_ROOT, migration: migrationOptions, fsOps = FS_OPS } = {}) {
   const { root, dryRun } = parseArgs(argv);
@@ -899,50 +950,28 @@ export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: 
   // may be older: of 0.8.23.58 and before it reads the names of before); so every other stop is the release's Launcher's, on the installation.
   const current = { stop: (target) => lifecycle.stop(target, releaseRoot) };
   return withDeployLock(root, () => {
-  // A crash during code swap can be resolved on the next invocation without touching data.
+  // A crash during code swap (or during the migration) can be resolved on the next invocation.
   restorePreviousTransaction(root, current, fsOps);
   assertInstallation(root, releaseRoot);
-  const migrated = migrateFirst(root, releaseRoot, lifecycle, migrationOptions);
-  const updates = buildPlan(root, releaseRoot);
-  const report = publicPlan(root, updates, false, releaseRoot, migrated.migration);
   const id = randomBytes(8).toString('hex');
+  const backup = openMigrationBackup(root, id);
+  const migrated = migrateFirst(root, releaseRoot, lifecycle, migrationOptions, backup);
   const journalFile = path.join(root, TRANSACTION_FILE);
-  const staged = stageUpdates(updates, id);
-  const journal = { schemaVersion: 1, id, root, state: 'prepared', steps: journalSteps(staged) };
-  let stopped = false;
-  let restart = false;
-  try {
-    writeAtomicJson(journalFile, journal);
-    const stopResult = current.stop(root);
-    stopped = true;
-    restart = wasRunning(stopResult, migrated.stop); // also when the migration's stop found it running
-    planGuideWrites(staged, conciergeGuides(root, releaseRoot), report);
-    // v0.8.19.202: every step's list of finished moves is in the journal (empty) before the first item moves. It used to be
-    // set after the journal was written, so an update cut during the first entry's item-by-item move left a journal without
-    // the list, which the recovery read as "moved out whole" and removed what was still in place.
-    emptyMoveLists(staged);
-    journal.steps = journalSteps(staged);
-    journal.state = 'swapping';
-    writeAtomicJson(journalFile, journal);
-    swapPrograms(staged, journalFile, journal, fsOps);
-    journal.state = 'applied';
-    writeAtomicJson(journalFile, journal);
-    if (restart) lifecycle.start(root);
-    journal.state = 'committed';
-    writeAtomicJson(journalFile, journal);
-  } catch (e) {
-    if (stopped) undoStoppedUpdate(e, root, current, staged, journalFile, journal, fsOps);
-    cleanup(staged);
-    if (existsSync(journalFile)) rmSync(journalFile);
+  const run = { id, backup, journalFile, staged: [], stopped: false,
+    journal: { schemaVersion: 1, id, root, state: 'prepared', steps: [], ...(migrated.migration.steps.length ? { migrationBackup: backup.dir } : {}) } };
+  let done;
+  try { done = updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fsOps); } catch (e) {
+    undoFailedUpdate(e, root, current, run, fsOps);
     throw e;
   }
   // Post-commit cleanup is retryable; do not undo committed code if cleanup alone fails.
-  cleanup(staged);
+  cleanup(run.staged);
+  removeMigrationBackup(backup);
   rmSync(journalFile);
   const reportDir = path.join(root, 'deploy', 'data');
   mkdirSync(reportDir, { recursive: true });
-  writeAtomicJson(path.join(reportDir, 'deploy-latest.json'), { ...report, deployedAt: new Date().toISOString(), autoRestarted: restart });
-  return { ...report, autoRestarted: restart };
+  writeAtomicJson(path.join(reportDir, 'deploy-latest.json'), { ...done.report, deployedAt: new Date().toISOString(), autoRestarted: done.restart });
+  return { ...done.report, autoRestarted: done.restart };
   });
 }
 

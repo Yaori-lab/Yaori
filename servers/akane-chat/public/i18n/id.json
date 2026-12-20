@@ -76,6 +76,8 @@
     "profilePlaceholder": "Profil dasar USER",
     "profileHint": "Profil diberitahukan sebagai informasi dasar yang boleh diketahui siapa saja kepada Karakter yang menjadi lawan bicara di chat (di chat grup: Karakter yang ikut serta). Jangan tulis hal yang tidak ingin diketahui.",
     "imageHint": "Gambar USER disimpan oleh Akane Chat.",
+    "imageNotSaved": "Profil sudah disimpan, tetapi gambar avatar tidak dapat disimpan: {message}",
+    "imageRetry": "Kirim ulang gambarnya saja",
     "sexLabel": "Jenis kelamin",
     "sexUnspecified": "Belum diatur",
     "male": "Pria",

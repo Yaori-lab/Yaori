@@ -5,16 +5,21 @@
 // confirmation, then updates the programs as always. Every step is planned only when its condition still holds, so a migration
 // that stopped half way continues on the next run, and an installation that needs nothing gets no step and no note.
 //
-// v0.8.19.211: the steps for the installations of 0.8.19.207 and before are gone (every installation of 0.8 runs a later
-// version). What stays is the frame: the plan (MIGRATION_STEPS), the actions a step may take (STEP_ACTIONS), the lines of the
-// report, and the helpers a step of a later release uses, such as modelsFileSteps for a change of config/models.json.
-// A new step: a function (root, releaseRoot) => steps, added to MIGRATION_STEPS, with its test in deploy/test.
-// v0.8.22.13: the frame is back (it was taken out in 0.8.22.8): from 0.9 an update has to be able to bring an installation's
-// files to what a release needs. It holds no step for the data of 0.8: MIGRATION_STEPS is empty.
-import { cpSync, copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+// T123 (0.8.23.70): each entry of MIGRATION_STEPS carries the version whose release changed the shape it brings an installation to.
+// An installation runs, in the order of the versions, the entries newer than its installed version (the oldest version among its
+// programs' package.json) and not newer than the release's version (the version of the release's independent-character-source, the
+// one the update gives every Character). The update plans each entry on the files as the entries before it left them.
+// Y52-01: every file the migration writes is written whole (a temporary file, synced, then renamed over it), and before its first
+// write the file as it was (or that it was not there) is kept in the migration's backup inside the installation
+// (.yaori-migration-backup-<id>/, with its journal written before each write). A migration that fails, or an update that fails after
+// it, puts every file back; the update removes the backup when it is committed; a run cut off leaves it, and the next run puts it
+// back (or, the update's journal saying committed, removes it).
+// A new step: { version, plan: (root, releaseRoot) => steps }, added to MIGRATION_STEPS, with its test in deploy/test.
+import { randomUUID } from 'node:crypto';
+import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
-import { storedJson, storedJsonOf, storedObject, storedText } from './stored-file.cjs';
+import { storedJson, storedJsonOf, storedObject, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
 
 const exists = (p) => existsSync(p);
 const isDir = (p) => exists(p) && statSync(p).isDirectory();
@@ -50,7 +55,9 @@ export function modelsFileSteps(root, before, change) {
     if (typeof pkg?.version !== 'string' || !versionBefore(pkg.version, before)) continue;
     const modelsFile = path.join(dir, 'config', 'models.json');
     const models = readJsonSoft(modelsFile);
-    if (!Array.isArray(models?.models)) continue;
+    if (models === null) continue;
+    // T123 (R10): a models.json whose models is not a list is not skipped; it is an error naming the file
+    if (!Array.isArray(models.models)) throw new Error(`The installed models file has no list of models: ${modelsFile}`);
     const text = change(models, modelsFile);
     if (text) steps.push({ text, write: [modelsFile, `${JSON.stringify(models, null, 2)}\n`] });
   }
@@ -145,40 +152,159 @@ export function yaoriNames(root) {
   ];
 }
 
-/** The steps of this release, in order. Each is (root, releaseRoot) => steps. */
-export const MIGRATION_STEPS = Object.freeze([removeKreaImageModels, yaoriNames]);
+/**
+ * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
+ * installation to; `plan(root, releaseRoot)` answers the steps while its condition holds. yaoriNames is of 0.8.23.69: its part for
+ * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
+ */
+export const MIGRATION_STEPS = Object.freeze([
+  Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
+  Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
+]);
+
+const programVersionOf = storedShape({ version: 'string' });
+/** The version a program's package.json gives (an error naming it when it cannot be read or has none). */
+const programVersion = (file) => storedJson(file, programVersionOf).version;
+/** The installation's version: the oldest among its programs' package.json. */
+function installedVersion(root) {
+  const versions = programDirs(root).map((dir) => path.join(dir, 'package.json')).filter(isFile).map(programVersion);
+  if (!versions.length) throw new Error(`No installed program of Yaori has a package.json: ${root}`);
+  return versions.reduce((oldest, version) => (versionBefore(version, oldest) ? version : oldest));
+}
+/** The release's version: the release's independent-character-source (what the update gives every Character). */
+function releaseVersion(releaseRoot) {
+  const file = path.join(characterSourceDir(releaseRoot), 'package.json');
+  if (!isFile(file)) throw new Error(`The release has no package.json of independent-character-source: ${file}`);
+  return programVersion(file);
+}
+/** The entries this installation needs, in the order of their versions: newer than the installation, not newer than the release. */
+export function dueMigrationSteps(root, releaseRoot, { steps = MIGRATION_STEPS } = {}) {
+  if (!isDir(launcherDir(root)) || !isDir(charactersDir(root))) throw new Error(`The selected folder does not look like an installed Yaori (launcher / independent-characters not found): ${root}`);
+  const from = installedVersion(root), to = releaseVersion(releaseRoot);
+  return steps.filter((entry) => versionBefore(from, entry.version) && !versionBefore(to, entry.version))
+    .sort((a, b) => (versionBefore(a.version, b.version) ? -1 : Number(versionBefore(b.version, a.version))));
+}
 
 /**
  * The migration an installation needs: { steps, warnings }. No step: nothing to migrate. Throws when the folder is not an
- * installed Yaori.
+ * installed Yaori. Every entry is planned on the files as they are now (the check's report).
  */
-export function planMigration(root, releaseRoot, { steps = MIGRATION_STEPS } = {}) {
-  if (!isDir(launcherDir(root)) || !isDir(charactersDir(root))) throw new Error(`The selected folder does not look like an installed Yaori (launcher / independent-characters not found): ${root}`);
-  return { steps: steps.flatMap((plan) => plan(root, releaseRoot)), warnings: [] };
+export function planMigration(root, releaseRoot, options = {}) {
+  return { steps: dueMigrationSteps(root, releaseRoot, options).flatMap(({ plan }) => plan(root, releaseRoot)), warnings: [] };
 }
 
+/** A file written whole: `fill` writes a temporary file beside it, which is synced and renamed over it (never half a file). */
+function replaceWhole(file, fill) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    fill(temp);
+    const fd = openSync(temp, 'r+');
+    try { fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(temp, file);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
+}
+/** Writes a file whole (Deploy's journals and data writes too). */
+export function writeFileWhole(file, content) { replaceWhole(file, (temp) => writeFileSync(temp, content, { flag: 'wx' })); }
+const copyFileWhole = (from, to) => replaceWhole(to, (temp) => copyFileSync(from, temp, constants.COPYFILE_EXCL));
+
+const BACKUP_PREFIX = '.yaori-migration-backup-';
+const BACKUP_NAME = /^\.yaori-migration-backup-[0-9a-f]{16}$/u;
+const BACKUP_JOURNAL = 'journal.json';
+/** The folder of a migration's backup in an installation (`id`: the update's, 16 hex digits). */
+export const migrationBackupDir = (root, id) => path.join(root, `${BACKUP_PREFIX}${id}`);
+/** A migration's backup, not yet on disk: its folder and journal are written before the first write. */
+export function openMigrationBackup(root, id) {
+  return { root, dir: migrationBackupDir(root, id), journal: { schemaVersion: 1, root, files: [] } };
+}
+/** Before a file's first write: the file as it is (or that it is not there) goes into the backup, then the journal says so. */
+function keepOriginal(backup, file) {
+  if (backup.journal.files.some((entry) => entry.file === file)) return;
+  const saved = isFile(file) ? String(backup.journal.files.length) : null;
+  if (saved !== null) copyFileWhole(file, path.join(backup.dir, saved));
+  backup.journal.files.push({ file, saved });
+  writeFileWhole(path.join(backup.dir, BACKUP_JOURNAL), `${JSON.stringify(backup.journal, null, 2)}\n`);
+}
+
+const backupJournalOf = storedShape({ schemaVersion: storedOneOf(1), root: 'string', files: [{ file: 'string', saved: storedOrNull('string') }] });
+const insideOf = (dir, file) => { const rel = path.relative(dir, file); return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel); };
+/** The files a backup's journal names: each inside the installation (not in the backup) and its kept copy in the backup. */
+function backupFiles(root, dir, journalFile) {
+  const journal = storedJson(journalFile, backupJournalOf);
+  if (journal === null) return []; // the journal comes before the first write: nothing was written
+  const safe = (entry) => insideOf(root, entry.file) && !insideOf(dir, entry.file)
+    && (entry.saved === null || (/^\d+$/u.test(entry.saved) && isFile(path.join(dir, entry.saved))));
+  if (journal.root !== root || !journal.files.every(safe)) throw new Error(`Unrecognized migration backup: ${journalFile}`);
+  return journal.files;
+}
+/** Puts back every file a migration wrote (as its backup kept it; one that was not there is removed), then removes the backup. Again gives the same. */
+export function restoreMigrationBackup(root, dir) {
+  if (!BACKUP_NAME.test(path.basename(dir)) || path.dirname(dir) !== root) throw new Error(`Unsafe migration backup: ${dir}`);
+  if (!isDir(dir)) return;
+  for (const entry of [...backupFiles(root, dir, path.join(dir, BACKUP_JOURNAL))].reverse()) {
+    if (entry.saved === null) { if (exists(entry.file)) rmSync(entry.file); } // not there before (nor, a write that failed, now)
+    else copyFileWhole(path.join(dir, entry.saved), entry.file);
+  }
+  rmSync(dir, { recursive: true, force: true });
+}
+/** The update is committed: its migration stays, its backup goes. */
+export function removeMigrationBackup(backup) { rmSync(backup.dir, { recursive: true, force: true }); }
+/** A run cut off left its migration's backup: it is put back, or only removed when it is `committedDir` (the update's journal says committed). */
+export function recoverMigrationBackups(root, committedDir = null) {
+  for (const name of readdirSync(root).filter((entry) => BACKUP_NAME.test(entry))) {
+    const dir = path.join(root, name);
+    if (dir === committedDir) rmSync(dir, { recursive: true, force: true });
+    else restoreMigrationBackup(root, dir);
+  }
+}
+
+// What a step may do: write a file (the only action any step has taken since 0.8.19.211; the others of the frame were never used
+// and are gone). With a backup, the file as it was is kept first.
 const STEP_ACTIONS = Object.freeze({
-  mkdir: (target) => mkdirSync(target, { recursive: true }),
-  rename: ([from, to]) => { mkdirSync(path.dirname(to), { recursive: true }); renameSync(from, to); },
-  replace: ([from, to]) => { rmSync(to, { recursive: true, force: true }); mkdirSync(path.dirname(to), { recursive: true }); cpSync(from, to, { recursive: true }); },
-  copyFile: ([from, to]) => { mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(from, to); },
-  write: ([file, content]) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, content); },
-  unlink: (file) => rmSync(file, { force: true }),
-  rmdir: (dir) => rmSync(dir, { recursive: true, force: true }),
+  write: ([file, content], backup) => { if (backup) keepOriginal(backup, file); writeFileWhole(file, content); },
 });
+const inPhase = (phase) => (step) => (phase === 'beforeStop' ? Boolean(step.beforeStop) : phase !== 'afterStop' || !step.beforeStop);
 /**
  * Does the steps of a plan. `phase`: 'beforeStop' does only the steps marked `beforeStop` (what must change before the
- * installed Launcher can stop Yaori), 'afterStop' the others; without it, all.
+ * installed Launcher can stop Yaori), 'afterStop' the others; without it, all. `backup` (openMigrationBackup): keeps what they change.
  */
-export function applyMigration(plan, { log = () => {}, phase } = {}) {
-  for (const step of plan.steps) {
-    if (phase === 'beforeStop' && !step.beforeStop) continue;
-    if (phase === 'afterStop' && step.beforeStop) continue;
-    log(`  - ${step.text}`);
+export function applyMigration(plan, { log = () => {}, phase, backup } = {}) {
+  const steps = plan.steps.filter(inPhase(phase));
+  for (const step of steps) {
     const kind = Object.keys(STEP_ACTIONS).find((name) => step[name] !== undefined);
     if (!kind) throw new Error(`Unknown migration step: ${step.text}`);
-    STEP_ACTIONS[kind](step[kind]);
+    log(`  - ${step.text}`);
+    STEP_ACTIONS[kind](step[kind], backup);
   }
+  return steps;
+}
+/**
+ * Every entry in order, each planned on the files as the entries before it left them, and its steps of `phase` done. Answers the
+ * steps done and how many were planned.
+ */
+function runPhase(root, releaseRoot, due, phase, backup) {
+  const run = { done: [], planned: 0 };
+  for (const { plan } of due) {
+    const steps = plan(root, releaseRoot);
+    run.planned += steps.length;
+    run.done.push(...applyMigration({ steps }, { phase, backup }));
+  }
+  return run;
+}
+/**
+ * The update's migration: the steps marked beforeStop, then `stop()` (the installed Launcher), then the others, each entry planned
+ * again after the stop (on what the entries before it wrote); every write kept in `backup`. Answers the steps done and what the stop
+ * answered ({ steps: [], stop: null }: nothing to do, nothing stopped).
+ */
+export function migrateInstallation(root, releaseRoot, options, { backup, stop }) {
+  const due = dueMigrationSteps(root, releaseRoot, options);
+  const before = runPhase(root, releaseRoot, due, 'beforeStop', backup);
+  if (!before.planned) return { steps: [], stop: null };
+  const stopped = stop();
+  return { steps: [...before.done, ...runPhase(root, releaseRoot, due, 'afterStop', backup).done], stop: stopped };
 }
 
 /** The lines of a plan or a report (its steps as objects or, in the public plan, as their texts): what the migration does (or did) and the notes for afterwards. */

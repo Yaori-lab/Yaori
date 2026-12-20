@@ -209,18 +209,34 @@ function updateReproductiveVisibility() {
 }
 function setReproductiveFields(reproductive, sex) {
     const r = reproductive ?? {};
+    setStageFields(r, sex);
+    setCycleFields(r.menstrualCycle);
+    setPregnancyFields(r.pregnancy);
+    setMenopauseFields(r.menopause);
+}
+/** T54 (from setReproductiveFields): the female and male stages (a card of one sex keeps its stage under stage). */
+function setStageFields(r, sex) {
     $r("female-stage").value = (sex === "female" ? r.stage : r.femaleStage) ?? "";
     $r("male-stage").value = (sex === "male" ? r.stage : r.maleStage) ?? "";
     $r("adult-pre-menarche").checked = r.adultPreMenarcheConfirmed === true;
-    $r("cycle-enabled").checked = r.menstrualCycle ? r.menstrualCycle.enabled !== false : false;
-    $r("cycle-baseline").value = r.menstrualCycle?.baselineDay1 ?? "";
-    $r("cycle-days").value = String(r.menstrualCycle?.cycleDays ?? 28);
-    $r("pregnancy-active").checked = r.pregnancy?.active === true;
-    $r("pregnancy-started").value = r.pregnancy?.startedOn ?? "";
-    $r("pregnancy-duration").value = String(r.pregnancy?.durationDays ?? 280);
-    $r("menopause-enabled").checked = r.menopause ? r.menopause.enabled !== false : false;
-    $r("menopause-started").value = r.menopause?.startedOn ?? "";
-    $r("menopause-ends").value = r.menopause?.endsOn ?? "";
+}
+/** T54 (from setReproductiveFields): the menstrual cycle fields. */
+function setCycleFields(cycle) {
+    $r("cycle-enabled").checked = cycle ? cycle.enabled !== false : false;
+    $r("cycle-baseline").value = cycle?.baselineDay1 ?? "";
+    $r("cycle-days").value = String(cycle?.cycleDays ?? 28);
+}
+/** T54 (from setReproductiveFields): the pregnancy fields. */
+function setPregnancyFields(pregnancy) {
+    $r("pregnancy-active").checked = pregnancy?.active === true;
+    $r("pregnancy-started").value = pregnancy?.startedOn ?? "";
+    $r("pregnancy-duration").value = String(pregnancy?.durationDays ?? 280);
+}
+/** T54 (from setReproductiveFields): the menopause fields. */
+function setMenopauseFields(menopause) {
+    $r("menopause-enabled").checked = menopause ? menopause.enabled !== false : false;
+    $r("menopause-started").value = menopause?.startedOn ?? "";
+    $r("menopause-ends").value = menopause?.endsOn ?? "";
 }
 /** What the save sends as `reproductive` (the server validates it); nothing while the section is hidden (the stored values stay). */
 function characterReproductivePayload() {

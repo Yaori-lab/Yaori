@@ -9,7 +9,7 @@
 // picture is Akane Chat's /users/<id>.png (through /api/chat), a Character's its card (Heaven's Door's own icon.png); without
 // one, the first letter of the name.
 import { installIconSelect } from "../icon-select.js";
-import { installFileButton, markDialogMode } from "../editor-dialog.js"; // v0.8.19.129: one look for add and edit
+import { installUserDialog, markDialogMode } from "../editor-dialog.js"; // v0.8.19.129: one look for add and edit; T99: the user dialog
 import { showPictureOnButton } from "../user-icons.js"; // v0.8.19.156: the picture in its button
 import { openPopupFrame } from "../popup-frame.js"; // v0.8.19.127: [Edit] and [+ Add] of a Character over this page (v0.8.19.128: the file Akane Chat has too)
 
@@ -88,26 +88,14 @@ export function installPeople({ t, request, level, showMessage }) {
     }
     async function reload() { data = await request(`${CHAT}/api/admin/config`); render(); }
 
-    // ---- users (the same dialog as Akane Chat's menu)
+    // ---- users (the same dialog as Akane Chat's menu; T99: editor-dialog.js installUserDialog, the profile and then the picture)
+    const userDialog = installUserDialog({ request, t, api: CHAT, saved: () => reload() });
     function openUserDialog(user = null) {
-        $("#user-dialog-title").textContent = t(user ? "user.editTitle" : "user.addTitle"); $("#user-original-id").value = user?.id || ""; $("#user-id").value = user?.id || ""; $("#user-id").disabled = Boolean(user);
-        $("#user-name").value = user?.name || ""; $("#user-birth-date").value = user?.birthDate || ""; $("#user-sex").value = user?.sex || ""; $("#user-profile").value = user?.profile || ""; userImage.clear(); $("#user-dialog-message").hidden = true;
+        userDialog.open(user);
         showUserPicture(user); // v0.8.19.156: the user's picture in [Avatar image]
-        markDialogMode($("#user-dialog"), !user, t); $("#user-dialog").showModal(); // v0.8.19.129: [Add] or [Save]
+        $("#user-dialog").showModal();
     }
     const showUserPicture = (user) => showPictureOnButton($("#user-image-choose"), userPictureOf(user), user?.name, t("user.imageButton")); // v0.8.19.156
-    const userImage = installFileButton($("#user-image-file"), $("#user-image-choose"), $("#user-image-name")); // v0.8.19.129: [User image]
-    $("#user-form").addEventListener("submit", async (event) => {
-        event.preventDefault(); const original = $("#user-original-id").value;
-        const body = { id: $("#user-id").value.trim(), name: $("#user-name").value.trim(), birthDate: $("#user-birth-date").value, sex: $("#user-sex").value || undefined, profile: $("#user-profile").value.trim() };
-        const message = $("#user-dialog-message"); message.hidden = true;
-        try {
-            const saved = await request(original ? `${CHAT}/api/admin/users/${encodeURIComponent(original)}` : `${CHAT}/api/admin/users`, { method: original ? "PUT" : "POST", ...jsonBody(body) });
-            const image = $("#user-image-file").files?.[0];
-            if (image) await request(`${CHAT}/api/admin/users/${encodeURIComponent(saved.id)}/image`, { method: "PUT", headers: { "Content-Type": "image/png" }, body: image });
-            $("#user-dialog").close(); await reload();
-        } catch (error) { message.textContent = error.message; message.hidden = false; }
-    });
 
     // ---- groups
     function renderGroupFolder(group = null) {

@@ -1,6 +1,6 @@
 # `models.json` 設定手冊
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.8.23.69
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.0
 
 ## 0. 開始之前：請使用畫面
 
@@ -537,6 +537,8 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 | `recallFloor` | 選填。想起的下限（0 到 1）：這個模型給出的相似度達到此值的記憶與知識成為其候選（沒有達到的時，從其一半開始）。未寫入時：dense（`openai`、`google`、`openai-compatible`、`router`）為 0.22，`sparse` 為 0（稀疏分數是共有 token 權重乘積的總和，而不是相似度，因此大於 0 的都是候選）。各模型給出相似度的方式不同，因此各有各的值。也可以在畫面上維數旁邊變更 |
 | `dense` | 選填。僅限 `sparse` 模型（布林值）。為 `true` 時，在同一個請求中向其伺服器要求密集向量；它與權重儲存在同一列中，想起時依排名合併權重的列表與密集向量的列表。變更後會重新建立記憶與知識。`false` 依寫入的保留（更新只新增未寫入的內容）。畫面上：進階設定中的「也使用密集向量（dense）」 |
 | `denseRecallFloor` | 選填。僅限 `sparse` 模型（0 到 1）。密集列表的下限；省略時為 0.22 |
+| `vision` | 選填。僅限 `google` 模型（true 或 false）。為 `true` 時，該模型也會為 Character 記住的圖片（在其聊天中貼上的 PNG）產生向量；它們與文字位於同一空間，因此可依圖片所顯示的內容找到圖片。省略時僅限文字 |
+| `visionLimits` | 選填，僅在 `vision` 為 `true` 時。交給模型的最大圖片（寫法同下文「visionLimits」；Google 模型只受 `maxBytes` 限制）。較大的圖片在傳送前會保持比例整體縮小。隨附的兩個模型的 `maxBytes` 為 14000000 |
 
 附帶七個：OpenAI 的 `text-embedding-3-small`（1536）與 `text-embedding-3-large`（3072），Google 的 `gemini-embedding-2` 的 1536 維與 3072 維，以及本機的 Qwen3-Embedding 0.6B（1024）、4B（2560）與 8B（4096）（Ollama 的模型名稱；寫入 `baseUrl` 前無法使用。要在這台 PC 上用 Ollama 執行，請在設定頁面「新增本機 AI 模型」的「Embedding」中安裝設定（它會安裝 Ollama、下載模型、確認 URL `http://127.0.0.1:11434/v1` 並設定）。在 LAN 內的其他 PC 上執行 Ollama 時：在那台 PC 的視窗中勾選「從 LAN 內的其他 PC 使用。」，在 Yaori 所在 PC 的「新增本機 AI 模型」的［本機伺服器／其他 PC］中輸入其位址並按［確認連線］，`baseUrl` 為 `http://<that PC's address>:11434/v1`）。可以新增任意數量的本機 LLM。本機模型的維數（`dimensions`）也可以在畫面上輸入。下限（`recallFloor`）七個附帶的都是 0.22。第八個是 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`（關鍵字的鍵；寫入您準備的伺服器的 `baseUrl` 後即可使用；「新增本機 AI 模型」的「Embedding」中的 BGE-M3 會在這台 PC 上安裝一個（該畫面會執行 `setup-bge-m3-sparse`）；永遠不會成為預設，只在勾選時使用；附帶時還帶有 `"dense": true, "denseRecallFloor": 0.22`，使用 BGE-M3 同一次計算得到的稀疏權重與密集向量（不使用 ColBERT）；`sparse` 模型的 `recallFloor` 未寫入時為 0）。
 

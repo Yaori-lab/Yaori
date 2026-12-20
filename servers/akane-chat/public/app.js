@@ -9,7 +9,7 @@ import { createI18n } from "./i18n-core.js";
 import { followModelIcons, loadUserIcons, companyOfEntry, onUserIconsChange, userIconUrl } from "./user-icons.js"; // v0.8.19.121: the user's own pictures
 import { installPartnerIcon } from "./partner-icon.js";
 import { alignModelChoices, COLUMN, priceColumns } from "./model-price.js"; // v0.8.19.133: the image models' prices in [Draw]
-import { installFileButton, markDialogMode, showHintSwitches } from "./editor-dialog.js"; // v0.8.19.129: one look for add and edit
+import { installUserDialog, showHintSwitches } from "./editor-dialog.js"; // v0.8.19.129: one look for add and edit; T99: the user dialog
 import { hidePopupWaiting, openPopupFrame, openScreenFrame, showPopupWaiting } from "./popup-frame.js"; // v0.8.19.157: openScreenFrame
 // v0.8.19.157: // v0.8.19.130: and the hourglass // v0.8.19.128: the menu's [Edit] and [+ Add] over this page
 import { installLocalServers } from "./local-servers.js"; // v0.8.18.5
@@ -778,13 +778,11 @@ function manageMessage(message, error = false) { if (error && message) alert(mes
 // Characters (v0.8.9.3.0) are added and edited on Heaven's Door's pages (v0.8.19.3, v0.8.19.130; v0.8.19.136: Akane Chat's own
 // "+ Add" dialog, character-editor.js, is gone).
 let services = null;
+// T99: the user dialog is editor-dialog.js's installUserDialog (the same as Heaven's Door's Settings page): the profile, then the picture
+const userDialog = installUserDialog({ request, t, saved: () => refreshInfo() }); // v0.8.19.9: the menu's pickers
 function openUserDialog(user = null) {
-    $("#user-dialog-title").textContent = t(user ? "user.editTitle" : "user.addTitle"); $("#user-original-id").value = user?.id || ""; $("#user-id").value = user?.id || ""; $("#user-id").disabled = Boolean(user);
-    $("#user-name").value = user?.name || ""; $("#user-birth-date").value = user?.birthDate || ""; $("#user-sex").value = user?.sex || ""; $("#user-profile").value = user?.profile || ""; userImage.clear(); $("#user-dialog-message").hidden = true;
-    markDialogMode($("#user-dialog"), !user, t); followUserHints(); $("#user-dialog").showModal(); // v0.8.19.129: [Add] or [Save], [Show descriptions]
+    userDialog.open(user); followUserHints(); $("#user-dialog").showModal(); // v0.8.19.129: [Show descriptions]
 }
-// v0.8.19.129: [User image] at the bottom left (no description), [Show descriptions] in the title row (ui.showHints, shared)
-const userImage = installFileButton($("#user-image-file"), $("#user-image-choose"), $("#user-image-name"));
 function drawUserHints(show) { $("#user-dialog").classList.toggle("hints-off", !show); showHintSwitches(show); }
 function followUserHints() { void request("/api/ui/hints").then((answer) => drawUserHints(answer.show === true)).catch(() => drawUserHints(false)); }
 $("#user-show-hints").addEventListener("change", (event) => {
@@ -1132,16 +1130,6 @@ $("#composer").addEventListener("submit", async (event) => {
 $("#input").addEventListener("input", () => { resizeInput(); updateSendButtonLabel(); });
 $("#input").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("#composer").requestSubmit(); }
-});
-
-$("#user-form").addEventListener("submit", async (event) => {
-    event.preventDefault(); const original = $("#user-original-id").value; const body = { id: $("#user-id").value.trim(), name: $("#user-name").value.trim(), birthDate: $("#user-birth-date").value, sex: $("#user-sex").value || undefined, profile: $("#user-profile").value.trim() };
-    const message = $("#user-dialog-message"); message.hidden = true;
-    try {
-        const saved = await request(original ? `/api/admin/users/${encodeURIComponent(original)}` : "/api/admin/users", { method: original ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        const image = $("#user-image-file").files?.[0]; if (image) await request(`/api/admin/users/${encodeURIComponent(saved.id)}/image`, { method: "PUT", headers: { "Content-Type": "image/png" }, body: image });
-        $("#user-dialog").close(); await refreshInfo(); // v0.8.19.9: the menu's pickers
-    } catch (e) { message.textContent = e.message; message.hidden = false; }
 });
 
 

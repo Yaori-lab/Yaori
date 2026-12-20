@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "手元のファイル：何もダウンロードしません。",
   "imageCatalogRecommended": "（お薦め）",
   "errorImageLicense": "セットアップの前に、モデルのライセンスに同意してください（チェック）。",
+  "errorPlanNotAgreed": "同意した一覧（入れるものとその規約・ライセンス）とセットアップする内容が違うため、何も入れませんでした。もう一度始めて、出た一覧を確かめてください。",
   "embeddingSection": "Embedding",
   "placeThisPc": "この PC",
   "placeRemote": "ローカルサーバ／別 PC",

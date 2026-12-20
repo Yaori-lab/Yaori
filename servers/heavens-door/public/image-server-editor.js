@@ -749,12 +749,13 @@ const catalogImageSize = (catalog, id, advice) => catalog.find((item) => item.id
  * T195 (only the window's [Set up] asked for the terms; "Install on this PC" installed without them, and the server ran a setup
  * without them): the one question before any setup of servers/local starts, from the screen's local-setup route
  * (`POST <setupUrl>/terms`, ui-backend.js terms): the question and what the choices install, each under its license or terms and
- * where to read them. True only when answered OK; an error when they cannot be had (then nothing starts).
+ * where to read them. T104: the plan asked (the answer's `plan`, which the run is given as `agreed`) when answered OK, else null;
+ * an error when they cannot be had (then nothing starts).
  */
 export async function agreedToTerms(apiJson, setupUrl, choices) {
-    const { question, lines } = await apiJson(`${setupUrl}/terms`, { method: "POST", body: JSON.stringify({ choices }) });
-    if (typeof question !== "string" || !Array.isArray(lines)) throw new Error("The terms of what the setup installs could not be read.");
-    return confirm(lines.length > 1 ? `${question}\n\n${lines.join("\n")}` : question); // the first line introduces the list
+    const { question, lines, plan } = await apiJson(`${setupUrl}/terms`, { method: "POST", body: JSON.stringify({ choices }) });
+    if (typeof question !== "string" || !Array.isArray(lines) || typeof plan !== "string") throw new Error("The terms of what the setup installs could not be read.");
+    return confirm(lines.length > 1 ? `${question}\n\n${lines.join("\n")}` : question) ? plan : null; // the first line introduces the list
 }
 /** "Install on this PC": a failure said under the panel (`view`: its words, progress, log and result). */
 function showSetupFailure({ t, progress, result }, message) {
@@ -762,17 +763,17 @@ function showSetupFailure({ t, progress, result }, message) {
 }
 /**
  * T195 (R24: out of the panel's [Install on this PC], by role): the setup started with `choices` once the licenses and terms of
- * what it installs were agreed to (agreedToTerms, as the window asks), the run told so (agreed: true); its id, or null when not
- * agreed or refused (said under the panel).
+ * what it installs were agreed to (agreedToTerms, as the window asks), the run told so (agreed: the plan agreed to, T104); its
+ * id, or null when not agreed or refused (said under the panel).
  */
 async function startedSetup({ apiJson, setupUrl }, view, choices) {
-    let agreed = false;
+    let agreed = null;
     try { agreed = await agreedToTerms(apiJson, setupUrl, choices); }
     catch (error) { showSetupFailure(view, error.message); }
     if (!agreed) return null;
     const { t, progress, log } = view;
     log.hidden = false; log.textContent = ""; progress.hidden = false; progress.textContent = t("localSetup.running");
-    try { return (await apiJson(`${setupUrl}/run`, { method: "POST", body: JSON.stringify({ choices, agreed: true }) })).id; }
+    try { return (await apiJson(`${setupUrl}/run`, { method: "POST", body: JSON.stringify({ choices, agreed }) })).id; }
     catch (error) { showSetupFailure(view, error.message); return null; }
 }
 /** T195 (R24: out of the panel's [Install on this PC], by role): the run `id` followed until it ends (its log from where it left off, its progress), then its result. */

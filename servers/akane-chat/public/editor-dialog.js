@@ -20,3 +20,53 @@ export function installFileButton(input, button, nameLine) {
 export function showHintSwitches(show) {
     for (const box of document.querySelectorAll("input[data-hints-switch]")) box.checked = show;
 }
+
+/**
+ * T99: the user / persona dialog (#user-dialog; Akane Chat's menu and Heaven's Door's Settings page show the same one). [Add] /
+ * [Save] saves the profile, then sends the picture chosen; the dialog closes once both are taken. When Akane Chat takes the
+ * profile and not the picture, the dialog stays open and says that only the picture failed (user.imageNotSaved), edits the saved
+ * user from then on (a second [Save] does not add it again) and offers [Send only the image again] (#user-image-retry), which
+ * sends the picture to that user. `api`: where Akane Chat's API is ("" in Akane Chat, "/api/chat" on Heaven's Door's page);
+ * `saved()`: what follows a save (the lists read again). Answers `open(user)`, which fills the dialog for a user (null: a new
+ * one) before the caller shows it.
+ */
+export function installUserDialog({ request, t, api = "", saved }) {
+    const $ = (selector) => document.querySelector(selector);
+    const userImage = installFileButton($("#user-image-file"), $("#user-image-choose"), $("#user-image-name")); // v0.8.19.129: [User image]
+    /** The dialog as the edit of `user` (also one it has just added) or as an addition: its title, the ID and [Save] or [Add]. */
+    function setMode(user) {
+        $("#user-dialog-title").textContent = t(user ? "user.editTitle" : "user.addTitle"); $("#user-original-id").value = user?.id || ""; $("#user-id").value = user?.id || ""; $("#user-id").disabled = Boolean(user);
+        markDialogMode($("#user-dialog"), !user, t);
+    }
+    /** What the dialog says (none: hidden); `retry`: with [Send only the image again]. */
+    function say(text, retry = false) {
+        const message = $("#user-dialog-message"); message.textContent = text; message.hidden = !text;
+        $("#user-image-retry").hidden = !retry;
+    }
+    async function sendImage(userId) {
+        const image = $("#user-image-file").files?.[0];
+        try { if (image) await request(`${api}/api/admin/users/${encodeURIComponent(userId)}/image`, { method: "PUT", headers: { "Content-Type": "image/png" }, body: image }); }
+        catch (error) { say(t("user.imageNotSaved", { message: error.message }), true); await saved(); return; }
+        $("#user-dialog").close(); await saved();
+    }
+    $("#user-form").addEventListener("submit", async (event) => {
+        event.preventDefault(); const original = $("#user-original-id").value;
+        const body = { id: $("#user-id").value.trim(), name: $("#user-name").value.trim(), birthDate: $("#user-birth-date").value, sex: $("#user-sex").value || undefined, profile: $("#user-profile").value.trim() };
+        say("");
+        try {
+            const user = await request(original ? `${api}/api/admin/users/${encodeURIComponent(original)}` : `${api}/api/admin/users`, { method: original ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+            setMode(user);
+            await sendImage(user.id);
+        } catch (error) { say(error.message); }
+    });
+    $("#user-image-retry").addEventListener("click", async () => {
+        say("");
+        try { await sendImage($("#user-original-id").value); } catch (error) { say(error.message); }
+    });
+    return {
+        open(user) {
+            setMode(user);
+            $("#user-name").value = user?.name || ""; $("#user-birth-date").value = user?.birthDate || ""; $("#user-sex").value = user?.sex || ""; $("#user-profile").value = user?.profile || ""; userImage.clear(); say("");
+        },
+    };
+}

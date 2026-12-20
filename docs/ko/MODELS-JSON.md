@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.8.23.69
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.0
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -537,6 +537,8 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 | `recallFloor` | 선택. 떠올리기의 하한(0~1): 이 모델로 유사도가 이 값 이상인 기억과 지식이 후보가 됩니다(어느 것도 미치지 못하면 그 절반부터). 적지 않았을 때: dense(`openai`, `google`, `openai-compatible`, `router`)는 0.22, `sparse`는 0(희소 점수는 유사도가 아니라 공통 토큰 가중치의 곱의 합이므로 0보다 크면 후보). 모델마다 유사도를 내는 방식이 다르므로 각자 따로 가집니다. 화면에서 차원 수 옆에서도 바꿀 수 있습니다 |
 | `dense` | 선택. `sparse` 모델만(불리언). `true`이면 같은 요청에서 서버에 밀집 벡터도 요청합니다. 가중치와 같은 행에 저장되며, 떠올릴 때는 가중치 목록과 밀집 벡터 목록을 순위로 합칩니다. 바꾸면 기억과 지식을 다시 만듭니다. `false`는 적은 대로 둡니다(업데이트는 적혀 있지 않은 것만 추가). 화면에서는 [고급 설정]의 "밀집 벡터(dense)도 사용" |
 | `denseRecallFloor` | 선택. `sparse` 모델만(0~1). 밀집 목록의 하한. 생략하면 0.22 |
+| `vision` | 선택. `google` 모델만 (true 또는 false). `true`이면 모델이 Character가 기억하는 그림(채팅에 붙여 넣은 PNG)의 벡터도 만든다. 단어와 같은 공간에 있으므로 그림이 보여 주는 내용으로 그림을 찾을 수 있다. 생략하면 단어만 |
+| `visionLimits` | 선택. `vision`이 `true`일 때만. 모델에 주는 가장 큰 그림(아래 "visionLimits"처럼 쓴다. Google 모델은 `maxBytes`만 적용). 더 큰 그림은 보내기 전에 모양을 유지한 채 통째로 축소된다. 동봉된 두 모델은 `maxBytes` 14000000 |
 
 7개를 동봉합니다: OpenAI `text-embedding-3-small`(1536)과 `text-embedding-3-large`(3072), Google `gemini-embedding-2`의 1536차원과 3072차원, 로컬 Qwen3-Embedding 0.6B(1024)·4B(2560)·8B(4096)(Ollama의 모델 이름. `baseUrl`을 적기 전에는 사용할 수 없습니다. 이 PC의 Ollama로 실행하려면 설정 페이지의 "로컬 AI 모델 추가"의 "Embedding"에서 설정하세요(Ollama 설치, 모델 다운로드, URL `http://127.0.0.1:11434/v1` 확인과 설정을 합니다). LAN 안의 다른 PC의 Ollama라면: 그 PC의 창에서 "다른 PC의 Yaori에서 사용(LAN에 공개)", Yaori PC의 "로컬 AI 모델 추가"의 [로컬 서버/다른 PC]에서 그 주소로 [연결 확인]을 하고, `baseUrl`은 `http://<that PC's address>:11434/v1`). 로컬 LLM은 몇 개든 추가할 수 있습니다. 로컬 모델의 차원 수(`dimensions`)는 화면에서도 입력할 수 있습니다. 하한(`recallFloor`)은 7개 모두 0.22로 동봉합니다. 8번째는 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`입니다(키워드의 열쇠. 준비한 서버의 `baseUrl`을 적으면 사용 가능. "로컬 AI 모델 추가"의 "Embedding"에 있는 BGE-M3가 이 PC에 설치합니다(그 화면이 `setup-bge-m3-sparse`를 실행). 기본값이 되는 일은 없으며 체크했을 때만 사용. `"dense": true, "denseRecallFloor": 0.22`도 함께 동봉하며, 같은 계산에서 나온 BGE-M3의 희소 가중치와 밀집 벡터를 사용합니다(ColBERT는 사용하지 않음). `sparse` 모델의 `recallFloor`는 적지 않으면 0).
 

@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Eine vorhandene Datei: Es wird nichts heruntergeladen.",
   "imageCatalogRecommended": "(empfohlen)",
   "errorImageLicense": "Stimmen Sie vor dem Einrichten der Lizenz des Modells zu (Kontrollkästchen).",
+  "errorPlanNotAgreed": "Was eingerichtet würde, ist nicht die Liste, der zugestimmt wurde (was installiert wird und seine Lizenzen und Bedingungen). Daher wurde nichts eingerichtet. Starten Sie erneut und prüfen Sie die angezeigte Liste.",
   "embeddingSection": "Embedding",
   "placeThisPc": "Dieser PC",
   "placeRemote": "Lokaler Server / anderer PC",

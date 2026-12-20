@@ -316,22 +316,36 @@ function referenceMode(model) {
     return [...(model.modelArgs || []), ...(model.extraArgs || [])].some((arg) => REFERENCE_MODEL_FILE.test(String(arg).split(/[\\/]/u).pop())) ? 'ref' : 'init';
 }
 
-/** v0.8.19.12: the width and height of PNG or JPEG bytes, or null for anything else (or a picture that cannot be read). */
-function pictureSize(bytes) {
-    if (bytes.length >= 24 && bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) && bytes.toString('latin1', 12, 16) === 'IHDR') return { type: 'png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+/** v0.8.19.12: the width and height of PNG or JPEG bytes, or null for anything else (or a picture that cannot be read). T54 (R24: at 20, split by role). */
+function pictureSize(bytes) { return pngSize(bytes) ?? jpegSize(bytes); }
+/** T54: a PNG's size, from its IHDR chunk; null when the bytes are not a PNG. */
+function pngSize(bytes) {
+    if (bytes.length < 24 || !bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes.toString('latin1', 12, 16) !== 'IHDR') return null;
+    return { type: 'png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+/** T54: a JPEG's size, from its first frame header; null when the bytes are not a JPEG, or its picture data or its end comes first. */
+function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
     let at = 2;
     while (at + 9 < bytes.length) {
-        if (bytes[at] !== 0xff) { at++; continue; }
-        const marker = bytes[at + 1];
-        if (marker === 0xff) { at++; continue; }
-        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { at += 2; continue; }
-        if (marker === 0xd9 || marker === 0xda) return null;
-        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { type: 'jpeg', width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
-        at += 2 + bytes.readUInt16BE(at + 2);
+        const found = jpegSegment(bytes, at);
+        if ('size' in found) return found.size;
+        at = found.next;
     }
     return null;
 }
+/** T54: what the JPEG bytes at `at` are: { size } (a frame header's size; null at the picture data or the end), else { next }, where to look next. */
+function jpegSegment(bytes, at) {
+    if (bytes[at] !== 0xff) return { next: at + 1 };
+    const marker = bytes[at + 1];
+    if (marker === 0xff) return { next: at + 1 }; // a fill byte
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) return { next: at + 2 }; // a marker without a length
+    if (marker === 0xd9 || marker === 0xda) return { size: null };
+    if (jpegFrameMarker(marker)) return { size: { type: 'jpeg', width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) } };
+    return { next: at + 2 + bytes.readUInt16BE(at + 2) };
+}
+/** T54: whether a JPEG marker starts a frame header (SOF0 to SOF15, not DHT, JPG or DAC). */
+function jpegFrameMarker(marker) { return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc; }
 
 /**
  * v0.8.19.12: the size of a picture drawn from a reference picture of `width` x `height`. v0.8.19.77 (pictures are not

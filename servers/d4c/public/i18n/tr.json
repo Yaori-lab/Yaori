@@ -233,6 +233,7 @@
     "skipped": "Zaten taşındığı için atlananlar — USER: {users} · Karakter: {characters} · grup: {groups} · sohbet: {chats} · API anahtarı: {apiKeys}",
     "chat": "{title}: {imported} mesaj alındı (zaten alınmış: {already} · üye olmayanların mesajları: {notMembers})",
     "notStarted": "Çalışmayan Karakterler, Launcher (start-all) ya da her Karakterin start.cmd dosyasıyla başlatıldığında sohbetleri belleğine alır.",
+    "userImageNotMigrated": "{name} ({id}) Yaori'ye taşındı, ancak resmi taşınamadı. Yalnızca resmi yeniden göndermek için taşımayı tekrar çalıştırın (USER yeniden oluşturulmaz).",
     "goldExperienceStopped": "Bu taşıma için başlatılan “Karakter ekle” durduruldu.",
     "mergedYaoriCard": "{name}: {id} ile birleştirildi (Yaori karakter kartı korundu)",
     "noUser": "Akane Chat'te USER'ı olmayan personaların {count} mesajı alınmadan atlandı.",

@@ -252,6 +252,18 @@ export async function catchUpChatHistory(
     }
 }
 
+/**
+ * v0.8.23.71 (T113; R10, R27): a committed message with an attachment reference that cannot be read is refused whole (the
+ * inbox answers Akane Chat with the error) and the error is in the log; it is not remembered without its attachments.
+ */
+function refuseUnreadableAttachments(record: Record<string, unknown>, chatId: string): void {
+    try { validateCanonicalAttachments(record); }
+    catch (error) {
+        console.error(`[ERROR] [IndependentCharacterIF] message.committed refused / chat=${chatId} / message=${String(record.id)} / ${error instanceof Error ? error.message : String(error)}`);
+        throw error;
+    }
+}
+
 /** v0.8.22.84 (R24, T54): what an inbox event leaves to do after the inbox answers it. */
 type InboxOutcome = { resyncNeeded: boolean; fresh: string[]; chatSyncActive: boolean | null };
 
@@ -401,7 +413,7 @@ export class IndependentCharacterPhase2Controller {
         const record = message as Record<string, unknown>;
         if (typeof record.id !== "string" || !record.id.trim()) throw new Error("Canonical message is missing id.");
         if (record.chatId !== envelope.chatId) throw new Error(`Canonical message ${record.id} has mismatched chatId.`);
-        validateCanonicalAttachments(record);
+        refuseUnreadableAttachments(record, envelope.chatId);
         const fresh = (await this.hooks.rememberMessages?.(envelope.chatId, [record]))?.fresh ?? [];
         return fresh;
     }

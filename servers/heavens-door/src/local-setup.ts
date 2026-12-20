@@ -9,7 +9,8 @@
  *   GET  <route>/detect            → what ui-backend.js detect writes (the GPUs, Ollama, Docker, the LAN addresses, ...); v0.8.19.199:
  *                                    the kept diagnosis of this PC, ?refresh=1 a new one
  *   POST <route>/run { choices, agreed } → { id, logFile } (409 while one runs; the choices are the window's, ui-backend.js planSteps;
- *                                    T195: 400 unless agreed is true, the terms asked first)
+ *                                    T195: 400 unless agreed, the terms asked first; T104: agreed is the `plan` of their answer, and
+ *                                    ui-backend.js run sets up nothing unless it is the plan of these choices)
  *   GET  <route>/status?id=&from=  → { id, running, lines, from, progress, result } (the log from `from`; result once it ended)
  *   GET  <route>/strings           → the setup window's words in the UI language (servers/local/setup/i18n, English filling in;
  *                                    v0.8.18.5: Akane Chat's "Local LLM" screen is the window's layout and words)
@@ -116,7 +117,10 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         try {
             const file = path.join(folder, "choices.json");
             fs.writeFileSync(file, JSON.stringify(choices));
-            return await ask("terms", [file]);
+            const answer = await ask("terms", [file]);
+            // T104: choices that cannot be set up are not asked: why, in the window's words (ui-backend.js termsAnswer)
+            if (typeof answer.error === "string") throw new LocalSetupError(400, answer.error);
+            return answer;
         } finally { fs.rmSync(folder, { recursive: true, force: true }); }
     }
     /** ui-backend.js <mode> <args...> <result.json> <language>, the result file read. */
@@ -142,8 +146,11 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         });
     }
 
-    /** Starts ui-backend.js run with the choices; refused (409) while one runs on this server. */
-    function start(choices: unknown): { id: string; logFile: string } {
+    /**
+     * Starts ui-backend.js run with the choices; refused (409) while one runs on this server. T104: with `plan`, the id of the plan
+     * agreed to (the terms' answer); the run sets up nothing when it is not the plan of these choices.
+     */
+    function start(choices: unknown, plan: string): { id: string; logFile: string } {
         requireBackend();
         setupChoicesOf(choices); // v0.8.22.96 (R13)
         if (current && current.exitCode === null && !current.error) throw new LocalSetupError(409, `A setup is running (started ${current.startedAt}); wait until it ends.`);
@@ -157,7 +164,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         fs.writeFileSync(run.choicesFile, JSON.stringify(choices, null, 2), "utf8");
         fs.rmSync(run.resultFile, { force: true });
         try {
-            const child = spawnImpl(node, [backend, "run", run.choicesFile, run.logFile, run.resultFile, languageNow()], { cwd: path.dirname(backend), stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+            const child = spawnImpl(node, [backend, "run", run.choicesFile, run.logFile, run.resultFile, languageNow(), plan], { cwd: path.dirname(backend), stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
             run.child = child;
             let stderr = "";
             // v0.8.19.202: only the end of what it wrote is kept (the last line is what is shown). The slice used to be taken
@@ -237,6 +244,8 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
 }
 
 export type LocalSetupRunner = ReturnType<typeof createLocalSetupRunner>;
+/** T104: the id of a plan (ui-backend.js setupPlan: a SHA-256 in hexadecimal). */
+const PLAN_ID = /^[0-9a-f]{64}$/u;
 /** v0.8.22.96 (R13: of the run and of its terms): the setup window's choices, an object, or a refusal (400). */
 function setupChoicesOf(choices: unknown): Record<string, unknown> {
     if (!choices || typeof choices !== "object" || Array.isArray(choices)) throw new LocalSetupError(400, "choices must be an object (the setup window's choices).");
@@ -335,9 +344,10 @@ async function handleSetupRunRoute(req: { method?: string; url?: string }, res: 
         await answerOrFail(res, json, async () => {
             const body = await localSetupBody(req, tools);
             // T195: a setup installs things under their licenses and terms; it starts only when the screen asked them and was
-            // answered yes (image-server-editor.js agreedToTerms sends agreed: true), from every screen alike
-            if (body.agreed !== true) throw new LocalSetupError(400, "The licenses and terms of what the setup installs were not agreed to (agreed: true after POST .../terms); nothing was started.");
-            json(res, 200, runner.start(body.choices));
+            // answered yes, from every screen alike. T104: agreed is the plan asked (image-server-editor.js agreedToTerms sends the
+            // `plan` of POST .../terms), which ui-backend.js run compares with the plan of the choices it is given
+            if (typeof body.agreed !== "string" || !PLAN_ID.test(body.agreed)) throw new LocalSetupError(400, "The licenses and terms of what the setup installs were not agreed to (agreed: the plan of POST .../terms); nothing was started.");
+            json(res, 200, runner.start(body.choices, body.agreed));
         });
         return true;
     }

@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "A file at hand: nothing is downloaded.",
   "imageCatalogRecommended": "(recommended)",
   "errorImageLicense": "Agree to the model's license (the check box) before setting up.",
+  "errorPlanNotAgreed": "What would be set up is not the list that was agreed to (what is installed and its licenses and terms), so nothing was set up. Start again and check the list shown.",
   "embeddingSection": "Embedding",
   "placeThisPc": "This PC",
   "placeRemote": "Local server / another PC",

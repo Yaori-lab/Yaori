@@ -76,6 +76,8 @@
     "profilePlaceholder": "USER 的基本簡介",
     "profileHint": "個人簡介會作為可以告訴任何人的基本資訊，告訴聊天中交談的角色（群組聊天中則是參與的角色）。請不要寫下不想讓人知道的事。",
     "imageHint": "USER 圖片由 Akane Chat 儲存。",
+    "imageNotSaved": "個人資料已儲存，但頭像圖片未能儲存：{message}",
+    "imageRetry": "僅重新傳送圖片",
     "sexLabel": "性別",
     "sexUnspecified": "未設定",
     "male": "男",

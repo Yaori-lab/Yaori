@@ -446,6 +446,8 @@ function renderJobReport() {
             ...r.chats.map((chat) => t("report.chat", { title: chat.title, imported: chat.imported, already: chat.alreadyThere, notMembers: chat.notMembers })),
             // v0.8.15.19 (B1): USER messages whose persona has no USER in Akane Chat are skipped, not imported.
             ...(r.noUser ? [t("report.noUser", { count: r.noUser })] : []),
+            // T99: a USER made without its picture (a later run sends only the picture)
+            ...(r.userImagesNotMigrated ? r.userImagesNotMigrated.map((item) => t("report.userImageNotMigrated", { name: item.name, id: item.id })) : []),
             t("preview.notImported", { hidden: r.notImported.hidden, swipes: r.notImported.swipesDropped, reasoning: r.notImported.reasoning, attachments: r.notImported.attachments, metadata: r.notImported.chatMetadata, empty: r.notImported.empty }),
         ];
         if (job.state === "done") lines.unshift(t("report.done"));

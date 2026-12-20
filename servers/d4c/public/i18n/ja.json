@@ -233,6 +233,7 @@
     "skipped": "移行済みのため省略: USER {users}・キャラ {characters}・グループ {groups}・チャット {chats}・APIキー {apiKeys}",
     "chat": "{title}: {imported} 件を取り込み（既に取り込み済み {already}・メンバー外の発言 {notMembers}）",
     "notStarted": "起動していないキャラは、Launcher（start-all）または各キャラの start.cmd で起動すると、チャットを記憶に取り込みます。",
+    "userImageNotMigrated": "{name}（{id}）は Yaori に移りましたが、画像を移せませんでした。もう一度移行すると、画像だけを送り直します（USER は重ねて作りません）。",
     "goldExperienceStopped": "この移行のために起動した「キャラの追加」を停止しました。",
     "mergedYaoriCard": "{name}: {id} に統合（Yaori のキャラカードのまま）",
     "noUser": "Akane Chat に USER がいないペルソナの発言 {count} 件は、取り込まずに飛ばしました。",

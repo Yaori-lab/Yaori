@@ -43,6 +43,8 @@ export type Job = {
         chatInProgress?: ChatReport & { notImported: ConversationStats };
         /** Gold Experience was started by D4C for this run and shut down again afterwards. */
         goldExperienceStopped?: boolean;
+        /** T99: the USERs that are in Yaori but whose picture could not be migrated (their ledger entry is not done; a later run tries the picture again). */
+        userImagesNotMigrated?: Array<{ id: string; name: string }>;
     };
     error: (Problem & { message: string }) | null;
     /** For resuming: the choices and the source files as they were when the plan was made (no key values). */
@@ -92,6 +94,7 @@ const JOB: StoredPart = {
         merged: [{ id: "string", name: "string", card: CARD }],
         skipped: { users: "whole", characters: "whole", groups: "whole", apiKeys: "whole", chats: "whole" },
         chats: [CHAT_REPORT], notImported: STATS, noUser: "whole", "chatInProgress?": { ...CHAT_REPORT, notImported: STATS }, "goldExperienceStopped?": "boolean",
+        "userImagesNotMigrated?": [NAMED],
     },
     error: storedOrNull({ ...PROBLEM, message: "string" }),
     selections: {
@@ -327,16 +330,21 @@ class MigrationRun {
         }
     }
 
-    /** 2. USERs. */
+    /**
+     * 2. USERs. T99: a USER made by an earlier run whose picture could not be migrated (its ledger entry not done) is not made
+     *    again; only its picture is sent again.
+     */
     async importUsers(): Promise<void> {
         const { job } = this;
         job.step = "users"; job.progress.users.total = job.resolved.users.length; await this.checkpoint();
         for (const user of job.resolved.users) {
             job.current = user.name; await this.checkpoint();
-            if (user.mode === "existing") { this.userIds.set(user.key, user.id); job.progress.users.done += 1; if (user.migrated) job.report.skipped.users += 1; continue; }
-            const done = this.already("user", user.key);
-            if (done) { this.userIds.set(user.key, done); if (!this.ours.users.has(done)) job.report.skipped.users += 1; job.progress.users.done += 1; continue; }
-            await this.createUser(user);
+            const id = user.mode === "existing" ? user.id : this.already("user", user.key);
+            if (id === null) { await this.createUser(user); continue; }
+            this.userIds.set(user.key, id);
+            if (user.mode === "existing" ? user.migrated : !this.ours.users.has(id)) job.report.skipped.users += 1;
+            await this.finishUserImage(user.key, id, user.name);
+            job.progress.users.done += 1;
         }
     }
 
@@ -348,12 +356,38 @@ class MigrationRun {
         const profile = persona?.profile || undefined; // v0.8.23.4.1 (T87): whole (until then 4,000 characters, as Akane Chat took then)
         await ctx.yaori.createUser({ id: user.id, name: user.name, ...(user.birthDate ? { birthDate: user.birthDate } : {}), ...(user.sex ? { sex: user.sex } : {}), ...(profile ? { profile } : {}) });
         this.existing.user.add(user.id);
-        if (persona?.avatarPath) {
-            try { const png = await readFile(persona.avatarPath); if (isCompletePng(png)) await ctx.yaori.putUserImage(user.id, imageOnlyPng(png)); }
-            catch { /* the USER exists; the default picture stays */ }
-        }
-        ctx.ledger.set(this.lkey(user.key), { kind: "user", yaoriId: user.id, done: true });
+        const pictureDone = !persona?.avatarPath || await this.migrateUserImage(user.id, user.name, persona.avatarPath);
+        ctx.ledger.set(this.lkey(user.key), { kind: "user", yaoriId: user.id, done: pictureDone });
         this.userIds.set(user.key, user.id); job.report.created.users.push({ id: user.id, name: user.name }); job.progress.users.done += 1;
+    }
+
+    /** T99: the picture of a USER an earlier run made without it (its ledger entry is this USER's and not done), sent again. */
+    private async finishUserImage(itemKey: string, id: string, name: string): Promise<void> {
+        const { ctx } = this;
+        const entry = ctx.ledger.get(this.lkey(itemKey));
+        if (entry?.kind !== "user" || entry.yaoriId !== id || entry.done !== false) return;
+        const avatarPath = ctx.snapshot.personas.find((p) => p.key === itemKey)?.avatarPath;
+        if (avatarPath && !(await this.migrateUserImage(id, name, avatarPath))) return;
+        ctx.ledger.set(this.lkey(itemKey), { kind: "user", yaoriId: id, done: true });
+    }
+
+    /**
+     * T99: a USER's picture sent to Akane Chat; false when it could not be (the USER stays, with the picture it had). The
+     * report names each USER whose picture is not migrated, once; one whose picture is sent at last leaves it.
+     */
+    private async migrateUserImage(id: string, name: string, avatarPath: string): Promise<boolean> {
+        const report = this.job.report;
+        let failure: string | null = null;
+        try {
+            const png = await readFile(avatarPath);
+            if (!isCompletePng(png)) throw new Error(`${avatarPath} is not a complete PNG.`);
+            await this.ctx.yaori.putUserImage(id, imageOnlyPng(png));
+        } catch (error) { failure = error instanceof Error ? error.message : String(error); }
+        const others = report.userImagesNotMigrated ? report.userImagesNotMigrated.filter((item) => item.id !== id) : [];
+        if (failure !== null) console.error(`[D4C] USER ${id} is in Yaori, but its picture could not be migrated: ${failure}`);
+        if (failure !== null || others.length) report.userImagesNotMigrated = [...others, ...(failure !== null ? [{ id, name }] : [])];
+        else delete report.userImagesNotMigrated;
+        return failure === null;
     }
 
     /**

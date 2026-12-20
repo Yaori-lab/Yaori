@@ -122,6 +122,7 @@
   "imageLicenseFileNote": "Fichier déjà sur ce PC : rien n'est téléchargé.",
   "imageCatalogRecommended": "(recommandé)",
   "errorImageLicense": "Acceptez la licence du modèle (case à cocher) avant de configurer.",
+  "errorPlanNotAgreed": "Ce qui serait installé n'est pas la liste acceptée (ce qui est installé, avec ses licences et conditions) ; rien n'a donc été installé. Recommencez et vérifiez la liste affichée.",
   "embeddingSection": "Embedding",
   "placeThisPc": "Ce PC",
   "placeRemote": "Serveur local / autre PC",

@@ -233,6 +233,7 @@
     "skipped": "Ignorados porque já foram migrados — USER: {users} · personagens: {characters} · grupos: {groups} · chats: {chats} · chaves de API: {apiKeys}",
     "chat": "{title}: {imported} importada(s) (já importadas: {already} · falas de não membros: {notMembers})",
     "notStarted": "Os personagens que não estão em execução levam os chats para a memória quando forem iniciados pelo Launcher (start-all) ou pelo start.cmd de cada personagem.",
+    "userImageNotMigrated": "{name} ({id}) está no Yaori, mas não foi possível migrar a imagem. Execute a migração novamente para enviar apenas a imagem (o USER não é criado de novo).",
     "goldExperienceStopped": "“Adicionar personagem”, iniciado para esta migração, foi encerrado.",
     "mergedYaoriCard": "{name}: unido a {id} (com o cartão de personagem do Yaori)",
     "noUser": "{count} mensagem(ns) de personas sem USER no Akane Chat foram ignoradas (não importadas).",
