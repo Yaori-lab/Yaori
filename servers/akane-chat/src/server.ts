@@ -15,6 +15,7 @@ import { appendImportedHistory, appendIndependentCharacterMessage, appendMessage
 import { chatIndexPath, closeAllChatIndexes, createChatIndex } from "./chat-index.ts";
 import { createMigrationGuard, MIGRATION_ALLOWED_PATHS } from "./migration-guard.ts";
 import { validateHistoryImport } from "./history-import.ts";
+import { AttachmentRefError } from "./attachment-ref.ts";
 import { AttachmentChatError, AttachmentMissingError, IMAGE_ATTACHMENT_EXTENSIONS, loadAttachmentBinary, loadAttachmentRef, loadAttachmentRefs, storeAttachment, SUPPORTED_ATTACHMENT_EXTENSIONS } from "./attachments.ts";
 import { getConversationLanguageState, notifyConversationLanguageFallbackChanged, observeUserConversationLanguage, resolveConversationLanguage, setConversationLanguageChangedListener, setConversationLanguageFallbackSource, setConversationLanguagePreference } from "./conversation-language.ts";
 import { chatSchedules, setScheduleChangedListener } from "./chat-schedule-runtime.ts";
@@ -1050,6 +1051,17 @@ async function getAttachment(req: IncomingMessage, res: ServerResponse, pathname
     return false;
 }
 
+/**
+ * The file of POST /api/attachments kept for its chat (its name and kind from the headers). v0.8.22.101 (T86): any size above 0.
+ * GPT audit 0.8.23.73 (A73-02): one the Characters would refuse is refused here (400, the code of what is wrong), nothing kept.
+ */
+async function keepUploadedAttachment(req: IncomingMessage, res: ServerResponse, chatId: string): Promise<void> {
+    const rawName = String(req.headers["x-file-name"] ?? ""); if (!rawName) throw new Error("x-file-name header is required.");
+    let fileName: string; try { fileName = decodeURIComponent(rawName); } catch { throw new Error("Attachment filename is invalid."); }
+    const mimeType = String(req.headers["content-type"] ?? "application/octet-stream").split(";", 1)[0]!.trim();
+    try { json(res, 201, await storeAttachment(fileName, mimeType, await readBody(req), chatId)); }
+    catch (error) { if (error instanceof AttachmentRefError) { json(res, 400, { error: error.message, code: error.code }); return; } throw error; }
+}
 /** v0.8.19.83: answers POST /api/attachments. */
 async function postAttachments(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     if (pathname === "/api/attachments" && req.method === "POST") {
@@ -1059,10 +1071,7 @@ async function postAttachments(req: IncomingMessage, res: ServerResponse, pathna
         const forChat = decodePathPart(String(req.headers["x-chat-id"] ?? "") || undefined);
         if (forChat === undefined) { json(res, 400, { error: "x-chat-id header is required.", code: "chat_required" }); return true; }
         reloadChats(true); if (!isChatId(forChat)) { json(res, 404, { error: "Chat not found" }); return true; } if (!memberAllowed(res, forChat)) return true;
-        const rawName = String(req.headers["x-file-name"] ?? ""); if (!rawName) throw new Error("x-file-name header is required.");
-        let fileName: string; try { fileName = decodeURIComponent(rawName); } catch { throw new Error("Attachment filename is invalid."); }
-        const mimeType = String(req.headers["content-type"] ?? "application/octet-stream").split(";", 1)[0]!.trim();
-        json(res, 201, await storeAttachment(fileName, mimeType, await readBody(req), forChat)); return true; // v0.8.22.101 (T86): any size
+        await keepUploadedAttachment(req, res, forChat); return true;
     }
     return false;
 }

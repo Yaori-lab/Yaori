@@ -45,6 +45,8 @@
     "correctedMark": "直した発言",
     "imageDialog": "画像",
     "attachmentTypeUnsupported": "このファイル形式には対応していません。",
+    "attachmentEmpty": "中身の無い（0 バイトの）ファイルは添付できません。",
+    "attachmentTypeInvalid": "ファイルの種類（MIME）の名前が長すぎるため、添付できません。",
     "waitingNote": "招待した相手の返事を待っています。誰かが参加すると発言できます。",
     "declinedNote": "招待した全員が辞退しました。グループの編集で招待し直すか、グループを削除できます。",
     "cyberizationQuestion": "{name}が電脳化を希望しています。同意して手術に同行しますか？",

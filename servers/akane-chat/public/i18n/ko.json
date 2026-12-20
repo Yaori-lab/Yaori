@@ -45,6 +45,8 @@
     "correctedMark": "수정됨",
     "imageDialog": "이미지",
     "attachmentTypeUnsupported": "이 파일 형식은 지원하지 않습니다.",
+    "attachmentEmpty": "빈 파일(0바이트)은 첨부할 수 없습니다.",
+    "attachmentTypeInvalid": "파일 형식(MIME) 이름이 너무 길어 첨부할 수 없습니다.",
     "waitingNote": "초대한 상대의 답을 기다리고 있습니다. 누군가 참여하면 발언할 수 있습니다.",
     "declinedNote": "초대한 모든 상대가 거절했습니다. 그룹 편집에서 다시 초대하거나 그룹을 삭제할 수 있습니다.",
     "cyberizationQuestion": "{name}이(가) 전뇌화를 희망하고 있습니다. 동의하고 수술에 동행하시겠습니까?",

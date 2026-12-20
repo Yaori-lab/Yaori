@@ -45,6 +45,8 @@
     "correctedMark": "Modificato",
     "imageDialog": "Immagine",
     "attachmentTypeUnsupported": "Questo tipo di file non è supportato.",
+    "attachmentEmpty": "Il file è vuoto (0 byte) e non può essere allegato.",
+    "attachmentTypeInvalid": "Il tipo del file (MIME) è troppo lungo; non può essere allegato.",
     "waitingNote": "In attesa della risposta degli invitati. Potrai scrivere non appena qualcuno si unirà.",
     "declinedNote": "Tutti gli invitati hanno rifiutato. Puoi invitarli di nuovo modificando il gruppo, oppure eliminare il gruppo.",
     "cyberizationQuestion": "{name} desidera essere cyberizzato. Acconsenti e lo accompagni all'intervento?",

@@ -45,6 +45,8 @@
     "correctedMark": "Bearbeitet",
     "imageDialog": "Bild",
     "attachmentTypeUnsupported": "Dieses Dateiformat wird nicht unterstützt.",
+    "attachmentEmpty": "Die Datei ist leer (0 Byte) und kann nicht angehängt werden.",
+    "attachmentTypeInvalid": "Der Dateityp (MIME) ist zu lang; die Datei kann nicht angehängt werden.",
     "waitingNote": "Warten auf die Antwort der Eingeladenen. Sie können schreiben, sobald jemand beitritt.",
     "declinedNote": "Alle Eingeladenen haben abgelehnt. Laden Sie über „Gruppe bearbeiten“ erneut ein oder löschen Sie die Gruppe.",
     "cyberizationQuestion": "{name} möchte kybernetisiert werden. Stimmen Sie zu und kommen Sie mit zur Operation?",

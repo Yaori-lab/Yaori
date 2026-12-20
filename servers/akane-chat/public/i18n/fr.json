@@ -45,6 +45,8 @@
     "correctedMark": "Modifié",
     "imageDialog": "Image",
     "attachmentTypeUnsupported": "Ce type de fichier n'est pas pris en charge.",
+    "attachmentEmpty": "Le fichier est vide (0 octet) et ne peut pas être joint.",
+    "attachmentTypeInvalid": "Le type du fichier (MIME) est trop long ; il ne peut pas être joint.",
     "waitingNote": "En attente de la réponse des personnes invitées. Vous pourrez écrire dès que quelqu'un aura rejoint.",
     "declinedNote": "Toutes les personnes invitées ont refusé. Vous pouvez inviter de nouveau en modifiant le groupe, ou supprimer le groupe.",
     "cyberizationQuestion": "{name} souhaite être cybernétisé. Acceptez-vous et l'accompagnez-vous à l'opération ?",

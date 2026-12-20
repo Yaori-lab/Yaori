@@ -45,6 +45,8 @@
     "correctedMark": "Düzenlendi",
     "imageDialog": "Resim",
     "attachmentTypeUnsupported": "Bu dosya türü desteklenmiyor.",
+    "attachmentEmpty": "Dosya boş (0 bayt) olduğu için eklenemez.",
+    "attachmentTypeInvalid": "Dosya türü (MIME) çok uzun olduğu için eklenemez.",
     "waitingNote": "Davet ettiğiniz kişilerin yanıtı bekleniyor. Biri katıldığında mesaj yazabilirsiniz.",
     "declinedNote": "Davet ettiğiniz herkes reddetti. Grubu düzenleyerek yeniden davet edebilir ya da grubu silebilirsiniz.",
     "cyberizationQuestion": "{name} sibernetikleşmek istiyor. Kabul edip ameliyata onunla birlikte gidiyor musunuz?",

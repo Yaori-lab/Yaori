@@ -45,6 +45,8 @@
     "correctedMark": "已編輯",
     "imageDialog": "圖片",
     "attachmentTypeUnsupported": "不支援這種檔案格式。",
+    "attachmentEmpty": "檔案是空的（0 位元組），無法附加。",
+    "attachmentTypeInvalid": "檔案類型（MIME）名稱過長，無法附加。",
     "waitingNote": "正在等待受邀對象的回覆。有人參加後就能發言。",
     "declinedNote": "所有受邀的對象都婉拒了。可以在群組的編輯中重新邀請，或刪除群組。",
     "cyberizationQuestion": "{name}希望進行電腦化。您同意並陪同前往手術嗎？",

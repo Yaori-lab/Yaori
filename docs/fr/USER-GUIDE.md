@@ -1,6 +1,6 @@
 # Yaori (nom provisoire), anciennement AkaneChat : guide d'utilisation
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.0 (Windows, Linux).
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.1.1 (Windows, Linux).
 
 Yaori (nom provisoire), anciennement AkaneChat, est un système de discussion dans lequel chaque personnage fonctionne comme un processus indépendant
 et converse avec le USER et les autres personnages tout en gardant lui-même sa mémoire et sa personnalité.

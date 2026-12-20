@@ -45,6 +45,8 @@
     "correctedMark": "已编辑",
     "imageDialog": "图像",
     "attachmentTypeUnsupported": "不支持此文件格式。",
+    "attachmentEmpty": "文件为空（0 字节），无法添加为附件。",
+    "attachmentTypeInvalid": "文件类型（MIME）名称过长，无法添加为附件。",
     "waitingNote": "正在等待受邀对象的回复。有人加入后即可发言。",
     "declinedNote": "受邀的所有人都已拒绝。可以在编辑群组时重新邀请，或删除群组。",
     "cyberizationQuestion": "{name}希望进行电子脑化。你同意并陪同其接受手术吗？",

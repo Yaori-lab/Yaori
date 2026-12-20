@@ -2,6 +2,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { AttachmentRef } from "./types.ts";
+import { checkAttachmentRef } from "./attachment-ref.ts";
 import { writeFileDurable } from "./durable-file.ts";
 import { storedCount, storedJson, storedOneOf, storedShape } from "./stored-file.ts";
 
@@ -25,8 +26,11 @@ function directory(id: string): string { if (!SAFE_ID.test(id)) throw new Error(
 export async function storeAttachment(fileName: string, mimeType: string, buffer: Buffer, chatId: string): Promise<AttachmentRef> {
     // v0.8.22.101 (T86: no limit on the size of what a Character reads): any size (was at most 10 MiB)
     if (typeof chatId !== "string" || !chatId) throw new Error("The chat of an attachment is required.");
-    const id = randomUUID(), name = safeName(fileName), dir = directory(id), type = String(mimeType || "application/octet-stream").slice(0, 200);
+    const id = randomUUID(), name = safeName(fileName), dir = directory(id), type = String(mimeType || "application/octet-stream");
     const ref: AttachmentRef = { id, name, mimeType: type, size: buffer.length };
+    // GPT audit 0.8.23.73 (A73-02): what the Characters would refuse to receive (an empty file, a kind over 160 characters, until then
+    // cut to 200) is not kept: the same check as theirs (attachment-ref.ts), an AttachmentRefError with the code of what is wrong
+    checkAttachmentRef(ref, "Attachment");
     await mkdir(dir, { recursive: true });
     await writeFileDurable(path.join(dir, "original"), buffer);
     await writeFileDurable(path.join(dir, "meta.json"), JSON.stringify({ version: 1, ...ref, chatId, originalFile: "original" }, null, 2) + "\n", "utf8");

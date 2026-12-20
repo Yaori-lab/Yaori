@@ -45,6 +45,8 @@
     "correctedMark": "Đã sửa",
     "imageDialog": "Hình ảnh",
     "attachmentTypeUnsupported": "Không hỗ trợ định dạng tệp này.",
+    "attachmentEmpty": "Tệp trống (0 byte) nên không thể đính kèm.",
+    "attachmentTypeInvalid": "Kiểu tệp (MIME) quá dài nên không thể đính kèm.",
     "waitingNote": "Đang chờ những người được mời trả lời. Khi có người tham gia, bạn có thể nhắn tin.",
     "declinedNote": "Tất cả những người được mời đã từ chối. Bạn có thể mời lại bằng cách sửa nhóm, hoặc xóa nhóm.",
     "cyberizationQuestion": "{name} mong muốn được điện não hóa. Bạn có đồng ý và đi cùng đến ca phẫu thuật không?",

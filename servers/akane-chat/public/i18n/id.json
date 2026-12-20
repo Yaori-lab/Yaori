@@ -45,6 +45,8 @@
     "correctedMark": "Diedit",
     "imageDialog": "Gambar",
     "attachmentTypeUnsupported": "Format berkas ini tidak didukung.",
+    "attachmentEmpty": "Berkas kosong (0 bita) dan tidak dapat dilampirkan.",
+    "attachmentTypeInvalid": "Jenis berkas (MIME) terlalu panjang; berkas tidak dapat dilampirkan.",
     "waitingNote": "Menunggu jawaban dari yang diundang. Anda bisa mengirim pesan setelah ada yang bergabung.",
     "declinedNote": "Semua yang diundang menolak. Undang lagi dengan mengedit grup, atau hapus grup.",
     "cyberizationQuestion": "{name} ingin menjalani sibernetisasi. Apakah Anda setuju dan mau menemaninya ke operasi?",

@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.0 (Windows, Linux).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.1.1 (Windows, Linux).
 
 Yaori (working title), formerly AkaneChat, is a chat system in which each Character runs as its own process and
 keeps its own memories and personality while talking with the USER and with other Characters.
@@ -679,7 +679,7 @@ The settings files (`config\settings.json`, `config\models.json`, `config\featur
 ## 9. The chat screen
 
 - **Talk list**: the chats (individual and group) the selected USER is a member of ([USERs and chat members](#users-and-chat-members)). Chats in the same folder are one row ([Folders in the talk list](#folders-in-the-talk-list)). Group invitations for the selected USER are shown at the top ([Groups](#groups)).
-- **Sending**: Enter sends, Shift+Enter adds a line break. Attach a file with 📎 (text, docx, epub, PDF, PNG; a PDF is read by an AI model that reads PDFs). One file can be attached to a send. There is no limit on a file's size. A very long text is read from its beginning as far as the Character's AI model can take at once, and the Character is told that it continues (the file is kept whole). Choosing again before sending replaces the file chosen before; to give several, send them separately (this is apart from the limits of RAG documents).
+- **Sending**: Enter sends, Shift+Enter adds a line break. Attach a file with 📎 (text, docx, epub, PDF, PNG; a PDF is read by an AI model that reads PDFs). One file can be attached to a send. An empty (0-byte) file, or one whose type (MIME) name is over 160 characters, cannot be attached (the reason is shown). There is no limit on a file's size. A very long text is read from its beginning as far as the Character's AI model can take at once, and the Character is told that it continues (the file is kept whole). Choosing again before sending replaces the file chosen before; to give several, send them separately (this is apart from the limits of RAG documents).
 - **[Speak] with no text and no attachment**: in a chat with an ordinary Character, pressing [Speak] with the input field empty leaves no empty USER message; it prompts the Character to speak (whether it replies is up to the Character).
 - **Editing your last message**: your newest message in the chat has [Edit] (also when a Character has already answered). Pressing it puts that message in the input field, with "Editing your last message" and [Cancel] above it. Sent, the edited message is added as a new message, and the earlier one is folded under "Before the edit" (open it to read it). The edited message is marked "Edited". The earlier message's attachments stay with it. [Cancel] or Esc goes back to ordinary input. The earlier message is not deleted, and the Characters are told that the new message corrects the same person's previous one (what they make of it is up to them).
 - **PNG images**: a PNG attachment is shown in the chat window as a picture (smaller; click for full size, click again or Esc to close).

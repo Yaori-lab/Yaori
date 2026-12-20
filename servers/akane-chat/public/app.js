@@ -94,11 +94,14 @@ function updateChatStatus() {
     if (!currentChat) return;
     const status = $("#chat-status"); status.textContent = chatStatusText(currentChat); status.title = independentCharacterStatusText();
 }
+/** The screen's words for an answer's code (the other refusals say the server's own words). */
+const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid" });
 async function request(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", ...options });
     const data = await response.json().catch(() => ({}));
     // v0.8.15.47: while D4C migrates, a change is refused (409 migration_in_progress) and the screen says so in its language.
-    if (!response.ok) throw new Error(data.code === "migration_in_progress" ? t("migration.blocked") : (data.error || response.statusText));
+    // GPT audit 0.8.23.73 (A73-02): an attachment refused (one the Characters could not receive) is said in the screen's language too
+    if (!response.ok) throw new Error(Object.hasOwn(ANSWER_TEXTS, String(data.code)) ? t(ANSWER_TEXTS[data.code]) : (data.error || response.statusText));
     return data;
 }
 function showScreen(id) { for (const screen of document.querySelectorAll(".screen")) screen.classList.toggle("active", screen.id === id); if (id === "talk-list-screen") offerConcierges(); }
@@ -766,6 +769,7 @@ function selectAttachment(file) {
     const extension = file && file.name.includes(".") ? file.name.slice(file.name.lastIndexOf(".")).toLowerCase() : "";
     const supported = info?.attachments?.supportedExtensions ?? [];
     if (file && supported.length && !supported.includes(extension)) { alert(t("chat.attachmentTypeUnsupported")); file = null; }
+    if (file && file.size === 0) { alert(t("chat.attachmentEmpty")); file = null; } // GPT audit 0.8.23.73 (A73-02): nothing to send
     if (!file) { clearAttachment(); return; }
     pendingAttachment = file; $("#attachment-preview").hidden = false; $("#attachment-preview-name").textContent = file.name; updateSendButtonLabel();
 }

@@ -4,7 +4,7 @@ import {
 } from "./attachments.ts";
 import { extractAttachmentTextFor } from "./attachment-pdf.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
-import { checkAttachmentRef } from "./akane-chat-state.ts";
+import { checkAttachmentRef } from "./attachment-ref.ts";
 
 const REQUEST_TIMEOUT_MS = 5_000;
 
@@ -22,7 +22,7 @@ function normalizeMimeType(value: string): string {
 }
 
 function validateRef(ref: AttachmentRef): void {
-    checkAttachmentRef(ref, "Attachment"); // v0.8.22.101 (R13): the one check (akane-chat-state.ts)
+    checkAttachmentRef(ref, "Attachment"); // v0.8.22.101 (R13): the one check (attachment-ref.ts)
 }
 
 async function readLimitedBody(response: Response, expectedLength: number): Promise<Buffer> {

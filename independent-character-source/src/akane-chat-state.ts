@@ -1,4 +1,5 @@
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
+import { checkAttachmentRef } from "./attachment-ref.ts";
 
 /**
  * v0.8.13.58: the Character keeps no copy of the bulletin board (data/chat-mirror is gone).
@@ -94,30 +95,6 @@ export function validateCanonicalAttachments(message: Record<string, unknown>): 
     if (message.attachments === undefined) return;
     if (!Array.isArray(message.attachments)) throw new Error("Canonical message attachments must be an array.");
     for (const raw of message.attachments) checkAttachmentRef(raw, "Canonical attachment");
-}
-
-/**
- * v0.8.22.101 (R13: one check of an attachment reference; until then written twice, here and in independent-character-phase5.ts
- * validateRef): its ID, name, kind and size, each an error that begins with `what` ("Canonical attachment ID is invalid.").
- * v0.8.22.101 (T86): any size above 0 (was at most 10 MiB).
- */
-export function checkAttachmentRef(raw: unknown, what: string): void {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${what} reference is invalid.`);
-    const ref = raw as Record<string, unknown>;
-    checkRefNaming(ref, what);
-    if (typeof ref.mimeType !== "string" || !ref.mimeType.trim() || ref.mimeType.length > 160) throw new Error(`${what} MIME type is invalid.`);
-    if (!Number.isSafeInteger(ref.size) || (ref.size as number) <= 0) throw new Error(`${what} size is invalid.`);
-}
-
-/**
- * A reference's ID and file name (a plain name: no folder, no control characters).
- * v0.8.23.2 (T101; no limit on size): a name of any length (was at most 240 characters).
- */
-function checkRefNaming(ref: Record<string, unknown>, what: string): void {
-    if (typeof ref.id !== "string" || !ref.id.trim() || ref.id.length > 256) throw new Error(`${what} ID is invalid.`);
-    if (typeof ref.name !== "string" || !ref.name.trim() || /[\\/\u0000-\u001f\u007f]/u.test(ref.name)) {
-        throw new Error(`${what} name is invalid.`);
-    }
 }
 
 function validateChat(snapshot: IndependentCharacterChatSnapshot, instanceId: string): void {

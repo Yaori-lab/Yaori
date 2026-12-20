@@ -45,6 +45,8 @@
     "correctedMark": "Edited",
     "imageDialog": "Picture",
     "attachmentTypeUnsupported": "This file type is not supported.",
+    "attachmentEmpty": "The file is empty (0 bytes) and cannot be attached.",
+    "attachmentTypeInvalid": "The file's type (MIME) is too long; it cannot be attached.",
     "waitingNote": "Waiting for the invited people to reply. You can post once someone joins.",
     "declinedNote": "Everyone you invited declined. Invite again by editing the group, or delete the group.",
     "cyberizationQuestion": "{name} wishes to be cyberized. Do you agree and go with them to the surgery?",

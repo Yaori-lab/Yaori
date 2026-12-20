@@ -27,20 +27,28 @@ function networkInterfaces() {
     try { return os.networkInterfaces(); } catch { return {}; }
 }
 
+/** 0.9.1 (R24, T54: lanAddresses, 20, by its roles): the length of an address's network prefix, from its CIDR or else its netmask. */
+function prefixBits(item) {
+    if (item.cidr && /\/(\d+)$/u.test(item.cidr)) return Number(item.cidr.split('/')[1]);
+    return String(item.netmask || '').split('.').reduce((count, part) => count + (Number(part).toString(2).match(/1/gu) || []).length, 0);
+}
+/** An interface's address as a private IPv4 address on the LAN with its network ({ address, network }), or null when it is not one. */
+function privateLanEntry(item) {
+    if (!item || item.internal || (item.family !== 'IPv4' && item.family !== 4) || !/^\d+\.\d+\.\d+\.\d+$/u.test(item.address)) return null;
+    const address = v4(item.address);
+    if (!PRIVATE_V4.some(([a, b, bits]) => (address >>> (32 - bits)) === (v4(a + '.' + b + '.0.0') >>> (32 - bits)))) return null;
+    const bits = prefixBits(item);
+    if (!(bits >= 8 && bits <= 32)) return null;
+    const mask = bits === 32 ? 0xffffffff : ((0xffffffff << (32 - bits)) >>> 0);
+    return { address: item.address, network: dotted((address & mask) >>> 0) + '/' + bits };
+}
 function lanAddresses(interfaces = networkInterfaces()) {
     const found = [];
     for (const [name, list] of Object.entries(interfaces || {})) {
         if (VIRTUAL_ADAPTER.test(name)) continue;
         for (const item of list || []) {
-            if (!item || item.internal || (item.family !== 'IPv4' && item.family !== 4) || !/^\d+\.\d+\.\d+\.\d+$/u.test(item.address)) continue;
-            const address = v4(item.address);
-            const isPrivate = PRIVATE_V4.some(([a, b, bits]) => (address >>> (32 - bits)) === (v4(a + '.' + b + '.0.0') >>> (32 - bits)));
-            if (!isPrivate) continue;
-            const bits = item.cidr && /\/(\d+)$/u.test(item.cidr) ? Number(item.cidr.split('/')[1]) : String(item.netmask || '').split('.').reduce((count, part) => count + (Number(part).toString(2).match(/1/gu) || []).length, 0);
-            if (!(bits >= 8 && bits <= 32)) continue;
-            const mask = bits === 32 ? 0xffffffff : ((0xffffffff << (32 - bits)) >>> 0);
-            const network = dotted((address & mask) >>> 0) + '/' + bits;
-            if (!found.some((entry) => entry.address === item.address)) found.push({ address: item.address, network });
+            const entry = privateLanEntry(item);
+            if (entry && !found.some((other) => other.address === entry.address)) found.push(entry);
         }
     }
     const rank = (entry) => (entry.address.startsWith('192.168.') ? 0 : entry.address.startsWith('10.') ? 1 : 2);
