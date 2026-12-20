@@ -1,0 +1,36 @@
+{
+    "title": "备份",
+    "note": "关闭此界面后，备份仍会继续。结果也会显示在设置页面的“备份”中。",
+    "stages": {
+        "starting-page": "正在准备…",
+        "preparing": "正在准备（统计文件数量，确认备份位置的可用空间）…",
+        "stopping": "正在停止聊天、角色、Heaven's Door 和 D4C…",
+        "copying": "正在复制…",
+        "pruning": "正在删除旧的定期备份…",
+        "restarting": "正在重新启动…"
+    },
+    "amount": "{bytes} / {total}（{files} / {totalFiles} 个文件）",
+    "elapsed": "已用时间 {time}",
+    "done": "备份已完成。",
+    "failed": "无法备份。",
+    "savedTo": "保存位置：{path}",
+    "removedOld": "已删除 {count} 个旧的定期备份。",
+    "removedPartial": "已删除复制到一半的文件夹。",
+    "restartFailed": "未能重新启动：{names}。请用 start-all 启动。",
+    "back": "返回设置",
+    "errors": {
+        "noFolder": "尚未设置备份位置。请在设置页面“备份”中点击［设置］进行选择。",
+        "folderRelative": "请用完整路径指定备份位置：{path}",
+        "folderInside": "备份位置必须在 Yaori 文件夹之外：{path}",
+        "folderMissing": "找不到备份位置的文件夹。请确认外置硬盘是否已连接：{path}",
+        "noSpace": "备份位置所在驱动器的可用空间不足（需要 {needed}，可用 {free}）。请删除不需要的文件或旧备份，或选择其他备份位置：{path}",
+        "noSpaceDuring": "复制过程中备份位置所在的驱动器已满（可用 {free}）。请腾出空间，或选择其他备份位置：{path}",
+        "noPermission": "没有读写权限：{path}",
+        "busy": "有文件正被其他程序使用。请关闭该程序后重试：{path}",
+        "pathTooLong": "路径对备份位置来说过长。请将备份位置设为较短的路径（例如 D:\\Backup）：{path}",
+        "ioError": "驱动器读写失败（驱动器可能有故障或已被移除）：{path}",
+        "exists": "已存在同名的备份：{path}",
+        "notStopped": "有程序未能停止，因此未进行复制：{which}",
+        "other": "发生意外错误：{detail}"
+    }
+}

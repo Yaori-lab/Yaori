@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yaori Update</title>
+    <link rel="stylesheet" href="/ui-theme.css">
+    <script src="/ui-theme.js"></script><!-- the light or dark mode before the page is drawn -->
+    <link rel="stylesheet" href="/page.css">
+</head>
+<!-- v0.8.19.225 (the update's own screen, as the backup's): served by the Launcher's update.js while it runs (Akane Chat and
+     Heaven's Door are stopped then); GET /status every half second; when the chat answers again, the tab goes to it. -->
+<body>
+<main class="update-app">
+    <h1 data-i18n="title"></h1>
+    <p id="versions" class="update-note"></p>
+    <p id="stage" class="update-stage" role="status" aria-live="polite"></p>
+    <progress id="bar" class="update-bar" max="1000"></progress>
+    <p id="amount" class="update-note"></p>
+    <p id="elapsed" class="update-note"></p>
+    <section id="result" class="update-result" hidden>
+        <p id="result-title" class="update-result-title"></p>
+        <p id="result-text"></p>
+        <p id="result-detail" class="update-detail"></p>
+    </section>
+    <p class="update-actions"><a id="go" class="update-go" href="#" hidden></a></p>
+    <p id="note" class="update-note" data-i18n="note"></p>
+</main>
+<script type="module" src="/page.js"></script>
+</body>
+</html>

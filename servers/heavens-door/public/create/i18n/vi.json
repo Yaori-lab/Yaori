@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "Tăng cường tìm kiếm (RAG / Lorebook)",
+    "add": "+ Thêm tệp",
+    "hint": "Tài liệu nhân vật này dùng khi trả lời (khi tạo tối đa 5 tài liệu). PDF được đọc vào lần khởi động đầu tiên của nhân vật, bằng chính mô hình AI đọc được PDF của nhân vật (Claude, GPT, Gemini) (cho đến khi đọc, đó là tài liệu đưa vào bằng tìm kiếm). Tài liệu được đánh dấu “Đưa toàn bộ vào mỗi lần” sẽ được đưa toàn văn vào đầu prompt mỗi lần (bộ nhớ đệm prompt của Claude và GPT có tác dụng); tài liệu không đánh dấu thì chỉ những phần liên quan đến hội thoại được tìm và đưa vào (tìm theo ký tự trùng khớp, và nếu đã chọn mô hình Embedding trong [Cài đặt chi tiết] của mô hình AI thì tìm cả theo ý nghĩa). Tổng các tài liệu đưa vào mỗi lần tối đa bằng 30% ngữ cảnh nhỏ nhất trong số mô hình AI và các mô hình dự phòng. Sau khi tạo, có thể thêm và xóa trong màn hình sửa nhân vật (AI và Synthetic) hoặc trong Heaven's Door (mọi loại).",
+    "always": "Đưa toàn bộ vào mỗi lần",
+    "remove": "Xóa",
+    "none": "Không có tài liệu nào.",
+    "usage": "Tài liệu đưa vào mỗi lần: khoảng {used} token / giới hạn khoảng {limit} token",
+    "addedAsSearch": "Nếu đưa toàn bộ {name} vào mỗi lần sẽ vượt giới hạn, nên đã thêm thành tài liệu đưa vào bằng tìm kiếm.",
+    "movedToSearch": "Với mô hình AI đã chọn, nếu đưa toàn bộ vào mỗi lần sẽ vượt giới hạn, nên {names} đã được chuyển thành tài liệu đưa vào bằng tìm kiếm.",
+    "error": {
+      "ragOnlyText": "Chỉ có thể thêm tệp văn bản (.txt), Markdown (.md) và PDF (.pdf).",
+      "ragTooLarge": "Tổng các tài liệu đưa toàn bộ vào mỗi lần sẽ vượt giới hạn. Hãy bỏ đánh dấu để đưa vào bằng tìm kiếm, hoặc làm tài liệu nhỏ lại.",
+      "ragTooMany": "Khi tạo chỉ có thể thêm tối đa {max} tài liệu. Nếu cần thêm, hãy thêm trong Heaven's Door sau khi tạo."
+    },
+    "pdfUnread": "PDF · đọc khi nhân vật khởi động",
+    "pdfAdded": "Đã thêm {name} thành tài liệu đưa vào bằng tìm kiếm. Nhân vật sẽ đọc bằng mô hình AI vào lần khởi động đầu tiên."
+  },
+  "app": {
+    "name": "Thêm nhân vật",
+    "subtitle": "Thổi sự sống vào nhân vật mới",
+    "intro": "Tạo một nhân vật mới. Nhân vật được tạo sẽ được đăng ký vào Akane Chat và khởi động ngay.",
+    "chatNotRunning": "Akane Chat chưa khởi động. Hãy khởi động Yaori (start-all.cmd) rồi mới tạo."
+  },
+  "form": {
+    "chooseCard": "Tạo từ thẻ nhân vật",
+    "clearCard": "Bỏ thẻ nhân vật",
+    "fromCardHint": "Chọn thẻ nhân vật (PNG) để đọc. Với thẻ nhân vật của Yaori, mọi cài đặt (ngày sinh, loại, mô hình AI, nhận thức và ký ức, v.v.) đều được kế thừa. Với thẻ nhân vật của SillyTavern hoặc RisuAI, tên, tính cách, nội dung và lời chào đầu tiên được đọc vào. Ảnh và các mục khác của thẻ nhân vật cũng được kế thừa nguyên vẹn.",
+    "cardLoaded": "Đã đọc {file} ({name})",
+    "cardLoadedYaori": "Đã đọc {file} ({name}, thẻ nhân vật của Yaori: mọi cài đặt đều được kế thừa)",
+    "cardInvalid": "{file} không phải thẻ nhân vật.",
+    "typeFixedHint": "Loại được chọn khi tạo. Sau khi tạo, trong Heaven's Door có thể đổi qua lại giữa Nam, Nữ, 🌈 và điện não hóa từ Nam, Nữ hoặc 🌈. “Chưa đặt” được coi là con người (sau khi tạo, có thể đặt một lần thành Nam, Nữ hoặc 🌈 trong Heaven's Door).",
+    "imageHint": "Nếu không chọn ảnh, ảnh của thẻ nhân vật sẽ được dùng (nếu không có thẻ nhân vật thì dùng ảnh mặc định).",
+    "descriptionNote": "Phần này trở thành hồ sơ (description) trong thẻ nhân vật của nhân vật mới. Sau khi tạo vẫn có thể sửa.",
+    "imageChosen": "Dùng ảnh đã chọn ({file}).",
+    "chooseImage": "Đổi ảnh",
+    "clearImage": "Bỏ ảnh",
+    "imagePreview": "Ảnh đã chọn",
+    "create": "Thêm"
+  },
+  "status": {
+    "creating": "Đang tạo {name}…",
+    "waiting": "Đang khởi động {name} và tạo thẻ nhân vật…",
+    "created": "Đã thêm {name}.",
+    "startFailed": "{name} đã được đăng ký nhưng không tự khởi động được: {message} Hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
+    "startTimeout": "{name} đã được đăng ký nhưng chưa kết nối. Hãy xem cửa sổ của nhân vật.",
+    "failed": "Không tạo được: {message}",
+    "nothingChanged": "Chưa tạo gì."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat chưa khởi động.",
+    "chatRefused": "Akane Chat đã không đăng ký nhân vật: {message}",
+    "chatUncertain": "Akane Chat không phản hồi nên không xác định được nhân vật đã được đăng ký hay chưa. Thư mục của nhân vật vẫn được giữ lại. Hãy kiểm tra Akane Chat đang chạy, rồi xem danh sách nhân vật: nếu có trong danh sách thì đã tạo xong. Nếu không có, thư mục còn lại sẽ được dọn vào lần tới khi thêm hoặc phân nhánh nhân vật.",
+    "busy": "Đang tạo một nhân vật khác.",
+    "idInUse": "Hiện đang có nhân vật với ID {id}.",
+    "sourceMissing": "Không tìm thấy IC-Source đã cài. Hãy cập nhật Yaori bằng deploy.",
+    "sourceVersion": "IC-Source (v{source}) không cùng phiên bản với “Thêm nhân vật” (v{version}). Hãy cập nhật Yaori bằng deploy.",
+    "sourceIncomplete": "IC-Source thiếu {file}. Hãy cập nhật Yaori bằng deploy.",
+    "modelUnavailable": "Không thể dùng mô hình AI {model} cho nhân vật này (không có khóa API, nhà cung cấp bị tắt, hoặc mô hình không xác định). Hãy chọn mô hình khác.",
+    "localModelUrl": "LLM cục bộ {model} chưa có URL máy chủ. Hãy nhập vào ô URL trong [Cài đặt chi tiết] của mô hình AI rồi tạo lại.",
+    "invalidSettings": "Cài đặt không hợp lệ: {message}",
+    "idReserved": "ID “{id}” là tên Windows dành riêng (CON, PRN, AUX, NUL, COM0–9, LPT0–9) nên không dùng được. Hãy chọn ID khác.",
+    "not_target": "Yêu cầu dừng này dành cho chương trình khác."
+  },
+  "migration": {
+    "blocked": "Không thể thao tác trong khi đang di chuyển dữ liệu. Cho đến khi việc di chuyển từ SillyTavern (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
+  },
+  "shutdown": {
+    "button": "Thoát",
+    "progressTitle": "Đang thoát “Thêm nhân vật”…",
+    "progressMessage": "Nếu đang tạo nhân vật dở, sẽ hoàn tất rồi mới thoát.",
+    "doneTitle": "Đã thoát “Thêm nhân vật”.",
+    "doneMessage": "Hãy đóng tab này.",
+    "failed": "Không thoát được: {message}"
+  },
+  "server": {
+    "down": "Máy chủ của “{name}” đã dừng nên đang được khởi động lại.",
+    "restarted": "Máy chủ của “{name}” đã dừng và đã được khởi động lại. Hãy kiểm tra trạng thái rồi thao tác lại.",
+    "chatDown": "Máy chủ của “{name}” đã dừng, nhưng không thể khởi động lại vì Akane Chat cũng đã dừng. Khi khởi động Akane Chat, máy chủ sẽ tự khởi động lại.",
+    "restartFailed": "Không khởi động lại được “{name}”: {message}",
+    "restartTimeout": "Đang chờ “{name}” khởi động lại nhưng chưa có phản hồi. Vẫn tiếp tục kiểm tra.",
+    "notDone": "Máy chủ của “{name}” đã dừng nên chưa thực hiện gì."
+  }
+}

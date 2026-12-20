@@ -1,0 +1,302 @@
+{
+  "common": {
+    "cancel": "취소",
+    "name": "이름",
+    "id": "ID",
+    "birthDate": "생년월일"
+  },
+  "app": {
+    "name": "다른 시스템에서 이전",
+    "intro": "SillyTavern의 캐릭터·페르소나·그룹·채팅 기록·API 키를 Yaori로 옮깁니다. SillyTavern의 파일은 읽기만 하고 변경하지 않습니다. Yaori에 있는 데이터도 변경하지 않고, 부족한 것만 추가합니다.",
+    "leftOut": "SillyTavern에 처음부터 들어 있는 캐릭터 \"Seraphina\"와 그 세계관 설정(Lorebook)은 저작권 관계로 이전 대상에서 제외합니다(그 채팅도 옮기지 않습니다).",
+    "chatNotRunning": "Akane Chat이 실행 중이 아닙니다. Akane Chat을 시작한 뒤 이 페이지를 다시 여세요."
+  },
+  "source": {
+    "title": "1. SillyTavern 폴더",
+    "path": "SillyTavern 설치 폴더",
+    "placeholder": "예: C:\\SillyTavern",
+    "hint": "config.yaml이 있는 폴더를 지정합니다. 불러오기 전에 SillyTavern을 종료해 두면 확실합니다(불러온 뒤 SillyTavern의 파일이 바뀌면 이전이 멈춥니다).",
+    "scan": "불러오기",
+    "scanning": "SillyTavern 폴더를 불러오는 중…",
+    "chooseFolder": "SillyTavern 폴더 선택",
+    "chooseFolderTitle": "SillyTavern 설치 폴더(config.yaml이 있는 폴더)를 선택하세요",
+    "kind": "이전 원본:",
+    "kindSillyTavern": "SillyTavern에서 이전(베타)",
+    "kindRisuAI": "RisuAI에서 이전(알파)"
+  },
+  "preview": {
+    "title": "2. 이전할 내용",
+    "summary": "캐릭터 {characters} · 페르소나 {users} · 그룹 {groups} · 메시지 {messages}",
+    "memoryWarning": "캐릭터가 참여했던 모든 채팅을 그 캐릭터의 기억으로 가져옵니다. 기억에서 빼고 싶은 채팅은 미리 삭제하세요.",
+    "onlyAdds": "SillyTavern의 채팅 파일은 파일 하나마다 Yaori의 그룹 채팅 하나가 됩니다(파일 이름이 제목. 분기를 포함해 파일을 잇지 않습니다). 옮긴 캐릭터의 개별 채팅은 빈 상태로 시작합니다. 프로듀서는 그 캐릭터의 채팅에서 발언이 가장 많은 페르소나의 USER입니다(같은 수라면 첫 발언이 빠른 쪽. 없으면 Akane Chat에서 선택한 USER). 옮긴 캐릭터는 새로 만든 캐릭터와 같은 설정(일화 기억·장기 기억은 끔, 완전 기억은 켬)으로 시작하며, 기억을 유지하는 데 AI 요금이 들지 않습니다.",
+    "characters": "캐릭터",
+    "charactersHint": "모두 선택되어 있습니다. 선택한 캐릭터의 생년월일은 캐릭터 카드에 적혀 있으면 자동으로 들어갑니다. 없을 때와 유형은 직접 선택하세요. 선택하지 않은 캐릭터는 이전하지 않으며 입력도 필요 없습니다. \"Yaori 캐릭터\"에서 새로 만드는 대신 Yaori의 기존 캐릭터에 통합할 수 있습니다. 같은 이름의 캐릭터가 Yaori에 있으면 그 캐릭터(Yaori 캐릭터 카드 그대로)가 선택되어 있습니다.",
+    "include": "이전",
+    "chats": "채팅",
+    "users": "페르소나 → USER",
+    "usersHint": "모두 선택되어 있습니다. 선택한 페르소나(와 채팅에 나오는 USER 이름)마다 새 USER를 만들거나 기존 USER에 할당합니다. 선택하지 않은 페르소나는 이전하지 않으며, 그 페르소나가 발언한 채팅도 이전하지 않습니다.",
+    "persona": "페르소나",
+    "yaoriUser": "Yaori의 USER",
+    "sex": "성별",
+    "groups": "그룹",
+    "group": "그룹",
+    "members": "멤버",
+    "noGroups": "그룹이 없습니다.",
+    "apiKeys": "API 키",
+    "apiKeysHint": "SillyTavern의 API 키를 메뉴의 \"API 키\"와 같은 방법으로 저장합니다(앞으로 만들 캐릭터와 모든 캐릭터의 .env). API 키는 화면에 표시하지 않습니다. Sakana의 API 키는 Sakana의 API에 문의해 종량제인지 구독인지 판정합니다.",
+    "apiKey": "API 키",
+    "slot": "저장 위치",
+    "action": "처리",
+    "noApiKeys": "API 키를 찾지 못했습니다.",
+    "notImportedTitle": "가져오지 않는 것",
+    "notImported": "숨긴 메시지 {hidden} · 선택되지 않은 스와이프 {swipes} · 추론(reasoning) {reasoning} · 이미지 등의 첨부 {attachments} · 채팅 메타데이터 {metadata} · 본문이 없는 메시지 {empty}",
+    "commit": "이전하기",
+    "migrated": "이전됨({name})",
+    "nameCollision": "같은 이름의 캐릭터가 있습니다",
+    "birthFrom": {
+      "yaori": "캐릭터 카드의 Yaori 설정에서",
+      "card-text": "캐릭터 카드 본문에서"
+    },
+    "birthRequired": "필수(캐릭터 카드에 기재 없음)",
+    "birthOptional": "선택(캐릭터 카드에 기재 없음)",
+    "choose": "선택하세요",
+    "chatCount": "{files}개 파일 · {messages}건",
+    "noChats": "채팅 없음",
+    "newUser": "새 USER 만들기",
+    "existingUser": "기존: {name}({id})",
+    "unspecified": "지정하지 않음",
+    "hasAvatar": "이미지 있음",
+    "hasProfile": "프로필 있음",
+    "missingMember": "{name}(캐릭터 카드 없음)",
+    "slotHasKey": "설정된 API 키가 있습니다",
+    "keyImported": "이전됨",
+    "importKey": "가져오기",
+    "keepKey": "지금 API 키 유지",
+    "skipKey": "가져오지 않음",
+    "selectAll": "모두 선택",
+    "clearAll": "모두 해제",
+    "chatsTitle": "채팅 기록",
+    "chatsHint": "SillyTavern의 채팅 파일별 목록입니다. 파일 하나가 그룹 채팅 하나가 됩니다. 채팅은 그 캐릭터(그룹 채팅이면 멤버 중 적어도 1명)와 그 채팅에서 발언한 페르소나가 모두 이전 대상일 때만 이전할 수 있습니다. 그룹 채팅은 선택한 멤버만으로 이전하며, 그 밖의 멤버의 발언은 가져오지 않습니다(나중에 이전해도 가져오지 않습니다). USER 멤버는 발언한 페르소나의 USER입니다. 없으면 그 캐릭터의 프로듀서(그룹 채팅이면 Akane Chat에서 선택한 USER)입니다.",
+    "chatStatus": "비고",
+    "noChatsAtAll": "채팅이 없습니다.",
+    "chatKind": {
+      "character": "캐릭터",
+      "group": "그룹"
+    },
+    "chatMigrated": "이전됨",
+    "chatWithout": "{names} 제외(그 발언은 가져오지 않습니다)",
+    "producer": "프로듀서: {user}",
+    "producerActive": "프로듀서: Akane Chat에서 선택한 USER",
+    "chatTitle": "채팅(파일)",
+    "chatOf": "캐릭터 / 그룹",
+    "messages": "건수",
+    "personas": "페르소나",
+    "noPersonaCharacter": "없음(프로듀서가 참여)",
+    "noPersonaGroup": "없음(Akane Chat에서 선택한 USER가 참여)",
+    "newCharacter": "새 캐릭터",
+    "yaoriCharacter": "Yaori 캐릭터",
+    "mergeYaoriCard": "기존 {name}(Yaori 캐릭터 카드)",
+    "mergeSillyTavernCard": "기존 {name}(SillyTavern 캐릭터 카드)",
+    "mergeYaoriNote": "통합: 아무것도 만들지 않고, 채팅은 이 캐릭터의 것이 됩니다. Yaori 캐릭터 카드는 그대로입니다.",
+    "mergeSillyTavernNote": "통합: 캐릭터 카드의 본문과 이미지를 SillyTavern 캐릭터 카드의 것으로 바꿉니다. ID·생년월일·유형·AI 모델·기억 설정·프로듀서 등 Yaori의 설정은 그대로입니다.",
+    "groupsHint": "체크를 해제한 그룹은 그 채팅 파일을 모두 이전하지 않습니다.",
+    "cardBudgetOver": "이 AI 모델({model})의 상한은 약 {limit}자입니다. 이 캐릭터 카드(성격과 설명)는 약 {chars}자라서 다 들어가지 않습니다. 옮긴 뒤 약 {recommended}자 이하로 줄이세요.",
+    "cardBudgetLarge": "이 AI 모델({model})의 상한은 약 {limit}자, 권장은 약 {recommended}자 이하입니다. 이 캐릭터 카드(성격과 설명)는 약 {chars}자라서 대화와 기억에 쓸 수 있는 양이 줄어듭니다."
+  },
+  "character": {
+    "type": "유형",
+    "female": "여",
+    "male": "남",
+    "diverse": "🌈",
+    "ai": "AI",
+    "prosthetic": "Prosthetic(전뇌화 의체)",
+    "synthetic": "Synthetic(안드로이드)",
+    "unspecified": "미설정"
+  },
+  "slots": {
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "meta": "Meta",
+    "openai": "OpenAI",
+    "sakana_payg": "Sakana(종량제 · Namazu)",
+    "sakana_subscription": "Sakana(구독 · Fugu)",
+    "xai": "xAI"
+  },
+  "probe": {
+    "payg": "Sakana의 API로 종량제 API 키라고 판정했습니다.",
+    "subscription": "Sakana의 API로 구독 API 키라고 판정했습니다.",
+    "invalid": "Sakana의 API가 이 API 키를 받아들이지 않았습니다.",
+    "unknown": "Sakana의 API에 확인하지 못했습니다. 저장 위치를 선택하세요."
+  },
+  "problems": {
+    "rootRequired": "SillyTavern 폴더를 입력하세요.",
+    "rootMissing": "폴더를 찾을 수 없습니다: {path}",
+    "rootSymlink": "심볼릭 링크가 아닌 실제 폴더를 지정하세요.",
+    "notSillyTavern": "SillyTavern 설치 폴더가 아닌 것 같습니다: {path}",
+    "noData": "이 폴더에서 SillyTavern 데이터를 찾을 수 없습니다.",
+    "cardUnreadable": "캐릭터 카드로 읽을 수 없는 PNG가 있습니다: {file}",
+    "birthDateAmbiguous": "{name}의 캐릭터 카드에 생년월일이 여러 개 적혀 있습니다. 생년월일을 선택하세요.",
+    "chatUnassigned": "어느 캐릭터의 채팅인지 알 수 없어 가져오지 않습니다: {file}",
+    "chatLeftOut": "이전 대상에서 제외한 캐릭터(SillyTavern에 처음부터 들어 있는 Seraphina)의 채팅이라 가져오지 않습니다: {file}",
+    "groupUnreadable": "그룹 정의를 읽을 수 없습니다: {file}",
+    "groupMemberMissing": "그룹 \"{group}\"의 멤버 {member}의 캐릭터 카드가 없습니다.",
+    "groupMemberLeftOut": "그룹 \"{group}\"의 멤버 {member}은(는) 이전 대상에서 제외한 캐릭터(SillyTavern에 처음부터 들어 있는 Seraphina)입니다. 그 발언은 가져오지 않습니다.",
+    "groupChatOrphan": "어느 그룹에도 속하지 않는 그룹 채팅은 가져오지 않습니다: {file}",
+    "noCharacters": "캐릭터 카드를 찾을 수 없습니다.",
+    "characterLeftOut": "{name}({file})은(는) SillyTavern에 처음부터 들어 있는 캐릭터라 이전 대상에서 제외했습니다.",
+    "idInvalid": "{name}: ID \"{id}\"은(는) 사용할 수 없습니다(영문자·숫자·-·_ 로 64자까지).",
+    "idInUse": "{name}: ID \"{id}\"은(는) 이미 사용 중입니다.",
+    "birthDateRequired": "{name}: 생년월일을 입력하세요.",
+    "typeRequired": "{name}: 유형을 선택하세요.",
+    "userRequired": "{name}: 할당할 USER를 선택하세요.",
+    "userBirthDateInvalid": "{name}: 새 USER의 생년월일이 올바른 날짜가 아닙니다.",
+    "apiKeySlotRequired": "{name}: API 키의 저장 위치를 선택하세요.",
+    "apiKeySlotTwice": "{name}: 같은 저장 위치에 API 키 2개를 가져올 수 없습니다.",
+    "chatNotRunning": "Akane Chat이 실행 중이 아닙니다.",
+    "geNotRunning": "\"캐릭터 추가\"를 시작하지 못했습니다. Akane Chat의 메뉴에서 연 뒤 다시 실행하세요.",
+    "versionMismatch": "\"캐릭터 추가\"({ge})와 IC-Source({source})의 버전이 다릅니다. 먼저 Deploy로 업데이트하세요.",
+    "maintenanceRunning": "{name}이(가) 실행 중입니다. 이전 중에는 유지 관리를 할 수 없으므로 닫은 뒤 실행하세요.",
+    "sourceChanged": "불러온 뒤 SillyTavern의 파일이 바뀌었습니다({file}). 다시 불러오세요.",
+    "apiKeyMissing": "API 키 {name}을(를) SillyTavern에서 찾을 수 없습니다. 다시 불러오세요.",
+    "chatInUse": "\"{name}\"의 채팅에는 이전 외의 메시지가 있어 기록을 가져올 수 없습니다.",
+    "historyMismatch": "\"{name}\"의 채팅에는 이 SillyTavern 채팅이 아닌, 이미 가져온 메시지가 있습니다.",
+    "yaoriRefused": "Yaori가 받아들이지 않았습니다({item}): {message}",
+    "busy": "이전 또는 불러오기를 실행 중입니다.",
+    "planExpired": "이전할 내용이 오래되었습니다. 다시 불러오세요.",
+    "nothingToResume": "재개할 이전이 없습니다.",
+    "neighbourSettings": "Yaori의 다른 프로그램의 설정 파일을 읽을 수 없습니다: {message}",
+    "unexpected": "예기치 않은 오류: {message}",
+    "chatCharacterNotSelected": "이전하지 않음: 캐릭터가 선택되지 않았습니다.",
+    "chatNoMemberSelected": "이전하지 않음: 그룹 멤버가 한 명도 선택되지 않았습니다.",
+    "chatPersonaNotSelected": "이전하지 않음: 선택되지 않은 페르소나: {names}",
+    "idReserved": "{name}: ID \"{id}\"은(는) Windows가 예약한 이름(CON·PRN·AUX·NUL·COM0~9·LPT0~9)이라 사용할 수 없습니다.",
+    "chatEmpty": "가져올 메시지가 없는 채팅 파일은 이전하지 않습니다: {file}",
+    "mergeTargetRequired": "{name}: 통합할 Yaori 캐릭터를 선택하세요.",
+    "mergeNeedsRunning": "{name}: 먼저 {target}을(를) 시작하세요(SillyTavern 캐릭터 카드는 캐릭터가 자신의 캐릭터 카드에 씁니다).",
+    "mergeCardTwice": "{name}: {target}에 가져올 수 있는 SillyTavern 캐릭터 카드는 1개뿐입니다.",
+    "chatGroupNotSelected": "이전하지 않음: 그룹이 선택되지 않았습니다.",
+    "notRisuAI": "이 폴더에는 RisuAI 앱 데이터(database 폴더)도, RisuAI 백업(.bin)도 없습니다: {path}",
+    "risuEncrypted": "RisuAI 백업이 암호화되어 있습니다(웹 버전 RisuAI 계정으로 만든 것). 읽을 수 없습니다: {path}",
+    "risuUnreadable": "RisuAI 데이터를 읽지 못했습니다(알 수 없는 형식이거나 손상되었습니다).",
+    "risuNotBackup": "RisuAI 백업으로 읽지 못했습니다.",
+    "risuSeveralBackups": "RisuAI 백업이 {count}개 있습니다. 가장 새로운 {file}을(를) 불러왔습니다.",
+    "risuPictureNotPng": "{name}의 이미지가 PNG가 아니라서 무지 이미지로 했습니다(나중에 \"편집\"에서 바꿀 수 있습니다).",
+    "risuBlockMissing": "RisuAI 데이터의 일부({name})를 찾을 수 없습니다. 그 캐릭터는 옮길 수 없습니다.",
+    "risuColdMissing": "{name}의 데이터를 RisuAI의 콜드 스토리지에서 찾을 수 없습니다. 이름과 이미지만 옮깁니다.",
+    "apiKeyRefused": "Akane Chat이 API 키 {item}을(를) 저장하지 않았습니다: {why}"
+  },
+  "job": {
+    "title": "3. 이전",
+    "resume": "재개",
+    "current": "{step}: {item}",
+    "source": "이전 원본: {path}",
+    "failedHint": "지금까지 옮긴 것은 남습니다. 원인을 고친 뒤 \"재개\"를 누르면 이어서 이전합니다.",
+    "state": {
+      "running": "실행 중",
+      "done": "완료",
+      "failed": "중지(오류)",
+      "stopped": "중단",
+      "interrupted": "중단(\"다른 시스템에서 이전\"이 종료되었습니다)"
+    },
+    "step": {
+      "preconditions": "확인",
+      "apiKeys": "API 키",
+      "users": "사용자/페르소나",
+      "characters": "캐릭터",
+      "groups": "그룹",
+      "chats": "채팅 기록",
+      "done": "완료"
+    },
+    "count": {
+      "apiKeys": "API 키",
+      "users": "사용자/페르소나",
+      "characters": "캐릭터",
+      "groups": "그룹",
+      "chats": "채팅",
+      "messages": "메시지"
+    },
+    "keyRefusal": {
+      "refused": "서비스가 이 API 키를 받아들이지 않았습니다(HTTP {status}). {message}",
+      "unreachable": "서비스에 연결하지 못했습니다. {message}",
+      "unchecked": "API 키를 확인하지 못했습니다. {message}"
+    },
+    "keySaid": {
+      "noMessage": "응답에 생성된 메시지가 없습니다",
+      "noVector": "응답에 벡터(data[0].embedding)가 없습니다",
+      "nothingToAsk": "확인에 쓸 수 있는 AI 모델이 없습니다(OpenAI 호환 라우터는 먼저 Akane Chat에서 모델을 선택해 저장하세요).",
+      "pictureNotMade": "API 키를 확인하려고 {model}에 요청한 그림이 만들어지지 않았습니다: {why}"
+    }
+  },
+  "report": {
+    "done": "이전이 완료되었습니다. 각 캐릭터는 가져온 채팅을 실행 중에 자신의 기억으로 가져옵니다.",
+    "created": "생성: USER {users} · 캐릭터 {characters} · 그룹 {groups} · API 키 {apiKeys}",
+    "skipped": "이미 이전되어 생략: USER {users} · 캐릭터 {characters} · 그룹 {groups} · 채팅 {chats} · API 키 {apiKeys}",
+    "chat": "{title}: {imported}건 가져옴(이미 가져옴 {already} · 멤버 외 발언 {notMembers})",
+    "notStarted": "실행 중이 아닌 캐릭터는 Launcher(start-all) 또는 각 캐릭터의 start.cmd로 시작하면 채팅을 기억으로 가져옵니다.",
+    "goldExperienceStopped": "이 이전을 위해 시작한 \"캐릭터 추가\"를 중지했습니다.",
+    "mergedYaoriCard": "{name}: {id}에 통합(Yaori 캐릭터 카드 그대로)",
+    "noUser": "Akane Chat에 USER가 없는 페르소나의 발언 {count}건은 가져오지 않고 건너뛰었습니다.",
+    "mergedSillyTavernCard": "{name}: {id}에 통합(SillyTavern 캐릭터 카드로 교체)"
+  },
+  "shutdown": {
+    "button": "종료",
+    "progressTitle": "\"다른 시스템에서 이전\"을 종료하는 중…",
+    "progressMessage": "이전하는 도중이면 쓰고 있는 1건을 끝낸 뒤 종료합니다(나중에 재개할 수 있습니다).",
+    "doneTitle": "\"다른 시스템에서 이전\"을 종료했습니다.",
+    "doneMessage": "이 탭을 닫으세요.",
+    "failed": "종료하지 못했습니다: {message}"
+  },
+  "server": {
+    "down": "\"{name}\"의 서버가 멈춰 있어 다시 시작합니다.",
+    "restarted": "\"{name}\"의 서버가 멈춰 있어 다시 시작했습니다. 상태를 확인한 뒤 다시 조작하세요.",
+    "chatDown": "\"{name}\"의 서버가 멈춰 있지만 Akane Chat도 멈춰 있어 다시 시작할 수 없습니다. Akane Chat을 시작하면 자동으로 다시 시작합니다.",
+    "restartFailed": "\"{name}\"을(를) 다시 시작하지 못했습니다: {message}",
+    "restartTimeout": "\"{name}\"이(가) 다시 시작되기를 기다리고 있지만 아직 응답이 없습니다. 계속 확인합니다.",
+    "notDone": "\"{name}\"의 서버가 멈춰 있었기 때문에 아무것도 하지 않았습니다."
+  },
+  "risuai": {
+    "app": {
+      "name": "RisuAI에서 이전(알파)",
+      "intro": "RisuAI의 캐릭터·페르소나·그룹·채팅 기록·API 키를 Yaori로 옮깁니다(알파. 실제 RisuAI 데이터로는 확인하지 않았습니다). RisuAI의 데이터는 읽기만 하고 변경하지 않습니다. Yaori에 있는 데이터도 변경하지 않고, 부족한 것만 추가합니다."
+    },
+    "source": {
+      "title": "1. RisuAI 폴더",
+      "path": "RisuAI 데이터 폴더 또는 백업(.bin)이 있는 폴더",
+      "placeholder": "예: C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
+      "hint": "데스크톱 버전 RisuAI의 데이터 폴더(database 폴더가 있는 폴더) 또는 RisuAI의 \"백업\"으로 저장한 .bin 파일이 있는 폴더를 지정합니다. 불러오기 전에 RisuAI를 종료해 두면 확실합니다(불러온 뒤 RisuAI의 데이터가 바뀌면 이전이 멈춥니다).",
+      "scanning": "RisuAI 데이터를 불러오는 중…",
+      "chooseFolder": "RisuAI 폴더 선택",
+      "chooseFolderTitle": "RisuAI 데이터 폴더 또는 백업(.bin)이 있는 폴더를 선택하세요"
+    },
+    "preview": {
+      "onlyAdds": "RisuAI의 채팅은 하나마다 Yaori의 그룹 채팅 하나가 됩니다(채팅 이름이 제목). 첫 인사(캐릭터 카드의 첫 메시지)도 채팅의 첫 발언으로 옮깁니다. 옮긴 캐릭터의 개별 채팅은 빈 상태로 시작합니다. 프로듀서는 그 캐릭터의 채팅에서 발언이 가장 많은 페르소나의 USER입니다(같은 수라면 첫 발언이 빠른 쪽. 없으면 Akane Chat에서 선택한 USER). 옮긴 캐릭터는 새로 만든 캐릭터와 같은 설정(일화 기억·장기 기억은 끔, 완전 기억은 켬)으로 시작하며, 기억을 유지하는 데 AI 요금이 들지 않습니다.",
+      "apiKeysHint": "RisuAI의 API 키(OpenAI·Anthropic·Google)를 메뉴의 \"API 키\"와 같은 방법으로 저장합니다(앞으로 만들 캐릭터와 모든 캐릭터의 .env). API 키는 화면에 표시하지 않습니다.",
+      "chatsHint": "RisuAI의 채팅별 목록입니다. 채팅 하나가 그룹 채팅 하나가 됩니다. 채팅은 그 캐릭터(그룹 채팅이면 멤버 중 적어도 1명)와 그 채팅에서 발언한 페르소나가 모두 이전 대상일 때만 이전할 수 있습니다. 그룹 채팅은 선택한 멤버만으로 이전하며, 그 밖의 멤버의 발언은 가져오지 않습니다(나중에 이전해도 가져오지 않습니다). USER 멤버는 발언한 페르소나의 USER입니다. 없으면 그 캐릭터의 프로듀서(그룹 채팅이면 Akane Chat에서 선택한 USER)입니다.",
+      "mergeSillyTavernCard": "기존 {name}(RisuAI 캐릭터의 내용)",
+      "mergeSillyTavernNote": "통합: 캐릭터 카드의 본문과 이미지를 RisuAI 캐릭터의 것으로 바꿉니다. ID·생년월일·유형·AI 모델·기억 설정·프로듀서 등 Yaori의 설정은 그대로입니다."
+    },
+    "problems": {
+      "rootRequired": "RisuAI 폴더를 입력하세요.",
+      "noData": "이 폴더에서 RisuAI 데이터를 찾을 수 없습니다.",
+      "noCharacters": "RisuAI 캐릭터를 찾을 수 없습니다.",
+      "groupMemberMissing": "그룹 \"{group}\"의 멤버 {member}이(가) RisuAI 캐릭터 중에 없습니다.",
+      "sourceChanged": "불러온 뒤 RisuAI의 데이터가 바뀌었습니다({file}). 다시 불러오세요.",
+      "apiKeyMissing": "API 키 {name}을(를) RisuAI에서 찾을 수 없습니다. 다시 불러오세요.",
+      "historyMismatch": "\"{name}\"의 채팅에는 이 RisuAI 채팅이 아닌, 이미 가져온 메시지가 있습니다.",
+      "mergeNeedsRunning": "{name}: 먼저 {target}을(를) 시작하세요(RisuAI 캐릭터의 내용은 캐릭터가 자신의 캐릭터 카드에 씁니다).",
+      "mergeCardTwice": "{name}: {target}에 가져올 수 있는 RisuAI 캐릭터는 1개뿐입니다."
+    },
+    "job": {
+      "state": {
+        "interrupted": "중단(\"RisuAI에서 이전\"이 종료되었습니다)"
+      }
+    },
+    "report": {
+      "mergedSillyTavernCard": "{name}: {id}에 통합(RisuAI 캐릭터의 내용으로 교체)"
+    },
+    "shutdown": {
+      "progressTitle": "\"RisuAI에서 이전\"을 종료하는 중…",
+      "doneTitle": "\"RisuAI에서 이전\"을 종료했습니다."
+    }
+  }
+}

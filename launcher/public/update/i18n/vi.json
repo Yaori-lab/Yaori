@@ -1,0 +1,38 @@
+{
+    "title": "Cập nhật Yaori",
+    "note": "Đóng màn hình này thì việc cập nhật vẫn tiếp tục.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Thư mục cập nhật: {target} (lên v{to})",
+    "stages": {
+        "starting-page": "Đang chuẩn bị…",
+        "finding": "Đang kiểm tra phiên bản mới nhất…",
+        "downloading": "Đang tải xuống…",
+        "unpacking": "Đang giải nén…",
+        "checking": "Đang kiểm tra xem có cập nhật được không (chưa thay đổi gì)…",
+        "stopping-this": "Đang dừng Yaori trong thư mục này…",
+        "updating": "Đang cập nhật (dừng Yaori đang dùng và thay thế chương trình)…",
+        "starting": "Đang khởi động…",
+        "waiting-app": "Đang chờ cuộc trò chuyện khởi động…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Đã qua {time}",
+    "done": "Đã cập nhật lên v{to}.",
+    "upToDate": "Đây là phiên bản mới nhất (v{version}).",
+    "moving": "Đang chuyển sang cuộc trò chuyện…",
+    "fromDownloads": "Không kết nối được GitHub nên đã cập nhật bằng tệp ZIP trong thư mục Tải xuống: {file}",
+    "notAnswering": "Cuộc trò chuyện chưa phản hồi. Hãy chờ một lát rồi nhấn [Mở cuộc trò chuyện], hoặc khởi động bằng start-all trong thư mục bạn vẫn dùng.",
+    "failed": "Không cập nhật được.",
+    "log": "Nhật ký: {path}",
+    "openChat": "Mở cuộc trò chuyện",
+    "back": "Quay lại",
+    "errors": {
+        "noRelease": "Không kiểm tra được phiên bản mới nhất (không kết nối được GitHub, hoặc chưa có phiên bản nào được phát hành). Thư mục Tải xuống ({folder}) cũng không có Yaori-v<phiên bản>.zip nào mới hơn phiên bản hiện tại. Hãy đặt tệp ZIP của phiên bản mới vào thư mục Tải xuống rồi thử lại, hoặc giải nén tệp ZIP, khởi động bằng start-all của nó và nhấn [Cập nhật Yaori] trên màn hình cài đặt đầu tiên. Chưa thay đổi gì.",
+        "download": "Không tải xuống được, và thư mục Tải xuống ({folder}) cũng không có Yaori-v<phiên bản>.zip nào mới hơn phiên bản hiện tại. Hãy kiểm tra mạng rồi thử lại, hoặc đặt tệp ZIP của phiên bản mới vào thư mục Tải xuống rồi thử lại. Chưa thay đổi gì.",
+        "unpack": "Không giải nén được tệp ZIP đã tải xuống. Chưa thay đổi gì.",
+        "check": "Bước kiểm tra cập nhật đã phát hiện vấn đề. Chưa thay đổi gì.",
+        "stopThis": "Không dừng được Yaori trong thư mục này. Chưa cập nhật gì.",
+        "update": "Cập nhật thất bại. Đã khôi phục phiên bản cũ và để ở trạng thái dừng. Hãy xem nhật ký, rồi khởi động bằng start-all trong thư mục bạn vẫn dùng.",
+        "start": "Đã cập nhật xong nhưng không khởi động được. Hãy khởi động bằng start-all trong thư mục bạn vẫn dùng.",
+        "other": "Lỗi không lường trước."
+    }
+}

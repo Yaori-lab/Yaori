@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Arıza] Bu sohbetin kaydını artık okuyamıyorum. Bir sistem mühendisinin (SE) ilgilenmesi gerekiyor.",
+  "heldBackReason": "Ortama uymayan bir sözü söylemekten kaçındım.",
+  "recallWording": {
+    "personFrame": "Geçerli kişi çerçevesi: ad={name}, doğum tarihi={birthDate}. Geçerli konuyla ilgili anılar arasında bu kişiyle paylaşılan deneyimlere ve ilişkinin sürekliliğine öncelik ver. Ancak geçerli mesaj açıkça başka bir kişiden söz ediyorsa, o kişiyle ilgili anıları da her zamanki gibi hatırla. Başka bir kişiyle yaşanan deneyimleri, şu anki girdi katılımcısının kendi deneyimleri gibi yorumlama.",
+    "identityUncertain": "Kişinin kimliği şüpheli. Şu anki karşı taraf “{current}”. Aynı hitap adına sahip ama profili farklı “{conflicts}” adlı kişiyle geçmiş bir etkileşim var. Bu Karakterin karşı tarafla bizzat paylaştığı somut olaylar, ilişkiler, sözler, yerler ve duygusal sürekliliğe dair epizotları öncelikle hatırla. Karşı tarafın yalnızca bir olguyu bilmesi, onun o kişi olduğunu kanıtlamaz.",
+    "additionalPurpose": "Ek hatırlama amacı",
+    "omitted": "LongMemory arama sorgusunun ortası atlandı",
+    "listSeparator": ", "
+  }
+}

@@ -1,0 +1,15 @@
+export type RecurrenceFrequency = "daily" | "weekly" | "monthly";
+export type RecurrenceWeekday = "SU" | "MO" | "TU" | "WE" | "TH" | "FR" | "SA";
+export type ScheduleRecurrence = { freq: RecurrenceFrequency; interval: number; byDay?: string[]; byMonthDay?: number[]; until?: string };
+export const RECURRENCE_FREQUENCIES: readonly RecurrenceFrequency[];
+export const RECURRENCE_WEEKDAYS: readonly RecurrenceWeekday[];
+export const MAX_RECURRENCE_INTERVAL: number;
+export const RECURRENCE_LOOKAHEAD_DAYS: number;
+export function isCalendarDate(value: unknown): value is string;
+export function addDays(date: string, days: number): string;
+export function parseRecurrence(value: unknown): ScheduleRecurrence;
+export function isOccurrence(rule: ScheduleRecurrence, start: string, date: string): boolean;
+export function firstOccurrenceDate(rule: ScheduleRecurrence, start: string, notBefore: string): string | null;
+export function nextOccurrenceDate(rule: ScheduleRecurrence, start: string, after: string): string | null;
+export function occurrenceDates(rule: ScheduleRecurrence, start: string, from: string, to: string): string[];
+export function describeRecurrence(rule: ScheduleRecurrence): string;

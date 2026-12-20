@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "【異常】我已經無法讀取這個聊天的記錄。需要系統工程師處理。",
+  "heldBackReason": "我忍住了不合時宜的發言。",
+  "recallWording": {
+    "personFrame": "目前的人物框架是「姓名={name}，出生日期={birthDate}」。在與目前話題相關的記憶中，優先回想與這個人共同的經歷和關係的延續。但若目前的發言明確談到另一個人，也照常回想關於那個人的記憶。不要把與另一個人的經歷，當成目前輸入的參與者本人的經歷。",
+    "identityUncertain": "人物的同一性有疑問。目前的對象是「{current}」。有與同一稱呼、但資料不同的人物「{conflicts}」的往來記錄。優先回想這個角色本人與對方共同經歷的具體事件、關係、約定、地點與情感延續相關的片段。不能只因對方知道某個事實，就斷定是本人。",
+    "additionalPurpose": "追加的回想目的",
+    "omitted": "已省略 LongMemory 搜尋用 query 的中間部分",
+    "listSeparator": "、"
+  }
+}

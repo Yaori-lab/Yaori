@@ -1,0 +1,203 @@
+import { execFile } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
+import { storedJson, storedObject, storedOneOf, storedShape, storedStringAt, storedTime } from "./stored-file.ts";
+
+/**
+ * v0.8.19.225 (in place of update.cmd / update.sh, an update icon right of Settings in the menu and [Update Yaori] on
+ * the first-run Settings page of a new version unzipped). Akane Chat:
+ *   - asks GitHub for the latest release when it starts, and every day at 5:00 while it runs; a newer one marks the update icon
+ *     (the red "!" of the chat list);
+ *   - starts the Launcher's update (launcher/update.js, in a process of its own with a screen of its own, as the backup):
+ *     the update icon downloads the latest release and updates this installation; [Update Yaori] updates the folder chosen (the
+ *     one used until now) from this one;
+ *   - lists the folders beside this one that hold an installation (the choices of [Update Yaori]).
+ * v0.8.19.226: when GitHub cannot be reached, the newest Yaori-v<version>.zip of the user's Downloads folder is the update (the
+ * check marks the icon for it, and the Launcher's update unpacks it from there).
+ */
+export const RELEASES_API = "https://api.github.com/repos/Yaori-lab/Yaori/releases/latest";
+const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)
+const CHECK_HOUR = 5; // every day at 5:00 while it runs
+const RUNNING_FOR_AT_MOST_MS = 2 * 60 * 60 * 1000; // a "running" record older than this is one cut by a power cut
+const STARTED_WITHIN_MS = 20_000; // the update's screen is up within this
+
+export class UpdateError extends Error {
+    readonly status: number;
+    readonly code: string | undefined; // what the page says in its own words (the message stays English, for the log)
+    constructor(status: number, message: string, code?: string) { super(message); this.status = status; this.code = code; }
+}
+
+/** -1, 0 or 1: version a before, as or after b (dotted numbers). */
+export function compareVersions(a: string, b: string): number {
+    const x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        const d = (x[i] || 0) - (y[i] || 0);
+        if (d) return d < 0 ? -1 : 1;
+    }
+    return 0;
+}
+/** The version of the latest release's product ZIP; an Error when GitHub cannot say. */
+export async function latestVersion(fetchImpl: typeof fetch = fetch): Promise<string> {
+    const res = await fetchImpl(RELEASES_API, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Yaori-update" }, signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    const body = await res.json() as { tag_name?: unknown; assets?: Array<{ name?: unknown }> };
+    const asset = (Array.isArray(body.assets) ? body.assets : []).find((item) => ASSET_RE.test(String(item.name)));
+    if (!asset) throw new Error(`The latest release (${String(body.tag_name ?? "?")}) has no Yaori-v<version>.zip.`);
+    return ASSET_RE.exec(String(asset.name))![1]!;
+}
+
+/**
+ * v0.8.19.226 (when GitHub cannot be reached, the newest Yaori ZIP in the user's Downloads folder; the same lookup as the Launcher's
+ * update.js): the user's default Downloads folder. Windows: the shell's own place for it (it may have been moved; PowerShell's
+ * shell:Downloads, in UTF-8), else Downloads in the user's folder; Linux: XDG_DOWNLOAD_DIR of ~/.config/user-dirs.dirs, else ~/Downloads.
+ */
+const SHELL_DOWNLOADS = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; [Console]::Out.Write((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path)";
+export async function downloadsFolder(platform: NodeJS.Platform = process.platform, home: string = os.homedir()): Promise<string> {
+    if (platform === "win32") {
+        const folder = await new Promise<string>((resolve) => {
+            execFile("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", SHELL_DOWNLOADS], { encoding: "utf8", windowsHide: true, timeout: 30_000 }, (_error, stdout) => resolve(String(stdout ?? "").trim()));
+        });
+        return folder && path.win32.isAbsolute(folder) ? folder : path.win32.join(home, "Downloads");
+    }
+    try {
+        const line = /^XDG_DOWNLOAD_DIR="([^"]+)"/mu.exec(readFileSync(path.join(home, ".config", "user-dirs.dirs"), "utf8"));
+        if (line) return line[1]!.replace(/^\$HOME(?=\/|$)/u, home);
+    } catch { /* no such file: the usual name */ }
+    return path.join(home, "Downloads");
+}
+const DOWNLOADED_RE = /^Yaori-v(\d+(?:\.\d+)+)(?: \(\d+\))?\.zip$/u; // a browser names a second copy "... (1).zip"
+/** The newest Yaori-v<version>.zip in a folder, or null. */
+export function newestZipIn(folder: string): { version: string; file: string } | null {
+    let names: string[] = [];
+    try { names = readdirSync(folder); } catch { return null; }
+    return names.flatMap((name) => { const match = DOWNLOADED_RE.exec(name); return match ? [{ version: match[1]!, file: path.join(folder, name) }] : []; })
+        .sort((a, b) => compareVersions(b.version, a.version))[0] ?? null;
+}
+
+/** `from`: where the newer version is (GitHub's Releases, or a ZIP of the Downloads folder: `file`, v0.8.19.226). */
+export type UpdateCheckState = { current: string; latest: string | null; available: boolean; checkedAt: string | null; error: string | null; from: "github" | "downloads" | null; file: string | null };
+/** The last 5:00 at or before `now` (the PC's time). */
+export function lastCheckHour(now: Date): Date {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), CHECK_HOUR, 0, 0, 0);
+    if (at.getTime() > now.getTime()) at.setDate(at.getDate() - 1);
+    return at;
+}
+/** Whether a check is due: none yet, or none since the last 5:00. */
+export function checkDue(checkedAt: string | null, now: Date): boolean {
+    return !checkedAt || Date.parse(checkedAt) < lastCheckHour(now).getTime();
+}
+type UpdateCheckDeps = { current: string; fetchImpl?: typeof fetch; now?: () => Date; downloaded?: () => Promise<{ version: string; file: string } | null> };
+/** The newest ZIP of the user's Downloads folder (v0.8.19.226). */
+async function downloadedZip(): Promise<{ version: string; file: string } | null> { return newestZipIn(await downloadsFolder()); }
+/** The check of the latest release: its state, a check now, and the schedule (at the start, then each day at 5:00). */
+export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateCheckState; check: () => Promise<UpdateCheckState>; schedule: (everyMs?: number) => void } {
+    const now = deps.now ?? (() => new Date());
+    const state: UpdateCheckState = { current: deps.current, latest: null, available: false, checkedAt: null, error: null, from: null, file: null };
+    /** GitHub could not say: a newer ZIP of the Downloads folder is the update (the error is kept: it says why). */
+    const fromDownloads = async (): Promise<void> => {
+        const zip = await (deps.downloaded ?? downloadedZip)().catch(() => null);
+        const newer = Boolean(zip && compareVersions(zip.version, state.current) > 0);
+        Object.assign(state, { available: newer, latest: newer ? zip!.version : null, from: newer ? "downloads" : null, file: newer ? zip!.file : null });
+    };
+    let running: Promise<UpdateCheckState> | null = null;
+    const run = async (): Promise<UpdateCheckState> => {
+        try {
+            state.latest = await latestVersion(deps.fetchImpl);
+            Object.assign(state, { available: compareVersions(state.latest, state.current) > 0, error: null, from: "github", file: null });
+        } catch (error) {
+            state.error = error instanceof Error ? error.message : String(error);
+            await fromDownloads();
+        }
+        state.checkedAt = now().toISOString();
+        return { ...state };
+    };
+    const check = (): Promise<UpdateCheckState> => (running ??= run().finally(() => { running = null; }));
+    // a timer's error ends the program (console-log.ts): nothing of the schedule throws out of it (check() keeps its error)
+    const tick = () => { if (checkDue(state.checkedAt, now())) void check(); };
+    const schedule = (everyMs = 60_000) => {
+        const timer = setInterval(tick, everyMs);
+        (timer as { unref?: () => void }).unref?.();
+        tick();
+    };
+    return { state: () => ({ ...state }), check, schedule };
+}
+
+/** Whether a folder holds an installation (its Launcher and its Characters' folder). */
+function holdsInstallation(folder: string): boolean {
+    return existsSync(path.join(folder, "launcher", "launcher.js")) && existsSync(path.join(folder, "independent-characters"));
+}
+function versionOf(folder: string): string | null {
+    // v0.8.20.13 (R10): through the one entry; null when that Launcher has no package.json or it names no version, an error when it cannot be read
+    return storedJson(path.join(folder, "launcher", "package.json"), (value) => storedStringAt(storedObject(value), "version") ?? null);
+}
+function charactersIn(folder: string): number {
+    try { return readdirSync(path.join(folder, "independent-characters"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).length; } catch { return 0; }
+}
+export type UpdateCandidate = { folder: string; version: string | null; characters: number };
+/** The installations beside this one (in the same parent folder), the one with the most Characters first. */
+export function updateCandidates(installRoot: string): UpdateCandidate[] {
+    const own = path.resolve(installRoot), parent = path.dirname(own);
+    let names: string[] = [];
+    try { names = readdirSync(parent, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name); } catch { return []; }
+    return names.map((name) => path.join(parent, name)).filter((folder) => folder !== own && holdsInstallation(folder))
+        .map((folder) => ({ folder, version: versionOf(folder), characters: charactersIn(folder) }))
+        .sort((a, b) => b.characters - a.characters || a.folder.localeCompare(b.folder));
+}
+/** Why a folder cannot be updated from this one: an UpdateError (400, with the code the page words), or null when it can. */
+export function updateTargetProblem(installRoot: string, folder: unknown): UpdateError | null {
+    if (typeof folder !== "string" || !folder.trim()) return new UpdateError(400, "Choose the folder of the Yaori you have been using.", "noFolder");
+    if (!path.isAbsolute(folder.trim())) return new UpdateError(400, `The folder must be a full path: ${folder}`, "relative");
+    const target = path.resolve(folder.trim());
+    if (target === path.resolve(installRoot)) return new UpdateError(400, "This folder is the new version itself. Choose the folder of the Yaori you have been using.", "self");
+    if (!holdsInstallation(target)) return new UpdateError(400, `This folder does not hold Yaori (launcher and independent-characters were not found): ${target}`, "notInstalled");
+    return null;
+}
+
+type UpdateRecord = { state: "running" | "done" | "failed"; startedAt: string; url?: string };
+/** v0.8.22.6 (R10): the Launcher's record as Akane Chat reads it: its state, when it began (a time) and its page's address when there is one. */
+const storedUpdateRecord = storedShape<UpdateRecord>({ state: storedOneOf("running", "done", "failed"), startedAt: storedTime, "url?": "string" });
+/** The record of the Launcher's last update (null: none yet). v0.8.20.8: one that cannot be read is an error (it was "none yet", and an update could start beside a running one). */
+function readRecord(installRoot: string): UpdateRecord | null {
+    try { return storedJson(path.join(installRoot, "launcher", "data", "update-latest.json"), storedUpdateRecord); }
+    catch (error) { throw new UpdateError(500, (error as Error).message); } // the entry throws its own error, which names the file
+}
+/** Runs the Launcher's update.cmd (Windows: hidden) / update.sh in a process of its own: it stops this program. */
+function runLauncherUpdate(launcherDir: string, env: Record<string, string>, platform: NodeJS.Platform = process.platform): void {
+    const started = startedProcessEnv({ YAORI_NO_BROWSER: "1", ...env });
+    if (platform === "win32") { runHiddenCmd(launcherDir, "update.cmd", started); return; }
+    runShDetached(launcherDir, platformScript("update.cmd", platform), started);
+}
+type StartDeps = { run?: (launcherDir: string, env: Record<string, string>) => void; now?: () => number; waitMs?: number };
+/** An update that runs (its record "running" and not hours old) refuses another. */
+function refuseWhileRunning(installRoot: string, now: number): void {
+    const before = readRecord(installRoot);
+    if (before?.state === "running" && now - Date.parse(before.startedAt) < RUNNING_FOR_AT_MOST_MS) throw new UpdateError(409, "An update is already running.", "running");
+}
+/** What the update does, for update.cmd / update.sh: that folder from this one, or the latest release downloaded into this one. */
+function updateEnv(how: { target?: string; back: string }): Record<string, string> {
+    return how.target ? { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back } : { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_BACK: how.back };
+}
+/** The address of the screen of the update started at `since`, once its record has one; an UpdateError when none comes in time. */
+async function screenOf(installRoot: string, since: number, deps: StartDeps): Promise<string> {
+    const now = deps.now ?? Date.now;
+    for (const until = since + (deps.waitMs ?? STARTED_WITHIN_MS); now() < until;) {
+        const record = readRecord(installRoot);
+        if (record?.url && Date.parse(record.startedAt) >= since - 1000) return record.url;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new UpdateError(500, `The update did not start (its log: ${path.join(installRoot, "launcher", "data", "log", "update-latest.log")}).`);
+}
+/**
+ * Starts the Launcher's update (`target`: that folder from this one; none: the latest release downloaded into this one) and
+ * waits for its screen; its address. Refused while one runs.
+ */
+export async function startUpdate(installRoot: string, how: { target?: string; back: string }, deps: StartDeps = {}): Promise<string> {
+    const since = (deps.now ?? Date.now)();
+    refuseWhileRunning(installRoot, since);
+    const launcherDir = path.join(installRoot, "launcher");
+    if (!existsSync(path.join(launcherDir, "update.js"))) throw new UpdateError(409, `The Launcher's update was not found: ${launcherDir}`);
+    (deps.run ?? runLauncherUpdate)(launcherDir, updateEnv(how));
+    return screenOf(installRoot, since, deps);
+}

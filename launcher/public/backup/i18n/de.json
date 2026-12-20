@@ -1,0 +1,36 @@
+{
+  "title": "Sicherung",
+  "note": "Die Sicherung läuft weiter, auch wenn Sie diesen Bildschirm schließen. Das Ergebnis wird auch unter „Sicherung“ auf der Einstellungsseite angezeigt.",
+  "stages": {
+    "starting-page": "Wird vorbereitet …",
+    "preparing": "Wird vorbereitet (Dateien werden gezählt, freier Speicher am Sicherungsziel wird geprüft) …",
+    "stopping": "Chat, Charaktere, Heaven's Door und D4C werden beendet …",
+    "copying": "Wird kopiert …",
+    "pruning": "Alte regelmäßige Sicherungen werden gelöscht …",
+    "restarting": "Wird neu gestartet …"
+  },
+  "amount": "{bytes} / {total} ({files} / {totalFiles} Dateien)",
+  "elapsed": "Vergangen: {time}",
+  "done": "Die Sicherung ist abgeschlossen.",
+  "failed": "Die Sicherung konnte nicht erstellt werden.",
+  "savedTo": "Gespeichert unter: {path}",
+  "removedOld": "{count} alte regelmäßige Sicherung(en) gelöscht.",
+  "removedPartial": "Der teilweise kopierte Ordner wurde gelöscht.",
+  "restartFailed": "Nicht neu gestartet: {names}. Starten Sie sie mit start-all.",
+  "back": "Zurück zu den Einstellungen",
+  "errors": {
+    "noFolder": "Es ist kein Sicherungsziel festgelegt. Wählen Sie eines mit [Festlegen] unter „Sicherung“ auf der Einstellungsseite.",
+    "folderRelative": "Das Sicherungsziel muss als vollständiger Pfad angegeben werden: {path}",
+    "folderInside": "Das Sicherungsziel muss außerhalb des Yaori-Ordners liegen: {path}",
+    "folderMissing": "Der Ordner für das Sicherungsziel wurde nicht gefunden. Prüfen Sie, ob das externe Laufwerk angeschlossen ist: {path}",
+    "noSpace": "Auf dem Laufwerk des Sicherungsziels ist nicht genug Platz frei (benötigt {needed}, frei {free}). Löschen Sie nicht benötigte Dateien oder alte Sicherungen, oder wählen Sie ein anderes Ziel: {path}",
+    "noSpaceDuring": "Das Laufwerk des Sicherungsziels wurde während des Kopierens voll (frei {free}). Schaffen Sie Platz oder wählen Sie ein anderes Ziel: {path}",
+    "noPermission": "Keine Lese- oder Schreibberechtigung: {path}",
+    "busy": "Eine Datei wird von einem anderen Programm verwendet. Schließen Sie dieses Programm und versuchen Sie es erneut: {path}",
+    "pathTooLong": "Ein Pfad ist für das Sicherungsziel zu lang. Verwenden Sie einen kurzen Pfad (z. B. D:\\Backup): {path}",
+    "ioError": "Das Laufwerk konnte nicht lesen oder schreiben (das Laufwerk ist möglicherweise defekt oder wurde entfernt): {path}",
+    "exists": "Eine Sicherung mit demselben Namen ist bereits vorhanden: {path}",
+    "notStopped": "Es wurde nichts kopiert, weil etwas nicht beendet wurde: {which}",
+    "other": "Ein unerwarteter Fehler: {detail}"
+  }
+}

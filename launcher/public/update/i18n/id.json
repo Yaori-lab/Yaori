@@ -1,0 +1,38 @@
+{
+    "title": "Pembaruan Yaori",
+    "note": "Pembaruan tetap berjalan meskipun layar ini ditutup.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Folder yang diperbarui: {target} (ke v{to})",
+    "stages": {
+        "starting-page": "Menyiapkan…",
+        "finding": "Memeriksa versi terbaru…",
+        "downloading": "Mengunduh…",
+        "unpacking": "Mengekstrak…",
+        "checking": "Memeriksa apakah pembaruan bisa dilakukan (belum ada yang diubah)…",
+        "stopping-this": "Menghentikan Yaori di folder ini…",
+        "updating": "Memperbarui (menghentikan Yaori yang selama ini dipakai dan mengganti programnya)…",
+        "starting": "Memulai…",
+        "waiting-app": "Menunggu chat dimulai…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Berlalu {time}",
+    "done": "Diperbarui ke v{to}.",
+    "upToDate": "Ini versi terbaru (v{version}).",
+    "moving": "Membuka chat…",
+    "fromDownloads": "GitHub tidak bisa dihubungi, jadi pembaruan dilakukan dari ZIP di folder Unduhan: {file}",
+    "notAnswering": "Chat belum merespons. Tunggu sebentar lalu tekan [Buka chat], atau jalankan dengan start-all di folder yang selama ini dipakai.",
+    "failed": "Pembaruan tidak bisa dilakukan.",
+    "log": "Log: {path}",
+    "openChat": "Buka chat",
+    "back": "Kembali",
+    "errors": {
+        "noRelease": "Versi terbaru tidak bisa diperiksa (GitHub tidak bisa dihubungi, atau belum ada versi yang dirilis), dan di folder Unduhan ({folder}) juga tidak ada Yaori-v<versi>.zip yang lebih baru dari versi ini. Letakkan ZIP versi baru di folder Unduhan lalu coba lagi, atau ekstrak ZIP itu, jalankan dengan start-all di dalamnya, lalu tekan [Perbarui Yaori] di layar pengaturan awal. Tidak ada yang diubah.",
+        "download": "Unduhan gagal, dan di folder Unduhan ({folder}) juga tidak ada Yaori-v<versi>.zip yang lebih baru dari versi ini. Periksa jaringan lalu coba lagi, atau letakkan ZIP versi baru di folder Unduhan lalu coba lagi. Tidak ada yang diubah.",
+        "unpack": "ZIP yang diunduh tidak bisa diekstrak. Tidak ada yang diubah.",
+        "check": "Pemeriksaan pembaruan menemukan masalah. Tidak ada yang diubah.",
+        "stopThis": "Yaori di folder ini tidak bisa dihentikan. Tidak ada yang diperbarui.",
+        "update": "Pembaruan gagal. Versi sebelumnya sudah dikembalikan dan dibiarkan dalam keadaan berhenti. Periksa log, lalu jalankan dengan start-all di folder yang selama ini dipakai.",
+        "start": "Pembaruan selesai, tetapi Yaori tidak bisa dijalankan. Jalankan dengan start-all di folder yang selama ini dipakai.",
+        "other": "Terjadi galat yang tidak terduga."
+    }
+}

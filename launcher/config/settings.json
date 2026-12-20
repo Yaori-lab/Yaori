@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "paths": {
+    "llmActivity": "../servers/llm-activity",
+    "akaneChat": "../servers/akane-chat",
+    "independentCharacters": "../independent-characters",
+    "heavensDoor": "../servers/heavens-door",
+    "d4c": "../servers/d4c"
+  },
+  "entrypoint": "start.cmd",
+  "autoStart": {
+    "llmActivity": false,
+    "heavensDoor": false
+  },
+  "consoleWindows": {
+    "characters": "hidden",
+    "screens": "hidden"
+  },
+  "shutdown": {
+    "timeoutMs": 1800000,
+    "pollIntervalMs": 250,
+    "requestTimeoutMs": 5000
+  }
+}

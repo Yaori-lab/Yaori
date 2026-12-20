@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "Abruferweiterung (RAG / Lorebook)",
+    "add": "+ Datei hinzufügen",
+    "hint": "Unterlagen, aus denen dieser Charakter antwortet (beim Erstellen bis zu 5). Eine PDF wird beim ersten Start des Charakters von seinem eigenen KI-Modell gelesen, das PDFs lesen kann (Claude, GPT, Gemini); bis dahin ist sie eine durchsuchte Unterlage. Unterlagen mit „Jedes Mal vollständig einfügen“ werden jedes Mal vollständig an den Anfang des Prompts gesetzt (das Prompt-Caching von Claude und GPT greift); nicht markierte werden durchsucht, und nur die zum Gespräch passenden Teile werden eingefügt (gesucht wird nach übereinstimmenden Zeichen und, wenn unter [Erweiterte Einstellungen] des KI-Modells Embedding-Modelle gewählt sind, auch nach Bedeutung). Die jedes Mal eingefügten Unterlagen dürfen zusammen höchstens 30 % des kleinsten Kontextfensters des KI-Modells und seiner Fallbacks belegen. Nach dem Erstellen können Sie sie im Bearbeitungsfenster des Charakters (AI und Synthetic) oder in Heaven's Door (alle Typen) hinzufügen und löschen.",
+    "always": "Jedes Mal vollständig einfügen",
+    "remove": "Löschen",
+    "none": "Keine Unterlagen.",
+    "usage": "Jedes Mal eingefügte Unterlagen: etwa {used} Tokens / Limit etwa {limit} Tokens",
+    "addedAsSearch": "{name} würde beim vollständigen Einfügen das Limit überschreiten und wurde daher als durchsuchte Unterlage hinzugefügt.",
+    "movedToSearch": "Mit dem gewählten KI-Modell würden {names} beim vollständigen Einfügen das Limit überschreiten und werden daher stattdessen durchsucht.",
+    "error": {
+      "ragOnlyText": "Hinzugefügt werden können nur Text (.txt), Markdown (.md) und PDF (.pdf).",
+      "ragTooLarge": "Die jedes Mal vollständig eingefügten Unterlagen würden zusammen das Limit überschreiten. Entfernen Sie bei einer die Markierung, damit sie durchsucht wird, oder verkleinern Sie die Unterlage.",
+      "ragTooMany": "Beim Erstellen können höchstens {max} Unterlagen hinzugefügt werden. Weitere fügen Sie nach dem Erstellen in Heaven's Door hinzu."
+    },
+    "pdfUnread": "PDF, wird beim Start des Charakters gelesen",
+    "pdfAdded": "{name} wurde als durchsuchte Unterlage hinzugefügt. Der Charakter liest sie beim ersten Start mit seinem KI-Modell."
+  },
+  "app": {
+    "name": "Charakter hinzufügen",
+    "subtitle": "Neuen Charakteren Leben einhauchen",
+    "intro": "Erstellt einen neuen Charakter. Er wird in Akane Chat registriert und startet sofort.",
+    "chatNotRunning": "Akane Chat läuft nicht. Starten Sie Yaori (start-all.cmd) und erstellen Sie dann den Charakter."
+  },
+  "form": {
+    "chooseCard": "Aus einer Charakterkarte erstellen",
+    "clearCard": "Charakterkarte entfernen",
+    "fromCardHint": "Wählen Sie eine Charakterkarte (PNG), um sie einzulesen. Eine Yaori-Charakterkarte übernimmt auch alle Einstellungen (Geburtsdatum, Typ, KI-Modell, Kognition und Gedächtnis usw.). Bei einer Charakterkarte von SillyTavern oder RisuAI werden Name, Persönlichkeit, Beschreibung und erste Begrüßung eingelesen. Das Bild und die übrigen Felder der Charakterkarte werden unverändert übernommen.",
+    "cardLoaded": "{file} eingelesen ({name})",
+    "cardLoadedYaori": "{file} eingelesen ({name}, eine Yaori-Charakterkarte: alle Einstellungen werden übernommen)",
+    "cardInvalid": "{file} ist keine Charakterkarte.",
+    "typeFixedHint": "Der Typ wird beim Erstellen gewählt. Danach kann in Heaven's Door zwischen Männlich, Weiblich und 🌈 gewechselt und Männlich, Weiblich oder 🌈 kybernetisiert werden. „Nicht festgelegt“ wird als Mensch behandelt (es kann später in Heaven's Door einmalig auf Männlich, Weiblich oder 🌈 festgelegt werden).",
+    "imageHint": "Wenn Sie kein Bild wählen, wird das Bild der Charakterkarte verwendet (ohne Charakterkarte das Standardbild).",
+    "descriptionNote": "Wird das Profil (description) in der Charakterkarte des neuen Charakters. Es kann nach dem Erstellen weiter bearbeitet werden.",
+    "imageChosen": "Das gewählte Bild wird verwendet ({file}).",
+    "chooseImage": "Bild ändern",
+    "clearImage": "Bild entfernen",
+    "imagePreview": "Gewähltes Bild",
+    "create": "Hinzufügen"
+  },
+  "status": {
+    "creating": "{name} wird erstellt …",
+    "waiting": "{name} wird gestartet und erstellt seine Charakterkarte …",
+    "created": "{name} wurde hinzugefügt.",
+    "startFailed": "{name} wurde registriert, konnte aber nicht automatisch gestartet werden: {message} Starten Sie ihn mit independent-characters\\{id}\\start.cmd.",
+    "startTimeout": "{name} wurde registriert, ist aber noch nicht verbunden. Prüfen Sie das Fenster des Charakters.",
+    "failed": "Erstellen nicht möglich: {message}",
+    "nothingChanged": "Es wurde nichts erstellt."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat läuft nicht.",
+    "chatRefused": "Akane Chat hat den Charakter nicht registriert: {message}",
+    "chatUncertain": "Akane Chat hat nicht geantwortet, daher ist unklar, ob der Charakter registriert wurde. Sein Ordner wurde behalten. Prüfen Sie, ob Akane Chat läuft, und suchen Sie den Charakter dann in der Charakterliste: Ist er dort, wurde er erstellt. Ist er nicht dort, wird der übrig gebliebene Ordner beim nächsten Hinzufügen oder Forken eines Charakters aufgeräumt.",
+    "busy": "Gerade wird ein anderer Charakter erstellt.",
+    "idInUse": "Ein Charakter mit der ID {id} ist bereits vorhanden.",
+    "sourceMissing": "Die installierte IC-Source wurde nicht gefunden. Aktualisieren Sie Yaori mit deploy.",
+    "sourceVersion": "IC-Source (v{source}) hat nicht dieselbe Version wie „Charakter hinzufügen“ (v{version}). Aktualisieren Sie Yaori mit deploy.",
+    "sourceIncomplete": "In IC-Source fehlt {file}. Aktualisieren Sie Yaori mit deploy.",
+    "modelUnavailable": "Das KI-Modell {model} kann für diesen Charakter nicht verwendet werden (kein API-Schlüssel, deaktivierter Anbieter oder unbekanntes Modell). Wählen Sie ein anderes Modell.",
+    "localModelUrl": "Das lokale LLM {model} hat keine Server-URL. Tragen Sie sie unter [Erweiterte Einstellungen] des KI-Modells im URL-Feld ein und erstellen Sie den Charakter erneut.",
+    "invalidSettings": "Eine Einstellung ist ungültig: {message}",
+    "idReserved": "Die ID „{id}“ ist ein von Windows reservierter Name (CON, PRN, AUX, NUL, COM0–9, LPT0–9) und kann nicht verwendet werden. Wählen Sie eine andere ID.",
+    "not_target": "Diese Anfrage zum Beenden war für ein anderes Programm bestimmt."
+  },
+  "migration": {
+    "blocked": "Während der Migration nicht verfügbar. Bis die Migration von SillyTavern (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
+  },
+  "shutdown": {
+    "button": "Beenden",
+    "progressTitle": "„Charakter hinzufügen“ wird beendet …",
+    "progressMessage": "Wird gerade ein Charakter erstellt, wird dies zuerst abgeschlossen.",
+    "doneTitle": "„Charakter hinzufügen“ wurde beendet.",
+    "doneMessage": "Bitte schließen Sie diesen Tab.",
+    "failed": "Beenden nicht möglich: {message}"
+  },
+  "server": {
+    "down": "Der Server von „{name}“ ist angehalten und wird neu gestartet.",
+    "restarted": "Der Server von „{name}“ war angehalten und wurde neu gestartet. Prüfen Sie den Zustand und versuchen Sie es dann erneut.",
+    "chatDown": "Der Server von „{name}“ ist angehalten und kann nicht neu gestartet werden, weil auch Akane Chat angehalten ist. Er startet automatisch neu, sobald Akane Chat gestartet wird.",
+    "restartFailed": "„{name}“ konnte nicht neu gestartet werden: {message}",
+    "restartTimeout": "Warten auf den Neustart von „{name}“; noch keine Antwort. Es wird weiter geprüft.",
+    "notDone": "Es wurde nichts ausgeführt: Der Server von „{name}“ war angehalten."
+  }
+}

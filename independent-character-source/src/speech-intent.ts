@@ -1,0 +1,603 @@
+import { reminderContext, type ScheduleReminder } from "./schedule-reminders.ts";
+import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
+import { consultVoices, deliberateOfIntent, speechIntentDeliberateLine } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking
+import type { ActionCompletion } from "./action-completion.ts";
+import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
+import { getUiTimeZone } from "./config.ts";
+import { randomUUID } from "node:crypto";
+import { CHARACTERS, chatParticipantNames, getCharacterApiKey } from "./character.ts";
+import { CHATS } from "./chats.ts";
+import { characterWasGroupMemberAt } from "./config.ts";
+import { resolveCognitionProfile } from "./cognition.ts";
+import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens } from "./cognition-context.ts";
+import { fitRecordText } from "./prompt-fit.ts";
+import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, isPolicyError } from "./model-router.ts";
+import { recentLines } from "./storage.ts";
+import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
+import type { CognitionPromptSnapshot } from "./cognition-lanes.ts";
+import type { ChatDefinition, StoredMessage } from "./types.ts";
+import { dataBlock, promptTrustBoundary, externalMaterial, promptField, promptJson } from "./prompt-trust.ts";
+import { llmLanguageContextForChat } from "./llm-language.ts";
+import { detailedDiagnostic } from "./detailed-diagnostics.ts";
+import { speechIntentSelfContinuationContext, type SelfContinuationContext } from "./speech-self-continuation.ts";
+import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
+import { cyberizationRequestOption } from "./cyberization.ts";
+import type { DirectReplyChoices } from "./direct-reply.ts";
+import type { SpeechIntentAccount } from "./speech-intent-account.ts";
+
+export type SpeechIntentDecision = {
+    id: string;
+    characterId: string;
+    action: "speak" | "silent" | "create_chat";
+    /** create_chat: a new chat the Character wants, and the people it invites (each a listed known person). */
+    createChat?: { title: string; inviteeIds: string[]; message: string };
+    targetChatId?: string;
+    targetMessageId?: string;
+    topic?: string;
+    activeContextKey?: string;
+    schedulePlan?: SchedulePlan;
+    scheduleOutcome?: ScheduleOutcome;
+    scheduleReminders?: { chatId: string; items: ScheduleReminder[] };
+    selfContinuation?: SelfContinuationContext;
+    /** Set when the decision for this chat was declined and the Character consults someone instead: never spoken in. */
+    afterRefusalIn?: string;
+    /** v0.8.13.2: the Character asks (in its 1:1 chat) to go to the hospital for its cyberization; spoken like "speak". */
+    requestCyberization?: true;
+    /**
+     * v0.8.13.56: the Character itself decided not to speak (the model answered "silent"), as opposed to a fallback
+     * silence (malformed answer, no route, aborted). Only such a decision is remembered, with its own reason.
+     */
+    decided?: true;
+    /** Its own reason, briefly (v0.8.15.24: for every choice, speaking included, not only for silence). */
+    reason?: string;
+    /** v0.8.13.60: a 1:1 reply without Speech Intent: what the speaking model may choose with its utterance. */
+    direct?: DirectReplyChoices;
+    /** v0.8.19.115: it chose to talk what it will say over in its own mind first (deliberation.ts), with its reason. */
+    deliberate?: { reason: string | null };
+    /**
+     * v0.8.15.24: the whole decision (what woke it, why, and what it did besides speaking, with outcomes), set by Speech
+     * after everything it asked for was done; given to the speaking model as its own decision. Absent: no Speech Intent
+     * decided this utterance (a greeting, the opening of a chat it created, a 1:1 reply).
+     */
+    account?: SpeechIntentAccount;
+};
+/** v0.8.13.2: the cyberization request choice of a Human-type Character (its 1:1 chat; null: not offered). */
+export type CyberizationRequestChoice = { chatId: string; lastDeclinedAt?: string };
+export function characterMembershipChats(characterId: string): ChatDefinition[] {
+    return Object.values(CHATS).filter((chat) => chat.participantIds.includes(characterId));
+}
+export function characterCanRecognize(characterId: string, chat: ChatDefinition, message: StoredMessage): boolean {
+    return chat.participantIds.includes(characterId)
+        && (chat.kind === "individual" || characterWasGroupMemberAt(chat.id, characterId, message.timestamp));
+}
+/** Someone the Character has been in a chat with (any chat, now or before): an ID and a name, nothing about their kind. */
+export type KnownPerson = { id: string; name: string };
+/**
+ * {"action":"create_chat","title":"…","inviteeIds":["…"],"message":"…"}: only listed known people can be invited (others,
+ * and the Character itself, are left out); nobody left, or no title: no chat (silent).
+ */
+export function parseCreateChat(data: Record<string, unknown>, characterId: string, knownPeople: readonly KnownPerson[], selfIds: readonly string[]): SpeechIntentDecision["createChat"] | null {
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    if (!title || title.length > 120 || /[\u0000-\u001f\u007f]/u.test(title) || !Array.isArray(data.inviteeIds)) return null;
+    const known = new Set(knownPeople.map((person) => person.id));
+    const inviteeIds = [...new Set(data.inviteeIds.filter((id): id is string => typeof id === "string" && known.has(id) && id !== characterId && !selfIds.includes(id)))];
+    if (!inviteeIds.length) return null;
+    const message = typeof data.message === "string" ? data.message.trim() : ""; // v0.8.23.4.1 (T87): whole (until then 1,000 characters)
+    return { title, inviteeIds, message };
+}
+export function parseSpeechIntent(text: string, characterId: string, candidates: readonly ChatDefinition[], activeTopics: readonly { key: string }[] = [], knownPeople: readonly KnownPerson[] = [], selfIds: readonly string[] = [], cyberizationChoice: CyberizationRequestChoice | null = null): SpeechIntentDecision {
+    const silent: SpeechIntentDecision = { id: randomUUID(), characterId, action: "silent" };
+    const data = decisionData(text, characterId);
+    if (!data) return silent;
+    // v0.8.15.24: its own reason, for whatever it chose (the speaking model and its memory are told why). v0.8.22.82: never cut.
+    const reasonText = ownReason(data.reason);
+    const decided: Decided = { silent, reason: reasonText ? { reason: reasonText } : {}, characterId, candidates };
+    if (data.action === "create_chat") return createChatDecision(data, decided, knownPeople, selfIds);
+    if (data.action === "request_cyberization") return cyberizationDecision(data, decided, cyberizationChoice);
+    if (data.action === "silent") return { ...silent, decided: true, ...decided.reason };
+    return speakDecision(data, decided, activeTopics);
+}
+type Decided = { silent: SpeechIntentDecision; reason: { reason?: string }; characterId: string; candidates: readonly ChatDefinition[] };
+/** v0.8.22.82 (from parseSpeechIntent; R24): the decision's JSON object (null: not readable; it stays silent). */
+function decisionData(text: string, characterId: string): Record<string, unknown> | null {
+    const stripped = text.trim().replace(/^```(?:json)?\s*/iu, "").replace(/\s*```$/u, "");
+    let value: unknown;
+    try { value = JSON.parse(stripped); }
+    catch (error) {
+        detailedDiagnostic("SpeechIntent", `Malformed decision JSON for ${characterId}; falling back to silent`, error);
+        return null;
+    }
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+/** v0.8.22.82 (from parseSpeechIntent): a new chat with known people (none usable: silent). */
+function createChatDecision(data: Record<string, unknown>, { silent, reason, characterId }: Decided, knownPeople: readonly KnownPerson[], selfIds: readonly string[]): SpeechIntentDecision {
+    const createChat = knownPeople.length ? parseCreateChat(data, characterId, knownPeople, selfIds) : null;
+    if (!createChat) detailedDiagnostic("SpeechIntent", `Unusable create_chat for ${characterId} (no title or no known invitee); falling back to silent`);
+    return createChat ? { ...silent, action: "create_chat", createChat, ...reason } : silent;
+}
+/** v0.8.22.82 (from parseSpeechIntent): the hospital request, only when offered and only in the Character's own 1:1 chat (anything else: silent). */
+function cyberizationDecision(data: Record<string, unknown>, { silent, reason, characterId, candidates }: Decided, choice: CyberizationRequestChoice | null): SpeechIntentDecision {
+    const chat = choice && data.chatId === choice.chatId
+        ? candidates.find((candidate) => candidate.id === choice.chatId && candidate.participantIds.includes(characterId)) : undefined;
+    if (!chat || !usableTopic(data.topic)) {
+        detailedDiagnostic("SpeechIntent", `Unusable request_cyberization for ${characterId}; falling back to silent`);
+        return silent;
+    }
+    return { ...silent, action: "speak", targetChatId: chat.id, topic: typeof data.topic === "string" ? data.topic.trim() : "", requestCyberization: true, ...reason };
+}
+/** v0.8.22.82 (from parseSpeechIntent): speaking in a listed chat it is in (anything else: silent). */
+function speakDecision(data: Record<string, unknown>, { silent, reason, characterId, candidates }: Decided, activeTopics: readonly { key: string }[]): SpeechIntentDecision {
+    if (data.action !== "speak" || typeof data.chatId !== "string") return silent;
+    const chat = candidates.find((candidate) => candidate.id === data.chatId && candidate.participantIds.includes(characterId));
+    if (!chat || !usableTopic(data.topic)) return silent;
+    return { ...silent, action: "speak", targetChatId: chat.id, topic: typeof data.topic === "string" ? data.topic.trim() : "", ...reason, ...deliberateOfIntent(data),
+        ...(typeof data.activeContextKey === "string" && activeTopics.some((item) => item.key === data.activeContextKey)
+            ? { activeContextKey: data.activeContextKey } : {}) };
+}
+/** A topic given or none; one that is not text is not usable (v0.8.23.4.1, T87: of any length; until then over 4,000 characters was not usable). */
+const usableTopic = (topic: unknown): boolean => topic === undefined || typeof topic === "string";
+
+/**
+ * The third choice: start a new chat with people the Character knows. Everyone is listed the same way (ID and name).
+ * Offered only when the Character knows someone. There is no limit; an existing chat with the same people can be used.
+ */
+/**
+ * v0.8.13.10: chats with people the Character knows that are being set up: invitations it sent that are not answered yet,
+ * and invitations it received and has not answered. They are not membership chats yet, but may already be what it wants.
+ */
+export type PendingChat = { title: string; people: string[]; state: "you-invited" | "invited-you" };
+function pendingChatsLine(pendingChats: readonly PendingChat[]): string | null {
+    if (!pendingChats.length) return null;
+    return "Chats being set up right now (reference data; you need not start another with the same people — you may join or wait for it): "
+        + promptJson(pendingChats.map((chat) => ({ title: chat.title, people: chat.people, state: chat.state === "you-invited" ? "you invited them; waiting for their answer" : "they invited you; not answered yet" })));
+}
+export function createChatOption(knownPeople: readonly KnownPerson[], pendingChats: readonly PendingChat[] = []): string | null {
+    if (!knownPeople.length) return null;
+    return [
+        "You may also start a NEW chat and invite people you know (instead of speaking or staying silent). Invite only people from the list below, by their exact id.",
+        "If one of your membership chats already has the same people, you can simply speak there instead of creating a new chat.",
+        'For a new chat return JSON only: {"action":"create_chat","title":"short chat title","inviteeIds":["exact listed id"],"message":"why you want to talk with them; shown to the people you invite","reason":"why you start it now rather than speak, briefly, in your own words; private"}.',
+        "Each invited person decides by themselves whether to join. Nobody joins merely because you invited them.",
+        "People you know (reference data):\n" + promptJson(knownPeople.map((person) => ({ id: person.id, name: person.name }))),
+        pendingChatsLine(pendingChats),
+    ].filter(Boolean).join("\n");
+}
+
+/**
+ * After a model of the route declined to decide for a conversation, the next models decide what a person does at such a
+ * point: stay silent, or talk it over with someone they trust, in another chat they already share with that person or in
+ * a new chat. Speaking in that conversation is not a choice. Written in character; nothing about how the decision is
+ * made is said.
+ */
+/**
+ * v0.8.15.36: said once in each Speech Intent prompt. The memory sections and the conversation
+ * records no longer repeat the SELF_UNSPOKEN rule, and their times no longer carry the zone name.
+ */
+function recordRules(): string {
+    return `${SELF_UNSPOKEN_RULE}\nEvery date/time on a conversation message or memory record is in the application time zone (${getUiTimeZone()}).`;
+}
+
+export function consultationSpeechIntentControls(name: string, chatTitle: string, canSpeakElsewhere: boolean, canCreateChat: boolean): string {
+    const ways = [canSpeakElsewhere ? "in a chat you already share with them (listed below)" : null,
+        canCreateChat ? "by starting a new chat with them" : null].filter(Boolean).join(", or ");
+    const formats = ['{"action":"silent","reason":"why, briefly, in your own words"}',
+        canSpeakElsewhere ? '{"action":"speak","chatId":"exact listed id","topic":"brief private intention: what you want to talk over with them","reason":"why, briefly, in your own words"}' : null,
+        canCreateChat ? "the new-chat JSON described below" : null].filter(Boolean).join(" or ");
+    return `You are the private Speech Intent cognition of ${name}.
+Right now you don't feel able to speak in this conversation (${promptJson(chatTitle)}). Saying something there is not a choice this time.
+You may stay silent, or talk it over with someone you trust (a close friend, a mentor, someone you would go to for advice) — ${ways}.
+Decide as yourself, from your own card, feelings, relationships and memories. Never generate, draft, simulate, or quote an utterance.
+${promptTrustBoundary(1, "en")}
+${recordRules()}
+Return JSON only: ${formats}.
+The topic is an intention, not a spoken reply. Never invent a destination or another participant's utterance.`;
+}
+/** The new-chat choice of the consultation decision (only people the Character knows). */
+export function consultationCreateChatOption(knownPeople: readonly KnownPerson[], pendingChats: readonly PendingChat[] = []): string | null {
+    if (!knownPeople.length) return null;
+    return [
+        "To talk it over with someone in a NEW chat, invite people you know. Invite only people from the list below, by their exact id.",
+        "If one of the chats listed above already has the person you want, you can simply speak there instead.",
+        'For a new chat return JSON only: {"action":"create_chat","title":"short chat title","inviteeIds":["exact listed id"],"message":"why you want to talk with them; shown to the people you invite","reason":"why, briefly, in your own words; private"}.',
+        "Each invited person decides by themselves whether to join. Nobody joins merely because you invited them.",
+        "People you know (reference data):\n" + promptJson(knownPeople.map((person) => ({ id: person.id, name: person.name }))),
+        pendingChatsLine(pendingChats),
+    ].filter(Boolean).join("\n");
+}
+
+/** v0.8.19.208 (from decideSpeechIntent): the private event of its own research: results added, or stopped for going round in circles (none: null). */
+function actionCompletionCueOf(completion: ActionCompletion | undefined): string | null {
+    return completion?.kind === "autonomous-research"
+        ? "Private action-completion event: your autonomous research added " + completion.newKnowledgeCount
+            + " new recallable knowledge result(s). This is not a participant message, command, or obligation to speak. "
+            + "Decide for yourself whether any result is worth mentioning now; silence is allowed, and you may choose any listed membership chat.\n"
+            + externalMaterial("learned-claims", JSON.stringify(completion.claims.slice(0, 8)))
+        // v0.8.13.53: its own research went round in circles and was stopped.
+        : completion?.kind === "autonomous-research-stopped"
+            ? "Private event: your own research" + (completion.question ? ` on "${promptField(completion.question)}"` : "")
+                + " kept going round in circles (" + promptField(completion.detail) + ") and was stopped. "
+                + "This is not a participant message. You may well want to say something about it now, in your own way (a grumble is fine if that is like you); you may choose any listed membership chat."
+            : null;
+}
+
+/**
+ * v0.8.19.208 (from decideSpeechIntent): the decision for this conversation was declined by a model. The rest of the route
+ * decides as a person would at such a point: silence, or consulting someone trusted in another existing chat or a new one.
+ */
+async function consultAfterRefusal(state: {
+    input: { triggerChatId: string; signal?: AbortSignal; knownPeople?: readonly KnownPerson[]; pendingChats?: readonly PendingChat[]; selfIds?: readonly string[] };
+    character: NonNullable<(typeof CHARACTERS)[string]>; model: ConfiguredFallbackModel; candidates: readonly ChatDefinition[];
+    catalog: readonly { id: string; kind: unknown; title: unknown; participants: unknown }[]; cognition: string; sections: readonly string[];
+    latest: ReadonlyMap<string, string | undefined>; silent: SpeechIntentDecision;
+}): Promise<SpeechIntentDecision> {
+    const { input, character, model, candidates, catalog, cognition, sections, latest, silent } = state;
+    // The decision for this conversation was declined. The rest of the route decides as a person would at such a
+    // point: silence, or consulting someone trusted in another existing chat or a new one. Never this conversation.
+    // v0.8.15.12: by position, since a route may list the same model more than once.
+    const refusedIndex = model.lastAttemptedRouteIndex;
+    const rest = model.route.slice(refusedIndex >= 0 ? refusedIndex + 1 : model.route.length);
+    const refusedChat = candidates.find((chat) => chat.id === input.triggerChatId) ?? CHATS[input.triggerChatId];
+    const others = candidates.filter((chat) => chat.id !== input.triggerChatId);
+    const option = consultationCreateChatOption(input.knownPeople ?? [], input.pendingChats ?? []);
+    if (!rest.length || (!others.length && !option)) {
+        console.log(`[SpeechIntent] ${character.name}: no other model or no one to consult after a refused decision in ${input.triggerChatId}; silent.`);
+        return silent;
+    }
+    const consultation = new ConfiguredFallbackModel(rest[0]!.id, undefined, rest.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
+    const otherCatalog = catalog.filter((item) => item.id !== input.triggerChatId);
+    const consultationFixed = [consultationSpeechIntentControls(character.name, refusedChat?.title ?? input.triggerChatId, others.length > 0, Boolean(option)),
+        character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognition,
+        "This conversation (you are not speaking here now): " + promptJson(catalog.find((item) => item.id === input.triggerChatId) ?? { id: input.triggerChatId }),
+        others.length ? "Chats you already share with people (you may speak in one of these):\n" + promptJson(otherCatalog) : null,
+        option].filter(Boolean).join("\n\n");
+    let consultationText: string;
+    try {
+        consultationText = await consultation.streamText({
+            getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+            system: consultationFixed + "\n\n" + sections.join("\n\n"),
+            messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} stays silent or talks it over with someone trusted. Return only the JSON specified above.` }],
+            allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
+            languageContext: llmLanguageContextForChat(input.triggerChatId),
+            telemetry: { characterId: character.id, purpose: "speech_intent" }, onText() {},
+        });
+    } catch (fallbackError) {
+        if (!isPolicyError(fallbackError) || input.signal?.aborted) throw fallbackError;
+        console.log(`[SpeechIntent] ${character.name}: every model declined the decision in ${input.triggerChatId}; silent.`);
+        return silent;
+    }
+    // Only the other chats are destinations: "speak" in this conversation or an unknown chat becomes silence. No
+    // schedule edit, reminder receipt or Active Context key is taken from this decision (a pending reminder stays pending).
+    const parsed = parseSpeechIntent(consultationText, character.id, others, [], input.knownPeople ?? [], input.selfIds ?? []);
+    const decision = consultedDecision(parsed, input.triggerChatId, latest, silent);
+    console.log(`[SpeechIntent] ${character.name}: decision in ${input.triggerChatId} declined by ${model.lastAttemptedModelId}; `
+        + `${consultation.lastUsedModelId ?? rest[0]!.id} decided: ${decision.action}${consultedWhere(decision)}`);
+    return decision;
+}
+/** v0.8.19.208 (from decideSpeechIntent): a consultation's decision: speaking in another chat, a new chat, or silence (never the conversation that was declined). */
+function consultedDecision(parsed: SpeechIntentDecision, triggerChatId: string, latest: ReadonlyMap<string, string | undefined>, silent: SpeechIntentDecision): SpeechIntentDecision {
+    if (parsed.action === "speak" && parsed.targetChatId && parsed.targetChatId !== triggerChatId) return { ...parsed, targetMessageId: latest.get(parsed.targetChatId), afterRefusalIn: triggerChatId };
+    return parsed.action === "create_chat" ? { ...parsed, afterRefusalIn: triggerChatId } : silent;
+}
+/** v0.8.19.208: where a consultation goes, for the log (silence: nothing). */
+function consultedWhere(decision: SpeechIntentDecision): string {
+    if (decision.action === "speak") return ` -> ${decision.targetChatId} (consulting)`;
+    return decision.action === "create_chat" ? ` (consulting: "${decision.createChat!.title}")` : "";
+}
+
+/**
+ * v0.8.19.208 (from decideSpeechIntent): what the decision's text says beside the decision: the schedule reminders it has
+ * read (a malformed text leaves them pending), and the calendar change it asks for (an invalid one changes nothing and is said).
+ */
+function takeReceipts(result: SpeechIntentDecision, text: string, state: { characterId: string; triggerChatId: string; reminders: readonly ScheduleReminder[]; schedule: ScheduleView | null; latestInTrigger: string | undefined }): void {
+    if (state.reminders.length) {
+        // Malformed output is not the character's silent decision. Keep its notification pending.
+        try {
+            const raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*/iu, "").replace(/\s*```$/u, ""));
+            if (raw?.action === "silent" || result.action === "speak")
+                result.scheduleReminders = { chatId: state.triggerChatId, items: state.reminders.map((item) => ({ ...item })) };
+        } catch (error) {
+            detailedDiagnostic("SpeechIntent", `Decision receipt for ${state.characterId} was malformed; reminder remains pending`, error);
+        }
+    }
+    if (state.schedule) {
+        try { result.schedulePlan = parseSchedulePlan(text, state.schedule, state.latestInTrigger); }
+        catch (error) {
+            result.scheduleOutcome = { chatId: state.triggerChatId, ok: false, error: "Invalid proposed edit; nothing was changed: " + String(error) };
+            console.error("[Schedule] " + String(error));
+        }
+    }
+}
+
+/** One owner's private decision, not a ranking/comparison of different personalities. */
+export async function decideSpeechIntent(input: {
+    characterId: string; triggerChatId: string; snapshot: CognitionPromptSnapshot;
+    /** v0.8.15.19: the chats Akane Chat has given the Character, their remembered histories and who reads what (no local chat). */
+    candidateChats: readonly ChatDefinition[];
+    history: (chatId: string) => Promise<readonly StoredMessage[]>;
+    /** The chat's calendar as Akane Chat keeps it (null: none); a change is only ever a request to Akane Chat. */
+    scheduleDocument: ScheduleView | null;
+    scheduleTimeZone?: string;
+    signal?: AbortSignal;
+    lateRecall?: boolean;
+    actionCompletion?: ActionCompletion;
+    scheduleReminders?: readonly ScheduleReminder[];
+    activeTopics?: readonly { key: string; text: string; activation: number }[];
+    selfContinuation?: SelfContinuationContext;
+    recognizeMessage: (characterId: string, chat: ChatDefinition, message: StoredMessage) => boolean;
+    /** People the Character may invite to a new chat (everyone it has been in a chat with); none: the choice is not offered. */
+    knownPeople?: readonly KnownPerson[];
+    /** v0.8.13.10: chats with known people being set up (see PendingChat). */
+    pendingChats?: readonly PendingChat[];
+    /** The Character's own IDs (never invited). */
+    selfIds?: readonly string[];
+    /** v0.8.13.2: the cyberization request choice (Human types, 1:1 chat, nothing pending); absent: not offered. */
+    cyberizationRequest?: CyberizationRequestChoice | null;
+}): Promise<SpeechIntentDecision> {
+    const character = CHARACTERS[input.characterId];
+    const candidates = [...input.candidateChats];
+    const silent: SpeechIntentDecision = { id: randomUUID(), characterId: input.characterId, action: "silent" };
+    if (!character || !candidates.length || input.signal?.aborted) return silent;
+    // Isolate call provenance; do not mutate the conversation model's lastUsedModelId.
+    // Resolve one auxModel hop from the effective Character Model so temporary Fugu mode remains respected.
+    // The AuxModel entry owns its fallback/apiKey/reasoning/token settings; there is no task-local override.
+    const auxRoute = speechIntentRoute(character);
+    const model = new ConfiguredFallbackModel(auxRoute[0]!.id, undefined, auxRoute.map((entry) => entry.id));
+    const base = speechIntentPromptBase(input, character, candidates);
+    const actionCompletionCue = actionCompletionCueOf(input.actionCompletion);
+    const { schedule, reminders, perChatIdentity, cognition, fixed, share } = fitSpeechIntentPrompt(input, character, candidates, model, base, actionCompletionCue);
+    const catalog = base.catalog;
+    const { sections, latest } = await speechIntentChatSections(input, character, candidates, base.profile, perChatIdentity, share);
+    // Membership may change while loading histories. Never start a notification call for a departed owner.
+    if (reminders.length && ownerHasLeft(character.id, input.triggerChatId)) return silent;
+    let text: string;
+    try {
+        text = await askSpeechIntent(model, character, input, fixed + "\n\n" + sections.join("\n\n"));
+    } catch (error) {
+        if (!isPolicyError(error) || input.signal?.aborted) throw error;
+        return consultAfterRefusal({ input, character, model, candidates, catalog, cognition, sections, latest, silent });
+    }
+    const result = parsedSpeechIntent(text, character.id, candidates, input, base.cyberizationChoice);
+    takeReceipts(result, text, { characterId: character.id, triggerChatId: input.triggerChatId, reminders, schedule, latestInTrigger: latest.get(input.triggerChatId) });
+    if (result.targetChatId) result.targetMessageId = latest.get(result.targetChatId);
+    return result;
+}
+
+type SpeechIntentInput = Parameters<typeof decideSpeechIntent>[0];
+type SpeechIntentCharacter = NonNullable<(typeof CHARACTERS)[string]>;
+/** (from decideSpeechIntent) what the prompt says before the calendar, the reminders and the budget are known. */
+type SpeechIntentPromptBase = {
+    profile: ReturnType<typeof resolveCognitionProfile>; cyberizationChoice: CyberizationRequestChoice | null; controls: string;
+    cognitionParts: (string | null | undefined)[]; cognition: string;
+    catalog: { id: string; kind: ChatDefinition["kind"]; title: ChatDefinition["title"]; participants: ReturnType<typeof chatParticipantNames> }[];
+    lateRecallCue: string | null;
+};
+
+/** (from decideSpeechIntent) the Speech Intent route: one auxModel hop from the effective Character Model. */
+function speechIntentRoute(character: SpeechIntentCharacter): ReturnType<typeof characterInternalModelRouteForPurpose> {
+    const effectivePrimaryId = character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model;
+    return characterInternalModelRouteForPurpose(effectivePrimaryId, "speech_intent");
+}
+
+/** (from decideSpeechIntent) the private Speech Intent instructions for this Character. */
+function speechIntentControls(character: SpeechIntentCharacter): string {
+    return `You are the private Speech Intent cognition of ${character.name}, not a moderator.
+This call is only for deciding whether you should speak now. Never generate, draft, simulate, or quote your actual utterance.
+Decide only whether YOU have something to say now, and choose ONE of YOUR listed membership chats.
+Do not choose other speakers, allocate turns, predict their hidden thoughts, or force a reply because it is your turn.
+Use your own card, interests and completed memories. Respect negative aptitudes and the audience/privacy of the destination.
+When something in a group chat is addressed to you (your name, or a question or request to you), speak as far as you can; stay silent only when you truly have nothing to say.
+${promptTrustBoundary(1, "en")}
+${recordRules()}
+Return JSON only: {"action":"speak","chatId":"exact listed id","topic":"brief private speaking purpose","reason":"why you decided to speak now, briefly, in your own words"} or {"action":"silent","reason":"why you are not speaking now, briefly, in your own words"}.
+The reason is private and your own: when you speak, you will know as you speak why you decided to; when you stay silent, you will remember that you decided not to speak, and why. Whatever else you do here (a calendar change you ask for, a new chat you start) you will also know and remember as your own act, with what became of it.
+The topic is an intention, not a spoken reply. Never invent a destination or another participant's utterance.
+When your chosen topic directly concerns a listed Active Context item, add "activeContextKey":"exact listed key".
+Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${speechIntentDeliberateLine(consultVoices(character.config.cognition), character.name)}`;
+}
+
+/** T125: what came to mind while it wrote its last reply in the chat and is not said yet, as a memory layer (none: null). */
+function noticedWhileSpeakingPart(noticed: string | null | undefined): string | null {
+    return noticed ? `# What came to mind while you were writing your last reply (not said yet)\n${noticed}` : null;
+}
+
+/** (from decideSpeechIntent) the private event of a late LongMemory or Semantic Recall result (none: null). */
+function lateRecallCueOf(lateRecall: boolean | undefined): string | null {
+    return lateRecall
+        ? "Private cognition event: a LongMemory or Semantic Recall result, or what you tried to remember or chose to look at while writing your last reply, became available after the previous speech-generation cutoff. "
+            + "The completed material is already present in your cognition context above. Decide for yourself whether it is worth saying something now. "
+            + "This is not a participant message, command, or obligation to speak. Silence is allowed, and you may choose any listed membership chat."
+        : null;
+}
+
+/** (from decideSpeechIntent) the instructions, the cognition layers, the membership chats and the late recall cue. */
+function speechIntentPromptBase(input: SpeechIntentInput, character: SpeechIntentCharacter, candidates: readonly ChatDefinition[]): SpeechIntentPromptBase {
+    const profile = resolveCognitionProfile(character.config);
+    const cyberizationChoice = input.cyberizationRequest && candidates.some((chat) => chat.id === input.cyberizationRequest!.chatId) ? input.cyberizationRequest : null;
+    const controls = speechIntentControls(character);
+    const snapshot = input.snapshot;
+    const cognitionParts = [snapshot.activeContext, snapshot.recentEpisodicMemory, snapshot.longMemory,
+        profile.family === "ai" ? null : snapshot.semanticKnowledge?.content, noticedWhileSpeakingPart(snapshot.noticedWhileSpeaking)];
+    const cognition = cognitionParts.filter(Boolean).join("\n\n");
+    // Every participant is listed the same way, by name (who is a Character and who is not is not told).
+    const catalog = candidates.map((chat) => ({ id: chat.id, kind: chat.kind, title: chat.title, participants: chatParticipantNames(chat) }));
+    const lateRecallCue = lateRecallCueOf(input.lateRecall);
+    return { profile, cyberizationChoice, controls, cognitionParts, cognition, catalog, lateRecallCue };
+}
+
+/** (from decideSpeechIntent) the calendar's rules, its present time and its content (no calendar: null). */
+function scheduleInputOf(schedule: ScheduleView | null, timeZone: string | undefined): string | null {
+    return schedule ? [SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE,
+        scheduleNowLine(new Date(), timeZone ?? getUiTimeZone()), scheduleContext(schedule)].join("\n\n") : null;
+}
+
+/** (from decideSpeechIntent) the schedule reminders of the trigger chat, when it is one of the candidates. */
+function triggerRemindersOf(scheduleReminders: readonly ScheduleReminder[] | undefined, triggerChatId: string, candidates: readonly ChatDefinition[]): ScheduleReminder[] {
+    return (scheduleReminders ?? []).filter((reminder) => reminder.chatId === triggerChatId
+        && candidates.some((chat) => chat.id === reminder.chatId));
+}
+
+/** (from decideSpeechIntent) the Character's identity for each chat, when its card depends on the chat's participants. */
+function perChatIdentityOf(character: SpeechIntentCharacter, candidates: readonly ChatDefinition[]): Map<string, string> {
+    return character.hasChatDependentParticipantMacros
+        ? new Map(candidates.map((chat) => [chat.id, character.semanticInterpretationContextForChat(chat)]))
+        : new Map<string, string>();
+}
+
+/** (from decideSpeechIntent) the memory layers fitted by whole records into what is left (each keeps 16 tokens of room). */
+function fitCognitionLayers(cognitionParts: readonly (string | null | undefined)[], available: number): string {
+    let left = available;
+    const kept: string[] = [];
+    for (const part of cognitionParts) {
+        const fitted = fitRecordText(part, Math.max(0, left - 16));
+        if (fitted.text) { kept.push(fitted.text); left -= fitted.tokens + 16; }
+    }
+    return kept.join("\n\n");
+}
+
+/**
+ * (from decideSpeechIntent) the fixed part of the prompt, its memory layers fitted into the input budget when needed,
+ * and each chat's share of what is left.
+ */
+function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntentCharacter, candidates: readonly ChatDefinition[], model: ConfiguredFallbackModel,
+    base: SpeechIntentPromptBase, actionCompletionCue: string | null) {
+    const { controls, cognitionParts, catalog, lateRecallCue, cyberizationChoice } = base;
+    let cognition = base.cognition;
+    const schedule = input.scheduleDocument;
+    const scheduleInput = scheduleInputOf(schedule, input.scheduleTimeZone);
+    const reminders = triggerRemindersOf(input.scheduleReminders, input.triggerChatId, candidates);
+    const perChatIdentity = perChatIdentityOf(character, candidates);
+    const fixedWith = (cognitionText: string): string => [controls, speechIntentSelfContinuationContext(input.selfContinuation), scheduleInput, character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognitionText, lateRecallCue, actionCompletionCue, reminderContext(reminders),
+        "Trigger chat: " + input.triggerChatId, "Membership chats:\n" + promptJson(catalog), createChatOption(input.knownPeople ?? [], input.pendingChats ?? []),
+        cyberizationChoice ? cyberizationRequestOption(cyberizationChoice.chatId, cyberizationChoice.lastDeclinedAt) : null,
+        "Your current Active Context items (reference data):\n" + promptJson(input.activeTopics ?? [])].filter(Boolean).join("\n\n");
+    let fixed = fixedWith(cognition);
+    const identitySectionsCost = [...perChatIdentity.entries()].reduce((sum, [chatId, identity]) =>
+        sum + estimateInputTokens("CHAT " + chatId + "\nCHARACTER IDENTITY FOR THIS CHAT:\n" + identity + "\n"), 0);
+    const budget = cognitionInputBudget(model);
+    // v0.8.15.156 (an error on exceeding the budget would end the conversation): the memory layers are fitted by whole records into
+    // what the rest leaves, keeping room for each chat's conversation (512 tokens a chat at least); never an error (until
+    // 155 an excess stopped the Speech Intent, so the Character did not speak).
+    if (estimateInputTokens(fixed) + identitySectionsCost + 512 * candidates.length > budget) {
+        cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("")) - identitySectionsCost - 512 * candidates.length);
+        fixed = fixedWith(cognition);
+        console.log(`[InputBudget] SpeechIntent:${character.name}: the memory layers were fitted into ${budget} tokens (estimated) of ${model.id}`);
+    }
+    const fixedCost = estimateInputTokens(fixed) + identitySectionsCost;
+    const share = Math.max(512, Math.floor((budget - fixedCost) / candidates.length));
+    return { schedule, reminders, perChatIdentity, cognition, fixed, share };
+}
+
+/** (from decideSpeechIntent) each chat's conversation as the Character can recognize it, and its latest message ID. */
+async function speechIntentChatSections(input: SpeechIntentInput, character: SpeechIntentCharacter, candidates: readonly ChatDefinition[],
+    profile: SpeechIntentPromptBase["profile"], perChatIdentity: ReadonlyMap<string, string>, share: number): Promise<{ sections: string[]; latest: Map<string, string | undefined> }> {
+    const canRecognize = input.recognizeMessage;
+    const sections: string[] = [];
+    const latest = new Map<string, string | undefined>();
+    for (const chat of candidates) {
+        const raw = await input.history(chat.id);
+        latest.set(chat.id, raw.at(-1)?.id);
+        const visible = raw.filter((message) => canRecognize(character.id, chat, message));
+        // v0.8.13.61: its own decisions not to speak there, each with its own reason, in their place.
+        const ownDecisions = restraintEntriesFromLines(await recentLines(chat.id), character.id, character.name, chat.id);
+        const context = buildCognitionConversationContext(visible, character.id, profile, "", Math.max(0, share - 128), ownDecisions);
+        const identity = perChatIdentity.get(chat.id);
+        sections.push("CHAT " + chat.id + "\n"
+            + (identity ? "CHARACTER IDENTITY FOR THIS CHAT:\n" + identity + "\n\n" : "")
+            + (context.content ?? "(no live conversation available)"));
+    }
+    return { sections, latest };
+}
+
+/** (from decideSpeechIntent) the Character is no longer known, or no longer a participant of the trigger chat. */
+function ownerHasLeft(characterId: string, triggerChatId: string): boolean {
+    return !CHARACTERS[characterId] || !CHATS[triggerChatId]?.participantIds.includes(characterId);
+}
+
+/** (from decideSpeechIntent) the decision call itself (a refusal or another error is thrown to the caller). */
+function askSpeechIntent(model: ConfiguredFallbackModel, character: SpeechIntentCharacter, input: SpeechIntentInput, system: string): Promise<string> {
+    return model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system,
+        messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} should speak now. Do not generate the utterance itself; return only the JSON specified above.` }],
+        allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
+        languageContext: llmLanguageContextForChat(input.triggerChatId),
+        telemetry: { characterId: character.id, purpose: "speech_intent" }, onText() {},
+    });
+}
+
+/** (from decideSpeechIntent) the decision the text gives, with the prior utterance when it speaks in the same chat. */
+function parsedSpeechIntent(text: string, characterId: string, candidates: readonly ChatDefinition[], input: SpeechIntentInput, cyberizationChoice: CyberizationRequestChoice | null): SpeechIntentDecision {
+    const result = parseSpeechIntent(text, characterId, candidates, input.activeTopics, input.knownPeople ?? [], input.selfIds ?? [], cyberizationChoice);
+    if (result.action === "speak" && input.selfContinuation && result.targetChatId === input.selfContinuation.chatId) {
+        // Speech generation may receive prior utterance text only for the same chat; never carry private chat text across destinations.
+        result.selfContinuation = { ...input.selfContinuation };
+    }
+    return result;
+}
+
+/**
+ * v0.8.13.56: while a Human-paced Character is typing a reply, someone else said something in
+ * that chat. As a person would, it reads what came in and its own unsent draft, and decides once: keep typing ("keep"),
+ * fix the draft ("revise"), write it again ("rewrite"), or not send it ("withhold": it decides not to speak). The same
+ * private Speech Intent model decides it. Any failure keeps the draft (it was already being typed).
+ */
+export type DraftReconsideration = { action: "keep" | "revise" | "rewrite" | "withhold"; reason?: string };
+export function parseDraftReconsideration(text: string): DraftReconsideration {
+    try {
+        const raw = text.trim().replace(/^```(?:json)?\s*/iu, "").replace(/\s*```$/u, "");
+        const value = JSON.parse(raw.slice(Math.max(0, raw.indexOf("{")), raw.lastIndexOf("}") + 1)) as Record<string, unknown>;
+        const action = value.action;
+        if (action !== "keep" && action !== "revise" && action !== "rewrite" && action !== "withhold") return { action: "keep" };
+        const reason = ownReason(value.reason); // v0.8.22.82: never cut by length
+        return { action, ...(reason ? { reason } : {}) };
+    } catch { return { action: "keep" }; }
+}
+export async function reconsiderDraft(input: {
+    characterId: string; chatId: string; history: readonly StoredMessage[]; newer: readonly StoredMessage[]; draft: string; signal?: AbortSignal;
+    /** v0.8.13.60: a 1:1 reply has no Speech Intent: the speaking model itself reads again and decides. */
+    bySpeakingModel?: boolean;
+}): Promise<DraftReconsideration> {
+    const character = CHARACTERS[input.characterId];
+    const chat = CHATS[input.chatId];
+    if (!character || !chat || input.signal?.aborted) return { action: "keep" };
+    const effectivePrimaryId = character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model;
+    const auxRoute = characterInternalModelRouteForPurpose(effectivePrimaryId, "speech_intent");
+    const model = input.bySpeakingModel ? character.model : new ConfiguredFallbackModel(auxRoute[0]!.id, undefined, auxRoute.map((entry) => entry.id));
+    const profile = resolveCognitionProfile(character.config);
+    const budget = cognitionInputBudget(model);
+    const identity = character.hasChatDependentParticipantMacros ? character.semanticInterpretationContextForChat(chat) : character.semanticInterpretationContext;
+    const who = input.bySpeakingModel ? `You are ${character.name}, deciding privately for yourself.` : `You are the private Speech Intent cognition of ${character.name}, not a moderator.`;
+    const controls = `${who}
+You were typing a reply in this chat, not yet sent. While you typed, the messages marked NEW below were said.
+Read them and your unsent draft, and decide once, as yourself:
+- "keep": the draft still fits (nothing in the new messages contradicts it or makes it pointless); keep typing and send it.
+- "revise": part of the draft no longer fits; fix it and send it.
+- "rewrite": the draft no longer fits at all; write a new reply.
+- "withhold": you decide not to speak after all (for example someone already said it, or the question was withdrawn).
+Never write the reply itself here.
+${promptTrustBoundary(1, "en")}
+${recordRules()}
+Return JSON only: {"action":"keep|revise|rewrite|withhold","reason":"why, briefly, in your own words"}.`;
+    const fixed = [controls, identity, acquiredIdentityCoreContext(character.id)].filter(Boolean).join("\n\n");
+    const share = Math.max(0, budget - estimateInputTokens(fixed) - estimateInputTokens(input.draft) - 512);
+    const newerIds = new Set(input.newer.map((message) => message.id));
+    const before = input.history.filter((message) => !newerIds.has(message.id));
+    const ownDecisions = restraintEntriesFromLines(await recentLines(input.chatId), character.id, character.name, input.chatId);
+    const context = buildCognitionConversationContext(before, character.id, profile, "", Math.floor(share * 0.7), ownDecisions);
+    const newContext = buildCognitionConversationContext(input.newer, character.id, profile, "", Math.floor(share * 0.3));
+    try {
+        const text = await model.streamText({
+            getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+            system: `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`,
+            messages: [{ role: "user", content: `[Not a participant utterance]\nYour unsent draft (your own words, not yet seen by anyone):\n${dataBlock("unsent-draft", input.draft)}\n\nDecide only keep, revise, rewrite or withhold. Return only the JSON specified above.` }],
+            allowWebSearch: false, signal: input.signal, logLabel: input.bySpeakingModel ? `Reconsider:${character.name}` : `SpeechIntent:${character.name}`,
+            languageContext: llmLanguageContextForChat(input.chatId),
+            telemetry: { characterId: character.id, purpose: input.bySpeakingModel ? "speech" : "speech_intent" }, onText() {},
+        });
+        return parseDraftReconsideration(text);
+    } catch (error) {
+        if (input.signal?.aborted) throw error;
+        console.warn(`[SpeechIntent] ${character.name}: the draft could not be reconsidered; it is sent as typed (${error instanceof Error ? error.message : String(error)})`);
+        return { action: "keep" };
+    }
+}

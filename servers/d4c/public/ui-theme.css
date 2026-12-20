@@ -1,0 +1,202 @@
+/*
+ * Yaori UI theme (v0.8.15.8). The ONE definition of the colors, fonts and corner radii of every screen
+ * (docs/ja/UI-GUIDELINES.md, 2. Colors / 3. Text / 4. Components). This file is identical in every screen
+ * (akane-chat, heavens-door, gold-experience, crazy-diamond, d4c: public/ui-theme.css; llm-activity: monitor/ui-theme.css)
+ * and is loaded before the screen's own style.css. A screen's style.css uses only these variables: it writes no color,
+ * font family or corner radius of its own (a test fails on one). To change a color, change it here, in every copy, and
+ * in the guideline table.
+ * v0.8.19.110 (a dark mode switch, light by default; the light colors pale grey and dark grey): the first block is
+ * the light mode (the default), the second the dark mode (the colors until 0.8.19.109), chosen by data-theme="dark" on
+ * <html> (ui-theme.js; Akane Chat keeps the choice, ui.theme). Both blocks name the same variables.
+ * v0.8.19.112 (in the light mode the words on LLM Activity's dark panels were dark too): an element marked
+ * data-surface="dark" (a panel that stays dark in both modes) takes the dark block in the light mode too.
+ */
+:root {
+    color-scheme: light;
+
+    /* 3. Text */
+    --font-ui: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+    --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+
+    /* 2. Colors: page, text, panels, dialogs */
+    --color-page-bg: #dfe1e4;
+    --color-text: #2b2e33;
+    --color-label: #4f545b;
+    --color-panel-bg: #eceef0;
+    --color-panel-border: #c3c7cc;
+    --color-dialog-bg: #f1f2f4;
+    --color-dialog-border: #b9bec4;
+    --color-divider: #cdd0d5;
+    --color-row-hover: #e1e3e6;
+    --color-backdrop: rgba(43, 46, 51, 0.45);
+    --color-shadow: rgba(43, 46, 51, 0.22);
+
+    /* 2. Colors: inputs */
+    --color-input-bg: #f7f8f9;
+    --color-input-border: #b5bac1;
+    --color-input-text: #25282d;
+    --color-focus: #8a9099;
+    --color-focus-visible: #2f6db5;
+
+    /* 2. Colors: buttons */
+    --color-button-bg: #dcdfe3;
+    --color-button-border: #b5bac1;
+    --color-button-text: #2b2e33;
+    --color-button-hover: #cfd3d8;
+    --color-ghost-hover: #dcdfe3;
+    --color-primary-bg: #3a3e44;
+    --color-primary-text: #f1f2f4;
+    --color-accent-bg: #d8e5f4;
+    --color-accent-border: #7ea2cc;
+    --color-accent-text: #1f4e85;
+    --color-accent-hover: #cadcf0;
+    --color-danger-text: #b02a2a;
+
+    /* 2. Colors: messages */
+    --color-note: #5c6269; /* v0.8.19.111: 4.5:1 on the page (the guideline, 2.0); #5f656d was 4.49:1 */
+    --color-status: #5b6169;
+    --color-error-text: #a32626;
+    --color-error-bg: #f5e0e0;
+    --color-error-border: #d09494;
+    --color-success-text: #256a3a;
+    /* v0.8.19.121: a running server's lamp (LLM Activity's), the same in light and dark. v0.8.19.138: unlit
+       (shut down) #555733 (85, 87, 51). v0.8.19.148: lit, an 80s red LED (not a high-brightness one) right after it is on,
+       an 80s green one once the Characters' names are all there; brighter at the center than around it (--color-led-shine over
+       the color). --color-led-on, -glow and -halo are the red ones; a lamp that is ready (.ready) takes the green ones. */
+    --color-led-red: #C8321F;
+    --color-led-red-glow: rgba(200, 50, 31, 0.55);
+    --color-led-green: #4FA82E;
+    --color-led-green-glow: rgba(79, 168, 46, 0.55);
+    --color-led-shine: radial-gradient(circle at 50% 45%, rgba(255, 236, 214, 0.75) 0, rgba(255, 236, 214, 0.2) 38%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.38) 100%);
+    --color-led-on: var(--color-led-red);
+    --color-led-on-glow: var(--color-led-red-glow);
+    --color-led-off: #555733;
+    /* v0.8.19.140: in the light mode a lit lamp is ringed with the unlit color; in the dark mode no ring */
+    --color-led-on-ring: #555733;
+    /* v0.8.19.141: in the light mode a lit lamp looks lit: a halo outside the ring (v0.8.19.148: of its red or green) */
+    --color-led-red-halo: rgba(200, 50, 31, 0.45);
+    --color-led-green-halo: rgba(79, 168, 46, 0.45);
+    --color-led-on-halo: var(--color-led-red-halo);
+    --color-led-on-shine: var(--color-led-shine);
+    --color-success-bg: #def0e2;
+    --color-success-border: #94c4a0;
+    --color-warning-text: #735800;
+    --color-warning-bg: #f4edcf;
+    --color-warning-border: #c9b261;
+    --color-banner-text: #1f4e85;
+    --color-banner-bg: #d8e5f4;
+    --color-banner-border: #7ea2cc;
+    --color-required: #d32f2f;
+    --color-badge-bg: #d52638;
+    --color-badge-text: #ffffff;
+
+    /* 2. Colors: conversation */
+    --color-bubble-bg: #f4f5f6;
+    --color-bubble-own-bg: #cddff1;
+    --color-dialogue: #1c4f86;
+    --color-parenthetical: #565c64;
+    --color-code-bg: rgba(0, 0, 0, 0.06);
+    --color-link: #1f5fa8;
+    --color-sunday: #c42f3d;
+    --color-saturday: #2a5fae;
+
+    /* 4. Components: corner radii and the disabled state */
+    --radius-tiny: 4px;
+    --radius-small: 6px;
+    --radius-control: 8px;
+    --radius-box: 10px;
+    --radius-panel: 12px;
+    --radius-dialog: 14px;
+    --radius-bubble: 14px;
+    --radius-round: 999px;
+    --opacity-disabled: 0.45;
+
+    /* v0.8.19.110: the white icons (the gear, the power button) made dark grey on the light screens */
+    --icon-filter: invert(0.82);
+}
+
+[data-surface="dark"], :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* 2. Colors: page, text, panels, dialogs */
+    --color-page-bg: #111214;
+    --color-text: #ececec;
+    --color-label: #aeb3ba;
+    --color-panel-bg: #171a1f;
+    --color-panel-border: #30353c;
+    --color-dialog-bg: #191c21;
+    --color-dialog-border: #3c424a;
+    --color-divider: #2a2e33;
+    --color-row-hover: #1d2024;
+    --color-backdrop: rgba(0, 0, 0, 0.65);
+    --color-shadow: rgba(0, 0, 0, 0.45);
+
+    /* 2. Colors: inputs */
+    --color-input-bg: #101216;
+    --color-input-border: #383d45;
+    --color-input-text: #eef0f3;
+    --color-focus: #626975;
+    --color-focus-visible: #8eb9f1;
+
+    /* 2. Colors: buttons */
+    --color-button-bg: #24282e;
+    --color-button-border: #59616c; /* v0.8.19.148: a little lighter, so that a button looks like one (was #3c424a) */
+    --color-button-text: #edf0f3;
+    --color-button-hover: #30353c;
+    --color-ghost-hover: #24282e;
+    --color-primary-bg: #e8ecf0;
+    --color-primary-text: #17191c;
+    --color-accent-bg: #1c2633;
+    --color-accent-border: #3d5a7a;
+    --color-accent-text: #cfe4ff;
+    --color-accent-hover: #22303f;
+    --color-danger-text: #ffb9b9;
+
+    /* 2. Colors: messages */
+    --color-note: #949ca6;
+    --color-status: #9aa1aa;
+    --color-error-text: #ffb9b9;
+    --color-error-bg: #311e1e;
+    --color-error-border: #7a4040;
+    --color-success-text: #bff0cf;
+    /* v0.8.19.121: a running server's lamp (LLM Activity's), the same in light and dark. v0.8.19.138: unlit
+       (shut down) #555733 (85, 87, 51). v0.8.19.148: lit, an 80s red LED (not a high-brightness one) right after it is on,
+       an 80s green one once the Characters' names are all there; brighter at the center than around it (--color-led-shine over
+       the color). --color-led-on, -glow and -halo are the red ones; a lamp that is ready (.ready) takes the green ones. */
+    --color-led-red: #C8321F;
+    --color-led-red-glow: rgba(200, 50, 31, 0.55);
+    --color-led-green: #4FA82E;
+    --color-led-green-glow: rgba(79, 168, 46, 0.55);
+    --color-led-shine: radial-gradient(circle at 50% 45%, rgba(255, 236, 214, 0.75) 0, rgba(255, 236, 214, 0.2) 38%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.38) 100%);
+    --color-led-on: var(--color-led-red);
+    --color-led-on-glow: var(--color-led-red-glow);
+    --color-led-off: #555733;
+    --color-led-on-ring: transparent; /* v0.8.19.140: no ring in the dark mode */
+    --color-led-red-halo: transparent; /* v0.8.19.141: no halo in the dark mode */
+    --color-led-green-halo: transparent;
+    --color-led-on-halo: transparent;
+    --color-led-on-shine: var(--color-led-shine); /* v0.8.19.148: the LED's own light, in both modes */
+    --color-success-bg: #23301f;
+    --color-success-border: #3f5a37;
+    --color-warning-text: #f3e3a6;
+    --color-warning-bg: #2a2618;
+    --color-warning-border: #8a7a3a;
+    --color-banner-text: #cfe4ff;
+    --color-banner-bg: #1c2633;
+    --color-banner-border: #3d5a7a;
+    --color-required: #ff6b6b;
+    --color-badge-bg: #d52638;
+    --color-badge-text: #ffffff;
+
+    /* 2. Colors: conversation */
+    --color-bubble-bg: #20242a;
+    --color-bubble-own-bg: #29445d;
+    --color-dialogue: #c9e6ff;
+    --color-parenthetical: #cfd5dc;
+    --color-code-bg: rgba(255, 255, 255, 0.06);
+    --color-link: #8eb9f1;
+    --color-sunday: #f2a0a8;
+    --color-saturday: #9fc2f2;
+
+    --icon-filter: none;
+}

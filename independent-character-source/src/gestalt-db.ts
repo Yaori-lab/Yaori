@@ -1,0 +1,200 @@
+/**
+ * v0.8.19.239 (stage 5b of the Semantic Knowledge and research redesign: 12): the Character's views (gestalts), in its own memory
+ * database. A view belongs to one kind of situation (what is going on, its own role, the partner's standing, as its 3:00 judgement
+ * saw them: recall_situations) and holds the points of its map that keep taking part in replies in that situation together.
+ * - gestalt_views: the situation, the points (each with how many of those replies it took part in), how many replies, how settled
+ *   the view is (strength: each reply in that situation adds (1 − s) × 0.2 × spacing; × 0.99 a night), and the name and description
+ *   the Character gave it (with the points it named it by).
+ * - gestalt_mixes (v0.8.20.3, stage 5c: 14B): for a reply, the situation the Character saw when it replied and the views that
+ *   were mixed into it, each with its share.
+ * v0.8.21.1 (13A: the partner's standing, by person and by situation): what a person has been to the Character in each situation
+ * is not kept a second time; it is counted from the situations its nights judged (recall_situations, each with whom it answered;
+ * partner-standings.ts).
+ */
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID } from "node:crypto";
+import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
+import { storedSituation, strengthGain, type RecallSituation } from "./recall-firing-db.ts";
+import { requiredColumn } from "./stored-column.ts";
+import { storedOneOf, storedOrNull, storedShape } from "./stored-file.ts";
+import { partnerStandings, signatureOf, situationKey, type PartnerStanding } from "./partner-standings.ts";
+
+/** A view's point: its id, its name, in how many of the situation's replies it took part. */
+export type ViewPoint = { id: string; name: string; replies: number };
+/** v0.8.20.3: the kind of a situation: what is going on, the Character's own role, the partner's standing (a part not told is left out). */
+export type SituationKind = Pick<RecallSituation, "activity" | "role" | "partner">;
+/** v0.8.20.3: the words the Character's views already use for each part of a situation (so that the same situation is told in the same words). */
+export type KnownSituations = { activity: string[]; role: string[]; partner: string[] };
+/** v0.8.20.3: a view in a reply's mix, with its share (the shares of a mix add up to 1). */
+export type MixedView = { id: string; name: string; description: string; share: number };
+/** v0.8.20.3: the views mixed into a reply. `from`: the situation as the Character saw it then ("now"), or the last one judged in that chat ("before"). */
+export type ViewMix = { situation: SituationKind; from: "now" | "before"; views: MixedView[] };
+
+export type GestaltView = {
+    id: string; signature: string; activity: string; role: string; partner: string;
+    points: ViewPoint[]; replies: number; strength: number; lastReplyAt: string;
+    name: string | null; description: string | null; namedPoints: string[];
+};
+
+/**
+ * v0.8.22.36 (R10): the shapes of what this database keeps as JSON, for the one entry of a column (stored-column.ts): a
+ * view as save writes it and a reply's mix as addMix writes it, each part looked at. A column that is not JSON or of another
+ * shape is an error of stored data that says the table, the column and the row (it was a parse error that named none, and
+ * a value of another shape was used as it was).
+ */
+const STORED_VIEW = storedShape<GestaltView>({
+    id: "string", signature: "string", activity: "string", role: "string", partner: "string",
+    points: [{ id: "string", name: "string", replies: "number" }], replies: "number", strength: "number", lastReplyAt: "string",
+    name: storedOrNull("string"), description: storedOrNull("string"), namedPoints: ["string"],
+});
+const STORED_MIX = storedShape<ViewMix>({
+    situation: { "activity?": "string", "role?": "string", "partner?": "string" }, from: storedOneOf("now", "before"),
+    views: [{ id: "string", name: "string", description: "string", share: "number" }],
+});
+const storedView = (row: { id: string; data_json: unknown }): GestaltView => requiredColumn(row.data_json, `gestalt_views.data_json of ${row.id}`, STORED_VIEW);
+
+/** v0.8.21.1: the one about to be answered, with what they have been to the Character before. */
+export type KnownPartner = { name: string; standings: PartnerStanding[] };
+
+// v0.8.21.1: how a situation is compared and how a person's standings are counted are in partner-standings.ts (the same file in Heaven's Door).
+export { signatureOf, situationKey };
+export type { PartnerStanding };
+
+export class GestaltDatabase {
+    private readonly db: DatabaseSync;
+
+    /** v0.8.21.1: the database's file (named by an error of what is stored in it). */
+    private readonly file: string;
+
+    constructor(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR) {
+        new SemanticKnowledgeDatabase(characterId, rootDir).close();
+        this.file = semanticKnowledgeDbPath(characterId, rootDir);
+        this.db = new DatabaseSync(this.file);
+        this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+        this.db.exec(`
+            CREATE TABLE IF NOT EXISTS gestalt_views (
+                id TEXT PRIMARY KEY,
+                signature TEXT NOT NULL UNIQUE,
+                data_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS gestalt_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS gestalt_mixes (
+                reply_id TEXT PRIMARY KEY,
+                chat_id TEXT NOT NULL,
+                uttered_at TEXT NOT NULL,
+                data_json TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_gestalt_mixes_time ON gestalt_mixes(uttered_at);
+        `);
+    }
+
+    private hasTable(name: string): boolean {
+        return Boolean(this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+    }
+
+    /** The situations of the replies judged since `after` (an ISO time of judging; "" for all), the oldest first. */
+    situationsJudgedAfter(after: string): RecallSituation[] {
+        if (!this.hasTable("recall_situations")) return [];
+        return (this.db.prepare("SELECT reply_id, data_json FROM recall_situations WHERE judged_at > ? ORDER BY uttered_at, reply_id").all(after) as Array<{ reply_id: string; data_json: string }>)
+            .map(storedSituation);
+    }
+
+    /** v0.8.20.3: the situation last judged in a chat (the newest reply of it that a night has judged), if any. */
+    lastSituationOf(chatId: string): RecallSituation | null {
+        if (!this.hasTable("recall_situations")) return null;
+        const row = this.db.prepare("SELECT reply_id, data_json FROM recall_situations WHERE chat_id = ? ORDER BY uttered_at DESC, reply_id DESC LIMIT 1").get(chatId) as { reply_id: string; data_json: string } | undefined;
+        return row ? storedSituation(row) : null;
+    }
+
+    /** v0.8.21.1: what the person with this id was to the Character in the situations judged so far (partner-standings.ts); none before a night has judged one. */
+    standingsOf(partnerId: string): PartnerStanding[] {
+        return this.hasTable("recall_situations") ? partnerStandings(this.db, this.file, partnerId) : [];
+    }
+
+    /** v0.8.20.3: the views mixed into a reply, kept with it. */
+    addMix(reply: { replyId: string; chatId: string; utteredAt: string }, mix: ViewMix): void {
+        this.db.prepare("INSERT OR REPLACE INTO gestalt_mixes (reply_id, chat_id, uttered_at, data_json) VALUES (?, ?, ?, ?)").run(reply.replyId, reply.chatId, reply.utteredAt, JSON.stringify(mix));
+    }
+
+    mixOf(replyId: string): ViewMix | null {
+        const row = this.db.prepare("SELECT data_json FROM gestalt_mixes WHERE reply_id = ?").get(replyId) as { data_json: string } | undefined;
+        return row ? requiredColumn(row.data_json, `gestalt_mixes.data_json of ${replyId}`, STORED_MIX) : null;
+    }
+
+    /** The points of the map that what took part in a reply hangs on, with their names. */
+    pointsOfReply(replyId: string): Array<{ id: string; name: string }> {
+        if (!this.hasTable("recall_firings") || !this.hasTable("concept_items")) return [];
+        return this.db.prepare(`SELECT DISTINCT c.id, c.name FROM recall_firings f JOIN concept_items i ON i.item_id = f.memory_id
+            AND i.item_kind = CASE WHEN f.memory_kind = 'semantic' THEN 'semantic' ELSE 'episodic' END JOIN concepts c ON c.id = i.concept_id
+            WHERE f.reply_id = ? ORDER BY c.name`).all(replyId) as Array<{ id: string; name: string }>;
+    }
+
+    views(): GestaltView[] {
+        return (this.db.prepare("SELECT id, data_json FROM gestalt_views ORDER BY updated_at DESC, id").all() as Array<{ id: string; data_json: string }>).map(storedView);
+    }
+
+    view(signature: string): GestaltView | null {
+        const row = this.db.prepare("SELECT id, data_json FROM gestalt_views WHERE signature = ?").get(signature) as { id: string; data_json: string } | undefined;
+        return row ? storedView(row) : null;
+    }
+
+    /** The view of a situation after one more reply in it: its points counted, its strength gained (made when there is none). */
+    addReply(situation: RecallSituation, points: ReadonlyArray<{ id: string; name: string }>, at: string): GestaltView {
+        const signature = signatureOf(situation);
+        const before = this.view(signature) ?? { id: randomUUID(), signature, activity: situation.activity ?? "", role: situation.role ?? "", partner: situation.partner ?? "",
+            points: [], replies: 0, strength: 0, lastReplyAt: "", name: null, description: null, namedPoints: [] };
+        const counted = new Map(before.points.map((point) => [point.id, { ...point }] as const));
+        for (const point of points) counted.set(point.id, { id: point.id, name: point.name, replies: (counted.get(point.id)?.replies ?? 0) + 1 });
+        const strength = Math.min(1, before.strength + strengthGain(before.strength, before.lastReplyAt || null, situation.utteredAt));
+        const view: GestaltView = { ...before, points: [...counted.values()].sort((a, b) => b.replies - a.replies || a.name.localeCompare(b.name)),
+            replies: before.replies + 1, strength, lastReplyAt: before.lastReplyAt > situation.utteredAt ? before.lastReplyAt : situation.utteredAt };
+        this.save(view, at);
+        return view;
+    }
+
+    save(view: GestaltView, at: string): void {
+        this.db.prepare(`INSERT INTO gestalt_views (id, signature, data_json, updated_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT(signature) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at`).run(view.id, view.signature, JSON.stringify(view), at);
+    }
+
+    meta(key: string): string | null {
+        return (this.db.prepare("SELECT value FROM gestalt_meta WHERE key = ?").get(key) as { value?: string } | undefined)?.value ?? null;
+    }
+
+    setMeta(key: string, value: string): void {
+        this.db.prepare("INSERT OR REPLACE INTO gestalt_meta (key, value) VALUES (?, ?)").run(key, value);
+    }
+
+    /** The night's settling of the views: × 0.99 for each night since the last settled (once a night). */
+    settleNight(night: string, at: string): number {
+        const last = this.meta("settled_night");
+        const nights = last ? Math.max(0, Math.round((Date.parse(`${night}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000)) : 1;
+        if (nights > 0) for (const view of this.views()) this.save({ ...view, strength: view.strength * 0.99 ** nights }, at);
+        if (!last || nights > 0) this.setMeta("settled_night", night);
+        return nights;
+    }
+
+    transaction(work: () => void): void {
+        this.db.exec("BEGIN IMMEDIATE");
+        try { work(); this.db.exec("COMMIT"); } catch (error) { this.db.exec("ROLLBACK"); throw error; }
+    }
+
+    close(): void { this.db.close(); }
+}
+
+/** Each Character's views, opened once. */
+export class GestaltStores {
+    private readonly opened = new Map<string, GestaltDatabase>();
+    private readonly rootDir: string;
+    constructor(rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR) { this.rootDir = rootDir; }
+    views(characterId: string): GestaltDatabase {
+        let views = this.opened.get(characterId);
+        if (!views) { views = new GestaltDatabase(characterId, this.rootDir); this.opened.set(characterId, views); }
+        return views;
+    }
+    closeAll(): void { for (const views of this.opened.values()) views.close(); this.opened.clear(); }
+}

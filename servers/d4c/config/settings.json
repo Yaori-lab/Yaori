@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "detailedLogs": false,
+  "ui": {
+    "locale": "auto",
+    "timeZone": "Asia/Tokyo"
+  },
+  "ports": {
+    "d4c": 8044
+  },
+  "paths": {
+    "akaneChat": "../akane-chat",
+    "independentCharacterSource": "../../independent-character-source",
+    "heavensDoor": "../heavens-door"
+  }
+}

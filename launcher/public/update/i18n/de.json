@@ -1,0 +1,38 @@
+{
+  "title": "Yaori-Update",
+  "note": "Das Update läuft weiter, auch wenn Sie diesen Bildschirm schließen.",
+  "fromTo": "v{from} → v{to}",
+  "target": "Zu aktualisierender Ordner: {target} (auf v{to})",
+  "stages": {
+    "starting-page": "Wird vorbereitet …",
+    "finding": "Neueste Version wird gesucht …",
+    "downloading": "Wird heruntergeladen …",
+    "unpacking": "Wird entpackt …",
+    "checking": "Es wird geprüft, ob das Update möglich ist (noch wurde nichts geändert) …",
+    "stopping-this": "Yaori in diesem Ordner wird beendet …",
+    "updating": "Wird aktualisiert (das bisher verwendete Yaori wird beendet und seine Programme werden ersetzt) …",
+    "starting": "Wird gestartet …",
+    "waiting-app": "Warten, bis der Chat gestartet ist …"
+  },
+  "amount": "{bytes} / {total}",
+  "elapsed": "Vergangen: {time}",
+  "done": "Auf v{to} aktualisiert.",
+  "upToDate": "Dies ist die neueste Version (v{version}).",
+  "moving": "Weiter zum Chat …",
+  "fromDownloads": "GitHub war nicht erreichbar, daher wurde mit der ZIP-Datei im Download-Ordner aktualisiert: {file}",
+  "notAnswering": "Der Chat antwortet noch nicht. Warten Sie kurz und klicken Sie auf [Chat öffnen], oder starten Sie ihn mit start-all im bisher verwendeten Ordner.",
+  "failed": "Das Update konnte nicht durchgeführt werden.",
+  "log": "Protokoll: {path}",
+  "openChat": "Chat öffnen",
+  "back": "Zurück",
+  "errors": {
+    "noRelease": "Die neueste Version konnte nicht ermittelt werden (GitHub ist nicht erreichbar oder es ist keine Version veröffentlicht), und im Download-Ordner ({folder}) liegt auch keine Yaori-v<Version>.zip, die neuer als diese ist. Legen Sie die ZIP-Datei der neuen Version in den Download-Ordner und versuchen Sie es erneut, oder entpacken Sie sie, starten Sie sie mit ihrem start-all und klicken Sie auf der ersten Einstellungsseite auf [Yaori aktualisieren]. Es wurde nichts geändert.",
+    "download": "Der Download ist fehlgeschlagen, und im Download-Ordner ({folder}) liegt auch keine Yaori-v<Version>.zip, die neuer als diese ist. Prüfen Sie das Netzwerk und versuchen Sie es erneut, oder legen Sie die ZIP-Datei der neuen Version in den Download-Ordner und versuchen Sie es erneut. Es wurde nichts geändert.",
+    "unpack": "Die heruntergeladene ZIP-Datei konnte nicht entpackt werden. Es wurde nichts geändert.",
+    "check": "Bei der Prüfung des Updates wurde ein Problem gefunden. Es wurde nichts geändert.",
+    "stopThis": "Yaori in diesem Ordner konnte nicht beendet werden. Es wurde nichts aktualisiert.",
+    "update": "Das Update ist fehlgeschlagen. Die vorherige Version wurde wiederhergestellt und bleibt beendet. Prüfen Sie das Protokoll und starten Sie dann mit start-all im bisher verwendeten Ordner.",
+    "start": "Das Update ist abgeschlossen, aber Yaori konnte nicht gestartet werden. Starten Sie es mit start-all im bisher verwendeten Ordner.",
+    "other": "Ein unerwarteter Fehler."
+  }
+}

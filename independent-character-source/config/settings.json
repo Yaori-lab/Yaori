@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "detailedLogs": false,
+  "ui": {
+    "timeZone": "Asia/Tokyo"
+  },
+  "ports": {
+    "akaneChat": 8010,
+    "llmActivity": 8020
+  },
+  "llmActivity": {
+    "host": "127.0.0.1",
+    "heartbeatIntervalMs": 30000
+  },
+  "defaultModel": "",
+  "independentCharacterInterface": {
+    "protocol": "yaori-independent-character/1",
+    "instanceIdEnv": "YAORI_CHARACTER_INSTANCE_ID",
+    "characterIdEnv": "YAORI_CHARACTER_ID",
+    "tokenEnv": "YAORI_CHARACTER_TOKEN",
+    "akaneChatBaseUrlEnv": "AKANE_CHAT_BASE_URL"
+  }
+}

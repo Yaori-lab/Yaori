@@ -1,0 +1,2947 @@
+import { ragAlwaysBlock, ragLorebookSources, ragSearchBlock, readRagDocuments, type RagDocument } from "./rag.ts";
+import { ragDocumentsOfModel, ragDocumentsSearchedBySome, ragRouteClass } from "./rag-fit.ts";
+import { LOREBOOK_SCAN_MESSAGES, lorebookLayer, lorebookLimitTokens } from "./lorebook.ts";
+import type { LorebookEntry } from "./lorebook-entries.ts";
+import { ragVectorIndex, type RagRanking } from "./rag-vectors.ts";
+import { emptySpeechSections, orderedSpeechSections, type SpeechSections } from "./speech-sections.ts";
+import { researchRemarkContext, type ResearchRemarkStore } from "./research-remark.ts";
+import type { ScheduleReminder } from "./schedule-reminders.ts";
+import { scheduleContext, type ScheduleOutcome, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
+import { resolveCognitionProfile } from "./cognition.ts";
+import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter } from "./cognition-context.ts";
+import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
+import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type RecallCueHit } from "./direct-chat-archive.ts";
+import { semanticArchiveFooter } from "./semantic-knowledge-context.ts";
+import { fitUnifiedRecallResult, withoutLongMemories, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
+import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
+import type { SemanticKnowledgeRecallResult } from "./semantic-knowledge-recall.ts";
+import { randomUUID } from "node:crypto";
+import {
+    CHARACTERS,
+    characterCognitionCapabilities,
+    currentInputParticipant,
+    currentUserPersonFrameContext,
+    currentUserRecallHint,
+    firstMessageGreetingTopic,
+    getCharacterApiKey,
+    effectiveModelId,
+    expandChatMacros,
+    type CardInstructions,
+    type CharacterDefinition,
+} from "./character.ts";
+import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
+import { characterImageChain, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
+import { characterFaceReference } from "./character-face.ts"; // v0.8.19.73
+import { characterFaceSize, faceUseSentence, learnFaceUse } from "./face-use.ts"; // v0.8.20.2
+import { IMAGE_EDITED_KEY, IMAGE_PROMPT_KEY, imageRequestTexts, MAX_REFERENCE_IMAGES, referenceImage, type ImageRequestOverride, type ReferenceImage } from "./image-generation.ts";
+import { stripPngMetadata } from "./character-card.ts"; // T159: an image of the chat goes to the image model without its notes
+import { generateImage } from "./image-call.ts"; // v0.8.22.50: the Character's calls say a refusal (4xx) in the log
+import { resolveCharacterApiKey } from "./api-keys.ts";
+import { ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
+import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
+import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
+import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
+import { ConfiguredFallbackModel, isPolicyError, modelHttpStatus } from "./model-router.ts";
+import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
+import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
+import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
+import { timedStep } from "./reply-timing.ts";
+import { llmLanguageContextForChat } from "./llm-language.ts";
+import { CHATS, getChat } from "./chats.ts";
+import { keepTrialImage, trialImage } from "./trial-images.ts";
+import { ChatSpeechQueue } from "./speech-queue.ts";
+import { rankResearchActiveTopics } from "./research-active-context.ts";
+import { cyberizationGenerationContext, type CyberizationStore } from "./cyberization.ts";
+import type { CyberizationRequestChoice } from "./speech-intent.ts";
+import { resolveSpeechPacing, revealSpeech, eraseSpeech, sharedRevealedPrefix, isPacedSpeech, speechFrames, type SpeechFrame, type SpeechPacingPlan } from "./speech-pacing.ts";
+import { reconsiderDraft, type DraftReconsideration } from "./speech-intent.ts";
+import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.19.135: the reasoning in the chat's language
+import { consultTitle, consultVoices, deliberateAsked, deliberatedDeed, deliberationOfferLines, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, type ConsultVoice, type Deliberation } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
+import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, type DirectReply } from "./direct-reply.ts";
+import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Speech, type SpeechGenerationOutcome } from "./speech.ts";
+import type { KnownPerson, PendingChat, SpeechIntentDecision } from "./speech-intent.ts";
+import { speechIntentAccount, type SpeechIntentDeed } from "./speech-intent-account.ts";
+import { appendMessage, detectUserIdentityAmbiguity, recentConversationMessages, recentLines, type UserIdentityAmbiguity } from "./storage.ts";
+import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
+import { attachmentPromptContext, historicalAttachmentPromptContext, historicalAttachmentsAskedFor, resolveHistoricalAttachments, type AttachmentRef, type HistoricalAttachmentChoice, type LoadedAttachment } from "./attachments.ts";
+import { logChatProcessEvent } from "./chat-process-log.ts";
+import { acquiredIdentityContextualContext, acquiredIdentityCoreContext } from "./acquired-identity.ts";
+import { getDetailedLogsEnabled } from "./config.ts";
+import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type NoticedWhileSpeaking } from "./cognition-lanes.ts";
+import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallNote, RECALLED_BEFORE_SPEAKING, RECALLED_WHILE_SPEAKING, type DeliberateRecallCall, type DeliberateRecallCueResult } from "./deliberate-recall.ts";
+import type { CharacterId, ChatDefinition, ChatId, ModelMessage, StoredMessage, StreamEvent } from "./types.ts";
+import { isSelfSpeech, selfSpeechGapLeft } from "./speech-traffic.ts";
+import { releaseSpeechTurn } from "./speech-turn.ts";
+import { dataBlock, promptField, promptText } from "./prompt-trust.ts";
+import { isVenueChatId } from "./venues/venue-ids.ts";
+import { recallTraceOf, recordRecallTrace } from "./recall-firing.ts"; // v0.8.19.230
+import { noticingValues } from "./concept-map.ts"; // v0.8.19.234
+import { knownPartnerOf, knownSituationsOf, recordViewMix, seeingSituation, viewMixFor, viewMixNote } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1
+import type { SituationKind, ViewMix } from "./gestalt-db.ts";
+
+/**
+ * v0.8.15.67: the message whose attachments the Character reads for its reply: in Akane Chat a USER's message (the
+ * only rule since v0.8.15.19, B1); in a venue's thread (Misskey) there is no USER, so the latest message of anyone
+ * but this Character. v0.8.22.81 (T32): only after the Character's boundary after sleep (the pictures of a message up to it are
+ * not given automatically).
+ */
+function inputMessageWithAttachments(chatId: ChatId, given: readonly StoredMessage[], characterId: CharacterId): StoredMessage | undefined {
+    const character = CHARACTERS[characterId];
+    const history = character ? sinceSleep(characterId, resolveCognitionProfile(character.config), given) : given;
+    if (isVenueChatId(chatId)) return [...history].reverse().find((message) => message.speakerId !== characterId && !CHARACTERS[message.speakerId]);
+    return [...history].reverse().find((message) => Boolean(message.userId));
+}
+
+/**
+ * v0.8.13.56: what others said in this chat after the message a draft was written against (its basis). Its own earlier
+ * words do not count. A basis that is no longer in the history cannot be judged and finds nothing; no
+ * basis (an empty chat) means every word from someone else is newer.
+ * v0.8.13.56: used only while a Human-paced reply is being typed, to notice that the conversation moved on (the
+ * Character then reads it and decides once: keep, revise, rewrite or withhold). An unpaced reply is sent as written.
+ */
+export function draftSupersededBy(history: readonly StoredMessage[], basisMessageId: string | undefined, characterId: CharacterId): StoredMessage[] {
+    let start = 0;
+    if (basisMessageId !== undefined) {
+        const position = history.findIndex((message) => message.id === basisMessageId);
+        if (position < 0) return [];
+        start = position + 1;
+    }
+    return history.slice(start).filter((message) => !isSelfSpeech(message, characterId));
+}
+/** v0.8.13.56: how often a typing Character glances at the chat for something new (a local read of the chat). */
+export const DRAFT_WATCH_MS = 1500;
+
+function detailedReconsiderationNote(name: string, error: unknown): void {
+    if (getDetailedLogsEnabled()) console.log(`[SpeechIntent] ${name}: the chat could not be read while typing: ${error instanceof Error ? error.message : String(error)}`);
+}
+
+/**
+ * v0.8.19.108: what makeImages keeps of the pictures and which image models it uses: as always (the Character's image models; each
+ * picture remembered, a failure in the chat's log), or for a reply of the comparison of AI models, nothing kept, with the image
+ * models of the window's AI model (TRIAL_IMAGE_KEEPING).
+ */
+type ImageKeeping = {
+    chain: (characterId: CharacterId) => ReturnType<typeof characterImageChain>;
+    remember: typeof rememberAkaneChatAttachment;
+    logFailed: typeof logChatProcessEvent;
+};
+const KEEP_IMAGES: ImageKeeping = { chain: characterImageChain, remember: rememberAkaneChatAttachment, logFailed: logChatProcessEvent };
+const keepNothing = async (): Promise<void> => {};
+function trialImageKeeping(modelId: string, imageModelId: string): ImageKeeping {
+    return { chain: (characterId) => trialImageChain(characterId, modelId, imageModelId), remember: keepNothing, logFailed: keepNothing };
+}
+/** v0.8.19.153: the window's image model alone when it has one, else the AI model's image models in their order. */
+function trialImageChain(characterId: CharacterId, modelId: string, imageModelId: string) {
+    return imageModelId ? characterUsableImageModels(characterId).filter((entry) => entry.id === imageModelId) : characterImageChainWith(characterId, modelId);
+}
+
+/**
+ * v0.8.15.170: the image blocks of an utterance are run (image-edit.ts) and their results placed in
+ * Akane Chat as attachments of the utterance (io.uploadAttachment); the Character remembers each result as its own
+ * attachment, so a later block of the same name edits it. The source of an edit is the newest attachment of that name
+ * in the chat (the USER's or its own), by its original bytes (remembered, else fetched). A block that cannot be run is
+ * logged ([Image]) and recorded in the chat's process log; the utterance is said without its blocks (never with them).
+ */
+/** v0.8.22.53 (out of makeImages, by role): what the blocks of one utterance are made with, and the pictures made in it so far. */
+type ImageRun = { chatId: ChatId; characterId: CharacterId; characterName: string; generationId: string; history: readonly StoredMessage[]; io: CharacterReplyIo; keeping: ImageKeeping;
+    /** v0.8.15.171: a picture made in this utterance, for a block editing it (with its tEXt notes: an edit of a generated picture keeps the disclosure). */
+    madeHere: Map<string, { image: RgbaImage; texts: Record<string, string>; work: string }> };
+/** What a block's picture starts from: the image (none: drawn on nothing), its notes, how it was made before, and the image model that made it now. */
+type BlockSource = { source: RgbaImage | null; texts: Record<string, string>; earlierWork: string | null; modelLabel: string | null };
+type MadeImages = { text: string; attachments: AttachmentRef[]; failures: ImageFailure[] };
+async function makeImages(chatId: ChatId, characterId: CharacterId, characterName: string, generationId: string, content: string,
+    history: readonly StoredMessage[], io: CharacterReplyIo, keeping: ImageKeeping): Promise<MadeImages> {
+    const run: ImageRun = { chatId, characterId, characterName, generationId, history, io, keeping, madeHere: new Map() };
+    const split = await readImageBlocks(content, run);
+    if ("failures" in split) return split;
+    const attachments: AttachmentRef[] = [];
+    const failures: ImageFailure[] = []; // v0.8.17.5
+    for (const block of split.blocks) {
+        try { attachments.push(await madePicture(block, run)); }
+        catch (error) { failures.push(await failedPicture(block, error, run)); }
+    }
+    return { text: split.text, attachments, failures };
+}
+type ImageBlock = ReturnType<typeof splitImageBlocks>["blocks"][number];
+/** The blocks of the utterance; when they cannot be read, the utterance without them and the failure (logged, and recorded in the chat's process log). */
+async function readImageBlocks(content: string, run: ImageRun): Promise<ReturnType<typeof splitImageBlocks> | MadeImages> {
+    try { return splitImageBlocks(content); }
+    catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`[Image] ${run.characterName}: the image block could not be read; the utterance is said without it: ${message}`);
+        await run.keeping.logFailed(run.chatId, { type: "image.failed", occurredAt: new Date().toISOString(), generationId: run.generationId, speakerId: run.characterId, speakerName: run.characterName, data: { error: message } });
+        return { text: stripImageBlocksLoosely(content), attachments: [], failures: [{ name: "image", error: message }] };
+    }
+}
+/** One block's picture: made from its source, placed in Akane Chat and remembered; the attachment. */
+async function madePicture(block: ImageBlock, run: ImageRun): Promise<AttachmentRef> {
+    const from = await blockSource(block, run);
+    let texts = from.texts;
+    if (!block.generate && texts[IMAGE_PROMPT_KEY] !== undefined) texts = { ...texts, [IMAGE_EDITED_KEY]: "yes" }; // v0.8.19.8: the prompt is of the picture before this edit
+    const image = block.generate ? from.source! : runImageBlock(block, from.source);
+    const work = imageWorkText(block, image, block.generate ? from.modelLabel : null, from.earlierWork); // v0.8.17.6: the image model is remembered with the description
+    run.madeHere.set(block.name.toLowerCase(), { image, texts, work });
+    const bytes = encodePng(image, texts);
+    const ref = await run.io.uploadAttachment!(run.chatId, block.name, "image/png", bytes);
+    await run.keeping.remember(ref, bytes, work, { chatId: run.chatId, etag: `self:${run.generationId}` }) // v0.8.17.6: with how it was made
+        .catch((error: unknown) => console.warn(`[Image] ${block.name}: the result could not be remembered: ${error instanceof Error ? error.message : String(error)}`));
+    console.log(`[Image] ${run.characterName}: ${block.generate ? "generated" : block.create ? "drew" : "edited"} ${block.name} (${image.width}×${image.height}, ${block.operations.length} operation(s)) -> ${ref.id}`);
+    return ref;
+}
+/** A block that could not be made: logged ([Image]), recorded in the chat's process log; the failure. */
+async function failedPicture(block: ImageBlock, error: unknown, run: ImageRun): Promise<ImageFailure> {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[Image] ${run.characterName}: ${block.name} could not be made; it is not attached: ${message}`);
+    await run.keeping.logFailed(run.chatId, { type: "image.failed", occurredAt: new Date().toISOString(), generationId: run.generationId, speakerId: run.characterId, speakerName: run.characterName, data: { name: block.name, error: message } });
+    return { name: block.name, error: message };
+}
+/** Where a block's picture comes from: generated now; a picture made earlier in this utterance; nothing (a new drawing); or the newest attachment of that name in the chat. */
+async function blockSource(block: ImageBlock, run: ImageRun): Promise<BlockSource> {
+    if (block.generate) return await generatedSource(block, block.generate, run);
+    if (block.create) return { source: null, texts: {}, earlierWork: null, modelLabel: null };
+    const earlier = run.madeHere.get(block.name.toLowerCase());
+    if (earlier) return { source: earlier.image, texts: earlier.texts, earlierWork: earlier.work, modelLabel: null }; // v0.8.17.6: how the image edited was made
+    return await attachedSource(block, run);
+}
+type GenerateAsk = NonNullable<ImageBlock["generate"]>;
+/**
+ * v0.8.15.171: a picture by the Character's image model (models.json imageModels). v0.8.18.11: the image model of its AI
+ * model's set. v0.8.19.8: with what was actually asked of the image model, shown with the picture at full size in Akane Chat.
+ */
+async function generatedSource(block: ImageBlock, ask: GenerateAsk, run: ImageRun): Promise<BlockSource> {
+    const { generated, entry, tried } = await drawnByChain(block, ask, run);
+    if (!generated) throw new Error(`${block.name}: ${tried.length === 1 ? tried[0]!.reason : tried.map((item) => `${item.label}: ${item.reason}`).join("; ")}`);
+    if (tried.length) console.log(`[Image] ${run.characterName}: ${block.name} was made by the image fallback ${entry.label}`);
+    const texts = { Software: "AkaneChat", Comment: `AI-generated image (model: ${generated.model}, ${generated.provider})`, ...imageRequestTexts(generated.request) };
+    const from = [...(ask.face ? ["its face"] : []), ...(ask.references ?? [])]; // T159: and the images of the chat it named
+    console.log(`[Image] ${run.characterName}: ${block.name} generated by ${entry.label} (${generated.width}×${generated.height})${from.length ? `, from ${from.join(", ")}` : ""}`);
+    return { source: decodePng(generated.png), texts, earlierWork: null, modelLabel: entry.label };
+}
+type Tried = Array<{ label: string; reason: string }>;
+/**
+ * v0.8.18.12 (the image model falls back as the speaking model does): the next one of the chain when one fails (config.ts
+ * characterImageChain), each call in LLM Activity. What was drawn (null: by none), the image model that drew it, and the
+ * ones that failed with why.
+ */
+async function drawnByChain(block: ImageBlock, ask: GenerateAsk, run: ImageRun): Promise<{ generated: Awaited<ReturnType<typeof generateImage>> | null; entry: ReturnType<ImageKeeping["chain"]>[number]; tried: Tried }> {
+    const chain = chosenFirst(run.keeping.chain(run.characterId), ask.model, run, block.name); // v0.8.22.64: the one the Character chose first
+    if (!chain.length) throw new Error(`${block.name}: this Character has no image model it can use (its AI model's image model and image fallbacks have no API key or server)`);
+    const given = await givenReferences(block, ask, run); // v0.8.19.73: its face; T159: and the images of the chat it named
+    const tried: Tried = [];
+    for (const candidate of chain) {
+        try {
+            const generated = await generateImage(candidate, ask.prompt, {
+                apiKey: (envName) => candidate.provider === "local" ? process.env[envName] : resolveCharacterApiKey(run.characterId, candidate.provider, `Character ${run.characterName}`, envName),
+                // v0.8.15.175: shown in LLM Activity (v0.8.15.176: the recorder given as functions, image-generation.ts has no telemetry import)
+                record: { begin: (provider, modelId) => beginLlmCallTelemetry({ characterId: run.characterId, purpose: "image_generation" }, provider, modelId), finish: (callId, status, usage) => finishLlmCallTelemetry(callId as string | null, status, usage) },
+            }, given);
+            return { generated, entry: candidate, tried };
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            tried.push({ label: candidate.label, reason });
+            console.warn(`[WARN] [Image] ${run.characterName}: ${block.name} could not be made by ${candidate.label} (${reason})${candidate === chain.at(-1) ? "" : "; the next image model is tried"}`);
+        }
+    }
+    return { generated: null, entry: chain[0]!, tried };
+}
+/**
+ * The reference images of a generating block, asked once for all the image models of the chain. v0.8.19.73: `face`, the
+ * Character draws itself: its face (the picture Akane Chat shows) first. T159 (a picture generated in the chat can be made
+ * from a reference or source image): then the images of this chat the block named, in their order, each as it is
+ * now (one made earlier in this utterance, else the newest attachment of that name), without its notes. More than the image
+ * model is given (MAX_REFERENCE_IMAGES), or a name that is no image of the chat, is the block's failure, said once.
+ */
+async function givenReferences(block: ImageBlock, ask: GenerateAsk, run: ImageRun): Promise<ImageRequestOverride> {
+    const named = ask.references ?? [];
+    if (!ask.face && !named.length) return {};
+    if ((ask.face ? 1 : 0) + named.length > MAX_REFERENCE_IMAGES) throw new Error(`${block.name}: at most ${MAX_REFERENCE_IMAGES} images can be given to the image model (${[...(ask.face ? ["your face"] : []), ...named].join(", ")})`);
+    const references = ask.face ? [characterFaceReference(run.characterId)] : [];
+    for (const name of named) references.push(chatReference(name, await chatImageBytes(name, run, `${block.name}: there is no image named ${name} in this chat to draw from`)));
+    return { references };
+}
+/** T159: an image of the chat as a reference image: its picture only (its notes, such as how it was made, are not sent); an error names it. */
+function chatReference(name: string, bytes: Buffer): ReferenceImage {
+    let picture: Buffer;
+    try { picture = stripPngMetadata(bytes); }
+    catch (error) { throw new Error(`${name} could not be given to the image model (${error instanceof Error ? error.message : String(error)})`); }
+    return referenceImage(picture, name);
+}
+/** T159: the PNG bytes of an image of this chat as it is now: one made earlier in this utterance, else the newest attachment of that name. */
+async function chatImageBytes(name: string, run: ImageRun, missing: string): Promise<Buffer> {
+    const earlier = run.madeHere.get(name.toLowerCase());
+    if (earlier) return encodePng(earlier.image);
+    return (await editSource(name, newestAttachment(name, run, missing), run)).bytes;
+}
+/** The newest attachment of that name in the chat (the USER's or the Character's own); none is an error that says `missing`. */
+function newestAttachment(name: string, run: ImageRun, missing: string): AttachmentRef {
+    const ref = [...run.history].reverse().flatMap((message) => message.attachments ?? []).find((item) => item.name.toLowerCase() === name.toLowerCase());
+    if (!ref) throw new Error(missing);
+    return ref;
+}
+/**
+ * v0.8.22.64 (a Character chooses among its image models by what the USER wrote of each): the chain with the image model the
+ * block chose (`[[image name.png generate ID]]`) first, then the others in their order (one that cannot draw falls back as
+ * before). An ID the chain does not have (no such image model, or one the Character cannot call now) is said in the log, and
+ * the chain is tried in its order. The ID is matched as written, else without regard to capitals (a model may change them).
+ * v0.8.22.66: or by its name, as the Character wrote it (image-edit.ts imageModelNamed).
+ */
+function chosenFirst<T extends { id: string; label: string }>(chain: readonly T[], model: string | undefined, run: ImageRun, name: string): T[] {
+    if (!model) return [...chain];
+    const chosen = imageModelNamed(chain, model); // v0.8.22.66: by its ID or its name, as written (image-edit.ts)
+    if (!chosen) {
+        console.warn(`[WARN] [Image] ${run.characterName}: ${name} chose the image model ${model.slice(0, 80)}, which is not one it can use now (${chain.map((entry) => entry.id).join(", ") || "none"}); they are tried in their order`);
+        return [...chain];
+    }
+    return [chosen, ...chain.filter((entry) => entry !== chosen)];
+}
+/** The newest attachment of the block's name in the chat (the USER's or the Character's own), as the source of an edit: its image, its notes and how it was made. */
+async function attachedSource(block: ImageBlock, run: ImageRun): Promise<BlockSource> {
+    const ref = newestAttachment(block.name, run, `${block.name}: there is no image of that name in this chat (to make a new one, write its size: [[image ${block.name} 640x480]])`);
+    const { bytes, work } = await editSource(block.name, ref, run);
+    // an edit of a picture that carries notes (a generated one) keeps them
+    return { source: decodePng(bytes), texts: pngTexts(bytes), earlierWork: work, modelLabel: null };
+}
+/**
+ * v0.8.22.53 (the original of a remembered picture was read and decoded twice for one edit: once for its bytes, once more,
+ * with its image, only for the text of how it was made): the original bytes of the attachment and what is remembered of how
+ * it was made. Remembered: the original is read once (attachments.ts rememberedSource), and decoded once by the caller.
+ * Not remembered, or what is remembered is damaged (R10's exception: a copy that can be fetched again): fetched from where it
+ * was read (io.attachmentBytes, which says a damaged file in the log and remembers the attachment anew). Without a way to
+ * fetch it, a damaged file is its own error, and one that is not remembered is said so.
+ */
+async function editSource(name: string, ref: AttachmentRef, run: ImageRun): Promise<{ bytes: Buffer; work: string | null }> {
+    const fetched = run.io.attachmentBytes;
+    // with a way to fetch it, what is damaged is "not remembered" (the fetching says the damaged file); without one, its own error
+    const remembered = fetched ? await rememberedSource(ref).catch(notRemembered) : await rememberedSource(ref);
+    if (remembered) return { bytes: remembered.bytes, work: remembered.text };
+    if (!fetched) throw new Error(`${name}: the image is not remembered and cannot be fetched`);
+    const bytes = await fetched(run.chatId, ref);
+    return { bytes, work: await rememberedAttachmentText(ref) };
+}
+const notRemembered = (): null => null;
+/** v0.8.17.6: the newest OWN_PICTURES pictures the Character made in this chat (newest first, one per name), with what it remembers of how. */
+export const OWN_PICTURES = 8;
+export async function ownPicturesInChat(history: readonly StoredMessage[], characterId: CharacterId): Promise<Array<{ name: string; text: string }>> {
+    const seen = new Set<string>();
+    const pictures: Array<{ name: string; text: string }> = [];
+    for (const message of [...history].reverse()) {
+        if (!isSelfSpeech(message, characterId)) continue;
+        for (const ref of [...(message.attachments ?? [])].reverse()) {
+            if (pictures.length >= OWN_PICTURES || !isImageAttachmentName(ref.name) || seen.has(ref.name.toLowerCase())) continue;
+            seen.add(ref.name.toLowerCase());
+            const text = await rememberedAttachmentText(ref).catch(() => null); // v0.8.22.53: the text alone (the original was read and decoded for it)
+            if (text !== null) pictures.push({ name: ref.name, text });
+        }
+    }
+    return pictures;
+}
+/** v0.8.17.5: a picture of an utterance that could not be made (its block's name and why). */
+type ImageFailure = { name: string; error: string };
+/**
+ * v0.8.17.5: the deeds an utterance's failed pictures leave in the Character's memory (speech-intent-account.ts "image-failed").
+ * v0.8.23.4 (T87, R27): every failure, its name and reason whole (were the first 8, cut at 300 and 500 characters).
+ */
+export function imageFailureDeeds(failures: readonly ImageFailure[]): SpeechIntentDeed[] {
+    const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim() || "unknown";
+    return failures.map((failure) => ({ kind: "image-failed" as const, name: oneLine(failure.name), error: oneLine(failure.error) }));
+}
+/** v0.8.23.4 (T87): one failed picture as a line of the prompt, its name and reason whole (were cut at 300 and 500 characters). */
+function imageFailureLine(failure: ImageFailure): string {
+    return `- ${promptField(failure.name, Number.POSITIVE_INFINITY)}: ${promptField(failure.error, Number.POSITIVE_INFINITY)}`;
+}
+/**
+ * v0.8.17.5 (B; a report: a Character said it had posted a picture that was not posted): the instruction for
+ * writing the utterance once more when pictures of it could not be made — what failed and why, and the text without blocks.
+ */
+export function imageFailureRewriteInstruction(text: string, failures: readonly ImageFailure[]): string {
+    const list = failures.map(imageFailureLine).join("\n");
+    return `[Not a participant utterance]\nThe picture(s) you wrote into your utterance could not be made, so they will not be attached:\n${list}\n`
+        + `Write your utterance once more for the conversation as it is, without saying that these pictures are attached or shown (you may say that they could not be made). Do not write image blocks this time. Output only the utterance.\n\nYour utterance without the pictures:\n${dataBlock("utterance-without-pictures", text)}`;
+}
+
+/**
+ * v0.8.19.85 (S68-05, the instructions for writing a reply again): the reply's own prompt still offers the choices of a direct
+ * reply (not to speak, to speak in another chat, action lines), but writing again is the same reply: the choice to speak was
+ * made and its actions are kept (the parse drops action lines in it). Before, a reply written again could come back as
+ * "not speaking": after a picture failed, the first utterance (saying the picture was posted) was then said as it was;
+ * after the conversation moved on, the reply failed ("could not be written again").
+ */
+export const REWRITE_CHOICES_MADE = `[Not a participant utterance]\nThis is the same reply written again: your choice to speak here is already made, and the actions you chose with it are kept. Do not output ${SILENT_MARKER} or ${ELSEWHERE_MARKER}…]], and write no ${ACTION_MARKER} lines; output the utterance only.`;
+
+/** v0.8.19.85: the prompt for writing a reply again: the reply's own prompt, the instruction, and (a direct reply) REWRITE_CHOICES_MADE. */
+export function rewritePromptContent(replyPrompt: string, instruction: string, directReply: boolean): string {
+    return `${replyPrompt}\n\n${instruction}${directReply ? `\n\n${REWRITE_CHOICES_MADE}` : ""}`;
+}
+
+function isAbortError(error: unknown): boolean {
+    return error instanceof Error && error.name === "AbortError";
+}
+
+const STREAM_ATTEMPTS = 3;
+const publicationQueue = new ChatSpeechQueue();
+
+export type ExternalSpeechCommitDraft = {
+    chatId: string;
+    turnId: string;
+    generationId: string;
+    speakerId: string;
+    speakerName: string;
+    processingStartedAt: string;
+    speechIntentId?: string;
+    modelId?: string;
+    content: string;
+    /** v0.8.15.170: the images the Character drew or edited with this utterance, already placed in Akane Chat (uploadAttachment). */
+    attachments?: readonly AttachmentRef[];
+    /** v0.8.19.115: talked over in its own mind first (the flag only; the inner talk stays the Character's). */
+    deliberated?: true;
+};
+
+/**
+ * v0.8.15.19: how an utterance reaches Akane Chat (the only way: there is no mode without it). history is the chat as the
+ * Character remembers it from Akane Chat (null: a chat Akane Chat has not given it); commit publishes the utterance.
+ */
+type CharacterReplyIo = {
+    history: (chatId: string) => Promise<readonly StoredMessage[] | null>;
+    commit: (draft: ExternalSpeechCommitDraft) => Promise<void>;
+    schedule?: (chatId: string) => Promise<{ document: ScheduleView; timeZone: string } | null>;
+    /** v0.8.19.238: the chat's lorebook, Akane Chat's (absent: a venue's chat, or a comparison: no chat lorebook). */
+    lorebook?: (chatId: string) => Promise<readonly LorebookEntry[]>;
+    /** v0.8.15.170: places a PNG the Character made in Akane Chat for this chat (absent: a venue's chat, or no transport: no image blocks are offered). */
+    uploadAttachment?: (chatId: string, name: string, mimeType: string, bytes: Buffer) => Promise<AttachmentRef>;
+    /** v0.8.15.170: the original bytes of an attachment the chat's history refers to (fetched from Akane Chat when not remembered). */
+    attachmentBytes?: (chatId: string, ref: AttachmentRef) => Promise<Buffer>;
+};
+/** A chat Akane Chat has not given this Character is not spoken in, and is never read from anywhere else instead. */
+async function givenChatHistory(io: CharacterReplyIo, chatId: ChatId): Promise<readonly StoredMessage[]> {
+    const history = await io.history(chatId);
+    if (!history) throw new Error(`Chat ${chatId} is not a chat Akane Chat has given this Character; nothing is said there.`);
+    return history;
+}
+
+/** Statements in an "# Acquired Identity" section (its lines starting with "- ", without the two fixed guidance lines). */
+function acquiredIdentityCount(section: string | null): number {
+    return section ? Math.max(0, section.split("\n").filter((line) => line.startsWith("- ")).length - 2) : 0;
+}
+
+/**
+ * v0.8.10.7: with detailed logs on (config/settings.json "detailedLogs": true), the content of every memory layer the
+ * Character used for this utterance is written to the console log, layer by layer, exactly as it went into the prompt.
+ * The log then contains conversation and memory text; it is off by default.
+ */
+function logMemoryLayerDetail(name: string, layers: ReadonlyArray<readonly [string, string | null | undefined]>): void {
+    if (!getDetailedLogsEnabled()) return;
+    for (const [layer, content] of layers) {
+        if (!content?.trim()) { console.log(`[MemoryDetail] ${name}: ${layer}: (none)`); continue; }
+        console.log(`[MemoryDetail] ${name}: ${layer} BEGIN\n${content}\n[MemoryDetail] ${name}: ${layer} END`);
+    }
+}
+
+/**
+ * v0.8.15.155 (the cause of "Character settings and memory exceed the input budget" with a local LLM of 32,768 tokens): which parts of the prompt are how large (the same estimate as the budget: an ASCII character 1/3
+ * token, any other 1.5), always written, so that the user can see what to reduce or whether contextWindowTokens is
+ * too small. Only sizes: no text.
+ * v0.8.15.156: only when what is always given whole (the Character Card and the like) is over the budget by itself; the
+ * Character still speaks (with the newest message); the card editors warn of such a card (card-budget.ts).
+ */
+function logInputOverBudget(name: string, modelId: string, budget: number, parts: ReadonlyArray<readonly [string, string | null | undefined]>, limiter: ReturnType<typeof inputBudgetLimiter> = null): void {
+    const sizes = parts.map(([part, text]) => `${part} ${text ? estimateInputTokens(text) : 0}`);
+    console.error(`[ERROR] [InputBudget] ${name}: what is always given is over the input budget of ${modelId} (${budget} tokens, estimated); it speaks with the newest message only. Make the Character Card smaller, or choose an AI model with a longer context: ${sizes.join("; ")}`);
+    // v0.8.19.63 (a budget of 0 for claude-opus-5-5): the model of the route that sets it, and why
+    if (limiter) console.error(`[ERROR] [InputBudget] ${name}: the budget is set by ${limiter.id} of the AI model's route (contextWindowTokens ${limiter.contextWindowTokens}, maxTokens ${limiter.maxTokens}: at most 80% of the context, and the context less maxTokens less 1024); correct that entry in models.json (the AI model's Details) or take it out of the fallbacks.`); // v0.8.19.64: English only (launcher test v0.8.13.65)
+}
+
+/**
+ * v0.8.19.1 Keyword Recall (a memory is recalled when its keyword is given, however short the keyword; neither a wrong recall nor a failure to recall is acceptable): the text whose rare words are looked for in the memories — what the others said since this Character last spoke
+ * (the message being answered; three messages at most, the newest last).
+ */
+export function keywordRecallText(history: readonly StoredMessage[], selfId: CharacterId): string {
+    const parts: string[] = [];
+    for (let index = history.length - 1; index >= 0 && parts.length < 3; index -= 1) {
+        const message = history[index]!;
+        if (typeof message.userId !== "string" && message.speakerId === selfId) break;
+        if (message.content.trim()) parts.push(message.content.trim());
+    }
+    return parts.reverse().join("\n");
+}
+
+/** v0.8.13.60 / v0.8.15.24: a 1:1 reply without Speech Intent (the choices offered, what the speaking model chose, the stored reply). */
+type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
+// v0.8.19.115: deliberate (Speech Intent chose it). T124: readUpTo, the chat's last message it read before writing (rereadBeforeSpeech).
+// T126: wokenBy, the message its wake decided on (Speech Intent's target, or the message a 1:1 reply answers).
+type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; readUpTo?: string; wokenBy?: string };
+type FittedReplyLayers = { layers: Array<[string, FittedLayer]>; lorebook: string | null; active: string | null; episodes: string | null; unified: string | null; complete: string | null; research: string | null; rag: string | null };
+type DraftJudgment = Promise<{ decision: DraftReconsideration; newer: StoredMessage[]; latest: readonly StoredMessage[] }>;
+
+/**
+ * v0.8.19.75 (the ten most complex functions to a cyclomatic complexity of 20 or less): one utterance, its state
+ * shared by the steps of generateCharacterReply (each a function of its own, in the order and with the effects of
+ * 0.8.19.74's one function).
+ */
+class ReplyRun {
+    readonly chatId: ChatId;
+    readonly chat: ChatDefinition;
+    readonly character: CharacterDefinition;
+    readonly onEvent: (event: StreamEvent) => void;
+    readonly signal: AbortSignal | undefined;
+    readonly cognitionLanes: CognitionLaneCoordinator | undefined;
+    readonly identityAmbiguity: UserIdentityAmbiguity | null;
+    turnAttachmentContext: string | null;
+    /** T124: what it looks at among the attachments, still being chosen while the reply's other steps run (takeGivenAttachments). */
+    look: AttachmentLook | null;
+    /** v0.8.22.99 (T31): set to null once its part is left out (a view of the run made for another model leaves out its own). */
+    newestAttachments: NewestAttachments | null;
+    readonly archiveRetriever: DirectChatArchiveRetriever | null;
+    readonly trace: ReplyTrace | null;
+    readonly speechIntentContext: string | null;
+    readonly pacing: SpeechPacingPlan;
+    readonly io: CharacterReplyIo;
+    readonly directReply: DirectReplyRequest | null;
+    /** v0.8.19.109: and the pictures of the links it chose to open (openLinksForReply). */
+    images: ModelImageInput[];
+    readonly processingStartedAt = new Date().toISOString();
+    readonly generationId = randomUUID();
+    /** T126: its reply before in this chat, still being typed or published when this one began (null: none). */
+    earlier: EarlierReply | null = null;
+    /** T174: its beginning was sent to the board (announceReply). */
+    announced = false;
+    /** T126: when it was published (null: not, or not yet). */
+    publishedAtMs: number | null = null;
+    /** T126: the chat's last message it read while typing, when it then changed or withheld its reply for the newer messages. */
+    readWhileTyping: string | undefined;
+    /** v0.8.15.139: what a "held back" record says it was about */
+    given: readonly StoredMessage[] = [];
+    history: readonly StoredMessage[] = [];
+    triggerMessageId: string | undefined;
+    profile!: ReturnType<typeof resolveCognitionProfile>;
+    recentHistory: readonly StoredMessage[] = [];
+    cognition!: ReturnType<typeof characterCognitionCapabilities>;
+    sections: SpeechSections = emptySpeechSections();
+    acquiredIdentityContext: string | null = null;
+    cardInstructions: CardInstructions = { systemPrompt: null, postHistoryInstructions: null };
+    messages: ModelMessage[] = [];
+    ragAlways: ReturnType<typeof ragAlwaysBlock> | null = null;
+    /** v0.8.19.216: the Character's RAG documents as this reply read them (prepareRag), searched in searchRagForReply. */
+    /** v0.8.20.9: as the model this input is made for gets them (an "always" document that does not fit it is searched: rag-fit.ts). */
+    ragDocuments: RagDocument[] = [];
+    /** v0.8.20.9: the documents as they are stored, and the models of the route this input is made for (the others get their own: replySystemFor). */
+    ragStored: RagDocument[] = [];
+    ragRoute: readonly ModelConfig[] = [];
+    /** v0.8.20.9: what the inputs made for the other models share with this one (never replaced, so a view of the run sees the same). */
+    readonly ragShared: { rankings: Promise<RagRanking[]> | null; systems: Map<string, Promise<ModelInput>> } = { rankings: null, systems: new Map() };
+    /** v0.8.20.9: what a step put after the fitted system prompt for one call (the judge's section of a deliberation); the other models' inputs get it too. */
+    systemAdded = "";
+    characterSystem = "";
+    baseSystem = "";
+    inputBudget = 0;
+    ragSearchContent: string | null = null;
+    archiveContent: string | null = null;
+    unifiedContent: string | null = null;
+    keywordText = "";
+    keywordMemories: LongTermMemorySearchResult[] = [];
+    completeMemoryOn = false;
+    deliberate!: Awaited<ReturnType<typeof runDeliberateRecall>>;
+    /** v0.8.20.3 (stage 5c): what the Character said is going on now (its deliberate recall's answer), and the views mixed into this reply. */
+    situationNow: SituationKind | null = null;
+    viewMix: ViewMix | null = null;
+    wordCues: Awaited<ReturnType<typeof runDeliberateRecall>>["results"] = [];
+    cueHits: RecallCueHit[] = [];
+    deliberateNoteAt = -1;
+    /** T125: when it tried to remember what its note tells (deliberateRecallNote). */
+    deliberateHeading = RECALLED_BEFORE_SPEAKING;
+    /** T125: its deliberate look and recall alongside the speech, and what came to mind before that it says now (none: null). */
+    noticing: ReplyNoticing | null = null;
+    archiveKeywordText = "";
+    archiveFollowsLongMemory = false;
+    cognitionSnapshot: CognitionPromptSnapshot | undefined;
+    speechKnowledge: SemanticKnowledgeRecallResult | null = null;
+    unifiedBeforeRemoval: UnifiedRecallResult | null = null;
+    givenAsOriginals = new Set<string>();
+    shownByActiveContext = new Set<string>();
+    /** v0.8.19.106 (S104-01, S104-02): Complete Memory as given before the input budget, and the message of each of its records. */
+    completeGiven: { text: string | null; ids: string[] } = { text: null, ids: [] };
+    /** v0.8.19.106 (S104-01): each memory given as its original conversation: those messages (none in the live conversation). */
+    originalIds: Record<string, string[]> = {};
+    system = "";
+    makesImages = false;
+    /** v0.8.19.107: the recall decision's call (the comparison of AI models: another AI model's); unset, the Character's own. */
+    recallCall: DeliberateRecallCall | undefined;
+    /** v0.8.19.109: the decision of the links to open (the comparison of AI models: another AI model's); unset, the Character's own. */
+    openCall: DeliberateOpenCall | undefined;
+    /** v0.8.19.108: what the reply's pictures keep, and their image models (the comparison of AI models: nothing, the window's). */
+    imageKeeping: ImageKeeping = KEEP_IMAGES;
+    /** v0.8.19.115: the AI models it may consult when the choice was offered in this reply's call (null: not offered). */
+    // v0.8.19.132: the voices (an AI model and a way of thinking each).
+    offeredDeliberation: ConsultVoice[] | null = null;
+    /** v0.8.19.115: the comparison window offers the choice too (its speaking call). */
+    offersDeliberation = false;
+    /** v0.8.19.115: the inner deliberation of this reply (null: none). */
+    deliberation: Deliberation | null = null;
+    /** v0.8.19.122: the reasoning the reply's AI model gave back as text (kept only when the Character shows its inner talk). */
+    reasoning = "";
+    assistantText = "";
+    made: Awaited<ReturnType<typeof makeImages>> | null = null;
+    generationModelId = "";
+    constructor(input: {
+        chatId: ChatId; chat: ChatDefinition; character: CharacterDefinition; onEvent: (event: StreamEvent) => void; signal: AbortSignal | undefined;
+        cognitionLanes: CognitionLaneCoordinator | undefined; identityAmbiguity: UserIdentityAmbiguity | null; turnAttachmentContext: string | null;
+        archiveRetriever: DirectChatArchiveRetriever | null; trace: ReplyTrace | null; speechIntentContext: string | null; pacing: SpeechPacingPlan;
+        io: CharacterReplyIo; directReply: DirectReplyRequest | null; images: readonly ModelImageInput[]; newestAttachments?: NewestAttachments | null;
+        look?: AttachmentLook | null;
+    }) {
+        this.chatId = input.chatId; this.chat = input.chat; this.character = input.character; this.onEvent = input.onEvent; this.signal = input.signal;
+        this.cognitionLanes = input.cognitionLanes; this.identityAmbiguity = input.identityAmbiguity; this.turnAttachmentContext = input.turnAttachmentContext;
+        this.archiveRetriever = input.archiveRetriever; this.trace = input.trace; this.speechIntentContext = input.speechIntentContext; this.pacing = input.pacing;
+        this.io = input.io; this.directReply = input.directReply; this.images = [...input.images]; this.newestAttachments = input.newestAttachments ?? null;
+        this.look = input.look ?? null;
+    }
+    /** v0.8.15.8: every section has its named place (speech-sections.ts); these first ones are the durable ones. */
+    get contextSections(): string[] { return this.sections.durable; }
+    get recentIds(): Set<string> { return new Set(this.recentHistory.map((message) => message.id)); }
+}
+
+async function generateCharacterReply(
+    chatId: ChatId,
+    chat: ChatDefinition,
+    characterId: CharacterId,
+    onEvent: (event: StreamEvent) => void,
+    signal?: AbortSignal,
+    // v0.8.15.11: the unused `recall` argument was removed (Long-term Memory reaches speech through the cognition lanes).
+    cognitionLanes?: CognitionLaneCoordinator,
+    identityAmbiguity: UserIdentityAmbiguity | null = null,
+    /**
+     * T124: the attachments' section and the pictures it is given (v0.8.15.170: the USER's newest message's PNG images for a
+     * model that sees images; v0.8.22.99 (T31): with that message's part of them, `newest`), still being chosen (deliberate look)
+     * while the reply's first steps run; taken before the reply is written (takeGivenAttachments), chosen again from the chat as it
+     * is then when something was said meanwhile (rereadBeforeSpeech).
+     */
+    look: AttachmentLook | null = null,
+    archiveRetriever: DirectChatArchiveRetriever | null = null,
+    trace: ReplyTrace | null = null,
+    speechIntentContext: string | null = null,
+    pacing: SpeechPacingPlan = { mode: "unpaced", intervalMs: 0 },
+    independentCharacterIo: CharacterReplyIo | null = null,
+    /** v0.8.13.60: a 1:1 reply without Speech Intent (the choices offered, and what the speaking model chose). */
+    /** v0.8.15.24: `uttered` is the stored reply, so what it did with the reply is recorded right after it. */
+    directReply: DirectReplyRequest | null = null,
+    /** T125: its deliberate look and recall alongside the speech, and what came to mind before that it says now. */
+    // none given: nothing came to mind before, nothing to look at alongside
+    noticing: ReplyNoticing = new ReplyNoticing(null, null, true),
+): Promise<boolean> {
+    const character = CHARACTERS[characterId];
+    if (!character) throw new Error(`Character ${characterId} is not configured.`);
+    if (!independentCharacterIo) throw new Error(`Character ${characterId}: an utterance needs the Akane Chat transport (there is no local chat).`);
+    const run = new ReplyRun({ chatId, chat, character, onEvent, signal, cognitionLanes, identityAmbiguity, turnAttachmentContext: null, archiveRetriever,
+        trace, speechIntentContext, pacing, io: independentCharacterIo, directReply, images: [], look });
+    run.noticing = noticing;
+    const endPlace = takeReplyPlace(run); // T126 (T174: with none before it, it begins on the board at once)
+    try { return await speakReply(run); }
+    catch (error) { return await replyFailed(run, error); }
+    finally { endPlace(replyOut(run)); }
+}
+
+/**
+ * T126 (Q53-A): a Character's replies in a chat, in the order they began. Its turn is let go once a reply is written
+ * (releaseSpeechTurn), so the next one prepares (reads, searches, recalls, looks) while that one is typed and published; it
+ * is written after that one is out, so it knows what it said. Per Character and chat: the last reply begun there, settled
+ * once it ends with how it ended (ReplyOut).
+ */
+const repliesInChat = new Map<string, Promise<ReplyOut>>();
+/** T126: per Character and chat, the chat's last message an ended reply there had read (answered, or changed or withheld its reply for). */
+const readByRepliesInChat = new Map<string, string>();
+/** When it was published (null: it said nothing), and the chat's last message it had read (what it answered, or read while typing). */
+type ReplyOut = { publishedAtMs: number | null; readUpTo: string | undefined };
+type EarlierReply = { ended: Promise<ReplyOut>; done: boolean; publishedAtMs: number | null; readUpTo: string | undefined };
+
+/** How the reply ended, for the reply after it in the chat. */
+function replyOut(run: ReplyRun): ReplyOut {
+    return { publishedAtMs: run.publishedAtMs, readUpTo: run.readWhileTyping ?? (run.publishedAtMs === null ? undefined : run.triggerMessageId) };
+}
+
+/**
+ * Takes its place after the reply begun before it in this chat (run.earlier); returns what ends the place, with how it ended.
+ * T174: with none before it, it begins on the board now (announceReply); else once that one is out (speakReply).
+ */
+function takeReplyPlace(run: ReplyRun): (out: ReplyOut) => void {
+    const key = `${run.character.id}\u0000${run.chatId}`;
+    const before = repliesInChat.get(key);
+    let end: (out: ReplyOut) => void = () => undefined;
+    const mine = new Promise<ReplyOut>((resolve) => { end = resolve; });
+    repliesInChat.set(key, mine);
+    if (before) {
+        const earlier: EarlierReply = { ended: before, done: false, publishedAtMs: null, readUpTo: undefined };
+        void before.then((out) => { earlier.done = true; earlier.publishedAtMs = out.publishedAtMs; earlier.readUpTo = out.readUpTo; });
+        run.earlier = earlier;
+    } else announceReply(run);
+    return (out) => {
+        if (out.readUpTo) readByRepliesInChat.set(key, out.readUpTo);
+        end(out);
+        if (repliesInChat.get(key) === mine) repliesInChat.delete(key);
+    };
+}
+
+/**
+ * The reply begins on the board (its row, still empty). T174: a reply after another of the Character's in the same chat begins
+ * there once that one is out: the board shows one reply being made per speaker, and the new one's row took the place of the
+ * reply still being typed (its typing seemed to stop).
+ */
+function announceReply(run: ReplyRun): void {
+    if (run.announced) return;
+    run.announced = true;
+    run.onEvent({ type: "start", speakerId: run.character.id, speakerName: run.character.name, timestamp: run.processingStartedAt, generationId: run.generationId });
+}
+
+/** T126: what is left to wait before it writes: its reply before (until it is out), then the gap after its last utterance. */
+function earlierReplyPending(run: ReplyRun): boolean {
+    const earlier = run.earlier;
+    if (!earlier) return false;
+    return !earlier.done || (earlier.publishedAtMs !== null && selfSpeechGapLeft(earlier.publishedAtMs) > 0);
+}
+
+async function afterEarlierReply(run: ReplyRun): Promise<void> {
+    const { publishedAtMs } = await run.earlier!.ended;
+    const gap = publishedAtMs === null ? 0 : selfSpeechGapLeft(publishedAtMs);
+    if (gap > 0) await sleep(gap, undefined, run.signal ? { signal: run.signal } : undefined);
+}
+
+/**
+ * v0.8.19.107 (to find the AI model that suits a Character, its replies with several AI models side by side; Akane
+ * Chat's [Compare AI models]): one reply of the Character with another AI model, in the chat it has with that USER, to the
+ * conversation of the comparison window. It remembers as always (Long-term Memory, Complete Memory, knowledge, what it has in
+ * mind for that chat) and its recall decision and the speech use that AI model with its own Aux model; nothing of it is kept:
+ * no message, no log of the chat, no image, no mark on its recall, nothing sent to Akane Chat's chat.
+ */
+export async function trialCharacterReply(input: { characterId: CharacterId; chatId: ChatId; modelId: string; imageModelId: string; session: string; history: readonly StoredMessage[];
+    cognitionLanes?: CognitionLaneCoordinator; signal?: AbortSignal }): Promise<{ text: string; modelId: string; images: Array<{ id: string; name: string; png: string }>; deliberation?: unknown }> {
+    const base = CHARACTERS[input.characterId];
+    if (!base) throw new Error(`Character ${input.characterId} is not configured.`);
+    if (!getModelConfig(input.modelId)) throw new Error(`The AI model ${input.modelId} is not in models.json.`);
+    const character: CharacterDefinition = { ...base, model: new ConfiguredFallbackModel(input.modelId), config: { ...base.config, model: input.modelId } };
+    const io = trialReplyIo(input.session, input.history);
+    const run = new ReplyRun({ chatId: input.chatId, chat: getChat(input.chatId), character, onEvent: () => {}, signal: input.signal, cognitionLanes: input.cognitionLanes,
+        identityAmbiguity: null, turnAttachmentContext: imagesInChatPromptLine(trialImageNames(input.history)), archiveRetriever: new DirectChatArchiveRetriever(), trace: null, speechIntentContext: null,
+        pacing: { mode: "unpaced", intervalMs: 0 }, io, directReply: null, images: [] });
+    run.recallCall = auxModelDeliberateRecallCallFor(input.modelId);
+    run.openCall = auxModelDeliberateOpenCallFor(input.modelId);
+    run.imageKeeping = trialImageKeeping(input.modelId, input.imageModelId); // v0.8.19.153: the window's image model
+    run.offersDeliberation = true; // v0.8.19.115: the window's AI model chooses (1A of 0.8.19.107)
+    await trialReplySteps(run);
+    return { text: run.assistantText.trim(), modelId: input.modelId, images: trialReplyImages(run, input.session), ...(await trialDeliberationInLanguage(run)) }; // v0.8.19.135
+}
+
+/** v0.8.19.108 (pictures in the comparison too): the window's pictures by name, newest first, as in a chat. */
+function trialImageNames(history: readonly StoredMessage[]): string[] {
+    return [...new Set(history.flatMap((message) => (message.attachments ?? []).map((ref) => ref.name)).filter(isImageAttachmentName).reverse())];
+}
+
+/** v0.8.19.108: the pictures this reply made (kept in memory by the page), as PNG in base64 for the page. */
+function trialReplyImages(run: ReplyRun, session: string): Array<{ id: string; name: string; png: string }> {
+    return (run.made?.attachments ?? []).map((ref) => ({ id: ref.id, name: ref.name, png: trialImage(session, ref.id)!.bytes.toString("base64") }));
+}
+
+/** v0.8.19.108: the conversation of the window; its pictures in this process's memory by the page (trial-images.ts), never committed. */
+function trialReplyIo(session: string, history: readonly StoredMessage[]): CharacterReplyIo {
+    return {
+        history: async () => history,
+        commit: async () => { throw new Error("A trial reply is never kept."); },
+        uploadAttachment: async (_chatId, name, mimeType, bytes) => ({ id: keepTrialImage(session, name, bytes), name, mimeType, size: bytes.length }),
+        attachmentBytes: async (_chatId, ref) => {
+            const kept = trialImage(session, ref.id);
+            if (!kept) throw new Error(`${ref.name}: this picture of the comparison is no longer kept (the page was left too long)`);
+            return kept.bytes;
+        },
+    };
+}
+
+/** The steps of an utterance that read (beginReply without its log and calendar; no mark on the recall, nothing after the text). */
+async function trialReplySteps(run: ReplyRun): Promise<void> {
+    run.given = await givenChatHistory(run.io, run.chatId);
+    run.profile = resolveCognitionProfile(run.character.config);
+    run.history = sinceSleep(run.character.id, run.profile, run.given); // v0.8.22.81 (T32): after the Character's boundary after sleep
+    run.recentHistory = recentConversationMessages(run.history, run.profile.liveMessages);
+    run.cognition = characterCognitionCapabilities(run.character.config);
+    addDurableSections(run);
+    prepareCardInstructions(run);
+    await learnImageFaceUse(run); // v0.8.20.2
+    prepareRag(run);
+    await searchRagForReply(run);
+    await lorebookForReply(run); // v0.8.19.238
+    await openLinksForReply(run); // v0.8.19.109
+    await recallForReply(run);
+    await searchCompleteMemory(run);
+    await unifiedRecallForReply(run);
+    await fitReplyInput(run);
+    await speakThinking(run); // v0.8.19.115: with its inner deliberation when it chooses one
+    await makeReplyImages(run); // v0.8.19.108: kept in memory only (trialImageKeeping, trialReplyIo)
+}
+
+/** The steps of one utterance, in order; false when it is not said (held back, or rather said elsewhere). */
+// T122: each step measured for the wake's timing (reply-timing.ts); the AI models' calls inside them are added by their telemetry.
+async function speakReply(run: ReplyRun): Promise<boolean> {
+    await timedStep("Reading the chat", () => beginReply(run));
+    prepareCardInstructions(run);
+    await timedStep("Faces of its images", () => learnImageFaceUse(run)); // v0.8.20.2
+    prepareRag(run);
+    await timedStep("RAG search", () => searchRagForReply(run));
+    await timedStep("Lorebook", () => lorebookForReply(run)); // v0.8.19.238
+    await timedStep("Opening links", () => openLinksForReply(run)); // v0.8.19.109
+    await timedStep("Keyword recall", () => recallAlongside(run)); // T125: its deliberate recall goes on alongside
+    if (earlierReplyPending(run)) await timedStep("Waiting for its reply before to be out", () => afterEarlierReply(run)); // T126
+    announceReply(run); // T174: its reply before is out
+    if (!(await timedStep("Reading the chat again", () => rereadBeforeSpeech(run)))) return false; // T124
+    await timedStep("Waiting for the attachments", () => takeGivenAttachments(run)); // T124
+    await timedStep("What came to mind", () => useNoticed(run)); // T125
+    await timedStep("Complete memory search", () => searchCompleteMemory(run));
+    await timedStep("Recalled memories", () => unifiedRecallForReply(run));
+    markRecallUsed(run);
+    await timedStep("Fitting the prompt", () => fitReplyInput(run));
+    await timedStep("Speech", () => speakThinking(run)); // v0.8.19.115: with its inner deliberation when it chooses one
+    if (!(await timedStep("Settling the reply", () => settleDirectReply(run)))) return false;
+    await timedStep("Images of the reply", () => makeReplyImages(run));
+    addArchiveFooter(run);
+    releaseSpeechTurn(); // T126: written; the next wake prepares while it is typed and published
+    if (isPacedSpeech(run.pacing) && !(await timedStep("Typing", () => typeReply(run)))) return false;
+    return await timedStep("Publishing", () => publishReply(run));
+}
+
+/**
+ * T124: the attachments it chose to look at (deliberate look), chosen while the steps before ran. Its sections come before what
+ * the steps added (the links it opened), and its pictures before theirs, as when it was chosen first.
+ */
+async function takeGivenAttachments(run: ReplyRun): Promise<void> {
+    if (!run.look) return;
+    const given = await run.look.given;
+    run.look = null;
+    run.turnAttachmentContext = given.attachments;
+    run.newestAttachments = given.newest;
+    run.images = [...given.images, ...run.images];
+    run.sections.attachment = [given.attachments, run.sections.attachment].filter(Boolean).join("\n\n") || null;
+}
+
+/**
+ * T125 (the reply waited for its deliberate look and recall, 4 and 9 seconds with a cloud model, before it began to write): it
+ * writes with what is in mind at once, and looks and tries to remember alongside. What comes back before it writes goes into the
+ * reply; what comes back after, when something came of it, is kept for the chat and Speech Intent is woken as by a late recall
+ * (it decides whether to say more). A reply woken so does not look or recall alongside again: it says what came to mind (`before`).
+ * T181 (the pictures a Character chose reached it minutes later, all at once: its recall waited for an Embedding server that did
+ * not answer, and the look was taken only with the recall): the look and the recall are each taken when it comes back.
+ */
+class ReplyNoticing {
+    /** What came to mind alongside an earlier reply of the chat and is not said yet: this reply says it. */
+    readonly before: NoticedWhileSpeaking | null;
+    private readonly look: Promise<LookedAlongside | null> | null;
+    /** Whether it tries to remember alongside this reply. */
+    readonly recalls: boolean;
+    private came: NoticedWhileSpeaking | null = null;
+    private writing = false;
+    constructor(before: NoticedWhileSpeaking | null, look: Promise<LookedAlongside | null> | null, recalls: boolean) {
+        this.before = before; this.look = look; this.recalls = recalls;
+    }
+    /**
+     * Its recall begins (its look began with the reply): what each brings is taken when it comes back, alongside the speech (T181:
+     * the look does not wait for the recall, nor the recall for the look).
+     */
+    begin(run: ReplyRun, recall: Promise<NoticedWhileSpeaking["recalled"]> | null): void {
+        this.takeWhenBack(run, this.look, "[DeliberateLook]", "looking", (looked) => ({ note: "", recalled: null, looked }));
+        this.takeWhenBack(run, recall, "[DeliberateRecall]", "remembering", (recalled) => ({ note: "", recalled, looked: null }));
+    }
+    private takeWhenBack<T>(run: ReplyRun, coming: Promise<T> | null, tag: string, what: string, noticedOf: (value: T) => NoticedWhileSpeaking): void {
+        if (!coming) return;
+        void coming.then((value) => this.arrived(run, noticedOf(value))).catch((error: unknown) => {
+            if (!run.signal?.aborted) console.error(`${tag} ${run.character.name}: ${what} alongside the reply failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
+    }
+    private arrived(run: ReplyRun, noticed: NoticedWhileSpeaking): void {
+        if (run.signal?.aborted) return; // the reply gave way to a newer message: its own reply looks and recalls again
+        if (!this.writing) { this.came = this.came ? mergedNoticed(this.came, noticed) : noticed; return; }
+        if (!cameOf(noticed)) return;
+        run.cognitionLanes!.holdNoticedWhileSpeaking(run.character.id, run.chatId, run.given, { ...noticed, note: noticedNote(noticed) });
+    }
+    /** The reply begins to write: what came to mind until now (`before`, then what came alongside it), and when it tried. */
+    beforeWriting(): { noticed: NoticedWhileSpeaking | null; heading: string } {
+        this.writing = true;
+        const noticed = this.before && this.came ? mergedNoticed(this.before, this.came) : this.before ?? this.came;
+        return { noticed, heading: this.before ? RECALLED_WHILE_SPEAKING : RECALLED_BEFORE_SPEAKING };
+    }
+}
+
+/** T125: something came of the look and recall alongside the speech: a memory, words to look for, or what it chose to look at. */
+function cameOf({ recalled, looked }: NoticedWhileSpeaking): boolean {
+    return Boolean(looked?.names.length) || Boolean(recalled && (recalled.memories.length || recalled.results.some((result) => result.how === "words")));
+}
+
+/** T125: what came to mind alongside the speech, as Speech Intent reads it (what it tried to remember and found, what it chose to look at). */
+function noticedNote({ recalled, looked }: NoticedWhileSpeaking): string {
+    const cues = recalled?.results.map((result) => `"${promptField(result.cue, 200)}"`) ?? [];
+    return [
+        cues.length ? `You tried to remember: ${cues.join(", ")}.` : null,
+        recalled?.memories.length ? ["What came back:", ...recalled.memories.map((memory) => `- ${promptText(memory.memoryText)}`)].join("\n") : null,
+        recalled?.results.some((result) => result.how === "words") ? "Its words are looked for in your complete memory when you speak." : null,
+        looked?.names.length ? `You chose to look at: ${looked.names.map((name) => promptField(name, 120)).join(", ")} (you see them when you speak).` : null,
+    ].filter(Boolean).join("\n");
+}
+
+/** T125: Keyword Recall at once; its deliberate recall alongside the speech (not when it says what came to mind before). */
+async function recallAlongside(run: ReplyRun): Promise<void> {
+    keywordRecallForReply(run);
+    const noticing = run.noticing!;
+    noticing.begin(run, noticing.recalls ? timedStep("Deliberate recall (alongside the speech)", () => deliberateRecallFor(run)) : null);
+}
+
+/** T125: what came to mind before it writes goes into the reply (its recall, and the pictures and files it chose to look at). */
+async function useNoticed(run: ReplyRun): Promise<void> {
+    const { noticed, heading } = run.noticing!.beforeWriting();
+    await useRecalled(run, noticed?.recalled ?? null, heading);
+    if (!noticed?.looked) return;
+    const given = new Set(run.images.map((image) => image.filename)); // what the reading before writing gave already is given once
+    run.images.push(...noticed.looked.images.filter((image) => !given.has(image.filename)));
+    run.sections.attachment = [run.sections.attachment, noticed.looked.section].filter(Boolean).join("\n\n") || null;
+    if (noticed.looked.names.length) console.log(`[DeliberateLook] ${run.character.name}: what it chose to look at goes into this reply: ${noticed.looked.names.join(", ")}`);
+}
+
+/**
+ * T124: what was said in the chat while it prepared its reply (looked, searched, recalled) is read before it writes: it answers
+ * the conversation as it is now, once, and the wake those messages started is not run again for them (readUpTo, speech.ts). What
+ * it looks at is chosen again from that conversation, so a message said meanwhile is answered with its attachments (a picture
+ * sent with "look at this"), as its own wake would have given them.
+ */
+// T126: false when this wake is over before it writes (ownWakeSuperseded).
+async function rereadBeforeSpeech(run: ReplyRun): Promise<boolean> {
+    const latest = await givenChatHistory(run.io, run.chatId);
+    if (ownWakeSuperseded(run, latest) || answeredBefore(run, latest)) return false;
+    const newer = draftSupersededBy(latest, run.triggerMessageId, run.character.id);
+    // T126: its reply before this one, published meanwhile, is in the conversation it answers too. T128: and so are the pictures
+    // that reply posted (its own pictures of the chat are read again from the chat as it is now)
+    if (latest.at(-1)?.id !== run.given.at(-1)?.id) {
+        takeChatAsItIs(run, latest);
+        if (run.look) run.look = run.look.again(latest);
+    }
+    if (!newer.length) return true;
+    console.log(`[SpeechIntent] ${run.character.name}: ${newer.length} new message(s) came while preparing the reply; it reads them before writing`);
+    run.triggerMessageId = latest.at(-1)?.id;
+    if (run.trace) run.trace.readUpTo = run.triggerMessageId;
+    return true;
+}
+
+/** The conversation it replies to, as the chat is now. */
+function takeChatAsItIs(run: ReplyRun, latest: ChatHistory): void {
+    run.given = latest;
+    run.history = sinceSleep(run.character.id, run.profile, latest);
+    run.recentHistory = recentConversationMessages(run.history, run.profile.liveMessages);
+    run.sections.personFrame = personFrameOf(run);
+}
+
+/**
+ * T126: a reply before it in this chat read what woke this one already (it answered it, or changed or withheld its reply for it
+ * while typing, v0.8.13.56): it was considered once, by that reply, and this wake ends without writing (as T124's readUpTo). A
+ * reply that kept its draft as it was did not answer it: this one does, knowing that reply.
+ */
+function answeredBefore(run: ReplyRun, latest: ChatHistory): boolean {
+    const read = readByRepliesInChat.get(`${run.character.id}\u0000${run.chatId}`);
+    const woken = run.trace?.wokenBy;
+    if (!read || !woken) return false;
+    const readAt = latest.findIndex((message) => message.id === read);
+    const wokenAt = latest.findIndex((message) => message.id === woken);
+    if (readAt < 0 || wokenAt < 0 || readAt < wokenAt) return false;
+    console.log(`[SpeechIntent] ${run.character.name}: its reply before read what woke it already; this wake ends without writing`);
+    if (run.directReply) run.directReply.readUpTo = read; // a 1:1 reply: what it read is considered (speech.ts)
+    run.onEvent({ type: "cancel", speakerId: run.character.id, generationId: run.generationId });
+    return true;
+}
+
+/**
+ * T126: woken by its own utterance (whether to go on), it has spoken in the chat since (its reply before, typed meanwhile):
+ * what it decided was for a conversation that is no longer there. The wake ends without writing; that newer utterance woke it
+ * again.
+ */
+function ownWakeSuperseded(run: ReplyRun, latest: ChatHistory): boolean {
+    const wokenAt = latest.findIndex((message) => message.id === run.trace?.wokenBy);
+    const woken = latest[wokenAt];
+    if (!woken || !isSelfSpeech(woken, run.character.id)) return false;
+    if (!latest.slice(wokenAt + 1).some((message) => isSelfSpeech(message, run.character.id))) return false;
+    console.log(`[SpeechIntent] ${run.character.name}: woken by its own utterance, it has spoken there since; this wake ends without writing`);
+    run.onEvent({ type: "cancel", speakerId: run.character.id, generationId: run.generationId });
+    return true;
+}
+
+/**
+ * v0.8.19.115 (a deliberative path): the speaking step. Speech Intent chose to deliberate, or the speaking call (offered the
+ * choice) answered DELIBERATE_MARKER: the Character talks the reply over in its own mind (deliberate), and the reply is the one written
+ * after it. Otherwise the speaking call's text is the reply, as before (the same calls).
+ */
+async function speakThinking(run: ReplyRun): Promise<void> {
+    startIntentDeliberation(run);
+    if (!run.deliberation) { await streamReplyText(run); deliberationAsked(run); }
+    if (run.deliberation) await deliberate(run);
+}
+/** Speech Intent chose it (and the card names models to consult). */
+function startIntentDeliberation(run: ReplyRun): void {
+    const consults = consultVoices(run.character.config.cognition); // v0.8.19.132
+    const asked = run.trace?.deliberate;
+    if (asked && consults.length) run.deliberation = newDeliberationIn(asked.reason, consults, run.chatId); // v0.8.19.135: in the chat's language
+}
+/** The speaking call, offered the choice, chose it. */
+function deliberationAsked(run: ReplyRun): void {
+    if (!run.offeredDeliberation) return;
+    const asked = deliberateAsked(run.assistantText);
+    if (asked) run.deliberation = newDeliberationIn(asked.reason, run.offeredDeliberation, run.chatId); // v0.8.19.135
+}
+/** The choice offered in the speaking call: a 1:1 reply, a group reply without Speech Intent, the comparison window. */
+function addDeliberationOffer(run: ReplyRun): void {
+    const consults = consultVoices(run.character.config.cognition); // v0.8.19.132
+    const offers = Boolean(run.directReply || run.offersDeliberation) && !run.trace?.deliberate && consults.length > 0;
+    if (!offers) return;
+    run.offeredDeliberation = consults;
+    run.contextSections.push(deliberationOfferLines(consults, run.character.name, innerTalkLanguage(run.chatId)).join("\n").trim()); // v0.8.19.135: the reason in its language
+}
+/** Control lines are never streamed: a 1:1 reply's, and a deliberation's markers. */
+function hidesControlLines(run: ReplyRun): boolean { return Boolean(run.directReply || run.deliberation || run.offeredDeliberation); }
+function deliberateTrace(decision: { deliberate?: { reason: string | null } }): { deliberate?: { reason: string | null } } {
+    return decision.deliberate ? { deliberate: decision.deliberate } : {};
+}
+
+/**
+ * The inner deliberation: the consulted models' first thoughts (in parallel), then rounds of their answers to one another; after each
+ * round the speaking model reads it all and writes the reply, or asks for one more round (MAX_ROUNDS at most). Only the reply streams.
+ */
+async function deliberate(run: ReplyRun): Promise<void> {
+    const deliberation = run.deliberation!;
+    const base = run.system;
+    console.log(`[Deliberation] ${run.character.name}: talks it over with ${deliberation.consults.map((voice) => consultTitle(voice, run.character.name)).join(", ")}`);
+    await voicesSpeak(run, base, "proposal", 0);
+    deliberation.allFailed = !deliberation.voices.some((voice) => voice.text);
+    try {
+        for (let deciding = true; deciding;) {
+            if (!deliberation.allFailed) { deliberation.rounds += 1; await voicesSpeak(run, base, "answer", deliberation.rounds); }
+            run.systemAdded = `\n\n${judgeSection(run.character.name, deliberation)}`;
+            run.system = `${base}${run.systemAdded}`;
+            await streamReplyText(run);
+            const again = deliberation.rounds < MAX_ROUNDS && !deliberation.allFailed ? againAsked(run.assistantText) : null;
+            if (again) deliberation.focus.push(again.focus);
+            deciding = Boolean(again);
+        }
+    } finally { run.system = base; run.systemAdded = ""; }
+    const { reply, decided } = splitDecided(run.assistantText);
+    run.assistantText = reply;
+    deliberation.decided = decided;
+    console.log(`[Deliberation] ${run.character.name}: decided after ${deliberation.rounds} round(s)${deliberation.allFailed ? " (its inner voices could not be reached)" : ""}`);
+}
+/** One stage of the voices, in parallel: each that has spoken so far (all of them at first); a failure is kept with its error. */
+// v0.8.19.132: the voices by their place in the list (one AI model may be two voices with two ways of thinking).
+async function voicesSpeak(run: ReplyRun, base: string, stage: "proposal" | "answer", round: number): Promise<void> {
+    const deliberation = run.deliberation!;
+    const speaking = deliberation.consults.map((_voice, slot) => slot).filter((slot) => stage === "proposal" || deliberation.voices.some((voice) => voice.slot === slot && voice.text));
+    const instructions = speaking.map((slot) => voiceInstruction(run.character.name, deliberation, slot, stage));
+    const results = await Promise.all(speaking.map((slot, at) => voiceResult(run, base, slot, instructions[at])));
+    for (const result of results) {
+        if (result.error) console.warn(`[Deliberation] ${run.character.name}: ${result.modelId} did not answer: ${result.error}`);
+        deliberation.voices.push({ round, stage, slot: result.slot, modelId: result.modelId, pattern: deliberation.consults[result.slot].pattern, label: modelLabel(result.modelId), text: result.text, ...(result.error ? { error: result.error.slice(0, 500) } : {}) });
+    }
+}
+/** v0.8.19.132: one voice's call and what came of it: its text, or its error. */
+function voiceResult(run: ReplyRun, base: string, slot: number, instruction: string): Promise<{ slot: number; modelId: string; text: string | null; error?: string }> {
+    const modelId = run.deliberation!.consults[slot].model;
+    return oneVoice(run, base, modelId, instruction).then((text) => ({ slot, modelId, text }),
+        (error: unknown) => ({ slot, modelId, text: null, error: error instanceof Error ? error.message : String(error) }));
+}
+/** One consulted model's call: the reply's input fitted to its own input budget, with the voice's instruction. */
+async function oneVoice(run: ReplyRun, base: string, modelId: string, instruction: string): Promise<string> {
+    const model = new ConfiguredFallbackModel(modelId);
+    const input = await voiceInput(run, base, model);
+    const system = `${input.system}\n\n${instruction}`;
+    const images = run.images.slice(input.leftOut); // v0.8.22.99 (T31): less the pictures its own input left out
+    const text = await model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(run.character, provider, configuredEnvName),
+        system, messages: run.messages, ...(images.length ? { images } : {}),
+        allowWebSearch: false, signal: run.signal, logLabel: `${run.character.name} (inner voice)`,
+        languageContext: llmLanguageContextForChat(run.chatId),
+        telemetry: { characterId: run.character.id, purpose: "deliberation_voice", requestId: createLlmTelemetryRequestId() },
+        conversationKey: run.chatId, onText() {}, onRetry() {},
+    });
+    if (!text.trim()) throw new Error("it answered nothing");
+    return text.trim();
+}
+/** v0.8.20.9: a consulted model that does not get the same RAG documents whole gets the input made for it (its documents judged again). */
+async function voiceInput(run: ReplyRun, base: string, model: ConfiguredFallbackModel): Promise<ModelInput> {
+    return (await replySystemFor(run, model.route, model.route[0]!)) ?? await voiceSystem(run, base, model);
+}
+/** The reply's input for a model with a smaller input budget: fitted again to it (the reply's own input when it fits). */
+async function voiceSystem(run: ReplyRun, base: string, model: ConfiguredFallbackModel): Promise<ModelInput> {
+    const budget = cognitionInputBudget(model);
+    if (budget >= run.inputBudget) return { system: base, leftOut: 0 };
+    const view = Object.create(run) as ReplyRun;
+    view.sections = { ...run.sections, durable: [...run.sections.durable], cognition: [...run.sections.cognition] };
+    view.inputBudget = budget;
+    view.deliberateNoteAt = -1;
+    await fitReplyInput(view);
+    return { system: view.system, leftOut: run.images.length - view.images.length };
+}
+/** After the reply is kept: the inner talk in its own chat file, and what it weighed and decided in its memory (acted record). */
+// v0.8.19.122: or the reasoning its AI model gave back (the Character shows its inner talk), kept the same way.
+async function rememberDeliberation(run: ReplyRun, stored: { id: string; timestamp: string }): Promise<void> {
+    if (!hasInnerTalk(run)) return;
+    try {
+        await recordDeliberation(run.chatId, stored, run.generationId, run.deliberation, run.reasoning);
+        await rememberDeliberatedDeed(run, stored);
+        await recordTranslatedReasoning(run, stored); // v0.8.19.135
+    } catch (error) { console.error(`[Deliberation] ${run.character.name}: the inner talk was not remembered: ${error instanceof Error ? error.message : String(error)}`); }
+}
+/**
+ * v0.8.19.135 (the inner talk in the chat's language): the reasoning its AI model gave back, translated by its Aux model
+ * and kept again (the fold shows the newest line of a reply; the line before keeps it as it came). Not kept again when unchanged.
+ */
+async function recordTranslatedReasoning(run: ReplyRun, stored: { id: string; timestamp: string }): Promise<void> {
+    const reasoning = reasoningField(run.reasoning).reasoning;
+    if (!reasoning) return;
+    const translated = await reasoningInChatLanguage(run.character.id, run.chatId, reasoning);
+    if (translated !== reasoning) await recordDeliberation(run.chatId, stored, run.generationId, run.deliberation, translated);
+}
+/** v0.8.19.135: the comparison window's inner talk, its reasoning in the chat's language. */
+async function trialDeliberationInLanguage(run: ReplyRun): Promise<{ deliberation?: unknown }> {
+    const reasoning = reasoningField(run.reasoning).reasoning;
+    if (reasoning) run.reasoning = await reasoningInChatLanguage(run.character.id, run.chatId, reasoning);
+    return trialDeliberation(run);
+}
+/** v0.8.19.122: what it weighed and decided, in its memory (a deliberation only, not a model's reasoning). */
+async function rememberDeliberatedDeed(run: ReplyRun, stored: { id: string; timestamp: string }): Promise<void> {
+    if (run.deliberation) await recordActed({ chatId: run.chatId, reply: stored, deeds: [deliberatedDeed(run.deliberation, run.character.name)] }); // v0.8.19.132: who
+}
+/** v0.8.19.122: a deliberation, or the model's reasoning kept: the reply carries `deliberated` (it has an inner talk to show). */
+function hasInnerTalk(run: ReplyRun): boolean { return Boolean(run.deliberation) || reasoningField(run.reasoning).reasoning !== undefined; }
+/** v0.8.19.122: the reasoning of the reply's call is kept only when the Character shows its inner talk (cognition.showInnerTalk). */
+function reasoningListener(run: ReplyRun): { onReasoning?: (text: string) => void } {
+    if (run.character.config.cognition?.showInnerTalk !== true) return {};
+    return { onReasoning: (text: string) => { run.reasoning = text; } };
+}
+function deliberatedCommit(run: ReplyRun): { deliberated?: true } { return hasInnerTalk(run) ? { deliberated: true } : {}; }
+/** The comparison window: the inner talk with the reply (shown by the page when Heaven's Door's setting says so). */
+function trialDeliberation(run: ReplyRun): { deliberation?: unknown } {
+    if (!hasInnerTalk(run)) return {};
+    return { deliberation: { ...talkOf(run.deliberation), ...reasoningField(run.reasoning) } }; // v0.8.19.122: and the model's reasoning
+}
+
+async function beginReply(run: ReplyRun): Promise<void> {
+    const { character, chatId, trace } = run;
+    const history = await givenChatHistory(run.io, chatId);
+    run.given = history;
+    run.profile = resolveCognitionProfile(character.config);
+    run.history = sinceSleep(character.id, run.profile, history); // v0.8.22.81 (T32): after the Character's boundary after sleep
+    run.triggerMessageId = history.at(-1)?.id;
+    await logChatProcessEvent(chatId, {
+        type: "generation.started",
+        occurredAt: run.processingStartedAt,
+        turnId: trace?.turnId,
+        selectorRunId: trace?.selectorRunId,
+        generationId: run.generationId,
+        triggerMessageId: run.triggerMessageId,
+        speakerId: character.id,
+        speakerName: character.name,
+    });
+    run.recentHistory = recentConversationMessages(run.history, run.profile.liveMessages);
+    run.cognition = characterCognitionCapabilities(character.config);
+    addDurableSections(run);
+    await addScheduleSection(run);
+}
+
+function addDurableSections(run: ReplyRun): void {
+    const contextSections = run.contextSections;
+    if (run.identityAmbiguity) contextSections.push(run.identityAmbiguity.context);
+    run.acquiredIdentityContext = acquiredIdentityContextualContext(
+        run.character.id,
+        run.recentHistory.slice(-8).map((message) => `${message.speakerName ?? message.speakerId}: ${message.content}`).join("\n"),
+    );
+    if (run.acquiredIdentityContext) contextSections.push(run.acquiredIdentityContext);
+    if (run.speechIntentContext) contextSections.push(run.speechIntentContext);
+    if (run.directReply) contextSections.push(run.directReply.context);
+    addDeliberationOffer(run); // v0.8.19.115
+}
+
+async function addScheduleSection(run: ReplyRun): Promise<void> {
+    try {
+        const schedule = run.io.schedule ? (await run.io.schedule(run.chatId))?.document ?? null : null;
+        if (schedule) run.contextSections.push(scheduleContext(schedule)
+            + "\nThese are canonical shared calendar records received from Akane Chat, not due notifications. Schedule reminders arrive only as separate system events. A submitted change request is not saved until a later canonical schedule update confirms it; do not print internal operations JSON."
+            // v0.8.15.24: in a chat with Speech Intent, the Character's own decision before it speaks is where a change
+            // is requested; the speaking model never saw that and told people it could not change the schedule. What it
+            // asked for this time and what became of it is in that decision (speech-intent-account.ts). Only the fact is
+            // given, no admonition (extra prompt text takes room from the rest).
+            + (run.directReply ? "" : "\nIn this chat, your own decision before you speak is where you ask Akane Chat for a change to this schedule."));
+    } catch (error) {
+        console.error("[Schedule] " + String(error));
+        run.contextSections.push("The shared schedule is unavailable. Do not claim to have read or edited it.");
+    }
+}
+
+function prepareCardInstructions(run: ReplyRun): void {
+    const { character, chat, history, sections } = run;
+    // v0.8.10.14: the card's own instructions (each behind its Heaven's Door switch, off by default) are used only here,
+    // for the utterance: system_prompt is added to Yaori's system prompt, post_history_instructions follow the live
+    // conversation in the final control message, nearest to generation.
+    const cardInstructions = character.cardInstructions?.(chat, history) ?? { systemPrompt: null, postHistoryInstructions: null };
+    run.cardInstructions = cardInstructions;
+    const cardFlags = [cardInstructions.systemPrompt ? "systemPrompt=on" : "", cardInstructions.postHistoryInstructions ? "postHistory=on" : ""].filter(Boolean);
+    if (cardFlags.length) console.log(`[CardInstructions] ${character.name}: ${cardFlags.join(" ")}`);
+    run.messages = [{
+        role: "user",
+        content: `[Not a participant utterance]\nGenerate only ${character.name}'s next utterance.` +
+            (cardInstructions.postHistoryInstructions
+                ? `\n\n# Card author's instructions for this reply (post-history)\n${cardInstructions.postHistoryInstructions}` : ""),
+    }];
+    // Keep durable record context before current-person framing. Completed asynchronous
+    // cognition snapshots are inserted immediately before generation below.
+    sections.attachment = run.turnAttachmentContext;
+    sections.personFrame = personFrameOf(run);
+}
+/** The current person frame: the latest other speaker of this chat (none yet: no frame). */
+function personFrameOf(run: ReplyRun): string | null {
+    return currentUserPersonFrameContext(currentInputParticipant(run.history, run.character.id, run.chat)) || null;
+}
+
+function prepareRag(run: ReplyRun): void {
+    const { character, chat, history } = run;
+    // v0.8.15.0: RAG. The "always" documents come first in the system prompt, the same text every time, so that the
+    // providers' prompt caching reuses them; the "search" passages join the other memory layers (searchRagForReply).
+    // v0.8.19.216: a Character of any type that has documents (Heaven's Door gives them to every type).
+    run.ragStored = readRagDocuments();
+    run.characterSystem = character.buildSystemPrompt(chat, run.cardInstructions.systemPrompt, history);
+    const route = replyRoute(character.model);
+    fitRagToModel(run, route, route[0]);
+}
+/** The models a model's call may go to, in order (its fallbacks after it; v0.8.23.21.3, R15: then the model chosen to make a refused answer once more). */
+function replyRoute(model: CharacterDefinition["model"]): readonly ModelConfig[] {
+    if (model instanceof ConfiguredFallbackModel) return model.sizedRoute;
+    const config = getModelConfig(model.id);
+    return config ? [config] : [];
+}
+/**
+ * v0.8.20.9 (a document set to be read whole that does not fit the AI model is searched instead, by itself; when
+ * a fallback takes over, it is judged again): the start of the reply's input as `config` gets it. The documents that fit
+ * that model go in whole, the others are searched for it; the input budget is that of the models of the route that get the
+ * same documents whole (the input is made for them; another model of the route gets its own, replySystemFor).
+ */
+function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: ModelConfig | undefined): void {
+    const { character } = run;
+    run.ragRoute = replyClass(run, route, config);
+    run.ragDocuments = ragDocumentsOfModel(run.ragStored, config);
+    const ragAlways = run.ragDocuments.length ? ragAlwaysBlock(run.ragDocuments, Number.POSITIVE_INFINITY) : null;
+    run.ragAlways = ragAlways;
+    const searched = run.ragStored.filter((document, at) => document.mode === "always" && run.ragDocuments[at]!.mode === "search").map((document) => document.name);
+    if (searched.length) console.log(`[RAG] ${character.name}: too large to give ${config?.id ?? character.model.id} whole, searched instead: ${searched.join(", ")}`);
+    // v0.8.19.105 (S68-06): the explanation of images, the same every turn, follows the base system prompt.
+    // v0.8.19.109: and what it can do with links (Deliberate Open), the same every turn.
+    run.baseSystem = [ragAlways?.text, run.characterSystem, imageRulesFor(run), linkRulesFor(run)].filter(Boolean).join("\n\n");
+    run.inputBudget = cognitionInputBudget(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model);
+    if (ragAlways?.text) console.log(`[RAG] ${character.name}: every time=${ragAlways.included.length} tokens~${ragAlways.tokens}`);
+}
+/**
+ * v0.8.22.94 (T80: a fallback of a small context made the reply's input for every model of the route, and a model of 1M tokens
+ * spoke from the latest message only): the models of the route whose reply input is made as `config`'s: the same documents
+ * whole (ragRouteClass) and the same input budget. Another model gets its own input when it answers (replySystemFor).
+ */
+function replyClass(run: ReplyRun, route: readonly ModelConfig[], config: ModelConfig | undefined): ModelConfig[] {
+    const documents = ragRouteClass(route, run.ragStored, config);
+    if (!config) return documents;
+    const budgetOf = (entry: ModelConfig): number => cognitionInputBudget({ id: entry.id, maxTokens: run.character.model.maxTokens, route: [entry] });
+    const own = budgetOf(config);
+    return documents.filter((entry) => budgetOf(entry) === own);
+}
+/** v0.8.20.9: the Embedding models' rankings of the passages, asked once for a reply (the same for every model's input). */
+function ragRankingsOnce(run: ReplyRun, query: string): Promise<RagRanking[]> {
+    run.ragShared.rankings ??= ragVectorIndex.rankings(ragDocumentsSearchedBySome(run.ragStored, replyRoute(run.character.model)), query, run.character.id);
+    return run.ragShared.rankings;
+}
+/**
+ * v0.8.20.9: the system prompt of this reply for another model of `route` (undefined: the one already made is for it too).
+ * Its documents are judged for that model (whole, or searched), the passages are searched, and the input is fitted to its
+ * budget; made once for the models that get the same documents whole.
+ */
+async function replySystemFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }): Promise<ModelInput | undefined> {
+    if (run.ragRoute.some((entry) => entry.id === config.id)) return undefined;
+    const key = replyClass(run, route, route.find((entry) => entry.id === config.id)).map((entry) => entry.id).join("\n");
+    let made = run.ragShared.systems.get(key);
+    if (!made) { made = replySystemMadeFor(run, route, config); run.ragShared.systems.set(key, made); }
+    const input = await made;
+    return { system: `${input.system}${run.systemAdded}`, leftOut: input.leftOut };
+}
+/** v0.8.22.99 (T31): the input made for one model: its system prompt, and how many of the reply's first pictures it left out. */
+type ModelInput = { system: string; leftOut: number };
+async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }): Promise<ModelInput> {
+    const view = Object.create(run) as ReplyRun;
+    view.sections = { ...run.sections, durable: [...run.sections.durable], cognition: [...run.sections.cognition], ragSearch: null };
+    view.deliberateNoteAt = -1;
+    view.ragSearchContent = null;
+    fitRagToModel(view, route, route.find((entry) => entry.id === config.id));
+    await searchRagForReply(view);
+    await fitReplyInput(view);
+    return { system: view.system, leftOut: run.images.length - view.images.length };
+}
+/** The reply's calls of the Character's own model: each model of its route gets the input made for it (v0.8.22.99: and its pictures). */
+function replySystemOfRoute(run: ReplyRun): Pick<Parameters<CharacterDefinition["model"]["streamText"]>[0], "systemFor" | "imagesLeftOutFor"> {
+    const route = replyRoute(run.character.model);
+    return { systemFor: async (config) => (await replySystemFor(run, route, config))?.system, imagesLeftOutFor: async (config) => (await replySystemFor(run, route, config))?.leftOut };
+}
+
+/**
+ * v0.8.19.216 (from prepareRag): the passages of the documents searched for that match the latest conversation. They are ranked
+ * by their characters and by each of the Character's Embedding models that has the passages' vectors (rag-vectors.ts), and the
+ * rankings are put together by rank (rag.ts ragSearchBlock).
+ */
+async function searchRagForReply(run: ReplyRun): Promise<void> {
+    const { character, history, sections, ragDocuments } = run;
+    if (!ragDocuments.some((document) => document.mode === "search")) return;
+    const query = history.slice(-4).map((message) => message.content).join("\n");
+    const rankings = await ragRankingsOnce(run, query);
+    const found = ragSearchBlock(ragDocuments, query, Math.min(8000, Math.floor(run.inputBudget * 0.12)), undefined, rankings.map((ranking) => ranking.keys));
+    if (found.text) { run.ragSearchContent = found.text; sections.ragSearch = found.text; }
+    console.log(`[RAG] ${character.name}: search passages=${found.passages} tokens~${found.tokens} by=${["characters", ...rankings.map((ranking) => ranking.source)].join(", ")}`);
+}
+
+/**
+ * v0.8.19.238: the entries of the chat's lorebook (Akane Chat's) and of the Character's (its RAG documents of mode "keyword") whose
+ * words are in the newest messages, or that are given every time (lorebook.ts). They take at most their share of the input budget
+ * (the least important left out first); what is left is fitted with the other layers (fitReplyLayers).
+ */
+async function lorebookForReply(run: ReplyRun): Promise<void> {
+    const { character, chat, history } = run;
+    const sources = [{ label: "this chat", entries: await chatLorebookEntries(run) }, ...ragLorebookSources(run.ragDocuments)];
+    const scanned = history.slice(-LOREBOOK_SCAN_MESSAGES).map((message) => message.content).join("\n");
+    const layer = lorebookLayer(sources, scanned, (text) => expandChatMacros(text, chat, character.id, character.name, history));
+    const fitted = fitRecordText(layer.text, lorebookLimitTokens(run.inputBudget));
+    run.sections.lorebook = fitted.text;
+    if (layer.entries) console.log(`[Lorebook] ${character.name}: entries=${layer.entries - fitted.dropped}/${layer.entries} tokens~${fitted.tokens}`);
+}
+/** The chat's lorebook; without it (no transport, or Akane Chat did not answer) the reply goes on with none. */
+async function chatLorebookEntries(run: ReplyRun): Promise<readonly LorebookEntry[]> {
+    if (!run.io.lorebook) return [];
+    try { return await run.io.lorebook(run.chatId); }
+    catch (error) {
+        console.warn(`[Lorebook] ${run.character.name}: the chat's lorebook could not be read; this reply goes without it: ${error instanceof Error ? error.message : String(error)}`);
+        return [];
+    }
+}
+
+/**
+ * v0.8.19.105 (S68-06): what the Character is told it can do with images, in an Akane Chat chat (a venue's chat has none): the
+ * same text every turn, so it follows the base system prompt, where the providers' prompt caching reuses it. Before, it was in
+ * the turn's attachment section after the memory layers and was read again every utterance. The images of the chat, which
+ * change, stay with the turn (imagesInChatPromptLine).
+ */
+function imageRulesFor(run: ReplyRun): string | null {
+    run.makesImages = Boolean(run.io.uploadAttachment) && !isVenueChatId(run.chatId);
+    if (!run.makesImages) return null;
+    return imageEditingPromptLines(...imagePromptInputOf(run.imageKeeping.chain(run.character.id), run)).join("\n"); // v0.8.18.12: the first it can use (v0.8.19.108: of the window's AI model in a trial)
+}
+/**
+ * The image model the Character is told of (the first of its chain), and v0.8.22.64 the ones it may choose among (two or more:
+ * its AI model's image model and image fallbacks it can call, with what the USER wrote of each; image-edit.ts imageChoiceLines).
+ * With a list, how each reads a description is said with its mark in the list, not as the first one's.
+ */
+function imagePromptInputOf(chain: readonly ImageModelEntry[], run: ReplyRun): Parameters<typeof imageEditingPromptLines> {
+    const entry = chain[0];
+    if (!entry) return [null, []];
+    const choices = chain.length > 1 ? chain.map((item) => ({ id: item.id, label: item.label, size: item.size ?? DEFAULT_IMAGE_SIZE, ...promptStyleField(item.promptStyle), ...(item.comment ? { comment: item.comment } : {}) })) : [];
+    const style = choices.length ? {} : promptStyleField(entry.promptStyle); // v0.8.19.116
+    return [{ label: entry.label, size: entry.size ?? DEFAULT_IMAGE_SIZE, seconds: entry.timeoutSeconds ?? defaultImageTimeoutSeconds(entry.provider), ...style, face: faceUseSentence(entry, characterFaceSize(run.character.id)) /* v0.8.20.2 */ }, choices];
+}
+/** v0.8.20.2: before the base prompt, how the Character's image model takes its face (a local server is asked; face-use.ts). */
+async function learnImageFaceUse(run: ReplyRun): Promise<void> {
+    if (Boolean(run.io.uploadAttachment) && !isVenueChatId(run.chatId)) await learnFaceUse(run.imageKeeping.chain(run.character.id)[0]);
+}
+
+/** v0.8.19.109 Deliberate Open: in an Akane Chat chat (not a venue's), when the Character's Web access is on (its setting webSearch). */
+function opensLinks(run: ReplyRun): boolean {
+    return run.cognition.webSearch && !isVenueChatId(run.chatId);
+}
+
+function linkRulesFor(run: ReplyRun): string | null {
+    return opensLinks(run) ? deliberateOpenRules() : null;
+}
+
+/** v0.8.19.109: whether a model of the speaking route sees images (models.json vision), as for the pictures of a USER's message. */
+function runSeesImages(run: ReplyRun): boolean {
+    const model = run.character.model;
+    if (model instanceof ConfiguredFallbackModel) return model.seesImages((provider, configuredEnvName) => getCharacterApiKey(run.character, provider, configuredEnvName));
+    return getModelConfig(effectiveModelId(run.character.config))?.vision === true;
+}
+
+/**
+ * v0.8.19.109 Deliberate Open (deliberate-open.ts: Web PDFs and pictures readable in a chat): the links of the conversation
+ * the Character chose to open go with this turn: a PDF's notes and a page's text in the attachment section, a picture as an image.
+ */
+async function openLinksForReply(run: ReplyRun): Promise<void> {
+    const candidates = opensLinks(run) ? linkCandidates(run.history, run.character.id) : [];
+    if (!candidates.length) return;
+    const outcome = await runDeliberateOpen({ characterId: run.character.id, chatId: run.chatId, name: run.character.name,
+        identity: run.character.semanticInterpretationContextForChat(run.chat), history: run.history, candidates, seesImages: runSeesImages(run), call: run.openCall, signal: run.signal });
+    run.images.push(...openedImages(outcome));
+    const note = deliberateOpenNote(outcome, candidates, Math.floor(run.inputBudget * OPENED_TEXT_SHARE));
+    run.sections.attachment = [run.sections.attachment, note].filter(Boolean).join("\n\n") || null;
+}
+
+/** The recall of a trial reply: what it wants to remember, decided and searched before it speaks. */
+async function recallForReply(run: ReplyRun): Promise<void> {
+    keywordRecallForReply(run);
+    await useRecalled(run, await deliberateRecallFor(run));
+}
+
+/**
+ * v0.8.19.1 Keyword Recall: what is being answered; its rare words are looked for in Long-term Memory and Complete Memory. The
+ * long-term memories holding a rare word of the message being answered are found here, at once (the local index; no Embedding
+ * model, no lane), and go first in Unified Recall, also when no recall has completed yet for this message.
+ */
+function keywordRecallForReply(run: ReplyRun): void {
+    const { character, profile, cognitionLanes } = run;
+    run.keywordText = keywordRecallText(run.history, character.id);
+    run.keywordMemories = profile.longTermMemory && run.keywordText ? cognitionLanes?.keywordMemories(character.id, run.keywordText) ?? [] : [];
+    if (run.keywordMemories.length) console.log(`[KeywordRecall] ${character.name}: long-term memories=${run.keywordMemories.length} ids=${run.keywordMemories.map((memory) => memory.id).join(",")}`);
+    run.completeMemoryOn = run.profile.jsonlDirectAccess && Boolean(run.archiveRetriever);
+}
+
+/**
+ * v0.8.19.7 Deliberate Recall (a recall the system alone writes is nonsense): the Character itself writes what it wants to
+ * remember, seeing the conversation and what already came to mind; each is searched in Long-term Memory, and its words in
+ * Complete Memory (deliberate-recall.ts). Null when neither memory is on. T125: what it said is going on now is part of its
+ * answer (the run is not written to: the recall may run alongside the speech).
+ */
+async function deliberateRecallFor(run: ReplyRun): Promise<NoticedWhileSpeaking["recalled"]> {
+    const longMemoryOn = run.profile.longTermMemory && Boolean(run.cognitionLanes);
+    if (!longMemoryOn && !run.completeMemoryOn) return null;
+    let situationNow: SituationKind | null = null;
+    const outcome = await runDeliberateRecall(deliberateRecallInput(run, longMemoryOn, (situation) => { situationNow = situation; }));
+    return { ...outcome, situationNow };
+}
+
+/**
+ * What came back from its deliberate recall goes into the reply: it goes before Keyword Recall in Unified Recall, its cues by
+ * words are looked for in Complete Memory, and its note is given (`heading`: when it tried; T125).
+ */
+async function useRecalled(run: ReplyRun, recalled: NoticedWhileSpeaking["recalled"], heading = RECALLED_BEFORE_SPEAKING): Promise<void> {
+    run.deliberate = recalled ? { results: recalled.results, memories: recalled.memories } : { results: [], memories: [] };
+    if (recalled?.situationNow) run.situationNow = recalled.situationNow;
+    run.deliberateHeading = heading;
+    await findCueHits(run);
+    const deliberateNote = deliberateRecallNote(run.deliberate.results, heading);
+    run.deliberateNoteAt = deliberateNote ? run.contextSections.length : -1; // v0.8.19.71: written again after the fit (S68-02)
+    if (deliberateNote) run.contextSections.push(deliberateNote);
+    mixViews(run); // v0.8.20.3
+    // Complete Memory looks for the rare words of what is answered and of what the Character wants to remember.
+    // v0.8.19.33: a cue by its words is looked for by itself (cueHits), not as a rare word among the others.
+    run.archiveKeywordText = [run.keywordText, ...run.deliberate.results.filter((result) => result.how !== "words").map((result) => result.cue)].filter(Boolean).join("\n");
+}
+
+/**
+ * v0.8.20.3 (stage 5c of the redesign: 14B, 15A): the Character's views of the situation it is in are mixed into the reply (gestalt.ts):
+ * by what it said is going on now, else by the situation last judged in this chat. The largest are given to the speech with their shares.
+ */
+function mixViews(run: ReplyRun): void {
+    run.viewMix = viewMixFor(run.character.id, run.chatId, run.situationNow);
+    const note = viewMixNote(run.viewMix);
+    if (!note) return;
+    run.contextSections.push(note);
+    console.log(`[Gestalt] ${run.character.name}: views mixed (${run.viewMix!.from}): ${run.viewMix!.views.map((view) => `${Math.round(view.share * 100)}% ${view.id}`).join(", ")}`);
+}
+
+/** v0.8.21.1: the message a reply answers (the one that set it off), if it is in the conversation read. Also the recall trace's. */
+function answeredMessage(run: ReplyRun): StoredMessage | undefined {
+    return run.history.find((message) => message.id === run.triggerMessageId);
+}
+
+function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituation: (situation: SituationKind) => void): Parameters<typeof runDeliberateRecall>[0] {
+    const { character, chatId, cognitionLanes } = run;
+    return {
+        characterId: character.id, chatId, name: character.name,
+        identity: character.semanticInterpretationContextForChat(run.chat),
+        history: run.recentHistory.length ? run.recentHistory : run.history,
+        inMind: [
+            ...run.keywordMemories.map((memory) => memory.memoryText),
+            ...(cognitionLanes?.promptSnapshot(character.id, chatId).unifiedRecall?.candidates ?? []).map((candidate) => candidate.text),
+        ],
+        situations: knownSituationsOf(character.id), // v0.8.20.3
+        partner: () => knownPartnerOf(character.id, answeredMessage(run)), // v0.8.21.1: what the one answered has been before
+        completeMemory: run.completeMemoryOn,
+        // v0.8.19.234: and the value it noticed; v0.8.20.3: and what is going on now
+        call: seeingSituation(noticingValues(character.id, chatId, run.history, run.recallCall), sawSituation),
+        search: longMemoryOn
+            ? (cue, order) => order // v0.8.19.42: the first or the last time: in order of time
+                ? cognitionLanes!.orderedDeliberateMemories(character.id, chatId, cue, run.recentIds, order)
+                : cognitionLanes!.deliberateMemories(character.id, chatId, cue, run.recentIds)
+            : null,
+        signal: run.signal,
+    };
+}
+
+/**
+ * v0.8.19.33 (why go through Long-term Memory and not look in Complete Memory itself?): a cue by its words is
+ * looked for in Complete Memory directly, every past conversation; where it was said is given first, and the note says
+ * where it was found or that it was not (never what was said near it instead).
+ */
+async function findCueHits(run: ReplyRun): Promise<void> {
+    const { character, chatId } = run;
+    const wordCues = run.deliberate.results.filter((result) => result.how === "words");
+    run.wordCues = wordCues;
+    if (!wordCues.length) return;
+    if (run.completeMemoryOn) {
+        try {
+            // v0.8.19.37 (no gap between the layers, a little overlap): what is in the prompt now is not looked at
+            // again: the messages shown, and those Recent Episodic Memory gives (except its oldest batch). No time limit.
+            const heldByRecent = run.cognitionLanes?.promptSnapshot(character.id, chatId).recentEpisodicHeldIds ?? [];
+            run.cueHits = await run.archiveRetriever!.recallCueHits({ characterId: character.id, currentChatId: chatId, currentHistory: run.history,
+                cues: wordCues.map((result) => ({ text: result.cue, ...(result.when ? { when: result.when } : {}), ...(result.which ? { which: result.which } : {}) })), excludeMessageIds: run.recentIds, // v0.8.19.42: which
+                heldMessageIds: new Set(heldByRecent) });
+        } catch (error) { console.warn(`[DeliberateRecall] ${character.name}: the words could not be looked for in Complete Memory: ${error instanceof Error ? error.message : String(error)}`); }
+    }
+    for (const result of wordCues) result.found = run.cueHits.filter((hit) => hit.cue === result.cue).map((hit) => ({ messageId: hit.messageId, timestamp: hit.timestamp, rank: hit.rank }));
+    console.log(`[DeliberateRecall] ${character.name}: by words: ${wordCues.map((result) => `"${result.cue}"${result.when ? ` (${result.when})` : ""} -> ${result.found?.length ? result.found.map((hit) => `#${hit.rank} ${hit.messageId}@${hit.timestamp}`).join(", ") : run.completeMemoryOn ? "not found" : "no complete memory"}`).join("; ")}`);
+}
+
+/** What Complete Memory may take of the input budget now (after what is already in the prompt). */
+function archiveBudgetNow(run: ReplyRun): number {
+    const { profile, inputBudget } = run;
+    const fixedWithoutArchive = [run.baseSystem, ...orderedSpeechSections(run.sections)].join("\n\n");
+    const fixedTokens = estimateInputTokens(`${fixedWithoutArchive}\n${run.messages[0]!.content}`);
+    const liveReserve = profile.liveMessages > 0
+        ? Math.min(6000, Math.max(1000, Math.floor(inputBudget * 0.20)))
+        : 256;
+    const archiveShare = profile.liveMessages > 0 ? 0.25 : 0.45;
+    return Math.max(0, Math.min(
+        16000,
+        Math.floor(inputBudget * archiveShare),
+        inputBudget - fixedTokens - liveReserve,
+    ));
+}
+
+async function searchCompleteMemory(run: ReplyRun): Promise<void> {
+    const { character, chatId, profile, archiveRetriever } = run;
+    // v0.8.15.35: with Long-term Memory on as well, Complete Memory gives the original
+    // conversation of the recalled long-term memories (below, after Unified Recall). v0.8.15.55:
+    // and then searches by itself within the remaining budget (longMemorySources does both), not here.
+    run.archiveFollowsLongMemory = profile.jsonlDirectAccess && profile.longTermMemory && Boolean(archiveRetriever);
+    if (!profile.jsonlDirectAccess || !archiveRetriever || run.archiveFollowsLongMemory) return;
+    const archiveBudget = archiveBudgetNow(run);
+    if (archiveBudget <= 128) return;
+    try {
+        const result = await archiveRetriever.search({
+            characterId: character.id,
+            currentChatId: chatId,
+            currentHistory: run.history,
+            keywordText: run.archiveKeywordText, // v0.8.19.1 Keyword Recall; v0.8.19.7 and the Character's own cues
+            cueHits: run.cueHits, // v0.8.19.33: where its own words were said, first
+            excludeMessageIds: run.recentIds,
+            currentTailMessages: profile.liveMessages === 0 ? DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES : 0,
+            maxTokens: archiveBudget,
+        });
+        if (result.content) {
+            run.archiveContent = result.content;
+            run.sections.completeMemory = result.content;
+            run.completeGiven = completeGivenOf(result);
+            console.log(
+                `[Archive] ${character.name}: searched=${result.searchedChatCount} matched=${result.matchedChatCount} ` +
+                `excerpts=${result.excerptCount} messages=${result.messageCount} tokens~${result.estimatedTokens}`,
+            );
+        }
+    } catch (error) {
+        console.warn(`[Archive] ${character.name}: retrieval failed; continuing without Complete Memory: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
+
+/** v0.8.19.106 (S104-01, S104-02): Complete Memory's text and the message of each of its records (one record per message, in order). */
+function completeGivenOf(result: { content: string | null; excerpts: ReadonlyArray<{ messages: ReadonlyArray<{ id: string }> }> }): { text: string | null; ids: string[] } {
+    return { text: result.content, ids: result.excerpts.flatMap((excerpt) => excerpt.messages.map((message) => message.id)) };
+}
+
+async function giveLongMemorySources(run: ReplyRun, memories: readonly LongTermMemorySearchResult[]) {
+    const { character, chatId, profile } = run;
+    const archiveBudget = archiveBudgetNow(run);
+    if (archiveBudget <= 128) return null;
+    try {
+        const result = await run.archiveRetriever!.longMemorySources({
+            characterId: character.id,
+            currentChatId: chatId,
+            currentHistory: run.history,
+            memories,
+            deliberateMemoryIds: new Set(run.deliberate.memories.map((memory) => memory.id)), // v0.8.22.84 (Q39-A): all their evidence
+            keywordText: run.archiveKeywordText, // v0.8.19.1 Keyword Recall; v0.8.19.7 and the Character's own cues
+            cueHits: run.cueHits, // v0.8.19.33: where its own words were said, first
+            excludeMessageIds: run.recentIds,
+            currentTailMessages: profile.liveMessages === 0 ? DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES : 0,
+            maxTokens: archiveBudget,
+        });
+        if (result.content) { run.archiveContent = result.content; run.sections.completeMemory = result.content; run.completeGiven = completeGivenOf(result); }
+        run.originalIds = result.originalIds;
+        console.log(
+            `[Archive] ${character.name}: long-term memory originals given=${result.given.length} ` +
+            `not found=${result.notFound.length} not fitted=${result.notFitted.length} ` +
+            `searched=${result.searchedChatCount} keyword=${result.keywordCount} relevance=${result.relevanceCount} messages=${result.messageCount} tokens~${result.estimatedTokens}`,
+        );
+        if (result.notFound.length) console.log(`[Archive] ${character.name}: original messages not found for long-term memories ${result.notFound.join(", ")}; their Long-term Memory text is used`);
+        return result;
+    } catch (error) {
+        console.warn(`[Archive] ${character.name}: retrieval failed; continuing without Complete Memory: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    }
+}
+
+async function unifiedRecallForReply(run: ReplyRun): Promise<void> {
+    const { character, chatId } = run;
+    // v0.6.8: cognition does not block speech. Capture only snapshots that have completed
+    // by this cutoff. Anything completing later remains available for the next utterance and
+    // Late recall remains owner-local; v0.7.3 wakes Speech Intent when the completed memory arrives.
+    const cognitionSnapshot = run.cognitionLanes?.promptSnapshot(character.id, chatId);
+    run.cognitionSnapshot = cognitionSnapshot;
+    const completedCognition = [
+        cognitionSnapshot?.recentEpisodicMemory ?? null,
+        cognitionSnapshot?.activeContext ?? null,
+    ].filter((value): value is string => Boolean(value));
+    if (completedCognition.length > 0) {
+        run.sections.cognition.push(...completedCognition);
+    }
+    // v0.8.2.12: LongMemory and Semantic Knowledge are generation-facing through one ranked stream.
+    run.speechKnowledge = cognitionSnapshot?.recentResearchKnowledge ?? null;
+    // Keyword Recall (above) goes first in Unified Recall, after what the Character itself wanted to remember (v0.8.19.7).
+    const unifiedSource = withPinnedLongMemories(cognitionSnapshot?.unifiedRecall ?? null, character.id, [...run.deliberate.memories, ...run.keywordMemories]);
+    // What left Unified Recall because it is given elsewhere; put back below when that place lost it to the budget.
+    run.shownByActiveContext = new Set<string>(cognitionSnapshot?.activeLongMemoryIds ?? []);
+    if (unifiedSource) await fitUnifiedRecall(run, unifiedSource);
+    // No recall yet: Complete Memory still gives the current chat tail when there is no live conversation.
+    if (run.archiveFollowsLongMemory && !unifiedSource) await giveLongMemorySources(run, []);
+}
+
+/** What was recalled for this chat up to now has been used by an utterance (v0.8.19.107: its own step; a trial reply marks nothing). */
+function markRecallUsed(run: ReplyRun): void {
+    run.cognitionLanes?.markGenerationCutoff(run.character.id, run.chatId, run.cognitionSnapshot?.sequence ?? 0);
+}
+
+async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResult): Promise<void> {
+    const { character, profile, inputBudget } = run;
+    const fixedTokens = estimateInputTokens([run.baseSystem, ...orderedSpeechSections(run.sections), run.messages[0]!.content].join("\n\n"));
+    const liveReserve = profile.liveMessages > 0 ? Math.min(6000, Math.max(1000, Math.floor(inputBudget * 0.20))) : 256;
+    const unifiedBudget = Math.max(0, Math.min(12000, Math.floor(inputBudget * 0.18), inputBudget - fixedTokens - liveReserve));
+    let unified = fitUnifiedRecallResult(unifiedSource, unifiedBudget);
+    run.unifiedBeforeRemoval = unified;
+    if (run.archiveFollowsLongMemory) {
+        // The recalled long-term memories whose original messages are found and fit are given as those messages
+        // (Complete Memory) and leave Unified Recall; the others stay there as their Long-term Memory text.
+        const sources = await giveLongMemorySources(run, unified.longMemories);
+        if (sources) { run.givenAsOriginals = new Set(sources.given); unified = withoutLongMemories(unified, run.givenAsOriginals); }
+    }
+    // v0.8.15.36: a long-term memory Active Context already shows is not given twice.
+    unified = withoutLongMemories(unified, run.shownByActiveContext);
+    if (unified.content) { run.unifiedContent = unified.content; run.sections.unifiedRecall = unified.content; }
+    if (unified.semanticKnowledge.claims.length) {
+        run.speechKnowledge = run.speechKnowledge
+            ? { ...run.speechKnowledge, claims: [...run.speechKnowledge.claims, ...unified.semanticKnowledge.claims] }
+            : unified.semanticKnowledge;
+    }
+    const semanticIds = unified.semanticKnowledge.claims.map((claim) => claim.claimId).join(",") || "none";
+    console.log(`[UnifiedRecall] ${character.name}: snapshot=${run.cognitionSnapshot?.unifiedSequence ?? 0} ` +
+        `candidates=${unified.candidateCount} deduped=${unified.deduplicatedCandidateCount} ` +
+        `included=${unified.selectedCandidateCount} episodic=${unified.longMemories.length} ` +
+        `semantic=${unified.semanticKnowledge.claims.length} tokens~${unified.estimatedTokens} semanticIds=${semanticIds}`);
+}
+
+/**
+ * v0.8.15.156 (neither an error on exceeding the budget nor cutting what the LLM gets midway lets the conversation go
+ * on; the aim is a conversation that keeps working for a long time; the order fixed): one input budget, given in order.
+ * First what is always given whole: the system prompt (Character Card, Acquired Identity, USER, rules), the durable sections,
+ * the attachments, the person frame and the control message (v0.8.22.101, T86: the attachments have no limit on their size, so
+ * they are given whole when they fit beside the rest and the newest message, else each with its beginning: attachmentsThatFit).
+ * Then the live conversation, newest first; then Active Context,
+ * Recent Episodic Memory, Unified Recall (Long-term Memory), Complete Memory, the research references and the RAG search
+ * passages, each fitted into what is left by whole records (prompt-fit.ts). Until 155 each layer took its own share of the
+ * whole budget (together over 100%) and an excess was an error.
+ */
+async function fitReplyInput(run: ReplyRun): Promise<void> {
+    const { character, chatId, sections, inputBudget } = run;
+    // v0.8.13.61: its own decisions not to speak in this chat are part of the conversation as it remembers it.
+    const ownDecisions = restraintEntriesFromLines(await recentLines(chatId), character.id, character.name, chatId);
+    const others = [run.baseSystem, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + "\n" + run.messages[0]!.content;
+    const attachments = sections.attachment, attachment = attachmentsThatFit(run, attachments, others);
+    const mustSystem = [run.baseSystem, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
+    const mustInput = mustSystem + "\n" + run.messages[0]!.content;
+    const mustTokens = estimateInputTokens(mustInput);
+    const conversation = buildCognitionConversationContext(
+        run.history, character.id, run.profile, mustInput,
+        inputBudget, ownDecisions,
+    );
+    leaveOutNewestOutOfConversation(run, conversation.messageIds); // v0.8.22.99 (T31)
+    const leftForLayers = inputBudget - mustTokens - (conversation.content ? estimateInputTokens(conversation.content) + 16 : 0);
+    const recent = splitResearchReferences(run.cognitionSnapshot?.recentEpisodicMemory);
+    const fitLayers = (unifiedText: string | null): FittedReplyLayers => fitReplyLayers(run, leftForLayers, recent, unifiedText);
+    const fittedNow = putBackLostLongMemories(run, fitLayers(sections.unifiedRecall), fitLayers);
+    applyFittedLayers(run, fittedNow);
+    rewriteDeliberateNoteAfterFit(run);
+    logInputBudget(run, fittedNow, mustTokens);
+    // Current person frame stays nearest to the generation control message.
+    sections.conversation = conversation.content || null;
+    // the attachments as fitted (again only when the newest message's left them: leaveOutNewestOutOfConversation)
+    const given = sections.attachment === attachments ? attachment : attachmentsThatFit(run, sections.attachment, others);
+    run.system = [run.baseSystem, ...orderedSpeechSections({ ...sections, attachment: given })].join("\n\n");
+    logReplyLayers(run, fittedNow, conversation);
+}
+
+/**
+ * v0.8.22.101 (T86: no limit on an attachment's size; R15: the reply's input stays within its model's budget): the attachments
+ * section whole when it fits in the budget beside `others` (what else is always given) and the newest message as the live
+ * conversation gives it (always given, cognition-context.ts), with the one margin (prompt-fit.ts promptRoom); else with each attachment's material cut to the most characters that fit, each saying it continues
+ * (prompt-fit.ts EXCERPT_NOTE). The attachment itself is kept whole (data/attachments) and reopened whole when it fits. Null: not
+ * even a character of each fits (said in the log).
+ */
+function attachmentsThatFit(run: ReplyRun, section: string | null, others: string): string | null {
+    if (!section) return null;
+    const newest = run.history.at(-1);
+    const newestAsGiven = newest ? buildCognitionConversationContext([newest], run.character.id, { ...run.profile, liveMessages: 1 }, "", Number.POSITIVE_INFINITY).content ?? "" : "";
+    const room = promptRoom(run.inputBudget, others, newestAsGiven);
+    const fits = (made: string): boolean => estimateInputTokens(made) <= room;
+    const fitted = fittedByLength((chars) => externalMaterialBeginnings(section, chars), fits);
+    if (fitted !== section) console.log(`[Attachment] ${run.character.name}: the attachments do not fit whole in the input budget (${run.inputBudget} tokens); ${fitted === null ? "they are left out of this reply" : "each is given from its beginning, saying it continues"}`);
+    return fitted;
+}
+
+/**
+ * v0.8.22.99 (T31: the pictures given by themselves are those of the messages in the short-term memory, the Live Conversation of
+ * this reply): the newest USER message left out of it (the number of its messages, or the input budget) takes its pictures and
+ * its section of the attachments with it; they are not given again by themselves. A picture the Character opens of its own will
+ * (deliberately, or one named) is given as before.
+ */
+function leaveOutNewestOutOfConversation(run: ReplyRun, given: readonly string[]): void {
+    const newest = run.newestAttachments;
+    if (!newest || given.includes(newest.messageId)) return;
+    // a new list, not the shared one changed: a view of the run (Object.create, for a model with a smaller budget) does its own
+    run.newestAttachments = null;
+    run.images = run.images.slice(newest.imageCount);
+    if (newest.section && run.sections.attachment) run.sections.attachment = run.sections.attachment.replace(newest.section, "").replace(/^\n+|\n+$/gu, "").replace(/\n{3,}/gu, "\n\n") || null;
+    console.log(`[Image] ${run.character.name}: the newest USER message is not in the live conversation of this reply, so its attachments (${newest.imageCount} picture(s)) are not given with it`);
+}
+
+/** v0.8.19.83 (S68-04): the text of a Recent Episodic record whose summary Active Context gives word for word. */
+export const ACTIVE_CONTEXT_POINTER = "(This summary is given in Active Context, with its attention.)";
+
+/** The memory layers fitted, in order, into what the budget leaves (`unifiedText`: Unified Recall as given). */
+function fitReplyLayers(run: ReplyRun, leftForLayers: number, recent: ReturnType<typeof splitResearchReferences>, unifiedText: string | null): FittedReplyLayers {
+    let left = leftForLayers;
+    const layers: Array<[string, FittedLayer]> = [];
+    const fit = (name: string, text: string | null | undefined): string | null => {
+        const fitted = fitRecordText(text, Math.max(0, left - 16));
+        if (text) layers.push([name, fitted]);
+        if (fitted.text) left -= fitted.tokens + 16;
+        return fitted.text;
+    };
+    const lorebook = fit("Lorebook", run.sections.lorebook); // v0.8.19.238: within its share already (lorebookForReply)
+    const active = fit("Active Context", run.cognitionSnapshot?.activeContext);
+    // v0.8.19.83 (S68-04): an episode Active Context gives whole (as fitted) is pointed to there, not given a second time
+    const episodes = fit("Recent Episodic Memory", pointToRecordsShownElsewhere(recent.episodes, active, ACTIVE_CONTEXT_POINTER).text);
+    const unified = fit("Unified Recall", unifiedText);
+    const complete = fit("Complete Memory", run.sections.completeMemory);
+    const research = fit("research references", recent.research);
+    const rag = fit("RAG search", run.sections.ragSearch);
+    return { layers, lorebook, active, episodes, unified, complete, research, rag };
+}
+
+/**
+ * v0.8.19.1 (memories are not recalled): a long-term memory left Unified Recall above because its original
+ * conversation is in Complete Memory, or because Active Context shows it. When the budget then took records out of that layer
+ * (or left it out), the memory would reach the model nowhere: it stays in Unified Recall, and the layers are fitted once more
+ * (until v0.8.19.0 nothing put it back).
+ */
+function putBackLostLongMemories(run: ReplyRun, fittedNow: FittedReplyLayers, fitLayers: (unifiedText: string | null) => FittedReplyLayers): FittedReplyLayers {
+    const { unifiedBeforeRemoval, givenAsOriginals, shownByActiveContext } = run;
+    if (!unifiedBeforeRemoval) return fittedNow;
+    // v0.8.19.106 (S104-01 of the speech prompt review of 0.8.19.104): as Active Context below, only the memories whose original
+    // messages Complete Memory lost come back; until then every memory given there came back when it lost any record, and those
+    // whose originals were still there were given with their summaries too
+    const originalsGone = originalsNotKept(run, fittedNow.complete);
+    // v0.8.19.71 (S68-01 of the speech prompt review of 0.8.19.68): only the memories whose records Active Context lost come back;
+    // until then every memory it showed came back when it lost any record, and those still shown there were given twice
+    const activeShownText = fittedNow.active ?? "";
+    const activeTexts = run.cognitionSnapshot?.activeLongMemoryTexts ?? {};
+    const activeGone = new Set([...shownByActiveContext].filter((id) => { const text = activeTexts[id]; return !text || !activeShownText.includes(promptText(text)); }));
+    if (!originalsGone.size && !activeGone.size) return fittedNow;
+    const kept = withoutLongMemories(unifiedBeforeRemoval, new Set([...[...givenAsOriginals].filter((id) => !originalsGone.has(id)), ...[...shownByActiveContext].filter((id) => !activeGone.has(id))]));
+    console.log(`[UnifiedRecall] ${run.character.name}: ${[originalsGone.size ? "Complete Memory" : "", activeGone.size ? "Active Context" : ""].filter(Boolean).join(" and ")} did not fit whole; the long-term memories given there stay in Unified Recall (episodic=${kept.longMemories.length})`);
+    return fitLayers(kept.content);
+}
+
+/** v0.8.19.106 (S104-01): the memories given as their original conversation whose messages are not all in Complete Memory as fitted. */
+function originalsNotKept(run: ReplyRun, completeFitted: string | null): Set<string> {
+    const kept = keptRecordIds(run.completeGiven.text, run.completeGiven.ids, completeFitted);
+    const originalsOf = (id: string): string[] => run.originalIds[id] ?? [];
+    return new Set([...run.givenAsOriginals].filter((id) => !originalsOf(id).every((messageId) => kept.has(messageId))));
+}
+
+function applyFittedLayers(run: ReplyRun, fittedNow: FittedReplyLayers): void {
+    const { sections } = run;
+    sections.lorebook = fittedNow.lorebook;
+    sections.unifiedRecall = fittedNow.unified;
+    sections.completeMemory = fittedNow.complete;
+    sections.ragSearch = fittedNow.rag;
+    sections.cognition = [[fittedNow.episodes, fittedNow.research].filter(Boolean).join("\n\n") || null, fittedNow.active].filter((value): value is string => Boolean(value));
+    run.unifiedContent = sections.unifiedRecall; run.archiveContent = sections.completeMemory; run.ragSearchContent = sections.ragSearch;
+}
+
+/**
+ * v0.8.19.71 (S68-02 of the speech prompt review of 0.8.19.68): a place found by a cue's words is said to be below only when its
+ * record is still in Complete Memory after the fit; one the budget left out is said so. v0.8.19.106 (S104-02 of the review of
+ * 0.8.19.104): by the message itself (until then by its time: another record of the same minute passed for it), and a memory
+ * recalled by meaning is said to be among the recalled memories only when it reached the prompt.
+ */
+function rewriteDeliberateNoteAfterFit(run: ReplyRun): void {
+    if (run.deliberateNoteAt < 0) return;
+    const completeKept = keptRecordIds(run.completeGiven.text, run.completeGiven.ids, run.sections.completeMemory);
+    const missing = markShownPlaces(run.wordCues, completeKept) + markShownMemories(run, completeKept);
+    if (!missing) return;
+    run.contextSections[run.deliberateNoteAt] = deliberateRecallNote(run.deliberate.results, run.deliberateHeading)!;
+    console.log(`[DeliberateRecall] ${run.character.name}: ${missing} recalled place(s) or cue(s) did not fit in the input budget; the note says so`);
+}
+
+/** v0.8.19.106 (S104-02): each place found by words is shown when its own message is in Complete Memory as fitted; how many are not. */
+function markShownPlaces(cues: readonly DeliberateRecallCueResult[], completeKept: ReadonlySet<string>): number {
+    let missing = 0;
+    for (const result of cues) for (const item of result.found ?? []) {
+        item.shown = completeKept.has(item.messageId);
+        if (!item.shown) missing++;
+    }
+    return missing;
+}
+
+/**
+ * v0.8.19.106 (S104-02): the memories each cue brought back from Long-term Memory that reached the prompt (their text in Unified Recall
+ * or Active Context as fitted, or their original messages all in Complete Memory); how many cues brought back none that did.
+ */
+function markShownMemories(run: ReplyRun, completeKept: ReadonlySet<string>): number {
+    const shownText = [run.sections.unifiedRecall, ...run.sections.cognition].filter(Boolean).join("\n");
+    const textOf = new Map(run.deliberate.memories.map((memory) => [memory.id, promptText(memory.memoryText)]));
+    const reached = (id: string): boolean => shownText.includes(textOf.get(id) ?? "\u0000")
+        || (run.givenAsOriginals.has(id) && (run.originalIds[id] ?? []).every((messageId) => completeKept.has(messageId)));
+    let missing = 0;
+    for (const result of run.deliberate.results.filter((item) => item.longMemoryIds.length)) {
+        result.shownMemoryIds = result.longMemoryIds.filter(reached);
+        if (!result.shownMemoryIds.length) missing++;
+    }
+    return missing;
+}
+
+function logInputBudget(run: ReplyRun, fittedNow: FittedReplyLayers, mustTokens: number): void {
+    const { character, sections, inputBudget } = run;
+    const reduced = fittedNow.layers.filter(([, fitted]) => fitted.dropped > 0 || !fitted.text);
+    if (reduced.length) {
+        console.log(`[InputBudget] ${character.name}: fitted into ${inputBudget} tokens (estimated) of ${character.model.id}: ` +
+            reduced.map(([name, fitted]) => `${name} ${fitted.text ? `-${fitted.dropped} records` : "left out"}`).join(", ") +
+            " (kept in memory; recalled again when relevant)");
+    }
+    if (mustTokens > inputBudget) logInputOverBudget(character.name, character.model.id, inputBudget, [
+        ["RAG documents put in every time", run.ragAlways?.text],
+        ["system prompt (Character Card, Acquired Identity core, USER, rules)", run.characterSystem],
+        ["identity notes, Acquired Identity (contextual), Speech Intent, reply choices, calendar", sections.durable.join("\n\n")],
+        ["attachments", sections.attachment],
+        ["current person frame", sections.personFrame],
+        ["generation control message", run.messages[0]!.content],
+    ], inputBudgetLimiter(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model)); // v0.8.22.94 (T80): of the models this input is for
+}
+
+function logReplyLayers(run: ReplyRun, fittedNow: FittedReplyLayers, conversation: ReturnType<typeof buildCognitionConversationContext>): void {
+    const { character, chat, chatId, cardInstructions } = run;
+    // v0.8.10.7: Acquired Identity and the live conversation are logged like the other memory layers.
+    const acquiredIdentityCore = acquiredIdentityCoreContext(character.id);
+    console.log(`[AcquiredIdentity] ${character.name}: core=${acquiredIdentityCount(acquiredIdentityCore)} contextual=${acquiredIdentityCount(run.acquiredIdentityContext)}`);
+    console.log(`[LiveConversation] ${character.name}: chat=${chat.title} (${chatId}) source=Akane Chat ` +
+        `messages=${conversation.messageCount}/${run.history.length} tokens~${conversation.estimatedTokens}`);
+    logMemoryLayerDetail(character.name, [
+        // The base system prompt holds the Character Card, the core Acquired Identity, the USER and the fixed rules.
+        ["Character Card + Acquired Identity (core) — base system prompt", run.baseSystem],
+        ["Acquired Identity (contextual)", run.acquiredIdentityContext],
+        // v0.8.19.1: as given to the model (after the budget), like the layers below (until v0.8.19.0 as recalled, before it)
+        ["Active Context", fittedNow.active],
+        ["Live conversation", conversation.content],
+        ["Recent Episodic Memory", [fittedNow.episodes, fittedNow.research].filter(Boolean).join("\n\n") || null],
+        ["Long-term Memory + Semantic Knowledge (Unified Recall)", run.unifiedContent],
+        ["Complete Memory (Direct Chat Archive)", run.archiveContent],
+        ["RAG (every time)", run.ragAlways?.text ?? null],
+        ["RAG (search)", run.ragSearchContent],
+        ["Lorebook", run.sections.lorebook],
+        ["Attachments", run.turnAttachmentContext],
+        ...(cardInstructions.systemPrompt ? [["Card system prompt", cardInstructions.systemPrompt] as const] : []),
+        ...(cardInstructions.postHistoryInstructions ? [["Card post-history instructions", cardInstructions.postHistoryInstructions] as const] : []),
+    ]);
+}
+
+/** The filters of the stream: v0.8.13.60 a 1:1 reply's control lines, v0.8.15.170 an image block (work, not speech); never streamed. */
+type ReplyStreamFilters = { stream: DirectReplyStreamFilter | null; image: ImageBlockStreamFilter | null };
+function freshStreamFilters(run: ReplyRun): ReplyStreamFilters {
+    return { stream: hidesControlLines(run) ? new DirectReplyStreamFilter() : null, image: run.makesImages ? new ImageBlockStreamFilter() : null };
+}
+
+async function streamReplyText(run: ReplyRun): Promise<void> {
+    let completed = false;
+    const telemetryRequestId = createLlmTelemetryRequestId();
+    let filters = freshStreamFilters(run);
+    for (let attempt = 1; attempt <= STREAM_ATTEMPTS; attempt++) {
+        run.assistantText = "";
+        filters = freshStreamFilters(run);
+        try {
+            run.assistantText = await run.character.model.streamText(replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId));
+            requireReasonOfChoice(run);
+            completed = true;
+            break;
+        } catch (error) {
+            retryReply(run, error, attempt);
+        }
+    }
+    if (!completed || !run.assistantText.trim()) throw new Error("Could not obtain a complete response from the model.");
+}
+
+function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, setFilters: (next: ReplyStreamFilters) => void, telemetryRequestId: string): Parameters<CharacterDefinition["model"]["streamText"]>[0] {
+    const { character, chatId, onEvent, pacing } = run;
+    return {
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system: run.system,
+        ...replySystemOfRoute(run),
+        messages: run.messages,
+        ...(run.images.length ? { images: run.images } : {}),
+        allowWebSearch: run.cognition.webSearch,
+        signal: run.signal,
+        logLabel: character.name,
+        languageContext: llmLanguageContextForChat(chatId),
+        telemetry: { characterId: character.id, purpose: "speech", requestId: telemetryRequestId },
+        conversationKey: chatId,
+        ...reasoningListener(run), // v0.8.19.122
+        onText(text) {
+            run.assistantText += text;
+            const { stream, image } = filters();
+            const unmasked = stream ? stream.feed(text) : text;
+            const shown = image && unmasked ? image.feed(unmasked) : unmasked;
+            if (!isPacedSpeech(pacing) && shown) onEvent({ type: "delta", speakerId: character.id, text: shown });
+        },
+        onRetry(info) {
+            run.assistantText = "";
+            setFilters(freshStreamFilters(run));
+            onEvent({ type: "retry", speakerId: character.id, attempt: info.attempt, maxAttempts: info.maxAttempts });
+        },
+    };
+}
+
+/**
+ * v0.8.20.8: it chose not to speak here without the reason it is asked for. Asked again at once (STREAM_ATTEMPTS in all);
+ * still without one, the turn fails: a decision is remembered with its own reason, never with none or a made-up one.
+ */
+class ChoiceWithoutReasonError extends Error {}
+function requireReasonOfChoice(run: ReplyRun): void {
+    if (run.directReply && choiceWithoutReason(run.assistantText)) throw new ChoiceWithoutReasonError("chose not to speak without its reason");
+}
+/** A reply that has to be made again: a choice without its reason, or a stream that ended incomplete. Anything else is thrown. */
+function retryReply(run: ReplyRun, error: unknown, attempt: number): void {
+    if (error instanceof ChoiceWithoutReasonError) retryChoiceWithoutReason(run, attempt);
+    else retryIncompleteStream(run, error, attempt);
+}
+function retryChoiceWithoutReason(run: ReplyRun, attempt: number): void {
+    if (attempt >= STREAM_ATTEMPTS) throw new Error(`The model chose not to speak without giving its reason (${STREAM_ATTEMPTS} times); nothing was said or remembered.`);
+    console.warn(`[DirectReply] ${run.character.name}: chose not to speak without its reason. Asking again (${attempt + 1}/${STREAM_ATTEMPTS}).`);
+    run.onEvent({ type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS });
+}
+
+/** A stream that ended incomplete is generated again at once (STREAM_ATTEMPTS in all); anything else is thrown. */
+function retryIncompleteStream(run: ReplyRun, error: unknown, attempt: number): void {
+    const retryable = error instanceof IncompleteStreamError || error instanceof IncompleteResponseError;
+    if (!retryable || attempt >= STREAM_ATTEMPTS) throw error;
+    const reason = error instanceof IncompleteStreamError
+        ? "stream ended before a completion marker"
+        : `response looked incomplete (${error.reason})`;
+    console.warn(
+        `[Stream] ${run.character.name}: ${error.modelId} ${reason} after ${error.receivedCharacters} chars. ` +
+        `Regenerating immediately (${attempt + 1}/${STREAM_ATTEMPTS}).`,
+    );
+    run.onEvent({ type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS });
+}
+
+/** A 1:1 reply: its control lines read; false when it chose not to speak here now. */
+async function settleDirectReply(run: ReplyRun): Promise<boolean> {
+    const { directReply, character, chatId } = run;
+    if (!directReply) return true;
+    const reply = directReply.parse(run.assistantText);
+    directReply.result = reply;
+    if (reply.problems.length) console.warn(`[DirectReply] ${character.name}: ${reply.problems.join("; ")}`);
+    if (reply.silent || reply.elsewhere) {
+        // Its own choice not to speak now (remembered by Speech with its own reason); nothing is published.
+        // v0.8.15.168: or to speak in another of its chats instead (Speech asks it there next).
+        console.log(`[DirectReply] ${character.name}: chose not to speak in ${chatId}${reply.elsewhere ? ` (rather in ${reply.elsewhere.chatId})` : ""}`);
+        await logChatProcessEvent(chatId, {
+            type: "generation.silent", occurredAt: new Date().toISOString(), turnId: run.trace?.turnId,
+            generationId: run.generationId, speakerId: character.id, speakerName: character.name, data: { processingStartedAt: run.processingStartedAt },
+        });
+        run.onEvent({ type: "cancel", speakerId: character.id, generationId: run.generationId, reason: "withheld" });
+        return false;
+    }
+    run.assistantText = reply.utterance;
+    return true;
+}
+
+/**
+ * v0.8.15.170: the images it drew or edited (image-edit.ts) become attachments of the utterance; the blocks leave the text.
+ * v0.8.17.5 (B): made here, before the utterance is typed or sent, so that a picture that could not be
+ * made is known in time: the Character writes the utterance once more knowing what failed (it does not say a picture is there
+ * that is not), and its memory keeps that the picture was not attached (recorded right after the utterance).
+ */
+async function makeReplyImages(run: ReplyRun): Promise<void> {
+    if (!run.makesImages) return;
+    const { character } = run;
+    if (!CHARACTERS[character.id]) throw new Error("Character disappeared during generation; utterance cannot be recorded.");
+    const seen: ModelImageInput[] = []; // v0.8.20.2: the pictures as they are placed, for the Character to look at before posting
+    const written = run.assistantText; // v0.8.20.4: with its blocks (ownFaceBesidePictures)
+    const made = await makeImages(run.chatId, character.id, character.name, run.generationId, run.assistantText, run.given, seeingIo(run.io, seen), run.imageKeeping);
+    run.made = made;
+    run.assistantText = await afterImagesMade(run, made, seen, written); // v0.8.20.2
+}
+
+/**
+ * v0.8.20.4 (a Character had never seen its own face): when a picture it drew of itself (`generate face`) was made, its own face
+ * is given beside the pictures it looks at before posting, to see them next to how it looks: the image and the sentence saying so;
+ * nothing when no such picture was made, or its face cannot be read.
+ */
+function ownFaceBesidePictures(run: ReplyRun, text: string, seen: readonly ModelImageInput[]): { images: ModelImageInput[]; sentence: string } {
+    const none = { images: [], sentence: "" };
+    try {
+        const drawn = splitImageBlocks(text).blocks.filter((block) => block.generate?.face).map((block) => block.name);
+        if (!seen.some((image) => drawn.includes(image.filename))) return none;
+        const face = ownFaceLoaded(run.character.id);
+        return { images: [{ mimeType: "image/png", dataBase64: face.image!.dataBase64, filename: face.ref.name, original: face.image!.original, width: face.image!.width, height: face.image!.height }],
+            sentence: "The image just before them is your own face, the picture you are shown as in the chat (it was given to your image model for the picture of yourself).\n" };
+    } catch { return none; }
+}
+
+/** v0.8.20.2: the reply's io, keeping each picture it places (its PNG bytes and size, from the PNG's header) in `seen`. */
+function seeingIo(io: CharacterReplyIo, seen: ModelImageInput[]): CharacterReplyIo {
+    return { ...io, uploadAttachment: async (chatId, name, mimeType, bytes) => {
+        const ref = await io.uploadAttachment!(chatId, name, mimeType, bytes);
+        seen.push({ mimeType: "image/png", dataBase64: bytes.toString("base64"), filename: name, original: bytes, width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) });
+        return ref;
+    } };
+}
+
+/**
+ * v0.8.20.2 (a Character could not see a picture it was posting until it was posted, and said it did not know what it had posted):
+ * the pictures made are looked at before they are posted, and the utterance is written once more with them in view (with what
+ * could not be made, when some could not); with no picture made, the failures' rewrite as before (v0.8.17.5).
+ */
+async function afterImagesMade(run: ReplyRun, made: Awaited<ReturnType<typeof makeImages>>, seen: readonly ModelImageInput[], written: string): Promise<string> {
+    if (seen.length && runSeesImages(run)) return lookBeforePosting(run, made, seen, ownFaceBesidePictures(run, written, seen)); // a model that sees images (models.json vision)
+    if (made.failures.length) return rewriteAfterImageFailures(run, made.text, made.failures);
+    return made.text;
+}
+
+/**
+ * v0.8.20.2: the instruction for writing the utterance once more with the pictures made in view (the last images given with it, in
+ * this order), before they are posted; what could not be made is said too. What to say of them is the Character's own choice.
+ */
+export function lookBeforePostingInstruction(text: string, names: readonly string[], failures: readonly ImageFailure[], faceSentence: string): string {
+    const made = names.map((name) => `- ${promptField(name, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.23.4: whole (was cut at 300 characters)
+    const failed = failures.length ? `These could not be made, so they will not be attached:\n${failures.map(imageFailureLine).join("\n")}\n` : "";
+    return `[Not a participant utterance]\nThe picture(s) you wrote into your utterance came out as the last ${names.length} image(s) given with this message, in this order; they are not posted yet:\n${made}\n${faceSentence}${failed}`
+        + `Look at them, and write your utterance once more as you post them, for the conversation as it is. Do not write image blocks this time. Output only the utterance.\n\nYour utterance without the pictures:\n${dataBlock("utterance-without-pictures", text)}`;
+}
+
+async function lookBeforePosting(run: ReplyRun, made: Awaited<ReturnType<typeof makeImages>>, seen: readonly ModelImageInput[], face: { images: ModelImageInput[]; sentence: string }): Promise<string> {
+    const { character, chatId, directReply } = run;
+    const instruction = lookBeforePostingInstruction(made.text, seen.map((image) => image.filename), made.failures, face.sentence);
+    const again = await character.model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system: run.system, ...replySystemOfRoute(run), messages: [{ role: "user", content: rewritePromptContent(run.messages[0]!.content, instruction, Boolean(directReply)) }],
+        allowWebSearch: false, signal: run.signal, logLabel: character.name,
+        images: [...run.images, ...face.images, ...seen], // v0.8.20.4: its own face before a picture of itself
+        languageContext: llmLanguageContextForChat(chatId),
+        telemetry: { characterId: character.id, purpose: "speech", requestId: createLlmTelemetryRequestId() },
+        conversationKey: chatId,
+        onText() {}, onRetry() {},
+    });
+    // a 1:1 reply keeps the actions already chosen; control lines and image blocks in the rewrite are left out (as rewriteAfterImageFailures)
+    const cleaned = stripImageBlocksLoosely((directReply ? directReply.parse(again).utterance : again) ?? "");
+    if (!cleaned.trim()) {
+        console.warn(`[Image] ${character.name}: the utterance could not be written again after looking at its picture(s); it is said as first written`);
+        return made.text;
+    }
+    console.log(`[Image] ${character.name}: looked at ${seen.length} picture(s) before posting${made.failures.length ? ` (${made.failures.length} could not be made)` : ""}; the utterance was written again`);
+    return cleaned;
+}
+
+async function rewriteAfterImageFailures(run: ReplyRun, text: string, failures: readonly ImageFailure[]): Promise<string> {
+    const { character, chatId, directReply } = run;
+    const again = await character.model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system: run.system, ...replySystemOfRoute(run), messages: [{ role: "user", content: rewritePromptContent(run.messages[0]!.content, imageFailureRewriteInstruction(text, failures), Boolean(directReply)) }],
+        allowWebSearch: false, signal: run.signal, logLabel: character.name,
+        ...(run.images.length ? { images: run.images } : {}), // v0.8.19.59 (the utterance after a rewrite had not seen the picture)
+        languageContext: llmLanguageContextForChat(chatId),
+        telemetry: { characterId: character.id, purpose: "speech", requestId: createLlmTelemetryRequestId() },
+        conversationKey: chatId,
+        onText() {}, onRetry() {},
+    });
+    // a 1:1 reply keeps the actions already chosen; control lines in the rewrite are left out; image blocks too (one attempt only)
+    const utterance = directReply ? directReply.parse(again).utterance : again;
+    const cleaned = stripImageBlocksLoosely(utterance ?? "");
+    if (!cleaned.trim()) {
+        console.warn(`[Image] ${character.name}: the utterance could not be written again after a picture failed; it is said without the picture`);
+        return text;
+    }
+    console.log(`[Image] ${character.name}: ${failures.length} picture(s) could not be made; the utterance was written again knowing it`);
+    return cleaned;
+}
+
+function addArchiveFooter(run: ReplyRun): void {
+    const { character } = run;
+    const archiveFooter = semanticArchiveFooter(run.speechKnowledge, run.assistantText);
+    if (archiveFooter) {
+        run.assistantText += archiveFooter;
+        if (!isPacedSpeech(run.pacing)) run.onEvent({ type: "delta", speakerId: character.id, text: archiveFooter });
+    }
+    run.generationModelId = character.model instanceof ConfiguredFallbackModel
+        ? (character.model.lastUsedModelId ?? character.model.id)
+        : character.model.id;
+}
+
+/** A reply typed at a person's pace: what it shows, what it has typed, and what it decided on reading the chat meanwhile. */
+type ReplyTyping = {
+    edit: number;
+    shownCount: number;
+    judgment: DraftJudgment | null;
+    /** T174: the fixed or new text, asked for as soon as it decided to revise or rewrite (typing goes on meanwhile). */
+    rewrite: DraftRewrite | null;
+    watching: boolean;
+    readonly reconsiderable: boolean;
+    readonly typingStop: AbortController;
+    readonly typingSignal: AbortSignal;
+    readonly draft: string;
+    readonly show: (frame: SpeechFrame) => void;
+    readonly assertActive: () => void;
+    readonly typed: (text: string) => string;
+};
+
+function startTyping(run: ReplyRun): ReplyTyping {
+    const { character, chatId, pacing, signal } = run;
+    const typingStop = new AbortController();
+    const typing: ReplyTyping = {
+        edit: 0, shownCount: 0, judgment: null, rewrite: null,
+        // v0.8.13.56: a person typing a reply glances at the chat. When someone says something
+        // meanwhile, it reads that and its draft, and decides once (keeps typing while it reads): keep, revise,
+        // rewrite or withhold. A direct local reply (no Speech Intent) is typed as before.
+        reconsiderable: Boolean(run.trace?.speechIntentId),
+        watching: Boolean(run.trace?.speechIntentId),
+        typingStop,
+        typingSignal: AbortSignal.any([...(signal ? [signal] : []), typingStop.signal, typingHurry.signal]),
+        draft: run.assistantText,
+        show: (frame: SpeechFrame) => {
+            const shown = { ...frame, edit: typing.edit };
+            typing.shownCount = frame.revealed;
+            run.onEvent({ type: "presentation", speakerId: character.id, speakerName: character.name,
+                generationId: run.generationId, timestamp: run.processingStartedAt, mode: pacing.mode, ...shown });
+        },
+        // v0.8.15.8: the Character still exists and is still in the chat. A reloaded definition (its settings or card
+        // saved from Akane Chat while it types, its producer's new name) is the same Character: the reply is finished.
+        // Before, any reload during typing dropped the reply with an error.
+        assertActive: () => {
+            if (!CHATS[chatId]?.participantIds.includes(character.id) || !CHARACTERS[character.id]) {
+                throw new Error("Speech destination or character changed during typing; draft was not committed.");
+            }
+        },
+        // v0.8.17.4 (a Human-paced Character typed its image block, [[image …]] … [[/image]], and the picture appeared only
+        // when it finished; that gimmick is odd): what is typed is the utterance without its image blocks, as the unpaced stream shows
+        // it (ImageBlockStreamFilter). The blocks are work, run when the utterance is sent; the picture comes with the message.
+        typed: (text: string): string => (run.makesImages ? stripImageBlocksLoosely(text) : text),
+    };
+    return typing;
+}
+
+/** One look at the chat while typing: newer messages start the one reconsideration; true when there were any. */
+async function glanceWhileTyping(run: ReplyRun, typing: ReplyTyping): Promise<boolean> {
+    const { character, chatId, signal } = run;
+    const latest = await givenChatHistory(run.io, chatId);
+    const newer = draftSupersededBy(latest, run.triggerMessageId, character.id);
+    if (newer.length) {
+        typing.judgment ??= reconsiderDraft({ characterId: character.id, chatId, history: latest, newer, draft: typing.draft, signal, bySpeakingModel: Boolean(run.directReply) })
+            .then((decision) => { actOnJudgment(run, typing, decision.action, newer); return { decision, newer, latest }; });
+    }
+    return newer.length > 0;
+}
+
+/**
+ * T174 (a Human-type Character's typing stopped and stood still while its reply was rewritten: from the decision until the AI model
+ * had written past what was on the screen): withheld, the typing stops at once. Fixed or written anew, the new text is asked for
+ * now and the draft is typed on; the typing stops for the new text only when it no longer shows what is on the screen, or goes
+ * past it (retypeAsWritten goes on from there).
+ */
+function actOnJudgment(run: ReplyRun, typing: ReplyTyping, action: DraftReconsideration["action"], newer: readonly StoredMessage[]): void {
+    if (action === "withhold") { typing.typingStop.abort(); return; }
+    if (action !== "revise" && action !== "rewrite") return;
+    const stream = new RewriteStream();
+    const written = rewriteDraft(run, action, newer, typing.draft, stream).finally(() => stream.end());
+    written.catch(() => undefined); // its failure is the reply's (awaited in retypeAsWritten)
+    typing.rewrite = { stream, written };
+    void typeDraftUntilRewriteDeparts(typing, stream);
+}
+
+async function typeDraftUntilRewriteDeparts(typing: ReplyTyping, stream: RewriteStream): Promise<void> {
+    const shownRaw = typing.typed(typing.draft);
+    while (!typing.typingStop.signal.aborted) {
+        const next = typing.typed(stream.text);
+        if (stream.ended || (next && next !== shownRaw && diverged(shownRaw, typing.shownCount, next))) { typing.typingStop.abort(); return; }
+        await stream.more();
+    }
+}
+
+async function watchWhileTyping(run: ReplyRun, typing: ReplyTyping): Promise<void> {
+    while (typing.watching && !typing.judgment && !run.signal?.aborted) {
+        try { if (await glanceWhileTyping(run, typing)) break; } catch (error) { detailedReconsiderationNote(run.character.name, error); }
+        await sleep(DRAFT_WATCH_MS);
+    }
+}
+
+/** false when it withheld the reply after reading the chat. */
+async function typeReply(run: ReplyRun): Promise<boolean> {
+    const { character, pacing } = run;
+    console.log(`[SpeechPacing] ${character.name}: ${pacing.mode} ${pacing.intervalMs}ms/grapheme`);
+    const typing = startTyping(run);
+    const watcher = typing.reconsiderable ? watchWhileTyping(run, typing) : null;
+    const hurried = await typeDraft(run, typing);
+    typing.watching = false;
+    await watcher;
+    // Before sending: one last look, if nothing has been read yet (not when it is being stopped: it sends as typed).
+    if (!hurried && typing.reconsiderable && !typing.judgment) await glanceWhileTyping(run, typing).catch((error: unknown) => detailedReconsiderationNote(character.name, error));
+    const reconsidered = hurried ? null : typing.judgment;
+    return reconsidered ? await applyReconsideration(run, typing, await reconsidered) : true;
+}
+
+/**
+ * Types the draft until it is typed whole, or stopped (withheld, or a rewrite that departs from it: actOnJudgment); true when it
+ * was asked to stop meanwhile (T174: out of typeReply, R24).
+ */
+async function typeDraft(run: ReplyRun, typing: ReplyTyping): Promise<boolean> {
+    const { character, pacing, signal } = run;
+    try { await revealSpeech(typing.typed(typing.draft), pacing, typing.show, { signal: typing.typingSignal, assertActive: typing.assertActive }); }
+    catch (error) {
+        const hurriedNow = typingHurry.signal.aborted && !typing.typingStop.signal.aborted && !signal?.aborted;
+        if (!hurriedNow && (!typing.typingStop.signal.aborted || signal?.aborted)) throw error;
+    }
+    typing.typingStop.abort(); // T174: the draft is typed no further (a rewrite asked for meanwhile is waited for after it)
+    // v0.8.13.61: asked to stop while typing, the Character puts the rest of its finished
+    // reply on the screen at once and sends it, instead of making the stop wait until it has typed it all.
+    const hurried = typingHurry.signal.aborted && !signal?.aborted;
+    if (hurried) {
+        console.log(`[SpeechPacing] ${character.name}: stopping; the rest of the reply is shown at once and sent`);
+        await revealSpeech(typing.typed(typing.draft), { mode: pacing.mode, intervalMs: 0 }, typing.show, { assertActive: typing.assertActive });
+    }
+    return hurried;
+}
+
+async function applyReconsideration(run: ReplyRun, typing: ReplyTyping, { decision, newer, latest }: Awaited<DraftJudgment>): Promise<boolean> {
+    const { character, chatId, pacing, signal, directReply } = run;
+    console.log(`[SpeechIntent] ${character.name}: reconsidered the reply being typed after ${newer.length} new message(s): ${decision.action}`);
+    if (decision.action !== "keep") run.readWhileTyping = latest.at(-1)?.id; // T126: those messages are answered by this reply
+    await logChatProcessEvent(chatId, {
+        type: "generation.reconsidered", occurredAt: new Date().toISOString(), turnId: run.trace?.turnId,
+        generationId: run.generationId, speakerId: character.id, speakerName: character.name,
+        data: { processingStartedAt: run.processingStartedAt, action: decision.action, newerMessageIds: newer.map((message) => message.id) },
+    });
+    if (decision.action === "withhold") {
+        // A 1:1 reply: what it read before deciding is considered (not answered again by itself).
+        if (directReply) directReply.readUpTo = latest.at(-1)?.id;
+        typing.edit++;
+        await eraseSpeech(typing.typed(typing.draft), typing.shownCount, 0, pacing, typing.show, { signal });
+        await recordUnspoken({ characterId: character.id, chatId, kind: "withdrawn",
+            reason: decision.reason ?? null, history: latest })
+            .catch((error: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(error)}`));
+        run.onEvent({ type: "cancel", speakerId: character.id, generationId: run.generationId, reason: "withheld" });
+        return false;
+    }
+    if (decision.action === "revise" || decision.action === "rewrite") {
+        run.assistantText = await retypeAsWritten(run, typing); // T124: typed as it is written
+    }
+    return true;
+}
+
+/** From what is shown (shownRaw, typing.shownCount of it) to `next`: what differs taken back, the rest typed. */
+async function retypeFrom(run: ReplyRun, typing: ReplyTyping, shownRaw: string, next: string): Promise<void> {
+    const keep = sharedRevealedPrefix(shownRaw, typing.shownCount, next);
+    await eraseSpeech(shownRaw, typing.shownCount, keep, run.pacing, typing.show, { signal: run.signal });
+    await revealSpeech(next, run.pacing, typing.show, { signal: run.signal, assertActive: typing.assertActive, startAt: keep });
+}
+
+/** T124: the text of a rewrite as the AI model writes it (its deltas; a retry of the call starts it again). */
+class RewriteStream {
+    text = "";
+    ended = false;
+    /** T174: everyone waiting (the typing of the draft and the retyping can both wait for it). */
+    private wakes: Array<() => void> = [];
+    add(delta: string): void { this.text += delta; this.notify(); }
+    restart(): void { this.text = ""; this.notify(); }
+    end(): void { this.ended = true; this.notify(); }
+    /** Resolves when more text came, or the rewrite ended. */
+    more(): Promise<void> { return this.ended ? Promise.resolve() : new Promise((resolve) => { this.wakes.push(resolve); }); }
+    private notify(): void { const wakes = this.wakes; this.wakes = []; for (const wake of wakes) wake(); }
+}
+/** T174: a rewrite asked for while the draft is typed: its text as it comes, and the whole of it. */
+type DraftRewrite = { readonly stream: RewriteStream; readonly written: Promise<string> };
+
+/**
+ * T124 (typing stopped for tens of seconds while the reply was rewritten after newer messages): the rewrite is typed as it is
+ * written. What it keeps of the draft stays on the screen; from where they differ, the draft is taken back and the new text typed
+ * as it comes. When it is written whole, what was typed from a part (Markdown not yet closed, a retried call) is set right.
+ */
+async function retypeAsWritten(run: ReplyRun, typing: ReplyTyping): Promise<string> {
+    const { stream, written } = typing.rewrite!; // T174: asked for when it decided (actOnJudgment)
+    typing.edit++;
+    let shownRaw = typing.typed(typing.draft);
+    for (;;) {
+        const next = typing.typed(stream.text);
+        if (next && next !== shownRaw && diverged(shownRaw, typing.shownCount, next)) {
+            await retypeFrom(run, typing, shownRaw, next);
+            shownRaw = next;
+            continue;
+        }
+        if (stream.ended) break;
+        await stream.more();
+    }
+    const rewritten = await written;
+    await retypeFrom(run, typing, shownRaw, typing.typed(rewritten));
+    return rewritten;
+}
+
+/** The new text no longer shows what is on the screen, or goes past it: typing goes on from the new text (else the draft stays shown). */
+function diverged(shownRaw: string, shownCount: number, next: string): boolean {
+    const length = [...speechFrames(next)].length;
+    return length > shownCount || sharedRevealedPrefix(shownRaw, shownCount, next) < length;
+}
+
+async function rewriteDraft(run: ReplyRun, kind: "revise" | "rewrite", newer: readonly StoredMessage[], draft: string, stream?: RewriteStream): Promise<string> {
+    const { character, chatId, directReply } = run;
+    const said = buildCognitionConversationContext(newer, character.id, run.profile, "", 4000).content ?? "";
+    let filter = directReply ? new DirectReplyStreamFilter() : null;
+    const instruction = kind === "revise"
+        ? `[Not a participant utterance]\nWhile you were typing the reply below, the conversation moved on (the new messages follow). Part of it no longer fits. Fix your draft only as much as needed, keeping what still fits, and output only the fixed utterance.\n\nNew messages:\n${said}\n\nYour unsent draft:\n${dataBlock("unsent-draft", draft)}`
+        : `[Not a participant utterance]\nWhile you were typing a reply, the conversation moved on (the new messages follow) and your draft no longer fits. Write your utterance anew for the conversation as it is now, and output only the utterance.\n\nNew messages:\n${said}`;
+    const text = await character.model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system: run.system, ...replySystemOfRoute(run), messages: [{ role: "user", content: rewritePromptContent(run.messages[0]!.content, instruction, Boolean(directReply)) }],
+        allowWebSearch: run.cognition.webSearch, signal: run.signal, logLabel: character.name,
+        ...(run.images.length ? { images: run.images } : {}), // v0.8.19.59 (a draft rewritten after another's utterance had not seen the picture)
+        languageContext: llmLanguageContextForChat(chatId),
+        telemetry: { characterId: character.id, purpose: "speech", requestId: createLlmTelemetryRequestId() },
+        conversationKey: chatId,
+        // T124: typed as it is written (a 1:1 reply's control lines never: DirectReplyStreamFilter, as its first writing)
+        onText(delta) { stream?.add(filter ? filter.feed(delta) : delta); },
+        onRetry() { filter = directReply ? new DirectReplyStreamFilter() : null; stream?.restart(); },
+    });
+    if (!text.trim()) throw new Error("The reply could not be written again after the conversation moved on.");
+    // A rewritten 1:1 reply keeps the actions already chosen; control lines in it are left out.
+    if (directReply) {
+        const again = directReply.parse(text);
+        if (!again.utterance) throw new Error("The reply could not be written again after the conversation moved on.");
+        const footer = semanticArchiveFooter(run.speechKnowledge, again.utterance);
+        return footer ? again.utterance + footer : again.utterance;
+    }
+    const footer = semanticArchiveFooter(run.speechKnowledge, text);
+    return footer ? text + footer : text;
+}
+
+/**
+ * A completed utterance is first a Character fact. Akane Chat publication is a separate external fact: data/chats remembers "I
+ * said this" even when the bulletin board is offline, rejects the post, or has not confirmed it yet. What the bulletin board
+ * shows is the bulletin board's own record (v0.8.13.58: the Character keeps no copy of it).
+ */
+async function publishReply(run: ReplyRun): Promise<boolean> {
+    return await publicationQueue.enqueue(run.chatId, async () => {
+        const { stored, utteredAt } = await storeUtterance(run);
+        const turnId = run.trace?.turnId ?? randomUUID();
+        await logChatProcessEvent(run.chatId, {
+            type: "message.uttered", occurredAt: utteredAt, turnId,
+            generationId: run.generationId, messageId: stored.id, triggerMessageId: run.triggerMessageId, speakerId: run.character.id, speakerName: run.character.name,
+            data: { processingStartedAt: run.processingStartedAt, utteredAt, modelId: run.generationModelId },
+        });
+        await requestPublication(run, stored, utteredAt, turnId);
+        run.onEvent({ type: "end", speakerId: run.character.id, timestamp: utteredAt, generationId: run.generationId,
+            ...(isPacedSpeech(run.pacing) ? { content: run.assistantText } : {}) });
+        run.publishedAtMs = Date.now(); // T126
+        return true;
+    }) ?? false;
+}
+
+async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnType<typeof appendMessage>>; utteredAt: string }> {
+    const { character, made, trace } = run;
+    if (!CHARACTERS[character.id]) throw new Error("Character disappeared during generation; utterance cannot be recorded.");
+    // v0.8.17.5: the pictures were made before the utterance was typed (above); a block left in a rewritten draft is not run.
+    if (made) run.assistantText = stripImageBlocksLoosely(run.assistantText);
+    const utteredAt = new Date().toISOString();
+    const stored = await appendMessage(run.chatId, character.id, run.assistantText, utteredAt, {
+        speakerName: character.name,
+        processingStartedAt: run.processingStartedAt,
+        turnId: trace?.turnId,
+        generationId: run.generationId,
+        selectorRunId: trace?.selectorRunId,
+        modelId: run.generationModelId,
+        speechIntentId: trace?.speechIntentId,
+        ...(made?.attachments.length ? { attachments: made.attachments } : {}),
+    });
+    if (run.directReply) run.directReply.uttered = { id: stored.id, timestamp: stored.timestamp };
+    // v0.8.17.5: the pictures that could not be made, remembered right after the utterance (what it did, not only what it said)
+    if (made?.failures.length) await recordActed({ chatId: run.chatId, reply: { id: stored.id, timestamp: stored.timestamp }, deeds: imageFailureDeeds(made.failures) })
+        .catch((error: unknown) => console.error(`[Image] ${character.name}: that a picture could not be made was not remembered: ${error instanceof Error ? error.message : String(error)}`));
+    await rememberDeliberation(run, stored); // v0.8.19.115
+    rememberRecalled(run, stored); // v0.8.19.230
+    return { stored, utteredAt };
+}
+
+/**
+ * v0.8.19.230 (stage 3a: what was recalled is recorded): what was in front of the Character when it replied (the long-term memories
+ * of Unified Recall and Active Context, the Claims given, what it tried to remember itself and found), with the reply and the
+ * message it answered, kept for the 3:00 judgement (recall-firing.ts).
+ */
+function rememberRecalled(run: ReplyRun, stored: { id: string; timestamp: string }): void {
+    recordRecallTrace(run.character.id, recallTraceOf({
+        replyId: stored.id, chatId: run.chatId, utteredAt: stored.timestamp, reply: run.assistantText,
+        answered: answeredMessage(run),
+        longMemories: run.unifiedBeforeRemoval?.longMemories ?? [],
+        activeIds: run.shownByActiveContext, activeTexts: run.cognitionSnapshot?.activeLongMemoryTexts ?? {},
+        claims: run.speechKnowledge?.claims ?? [],
+        deliberate: run.deliberate?.results ?? [],
+        recent: run.history.slice(-12), characterId: run.character.id, // v0.8.19.236: who was there
+    }));
+    recordViewMix(run.character.id, { replyId: stored.id, chatId: run.chatId, utteredAt: stored.timestamp }, run.viewMix); // v0.8.20.3
+}
+
+async function requestPublication(run: ReplyRun, stored: { id: string }, utteredAt: string, turnId: string): Promise<void> {
+    const { character, chatId, trace, made } = run;
+    const event = { turnId, generationId: run.generationId, messageId: stored.id, triggerMessageId: run.triggerMessageId, speakerId: character.id, speakerName: character.name };
+    try {
+        await run.io.commit({
+            chatId, turnId, generationId: run.generationId, speakerId: character.id, speakerName: character.name,
+            processingStartedAt: run.processingStartedAt, ...(trace?.speechIntentId ? { speechIntentId: trace.speechIntentId } : {}),
+            modelId: run.generationModelId, content: run.assistantText,
+            ...(made?.attachments.length ? { attachments: made.attachments } : {}), // v0.8.15.170
+            ...deliberatedCommit(run), // v0.8.19.115
+        });
+        await logChatProcessEvent(chatId, {
+            type: "speech.commit.requested", occurredAt: new Date().toISOString(), ...event,
+            data: { processingStartedAt: run.processingStartedAt, utteredAt, modelId: run.generationModelId },
+        });
+    } catch (error) {
+        const publicationError = error instanceof Error ? error.message : String(error);
+        console.warn(`[IndependentCharacterIF] Character utterance remembered locally; publication request unavailable: ${publicationError}`);
+        await logChatProcessEvent(chatId, {
+            type: "speech.commit.unavailable", occurredAt: new Date().toISOString(), ...event,
+            data: { processingStartedAt: run.processingStartedAt, utteredAt, modelId: run.generationModelId, error: publicationError },
+        });
+    }
+}
+
+async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
+    const { character, chatId, generationId } = run;
+    if (isAbortError(error) || run.signal?.aborted) {
+        run.onEvent({ type: "cancel", speakerId: character.id, generationId });
+        return false;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    await logChatProcessEvent(chatId, {
+        type: "generation.error",
+        occurredAt: new Date().toISOString(),
+        turnId: run.trace?.turnId,
+        selectorRunId: run.trace?.selectorRunId,
+        generationId,
+        speakerId: character.id,
+        speakerName: character.name,
+        data: { processingStartedAt: run.processingStartedAt, error: message },
+    });
+    const refused = isPolicyError(error);
+    if (refused) {
+        // v0.8.15.139: not a gap in its memory; it held back what it was about to say (speech-restraint.ts).
+        await recordUnspoken({ characterId: character.id, chatId, kind: "refused",
+            reason: heldBackReason(llmLanguageContextForChat(chatId).conversationLanguage), history: run.given })
+            .catch((recordError: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(recordError)}`));
+    }
+    run.onEvent({ type: "error", speakerId: character.id, speakerName: character.name, message, generationId,
+        ...(refused ? { refused: true } : {}) });
+    return false;
+}
+
+const speeches = new WeakMap<CognitionLaneCoordinator, Speech>();
+let activeSpeech: Speech | null = null;
+let typingHurry = new AbortController();
+let independentCharacterEventNotifier: ((chatId: ChatId, event: StreamEvent) => void) | undefined;
+let canonicalAttachmentLoader: ((chatId: ChatId, ref: AttachmentRef) => Promise<LoadedAttachment>) | undefined;
+
+/**
+ * v0.8.10.6: what recognition (recall and Active Context) needs to know about a turn on the Akane Chat path, as it
+ * always did on the old local path: who the current USER is, and the files attached to the latest USER message.
+ * A file that cannot be fetched only leaves that context out; recognition still runs.
+ */
+async function canonicalLaneContext(chatId: ChatId, history: readonly StoredMessage[]): Promise<{ recallPurpose: string | null; externalAttentionContext: string | null }> {
+    const ambiguity = detectUserIdentityAmbiguity(history);
+    const recallPurpose = [currentUserRecallHint(chatId, currentInputParticipant(history, undefined, CHATS[chatId])), ambiguity?.recallHint].filter(Boolean).join("\n") || null;
+    // Only for the USER message itself (as on the old path), so the same files are not fetched again for every reply.
+    const latest = history.at(-1);
+    // v0.8.15.67: in a venue's thread the latest message of anyone else (there is no USER there).
+    const refs = latest && (latest.userId || (isVenueChatId(chatId) && !CHARACTERS[latest.speakerId])) ? latest.attachments ?? [] : [];
+    let externalAttentionContext: string | null = null;
+    if (refs.length && canonicalAttachmentLoader) {
+        // v0.8.15.68 (GPT's finding): each file on its own — one that cannot be read (an unsupported kind, say) is left
+        // out and logged, the others still reach recognition (before, one failure dropped them all).
+        const loaded = (await Promise.all(refs.map((ref) => canonicalAttachmentLoader!(chatId, ref).catch((error: unknown) => {
+            console.warn(`[Attachment] ${ref.name}: recognition continues without it: ${error instanceof Error ? error.message : String(error)}`);
+            return null;
+        })))).filter((item): item is LoadedAttachment => item !== null);
+        externalAttentionContext = attachmentPromptContext(loaded) || null;
+    }
+    return { recallPurpose, externalAttentionContext };
+}
+/**
+ * The utterances under way in each chat, stopped together when asked (cancelCanonicalIndependentCharacterSpeech). T126: a
+ * newer one does not stop one before it (that one is being typed while the newer one prepares).
+ */
+const independentCharacterGenerationControllers = new Map<ChatId, Set<AbortController>>();
+
+function beginGenerationIn(chatId: ChatId): AbortController {
+    const controller = new AbortController();
+    const under = independentCharacterGenerationControllers.get(chatId) ?? new Set<AbortController>();
+    under.add(controller);
+    independentCharacterGenerationControllers.set(chatId, under);
+    return controller;
+}
+
+function endGenerationIn(chatId: ChatId, controller: AbortController): void {
+    const under = independentCharacterGenerationControllers.get(chatId);
+    under?.delete(controller);
+    if (under?.size === 0) independentCharacterGenerationControllers.delete(chatId);
+}
+
+export function cancelCanonicalIndependentCharacterSpeech(chatId: ChatId): boolean {
+    const under = independentCharacterGenerationControllers.get(chatId);
+    if (!under) return false;
+    const running = [...under].filter((controller) => !controller.signal.aborted);
+    for (const controller of running) controller.abort();
+    return running.length > 0;
+}
+
+/** Re-evaluate Speech Intent for the same canonical scene without inventing a USER message. */
+export async function nudgeCanonicalIndependentCharacterSpeech(
+    chatId: ChatId,
+    history: readonly StoredMessage[],
+    lanes: CognitionLaneCoordinator,
+    ownerCharacterIds?: readonly CharacterId[],
+): Promise<void> {
+    const chat = CHATS[chatId];
+    if (!chat) return;
+    const runtime = speeches.get(lanes);
+    await runtime?.observe(chatId, history, undefined);
+    runtime?.nudge(chatId);
+    const owners = ownerCharacterIds ?? chat.participantIds;
+    const context = await canonicalLaneContext(chatId, history);
+    for (const characterId of owners) {
+        if (!chat.participantIds.includes(characterId) || !CHARACTERS[characterId]) continue;
+        lanes.schedule({ characterId, chatId, history, ...context });
+    }
+}
+
+/** v0.8.19.134: the chat a looked-at attachment is loaded from: its own (another chat), else this one. */
+const lookedChat = (from: string | undefined, here: string): string => from ?? here;
+/** v0.8.22.83 (R24, T54: the Speech Intent utterance's generate, 69, by its parts): the hooks given to the Speech Intent runtime. */
+type SpeechIntentHooks = Parameters<typeof attachSpeechIntentIndependentCharacter>[1];
+type ChatHistory = Awaited<ReturnType<typeof givenChatHistory>>;
+/**
+ * v0.8.22.99 (T31): what is given of the newest USER message's attachments (its pictures, the first `imageCount` of the turn's
+ * images, and their section of the turn's attachments): only while that message is in the live conversation the reply gets.
+ */
+type NewestAttachments = { messageId: string; imageCount: number; section: string | null };
+type GivenAttachments = { attachments: string | null; images: ModelImageInput[]; newest: NewestAttachments | null };
+/**
+ * T126 (T125's look waited until the attachments were fetched from Akane Chat): the attachments given with the turn, chosen from
+ * the chat alone (nothing is fetched): the USER's newest message (with its attachments while it is in the live conversation) and
+ * the earlier files it asks for. `refIds`: the look alongside the speech does not choose among them.
+ */
+type GivenRefs = { message: StoredMessage | undefined; latest: AttachmentRef[]; historical: HistoricalAttachmentChoice; refIds: string[] };
+/**
+ * T124: the attachments it is given, read from a reading of the chat (`given`), and the same read from a later reading (`again`).
+ * T126: `refs`, which they are, known before they are read.
+ */
+type AttachmentLook = { refs: GivenRefs; given: Promise<GivenAttachments>; again: (history: ChatHistory) => AttachmentLook };
+
+/**
+ * T124: starts reading the attachments from this reading of the chat; its failure is the reply's, where it is taken
+ * (takeGivenAttachments). T125: no AI model is asked here (what it chooses to look at is chosen alongside the speech, once).
+ */
+function attachmentLook(chatId: ChatId, characterId: CharacterId, lookAt: (history: ChatHistory, refs: GivenRefs) => Promise<GivenAttachments>, history: ChatHistory): AttachmentLook {
+    const refs = givenRefsOf(chatId, history, characterId);
+    const given = timedStep("Reading the attachments", () => lookAt(history, refs));
+    given.catch(() => undefined);
+    return { refs, given, again: (later) => attachmentLook(chatId, characterId, lookAt, later) };
+}
+/** T125: what it chose to look at, alongside its speech (NoticedWhileSpeaking). */
+type LookedAlongside = NonNullable<NoticedWhileSpeaking["looked"]>;
+type IntentContext = { context: string | null; recovery: Awaited<ReturnType<typeof cyberizationGenerationContext>>;
+    researchRemark: Awaited<ReturnType<NonNullable<SpeechIntentHooks["researchRemark"]>["pending"]>> };
+
+/** A loaded picture as the speaking model takes it (v0.8.19.52: each model scales the original to its own limits). */
+function modelImagesOf(items: readonly LoadedAttachment[]): ModelImageInput[] {
+    return items.filter((item) => item.image).map((item) => ({ mimeType: item.image!.mimeType, dataBase64: item.image!.dataBase64, filename: item.ref.name, original: item.image!.original }));
+}
+
+/** The USER's newest attachments, fetched from Akane Chat (v0.8.10.6: one it cannot hand over is left out and logged). */
+async function latestAttachmentsFrom(hooks: SpeechIntentHooks, chatId: ChatId, latestRefs: readonly AttachmentRef[]): Promise<LoadedAttachment[]> {
+    if (latestRefs.length > 0 && !hooks.externalAttachment) {
+        throw new Error("Independent Character canonical attachment transport is unavailable.");
+    }
+    const latestAttachments = (await Promise.all(latestRefs.map((ref) => hooks.externalAttachment!(chatId, ref).catch((error: unknown) => {
+        console.warn(`[Attachment] ${ref.name}: could not be fetched from Akane Chat; replying without it: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    })))).filter((item): item is LoadedAttachment => item !== null);
+    if (latestAttachments.length) console.log(`[Attachment] Received ${latestAttachments.length} attachment(s) from Akane Chat: ${latestAttachments.map((item) => item.ref.name).join(", ")}`);
+    return latestAttachments;
+}
+
+/**
+ * v0.8.15.170: whether the speaking model sees images (models.json vision).
+ * v0.8.19.60: or a model of its route that sees images (the route then starts there; model-router.ts).
+ */
+function speakerSeesImages(characterId: CharacterId): boolean {
+    const speakerModel = CHARACTERS[characterId]!.model;
+    const seesImages = speakerModel instanceof ConfiguredFallbackModel
+        ? speakerModel.seesImages((provider, configuredEnvName) => getCharacterApiKey(CHARACTERS[characterId]!, provider, configuredEnvName))
+        : getModelConfig(effectiveModelId(CHARACTERS[characterId]!.config))?.vision === true;
+    return seesImages;
+}
+
+/**
+ * v0.8.19.61 Deliberate Look (as Deliberate Recall, the Character decides): the pictures attached earlier that the Character
+ * chooses to look at go with the turn, after the newest ones (deliberate-look.ts).
+ * v0.8.19.134: the files too, and those of its other chats (its records); pictures only when it sees images.
+ */
+// T125: `lookFrom`, which of the candidates (its own pictures of this chat, at once; the rest, alongside the speech).
+async function deliberatelyLooked(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory,
+    lookFrom: readonly LookCandidate[]): Promise<{ looked: LoadedAttachment[]; lookFrom: readonly LookCandidate[]; lookOutcome: LookOutcome }> {
+    const speaker = CHARACTERS[decision.characterId]!;
+    const lookOutcome: LookOutcome = { failed: false, unreadable: [] }; // v0.8.19.71 (S68-03)
+    const looked = lookFrom.length ? await runDeliberateLook({ outcome: lookOutcome, characterId: decision.characterId, chatId, name: speaker.name,
+        identity: speaker.semanticInterpretationContextForChat(chat), history, candidates: lookFrom, load: (ref, from) => hooks.externalAttachment!(lookedChat(from, chatId), ref) }) : [];
+    return { looked, lookFrom, lookOutcome };
+}
+
+/** T161 (out of deliberatelyLooked): Deliberate Look's candidates of a turn; none without a way to read the attachments. */
+function lookCandidates(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, history: ChatHistory, seesImages: boolean, exclude: readonly string[]): LookCandidate[] {
+    return hooks.externalAttachment ? allLookCandidates({ history, chatId, selfId: decision.characterId, seesImages,
+        exclude: [...exclude], titleOf: (id) => CHATS[id]?.title }) : [];
+}
+
+/** v0.8.19.59 (whether a picture reached the model could not be told from the log): the images given, and when none is given. */
+function logImagesGiven(characterId: CharacterId, images: readonly ModelImageInput[], seesImages: boolean, attached: readonly LoadedAttachment[]): void {
+    if (images.length) console.log(`[Image] ${images.length} image(s) given to the speaking model: ${images.map((image) => image.filename).join(", ")}`);
+    const unseen = seesImages ? [] : attached.filter((item) => item.image).map((item) => item.ref.name);
+    if (unseen.length) console.log(`[Image] ${CHARACTERS[characterId]!.name}: no model of the route of ${effectiveModelId(CHARACTERS[characterId]!.config)} sees images (models.json vision) with an API key, so ${unseen.join(", ")} ${unseen.length === 1 ? "is" : "are"} named only`);
+}
+
+/**
+ * v0.8.15.170: in an Akane Chat chat the Character may draw and edit PNG images (image-edit.ts); a venue's chat has no such block.
+ * v0.8.19.105 (S68-06): what it can do with images (and its image model) follows the base system prompt (imageRulesFor).
+ * v0.8.17.6: how it made its own pictures in this chat (the description or the operations), from its memory of them.
+ */
+async function imagesInChatLines(io: CharacterReplyIo, chatId: ChatId, history: ChatHistory, characterId: CharacterId): Promise<(string | null)[]> {
+    const imageNames = io.uploadAttachment && !isVenueChatId(chatId) ? [...new Set(history.flatMap((message) => (message.attachments ?? []).map((ref) => ref.name)).filter(isImageAttachmentName).reverse())] : null;
+    const ownPictures = imageNames ? await ownPicturesInChat(history, characterId) : [];
+    return [imageNames ? imagesInChatPromptLine(imageNames) : null, ownPictures.length ? ownPicturesPromptLines(ownPictures).join("\n") : null];
+}
+
+/**
+ * v0.8.22.99 (T31): the newest USER message, and its attachments when it is within the number of messages of the Live Conversation
+ * (`liveMessages`, after the boundary after sleep, as buildCognitionConversationContext takes them). One further back is not
+ * given by itself (its pictures may be opened deliberately, as any earlier one); the input budget is looked at when the reply's
+ * input is fitted (leaveOutNewestOutOfConversation).
+ */
+function newestWithinLiveWindow(chatId: ChatId, history: ChatHistory, characterId: CharacterId): { message: StoredMessage | undefined; refs: AttachmentRef[] } {
+    const message = inputMessageWithAttachments(chatId, history, characterId);
+    const profile = resolveCognitionProfile(CHARACTERS[characterId]!.config);
+    const window = profile.liveMessages > 0 ? sinceSleep(characterId, profile, history).slice(-profile.liveMessages) : [];
+    if (!message?.attachments?.length) return { message, refs: [] };
+    if (!window.some((one) => one.id === message.id)) {
+        console.log(`[Image] ${CHARACTERS[characterId]!.name}: the newest USER message is not among the last ${profile.liveMessages} messages, so its attachments are not given with it`);
+        return { message, refs: [] };
+    }
+    return { message, refs: message.attachments };
+}
+
+/** T126: which attachments are given with the turn (GivenRefs), from this reading of the chat. */
+function givenRefsOf(chatId: ChatId, history: ChatHistory, characterId: CharacterId): GivenRefs {
+    const { message, refs } = newestWithinLiveWindow(chatId, history, characterId);
+    const historical = historicalAttachmentsAskedFor(message?.content ?? "", history, refs.map((item) => item.id), message?.userId);
+    return { message, latest: refs, historical, refIds: [...refs, ...historical.refs].map((item) => item.id) };
+}
+
+/**
+ * The attachments of the turn: the USER's newest, those it named from earlier, its own pictures of this chat, and its pictures in
+ * the chat. T125: what it chooses to look at among the rest is chosen alongside its speech (lookAlongside).
+ */
+async function givenAttachments(hooks: SpeechIntentHooks, io: CharacterReplyIo, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory,
+    refs: GivenRefs): Promise<GivenAttachments> {
+    const lastUser = refs.message;
+    const latestAttachments = await latestAttachmentsFrom(hooks, chatId, refs.latest);
+    const seesImages = speakerSeesImages(decision.characterId);
+    const images: ModelImageInput[] = seesImages ? modelImagesOf(latestAttachments) : [];
+    const newestImageCount = images.length; // v0.8.22.99 (T31): the newest USER message's pictures come first
+    const resolution = await resolveHistoricalAttachments(lastUser?.content ?? "", history, refs.latest.map((item) => item.id), lastUser?.userId,
+        (ref) => hooks.externalAttachment!(chatId, ref), refs.historical);
+    // v0.8.20.7: its own pictures of this chat are before its eyes, not chosen (T125: so they are not left for the look alongside)
+    const own = lookCandidates(hooks, decision, chatId, history, seesImages, refs.refIds).filter(ownPictureHere);
+    const { looked, lookFrom, lookOutcome } = await deliberatelyLooked(hooks, decision, chatId, chat, history, own);
+    images.push(...modelImagesOf(looked));
+    logImagesGiven(decision.characterId, images, seesImages, [...latestAttachments, ...resolution.attachments]);
+    const newestSection = attachmentPromptContext(latestAttachments, seesImages);
+    const newest = lastUser && latestAttachments.length ? { messageId: lastUser.id, imageCount: newestImageCount, section: newestSection } : null;
+    const attachments = [newestSection, historicalAttachmentPromptContext(resolution.attachments, seesImages), deliberateLookNote(looked, lookFrom, lookOutcome),
+        ...(await imagesInChatLines(io, chatId, history, decision.characterId))].filter(Boolean).join("\n\n") || null;
+    return { attachments, images, newest };
+}
+
+/**
+ * T125 (v0.8.19.61 Deliberate Look, chosen alongside the speech): the pictures and files attached earlier that it chooses to look
+ * at (v0.8.19.134: the files it chose, by their text), with its note (also when it chose none). Null when there was nothing to choose.
+ */
+// T126: it starts from which attachments are given (`given`, known from the chat), not after they are read.
+async function lookAlongside(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory,
+    given: readonly string[]): Promise<LookedAlongside | null> {
+    const seesImages = speakerSeesImages(decision.characterId);
+    const listed = lookCandidates(hooks, decision, chatId, history, seesImages, given);
+    // T161: and the pictures it remembers whose content is near the conversation (deliberate-look.ts nearPictureCandidates)
+    const near = hooks.externalAttachment ? await nearPictureCandidates({ history, chatId, selfId: decision.characterId, seesImages,
+        exclude: given, titleOf: (id) => CHATS[id]?.title, listed }) : [];
+    const { looked, lookFrom, lookOutcome } = await deliberatelyLooked(hooks, decision, chatId, chat, history, [...listed.filter((item) => !ownPictureHere(item)), ...near]);
+    if (!lookFrom.length) return null;
+    const section = [historicalAttachmentPromptContext(looked.filter((item) => !item.image), seesImages), deliberateLookNote(looked, lookFrom, lookOutcome)].filter(Boolean).join("\n\n") || null;
+    return { section, images: modelImagesOf(looked), names: looked.map((item) => item.ref.name) };
+}
+
+/**
+ * v0.8.15.24: a Speech Intent decision reaches the speaking model whole, as its own decision — what woke it, why, and what it
+ * did besides speaking with the outcomes (the reminders, the calendar change it asked for, the hospital request, the chat it
+ * chose, self-continuation): one section, written by speech-intent-account.ts. An utterance no Speech Intent decided (a
+ * greeting, the opening of a chat it created) has only its private intention; a 1:1 reply has neither (direct-reply.ts).
+ * v0.8.13.2: the recovery after a cyberization. v0.8.13.53: its own research went round in circles and was stopped: said once.
+ */
+async function speechIntentContextFor(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, generationStartedMs: number): Promise<IntentContext> {
+    let intentContext = decision.account ? speechIntentAccount(decision.account, { kind: "you" })
+        : decision.topic ? "# Private speaking intention\n" + decision.topic
+            + "\nThis is not a participant utterance. Speak to the destination audience naturally; do not reveal private material merely because it was considered." : null;
+    const speakerConfig = CHARACTERS[decision.characterId]?.config;
+    const recovery = await cyberizationGenerationContext(hooks.cyberization ?? null, speakerConfig?.cyberization, speakerConfig?.sex, chatId, generationStartedMs)
+        .catch((error: unknown) => { console.error(`[Cyberization] the remark record could not be read: ${String(error)}`); return { context: null, remark: null }; });
+    if (recovery.context) intentContext = [intentContext, recovery.context].filter(Boolean).join("\n\n");
+    const researchRemark = await (hooks.researchRemark?.pending() ?? Promise.resolve(null))
+        .catch((error: unknown) => { console.error(`[ResearchLoop] the pending remark could not be read: ${String(error)}`); return null; });
+    if (researchRemark) intentContext = [intentContext, researchRemarkContext(researchRemark)].filter(Boolean).join("\n\n");
+    return { context: intentContext, recovery, researchRemark };
+}
+
+/**
+ * T125: what came to mind alongside an earlier reply of the chat and is not said yet, taken by this reply; and, unless Speech
+ * Intent woke it for that (a late recall), what it chooses to look at, chosen alongside its speech.
+ */
+function replyNoticing(hooks: SpeechIntentHooks, lanes: CognitionLaneCoordinator, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition,
+    history: ChatHistory, given: readonly string[]): ReplyNoticing {
+    const before = lanes.takeNoticedWhileSpeaking(decision.characterId, chatId);
+    if (decision.account?.triggers.some((trigger) => trigger.kind === "late-recall")) return new ReplyNoticing(before, null, false);
+    const look = timedStep("Deliberate look (alongside the speech)", () => lookAlongside(hooks, decision, chatId, chat, history, given));
+    look.catch(() => undefined); // its failure is logged where it is taken (ReplyNoticing.begin)
+    return new ReplyNoticing(before, look, true);
+}
+
+/** A 1:1 reply's context and how its answer is read (null: not a 1:1 reply). */
+function directReplyRequest(decision: SpeechIntentDecision, chatId: ChatId): DirectReplyRequest | null {
+    return decision.direct ? {
+        context: directReplyContext(CHARACTERS[decision.characterId]?.name ?? decision.characterId, chatId, decision.direct),
+        parse: (text: string) => parseDirectReply(text, decision.characterId, chatId, decision.direct!),
+    } : null;
+}
+
+/** Once it has spoken: the research remark and the cyberization remark are recorded as said. */
+async function markRemarksSaid(hooks: SpeechIntentHooks, spoken: boolean, { recovery, researchRemark }: IntentContext, chatId: ChatId): Promise<void> {
+    if (spoken && researchRemark) {
+        await hooks.researchRemark?.markSaid(researchRemark.at)
+            .catch((error: unknown) => console.error(`[ResearchLoop] the remark could not be recorded as said: ${String(error)}`));
+    }
+    if (spoken && recovery.remark) {
+        await hooks.cyberization?.markRemarked(recovery.remark.at, recovery.remark.stage, chatId)
+            .catch((error: unknown) => console.error(`[Cyberization] the remark could not be recorded: ${String(error)}`));
+    }
+}
+
+/** What the utterance came to: spoken (with a 1:1 reply's actions), or not, and why. */
+// T124: readUpTo, what the reply read after its wake (the wake those messages started is not run again for them).
+function speechGenerationOutcome(spoken: boolean, direct: DirectReplyRequest | null, failed: { message: string; refused: boolean } | null, readUpTo?: string): SpeechGenerationOutcome {
+    if (spoken) return { spoken: true, ...(direct?.result ? { actions: direct.result.actions } : {}), ...(direct?.uttered ? { reply: direct.uttered } : {}), ...(readUpTo ? { readUpTo } : {}) };
+    return unspokenOutcome(direct, failed);
+}
+
+/** Why it did not speak: a 1:1 reply's choice (silent, elsewhere, read up to), or the failure, if any. */
+function unspokenOutcome(direct: DirectReplyRequest | null, failed: { message: string; refused: boolean } | null): SpeechGenerationOutcome {
+    if (direct?.result?.silent) return { spoken: false, silent: direct.result.silent };
+    if (direct?.result?.elsewhere) return { spoken: false, elsewhere: direct.result.elsewhere }; // v0.8.15.168
+    return direct?.readUpTo ? { spoken: false, readUpTo: direct.readUpTo }
+        : { spoken: false, ...(failed ? { error: failed.message, ...(failed.refused ? { refused: true } : {}) } : {}) };
+}
+
+export async function attachSpeechIntentIndependentCharacter(
+    lanes: CognitionLaneCoordinator,
+    hooks: { stream?: (chatId: ChatId, event: StreamEvent) => void;
+        activity?: (chatId: ChatId) => () => void;
+        /** v0.8.15.19: the chat as remembered from Akane Chat (null: not a chat Akane Chat has given), and publishing an utterance. */
+        history: (chatId: ChatId) => Promise<readonly StoredMessage[] | null>;
+        externalChat?: (chatId: ChatId) => boolean;
+        externalOwnerCharacterId?: (chatId: ChatId) => string | undefined;
+        externalCommit: (draft: ExternalSpeechCommitDraft) => Promise<void>;
+        externalAttachment?: (chatId: ChatId, ref: AttachmentRef) => Promise<LoadedAttachment>;
+        /** v0.8.15.170: places a PNG the Character made in Akane Chat (image-edit.ts); absent: no image blocks are offered. */
+        externalUploadAttachment?: (chatId: ChatId, name: string, mimeType: string, bytes: Buffer) => Promise<AttachmentRef>;
+        /** v0.8.15.170: the original bytes of an attachment of the chat (the source of an edit) when it is not remembered. */
+        externalAttachmentBytes?: (chatId: ChatId, ref: AttachmentRef) => Promise<Buffer>;
+        externalSchedule?: (chatId: ChatId) => Promise<{ document: ScheduleView; timeZone: string } | null>;
+        externalScheduleChange?: (characterId: CharacterId, plan: SchedulePlan) => Promise<ScheduleOutcome>;
+        /** v0.8.19.238: the chat's lorebook (Akane Chat's). */
+        externalLorebook?: (chatId: ChatId) => Promise<readonly LorebookEntry[]>;
+        externalReminders?: { pending: (characterId: CharacterId, chatId: ChatId) => Promise<ScheduleReminder[]>; received: (characterId: CharacterId, chatId: ChatId, reminders: readonly ScheduleReminder[]) => Promise<void> };
+        turnId?: (chatId: ChatId) => string | undefined;
+        knownPeople?: (characterId: CharacterId) => KnownPerson[];
+        pendingChats?: (characterId: CharacterId) => PendingChat[];
+        selfIds?: (characterId: CharacterId) => string[];
+        createChat?: (characterId: CharacterId, request: NonNullable<SpeechIntentDecision["createChat"]>) => Promise<void>;
+        /** v0.8.13.2: the Character's cyberization record (remarks after the surgery) and its own request. */
+        cyberization?: CyberizationStore | null;
+        /** v0.8.13.53: its own research stopped by the runaway guard, to be mentioned once. */
+        researchRemark?: ResearchRemarkStore | null;
+        cyberizationRequestChoice?: (characterId: CharacterId, candidateChatIds: readonly ChatId[]) => Promise<CyberizationRequestChoice | null>;
+        requestCyberization?: (characterId: CharacterId, chatId: ChatId) => Promise<void> },
+): Promise<void> {
+    if (activeSpeech) { activeSpeech.beginShutdown(); await activeSpeech.drain(); }
+    repliesInChat.clear(); readByRepliesInChat.clear(); // T126: what the replies of the runtime before read is not this runtime's
+    independentCharacterEventNotifier = hooks.stream; canonicalAttachmentLoader = hooks.externalAttachment;
+    // v0.8.15.19: the only transport (there is no local chat).
+    const io: CharacterReplyIo = { history: hooks.history, commit: hooks.externalCommit, schedule: hooks.externalSchedule, lorebook: hooks.externalLorebook,
+        ...(hooks.externalUploadAttachment ? { uploadAttachment: hooks.externalUploadAttachment } : {}), ...(hooks.externalAttachmentBytes ? { attachmentBytes: hooks.externalAttachmentBytes } : {}) }; // v0.8.15.170
+    const runtime = new Speech(lanes, {
+        history: hooks.history,
+        externalChat: hooks.externalChat,
+        externalOwnerCharacterId: hooks.externalOwnerCharacterId,
+        externalSchedule: hooks.externalSchedule,
+        externalScheduleChange: hooks.externalScheduleChange,
+        externalReminders: hooks.externalReminders,
+        knownPeople: hooks.knownPeople, pendingChats: hooks.pendingChats, selfIds: hooks.selfIds, createChat: hooks.createChat,
+        cyberizationRequestChoice: hooks.cyberizationRequestChoice, requestCyberization: hooks.requestCyberization,
+        generate: async (decision: SpeechIntentDecision): Promise<SpeechGenerationOutcome> => {
+            const chatId = decision.targetChatId!;
+            const chat = CHATS[chatId];
+            if (!chat || !chat.participantIds.includes(decision.characterId)) return { spoken: false };
+            // The utterance's outcome (a refusal by an AI service is reported by the error event).
+            let failure: { message: string; refused: boolean } | null = null;
+            const release = hooks.activity?.(chatId);
+            try {
+                const history = await timedStep("Reading the chat", () => givenChatHistory(io, chatId));
+                // T124: the attachments are read while the reply's first steps (RAG, links, recall) run; taken before it writes.
+                const attachments = attachmentLook(chatId, decision.characterId, (read, refs) => givenAttachments(hooks, io, decision, chatId, chat, read, refs), history);
+                const noticing = replyNoticing(hooks, lanes, decision, chatId, chat, history, attachments.refs.refIds); // T125
+                const ambiguity = detectUserIdentityAmbiguity(history);
+                const generationStartedMs = Date.now();
+                const intent = await timedStep("Speech Intent context", () => speechIntentContextFor(hooks, decision, chatId, generationStartedMs));
+                const independentCharacterController = beginGenerationIn(chatId);
+                const direct = directReplyRequest(decision, chatId);
+                const trace: ReplyTrace = { turnId: hooks.turnId?.(chatId) ?? randomUUID(), speechIntentId: decision.id, wokenBy: decision.targetMessageId, ...deliberateTrace(decision) };
+                try {
+                    const spoken = await generateCharacterReply(chatId, chat, decision.characterId,
+                        (event) => {
+                            if (event.type === "error") failure = { message: event.message, refused: event.refused === true };
+                            independentCharacterEventNotifier?.(chatId, event);
+                        }, independentCharacterController.signal, lanes,
+                        // v0.8.10.5.6: Complete Memory (Direct Chat Archive) also for Characters connected to Akane Chat.
+                        // It was left out here, so it never ran after the split even when switched on.
+                        ambiguity, attachments, new DirectChatArchiveRetriever(),
+                        trace, intent.context,
+                        resolveSpeechPacing(CHARACTERS[decision.characterId]!.config, decision.activeContextKey,
+                            rankResearchActiveTopics(CHARACTERS[decision.characterId]!.config, lanes.researchSnapshot(decision.characterId)), false, generationStartedMs),
+                        io, direct, noticing);
+                    const failed = failure as { message: string; refused: boolean } | null;
+                    await markRemarksSaid(hooks, spoken, intent, chatId);
+                    return speechGenerationOutcome(spoken, direct, failed, trace.readUpTo);
+                } finally { endGenerationIn(chatId, independentCharacterController); }
+            } finally { release?.(); }
+        },
+    });
+    await runtime.initialize();
+    speeches.set(lanes, runtime); activeSpeech = runtime; typingHurry = new AbortController();
+}
+
+export async function recognizeCanonicalIndependentCharacterMessage(
+    chatId: ChatId,
+    history: readonly StoredMessage[],
+    committedId: string | undefined,
+    lanes: CognitionLaneCoordinator,
+    scheduleSpeech = true,
+    ownerCharacterIds?: readonly CharacterId[],
+): Promise<void> {
+    const chat = CHATS[chatId];
+    if (!chat) return;
+    await speeches.get(lanes)?.observe(chatId, history, committedId);
+    if (!scheduleSpeech) return;
+    const owners = ownerCharacterIds ?? chat.participantIds;
+    const context = await canonicalLaneContext(chatId, history);
+    for (const characterId of owners) {
+        if (!chat.participantIds.includes(characterId) || !CHARACTERS[characterId]) continue;
+        lanes.schedule({ characterId, chatId, history, ...context });
+    }
+}
+
+/** Each chat's greeting so far: true once it was said. */
+const firstMessageGreetings = new Map<ChatId, Promise<boolean>>();
+
+/**
+ * v0.8.10.13: an individual chat (only this Character) with no message at all — the Character speaks first, once per
+ * process, in its own words. The card's first_mes is only a reference in the private speaking intention; only the
+ * actual utterance becomes conversation and memory. Group chats and an empty first_mes: no greeting.
+ *
+ * v0.8.15.29: the greeting is done only when it was said. A new Character's first connection starts it, then Akane Chat
+ * learns the Character's producer from it and its USER joins the individual chat: that change cancels the speech in
+ * progress and the Character connects again. Before, the cancelled greeting counted as given, and it came only after a
+ * restart (often after the first conversation). Now the next connection gives it; one already said is not given again.
+ */
+export function greetEmptyIndividualChat(
+    chatId: ChatId,
+    characterId: CharacterId,
+    history: readonly StoredMessage[],
+    firstMes: string,
+    lanes: CognitionLaneCoordinator,
+): Promise<SpeechGenerationOutcome | null> | null {
+    const chat = CHATS[chatId];
+    const character = CHARACTERS[characterId];
+    const runtime = speeches.get(lanes);
+    if (!chat || !character || !runtime || chat.kind !== "individual" || chat.participantIds.length !== 1 || chat.participantIds[0] !== characterId) return null;
+    if (history.length > 0 || !firstMes.trim()) return null;
+    const earlier = firstMessageGreetings.get(chatId) ?? Promise.resolve(false);
+    const attempt = earlier.then((said) => {
+        if (said) return null;
+        console.log(`[FirstMessage] ${character.name}: greeting in ${chatId}`);
+        return runtime.greet(characterId, chatId, firstMessageGreetingTopic(chat, characterId, character.name, firstMes));
+    });
+    firstMessageGreetings.set(chatId, attempt.then((outcome) => outcome?.spoken === true, () => false));
+    return attempt;
+}
+
+/**
+ * A chat this Character created was established: it opens the conversation once, in its own words (a "speak" decision
+ * with the opening as its private speaking intention; not subject to Speech Intent's silence). The caller makes sure
+ * it happens only once.
+ */
+export function openEstablishedChat(chatId: ChatId, characterId: CharacterId, topic: string, lanes: CognitionLaneCoordinator): Promise<SpeechGenerationOutcome | null> | null {
+    const runtime = speeches.get(lanes);
+    if (!runtime || !CHATS[chatId]?.participantIds.includes(characterId) || !CHARACTERS[characterId]) return null;
+    console.log(`[ChatCreate] ${CHARACTERS[characterId]!.name}: opening the conversation in ${chatId}`);
+    return runtime.greet(characterId, chatId, topic, false);
+}
+
+export function beginSpeechIntentShutdown(): void { hurrySpeechTyping(); activeSpeech?.beginShutdown(); }
+/**
+ * v0.8.13.61: when the Character is asked to stop, a reply it is typing is not typed on to the
+ * end: the rest is shown at once and sent. A reply still being written is typed at once when it is finished.
+ */
+export function hurrySpeechTyping(): void { typingHurry.abort(); }
+/** v0.8.15.72: a chat that stopped being one of the Character's (a venue's thread) is forgotten by the speech decisions' bookkeeping. */
+export function forgetSpeechChat(chatId: ChatId): void { activeSpeech?.forgetChat(chatId); }
+export async function waitForSpeechQueuesIdle(): Promise<void> { await activeSpeech?.drain(); }

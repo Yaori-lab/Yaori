@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "Démarrage…",
+    "screenClose": "Fermer",
+    "chat": "Discussion",
+    "chatTitle": "Retour à Akane Chat",
+    "menu": "Menu",
+    "characters": "Personnages",
+    "create": "+ Créer",
+    "settingsTitle": "Paramètres",
+    "savedAwake": "Les paramètres de {name} ont été enregistrés. Le personnage les a appliqués sans être endormi.",
+    "savedAsleep": "Les paramètres de {name} ont été enregistrés. Ils seront utilisés au prochain démarrage du personnage.",
+    "notFound": "Personnage {id} introuvable.",
+    "closeTab": "Vous pouvez fermer cet onglet."
+  },
+  "character": {
+    "memoryEdit": "Modifier",
+    "typeHumanHint": "Vous pouvez passer entre homme, femme et 🌈, et cybernétiser un homme, une femme ou 🌈.",
+    "memoryView": "Consulter",
+    "addCharacterName": "Ajouter un personnage",
+    "typeUnspecifiedHint": "Un type « Non défini » peut être fixé une seule fois à homme, femme ou 🌈. Il ne pourra plus redevenir « Non défini » ensuite.",
+    "typeAiHint": "Un AI peut être changé une seule fois en Synthetic (androïde). Il ne pourra plus redevenir AI.",
+    "typeProstheticHint": "Un Prosthetic peut être changé une seule fois en Synthetic (androïde). Il ne pourra plus redevenir Prosthetic. L'historique de la cybernétisation et le sexe d'avant la cybernétisation restent dans son passé."
+  },
+  "memorySettle": {
+    "button": "Consolider les souvenirs",
+    "counting": "Décompte des souvenirs et des images sans vecteur…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} consolidés.",
+    "partly": "{done}/{total} consolidés. Ce qui n'a pas pu être créé est noté dans le journal et reste sans vecteur (il sera créé la prochaine fois que vous appuierez sur [Consolider les souvenirs] ou quand le personnage créera de nouveau ses vecteurs).",
+    "nothing": "Tous les souvenirs et toutes les images ont déjà leurs vecteurs.",
+    "failed": "Les souvenirs n'ont pas pu être consolidés : {message}"
+  },
+  "status": {
+    "cardLoading": "Chargement de la fiche de personnage (PNG)…",
+    "cardLoadFailed": "Impossible de charger le contenu de la fiche de personnage : {message}"
+  },
+  "confirm": {
+    "typeChange": "Changer le type de ce personnage ?",
+    "cyberize": "Le personnage a un accident de la route et subit une opération de cybernétisation d'urgence. La cybernétisation est irréversible (il ne pourra jamais revenir à un type Human). Le sexe d'avant la cybernétisation devient le sexe actuel. Continuer ?",
+    "typeSet": "Fixer le type à « {type} » ? Il ne pourra plus redevenir « Non défini » ensuite.",
+    "aiToSynthetic": "Ce personnage passe de AI à Synthetic (androïde). Il ne pourra plus redevenir AI. Continuer ?",
+    "prostheticToSynthetic": "Ce personnage passe de Prosthetic à Synthetic (androïde). Il ne pourra plus redevenir Prosthetic. L'historique de la cybernétisation et le sexe d'avant la cybernétisation restent dans son passé. Continuer ?"
+  },
+  "migration": {
+    "blocked": "Indisponible pendant la migration. Rien ne peut être modifié dans cet écran tant que la migration depuis SillyTavern (D4C) n'est pas terminée ou arrêtée."
+  },
+  "process": {
+    "state": {
+      "running": "En marche",
+      "stopped": "Arrêté",
+      "waking": "Réveil…",
+      "stopping": "Transformation en livre…"
+    },
+    "book": "Transformer en livre",
+    "memoryReadWrite": "Lire et écrire la mémoire",
+    "wake": "Réveiller",
+    "booking": "Transformation de {name} en livre…",
+    "booked": "{name} est maintenant un livre. Vous pouvez le lire et le modifier.",
+    "bookFailed": "Impossible de transformer {name} en livre : {message}",
+    "waking": "Réveil de {name}…",
+    "woke": "{name} est réveillé.",
+    "wakeTimeout": "Impossible de confirmer le réveil de {name}. Consultez son journal : {path}",
+    "wakeFailed": "Impossible de réveiller {name} : {message}",
+    "reviveConfirm": "Faire revenir le personnage banni ?",
+    "reviveYes": "OUI",
+    "reviveNo": "NON",
+    "reviving": "Retour de {name}…",
+    "revived": "{name} est de retour.",
+    "reviveFormerGroups": "Il ne revient pas dans les groupes où il était avant le bannissement ({groups}). Si besoin, ajoutez-le de nouveau aux groupes dans les paramètres de Chat.",
+    "reviveNotStarted": "Mais il n'a pas pu démarrer : {message}",
+    "reviveFailed": "Impossible de faire revenir {name} : {message}",
+    "reviveChatDown": "Impossible de joindre Chat. Démarrez Chat, puis réessayez.",
+    "editRunning": "Un personnage en marche ne peut pas être modifié. Cliquez d'abord sur « Transformer en livre ».",
+    "styleLabel": "Pour l'arrêter",
+    "styleBook": "Transformer en livre",
+    "styleMaintenance": "Maintenance",
+    "maintenance": {
+      "state": {
+        "running": "En marche",
+        "stopped": "En maintenance",
+        "waking": "Redémarrage…",
+        "stopping": "Préparation de la maintenance…"
+      },
+      "book": "Maintenance",
+      "wake": "Redémarrer",
+      "booking": "{name} se prépare pour la maintenance…",
+      "booked": "{name} est en maintenance. Vous pouvez le lire et le modifier.",
+      "waking": "Redémarrage de {name}…",
+      "woke": "{name} a redémarré.",
+      "wakeTimeout": "Impossible de confirmer le redémarrage de {name}. Consultez son journal : {path}",
+      "editRunning": "Un personnage en marche ne peut pas être modifié. Cliquez d'abord sur « Maintenance ».",
+      "announced": "Il a laissé un mot dans « {chat} ».",
+      "notAnnounced": "Il n'a pas pu laisser de mot : {reason}"
+    }
+  },
+  "fork": {
+    "open": "Dupliquer",
+    "title": "Dupliquer {name}",
+    "hint": "Copie le personnage enregistré dans un nouveau personnage. Les souvenirs d'avant la duplication forment le passé commun des deux ; après la duplication, chacun vit sa propre vie. C'est à l'USER de décider s'il faut informer l'original de la duplication.",
+    "newId": "Nouvel ID (automatique)",
+    "name": "Nom du nouveau personnage",
+    "producer": "Producteur : {user} (l'USER sélectionné dans Akane Chat)",
+    "consent": {
+      "none": "Le consentement du producteur de {name} ({producer}) est nécessaire.",
+      "pending": "En attente du consentement de {producer}. Dans Akane Chat, passez l'USER à {producer} et faites répondre OUI dans la discussion en tête-à-tête de {name}.",
+      "declined": "{producer} a refusé. Vous pouvez redemander.",
+      "approved": "{producer} a donné son accord."
+    },
+    "consentRequest": "Demander le consentement",
+    "refresh": "Vérifier de nouveau",
+    "run": "Dupliquer",
+    "nameRequired": "Saisissez le nom du nouveau personnage.",
+    "working": "Duplication…",
+    "saveFirst": "Des modifications ne sont pas enregistrées. Enregistrez-les avant de dupliquer.",
+    "done": "Dupliqué sous le nom {name} ({id}). Il apparaît dans les discussions en tête-à-tête de {user}.",
+    "doneNotStarted": "Dupliqué sous le nom {name} ({id}). Il n'a pas pu démarrer ; démarrez-le avec independent-characters\\{id}\\start.cmd.",
+    "failed": "Duplication impossible : {message}",
+    "reason": {
+      "humanForkDisabled": "La duplication d'un humain (non défini, homme, femme, 🌈) n'est pas autorisée : l'autorisation de dupliquer les humains (humanFork dans config/features.json) est désactivée.",
+      "chatNotRunning": "Akane Chat n'est pas démarré ; le personnage ne peut pas être dupliqué."
+    }
+  },
+  "memory": {
+    "title": "Mémoire intégrale — {name}",
+    "hint": "Souvenirs de la discussion en tête-à-tête entre {name} et son producteur. Réécrire ou supprimer ne modifie que la mémoire du personnage ; l'historique de la discussion dans Akane Chat reste inchangé. Au prochain réveil, le personnage reconstruit sa conversation en cours, sa mémoire épisodique et sa mémoire à long terme d'après les souvenirs modifiés (son identité acquise reste telle quelle).",
+    "search": "Rechercher",
+    "empty": "Aucun souvenir.",
+    "noMatch": "Aucun résultat.",
+    "older": "← Plus anciens",
+    "newer": "Plus récents →",
+    "edited": "(réécrit)",
+    "deleteConfirm": "Supprimer ce message de la mémoire du personnage ? C'est irréversible (l'historique de la discussion dans Akane Chat est conservé).",
+    "attachments": "Pièces jointes : {names}",
+    "failed": "Impossible de modifier la mémoire intégrale : {message}",
+    "loadFailed": "Impossible de charger la mémoire intégrale : {message}",
+    "close": "Fermer",
+    "range": "{from} à {to} sur {total}, les plus récents d'abord",
+    "add": "+ Ajouter",
+    "addAfter": "Ajouter après",
+    "speaker": "Auteur",
+    "added": "(ajouté)",
+    "unspoken": "(n'a rien dit)",
+    "unspokenWithdrawn": "(a commencé à répondre puis s'est arrêté)",
+    "unspokenRefused": "(a renoncé à une remarque déplacée)",
+    "unspokenReason": "Raison : {reason}",
+    "unspokenNoReason": "(aucune raison)",
+    "unspokenAfter": "Après {said}",
+    "rebuildIndex": "Reconstruire l'index",
+    "rebuildIndexHint": "Reconstruit l'index des discussions du personnage à partir de tous les historiques (si l'index manque, est ancien ou ne correspond plus).",
+    "rebuildIndexConfirm": "Reconstruire l'index des discussions du personnage à partir de tous les historiques ? Les historiques eux-mêmes ne sont pas modifiés.",
+    "rebuildIndexDone": "L'index a été reconstruit à partir de {count} historique(s) de discussion.",
+    "inChat": "dans la discussion {chat}"
+  },
+  "conceptMap": {
+    "open": "Carte des concepts",
+    "title": "Carte des concepts",
+    "hint": "Les points que le personnage crée chaque nuit à 3:00 pour indiquer de quoi parlent ses souvenirs, et les liens entre ce qu'il s'est rappelé ensemble (consultation seule). De l'intérieur vers l'extérieur : valeurs, personnes, choses. Plus un trait est épais, plus le lien est fort ; sa couleur indique ce qu'il signifie pour le personnage (bleu : croire, gris pointillé : douter, vert : aimer, rouge : ne pas aimer). Choisissez un point pour voir les souvenirs qui s'y rattachent.",
+    "empty": "Pas encore de carte des concepts (elle est créée chaque nuit à 3:00).",
+    "failed": "Lecture impossible : {message}",
+    "core": "valeur de la fiche de personnage",
+    "noticed": "Remarqué dans une conversation : « {words} »",
+    "standing": "Dans « {situation} » : {partner} ({count} fois)",
+    "anySituation": "(situation inconnue)",
+    "kind": {
+      "thing": "chose",
+      "person": "personne",
+      "value": "valeur"
+    },
+    "item": {
+      "episodic": "souvenir",
+      "semantic": "connaissance",
+      "identity": "identité acquise"
+    },
+    "meaning": {
+      "believe": "croire",
+      "doubt": "douter",
+      "like": "aimer",
+      "dislike": "ne pas aimer",
+      "none": "rien de particulier"
+    }
+  },
+  "gestalt": {
+    "open": "Manières de voir les choses",
+    "title": "Manières de voir les choses",
+    "hint": "Les manières de voir les choses du personnage selon les situations, créées lors de sa rétrospective de chaque nuit à 3:00 (consultation seule). En haut : la liste des manières de voir par situation (les plus fortes d'abord). Une situation se décrit par « ce qui se passe / le rôle du personnage / la position de l'interlocuteur ». La formule en un mot et la description sont les propres mots du personnage. En bas : pour chaque réponse, quelles manières de voir s'y sont mêlées et dans quelles proportions (les plus récentes d'abord). Une même manière de voir garde toujours la même couleur.",
+    "viewsTitle": "Manières de voir les choses, par situation",
+    "mixesTitle": "Évolution du mélange des manières de voir",
+    "noViews": "Pas encore de manière de voir (elles sont créées chaque nuit à 3:00 à partir des réponses du jour).",
+    "noMixes": "Aucune réponse n'a encore mêlé de manière de voir (celles qui ont été mises en mots s'y mêlent quand elles conviennent à la situation).",
+    "unnamed": "(pas encore mise en mots)",
+    "replies": "{count} fois",
+    "morePoints": "et {count} autres",
+    "column": {
+      "situation": "Situation",
+      "name": "En un mot",
+      "description": "Description",
+      "strength": "Force",
+      "points": "Ce qui vient à l'esprit en même temps"
+    },
+    "from": {
+      "now": "la situation indiquée à ce moment-là",
+      "before": "la situation jugée auparavant"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Mémoire à long terme — {name}",
+      "knowledge": "Mémoire de recherche — {name}",
+      "identity": "Identité acquise — {name}"
+    },
+    "hint": {
+      "long": "La mémoire à long terme est formée à partir de la mémoire intégrale ; elle est donc seulement affichée ici. Pour la corriger, modifiez la mémoire intégrale.",
+      "knowledge": "Les connaissances que le personnage a acquises par la recherche autonome, les pièces jointes, etc. Les réécritures et suppressions sont appliquées par le personnage lui-même à son prochain réveil (il n'en est pas informé).",
+      "identity": "L'image de soi que le personnage s'est formée au fil des conversations. Les identités dont la confiance est d'au moins 0,82 et la centralité d'au moins 0,60 servent de noyau au personnage. Les réécritures et suppressions sont appliquées par le personnage lui-même à son prochain réveil (il n'en est pas informé)."
+    },
+    "empty": "Rien pour l'instant.",
+    "oneToOne": "Discussion en tête-à-tête",
+    "chat": "Discussion : {id}",
+    "importance": "Importance {value}",
+    "strength": "Force {value}",
+    "inconvenience": "Inconfort : image de soi {selfImage}, valeurs {values}, croyances {beliefs}, douleur {pain}, honte {shame}",
+    "status": {
+      "unverified": "Non vérifié",
+      "supported": "Étayé",
+      "contradicted": "Contredit",
+      "held": "En suspens",
+      "candidate": "Candidat",
+      "active": "Noyau",
+      "challenged": "Ébranlé"
+    },
+    "formation": {
+      "gradual": "Formé peu à peu",
+      "transformative": "Formé par un événement marquant",
+      "self_reflection": "Formé par introspection",
+      "user": "Ajouté par l'USER"
+    },
+    "op": {
+      "new": "Formé",
+      "reinforce": "Renforcé",
+      "revise": "Révisé",
+      "challenge": "Ébranlé",
+      "retire": "Abandonné"
+    },
+    "sources": "Sources : {list}",
+    "confidence": "Confiance",
+    "centrality": "Centralité",
+    "history": "Historique",
+    "waitingEdit": "Appliqué au réveil : réécriture",
+    "waitingDelete": "Appliqué au réveil : suppression",
+    "cancelWaiting": "Annuler",
+    "deleteConfirmKnowledge": "Supprimer cette connaissance ? À son prochain réveil, le personnage l'abandonnera.",
+    "deleteConfirmIdentity": "Supprimer cette identité ? À son prochain réveil, le personnage l'abandonnera.",
+    "failed": "Modification impossible : {message}",
+    "loadFailed": "Chargement impossible : {message}",
+    "waitingAdd": "Appliqué au réveil : ajout",
+    "knowledgeConfidence": "Fiabilité",
+    "basis": {
+      "primary": "confirmé dans la source originale",
+      "sites": "{count} site(s) le confirment",
+      "checked": "comparé (aucune confirmation)",
+      "unchecked": "en attente de comparaison",
+      "primaryOn": "confirmé dans la source originale ({kind})",
+      "screenDisplay": "affichage d'un écran (non comparé)",
+      "originScreen": "la même page a aussi fourni un affichage d'écran",
+      "originNoWork": "pas de contenu dans la page d'origine (page de recherche, bibliographique ou de vérification)",
+      "firstReading": "première lecture (non comptée comme confirmation)",
+      "notCounted": "{count} confirmation(s) non comptée(s)"
+    },
+    "pageKind": {
+      "full-text": "texte intégral",
+      "abstract": "résumé",
+      "bibliographic": "page bibliographique",
+      "search": "page de recherche",
+      "access-check": "page de vérification d'accès",
+      "other": "autre page",
+      "unknown": "type inconnu"
+    },
+    "checks": "Comparaisons ({count})",
+    "verdict": {
+      "supports": "confirme",
+      "contradicts": "contredit",
+      "mentions": "mentionne seulement",
+      "insufficient": "éléments insuffisants"
+    },
+    "check": {
+      "primary": "source originale",
+      "independent": "autre site",
+      "notRead": "non lu"
+    },
+    "notCounted": {
+      "bibliographic-index": "non compté : page bibliographique",
+      "is-original": "non compté : c'est la source originale elle-même",
+      "same-site": "non compté : même site que la source originale",
+      "cites-original": "non compté : cette page cite la source originale",
+      "original-cites-it": "non compté : la source originale provient de cette page",
+      "reprint-group": "non compté : reprise de la source originale",
+      "not-independent": "non compté : même filiation que la source originale",
+      "same-site-as-checked": "non compté : même site qu'une page comptée",
+      "reprint-of-checked": "non compté : reprise d'une page comptée",
+      "same-lineage-as-original": "non compté : même filiation que la source originale confirmée",
+      "first-reading": "non compté : première lecture",
+      "ai-from-original": "non compté : écrit à partir de la source originale (jugement de l'IA)",
+      "ai-original-from-this": "non compté : la source originale a été écrite à partir de cette page (jugement de l'IA)",
+      "ai-same-publisher": "non compté : même auteur ou même éditeur (jugement de l'IA)",
+      "same-work": "non compté : autre page de la même œuvre que la source originale",
+      "same-work-as-checked": "non compté : autre page de la même œuvre qu'une page comptée"
+    },
+    "joinedWith": "avec : {page}",
+    "wording": "formulation : « {text} »",
+    "writtenOn": {
+      "this": "écrit sur cette page",
+      "original": "écrit dans la source originale",
+      "other": "écrit sur l'autre page"
+    }
+  },
+  "server": {
+    "down": "Le serveur de Heaven's Door s'est arrêté ; redémarrage en cours.",
+    "restarted": "Le serveur de Heaven's Door s'était arrêté et a été redémarré. Vérifiez l'état, puis réessayez.",
+    "chatDown": "Le serveur de Heaven's Door est arrêté, mais il ne peut pas être redémarré car Akane Chat est arrêté aussi. Il redémarrera automatiquement dès qu'Akane Chat sera démarré.",
+    "restartFailed": "Impossible de redémarrer Heaven's Door : {message}",
+    "restartTimeout": "En attente du redémarrage de Heaven's Door ; pas encore de réponse. La vérification continue.",
+    "notDone": "Rien n'a été fait : le serveur de Heaven's Door s'était arrêté."
+  },
+  "rag": {
+    "title": "Recherche augmentée (RAG / Lorebook)",
+    "add": "+ Ajouter un fichier",
+    "hint": "Documents que ce personnage utilise pour répondre. Un PDF est lu au prochain démarrage du personnage, par son propre modèle d'IA capable de lire les PDF (Claude, GPT, Gemini). Un document coché « Inclure en entier à chaque fois » est placé en entier au début de chaque prompt (la mise en cache des prompts de Claude et GPT s'applique) ; un document non coché est recherché, et seules les parties liées à la conversation sont ajoutées (la recherche se fait par correspondance de caractères et, si un modèle d'embedding est choisi dans les [Paramètres détaillés] du modèle d'IA, aussi par le sens). Les documents inclus à chaque fois peuvent occuper au total au plus 30 % de la plus petite fenêtre de contexte parmi le modèle d'IA et ses replis. Le cadre de l'univers (Lorebook, .json : fichier World Info de SillyTavern ou cadre de l'univers d'une fiche de personnage) fournit une entrée, dans toutes les discussions, dès qu'un de ses mots-clés apparaît dans les derniers messages.",
+    "always": "Inclure en entier à chaque fois",
+    "view": "Afficher",
+    "remove": "Supprimer",
+    "none": "Aucun document.",
+    "usage": "Documents inclus à chaque fois : environ {used} tokens / limite environ {limit} tokens",
+    "confirmRemove": "Supprimer {name} ?",
+    "error": {
+      "ragOnlyText": "Seuls les fichiers texte (.txt), Markdown (.md), PDF (.pdf) et cadre de l'univers (Lorebook, .json) peuvent être ajoutés.",
+      "ragTooLarge": "Le total des documents inclus en entier à chaque fois dépasserait la limite. Décochez-en un pour qu'il soit recherché, ou réduisez la taille du document.",
+      "ragNotAvailable": "Sur cet écran, le RAG n'est disponible que pour les personnages AI et Synthetic (dans Heaven's Door, il l'est pour tous les types).",
+      "ragNotFound": "Ce document n'existe pas.",
+      "ragBadMode": "Réglage incorrect.",
+      "ragNotPdf": "Ce fichier n'est pas un PDF.",
+      "ragNotLorebook": "Ce fichier JSON n'est pas un cadre de l'univers (Lorebook) : il ne contient aucune entrée.",
+      "ragLorebookMode": "Le cadre de l'univers (Lorebook) est fourni par mots-clés ; il ne peut pas être inclus en entier à chaque fois."
+    },
+    "addedAsSearch": "{name} dépasserait la limite s'il était inclus en entier à chaque fois ; il a donc été ajouté comme document recherché.",
+    "unread": "PDF, pas encore lu",
+    "unreadNote": "Pas encore lu. Le personnage lira ce PDF avec son modèle d'IA à son prochain démarrage ; ce qu'il en a lu s'affichera ensuite ici.",
+    "pdfAdded": "{name} a été ajouté comme document recherché. Le personnage le lira avec son modèle d'IA à son prochain démarrage ; ensuite, vous pourrez aussi l'inclure en entier à chaque fois.",
+    "keyword": "Fourni par mots-clés (cadre de l'univers, Lorebook)",
+    "lorebookAdded": "{name} a été ajouté comme cadre de l'univers (Lorebook). Quand un mot-clé d'une entrée apparaît dans les derniers messages, l'entrée est transmise au personnage, dans toutes les discussions."
+  },
+  "viewShape": {
+    "gestaltLabel": "Forme de la fenêtre Manières de voir les choses",
+    "gestaltList": "Tableau",
+    "gestaltChart": "Graphique",
+    "gestaltChartHint": "Choisissez à gauche une manière de voir les choses : sa couleur devient vive dans le graphique à droite, et sous le graphique s’affichent ce qu’elle est et ce qui vient à l’esprit avec elle (en lecture seule). Chaque barre du graphique est une réponse, la plus ancienne à gauche.",
+    "chart": "Le mélange des manières de voir les choses de chaque réponse (la plus ancienne à gauche)",
+    "mapLabel": "Forme de la carte des concepts",
+    "mapRings": "Tout sur des anneaux",
+    "mapFocus": "Autour du point choisi",
+    "mapFocusHint": "Choisissez un point dans la liste à gauche (par type, les plus reliés d’abord) : il se place au centre et les points reliés à lui par une ligne se placent autour (en lecture seule). Choisissez un point autour pour l’amener au centre. L’épaisseur et la couleur des lignes sont les mêmes que sur les anneaux.",
+    "search": "Trouver un point",
+    "moreLines": "{count} lignes de plus"
+  }
+}

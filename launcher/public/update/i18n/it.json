@@ -1,0 +1,38 @@
+{
+    "title": "Aggiornamento di Yaori",
+    "note": "Chiudere questa schermata non interrompe l'aggiornamento.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Cartella da aggiornare: {target} (a v{to})",
+    "stages": {
+        "starting-page": "Preparazione…",
+        "finding": "Ricerca della versione più recente…",
+        "downloading": "Download in corso…",
+        "unpacking": "Estrazione in corso…",
+        "checking": "Verifica che l'aggiornamento sia possibile (non è stato ancora modificato nulla)…",
+        "stopping-this": "Arresto di Yaori in questa cartella…",
+        "updating": "Aggiornamento in corso (arresto dello Yaori in uso e sostituzione dei programmi)…",
+        "starting": "Avvio in corso…",
+        "waiting-app": "In attesa dell'avvio della chat…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Trascorso {time}",
+    "done": "Aggiornato a v{to}.",
+    "upToDate": "Questa è la versione più recente (v{version}).",
+    "moving": "Passaggio alla chat…",
+    "fromDownloads": "Impossibile raggiungere GitHub: aggiornato dallo ZIP nella cartella Download: {file}",
+    "notAnswering": "La chat non risponde ancora. Attendi qualche istante e premi [Apri la chat], oppure avviala con start-all nella cartella che usavi finora.",
+    "failed": "Impossibile completare l'aggiornamento.",
+    "log": "Registro: {path}",
+    "openChat": "Apri la chat",
+    "back": "Indietro",
+    "errors": {
+        "noRelease": "Impossibile trovare la versione più recente (GitHub non è raggiungibile oppure non è stata pubblicata alcuna versione) e nella cartella Download ({folder}) non c'è uno Yaori-v<versione>.zip più recente di questa versione. Metti lo ZIP della nuova versione nella cartella Download e riprova, oppure estrailo, avvialo con il suo start-all e premi [Aggiorna Yaori] nella sua prima pagina delle impostazioni. Non è stato modificato nulla.",
+        "download": "Il download non è riuscito e nella cartella Download ({folder}) non c'è uno Yaori-v<versione>.zip più recente di questa versione. Controlla la rete e riprova, oppure metti lo ZIP della nuova versione nella cartella Download e riprova. Non è stato modificato nulla.",
+        "unpack": "Impossibile estrarre lo ZIP scaricato. Non è stato modificato nulla.",
+        "check": "La verifica ha trovato un problema. Non è stato modificato nulla.",
+        "stopThis": "Impossibile arrestare Yaori in questa cartella. Non è stato aggiornato nulla.",
+        "update": "L'aggiornamento non è riuscito. È stata ripristinata la versione precedente, che resta arrestata. Controlla il registro, poi avviala con start-all nella cartella che usavi finora.",
+        "start": "L'aggiornamento è completato, ma non è stato possibile avviare Yaori. Avvialo con start-all nella cartella che usavi finora.",
+        "other": "Errore imprevisto."
+    }
+}

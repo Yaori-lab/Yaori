@@ -1,0 +1,1264 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { spawn } = require('node:child_process');
+const { serverDir, SERVER_DIRS } = require('./install-layout.js');
+const localLaunch = require('./local-launch.js'); // v0.8.16.1
+const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
+const starting = require('./starting-window.js'); // v0.8.19.168
+
+const VERSION = '0.8.23.69';
+function parseArgs(argv) {
+    const options = {
+        configPath: null,
+        dryRun: false,
+        shutdown: false,
+        baseDir: null,
+    };
+
+    for (let i = 0; i < argv.length; i += 1) {
+        const arg = argv[i];
+        if (arg === '--dry-run') {
+            options.dryRun = true;
+            continue;
+        }
+        if (arg === '--shutdown') {
+            options.shutdown = true;
+            continue;
+        }
+        if (arg === '--config') {
+            const value = argv[i + 1];
+            if (!value) throw new Error('--config requires a path');
+            options.configPath = value;
+            i += 1;
+            continue;
+        }
+        // T196: the Launcher folder of the installation to work on, when it is not this one (Deploy stops an installation with the
+        // Launcher of the release it updates to: deploy.js launcherCommand).
+        if (arg === '--base') {
+            const value = argv[i + 1];
+            if (!value) throw new Error('--base requires a path');
+            options.baseDir = path.resolve(value);
+            i += 1;
+            continue;
+        }
+        throw new Error(`Unknown argument: ${arg}`);
+    }
+
+    return options;
+}
+
+function validPort(value, label) {
+    if (!Number.isSafeInteger(value) || value < 1 || value > 65535) {
+        throw new Error(`${label} must be an integer from 1 to 65535`);
+    }
+    return value;
+}
+
+function positiveInteger(value, label) {
+    if (!Number.isSafeInteger(value) || value <= 0) {
+        throw new Error(`${label} must be a positive integer`);
+    }
+    return value;
+}
+
+function assertKnownFields(value, fields, location) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        throw new Error(`${location}: must be an object.`);
+    }
+    for (const key of Object.keys(value)) {
+        if (!fields.includes(key)) throw new Error(`${location}: unknown field '${key}'.`);
+    }
+}
+
+const SETTINGS_FIELDS = ['schemaVersion', 'paths', 'entrypoint', 'autoStart', 'consoleWindows', 'shutdown'];
+// v0.8.10.5: console windows of the Characters and of the screens (Akane Chat, LLM Activity, Heaven's Door,
+// Crazy Diamond, Gold Experience, D4C): "hidden" or "visible". Akane Chat, Heaven's Door and Crazy Diamond read the same setting.
+const CONSOLE_WINDOW_FIELDS = ['characters', 'screens'];
+const CONSOLE_WINDOW_VALUES = ['hidden', 'visible'];
+// v0.8.10.3: Akane Chat and the Characters always start; the other screens start only when wanted
+// (from Akane Chat's menu), unless autoStart turns them on here.
+// v0.8.18.0: Crazy Diamond is gone (taken into Akane Chat): no autoStart and no path of it (the update's merge drops them).
+const AUTO_START_FIELDS = ['llmActivity', 'heavensDoor'];
+// v0.8.19.1: Gold Experience (v0.8.10.17 to v0.8.19.0; it created the Characters) is a part of Heaven's Door: no path of it (the
+// update's merge drops it). A creation in progress finishes or rolls back when Heaven's Door stops.
+// D4C (the SillyTavern migration) likewise is only started from Akane Chat's menu; its path is needed to stop it.
+const PATH_FIELDS = ['llmActivity', 'akaneChat', 'independentCharacters', 'heavensDoor', 'd4c'];
+const SHUTDOWN_FIELDS = ['timeoutMs', 'pollIntervalMs', 'requestTimeoutMs'];
+
+/** v0.8.20.16 (loadConfig, 16, in units of meaning): `paths` names every program's folder. */
+function checkPaths(paths, location) {
+    assertKnownFields(paths, PATH_FIELDS, `${location} paths`);
+    for (const key of PATH_FIELDS) {
+        if (typeof paths[key] !== 'string' || !paths[key].trim()) {
+            throw new Error(`${location} paths.${key} must be a non-empty string`);
+        }
+    }
+}
+/** v0.8.20.16: `autoStart`, true or false for each program started with start-all. */
+function checkedAutoStart(autoStart, location) {
+    assertKnownFields(autoStart, AUTO_START_FIELDS, `${location} autoStart`);
+    for (const key of AUTO_START_FIELDS) {
+        if (typeof autoStart[key] !== 'boolean') throw new Error(`${location} autoStart.${key} must be true or false`);
+    }
+    return Object.fromEntries(AUTO_START_FIELDS.map((key) => [key, autoStart[key]]));
+}
+/** v0.8.20.16: `consoleWindows`, "hidden" or "visible" for each kind of program. */
+function checkedConsoleWindows(consoleWindows, location) {
+    assertKnownFields(consoleWindows, CONSOLE_WINDOW_FIELDS, `${location} consoleWindows`);
+    for (const key of CONSOLE_WINDOW_FIELDS) {
+        if (!CONSOLE_WINDOW_VALUES.includes(consoleWindows[key])) throw new Error(`${location} consoleWindows.${key} must be "hidden" or "visible"`);
+    }
+    return Object.fromEntries(CONSOLE_WINDOW_FIELDS.map((key) => [key, consoleWindows[key]]));
+}
+/**
+ * config/settings.json is the only Launcher configuration file. Strict schema: unknown fields are
+ * rejected, every value is required, and nothing is defaulted. A missing file is an error.
+ */
+function loadConfig(baseDir, explicitConfigPath = null) {
+    const configPath = explicitConfigPath
+        ? path.resolve(baseDir, explicitConfigPath)
+        : path.join(baseDir, 'config', 'settings.json');
+    const location = explicitConfigPath ? configPath : 'config/settings.json';
+
+    const parsed = storedFile.storedJson(configPath, storedFile.storedObject); // v0.8.20.16 (R10): the one entry
+    if (parsed === null) throw new Error(`[Config] required settings.json is missing: ${configPath}`);
+    assertKnownFields(parsed, SETTINGS_FIELDS, location);
+    if (parsed.schemaVersion !== 1) {
+        throw new Error(`${location} schemaVersion is not supported: ${String(parsed.schemaVersion)}`); // v0.8.22.1: names the file, as the other errors of the settings do
+    }
+
+    checkPaths(parsed.paths, location);
+
+    if (typeof parsed.entrypoint !== 'string' || !parsed.entrypoint.trim()) {
+        throw new Error(`${location} entrypoint must be a non-empty string`);
+    }
+    const entrypoint = parsed.entrypoint.trim();
+
+    const autoStart = checkedAutoStart(parsed.autoStart, location);
+    const consoleWindows = checkedConsoleWindows(parsed.consoleWindows, location);
+
+    assertKnownFields(parsed.shutdown, SHUTDOWN_FIELDS, `${location} shutdown`);
+    const shutdown = Object.fromEntries(SHUTDOWN_FIELDS.map((key) => [key, positiveInteger(parsed.shutdown[key], `${location} shutdown.${key}`)]));
+
+    return {
+        configPath,
+        entrypoint,
+        autoStart,
+        consoleWindows,
+        shutdown,
+        paths: Object.fromEntries(
+            PATH_FIELDS.map((key) => [key, path.resolve(baseDir, parsed.paths[key])]),
+        ),
+    };
+}
+
+function isDirectory(target) {
+    try {
+        return fs.statSync(target).isDirectory();
+    } catch {
+        return false;
+    }
+}
+
+function isFile(target) {
+    try {
+        return fs.statSync(target).isFile();
+    } catch {
+        return false;
+    }
+}
+
+function enumerateIndependentCharacters(characterRoot, entrypoint) {
+    if (!isDirectory(characterRoot)) {
+        return {
+            characters: [],
+            warnings: [`Characters folder not found: ${characterRoot}`],
+        };
+    }
+
+    const characters = [];
+    const warnings = [];
+    const names = fs.readdirSync(characterRoot, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+        .map((entry) => entry.name)
+        .sort((a, b) => a.localeCompare(b, 'en'));
+
+    for (const name of names) {
+        const cwd = path.join(characterRoot, name);
+        const startPath = path.join(cwd, entrypoint);
+        if (!isFile(startPath)) {
+            warnings.push(`Skipped Character folder without ${entrypoint}: ${cwd}`);
+            continue;
+        }
+        characters.push({
+            kind: 'independentCharacter',
+            name,
+            cwd,
+            entrypoint,
+        });
+    }
+
+    return { characters, warnings };
+}
+
+/**
+ * v0.8.18.0 (a BANned Character is not started; it stays a target of the update): the Characters
+ * Akane Chat has BANned (its config/independent-characters.json `banned`). v0.8.20.16 (R10): a registry that cannot be read is
+ * an error and nothing is started (it was a warning and BANned nothing: the BANned Characters were started).
+ */
+/**
+ * v0.8.19.158 (a Character checked Always on is never stopped automatically; a server without a screen ends after a while):
+ * the Characters set always on in Akane Chat's registry (`instances[].alwaysOn`). v0.8.20.16 (R10): a registry that cannot be read
+ * is an error and that stop does nothing (it was a warning and none: the Characters set always on were stopped too).
+ */
+function alwaysOnCharacterIds(akaneChatDir) {
+    const { instances } = storedRegistry(akaneChatDir);
+    return new Set(instances.filter((entry) => entry.alwaysOn === true).map((entry) => entry.instanceId));
+}
+/**
+ * v0.8.20.16 (R10): Akane Chat's registration of the Characters (config/independent-characters.json) through the one entry: its
+ * `instances` (the list Akane Chat requires) and `banned` (a list, or not there). No file: no Character registered. A file that
+ * cannot be read, or whose lists are no lists, is an error naming it. It was a warning and "none": without a screen everything
+ * was stopped, the Characters set always on too, and at a start the BANned Characters were started.
+ */
+function storedRegistry(akaneChatDir) {
+    const file = path.join(akaneChatDir, 'config', 'independent-characters.json');
+    return storedFile.storedJson(file, registryLists) ?? { instances: [], banned: [] };
+}
+/** For the entry: the two lists of the registration (the reason is thrown). */
+function registryLists(value) {
+    const registry = storedFile.storedObject(value);
+    if (!Array.isArray(registry.instances)) throw new Error('"instances" is not a list');
+    if (registry.banned !== undefined && !Array.isArray(registry.banned)) throw new Error('"banned" is not a list');
+    const banned = registry.banned ?? [];
+    registry.instances.forEach((entry, index) => registered(entry, `instances[${index}]`));
+    banned.forEach((entry, index) => registered(entry, `banned[${index}]`));
+    return { instances: registry.instances, banned };
+}
+/** One Character of the registration has its ID (the reason is thrown: an entry without one is not passed over). */
+function registered(entry, where) {
+    if (!entry || typeof entry !== 'object' || typeof entry.instanceId !== 'string' || !entry.instanceId) throw new Error(`"${where}.instanceId" is not a Character's ID`);
+    if (entry.alwaysOn !== undefined && typeof entry.alwaysOn !== 'boolean') throw new Error(`"${where}.alwaysOn" is not true or false`);
+}
+/** v0.8.19.158: Akane Chat runs stop-all with YAORI_STOP_SCREENLESS=1 when no screen has been open for ten minutes. */
+function screenlessAsked(env = process.env) { return { screenless: env.YAORI_STOP_SCREENLESS === '1' }; }
+/**
+ * v0.8.19.158: the stop plan; without a screen (options.screenless) the Characters set always on are left out of it (`kept`).
+ */
+function shutdownPlanFor(config, options) {
+    const plan = buildShutdownPlan(config);
+    if (!options.screenless) return { ...plan, kept: [] };
+    const always = alwaysOnCharacterIds(config.paths.akaneChat);
+    const kept = plan.items.filter((item) => item.kind === 'independentCharacter' && always.has(item.name));
+    const keep = (items) => items.filter((item) => !kept.includes(item));
+    return { ...plan, items: keep(plan.items), stages: plan.stages.map((stage) => ({ ...stage, items: keep(stage.items) })), kept };
+}
+/** v0.8.19.158: the local servers stop after everything, unless a Character set always on was kept (it may use them). */
+async function localServersAfter(plan, options) {
+    if (!plan.kept.length) return stopLocalServers(options);
+    const lines = [...plan.kept.map((item) => `KEEP independentCharacter ${item.name} (always on)`), 'KEEP localServers (a Character always on may use them)'];
+    return { lines, stopped: 0, alreadyStopped: 0, failures: 0 };
+}
+
+function bannedCharacterIds(akaneChatDir) {
+    const { banned } = storedRegistry(akaneChatDir);
+    return new Set(banned.map((entry) => entry.instanceId));
+}
+
+function makeModuleItem(kind, label, cwd, entrypoint) {
+    return {
+        kind,
+        name: label,
+        cwd,
+        entrypoint,
+        available: isDirectory(cwd) && isFile(path.join(cwd, entrypoint)),
+    };
+}
+
+/**
+ * v0.8.13.61: Linux is supported. settings.json names the Windows entry ("start.cmd"); on Linux every component ships the
+ * same script as start.sh next to it, so the launcher starts that one. Windows is unchanged (the setting as it is).
+ */
+function launchEntrypoint(entrypoint, platform = process.platform) {
+    if (platform === 'win32') return entrypoint;
+    return /\.cmd$/iu.test(entrypoint) ? entrypoint.replace(/\.cmd$/iu, '.sh') : entrypoint;
+}
+
+function buildLaunchPlan(config, platform = process.platform) {
+    const warnings = [];
+    const items = [];
+    const entrypoint = launchEntrypoint(config.entrypoint, platform);
+
+    if (config.autoStart.llmActivity) items.push(makeModuleItem('llmActivity', 'AI Model Activity', config.paths.llmActivity, entrypoint));
+    items.push(makeModuleItem('akaneChat', 'Akane Chat', config.paths.akaneChat, entrypoint));
+
+    const independent = enumerateIndependentCharacters(config.paths.independentCharacters, entrypoint);
+    warnings.push(...independent.warnings);
+    const banned = bannedCharacterIds(config.paths.akaneChat), skipped = [];
+    for (const item of independent.characters) {
+        if (banned.has(item.name)) { skipped.push(`BANned Character not started: ${item.name}`); continue; }
+        items.push({ ...item, available: true });
+    }
+
+    if (config.autoStart.heavensDoor) items.push(makeModuleItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, entrypoint));
+
+    for (const item of items) {
+        if (item.available === false) {
+            warnings.push(`Module start entry not found: ${item.name} (${path.join(item.cwd, item.entrypoint)})`);
+        }
+    }
+
+    return { items, warnings, skipped };
+}
+
+function parseEnvFile(text) {
+    const values = new Map();
+    for (const rawLine of text.replace(/^\uFEFF/u, '').split(/\r?\n/u)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const index = line.indexOf('=');
+        if (index <= 0) continue;
+        const key = line.slice(0, index).trim();
+        let value = line.slice(index + 1).trim();
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+            value = value.slice(1, -1);
+        }
+        values.set(key, value);
+    }
+    return values;
+}
+
+function independentCharacterPort(cwd) {
+    const envPath = path.join(cwd, '.env');
+    const envText = storedFile.storedText(envPath); // v0.8.20.16 (R10): the one entry
+    if (envText === null) {
+        throw new Error(`Character .env not found: ${envPath}`);
+    }
+    const values = parseEnvFile(envText);
+    const raw = (values.get('YAORI_CHARACTER_PORT') ?? '').trim();
+    // v0.8.15.19 (B40, no default): every Character's .env names its port.
+    if (!raw) throw new Error(`YAORI_CHARACTER_PORT is not set in ${envPath}`);
+    if (!/^\d{1,5}$/u.test(raw)) {
+        throw new Error(`YAORI_CHARACTER_PORT is invalid in ${envPath}`);
+    }
+    return validPort(Number.parseInt(raw, 10), `YAORI_CHARACTER_PORT in ${envPath}`);
+}
+
+/**
+ * Each fixed service owns its port in its own config/settings.json; Launcher only reads it to know
+ * where to send the shutdown request and which listening process to wait for. Only the one port key
+ * is read here; the service validates the rest of its file strictly at its own startup.
+ */
+function servicePort(serviceDir, key, label) {
+    const file = path.join(serviceDir, 'config', 'settings.json');
+    let parsed;
+    try { parsed = storedFile.storedJson(file, storedFile.storedObject); } // v0.8.20.16 (R10): the one entry
+    catch (error) {
+        throw new Error(`${label} settings.json is unreadable: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (parsed === null) throw new Error(`${label} settings.json is missing: ${file}`);
+    return validPort(parsed.ports?.[key], `${label} config/settings.json ports.${key}`);
+}
+
+function shutdownItem(kind, name, cwd, port) {
+    return {
+        kind,
+        name,
+        cwd,
+        host: '127.0.0.1',
+        port,
+        shutdownPath: '/api/admin/shutdown',
+    };
+}
+
+function buildShutdownPlan(config) {
+    const warnings = [];
+    const errors = [];
+
+    const requiredModules = [
+        ['heavensDoor', "Heaven's Door", config.paths.heavensDoor],
+        ['akaneChat', 'Akane Chat', config.paths.akaneChat],
+        ['llmActivity', 'AI Model Activity', config.paths.llmActivity],
+    ];
+    for (const [, label, cwd] of requiredModules) {
+        if (!isDirectory(cwd)) errors.push(`Required module directory not found for shutdown: ${label} (${cwd})`);
+    }
+    if (!isDirectory(config.paths.independentCharacters)) {
+        errors.push(`Characters folder not found for shutdown: ${config.paths.independentCharacters}`);
+    }
+
+    const independent = enumerateIndependentCharacters(config.paths.independentCharacters, config.entrypoint);
+    warnings.push(...independent.warnings);
+    const characterItems = [];
+    for (const character of independent.characters) {
+        try {
+            characterItems.push(shutdownItem(
+                'independentCharacter',
+                character.name,
+                character.cwd,
+                independentCharacterPort(character.cwd),
+            ));
+        } catch (error) {
+            errors.push(error instanceof Error ? error.message : String(error));
+        }
+    }
+
+    const fixedPort = (dir, key, label) => {
+        try { return servicePort(dir, key, label); }
+        catch (error) { errors.push(error instanceof Error ? error.message : String(error)); return null; }
+    };
+    const heavensDoor = shutdownItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, fixedPort(config.paths.heavensDoor, 'heavensDoor', "Heaven's Door"));
+    const akaneChat = shutdownItem('akaneChat', 'Akane Chat', config.paths.akaneChat, fixedPort(config.paths.akaneChat, 'akaneChat', 'Akane Chat'));
+    const llmActivity = shutdownItem('llmActivity', 'AI Model Activity', config.paths.llmActivity, fixedPort(config.paths.llmActivity, 'llmActivity', 'AI Model Activity'));
+    // v0.8.19.167: AI Model Activity leaves its standby on its address (its screen's POWER icon then starts everything again)
+    llmActivity.shutdownPath = '/api/admin/shutdown?standby=1';
+
+    // v0.8.19.1: Heaven's Door creates the Characters (Gold Experience until v0.8.19.0): it stops before the Characters and Akane
+    // Chat, as Gold Experience did (a creation in progress finishes or rolls back).
+    // D4C stops first of all (a migration in progress stops after the item it is writing; it resumes later), when installed.
+    const d4c = isDirectory(config.paths.d4c)
+        ? shutdownItem('d4c', 'D4C', config.paths.d4c, fixedPort(config.paths.d4c, 'd4c', 'D4C'))
+        : null;
+    const allItems = [...(d4c ? [d4c] : []), heavensDoor, ...characterItems, akaneChat, llmActivity];
+    const endpoints = new Map();
+    for (const item of allItems) {
+        if (item.port === null) continue; // already reported as a settings error
+        const endpoint = `${item.host}:${item.port}`;
+        const existing = endpoints.get(endpoint);
+        if (existing) {
+            errors.push(`Shutdown endpoint collision: ${existing.name} and ${item.name} both use ${endpoint}`);
+        } else {
+            endpoints.set(endpoint, item);
+        }
+    }
+
+    return {
+        warnings,
+        errors,
+        items: allItems,
+        stages: [
+            ...(d4c ? [{ name: 'd4c', label: 'D4C', items: [d4c] }] : []),
+            { name: 'heavensDoor', label: "Heaven's Door", items: [heavensDoor] },
+            { name: 'independentCharacters', label: 'Characters', items: characterItems },
+            { name: 'akaneChat', label: 'Akane Chat', items: [akaneChat] },
+            { name: 'llmActivity', label: 'AI Model Activity', items: [llmActivity] },
+        ],
+    };
+}
+
+function consoleHiddenFor(item, consoleWindows) {
+    if (!consoleWindows) return false;
+    return (item.kind === 'independentCharacter' ? consoleWindows.characters : consoleWindows.screens) === 'hidden';
+}
+
+/**
+ * v0.8.10.5.1: a hidden console. A detached cmd.exe has no console, so Windows would give the node.exe started by
+ * start.cmd a new, visible console. PowerShell's Start-Process -WindowStyle Hidden creates cmd.exe with its own
+ * hidden console instead; the PowerShell step runs without a window, and the started cmd.exe is not tied to the
+ * Launcher. (Same as console-windows.ts in Akane Chat, Heaven's Door and Crazy Diamond.) T180: the PowerShell step is the one
+ * the local servers are started by (local-launch.js hiddenStartPowerShell), for cmd.exe and the start.cmd.
+ */
+function hiddenCmdPowerShell(directory, script) {
+    return localLaunch.hiddenStartPowerShell(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', script], directory);
+}
+
+/** v0.8.22.1 (launchItem, 14, in units of meaning): one start, by the platform and by whether its console is hidden. */
+function launchItem(item, options = {}) {
+    const platform = options.platform || process.platform;
+    // v0.8.10.5: a hidden console tells start.cmd not to wait for a key press on errors (YAORI_HIDDEN_CONSOLE).
+    const hidden = consoleHiddenFor(item, options.consoleWindows);
+    const env = { ...process.env, ...options.itemEnv }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added)
+    if (hidden) env.YAORI_HIDDEN_CONSOLE = '1';
+    else delete env.YAORI_HIDDEN_CONSOLE;
+    if (platform !== 'win32') return launchOnLinux(item, env, options);
+    return hidden ? launchHiddenOnWindows(item, env, options) : launchVisibleOnWindows(item, env, options);
+}
+/** A start that could not be made is reported instead of ending the Launcher (v0.8.10.5.2). */
+function reportStartError(child, item) {
+    if (typeof child.once === 'function') child.once('error', (error) => { console.error(`ERROR ${item.kind} ${item.name}: could not be started: ${error.message}`); process.exitCode = 1; });
+}
+/**
+ * v0.8.13.61 (Linux): no console windows. The component's start.sh runs under /bin/sh (so a lost executable bit
+ * does not matter) in its own session (detached), not tied to the launcher; its output is in its data/log/console.txt.
+ */
+function launchOnLinux(item, env, options) {
+    const child = (options.spawnFn || spawn)(options.shell || '/bin/sh', [item.entrypoint], { cwd: item.cwd, detached: true, stdio: 'ignore', env });
+    reportStartError(child, item);
+    if (typeof child.unref === 'function') child.unref();
+    return child;
+}
+/** Windows, a hidden console: the Launcher waits for these short PowerShell steps (they are not unref'd) before it exits. */
+function launchHiddenOnWindows(item, env, options) {
+    const child = (options.spawnFn || spawn)('powershell.exe', hiddenCmdPowerShell(item.cwd, item.entrypoint), { cwd: item.cwd, stdio: 'ignore', windowsHide: true, env });
+    reportStartError(child, item);
+    return child;
+}
+/** Windows, a console of its own. */
+function launchVisibleOnWindows(item, env, options) {
+    const comspec = options.comspec || process.env.ComSpec || 'cmd.exe';
+    const child = (options.spawnFn || spawn)(comspec, ['/d', '/s', '/c', item.entrypoint], { cwd: item.cwd, detached: true, stdio: 'ignore', windowsHide: false, env });
+    if (typeof child.unref === 'function') child.unref();
+    return child;
+}
+
+function formatTimestamp(date = new Date()) {
+    return date.toISOString();
+}
+
+function writeLatestLog(baseDir, lines) {
+    // v0.8.13.63: one log folder, data/log, next to console.txt (there was a second, data/logs).
+    const logDir = path.join(baseDir, 'data', 'log');
+    fs.mkdirSync(logDir, { recursive: true });
+    const logPath = path.join(logDir, 'launcher-latest.log');
+    fs.writeFileSync(logPath, `${lines.join('\n')}\n`, 'utf8');
+    return logPath;
+}
+
+/**
+ * v0.8.13.32: whether a planned item already runs, asked of the program's own lock, the same one that refuses a second
+ * start: a Character's ownership/lock.sqlite, a screen's data/instance/lock.sqlite (instance-lock.ts). It is held from
+ * the very start of the program until it ends (the operating system drops it then), so a program still starting counts
+ * as running and another program using the same port does not. Taken and let go at once when free; a program starting
+ * at that moment waits for it (1 second). null: free (or no lock yet: never started here).
+ * Returns { role, pid } of the holder when it is held (each may be undefined when not recorded).
+ */
+const INSTANCE = path.join('data', 'instance');
+const LOCK_LOCATIONS = { independentCharacter: 'ownership', llmActivity: INSTANCE, akaneChat: INSTANCE, heavensDoor: INSTANCE, d4c: INSTANCE };
+/** v0.8.13.34: the app name each screen writes into its holder.json (instance-lock.ts). */
+// v0.8.19.157: the holders' names in data/instance/holder.json (the program's; AI Model Activity is the name shown)
+const EXPECTED_APPS = { llmActivity: 'LLM Activity', akaneChat: 'Akane Chat', heavensDoor: "Heaven's Door", d4c: 'D4C' };
+let sqliteModule = null;
+function loadSqlite() {
+    if (sqliteModule) return sqliteModule;
+    // Node.js 22 prints an "experimental" notice for SQLite; it says nothing about the Launcher.
+    const emit = process.emitWarning;
+    process.emitWarning = (warning, ...rest) => {
+        if (/SQLite is an experimental feature/u.test(String(warning?.message ?? warning))) return;
+        emit.call(process, warning, ...rest);
+    };
+    try { sqliteModule = require('node:sqlite'); } finally { process.emitWarning = emit; }
+    return sqliteModule;
+}
+
+function lockHolder(item, options = {}) {
+    if (options.lockHolderFn) return options.lockHolderFn(item);
+    const location = LOCK_LOCATIONS[item.kind];
+    if (!location) return null;
+    const directory = path.join(item.cwd, location);
+    const file = path.join(directory, 'lock.sqlite');
+    if (!isFile(file)) return null;
+    const { DatabaseSync } = loadSqlite();
+    const db = new DatabaseSync(file);
+    let busy = false;
+    try {
+        db.exec('PRAGMA busy_timeout=0;');
+        db.exec('PRAGMA journal_mode=OFF;');
+        db.exec('BEGIN EXCLUSIVE;');
+        db.exec('ROLLBACK;');
+    } catch (error) {
+        const code = Number(error?.errcode) & 0xff;
+        if (code !== 5 && code !== 6) throw error;
+        busy = true;
+    } finally {
+        try { db.close(); } catch { /* holds nothing */ }
+    }
+    return busy ? describeHolder(item.kind, directory) : null;
+}
+
+/**
+ * Who holds it: { role, pid, app } as the holder recorded it (v0.8.13.34: stop-all uses pid and app to know which
+ * process to ask; starting uses it for the log only). Fields it could not read are undefined.
+ */
+function describeHolder(kind, directory) {
+    try {
+        if (kind !== 'independentCharacter') {
+            const raw = JSON.parse(fs.readFileSync(path.join(directory, 'holder.json'), 'utf8'));
+            return { role: 'runtime', pid: Number.isSafeInteger(raw.pid) && raw.pid > 0 ? raw.pid : undefined, app: typeof raw.app === 'string' ? raw.app : undefined };
+        }
+        const marker = fs.readdirSync(directory).find((entry) => /^[1-9][0-9]*$/u.test(entry));
+        if (!marker) return { role: undefined, pid: undefined };
+        const raw = JSON.parse(fs.readFileSync(path.join(directory, marker), 'utf8'));
+        return { role: typeof raw.role === 'string' ? raw.role : undefined, pid: Number(marker) };
+    } catch {
+        return { role: undefined, pid: undefined };
+    }
+}
+
+/** v0.8.13.32: Launcher lines on the screen: ERROR lines through console.error (so they are [ERROR] in console.txt and in "Recent errors"), WARN lines through console.warn. */
+function printLogLines(lines, logPath) {
+    printLines(lines);
+    console.log(`log=${logPath}`);
+}
+function printLines(lines) {
+    for (const line of lines) {
+        if (line.startsWith('ERROR ')) console.error(line);
+        else if (line.startsWith('WARN ')) console.warn(line);
+        else console.log(line);
+    }
+}
+
+/**
+ * v0.8.16.1 (the product is portable, so the local servers have no autostart; start-all starts the local LLM too, through the Launcher): servers/local/launch.json names the local servers set up on this PC (the image
+ * server, the Ollama servers and the balancer, the BGE-M3 sparse server, SearXNG; local-launch.js). start-all starts
+ * every entry that does not run (its health does not answer and no process of its last start is alive), before the
+ * product's programs; stop-all stops every entry after them. No file: nothing was set up on this PC, nothing is done.
+ */
+function localServersDir(baseDir) { return serverDir(path.resolve(baseDir, '..'), SERVER_DIRS.local); }
+
+/**
+ * v0.8.19.163 ("HTTP 502": the balancer of the GPUs ran on, the Ollama servers behind it had ended): a local server found running
+ * is not started again, but the parts of it that ended (its commands whose recorded process is gone, local-launch.js endedSteps) are.
+ */
+async function keptLocalServer(launch, resolved, key, entry, state, deps) {
+    const ended = launch.endedSteps ? launch.endedSteps(resolved, deps.isPidAlive) : [];
+    if (!ended.length) return { lines: [`RUNNING localServer ${key} ${entry.label}${state.healthy ? '' : ' (starting)'} (not started again)`], failed: false };
+    const all = launch.restartSteps(resolved, ended, deps);
+    const lines = [`RESTART localServer ${key} ${entry.label}: the parts that had ended (${ended.map((index) => resolved.start[index].command).join(', ')}) pid=${ended.map((index) => all[index]).join(',')}`];
+    const parts = await partsOnTheirWay(launch, resolved, key, entry, all, await launch.confirmStart(resolved, all, deps), deps); // v0.8.22.93 (T78)
+    return { lines: [...lines, ...parts.lines], failed: parts.failed };
+}
+
+/**
+ * v0.8.22.93 (T78: after the OS restarted by itself in the night, the local LLM of the LAN answered nothing; start-all had said
+ * START): right after a start, the parts of a server that ended at once while the others run (the balancer of the GPUs, its port
+ * taken) make it an ERROR, not a START. When Ollama's own app holds the port (an update of Ollama puts its sign-in shortcut back),
+ * it is ended as the setup ends it and those parts are started once again (Q46-A). `started`: confirmStart's answer for `pids`.
+ * { lines, failed }.
+ */
+async function partsOnTheirWay(launch, resolved, key, entry, pids, started, deps) {
+    let check = started;
+    let ended = endedIndexes(pids, check, resolved);
+    // v0.8.17.2: a server that ends right after its start (its settings of an earlier version refused, its program missing)
+    // is an error here, not a START (it was reported as started while nothing listened); v0.8.22.93: so are its parts started again
+    if (!check.healthy && !check.alive.length) return { lines: [`ERROR localServer ${key} ${entry.label}: ended right after it was started (pid=${pids.join(',')}); its log in ${resolved.dir} says why (when its settings are of an earlier version, run its setup again)`], failed: true, pids };
+    if (check.healthy || !ended.length) return { lines: [], failed: false, pids };
+    const holder = await launch.portHolder(resolved, deps);
+    const freed = holder === 'ollama' ? launch.stopOllamaApp(deps) : null;
+    if (!freed) return { lines: [partsEndedLine(resolved, key, entry, ended, holder, deps)], failed: true, pids };
+    const lines = freed.map((said) => `WARN localServer ${key} ${entry.label}: ${said}`);
+    const again = launch.restartSteps(resolved, ended, deps);
+    check = await launch.confirmStart(resolved, again, deps);
+    ended = endedIndexes(again, check, resolved);
+    if (check.healthy || (check.alive.length && !ended.length)) return { lines: [...lines, `RESTART localServer ${key} ${entry.label}: the parts that had ended, after the port was freed, pid=${again.join(',')}`], failed: false, pids: again };
+    return { lines: [...lines, partsEndedLine(resolved, key, entry, ended.length ? ended : again.map((_, index) => index), await launch.portHolder(resolved, deps), deps)], failed: true, pids: again };
+}
+/**
+ * v0.8.22.93 (T78): the indexes of the parts whose process has ended (none when every one has: that is the server ending; none when
+ * the record does not hold one process per command, as endedSteps: which command a process was cannot be told).
+ */
+function endedIndexes(pids, check, resolved) {
+    if (!check.alive.length || pids.length !== resolved.start.length) return [];
+    return pids.map((pid, index) => (check.alive.includes(pid) ? -1 : index)).filter((index) => index >= 0);
+}
+/** v0.8.22.93 (T78): the ERROR line of parts that ended at once, with who holds the server's port. */
+function partsEndedLine(resolved, key, entry, ended, holder, deps) {
+    const port = new URL(resolved.health).port;
+    const commands = ended.map((index) => resolved.start[index].command).join(', ');
+    const linux = (deps.platform || process.platform) !== 'win32';
+    const why = holder === 'ollama' ? `port ${port} is held by Ollama's own ${linux ? 'service (turn it off: sudo systemctl disable --now ollama, or run the local LLM\'s setup again)' : 'app or server, not started by start-all (end it, or run the local LLM\'s setup again)'}`
+        : holder === 'other' ? `port ${port} is held by another program` : `nothing answers on port ${port}; its log in ${resolved.dir} says why`;
+    return `ERROR localServer ${key} ${entry.label}: ${commands} ended right after it was started while the rest runs: ${why}`;
+}
+/**
+ * v0.8.22.93 (R24: startLocalServers, 23, by its parts): one local server of launch.json: kept when it runs (its ended parts
+ * started again), else started and confirmed on its way. { outcome: 'started' | 'running' | 'failed', lines }.
+ */
+async function startLocalServer(launch, resolved, key, entry, deps) {
+    try {
+        const state = await launch.state(resolved, deps);
+        if (state.running) {
+            const kept = await keptLocalServer(launch, resolved, key, entry, state, deps);
+            return { outcome: kept.failed ? 'failed' : 'running', lines: kept.lines };
+        }
+        const lines = [];
+        const pids = launch.startEntry(resolved, { ...deps, log: (line) => lines.push(line) });
+        const check = await launch.confirmStart(resolved, pids, deps);
+        const parts = await partsOnTheirWay(launch, resolved, key, entry, pids, check, deps); // v0.8.22.93 (T78)
+        if (parts.failed) return { outcome: 'failed', lines: [...lines, ...parts.lines] };
+        return { outcome: 'started', lines: [...lines, ...parts.lines, `START localServer ${key} ${entry.label} pid=${parts.pids.join(',')} health=${entry.health}${check.healthy ? '' : ' (starting: its health does not answer yet, a model loading)'}`] }; // v0.8.22.95 (T81)
+    } catch (error) {
+        return { outcome: 'failed', lines: [`ERROR localServer ${key} ${entry.label}: ${error instanceof Error ? error.message : String(error)}`] };
+    }
+}
+async function startLocalServers(options = {}) {
+    const baseDir = options.baseDir || __dirname;
+    const localDir = options.localDir || localServersDir(baseDir);
+    const launch = options.localLaunch || localLaunch;
+    const lines = [];
+    const count = { started: 0, running: 0, failed: 0 };
+    let file;
+    try { file = launch.readLaunchFile(localDir); } catch (error) { lines.push(`ERROR local servers: ${error instanceof Error ? error.message : String(error)}`); return { lines, started: 0, running: 0, failures: 1 }; }
+    if (!file) return { lines, started: 0, running: 0, failures: 0 };
+    for (const [key, entry] of Object.entries(file.servers)) {
+        const resolved = launch.resolveEntry(entry, { localDir, node: options.node || process.execPath });
+        if (options.dryRun) { lines.push(`PLAN localServer ${key} ${entry.label}: ${resolved.start.map((step) => [step.command, ...step.args].join(' ')).join(' ; ')}`); continue; }
+        const one = await startLocalServer(launch, resolved, key, entry, options.localDeps || {});
+        lines.push(...one.lines);
+        count[one.outcome] += 1;
+    }
+    lines.push(`localServers started=${count.started} running=${count.running} failures=${count.failed} planned=${Object.keys(file.servers).length}`);
+    return { lines, started: count.started, running: count.running, failures: count.failed };
+}
+
+/** T196 (T54, stopLocalServers 20 in units of meaning): the stop of one local server: { line, outcome } (stopped, alreadyStopped or failed). */
+async function stopLocalServer(launch, resolved, key, entry, deps) {
+    try {
+        const state = await launch.state(resolved, deps);
+        if (!state.running) return { line: `ALREADY_STOPPED localServer ${key} ${entry.label}`, outcome: 'alreadyStopped' };
+        const result = await launch.stopEntry(resolved, deps);
+        const after = await launch.state(resolved, deps);
+        if (after.running) return { line: `ERROR localServer ${key} ${entry.label}: still runs after the stop (asked=${result.asked}, ended=${result.ended.join(',') || 'none'})`, outcome: 'failed' };
+        return { line: `STOPPED localServer ${key} ${entry.label} asked=${result.asked}${result.ended.length ? ` ended=${result.ended.join(',')}` : ''}`, outcome: 'stopped' };
+    } catch (error) {
+        return { line: `ERROR localServer ${key} ${entry.label}: ${error instanceof Error ? error.message : String(error)}`, outcome: 'failed' };
+    }
+}
+async function stopLocalServers(options = {}) {
+    const baseDir = options.baseDir || __dirname;
+    const localDir = options.localDir || localServersDir(baseDir);
+    const launch = options.localLaunch || localLaunch;
+    const lines = [];
+    const count = { stopped: 0, alreadyStopped: 0, failed: 0 };
+    let file;
+    try { file = launch.readLaunchFile(localDir); } catch (error) { lines.push(`ERROR local servers: ${error instanceof Error ? error.message : String(error)}`); return { lines, stopped: 0, alreadyStopped: 0, failures: 1 }; }
+    if (!file) return { lines, stopped: 0, alreadyStopped: 0, failures: 0 };
+    for (const [key, entry] of Object.entries(file.servers)) {
+        const resolved = launch.resolveEntry(entry, { localDir, node: options.node || process.execPath });
+        if (options.dryRun) { lines.push(`PLAN_STOP localServer ${key} ${entry.label}: ${entry.stop.kind}`); continue; }
+        const one = await stopLocalServer(launch, resolved, key, entry, options.localDeps || {});
+        lines.push(one.line);
+        count[one.outcome] += 1;
+    }
+    lines.push(`localServers stopped=${count.stopped} alreadyStopped=${count.alreadyStopped} failures=${count.failed}`);
+    return { lines, stopped: count.stopped, alreadyStopped: count.alreadyStopped, failures: count.failed };
+}
+
+/** v0.8.20.16: what a start will start, from the Launcher's settings and Akane Chat's registration of the Characters (read once). */
+function launchPlanFor(options, read) {
+    const baseDir = options.baseDir || __dirname;
+    const config = read.config = loadConfig(baseDir, options.configPath || null); // read.config: the settings, when it is the registration that stops the plan
+    return { baseDir, config, plan: buildLaunchPlan(config, options.platform || process.platform) };
+}
+/** The program that holds an item's lock, or null; a lock that could not be asked is a warning (started as before: the program itself refuses a second start). */
+function holderOrNull(item, options, logLines) {
+    try { return lockHolder(item, options); }
+    catch (error) {
+        logLines.push(`WARN ${item.kind} ${item.name}: could not check whether it runs: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    }
+}
+/** An item whose lock is held: 'failed' when Heaven's Door's editor has a Character's folder, else 'running' (not started again). */
+function heldItem(item, holder, logLines) {
+    const pid = holder.pid ? ` pid=${holder.pid}` : '';
+    if (item.kind === 'independentCharacter' && holder.role === 'heavens-door') {
+        // Heaven's Door's editor has the folder: the Character cannot start until it is closed.
+        logLines.push(`ERROR ${item.kind} ${item.name}: its folder is in use by Heaven's Door's editor${pid}; close the editor and start it again`);
+        return 'failed';
+    }
+    logLines.push(`RUNNING ${item.kind} ${item.name}${pid} (not started again)`);
+    return 'running';
+}
+/** One item of the plan, its line in the log: 'failed', 'planned' (a dry run), 'running' or 'launched'. */
+function startPlanned(item, config, options, logLines) {
+    if (item.available === false) { logLines.push(`SKIP ${item.kind} ${item.name}`); return 'failed'; }
+    if (options.dryRun) { logLines.push(`PLAN ${item.kind} ${item.name} cwd=${item.cwd} entry=${item.entrypoint}`); return 'planned'; }
+    const holder = holderOrNull(item, options, logLines);
+    if (holder) return heldItem(item, holder, logLines);
+    try {
+        const child = launchItem(item, { ...options, consoleWindows: config.consoleWindows });
+        logLines.push(`START ${item.kind} ${item.name} pid=${String(child.pid ?? '')} cwd=${item.cwd}`);
+        return 'launched';
+    } catch (error) {
+        logLines.push(`ERROR ${item.kind} ${item.name}: ${error instanceof Error ? error.message : String(error)}`);
+        return 'failed';
+    }
+}
+function run(options = {}) {
+    const { baseDir, config, plan } = options.planned || launchPlanFor(options, {});
+    // v0.8.13.30: what already runs is not started again (start-all while it runs used to start every Character twice;
+    // the second one stopped at once: "Character ownership is already held"). v0.8.13.32: asked of each program's own lock.
+    const logLines = [
+        `[${formatTimestamp()}] Yaori Launcher v${VERSION}`,
+        `config=${config.configPath}`,
+        `mode=${options.dryRun ? 'dry-run' : 'launch'}`,
+        ...(options.localServers ? options.localServers.lines : []), // v0.8.16.1: the local servers, started first
+    ];
+
+    for (const warning of plan.warnings) {
+        logLines.push(`WARN ${warning}`);
+    }
+    for (const line of plan.skipped ?? []) logLines.push(`SKIP ${line}`); // v0.8.18.0: the BANned Characters
+
+    // v0.8.20.16 (run, 24, in units of meaning): each item is started by startPlanned, which says what became of it
+    const counts = { launched: 0, running: 0, failed: options.localServers ? options.localServers.failures : 0, planned: 0 };
+    for (const item of plan.items) counts[startPlanned(item, config, options, logLines)] += 1;
+    const { launched, running: alreadyRunning, failed: failures } = counts;
+
+    logLines.push(`summary launched=${launched} alreadyRunning=${alreadyRunning} failures=${failures} planned=${plan.items.length}`);
+    const logPath = writeLatestLog(baseDir, logLines);
+
+    printLogLines(logLines, logPath);
+
+    return {
+        exitCode: failures > 0 ? 1 : 0,
+        launched,
+        alreadyRunning,
+        failures,
+        planned: plan.items.length,
+        logPath,
+        plan,
+    };
+}
+
+/**
+ * v0.8.13.34: which process to ask to stop, without netstat. Each program holds its lock from its first moment until it
+ * ends and records who it is (a Character: ownership/<PID> with role "runtime"; a screen: data/instance/holder.json with
+ * its PID and app name). A target is a process only when its lock is held AND the record names the app expected there;
+ * the shutdown request then carries that PID, and a process answering on the port with another PID refuses it. A port
+ * used by another application is never asked to stop, and a free lock means nothing to stop.
+ */
+function captureShutdownTargets(plan, options = {}) {
+    const errors = [];
+    const notes = [];
+    const items = plan.items.map((item) => {
+        let holder;
+        try {
+            holder = lockHolder(item, options);
+        } catch (error) {
+            errors.push(`${item.name}: could not check whether it runs: ${error instanceof Error ? error.message : String(error)}`);
+            return { ...item, pid: null };
+        }
+        if (!holder) return { ...item, pid: null };
+        if (item.kind === 'independentCharacter') {
+            // Heaven's Door's editor holds a stopped Character's folder (Heaven's Door stops in the stage before).
+            if (holder.role === 'heavens-door') { notes.push(`HELD ${item.kind} ${item.name} by Heaven's Door${holder.pid ? ` pid=${holder.pid}` : ''} (the Character is not running)`); return { ...item, pid: null }; }
+            if (holder.role !== 'runtime' || !holder.pid) { errors.push(`${item.name}: its folder is held, but not by a recorded Character process (${holder.role ?? 'unknown'}${holder.pid ? ` pid=${holder.pid}` : ''})`); return { ...item, pid: null }; }
+            return { ...item, pid: holder.pid };
+        }
+        if (holder.app !== EXPECTED_APPS[item.kind] || !holder.pid) {
+            errors.push(`${item.name}: its lock is held, but the record does not name it (app=${holder.app ?? 'unknown'}${holder.pid ? ` pid=${holder.pid}` : ''})`);
+            return { ...item, pid: null };
+        }
+        return { ...item, pid: holder.pid };
+    });
+    const byEndpoint = new Map(items.map((item) => [`${item.host}:${item.port}`, item]));
+    const stages = plan.stages.map((stage) => ({
+        ...stage,
+        items: stage.items.map((item) => byEndpoint.get(`${item.host}:${item.port}`)),
+    }));
+    return { items, stages, errors, notes };
+}
+
+/**
+ * v0.8.19.191 (AI Model Activity's screen said Disconnected while the local servers were still stopping, and a start asked then
+ * ran start-all in the middle of stop-all): AI Model Activity stops before the local servers and leaves its standby on its
+ * address (servers/llm-activity/src/standby.ts), which says "stopping" until this file, written at the very end of stop-all,
+ * is newer than the standby. Written only when AI Model Activity was running (a standby was left).
+ */
+const STOP_ALL_FINISHED_FILE = path.join('data', 'stop-all-finished.txt');
+function markStopAllFinished(items) {
+    const item = items.find((one) => one.kind === 'llmActivity' && one.pid);
+    if (!item) return false;
+    try {
+        fs.mkdirSync(path.join(item.cwd, 'data'), { recursive: true });
+        fs.writeFileSync(path.join(item.cwd, STOP_ALL_FINISHED_FILE), `${new Date().toISOString()}\n`);
+        return true;
+    } catch { return false; } // the standby then waits its limit (STOPPING_LIMIT_MS)
+}
+
+function requestShutdown(item, options = {}) {
+    const timeoutMs = positiveInteger(options.requestTimeoutMs, 'requestShutdown requestTimeoutMs');
+    return new Promise((resolve) => {
+        const req = http.request({
+            host: item.host,
+            port: item.port,
+            method: 'POST',
+            path: item.shutdownPath,
+            agent: false,
+            headers: {
+                connection: 'close',
+                'content-length': '0',
+                // v0.8.13.34: the process meant (from its lock); any other process on this port refuses (409 not_target).
+                ...(item.pid ? { 'x-yaori-target-pid': String(item.pid) } : {}),
+            },
+        }, (res) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+            res.on('end', () => resolve({
+                reachable: true,
+                statusCode: res.statusCode ?? 0,
+                body: Buffer.concat(chunks).toString('utf8'),
+            }));
+        });
+        req.setTimeout(timeoutMs, () => {
+            const error = new Error(`Shutdown request timed out after ${timeoutMs}ms`);
+            error.code = 'ETIMEDOUT';
+            req.destroy(error);
+        });
+        req.on('error', (error) => resolve({
+            reachable: false,
+            statusCode: 0,
+            body: '',
+            error,
+        }));
+        req.end();
+    });
+}
+
+function isPidAlive(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch (error) {
+        if (error && error.code === 'EPERM') return true;
+        if (error && error.code === 'ESRCH') return false;
+        return false;
+    }
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * v0.8.13.34: a target has ended when its lock is released (the operating system releases it when the process ends; a
+ * Character lets it go after its memories are written) or is held by another process.
+ */
+async function waitForExit(item, options = {}) {
+    const timeoutMs = positiveInteger(options.timeoutMs, 'waitForExit timeoutMs');
+    const pollIntervalMs = positiveInteger(options.pollIntervalMs, 'waitForExit pollIntervalMs');
+    const sleepFn = options.sleepFn || sleep;
+    const ended = () => {
+        try {
+            const holder = lockHolder(item, options);
+            return !holder || (holder.pid !== undefined && holder.pid !== item.pid);
+        } catch {
+            return !isPidAlive(item.pid);
+        }
+    };
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        if (ended()) return true;
+        await sleepFn(pollIntervalMs);
+    }
+    return ended();
+}
+
+function responseCanMeanShutdownStarted(response) {
+    if (!response.reachable) return true;
+    return response.statusCode === 202 || response.statusCode === 503;
+}
+
+async function shutdownStage(stage, config, logLines, options = {}) {
+    if (stage.items.length === 0) {
+        logLines.push(`STAGE ${stage.label}: no targets`);
+        return { ok: true, stopped: 0, alreadyStopped: 0, failures: 0 };
+    }
+
+    logLines.push(`STAGE ${stage.label}: begin`);
+    let alreadyStopped = 0;
+    const active = [];
+    for (const item of stage.items) {
+        if (item.pid === null) {
+            alreadyStopped += 1;
+            logLines.push(`ALREADY_STOPPED ${item.kind} ${item.name} endpoint=${item.host}:${item.port}`);
+        } else {
+            active.push(item);
+        }
+    }
+
+    const requestFn = options.postShutdownFn || requestShutdown;
+    const requestResults = await Promise.all(active.map(async (item) => ({
+        item,
+        response: await requestFn(item, {
+            requestTimeoutMs: config.shutdown.requestTimeoutMs,
+        }),
+    })));
+
+    const waitCandidates = [];
+    let failures = 0;
+    for (const { item, response } of requestResults) {
+        if (response.reachable) {
+            logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} status=${response.statusCode}`);
+        } else {
+            logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} network=${response.error?.code ?? 'ERROR'}`);
+        }
+
+        if (responseCanMeanShutdownStarted(response)) {
+            waitCandidates.push(item);
+            continue;
+        }
+        if (response.statusCode === 409 && /"not_target"/u.test(response.body)) {
+            // Another process answers on this port: it is not asked to stop.
+            failures += 1;
+            logLines.push(`ERROR ${item.kind} ${item.name}: another process answers on ${item.host}:${item.port}, not pid=${item.pid}; nothing was stopped there`);
+            continue;
+        }
+
+        const endedFn = options.waitForExitFn || waitForExit;
+        if (await endedFn(item, { timeoutMs: 1, pollIntervalMs: 1, lockHolderFn: options.lockHolderFn, sleepFn: options.sleepFn })) {
+            logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid} before acknowledgement`);
+            continue;
+        }
+        failures += 1;
+        logLines.push(`ERROR ${item.kind} ${item.name}: shutdown endpoint rejected request with status ${response.statusCode}`);
+    }
+
+    const waitFn = options.waitForExitFn || waitForExit;
+    const waitResults = await Promise.all(waitCandidates.map(async (item) => ({
+        item,
+        exited: await waitFn(item, {
+            timeoutMs: config.shutdown.timeoutMs,
+            pollIntervalMs: config.shutdown.pollIntervalMs,
+            lockHolderFn: options.lockHolderFn,
+            sleepFn: options.sleepFn,
+        }),
+    })));
+
+    let stopped = 0;
+    for (const { item, exited } of waitResults) {
+        if (exited) {
+            stopped += 1;
+            logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid}`);
+        } else {
+            failures += 1;
+            logLines.push(`ERROR ${item.kind} ${item.name}: pid=${item.pid} did not exit within ${config.shutdown.timeoutMs}ms`);
+        }
+    }
+
+    const ok = failures === 0;
+    logLines.push(`STAGE ${stage.label}: ${ok ? 'complete' : 'failed'} stopped=${stopped} alreadyStopped=${alreadyStopped} failures=${failures}`);
+    return { ok, stopped, alreadyStopped, failures };
+}
+
+/** Writes and prints the shutdown log of a run that stopped before asking anything to stop. */
+function abortShutdown(baseDir, logLines, plan, failures, aborted) {
+    logLines.push(`summary stopped=0 alreadyStopped=0 failures=${failures} aborted=${aborted}`);
+    const logPath = writeLatestLog(baseDir, logLines);
+    printLogLines(logLines, logPath);
+    return { exitCode: 1, stopped: 0, alreadyStopped: 0, failures, logPath, plan };
+}
+
+/** The dry run: lists what would stop, in order, and stops nothing. */
+async function dryRunShutdown(baseDir, logLines, plan, options) {
+    for (const stage of plan.stages) {
+        for (const item of stage.items) {
+            logLines.push(`PLAN_STOP stage=${stage.label} ${item.kind} ${item.name} endpoint=${item.host}:${item.port}`);
+        }
+    }
+    logLines.push(...(await localServersAfter(plan, options)).lines); // v0.8.16.1 (v0.8.19.158: localServersAfter)
+    logLines.push(`summary planned=${plan.items.length} failures=0`);
+    const logPath = writeLatestLog(baseDir, logLines);
+    printLogLines(logLines, logPath);
+    return { exitCode: 0, stopped: 0, alreadyStopped: 0, failures: 0, planned: plan.items.length, logPath, plan };
+}
+
+/** Finds the processes to stop; the failures are counted, and none means the targets are logged and returned. */
+function checkShutdownTargets(plan, options, logLines) {
+    let captured;
+    try {
+        captured = captureShutdownTargets(plan, options);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        logLines.push(`ERROR shutdown target check failed: ${message}`);
+        return { captured: null, failures: 1 };
+    }
+
+    for (const note of captured.notes) logLines.push(note);
+    for (const error of captured.errors) logLines.push(`ERROR ${error}`);
+    if (captured.errors.length > 0) return { captured: null, failures: captured.errors.length };
+
+    for (const item of captured.items) {
+        logLines.push(`TARGET ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid ?? 'not-listening'}`);
+    }
+    return { captured, failures: 0 };
+}
+
+/** Stops the captured programs phase by phase and adds up the results; abortedAt is the first stage that failed. */
+async function stopShutdownPhases(captured, config, logLines, options) {
+    const totals = { stopped: 0, alreadyStopped: 0, failures: 0, abortedAt: null };
+
+    // v0.8.13.43: the screens and the Characters are asked to stop at once and waited for in
+    // parallel. Before, the groups stopped one after another and one Character still thinking (a long model call) stopped
+    // everything after it. v0.8.13.44: Akane Chat, then LLM Activity, stop after them, so a
+    // Character finishing its last message or log still reaches them; they stop even when something before did not.
+    const LATE = ['akaneChat', 'llmActivity'];
+    const phases = [captured.stages.filter((stage) => !LATE.includes(stage.name)),
+        ...LATE.map((name) => captured.stages.filter((stage) => stage.name === name))].filter((phase) => phase.length);
+    for (const phase of phases) {
+        const results = await Promise.all(phase.map((stage) => shutdownStage(stage, config, logLines, options)));
+        for (const [index, result] of results.entries()) {
+            totals.stopped += result.stopped;
+            totals.alreadyStopped += result.alreadyStopped;
+            totals.failures += result.failures;
+            if (!result.ok && totals.abortedAt === null) totals.abortedAt = phase[index].label;
+        }
+    }
+    return totals;
+}
+
+async function runShutdown(options = {}) {
+    const baseDir = options.baseDir || __dirname;
+    const config = loadConfig(baseDir, options.configPath || null);
+    const plan = shutdownPlanFor(config, options); // v0.8.19.158: without a screen, the Characters set always on stay
+    const logLines = [
+        `[${formatTimestamp()}] Yaori Launcher v${VERSION}`,
+        `config=${config.configPath}`,
+        `mode=${options.dryRun ? 'shutdown-dry-run' : 'shutdown'}`,
+        'shutdownOrder=screens and Characters at once -> Akane Chat -> AI Model Activity',
+    ];
+
+    for (const warning of plan.warnings) logLines.push(`WARN ${warning}`);
+    for (const error of plan.errors) logLines.push(`ERROR ${error}`);
+
+    if (plan.errors.length > 0) return abortShutdown(baseDir, logLines, plan, plan.errors.length, 'preflight');
+    if (options.dryRun) return dryRunShutdown(baseDir, logLines, plan, options);
+
+    const { captured, failures: targetFailures } = checkShutdownTargets(plan, options, logLines);
+    if (!captured) return abortShutdown(baseDir, logLines, plan, targetFailures, 'pid-preflight');
+
+    let { stopped, alreadyStopped, failures, abortedAt } = await stopShutdownPhases(captured, config, logLines, options);
+
+    // v0.8.16.1: the local servers (servers/local/launch.json) stop after everything that uses them.
+    const local = await localServersAfter(plan, options); // v0.8.19.158
+    logLines.push(...local.lines);
+    stopped += local.stopped;
+    alreadyStopped += local.alreadyStopped;
+    failures += local.failures;
+    markStopAllFinished(captured.items); // v0.8.19.191: everything has stopped
+
+    logLines.push(`summary stopped=${stopped} alreadyStopped=${alreadyStopped} failures=${failures}${abortedAt ? ` abortedAt=${abortedAt}` : ''}`);
+    const logPath = writeLatestLog(baseDir, logLines);
+    printLogLines(logLines, logPath);
+
+    return {
+        exitCode: failures > 0 ? 1 : 0,
+        stopped,
+        alreadyStopped,
+        failures,
+        abortedAt,
+        logPath,
+        plan,
+    };
+}
+
+/** v0.8.16.1: start-all: the local servers first, then the product's programs (one log). */
+async function launchAll(options = {}) {
+    // v0.8.19.168: the starting window (Windows) until a screen has started and opened its page; nothing started: closed at once
+    // v0.8.20.16 (R10): planned before anything is started: settings or a registration that cannot be read stop start-all here,
+    // with nothing started and no starting window left open (the local servers were started first, then the error came)
+    const planned = planOrShowErrors(options);
+    const startingWindow = showStartingWindowFor(options);
+    const localServers = await startLocalServers(options);
+    const result = run({ ...options, localServers, planned });
+    closeUnlessStarted(result, startingWindow);
+    return result;
+}
+/**
+ * v0.8.22.1 (start-all that starts nothing left no way to see why): when the plan cannot be made (the Launcher's settings are
+ * not what they must be, or Akane Chat's registration of the Characters cannot be read), Heaven's Door alone is started and
+ * opens its Settings page with "Recent errors" shown (YAORI_OPEN_ERRORS: print-heavens-door-url.ts). Heaven's Door reads the
+ * logs itself, and the error the caller throws on is written into the Launcher's log (main). Nothing else is started. Its
+ * folder and start entry are the settings' when they could be read, else the installation's own (install-layout.js).
+ */
+const START_ENTRY = 'start.cmd';
+/** start-all's plan; when it cannot be made, Heaven's Door is started to show why, and the error is thrown on. */
+function planOrShowErrors(options) {
+    const read = {};
+    try { return launchPlanFor(options, read); }
+    catch (error) { showErrorsPage(options, read.config); throw error; }
+}
+function showErrorsPage(options, config = null) {
+    if (options.dryRun) return 'dry-run';
+    const baseDir = options.baseDir || __dirname, platform = options.platform || process.platform;
+    const cwd = config ? config.paths.heavensDoor : serverDir(path.resolve(baseDir, '..'), SERVER_DIRS.heavensDoor);
+    const item = makeModuleItem('heavensDoor', "Heaven's Door", cwd, launchEntrypoint(config ? config.entrypoint : START_ENTRY, platform));
+    const lines = [];
+    const outcome = startPlanned(item, config || {}, { ...options, itemEnv: { YAORI_OPEN_ERRORS: '1' } }, lines);
+    if (outcome === 'launched') lines.push("Heaven's Door was started alone to show this error: its Settings page opens with \"Recent errors\".");
+    else if (outcome === 'running') lines.push("Heaven's Door is running: open its Settings page and press [Show errors].");
+    else lines.push("WARN Heaven's Door could not be started to show this error; it is in launcher/data/log/console.txt.");
+    printLines(lines);
+    return outcome;
+}
+/** v0.8.19.168: with nothing started, no screen will close the starting window: it is closed here. */
+function closeUnlessStarted(result, startingWindow) {
+    if (!result.launched) starting.closeStartingWindow(startingWindow);
+}
+/** v0.8.19.168: start-all's starting window (none for a dry run). */
+function showStartingWindowFor(options) {
+    if (options.dryRun) return null;
+    return (options.showStartingWindow || starting.showStartingWindow)();
+}
+
+const SUPPORTED_PLATFORMS = ['win32', 'linux'];
+
+async function main() {
+    let options;
+    try {
+        options = parseArgs(process.argv.slice(2));
+    } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 2;
+        return;
+    }
+
+    // v0.8.13.61: Windows and Linux.
+    if (!options.dryRun && !SUPPORTED_PLATFORMS.includes(process.platform)) {
+        console.error('Yaori Launcher live launch/shutdown mode supports Windows and Linux only. Use --dry-run for validation.');
+        process.exitCode = 2;
+        return;
+    }
+
+    try {
+        if (options.shutdown) {
+            const result = await runShutdown({ ...options, ...screenlessAsked(), baseDir: options.baseDir || __dirname }); // v0.8.19.158: screenlessAsked
+            process.exitCode = result.exitCode;
+            return;
+        }
+
+        const result = await launchAll({ ...options, baseDir: options.baseDir || __dirname });
+        process.exitCode = result.exitCode;
+    } catch (error) {
+        console.error(error instanceof Error ? error.stack || error.message : String(error));
+        process.exitCode = 2;
+    }
+}
+
+if (require.main === module) {
+    void main();
+}
+
+module.exports = {
+    VERSION,
+    localServersDir, startLocalServers, stopLocalServers, launchAll, // v0.8.16.1
+    showErrorsPage, // v0.8.22.1
+    keptLocalServer, // v0.8.19.163
+    markStopAllFinished, // v0.8.19.191
+    parseArgs,
+    loadConfig,
+    enumerateIndependentCharacters,
+    bannedCharacterIds,
+    alwaysOnCharacterIds, screenlessAsked, shutdownPlanFor, // v0.8.19.158
+    buildLaunchPlan,
+    launchEntrypoint,
+    servicePort, // v0.8.19.114: the backup's screen links back to Heaven's Door's Settings page
+    parseEnvFile,
+    independentCharacterPort,
+    buildShutdownPlan,
+    launchItem,
+    hiddenCmdPowerShell,
+    writeLatestLog,
+    run,
+    lockHolder,
+    printLogLines,
+    captureShutdownTargets,
+    requestShutdown,
+    isPidAlive,
+    waitForExit,
+    shutdownStage,
+    runShutdown,
+};

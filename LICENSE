@@ -1,0 +1,246 @@
+Yaori（仮）AkaneChat（旧称）ライセンス 0.8（案）
+
+This file holds this License in English and in Japanese. If the two texts differ, the Japanese text prevails (Article 12, paragraph 4).
+このファイルには、本ライセンスの英語版と日本語版を収めています。内容に齟齬があるときは日本語版が優先します（第12条第4項）。
+
+
+======================================================================
+English
+======================================================================
+
+Yaori (working title) License 0.8 (draft)
+
+This document is a draft under consideration. The final version will replace it in a later release.
+
+
+Article 1 (Purpose)
+
+The purpose of this License is to let anyone use the software "Yaori (working title)", formerly "AkaneChat" ("Yaori"), in which Yaori Lab (the "Licensor") holds the copyright, free of charge under the terms of this License, for noncommercial purposes only. Use for commercial purposes is licensed only by an agreement concluded separately with the Licensor (a "Commercial License Agreement").
+
+
+Article 2 (Definitions)
+
+1. "Software" means the source code, object code, documents, images and all other materials of Yaori that the Licensor provides under this License.
+2. "User" means an individual or an organization that accepts the terms of this License and uses the Software.
+3. "Use" means every act of exploitation under copyright law, including reproducing, running, modifying, adapting, distributing and publicly transmitting the Software.
+4. "Modified Work" means a work made by modifying all or part of the Software or by combining it with another work (including derivative works).
+5. "Distribution" means transferring or lending copies of the Software or of a Modified Work to a third party, or making them obtainable by download or by other means, whether for a fee or free of charge.
+6. "Network Provision" means enabling persons other than the User to operate or use the Software or a Modified Work over a network.
+7. "Commercial Purpose" means every purpose other than the Noncommercial Purposes set out in Article 3, paragraph 2.
+8. "Contribution" means the act of providing source code, documents, images or other materials to the Licensor, or to a repository or contact address managed by the Licensor, with the intent that they be incorporated into the Software, and the materials so provided.
+9. "Character" means a character that the User sets up in the Software and whose statements and other output are generated with external AI services.
+
+
+Article 3 (License for Noncommercial Use)
+
+1. As long as the User complies with the terms of this License, the Licensor grants the User a worldwide, free-of-charge, non-exclusive license to Use the Software for Noncommercial Purposes, until the license is terminated under Article 11.
+2. "Noncommercial Purpose" means Use that falls under any of the following and whose main purpose is not to obtain money or other economic benefit for the User or for a third party.
+   1. Use by an individual for study, research, hobby or entertainment, or use within a household
+   2. Use by an educational institution, a public research institution or a nonprofit organization (except what that institution carries out as a revenue-earning business)
+   3. Trial use to decide whether to use the Software for a Commercial Purpose (only within 30 days from the day the Use first began)
+3. The following Uses are not Noncommercial Purposes.
+   1. Providing the Software or a Modified Work for a fee, or providing it incorporated in a paid product or service
+   2. Placing advertisements in a service that uses the Software, or using the information of that service's users to earn revenue
+   3. Use of the Software by a for-profit organization for its business (including internal use)
+   4. Publishing or selling the statements of Characters, images or other results generated with the Software, for the purpose of earning revenue
+4. When the User cannot determine whether a Use is for a Noncommercial Purpose, the User shall ask the Licensor before the Use.
+5. This License does not grant any right to use the Licensor's trademarks, product names or logos, except to the extent necessary to indicate the origin of the Software.
+
+
+Article 4 (Copyleft: Conditions of Distribution)
+
+1. When the User Distributes the Software or a Modified Work, the User must comply with all of the following.
+   1. Attach the full text of this License and apply only this License to the recipient (without adding any condition that makes the recipient's rights narrower than under this License)
+   2. Provide the complete corresponding source code (for a Modified Work, including the scripts and the like needed to build and install the whole, with its modifications, in executable form), either at the same time or by clearly stating how to obtain it at no additional cost
+   3. State in a Modified Work, in a place that is easy to find, that it has been modified, who modified it and the date of the modification
+   4. Keep the notices of Article 10
+2. A Modified Work may be Distributed only for Noncommercial Purposes. For a Modified Work too, Use for a Commercial Purpose is licensed only by a Commercial License Agreement.
+3. When the Software is combined with other software and Distributed as one program, the whole is treated as a Modified Work and paragraph 1 applies to it. However, where an independent program only communicates with the Software through a published communication specification (such as the AkaneChat ↔ Independent Character External I/F Specification), that program is not a Modified Work.
+4. The User must not prevent a recipient, by technical means or by contract, from exercising the rights of this License.
+
+
+Article 5 (Copyleft: Network Provision)
+
+1. When the User makes a Modified Work available by Network Provision, the User must show everyone who operates or uses that Modified Work a way (such as a link placed in a place that is easy to find on the screen) to obtain the complete corresponding source code under this License at no additional cost.
+2. Where the unmodified Software is made available by Network Provision, paragraph 1 is likewise satisfied by showing the version being provided and where it can be obtained.
+3. Network Provision, too, may be carried out only for Noncommercial Purposes.
+
+
+Article 6 (Commercial Use and Limitation of Liability)
+
+1. Use for a Commercial Purpose is licensed only by a Commercial License Agreement. Use for a Commercial Purpose without a Commercial License Agreement is a breach of this License.
+2. With respect to Use under a Commercial License Agreement, the total amount of damages for which the Licensor is liable to the User, whatever the ground of the claim (breach of contract, tort or any other), is limited to the total consideration that the User actually paid to the Licensor under that Commercial License Agreement during the 12 months preceding the day on which the event that caused the damage occurred.
+3. Even in the case of the preceding paragraph, the Licensor is not liable for lost profits, loss of data, interruption of business or other damage arising from special circumstances, or for indirect damage.
+4. The preceding two paragraphs do not apply to damage caused by the Licensor's willful misconduct or gross negligence, or to damage for which the applicable laws (including the Consumer Contract Act of Japan) do not allow liability to be limited.
+5. Where a Commercial License Agreement provides otherwise than this Article, that provision prevails.
+
+
+Article 7 (Disclaimer of Warranty and Exclusion of Liability for Noncommercial Use)
+
+1. The Software is provided as is. The Licensor gives no warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, non-infringement of the rights of third parties, accuracy and completeness.
+2. The statements, schedules, search results and other output that the Characters of the Software generate are generated by external AI services, and the Licensor does not warrant that their content is accurate. The fees and the terms of use of the external AI services are the User's own responsibility to pay and to observe.
+3. With respect to Use for Noncommercial Purposes, the Licensor is not liable for any damage arising from the use of the Software or from the inability to use it. However, this does not apply to damage caused by the Licensor's willful misconduct or gross negligence, or to damage for which the applicable laws do not allow liability to be excluded.
+
+
+Article 8 (Contributions and Assignment of Copyright)
+
+1. A person who makes a Contribution (a "Contributor") is deemed to have agreed to all of this Article at the time of making the Contribution. The Licensor shall show this Article clearly at the place where Contributions are accepted, and may ask for consent in writing or by electronic means where necessary.
+2. The Contributor assigns to the Licensor, free of charge and for all countries and regions of the world, the copyright in the Contribution (including the rights provided for in Articles 27 and 28 of the Copyright Act of Japan) and all other intellectual property rights in it. In a country or region where the law does not allow the assignment, the Contributor grants the Licensor a free-of-charge, irrevocable, exclusive and sublicensable license to use the Contribution.
+3. The Contributor shall not exercise the moral rights of an author in the Contribution against the Licensor or against those licensed by the Licensor.
+4. The Licensor may freely use, license or assign a Contribution under this License, under a Commercial License Agreement or under any other terms the Licensor sets. The Licensor has no obligation to incorporate a Contribution into the Software.
+5. The Contributor represents and warrants the following.
+   1. The Contribution was created by the Contributor, and the Contributor has the right to make the assignment of this Article (where the rights may belong to an employer or the like, its permission has been obtained)
+   2. Where the Contribution contains the work of a third party, that fact, the source and the license are clearly stated
+6. The Contributor may Use the Software containing the assigned Contribution under this License, in the same way as any other User.
+7. This Article does not apply to a Modified Work that the User Distributes on the User's own under Article 4. It applies only once that Modified Work is provided to the Licensor.
+
+
+Article 9 (Patents)
+
+1. The Licensor grants a license to practice the patents that the Licensor holds or has the authority to license, to the extent necessary to Use the Software for Noncommercial Purposes.
+2. If the User or a party related to the User brings an action alleging that the Software infringes a patent, the license granted to that User by this License terminates immediately.
+
+
+Article 10 (Keeping the Notices)
+
+The User must not remove or alter the copyright notices contained in the Software, the notice of this License, or the following line.
+
+Required Notice: Copyright 2026 Yaori Lab (https://github.com/Yaori-lab/Yaori)
+
+
+Article 11 (Breach and Termination)
+
+1. If the User breaches this License, the license granted by this License terminates automatically.
+2. However, if the User stops the breach and takes the necessary measures within 32 days from the day the User receives notice of the breach from the Licensor, the license is deemed not to have terminated. This treatment applies only once for the same User.
+3. When the license has terminated, the User must immediately stop Using the Software and any Modified Work. The license of a third party who properly received a Distribution from the User before the termination does not terminate as long as that third party complies with this License.
+4. Article 6, paragraphs 2 to 4, Article 7, Article 8 and Article 12 remain in effect after the license has terminated.
+
+
+Article 12 (Miscellaneous)
+
+1. This License is governed by the laws of Japan. The Tokyo District Court of Japan is the agreed court of first instance with exclusive jurisdiction over any dispute concerning this License.
+2. If a part of this License is held to be invalid or unenforceable, the rest remains in effect.
+3. The Licensor may publish new versions of this License. A version of the Software that the User has already received remains under this License as it was when the User received it.
+4. This License may exist in a Japanese version and in versions in other languages; if their content differs, the Japanese version prevails.
+5. Where the Software contains works of third parties, each of those works is under its own license.
+
+
+======================================================================
+日本語
+======================================================================
+
+Yaori（仮）ライセンス 0.8（案）
+
+この文書は検討中の案です。確定版は今後の版で差し替えます。
+
+
+第1条（目的）
+
+本ライセンスは、Yaori Lab（以下「ライセンサー」）が著作権を有するソフトウェア「Yaori（仮）」（旧称「AkaneChat」。以下「Yaori」）を、非商用の目的に限り、本ライセンスの条件の下で誰でも無償で利用できるようにすることを目的とします。商用の目的での利用は、ライセンサーとの間で別に締結する契約（以下「商用ライセンス契約」）によってのみ許諾されます。
+
+
+第2条（定義）
+
+1. 「本ソフトウェア」とは、ライセンサーが本ライセンスの下で提供する Yaori のソースコード、オブジェクトコード、文書、画像その他一切の素材をいいます。
+2. 「利用者」とは、本ライセンスの条件を受け入れて本ソフトウェアを利用する個人または団体をいいます。
+3. 「利用」とは、本ソフトウェアの複製、実行、改変、翻案、頒布、公衆送信その他著作権法上の利用行為の一切をいいます。
+4. 「改変物」とは、本ソフトウェアの全部または一部を改変し、または他の著作物と結合して作成したもの（二次的著作物を含みます）をいいます。
+5. 「頒布」とは、本ソフトウェアまたは改変物の複製物を、有償・無償を問わず第三者に譲渡し、貸与し、またはダウンロード等の方法で入手可能にすることをいいます。
+6. 「ネットワーク提供」とは、本ソフトウェアまたは改変物を利用者以外の者がネットワークを通じて操作または利用できるようにすることをいいます。
+7. 「商用の目的」とは、第3条第2項に定める非商用の目的以外のすべての目的をいいます。
+8. 「貢献」とは、本ソフトウェアに取り込まれることを意図して、ソースコード、文書、画像その他の素材を、ライセンサーまたはライセンサーが管理するリポジトリ・連絡先に提供する行為、およびその提供物をいいます。
+9. 「キャラクター」とは、利用者が本ソフトウェアに設定し、外部の AI サービスを用いて発言その他の出力を生成させる登場人物をいいます。
+
+
+第3条（非商用の利用の許諾）
+
+1. ライセンサーは、利用者が本ライセンスの条件を守る限り、非商用の目的のために本ソフトウェアを利用することを、世界のどこでも、無償で、非独占的に、第11条により終了するまで許諾します。
+2. 「非商用の目的」とは、次のいずれかに当たる利用で、利用者自身または第三者に金銭その他の経済的利益を得させることを主な目的としないものをいいます。
+   1. 個人の学習、研究、趣味、娯楽または家庭内での利用
+   2. 教育機関、公的研究機関、非営利団体による利用（その機関が収益事業として行うものを除きます）
+   3. 本ソフトウェアを商用の目的で利用するかどうかを判断するための試用（初めて利用を始めた日から30日以内に限ります）
+3. 次の利用は、非商用の目的に当たりません。
+   1. 本ソフトウェアまたは改変物を、有償で提供し、または有償の製品・サービスに組み込んで提供すること
+   2. 本ソフトウェアを利用したサービスに広告を掲載し、またはそのサービスの利用者の情報を収益に用いること
+   3. 営利を目的とする団体が、その事業のために本ソフトウェアを利用すること（社内利用を含みます）
+   4. 本ソフトウェアで生成されたキャラクターの発言、画像その他の成果物を、収益を得ることを目的として公開または販売すること
+4. 利用者がある利用が非商用の目的に当たるかどうか判断できないときは、利用の前にライセンサーに問い合わせるものとします。
+5. 本ライセンスは、ライセンサーの商標、製品名またはロゴを使用する権利を許諾するものではありません。ただし、本ソフトウェアの出所を示すために必要な範囲ではこの限りではありません。
+
+
+第4条（コピーレフト：頒布の条件）
+
+1. 利用者が本ソフトウェアまたは改変物を頒布するときは、次のすべてを守らなければなりません。
+   1. 本ライセンスの全文を添付し、受け取った者にも本ライセンスだけを適用すること（本ライセンスより受け取った者の権利を狭める条件を付けないこと）
+   2. 対応する完全なソースコード（改変物の場合は、その改変を含む全体を実行可能な形に作成・導入するために必要なスクリプト等を含みます）を、同時に、または入手方法を明示して追加の費用なしに提供すること
+   3. 改変物には、改変したこと、改変した者および改変した日を、分かりやすい場所に記載すること
+   4. 第10条の通知を保持すること
+2. 改変物は、非商用の目的のためにだけ頒布できます。改変物についても、商用の目的での利用は商用ライセンス契約によってのみ許諾されます。
+3. 本ソフトウェアと他のソフトウェアを一つのプログラムとして結合して頒布するときは、その全体を改変物として第1項を適用します。ただし、独立したプログラムが、公開された通信仕様（AkaneChat ↔ Independent Character 外部 I/F 仕様書等）を通じて本ソフトウェアと通信するだけの場合は、そのプログラムは改変物に当たりません。
+4. 利用者は、受け取った者が本ライセンスの権利を行使することを、技術的手段または契約によって妨げてはなりません。
+
+
+第5条（コピーレフト：ネットワーク提供）
+
+1. 利用者が改変物をネットワーク提供するときは、その改変物を操作・利用するすべての者に対し、対応する完全なソースコードを、本ライセンスの下で、追加の費用なしに入手できる方法（画面上の分かりやすい場所に置いたリンク等）を示さなければなりません。
+2. 第1項は、改変していない本ソフトウェアをネットワーク提供する場合にも、提供している版とその入手先を示すことで満たされます。
+3. ネットワーク提供も、非商用の目的のためにだけ行えます。
+
+
+第6条（商用利用と責任の制限）
+
+1. 商用の目的での利用は、商用ライセンス契約によってのみ許諾されます。商用ライセンス契約のない商用の目的での利用は、本ライセンスの違反とします。
+2. 商用ライセンス契約に基づく利用に関して、ライセンサーが利用者に対して負う損害賠償の総額は、契約不履行、不法行為その他請求の原因を問わず、損害の原因となった事由が生じた日からさかのぼって12か月の間に、利用者がその商用ライセンス契約に基づいてライセンサーに実際に支払った対価の総額を上限とします。
+3. 前項の場合でも、ライセンサーは、逸失利益、データの消失、事業の中断その他の特別な事情によって生じた損害および間接損害については責任を負いません。
+4. 前2項は、ライセンサーの故意または重大な過失による損害、および適用される法令（消費者契約法を含みます）により責任の制限が認められない損害には適用しません。
+5. 商用ライセンス契約に本条と異なる定めがあるときは、その定めが優先します。
+
+
+第7条（保証の否認と非商用の利用での免責）
+
+1. 本ソフトウェアは現状のまま提供されます。ライセンサーは、商品性、特定の目的への適合性、第三者の権利の非侵害、正確性、完全性その他一切の保証を、明示または黙示を問わず行いません。
+2. 本ソフトウェアのキャラクターが生成する発言、予定、調べた結果その他の出力は、外部の AI サービスによって生成されるものであり、ライセンサーはその内容の正確さを保証しません。外部の AI サービスの利用料金の支払いおよび利用規約の遵守は、利用者が自らの責任で行うものとします。
+3. 非商用の目的での利用に関して、ライセンサーは、本ソフトウェアの利用または利用できないことによって生じた損害について責任を負いません。ただし、ライセンサーの故意または重大な過失による損害、および適用される法令により免責が認められない損害についてはこの限りではありません。
+
+
+第8条（貢献と著作権の譲渡）
+
+1. 貢献を行う者（以下「貢献者」）は、貢献を行った時点で、本条のすべてに同意したものとみなします。ライセンサーは、貢献を受け付ける場所に本条を分かりやすく示し、必要に応じて書面または電磁的方法による同意を求めることができます。
+2. 貢献者は、貢献に係る著作権（著作権法第27条および第28条に規定する権利を含みます）その他一切の知的財産権を、世界のすべての国と地域について、無償でライセンサーに譲渡します。譲渡が法令上認められない国または地域では、貢献者はライセンサーに対し、無償で、取消し不能、独占的、再許諾可能な利用の許諾を与えます。
+3. 貢献者は、ライセンサーおよびライセンサーから許諾を受けた者に対して、貢献に係る著作者人格権を行使しません。
+4. ライセンサーは、貢献を本ライセンス、商用ライセンス契約その他ライセンサーが定める条件で自由に利用し、許諾しまたは譲渡することができます。ライセンサーは貢献を本ソフトウェアに取り込む義務を負いません。
+5. 貢献者は、次のことを表明し保証します。
+   1. 貢献は貢献者自身が創作したものであり、貢献者が本条の譲渡を行う権利を有すること（勤務先等に権利が帰属し得る場合は、その許可を得ていること）
+   2. 貢献に第三者の著作物が含まれる場合は、その旨と出所およびライセンスを明示していること
+6. 貢献者は、譲渡した貢献を含む本ソフトウェアを、他の利用者と同じく本ライセンスの下で利用できます。
+7. 本条は、第4条に基づいて利用者が自ら頒布する改変物には適用しません。その改変物をライセンサーに提供したときにはじめて適用します。
+
+
+第9条（特許）
+
+1. ライセンサーは、本ソフトウェアを非商用の目的で利用するために必要な範囲で、ライセンサーが保有しまたは許諾権限を持つ特許権の実施を許諾します。
+2. 利用者またはその関係者が、本ソフトウェアが特許権を侵害すると主張して訴えを提起したときは、その利用者に対する本ライセンスの許諾は直ちに終了します。
+
+
+第10条（通知の保持）
+
+利用者は、本ソフトウェアに含まれる著作権表示、本ライセンスの表示および次の一文を、削除または変更してはなりません。
+
+Required Notice: Copyright 2026 Yaori Lab (https://github.com/Yaori-lab/Yaori)
+
+
+第11条（違反と終了）
+
+1. 利用者が本ライセンスに違反したときは、本ライセンスによる許諾は自動的に終了します。
+2. ただし、利用者がライセンサーから違反の通知を受けた日から32日以内に違反をやめ、必要な措置をとったときは、許諾は終了しなかったものとみなします。この扱いは、同じ利用者について一度限りとします。
+3. 許諾が終了したときは、利用者は本ソフトウェアおよび改変物の利用を直ちにやめなければなりません。終了の前に利用者から正しく頒布を受けた第三者の許諾は、その第三者が本ライセンスを守る限り終了しません。
+4. 第6条第2項から第4項、第7条、第8条および第12条は、許諾の終了後も効力を失いません。
+
+
+第12条（その他）
+
+1. 本ライセンスは、日本法を準拠法とします。本ライセンスに関する紛争は、日本の東京地方裁判所を第一審の専属的合意管轄裁判所とします。
+2. 本ライセンスの一部が無効または執行不能と判断されたときも、残りの部分は効力を保ちます。
+3. ライセンサーは、本ライセンスの新しい版を公表することができます。利用者が既に受け取った版の本ソフトウェアには、受け取ったときの本ライセンスが引き続き適用されます。
+4. 本ライセンスには日本語版とその他の言語の版があり得ますが、内容に齟齬があるときは日本語版が優先します。
+5. 本ソフトウェアに第三者の著作物が含まれるときは、その著作物にはそれぞれのライセンスが適用されます。

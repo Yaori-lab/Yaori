@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "activeUserId": "user1",
+  "detailedLogs": false,
+  "ui": {
+    "locale": "auto",
+    "timeZone": "local",
+    "showHints": false,
+    "settingsMode": "simple",
+    "migrationInSettings": false,
+    "theme": "light",
+    "autoLocale": "",
+    "llmActivityMode": "inline"
+  },
+  "ports": {
+    "akaneChat": 8010
+  },
+  "defaultModel": "",
+  "backup": {
+    "folder": "",
+    "every": "off",
+    "weekday": 0,
+    "day": 1,
+    "time": "04:00",
+    "keep": 7,
+    "includeLocalDownloads": false
+  }
+}

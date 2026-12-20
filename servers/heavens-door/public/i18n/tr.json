@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "Başlatılıyor…",
+    "screenClose": "Kapat",
+    "chat": "Sohbet",
+    "chatTitle": "Akane Chat'e dön",
+    "menu": "Menü",
+    "characters": "Karakterler",
+    "create": "+ Oluştur",
+    "settingsTitle": "Ayarlar",
+    "savedAwake": "{name} ayarları kaydedildi. Karakter uyanıkken uyguladı.",
+    "savedAsleep": "{name} ayarları kaydedildi. Karakterin bir sonraki başlatılmasından itibaren kullanılacak.",
+    "notFound": "{id} Karakteri bulunamadı.",
+    "closeTab": "Bu sekmeyi kapatın."
+  },
+  "character": {
+    "memoryEdit": "Düzenle",
+    "typeHumanHint": "Erkek, Kadın ve 🌈 arasında değiştirilebilir; Erkek, Kadın ya da 🌈 sibernetikleştirilebilir.",
+    "memoryView": "Görüntüle",
+    "addCharacterName": "Karakter ekle",
+    "typeUnspecifiedHint": "Belirtilmemiş tür, yalnızca bir kez Erkek, Kadın ya da 🌈 olarak belirlenebilir. Belirlendikten sonra Belirtilmemiş'e geri döndürülemez.",
+    "typeAiHint": "AI, yalnızca bir kez Synthetic'e (android) çevrilebilir. Çevrildikten sonra AI'a geri döndürülemez.",
+    "typeProstheticHint": "Prosthetic, yalnızca bir kez Synthetic'e (android) çevrilebilir. Çevrildikten sonra Prosthetic'e geri döndürülemez. Sibernetikleşme kaydı ve sibernetikleşme öncesi cinsiyet geçmiş olarak kalır."
+  },
+  "memorySettle": {
+    "button": "Anıları yerleştir",
+    "counting": "Vektörü olmayan anılar ve resimler sayılıyor…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} yerleştirildi.",
+    "partly": "{done}/{total} yerleştirildi. Oluşturulamayanlar günlüğe yazıldı ve vektörsüz kalıyor (bir sonraki [Anıları yerleştir] basışınızda veya karakter vektörlerini yeniden oluşturduğunda oluşturulur).",
+    "nothing": "Tüm anıların ve resimlerin vektörleri zaten var.",
+    "failed": "Anılar yerleştirilemedi: {message}"
+  },
+  "status": {
+    "cardLoading": "Karakter kartı (PNG) yükleniyor…",
+    "cardLoadFailed": "Karakter kartının metni yüklenemiyor: {message}"
+  },
+  "confirm": {
+    "typeChange": "Bu Karakterin türü değiştirilecek. Emin misiniz?",
+    "cyberize": "Karakter bir trafik kazası geçirdi ve acil sibernetikleşme ameliyatı olacak. Sibernetikleşme geri alınamaz (bir daha Human türüne dönülemez). Sibernetikleşme öncesi cinsiyet, şu anki cinsiyet olur. Emin misiniz?",
+    "typeSet": "Tür “{type}” olarak belirlenecek. Belirlendikten sonra Belirtilmemiş'e geri döndürülemez. Emin misiniz?",
+    "aiToSynthetic": "Bu Karakter AI'dan Synthetic'e (android) çevrilecek. AI'a geri döndürülemez. Emin misiniz?",
+    "prostheticToSynthetic": "Bu Karakter Prosthetic'ten Synthetic'e (android) çevrilecek. Prosthetic'e geri döndürülemez. Sibernetikleşme kaydı ve sibernetikleşme öncesi cinsiyet geçmiş olarak kalır. Emin misiniz?"
+  },
+  "migration": {
+    "blocked": "Taşıma sırasında işlem yapılamaz. SillyTavern'dan taşıma (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
+  },
+  "process": {
+    "state": {
+      "running": "Çalışıyor",
+      "stopped": "Durduruldu",
+      "waking": "Uyanıyor…",
+      "stopping": "Kitaba dönüştürülüyor…"
+    },
+    "book": "Kitaba dönüştür",
+    "memoryReadWrite": "Bellek okuma ve yazma",
+    "wake": "Uyandır",
+    "booking": "{name} kitaba dönüştürülüyor…",
+    "booked": "{name} kitaba dönüştürüldü. Okunabilir ve düzenlenebilir.",
+    "bookFailed": "{name} kitaba dönüştürülemedi: {message}",
+    "waking": "{name} uyandırılıyor…",
+    "woke": "{name} uyandı.",
+    "wakeTimeout": "{name} adlı Karakterin uyandığı doğrulanamadı. Kaydı denetleyin: {path}",
+    "wakeFailed": "{name} uyandırılamadı: {message}",
+    "reviveConfirm": "Yasaklanmış (BAN) Karakter geri getirilsin mi?",
+    "reviveYes": "EVET",
+    "reviveNo": "HAYIR",
+    "reviving": "{name} geri getiriliyor…",
+    "revived": "{name} geri getirildi.",
+    "reviveFormerGroups": "BAN'dan önce bulunduğu gruplara ({groups}) geri dönmez. Gerekirse Chat'in ayarlarından gruplara yeniden ekleyin.",
+    "reviveNotStarted": "Ancak başlatılamadı: {message}",
+    "reviveFailed": "{name} geri getirilemedi: {message}",
+    "reviveChatDown": "Chat'e bağlanılamıyor. Chat'i başlatıp yeniden deneyin.",
+    "editRunning": "Çalışan Karakterler düzenlenemez. Önce “Kitaba dönüştür” düğmesine basın.",
+    "styleLabel": "Durdururken",
+    "styleBook": "Kitaba dönüştür",
+    "styleMaintenance": "Bakım",
+    "maintenance": {
+      "state": {
+        "running": "Çalışıyor",
+        "stopped": "Bakımda",
+        "waking": "Yeniden başlatılıyor…",
+        "stopping": "Bakıma hazırlanıyor…"
+      },
+      "book": "Bakım",
+      "wake": "Yeniden başlat",
+      "booking": "{name} bakıma hazırlanıyor…",
+      "booked": "{name} bakımda. Okunabilir ve düzenlenebilir.",
+      "waking": "{name} yeniden başlatılıyor…",
+      "woke": "{name} yeniden başlatıldı.",
+      "wakeTimeout": "{name} adlı Karakterin yeniden başladığı doğrulanamadı. Kaydı denetleyin: {path}",
+      "editRunning": "Çalışan Karakterler düzenlenemez. Önce “Bakım” düğmesine basın.",
+      "announced": "“{chat}” sohbetine kısa bir not bıraktı.",
+      "notAnnounced": "Kısa not bırakılamadı: {reason}"
+    }
+  },
+  "fork": {
+    "open": "Çatalla",
+    "title": "Çatalla: {name}",
+    "hint": "Kaydedilmiş içeriği kopyalayarak yeni bir Karakter oluşturur. Çatallamadan önceki anılar ikisinin ortak geçmişi olur; çatallamadan sonra her biri ayrı yaşar. Asıl Karaktere çatallamanın söylenip söylenmeyeceği USER'a kalmıştır.",
+    "newId": "Yeni ID (otomatik)",
+    "name": "Yeni Karakterin adı",
+    "producer": "Yapımcı: {user} (Akane Chat'te seçili USER)",
+    "consent": {
+      "none": "{name} adlı Karakterin yapımcısının ({producer}) onayı gerekiyor.",
+      "pending": "Yapımcının ({producer}) onayı bekleniyor. Akane Chat'te USER'ı {producer} olarak değiştirin ve {name} ile 1:1 sohbette EVET düğmesine basın.",
+      "declined": "{producer} reddetti. Yeniden isteyebilirsiniz.",
+      "approved": "{producer} onayladı."
+    },
+    "consentRequest": "Onay iste",
+    "refresh": "Yeniden denetle",
+    "run": "Çatalla",
+    "nameRequired": "Yeni Karakterin adını girin.",
+    "working": "Çatallanıyor…",
+    "saveFirst": "Kaydedilmemiş değişiklikler var. Çatallamadan önce kaydedin.",
+    "done": "{name} ({id}) olarak çatallandı. {user} için 1:1 sohbetlerde görünür.",
+    "doneNotStarted": "{name} ({id}) olarak çatallandı. Başlatılamadığı için independent-characters\\{id}\\start.cmd ile başlatın.",
+    "failed": "Çatallanamadı: {message}",
+    "reason": {
+      "humanForkDisabled": "İnsanların (Belirtilmemiş, Erkek, Kadın, 🌈) çatallanmasına izin verilmiyor. İnsan çatallama izni (config/features.json içindeki humanFork) KAPALI.",
+      "chatNotRunning": "Akane Chat çalışmadığı için çatallanamaz."
+    }
+  },
+  "memory": {
+    "title": "Tam bellek — {name}",
+    "hint": "{name} adlı Karakterin yapımcısıyla 1:1 sohbetinin anılarıdır. Yeniden yazma ve silme yalnızca Karakterin belleğini değiştirir; Akane Chat'teki sohbet kaydı değişmez. Bir sonraki uyandırıldığında Karakter, canlı konuşmasını, epizodik belleğini ve uzun süreli belleğini düzenlenen belleğe göre yeniden oluşturur (edinilmiş kimlik olduğu gibi kalır).",
+    "search": "Ara",
+    "empty": "Anı yok.",
+    "noMatch": "Bulunamadı.",
+    "older": "← Daha eski",
+    "newer": "Daha yeni →",
+    "edited": "(yeniden yazıldı)",
+    "deleteConfirm": "Bu mesaj Karakterin belleğinden silinsin mi? Geri alınamaz (Akane Chat'teki sohbet kaydı kalır).",
+    "attachments": "Ekler: {names}",
+    "failed": "Tam bellek değiştirilemedi: {message}",
+    "loadFailed": "Tam bellek yüklenemedi: {message}",
+    "close": "Kapat",
+    "range": "Toplam {total} kayıttan en yeniden başlayarak {from}–{to}",
+    "add": "+ Ekle",
+    "addAfter": "Bunun ardına ekle",
+    "speaker": "Konuşan",
+    "added": "(eklendi)",
+    "unspoken": "(konuşmadı)",
+    "unspokenWithdrawn": "(yazmaya başlayıp vazgeçti)",
+    "unspokenRefused": "(ortama uymayan bir sözü söylemekten kaçındı)",
+    "unspokenReason": "Neden: {reason}",
+    "unspokenNoReason": "(neden yok)",
+    "unspokenAfter": "Şundan sonra: {said}",
+    "rebuildIndex": "Dizini yeniden oluştur",
+    "rebuildIndexHint": "Karakterin sohbet dizinini tüm kayıtlardan yeniden oluşturur (dizin yoksa, eskiyse ya da kayıtlarla uyuşmuyorsa).",
+    "rebuildIndexConfirm": "Karakterin sohbet dizini tüm kayıtlardan yeniden oluşturulsun mu? Kayıtların kendisi değişmez.",
+    "rebuildIndexDone": "Dizin {count} sohbet kaydından yeniden oluşturuldu.",
+    "inChat": "{chat} sohbetinde"
+  },
+  "conceptMap": {
+    "open": "Kavram haritası",
+    "title": "Kavram haritası",
+    "hint": "Karakterin her gece 3:00'te oluşturduğu, anılarının neyle ilgili olduğunu gösteren noktalar ve birlikte hatırlananlar arasındaki bağlantılar (yalnızca görüntüleme). İçeriden dışarıya: değerler, kişiler, şeyler. Çizgi kalınlaştıkça bağ güçlenir; rengi Karakter için anlamını gösterir (mavi: inanır, gri kesikli: kuşku duyar, yeşil: sever, kırmızı: sevmez). Bir nokta seçerseniz ona bağlı anılar görünür.",
+    "empty": "Henüz kavram haritası yok (her gece 3:00'te oluşturulur).",
+    "failed": "Okunamadı: {message}",
+    "core": "karakter kartındaki değer",
+    "noticed": "Bir konuşmada fark edildi: “{words}”",
+    "standing": "“{situation}” durumunda: {partner} ({count} kez)",
+    "anySituation": "(durum bilinmiyor)",
+    "kind": {
+      "thing": "şey",
+      "person": "kişi",
+      "value": "değer"
+    },
+    "item": {
+      "episodic": "anı",
+      "semantic": "bilgi",
+      "identity": "edinilmiş kimlik"
+    },
+    "meaning": {
+      "believe": "inanır",
+      "doubt": "kuşku duyar",
+      "like": "sever",
+      "dislike": "sevmez",
+      "none": "özel bir anlamı yok"
+    }
+  },
+  "gestalt": {
+    "open": "Şeyleri algılama biçimleri",
+    "title": "Şeyleri algılama biçimleri",
+    "hint": "Karakterin her gece 3:00'teki değerlendirmesinde oluşturduğu, durumlara göre şeyleri algılama biçimleri (yalnızca görüntüleme). Üstte: durumlara göre algılama biçimlerinin listesi (en güçlüden başlayarak). Durum, “yapılan şey / Karakterin rolü / karşı tarafın konumu” biçimindedir. Tek sözcüklük ifade ve açıklama, Karakterin kendi sözleridir. Altta: her yanıtta hangi algılama biçiminin hangi oranda karıştığı (en yeniden başlayarak). Aynı algılama biçimi hep aynı renktedir.",
+    "viewsTitle": "Durumlara göre şeyleri algılama biçimleri",
+    "mixesTitle": "Algılama biçimlerinin karışımının değişimi",
+    "noViews": "Henüz algılama biçimi yok (her gece 3:00'te o günün yanıtlarından oluşturulur).",
+    "noMixes": "Henüz algılama biçimi karışmış bir yanıt yok (sözcüklere dökülmüş algılama biçimleri, duruma uyduklarında karışır).",
+    "unnamed": "(henüz sözcüklere dökülmedi)",
+    "replies": "{count} kez",
+    "morePoints": "ve {count} tane daha",
+    "column": {
+      "situation": "Durum",
+      "name": "Tek sözcükle",
+      "description": "Açıklama",
+      "strength": "Güç",
+      "points": "Birlikte akla gelenler"
+    },
+    "from": {
+      "now": "o sırada söylediği durum",
+      "before": "daha önce değerlendirdiği durum"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Uzun süreli bellek — {name}",
+      "knowledge": "Araştırma belleği — {name}",
+      "identity": "Edinilmiş kimlik — {name}"
+    },
+    "hint": {
+      "long": "Uzun süreli bellek tam bellekten oluşturulduğu için burada yalnızca görüntülenir. Düzeltmek için tam belleği düzenleyin.",
+      "knowledge": "Karakterin özerk araştırma, ekli dosyalar vb. yoluyla öğrendiği bilgilerdir. Yeniden yazma ve silme, bir sonraki uyandırıldığında Karakterin kendisi tarafından uygulanır (Karaktere bildirilmez).",
+      "identity": "Karakterin konuşmalar yoluyla oluşturduğu öz algıdır. Kesinliği 0,82 veya üzeri ve merkezîliği 0,60 veya üzeri olan kimlikler Karakterin çekirdeği olarak kullanılır. Yeniden yazma ve silme, bir sonraki uyandırıldığında Karakterin kendisi tarafından uygulanır (Karaktere bildirilmez)."
+    },
+    "empty": "Henüz yok.",
+    "oneToOne": "1:1 sohbet",
+    "chat": "Sohbet: {id}",
+    "importance": "Önem {value}",
+    "strength": "Güç {value}",
+    "inconvenience": "Rahatsız edicilik: öz algı {selfImage}, değerler {values}, inandıkları {beliefs}, acı {pain}, utanç {shame}",
+    "status": {
+      "unverified": "Doğrulanmadı",
+      "supported": "Destekleniyor",
+      "contradicted": "Çelişkili",
+      "held": "Beklemede",
+      "candidate": "Aday",
+      "active": "Çekirdek",
+      "challenged": "Sarsılıyor"
+    },
+    "formation": {
+      "gradual": "Yavaş yavaş oluştu",
+      "transformative": "Büyük bir olayla oluştu",
+      "self_reflection": "İç gözlemle oluştu",
+      "user": "USER ekledi"
+    },
+    "op": {
+      "new": "Oluştu",
+      "reinforce": "Güçlendi",
+      "revise": "Gözden geçirildi",
+      "challenge": "Sarsıldı",
+      "retire": "Bırakıldı"
+    },
+    "sources": "Kaynaklar: {list}",
+    "confidence": "Kesinlik",
+    "centrality": "Merkezîlik",
+    "history": "Geçmiş",
+    "waitingEdit": "Uyandırıldığında uygulanacak: yeniden yazma",
+    "waitingDelete": "Uyandırıldığında uygulanacak: silme",
+    "cancelWaiting": "Geri al",
+    "deleteConfirmKnowledge": "Bu bilgi silinsin mi? Bir sonraki uyandırıldığında Karakter bu bilgiyi bırakır.",
+    "deleteConfirmIdentity": "Bu kimlik silinsin mi? Bir sonraki uyandırıldığında Karakter bu kimliği bırakır.",
+    "failed": "Değiştirilemedi: {message}",
+    "loadFailed": "Yüklenemedi: {message}",
+    "waitingAdd": "Uyandırıldığında uygulanacak: ekleme",
+    "knowledgeConfidence": "Güvenilirlik",
+    "basis": {
+      "primary": "birincil kaynakta doğrulandı",
+      "sites": "{count} site destekliyor",
+      "checked": "karşılaştırıldı (destek bulunamadı)",
+      "unchecked": "karşılaştırılmayı bekliyor",
+      "primaryOn": "birincil kaynakta doğrulandı ({kind})",
+      "screenDisplay": "ekranın kendi gösterimi (karşılaştırma kapsamı dışında)",
+      "originScreen": "aynı sayfadan ekran gösterimi de alınmış",
+      "originNoWork": "kaynak sayfada içerik yok (arama, kaynakça ya da doğrulama ekranı)",
+      "firstReading": "ilk okuma (destek olarak sayılmaz)",
+      "notCounted": "{count} destek sayılmadı"
+    },
+    "pageKind": {
+      "full-text": "tam metin",
+      "abstract": "özet",
+      "bibliographic": "kaynakça sayfası",
+      "search": "arama ekranı",
+      "access-check": "doğrulama ekranı",
+      "other": "diğer sayfa",
+      "unknown": "türü bilinmiyor"
+    },
+    "checks": "Karşılaştırma kayıtları ({count})",
+    "verdict": {
+      "supports": "destekliyor",
+      "contradicts": "karşı çıkıyor",
+      "mentions": "yalnızca değiniyor",
+      "insufficient": "karar için veri yok"
+    },
+    "check": {
+      "primary": "birincil kaynak",
+      "independent": "başka site",
+      "notRead": "okunmadı"
+    },
+    "notCounted": {
+      "bibliographic-index": "sayılmadı: kaynakça sayfası",
+      "is-original": "sayılmadı: asıl kaynağın kendisi",
+      "same-site": "sayılmadı: asıl kaynakla aynı site",
+      "cites-original": "sayılmadı: bu sayfa asıl kaynaktan alıntı yapıyor",
+      "original-cites-it": "sayılmadı: asıl kaynak bu sayfadan alınmış",
+      "reprint-group": "sayılmadı: asıl kaynağın yeniden yayımı",
+      "not-independent": "sayılmadı: asıl kaynakla aynı soydan",
+      "same-site-as-checked": "sayılmadı: sayılan bir sayfayla aynı site",
+      "reprint-of-checked": "sayılmadı: sayılan bir sayfanın yeniden yayımı",
+      "same-lineage-as-original": "sayılmadı: doğrulanan birincil kaynakla aynı soydan",
+      "first-reading": "sayılmadı: ilk okuma",
+      "ai-from-original": "sayılmadı: asıl kaynaktan yazılmış (AI kararı)",
+      "ai-original-from-this": "sayılmadı: asıl kaynak bu sayfadan yazılmış (AI kararı)",
+      "ai-same-publisher": "sayılmadı: aynı yazar ya da yayıncı (AI kararı)",
+      "same-work": "sayılmadı: asıl kaynakla aynı eserin başka bir sayfası",
+      "same-work-as-checked": "sayılmadı: sayılan bir sayfayla aynı eserin başka bir sayfası"
+    },
+    "joinedWith": "eşleştiği sayfa: {page}",
+    "wording": "ifade: “{text}”",
+    "writtenOn": {
+      "this": "bu sayfada yazılıydı",
+      "original": "asıl kaynakta yazılıydı",
+      "other": "eşleştiği sayfada yazılıydı"
+    }
+  },
+  "server": {
+    "down": "Heaven's Door sunucusu durduğu için yeniden başlatılıyor.",
+    "restarted": "Heaven's Door sunucusu durmuştu ve yeniden başlatıldı. Durumu denetleyip işlemi yeniden yapın.",
+    "chatDown": "Heaven's Door sunucusu durdu, ancak Akane Chat de durduğu için yeniden başlatılamıyor. Akane Chat başlatılınca otomatik olarak yeniden başlatılır.",
+    "restartFailed": "Heaven's Door yeniden başlatılamadı: {message}",
+    "restartTimeout": "Heaven's Door'un yeniden başlaması bekleniyor ama henüz yanıt yok. Denetlemeye devam ediliyor.",
+    "notDone": "Heaven's Door sunucusu durmuş olduğu için hiçbir şey yapılmadı."
+  },
+  "rag": {
+    "title": "Arama desteği (RAG / Lorebook)",
+    "add": "+ Dosya ekle",
+    "hint": "Bu Karakterin yanıt verirken kullandığı belgelerdir. PDF'ler, Karakter bir sonraki başlatıldığında PDF okuyabilen kendi AI modeliyle (Claude, GPT, Gemini) okunur. “Her seferinde tamamını ekle” işaretlenen belgeler her seferinde istemin başına tam metin olarak eklenir (Claude ve GPT'nin istem önbelleği devreye girer); işaretlenmeyenlerde yalnızca konuşmayla ilgili kısımlar aranıp eklenir (karakter eşleşmesiyle aranır; AI modelinin [Gelişmiş ayarlar] bölümünde Embedding modeli seçildiyse anlamca da aranır). Her seferinde eklenen belgelerin toplamı, AI modeli ve yedek modelleri arasındaki en küçük bağlamın %30'unu aşamaz. Dünya kurgusu (Lorebook; .json: SillyTavern'ın World Info dosyası ya da bir karakter kartının dünya kurgusu), bir girdisinin anahtar sözcüğü son mesajlarda geçtiğinde her sohbette o girdiyi ekler.",
+    "always": "Her seferinde tamamını ekle",
+    "view": "Göster",
+    "remove": "Sil",
+    "none": "Belge yok.",
+    "usage": "Her seferinde eklenen belgeler: yaklaşık {used} token / üst sınır yaklaşık {limit} token",
+    "confirmRemove": "{name} silinsin mi?",
+    "error": {
+      "ragOnlyText": "Yalnızca metin (.txt), Markdown (.md), PDF (.pdf) ve dünya kurgusu (Lorebook; .json) dosyaları eklenebilir.",
+      "ragTooLarge": "Her seferinde tamamı eklenen belgelerin toplamı üst sınırı aşıyor. İşareti kaldırarak aramayla eklenmesini sağlayın ya da belgeyi küçültün.",
+      "ragNotAvailable": "Bu ekranda RAG yalnızca AI ve Synthetic Karakterler için kullanılabilir (Heaven's Door'da her tür için kullanılabilir).",
+      "ragNotFound": "Böyle bir belge yok.",
+      "ragBadMode": "Belirtilen değer geçerli değil.",
+      "ragNotPdf": "Bu dosya bir PDF değil.",
+      "ragNotLorebook": "Bu JSON dosyası bir dünya kurgusu (Lorebook) değil (girdisi yok).",
+      "ragLorebookMode": "Dünya kurgusu (Lorebook) anahtar sözcüklerle eklenen bir belgedir; her seferinde tamamı eklenemez."
+    },
+    "addedAsSearch": "{name} her seferinde tamamı eklenirse üst sınırı aşacağı için aramayla eklenen belge olarak eklendi.",
+    "unread": "PDF, henüz okunmadı",
+    "unreadNote": "Henüz okunmadı. Karakter bir sonraki başlatıldığında bu PDF'i kendi AI modeliyle okur. Okunan içerik daha sonra burada gösterilir.",
+    "pdfAdded": "{name} aramayla eklenen belge olarak eklendi. Karakter bir sonraki başlatıldığında AI modeliyle okur. Okunduktan sonra “Her seferinde tamamını ekle” olarak da ayarlanabilir.",
+    "keyword": "Anahtar sözcüklerle ekle (dünya kurgusu, Lorebook)",
+    "lorebookAdded": "{name} dünya kurgusu (Lorebook) olarak eklendi. Bir girdinin anahtar sözcüğü son mesajlarda geçtiğinde, o girdi her sohbette Karaktere verilir."
+  },
+  "viewShape": {
+    "gestaltLabel": "Şeyleri algılama biçimleri penceresinin şekli",
+    "gestaltList": "Tablo",
+    "gestaltChart": "Grafik",
+    "gestaltChartHint": "Soldan bir algılama biçimi seçin: sağdaki grafikte rengi koyulaşır, grafiğin altında ne olduğu ve onunla birlikte akla gelenler görünür (yalnızca görüntüleme). Grafiğin her çubuğu bir yanıttır, en eskisi soldadır.",
+    "chart": "Her yanıttaki algılama biçimlerinin karışımı (en eskisi solda)",
+    "mapLabel": "Kavram haritasının şekli",
+    "mapRings": "Hepsi halkalarda",
+    "mapFocus": "Seçilen noktanın çevresinde",
+    "mapFocusHint": "Soldaki listeden bir nokta seçin (türe göre, en çok bağlantısı olan önce): ortaya yerleşir ve ona çizgiyle bağlı noktalar çevresine dizilir (yalnızca görüntüleme). Ortaya almak için çevredeki bir noktayı seçin. Çizgilerin kalınlığı ve rengi halkalardakiyle aynıdır.",
+    "search": "Nokta bul",
+    "moreLines": "{count} çizgi daha"
+  }
+}

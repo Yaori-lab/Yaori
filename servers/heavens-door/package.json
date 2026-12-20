@@ -1,0 +1,14 @@
+{
+  "name": "yaori-heavens-door",
+  "version": "0.8.23.69",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import ./src/console-log.ts --env-file=.env src/server.ts",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=26.13.0"
+  }
+}

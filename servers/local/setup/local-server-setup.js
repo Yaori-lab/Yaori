@@ -1,0 +1,315 @@
+'use strict';
+// v0.8.15.147: what the setups of local servers share (setup-qwen-embedding.js since v0.8.15.145, setup-bge-m3-sparse.js
+// since v0.8.15.147): running commands, waiting, asking, this PC's LAN addresses and the firewall steps of --lan.
+// Plain JavaScript, English console text only.
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const readline = require('node:readline');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const { startHidden } = require('./local-launch.js');
+
+const PRIVATE_V4 = [[10, 0, 8], [172, 16, 12], [192, 168, 16]];
+function v4(address) { return address.split('.').reduce((value, part) => ((value << 8) | Number(part)) >>> 0, 0); }
+function dotted(value) { return [24, 16, 8, 0].map((shift) => (value >>> shift) & 255).join('.'); }
+
+// Adapters of containers, virtual machines and VPNs are not the LAN (Docker, WSL / Hyper-V, VirtualBox, VMware, Tailscale ...).
+const VIRTUAL_ADAPTER = /^(?:docker|br-|veth|virbr|vmnet|vboxnet|lxc|lxd|cni|flannel|podman|tailscale|zt|tun|tap|wg|utun)|vEthernet|VirtualBox|VMware|Hyper-V|WSL/iu;
+
+/** This PC's private IPv4 addresses on the LAN and their networks (CIDR), from os.networkInterfaces(); 192.168.x first, then 10.x, then 172.16-31.x. */
+/**
+ * v0.8.15.156 (the reviews of v0.8.15.155 ran the tests where os.networkInterfaces() throws "uv_interface_addresses …"): the
+ * network interfaces, or none when the system will not tell them (no LAN address is found then, as on a PC without one).
+ */
+function networkInterfaces() {
+    try { return os.networkInterfaces(); } catch { return {}; }
+}
+
+function lanAddresses(interfaces = networkInterfaces()) {
+    const found = [];
+    for (const [name, list] of Object.entries(interfaces || {})) {
+        if (VIRTUAL_ADAPTER.test(name)) continue;
+        for (const item of list || []) {
+            if (!item || item.internal || (item.family !== 'IPv4' && item.family !== 4) || !/^\d+\.\d+\.\d+\.\d+$/u.test(item.address)) continue;
+            const address = v4(item.address);
+            const isPrivate = PRIVATE_V4.some(([a, b, bits]) => (address >>> (32 - bits)) === (v4(a + '.' + b + '.0.0') >>> (32 - bits)));
+            if (!isPrivate) continue;
+            const bits = item.cidr && /\/(\d+)$/u.test(item.cidr) ? Number(item.cidr.split('/')[1]) : String(item.netmask || '').split('.').reduce((count, part) => count + (Number(part).toString(2).match(/1/gu) || []).length, 0);
+            if (!(bits >= 8 && bits <= 32)) continue;
+            const mask = bits === 32 ? 0xffffffff : ((0xffffffff << (32 - bits)) >>> 0);
+            const network = dotted((address & mask) >>> 0) + '/' + bits;
+            if (!found.some((entry) => entry.address === item.address)) found.push({ address: item.address, network });
+        }
+    }
+    const rank = (entry) => (entry.address.startsWith('192.168.') ? 0 : entry.address.startsWith('10.') ? 1 : 2);
+    return found.sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * v0.8.15.157 (once the firewall's question is missed there may be no second chance to allow it): when a program
+ * first listens on the network, Windows asks whether it may be reached ("Windows Defender Firewall has blocked some
+ * features of this app"). Cancelled or closed, Windows keeps rules that block that program, and it does not ask again;
+ * a block rule wins over our rule that allows the port, so the other PCs cannot reach the server although this PC can
+ * (its own address does not go through the firewall). The PowerShell that finds those rules: "list" prints their names,
+ * "check" exits 0 only when there is none, "narrow" takes the server's port out of them (run as an administrator).
+ * v0.8.15.160 (SA158-01 of the static analysis and SEC158-01 of the security review of v0.8.15.157): only the rules Windows
+ * made from that question: their name is Windows' own ("TCP Query User{…}…"), their program is one of `programs` by its
+ * full path (not another program of the same file name), and they are for private or domain networks only (a rule that
+ * is also for public networks stays: the port is opened to private and domain networks only). Until 157 every enabled
+ * inbound block rule of a program of that file name was turned off, also one an administrator made on purpose.
+ * v0.8.15.161 (SA158-01 / SEC158-01 again, of the reviews of v0.8.15.160): a rule is no longer turned off as a whole, which
+ * opened every port of the program and to every address. Only the rules that cover TCP `port` are found (protocol TCP or
+ * any, local port any or a list or range with it), and a TCP rule for every port keeps blocking every other port: its
+ * local ports become all but `port` (1-<port-1> and <port+1>-65535). On `port` our rule then decides (the local subnet
+ * only). A rule for any protocol, or one for some ports, is left as it is: "check" still finds it and the setup says to
+ * look at it in "Windows Defender Firewall with Advanced Security".
+ * v0.8.15.164 (SA158-01 / SEC158-01 still open in the reviews of v0.8.15.163.1): taking the port out of a block rule
+ * takes it out for every address the rule covered, so an allow rule that lets more than the local subnet reach that port
+ * (one an administrator made, for the program or for any program) would then let them in. "wide" lists such allow rules
+ * (enabled, inbound, on private or domain networks, TCP or any protocol, covering `port`, for one of `programs` or any
+ * program, with a remote address other than LocalSubnet; not our own rule `ownRule`); with any, the block rules are left
+ * as they are and the setup stops, naming them ("narrow" checks again and changes nothing then).
+ */
+function blockedProgramsScript(programs, mode, port, ownRule = '') {
+    const tcpPort = Math.floor(Number(port));
+    if (!(tcpPort >= 1 && tcpPort <= 65535)) throw new Error('blockedProgramsScript: a TCP port is needed');
+    const paths = programs.map((file) => "'" + String(file).toLowerCase().replace(/'/gu, "''") + "'").join(',');
+    const find = '$port = ' + tcpPort + '; $paths = @(' + paths + '); ' +
+        '$covers = { param($ports) foreach ($item in @($ports)) { $text = [string]$item; if ($text -eq \'Any\' -or $text -eq [string]$port) { return $true }; ' +
+        "if ($text -match '^(\\d+)-(\\d+)$' -and [int]$Matches[1] -le $port -and [int]$Matches[2] -ge $port) { return $true } }; return $false }; " +
+        '$rules = @(Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object { ' +
+        '$paths -contains ([Environment]::ExpandEnvironmentVariables([string]$_.Program)).Trim().ToLowerInvariant() } | Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { ' +
+        "[string]$_.Direction -eq 'Inbound' -and [string]$_.Action -eq 'Block' -and [string]$_.Enabled -eq 'True' -and [string]$_.Name -like '*Query User{*' -and " +
+        "[string]$_.Profile -match 'Private|Domain' -and [string]$_.Profile -notmatch 'Public|Any' } | Where-Object { " +
+        "$filter = $_ | Get-NetFirewallPortFilter -ErrorAction SilentlyContinue; @('TCP', 'Any') -contains [string]$filter.Protocol -and (& $covers $filter.LocalPort) }); ";
+    const wide = "$own = '" + String(ownRule).replace(/'/gu, "''") + "'; " +
+        "$wide = @(Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True -ErrorAction SilentlyContinue | Where-Object { " +
+        "[string]$_.Profile -match 'Private|Domain|Any' -and -not ($own -and [string]$_.DisplayName -eq $own) } | Where-Object { " +
+        "$filter = $_ | Get-NetFirewallPortFilter -ErrorAction SilentlyContinue; " +
+        "$program = [string]($_ | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue).Program; " +
+        "$remote = @(($_ | Get-NetFirewallAddressFilter -ErrorAction SilentlyContinue).RemoteAddress | ForEach-Object { [string]$_ }); " +
+        "@('TCP', 'Any') -contains [string]$filter.Protocol -and (& $covers $filter.LocalPort) -and " +
+        "($program -eq 'Any' -or $paths -contains ([Environment]::ExpandEnvironmentVariables($program)).Trim().ToLowerInvariant()) -and " +
+        "@($remote | Where-Object { $_ -ne 'LocalSubnet' }).Count -gt 0 }); ";
+    if (mode === 'wide') return find + wide + '$wide | ForEach-Object { $_.DisplayName + " (" + [string]$_.Profile + ", " + ((@(($_ | Get-NetFirewallAddressFilter).RemoteAddress) | ForEach-Object { [string]$_ }) -join " ") + ")" }; exit 0';
+    if (mode === 'list') return find + '$rules | ForEach-Object { $_.DisplayName + " (" + [string]$_.Profile + ")" }; exit 0';
+    if (mode === 'check') return find + 'if ($rules.Count) { exit 1 } else { exit 0 }';
+    const others = [tcpPort > 1 ? '1-' + (tcpPort - 1) : null, tcpPort < 65535 ? (tcpPort + 1) + '-65535' : null].filter(Boolean).map((range) => "'" + range + "'").join(',');
+    return find + wide + 'if ($wide.Count) { exit 2 }; ' + "$rules | Where-Object { $filter = $_ | Get-NetFirewallPortFilter; [string]$filter.Protocol -eq 'TCP' -and @($filter.LocalPort) -contains 'Any' } | " +
+        'ForEach-Object { $_ | Get-NetFirewallPortFilter | Set-NetFirewallPortFilter -LocalPort @(' + others + ') }';
+}
+/** A PowerShell command line for a script (as -EncodedCommand: no quoting of names and paths with spaces). */
+function encodedPowerShell(script) {
+    return ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
+}
+
+/**
+ * The firewall steps of --lan for TCP `port`, opened to the LAN only: on Windows a rule `ruleName` for the local subnet on
+ * private and domain networks (added as an administrator, unless it is there), on Linux ufw or firewalld from each of
+ * `networks`. macOS asks by itself when the server first listens. Returns { steps, notes }; nothing is run here.
+ * v0.8.15.157: on Windows, first the rules that block the server's `programs` (blockedProgramsScript), when there are any
+ * (`capture` lists them; it is runCapture).
+ */
+function firewallPlan({ platform = process.platform, port, networks = [], ruleName, run = runQuiet, programs = [], capture = runCapture } = {}) {
+    if (platform === 'win32') return windowsFirewallPlan({ port, ruleName, run, programs, capture });
+    if (platform === 'darwin') return { steps: [], notes: [] };
+    return linuxFirewallPlan({ port, networks, run });
+}
+
+/**
+ * The Windows steps of firewallPlan: the step for the rules that block the server's `programs` (blockedProgramsSteps), then
+ * the allow rule `ruleName` for the local subnet unless it is there, and the notes on private networks and on the check.
+ */
+function windowsFirewallPlan({ port, ruleName, run, programs, capture }) {
+    const steps = blockedProgramsSteps({ port, ruleName, programs, capture });
+    const notes = [];
+    const rule = 'advfirewall firewall add rule name=' + ruleName + ' dir=in action=allow protocol=TCP localport=' + port + ' profile=private,domain remoteip=localsubnet';
+    if (!run('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=' + ruleName]).ok) {
+        steps.push({ text: 'open TCP ' + port + ' in the Windows firewall to the local subnet only (Windows asks for an administrator)', command: 'powershell.exe',
+            args: ['-NoProfile', '-NonInteractive', '-Command', "Start-Process -FilePath netsh -ArgumentList '" + rule + "' -Verb RunAs -Wait -WindowStyle Hidden"],
+            verify: { command: 'netsh', args: ['advfirewall', 'firewall', 'show', 'rule', 'name=' + ruleName] } });
+    }
+    notes.push('The rule is for private networks: if Windows calls this network "Public", set it to "Private" in the network settings.');
+    // v0.8.15.157: the check on this PC's LAN address does not go through the firewall (Windows lets a PC reach itself).
+    notes.push('The check on the LAN address above is made from this PC, which the firewall does not stop: check it from the PC that runs Yaori too ("Add local AI models" there: "Local server / another PC", this PC\'s address, [Check the connection]).');
+    return { steps, notes };
+}
+
+/**
+ * The step for the Windows firewall rules that block the server's `programs` on TCP `port`: none when none block it, a
+ * check that leaves them as they are when other rules allow the port from more than the local subnet, otherwise taking
+ * the port out of them. Returns the steps (none or one).
+ */
+function blockedProgramsSteps({ port, ruleName, programs, capture }) {
+    const steps = [];
+    const blocked = programs.length ? String(capture('powershell.exe', encodedPowerShell(blockedProgramsScript(programs, 'list', port))) || '').split(/\r?\n/u).map((line) => line.trim()).filter(Boolean) : [];
+    // v0.8.15.164: allow rules that would let more than the local subnet in once the port is out of the block rules.
+    const wide = blocked.length ? String(capture('powershell.exe', encodedPowerShell(blockedProgramsScript(programs, 'wide', port, ruleName))) || '').split(/\r?\n/u).map((line) => line.trim()).filter(Boolean) : [];
+    if (blocked.length && wide.length) {
+        const names = [...new Set(programs.map((file) => file.split(/[\\/]/u).pop()))].join(' / '); // v0.8.19.168: each name once (Ollama in two folders)
+        const check = encodedPowerShell(blockedProgramsScript(programs, 'check', port));
+        steps.push({ text: 'leave the Windows firewall rules that block ' + names + ' as they are (' + [...new Set(blocked)].join(', ') + '): other rules allow TCP ' + port + ' from more than the local subnet (' + [...new Set(wide)].join(', ') + ')',
+            command: 'powershell.exe', args: check, verify: { command: 'powershell.exe', args: check },
+            failure: 'TCP ' + port + ' is blocked for ' + names + ' by the rules Windows made when its question "allow access?" was cancelled or closed (' + [...new Set(blocked)].join(', ') + '), and other rules allow it from more than the local subnet (' + [...new Set(wide)].join(', ') + '): taking the port out of the block rules would let those addresses in, so nothing was changed. Look at them in "Windows Defender Firewall with Advanced Security": limit those allow rules to the local subnet (or turn them off), then run this again.' });
+    } else if (blocked.length) {
+        const narrow = encodedPowerShell(blockedProgramsScript(programs, 'narrow', port, ruleName)).map((arg) => "'" + arg + "'").join(',');
+        const names = [...new Set(programs.map((file) => file.split(/[\\/]/u).pop()))].join(' / '); // v0.8.19.168: each name once (Ollama in two folders)
+        steps.push({ text: 'take TCP ' + port + ' out of the Windows firewall rules that block ' + names + ' (' + [...new Set(blocked)].join(', ') + '): only those Windows made when its question "allow access?" was cancelled or closed, on private and domain networks; they keep blocking every other port, and rules for public networks and rules made otherwise stay (Windows asks for an administrator)',
+            command: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', 'Start-Process -FilePath powershell.exe -ArgumentList ' + narrow + ' -Verb RunAs -Wait -WindowStyle Hidden'],
+            verify: { command: 'powershell.exe', args: encodedPowerShell(blockedProgramsScript(programs, 'check', port)) },
+            failure: 'The Windows firewall rules that block ' + names + ' still block TCP ' + port + ' (the administrator\'s approval may have been refused, or a rule is for any protocol or for some ports only, which this setup leaves as it is). Run this again, or look at them in "Windows Defender Firewall with Advanced Security" (Inbound Rules: ' + [...new Set(blocked)].join(', ') + ').' });
+    }
+    return steps;
+}
+
+/** The Linux steps of firewallPlan: ufw or firewalld rules for TCP `port` from each of `networks`, or a note when neither is active. */
+function linuxFirewallPlan({ port, networks, run }) {
+    const steps = [];
+    const notes = [];
+    if (run('systemctl', ['is-active', '--quiet', 'ufw']).ok) {
+        for (const network of networks) steps.push({ text: 'ufw: allow TCP ' + port + ' from ' + network + ' only', command: 'sudo', args: ['ufw', 'allow', 'from', network, 'to', 'any', 'port', String(port), 'proto', 'tcp'] });
+    } else if (run('systemctl', ['is-active', '--quiet', 'firewalld']).ok) {
+        for (const network of networks) {
+            steps.push({ text: 'firewalld: allow TCP ' + port + ' from ' + network + ' only', command: 'sudo',
+                args: ['firewall-cmd', '--permanent', '--add-rich-rule=rule family="ipv4" source address="' + network + '" port port="' + port + '" protocol="tcp" accept'] });
+        }
+        if (networks.length) steps.push({ text: 'firewalld: reload', command: 'sudo', args: ['firewall-cmd', '--reload'] });
+    } else {
+        notes.push('No active ufw or firewalld was found, so no firewall rule was added. With another firewall, allow TCP ' + port + ' from the LAN only.');
+    }
+    return { steps, notes };
+}
+
+function runQuiet(command, args, options = {}) {
+    try {
+        const result = childProcess.spawnSync(command, args, { stdio: 'ignore', windowsHide: true, timeout: 30000, ...options });
+        return { ok: !result.error && result.status === 0 };
+    } catch {
+        return { ok: false };
+    }
+}
+
+/** A command's standard output (trimmed), or null when it fails. */
+function runCapture(command, args, options = {}) {
+    try {
+        const result = childProcess.spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: 30000, ...options });
+        return !result.error && result.status === 0 ? String(result.stdout || '').trim() : null;
+    } catch {
+        return null;
+    }
+}
+
+/** v0.8.15.155: a command's exit and its messages (standard output and error, trimmed), to say why it failed. */
+function runOutput(command, args, options = {}) {
+    try {
+        const result = childProcess.spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 60000, ...options });
+        return { ok: !result.error && result.status === 0, output: [result.stdout, result.stderr, result.error && result.error.message].filter(Boolean).join('\n').trim() };
+    } catch (error) {
+        return { ok: false, output: error && error.message ? error.message : String(error) };
+    }
+}
+
+function runShown(command, args, options = {}) {
+    // v0.8.15.163: `silent` shows nothing of it (taskkill writes in the console's code page, which the log shows garbled).
+    const { input, quietOutput, silent, ...rest } = options;
+    const stdio = silent ? 'ignore' : input !== undefined ? ['pipe', quietOutput ? 'ignore' : 'inherit', 'inherit'] : 'inherit';
+    const result = childProcess.spawnSync(command, args, { stdio, ...(input !== undefined ? { input } : {}), ...rest });
+    return { ok: !result.error && result.status === 0, status: result.status, error: result.error };
+}
+
+/**
+ * v0.8.18.8 (Yaori's update stopped with EBUSY on servers/local/setup): the folder a program the setups
+ * start keeps as its current folder. On Windows that folder cannot be renamed or removed while the program runs, and Ollama,
+ * its app and Docker Desktop run on after the setup (they are not Yaori's to stop): until 0.8.18.7 they kept the setups'
+ * own folder (servers/local/setup), which the update replaces. The user's home folder (else the system's temporary folder)
+ * is never replaced by Yaori.
+ */
+function neutralFolder() {
+    for (const dir of [os.homedir(), os.tmpdir()]) { try { if (dir && fs.statSync(dir).isDirectory()) return dir; } catch { /* next */ } }
+    return undefined;
+}
+/** T180: started as start-all starts the local servers (local-launch.js startHidden: on Windows with a hidden console of its own). A start that fails is reported by the wait that follows. */
+function startDetached(command, args, env) {
+    startHidden(command, args, { cwd: neutralFolder(), env: { ...process.env, ...(env || {}) } });
+}
+
+/**
+ * v0.8.15.148: downloads `url` into a new folder of the system's temporary folder as `name` (an installer that winget,
+ * curl or Homebrew would have fetched); returns the file's path, or throws with the HTTP status.
+ */
+async function downloadFile(url, name, fetchImpl = fetch) {
+    const response = await fetchImpl(url, { redirect: 'follow', signal: AbortSignal.timeout(1800000) });
+    if (!response.ok || !response.body) throw new Error('HTTP ' + response.status + ' from ' + url);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'akanechat-setup-'));
+    const file = path.join(dir, name);
+    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(file));
+    return file;
+}
+
+/**
+ * v0.8.15.149 (4.1 of the security review of v0.8.15.148): a downloaded installer is run only when its publisher's
+ * signature checks out: Authenticode on Windows (Get-AuthenticodeSignature: Valid), a signed package on macOS
+ * (pkgutil --check-signature) or a signed app (codesign --verify). The file's path goes in an environment variable, not in
+ * the command line. Returns true when it is valid.
+ */
+function signatureValid(kind, file, run = runQuiet) {
+    if (kind === 'authenticode') {
+        return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "if ((Get-AuthenticodeSignature -LiteralPath $env:YAORI_VERIFY_FILE).Status -eq 'Valid') { exit 0 } else { exit 1 }"],
+            { env: { ...process.env, YAORI_VERIFY_FILE: file } }).ok;
+    }
+    if (kind === 'pkg') return run('pkgutil', ['--check-signature', file]).ok;
+    if (kind === 'app') return run('codesign', ['--verify', '--deep', '--strict', file]).ok;
+    return false;
+}
+
+function delay(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+/** Waits until `check()` is true (checked at once, then every `intervalMs`) or `timeoutMs` has passed. */
+async function waitUntil(check, { timeoutMs = 30000, intervalMs = 500, sleep = delay } = {}) {
+    const until = Date.now() + timeoutMs;
+    for (;;) {
+        if (await check()) return true;
+        if (Date.now() >= until) return false;
+        await sleep(intervalMs);
+    }
+}
+
+async function ask(question, input = process.stdin, output = process.stdout) {
+    const rl = readline.createInterface({ input, output });
+    try {
+        return await new Promise((resolve) => {
+            rl.question(question, resolve);
+            rl.on('close', () => resolve(''));
+        });
+    } finally {
+        rl.close();
+    }
+}
+
+/**
+ * v0.8.19.162 (two logs: "The Ollama server does not answer" with Ollama running, "The program could not be downloaded: fetch
+ * failed"): what Node's fetch says beneath "fetch failed" (its cause: a refused connection, a name not found, a time-out, a certificate
+ * a security program put in between, a proxy), so the log says why.
+ */
+function fetchFailure(error) {
+    const cause = error && error.cause ? error.cause : null;
+    const parts = [error && error.message ? error.message : String(error), cause && cause.code ? cause.code : '', cause && cause.message ? cause.message : ''];
+    return [...new Set(parts.filter(Boolean))].join(': ');
+}
+/** v0.8.19.162: the proxy settings Node may read (the names only, never their values), for the log: "none" when there are none. */
+function proxySettings(env = process.env) {
+    const names = ['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'NODE_USE_ENV_PROXY', 'NODE_OPTIONS'].filter((name) => env[name] || env[name.toLowerCase()]);
+    return names.length ? names.join(', ') : 'none';
+}
+
+/**
+ * v0.8.19.207 (the single commands are gone; a server PC is checked from Yaori's own window): the line a setup opened to
+ * the LAN ends with: how the PC that runs Yaori checks this server.
+ */
+function checkFromAkaneChat(address) {
+    return '  - check it from the PC that runs Yaori (installs nothing): in "Add local AI models" choose "Local server / another PC", enter ' + address + ' and press [Check the connection]';
+}
+
+module.exports = { checkFromAkaneChat, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };

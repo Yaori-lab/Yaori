@@ -1,0 +1,16 @@
+{
+  "name": "yaori-independent-character",
+  "version": "0.8.23.69",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import ./src/console-timestamp.ts --env-file=.env src/independent-character-entry.ts",
+    "test:memory": "node --test test/long-term-memory.test.js test/long-term-memory-extraction.test.js test/long-term-memory-embedding.test.js test/long-term-memory-per-character-write.test.js test/long-term-memory-per-character-fts.test.js",
+    "test": "node --test test/*.test.js",
+    "test:roles": "node --test test/message-role.test.js"
+  },
+  "engines": {
+    "node": ">=26.13.0"
+  }
+}

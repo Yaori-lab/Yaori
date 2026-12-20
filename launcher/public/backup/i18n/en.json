@@ -1,0 +1,36 @@
+{
+    "title": "Backup",
+    "note": "Closing this screen does not stop the backup. The result is also shown under \"Backup\" on the Settings page.",
+    "stages": {
+        "starting-page": "Preparing…",
+        "preparing": "Preparing (counting the files, checking the free space of the backup folder)…",
+        "stopping": "Stopping the chat, the Characters, Heaven's Door and D4C…",
+        "copying": "Copying…",
+        "pruning": "Removing old scheduled backups…",
+        "restarting": "Starting again…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} files)",
+    "elapsed": "Elapsed {time}",
+    "done": "The backup is complete.",
+    "failed": "The backup could not be made.",
+    "savedTo": "Saved to: {path}",
+    "removedOld": "{count} old scheduled backup(s) removed.",
+    "removedPartial": "The folder copied half way was removed.",
+    "restartFailed": "Not started again: {names}. Start them with start-all.",
+    "back": "Back to Settings",
+    "errors": {
+        "noFolder": "No backup folder is set. Choose one with [Set] under \"Backup\" on the Settings page.",
+        "folderRelative": "The backup folder must be a full path: {path}",
+        "folderInside": "The backup folder must be outside the Yaori folder: {path}",
+        "folderMissing": "The backup folder was not found. Check that the external drive is connected: {path}",
+        "noSpace": "Not enough free space on the backup folder's drive ({needed} needed, {free} free). Delete unneeded files or old backups, or choose another folder: {path}",
+        "noSpaceDuring": "The backup folder's drive became full while copying ({free} free). Make room or choose another folder: {path}",
+        "noPermission": "No permission to read or write: {path}",
+        "busy": "A file is in use by another program. Close that program and try again: {path}",
+        "pathTooLong": "A path is too long for the backup folder. Use a short folder path (e.g. D:\\Backup): {path}",
+        "ioError": "The drive could not read or write (a faulty or removed drive?): {path}",
+        "exists": "A backup of the same name already exists: {path}",
+        "notStopped": "Nothing was copied because something did not stop: {which}",
+        "other": "An unexpected error: {detail}"
+    }
+}

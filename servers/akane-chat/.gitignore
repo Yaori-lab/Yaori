@@ -1,0 +1,16 @@
+# v0.8.15.130 (A3, the check before publishing): the seed files the product ships are kept (the `!` lines); what a run adds is not.
+data/chats/*.jsonl
+data/users/*.png
+!data/users/user1.png
+data/groups/*.json
+!data/groups/groups.json
+!data/groups/group-membership-history.json
+data/schedules/
+data/attachments/
+data/clock-alarms.json
+data/log/
+public/users/*.png
+!public/users/user1.png
+node_modules/
+package-lock.json
+console*.txt

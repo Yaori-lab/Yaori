@@ -1,0 +1,38 @@
+{
+    "title": "Actualización de Yaori",
+    "note": "Aunque cierre esta pantalla, la actualización continúa.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Carpeta que se actualiza: {target} (a v{to})",
+    "stages": {
+        "starting-page": "Preparando…",
+        "finding": "Comprobando la última versión…",
+        "downloading": "Descargando…",
+        "unpacking": "Descomprimiendo…",
+        "checking": "Comprobando si se puede actualizar (todavía no se ha cambiado nada)…",
+        "stopping-this": "Deteniendo Yaori en esta carpeta…",
+        "updating": "Actualizando (deteniendo el Yaori que usaba y reemplazando los programas)…",
+        "starting": "Iniciando…",
+        "waiting-app": "Esperando a que se inicie el chat…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Transcurrido: {time}",
+    "done": "Actualizado a v{to}.",
+    "upToDate": "Es la última versión (v{version}).",
+    "moving": "Pasando al chat…",
+    "fromDownloads": "No se pudo conectar con GitHub, así que se actualizó con el ZIP de la carpeta de descargas: {file}",
+    "notAnswering": "El chat todavía no responde. Espere un poco y pulse [Abrir el chat], o inícielo con start-all en la carpeta que usaba hasta ahora.",
+    "failed": "No se pudo actualizar.",
+    "log": "Registro: {path}",
+    "openChat": "Abrir el chat",
+    "back": "Volver",
+    "errors": {
+        "noRelease": "No se pudo comprobar la última versión (no se puede conectar con GitHub o no hay ninguna versión publicada). En la carpeta de descargas ({folder}) tampoco hay ningún Yaori-v<versión>.zip más nuevo que el actual. Ponga el ZIP de la nueva versión en la carpeta de descargas y vuelva a intentarlo, o descomprímalo, inícielo con su start-all y pulse [Actualizar Yaori] en la pantalla de configuración inicial. No se ha cambiado nada.",
+        "download": "No se pudo descargar, y en la carpeta de descargas ({folder}) tampoco hay ningún Yaori-v<versión>.zip más nuevo que el actual. Compruebe la red y vuelva a intentarlo, o ponga el ZIP de la nueva versión en la carpeta de descargas y vuelva a intentarlo. No se ha cambiado nada.",
+        "unpack": "No se pudo descomprimir el ZIP descargado. No se ha cambiado nada.",
+        "check": "La comprobación de la actualización encontró un problema. No se ha cambiado nada.",
+        "stopThis": "No se pudo detener Yaori en esta carpeta. No se ha actualizado nada.",
+        "update": "La actualización falló. Se ha restaurado la versión anterior y se ha dejado detenida. Revise el registro y luego inícielo con start-all en la carpeta que usaba hasta ahora.",
+        "start": "La actualización se completó, pero no se pudo iniciar. Inícielo con start-all en la carpeta que usaba hasta ahora.",
+        "other": "Error inesperado."
+    }
+}

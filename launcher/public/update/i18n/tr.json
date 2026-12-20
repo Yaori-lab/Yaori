@@ -1,0 +1,38 @@
+{
+  "title": "Yaori güncellemesi",
+  "note": "Bu ekranı kapatsanız da güncelleme devam eder.",
+  "fromTo": "v{from} → v{to}",
+  "target": "Güncellenecek klasör: {target} (v{to} sürümüne)",
+  "stages": {
+    "starting-page": "Hazırlanıyor…",
+    "finding": "En son sürüm denetleniyor…",
+    "downloading": "İndiriliyor…",
+    "unpacking": "Arşivden çıkarılıyor…",
+    "checking": "Güncellemenin yapılıp yapılamayacağı denetleniyor (henüz hiçbir şey değiştirilmedi)…",
+    "stopping-this": "Bu klasördeki Yaori durduruluyor…",
+    "updating": "Güncelleniyor (şimdiye kadar kullandığınız Yaori durduruluyor ve programları değiştiriliyor)…",
+    "starting": "Başlatılıyor…",
+    "waiting-app": "Sohbetin başlaması bekleniyor…"
+  },
+  "amount": "{bytes} / {total}",
+  "elapsed": "Geçen süre {time}",
+  "done": "v{to} sürümüne güncellendi.",
+  "upToDate": "En son sürümü kullanıyorsunuz (v{version}).",
+  "moving": "Sohbete geçiliyor…",
+  "fromDownloads": "GitHub'a bağlanılamadığı için İndirilenler klasöründeki ZIP ile güncellendi: {file}",
+  "notAnswering": "Sohbet henüz yanıt vermiyor. Biraz bekleyip [Sohbeti aç] düğmesine basın ya da şimdiye kadar kullandığınız klasördeki start-all ile başlatın.",
+  "failed": "Güncelleme yapılamadı.",
+  "log": "Kayıt: {path}",
+  "openChat": "Sohbeti aç",
+  "back": "Geri",
+  "errors": {
+    "noRelease": "En son sürüm denetlenemedi (GitHub'a bağlanılamıyor ya da yayımlanmış bir sürüm yok). İndirilenler klasöründe ({folder}) de şu ankinden yeni bir Yaori-v<sürüm>.zip yok. Yeni sürümün ZIP dosyasını İndirilenler klasörüne koyup yeniden deneyin ya da ZIP'i açıp içindeki start-all ile başlatın ve ilk ayar ekranındaki [Yaori'yi güncelle] düğmesine basın. Hiçbir şey değiştirilmedi.",
+    "download": "İndirme yapılamadı ve İndirilenler klasöründe ({folder}) de şu ankinden yeni bir Yaori-v<sürüm>.zip yok. Ağ bağlantısını denetleyip yeniden deneyin ya da yeni sürümün ZIP dosyasını İndirilenler klasörüne koyup yeniden deneyin. Hiçbir şey değiştirilmedi.",
+    "unpack": "İndirilen ZIP arşivden çıkarılamadı. Hiçbir şey değiştirilmedi.",
+    "check": "Güncelleme denetiminde bir sorun bulundu. Hiçbir şey değiştirilmedi.",
+    "stopThis": "Bu klasördeki Yaori durdurulamadı. Hiçbir şey güncellenmedi.",
+    "update": "Güncelleme başarısız oldu. Önceki sürüme geri dönüldü ve durdurulmuş halde bırakıldı. Kaydı denetledikten sonra şimdiye kadar kullandığınız klasördeki start-all ile başlatın.",
+    "start": "Güncelleme tamamlandı ancak başlatılamadı. Şimdiye kadar kullandığınız klasördeki start-all ile başlatın.",
+    "other": "Beklenmeyen bir hata."
+  }
+}

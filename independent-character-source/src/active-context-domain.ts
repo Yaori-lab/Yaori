@@ -1,0 +1,245 @@
+import { CHARACTERS, getCharacterApiKey } from "./character.ts";
+import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
+import type { CharacterId, ChatId } from "./types.ts";
+import { dataBlock, externalMaterial, promptJson, promptTrustBoundary, promptTrustBoundaryForSource } from "./prompt-trust.ts";
+import { llmLanguageContextForChat } from "./llm-language.ts";
+import { detailedDiagnostic } from "./detailed-diagnostics.ts";
+import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
+
+export type ActiveContextProvenance = "recent_episodic_memory" | "long_term_memory" | "attachment";
+
+export type ActiveContextDomainCandidate = {
+    key: string;
+    source: ActiveContextProvenance;
+    text: string;
+    activation: number;
+    relevance: number;
+    importance: number;
+    persistence: number;
+};
+
+export type ActiveContextDomainWeightedItem = {
+    key: string;
+    attentionWeight: number;
+};
+
+export type ActiveContextExternalWeight = {
+    source: "attachment";
+    attentionWeight: number;
+};
+
+export type ActiveContextDomainWeighting = {
+    items: ActiveContextDomainWeightedItem[];
+    external?: ActiveContextExternalWeight;
+};
+
+export interface ActiveContextDomainWeighterLike {
+    weigh(input: {
+        characterId: CharacterId;
+        chatId?: ChatId;
+        currentContext: string;
+        candidates: readonly ActiveContextDomainCandidate[];
+        targetCount: number;
+        externalAttentionContext?: string | null;
+        semanticKnowledgeContext?: string | null;
+        characterContext?: string | null;
+    }): Promise<ActiveContextDomainWeighting | null>;
+}
+
+function positiveRawAttentionScore(value: unknown): number {
+    const n = Number(value);
+    if (!Number.isFinite(n) || !(n > 0)) return 0;
+    return n;
+}
+
+function parseJsonObject(text: string): Record<string, unknown> | null {
+    const trimmed = text.trim()
+        .replace(/^```(?:json)?\s*/iu, "")
+        .replace(/\s*```$/u, "")
+        .trim();
+    try {
+        const parsed = JSON.parse(trimmed) as unknown;
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+            ? parsed as Record<string, unknown>
+            : null;
+    } catch {
+        const start = trimmed.indexOf("{");
+        const end = trimmed.lastIndexOf("}");
+        if (start < 0 || end <= start) {
+            detailedDiagnostic("ActiveContext", "Weighting response was not valid JSON; returning null");
+            return null;
+        }
+        try {
+            const parsed = JSON.parse(trimmed.slice(start, end + 1)) as unknown;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+                ? parsed as Record<string, unknown>
+                : null;
+        } catch (error) {
+            detailedDiagnostic("ActiveContext", "Weighting response contained an invalid JSON object; returning null", error);
+            return null;
+        }
+    }
+}
+
+// The model's selected candidates, in its order: each known candidate key once, with a positive raw attention score.
+function selectedWeightedItems(
+    selected: readonly unknown[],
+    candidates: readonly ActiveContextDomainCandidate[],
+): ActiveContextDomainWeightedItem[] {
+    const byKey = new Map(candidates.map((candidate) => [candidate.key, candidate]));
+    const seen = new Set<string>();
+    const items: ActiveContextDomainWeightedItem[] = [];
+
+    for (const rawItem of selected) {
+        if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) continue;
+        const item = rawItem as Record<string, unknown>;
+        const key = String(item.key ?? "");
+        if (!key || seen.has(key) || !byKey.has(key)) continue;
+        const attentionWeight = positiveRawAttentionScore(item.attentionWeight);
+        if (!(attentionWeight > 0)) continue;
+        seen.add(key);
+        items.push({ key, attentionWeight });
+    }
+    return items;
+}
+
+// The model's raw attention score for the external (attachment) context; null when the response has no external object.
+function externalWeight(rawExternal: unknown): ActiveContextExternalWeight | null {
+    if (!rawExternal || typeof rawExternal !== "object" || Array.isArray(rawExternal)) return null;
+    const externalRecord = rawExternal as Record<string, unknown>;
+    return {
+        source: "attachment",
+        attentionWeight: positiveRawAttentionScore(externalRecord.attentionWeight),
+    };
+}
+
+// Scales the raw scores so that the items and the external context share one attention total of 1.
+function normalizedWeighting(
+    items: ActiveContextDomainWeightedItem[],
+    external: ActiveContextExternalWeight | undefined,
+): ActiveContextDomainWeighting | null {
+    const attentionTotal = items.reduce((sum, item) => sum + item.attentionWeight, 0) + (external?.attentionWeight ?? 0);
+    if (!(attentionTotal > 0)) return null;
+    for (const item of items) item.attentionWeight /= attentionTotal;
+    if (external) external.attentionWeight /= attentionTotal;
+
+    return { items, ...(external ? { external } : {}) };
+}
+
+export function parseActiveContextDomainWeighting(
+    raw: string,
+    candidates: readonly ActiveContextDomainCandidate[],
+    targetCount: number,
+    hasExternalContext = false,
+): ActiveContextDomainWeighting | null {
+    const parsed = parseJsonObject(raw);
+    if (!parsed || !Array.isArray(parsed.selected)) return null;
+    const items = selectedWeightedItems(parsed.selected, candidates);
+    if (items.length !== Math.min(targetCount, candidates.length)) return null;
+
+    let external: ActiveContextExternalWeight | undefined;
+    if (hasExternalContext) {
+        const weight = externalWeight(parsed.external);
+        if (!weight) return null;
+        external = weight;
+    }
+    return normalizedWeighting(items, external);
+}
+
+function bounded(text: string, maxChars: number): string {
+    const chars = Array.from(text.trim());
+    if (chars.length <= maxChars) return chars.join("");
+    const marker = "\n... omitted ...\n";
+    const remaining = Math.max(2, maxChars - Array.from(marker).length);
+    const head = Math.floor(remaining * 0.45);
+    return chars.slice(0, head).join("") + marker + chars.slice(-(remaining - head)).join("");
+}
+
+export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeighterLike {
+    async weigh(input: {
+        characterId: CharacterId;
+        chatId?: ChatId;
+        currentContext: string;
+        candidates: readonly ActiveContextDomainCandidate[];
+        targetCount: number;
+        externalAttentionContext?: string | null;
+        semanticKnowledgeContext?: string | null;
+        characterContext?: string | null;
+    }): Promise<ActiveContextDomainWeighting | null> {
+        const character = CHARACTERS[input.characterId];
+        const hasExternalContext = Boolean(input.externalAttentionContext?.trim());
+        if (!character || input.targetCount < 0 || (input.candidates.length === 0 && !hasExternalContext)) return null;
+        const targetCount = Math.min(input.targetCount, input.candidates.length);
+        // Active Context Domain is auxiliary internal cognition. Resolve the Character Model's
+        // one-level auxModel and then use that AuxModel entry's own fallback chain. This internal path
+        // never becomes speech, so any provider policy refusal advances to the next model; public speech stays terminal.
+        const auxRoute = characterInternalModelRouteForPurpose(character.config.model, "active_context");
+        const model = new ConfiguredFallbackModel(
+            auxRoute[0]!.id,
+            undefined,
+            auxRoute.map((entry) => entry.id),
+            { advanceOnPolicyRefusal: true },
+        );
+        // Use the concrete-chat expanded card when the caller has one; otherwise the shared
+        // chat-independent identity keeps only genuinely chat-dependent participant macros deferred.
+        const profileBase = input.characterContext?.trim() || character.semanticInterpretationContext;
+        const acquiredIdentity = acquiredIdentityCoreContext(character.id);
+        const profile = acquiredIdentity ? `${profileBase}\n\n${acquiredIdentity}` : profileBase;
+        const candidatePayload = input.candidates.map((candidate) => ({
+            key: candidate.key,
+            source: candidate.source,
+            text: bounded(candidate.text, 1200),
+            activation: Number(candidate.activation.toFixed(4)),
+            relevance: Number(candidate.relevance.toFixed(4)),
+            importance: Number(candidate.importance.toFixed(4)),
+            persistence: Number(candidate.persistence.toFixed(4)),
+        }));
+        // v0.8.15.8: the attachment context and the learned reference arrive as finished sections (attachments.ts
+        // attachmentPromptContext, semantic-knowledge-context.ts), each already holding its blocks of external material.
+        // One that fits is used as it is; one that must be cut is never cut as a section (that would lose a block's end):
+        // its text is cut and put into one new block of external material. Both carry raw external material, so either one
+        // gives the L3 trust rule. Before, they were cut as sections and only the attachment raised the trust level.
+        const fitSection = (section: string, maxChars: number, kind: string): string => {
+            const whole = section.trim(), cut = bounded(whole, maxChars);
+            return cut === whole ? whole : externalMaterial(kind, cut);
+        };
+        const external = input.externalAttentionContext?.trim()
+            ? `\n\nCURRENT EXTERNAL MATERIAL / source=attachment_or_reopened_reference:\n${fitSection(input.externalAttentionContext, 6000, "attachment-or-reopened-reference")}`
+            : "";
+        const knowledge = input.semanticKnowledgeContext?.trim()
+            ? `\n\nCOMPLETED LEARNED REFERENCE / not autobiographical evidence:\n${fitSection(input.semanticKnowledgeContext, 12000, "completed-learned-reference")}`
+            : "";
+        const system = [
+            "You are Akane Chat's internal Active Context attention balancer. You do not write dialogue.",
+            external || knowledge ? promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en") : promptTrustBoundary(1, "en"),
+            "Completed learned reference may explain relevance of existing candidate memories. It is not a new experience, not a candidate key, and not current attachment material. Preserve tentative/held/contradicted status; never invent memory evidence from knowledge.",
+            `Select exactly ${targetCount} candidate items that should occupy this character's Active Context now.`,
+            "Activation is strong evidence but not the only factor. Preserve psychologically plausible concentration and source provenance.",
+            "attentionWeight is a raw psychological occupancy score. Use any positive finite scale; relative magnitude matters, not the absolute scale. Akane Chat will normalize all returned scores by their total.",
+            "Do not pre-normalize or cap attentionWeight to 0..1. For example, scores 2 and 1 intentionally mean a 2:1 occupancy ratio and will become about 0.667 and 0.333 after normalization.",
+            "Internally judge signed psychological pull using the supplied CHARACTER context. If this character has a bright/positive disposition, discard negative-score pull before returning. If this character has a dark/negative disposition, convert negative-score pull to its absolute magnitude before returning. Return only positive finite attentionWeight values.",
+            "If CURRENT EXTERNAL MATERIAL is present, return one external object for that attachment/reference material. It does NOT consume a candidate slot. Its attentionWeight uses the same raw-score scale as selected candidates.",
+            "Return JSON only and use only provided candidate keys.",
+            'Schema without external material: {"selected":[{"key":"candidate-key","attentionWeight":0.2}]}',
+            'Schema with external material: {"selected":[...],"external":{"attentionWeight":0.2}}',
+        ].join("\n");
+        const user = `CHARACTER:\n${profile}\n\nCURRENT CONTEXT:\n${dataBlock("current-context", bounded(input.currentContext, 6000))}${external}${knowledge}\n\nCANDIDATES:\n${promptJson(candidatePayload)}`;
+        const result = await model.streamText({
+            system,
+            messages: [{ role: "user", content: user }],
+            allowWebSearch: false,
+            logLabel: `ActiveContext Domain ${character.name}`,
+            languageContext: llmLanguageContextForChat(input.chatId),
+            telemetry: { characterId: character.id, purpose: "active_context" },
+            getApiKey: (provider, configuredEnvName) =>
+                getCharacterApiKey(character, provider, configuredEnvName),
+            onText: () => {},
+        });
+        return parseActiveContextDomainWeighting(
+            result,
+            input.candidates,
+            targetCount,
+            hasExternalContext,
+        );
+    }
+}

@@ -1,0 +1,838 @@
+/* ui-guidelines: LLM Activity visualization palette (exception in UI-GUIDELINES 2.) */
+:root {
+    --viz-page-glow: rgba(62, 82, 124, 0.18);
+    --viz-error: #ff6b7a;
+    --viz-error-glow: rgba(255, 107, 122, 0.55);
+    --viz-panel-border: #232835;
+    --viz-panel-bg: rgba(14, 17, 24, 0.94);
+    --viz-grid-line: #1d222d;
+    --viz-axis-bg: #10131a;
+    --viz-character-bg: rgba(13, 16, 22, 0.68);
+    --viz-divider: #202632;
+    --viz-meter-cell-glow: rgba(255, 255, 255, 0.012);
+    --viz-meter-cell-fade: rgba(255, 255, 255, 0);
+    --viz-meter-border: #252b38;
+    --viz-meter-bg: #090b0f;
+    --viz-meter-shadow: rgba(0, 0, 0, 0.46);
+    --viz-segment-off: #171c25;
+    /* v0.8.19.139 (with a picture): the 7-segment LED clock right of "Connected": lit, unlit, its black.
+       v0.8.19.148: lit a little redder (was #FFAB1F) */
+    --viz-clock-lit: #FF7A1F;
+    --viz-clock-unlit: #3A2216; /* v0.8.19.182 (was #202224): the unlit segments a dark burnt brown, as lit by the room (the black stays) */
+    --viz-clock-bg: #000000;
+    /* v0.8.19.149: in the dark mode the digits are a blue-green fluorescent display (VFD): lit, unlit (the light mode
+       keeps the 7-segment LED's above) */
+    --viz-clock-vfd-lit: #4CF2D3;
+    --viz-clock-vfd-unlit: #0D2622;
+    /* v0.8.23.23.1 (T133): the light mode's annunciator. v0.8.23.24 (as the picture): an unlit
+       plate a brownish black, lighter at the top, its word faintly readable; a lit plate brighter at its middle (core) than
+       around it (mid) and at its edges (edge), its word a pale tint of its color, glowing. v0.8.23.48 (T176): each plate under a clear cover, its
+       frame's edge brighter at the top (rim), a thin reflection inside it (glint), a faint sheen on its upper half (glass); a lit
+       plate and its word's glow subdued */
+    --viz-lamp-rim-top: #5C4838;
+    --viz-lamp-rim-bottom: #2E251D;
+    --viz-lamp-glint-top: rgba(255, 240, 220, 0.24);
+    --viz-lamp-glint-bottom: rgba(255, 240, 220, 0.06);
+    --viz-lamp-glass-top: rgba(255, 255, 255, 0.10);
+    --viz-lamp-glass-bottom: rgba(255, 255, 255, 0);
+    --viz-lamp-off-top: #1D1A17;
+    --viz-lamp-off-bottom: #0F0D0B;
+    --viz-lamp-off-text: #332C26;
+    --viz-lamp-red-core: #A63B23;
+    --viz-lamp-red-mid: #78200F;
+    --viz-lamp-red-edge: #380C04;
+    --viz-lamp-red-text: #F9C2AC;
+    --viz-lamp-amber-core: #A2661A;
+    --viz-lamp-amber-mid: #71430A;
+    --viz-lamp-amber-edge: #301B03;
+    --viz-lamp-amber-text: #FFE0A2;
+    --viz-lamp-green-core: #2E7E32;
+    --viz-lamp-green-mid: #16501A;
+    --viz-lamp-green-edge: #072209;
+    --viz-lamp-green-text: #D2FBC4;
+    /* v0.8.19.193: the [POWER] key below the lamp: black in the dark mode, silver in the light mode (its face from top to
+       bottom, its edge, its letters, the light on its upper edge); its shadow (until 0.8.19.192 two colors here were the
+       POWER icon's unlit lamp) */
+    --viz-power-key-dark-top: #2E3034;
+    --viz-power-key-dark-bottom: #0A0B0D;
+    --viz-power-key-dark-edge-top: #B4B9C1;
+    --viz-power-key-dark-edge-left: #9AA0A8;
+    --viz-power-key-dark-edge-right: #6E737B;
+    --viz-power-key-dark-edge-bottom: #575C63;
+    --viz-power-key-dark-text: #D6D9DE;
+    --viz-power-key-dark-shine: rgba(255, 255, 255, 0.22);
+    --viz-power-key-dark-shade: rgba(0, 0, 0, 0.55);
+    --viz-power-key-light-top: #F5F6F8;
+    --viz-power-key-light-bottom: #B4B8BE;
+    --viz-power-key-light-edge: #858A91;
+    --viz-power-key-light-text: #2F3237;
+    --viz-power-key-light-shine: rgba(255, 255, 255, 0.9);
+    /* v0.8.19.228: the light mode's edgewise meters: the bezel, the cream face lit by warm grain-of-wheat bulbs from below,
+       the band's track and notches, the scale's ink and red, the needle and its shadow, the glass */
+    --viz-edgewise-bezel-top: #3A3B3E;
+    --viz-edgewise-bezel-bottom: #1C1D1F;
+    --viz-edgewise-bezel-shine: rgba(255, 255, 255, 0.18);
+    --viz-edgewise-face-top: #F3E6C8;
+    --viz-edgewise-face-bottom: #F7DDA6;
+    --viz-edgewise-bulb: rgba(255, 170, 70, 0.62);
+    --viz-edgewise-glow: rgba(255, 196, 110, 0.55);
+    --viz-edgewise-face-shade: rgba(60, 35, 10, 0.35);
+    --viz-edgewise-band-track: rgba(90, 60, 25, 0.14);
+    --viz-edgewise-notch: rgba(70, 45, 15, 0.35);
+    --viz-edgewise-ink: #3B2F22;
+    --viz-edgewise-red: #C0392B;
+    --viz-edgewise-needle: #1E1A16;
+    --viz-edgewise-needle-shadow: rgba(60, 35, 10, 0.35);
+    --viz-edgewise-glass: rgba(255, 255, 255, 0.45);
+    --viz-edgewise-glass-low: rgba(255, 255, 255, 0.12);
+    --viz-radius-bezel: 6px; /* v0.8.19.228: the edgewise meter's bezel and dial */
+    --viz-radius-dial: 2px;
+    /* v0.8.19.228: the dial with its bulbs off (the POWER lamp unlit): a cold grey */
+    --viz-edgewise-off-top: #DADDE0;
+    --viz-edgewise-off-bottom: #BFC4C9;
+    --viz-power-key-shadow: rgba(0, 0, 0, 0.35);
+    --viz-meter-active-border: #384052;
+    --viz-active: #d8e4ff;
+    --viz-active-glow: rgba(216, 228, 255, 0.8);
+    --viz-route-border-base: #2a303d;
+    --viz-route-bg-base: #0d1016;
+    --viz-route-index-base: #121722;
+    --viz-route-text: #cdd4e2;
+    --viz-route-index-text: #eef3ff;
+    --viz-radius-swatch: 2px;
+    --viz-radius-meter: 5px;
+    --viz-radius-segment: 1px;
+    --viz-radius-chip: 4px;
+    --viz-radius-index: 3px;
+    --viz-radius-clock: 2px;
+}
+/* end ui-guidelines exception */
+
+:root {
+    font-family: var(--font-ui);
+    background: var(--color-page-bg);
+    color: var(--color-text);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-width: 0;
+    background:
+        radial-gradient(circle at top left, var(--viz-page-glow), transparent 34rem),
+        var(--color-page-bg);
+}
+
+.page-shell {
+    width: 100%;
+    margin: 0;
+    padding: 18px clamp(10px, 1.5vw, 28px) 36px;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: 0.04em;
+    font-weight: 680;
+}
+
+.topbar p {
+    margin: 5px 0 0;
+    color: var(--color-status);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+.header-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-left: auto;
+}
+
+/* v0.8.15.123: the month's usage as a CSV file. */
+.usage-download { display: inline-flex; align-items: center; gap: 8px; color: var(--color-status); font-size: 12px; white-space: nowrap; }
+.usage-download select { border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); padding: 6px 8px; font: inherit; }
+.usage-download .small-button { padding: 6px 10px; text-decoration: none; }
+.usage-download .small-button[aria-disabled="true"] { opacity: var(--opacity-disabled); pointer-events: none; }
+
+/* v0.8.11.3: row order switch. Off = most tokens today (left label lit), on = most recent (right label lit). */
+.sort-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-status);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sort-switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.sort-switch-track {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 18px;
+    border-radius: var(--radius-box);
+    background: var(--color-accent-bg); /* v0.8.19.110: lit on both sides, only the knob moves */
+    border: 1px solid var(--color-accent-border);
+    transition: background 0.15s;
+}
+
+.sort-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-accent-text);
+    transition: transform 0.15s;
+}
+
+.sort-switch-input:checked + .sort-switch-track::after { transform: translateX(16px); }
+.sort-switch-input:focus-visible + .sort-switch-track { outline: 2px solid var(--color-focus-visible); outline-offset: 2px; }
+.sort-switch-input:checked ~ .sort-switch-option[data-order="recent"] { color: var(--color-text); }
+.sort-switch:has(.sort-switch-input:not(:checked)) .sort-switch-option[data-order="tokens"] { color: var(--color-text); }
+
+.status-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-status);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* v0.8.19.121: a LED, the same color and size as the burger menu's [LLM Activity]; not connected (or lost), it is
+   unlit (ui-theme.css --color-led-*; v0.8.19.138: #555733 unlit). v0.8.19.148: connected, red until the Characters'
+   names are all there (the server's namesSettled), then green (.ready) */
+/* v0.8.19.160 to 192: the lamp seen through the POWER icon's glyph (Akane Chat's POWW.png). v0.8.19.193: a panel's switch:
+   the round lamp of 0.8.19.148 above (unlit #555733; lit, brighter at its center than around it, in the light mode ringed
+   with the unlit color and a halo of its own; red while connecting and stopping, green connected), a [POWER] key below
+   (corners a little rounded; black in the dark mode, silver in the light mode). The whole is one button. */
+.power-button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: none; height: 42px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.power-led { width: 8px; height: 8px; border-radius: 50%; background: var(--color-led-off); box-shadow: none; }
+:root .power-button[data-state="connecting"] .power-led,
+:root .power-button[data-state="stopping"] .power-led { /* v0.8.19.191: Stopping, red as Connecting */
+    background: var(--color-led-shine), var(--color-led-red);
+    box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-red-halo), 0 0 10px var(--color-led-red-glow);
+}
+:root .power-button[data-state="connected"] .power-led {
+    background: var(--color-led-shine), var(--color-led-green);
+    box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-green-halo), 0 0 10px var(--color-led-green-glow);
+}
+.power-key {
+    display: grid; place-items: center; min-width: 58px; height: 22px; padding: 0 9px; box-sizing: border-box;
+    border-radius: var(--radius-tiny); font-family: var(--font-ui); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; line-height: 1;
+    color: var(--viz-power-key-light-text); border: 1px solid var(--viz-power-key-light-edge);
+    background: linear-gradient(180deg, var(--viz-power-key-light-top), var(--viz-power-key-light-bottom));
+    box-shadow: inset 0 1px 0 var(--viz-power-key-light-shine), 0 1px 2px var(--viz-power-key-shadow);
+}
+:root[data-theme="dark"] .power-key { /* v0.8.19.193: light grey edges, lit from the top left */
+    color: var(--viz-power-key-dark-text);
+    border-color: var(--viz-power-key-dark-edge-top) var(--viz-power-key-dark-edge-right) var(--viz-power-key-dark-edge-bottom) var(--viz-power-key-dark-edge-left);
+    background: linear-gradient(180deg, var(--viz-power-key-dark-top), var(--viz-power-key-dark-bottom));
+    box-shadow: inset 1px 1px 0 var(--viz-power-key-dark-shine), inset -1px -1px 0 var(--viz-power-key-dark-shade), 0 1px 2px var(--viz-power-key-shadow);
+}
+.power-button:hover .power-key { filter: brightness(1.06); }
+.power-button:active .power-key { transform: translateY(1px); box-shadow: 0 0 1px var(--viz-power-key-shadow); }
+.power-button:focus-visible { outline: none; }
+.power-button:focus-visible .power-key { outline: 2px solid var(--color-focus-visible); outline-offset: 2px; }
+.power-dialog { max-width: min(460px, calc(100vw - 32px)); border: 1px solid var(--color-input-border); border-radius: var(--radius-box); background: var(--color-dialog-bg); color: var(--color-text); padding: 20px; }
+.power-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.power-dialog p { margin: 0 0 12px; line-height: 1.6; }
+.power-choices { display: grid; gap: 8px; margin-bottom: 12px; }
+.power-choice { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-text); font: inherit; cursor: pointer; }
+.power-choice span { color: var(--color-status); font-size: 12px; }
+.power-choice.danger strong { color: var(--viz-error); }
+.power-choice:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.power-message { color: var(--viz-error); }
+.power-actions { display: flex; justify-content: flex-end; }
+
+/* until 0.8.19.159 the lamp left of the connection (v0.8.19.121 to 159) */
+.connection-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-led-off);
+    box-shadow: none;
+}
+
+.connection-dot.ok {
+    background: var(--color-led-on-shine), var(--color-led-on);
+    /* v0.8.19.140: ringed with the unlit color in the light mode (ui-theme.css --color-led-on-ring);
+       v0.8.19.141: and, in the light mode, a yellow halo outside the ring and a bright spot (--color-led-on-halo, -shine) */
+    box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-on-halo), 0 0 10px var(--color-led-on-glow);
+}
+
+.connection-dot.error {
+    background: var(--color-led-off);
+    box-shadow: none;
+}
+
+.connection-dot.ok.ready { --color-led-on: var(--color-led-green); --color-led-on-glow: var(--color-led-green-glow); --color-led-on-halo: var(--color-led-green-halo); } /* v0.8.19.148: green once the Characters' names are all there (red before) */
+
+/* v0.8.19.139 (with a picture): the clock right of "Connected" is a 7-segment LED as in that picture — lit segments
+   #FFAB1F, unlit ones #202224, on its black #000000 — at the size the text clock had (14 px high in the 12 px status line).
+   The colors are the picture's own, the same in light and dark (it replaces v0.8.19.138's lamp colors for the clock).
+   v0.8.19.140: as the --viz-clock-* variables of the block at the top (UI-GUIDELINES 2., LLM Activity's exception). */
+#updated-at { display: inline-flex; align-items: center; height: 14px; padding: 0 3px; background: var(--viz-clock-bg); border-radius: var(--viz-radius-clock); }
+/* v0.8.19.160: the connection on 12 digits beside the clock, one black panel in the clock's colors (led-display.js) */
+.led-panel { display: inline-flex; align-items: center; flex: none; background: var(--viz-clock-bg); border-radius: var(--viz-radius-clock); }
+#connection-text { display: inline-flex; align-items: center; height: 14px; padding: 0 3px; }
+:root:not([data-theme="dark"]) #connection-text { height: 18px; padding: 0 6px; }
+#connection-text svg { display: block; height: 11px; width: auto; }
+#connection-text .seg-on { fill: var(--viz-clock-lit); }
+#connection-text .seg-off { fill: var(--viz-clock-unlit); }
+:root[data-theme="dark"] #connection-text .seg-on { fill: var(--viz-clock-vfd-lit); }
+:root[data-theme="dark"] #connection-text .seg-off { fill: var(--viz-clock-vfd-unlit); }
+#updated-at:empty { display: none; }
+/* v0.8.19.141: in the light mode the black a little wider around the digits (18 px high; the digits as they were) */
+:root:not([data-theme="dark"]) #updated-at { height: 18px; padding: 0 6px; }
+#updated-at svg { display: block; height: 11px; width: auto; overflow: visible; }
+#updated-at .seg-on { fill: var(--viz-clock-lit); }
+#updated-at .seg-off { fill: var(--viz-clock-unlit); }
+:root[data-theme="dark"] #updated-at .seg-on { fill: var(--viz-clock-vfd-lit); } /* v0.8.19.149: a VFD in the dark mode */
+:root[data-theme="dark"] #updated-at .seg-off { fill: var(--viz-clock-vfd-unlit); }
+/* v0.8.19.148: AM (upper) and PM (lower) left of the time, in the digits' colors (the other one unlit, as a segment) */
+#updated-at .clock-meridiem { font-family: var(--font-ui); font-size: 7.6px; font-weight: 700; letter-spacing: -0.2px; }
+/* v0.8.19.182: the panel in two rows as high as the POWER icon: the connection above at the left, the clock below at the right */
+.led-panel { display: inline-grid; grid-template-rows: 1fr 1fr; align-items: center; height: 42px; box-sizing: border-box; padding: 2px 0; }
+:root .led-panel #connection-text { justify-self: start; height: 19px; }
+:root .led-panel #updated-at { justify-self: end; height: 19px; background: transparent; }
+:root .led-panel #connection-text svg, :root .led-panel #updated-at svg { height: 13px; }
+/* v0.8.23.23.1 (T133): the lamps in the light mode. v0.8.23.24: in three rows on the whole panel; the clock over the top right,
+   as wide as a lamp and as high as two rows (led-display.js LAMP: 62 x 11.5, 1.5 apart; the drawing 37px high) */
+:root:not([data-theme="dark"]) .led-panel { grid-template-rows: none; grid-template-columns: none; padding: 2px 3px; }
+:root:not([data-theme="dark"]) .led-panel #connection-text { grid-area: 1 / 1; height: 38px; padding: 0; }
+:root:not([data-theme="dark"]) .led-panel #connection-text svg { height: 37px; }
+:root:not([data-theme="dark"]) .led-panel #updated-at { grid-area: 1 / 1; justify-self: end; align-self: start; justify-content: center; width: 61px; height: 24px; padding: 0; }
+:root:not([data-theme="dark"]) .led-panel #updated-at svg { height: 15px; }
+#connection-text .lamp text { fill: var(--viz-lamp-off-text); font-family: var(--font-ui); font-weight: 700; letter-spacing: 0.1px; }
+#connection-text .lamp-stop-rim-top { stop-color: var(--viz-lamp-rim-top); } /* v0.8.23.48 (T176): the clear cover (led-display.js lampGlass) */
+#connection-text .lamp-stop-rim-bottom { stop-color: var(--viz-lamp-rim-bottom); }
+#connection-text .lamp-stop-glint-top { stop-color: var(--viz-lamp-glint-top); }
+#connection-text .lamp-stop-glint-bottom { stop-color: var(--viz-lamp-glint-bottom); }
+#connection-text .lamp-stop-glass-top { stop-color: var(--viz-lamp-glass-top); }
+#connection-text .lamp-stop-glass-bottom { stop-color: var(--viz-lamp-glass-bottom); }
+#connection-text .lamp-stop-off-top { stop-color: var(--viz-lamp-off-top); }
+#connection-text .lamp-stop-off-bottom { stop-color: var(--viz-lamp-off-bottom); }
+#connection-text .lamp-stop-red-core { stop-color: var(--viz-lamp-red-core); }
+#connection-text .lamp-stop-red-mid { stop-color: var(--viz-lamp-red-mid); }
+#connection-text .lamp-stop-red-edge { stop-color: var(--viz-lamp-red-edge); }
+#connection-text .lamp-stop-amber-core { stop-color: var(--viz-lamp-amber-core); }
+#connection-text .lamp-stop-amber-mid { stop-color: var(--viz-lamp-amber-mid); }
+#connection-text .lamp-stop-amber-edge { stop-color: var(--viz-lamp-amber-edge); }
+#connection-text .lamp-stop-green-core { stop-color: var(--viz-lamp-green-core); }
+#connection-text .lamp-stop-green-mid { stop-color: var(--viz-lamp-green-mid); }
+#connection-text .lamp-stop-green-edge { stop-color: var(--viz-lamp-green-edge); }
+#connection-text .lamp-color-red text { fill: var(--viz-lamp-red-text); } /* v0.8.23.24.1: by the color led-display.js lit (LAMP_COLORS) */
+#connection-text .lamp-color-amber text { fill: var(--viz-lamp-amber-text); }
+#connection-text .lamp-color-green text { fill: var(--viz-lamp-green-text); }
+
+/* v0.8.19.182: the row order switch above Monthly usage, its month and [Download CSV] */
+.header-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+.legend-panel,
+.equalizer-panel {
+    border: 1px solid var(--viz-panel-border);
+    background: var(--viz-panel-bg);
+    border-radius: var(--radius-box);
+}
+
+.legend-panel {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+}
+
+.legend-title {
+    color: var(--color-status);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    flex: none;
+}
+
+.legend-title-button { background: none; border: 1px solid var(--color-button-border); border-radius: var(--radius-control); padding: 5px 8px; font-family: var(--font-ui); cursor: pointer; }
+.legend-title-button[aria-expanded="true"] { color: var(--color-label); }
+.model-colors-panel { border: 1px solid var(--viz-panel-border); background: var(--viz-panel-bg); border-radius: var(--radius-box); padding: 9px 12px; margin-bottom: 12px; flex: 0 0 auto; max-height: 40vh; overflow: auto; }
+.model-colors-panel[hidden] { display: none; }
+.model-colors-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.model-colors-heading { color: var(--color-status); font-size: 11px; }
+.model-colors-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; }
+.model-color-row { display: flex; align-items: center; gap: 8px; color: var(--color-label); font-size: 12px; min-width: 0; }
+.model-color-row .model-color-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-color-row input[type="color"] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--color-button-border); border-radius: var(--radius-control); background: none; cursor: pointer; flex: none; }
+.model-color-row .small-button, .model-colors-head .small-button { padding: 3px 8px; font-size: 12px; flex: none; }
+.model-colors-error { color: var(--color-status); font-size: 11px; margin-top: 6px; }
+
+.model-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    min-width: 0;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-label);
+    font-size: 11px;
+}
+
+.legend-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--viz-radius-swatch);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--model-color) 50%, transparent);
+    background: var(--model-color);
+}
+
+.legend-empty {
+    color: var(--color-status);
+    font-size: 11px;
+}
+
+.equalizer-panel {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.equalizer-grid {
+    display: grid;
+    width: 100%;
+    /* v0.8.10.22: narrow enough for a Full HD portrait screen at 150% scaling (720 CSS px) without scrolling.
+       v0.8.15.175: seven axes (+ Image Generation): 112 + 7 × 80 = 672 CSS px. */
+    grid-template-columns: minmax(112px, 1.1fr) repeat(7, minmax(80px, 1fr));
+    min-width: 0;
+}
+
+.grid-cell {
+    min-width: 0;
+    border-right: 1px solid var(--viz-grid-line);
+    border-bottom: 1px solid var(--viz-grid-line);
+}
+
+.grid-cell:nth-child(7n) { border-right: 0; }
+
+.axis-header {
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-label);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    text-align: center;
+    padding: 0 6px;
+    background: var(--viz-axis-bg);
+}
+
+.axis-label {
+    line-height: 1.2;
+}
+
+.axis-token-total {
+    margin-top: 4px;
+    color: var(--color-status);
+    font-size: 9px;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.axis-header.character-heading {
+    align-items: flex-start;
+    justify-content: center;
+    padding-left: 14px;
+    color: var(--color-status);
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+.character-heading-unit {
+    margin-top: 1.25em; /* one blank line under CHARACTER */
+    text-transform: none;
+}
+
+.character-cell {
+    min-height: 148px;
+    padding: 14px 10px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    background: var(--viz-character-bg);
+}
+
+.character-name {
+    font-size: 16px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.character-id {
+    color: var(--color-status);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.character-token-stats {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--viz-divider);
+    display: grid;
+    gap: 4px;
+}
+
+.token-stat-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.token-stat-label {
+    color: var(--color-status);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.token-stat-value {
+    color: var(--color-text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.meter-cell {
+    min-height: 176px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start; /* v0.8.19.228: the meter stays where it is with or without the route under it (was centred) */
+    padding: 22px 8px 10px;
+    background: linear-gradient(180deg, var(--viz-meter-cell-glow), var(--viz-meter-cell-fade));
+}
+
+.meter {
+    width: 50px;
+    height: 108px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--viz-meter-border);
+    border-radius: var(--viz-radius-meter);
+    background: var(--viz-meter-bg);
+    box-shadow: inset 0 0 16px var(--viz-meter-shadow);
+}
+
+.meter-segment {
+    flex: 1 1 auto;
+    min-height: 2px;
+    border-radius: var(--viz-radius-segment);
+    background: var(--viz-segment-off);
+    opacity: 0.72;
+    transition: background-color 140ms linear, opacity 140ms linear, box-shadow 140ms linear;
+}
+
+.meter-segment.on {
+    background: var(--segment-color);
+    opacity: 0.94;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--segment-color) 65%, transparent);
+}
+
+/* v0.8.19.228 (the light mode's meters as edgewise analog meters, lit warm by grain-of-wheat bulbs; app.js edgewiseGauge): the
+   LED meter in the dark mode, the edgewise meter in the light mode, of the same size. Its face: a cream scale lit from below by
+   two small warm bulbs behind it, in a black bezel with a silver rim (the POWER key's silver); the models' band at the left (it
+   jumps once each 0.5 s, a short snap with a little overshoot: a chronometric movement), the scale at the right (its upper
+   quarter red), the needle across (its shadow on the face), the glass over it. */
+.edgewise { display: none; }
+:root:not([data-theme="dark"]) .meter-cell .meter { display: none; }
+:root:not([data-theme="dark"]) .meter-cell .edgewise { display: block; }
+.edgewise {
+    --needle: 0;
+    width: 50px;
+    height: 108px;
+    padding: 4px;
+    box-sizing: border-box;
+    position: relative;
+    border-radius: var(--viz-radius-bezel);
+    background: linear-gradient(180deg, var(--viz-edgewise-bezel-top), var(--viz-edgewise-bezel-bottom));
+    box-shadow: 0 0 0 1px var(--viz-power-key-light-edge), inset 0 1px 0 var(--viz-edgewise-bezel-shine), 0 2px 4px var(--viz-power-key-shadow);
+}
+.edgewise-face {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--viz-radius-dial);
+    background:
+        radial-gradient(ellipse 70% 38% at 30% 104%, var(--viz-edgewise-bulb) 0%, transparent 100%),
+        radial-gradient(ellipse 70% 38% at 72% 104%, var(--viz-edgewise-bulb) 0%, transparent 100%),
+        radial-gradient(ellipse 120% 60% at 50% 100%, var(--viz-edgewise-glow) 0%, transparent 85%),
+        linear-gradient(180deg, var(--viz-edgewise-face-top), var(--viz-edgewise-face-bottom));
+    box-shadow: inset 0 3px 4px var(--viz-edgewise-face-shade), inset 0 -1px 2px var(--viz-edgewise-face-shade);
+}
+.edgewise-face::before { /* v0.8.19.228: the bulbs off while the POWER lamp is unlit (Disconnected): the dial a cold grey, fading */
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, var(--viz-edgewise-off-top), var(--viz-edgewise-off-bottom));
+    opacity: 0;
+    transition: opacity 700ms ease;
+}
+body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opacity: 1; }
+.edgewise-band { position: absolute; left: 5px; top: 7px; bottom: 7px; width: 9px; border-radius: var(--viz-radius-segment); background: var(--viz-edgewise-band-track); box-shadow: inset 0 0 2px var(--viz-edgewise-face-shade); }
+.edgewise-band-fill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+    opacity: 0.88;
+    transition: height 110ms cubic-bezier(0.3, 1.9, 0.55, 1); /* the chronometric jump: quick, a little past, back */
+}
+.edgewise-band::after { /* the notches over the band (the LED meter's 16) */
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(to top, transparent 0 calc(100% / 16 - 1px), var(--viz-edgewise-notch) calc(100% / 16 - 1px) calc(100% / 16));
+}
+.edgewise-scale {
+    position: absolute; right: 4px; top: 7px; bottom: 7px; width: 14px;
+    background:
+        linear-gradient(var(--viz-edgewise-ink), var(--viz-edgewise-ink)) left / 1px 100% no-repeat,
+        repeating-linear-gradient(to top, var(--viz-edgewise-ink) 0 1px, transparent 1px calc(100% / 4)) left / 12px 100% no-repeat,
+        repeating-linear-gradient(to top, var(--viz-edgewise-ink) 0 1px, transparent 1px calc(100% / 16)) left / 6px 100% no-repeat;
+}
+.edgewise-scale::after { /* the same scale in red, shown over its upper quarter only (the ticks fall in the same places) */
+    content: ""; position: absolute; inset: 0;
+    background:
+        linear-gradient(var(--viz-edgewise-red), var(--viz-edgewise-red)) left / 1px 100% no-repeat,
+        repeating-linear-gradient(to top, var(--viz-edgewise-red) 0 1px, transparent 1px calc(100% / 4)) left / 12px 100% no-repeat,
+        repeating-linear-gradient(to top, var(--viz-edgewise-red) 0 1px, transparent 1px calc(100% / 16)) left / 6px 100% no-repeat,
+        linear-gradient(var(--viz-edgewise-red), var(--viz-edgewise-red)) left top / 12px 1px no-repeat;
+    clip-path: inset(0 0 75% 0);
+}
+.edgewise-needle { /* v0.8.19.228: over the face, one end out past the bezel (it is not under the glass): the end that goes to the pivot.
+       v0.8.20.11: the pivot at the left (it was at the right for every meter; the Aux meter of a pair keeps it there, below), the
+       needle a little shorter (its tip on the scale's ticks, no longer across the whole face), its tip red */
+    position: absolute; left: -3px; right: 12px; height: 2px;
+    bottom: calc(11px + var(--needle) * (100% - 22px) - 1px);
+    border-radius: var(--viz-radius-segment);
+    background: linear-gradient(to left, var(--viz-edgewise-red) 0 8px, var(--viz-edgewise-needle) 8px);
+    box-shadow: 0 2px 2px var(--viz-edgewise-needle-shadow);
+}
+.edgewise-glass {
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, var(--viz-edgewise-glass) 0%, transparent 38%, transparent 70%, var(--viz-edgewise-glass-low) 100%);
+    pointer-events: none;
+}
+.meter-cell.active .edgewise { box-shadow: 0 0 0 1px var(--viz-meter-active-border), inset 0 1px 0 var(--viz-edgewise-bezel-shine), 0 2px 4px var(--viz-power-key-shadow); }
+@media (prefers-reduced-motion: reduce) { .edgewise-band-fill, .edgewise-face::before { transition: none; } }
+
+/* v0.8.19.228: an axis whose calls use both the main model and the auxModel: two narrower meters side by side in the same
+   place, "Main" and "Aux" above them (app.js splitMeterCell); the edgewise gauge's band and scale closer for its width */
+.meter-pair { display: flex; gap: 4px; justify-content: center; }
+.meter-half { display: flex; flex-direction: column; align-items: center; }
+.meter-role { margin: -14px 0 2px; height: 12px; color: var(--color-status); font-size: 9px; font-weight: 650; letter-spacing: 0.04em; line-height: 12px; }
+.meter-pair .meter, .meter-pair .edgewise { width: 30px; }
+.meter-pair .meter { padding: 3px 2px; }
+.meter-pair .edgewise { padding: 4px 3px; }
+.meter-pair .edgewise-band { left: 2px; width: 5px; }
+.meter-pair .edgewise-scale { right: 2px; width: 11px; }
+.meter-pair .edgewise-needle { right: 7px; background: linear-gradient(to left, var(--viz-edgewise-red) 0 6px, var(--viz-edgewise-needle) 6px); }
+/* v0.8.20.11: the Aux meter's pivot is at the right (the pair's needles come in from its two outer sides), its red tip at the left;
+   its face is the mirror image (the scale at the left, where the tip points; the models' band at the right) */
+.meter-aux .edgewise-face { transform: scaleX(-1); }
+.meter-aux .edgewise-needle { left: 7px; right: -3px; background: linear-gradient(to right, var(--viz-edgewise-red) 0 6px, var(--viz-edgewise-needle) 6px); }
+
+.meter-cell.active .meter {
+    border-color: var(--viz-meter-active-border);
+}
+
+.meter-cell.active::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--viz-active);
+    box-shadow: 0 0 8px var(--viz-active-glow);
+}
+
+.meter-cell.error::before {
+    content: "";
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--viz-error);
+}
+
+/* v0.8.19.160 (a narrow window): Monthly usage, its month and [Download CSV] under "Character x 7-axis equalizer", at
+   the left; the POWER button, the connection and the clock at the top right (the order switch above them, v0.8.19.182).
+   v0.8.19.193: narrow is measured, not a width (app.js fitHeader: only when the title, the switch and Monthly usage, and the
+   POWER button with the panel do not fit one row); 1000px until 0.8.19.190, 800px in 0.8.19.191 and 192 */
+.topbar.narrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title status" "controls controls"; align-items: start; gap: 10px 12px; }
+.topbar.narrow .topbar-left, .topbar.narrow .header-tools { display: contents; }
+.topbar.narrow .topbar-left > div:first-child { grid-area: title; }
+.topbar.narrow .header-controls { grid-area: controls; justify-self: start; } /* v0.8.19.182: the switch above Monthly usage (was usage, then sort) */
+.topbar.narrow .status-area { grid-area: status; justify-self: end; }
+
+@media (max-width: 820px) {
+    /* Keep meters readable when narrow, scrolling the panel rather than the browser window. */
+    .equalizer-grid { min-width: 600px; }
+    .status-area { flex-wrap: wrap; justify-content: flex-end; white-space: normal; }
+}
+
+@media (max-width: 480px) {
+    .page-shell { padding: 10px 8px 24px; }
+    .topbar { align-items: flex-start; }
+    .legend-panel { flex-wrap: wrap; }
+    .header-tools { width: 100%; }
+}
+
+.route-strip {
+    width: min(108px, 100%);
+    margin-top: 7px;
+    display: grid;
+    gap: 3px;
+}
+
+.route-chip {
+    min-width: 0;
+    height: 17px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 5px 0 3px;
+    border: 1px solid color-mix(in srgb, var(--route-color) 52%, var(--viz-route-border-base));
+    border-radius: var(--viz-radius-chip);
+    background: color-mix(in srgb, var(--route-color) 9%, var(--viz-route-bg-base));
+    color: var(--viz-route-text);
+    font-size: 9px;
+    line-height: 1;
+}
+
+.route-chip.status-failed,
+.route-chip.status-timeout,
+.route-chip.status-policy_blocked {
+    border-style: dashed;
+    opacity: 0.82;
+}
+
+.route-chip.status-active {
+    box-shadow: 0 0 7px color-mix(in srgb, var(--route-color) 40%, transparent);
+}
+
+.route-index {
+    flex: none;
+    min-width: 14px;
+    height: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--viz-radius-index);
+    background: color-mix(in srgb, var(--route-color) 24%, var(--viz-route-index-base));
+    color: var(--viz-route-index-text);
+    font-size: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.route-model {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One unified shutdown control across Chat, LLM Activity, and Heaven's Door. */
+[hidden] { display: none !important; }
+.menu-icon-action { width: 42px; height: 42px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-box); background: transparent; color: var(--color-button-text); cursor: pointer; }
+.menu-icon-action:hover, .menu-icon-action:focus-visible { background: var(--color-button-hover); }
+.menu-icon-action:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.small-button, .ghost-button { border: 1px solid var(--color-button-border); border-radius: var(--radius-control); padding: 9px 12px; font: inherit; color: var(--color-button-text); cursor: pointer; }
+.small-button { background: var(--color-button-bg); }
+.ghost-button { background: transparent; }
+.small-button:hover { background: var(--color-button-hover); }
+.ghost-button:hover { background: var(--color-ghost-hover); }
+.small-button.danger { color: var(--color-danger-text); }
+/* v0.8.18.5 (a button that does nothing when pressed must look inactive; UI-GUIDELINES 4.1): every disabled button, in every screen. */
+button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* v0.8.10.3: the header and the model legend stay; only the equalizer list scrolls, with its column headings kept visible. */
+html, body { height: 100%; overflow: hidden; }
+.page-shell { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 12px; }
+.page-shell > .topbar, .page-shell > .legend-panel { flex: 0 0 auto; }
+.page-shell > .equalizer-panel { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.equalizer-grid > .axis-header { position: sticky; top: 0; z-index: 2; }
+.quit-x { font-size: 26px; line-height: 1; color: var(--color-button-text); }
+/* v0.8.19.112: on a dark panel the words are the dark mode's (the variables of ui-theme.css's dark block) */
+[data-surface="dark"] { color: var(--color-text); }
+
+/* T122: Reply timing (app.js renderTimings): each reply a row that opens to its steps and calls on one time line */
+.page-shell > .timing-panel { flex: 0 0 auto; max-height: 38dvh; overflow: auto; margin-top: 12px; }
+.timing-panel { border: 1px solid var(--viz-panel-border); background: var(--viz-panel-bg); border-radius: var(--radius-box); padding: 9px 12px; }
+.timing-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.timing-note, .timing-empty { color: var(--color-status); font-size: 11px; }
+.timing-empty { margin: 0; }
+.reply-timing { border-top: 1px solid var(--viz-panel-border); }
+.reply-timing > summary { display: flex; gap: 12px; align-items: baseline; padding: 5px 0; cursor: pointer; color: var(--color-label); font-size: 12px; list-style: none; }
+.reply-timing > summary::before { content: "▸"; color: var(--color-status); }
+.reply-timing[open] > summary::before { content: "▾"; }
+.reply-timing > summary .timing-calls { color: var(--color-status); font-variant-numeric: tabular-nums; }
+.reply-timing > summary .timing-total { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--color-text); font-weight: 600; }
+.timing-rows { display: grid; grid-template-columns: minmax(160px, 22%) 1fr 64px 170px; gap: 3px 10px; align-items: center; padding: 4px 0 8px; font-size: 11px; }
+.timing-label { color: var(--color-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timing-label.is-call { color: var(--color-status); }
+.timing-track { position: relative; height: 12px; background: var(--viz-panel-border); border-radius: var(--radius-control); }
+.timing-bar { position: absolute; top: 0; bottom: 0; left: calc(var(--bar-start) * 100%); width: max(2px, calc(var(--bar-width) * 100%)); background: var(--bar-color, var(--color-status)); border-radius: var(--radius-control); }
+.timing-bar.is-failed { opacity: 0.5; }
+.timing-seconds { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.timing-tokens { font-variant-numeric: tabular-nums; color: var(--color-status); white-space: nowrap; }

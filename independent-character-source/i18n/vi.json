@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Lỗi] Tôi không còn đọc được bản ghi của cuộc trò chuyện này. Cần kỹ sư hệ thống xử lý.",
+  "heldBackReason": "Tôi đã kìm lại một lời nói không hợp với bầu không khí lúc đó.",
+  "recallWording": {
+    "personFrame": "Khung nhân thân hiện tại: tên={name}, ngày sinh={birthDate}. Trong các ký ức liên quan đến chủ đề hiện tại, ưu tiên những trải nghiệm và sự liên tục của mối quan hệ đã có chung với người này. Nếu lời nói hiện tại nhắc rõ đến một người khác, hãy nhớ lại ký ức về người đó như bình thường. Không hiểu nhầm trải nghiệm với một người khác thành trải nghiệm của chính người tham gia đang nhập hiện tại.",
+    "identityUncertain": "Có nghi vấn về danh tính. Người đối thoại hiện tại là \"{current}\". Có lịch sử với một người cùng tên gọi nhưng khác hồ sơ: \"{conflicts}\". Ưu tiên nhớ lại những giai thoại liên quan đến sự kiện cụ thể, mối quan hệ, lời hứa, nơi chốn và sự liên tục cảm xúc mà chính Nhân vật này đã có chung với người đối thoại. Chỉ việc người đối thoại biết một sự thật nào đó thì chưa đủ để khẳng định đó là chính người ấy.",
+    "additionalPurpose": "Mục đích nhớ lại bổ sung",
+    "omitted": "Đã lược phần giữa của truy vấn tìm kiếm LongMemory",
+    "listSeparator": ", "
+  }
+}

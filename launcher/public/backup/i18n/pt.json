@@ -1,0 +1,36 @@
+{
+    "title": "Backup",
+    "note": "Fechar esta tela não interrompe o backup. O resultado também aparece em “Backup” na página de configurações.",
+    "stages": {
+        "starting-page": "Preparando…",
+        "preparing": "Preparando (contando os arquivos e verificando o espaço livre no destino)…",
+        "stopping": "Parando o chat, os personagens, o Heaven's Door e o D4C…",
+        "copying": "Copiando…",
+        "pruning": "Excluindo backups programados antigos…",
+        "restarting": "Reiniciando…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} arquivos)",
+    "elapsed": "Decorrido: {time}",
+    "done": "O backup foi concluído.",
+    "failed": "Não foi possível fazer o backup.",
+    "savedTo": "Salvo em: {path}",
+    "removedOld": "{count} backup(s) programado(s) antigo(s) excluído(s).",
+    "removedPartial": "A pasta copiada pela metade foi excluída.",
+    "restartFailed": "Não foi possível reiniciar: {names}. Inicie-os com o start-all.",
+    "back": "Voltar às configurações",
+    "errors": {
+        "noFolder": "O destino do backup não está definido. Escolha-o em [Definir], em “Backup” na página de configurações.",
+        "folderRelative": "Informe o destino como caminho completo: {path}",
+        "folderInside": "O destino deve ficar fora da pasta do Yaori: {path}",
+        "folderMissing": "A pasta de destino não foi encontrada. Verifique se a unidade externa está conectada: {path}",
+        "noSpace": "Não há espaço livre suficiente na unidade de destino ({needed} necessários, {free} livres). Exclua arquivos desnecessários ou backups antigos, ou escolha outro destino: {path}",
+        "noSpaceDuring": "A unidade de destino ficou cheia durante a cópia ({free} livres). Libere espaço ou escolha outro destino: {path}",
+        "noPermission": "Sem permissão de leitura ou gravação: {path}",
+        "busy": "Um arquivo está em uso por outro programa. Feche esse programa e tente de novo: {path}",
+        "pathTooLong": "Um caminho ficou longo demais no destino. Use um caminho curto para o destino (por exemplo, D:\\Backup): {path}",
+        "ioError": "Falha de leitura ou gravação na unidade (ela pode estar com defeito ou ter sido removida): {path}",
+        "exists": "Já existe um backup com o mesmo nome: {path}",
+        "notStopped": "Nada foi copiado porque algo não parou: {which}",
+        "other": "Erro inesperado: {detail}"
+    }
+}

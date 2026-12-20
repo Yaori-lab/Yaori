@@ -1,0 +1,177 @@
+/** On-demand, read-only character diagnostics (asked of the Character through Akane Chat). No research or attention mutation API is used. */
+export function installCognitionHover({ root, t, isActive = () => true, document: doc = document,
+    window: win = window, fetch: fetcher = (...args) => fetch(...args), refreshMs = 2000, hoverMs = 180 }) {
+    if (!root) return { hide() {}, open() {}, destroy() {} };
+    const panel = doc.createElement("div");
+    panel.id = "cognition-hover";
+    panel.className = "cognition-hover";
+    panel.setAttribute("role", "tooltip");
+    panel.hidden = true;
+    doc.body.appendChild(panel);
+    let anchor = null, generation = 0, request = null, openTimer = null, closeTimer = null, refreshTimer = null;
+    let previousDescription = null;
+    const listeners = [];
+    const listen = (element, event, handler, options) => {
+        element.addEventListener(event, handler, options);
+        listeners.push(() => element.removeEventListener(event, handler, options));
+    };
+    const tr = (key, values) => t(`cognitionHover.${key}`, values);
+    const inside = (element, target) => !!target && !!element?.contains(target);
+    const targetAvatar = (target) => {
+        const avatar = target?.closest?.("[data-cognition-character-id]");
+        return avatar && root.contains(avatar) ? avatar : null;
+    };
+    const clearTimers = () => {
+        for (const timer of [openTimer, closeTimer, refreshTimer]) if (timer !== null) win.clearTimeout(timer);
+        openTimer = closeTimer = refreshTimer = null;
+    };
+    function hide() {
+        generation++;
+        clearTimers();
+        request?.abort(); request = null;
+        if (anchor) {
+            if (previousDescription === null) anchor.removeAttribute("aria-describedby");
+            else anchor.setAttribute("aria-describedby", previousDescription);
+        }
+        anchor = null; previousDescription = null;
+        panel.hidden = true;
+        panel.replaceChildren();
+    }
+    function position() {
+        if (!anchor || panel.hidden) return;
+        const box = anchor.getBoundingClientRect(), width = panel.offsetWidth, height = panel.offsetHeight;
+        const left = Math.max(8, Math.min(box.right + 10, win.innerWidth - width - 8));
+        const top = Math.max(8, Math.min(box.top, win.innerHeight - height - 8));
+        panel.style.left = `${left}px`; panel.style.top = `${top}px`;
+    }
+    const textNode = (tag, value, className = "") => {
+        const node = doc.createElement(tag); node.className = className;
+        node.textContent = String(value); return node;
+    };
+    const number = (value) => Number(value).toFixed(3);
+    function render(data) {
+        const previousScroll = panel.querySelector(".cognition-hover-list")?.scrollTop ?? 0;
+        const heading = textNode("strong", tr("title", { name: data.characterName }), "cognition-hover-title");
+        const threshold = textNode("div", tr("threshold", { value: number(data.attention.threshold), count: data.attention.items.length }), "cognition-hover-threshold");
+        const state = textNode("div", tr("stateLine", { state: tr(`states.${data.research.state}`) }), "cognition-hover-state");
+        if (data.research.executing) state.classList.add("is-running");
+        const detail = data.research.mode ? tr(`modes.${data.research.mode}`) : tr(`reasons.${data.research.reason}`);
+        const reason = textNode("div", detail, "cognition-hover-detail");
+        const list = doc.createElement("ol"); list.className = "cognition-hover-list";
+        for (const item of data.attention.items) {
+            const row = doc.createElement("li");
+            if (item.researchCandidate) row.classList.add("cognition-candidate");
+            const score = textNode("span", number(item.activation), "cognition-hover-score");
+            const summary = textNode("span", item.text, "cognition-hover-topic");
+            row.append(score, summary);
+            if (item.researchCandidate) row.appendChild(textNode("span", tr("candidate"), "cognition-hover-badge"));
+            list.appendChild(row);
+        }
+        if (!data.attention.items.length) list.appendChild(textNode("li", tr(data.attention.enabled ? "empty" : "inactive"), "cognition-hover-empty"));
+        // v0.8.10.9.1: Acquired Identity (self-understanding formed through experience), core items first.
+        const identityTitle = textNode("div", tr("identityTitle"), "cognition-hover-section");
+        const identities = doc.createElement("ul"); identities.className = "cognition-hover-identities";
+        const identityItems = Array.isArray(data.acquiredIdentity?.items) ? data.acquiredIdentity.items
+            .filter((item) => typeof item?.statement === "string" && Number.isFinite(item.confidence) && Number.isFinite(item.centrality) && Number.isFinite(item.stability)).slice(0, 64) : [];
+        for (const item of identityItems) {
+            const row = doc.createElement("li");
+            row.appendChild(textNode("span", item.statement, "cognition-hover-topic"));
+            if (item.core === true) row.appendChild(textNode("span", tr("identityCore"), "cognition-hover-badge"));
+            row.appendChild(textNode("div", tr("identityMetrics", { confidence: number(item.confidence), centrality: number(item.centrality), stability: number(item.stability) }), "cognition-hover-metrics"));
+            identities.appendChild(row);
+        }
+        if (!identityItems.length) identities.appendChild(textNode("li", tr("identityEmpty"), "cognition-hover-empty"));
+        const attentionTitle = textNode("div", tr("attentionTitle"), "cognition-hover-section");
+        let sampled = data.asOf;
+        try { sampled = new Intl.DateTimeFormat(doc.documentElement?.lang || undefined, {
+            timeZone: data.research.timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+        }).format(new Date(data.asOf)) + ` ${data.research.timeZone}`; } catch { /* Keep the exact ISO instant. */ }
+        const stamp = textNode("div", tr("sampled", { time: sampled }), "cognition-hover-stamp");
+        const note = textNode("div", tr("readOnly"), "cognition-hover-note");
+        // All supplied text is textContent, never model-controlled HTML/Markdown.
+        panel.replaceChildren(heading, identityTitle, identities, attentionTitle, threshold, state, reason, list, stamp, note);
+        list.scrollTop = previousScroll;
+        panel.setAttribute("aria-busy", "false");
+        position();
+    }
+    function valid(data, id) {
+        return data?.characterId === id && typeof data.characterName === "string" && typeof data.asOf === "string"
+            && Number.isFinite(data.attention?.threshold) && Array.isArray(data.attention?.items)
+            && data.attention.items.length <= 64
+            && data.attention.items.every(item => typeof item.text === "string" && Number.isFinite(item.activation))
+            && ["ineligible", "off", "idle", "queued", "running", "pausing", "finishing"].includes(data.research?.state);
+    }
+    async function refresh(expected) {
+        if (expected !== generation) return;
+        if (!anchor || !anchor.isConnected || !isActive() || doc.hidden) { hide(); return; }
+        const id = anchor.dataset.cognitionCharacterId;
+        const controller = new AbortController(); request = controller;
+        const timeout = win.setTimeout(() => controller.abort(), 10000);
+        try {
+            const response = await fetcher(`/api/cognition/status?characterId=${encodeURIComponent(id)}`, {
+                method: "GET", cache: "no-store", credentials: "same-origin", signal: controller.signal,
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (expected !== generation || !anchor || doc.hidden || !isActive()) return;
+            if (!valid(data, id)) throw new Error("Invalid diagnostic response");
+            render(data);
+        } catch {
+            if (expected === generation && anchor) {
+                panel.replaceChildren(textNode("div", tr("unavailable"), "cognition-hover-empty"));
+                panel.setAttribute("aria-busy", "false"); position();
+            }
+        } finally {
+            win.clearTimeout(timeout);
+            if (request === controller) request = null;
+            if (expected === generation && anchor && !panel.hidden) {
+                refreshTimer = win.setTimeout(() => { refreshTimer = null; void refresh(expected); }, refreshMs);
+            }
+        }
+    }
+    function show(element, immediate = false) {
+        if (!element || !isActive() || doc.hidden) return;
+        if (element === anchor) { if (closeTimer !== null) win.clearTimeout(closeTimer); closeTimer = null; return; }
+        hide(); anchor = element; const expected = generation;
+        previousDescription = element.getAttribute("aria-describedby");
+        const open = () => {
+            openTimer = null;
+            if (expected !== generation || !element.isConnected || !isActive() || doc.hidden) { hide(); return; }
+            element.setAttribute("aria-describedby", [previousDescription, panel.id].filter(Boolean).join(" "));
+            panel.replaceChildren(textNode("div", tr("loading"), "cognition-hover-detail"));
+            panel.setAttribute("aria-busy", "true"); panel.hidden = false; position(); void refresh(expected);
+        };
+        if (immediate) open(); else openTimer = win.setTimeout(open, hoverMs);
+    }
+    function leave(event) {
+        if (doc.activeElement === anchor && event.type !== "focusout") return;
+        if (inside(anchor, event.relatedTarget) || inside(panel, event.relatedTarget)) return;
+        if (closeTimer !== null) win.clearTimeout(closeTimer);
+        closeTimer = win.setTimeout(hide, 160);
+    }
+    listen(root, "pointerover", event => { if (event.pointerType !== "touch") show(targetAvatar(event.target)); });
+    // v0.8.19.237 (a long press opens it with a finger): a finger's pointerout comes when it is lifted; it is not leaving
+    const notFinger = (handler) => (event) => { if (event.pointerType !== "touch") handler(event); };
+    listen(root, "pointerout", notFinger(event => { if (inside(anchor, event.target)) leave(event); }));
+    listen(root, "focusin", event => show(targetAvatar(event.target), true));
+    listen(root, "focusout", leave);
+    listen(panel, "pointerover", () => { if (closeTimer !== null) win.clearTimeout(closeTimer); closeTimer = null; });
+    listen(panel, "pointerout", notFinger(leave));
+    listen(doc, "keydown", event => {
+        if (!anchor) return;
+        if (event.key === "Escape") { event.preventDefault(); hide(); }
+        else if (doc.activeElement === anchor && ["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(event.key)) {
+            const list = panel.querySelector(".cognition-hover-list");
+            if (list) { event.preventDefault(); list.scrollTop += (event.key.endsWith("Down") ? 1 : -1) * (event.key.startsWith("Page") ? list.clientHeight : 48); }
+        }
+    });
+    listen(doc, "visibilitychange", () => { if (doc.hidden) hide(); });
+    listen(win, "blur", hide);
+    listen(win, "resize", position);
+    listen(doc, "scroll", event => { if (!inside(panel, event.target)) hide(); }, true);
+    const observer = win.MutationObserver ? new win.MutationObserver(() => { if (anchor && !anchor.isConnected) hide(); }) : null;
+    observer?.observe(root, { childList: true, subtree: true });
+    // v0.8.19.237: open(avatar): shown at once for an icon (a long press with a finger, side-chat.js; a finger has no hover)
+    return { hide, open: (element) => show(element, true), destroy() { hide(); observer?.disconnect(); for (const remove of listeners) remove(); panel.remove(); } };
+}

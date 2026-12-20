@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><!-- v0.8.19.153: served with lang in the UI language (src/page-language.ts); the words stay English -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaori - AI Model Activity</title>
+<link rel="stylesheet" href="/ui-theme.css">
+<script src="/ui-theme.js" data-follow="parent"></script><!-- v0.8.19.110: the mode of the chat screen it is shown in (else the last one seen in this browser) -->
+<script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="page-shell">
+    <header class="topbar">
+        <div class="topbar-left">
+            <div>
+                <h1>AI Model Activity</h1>
+                <p>Character × 7-axis equalizer</p><!-- v0.8.19.30: 7, since Image Generation was added (v0.8.15.175) -->
+            </div>
+            <!-- v0.8.19.182: the row order switch above Monthly usage and [Download CSV], two rows, next to the title -->
+            <div class="header-controls">
+            <!-- Row order switch (off: most tokens today, on: most recent LLM activity), at the left next to the title, away from the connection lamp. Remembered per browser; v0.8.15.123: on (most recent) by default. -->
+            <label class="sort-switch" for="sort-toggle" title="Row order: most tokens today, or most recent LLM activity first">
+                <span class="sort-switch-option" data-order="tokens">Tokens today</span>
+                <input id="sort-toggle" class="sort-switch-input" type="checkbox" role="switch" aria-label="Sort rows by most recent LLM activity">
+                <span class="sort-switch-track" aria-hidden="true"></span>
+                <span class="sort-switch-option" data-order="recent">Most recent</span>
+            </label>
+            <!-- v0.8.15.123: a month's usage from the call log, as a CSV file. -->
+            <div class="usage-download">
+                <label for="usage-month">Monthly usage</label>
+                <select id="usage-month"></select>
+                <a id="usage-download" class="small-button" href="/api/usage.csv" download>Download CSV</a>
+            </div>
+            </div>
+        </div>
+        <div class="header-tools">
+            <!-- v0.8.19.160: × and the lamp made one POWER button (app.js showConnection); v0.8.19.193: the round lamp above a
+                 [POWER] key. The connection beside the clock, one black panel (led-display.js; v0.8.23.23.1: lamps in the light mode) -->
+            <div class="status-area">
+                <button id="power-button" type="button" class="power-button" data-state="connecting" title="Quit" aria-label="Quit"><span class="power-led" aria-hidden="true"></span><span class="power-key" aria-hidden="true">POWER</span></button>
+                <span class="led-panel"><span id="connection-text" role="img" aria-label="Connecting"></span><span id="updated-at" role="img"></span></span><!-- v0.8.19.139: the clock a 7-segment LED (app.js clockSvg); v0.8.19.182: two rows, the connection above the clock -->
+            </div>
+        </div>
+    </header>
+
+    <!-- v0.8.19.112: the dark panels keep the dark mode's words in the light mode (ui-theme.css data-surface) -->
+    <section class="legend-panel" data-surface="dark" aria-label="Model color legend">
+        <!-- v0.8.19.59 (two models had the same color): click or tap to choose each model's color. -->
+        <button id="model-colors-button" class="legend-title legend-title-button" type="button" aria-expanded="false" aria-controls="model-colors-panel" title="Choose each model's color">Model colors</button>
+        <div id="model-legend" class="model-legend"></div>
+    </section>
+    <section id="model-colors-panel" class="model-colors-panel" data-surface="dark" aria-label="Choose model colors" hidden>
+        <div class="model-colors-head">
+            <span class="model-colors-heading">Choose each model's color: the meters change as you pick it, and it is kept at once (for every browser). [Default] gives back the color made from its ID.</span>
+            <button id="model-colors-close" class="small-button" type="button">Close</button>
+        </div>
+        <div id="model-colors-list" class="model-colors-list"></div>
+        <div id="model-colors-error" class="model-colors-error" role="alert" hidden></div>
+    </section>
+
+    <section class="equalizer-panel" data-surface="dark" aria-label="LLM activity">
+        <div id="equalizer-grid" class="equalizer-grid" aria-live="polite"></div>
+    </section>
+    <!-- T122: where each reply of the Characters spent its time, step by step, with the AI models' calls in it (app.js renderTimings) -->
+    <section class="timing-panel" data-surface="dark" aria-label="Reply timing">
+        <div class="timing-head"><span class="legend-title">Reply timing</span><span id="timing-note" class="timing-note"></span></div>
+        <div id="reply-timings" class="reply-timings"><p id="timing-empty" class="timing-empty"></p></div>
+    </section>
+</main>
+<!-- v0.8.19.160 (lit, POWER does what the burger menu's POWER does): in a tab of its own, the chat screen's choices -->
+<dialog id="power-dialog" class="power-dialog" aria-labelledby="power-dialog-title">
+    <h2 id="power-dialog-title">Quit</h2>
+    <p>Choose what to quit.</p>
+    <div class="power-choices">
+        <button type="button" class="power-choice danger" data-power-scope="all" autofocus><strong>Quit everything</strong><span>The Characters and the other screens of Akane Chat are quit too.</span></button>
+        <button type="button" class="power-choice" data-power-scope="chat"><strong>Quit the chat only</strong><span>The Characters and the other screens keep running.</span></button>
+    </div>
+    <p id="power-dialog-message" class="power-message" role="alert" hidden></p>
+    <div class="power-actions"><button id="power-cancel" type="button" class="small-button">Cancel</button></div>
+</dialog>
+<dialog id="power-notice" class="power-dialog">
+    <p id="power-notice-message" role="alert"></p>
+    <div class="power-actions"><button id="power-notice-ok" type="button" class="small-button">OK</button></div>
+</dialog>
+<script src="/led-display.js" defer></script><!-- v0.8.19.160: the connection's display -->
+<script src="/app.js" defer></script>
+</body>
+</html>

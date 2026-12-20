@@ -1,0 +1,36 @@
+{
+  "title": "Sauvegarde",
+  "note": "Fermer cet écran n'interrompt pas la sauvegarde. Le résultat s'affiche aussi dans « Sauvegarde » de la page Paramètres.",
+  "stages": {
+    "starting-page": "Préparation…",
+    "preparing": "Préparation (comptage des fichiers et vérification de l'espace libre à l'emplacement de sauvegarde)…",
+    "stopping": "Arrêt de la discussion, des personnages, de Heaven's Door et de D4C…",
+    "copying": "Copie…",
+    "pruning": "Suppression des anciennes sauvegardes planifiées…",
+    "restarting": "Redémarrage…"
+  },
+  "amount": "{bytes} / {total} ({files} / {totalFiles} fichiers)",
+  "elapsed": "Écoulé : {time}",
+  "done": "La sauvegarde est terminée.",
+  "failed": "La sauvegarde a échoué.",
+  "savedTo": "Enregistrée dans : {path}",
+  "removedOld": "{count} ancienne(s) sauvegarde(s) planifiée(s) supprimée(s).",
+  "removedPartial": "Le dossier partiellement copié a été supprimé.",
+  "restartFailed": "N'ont pas pu redémarrer : {names}. Démarrez-les avec start-all.",
+  "back": "Retour aux Paramètres",
+  "errors": {
+    "noFolder": "Aucun emplacement de sauvegarde n'est défini. Choisissez-en un avec [Définir] dans « Sauvegarde » de la page Paramètres.",
+    "folderRelative": "Indiquez l'emplacement de sauvegarde sous forme de chemin complet : {path}",
+    "folderInside": "L'emplacement de sauvegarde doit se trouver en dehors du dossier Yaori : {path}",
+    "folderMissing": "Dossier de sauvegarde introuvable. Vérifiez que le disque externe est bien branché : {path}",
+    "noSpace": "Espace libre insuffisant sur le disque de sauvegarde ({needed} nécessaires, {free} libres). Supprimez des fichiers inutiles ou d'anciennes sauvegardes, ou choisissez un autre emplacement : {path}",
+    "noSpaceDuring": "Le disque de sauvegarde s'est rempli pendant la copie ({free} libres). Libérez de l'espace ou choisissez un autre emplacement : {path}",
+    "noPermission": "Pas d'autorisation de lecture ou d'écriture : {path}",
+    "busy": "Un fichier est utilisé par un autre programme. Fermez ce programme puis réessayez : {path}",
+    "pathTooLong": "Un chemin est trop long pour cet emplacement de sauvegarde. Choisissez un chemin court (par ex. D:\\Backup) : {path}",
+    "ioError": "Échec de lecture ou d'écriture sur le disque (disque défectueux ou retiré ?) : {path}",
+    "exists": "Une sauvegarde du même nom existe déjà : {path}",
+    "notStopped": "Rien n'a été copié, car certains éléments ne se sont pas arrêtés : {which}",
+    "other": "Erreur inattendue : {detail}"
+  }
+}

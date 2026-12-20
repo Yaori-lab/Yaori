@@ -1,0 +1,38 @@
+{
+    "title": "Yaori 的更新",
+    "note": "關閉這個畫面，更新也會繼續。",
+    "fromTo": "v{from} → v{to}",
+    "target": "要更新的資料夾：{target}（更新為 v{to}）",
+    "stages": {
+        "starting-page": "正在準備…",
+        "finding": "正在確認最新版本…",
+        "downloading": "正在下載…",
+        "unpacking": "正在解壓縮…",
+        "checking": "正在確認能否更新（尚未做任何變更）…",
+        "stopping-this": "正在停止這個資料夾的 Yaori…",
+        "updating": "正在更新（停止目前使用的 Yaori，並替換程式）…",
+        "starting": "正在啟動…",
+        "waiting-app": "正在等待聊天啟動…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "經過 {time}",
+    "done": "已更新為 v{to}。",
+    "upToDate": "已是最新版本（v{version}）。",
+    "moving": "正在前往聊天…",
+    "fromDownloads": "無法連上 GitHub，因此使用「下載」資料夾中的 ZIP 更新：{file}",
+    "notAnswering": "聊天尚未回應。請稍候再按［開啟聊天］，或用目前使用的資料夾中的 start-all 啟動。",
+    "failed": "無法更新。",
+    "log": "記錄：{path}",
+    "openChat": "開啟聊天",
+    "back": "返回",
+    "errors": {
+        "noRelease": "無法確認最新版本（無法連上 GitHub，或沒有已發布的版本）。「下載」資料夾（{folder}）中也沒有比目前更新的 Yaori-v<版本>.zip。請把新版本的 ZIP 放到「下載」資料夾後再試一次，或解壓縮 ZIP，用其中的 start-all 啟動，再按初始設定畫面上的［更新 Yaori］。沒有做任何變更。",
+        "download": "無法下載，「下載」資料夾（{folder}）中也沒有比目前更新的 Yaori-v<版本>.zip。請確認網路後再試一次，或把新版本的 ZIP 放到「下載」資料夾後再試一次。沒有做任何變更。",
+        "unpack": "無法解壓縮下載的 ZIP。沒有做任何變更。",
+        "check": "更新前的確認發現問題。沒有做任何變更。",
+        "stopThis": "無法停止這個資料夾的 Yaori。沒有做任何更新。",
+        "update": "更新失敗。已還原為原本的版本，並維持停止狀態。請確認記錄後，用目前使用的資料夾中的 start-all 啟動。",
+        "start": "更新已完成，但無法啟動。請用目前使用的資料夾中的 start-all 啟動。",
+        "other": "發生未預期的錯誤。"
+    }
+}

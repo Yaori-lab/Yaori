@@ -1,0 +1,802 @@
+:root { font-family: var(--font-ui); background: var(--color-page-bg); color: var(--color-text); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: var(--color-page-bg); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+/* v0.8.18.5 (a button that does nothing when pressed must look inactive; UI-GUIDELINES 4.1): every disabled button, in every screen. */
+button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+/* An element with the hidden attribute is never shown, whatever display its class sets (v0.8.13.4.1). */
+[hidden] { display: none !important; }
+.app { width: 100%; height: 100dvh; min-height: 0; overflow: hidden; container-type: inline-size; }
+/* v0.8.13.17: LLM Activity inside the chat screen: right of it in a wide window, below it in a tall one. */
+.workspace { display: flex; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; }
+.workspace.portrait { flex-direction: column; }
+.workspace > .app { flex: 1 1 0; height: auto; min-width: 0; }
+.llm-pane { flex: 0 0 var(--llm-pane-size, 35%); min-width: 0; min-height: 0; background: var(--color-page-bg); }
+.llm-pane[hidden], .llm-splitter[hidden] { display: none; }
+.llm-pane iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* v0.8.19.128 (every [Edit] and [+ Add] of the burger menu a popup): a page of Heaven's Door over the whole chat page in a
+   see-through frame (popup-frame.js); its dialog and backdrop are drawn by that page */
+.popup-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; z-index: 1000; }
+/* v0.8.19.157 (tabs only for the chat, Settings and AI Model Activity): a whole screen over this page (popup-frame.js
+   openScreenFrame), in a modal dialog above everything here; its hourglass is over it until the screen is shown */
+.screen-frame-dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+.screen-frame-dialog::backdrop { background: transparent; }
+.screen-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+/* v0.8.19.218: the burger menu over a screen (asked for by the screen's own burger button; app.js showMenuOverScreen): at the place the
+   screen says, over a shade that takes the presses outside the menu */
+.screen-menu-shade { position: fixed; inset: 0; }
+.main-menu.over-screen { position: fixed; }
+.popup-waiting-close { margin-left: 8px; }
+/* v0.8.19.130: while a popup is on its way, an hourglass and Starting… over the page (popup-frame.js showPopupWaiting) */
+.popup-waiting { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; background: var(--color-backdrop); }
+.popup-waiting-card { display: inline-flex; align-items: center; gap: 10px; padding: 16px 24px; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-dialog); background: var(--color-dialog-bg); color: var(--color-text); font-size: 15px; }
+.popup-waiting-glass { display: inline-block; animation: popup-waiting-turn 1.6s linear infinite; }
+@keyframes popup-waiting-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.llm-splitter { flex: 0 0 6px; background: var(--color-divider); cursor: col-resize; touch-action: none; }
+.workspace.portrait .llm-splitter { cursor: row-resize; }
+.llm-splitter:hover, .llm-splitter:focus-visible { background: var(--color-focus); outline: none; }
+.workspace.dragging { user-select: none; }
+.workspace.dragging iframe { pointer-events: none; }
+.menu-tool-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } /* v0.8.13.21: the choice left (wide), "Open" right */
+.menu-tool-pair .menu-tool { padding: 8px 16px; }
+/* v0.8.13.19: the same look as the menu's other pickers. */
+.menu-tool-mode { width: 100%; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); font-size: 13px; }
+/* v0.8.13.19: "+ Add" right of the USER picker. */
+.menu-pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.menu-tool:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.menu-pick-row .small-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+/* v0.8.13.19: once a key exists the API key picker lives in Settings (its own heading there). */
+.manage-api-key { padding: 4px 14px 6px; } /* v0.8.15.122: under its item title, as in GE */
+.manage-api-key .menu-api-key { margin: 0; }
+.manage-api-key .menu-api-key-title { display: none; }
+.screen { display: none; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.screen.active { display: grid; }
+#talk-list-screen { grid-template-rows: auto auto 1fr; }
+.chat-screen { grid-template-rows: auto 1fr auto; }
+/* v0.8.15.122: the settings screen is a column like Gold Experience's (and Heaven's
+   Door's, Crazy Diamond's, D4C's): at most 980px wide in the middle, all of it on the panel background, with a divider
+   on each side (UI-GUIDELINES 2.1, 4.5, 5.). Its sections are no longer boxes: space between them. */
+.manage-screen { grid-template-rows: auto 1fr; width: min(100%, 980px); margin: 0 auto; background: var(--color-panel-bg); border-left: 1px solid var(--color-divider); border-right: 1px solid var(--color-divider); }
+.header { min-height: 64px; padding: 10px 14px; border-bottom: 1px solid var(--color-divider); background: var(--color-panel-bg); display: flex; align-items: center; gap: 12px; }
+.list-header { justify-content: space-between; position: relative; z-index: 20; }
+.status { color: var(--color-status); font-size: 12px; }
+.list-version { font-variant-numeric: tabular-nums; }
+.split-status { padding: 8px 14px; border-bottom: 1px solid var(--color-divider); font-size: 12px; }
+.menu-button, .back-button, .attach-button, .send-button, .menu-icon-action { border: 0; border-radius: var(--radius-box); background: transparent; color: var(--color-button-text); }
+.menu-button { width: 42px; height: 42px; font-size: 23px; }
+.back-button { width: 42px; height: 42px; font-size: 34px; line-height: 1; }
+.menu-button:hover, .back-button:hover, .attach-button:hover, .menu-icon-action:hover { background: var(--color-button-hover); }
+.list-menu-wrap { position: relative; }
+.main-menu { position: absolute; top: 48px; left: 0; width: min(460px, calc(100cqw - 28px)); background: var(--color-dialog-bg); border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); padding: 12px; box-shadow: 0 18px 48px var(--color-shadow); max-height: calc(100dvh - 76px); overflow-y: auto; } /* v0.8.19.26 (of the check of every screen for scrolling): in a low window the menu scrolls instead of being cut off */
+.menu-field { display: grid; gap: 5px; margin: 8px 0; font-size: 12px; color: var(--color-label); }
+.menu-field select, .editor-form input, .editor-form select, .editor-form textarea { width: 100%; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
+.main-menu-divider { border-top: 1px solid var(--color-panel-border); margin: 10px 0; }
+.menu-actions-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.menu-action { border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-button-text); padding: 9px 12px; }
+.menu-action:hover { background: var(--color-button-hover); }
+.menu-icon-action { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; }
+.power-icon { width: 30px; height: 30px; display: block; object-fit: contain; }
+/* v0.8.19.225: the update icon (the same size as Settings and power), its mark the chat list's red "!" */
+.update-icon { width: 30px; height: 30px; display: block; object-fit: contain; }
+.update-menu-action { position: relative; overflow: visible; }
+#shutdown-open { margin-left: auto; } /* Settings and update at the left, power at the right (the row spreads its two ends) */
+.talk-list { min-height: 0; padding: 8px 0 32px; overflow: auto; }
+.talk-item { width: 100%; min-height: 74px; border: 0; border-bottom: 1px solid var(--color-divider); background: transparent; color: inherit; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+.talk-item:hover { background: var(--color-row-hover); }
+.talk-item-body { display: grid; gap: 4px; min-width: 0; flex: 1; text-align: left; }
+.talk-item-body strong, .talk-item-body span, .talk-item-body small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; overflow: hidden; background: var(--color-button-bg); border: 1px solid var(--color-button-border); font-weight: 700; color: var(--color-text); }
+.avatar-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center center; }
+.avatar-fallback { display: grid; place-items: center; }
+.avatar.has-image .avatar-fallback { visibility: hidden; }
+.message-avatar { width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--radius-control); font-size: 14px; }
+.talk-avatar { width: 48px; height: 48px; flex: 0 0 48px; border-radius: var(--radius-box); font-size: 18px; }
+.avatar-group { position: relative; width: 48px; height: 48px; flex: 0 0 48px; }
+.group-avatar { position: absolute; width: 34px; height: 34px; flex: 0 0 34px; border-radius: var(--radius-control); border: 2px solid var(--color-page-bg); font-size: 13px; }
+.group-avatar:first-child { left: 0; top: 0; }
+.group-avatar:last-child { right: 0; bottom: 0; }
+.chat-header { display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; } /* v0.8.19.110: the burger, then the back button */
+.chat-menu-wrap { position: relative; }
+.chat-header { position: relative; z-index: 20; } /* v0.8.19.131 (a Character's icon showed through the burger menu): the header, with the menu under its button, above the messages (as .list-header); the messages' avatars are position: relative and came later */
+.chat-heading { min-width: 0; }
+.chat-heading h1 { margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-tools { display: flex; gap: 5px; align-items: center; }
+.chat-tool-button { min-width: 38px; padding: 7px; }
+.chat-user-select { max-width: 10em; min-width: 0; height: 38px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); padding: 0 6px; font-size: 13px; }
+/* v0.8.13.18: margins from the chat's own width (cqw), not the window's: LLM Activity may take part of the window.
+   At least 5% of it (up to 48px) on each side, so the bubbles keep room beside them; 960px of text at most. */
+.messages { min-height: 0; overflow: auto; padding: 18px max(14px, min(5cqw, 48px), calc((100cqw - 960px) / 2)); display: flex; flex-direction: column; gap: 16px; }
+.message-row { display: flex; align-items: flex-start; gap: 10px; }
+.message-row.user { flex-direction: row-reverse; }
+.message-content { min-width: 0; max-width: min(82%, 860px); }
+/* v0.8.19.115: the inner talk of a deliberated reply, folded under it */
+.deliberation-fold { margin-top: 4px; font-size: 12px; color: var(--color-note); }
+.deliberation-fold summary { cursor: pointer; }
+.deliberation-body { margin-top: 4px; padding: 6px 10px; border-left: 2px solid var(--color-panel-border); }
+.deliberation-body p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deliberation-voice { margin: 6px 0; }
+.deliberation-voice-title { font-weight: 700; color: var(--color-label); }
+.deliberation-voice-error { color: var(--color-error-text); }
+.deliberation-decided { margin-top: 6px; color: var(--color-text); }
+.message-meta { margin: 0 4px 5px; color: var(--color-status); font-size: 11px; }
+.message-row.user .message-meta { text-align: right; }
+.bubble { background: var(--color-bubble-bg); border-radius: var(--radius-bubble); padding: 10px 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message-row.user .bubble { background: var(--color-bubble-own-bg); }
+.dialogue { color: var(--color-dialogue); }
+.parenthetical { color: var(--color-parenthetical); }
+.message-attachments { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.message-attachments span { border: 1px solid var(--color-panel-border); border-radius: var(--radius-round); padding: 3px 8px; font-size: 12px; }
+/* v0.8.15.170: a PNG attachment as a picture (at most 320px; click for full size). */
+.message-image { margin: 0; max-width: 320px; }
+.message-image img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); cursor: zoom-in; background: var(--color-panel-bg); }
+.message-image figcaption { font-size: 12px; color: var(--color-status); margin-top: 3px; overflow-wrap: anywhere; }
+.image-dialog { border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); padding: 16px; max-width: 96vw; max-height: 96vh; cursor: zoom-out; }
+.image-dialog::backdrop { background: var(--color-backdrop); }
+/* v0.8.19.77 (the chat shows a preview; clicked, the picture at full size): its own pixels, scrolled when larger than the window */
+.image-dialog figure { margin: 0; text-align: center; max-width: 92vw; max-height: 86vh; overflow: auto; }
+.image-dialog img { display: block; margin: 0 auto; max-width: none; max-height: none; image-rendering: auto; background: var(--color-page-bg); }
+.image-dialog figcaption { color: var(--color-status); font-size: 13px; margin-top: 6px; }
+/* v0.8.19.8: the prompt given to the image model, under the picture on a portrait screen and beside it on a landscape one */
+.image-dialog-body { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.image-dialog.with-prompt figure { max-height: 52vh; }
+.image-prompt { cursor: auto; width: min(92vw, 720px); box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.image-prompt[hidden] { display: none; }
+.image-prompt-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.image-prompt h3, .image-prompt h4 { margin: 0; font-size: 14px; }
+.image-prompt textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 13px; user-select: text; }
+.image-prompt pre { margin: 0; max-height: 22vh; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; background: var(--color-page-bg); padding: 6px; border-radius: var(--radius-control); user-select: text; }
+@media (orientation: landscape) {
+  .image-dialog-body { flex-direction: row; align-items: flex-start; }
+  .image-dialog.with-prompt figure { max-height: 86vh; max-width: calc(92vw - 400px); }
+  .image-prompt { width: 360px; max-height: 88vh; overflow: auto; }
+}
+/* v0.8.19.23 (the window goes): the image partner chat's reference images above the composer; the window's rules are gone */
+.partner-references { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; color: var(--color-status); font-size: 12px; }
+/* v0.8.19.12: the reference images (v0.8.19.23: the image partner chat's strip and its [Use as reference]) */
+.image-chat-reference-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.image-chat-reference { position: relative; }
+.image-chat-reference img { width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); display: block; cursor: zoom-in; }
+.image-chat-reference button { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0; border-radius: var(--radius-round); line-height: 1; }
+.image-chat-use-reference { margin-top: 6px; }
+.markdown-table-wrap { overflow-x: auto; max-width: 100%; }
+.markdown-table { border-collapse: collapse; white-space: normal; }
+.markdown-table th, .markdown-table td { border: 1px solid var(--color-panel-border); padding: 5px 8px; }
+/* v0.8.15.8: the placeholder in a new tab while a screen starts (services.js; that tab has this page's CSP: no inline styles). */
+body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; color: var(--color-text); font-family: var(--font-ui); }
+/* v0.8.15.8: the column alignment of a Markdown table (message-format.js; no inline styles under the CSP). */
+.markdown-table .markdown-align-left { text-align: left; }
+.markdown-table .markdown-align-center { text-align: center; }
+.markdown-table .markdown-align-right { text-align: right; }
+/* v0.8.15.117: the other Markdown blocks and links of a message (message-format.js). The bubble keeps line breaks
+   (pre-wrap); the blocks are written without whitespace between their tags and carry their own margins. */
+.bubble code { background: var(--color-code-bg); border-radius: var(--radius-tiny); padding: 0 4px; font-family: var(--font-mono); font-size: 0.92em; }
+.bubble .markdown-code { margin: 6px 0; padding: 8px 10px; background: var(--color-code-bg); border-radius: var(--radius-small); overflow-x: auto; white-space: pre; }
+.bubble .markdown-code code { background: none; padding: 0; }
+.bubble .markdown-heading { margin: 8px 0 4px; line-height: 1.35; font-weight: 800; }
+.bubble h1.markdown-heading { font-size: 1.3em; }
+.bubble h2.markdown-heading { font-size: 1.2em; }
+.bubble h3.markdown-heading { font-size: 1.1em; }
+.bubble h4.markdown-heading, .bubble h5.markdown-heading, .bubble h6.markdown-heading { font-size: 1em; }
+.bubble .markdown-heading:first-child, .bubble .markdown-list:first-child, .bubble .markdown-quote:first-child, .bubble .markdown-code:first-child, .bubble .markdown-rule:first-child { margin-top: 0; }
+.bubble .markdown-list { margin: 4px 0; padding-left: 1.5em; }
+.bubble .markdown-list .markdown-list { margin: 0; }
+.bubble .markdown-quote { margin: 6px 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--color-panel-border); color: var(--color-label); }
+.bubble .markdown-rule { margin: 8px 0; border: none; border-top: 1px solid var(--color-panel-border); }
+.bubble .markdown-link { color: var(--color-link); text-decoration: underline; overflow-wrap: anywhere; }
+.composer { border-top: 1px solid var(--color-divider); padding: 10px max(12px, min(5cqw, 48px), calc((100cqw - 960px) / 2)); background: var(--color-panel-bg); display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; gap: 8px; align-items: end; } /* v0.8.19.62: and [🎨] */
+.composer > textarea { grid-column: 3; } .composer > .send-button { grid-column: 4; } /* v0.8.19.62: in place when [🎨] is hidden */
+.composer textarea { resize: none; min-height: 42px; max-height: 160px; border: 1px solid var(--color-input-border); border-radius: var(--radius-panel); background: var(--color-input-bg); padding: 10px 12px; }
+.attach-button { width: 42px; height: 42px; }
+/* v0.8.19.62: the drawing to attach (its preview), and an image partner chat's notice at its start */
+.draw-dialog textarea { width: 100%; resize: vertical; }
+/* v0.8.19.70: the title with [Show descriptions]; the size and an image server's numbers side by side; the descriptions hidden unless shown */
+.draw-dialog .draw-title { display: flex; align-items: center; gap: 8px; }
+.draw-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+/* v0.8.22.65: an image server's numbers (the size is .image-size-fields, as on every screen) */
+.draw-dialog .draw-size { display: flex; flex-wrap: wrap; gap: 8px; }
+.draw-dialog .draw-size label { flex: 1 1 120px; min-width: 0; }
+.draw-dialog .draw-size input { width: 100%; }
+.draw-dialog.hints-off :is(.draw-hint, .form-note[data-i18n]) { display: none; }
+.draw-preview { margin: 0; text-align: center; }
+.draw-preview img { max-width: 100%; max-height: 50vh; border-radius: var(--radius-box); }
+.partner-notice { margin: 8px auto 12px; max-width: 720px; padding: 10px 12px; border: 1px solid var(--color-divider); border-radius: var(--radius-box); color: var(--color-status); font-size: 13px; white-space: pre-line; }
+.send-button { min-width: 74px; height: 42px; padding: 0 16px; background: var(--color-primary-bg); color: var(--color-primary-text); font-weight: 800; }
+.send-button:disabled, .attach-button:disabled, .composer textarea:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.empty-chat { padding: 42px 12px; text-align: center; color: var(--color-status); font-size: 13px; }
+.bubble.streaming:empty::after { content: "…"; color: var(--color-status); }
+.bubble.error { color: var(--color-error-text); }
+.attachment-preview { grid-column: 1 / -1; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.attachment-preview[hidden] { display: none; }
+/* v0.8.23.65 (T193): the USER's newest message edited and sent again */
+.correction-bar { grid-column: 1 / -1; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--color-note); }
+.correction-bar[hidden] { display: none; }
+.correct-button { margin-left: 6px; border: none; background: none; padding: 0; color: var(--color-note); font-size: 11px; text-decoration: underline; cursor: pointer; }
+.corrected-mark { margin-left: 6px; }
+.corrected-fold { font-size: 12px; color: var(--color-note); }
+.corrected-fold summary { cursor: pointer; }
+.attachment-remove { border: 0; background: transparent; color: var(--color-button-text); font-size: 20px; }
+.manage-header h1 { margin: 0; font-size: 20px; }
+.manage-body { min-height: 0; overflow: auto; padding: 12px 4px 24px; } /* 4px + a section's 14px: 18px from the column's edge, as in GE */
+.manage-message { min-height: 22px; margin-bottom: 10px; color: var(--color-success-text); }
+.manage-message.error { color: var(--color-error-text); }
+/* v0.8.15.121: not clipped (overflow visible), so a pull-down's list opens over the sections below
+   instead of being cut at this section's edge. */
+.manage-section { padding-bottom: 6px; }
+.manage-section:not([hidden]) ~ .manage-section { margin-top: 10px; }
+/* v0.8.15.122 (Settings follows the other screens' sizes and colours): a section's title is an item
+   title as in Gold Experience and Heaven's Door (13px, the label colour; UI-GUIDELINES 2.1, 4.4), with the section's buttons
+   on its right; no line under it. */
+.manage-section-header { min-height: 34px; padding: 2px 14px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.manage-section-header h2 { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
+.manage-section-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.manage-section-actions button { white-space: nowrap; } /* v0.8.15.122: on a narrow screen the buttons wrap as wholes, not their words */
+.small-button, .ghost-button { border: 1px solid var(--color-button-border); border-radius: var(--radius-control); background: var(--color-button-bg); color: var(--color-button-text); padding: 7px 10px; }
+.small-button:hover { background: var(--color-button-hover); }
+.ghost-button:hover { background: var(--color-ghost-hover); }
+.small-button.primary { background: var(--color-primary-bg); color: var(--color-primary-text); border-color: var(--color-primary-bg); font-weight: 700; }
+.ghost-button { background: transparent; }
+.ghost-button.danger, .small-button.danger { color: var(--color-danger-text); }
+.editor-dialog { width: min(620px, calc(100vw - 28px)); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-dialog); background: var(--color-dialog-bg); color: var(--color-text); padding: 0; }
+.editor-dialog::backdrop { background: var(--color-backdrop); }
+.wide-dialog { width: min(760px, calc(100vw - 28px)); }
+.editor-form { display: grid; gap: 12px; padding: 18px; }
+.editor-form h2 { margin: 0 0 4px; font-size: 20px; }
+.editor-form label, .editor-form .model-details-field { display: grid; gap: 6px; font-size: 13px; color: var(--color-label); } /* v0.8.22.76: and a row's holder that is a div (a group of fields, image-size.js titledRow) */
+.editor-form textarea { resize: vertical; }
+#group-members { font-family: var(--font-mono); }
+.form-note { margin: 0; color: var(--color-note); font-size: 12px; line-height: 1.45; }
+.dialog-message { border: 1px solid var(--color-error-border); border-radius: var(--radius-control); padding: 8px 10px; color: var(--color-error-text); background: var(--color-error-bg); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.talk-avatar-notice { position: relative; display: inline-flex; flex: 0 0 auto; overflow: visible; }
+.speech-unread-badge { position: absolute; z-index: 3; right: -5px; top: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: var(--radius-box) var(--radius-box) var(--radius-box) var(--radius-tiny); background: var(--color-badge-bg); color: var(--color-badge-text); border: 2px solid var(--color-badge-text); font-size: 14px; line-height: 1; font-weight: 800; box-sizing: border-box; }
+#schedule-open { position: relative; overflow: visible; }
+/* v0.8.19.225 (the calendar's mark as the chat list's): the calendar and the update icon wear .speech-unread-badge;
+   until 0.8.19.224 the calendar's was a speech bubble of its own (a tail, a full-width exclamation mark) */
+.speech-unread-badge[hidden] { display: none; }
+.schedule-notices, .schedule-notice, #schedule-list > div { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 9px; margin: 6px 0; }
+.schedule-notice p { margin: 5px 0 0; }
+.schedule-dialog { width: min(760px, calc(100vw - 28px)); }
+/* v0.8.22.69: the 🌐 dialog: the time zone and where it holds on one line; the lorebook's line (its dialog opens over it) */
+.time-zone-row { display: flex; gap: 8px; min-width: 0; }
+.editor-form .time-zone-row select:first-child { flex: 1 1 auto; width: auto; min-width: 0; }
+.editor-form .time-zone-row select:last-child { flex: 0 0 auto; width: auto; }
+.chat-lorebook-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--color-label); }
+.chat-lorebook-row .form-note { flex: 1 1 auto; }
+/* v0.8.19.238: the chat's lorebook (chat-lorebook.js) */
+.lorebook-dialog { width: min(760px, calc(100vw - 28px)); }
+.lorebook-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.lorebook-list { display: grid; gap: 6px; }
+.lorebook-entry { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 8px 10px; }
+.lorebook-entry[open] { display: grid; gap: 8px; }
+.lorebook-entry > summary { cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
+.lorebook-entry textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.lorebook-flags { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lorebook-flags label { display: flex; align-items: center; gap: 6px; }
+.lorebook-flags input[type="checkbox"] { width: auto; }
+.lorebook-flags button { margin-left: auto; }
+.schedule-calendar-view[hidden], .schedule-day-view[hidden] { display: none; }
+.schedule-calendar-view, .schedule-day-view { display: grid; gap: 10px; min-width: 0; }
+.schedule-month-bar, .schedule-day-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.schedule-month-label, .schedule-day-label { margin: 0; font-size: 16px; font-weight: 700; }
+.schedule-month-label { flex: 1 1 auto; text-align: center; min-width: 8em; }
+.schedule-nav { min-width: 38px; font-size: 18px; line-height: 1; }
+.schedule-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.schedule-weekday { text-align: center; font-size: 11px; color: var(--color-label); padding: 2px 0; }
+.schedule-weekday.sunday, .schedule-day.sunday .schedule-day-number { color: var(--color-sunday); }
+.schedule-weekday.saturday, .schedule-day.saturday .schedule-day-number { color: var(--color-saturday); }
+.schedule-day { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 74px; padding: 4px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); color: var(--color-text); text-align: left; cursor: pointer; overflow: hidden; font: inherit; }
+.schedule-day:hover, .schedule-day:focus-visible { border-color: var(--color-focus); background: var(--color-row-hover); }
+.schedule-day.outside { opacity: .45; }
+.schedule-day.today { border-color: var(--color-primary-bg); box-shadow: inset 0 0 0 1px var(--color-primary-bg); }
+.schedule-day-number { font-size: 12px; font-weight: 700; line-height: 1.2; }
+.schedule-day-items { display: grid; gap: 1px; min-width: 0; }
+.schedule-day-item { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.35; padding: 0 3px; border-radius: var(--radius-tiny); background: var(--color-button-bg); color: var(--color-text); }
+.schedule-day-more { font-size: 10.5px; line-height: 1.3; color: var(--color-status); padding: 0 3px; }
+.schedule-day-count { display: none; }
+.schedule-day-view #schedule-list > div { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.schedule-entry-details { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.schedule-entry-details p { margin: 4px 0; }
+.schedule-entry-rule { font-size: 12px; color: var(--color-label); }
+.schedule-repeat-options { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.schedule-repeat-options[hidden], #schedule-weekdays-row[hidden], #schedule-monthly-row[hidden] { display: none; }
+.schedule-interval { display: inline-flex; align-items: center; gap: 6px; }
+.schedule-interval input { width: 5em; }
+.schedule-weekdays { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.schedule-weekday-choice { display: inline-flex; align-items: center; gap: 2px; }
+@media (max-width: 520px) {
+  .schedule-day { min-height: 48px; align-items: center; padding: 3px 1px; }
+  .schedule-day-items { display: none; }
+  .schedule-day-count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--radius-box); background: var(--color-primary-bg); color: var(--color-primary-text); font-size: 11px; font-weight: 800; line-height: 1; box-sizing: border-box; }
+  .schedule-month-label { min-width: 0; font-size: 15px; }
+}
+.shutdown-screen { place-items: center; text-align: center; }
+.shutdown-page { max-width: 520px; padding: 30px; }
+.shutdown-page-icon { font-size: 48px; opacity: .8; }
+@container (max-width: 640px) {
+  .message-content { max-width: 88%; }
+  .chat-tools { gap: 1px; }
+  .chat-tool-button { min-width: 28px; padding: 4px; } /* v0.8.19.238: four tools and the title still 100px at 390px (v0.8.22.69: three: the lorebook went into the 🌐) */
+  .chat-user-select { max-width: 6em; }
+  .chat-user-picker { max-width: 6em; }
+}
+/* v0.8.13.4: the chat window's "+ New chat" is never offered during the first-run setup. */
+body.api-key-setup #new-chat-open { display: none; }
+
+
+/* v0.8.13.16: the USER and group dialogs also have Cancel and Save at the top right (and at the bottom). */
+#user-dialog .dialog-title-row, #group-dialog .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#user-dialog .dialog-actions-top, #group-dialog .dialog-actions-top { margin-top: 0; flex: 0 0 auto; }
+/* v0.8.19.129 (one look for add and edit, UI-GUIDELINES 4.5): [Show descriptions] left of [Cancel]; Name | Sex / gender | Date of birth in one row;
+   [User image] at the bottom left */
+#user-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+#user-dialog .user-identity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+#user-dialog .user-image-box { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+#user-dialog .user-image-name { font-size: 12px; color: var(--color-note); overflow-wrap: anywhere; }
+#user-dialog.hints-off .form-note[data-i18n] { display: none; } /* v0.8.19.130: the descriptions only with [Show descriptions] */
+@media (max-width: 640px) { #user-dialog .user-identity-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  #user-dialog .dialog-title-row, #group-dialog .dialog-title-row { align-items: flex-start; }
+}
+
+
+/* v0.8.10.0: API key entry in the main menu (same layout as the monolithic UI) */
+.menu-api-key { margin: 8px 0; }
+.menu-api-key-title { font-size: 12px; color: var(--color-label); margin-bottom: 5px; }
+.menu-api-key-row { display: flex; gap: 8px; align-items: center; }
+.menu-api-key-row select { flex: 1 1 auto; min-width: 150px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
+.menu-api-key-row .small-button { flex: 0 0 auto; min-width: 118px; }
+.menu-api-key-row .icon-select { flex: 1 1 auto; min-width: 150px; } /* v0.8.19.149 (with a picture the row was packed to the left): the pull-down drawn with pictures (icon-select.js) stretches as the <select> */
+.menu-api-key-row .icon-select-button { min-height: 40px; } /* as tall as the <select> (padding 9px) and the buttons beside it */
+.menu-api-key-row .small-button.danger { min-width: auto; } /* v0.8.19.131: [Remove] as wide as the other [Remove] (its text), not the 118px of the button beside it */
+.menu-api-key-row .small-button.active { border-color: var(--color-success-border); color: var(--color-success-text); }
+.menu-api-key-row .small-button.partial { border-color: var(--color-warning-border); color: var(--color-warning-text); }
+#api-key-result { margin-top: 6px; }
+#api-key-missing { margin-top: 4px; color: var(--color-warning-text); }
+/* First run: until an API key is saved, the menu stays open and only language / time zone / API key / power are usable. */
+.menu-setup-prompt { margin: 0 0 10px; padding: 9px 11px; border: 1px solid var(--color-warning-border); border-radius: var(--radius-control); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: 13px; line-height: 1.5; }
+body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
+#api-key-result.error { color: var(--color-error-text); }
+.dialog-action-spacer { flex: 1 1 auto; }
+
+/* v0.8.10.0: group members as in the monolithic UI — check to include, ↑↓ to order */
+.group-members-section { display: grid; gap: 6px; }
+.group-member-editor { display: grid; gap: 6px; }
+.group-member-row { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); /* v0.8.15.78: ↑ ↓ on the left */ align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.group-member-row input[type=checkbox] { width: 18px; height: 18px; }
+.group-member-row .group-member-name { min-width: 0; overflow-wrap: anywhere; }
+.group-member-row .group-member-name small { color: var(--color-status); margin-left: 7px; }
+.group-member-row.unregistered .group-member-name strong { color: var(--color-warning-text); }
+.group-users-section { display: grid; gap: 6px; }
+.group-user-editor { display: grid; gap: 6px; }
+.group-user-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); cursor: pointer; }
+.group-user-row input[type=checkbox] { width: 18px; height: 18px; }
+.group-user-row strong { min-width: 0; overflow-wrap: anywhere; }
+.group-user-row small { color: var(--color-status); }
+.group-order-button { min-width: 36px; padding-inline: 8px; }
+
+/* v0.8.10.3: other screens are opened (and started when needed) from the menu */
+.menu-tools { margin: 8px 0; }
+.menu-tools-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.menu-tool { padding: 8px 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-tool.running::before { content: "● "; color: var(--color-success-text); }
+/* v0.8.19.121: [LLM Activity]'s lamp as LLM Activity's own (top right): lit while it runs, unlit when not (v0.8.19.138: ui-theme.css --color-led-*) */
+.menu-tool[data-service="llmActivity"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: middle; background: var(--color-led-off); box-shadow: none; }
+.menu-tool[data-service="llmActivity"].running.ready { --color-led-on: var(--color-led-green); --color-led-on-glow: var(--color-led-green-glow); --color-led-on-halo: var(--color-led-green-halo); } /* v0.8.19.148: green once the Characters' names are all there (red before) */
+.menu-tool[data-service="llmActivity"].running::before { content: ""; background: var(--color-led-on-shine), var(--color-led-on); box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-on-halo), 0 0 10px var(--color-led-on-glow); } /* v0.8.19.140: the ring; v0.8.19.141: the halo and the spot (light mode) */
+.menu-tool-wide { grid-column: 1 / -1; }
+#tools-result { margin-top: 6px; }
+#tools-result.error { color: var(--color-error-text); }
+
+/* v0.8.10.3.4: settings is a gear icon (light on dark backgrounds, dark on light ones), the same size as the power icon */
+.settings-icon { width: 30px; height: 30px; display: block; object-fit: contain; }
+/* v0.8.19.193: the menu's Settings and power the same in the light and the dark mode: grey (#707070) icons, the power's
+   glyph white, the gear's holes see-through (icons/settings-button.png, icons/power-button.png); until 0.8.19.192 white
+   ones made dark grey by a filter on the light screens */
+
+/* v0.8.10.3.6: power button — "everything" (default) or "Akane Chat only". */
+.shutdown-choices { display: grid; gap: 10px; margin: 12px 0 4px; }
+.shutdown-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; height: auto; min-height: 0; padding: 10px 14px; text-align: start; white-space: normal; line-height: 1.4; }
+.shutdown-choice strong { font-size: 1em; }
+.shutdown-choice span { font-size: 0.85em; font-weight: normal; opacity: 0.85; }
+.shutdown-choice.danger { border-color: var(--color-error-border); }
+
+/* Read-only avatar diagnostics; overlay never changes the conversation layout. */
+.message-avatar[data-cognition-character-id] { cursor: help; }
+.message-avatar[data-cognition-character-id]:focus-visible { outline: 2px solid var(--color-focus-visible); outline-offset: 3px; }
+.cognition-hover[hidden] { display: none; }
+.cognition-hover {
+    position: fixed; z-index: 900;
+    width: min(390px, calc(100vw - 16px)); max-height: calc(100dvh - 16px);
+    padding: 14px 16px; overflow-y: auto;
+    background: var(--color-dialog-bg); color: var(--color-text); border: 1px solid var(--color-dialog-border); border-radius: var(--radius-box);
+    box-shadow: 0 8px 28px var(--color-shadow); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.cognition-hover-title { display: block; margin-bottom: 5px; font-size: 14px; }
+.cognition-hover-threshold { color: var(--color-label); font-variant-numeric: tabular-nums; }
+.cognition-hover-state { margin-top: 5px; font-weight: 600; }
+.cognition-hover-state.is-running { color: var(--color-success-text); }
+.cognition-hover-detail { color: var(--color-status); margin-top: 2px; }
+.cognition-hover-list { padding: 0 0 0 24px; margin: 10px 0; max-height: min(46dvh, 360px); overflow-y: auto; }
+.cognition-hover-list li { padding: 7px 3px 7px 0; border-top: 1px solid var(--color-panel-border); }
+.cognition-hover-list li::marker { color: var(--color-status); font-variant-numeric: tabular-nums; }
+.cognition-hover-score { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 8px; color: var(--color-text); }
+.cognition-hover-topic { white-space: pre-wrap; }
+.cognition-hover-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-tiny); color: var(--color-accent-text); font-size: 10px; }
+.cognition-hover-empty { list-style: none; color: var(--color-status); }
+.cognition-hover-section { margin-top: 8px; font-weight: 600; color: var(--color-text); }
+.cognition-hover-identities { padding: 0 0 0 16px; margin: 6px 0 4px; max-height: min(28dvh, 220px); overflow-y: auto; }
+.cognition-hover-identities li { padding: 5px 3px 5px 0; border-top: 1px solid var(--color-panel-border); }
+.cognition-hover-metrics { font-size: 10px; color: var(--color-status); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.cognition-hover-stamp, .cognition-hover-note { font-size: 10px; color: var(--color-status); margin-top: 5px; }
+
+/* v0.8.10.9: paced live speech is plain visible text until the message is committed. */
+.bubble.plain-stream { white-space: pre-wrap; }
+
+/* v0.8.10.10: values shown in the character settings screen but changed in Heaven's Door. */
+
+
+
+
+
+/* Invitations at the top of the talk list, the waiting state of a new group, and invitation states in the group dialog. */
+.invitation-item { display: grid; gap: 4px; padding: 10px 16px; border-bottom: 1px solid var(--color-divider); background: var(--color-panel-bg); }
+.invitation-item small { color: var(--color-status); overflow-wrap: anywhere; }
+.invitation-actions { display: flex; gap: 8px; margin-top: 4px; }
+.talk-state { color: var(--color-warning-text); font-size: 12px; }
+.chat-waiting-note { padding: 8px 16px; border-top: 1px solid var(--color-divider); }
+/* v0.8.13.2: a Character's request to go to the hospital for its cyberization (the owner USER answers YES / NO). */
+/* v0.8.19.237: a group chat's word with one Character (side-chat.js): its 1:1 chat in a sheet above the composer; the icons
+   open it (pointer), and wear the red "!" while that 1:1 chat has words not read yet */
+.side-chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 6px; height: min(42dvh, 360px); padding: 8px max(12px, min(5cqw, 48px), calc((100cqw - 960px) / 2)); border-top: 2px solid var(--color-accent-border); background: var(--color-panel-bg); }
+.side-chat[hidden] { display: none; }
+.side-chat-header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.side-chat-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-accent-text); }
+.side-chat-close { font-size: 20px; line-height: 1; padding: 2px 8px; }
+.side-chat-messages { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.side-chat-message { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 85%; }
+.side-chat-message.user { align-self: flex-end; align-items: flex-end; }
+.side-chat-message.user .bubble { background: var(--color-bubble-own-bg); }
+.side-chat-speaker { color: var(--color-status); font-size: 11px; }
+.side-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.side-chat-input { resize: none; min-height: 38px; max-height: 120px; border: 1px solid var(--color-input-border); border-radius: var(--radius-panel); background: var(--color-input-bg); color: var(--color-input-text); padding: 8px 12px; font: inherit; }
+.message-avatar.side-chat-avatar { cursor: pointer; -webkit-touch-callout: none; user-select: none; }
+.avatar.side-chat-unread { overflow: visible; }
+.message-avatar.side-chat-unread .avatar-image { border-radius: var(--radius-control); } /* the avatar's own corners, its overflow being visible */
+.cyberization-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--color-divider); background: var(--color-panel-bg); }
+.cyberization-actions { display: flex; gap: 8px; }
+.member-state { color: var(--color-status); margin-left: 7px; font-size: 12px; }
+.member-state.declined { color: var(--color-warning-text); }
+/* v0.8.13.4: a talk-list folder row: the row (opens the selected chat) and the dropdown of its chats, within the phone width. */
+.talk-folder { border-bottom: 1px solid var(--color-divider); min-width: 0; }
+.talk-folder > .talk-item { border-bottom: 0; }
+.talk-folder-select { display: block; box-sizing: border-box; width: calc(100% - 32px); max-width: calc(100% - 32px); min-width: 0; margin: 0 16px 10px; height: 34px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
+
+/* v0.8.19.49: one rule for every dialog with a required mark (v0.8.18.4); the USER dialog has one since v0.8.19.48
+   (v0.8.19.136: the only one; the Character dialog is gone). */
+#user-dialog .required-mark { color: var(--color-required); font-weight: 700; }
+/* v0.8.19.48 (the USER dialog had no red * of its required field): as in the character dialog (UI-GUIDELINES 4.4). */
+#user-dialog .field-title { display: inline-flex; gap: 2px; }
+/* v0.8.13.27: the default AI model: the select with "Set for all Characters" on its right. */
+.default-model-body { padding: 4px 14px 6px; display: grid; gap: 8px; } /* v0.8.15.122: under its item title, as in GE */
+.default-model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; } /* v0.8.15.75: [Detailed settings] and [Set for all Characters] */
+.default-model-row select { min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); } /* v0.8.13.31: the standard field (docs UI-GUIDELINES) */
+.default-model-message { white-space: pre-line; }
+/* v0.8.15.92: a Settings list as a pull-down like the menu's (the chosen one's [Edit] and [Remove]). */
+.manage-pick { display: grid; gap: 6px; padding: 4px 14px 6px; } /* v0.8.15.95: the inner space the list rows had; v0.8.15.122: under its item title, as in GE */
+.manage-pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.manage-pick-row select { min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
+.manage-pick-row button { white-space: nowrap; }
+.manage-pick-row .small-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.manage-pick-detail { overflow-wrap: anywhere; }
+/* v0.8.15.118: the pull-downs with icons (icon-select.js) in the menu and the settings screen; the field looks like the
+   standard select it replaces, and the list opens under it. */
+.icon-select { position: relative; min-width: 0; }
+.icon-select-button { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 5px 10px; min-height: 40px; color: var(--color-input-text); text-align: left; cursor: pointer; }
+.icon-select-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.icon-select-button:focus { outline: none; border-color: var(--color-focus); }
+.icon-select-button:focus-visible { border-color: var(--color-focus-visible); }
+.icon-select-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-select-chevron { flex: 0 0 auto; color: var(--color-label); font-size: 12px; }
+.icon-select-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--color-dialog-border); border-radius: var(--radius-control); background: var(--color-dialog-bg); box-shadow: 0 8px 24px var(--color-shadow); }
+.icon-select-list:focus { outline: none; }
+.icon-select-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-small); cursor: pointer; }
+.icon-select-option.active { background: var(--color-row-hover); }
+.icon-select-option[aria-selected="true"] { font-weight: 700; }
+.icon-select-option[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: default; }
+.icon-select-icon.avatar { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-small); font-size: 12px; }
+.icon-select-icon.picker-avatar-group { position: relative; width: 26px; height: 26px; flex: 0 0 26px; }
+.picker-avatar-group .avatar { position: absolute; width: 18px; height: 18px; border-radius: var(--radius-tiny); font-size: 10px; border: 1px solid var(--color-page-bg); }
+.picker-avatar-group .avatar:first-child { left: 0; top: 0; }
+.picker-avatar-group .avatar:last-child { right: 0; bottom: 0; }
+/* v0.8.15.119: the chat screen's USER pull-down: the size of the header's select it replaces; the list opens to the left. */
+.chat-user-picker { max-width: 10em; }
+.chat-user-picker .icon-select-button { height: 38px; min-height: 0; padding: 0 6px; gap: 6px; font-size: 13px; }
+.chat-user-picker .icon-select-icon.avatar { width: 22px; height: 22px; flex: 0 0 22px; font-size: 11px; }
+.chat-user-picker .icon-select-list { left: auto; right: 0; min-width: 14em; font-size: 13px; }
+/* v0.8.15.121: the result of a check (v0.8.19.136: the Embedding model's [Check connection], embedding-editor.js; the SNS dialog is gone). */
+.venue-check { border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); padding: 8px 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.venue-check p { margin: 0; }
+.venue-check p + p { margin-top: 4px; }
+.venue-check.success { border-color: var(--color-success-border); color: var(--color-success-text); background: var(--color-success-bg); }
+.venue-check.error { border-color: var(--color-error-border); color: var(--color-error-text); background: var(--color-error-bg); }
+.default-model-message.error { color: var(--color-error-text); }
+
+/* v0.8.13.29: recent errors (bottom of Settings) */
+.recent-errors-list { display: grid; gap: 10px; max-height: 65vh; overflow: auto; }
+.recent-errors-system { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 8px 12px; background: var(--color-panel-bg); }
+.recent-errors-system.has-errors { border-color: var(--color-error-border); }
+.recent-errors-system-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.recent-errors-count { font-size: 12px; color: var(--color-label); }
+.recent-errors-system.has-errors .recent-errors-count { color: var(--color-error-text); }
+.recent-errors-path { font-size: 11px; color: var(--color-status); margin: 2px 0 6px; word-break: break-all; }
+.recent-error { border-top: 1px solid var(--color-divider); padding: 4px 0; }
+.recent-error > summary { cursor: pointer; display: flex; gap: 8px; font-size: 13px; }
+.recent-error-time { color: var(--color-status); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.recent-error-message { color: var(--color-error-text); overflow-wrap: anywhere; }
+.recent-error-detail { margin: 6px 0 2px; padding: 8px; background: var(--color-input-bg); border-radius: var(--radius-small); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-label); max-height: 40vh; overflow: auto; }
+
+/* v0.8.13.31: every field shows where the keyboard is (docs UI-GUIDELINES: fields). */
+:is(input, select, textarea):focus { outline: none; border-color: var(--color-focus); }
+:is(input, select, textarea):focus-visible { border-color: var(--color-focus-visible); }
+
+/* v0.8.15.75: [Detailed settings] of an AI model (model-details.js). */
+.model-details-form { display: grid; gap: 10px; }
+.model-details-row label, .model-details-row > .model-details-field { display: grid; gap: 4px; } /* v0.8.22.76: .model-details-field also when it is a div (a group of fields) */
+/* v0.8.15.125: the Embedding model at the bottom of the character editor's [Detailed settings] (embedding-editor.js). */
+/* v0.8.15.135 (the title as the other rows'): no line above it, no title style of its own. */
+.model-details-extra { display: grid; gap: 10px; }
+/* v0.8.16.2: the Embedding model as a collapsible (details/summary) like ▶ Cognition / Memory; each row has [Detailed settings] on its right. */
+.model-details-form details.embedding-section { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 10px; }
+.model-details-form details.embedding-section > summary { cursor: pointer; font-weight: 600; color: var(--color-text); user-select: none; }
+.model-details-form details.embedding-section[open] > summary { margin-bottom: 8px; }
+/* v0.8.18.13: the Details by section — Parameters, Fallback, Aux model, Image model — collapsible like ▶ Embedding model */
+.model-details-form details.model-details-group { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 10px; }
+.model-details-form details.model-details-group > summary { cursor: pointer; font-weight: 600; color: var(--color-text); user-select: none; }
+.model-details-form details.model-details-group > :not(summary) + :not(summary) { margin-top: 10px; }
+.model-details-form details.model-details-group[open] > summary { margin-bottom: 8px; }
+.embedding-inner { display: grid; gap: 6px; }
+.embedding-inner > div > .model-details-help { display: none; }
+.model-details-form.show-help .embedding-inner > div > .model-details-help { display: block; }
+.embedding-add-row { margin-top: 4px; }
+.embedding-detail-result.is-error { color: var(--color-error-text); }
+/* v0.8.15.127: the checked Embedding models (several at once) and one line per model when checked. */
+.embedding-choices { display: grid; gap: 6px; }
+.embedding-choices[hidden] { display: none; }
+.model-details-form label.embedding-choice { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--color-text); }
+.model-details-form label.embedding-choice input { width: auto; margin: 0; padding: 0; }
+.model-details-form .embedding-choice-icon { width: 22px; height: 22px; flex: 0 0 22px; border-radius: var(--radius-small); font-size: 11px; } /* v0.8.19.151: an Embedding model's picture (an empty one keeps the place) */
+.model-details-form .embedding-choice-row { flex-wrap: nowrap; } /* v0.8.19.151: [Detailed settings] stays on the right of its row */
+.model-details-form .embedding-choice-row > .embedding-choice { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; } /* a long name and its note wrap in their place */
+.model-details-form label.model-details-check { display: flex; flex-direction: row; align-items: center; gap: 8px; } /* v0.8.19.61: a check box before its name */
+.model-details-form label.model-details-check input { width: auto; margin: 0; padding: 0; }
+.embedding-check { white-space: pre-line; }
+/* v0.8.15.131: a kind without an API key is greyed out. */
+.model-details-form label.embedding-choice.unavailable { color: var(--color-label); opacity: 0.6; }
+.embedding-no-key { margin: 0; }
+/* v0.8.15.142: each model's recall floor (v0.8.16.2: in its [Detailed settings] on the right of the row). */
+.embedding-choice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.model-details-form input.embedding-floor { width: 6em; }
+.embedding-actions { display: flex; justify-content: flex-end; }
+.model-details-label { font-weight: 600; }
+.model-details-form .model-details-help { display: none; }
+.model-details-form.show-help .model-details-help { display: block; }
+.model-details-form .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; } /* v0.8.15.78: "Show explanations" at the top right */
+.model-details-form .dialog-title-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; } /* v0.8.19.155: and [Cancel] [Save] */
+.model-details-form label.model-details-show-help { margin-left: auto; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.model-details-form label.model-details-show-help input { width: auto; margin: 0; }
+.model-details-fallback { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.model-details-fallback li { display: flex; align-items: center; gap: 6px; }
+.model-details-fallback li > span { flex: 1; }
+.model-details-aux { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; align-items: center; } /* v0.8.15.78: the Aux model and its [Detailed settings]; v0.8.19.152: [+ Add] between */
+.image-model-add-local-row { display: flex; justify-content: flex-end; } /* v0.8.19.152: [Add a local image model] at the bottom of ▶ Image model */
+.model-details-fallback-add { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.model-details-fallback-add select { flex: 1; min-width: 0; }
+/* v0.8.23.21 (T130): jurisdictionSwitch and its AI model under [Add] of the fallback (shown only to a Character that has it on) */
+.model-details-jurisdiction { margin-top: 10px; }
+.model-details-jurisdiction-model { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.model-details-form button { white-space: nowrap; }
+.model-details-unchecked, .model-details-removed { color: var(--color-error-text); }
+
+/* v0.8.15.156: a Character Card too large for the AI model (card-budget.ts): a warning, red when it does not fit at all. */
+.card-budget { color: var(--color-warning-text); }
+.card-budget.error { color: var(--color-error-text); }
+
+/* v0.8.15.174: the local image servers in [Detailed settings] (image-server-editor.js). v0.8.16.2: behind the image model's pull-down
+   ("+ Add a local server…") and its [Detailed settings], a dialog on top (openSubDialog), as the Aux model's; the list of 174 is gone. */
+.image-server-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.image-server-result.is-error { color: var(--color-error-text); }
+.model-details-subdialog .model-details-subdialog-body { display: grid; gap: 10px; }
+.model-details-subdialog .model-details-form .model-details-help { display: block; } /* the dialog on top has no "Show explanations": its explanations are shown */
+.embedding-choice-row > button.small-button { font-size: 13px; padding: 4px 10px; }
+.image-model-fact { display: grid; grid-template-columns: 9em 1fr; gap: 6px; margin: 0; align-items: baseline; }
+.image-model-add-local { font-style: italic; }
+/* v0.8.16.3: "Install on this PC" inside a local server's [Detailed settings] (image-server-editor.js localSetupPanel). */
+.model-details-form details.local-setup { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 10px; }
+.model-details-form details.local-setup > summary { cursor: pointer; font-weight: 600; color: var(--color-text); user-select: none; }
+.model-details-form details.local-setup[open] > summary { margin-bottom: 8px; }
+.local-setup-body { display: grid; gap: 8px; }
+.local-setup-log { max-height: 16em; overflow: auto; margin: 0; padding: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); }
+.local-setup-result { white-space: pre-line; }
+.local-setup-result.is-error, .local-setup-progress.is-error, .form-note.is-error { color: var(--color-error-text); }
+.local-setup-licenses { white-space: pre-line; }
+
+/* v0.8.15.176: the image model in [Detailed settings] and its test picture (image-server-editor.js loadImageModelSection) */
+.image-model-test-result.is-error { color: var(--color-error-text); }
+.image-model-test-picture { max-width: 256px; max-height: 256px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.image-model-test-result, .image-server-result { white-space: pre-line; } /* v0.8.18.9: the small and the full picture, one line each */
+.image-model-test-picture + .image-model-test-picture { margin-left: 8px; }
+
+/* v0.8.19.0: Settings' switch between simple (the default) and detailed, next to the screen's title as LLM
+   Activity's row order switch (first at the top centre of the screen); the default AI model's [Detailed settings] and the Heaven's Door
+   button are shown in the detailed Settings only. */
+.manage-header { flex-wrap: wrap; }
+.settings-mode { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; font-size: 13px; color: var(--color-label); }
+.settings-mode-name { white-space: nowrap; }
+body:not([data-settings-mode="detailed"]) #settings-mode-simple, body[data-settings-mode="detailed"] #settings-mode-detailed { color: var(--color-text); font-weight: 600; }
+/* v0.8.19.110 (hard to read on the left): lit (the accent) on both sides, only the knob moves; 34x18, the knob 12, as
+   Heaven's Door's Settings and LLM Activity (v0.8.19.13) */
+.switch { position: relative; display: inline-flex; width: 34px; height: 18px; flex: 0 0 auto; cursor: pointer; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch-track { position: relative; width: 100%; height: 100%; border-radius: var(--radius-box); border: 1px solid var(--color-accent-border); background: var(--color-accent-bg); transition: background-color .15s ease; }
+.switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-text); transition: transform .15s ease; }
+.switch input:checked + .switch-track::after { transform: translateX(16px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--color-focus-visible); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
+body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heavens-door) { display: none !important; }
+/* v0.8.19.0: [Move Characters from another system] once it is in Settings (as the API keys': under its item title) */
+.manage-migration { padding: 4px 14px 6px; }
+.manage-migration .menu-tools { margin: 0; }
+.manage-migration .menu-api-key-title { display: none; }
+
+/* v0.8.18.5: the window of servers/local as a dialog, in its order (local-servers.js): sections as the editors'
+   (an item title, no box; UI-GUIDELINES 4.5), check boxes with their words on one line (4.3), the notes hidden with
+   "Show descriptions" off (4.4). */
+.local-servers-dialog { width: min(820px, calc(100vw - 28px)); }
+.local-servers-dialog .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.local-servers-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+.local-servers-dialog.hints-off .local-servers-hint { display: none; }
+.local-servers-section { display: grid; gap: 8px; }
+.local-servers-section-title { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
+.local-servers-dialog .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-text); }
+.local-servers-dialog .checkbox-label input { width: auto; }
+.local-servers-sub { display: grid; gap: 8px; padding-left: 26px; }
+.local-servers-field { display: grid; gap: 6px; }
+.local-servers-field.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.local-servers-field-title { font-size: 13px; color: var(--color-label); }
+.local-servers-gpus { display: grid; gap: 4px; }
+.local-servers-image-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.local-servers-found p, .local-servers-license, .local-servers-message, .local-servers-hint { margin: 0; white-space: pre-line; }
+.local-servers-status { margin: 0; font-size: 15px; font-weight: 700; }
+.local-servers-status.success { color: var(--color-success-text); }
+.local-servers-status.warning { color: var(--color-warning-text); }
+.local-servers-warnings { margin: 0; white-space: pre-line; color: var(--color-warning-text); } /* v0.8.19.195: the run's warnings (a disk nearly full) */
+.local-servers-status.error, .local-servers-message.error, .local-servers-found .error { color: var(--color-error-text); }
+.local-servers-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.local-servers-urls { font-family: var(--font-mono); font-size: 12px; }
+.local-servers-remote { display: grid; gap: 4px; }
+.local-servers-remote-row { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.local-servers-message.success { color: var(--color-success-text); }
+/* v0.8.18.7: each section's two choices first; a file at hand is shown read-only beside its [Browse...] */
+.local-servers-places { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.local-servers-path { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+@media (max-width: 640px) { .local-servers-remote-row { grid-template-columns: 1fr; } }
+.local-servers-log { max-height: 16em; min-height: 6em; overflow: auto; margin: 0; padding: 8px; font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); }
+/* v0.8.19.207: this PC's image server: a line for each model it holds and each GPU it uses, with the line's button; under them what the action said */
+.local-servers-image-server { display: grid; gap: 6px; }
+.local-servers-image-server-item { font-size: 13px; overflow-wrap: anywhere; }
+.local-servers-image-server-result { min-height: 0; }
+.local-servers-image-server-result.error { color: var(--color-danger-text); }
+@media (max-width: 640px) { .local-servers-image-row { grid-template-columns: 1fr; } }
+/* v0.8.19.6 (Settings moves to Heaven's Door's /settings/): its sections are not shown here; the menu keeps the API key only in the
+   first-run state (when Heaven's Door cannot be started), and the migration is on the Settings page. */
+#menu-migration { display: none !important; } /* v0.8.19.6: the migration is on Heaven's Door's Settings page; v0.8.19.9: the sections of Settings are gone with the screen */
+.manage-section-note { padding: 0 14px 4px; }
+/* v0.8.19.64: what each part of the Local LLM window is set to now (the list of time-outs under it: until 0.8.19.207) */
+.local-servers-current { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.local-servers-current p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.local-servers-brave { display: grid; gap: 4px; }
+/* v0.8.19.116: the CivitAI API key and the file at hand of a model from CivitAI */
+.local-servers-civitai { display: grid; gap: 6px; margin-top: 8px; }
+.local-servers-civitai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.local-servers-civitai-row input[type="password"] { flex: 1 1 16em; min-width: 12em; }
+.local-servers-civitai[hidden] { display: none !important; }
+.local-servers-brave-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* v0.8.19.161: the local LLM candidates of the speech AI's "This PC" (local-servers.js candidatesPart): a framed list,
+   the switch at the right of its title (.switch of the page), each candidate a box and its text; one that cannot be installed or does not fit in the warning color */
+.local-servers-candidates { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.local-servers-dialog .local-servers-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+/* v0.8.19.162: three pull-downs ("Candidate 1"...), the candidate chosen under each */
+.local-servers-candidates-none { margin: 0; }
+/* v0.8.19.195: one pull-down at first and [+] under them for another (the line of the languages is gone) */
+.local-servers-candidate-picks { display: grid; gap: 6px; }
+.local-servers-add-pick { justify-self: start; }
+.local-servers-candidate-pick { display: grid; gap: 4px; }
+.local-servers-candidate-pick select { min-width: 0; width: 100%; }
+.local-servers-candidate-text { display: grid; gap: 2px; min-width: 0; padding-left: 4px; }
+.local-servers-candidate-text:empty { display: none; }
+.local-servers-candidate-meta { margin: 0; }
+.local-servers-candidate-meta.warning { color: var(--color-warning-text); }
+.local-servers-candidate-more summary { font-size: 12px; color: var(--color-label); cursor: pointer; }
+.local-servers-candidate-more p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* v0.8.19.107: [Compare AI models] (compare.html): one Character in 2, 4 or 8 windows, each with its own AI model */
+.compare-page { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--color-page-bg); color: var(--color-text); font-family: var(--font-ui); }
+.compare-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--color-divider); background: var(--color-panel-bg); }
+.compare-header h1 { font-size: 1.1rem; margin: 0; }
+.compare-count { display: flex; align-items: center; gap: 6px; }
+.compare-note { margin: 0; flex-basis: 100%; color: var(--color-note); font-size: 0.85rem; }
+.compare-status { margin: 12px; padding: 10px 12px; border: 1px solid var(--color-warning-border); border-radius: var(--radius-box); background: var(--color-warning-bg); color: var(--color-warning-text); }
+.compare-grid { flex: 1; min-height: 0; display: grid; gap: 6px; padding: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.compare-grid[data-panes="4"] { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.compare-grid[data-panes="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.compare-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg); overflow: hidden; }
+.compare-model { margin: 6px; min-width: 0; }
+.compare-image-model { margin: 0 6px 6px; min-width: 0; } /* v0.8.19.153: the window's image model, under its AI model */
+.compare-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.compare-message { padding: 6px 9px; border-radius: var(--radius-bubble); max-width: 92%; overflow-wrap: anywhere; }
+.compare-user { align-self: flex-end; background: var(--color-bubble-own-bg); white-space: pre-wrap; }
+.compare-character { align-self: flex-start; background: var(--color-bubble-bg); }
+.compare-info { align-self: center; padding: 0 6px; color: var(--color-status); font-size: 0.8rem; }
+.compare-error { align-self: stretch; border: 1px solid var(--color-error-border); background: var(--color-error-bg); color: var(--color-error-text); }
+.compare-composer { display: flex; gap: 6px; padding: 6px; border-top: 1px solid var(--color-divider); }
+.compare-input { flex: 1; min-width: 0; resize: vertical; padding: 6px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); font-family: var(--font-ui); }
+.compare-model, .compare-image-model, .compare-count select { padding: 4px 6px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); font-family: var(--font-ui); }
+/* v0.8.19.108: the pictures of a reply in [Compare AI models] */
+.compare-picture { margin: 6px 0 0; }
+.compare-picture img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-input-bg); }
+.compare-picture figcaption { color: var(--color-status); font-size: 0.75rem; }
+/* v0.8.19.111: [Tools]: LLM Activity and [Compare AI models] side by side */
+.menu-tools-pair { grid-template-columns: 1fr 1fr; }
+
+/* v0.8.19.121: the user's own pictures (user-icons.js): a row to choose, change or remove one */
+.user-icon-rows { display: grid; gap: 6px; margin: 8px 0; }
+.user-icon-picker { display: grid; gap: 4px; }
+.user-icon-title { font-weight: 600; }
+.user-icon-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.user-icon-preview .avatar { width: 32px; height: 32px; border-radius: var(--radius-small); font-size: 13px; }
+.user-icon-message:not([hidden]) { color: var(--color-text); }
+/* v0.8.19.125: the one [Icon picture] (user-icons.js userIconButton), at the left of a dialog's buttons */
+.user-icon-button-box { display: inline-flex; align-items: center; gap: 6px; }
+.dialog-actions > .user-icon-button-box { margin-right: auto; }
+.user-icon-button { display: inline-flex; align-items: center; gap: 6px; }
+.user-icon-button .avatar { width: 20px; height: 20px; border-radius: var(--radius-small); font-size: 11px; }
+/* v0.8.19.122: the reasoning the reply's AI model gave back, under the inner talk */
+.deliberation-reasoning { margin-top: 8px; }
+.deliberation-reasoning-text { white-space: pre-wrap; color: var(--color-label); }
+/* v0.8.19.199: the window's diagnosis of this PC (minutes at first: a blinking red line), its folded parts (the image models' details, the settings) */
+.local-servers-diagnosing { margin: 0; font-weight: 700; color: var(--color-error-text); animation: local-servers-blink 1.2s steps(2, jump-none) infinite; }
+@keyframes local-servers-blink { from { opacity: 1; } to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .local-servers-diagnosing { animation: none; } }
+.local-servers-details > summary { cursor: pointer; color: var(--color-label); font-size: 13px; }
+.local-servers-details[open] > summary { margin-bottom: 8px; }
+/* v0.8.19.201: an Embedding's line (its box and name, then its pull-downs; never broken), the balancer's line with this PC */
+.local-servers-line { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+.local-servers-line > .checkbox-label { flex: none; white-space: nowrap; }
+.local-servers-line { min-width: 0; }
+.local-servers-line > select { flex: 0 1 auto; min-width: 0; width: auto; max-width: 100%; font-size: 13px; padding: 6px 8px; text-overflow: ellipsis; }
+.local-servers-balancer { margin: 0; }
+.local-servers-details > * + * { margin-top: 8px; }
+/* v0.8.19.219: the router's window (router-settings.js): the URL, the key, the list of its models with a box each */
+.router-list-row { display: flex; gap: 8px; align-items: center; }
+/* v0.8.22.61: the routers' pull-down with [+ Add] [Edit] [Remove] at its right (router-settings.js) */
+.router-choice-row { display: flex; gap: 8px; align-items: center; }
+.router-choice-row select { flex: 1; min-width: 0; }
+.router-choice-row button { flex: none; }
+.router-list-row input { flex: 1; min-width: 0; font-size: 13px; padding: 8px 10px; }
+.router-list { display: grid; max-height: 45vh; overflow: auto; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 4px 8px; }
+#router-dialog .router-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 8px; align-items: baseline; justify-items: start; text-align: left; padding: 4px 0; border-bottom: 1px solid var(--color-divider); font-size: 13px; color: var(--color-text); cursor: pointer; }
+#router-dialog .router-row input { width: 16px; height: 16px; margin: 0; padding: 0; }
+#router-dialog .router-row:last-child { border-bottom: none; }
+#router-dialog .router-row .router-facts { grid-column: 2; color: var(--color-label); font-size: 0.85em; overflow-wrap: anywhere; }
+#router-dialog .router-row.unlisted .router-name { color: var(--color-error-text); }
+.router-named, .router-named-models { display: grid; gap: 8px; justify-items: start; }
+.router-named-models { width: 100%; }
+.router-named-row { display: flex; gap: 8px; align-items: center; width: 100%; }
+.router-named-row input { flex: 1; min-width: 0; font-size: 13px; padding: 8px 10px; }
+.router-named-row select { flex: none; width: auto; font-size: 13px; padding: 8px 10px; }
+
+/* v0.8.22.65: a picture's size as a width and a height (image-size.js), alike on every screen that sets it */
+.image-size-fields { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.image-size-fields label { flex: 1 1 80px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.image-size-fields input { width: 100%; }

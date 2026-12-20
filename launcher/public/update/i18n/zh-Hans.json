@@ -1,0 +1,38 @@
+{
+    "title": "Yaori 更新",
+    "note": "关闭此界面后，更新仍会继续。",
+    "fromTo": "v{from} → v{to}",
+    "target": "要更新的文件夹：{target}（更新到 v{to}）",
+    "stages": {
+        "starting-page": "正在准备…",
+        "finding": "正在确认最新版本…",
+        "downloading": "正在下载…",
+        "unpacking": "正在解压…",
+        "checking": "正在确认能否更新（尚未做任何更改）…",
+        "stopping-this": "正在停止此文件夹中的 Yaori…",
+        "updating": "正在更新（停止一直在用的 Yaori，并替换程序）…",
+        "starting": "正在启动…",
+        "waiting-app": "正在等待聊天启动…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "已用时间 {time}",
+    "done": "已更新到 v{to}。",
+    "upToDate": "已是最新版本（v{version}）。",
+    "moving": "正在前往聊天…",
+    "fromDownloads": "无法连接到 GitHub，已使用下载文件夹中的 ZIP 更新：{file}",
+    "notAnswering": "聊天尚未响应。请稍等片刻后点击［打开聊天］，或在一直使用的文件夹中用 start-all 启动。",
+    "failed": "无法更新。",
+    "log": "日志：{path}",
+    "openChat": "打开聊天",
+    "back": "返回",
+    "errors": {
+        "noRelease": "无法确认最新版本（无法连接到 GitHub，或没有已发布的版本）。下载文件夹（{folder}）中也没有比当前更新的 Yaori-v<版本>.zip。请将新版本的 ZIP 放入下载文件夹后重试，或解压 ZIP，用其中的 start-all 启动，并在初始设置界面点击［更新 Yaori］。未做任何更改。",
+        "download": "无法下载，且下载文件夹（{folder}）中也没有比当前更新的 Yaori-v<版本>.zip。请检查网络后重试，或将新版本的 ZIP 放入下载文件夹后重试。未做任何更改。",
+        "unpack": "无法解压已下载的 ZIP。未做任何更改。",
+        "check": "更新检查发现了问题。未做任何更改。",
+        "stopThis": "无法停止此文件夹中的 Yaori。未进行任何更新。",
+        "update": "更新失败。已恢复到原来的版本，并保持停止状态。请查看日志后，在一直使用的文件夹中用 start-all 启动。",
+        "start": "更新已完成，但无法启动。请在一直使用的文件夹中用 start-all 启动。",
+        "other": "发生意外错误。"
+    }
+}

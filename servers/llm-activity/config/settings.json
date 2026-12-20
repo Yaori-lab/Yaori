@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "ports": {
+    "llmActivity": 8020
+  },
+  "llmActivity": {
+    "host": "127.0.0.1",
+    "heartbeatTimeoutMs": 90000,
+    "debugLog": false
+  }
+}

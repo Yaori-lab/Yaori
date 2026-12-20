@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Störung] Ich kann den Verlauf dieses Chats nicht mehr lesen. Ein Systemtechniker muss sich darum kümmern.",
+  "heldBackReason": "Ich habe eine Bemerkung zurückgehalten, die nicht zur Situation passte.",
+  "recallWording": {
+    "personFrame": "Aktueller Personenrahmen: Name={name}, Geburtsdatum={birthDate}. Unter den Erinnerungen, die zum aktuellen Thema passen, haben Erlebnisse und die Kontinuität der Beziehung, die mit dieser Person geteilt wurden, Vorrang. Spricht die aktuelle Äußerung ausdrücklich über eine andere Person, werden Erinnerungen an diese Person wie gewohnt abgerufen. Erlebnisse mit einer anderen Person werden nicht als Erlebnisse des aktuellen Teilnehmers umgedeutet.",
+    "identityUncertain": "Die Identität der Person ist zweifelhaft. Der aktuelle Gesprächspartner ist „{current}“. Es gibt einen Verlauf mit einer Person mit demselben Anzeigenamen, aber einem anderen Profil: „{conflicts}“. Vorrangig werden Episoden abgerufen, die mit konkreten Ereignissen, Beziehungen, Versprechen, Orten und emotionaler Kontinuität zu tun haben, die dieser Charakter selbst mit dem Gesprächspartner geteilt hat. Dass der Gesprächspartner lediglich eine Tatsache kennt, belegt nicht, dass er diese Person ist.",
+    "additionalPurpose": "Zusätzlicher Abrufzweck",
+    "omitted": "Mittelteil der LongMemory-Suchanfrage ausgelassen",
+    "listSeparator": ", "
+  }
+}

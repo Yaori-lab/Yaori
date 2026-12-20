@@ -1,0 +1,302 @@
+{
+  "common": {
+    "cancel": "Annulla",
+    "name": "Nome",
+    "id": "ID",
+    "birthDate": "Data di nascita"
+  },
+  "app": {
+    "name": "Migra da un altro sistema",
+    "intro": "Trasferisce in Yaori personaggi, Persona, gruppi, cronologia delle chat e chiavi API di SillyTavern. I file di SillyTavern vengono solo letti, mai modificati. Anche i dati già presenti in Yaori non vengono modificati: si aggiunge solo ciò che manca.",
+    "leftOut": "Il personaggio \"Seraphina\" incluso di serie in SillyTavern e la sua ambientazione (Lorebook) sono esclusi dalla migrazione per motivi di copyright (nemmeno le sue chat vengono trasferite).",
+    "chatNotRunning": "Akane Chat non è in esecuzione. Avvia Akane Chat, poi riapri questa pagina."
+  },
+  "source": {
+    "title": "1. Cartella di SillyTavern",
+    "path": "Cartella di installazione di SillyTavern",
+    "placeholder": "ad es. C:\\SillyTavern",
+    "hint": "La cartella che contiene config.yaml. Per sicurezza chiudi SillyTavern prima della lettura (se i file di SillyTavern cambiano dopo la lettura, la migrazione si interrompe).",
+    "scan": "Leggi",
+    "scanning": "Lettura della cartella di SillyTavern…",
+    "chooseFolder": "Scegli la cartella di SillyTavern",
+    "chooseFolderTitle": "Scegli la cartella di installazione di SillyTavern (la cartella che contiene config.yaml)",
+    "kind": "Origine:",
+    "kindSillyTavern": "Migra da SillyTavern (beta)",
+    "kindRisuAI": "Migra da RisuAI (alpha)"
+  },
+  "preview": {
+    "title": "2. Contenuto della migrazione",
+    "summary": "Personaggi: {characters} · Persona: {users} · gruppi: {groups} · messaggi: {messages}",
+    "memoryWarning": "Tutte le chat a cui un personaggio ha partecipato entrano nella sua memoria. Prima della migrazione elimina le chat che vuoi tenere fuori dalla sua memoria.",
+    "onlyAdds": "Ogni file di chat di SillyTavern diventa una chat di gruppo a sé in Yaori, con il nome del file come titolo (i file non vengono mai uniti, diramazioni comprese). La chat individuale di un personaggio trasferito inizia vuota. Il suo produttore è lo USER della Persona con più messaggi nelle chat di quel personaggio (a parità, quella il cui primo messaggio è il più vecchio; se non c'è, lo USER selezionato in Akane Chat). I personaggi trasferiti partono con le stesse impostazioni di un personaggio appena creato (memoria episodica e memoria a lungo termine OFF, memoria completa ON), quindi la conservazione dei ricordi non ha costi di IA.",
+    "characters": "Personaggi",
+    "charactersHint": "Sono tutti selezionati. Per un personaggio selezionato la data di nascita viene inserita automaticamente se è scritta nella scheda personaggio; altrimenti, e per il tipo, scegli tu. Un personaggio non selezionato non viene trasferito e non richiede alcun dato. In \"Personaggio di Yaori\" puoi unire un personaggio a un personaggio già esistente in Yaori invece di crearne uno nuovo; se in Yaori c'è un personaggio con lo stesso nome, è già selezionato (con la sua scheda personaggio di Yaori).",
+    "include": "Migra",
+    "chats": "Chat",
+    "users": "Persona → USER",
+    "usersHint": "Sono tutte selezionate. Per ogni Persona selezionata (e ogni nome USER presente nelle chat) crea un nuovo USER o assegnane uno esistente. Una Persona non selezionata non viene trasferita, e nemmeno le chat in cui parla.",
+    "persona": "Persona",
+    "yaoriUser": "USER di Yaori",
+    "sex": "Sesso",
+    "groups": "Gruppi",
+    "group": "Gruppo",
+    "members": "Membri",
+    "noGroups": "Nessun gruppo.",
+    "apiKeys": "Chiavi API",
+    "apiKeysHint": "Le chiavi API di SillyTavern vengono salvate come con \"Chiavi API\" nel menu (per i personaggi che creerai e nel .env di ogni personaggio). Le chiavi API non vengono mai mostrate. Per una chiave API di Sakana si interroga l'API di Sakana per stabilire se è a consumo o in abbonamento.",
+    "apiKey": "Chiave API",
+    "slot": "Salvata come",
+    "action": "Azione",
+    "noApiKeys": "Nessuna chiave API trovata.",
+    "notImportedTitle": "Cosa non viene trasferito",
+    "notImported": "Messaggi nascosti: {hidden} · swipe non selezionati: {swipes} · ragionamento (reasoning): {reasoning} · immagini e altri allegati: {attachments} · metadati delle chat: {metadata} · messaggi senza testo: {empty}",
+    "commit": "Migra",
+    "migrated": "Già trasferito ({name})",
+    "nameCollision": "Esiste già un personaggio con questo nome",
+    "birthFrom": {
+      "yaori": "Dalle impostazioni di Yaori della scheda personaggio",
+      "card-text": "Dal testo della scheda personaggio"
+    },
+    "birthRequired": "Obbligatoria (non presente nella scheda personaggio)",
+    "birthOptional": "Facoltativa (non presente nella scheda personaggio)",
+    "choose": "Scegli",
+    "chatCount": "File: {files} · messaggi: {messages}",
+    "noChats": "Nessuna chat",
+    "newUser": "Crea un nuovo USER",
+    "existingUser": "Esistente: {name} ({id})",
+    "unspecified": "Non specificato",
+    "hasAvatar": "Con immagine",
+    "hasProfile": "Con profilo",
+    "missingMember": "{name} (nessuna scheda personaggio)",
+    "slotHasKey": "Una chiave API è già impostata",
+    "keyImported": "Già trasferita",
+    "importKey": "Importa",
+    "keepKey": "Mantieni la chiave API attuale",
+    "skipKey": "Non importare",
+    "selectAll": "Seleziona tutto",
+    "clearAll": "Deseleziona tutto",
+    "chatsTitle": "Cronologia delle chat",
+    "chatsHint": "Una riga per ogni file di chat di SillyTavern; ogni file diventa una chat di gruppo a sé. Una chat può essere trasferita solo se vengono trasferiti il suo personaggio (per la chat di un gruppo, almeno uno dei membri) e tutte le Persona che vi parlano. La chat di un gruppo viene trasferita solo con i membri selezionati: i messaggi degli altri membri non vengono importati (nemmeno con una migrazione successiva). I membri USER sono gli USER delle Persona che vi parlano; se non ce ne sono, il produttore del personaggio (per la chat di un gruppo, lo USER selezionato in Akane Chat).",
+    "chatStatus": "Note",
+    "noChatsAtAll": "Nessuna chat.",
+    "chatKind": {
+      "character": "Personaggio",
+      "group": "Gruppo"
+    },
+    "chatMigrated": "Già trasferita",
+    "chatWithout": "Senza {names} (i loro messaggi non vengono importati)",
+    "producer": "Produttore: {user}",
+    "producerActive": "Produttore: lo USER selezionato in Akane Chat",
+    "chatTitle": "Chat (file)",
+    "chatOf": "Personaggio / gruppo",
+    "messages": "Messaggi",
+    "personas": "Persona",
+    "noPersonaCharacter": "Nessuna (partecipa il produttore)",
+    "noPersonaGroup": "Nessuna (partecipa lo USER selezionato in Akane Chat)",
+    "newCharacter": "Nuovo personaggio",
+    "yaoriCharacter": "Personaggio di Yaori",
+    "mergeYaoriCard": "{name} esistente (scheda personaggio di Yaori)",
+    "mergeSillyTavernCard": "{name} esistente (scheda personaggio di SillyTavern)",
+    "mergeYaoriNote": "Unione: non viene creato nulla; le chat passano a questo personaggio e la sua scheda personaggio di Yaori resta com'è.",
+    "mergeSillyTavernNote": "Unione: il testo e l'immagine della scheda personaggio vengono sostituiti con quelli della scheda personaggio di SillyTavern. ID, data di nascita, tipo, modello IA, impostazioni della memoria, produttore e tutte le altre impostazioni di Yaori restano come sono.",
+    "groupsHint": "Deselezionando un gruppo, nessuno dei suoi file di chat viene trasferito.",
+    "cardBudgetOver": "Il limite per questo modello IA ({model}) è di circa {limit} caratteri. Questa scheda personaggio (carattere e descrizione) è di circa {chars} caratteri e non ci sta. Dopo la migrazione, riducila a circa {recommended} caratteri o meno.",
+    "cardBudgetLarge": "Il limite per questo modello IA ({model}) è di circa {limit} caratteri; si consigliano circa {recommended} caratteri o meno. Questa scheda personaggio (carattere e descrizione) è di circa {chars} caratteri, quindi resta meno spazio per la conversazione e i ricordi."
+  },
+  "character": {
+    "type": "Tipo",
+    "female": "Donna",
+    "male": "Uomo",
+    "diverse": "🌈",
+    "ai": "AI",
+    "prosthetic": "Prosthetic (corpo protesico cyberizzato)",
+    "synthetic": "Synthetic (androide)",
+    "unspecified": "Non impostato"
+  },
+  "slots": {
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "meta": "Meta",
+    "openai": "OpenAI",
+    "sakana_payg": "Sakana (a consumo, Namazu)",
+    "sakana_subscription": "Sakana (abbonamento, Fugu)",
+    "xai": "xAI"
+  },
+  "probe": {
+    "payg": "L'API di Sakana l'ha identificata come chiave API a consumo.",
+    "subscription": "L'API di Sakana l'ha identificata come chiave API in abbonamento.",
+    "invalid": "L'API di Sakana non ha accettato questa chiave API.",
+    "unknown": "Impossibile verificare con l'API di Sakana. Scegli dove salvarla."
+  },
+  "problems": {
+    "rootRequired": "Inserisci la cartella di SillyTavern.",
+    "rootMissing": "Cartella non trovata: {path}",
+    "rootSymlink": "Indica la cartella reale, non un collegamento simbolico.",
+    "notSillyTavern": "Non sembra la cartella di installazione di SillyTavern: {path}",
+    "noData": "In questa cartella non sono stati trovati dati di SillyTavern.",
+    "cardUnreadable": "Un PNG non può essere letto come scheda personaggio: {file}",
+    "birthDateAmbiguous": "La scheda personaggio di {name} riporta più date di nascita. Scegli la data di nascita.",
+    "chatUnassigned": "Non trasferita perché non si sa a quale personaggio appartiene: {file}",
+    "chatLeftOut": "Non trasferita perché è una chat del personaggio escluso dalla migrazione (Seraphina, incluso di serie in SillyTavern): {file}",
+    "groupUnreadable": "Impossibile leggere la definizione di un gruppo: {file}",
+    "groupMemberMissing": "Gruppo \"{group}\": il membro {member} non ha una scheda personaggio.",
+    "groupMemberLeftOut": "Gruppo \"{group}\": il membro {member} è il personaggio escluso dalla migrazione (Seraphina, incluso di serie in SillyTavern). I suoi messaggi non vengono importati.",
+    "groupChatOrphan": "Una chat di gruppo che non appartiene a nessun gruppo non viene trasferita: {file}",
+    "noCharacters": "Nessuna scheda personaggio trovata.",
+    "characterLeftOut": "{name} ({file}) è incluso di serie in SillyTavern, quindi è stato escluso dalla migrazione.",
+    "idInvalid": "{name}: l'ID \"{id}\" non può essere usato (lettere e cifre non accentate, - e _, fino a 64 caratteri).",
+    "idInUse": "{name}: l'ID \"{id}\" è già in uso.",
+    "birthDateRequired": "{name}: inserisci la data di nascita.",
+    "typeRequired": "{name}: scegli il tipo.",
+    "userRequired": "{name}: scegli lo USER da assegnare.",
+    "userBirthDateInvalid": "{name}: la data di nascita del nuovo USER non è una data valida.",
+    "apiKeySlotRequired": "{name}: scegli dove salvare la chiave API.",
+    "apiKeySlotTwice": "{name}: non è possibile salvare due chiavi API nella stessa destinazione.",
+    "chatNotRunning": "Akane Chat non è in esecuzione.",
+    "geNotRunning": "Impossibile avviare \"Aggiungi personaggio\". Aprilo dal menu di Akane Chat, poi riprova.",
+    "versionMismatch": "\"Aggiungi personaggio\" ({ge}) e IC-Source ({source}) hanno versioni diverse. Aggiorna prima con Deploy.",
+    "maintenanceRunning": "{name} è in esecuzione. Durante una migrazione non è possibile la manutenzione: chiudilo, poi riprova.",
+    "sourceChanged": "I file di SillyTavern sono cambiati dopo la lettura ({file}). Leggi di nuovo.",
+    "apiKeyMissing": "La chiave API {name} non si trova più in SillyTavern. Leggi di nuovo.",
+    "chatInUse": "La chat \"{name}\" contiene messaggi non provenienti dalla migrazione, quindi la sua cronologia non può essere importata.",
+    "historyMismatch": "La chat \"{name}\" contiene messaggi importati che non provengono da questa chat di SillyTavern.",
+    "yaoriRefused": "Yaori ha rifiutato ({item}): {message}",
+    "busy": "È in corso una migrazione o una lettura.",
+    "planExpired": "Il contenuto della migrazione non è più aggiornato. Leggi di nuovo.",
+    "nothingToResume": "Non c'è alcuna migrazione da riprendere.",
+    "neighbourSettings": "Impossibile leggere un file di impostazioni di un altro programma di Yaori: {message}",
+    "unexpected": "Errore imprevisto: {message}",
+    "chatCharacterNotSelected": "Non trasferita: il suo personaggio non è selezionato.",
+    "chatNoMemberSelected": "Non trasferita: nessun membro del gruppo è selezionato.",
+    "chatPersonaNotSelected": "Non trasferita: Persona non selezionate: {names}",
+    "idReserved": "{name}: l'ID \"{id}\" è un nome riservato da Windows (CON, PRN, AUX, NUL, COM0-9, LPT0-9), quindi non può essere usato.",
+    "chatEmpty": "Un file di chat senza messaggi da importare non viene trasferito: {file}",
+    "mergeTargetRequired": "{name}: scegli il personaggio di Yaori in cui unirlo.",
+    "mergeNeedsRunning": "{name}: avvia prima {target} (è il personaggio stesso a scrivere la scheda personaggio di SillyTavern nella propria scheda).",
+    "mergeCardTwice": "{name}: {target} può ricevere una sola scheda personaggio di SillyTavern.",
+    "chatGroupNotSelected": "Non trasferita: il suo gruppo non è selezionato.",
+    "notRisuAI": "In questa cartella non ci sono né i dati dell'app RisuAI (la cartella database) né un backup di RisuAI (.bin): {path}",
+    "risuEncrypted": "Il backup di RisuAI è cifrato (creato con un account della versione web di RisuAI) e non può essere letto: {path}",
+    "risuUnreadable": "Impossibile leggere i dati di RisuAI (formato sconosciuto o dati danneggiati).",
+    "risuNotBackup": "Impossibile leggerlo come backup di RisuAI.",
+    "risuSeveralBackups": "Ci sono {count} backup di RisuAI; è stato letto il più recente, {file}.",
+    "risuPictureNotPng": "L'immagine di {name} non è un PNG, quindi è stata usata un'immagine a tinta unita (si può cambiare in seguito con \"Modifica\").",
+    "risuBlockMissing": "Manca una parte dei dati di RisuAI ({name}); quel personaggio non può essere trasferito.",
+    "risuColdMissing": "I dati di {name} non si trovano nel cold storage di RisuAI; vengono trasferiti solo il nome e l'immagine.",
+    "apiKeyRefused": "Akane Chat non ha salvato la chiave API {item}: {why}"
+  },
+  "job": {
+    "title": "3. Migrazione",
+    "resume": "Riprendi",
+    "current": "{step}: {item}",
+    "source": "Origine: {path}",
+    "failedHint": "Tutto ciò che è stato trasferito finora resta. Correggi la causa e premi \"Riprendi\" per continuare da dove si è fermata.",
+    "state": {
+      "running": "In corso",
+      "done": "Completata",
+      "failed": "Interrotta (errore)",
+      "stopped": "Interrotta",
+      "interrupted": "Interrotta (\"Migra da un altro sistema\" è stato chiuso)"
+    },
+    "step": {
+      "preconditions": "Verifiche",
+      "apiKeys": "Chiavi API",
+      "users": "Utente / Persona",
+      "characters": "Personaggi",
+      "groups": "Gruppi",
+      "chats": "Cronologia delle chat",
+      "done": "Completata"
+    },
+    "count": {
+      "apiKeys": "Chiavi API",
+      "users": "Utente / Persona",
+      "characters": "Personaggi",
+      "groups": "Gruppi",
+      "chats": "Chat",
+      "messages": "Messaggi"
+    },
+    "keyRefusal": {
+      "refused": "il servizio non ha accettato questa chiave API (HTTP {status}). {message}",
+      "unreachable": "impossibile connettersi al servizio. {message}",
+      "unchecked": "impossibile verificare la chiave API. {message}"
+    },
+    "keySaid": {
+      "noMessage": "la risposta non contiene alcun messaggio generato",
+      "noVector": "la risposta non contiene alcun vettore (data[0].embedding)",
+      "nothingToAsk": "Non c'è alcun modello IA con cui verificarla (per un router compatibile con OpenAI, seleziona e salva prima i suoi modelli in Akane Chat).",
+      "pictureNotMade": "l'immagine chiesta a {model} per verificare la chiave API non è stata creata: {why}"
+    }
+  },
+  "report": {
+    "done": "La migrazione è completata. Ogni personaggio porta le chat importate nella propria memoria mentre è in esecuzione.",
+    "created": "Creati — USER: {users} · personaggi: {characters} · gruppi: {groups} · chiavi API: {apiKeys}",
+    "skipped": "Saltati perché già trasferiti — USER: {users} · personaggi: {characters} · gruppi: {groups} · chat: {chats} · chiavi API: {apiKeys}",
+    "chat": "{title}: importati {imported} (già presenti: {already} · di non membri: {notMembers})",
+    "notStarted": "I personaggi non in esecuzione porteranno le chat nella propria memoria una volta avviati (con start-all del Launcher o con lo start.cmd del personaggio).",
+    "goldExperienceStopped": "\"Aggiungi personaggio\", avviato per questa migrazione, è stato arrestato.",
+    "mergedYaoriCard": "{name}: unito a {id} (scheda personaggio di Yaori mantenuta)",
+    "noUser": "{count} messaggi di Persona che non hanno uno USER in Akane Chat sono stati saltati (non importati).",
+    "mergedSillyTavernCard": "{name}: unito a {id} (sostituita con la scheda personaggio di SillyTavern)"
+  },
+  "shutdown": {
+    "button": "Esci",
+    "progressTitle": "Chiusura di \"Migra da un altro sistema\"…",
+    "progressMessage": "Se è in corso una migrazione, si chiude dopo aver finito l'elemento che sta scrivendo (potrai riprenderla in seguito).",
+    "doneTitle": "\"Migra da un altro sistema\" è stato chiuso.",
+    "doneMessage": "Chiudi questa scheda.",
+    "failed": "Impossibile chiudere: {message}"
+  },
+  "server": {
+    "down": "Il server di \"{name}\" si è fermato, quindi viene riavviato.",
+    "restarted": "Il server di \"{name}\" si era fermato ed è stato riavviato. Controlla lo stato, poi riprova.",
+    "chatDown": "Il server di \"{name}\" si è fermato e non può essere riavviato perché anche Akane Chat è fermo. Si riavvierà automaticamente quando avvierai Akane Chat.",
+    "restartFailed": "Impossibile riavviare \"{name}\": {message}",
+    "restartTimeout": "In attesa del riavvio di \"{name}\"; ancora nessuna risposta. Il controllo continua.",
+    "notDone": "Non è stato fatto nulla: il server di \"{name}\" si era fermato."
+  },
+  "risuai": {
+    "app": {
+      "name": "Migrazione da RisuAI (alpha)",
+      "intro": "Trasferisce in Yaori personaggi, Persona, gruppi, cronologia delle chat e chiavi API di RisuAI (alpha; non verificato con dati reali di RisuAI). I dati di RisuAI vengono solo letti, mai modificati. Anche i dati già presenti in Yaori non vengono modificati: si aggiunge solo ciò che manca."
+    },
+    "source": {
+      "title": "1. Cartella di RisuAI",
+      "path": "La cartella dei dati di RisuAI, o una cartella con un backup (.bin)",
+      "placeholder": "ad es. C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
+      "hint": "La cartella dei dati dell'app desktop di RisuAI (quella che contiene la cartella database), oppure una cartella con un file .bin salvato con \"Backup\" di RisuAI. Per sicurezza chiudi RisuAI prima della lettura (se i dati di RisuAI cambiano dopo la lettura, la migrazione si interrompe).",
+      "scanning": "Lettura dei dati di RisuAI…",
+      "chooseFolder": "Scegli la cartella di RisuAI",
+      "chooseFolderTitle": "Scegli la cartella dei dati di RisuAI, o una cartella con un backup (.bin)"
+    },
+    "preview": {
+      "onlyAdds": "Ogni chat di RisuAI diventa una chat di gruppo a sé in Yaori, con il nome della chat come titolo. Anche il saluto iniziale (il primo messaggio della scheda personaggio) viene trasferito come primo messaggio della chat. La chat individuale di un personaggio trasferito inizia vuota. Il suo produttore è lo USER della Persona con più messaggi nelle chat di quel personaggio (a parità, quella il cui primo messaggio è il più vecchio; se non c'è, lo USER selezionato in Akane Chat). I personaggi trasferiti partono con le stesse impostazioni di un personaggio appena creato (memoria episodica e memoria a lungo termine OFF, memoria completa ON), quindi la conservazione dei ricordi non ha costi di IA.",
+      "apiKeysHint": "Le chiavi API di RisuAI (OpenAI, Anthropic, Google) vengono salvate come con \"Chiavi API\" nel menu (per i personaggi che creerai e nel .env di ogni personaggio). Le chiavi API non vengono mai mostrate.",
+      "chatsHint": "Una riga per ogni chat di RisuAI; ogni chat diventa una chat di gruppo a sé. Una chat può essere trasferita solo se vengono trasferiti il suo personaggio (per la chat di un gruppo, almeno uno dei membri) e tutte le Persona che vi parlano. La chat di un gruppo viene trasferita solo con i membri selezionati: i messaggi degli altri membri non vengono importati (nemmeno con una migrazione successiva). I membri USER sono gli USER delle Persona che vi parlano; se non ce ne sono, il produttore del personaggio (per la chat di un gruppo, lo USER selezionato in Akane Chat).",
+      "mergeSillyTavernCard": "{name} esistente (contenuto del personaggio di RisuAI)",
+      "mergeSillyTavernNote": "Unione: il testo e l'immagine della scheda personaggio vengono sostituiti con quelli del personaggio di RisuAI. ID, data di nascita, tipo, modello IA, impostazioni della memoria, produttore e tutte le altre impostazioni di Yaori restano come sono."
+    },
+    "problems": {
+      "rootRequired": "Inserisci la cartella di RisuAI.",
+      "noData": "In questa cartella non sono stati trovati dati di RisuAI.",
+      "noCharacters": "Nessun personaggio di RisuAI trovato.",
+      "groupMemberMissing": "Gruppo \"{group}\": il membro {member} non è tra i personaggi di RisuAI.",
+      "sourceChanged": "I dati di RisuAI sono cambiati dopo la lettura ({file}). Leggi di nuovo.",
+      "apiKeyMissing": "La chiave API {name} non si trova più in RisuAI. Leggi di nuovo.",
+      "historyMismatch": "La chat \"{name}\" contiene messaggi importati che non provengono da questa chat di RisuAI.",
+      "mergeNeedsRunning": "{name}: avvia prima {target} (è il personaggio stesso a scrivere il contenuto del personaggio di RisuAI nella propria scheda).",
+      "mergeCardTwice": "{name}: {target} può ricevere un solo personaggio di RisuAI."
+    },
+    "job": {
+      "state": {
+        "interrupted": "Interrotta (\"Migrazione da RisuAI\" è stata chiusa)"
+      }
+    },
+    "report": {
+      "mergedSillyTavernCard": "{name}: unito a {id} (sostituito con il contenuto del personaggio di RisuAI)"
+    },
+    "shutdown": {
+      "progressTitle": "Chiusura di \"Migrazione da RisuAI\"…",
+      "doneTitle": "\"Migrazione da RisuAI\" è stata chiusa."
+    }
+  }
+}

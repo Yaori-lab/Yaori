@@ -1,0 +1,36 @@
+{
+    "title": "Backup",
+    "note": "Chiudere questa schermata non interrompe il backup. Il risultato compare anche in \"Backup\" nella pagina delle impostazioni.",
+    "stages": {
+        "starting-page": "Preparazione…",
+        "preparing": "Preparazione (conteggio dei file, verifica dello spazio libero nella cartella di backup)…",
+        "stopping": "Arresto della chat, dei personaggi, di Heaven's Door e di D4C…",
+        "copying": "Copia in corso…",
+        "pruning": "Eliminazione dei vecchi backup pianificati…",
+        "restarting": "Riavvio in corso…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} file)",
+    "elapsed": "Trascorso {time}",
+    "done": "Il backup è completato.",
+    "failed": "Impossibile eseguire il backup.",
+    "savedTo": "Salvato in: {path}",
+    "removedOld": "Backup pianificati vecchi eliminati: {count}.",
+    "removedPartial": "La cartella copiata a metà è stata eliminata.",
+    "restartFailed": "Non riavviati: {names}. Avviali con start-all.",
+    "back": "Torna alle impostazioni",
+    "errors": {
+        "noFolder": "Nessuna cartella di backup impostata. Sceglila con [Imposta] in \"Backup\" nella pagina delle impostazioni.",
+        "folderRelative": "La cartella di backup deve essere un percorso completo: {path}",
+        "folderInside": "La cartella di backup deve trovarsi fuori dalla cartella di Yaori: {path}",
+        "folderMissing": "Cartella di backup non trovata. Controlla che l'unità esterna sia collegata: {path}",
+        "noSpace": "Spazio libero insufficiente sull'unità della cartella di backup (necessari {needed}, liberi {free}). Elimina i file non necessari o i vecchi backup, oppure scegli un'altra cartella: {path}",
+        "noSpaceDuring": "L'unità della cartella di backup si è riempita durante la copia (liberi {free}). Libera spazio o scegli un'altra cartella: {path}",
+        "noPermission": "Nessun permesso di lettura o scrittura: {path}",
+        "busy": "Un file è in uso da parte di un altro programma. Chiudi quel programma e riprova: {path}",
+        "pathTooLong": "Un percorso è troppo lungo per la cartella di backup. Usa una cartella con un percorso breve (ad es. D:\\Backup): {path}",
+        "ioError": "Lettura o scrittura sull'unità non riuscita (l'unità potrebbe essere guasta o scollegata): {path}",
+        "exists": "Esiste già un backup con lo stesso nome: {path}",
+        "notStopped": "Non è stato copiato nulla perché qualcosa non si è arrestato: {which}",
+        "other": "Errore imprevisto: {detail}"
+    }
+}

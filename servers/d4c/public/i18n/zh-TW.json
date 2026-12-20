@@ -1,0 +1,302 @@
+{
+  "common": {
+    "cancel": "取消",
+    "name": "名稱",
+    "id": "ID",
+    "birthDate": "出生日期"
+  },
+  "app": {
+    "name": "從其他系統移轉",
+    "intro": "把 SillyTavern 的角色、人設、群組、聊天記錄與 API 金鑰移轉到 Yaori。SillyTavern 的檔案只會讀取，不會變更。Yaori 中既有的資料也不會變更，只會新增缺少的部分。",
+    "leftOut": "SillyTavern 內建的角色「Seraphina」及其世界觀設定（Lorebook），基於著作權的考量，不列入移轉的對象（其聊天也不會移轉）。",
+    "chatNotRunning": "Akane Chat 尚未啟動。請啟動 Akane Chat 後，再重新開啟。"
+  },
+  "source": {
+    "title": "1. SillyTavern 的資料夾",
+    "path": "SillyTavern 的安裝資料夾",
+    "placeholder": "例如：C:\\SillyTavern",
+    "hint": "請指定有 config.yaml 的資料夾。讀取前先結束 SillyTavern 會比較保險（讀取後 SillyTavern 的檔案若有變動，移轉會停止）。",
+    "scan": "讀取",
+    "scanning": "正在讀取 SillyTavern 的資料夾…",
+    "chooseFolder": "選擇 SillyTavern 的資料夾",
+    "chooseFolderTitle": "請選擇 SillyTavern 的安裝資料夾（有 config.yaml 的資料夾）",
+    "kind": "移轉來源：",
+    "kindSillyTavern": "從 SillyTavern 移轉（β 版）",
+    "kindRisuAI": "從 RisuAI 移轉（α 版）"
+  },
+  "preview": {
+    "title": "2. 移轉的內容",
+    "summary": "角色 {characters}、人設 {users}、群組 {groups}、訊息 {messages}",
+    "memoryWarning": "角色參與過的所有聊天，都會納入該角色的記憶。不想納入記憶的聊天，請事先刪除。",
+    "onlyAdds": "SillyTavern 的每個聊天檔案，都會成為 Yaori 中的 1 個群組聊天（檔案名稱即為標題。包括分支在內，檔案不會合併）。移轉的角色的個別聊天會從空白開始。製作人是在該角色的聊天中發言最多的人設的 USER（同數時取最先發言的一方；沒有時為 Akane Chat 中選擇的 USER）。移轉的角色會以與新建角色相同的設定開始（情節記憶、長期記憶為關閉，完整記憶為開啟），保留記憶不會產生 AI 費用。",
+    "characters": "角色",
+    "charactersHint": "已全部選取。所選角色的出生日期，若角色卡中有寫，就會自動填入。沒有寫時以及類型，請自行選擇。未選取的角色不會移轉，也不需要輸入。在「Yaori 的角色」中，可以改為整合到 Yaori 現有的角色，而不新建。Yaori 中若有同名的角色，會預先選取該角色（維持 Yaori 的角色卡）。",
+    "include": "移轉",
+    "chats": "聊天",
+    "users": "人設 → USER",
+    "usersHint": "已全部選取。每個所選的人設（以及聊天中出現的 USER 名稱），可以建立新的 USER，或指定給既有的 USER。未選取的人設不會移轉，該人設發言的聊天也不會移轉。",
+    "persona": "人設",
+    "yaoriUser": "Yaori 的 USER",
+    "sex": "性別",
+    "groups": "群組",
+    "group": "群組",
+    "members": "成員",
+    "noGroups": "沒有群組。",
+    "apiKeys": "API 金鑰",
+    "apiKeysHint": "SillyTavern 的 API 金鑰，會以與選單中「API 金鑰」相同的方式儲存（為之後建立的角色，以及所有角色的 .env）。API 金鑰不會顯示在畫面上。Sakana 的 API 金鑰，會向 Sakana 的 API 查詢，判斷是按量計費還是訂閱制。",
+    "apiKey": "API 金鑰",
+    "slot": "儲存位置",
+    "action": "處理方式",
+    "noApiKeys": "找不到 API 金鑰。",
+    "notImportedTitle": "不匯入的內容",
+    "notImported": "隱藏訊息 {hidden}、未選擇的滑動回覆 {swipes}、推理（reasoning）{reasoning}、圖片等附件 {attachments}、聊天的中繼資料 {metadata}、沒有內文的訊息 {empty}",
+    "commit": "移轉",
+    "migrated": "已移轉（{name}）",
+    "nameCollision": "已有同名的角色",
+    "birthFrom": {
+      "yaori": "來自角色卡的 Yaori 設定",
+      "card-text": "來自角色卡的內文"
+    },
+    "birthRequired": "必填（角色卡中沒有寫）",
+    "birthOptional": "選填（角色卡中沒有寫）",
+    "choose": "請選擇",
+    "chatCount": "{files} 個檔案、{messages} 則",
+    "noChats": "沒有聊天",
+    "newUser": "建立新的 USER",
+    "existingUser": "既有：{name}（{id}）",
+    "unspecified": "不指定",
+    "hasAvatar": "有圖片",
+    "hasProfile": "有簡介",
+    "missingMember": "{name}（沒有角色卡）",
+    "slotHasKey": "已有設定好的 API 金鑰",
+    "keyImported": "已移轉",
+    "importKey": "匯入",
+    "keepKey": "維持目前的 API 金鑰",
+    "skipKey": "不匯入",
+    "selectAll": "全部選取",
+    "clearAll": "全部取消",
+    "chatsTitle": "聊天記錄",
+    "chatsHint": "SillyTavern 每個聊天檔案的列表。1 個檔案會成為 1 個群組聊天。只有在該角色（群組的聊天則為至少 1 位成員）以及在該聊天中發言的人設全部都是移轉對象時，聊天才能移轉。群組的聊天只會以所選的成員移轉，其他成員的發言不會匯入（之後再移轉也不會匯入）。USER 成員是發言的人設的 USER。沒有時，為該角色的製作人（群組的聊天則為 Akane Chat 中選擇的 USER）。",
+    "chatStatus": "備註",
+    "noChatsAtAll": "沒有聊天。",
+    "chatKind": {
+      "character": "角色",
+      "group": "群組"
+    },
+    "chatMigrated": "已移轉",
+    "chatWithout": "不含 {names}（其發言不匯入）",
+    "producer": "製作人：{user}",
+    "producerActive": "製作人：Akane Chat 中選擇的 USER",
+    "chatTitle": "聊天（檔案）",
+    "chatOf": "角色／群組",
+    "messages": "則數",
+    "personas": "人設",
+    "noPersonaCharacter": "無（由製作人參與）",
+    "noPersonaGroup": "無（由 Akane Chat 中選擇的 USER 參與）",
+    "newCharacter": "新角色",
+    "yaoriCharacter": "Yaori 的角色",
+    "mergeYaoriCard": "既有的 {name}（Yaori 的角色卡）",
+    "mergeSillyTavernCard": "既有的 {name}（SillyTavern 的角色卡）",
+    "mergeYaoriNote": "整合：不建立任何東西，聊天會歸屬於這個角色。Yaori 的角色卡維持原樣。",
+    "mergeSillyTavernNote": "整合：把角色卡的內文與圖片換成 SillyTavern 角色卡的內容。ID、出生日期、類型、AI 模型、記憶的設定、製作人等 Yaori 的設定都維持原樣。",
+    "groupsHint": "取消勾選的群組，其所有聊天檔案都不會移轉。",
+    "cardBudgetOver": "這個 AI 模型（{model}）的上限約為 {limit} 字。這張角色卡（個性與說明）約有 {chars} 字，放不進去。移轉後，請改為約 {recommended} 字以下。",
+    "cardBudgetLarge": "這個 AI 模型（{model}）的上限約為 {limit} 字，建議約 {recommended} 字以下。這張角色卡（個性與說明）約有 {chars} 字，因此能用於對話與記憶的部分會變少。"
+  },
+  "character": {
+    "type": "類型",
+    "female": "女",
+    "male": "男",
+    "diverse": "🌈",
+    "ai": "AI",
+    "prosthetic": "Prosthetic（電腦化義體）",
+    "synthetic": "Synthetic（仿生人）",
+    "unspecified": "未設定"
+  },
+  "slots": {
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "meta": "Meta",
+    "openai": "OpenAI",
+    "sakana_payg": "Sakana（按量計費、Namazu）",
+    "sakana_subscription": "Sakana（訂閱制、Fugu）",
+    "xai": "xAI"
+  },
+  "probe": {
+    "payg": "已透過 Sakana 的 API 判斷為按量計費的 API 金鑰。",
+    "subscription": "已透過 Sakana 的 API 判斷為訂閱制的 API 金鑰。",
+    "invalid": "Sakana 的 API 不接受這個 API 金鑰。",
+    "unknown": "無法向 Sakana 的 API 確認。請選擇儲存位置。"
+  },
+  "problems": {
+    "rootRequired": "請輸入 SillyTavern 的資料夾。",
+    "rootMissing": "找不到資料夾：{path}",
+    "rootSymlink": "請指定實際的資料夾，而不是符號連結。",
+    "notSillyTavern": "這似乎不是 SillyTavern 的安裝資料夾：{path}",
+    "noData": "這個資料夾中找不到 SillyTavern 的資料。",
+    "cardUnreadable": "有無法作為角色卡讀取的 PNG：{file}",
+    "birthDateAmbiguous": "{name} 的角色卡中寫了多個出生日期。請選擇出生日期。",
+    "chatUnassigned": "無法判斷是哪個角色的聊天，因此不匯入：{file}",
+    "chatLeftOut": "這是不列入移轉對象的角色（SillyTavern 內建的 Seraphina）的聊天，因此不匯入：{file}",
+    "groupUnreadable": "無法讀取群組的定義：{file}",
+    "groupMemberMissing": "群組「{group}」的成員 {member} 沒有角色卡。",
+    "groupMemberLeftOut": "群組「{group}」的成員 {member} 是不列入移轉對象的角色（SillyTavern 內建的 Seraphina）。其發言不會匯入。",
+    "groupChatOrphan": "不屬於任何群組的群組聊天不會匯入：{file}",
+    "noCharacters": "找不到角色卡。",
+    "characterLeftOut": "{name}（{file}）是 SillyTavern 內建的角色，因此不列入移轉對象。",
+    "idInvalid": "{name}：無法使用 ID「{id}」（半形英數字、-、_，最多 64 個字元）。",
+    "idInUse": "{name}：ID「{id}」已被使用。",
+    "birthDateRequired": "{name}：請輸入出生日期。",
+    "typeRequired": "{name}：請選擇類型。",
+    "userRequired": "{name}：請選擇要指定的 USER。",
+    "userBirthDateInvalid": "{name}：新 USER 的出生日期不是正確的日期。",
+    "apiKeySlotRequired": "{name}：請選擇 API 金鑰的儲存位置。",
+    "apiKeySlotTwice": "{name}：同一個儲存位置無法匯入 2 個 API 金鑰。",
+    "chatNotRunning": "Akane Chat 尚未啟動。",
+    "geNotRunning": "無法啟動「新增角色」。請從 Akane Chat 的選單開啟後，再執行一次。",
+    "versionMismatch": "「新增角色」（{ge}）與 IC-Source（{source}）的版本不同。請先用 Deploy 更新。",
+    "maintenanceRunning": "{name} 正在運作。移轉期間無法進行維護，請關閉後再執行。",
+    "sourceChanged": "讀取後 SillyTavern 的檔案有變動（{file}）。請重新讀取。",
+    "apiKeyMissing": "在 SillyTavern 中找不到 API 金鑰 {name}。請重新讀取。",
+    "chatInUse": "「{name}」的聊天中有移轉以外的訊息，因此無法匯入記錄。",
+    "historyMismatch": "「{name}」的聊天中，有不是來自這個 SillyTavern 聊天的已匯入訊息。",
+    "yaoriRefused": "Yaori 不接受（{item}）：{message}",
+    "busy": "正在進行移轉或讀取。",
+    "planExpired": "移轉的內容已過時。請重新讀取。",
+    "nothingToResume": "沒有可以繼續的移轉。",
+    "neighbourSettings": "無法讀取 Yaori 其他程式的設定檔：{message}",
+    "unexpected": "未預期的錯誤：{message}",
+    "chatCharacterNotSelected": "不移轉：未選取角色。",
+    "chatNoMemberSelected": "不移轉：群組的成員一個都沒有選取。",
+    "chatPersonaNotSelected": "不移轉：未選取的人設：{names}",
+    "idReserved": "{name}：ID「{id}」是 Windows 保留的名稱（CON、PRN、AUX、NUL、COM0～9、LPT0～9），無法使用。",
+    "chatEmpty": "沒有可匯入訊息的聊天檔案不會移轉：{file}",
+    "mergeTargetRequired": "{name}：請選擇要整合到的 Yaori 角色。",
+    "mergeNeedsRunning": "{name}：請先啟動 {target}（SillyTavern 的角色卡，會由角色寫入自己的角色卡）。",
+    "mergeCardTwice": "{name}：{target} 只能匯入 1 張 SillyTavern 的角色卡。",
+    "chatGroupNotSelected": "不移轉：未選取群組。",
+    "notRisuAI": "這個資料夾中既沒有 RisuAI 應用程式的資料（database 資料夾），也沒有 RisuAI 的備份（.bin）：{path}",
+    "risuEncrypted": "RisuAI 的備份已加密（以網頁版 RisuAI 的帳號建立的備份）。無法讀取：{path}",
+    "risuUnreadable": "無法讀取 RisuAI 的資料（未知的格式，或已損毀）。",
+    "risuNotBackup": "無法作為 RisuAI 的備份讀取。",
+    "risuSeveralBackups": "RisuAI 的備份有 {count} 個。已讀取最新的 {file}。",
+    "risuPictureNotPng": "{name} 的圖片不是 PNG，因此改用素色圖片（之後可在「編輯」中變更）。",
+    "risuBlockMissing": "找不到 RisuAI 資料的一部分（{name}）。該角色無法移轉。",
+    "risuColdMissing": "在 RisuAI 的冷儲存中找不到 {name} 的資料。只移轉名稱與圖片。",
+    "apiKeyRefused": "Akane Chat 沒有儲存 API 金鑰 {item}：{why}"
+  },
+  "job": {
+    "title": "3. 移轉",
+    "resume": "繼續",
+    "current": "{step}：{item}",
+    "source": "移轉來源：{path}",
+    "failedHint": "到目前為止已移轉的內容會保留。排除原因後按「繼續」，就會從中斷處接著移轉。",
+    "state": {
+      "running": "進行中",
+      "done": "完成",
+      "failed": "已停止（錯誤）",
+      "stopped": "已中斷",
+      "interrupted": "已中斷（「從其他系統移轉」已結束）"
+    },
+    "step": {
+      "preconditions": "確認",
+      "apiKeys": "API 金鑰",
+      "users": "使用者／人設",
+      "characters": "角色",
+      "groups": "群組",
+      "chats": "聊天記錄",
+      "done": "完成"
+    },
+    "count": {
+      "apiKeys": "API 金鑰",
+      "users": "使用者／人設",
+      "characters": "角色",
+      "groups": "群組",
+      "chats": "聊天",
+      "messages": "訊息"
+    },
+    "keyRefusal": {
+      "refused": "服務不接受這個 API 金鑰（HTTP {status}）。{message}",
+      "unreachable": "無法連線到服務。{message}",
+      "unchecked": "無法確認 API 金鑰。{message}"
+    },
+    "keySaid": {
+      "noMessage": "回應中沒有產生的訊息",
+      "noVector": "回應中沒有向量（data[0].embedding）",
+      "nothingToAsk": "沒有可用來確認的 AI 模型（OpenAI 相容路由器請先在 Akane Chat 選擇並儲存模型）。",
+      "pictureNotMade": "為了確認 API 金鑰而請 {model} 畫的圖沒有完成：{why}"
+    }
+  },
+  "report": {
+    "done": "移轉已完成。各角色會在運作時，把匯入的聊天納入自己的記憶。",
+    "created": "已建立：USER {users}、角色 {characters}、群組 {groups}、API 金鑰 {apiKeys}",
+    "skipped": "已移轉而略過：USER {users}、角色 {characters}、群組 {groups}、聊天 {chats}、API 金鑰 {apiKeys}",
+    "chat": "{title}：已匯入 {imported} 則（先前已匯入 {already}、非成員的發言 {notMembers}）",
+    "notStarted": "尚未啟動的角色，用 Launcher（start-all）或各角色的 start.cmd 啟動後，就會把聊天納入記憶。",
+    "goldExperienceStopped": "已停止為這次移轉而啟動的「新增角色」。",
+    "mergedYaoriCard": "{name}：已整合到 {id}（維持 Yaori 的角色卡）",
+    "noUser": "在 Akane Chat 中沒有 USER 的人設的發言 {count} 則，已略過未匯入。",
+    "mergedSillyTavernCard": "{name}：已整合到 {id}（換成 SillyTavern 的角色卡）"
+  },
+  "shutdown": {
+    "button": "結束",
+    "progressTitle": "正在結束「從其他系統移轉」…",
+    "progressMessage": "若正在移轉，會先寫完正在寫入的 1 項再結束（之後可以繼續）。",
+    "doneTitle": "已結束「從其他系統移轉」。",
+    "doneMessage": "請關閉這個分頁。",
+    "failed": "無法結束：{message}"
+  },
+  "server": {
+    "down": "「{name}」的伺服器已停止，正在重新啟動。",
+    "restarted": "「{name}」的伺服器曾停止，已重新啟動。請確認狀態後再操作一次。",
+    "chatDown": "「{name}」的伺服器已停止，但 Akane Chat 也已停止，因此無法重新啟動。啟動 Akane Chat 後，會自動重新啟動。",
+    "restartFailed": "無法重新啟動「{name}」：{message}",
+    "restartTimeout": "正在等待「{name}」重新啟動，但尚未回應。會繼續確認。",
+    "notDone": "「{name}」的伺服器曾停止，因此沒有執行任何操作。"
+  },
+  "risuai": {
+    "app": {
+      "name": "從 RisuAI 移轉（α 版）",
+      "intro": "把 RisuAI 的角色、人設、群組、聊天記錄與 API 金鑰移轉到 Yaori（α 版。尚未以實際的 RisuAI 資料驗證）。RisuAI 的資料只會讀取，不會變更。Yaori 中既有的資料也不會變更，只會新增缺少的部分。"
+    },
+    "source": {
+      "title": "1. RisuAI 的資料夾",
+      "path": "RisuAI 的資料資料夾，或有備份（.bin）的資料夾",
+      "placeholder": "例如：C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
+      "hint": "請指定桌面版 RisuAI 的資料資料夾（有 database 資料夾的資料夾），或有以 RisuAI 的「備份」儲存的 .bin 檔案的資料夾。讀取前先結束 RisuAI 會比較保險（讀取後 RisuAI 的資料若有變動，移轉會停止）。",
+      "scanning": "正在讀取 RisuAI 的資料…",
+      "chooseFolder": "選擇 RisuAI 的資料夾",
+      "chooseFolderTitle": "請選擇 RisuAI 的資料資料夾，或有備份（.bin）的資料夾"
+    },
+    "preview": {
+      "onlyAdds": "RisuAI 的每個聊天，都會成為 Yaori 中的 1 個群組聊天（聊天名稱即為標題）。開場問候（角色卡的第一則訊息）也會作為聊天的第一則發言移轉。移轉的角色的個別聊天會從空白開始。製作人是在該角色的聊天中發言最多的人設的 USER（同數時取最先發言的一方；沒有時為 Akane Chat 中選擇的 USER）。移轉的角色會以與新建角色相同的設定開始（情節記憶、長期記憶為關閉，完整記憶為開啟），保留記憶不會產生 AI 費用。",
+      "apiKeysHint": "RisuAI 的 API 金鑰（OpenAI、Anthropic、Google），會以與選單中「API 金鑰」相同的方式儲存（為之後建立的角色，以及所有角色的 .env）。API 金鑰不會顯示在畫面上。",
+      "chatsHint": "RisuAI 每個聊天的列表。1 個聊天會成為 1 個群組聊天。只有在該角色（群組的聊天則為至少 1 位成員）以及在該聊天中發言的人設全部都是移轉對象時，聊天才能移轉。群組的聊天只會以所選的成員移轉，其他成員的發言不會匯入（之後再移轉也不會匯入）。USER 成員是發言的人設的 USER。沒有時，為該角色的製作人（群組的聊天則為 Akane Chat 中選擇的 USER）。",
+      "mergeSillyTavernCard": "既有的 {name}（RisuAI 的角色內容）",
+      "mergeSillyTavernNote": "整合：把角色卡的內文與圖片換成 RisuAI 角色的內容。ID、出生日期、類型、AI 模型、記憶的設定、製作人等 Yaori 的設定都維持原樣。"
+    },
+    "problems": {
+      "rootRequired": "請輸入 RisuAI 的資料夾。",
+      "noData": "這個資料夾中找不到 RisuAI 的資料。",
+      "noCharacters": "找不到 RisuAI 的角色。",
+      "groupMemberMissing": "群組「{group}」的成員 {member} 不在 RisuAI 的角色中。",
+      "sourceChanged": "讀取後 RisuAI 的資料有變動（{file}）。請重新讀取。",
+      "apiKeyMissing": "在 RisuAI 中找不到 API 金鑰 {name}。請重新讀取。",
+      "historyMismatch": "「{name}」的聊天中，有不是來自這個 RisuAI 聊天的已匯入訊息。",
+      "mergeNeedsRunning": "{name}：請先啟動 {target}（RisuAI 角色的內容，會由角色寫入自己的角色卡）。",
+      "mergeCardTwice": "{name}：{target} 只能匯入 1 個 RisuAI 的角色。"
+    },
+    "job": {
+      "state": {
+        "interrupted": "已中斷（「從 RisuAI 移轉」已結束）"
+      }
+    },
+    "report": {
+      "mergedSillyTavernCard": "{name}：已整合到 {id}（換成 RisuAI 角色的內容）"
+    },
+    "shutdown": {
+      "progressTitle": "正在結束「從 RisuAI 移轉」…",
+      "doneTitle": "已結束「從 RisuAI 移轉」。"
+    }
+  }
+}

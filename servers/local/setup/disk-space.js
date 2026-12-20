@@ -1,0 +1,103 @@
+'use strict';
+// v0.8.19.195: before the window's setup runs, whether the disks where the AI models go have room for what was chosen (Ollama's
+// models: servers/local/ollama/models, on Linux the models folder of Ollama's own service, /usr/share/ollama/.ollama/models,
+// except the models on every GPU; a model in several files is joined in servers/local/llm-files first): the local LLMs (the
+// candidates, a shipped model on every GPU) and Qwen3-Embedding. A model Ollama already has needs nothing; a model in several
+// files needs twice its size (the parts and the joined file, then the joined file and Ollama's copy). Less free space than
+// that: the setup is refused before anything is downloaded; less than that and SPARE_BYTES more: it goes on with a warning.
+// Plain JavaScript, English text only.
+const fs = require('node:fs');
+const path = require('node:path');
+const llmCatalog = require('./llm-catalog.js');
+const place = require('./ollama-place.js');
+
+const LOCAL_DIR = path.resolve(__dirname, '..');
+const SPARE_BYTES = 1024 ** 3;
+const LINUX_SERVICE_MODELS = '/usr/share/ollama/.ollama/models';
+
+/** "639 MB", "2.5 GB" (as the setups write a download's size) in bytes; 0 when it is not a size. */
+function bytesOf(text) {
+    const match = /^([\d.]+)\s*([KMGT])B$/iu.exec(String(text || '').trim());
+    return match ? Math.round(Number(match[1]) * { K: 1e3, M: 1e6, G: 1e9, T: 1e12 }[match[2].toUpperCase()]) : 0;
+}
+/** The manifest Ollama keeps for a model it has ("hf.co/<repo>:<quant>", "<name>:<tag>", "<namespace>/<name>"), under its models folder. */
+function manifestOf(tag, modelsDir) {
+    const [name, version = 'latest'] = String(tag).split(':');
+    const parts = name.split('/');
+    const where = parts[0] === 'hf.co' ? parts : parts.length > 1 ? ['registry.ollama.ai', ...parts] : ['registry.ollama.ai', 'library', name];
+    return path.join(modelsDir, 'manifests', ...where, version);
+}
+/** The folders a model goes to: Ollama's (`ollama`: of the product, `service`: of this PC's Ollama) and llm-files. */
+function foldersOf(localDir, platform) {
+    const own = place.ollamaModelsDir(localDir);
+    return { own, ollama: platform === 'linux' ? LINUX_SERVICE_MODELS : own, files: path.join(localDir, 'llm-files') };
+}
+/** One candidate to make room for: { label, tag, models (Ollama's folder it goes to), dir (the folder its bytes are on), bytes }. */
+function catalogItem(entry, models, folders) {
+    const split = Boolean(entry.install.split);
+    return { label: entry.name, tag: llmCatalog.installTag(entry), models, dir: split ? folders.files : models, bytes: Math.round(entry.sizeGB * 1e9) * (split ? 2 : 1) };
+}
+/** v0.8.19.199: the models of every GPU: the candidates chosen for the balancer, else the shipped model of its size. */
+function llmIdsOf(choice) { return Array.isArray(choice.candidates) && choice.candidates.length ? choice.candidates.map(String) : ['builtin-' + choice.size]; }
+/** The models the window's choices download (llm: a shipped model on every GPU; catalog: the candidates; embedding: Qwen3-Embedding). */
+function chosenModels(choices, embeddingModels, folders) {
+    const c = choices || {};
+    const on = (part) => Boolean(c[part] && c[part].enabled);
+    const entries = (ids) => ids.map((id) => llmCatalog.entryOf(String(id))).filter((entry) => entry && llmCatalog.installable(entry));
+    const models = [
+        ...entries(on('llm') ? llmIdsOf(c.llm) : []).map((entry) => catalogItem(entry, folders.own, folders)), // every GPU: the product's folder
+        ...entries(on('catalog') && Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((entry) => catalogItem(entry, folders.ollama, folders)),
+    ];
+    const embedding = on('embedding') ? embeddingModels[c.embedding.size] : null;
+    if (embedding) models.push({ label: embedding.label, tag: embedding.tag, models: folders.ollama, dir: folders.ollama, bytes: bytesOf(embedding.download) });
+    return models;
+}
+/** The nearest folder of `dir` that is there (the disk it will be on). */
+function existingDir(dir, exists) {
+    let at = path.resolve(dir);
+    while (!exists(at) && path.dirname(at) !== at) at = path.dirname(at);
+    return at;
+}
+/** The bytes free for this user on the disk of `dir` (null when the system does not say). */
+function freeOn(dir, statfs) {
+    try { const stat = statfs(dir); return Number(stat.bavail) * Number(stat.bsize); } catch { return null; }
+}
+
+/**
+ * Whether the disks take the models chosen: one answer per disk ({ level: "ok" | "tight" (less than SPARE_BYTES left after
+ * them) | "short" (not enough) | "unknown" (the system does not say), needBytes, freeBytes, dir, models }), the worst first.
+ * Disks are told apart by the device of their nearest folder that is there. `deps` for the tests: localDir, platform, exists,
+ * statfs, stat, embeddingModels.
+ */
+function diskCheck(choices, deps = {}) {
+    const exists = deps.exists || fs.existsSync;
+    const folders = foldersOf(deps.localDir || LOCAL_DIR, deps.platform || process.platform);
+    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(manifestOf(model.tag, model.models)));
+    const disks = new Map();
+    for (const model of models) {
+        const dir = existingDir(model.dir, exists);
+        const key = deviceOf(dir, deps.stat || fs.statSync);
+        if (!disks.has(key)) disks.set(key, { dir, models: [] });
+        disks.get(key).models.push(model);
+    }
+    return [...disks.values()].map((disk) => answerOf(disk, deps.statfs || fs.statfsSync)).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+}
+const LEVELS = ['short', 'tight', 'unknown', 'ok'];
+/** A folder's disk (its device; the folder itself when the system does not say). */
+function deviceOf(dir, stat) {
+    try { return 'dev:' + stat(dir).dev; } catch { return dir; }
+}
+function answerOf(disk, statfs) {
+    const needBytes = disk.models.reduce((sum, model) => sum + model.bytes, 0);
+    const freeBytes = freeOn(disk.dir, statfs);
+    return { level: levelOf(needBytes, freeBytes), needBytes, freeBytes, dir: disk.dir, models: disk.models.map((model) => model.label) };
+}
+function levelOf(needBytes, freeBytes) {
+    if (!needBytes) return 'ok';
+    if (freeBytes === null) return 'unknown';
+    return freeBytes < needBytes ? 'short' : freeBytes < needBytes + SPARE_BYTES ? 'tight' : 'ok';
+}
+/** Bytes as GB with one decimal ("12.3"). */
+function gb(bytes) { return (Math.round(bytes / 1e8) / 10).toFixed(1); }
+
+module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, manifestOf, foldersOf, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };

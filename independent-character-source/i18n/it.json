@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Guasto] Non riesco più a leggere il registro di questa chat. Serve l'intervento di un tecnico di sistema.",
+  "heldBackReason": "Ho trattenuto un'osservazione che non era adatta al momento.",
+  "recallWording": {
+    "personFrame": "Cornice della persona attuale: nome={name}, data di nascita={birthDate}. Tra i ricordi pertinenti all'argomento attuale, privilegia le esperienze e la continuità della relazione condivise con questa persona. Se il messaggio attuale parla esplicitamente di un'altra persona, richiama come di consueto anche i ricordi su quella persona. Non reinterpretare le esperienze vissute con un'altra persona come esperienze del partecipante attuale.",
+    "identityUncertain": "L'identità della persona è incerta. Il partecipante attuale è \"{current}\". Esiste una cronologia con una persona dallo stesso nome visualizzato ma con un profilo diverso: \"{conflicts}\". Privilegia il richiamo di episodi su eventi concreti, relazioni, promesse, luoghi e continuità emotiva che questo personaggio ha condiviso con il partecipante. Il solo fatto di conoscere un'informazione non basta a stabilire che il partecipante sia quella persona.",
+    "additionalPurpose": "Scopo aggiuntivo del richiamo",
+    "omitted": "Parte centrale della query di ricerca LongMemory omessa",
+    "listSeparator": ", "
+  }
+}

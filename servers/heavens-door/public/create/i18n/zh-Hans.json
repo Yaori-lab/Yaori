@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "检索增强（RAG / Lorebook）",
+    "add": "＋添加文件",
+    "hint": "这是此角色回答时使用的资料（创建时最多 5 个）。PDF 会在角色首次启动时，由其自身能读取 PDF 的 AI 模型（Claude、GPT、Gemini）读取（读取前作为检索加入的资料）。勾选了“每次完整加入”的资料，每次都会把全文放在提示词开头（Claude、GPT 的提示词缓存会生效）；未勾选的资料只检索并加入与对话相关的部分（按文字匹配查找；如果在 AI 模型的［高级设置］中选择了 Embedding 模型，也会按语义查找）。每次加入的资料合计最多为 AI 模型及其备用模型中最小上下文的 30%。创建后，可在角色编辑（AI 和 Synthetic）或 Heaven's Door（任何种类）中添加或删除。",
+    "always": "每次完整加入",
+    "remove": "删除",
+    "none": "没有资料。",
+    "usage": "每次加入的资料：约 {used} 个 token / 上限约 {limit} 个 token",
+    "addedAsSearch": "{name} 若每次完整加入会超过上限，因此已作为检索加入的资料添加。",
+    "movedToSearch": "使用所选的 AI 模型时，每次完整加入会超过上限，因此已将 {names} 改为检索加入的资料。",
+    "error": {
+      "ragOnlyText": "只能添加文本（.txt）、Markdown（.md）和 PDF（.pdf）。",
+      "ragTooLarge": "每次完整加入的资料合计超过上限。请取消勾选改为检索加入，或缩小资料。",
+      "ragTooMany": "创建时最多可添加 {max} 个资料。更多资料请在创建后通过 Heaven's Door 添加。"
+    },
+    "pdfUnread": "PDF·角色启动时读取",
+    "pdfAdded": "已将 {name} 作为检索加入的资料添加。角色首次启动时会用 AI 模型读取。"
+  },
+  "app": {
+    "name": "添加角色",
+    "subtitle": "为新角色注入生命",
+    "intro": "创建新角色。创建的角色会注册到 Akane Chat，并立即启动。",
+    "chatNotRunning": "Akane Chat 未启动。请先启动 Yaori（start-all.cmd）再创建。"
+  },
+  "form": {
+    "chooseCard": "从角色卡创建",
+    "clearCard": "移除角色卡",
+    "fromCardHint": "选择角色卡（PNG）即可读取。如果是 Yaori 的角色卡，出生日期、种类、AI 模型、认知与记忆等设置也会全部继承。如果是 SillyTavern 或 RisuAI 的角色卡，则读取名字、性格、正文和开场白。图像和角色卡的其他项目也会原样继承。",
+    "cardLoaded": "已读取 {file}（{name}）",
+    "cardLoadedYaori": "已读取 {file}（{name}·Yaori 的角色卡，设置也会全部继承）",
+    "cardInvalid": "{file} 不是角色卡。",
+    "typeFixedHint": "种类在创建时选择。创建后可在 Heaven's Door 中在男·女·🌈之间更改，也可以从男·女·🌈进行电子脑化。未设置按人类处理（创建后可在 Heaven's Door 中一次性设为男·女·🌈）。",
+    "imageHint": "如果不选择图像，将使用角色卡的图像（没有角色卡时使用默认图像）。",
+    "descriptionNote": "这将成为新角色的角色卡中的简介（description）。创建后也可以编辑。",
+    "imageChosen": "使用所选的图像（{file}）。",
+    "chooseImage": "更改图像",
+    "clearImage": "移除图像",
+    "imagePreview": "所选的图像",
+    "create": "添加"
+  },
+  "status": {
+    "creating": "正在创建 {name}…",
+    "waiting": "正在启动 {name} 并创建角色卡…",
+    "created": "已添加 {name}。",
+    "startFailed": "{name} 已注册，但无法自动启动：{message} 请从 independent-characters\\{id}\\start.cmd 启动。",
+    "startTimeout": "{name} 已注册，但尚未连接。请查看角色的窗口。",
+    "failed": "无法创建：{message}",
+    "nothingChanged": "未创建任何内容。"
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat 未启动。",
+    "chatRefused": "Akane Chat 未注册角色：{message}",
+    "chatUncertain": "Akane Chat 没有响应，无法确认角色是否已注册。角色的文件夹已保留。请确认 Akane Chat 正在运行后查看角色列表。如果列表中有，则已创建成功。如果没有，下次添加或分叉角色时会清理残留的文件夹。",
+    "busy": "正在创建另一个角色。",
+    "idInUse": "ID 为 {id} 的角色已存在。",
+    "sourceMissing": "找不到已安装的 IC-Source。请用 deploy 更新 Yaori。",
+    "sourceVersion": "IC-Source（v{source}）与“添加角色”（v{version}）的版本不同。请用 deploy 更新 Yaori。",
+    "sourceIncomplete": "IC-Source 中缺少 {file}。请用 deploy 更新 Yaori。",
+    "modelUnavailable": "此角色无法使用 AI 模型 {model}（没有 API 密钥、服务商已停用或模型未知）。请选择其他模型。",
+    "localModelUrl": "本地 LLM {model} 没有服务器 URL。请在 AI 模型［高级设置］的 URL 栏中填写后，再次创建。",
+    "invalidSettings": "设置不正确：{message}",
+    "idReserved": "ID“{id}”是 Windows 保留的名称（CON、PRN、AUX、NUL、COM0〜9、LPT0〜9），无法使用。请换一个 ID。",
+    "not_target": "此停止请求是发给其他程序的。"
+  },
+  "migration": {
+    "blocked": "迁移期间无法操作。在从 SillyTavern 的迁移（D4C）完成或停止之前，此界面无法进行更改。"
+  },
+  "shutdown": {
+    "button": "退出",
+    "progressTitle": "正在退出“添加角色”…",
+    "progressMessage": "如果正在创建角色，会先完成再退出。",
+    "doneTitle": "已退出“添加角色”。",
+    "doneMessage": "请关闭此标签页。",
+    "failed": "无法退出：{message}"
+  },
+  "server": {
+    "down": "“{name}”的服务器已停止，正在重新启动。",
+    "restarted": "“{name}”的服务器曾停止，已重新启动。请确认状态后再次操作。",
+    "chatDown": "“{name}”的服务器已停止，但 Akane Chat 也已停止，因此无法重新启动。启动 Akane Chat 后会自动重新启动。",
+    "restartFailed": "无法重新启动“{name}”：{message}",
+    "restartTimeout": "正在等待“{name}”重新启动，但尚无响应。将继续确认。",
+    "notDone": "“{name}”的服务器曾停止，因此未执行任何操作。"
+  }
+}

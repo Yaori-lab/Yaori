@@ -1,0 +1,84 @@
+// v0.8.19.26 (LLM Activity moves from the burger menu to Settings, on the row after the default AI model): where it is
+// shown (inside Akane Chat's page, or a separate tab) and [Start]. Inside Akane Chat: the page that opened this tab (Akane Chat) is
+// asked to show it in its pane (services.js, "yaori-settings-open-llm-activity"; Akane Chat checks that the message comes from
+// Heaven's Door), and this tab goes back to it as [Chats] does. A separate tab, or no Akane Chat page to show it in: LLM Activity
+// is started through Akane Chat (/api/admin/services, as the migration's D4C) and opened in a new tab from here.
+import { focusOpened, keepTab } from "../open-once.js"; // v0.8.19.125
+/** v0.8.19.157 (the hourglass while a server starts, everywhere): the tab shows it until AI Model Activity is there. */
+function waitInTab(tab, text) {
+    try { tab?.document.write(`<!doctype html><title>AI Model Activity</title><link rel="stylesheet" href="/ui-theme.css"><link rel="stylesheet" href="/settings/style.css"><body class="placeholder-tab"><div class="popup-waiting" role="status"><div class="popup-waiting-card"><span class="popup-waiting-glass" aria-hidden="true">⏳</span><span>${text.replace(/[<>&]/gu, "")}</span></div></div></body>`); } catch { /* the tab may already be elsewhere */ }
+}
+
+const MODE_KEY = "yaori.settings.llmActivity.mode";
+/** v0.8.19.138: how often the lamp of [Start] asks whether LLM Activity runs, while this page is seen. */
+export const LAMP_EVERY_MS = 10_000;
+/** v0.8.19.148: how soon the lamp asks again while it is red (LLM Activity runs without the Characters' names). */
+export const READY_EVERY_MS = 2000;
+const read = () => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } };
+const write = (value) => { try { localStorage.setItem(MODE_KEY, value); } catch { /* not kept */ } };
+
+export function installLlmActivity({ t, request, backToChat }) {
+    const $ = (selector) => document.querySelector(selector);
+    const mode = $("#llm-activity-mode"), button = $("#llm-activity-open"), result = $("#llm-activity-message");
+    const report = (text, error = false) => { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };
+    // v0.8.19.214: the chat page is the page around this one (Settings over the chat), else the one that opened this tab
+    const framingChat = () => (window.parent !== window ? window.parent : null);
+    const openingChat = () => { try { return window.opener && !window.opener.closed ? window.opener : null; } catch { return null; } };
+    const chatPage = () => framingChat() ?? openingChat();
+    mode.value = read() === "tab" ? "tab" : "inline";
+    // v0.8.19.125 (reset by an update): Akane Chat keeps the choice (config/settings.json); the browser's copy is shown until it answers
+    void request("/api/ui/llm-activity-mode").then((saved) => { if (saved?.mode === "inline" || saved?.mode === "tab") { mode.value = saved.mode; write(saved.mode); } }).catch(() => { /* the browser's copy stays */ });
+    mode.addEventListener("change", () => {
+        write(mode.value);
+        void request("/api/ui/llm-activity-mode", { method: "PUT", body: JSON.stringify({ mode: mode.value }) }).catch(() => { /* kept in the browser only */ });
+        // Akane Chat keeps its own choice too (its pane is closed for "a separate tab", and not opened again after a reload)
+        chatPage()?.postMessage({ type: "yaori-settings-llm-activity-mode", mode: mode.value }, "*");
+    });
+    /** v0.8.19.125: LLM Activity already open in a tab from here comes to the front. */
+    async function openTabOnce() { if (!focusOpened("llmActivity")) await openInTab(); }
+    async function openInTab() {
+        const tab = window.open("", "_blank");
+        keepTab("llmActivity", tab);
+        waitInTab(tab, t("tools.waiting")); // v0.8.19.157
+        button.disabled = true;
+        try {
+            let status = await request("/api/admin/services/llmActivity/start", { method: "POST", body: "{}" });
+            if (status.started || status.alreadyStarting) report(t("tools.starting", { name: "AI Model Activity" }));
+            for (let i = 0; !status.running && i < 120; i += 1) { await new Promise((resolve) => setTimeout(resolve, 1000)); status = (await request("/api/admin/services")).services.find((item) => item.id === "llmActivity") ?? status; }
+            if (!status.running || !status.url) { tab?.close(); report(t("tools.timeout", { name: "AI Model Activity" }), true); return; }
+            if (tab) tab.location.href = status.url; else window.open(status.url, "_blank");
+            button.classList.add("running"); // v0.8.19.138
+            report("");
+        } catch (error) { tab?.close(); report(t("tools.failed", { name: "AI Model Activity", message: error.message }), true); }
+        finally { button.disabled = false; }
+    }
+    /**
+     * v0.8.19.138: [Start]'s lamp: lit while LLM Activity runs (asked of Akane Chat, as the burger menu's); unlit when not or
+     * unknown. v0.8.19.148: red right after it is on, green (ready) once LLM Activity has the Characters' names; while red
+     * it is asked again shortly.
+     */
+    async function lamp() { showLamp(await llmActivityStatus()); }
+    async function llmActivityStatus() {
+        try { return (await request("/api/admin/services")).services.find((item) => item.id === "llmActivity") ?? null; } catch { return null; /* unknown: unlit */ }
+    }
+    let readyTimer = 0;
+    function showLamp(status) {
+        const running = Boolean(status?.running), ready = Boolean(status?.ready);
+        button.classList.toggle("running", running);
+        button.classList.toggle("ready", ready);
+        if (running && !ready && !readyTimer) readyTimer = setTimeout(() => { readyTimer = 0; void lamp(); }, READY_EVERY_MS);
+    }
+    void lamp();
+    setInterval(() => { if (document.visibilityState === "visible") void lamp(); }, LAMP_EVERY_MS);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void lamp(); });
+    window.addEventListener("focus", () => void lamp());
+    button.addEventListener("click", () => {
+        const chat = chatPage();
+        if (mode.value === "inline" && chat) {
+            chat.postMessage({ type: "yaori-settings-open-llm-activity" }, "*");
+            backToChat();
+            return;
+        }
+        void openTabOnce();
+    });
+}

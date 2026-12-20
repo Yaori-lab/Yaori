@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akane Chat</title>
+  <link rel="stylesheet" href="/ui-theme.css">
+  <script src="/ui-theme.js"></script><!-- v0.8.19.110: the light or dark mode before the page is drawn -->
+  <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="workspace" class="workspace">
+<main class="app">
+  <section id="talk-list-screen" class="screen active">
+    <header class="header list-header">
+      <div class="list-menu-wrap">
+        <button id="main-menu-toggle" class="menu-button" type="button" aria-controls="main-menu" data-i18n-title="talk.menu" data-i18n-aria-label="talk.menu">☰</button>
+        <div id="main-menu" class="main-menu" hidden>
+          <p id="api-key-setup-prompt" class="menu-setup-prompt" role="status" data-i18n="apiKey.setupPrompt" hidden></p>
+          <!-- v0.8.19.111 (the first start opens Settings, and the UI language has "Auto"): [UI language] and [Dark mode] are
+               in Settings only (they were here since 0.8.18.5 and 0.8.19.110) -->
+          <div class="menu-api-key">
+            <div class="menu-api-key-title" data-i18n="apiKey.title"></div>
+            <div class="menu-api-key-row">
+              <select id="api-key-provider" data-i18n-aria-label="apiKey.provider">
+                <option value="anthropic" data-i18n="characterEditor.apiKey.providers.anthropic"></option>
+                <option value="deepseek" data-i18n="characterEditor.apiKey.providers.deepseek"></option>
+                <option value="google" data-i18n="characterEditor.apiKey.providers.google"></option>
+                <option value="meta" data-i18n="characterEditor.apiKey.providers.meta"></option>
+                <option value="mistral" data-i18n="characterEditor.apiKey.providers.mistral"></option>
+                <option value="moonshot" data-i18n="characterEditor.apiKey.providers.moonshot"></option>
+                <option value="openai" data-i18n="characterEditor.apiKey.providers.openai"></option>
+                <option value="router" data-i18n="characterEditor.apiKey.providers.router"></option><!-- v0.8.19.219: an OpenAI-compatible router -->
+                <option value="sakana_payg" data-i18n="characterEditor.apiKey.providers.sakanaPayg"></option>
+                <option value="sakana_subscription" data-i18n="characterEditor.apiKey.providers.sakanaSubscription"></option>
+                <option value="xai" data-i18n="characterEditor.apiKey.providers.xai"></option>
+                <!-- v0.8.18.0: the Brave Search key (a local LLM's Web search) is set in the AI model's [Detailed settings]; the local LLMs follow (api-keys.js) -->
+              </select>
+              <button id="api-key-button" class="small-button" type="button"></button><button id="api-key-delete" class="small-button danger" type="button" data-i18n="common.delete"></button><!-- v0.8.19.129: the key of the chosen row is deleted here, no longer in the dialog -->
+            </div>
+            <div id="api-key-missing" class="form-note api-key-missing" aria-live="polite" hidden></div>
+            <div id="api-key-result" class="form-note" aria-live="polite" hidden></div>
+          </div>
+          <!-- v0.8.13.20: in the order a new user sets things up: language, (API key), who you are, who you talk with,
+               LLM Activity, then bringing data over from elsewhere. -->
+          <div id="user-select-field" class="menu-field"><label for="user-select" data-i18n="menu.userHeader"></label><div class="menu-pick-row"><select id="user-select"></select><button id="menu-add-user" class="small-button" type="button" data-i18n="common.add"></button><button id="menu-edit-user" class="small-button" type="button" data-i18n="common.edit"></button></div></div>
+          <div id="character-select-field" class="menu-field"><label for="menu-character-select" data-i18n="menu.characterHeader"></label><div class="menu-pick-row"><select id="menu-character-select"></select><button id="menu-add-character" type="button" class="small-button" data-i18n="common.add"></button><button id="menu-edit-character" class="small-button" type="button" data-i18n="common.edit"></button></div></div>
+          <!-- v0.8.19.111: the group chats after the Characters, with icons as the USERs' and the Characters'; edited and
+               added on Heaven's Door's Settings page (app.js renderGroupPicker, openGroupSettings) -->
+          <div id="group-select-field" class="menu-field"><label for="menu-group-select" data-i18n="menu.groupHeader"></label><div class="menu-pick-row"><select id="menu-group-select"></select><button id="menu-add-group" class="small-button" type="button" data-i18n="common.add"></button><button id="menu-edit-group" class="small-button" type="button" data-i18n="common.edit"></button></div></div><!-- v0.8.19.152: [+ Add] [Edit] in the three rows -->
+          <!-- v0.8.19.111: [Tools]: LLM Activity (shown where Settings says: in this page by default; services.js) and
+               [Compare AI models] (the Character chosen above; v0.8.19.107), side by side -->
+          <div id="menu-tools" class="menu-tools"><div class="menu-api-key-title" data-i18n="menu.toolsHeader"></div><div class="menu-tools-row menu-tools-pair"><button id="menu-llm-activity" type="button" class="ghost-button menu-tool" data-service="llmActivity" data-service-label="AI Model Activity">AI Model Activity</button><button id="menu-compare-character" type="button" class="ghost-button menu-tool" data-i18n="menu.compare"></button></div></div>
+          <!-- v0.8.19.26: LLM Activity moved to Heaven's Door's Settings page (after the default AI model); its field stays in
+               #settings-holders (hidden) for the pane's choice (llm-pane.js) and its opening (services.js, a message of the Settings page) -->
+          <!-- v0.8.19.23 (the window goes): [Talk with the image model] is gone; an image model is talked with as an image partner -->
+          <!-- v0.8.19.0 ([Move Characters from another system]; after a migration that succeeded once, or with five registered
+               Characters or more, the button is in Settings, as the API keys are): this block moves to #migration-settings-slot
+               (app.js placeMigration; /api/info migrationInSettings). -->
+          <div id="menu-migration" class="menu-tools">
+            <div class="menu-api-key-title" data-i18n="menu.migrationHeader"></div>
+            <!-- v0.8.18.5 (two buttons here and the choice again in the screen they open contradict each other): one
+                 button; SillyTavern or RisuAI is chosen in D4C (v0.8.15.133 had a second button opening it with RisuAI chosen). -->
+            <div class="menu-tools-row">
+              <button id="menu-migrate" type="button" class="ghost-button menu-tool menu-tool-wide" data-service-entry="d4c" data-i18n="menu.migrate"></button><!-- v0.8.19.157: D4C over the Settings page (app.js openMigrationInSettings) -->
+            </div>
+            <div id="tools-result" class="form-note" aria-live="polite" hidden></div>
+          </div>
+          <div class="main-menu-divider"></div>
+          <div class="menu-actions-row">
+            <button id="manage" class="menu-icon-action settings-menu-action" type="button" data-i18n-title="talk.manage" data-i18n-aria-label="talk.manage"><img class="settings-icon" src="/icons/settings-button.png" alt=""></button>
+            <!-- v0.8.19.225: the update (update-menu.js); its mark while a newer version is published -->
+            <button id="update-open" class="menu-icon-action update-menu-action" type="button" data-i18n-title="update.title" data-i18n-aria-label="update.title"><img class="update-icon" src="/icons/update-button.png" alt=""><span id="update-badge" class="speech-unread-badge" aria-hidden="true" hidden>!</span></button>
+            <button id="shutdown-open" class="menu-icon-action" type="button" data-i18n-title="talk.shutdown" data-i18n-aria-label="talk.shutdown"><img class="power-icon" src="/icons/power-button.png" alt=""></button>
+          </div>
+        </div>
+      </div>
+      <div id="app-version" class="status list-version">Akane Chat</div>
+    </header>
+    <div class="status split-status" id="split-status"></div>
+    <div id="talk-list" class="talk-list"></div>
+  </section>
+
+  <section id="chat-screen" class="screen chat-screen">
+    <header class="header chat-header">
+      <div class="chat-menu-wrap"><button id="chat-menu-toggle" class="menu-button" type="button" aria-controls="main-menu" data-i18n-title="talk.menu" data-i18n-aria-label="talk.menu">☰</button></div><!-- v0.8.19.110: the same menu, shown here (app.js) -->
+      <button id="back" class="back-button" type="button" data-i18n-title="common.backToTalks" data-i18n-aria-label="common.backToTalks">‹</button>
+      <div class="chat-heading"><h1 id="chat-title"></h1><div id="chat-status" class="status"></div></div>
+      <div class="chat-tools">
+        <button id="partner-icon-open" class="ghost-button chat-tool-button" type="button" data-i18n-title="userIcons.partnerButton" data-i18n-aria-label="userIcons.partnerButton" hidden>🖼</button><!-- v0.8.19.121: an image partner's own picture -->
+        <button id="conversation-language-open" class="ghost-button chat-tool-button" type="button" data-i18n-title="chatTimeZone.dialogTitle" data-i18n-aria-label="chatTimeZone.dialogTitle">🌐</button>
+        <button id="schedule-open" class="ghost-button chat-tool-button" type="button" data-i18n-title="schedule.title" data-i18n-aria-label="schedule.title">📅<span id="schedule-notification-badge" class="speech-unread-badge schedule-notification-badge" aria-hidden="true" hidden>!</span></button>
+        <button id="new-chat-open" class="ghost-button chat-tool-button" type="button" data-i18n-title="chat.newChat" data-i18n-aria-label="chat.newChat" hidden>＋</button>
+        <select id="chat-user-select" class="chat-user-select" data-i18n-title="common.user" data-i18n-aria-label="common.user"></select>
+      </div>
+    </header>
+    <section id="messages" class="messages" aria-live="polite"></section>
+    <div id="chat-waiting-note" class="chat-waiting-note status" hidden></div>
+    <div id="cyberization-bar" class="cyberization-bar" role="group" hidden><span id="cyberization-question"></span><div class="cyberization-actions"><button id="cyberization-yes" class="small-button primary" type="button" data-cyberization-answer="yes" data-i18n="chat.cyberizationYes"></button><button id="cyberization-no" class="ghost-button" type="button" data-cyberization-answer="no" data-i18n="chat.cyberizationNo"></button></div></div>
+    <div id="fork-consent-bar" class="cyberization-bar" role="group" hidden><span id="fork-consent-question"></span><div class="cyberization-actions"><button id="fork-consent-yes" class="small-button primary" type="button" data-fork-consent-answer="yes" data-i18n="chat.cyberizationYes"></button><button id="fork-consent-no" class="ghost-button" type="button" data-fork-consent-answer="no" data-i18n="chat.cyberizationNo"></button></div></div>
+    <div id="partner-references" class="partner-references" role="group" hidden><span data-i18n="imageChat.references"></span><div id="partner-reference-list" class="image-chat-reference-list"></div></div><!-- v0.8.19.23 (a reference image stays until [×]) -->
+    <!-- v0.8.19.237: a word with one Character during a group chat (side-chat.js): its 1:1 chat in a sheet over the composer -->
+    <section id="side-chat" class="side-chat" role="dialog" aria-modal="false" aria-labelledby="side-chat-title" hidden>
+      <header class="side-chat-header"><strong id="side-chat-title" class="side-chat-title"></strong><button class="ghost-button small-button side-chat-open-full" type="button" data-i18n="sideChat.openFull"></button><button class="ghost-button side-chat-close" type="button" data-i18n-title="sideChat.close" data-i18n-aria-label="sideChat.close">×</button></header>
+      <div class="side-chat-messages" aria-live="polite"></div>
+      <div class="side-chat-note status" hidden></div>
+      <form class="side-chat-form"><textarea class="side-chat-input" rows="1" data-i18n-placeholder="sideChat.placeholder" data-i18n-aria-label="sideChat.placeholder"></textarea><button class="send-button side-chat-send" type="submit" data-i18n="sideChat.send"></button></form>
+    </section>
+    <form id="composer" class="composer">
+      <div id="correction-bar" class="correction-bar" hidden><span id="correction-text"></span><button id="correction-cancel" class="small-button" type="button" data-i18n="chat.correctCancel"></button></div><!-- v0.8.23.65 (T193) -->
+      <div id="attachment-preview" class="attachment-preview" hidden><span id="attachment-preview-name"></span><button id="attachment-remove" class="attachment-remove" type="button" data-i18n-title="chat.removeAttachment" data-i18n-aria-label="chat.removeAttachment">×</button></div>
+      <button id="attach" class="attach-button" type="button" data-i18n-title="chat.attach" data-i18n-aria-label="chat.attach">📎</button>
+      <input id="attachment-input" type="file" hidden>
+      <button id="draw-attach" class="attach-button" type="button" data-i18n-title="imageChat.drawAttach" data-i18n-aria-label="imageChat.drawAttach">🎨</button><!-- v0.8.19.62: a picture drawn by an image model, to attach -->
+      <textarea id="input" rows="1" autocomplete="off"></textarea>
+      <button id="send" class="send-button" type="submit"></button>
+    </form>
+  </section>
+
+  <!-- v0.8.19.9 (the reorganization, its second step): Settings is Heaven's Door's page (/settings/), opened by the gear; Akane Chat
+       has no Settings screen. The API key picker and the migration block still move out of the menu once they are done
+       (api-keys.js place, app.js placeMigration): they are kept here, not shown. -->
+  <div id="settings-holders" hidden><div id="api-key-settings-slot"></div><div id="migration-settings-slot"></div>
+    <div id="llm-activity-field" class="menu-field"><span>AI Model Activity</span><div class="menu-tool-pair"><select id="llm-activity-mode" class="menu-tool-mode" data-service-entry="llmActivity" data-i18n-title="tools.llmModeLabel" data-i18n-aria-label="tools.llmModeLabel" hidden><option value="inline" data-i18n="tools.llmInline"></option><option value="tab" data-i18n="tools.llmTab"></option></select><button type="button" class="ghost-button menu-tool" data-service="llmActivity" data-service-label="LLM Activity" data-i18n="menu.open"></button></div></div>
+  </div>
+
+  <section id="shutdown-screen" class="screen shutdown-screen"><div class="shutdown-page"><div class="shutdown-page-icon">⏻</div><h1 id="shutdown-screen-title"></h1><p id="shutdown-screen-message"></p></div></section>
+</main>
+<div id="llm-splitter" class="llm-splitter" role="separator" tabindex="0" aria-valuemin="15" aria-valuemax="85" data-i18n-aria-label="tools.llmResize" data-i18n-title="tools.llmResize" hidden></div>
+<aside id="llm-pane" class="llm-pane" hidden><iframe id="llm-frame" title="AI Model Activity" src="about:blank" referrerpolicy="no-referrer" allow="clipboard-write"></iframe></aside>
+</div>
+
+<!-- v0.8.15.170: a PNG attachment at full size. v0.8.19.8: a picture an image model made shows the prompt given to it
+     under the picture (a portrait screen) or beside it (a landscape one), to be selected and copied (app.js openImage). -->
+<dialog id="image-dialog" class="image-dialog" aria-label="Picture" data-i18n-aria-label="chat.imageDialog"><div class="image-dialog-body"><figure><img id="image-dialog-img" alt=""><figcaption id="image-dialog-name"></figcaption></figure>
+  <aside id="image-dialog-prompt" class="image-prompt" hidden>
+    <div class="image-prompt-title"><h3 data-i18n="imageChat.promptTitle"></h3><button id="image-prompt-copy" type="button" class="small-button" data-i18n="imageChat.copy"></button></div>
+    <p id="image-prompt-edited" class="form-note" data-i18n="imageChat.edited" hidden></p>
+    <textarea id="image-prompt-text" readonly rows="8"></textarea>
+    <div id="image-prompt-revised-block" hidden><h4 data-i18n="imageChat.revised"></h4><textarea id="image-prompt-revised" readonly rows="4"></textarea></div>
+    <h4 data-i18n="imageChat.details"></h4>
+    <pre id="image-prompt-details"></pre>
+    <p id="image-prompt-status" class="form-note" role="status"></p>
+  </aside></div></dialog>
+<!-- v0.8.19.0 (Settings has no [+ Revive]): the list of the BANned Characters and the confirmation of a
+     revival (v0.8.18.0, character-revival.js) are gone; Heaven's Door's [Wake up] asks and brings a BANned Character back. -->
+<dialog id="conversation-language-dialog" class="editor-dialog">
+  <form id="conversation-language-form" class="editor-form"><h2 data-i18n="chatTimeZone.dialogTitle"></h2><p id="conversation-language-chat" class="form-note"></p><p class="form-note" data-i18n="conversationLanguage.note"></p>
+    <!-- v0.8.18.5 ([Mode] and [Language] are one [Conversation language], [Auto] first and the default): "" is the automatic mode. -->
+    <label><span data-i18n="conversationLanguage.title"></span><select id="conversation-language-tag"></select></label>
+    <p id="conversation-language-resolved" class="form-note"></p><div id="conversation-language-error" class="dialog-message" hidden></div>
+    <!-- v0.8.18.0: the time zone, for all chats (default) or for this chat only (chat-time-zone.js). v0.8.22.69: on one line, the
+         time zone left and where it holds right (the scope's name is its spoken name) -->
+    <label><span data-i18n="common.timeZone"></span><span class="time-zone-row"><select id="chat-time-zone"></select><select id="chat-time-zone-scope" data-i18n-title="chatTimeZone.scope" data-i18n-aria-label="chatTimeZone.scope"><option value="all" data-i18n="chatTimeZone.all"></option><option value="chat" data-i18n="chatTimeZone.chat"></option></select></span></label>
+    <p id="chat-time-zone-note" class="form-note" hidden></p><div id="chat-time-zone-error" class="dialog-message" hidden></div>
+    <!-- v0.8.22.69: the chat's lorebook, from here (until 0.8.22.68 its own 📖 among the chat's tools); its dialog as before (chat-lorebook.js) -->
+    <!-- v0.8.22.70 (the request: [Edit the lorebook] at the left, under the line): the count on the line, the button under it -->
+    <div class="chat-lorebook-row"><span data-i18n="lorebook.title"></span><span id="lorebook-summary" class="form-note"></span></div>
+    <div><button id="lorebook-open" type="button" class="ghost-button" data-i18n="lorebook.open"></button></div>
+    <div class="dialog-actions"><button type="button" class="ghost-button" data-close-dialog="conversation-language-dialog" data-i18n="common.cancel"></button><button id="conversation-language-save" type="submit" class="small-button primary" data-i18n="common.save"></button></div>
+  </form>
+</dialog>
+
+<!-- v0.8.19.62: [🎨] of a Character's chat: the USER's prompt drawn by an image model, seen, then attached. -->
+<dialog id="draw-dialog" class="editor-dialog draw-dialog">
+  <form id="draw-form" class="editor-form"><div class="draw-title"><h2 data-i18n="imageChat.drawAttach"></h2><label class="hints-toggle"><input id="draw-show-hints" type="checkbox"><span data-i18n="characterEditor.character.showHints"></span></label></div><p class="form-note" data-i18n="imageChat.drawAttachNote"></p>
+    <label><span data-i18n="imageChat.model"></span><select id="draw-model"></select></label>
+    <label><span data-i18n="imageChat.prompt"></span><textarea id="draw-prompt" rows="4" data-i18n-placeholder="imageChat.promptPlaceholder"></textarea></label>
+    <!-- v0.8.19.70: this picture's size, and an image server's steps, CFG scale, seed and negative prompt (empty: the image model's [Detailed settings]) -->
+    <fieldset class="image-size-fields"><label><span data-i18n="imageChat.width"></span><input id="draw-width" type="number" min="64" max="2048" step="1" inputmode="numeric"></label><label><span data-i18n="imageChat.height"></span><input id="draw-height" type="number" min="64" max="2048" step="1" inputmode="numeric"></label></fieldset>
+    <p id="draw-size-note" class="form-note draw-hint"></p>
+    <div id="draw-local" class="draw-local">
+      <div class="draw-size"><label><span data-i18n="imageChat.steps"></span><input id="draw-steps" type="number" min="1" max="150" step="1" inputmode="numeric"></label><label><span data-i18n="imageChat.cfgScale"></span><input id="draw-cfg" type="number" min="0" max="30" step="0.1" inputmode="decimal"></label><label><span data-i18n="imageChat.seed"></span><input id="draw-seed" type="number" min="0" step="1" inputmode="numeric"></label></div>
+      <p class="form-note draw-hint" data-i18n="imageChat.localNote"></p>
+      <label><span data-i18n="imageChat.negativePrompt"></span><textarea id="draw-negative" rows="2"></textarea></label>
+      <p class="form-note draw-hint" data-i18n="imageChat.negativeNote"></p>
+    </div>
+    <p id="draw-status" class="form-note" aria-live="polite"></p>
+    <figure id="draw-preview" class="draw-preview" hidden><img id="draw-preview-img" alt=""></figure>
+    <div class="dialog-actions"><button type="button" class="ghost-button" data-close-dialog="draw-dialog" data-i18n="imageChat.close"></button><button id="draw-run" type="submit" class="small-button" data-i18n="imageChat.draw"></button><button id="draw-use" type="button" class="small-button primary" data-i18n="imageChat.attach" disabled></button></div>
+  </form>
+</dialog>
+<dialog id="schedule-dialog" class="editor-dialog schedule-dialog">
+  <form id="schedule-form" class="editor-form"><h2 data-i18n="schedule.title"></h2><p id="schedule-chat" class="form-note"></p><p class="form-note" data-i18n="schedule.note"></p>
+    <section id="schedule-notices" class="schedule-notices" hidden><strong data-i18n="schedule.notifications"></strong><div id="schedule-notices-list"></div></section>
+    <section id="schedule-calendar-view" class="schedule-calendar-view">
+      <div class="schedule-month-bar"><button id="schedule-prev-month" type="button" class="ghost-button schedule-nav" data-i18n-title="schedule.prevMonth" data-i18n-aria-label="schedule.prevMonth">‹</button><h3 id="schedule-month-label" class="schedule-month-label" aria-live="polite"></h3><button id="schedule-next-month" type="button" class="ghost-button schedule-nav" data-i18n-title="schedule.nextMonth" data-i18n-aria-label="schedule.nextMonth">›</button><button id="schedule-today" type="button" class="ghost-button" data-i18n="schedule.today"></button></div>
+      <div id="schedule-calendar" class="schedule-calendar" role="grid"></div>
+    </section>
+    <section id="schedule-day-view" class="schedule-day-view" hidden>
+      <div class="schedule-day-bar"><button id="schedule-back" type="button" class="ghost-button" data-i18n="schedule.backToCalendar"></button><h3 id="schedule-day-label" class="schedule-day-label"></h3></div>
+      <div id="schedule-list"></div>
+      <label><span data-i18n="schedule.time"></span><input id="schedule-time" type="time" step="60" required></label>
+      <p id="schedule-zone" class="form-note"></p><label><span data-i18n="schedule.summary"></span><input id="schedule-summary" type="text" required></label>
+      <label><span data-i18n="schedule.repeat"></span><select id="schedule-repeat"><option value="none" data-i18n="schedule.repeatNone"></option><option value="daily" data-i18n="schedule.repeatDaily"></option><option value="weekly" data-i18n="schedule.repeatWeekly"></option><option value="monthly" data-i18n="schedule.repeatMonthly"></option></select></label>
+      <div id="schedule-repeat-options" class="schedule-repeat-options" hidden>
+        <label><span data-i18n="schedule.interval"></span><span class="schedule-interval"><input id="schedule-interval" type="number" min="1" max="99" step="1" value="1"><span id="schedule-interval-unit" class="form-note"></span></span></label>
+        <div id="schedule-weekdays-row" hidden><span data-i18n="schedule.weekdays"></span><div id="schedule-weekdays" class="schedule-weekdays"></div></div>
+        <label id="schedule-monthly-row" hidden><span data-i18n="schedule.monthlyOn"></span><select id="schedule-monthly-mode"><option value="date"></option><option value="weekday"></option></select></label>
+        <label><span data-i18n="schedule.until"></span><input id="schedule-until" type="date"></label>
+        <p class="form-note" data-i18n="schedule.repeatNote"></p>
+      </div>
+    </section>
+    <button id="schedule-refresh" type="button" class="ghost-button" data-i18n="schedule.refresh"></button><p id="schedule-changed" class="form-note" data-i18n="schedule.changed" hidden></p>
+    <div id="schedule-error" class="dialog-message" hidden></div>
+    <div class="dialog-actions"><button type="button" class="ghost-button" data-close-dialog="schedule-dialog" data-i18n="common.close"></button><button id="schedule-reset" type="button" class="ghost-button" data-i18n="common.cancel" hidden></button><button id="schedule-save" type="submit" class="small-button primary" data-i18n="common.add" hidden></button></div>
+  </form>
+</dialog>
+
+<!-- v0.8.19.238: a chat's lorebook (chat-lorebook.js); the entries are saved whole. v0.8.22.69: opened from the 🌐 dialog, over it -->
+<dialog id="lorebook-dialog" class="editor-dialog lorebook-dialog">
+  <form id="lorebook-form" class="editor-form"><h2 data-i18n="lorebook.title"></h2><p id="lorebook-chat" class="form-note"></p><p class="form-note" data-i18n="lorebook.note"></p>
+    <div class="lorebook-tools"><button id="lorebook-add" type="button" class="ghost-button" data-i18n="lorebook.add"></button><button id="lorebook-import" type="button" class="ghost-button" data-i18n="lorebook.import"></button><input id="lorebook-file" type="file" accept="application/json,.json" hidden></div>
+    <p class="form-note" data-i18n="lorebook.importNote"></p>
+    <p id="lorebook-status" class="form-note" hidden></p>
+    <div id="lorebook-list" class="lorebook-list"></div>
+    <div id="lorebook-error" class="dialog-message" hidden></div>
+    <div class="dialog-actions"><button type="button" class="ghost-button" data-close-dialog="lorebook-dialog" data-i18n="common.close"></button><button id="lorebook-save" type="submit" class="small-button primary" data-i18n="common.save"></button></div>
+  </form>
+</dialog>
+
+<!-- v0.8.19.225: the update icon's window (update-menu.js): the version here and the latest one; [Update] starts the Launcher's update -->
+<dialog id="update-dialog" class="editor-dialog"><form class="editor-form" method="dialog"><h2 data-i18n="update.title"></h2>
+<p id="update-dialog-text"></p>
+<p class="form-note" data-i18n="update.note"></p>
+<p id="update-dialog-checked" class="form-note"></p>
+<p id="update-dialog-message" class="form-message error" hidden></p>
+<div class="dialog-actions"><button id="update-check" type="button" class="ghost-button" data-i18n="update.checkAgain"></button><span class="dialog-action-spacer"></span><button type="button" class="ghost-button" data-close-dialog="update-dialog" data-i18n="common.close"></button><button id="update-run" type="button" class="small-button primary" data-i18n="update.run"></button></div></form></dialog>
+<dialog id="shutdown-dialog" class="editor-dialog shutdown-dialog"><form id="shutdown-form" class="editor-form"><h2 data-i18n="shutdown.title"></h2><p data-i18n="shutdown.confirm"></p>
+<div class="shutdown-choices">
+<button id="shutdown-all" type="submit" value="all" class="small-button danger shutdown-choice" autofocus><strong data-i18n="shutdown.all"></strong><span data-i18n="shutdown.allNote"></span></button>
+<button id="shutdown-chat-only" type="submit" value="chat" class="ghost-button shutdown-choice"><strong data-i18n="shutdown.chatOnly"></strong><span data-i18n="shutdown.chatOnlyNote"></span></button>
+</div>
+<p id="shutdown-dialog-message" class="form-message error" hidden></p>
+<div class="dialog-actions"><button id="shutdown-cancel" type="button" class="ghost-button" data-close-dialog="shutdown-dialog" data-i18n="shutdown.cancel"></button></div></form></dialog>
+
+<!-- v0.8.18.5 (the window follows the UI guideline and has every local server): the setup of servers/local as a dialog, with its words (local-servers.js). v0.8.18.0 had the
+     setup panel of one local LLM here. -->
+<dialog id="local-servers-dialog" class="editor-dialog wide-dialog local-servers-dialog"><div id="local-servers-body" class="editor-form"></div></dialog>
+<dialog id="partner-icon-dialog" class="editor-dialog"><form class="editor-form" method="dialog"><h2 id="partner-icon-title"></h2><div id="partner-icon-rows"></div>
+  <div class="dialog-actions"><span class="dialog-action-spacer"></span><button type="button" class="ghost-button" data-close-dialog="partner-icon-dialog" data-i18n="common.close"></button></div></form></dialog>
+<dialog id="api-key-dialog" class="editor-dialog"><form id="api-key-form" class="editor-form"><h2 data-i18n="apiKey.title"></h2>
+  <div id="api-key-dialog-provider" class="form-note"></div>
+  <label><span data-i18n="apiKey.value"></span><input id="api-key-value" type="password" autocomplete="new-password" maxlength="4096" data-i18n-placeholder="apiKey.placeholder"></label>
+  <p class="form-note" data-i18n="apiKey.note"></p>
+  <div id="api-key-dialog-message" class="dialog-message" hidden></div>
+  <div class="dialog-actions"><button type="button" class="ghost-button" data-close-dialog="api-key-dialog" data-i18n="common.cancel"></button><button id="api-key-save" type="submit" class="small-button primary" data-i18n="common.save"></button></div>
+</form></dialog>
+<!-- v0.8.19.129: the add / edit look (UI-GUIDELINES 4.5): [Show descriptions] [Cancel] [Add or Save] at the top right and the bottom right; Name | Sex / gender | Date of birth in one row as the Character's editor; [User image] at the bottom left -->
+<dialog id="user-dialog" class="editor-dialog wide-dialog"><form id="user-form" class="editor-form"><div class="dialog-title-row"><h2 id="user-dialog-title"></h2><label class="hints-toggle dialog-hints"><input id="user-show-hints" type="checkbox" data-hints-switch><span data-i18n="characterEditor.character.showHints"></span></label><div class="dialog-actions dialog-actions-top"><button type="button" class="ghost-button" data-close-dialog="user-dialog" data-i18n="common.cancel"></button><button type="submit" class="small-button primary" data-dialog-submit data-i18n="common.save"></button></div></div><input id="user-original-id" type="hidden">
+  <label id="user-id-field" hidden><span data-i18n="common.id"></span><input id="user-id" maxlength="64"></label><div class="form-grid identity-grid user-identity-grid"><label><span class="field-title"><span data-i18n="common.name"></span><span class="required-mark" aria-hidden="true">*</span></span><input id="user-name" required maxlength="80"></label><label><span data-i18n="user.sexLabel"></span><select id="user-sex"><option value="" data-i18n="user.sexUnspecified"></option><option value="male" data-i18n="user.male"></option><option value="female" data-i18n="user.female"></option><option value="diverse" data-i18n="user.diverse"></option></select></label><label><span data-i18n="common.birthDate"></span><input id="user-birth-date" type="date"></label></div>
+  <p class="form-note" data-i18n="user.identityHint"></p><!-- v0.8.19.130: what the Characters are told, with [Show descriptions] -->
+  <label><span data-i18n="user.profileLabel"></span><textarea id="user-profile" rows="4" data-i18n-placeholder="user.profilePlaceholder"></textarea></label><p class="form-note" data-i18n="user.profileHint"></p><div id="user-dialog-message" class="dialog-message" hidden></div>
+  <div class="dialog-actions"><span class="user-image-box"><input id="user-image-file" type="file" accept="image/png,.png" hidden><button id="user-image-choose" type="button" class="ghost-button" data-i18n="user.imageButton"></button><span id="user-image-name" class="user-image-name"></span></span><button type="button" class="ghost-button" data-close-dialog="user-dialog" data-i18n="common.cancel"></button><button type="submit" class="small-button primary" data-dialog-submit data-i18n="common.save"></button></div>
+</form></dialog>
+
+
+<!-- v0.8.19.136: Akane Chat's own "+ Add" dialog (#character-dialog, character-editor.js) and its SNS settings dialog
+     (#venue-dialog, venue-editor.js) are gone: [+ Add] and [Edit] open Heaven's Door's pages (v0.8.19.130). -->
+<script type="module" src="/app.js"></script>
+</body>
+</html>

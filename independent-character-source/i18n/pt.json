@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Falha] Não consigo mais ler o registro deste chat. É preciso que um engenheiro de sistemas verifique.",
+  "heldBackReason": "Deixei de fazer um comentário que não combinava com o momento.",
+  "recallWording": {
+    "personFrame": "Quadro da pessoa atual: nome={name}, data de nascimento={birthDate}. Entre as memórias relacionadas ao assunto atual, priorize as experiências e a continuidade da relação compartilhadas com esta pessoa. Se a mensagem atual falar explicitamente de outra pessoa, recorde normalmente também as memórias sobre essa outra pessoa. Não reinterprete experiências com outra pessoa como experiências do próprio participante atual.",
+    "identityUncertain": "Há dúvida sobre a identidade da pessoa. O interlocutor atual é “{current}”. Há histórico com uma pessoa de mesmo nome, mas de outro perfil: “{conflicts}”. Priorize recordar episódios ligados a acontecimentos concretos, relações, promessas, lugares e à continuidade emocional que este personagem compartilhou com o interlocutor. O simples fato de o interlocutor conhecer algo não prova que ele seja essa pessoa.",
+    "additionalPurpose": "Objetivo adicional da recordação",
+    "omitted": "Parte central da consulta de busca do LongMemory omitida",
+    "listSeparator": ", "
+  }
+}

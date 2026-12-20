@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "描いています…",
+    "drawn": "{label}：{w}×{h}（{s} 秒）",
+    "failed": "描けませんでした：{message}",
+    "noPrompt": "描く内容を文で送ってください（添付した画像は基準画像になります）。",
+    "cut": "Akane Chat が止まったので、この絵は描けませんでした。もう一度送ってください。"
+  }
+}

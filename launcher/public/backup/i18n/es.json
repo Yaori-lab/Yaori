@@ -1,0 +1,36 @@
+{
+    "title": "Copia de seguridad",
+    "note": "Aunque cierre esta pantalla, la copia de seguridad continúa. El resultado también aparece en \"Copia de seguridad\" en la página de configuración.",
+    "stages": {
+        "starting-page": "Preparando…",
+        "preparing": "Preparando (contando los archivos y comprobando el espacio libre del destino)…",
+        "stopping": "Deteniendo el chat, los personajes, Heaven's Door y D4C…",
+        "copying": "Copiando…",
+        "pruning": "Eliminando las copias de seguridad programadas antiguas…",
+        "restarting": "Reiniciando…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} archivos)",
+    "elapsed": "Transcurrido: {time}",
+    "done": "La copia de seguridad se completó.",
+    "failed": "No se pudo hacer la copia de seguridad.",
+    "savedTo": "Destino: {path}",
+    "removedOld": "Se eliminaron {count} copias de seguridad programadas antiguas.",
+    "removedPartial": "Se eliminó la carpeta copiada a medias.",
+    "restartFailed": "No se pudieron reiniciar: {names}. Inícielos con start-all.",
+    "back": "Volver a la configuración",
+    "errors": {
+        "noFolder": "No se ha configurado el destino de la copia de seguridad. Elíjalo con [Configurar] en \"Copia de seguridad\" en la página de configuración.",
+        "folderRelative": "Indique el destino como ruta completa: {path}",
+        "folderInside": "El destino debe estar fuera de la carpeta de Yaori: {path}",
+        "folderMissing": "No se encuentra la carpeta de destino. Compruebe que la unidad externa esté conectada: {path}",
+        "noSpace": "No hay suficiente espacio libre en la unidad de destino (se necesitan {needed}, libres {free}). Elimine archivos innecesarios o copias de seguridad antiguas, o elija otro destino: {path}",
+        "noSpaceDuring": "La unidad de destino se llenó durante la copia (libres {free}). Libere espacio o elija otro destino: {path}",
+        "noPermission": "No hay permiso de lectura o escritura: {path}",
+        "busy": "Hay un archivo que está usando otro programa. Cierre ese programa y vuelva a intentarlo: {path}",
+        "pathTooLong": "La ruta es demasiado larga para el destino. Use un destino con una ruta corta (p. ej., D:\\Backup): {path}",
+        "ioError": "Falló la lectura o escritura en la unidad (puede que la unidad esté averiada o se haya desconectado): {path}",
+        "exists": "Ya existe una copia de seguridad con el mismo nombre: {path}",
+        "notStopped": "No se ha copiado nada porque algo no se detuvo: {which}",
+        "other": "Error inesperado: {detail}"
+    }
+}

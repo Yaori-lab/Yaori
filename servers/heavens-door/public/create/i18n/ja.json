@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "検索拡張（RAG / Lorebook）",
+    "add": "＋ファイルを追加",
+    "hint": "このキャラが答えるときに使う資料です（作成時は5つまで）。PDF は、キャラが最初に起動したときに、PDF を読める自分の AIモデル（Claude・GPT・Gemini）で読みます（読むまでは検索で入れる資料です）。「毎回まるごと入れる」にチェックした資料は毎回全文をプロンプトの先頭に入れ（Claude・GPT のプロンプトキャッシュが効きます）、チェックしない資料は会話に関係する部分だけを検索して入れます（文字の一致で探し、AIモデルの［詳細設定］で Embedding モデルを選んでいれば意味でも探します）。毎回入れる資料の合計は、AIモデルとフォールバック先のうち最も小さいコンテキストの3割までです。作成後は、キャラの編集（AI と Synthetic）か Heaven's Door（どの種別でも）で追加・削除できます。",
+    "always": "毎回まるごと入れる",
+    "remove": "削除",
+    "none": "資料はありません。",
+    "usage": "毎回入れる資料: 約{used}トークン / 上限 約{limit}トークン",
+    "addedAsSearch": "{name} は毎回まるごと入れると上限を超えるため、検索で入れる資料として追加しました。",
+    "movedToSearch": "選んだ AIモデルでは毎回まるごと入れると上限を超えるため、{names} を検索で入れる資料にしました。",
+    "error": {
+      "ragOnlyText": "追加できるのはテキスト（.txt）、Markdown（.md）、PDF（.pdf）だけです。",
+      "ragTooLarge": "毎回まるごと入れる資料の合計が上限を超えます。チェックを外して検索で入れるか、資料を小さくしてください。",
+      "ragTooMany": "作成時に追加できる資料は{max}つまでです。それ以上は作成後に Heaven's Door で追加してください。"
+    },
+    "pdfUnread": "PDF・キャラが起動したときに読みます",
+    "pdfAdded": "{name} を検索で入れる資料として追加しました。キャラが最初に起動したときに AIモデルで読みます。"
+  },
+  "app": {
+    "name": "キャラの追加",
+    "subtitle": "新しいキャラに生命を吹き込む",
+    "intro": "新しいキャラを作成します。作成したキャラは Akane Chat に登録され、すぐに起動します。",
+    "chatNotRunning": "Akane Chat が起動していません。Yaori を起動（start-all.cmd）してから作成してください。"
+  },
+  "form": {
+    "chooseCard": "キャラカードから作成",
+    "clearCard": "キャラカードを外す",
+    "fromCardHint": "キャラカード（PNG）を選ぶと読み込みます。Yaori のキャラカードなら、生年月日・種別・AIモデル・認知と記憶などの設定もすべて引き継ぎます。SillyTavern や RisuAI のキャラカードなら、名前・性格・本文・最初の挨拶を読み込みます。画像とキャラカードのほかの項目もそのまま引き継ぎます。",
+    "cardLoaded": "{file} を読み込みました（{name}）",
+    "cardLoadedYaori": "{file} を読み込みました（{name}・Yaori のキャラカード。設定もすべて引き継ぎます）",
+    "cardInvalid": "{file} はキャラカードではありません。",
+    "typeFixedHint": "種別は作成時に選びます。作成後は Heaven's Door で男・女・🌈間の変更と男・女・🌈からの電脳化が出来ます。未設定は人間として扱います（作成後に Heaven's Door で男・女・🌈に一度だけ決められます）。",
+    "imageHint": "画像を選ばない場合は、キャラカードの画像（キャラカードがなければデフォルト画像）を使います。",
+    "descriptionNote": "新しいキャラのキャラカードのプロフィール（description）になります。作成後も編集できます。",
+    "imageChosen": "選んだ画像を使います（{file}）。",
+    "chooseImage": "画像を変更",
+    "clearImage": "画像を外す",
+    "imagePreview": "選んだ画像",
+    "create": "追加"
+  },
+  "status": {
+    "creating": "{name} を作成しています…",
+    "waiting": "{name} を起動し、キャラカードを作成しています…",
+    "created": "{name} を追加しました。",
+    "startFailed": "{name} は登録されましたが、自動起動できませんでした: {message} independent-characters\\{id}\\start.cmd から起動してください。",
+    "startTimeout": "{name} は登録されましたが、まだ接続されていません。キャラのウィンドウを確認してください。",
+    "failed": "作成できませんでした: {message}",
+    "nothingChanged": "何も作成していません。"
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat が起動していません。",
+    "chatRefused": "Akane Chat がキャラを登録しませんでした: {message}",
+    "chatUncertain": "Akane Chat から応答がなく、キャラを登録できたかどうかを確かめられませんでした。キャラのフォルダは残しています。Akane Chat が動いていることを確かめてから、キャラの一覧を見てください。一覧にあれば作成できています。無ければ、次にキャラを追加・フォークするときに、残ったフォルダを片付けます。",
+    "busy": "別のキャラを作成中です。",
+    "idInUse": "ID {id} のキャラが今います。",
+    "sourceMissing": "インストール済みの IC-Source が見つかりません。deploy で Yaori を更新してください。",
+    "sourceVersion": "IC-Source（v{source}）が「キャラの追加」（v{version}）と同じ版ではありません。deploy で Yaori を更新してください。",
+    "sourceIncomplete": "IC-Source に {file} がありません。deploy で Yaori を更新してください。",
+    "modelUnavailable": "AIモデル {model} はこのキャラでは使えません（APIキーがない、プロバイダが無効、または不明なモデル）。別のモデルを選んでください。",
+    "localModelUrl": "ローカル LLM {model} にサーバの URL がありません。AIモデルの［詳細設定］の URL の欄に入れてから、もう一度作成してください。",
+    "invalidSettings": "設定が正しくありません: {message}",
+    "idReserved": "ID「{id}」は Windows が予約している名前（CON・PRN・AUX・NUL・COM0〜9・LPT0〜9）なので使えません。別の ID にしてください。",
+    "not_target": "この停止の依頼は別のプログラム宛てでした。"
+  },
+  "migration": {
+    "blocked": "移行中は操作できません。SillyTavern からの移行（D4C）が終わるか止まるまで、この画面では変更できません。"
+  },
+  "shutdown": {
+    "button": "終了",
+    "progressTitle": "「キャラの追加」を終了中です…",
+    "progressMessage": "キャラ作成の途中なら、終えてから終了します。",
+    "doneTitle": "「キャラの追加」を終了しました。",
+    "doneMessage": "このタブを閉じてください。",
+    "failed": "終了できませんでした: {message}"
+  },
+  "server": {
+    "down": "「{name}」のサーバが止まっているため、再起動します。",
+    "restarted": "「{name}」のサーバが止まっていたため、再起動しました。状態を確かめてから、もう一度操作してください。",
+    "chatDown": "「{name}」のサーバが止まっていますが、Akane Chat も止まっているため再起動できません。Akane Chat を起動すると、自動で再起動します。",
+    "restartFailed": "「{name}」を再起動できませんでした: {message}",
+    "restartTimeout": "「{name}」の再起動を待っていますが、まだ応答がありません。引き続き確認します。",
+    "notDone": "「{name}」のサーバが止まっていたため、何も行っていません。"
+  }
+}

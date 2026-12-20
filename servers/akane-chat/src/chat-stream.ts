@@ -1,0 +1,90 @@
+// v0.8.10.9: live speech from a Character (speech.* frames, in memory only) shown in the browser as it is typed.
+// Frames come from another process and are untrusted: only plain text is relayed (never the Character's HTML),
+// the speaker is always the sending instance, and every field is type-checked (the short ones bounded; the text is whole:
+// v0.8.22.108, T87 — until then it was cut at 256 Ki characters while it was typed).
+
+export type ChatStreamEvent = {
+    type: "start" | "delta" | "presentation" | "retry" | "error" | "cancel";
+    speakerId: string; speakerName: string; generationId: string;
+    /** Speech text so far (presentation), the added text (delta), or the error message (error). */
+    text: string; revealed: number; mode: string; timestamp: string;
+    /** v0.8.13.56: how many times the typed text was taken back (erased to fix it); a higher edit may show less. */
+    edit?: number;
+    /** v0.8.23.18 (T130), error only: the AI service refused the remark for its content (the screen says so, not the service's message). */
+    refused?: true;
+};
+
+const MAX_PRESENTATIONS = 64;
+const FRAME_TYPES: Record<string, ChatStreamEvent["type"]> = {
+    "speech.start": "start", "speech.delta": "delta", "speech.presentation": "presentation",
+    "speech.retry": "retry", "speech.error": "error", "speech.cancel": "cancel",
+};
+const shortText = (value: unknown, max: number): string => typeof value === "string" ? value.slice(0, max) : "";
+const wholeText = (value: unknown): string => typeof value === "string" ? value : "";
+
+/** Maps a speech.* frame to the browser's chat-stream event, or null when the frame is not usable. */
+export function speechStreamEvent(instanceId: string, frameType: string, envelope: { occurredAt?: unknown; payload?: unknown }, registeredName?: string): ChatStreamEvent | null {
+    const type = FRAME_TYPES[frameType];
+    const payload = envelope.payload && typeof envelope.payload === "object" ? envelope.payload as Record<string, unknown> : {};
+    const generationId = shortText(payload.generationId, 200);
+    if (!type || !generationId) return null;
+    const timestamp = shortText(type === "start" ? payload.processingStartedAt : envelope.occurredAt, 64) || new Date().toISOString();
+    return {
+        type, speakerId: instanceId, generationId, timestamp,
+        speakerName: shortText(payload.speakerName, 200).trim() || registeredName || instanceId,
+        text: wholeText(type === "error" ? payload.message : payload.text),
+        revealed: frameRevealed(payload),
+        mode: shortText(payload.mode, 20),
+        ...frameEdit(type, payload),
+        ...(type === "error" && payload.refused === true ? { refused: true as const } : {}),
+    };
+}
+/** How much of the text is revealed (a whole number of 0 or more; 0 otherwise). */
+function frameRevealed(payload: Record<string, unknown>): number {
+    return Number.isSafeInteger(payload.revealed) && Number(payload.revealed) >= 0 ? Number(payload.revealed) : 0;
+}
+/** v0.8.13.56: a presentation's edit count (1 to 1000), when it has one. */
+function frameEdit(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { edit?: number } {
+    return type === "presentation" && Number.isSafeInteger(payload.edit) && Number(payload.edit) > 0 && Number(payload.edit) <= 1000 ? { edit: Number(payload.edit) } : {};
+}
+
+/** The text of a speech after a frame: `same` is the speech so far when the frame is of the same speech. */
+function textAfter(event: ChatStreamEvent, same: ChatStreamEvent | undefined): string {
+    if (event.type === "presentation") return event.text;
+    if (event.type === "delta") return (same ? same.text : "") + event.text;
+    return event.type === "retry" || !same ? "" : same.text;
+}
+
+/** The latest in-progress speech per chat and Character, so a reloaded page can show it again. */
+export class SpeechPresentations {
+    private readonly items = new Map<string, ChatStreamEvent & { chatId: string }>();
+    record(chatId: string, event: ChatStreamEvent): void {
+        const key = `${chatId}\u0000${event.speakerId}`;
+        const current = this.items.get(key);
+        if (event.type === "error" || event.type === "cancel") { if (current?.generationId === event.generationId) this.items.delete(key); return; }
+        const same = current?.generationId === event.generationId ? current : undefined;
+        this.items.delete(key);
+        // The name and start time come from speech.start; later frames of the same speech do not carry them.
+        this.items.set(key, { ...event, chatId, type: "presentation", text: textAfter(event, same), ...(same ? { speakerName: same.speakerName, timestamp: same.timestamp } : {}),
+            revealed: event.type === "presentation" ? event.revealed : same ? same.revealed : 0 });
+        while (this.items.size > MAX_PRESENTATIONS) this.items.delete(this.items.keys().next().value!);
+    }
+    /** The committed message replaces the in-progress one. */
+    committed(chatId: string, speakerId: string, generationId: string | undefined): void {
+        const key = `${chatId}\u0000${speakerId}`;
+        if (generationId && this.items.get(key)?.generationId === generationId) this.items.delete(key);
+    }
+    /**
+     * v0.8.10.9.1: the Character's connection ended (it was stopped, e.g. turned into a book, or it crashed) in the
+     * middle of a speech, so no commit / cancel will come. Its unfinished speeches are dropped and returned.
+     */
+    dropSpeaker(speakerId: string): Array<{ chatId: string; generationId: string }> {
+        const dropped: Array<{ chatId: string; generationId: string }> = [];
+        for (const [key, item] of this.items) if (item.speakerId === speakerId) { dropped.push({ chatId: item.chatId, generationId: item.generationId }); this.items.delete(key); }
+        return dropped;
+    }
+    list(chatId: string, participantIds: readonly string[]): ChatStreamEvent[] {
+        return [...this.items.values()].filter((item) => item.chatId === chatId && participantIds.includes(item.speakerId))
+            .map(({ chatId: _chatId, ...event }) => event);
+    }
+}

@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "시작하는 중…",
+    "screenClose": "닫기",
+    "chat": "채팅",
+    "chatTitle": "Akane Chat으로 돌아가기",
+    "menu": "메뉴",
+    "characters": "캐릭터",
+    "create": "+ 만들기",
+    "settingsTitle": "설정",
+    "savedAwake": "{name}의 설정을 저장했습니다. 캐릭터는 깨어 있는 채로 반영했습니다.",
+    "savedAsleep": "{name}의 설정을 저장했습니다. 캐릭터가 다음에 시작할 때부터 사용됩니다.",
+    "notFound": "캐릭터 {id}을(를) 찾을 수 없습니다.",
+    "closeTab": "이 탭을 닫으세요."
+  },
+  "character": {
+    "memoryEdit": "편집",
+    "typeHumanHint": "남·여·🌈 사이의 변경과 남·여·🌈에서의 전뇌화를 할 수 있습니다.",
+    "memoryView": "보기",
+    "addCharacterName": "캐릭터 추가",
+    "typeUnspecifiedHint": "미설정은 남·여·🌈 중 한 번만 정할 수 있습니다. 정한 뒤에는 미설정으로 되돌릴 수 없습니다.",
+    "typeAiHint": "AI는 Synthetic(안드로이드)으로 한 번만 바꿀 수 있습니다. 바꾸면 AI로 되돌릴 수 없습니다.",
+    "typeProstheticHint": "Prosthetic은 Synthetic(안드로이드)으로 한 번만 바꿀 수 있습니다. 바꾸면 Prosthetic으로 되돌릴 수 없습니다. 전뇌화 기록과 전뇌화 전의 성별은 이력으로 남습니다."
+  },
+  "memorySettle": {
+    "button": "기억 정착",
+    "counting": "벡터가 없는 기억과 이미지를 세고 있습니다…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} 정착했습니다.",
+    "partly": "{done}/{total} 정착했습니다. 만들지 못한 것은 로그에 기록하고 벡터가 없는 채로 남깁니다(다음에 [기억 정착]을 누를 때나 캐릭터가 다음에 벡터를 만들 때 만듭니다).",
+    "nothing": "벡터가 없는 기억과 이미지가 없습니다.",
+    "failed": "기억을 정착하지 못했습니다: {message}"
+  },
+  "status": {
+    "cardLoading": "캐릭터 카드(PNG)를 불러오는 중…",
+    "cardLoadFailed": "캐릭터 카드의 본문을 불러올 수 없습니다: {message}"
+  },
+  "confirm": {
+    "typeChange": "이 캐릭터의 유형을 변경합니다. 계속하시겠습니까?",
+    "cyberize": "교통사고를 당해 긴급 전뇌화 수술을 받습니다. 전뇌화하면 되돌릴 수 없습니다(Human 유형으로는 다시 돌아갈 수 없습니다). 전뇌화 전의 성별은 현재 성별이 됩니다. 계속하시겠습니까?",
+    "typeSet": "유형을 \"{type}\"(으)로 정합니다. 정한 뒤에는 미설정으로 되돌릴 수 없습니다. 계속하시겠습니까?",
+    "aiToSynthetic": "이 캐릭터를 AI에서 Synthetic(안드로이드)으로 바꿉니다. AI로 되돌릴 수 없습니다. 계속하시겠습니까?",
+    "prostheticToSynthetic": "이 캐릭터를 Prosthetic에서 Synthetic(안드로이드)으로 바꿉니다. Prosthetic으로 되돌릴 수 없습니다. 전뇌화 기록과 전뇌화 전의 성별은 이력으로 남습니다. 계속하시겠습니까?"
+  },
+  "migration": {
+    "blocked": "이전 중에는 조작할 수 없습니다. SillyTavern에서의 이전(D4C)이 끝나거나 멈출 때까지 이 화면에서는 변경할 수 없습니다."
+  },
+  "process": {
+    "state": {
+      "running": "실행 중",
+      "stopped": "중지됨",
+      "waking": "깨어나는 중…",
+      "stopping": "책으로 만드는 중…"
+    },
+    "book": "책으로 만들기",
+    "memoryReadWrite": "기억 읽기·쓰기",
+    "wake": "깨우기",
+    "booking": "{name}을(를) 책으로 만드는 중…",
+    "booked": "{name}을(를) 책으로 만들었습니다. 읽고 쓸 수 있습니다.",
+    "bookFailed": "{name}을(를) 책으로 만들지 못했습니다: {message}",
+    "waking": "{name}을(를) 깨우는 중…",
+    "woke": "{name}이(가) 깨어났습니다.",
+    "wakeTimeout": "{name}이(가) 깨어났는지 확인하지 못했습니다. 로그를 확인하세요: {path}",
+    "wakeFailed": "{name}을(를) 깨우지 못했습니다: {message}",
+    "reviveConfirm": "BAN한 캐릭터를 부활시키겠습니까?",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "{name}을(를) 부활시키는 중…",
+    "revived": "{name}을(를) 부활시켰습니다.",
+    "reviveFormerGroups": "BAN 전에 있던 그룹({groups})으로는 돌아가지 않습니다. 필요하면 Chat 설정에서 그룹에 다시 넣으세요.",
+    "reviveNotStarted": "단, 시작하지 못했습니다: {message}",
+    "reviveFailed": "{name}을(를) 부활시키지 못했습니다: {message}",
+    "reviveChatDown": "Chat에 연결할 수 없습니다. Chat을 시작한 뒤 다시 시도하세요.",
+    "editRunning": "실행 중인 캐릭터는 편집할 수 없습니다. 먼저 \"책으로 만들기\"를 누르세요.",
+    "styleLabel": "멈출 때",
+    "styleBook": "책으로 만들기",
+    "styleMaintenance": "유지 관리",
+    "maintenance": {
+      "state": {
+        "running": "실행 중",
+        "stopped": "유지 관리 중",
+        "waking": "다시 시작하는 중…",
+        "stopping": "유지 관리 준비 중…"
+      },
+      "book": "유지 관리",
+      "wake": "다시 시작",
+      "booking": "{name}이(가) 유지 관리를 준비하는 중…",
+      "booked": "{name}은(는) 유지 관리 중입니다. 읽고 쓸 수 있습니다.",
+      "waking": "{name}을(를) 다시 시작하는 중…",
+      "woke": "{name}이(가) 다시 시작되었습니다.",
+      "wakeTimeout": "{name}이(가) 다시 시작되었는지 확인하지 못했습니다. 로그를 확인하세요: {path}",
+      "editRunning": "실행 중인 캐릭터는 편집할 수 없습니다. 먼저 \"유지 관리\"를 누르세요.",
+      "announced": "\"{chat}\"에 한마디 남겼습니다.",
+      "notAnnounced": "한마디를 남기지 못했습니다: {reason}"
+    }
+  },
+  "fork": {
+    "open": "포크",
+    "title": "{name} 포크",
+    "hint": "저장된 내용을 복제해 새 캐릭터를 만듭니다. 포크 전의 기억은 둘의 과거로 공유하고, 포크 후에는 각자 따로 지냅니다. 원래 캐릭터에게 포크를 알릴지는 USER에게 맡깁니다.",
+    "newId": "새 ID(자동)",
+    "name": "새 캐릭터의 이름",
+    "producer": "프로듀서: {user}(Akane Chat에서 선택한 USER)",
+    "consent": {
+      "none": "{name}의 프로듀서({producer})의 승낙이 필요합니다.",
+      "pending": "{producer}의 승낙을 기다리는 중입니다. Akane Chat에서 USER를 {producer}(으)로 바꾸고 {name}의 1:1 채팅에서 YES를 누르게 하세요.",
+      "declined": "{producer}이(가) 거절했습니다. 다시 요청할 수 있습니다.",
+      "approved": "{producer}이(가) 승낙했습니다."
+    },
+    "consentRequest": "승낙 요청",
+    "refresh": "다시 확인",
+    "run": "포크",
+    "nameRequired": "새 캐릭터의 이름을 입력하세요.",
+    "working": "포크하는 중…",
+    "saveFirst": "저장하지 않은 변경 사항이 있습니다. 저장한 뒤 포크하세요.",
+    "done": "{name}({id})(으)로 포크했습니다. {user}의 1:1 채팅에 표시됩니다.",
+    "doneNotStarted": "{name}({id})(으)로 포크했습니다. 시작하지 못했으므로 independent-characters\\{id}\\start.cmd로 시작하세요.",
+    "failed": "포크하지 못했습니다: {message}",
+    "reason": {
+      "humanForkDisabled": "사람(미설정·남·여·🌈)의 포크는 허용되지 않습니다. 사람 포크 허용(config/features.json의 humanFork)이 꺼져 있습니다.",
+      "chatNotRunning": "Akane Chat이 실행 중이 아니라서 포크할 수 없습니다."
+    }
+  },
+  "memory": {
+    "title": "완전 기억 — {name}",
+    "hint": "{name}과(와) 프로듀서의 1:1 채팅 기억입니다. 고쳐 쓰기·삭제로 바뀌는 것은 캐릭터의 기억뿐이며, Akane Chat의 채팅 기록은 바뀌지 않습니다. 다음에 깨울 때 캐릭터는 고쳐 쓴 기억에 맞춰 라이브 대화·일화 기억·장기 기억을 다시 만듭니다(획득 자기인식은 그대로입니다).",
+    "search": "검색",
+    "empty": "기억이 없습니다.",
+    "noMatch": "찾을 수 없습니다.",
+    "older": "← 이전",
+    "newer": "최근 →",
+    "edited": "(고쳐 씀)",
+    "deleteConfirm": "이 발언을 캐릭터의 기억에서 삭제하시겠습니까? 되돌릴 수 없습니다(Akane Chat의 채팅 기록은 남습니다).",
+    "attachments": "첨부: {names}",
+    "failed": "완전 기억을 변경하지 못했습니다: {message}",
+    "loadFailed": "완전 기억을 불러오지 못했습니다: {message}",
+    "close": "닫기",
+    "range": "전체 {total}건 중 최근 것부터 {from}~{to}번째",
+    "add": "+ 추가",
+    "addAfter": "이 뒤에 추가",
+    "speaker": "말한 사람",
+    "added": "(추가)",
+    "unspoken": "(발언하지 않음)",
+    "unspokenWithdrawn": "(입력하다가 그만둠)",
+    "unspokenRefused": "(상황에 맞지 않는 발언을 삼감)",
+    "unspokenReason": "이유: {reason}",
+    "unspokenNoReason": "(이유 없음)",
+    "unspokenAfter": "{said} 다음",
+    "rebuildIndex": "색인 다시 만들기",
+    "rebuildIndexHint": "캐릭터의 채팅 색인을 모든 기록에서 다시 만듭니다(색인이 없거나, 오래되었거나, 맞지 않을 때).",
+    "rebuildIndexConfirm": "캐릭터의 채팅 색인을 모든 기록에서 다시 만드시겠습니까? 기록 자체는 바뀌지 않습니다.",
+    "rebuildIndexDone": "채팅 기록 {count}건에서 색인을 다시 만들었습니다.",
+    "inChat": "채팅 {chat}에서"
+  },
+  "conceptMap": {
+    "open": "개념 지도",
+    "title": "개념 지도",
+    "hint": "캐릭터가 매일 밤 3:00에 만드는, 기억이 무엇에 관한 것인지를 나타내는 점과, 함께 떠올린 것들의 연결입니다(보기만 가능). 안쪽부터 가치관·사람·사물. 선은 굵을수록 강하고, 색은 캐릭터에게 갖는 의미입니다(파랑: 믿음, 회색 점선: 의심, 초록: 좋아함, 빨강: 싫어함). 점을 선택하면 거기에 딸린 기억이 나옵니다.",
+    "empty": "아직 개념 지도가 없습니다(매일 밤 3:00에 만들어집니다).",
+    "failed": "불러오지 못했습니다: {message}",
+    "core": "캐릭터 카드의 가치관",
+    "noticed": "대화에서 깨달음: \"{words}\"",
+    "standing": "{situation}일 때: {partner}({count}회)",
+    "anySituation": "(상황 불명)",
+    "kind": {
+      "thing": "사물",
+      "person": "사람",
+      "value": "가치관"
+    },
+    "item": {
+      "episodic": "기억",
+      "semantic": "지식",
+      "identity": "획득 자기인식"
+    },
+    "meaning": {
+      "believe": "믿음",
+      "doubt": "의심",
+      "like": "좋아함",
+      "dislike": "싫어함",
+      "none": "특별히 없음"
+    }
+  },
+  "gestalt": {
+    "open": "사물을 보는 방식",
+    "title": "사물을 보는 방식",
+    "hint": "캐릭터가 매일 밤 3:00의 되돌아보기에서 만드는, 상황별로 사물을 보는 방식입니다(보기만 가능). 위: 상황별 보는 방식 목록(강한 순). 상황은 \"일어나고 있는 일 / 캐릭터의 역할 / 상대의 입장\"입니다. 한마디로 나타낸 말과 설명은 캐릭터 자신의 말입니다. 아래: 답할 때마다 어떤 보는 방식이 어떤 비율로 섞였는지(최근 순). 같은 보는 방식은 같은 색입니다.",
+    "viewsTitle": "상황별로 사물을 보는 방식",
+    "mixesTitle": "보는 방식이 섞인 비율의 변화",
+    "noViews": "아직 보는 방식이 없습니다(매일 밤 3:00에 그날의 답변으로 만들어집니다).",
+    "noMixes": "아직 보는 방식이 섞인 답변이 없습니다(말로 표현된 보는 방식이 상황에 맞을 때 섞입니다).",
+    "unnamed": "(아직 말로 표현되지 않음)",
+    "replies": "{count}회",
+    "morePoints": "외 {count}",
+    "column": {
+      "situation": "상황",
+      "name": "한마디로",
+      "description": "설명",
+      "strength": "강도",
+      "points": "함께 떠오르는 것"
+    },
+    "from": {
+      "now": "그때 말한 상황",
+      "before": "전에 판단한 상황"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "장기 기억 — {name}",
+      "knowledge": "연구 기억 — {name}",
+      "identity": "획득 자기인식 — {name}"
+    },
+    "hint": {
+      "long": "장기 기억은 완전 기억에서 만들어지므로 여기서는 보기만 할 수 있습니다. 고치려면 완전 기억을 편집하세요.",
+      "knowledge": "캐릭터가 자율 연구나 첨부 파일 등으로 익힌 지식입니다. 고쳐 쓰기·삭제는 다음에 깨울 때 캐릭터 자신이 반영합니다(캐릭터에게는 알리지 않습니다).",
+      "identity": "캐릭터가 대화를 통해 형성한 자기인식입니다. 확신도 0.82 이상이면서 중심도 0.60 이상인 자기인식이 캐릭터의 핵으로 사용됩니다. 고쳐 쓰기·삭제는 다음에 깨울 때 캐릭터 자신이 반영합니다(캐릭터에게는 알리지 않습니다)."
+    },
+    "empty": "아직 없습니다.",
+    "oneToOne": "1:1 채팅",
+    "chat": "채팅: {id}",
+    "importance": "중요도 {value}",
+    "strength": "강도 {value}",
+    "inconvenience": "불편함: 자기인식 {selfImage} · 가치관 {values} · 믿고 있는 것 {beliefs} · 괴로움 {pain} · 부끄러움 {shame}",
+    "status": {
+      "unverified": "미확인",
+      "supported": "근거 있음",
+      "contradicted": "모순 있음",
+      "held": "보류",
+      "candidate": "후보",
+      "active": "핵",
+      "challenged": "흔들리는 중"
+    },
+    "formation": {
+      "gradual": "조금씩 형성",
+      "transformative": "큰 사건으로 형성",
+      "self_reflection": "내성으로 형성",
+      "user": "USER가 추가"
+    },
+    "op": {
+      "new": "형성",
+      "reinforce": "강화",
+      "revise": "개정",
+      "challenge": "흔들림",
+      "retire": "놓아줌"
+    },
+    "sources": "출처: {list}",
+    "confidence": "확신도",
+    "centrality": "중심도",
+    "history": "이력",
+    "waitingEdit": "깨울 때 반영: 고쳐 쓰기",
+    "waitingDelete": "깨울 때 반영: 삭제",
+    "cancelWaiting": "취소",
+    "deleteConfirmKnowledge": "이 지식을 삭제하시겠습니까? 다음에 깨울 때 캐릭터는 이 지식을 놓아줍니다.",
+    "deleteConfirmIdentity": "이 자기인식을 삭제하시겠습니까? 다음에 깨울 때 캐릭터는 이 자기인식을 놓아줍니다.",
+    "failed": "변경하지 못했습니다: {message}",
+    "loadFailed": "불러오지 못했습니다: {message}",
+    "waitingAdd": "깨울 때 반영: 추가",
+    "knowledgeConfidence": "확실도",
+    "basis": {
+      "primary": "원전에서 확인",
+      "sites": "{count}개 사이트가 지지",
+      "checked": "대조 완료(근거 없음)",
+      "unchecked": "대조 대기",
+      "primaryOn": "원전에서 확인({kind})",
+      "screenDisplay": "화면 표시(대조 대상 외)",
+      "originScreen": "같은 페이지에서 화면 표시도 가져옴",
+      "originNoWork": "원래 페이지에 내용 없음(검색·서지·확인 화면)",
+      "firstReading": "첫 읽기(근거로 세지 않음)",
+      "notCounted": "지지 {count}건을 세지 않음"
+    },
+    "pageKind": {
+      "full-text": "본문",
+      "abstract": "초록",
+      "bibliographic": "서지 페이지",
+      "search": "검색 화면",
+      "access-check": "확인 화면",
+      "other": "기타 페이지",
+      "unknown": "종류 불명"
+    },
+    "checks": "대조 기록({count}건)",
+    "verdict": {
+      "supports": "지지",
+      "contradicts": "반대",
+      "mentions": "언급만",
+      "insufficient": "판단 자료 없음"
+    },
+    "check": {
+      "primary": "원전",
+      "independent": "다른 사이트",
+      "notRead": "읽지 않음"
+    },
+    "notCounted": {
+      "bibliographic-index": "세지 않음: 서지 페이지",
+      "is-original": "세지 않음: 원래 출처 자체",
+      "same-site": "세지 않음: 원래 출처와 같은 사이트",
+      "cites-original": "세지 않음: 이 페이지가 원래 출처를 인용",
+      "original-cites-it": "세지 않음: 원래 출처가 이 페이지에서 가져옴",
+      "reprint-group": "세지 않음: 원래 출처의 전재",
+      "not-independent": "세지 않음: 원래 출처와 같은 계통",
+      "same-site-as-checked": "세지 않음: 센 페이지와 같은 사이트",
+      "reprint-of-checked": "세지 않음: 센 페이지의 전재",
+      "same-lineage-as-original": "세지 않음: 확인한 원전과 같은 계통",
+      "first-reading": "세지 않음: 첫 읽기",
+      "ai-from-original": "세지 않음: 원래 출처를 바탕으로 쓰임(AI 판단)",
+      "ai-original-from-this": "세지 않음: 원래 출처가 이 페이지를 바탕으로 쓰임(AI 판단)",
+      "ai-same-publisher": "세지 않음: 같은 작성자·발신처(AI 판단)",
+      "same-work": "세지 않음: 원래 출처와 같은 저작의 다른 페이지",
+      "same-work-as-checked": "세지 않음: 센 페이지와 같은 저작의 다른 페이지"
+    },
+    "joinedWith": "상대: {page}",
+    "wording": "문구: \"{text}\"",
+    "writtenOn": {
+      "this": "이 페이지에 쓰여 있었음",
+      "original": "원래 출처에 쓰여 있었음",
+      "other": "상대 페이지에 쓰여 있었음"
+    }
+  },
+  "server": {
+    "down": "Heaven's Door의 서버가 멈춰 있어 다시 시작합니다.",
+    "restarted": "Heaven's Door의 서버가 멈춰 있어 다시 시작했습니다. 상태를 확인한 뒤 다시 조작하세요.",
+    "chatDown": "Heaven's Door의 서버가 멈춰 있지만 Akane Chat도 멈춰 있어 다시 시작할 수 없습니다. Akane Chat을 시작하면 자동으로 다시 시작합니다.",
+    "restartFailed": "Heaven's Door를 다시 시작하지 못했습니다: {message}",
+    "restartTimeout": "Heaven's Door가 다시 시작되기를 기다리고 있지만 아직 응답이 없습니다. 계속 확인합니다.",
+    "notDone": "Heaven's Door의 서버가 멈춰 있었기 때문에 아무것도 하지 않았습니다."
+  },
+  "rag": {
+    "title": "검색 증강(RAG / Lorebook)",
+    "add": "+ 파일 추가",
+    "hint": "이 캐릭터가 답할 때 사용하는 자료입니다. PDF는 캐릭터가 다음에 시작할 때 PDF를 읽을 수 있는 자신의 AI 모델(Claude·GPT·Gemini)로 읽습니다. \"매번 통째로 넣기\"에 체크한 자료는 매번 전문을 프롬프트 맨 앞에 넣고(Claude·GPT의 프롬프트 캐시가 적용됩니다), 체크하지 않은 자료는 대화와 관련된 부분만 검색해서 넣습니다(문자 일치로 찾고, AI 모델의 [고급 설정]에서 Embedding 모델을 선택했다면 의미로도 찾습니다). 매번 넣는 자료의 합계는 AI 모델과 폴백 대상 중 가장 작은 컨텍스트의 30%까지입니다. 세계관 설정(Lorebook. .json: SillyTavern의 World Info나 캐릭터 카드의 세계관 설정)은 항목의 키워드가 최근 메시지에 나오면 어느 채팅에서든 그 항목을 넣습니다.",
+    "always": "매번 통째로 넣기",
+    "view": "보기",
+    "remove": "삭제",
+    "none": "자료가 없습니다.",
+    "usage": "매번 넣는 자료: 약 {used}토큰 / 상한 약 {limit}토큰",
+    "confirmRemove": "{name}을(를) 삭제하시겠습니까?",
+    "error": {
+      "ragOnlyText": "추가할 수 있는 것은 텍스트(.txt), Markdown(.md), PDF(.pdf), 세계관 설정(Lorebook. .json)뿐입니다.",
+      "ragTooLarge": "매번 통째로 넣는 자료의 합계가 상한을 넘습니다. 체크를 해제해 검색으로 넣거나 자료를 줄이세요.",
+      "ragNotAvailable": "이 화면에서 RAG를 쓸 수 있는 것은 AI와 Synthetic 캐릭터뿐입니다(Heaven's Door에서는 모든 유형에서 쓸 수 있습니다).",
+      "ragNotFound": "그 자료는 없습니다.",
+      "ragBadMode": "지정이 올바르지 않습니다.",
+      "ragNotPdf": "이 파일은 PDF가 아닙니다.",
+      "ragNotLorebook": "이 JSON 파일은 세계관 설정(Lorebook)이 아닙니다(항목이 없습니다).",
+      "ragLorebookMode": "세계관 설정(Lorebook)은 키워드로 넣는 자료입니다. 매번 통째로 넣을 수 없습니다."
+    },
+    "addedAsSearch": "{name}은(는) 매번 통째로 넣으면 상한을 넘기 때문에 검색으로 넣는 자료로 추가했습니다.",
+    "unread": "PDF · 아직 읽지 않음",
+    "unreadNote": "아직 읽지 않았습니다. 캐릭터가 다음에 시작할 때 자신의 AI 모델로 이 PDF를 읽습니다. 읽은 내용은 그 뒤에 여기에 표시됩니다.",
+    "pdfAdded": "{name}을(를) 검색으로 넣는 자료로 추가했습니다. 캐릭터가 다음에 시작할 때 AI 모델로 읽습니다. 읽은 뒤에는 \"매번 통째로 넣기\"로도 할 수 있습니다.",
+    "keyword": "키워드로 넣기(세계관 설정·Lorebook)",
+    "lorebookAdded": "{name}을(를) 세계관 설정(Lorebook)으로 추가했습니다. 항목의 키워드가 최근 메시지에 나오면 어느 채팅에서든 그 항목을 캐릭터에게 전달합니다."
+  },
+  "viewShape": {
+    "gestaltLabel": "사물을 보는 방식 창의 형태",
+    "gestaltList": "표",
+    "gestaltChart": "그래프",
+    "gestaltChartHint": "왼쪽에서 보는 방식을 고르면 오른쪽 그래프에서 그 색이 진해지고, 그래프 아래에 그것이 무엇인지와 함께 떠오르는 것이 나옵니다(보기만 가능). 그래프의 막대 하나가 답장 한 번이며, 왼쪽이 오래된 순입니다.",
+    "chart": "답장마다 보는 방식이 섞인 정도(왼쪽이 오래된 순)",
+    "mapLabel": "개념 지도의 형태",
+    "mapRings": "전체를 고리로",
+    "mapFocus": "고른 점을 중심으로",
+    "mapFocusHint": "왼쪽 목록(종류별, 연결이 많은 순)에서 점을 고르면 그 점이 가운데에 오고, 직접 연결된 점들이 주위에 놓입니다(보기만 가능). 주위의 점을 누르면 그 점이 가운데로 옮겨집니다. 선의 굵기와 색은 전체 고리와 같습니다.",
+    "search": "점 찾기",
+    "moreLines": "그 밖에 {count}개"
+  }
+}

@@ -1,0 +1,36 @@
+{
+    "title": "Pencadangan",
+    "note": "Pencadangan tetap berjalan meskipun layar ini ditutup. Hasilnya juga ditampilkan di bagian \"Pencadangan\" pada halaman Pengaturan.",
+    "stages": {
+        "starting-page": "Menyiapkan…",
+        "preparing": "Menyiapkan (menghitung berkas dan memeriksa ruang kosong di folder cadangan)…",
+        "stopping": "Menghentikan chat, Karakter, Heaven's Door, dan D4C…",
+        "copying": "Menyalin…",
+        "pruning": "Menghapus cadangan terjadwal yang lama…",
+        "restarting": "Menjalankan ulang…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} berkas)",
+    "elapsed": "Berlalu {time}",
+    "done": "Pencadangan selesai.",
+    "failed": "Pencadangan tidak bisa dilakukan.",
+    "savedTo": "Disimpan di: {path}",
+    "removedOld": "{count} cadangan terjadwal yang lama dihapus.",
+    "removedPartial": "Folder yang baru tersalin sebagian sudah dihapus.",
+    "restartFailed": "Tidak bisa dijalankan ulang: {names}. Jalankan dengan start-all.",
+    "back": "Kembali ke Pengaturan",
+    "errors": {
+        "noFolder": "Folder cadangan belum diatur. Pilih dengan [Atur] di bagian \"Pencadangan\" pada halaman Pengaturan.",
+        "folderRelative": "Folder cadangan harus berupa path lengkap: {path}",
+        "folderInside": "Folder cadangan harus berada di luar folder Yaori: {path}",
+        "folderMissing": "Folder cadangan tidak ditemukan. Periksa apakah drive eksternal sudah tersambung: {path}",
+        "noSpace": "Ruang kosong di drive folder cadangan tidak cukup (dibutuhkan {needed}, tersedia {free}). Hapus berkas yang tidak diperlukan atau cadangan lama, atau pilih folder lain: {path}",
+        "noSpaceDuring": "Drive folder cadangan penuh saat penyalinan berlangsung (tersedia {free}). Kosongkan ruang atau pilih folder lain: {path}",
+        "noPermission": "Tidak ada izin baca/tulis: {path}",
+        "busy": "Ada berkas yang sedang dipakai program lain. Tutup program itu lalu coba lagi: {path}",
+        "pathTooLong": "Path terlalu panjang untuk folder cadangan. Gunakan path folder yang pendek (mis. D:\\Backup): {path}",
+        "ioError": "Drive gagal membaca atau menulis (drive mungkin rusak atau terlepas): {path}",
+        "exists": "Cadangan dengan nama yang sama sudah ada: {path}",
+        "notStopped": "Tidak ada yang disalin karena ada yang tidak berhenti: {which}",
+        "other": "Terjadi galat yang tidak terduga: {detail}"
+    }
+}

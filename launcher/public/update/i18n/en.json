@@ -1,0 +1,38 @@
+{
+    "title": "Yaori update",
+    "note": "Closing this screen does not stop the update.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Folder to update: {target} (to v{to})",
+    "stages": {
+        "starting-page": "Getting ready…",
+        "finding": "Looking for the latest version…",
+        "downloading": "Downloading…",
+        "unpacking": "Unpacking…",
+        "checking": "Checking that the update can be done (nothing is changed yet)…",
+        "stopping-this": "Stopping Yaori in this folder…",
+        "updating": "Updating (stopping the Yaori you have been using and replacing its programs)…",
+        "starting": "Starting…",
+        "waiting-app": "Waiting for the chat to start…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Elapsed {time}",
+    "done": "Updated to v{to}.",
+    "upToDate": "This is the latest version (v{version}).",
+    "moving": "Going to the chat…",
+    "fromDownloads": "GitHub could not be reached: updated from the ZIP in the Downloads folder: {file}",
+    "notAnswering": "The chat does not answer yet. Wait a little and press [Open the chat], or start it with start-all in the folder you have been using.",
+    "failed": "The update could not be done.",
+    "log": "Log: {path}",
+    "openChat": "Open the chat",
+    "back": "Back",
+    "errors": {
+        "noRelease": "The latest version could not be found (GitHub cannot be reached, or no version is published), and the Downloads folder ({folder}) has no Yaori-v<version>.zip newer than this one. Put the new version's ZIP in the Downloads folder and try again, or unzip it, start it with its start-all and press [Update Yaori] on its first Settings page. Nothing was changed.",
+        "download": "The download failed, and the Downloads folder ({folder}) has no Yaori-v<version>.zip newer than this one. Check the network and try again, or put the new version's ZIP in the Downloads folder and try again. Nothing was changed.",
+        "unpack": "The downloaded ZIP could not be unpacked. Nothing was changed.",
+        "check": "The check found a problem. Nothing was changed.",
+        "stopThis": "Yaori in this folder could not be stopped. Nothing was updated.",
+        "update": "The update failed. The previous version was put back and is left stopped. Check the log, then start it with start-all in the folder you have been using.",
+        "start": "The update is done, but Yaori could not be started. Start it with start-all in the folder you have been using.",
+        "other": "An unexpected error."
+    }
+}

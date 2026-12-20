@@ -1,0 +1,367 @@
+{
+  "manage": {
+    "screenWaiting": "起動中…",
+    "screenClose": "閉じる",
+    "chat": "チャット",
+    "chatTitle": "Akane Chat に戻る",
+    "menu": "メニュー",
+    "characters": "キャラ",
+    "create": "＋作成",
+    "settingsTitle": "設定",
+    "savedAwake": "{name} の設定を保存しました。キャラは起きたまま反映しています。",
+    "savedAsleep": "{name} の設定を保存しました。キャラの次の起動から使われます。",
+    "notFound": "キャラ {id} が見つかりません。",
+    "closeTab": "このタブを閉じてください。"
+  },
+  "character": {
+    "memoryEdit": "編集",
+    "typeHumanHint": "男・女・🌈間の変更と男・女・🌈からの電脳化が出来ます。",
+    "memoryView": "閲覧",
+    "addCharacterName": "キャラの追加",
+    "typeUnspecifiedHint": "未設定は男・女・🌈に一度だけ決められます。決めた後は未設定に戻せません。",
+    "typeAiHint": "AI は Synthetic（アンドロイド）に一度だけ変えられます。変えると AI には戻せません。",
+    "typeProstheticHint": "Prosthetic は Synthetic（アンドロイド）に一度だけ変えられます。変えると Prosthetic には戻せません。電脳化の記録と電脳化前の性別は来歴として残ります。"
+
+  },
+  "memorySettle": {
+    "button": "記憶の定着",
+    "counting": "まだベクトルの無い記憶と画像を数えています…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} 定着しました。",
+    "partly": "{done}/{total} 定着しました。作れなかった分はログに書き、ベクトルの無いまま残します（次の［記憶の定着］か、キャラが次にベクトルを作るときに作ります）。",
+    "nothing": "ベクトルの無い記憶と画像はありません。",
+    "failed": "記憶を定着できませんでした：{message}"
+  },
+  "status": {
+    "cardLoading": "キャラカード（PNG）を読み込んでいます…",
+    "cardLoadFailed": "キャラカードの本文を読み込めません: {message}"
+  },
+  "confirm": {
+    "typeChange": "このキャラの種別を変更します。よろしいですか？",
+    "cyberize": "交通事故に遭い、緊急の電脳化手術を受けます。電脳化すると元に戻せません（Human の種別には二度と戻れません）。電脳化前の性別は今の性別になります。よろしいですか？",
+    "typeSet": "種別を「{type}」に決めます。決めた後は未設定に戻せません。よろしいですか？",
+    "aiToSynthetic": "このキャラを AI から Synthetic（アンドロイド）に変えます。AI には戻せません。よろしいですか？",
+    "prostheticToSynthetic": "このキャラを Prosthetic から Synthetic（アンドロイド）に変えます。Prosthetic には戻せません。電脳化の記録と電脳化前の性別は来歴として残ります。よろしいですか？"
+
+  },
+  "migration": {
+    "blocked": "移行中は操作できません。SillyTavern からの移行（D4C）が終わるか止まるまで、この画面では変更できません。"
+  },
+  "process": {
+    "state": {
+      "running": "稼働中",
+      "stopped": "停止中",
+      "waking": "起きています…",
+      "stopping": "本にしています…"
+    },
+    "book": "本にする",
+    "memoryReadWrite": "記憶の読み書き",
+    "wake": "起こす",
+    "booking": "{name} を本にしています…",
+    "booked": "{name} を本にしました。読み書きできます。",
+    "bookFailed": "{name} を本にできませんでした: {message}",
+    "waking": "{name} を起こしています…",
+    "woke": "{name} が起きました。",
+    "wakeTimeout": "{name} が起きたことを確認できませんでした。ログを確認してください: {path}",
+    "wakeFailed": "{name} を起こせませんでした: {message}",
+    "reviveConfirm": "BANしたキャラを復活しますか？",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "{name} を復活しています…",
+    "revived": "{name} を復活しました。",
+    "reviveFormerGroups": "BAN の前にいたグループ（{groups}）には戻りません。必要なら Chat の設定でグループに入れ直してください。",
+    "reviveNotStarted": "ただし起動できませんでした: {message}",
+    "reviveFailed": "{name} を復活できませんでした: {message}",
+    "reviveChatDown": "Chat に接続できません。Chat を起動してからもう一度お試しください。",
+    "editRunning": "稼働中のキャラは編集できません。先に「本にする」を押してください。",
+    "styleLabel": "止めるとき",
+    "styleBook": "本にする",
+    "styleMaintenance": "メンテナンス",
+    "maintenance": {
+      "state": {
+        "running": "稼働中",
+        "stopped": "メンテナンス中",
+        "waking": "再起動中…",
+        "stopping": "メンテナンス準備中…"
+      },
+      "book": "メンテナンス",
+      "wake": "再起動",
+      "booking": "{name} がメンテナンスの準備をしています…",
+      "booked": "{name} はメンテナンス中です。読み書きできます。",
+      "waking": "{name} を再起動しています…",
+      "woke": "{name} が再起動しました。",
+      "wakeTimeout": "{name} の再起動を確認できませんでした。ログを確認してください: {path}",
+      "editRunning": "稼働中のキャラは編集できません。先に「メンテナンス」を押してください。",
+      "announced": "「{chat}」に一言残しました。",
+      "notAnnounced": "一言は残せませんでした: {reason}"
+    }
+  },
+  "fork": {
+    "open": "フォーク",
+    "title": "{name}をフォーク",
+    "hint": "保存済みの内容を複製して、新しいキャラを作ります。フォーク前の記憶は両者の過去として共有し、フォーク後はそれぞれ別々に過ごします。元のキャラにフォークを伝えるかどうかは、USERに任せます。",
+    "newId": "新しいID（自動）",
+    "name": "新しいキャラの名前",
+    "producer": "プロデューサー：{user}（Akane Chat で選択中のUSER）",
+    "consent": {
+      "none": "{name}のプロデューサー（{producer}）の承諾が必要です。",
+      "pending": "{producer}の承諾待ちです。Akane Chat で USER を{producer}に切り替え、{name}の1対1チャットで YES を押してもらってください。",
+      "declined": "{producer}が断りました。もう一度依頼できます。",
+      "approved": "{producer}が承諾しました。"
+    },
+    "consentRequest": "承諾を依頼",
+    "refresh": "再確認",
+    "run": "フォーク",
+    "nameRequired": "新しいキャラの名前を入力してください。",
+    "working": "フォークしています…",
+    "saveFirst": "未保存の変更があります。保存してからフォークしてください。",
+    "done": "{name}（{id}）としてフォークしました。{user}の1対1チャットに表示されます。",
+    "doneNotStarted": "{name}（{id}）としてフォークしました。起動できなかったため、independent-characters\\{id}\\start.cmd で起動してください。",
+    "failed": "フォークできませんでした：{message}",
+    "reason": {
+      "humanForkDisabled": "人（未設定・男・女・🌈）のフォークは許可されていません。人のフォークの許可（config/features.json の humanFork）がオフです。",
+      "chatNotRunning": "Akane Chat が起動していないため、フォークできません。"
+    }
+  },
+  "memory": {
+    "title": "完全記憶 — {name}",
+    "hint": "{name}とプロデューサーの1対1チャットの記憶です。書き換え・削除で変わるのはキャラの記憶だけで、Akane Chat のチャットの記録は変わりません。次に起こしたとき、キャラは書き換えた記憶に合わせて、ライブ会話・挿話記憶・長期記憶を作り直します（獲得自認はそのままです）。",
+    "search": "検索",
+    "empty": "記憶がありません。",
+    "noMatch": "見つかりません。",
+    "older": "← 古い",
+    "newer": "新しい →",
+    "edited": "（書き換え済み）",
+    "deleteConfirm": "この発言をキャラの記憶から削除しますか？ 元に戻せません（Akane Chat のチャットの記録は残ります）。",
+    "attachments": "添付: {names}",
+    "failed": "完全記憶を変更できませんでした: {message}",
+    "loadFailed": "完全記憶を読み込めませんでした: {message}",
+    "close": "閉じる",
+    "range": "全{total}件中、新しい方から {from}〜{to}件目",
+    "add": "＋追加",
+    "addAfter": "この後に追加",
+    "speaker": "話した人",
+    "added": "（追加）",
+    "unspoken": "（発言しなかった）",
+    "unspokenWithdrawn": "（打ちかけてやめた）",
+    "unspokenRefused": "（場にそぐわない発言を控えた）",
+    "unspokenReason": "理由: {reason}",
+    "unspokenNoReason": "（理由なし）",
+    "unspokenAfter": "{said} のあと",
+    "rebuildIndex": "索引を作り直す",
+    "rebuildIndexHint": "キャラのチャットの索引を、すべての記録から作り直します（索引が無い・古い・食い違うとき）。",
+    "rebuildIndexConfirm": "キャラのチャットの索引をすべての記録から作り直しますか？ 記録そのものは変わりません。",
+    "rebuildIndexDone": "{count} 件のチャットの記録から索引を作り直しました。",
+    "inChat": "チャット {chat} にて"
+  },
+  "conceptMap": {
+    "open": "概念のマップ",
+    "title": "概念のマップ",
+    "hint": "キャラが毎晩 3:00 に作る、記憶が何についてのものかの点と、一緒に思い出したもののつながりです（見るだけ）。内側から価値観・人・物事。線は太いほど強く、色はキャラにとっての意味（青：信じる、灰の点線：疑う、緑：好き、赤：嫌い）。点を選ぶと、ぶら下がる記憶が出ます。",
+    "empty": "まだ概念のマップがありません（毎晩 3:00 に作られます）。",
+    "failed": "読み込めませんでした：{message}",
+    "core": "キャラカードの価値観",
+    "noticed": "会話で気づいた：「{words}」",
+    "standing": "{situation} のとき：{partner}（{count} 回）",
+    "anySituation": "（場面は不明）",
+    "kind": {
+      "thing": "物事",
+      "person": "人",
+      "value": "価値観"
+    },
+    "item": {
+      "episodic": "記憶",
+      "semantic": "知識",
+      "identity": "獲得自認"
+    },
+    "meaning": {
+      "believe": "信じる",
+      "doubt": "疑う",
+      "like": "好き",
+      "dislike": "嫌い",
+      "none": "とくになし"
+    }
+  },
+  "gestalt": {
+    "open": "物事の捉え方",
+    "title": "物事の捉え方",
+    "hint": "キャラが毎晩 3:00 の振り返りで作る、場面ごとの物事の捉え方です（見るだけ）。上：場面ごとの捉え方の一覧（強い順）。場面は「行われていること / キャラの役割 / 相手の立場」。一言での言い表しと説明は、キャラ自身の言葉です。下：返事ごとに、どの捉え方がどの割合で混ざったか（新しい順）。同じ捉え方は同じ色です。",
+    "viewsTitle": "場面ごとの物事の捉え方",
+    "mixesTitle": "捉え方の混ざりの移り変わり",
+    "noViews": "まだ捉え方がありません（毎晩 3:00 に、その日の返事から作られます）。",
+    "noMixes": "まだ、捉え方の混ざった返事がありません（言葉になった捉え方が、場面に合ったときに混ざります）。",
+    "unnamed": "（まだ言葉になっていない）",
+    "replies": "{count} 回",
+    "morePoints": "ほか {count}",
+    "column": {
+      "situation": "場面",
+      "name": "一言で言うと",
+      "description": "説明",
+      "strength": "強さ",
+      "points": "一緒に思い浮かぶもの"
+    },
+    "from": {
+      "now": "そのとき言った場面",
+      "before": "前に判断した場面"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "長期記憶 — {name}",
+      "knowledge": "研究記憶 — {name}",
+      "identity": "獲得自認 — {name}"
+    },
+    "hint": {
+      "long": "長期記憶は完全記憶から作られるので、ここでは見るだけです。直すときは完全記憶を編集してください。",
+      "knowledge": "キャラが自律研究や添付ファイルなどで覚えた知識です。書き換え・削除は、次に起こしたときにキャラ自身が反映します（キャラには知らされません）。",
+      "identity": "キャラが会話を通じて形づくった自己認識です。確信度 0.82 以上かつ中心度 0.60 以上の自認が、キャラの核として使われます。書き換え・削除は、次に起こしたときにキャラ自身が反映します（キャラには知らされません）。"
+    },
+    "empty": "まだありません。",
+    "oneToOne": "1対1チャット",
+    "chat": "チャット: {id}",
+    "importance": "重要度 {value}",
+    "strength": "強さ {value}",
+    "inconvenience": "都合の悪さ：自認 {selfImage}・価値観 {values}・信じていること {beliefs}・つらさ {pain}・恥ずかしさ {shame}",
+    "status": {
+      "unverified": "未確認",
+      "supported": "裏付けあり",
+      "contradicted": "矛盾あり",
+      "held": "保留",
+      "candidate": "候補",
+      "active": "核",
+      "challenged": "揺らいでいる"
+    },
+    "formation": {
+      "gradual": "少しずつ形成",
+      "transformative": "大きな出来事で形成",
+      "self_reflection": "内省で形成",
+      "user": "USER が追加"
+    },
+    "op": {
+      "new": "形成",
+      "reinforce": "強化",
+      "revise": "改訂",
+      "challenge": "揺らぎ",
+      "retire": "手放した"
+    },
+    "sources": "出典: {list}",
+    "confidence": "確信度",
+    "centrality": "中心度",
+    "history": "履歴",
+    "waitingEdit": "起こしたときに反映: 書き換え",
+    "waitingDelete": "起こしたときに反映: 削除",
+    "cancelWaiting": "取り消す",
+    "deleteConfirmKnowledge": "この知識を削除しますか？ 次に起こしたとき、キャラはこの知識を手放します。",
+    "deleteConfirmIdentity": "この自認を削除しますか？ 次に起こしたとき、キャラはこの自認を手放します。",
+    "failed": "変更できませんでした: {message}",
+    "loadFailed": "読み込めませんでした: {message}",
+    "waitingAdd": "起こしたときに反映: 追加",
+    "knowledgeConfidence": "確度",
+    "basis": {
+      "primary": "原典で確認",
+      "sites": "{count}サイトが支持",
+      "checked": "照らし合わせ済み（裏付けなし）",
+      "unchecked": "照らし合わせ待ち",
+      "primaryOn": "原典で確認（{kind}）",
+      "screenDisplay": "画面の表示（照らし合わせの対象外）",
+      "originScreen": "同じページから画面の表示も取られている",
+      "originNoWork": "元のページに中身なし（検索・書誌・確認画面）",
+      "firstReading": "最初の読み取り（裏付けに数えない）",
+      "notCounted": "{count}件の支持を数えず"
+    },
+    "pageKind": {
+      "full-text": "本文",
+      "abstract": "抄録",
+      "bibliographic": "書誌ページ",
+      "search": "検索画面",
+      "access-check": "確認画面",
+      "other": "その他のページ",
+      "unknown": "種類不明"
+    },
+    "checks": "照らし合わせの記録（{count}件）",
+    "verdict": {
+      "supports": "支持",
+      "contradicts": "反対",
+      "mentions": "言及のみ",
+      "insufficient": "判断材料なし"
+    },
+    "check": {
+      "primary": "原典",
+      "independent": "別サイト",
+      "notRead": "読まず"
+    },
+    "notCounted": {
+      "bibliographic-index": "数えない：書誌ページ",
+      "is-original": "数えない：元の出典そのもの",
+      "same-site": "数えない：元の出典と同じサイト",
+      "cites-original": "数えない：このページが元の出典を引用",
+      "original-cites-it": "数えない：元の出典がこのページから取った",
+      "reprint-group": "数えない：元の出典の転載",
+      "not-independent": "数えない：元の出典と同じ系統",
+      "same-site-as-checked": "数えない：数えたページと同じサイト",
+      "reprint-of-checked": "数えない：数えたページの転載",
+      "same-lineage-as-original": "数えない：確認した原典と同じ系統",
+      "first-reading": "数えない：最初の読み取り",
+      "ai-from-original": "数えない：元の出典から書かれた（AI判断）",
+      "ai-original-from-this": "数えない：元の出典がこのページから書かれた（AI判断）",
+      "ai-same-publisher": "数えない：同じ書き手・発信元（AI判断）",
+      "same-work": "数えない：元の出典と同じ著作の別ページ",
+      "same-work-as-checked": "数えない：数えたページと同じ著作の別ページ"
+    },
+    "joinedWith": "相手: {page}",
+    "wording": "文言: 「{text}」",
+    "writtenOn": {
+      "this": "このページに書かれていた",
+      "original": "元の出典に書かれていた",
+      "other": "相手のページに書かれていた"
+    }
+  },
+  "server": {
+    "down": "Heaven's Door のサーバが止まっているため、再起動します。",
+    "restarted": "Heaven's Door のサーバが止まっていたため、再起動しました。状態を確かめてから、もう一度操作してください。",
+    "chatDown": "Heaven's Door のサーバが止まっていますが、Akane Chat も止まっているため再起動できません。Akane Chat を起動すると、自動で再起動します。",
+    "restartFailed": "Heaven's Door を再起動できませんでした: {message}",
+    "restartTimeout": "Heaven's Door の再起動を待っていますが、まだ応答がありません。引き続き確認します。",
+    "notDone": "Heaven's Door のサーバが止まっていたため、何も行っていません。"
+  },
+  "rag": {
+    "title": "検索拡張（RAG / Lorebook）",
+    "add": "＋ファイルを追加",
+    "hint": "このキャラが答えるときに使う資料です。PDF は、キャラが次に起動したときに、PDF を読める自分の AIモデル（Claude・GPT・Gemini）で読みます。「毎回まるごと入れる」にチェックした資料は毎回全文をプロンプトの先頭に入れ（Claude・GPT のプロンプトキャッシュが効きます）、チェックしない資料は会話に関係する部分だけを検索して入れます（文字の一致で探し、AIモデルの［詳細設定］で Embedding モデルを選んでいれば意味でも探します）。毎回入れる資料の合計は、AIモデルとフォールバック先のうち最も小さいコンテキストの3割までです。世界観の設定（Lorebook。.json：SillyTavern の World Info やキャラカードの世界観の設定）は、項目のキーワードが直近のメッセージに出たときに、どのチャットでもその項目を入れます。",
+    "always": "毎回まるごと入れる",
+    "view": "表示",
+    "remove": "削除",
+    "none": "資料はありません。",
+    "usage": "毎回入れる資料: 約{used}トークン / 上限 約{limit}トークン",
+    "confirmRemove": "{name} を削除しますか？",
+    "error": {
+      "ragOnlyText": "追加できるのはテキスト（.txt）、Markdown（.md）、PDF（.pdf）、世界観の設定（Lorebook。.json）だけです。",
+      "ragTooLarge": "毎回まるごと入れる資料の合計が上限を超えます。チェックを外して検索で入れるか、資料を小さくしてください。",
+      "ragNotAvailable": "この画面で RAG を使えるのは AI と Synthetic のキャラだけです（Heaven's Door ではどの種別でも使えます）。",
+      "ragNotFound": "その資料はありません。",
+      "ragBadMode": "指定が正しくありません。",
+      "ragNotPdf": "このファイルは PDF ではありません。",
+      "ragNotLorebook": "この JSON ファイルは世界観の設定（Lorebook）ではありません（項目がありません）。",
+      "ragLorebookMode": "世界観の設定（Lorebook）はキーワードで入れる資料です。毎回まるごと入れることはできません。"
+    },
+    "addedAsSearch": "{name} は毎回まるごと入れると上限を超えるため、検索で入れる資料として追加しました。",
+    "unread": "PDF・まだ読んでいません",
+    "unreadNote": "まだ読んでいません。キャラが次に起動したときに、自分の AIモデルでこの PDF を読みます。読んだ内容はその後ここに表示されます。",
+    "pdfAdded": "{name} を検索で入れる資料として追加しました。キャラが次に起動したときに AIモデルで読みます。読んだ後なら「毎回まるごと入れる」にもできます。",
+    "keyword": "キーワードで入れる（世界観の設定・Lorebook）",
+    "lorebookAdded": "{name} を世界観の設定（Lorebook）として追加しました。項目のキーワードが直近のメッセージに出ると、どのチャットでもその項目をキャラに渡します。"
+  },
+  "viewShape": {
+    "gestaltLabel": "物事の捉え方の表示の形",
+    "gestaltList": "表",
+    "gestaltChart": "グラフ",
+    "gestaltChartHint": "左で捉え方を選ぶと、右のグラフでその捉え方の色が濃くなり、グラフの下に説明と一緒に思い浮かぶものが出ます（見るだけ）。グラフの棒の 1 本が 1 回の返事で、左が古い順です。",
+    "chart": "返事ごとの捉え方の混ざり（左が古い順）",
+    "mapLabel": "概念のマップの表示の形",
+    "mapRings": "全体の輪",
+    "mapFocus": "選んだ点を中心に",
+    "mapFocusHint": "左の一覧（種類ごと、つながりの多い順）で点を選ぶと、その点を中心に、直接つながる点が周りに並びます（見るだけ）。周りの点を押すと、その点が中心に移ります。線の太さと色は全体の輪と同じです。",
+    "search": "点を探す",
+    "moreLines": "ほか {count} 本"
+  }
+}

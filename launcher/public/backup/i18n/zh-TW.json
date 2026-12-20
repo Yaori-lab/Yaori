@@ -1,0 +1,36 @@
+{
+    "title": "備份",
+    "note": "關閉這個畫面，備份也會繼續。結果也會顯示在設定頁面的「備份」中。",
+    "stages": {
+        "starting-page": "正在準備…",
+        "preparing": "正在準備（計算檔案數量，確認儲存位置的可用空間）…",
+        "stopping": "正在停止聊天、角色、Heaven's Door 與 D4C…",
+        "copying": "正在複製…",
+        "pruning": "正在刪除舊的定期備份…",
+        "restarting": "正在重新啟動…"
+    },
+    "amount": "{bytes} / {total}（{files} / {totalFiles} 個檔案）",
+    "elapsed": "經過 {time}",
+    "done": "備份完成。",
+    "failed": "無法備份。",
+    "savedTo": "儲存位置：{path}",
+    "removedOld": "已刪除 {count} 個舊的定期備份。",
+    "removedPartial": "已刪除複製到一半的資料夾。",
+    "restartFailed": "無法重新啟動的項目：{names}。請用 start-all 啟動。",
+    "back": "返回設定",
+    "errors": {
+        "noFolder": "尚未設定備份的儲存位置。請在設定頁面「備份」的［設定］中選擇。",
+        "folderRelative": "儲存位置請指定完整路徑：{path}",
+        "folderInside": "儲存位置必須在 Yaori 資料夾之外：{path}",
+        "folderMissing": "找不到儲存位置的資料夾。請確認外接磁碟機是否已連接：{path}",
+        "noSpace": "儲存位置所在磁碟機的可用空間不足（需要 {needed}，可用 {free}）。請刪除不需要的檔案或舊的備份，或選擇其他儲存位置：{path}",
+        "noSpaceDuring": "複製途中，儲存位置所在的磁碟機已滿（可用 {free}）。請騰出空間，或選擇其他儲存位置：{path}",
+        "noPermission": "沒有讀寫權限：{path}",
+        "busy": "有檔案正被其他程式使用。請關閉該程式後再試一次：{path}",
+        "pathTooLong": "路徑對儲存位置而言太長。請把儲存位置改為較短的路徑（例如 D:\\Backup）：{path}",
+        "ioError": "磁碟機讀寫失敗（可能是磁碟機故障，或已被移除）：{path}",
+        "exists": "已有同名的備份：{path}",
+        "notStopped": "有項目未能停止，因此沒有複製：{which}",
+        "other": "發生未預期的錯誤：{detail}"
+    }
+}

@@ -1,0 +1,302 @@
+{
+  "common": {
+    "cancel": "İptal",
+    "name": "Ad",
+    "id": "ID",
+    "birthDate": "Doğum tarihi"
+  },
+  "app": {
+    "name": "Başka bir sistemden taşı",
+    "intro": "SillyTavern'daki Karakterleri, personaları, grupları, sohbet geçmişini ve API anahtarlarını Yaori'ye taşır. SillyTavern dosyaları yalnızca okunur, değiştirilmez. Yaori'deki veriler de değiştirilmez; yalnızca eksik olanlar eklenir.",
+    "leftOut": "SillyTavern ile birlikte gelen “Seraphina” adlı Karakter ve onun dünya kurgusu (Lorebook), telif hakkı nedeniyle taşıma kapsamı dışında bırakılmıştır (onun sohbetleri de taşınmaz).",
+    "chatNotRunning": "Akane Chat çalışmıyor. Akane Chat'i başlatıp bu sayfayı yeniden açın."
+  },
+  "source": {
+    "title": "1. SillyTavern klasörü",
+    "path": "SillyTavern kurulum klasörü",
+    "placeholder": "ör. C:\\SillyTavern",
+    "hint": "config.yaml dosyasının bulunduğu klasörü belirtin. Okumadan önce SillyTavern'ı kapatmanız daha güvenlidir (okumadan sonra SillyTavern dosyaları değişirse taşıma durur).",
+    "scan": "Oku",
+    "scanning": "SillyTavern klasörü okunuyor…",
+    "chooseFolder": "SillyTavern klasörünü seç",
+    "chooseFolderTitle": "SillyTavern kurulum klasörünü (config.yaml dosyasının bulunduğu klasör) seçin",
+    "kind": "Kaynak:",
+    "kindSillyTavern": "SillyTavern'dan taşı (beta)",
+    "kindRisuAI": "RisuAI'dan taşı (alfa)"
+  },
+  "preview": {
+    "title": "2. Taşınacaklar",
+    "summary": "Karakter: {characters} · persona: {users} · grup: {groups} · mesaj: {messages}",
+    "memoryWarning": "Bir Karakterin katıldığı tüm sohbetler o Karakterin belleğine alınır. Bellekten çıkarmak istediğiniz sohbetleri önceden silin.",
+    "onlyAdds": "Her SillyTavern sohbet dosyası, Yaori'de ayrı bir grup sohbeti olur (başlığı dosya adıdır; dallar dahil, dosyalar birleştirilmez). Taşınan Karakterin bireysel sohbeti boş başlar. Yapımcısı, o Karakterin sohbetlerinde en çok mesaj yazan personanın USER'ıdır (eşitlikte ilk mesajı daha erken olan; hiç yoksa Akane Chat'te seçili USER). Taşınan Karakterler yeni oluşturulmuş bir Karakterle aynı ayarlarla başlar (epizodik bellek ve uzun süreli bellek KAPALI, tam bellek AÇIK); anıların korunması için AI ücreti ödenmez.",
+    "characters": "Karakterler",
+    "charactersHint": "Hepsi seçili. Seçilen Karakterin doğum tarihi karakter kartında yazılıysa otomatik girilir. Yoksa doğum tarihini ve türü seçin. Seçilmeyen Karakterler taşınmaz ve bilgi girmeniz gerekmez. “Yaori Karakteri” ile yeni oluşturmak yerine Yaori'deki mevcut bir Karakterle birleştirebilirsiniz. Yaori'de aynı adlı bir Karakter varsa o Karakter (Yaori karakter kartı korunarak) seçili gelir.",
+    "include": "Taşı",
+    "chats": "Sohbetler",
+    "users": "Personalar → USER'lar",
+    "usersHint": "Hepsi seçili. Seçilen her persona (ve sohbetlerde geçen her USER adı) için yeni bir USER oluşturun ya da mevcut bir USER atayın. Seçilmeyen personalar taşınmaz; o personanın konuştuğu sohbetler de taşınmaz.",
+    "persona": "Persona",
+    "yaoriUser": "Yaori USER'ı",
+    "sex": "Cinsiyet",
+    "groups": "Gruplar",
+    "group": "Grup",
+    "members": "Üyeler",
+    "noGroups": "Grup yok.",
+    "apiKeys": "API anahtarları",
+    "apiKeysHint": "SillyTavern'ın API anahtarları, menüdeki “API anahtarı” ile aynı yöntemle kaydedilir (bundan sonra oluşturulacak Karakterler için ve tüm Karakterlerin .env dosyasına). API anahtarları ekranda gösterilmez. Sakana API anahtarının kullandıkça öde mi yoksa abonelik mi olduğu Sakana'nın API'sine sorularak belirlenir.",
+    "apiKey": "API anahtarı",
+    "slot": "Kaydedileceği yer",
+    "action": "İşlem",
+    "noApiKeys": "API anahtarı bulunamadı.",
+    "notImportedTitle": "Alınmayanlar",
+    "notImported": "Gizli mesajlar: {hidden} · seçilmemiş kaydırmalar (swipe): {swipes} · akıl yürütme (reasoning): {reasoning} · resim gibi ekler: {attachments} · sohbet meta verileri: {metadata} · metni olmayan mesajlar: {empty}",
+    "commit": "Taşı",
+    "migrated": "Taşındı ({name})",
+    "nameCollision": "Aynı adlı bir Karakter var",
+    "birthFrom": {
+      "yaori": "Karakter kartının Yaori ayarlarından",
+      "card-text": "Karakter kartının metninden"
+    },
+    "birthRequired": "Zorunlu (karakter kartında yok)",
+    "birthOptional": "İsteğe bağlı (karakter kartında yok)",
+    "choose": "Seçin",
+    "chatCount": "{files} dosya · {messages} mesaj",
+    "noChats": "Sohbet yok",
+    "newUser": "Yeni USER oluştur",
+    "existingUser": "Mevcut: {name} ({id})",
+    "unspecified": "Belirtme",
+    "hasAvatar": "Resim var",
+    "hasProfile": "Profil var",
+    "missingMember": "{name} (karakter kartı yok)",
+    "slotHasKey": "Ayarlanmış bir API anahtarı var",
+    "keyImported": "Taşındı",
+    "importKey": "Al",
+    "keepKey": "Şu anki API anahtarını koru",
+    "skipKey": "Alma",
+    "selectAll": "Tümünü seç",
+    "clearAll": "Tüm seçimleri kaldır",
+    "chatsTitle": "Sohbet geçmişi",
+    "chatsHint": "SillyTavern sohbet dosyalarının listesidir; her dosya ayrı bir grup sohbeti olur. Bir sohbet, yalnızca Karakteri (grup sohbetinde üyelerinden en az biri) ve o sohbette konuşan tüm personalar taşıma kapsamındaysa taşınabilir. Grup sohbeti yalnızca seçilen üyelerle taşınır; diğer üyelerin mesajları alınmaz (sonradan taşınsalar da alınmaz). USER üyeleri, konuşan personaların USER'larıdır. Hiç yoksa o Karakterin yapımcısıdır (grup sohbetinde Akane Chat'te seçili USER).",
+    "chatStatus": "Not",
+    "noChatsAtAll": "Sohbet yok.",
+    "chatKind": {
+      "character": "Karakter",
+      "group": "Grup"
+    },
+    "chatMigrated": "Taşındı",
+    "chatWithout": "{names} hariç (mesajları alınmaz)",
+    "producer": "Yapımcı: {user}",
+    "producerActive": "Yapımcı: Akane Chat'te seçili USER",
+    "chatTitle": "Sohbet (dosya)",
+    "chatOf": "Karakter / grup",
+    "messages": "Mesaj sayısı",
+    "personas": "Personalar",
+    "noPersonaCharacter": "Yok (yapımcı katılır)",
+    "noPersonaGroup": "Yok (Akane Chat'te seçili USER katılır)",
+    "newCharacter": "Yeni Karakter",
+    "yaoriCharacter": "Yaori Karakteri",
+    "mergeYaoriCard": "Mevcut {name} (Yaori karakter kartı)",
+    "mergeSillyTavernCard": "Mevcut {name} (SillyTavern karakter kartı)",
+    "mergeYaoriNote": "Birleştirme: hiçbir şey oluşturulmaz, sohbetler bu Karaktere ait olur. Yaori karakter kartı olduğu gibi kalır.",
+    "mergeSillyTavernNote": "Birleştirme: karakter kartının metinleri ve resmi SillyTavern karakter kartınınkilerle değiştirilir. ID, doğum tarihi, tür, AI modeli, bellek ayarları, yapımcı gibi Yaori ayarları olduğu gibi kalır.",
+    "groupsHint": "İşareti kaldırılan grubun hiçbir sohbet dosyası taşınmaz.",
+    "cardBudgetOver": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakterdir. Bu karakter kartı (kişilik ve açıklama) yaklaşık {chars} karakter ve sığmıyor. Taşıdıktan sonra yaklaşık {recommended} karakter veya daha az olacak şekilde kısaltın.",
+    "cardBudgetLarge": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakter, önerilen ise yaklaşık {recommended} karakter veya daha azdır. Bu karakter kartı (kişilik ve açıklama) yaklaşık {chars} karakter olduğundan konuşma ve anılar için kalan yer azalır."
+  },
+  "character": {
+    "type": "Tür",
+    "female": "Kadın",
+    "male": "Erkek",
+    "diverse": "🌈",
+    "ai": "AI",
+    "prosthetic": "Prosthetic (sibernetik protez beden)",
+    "synthetic": "Synthetic (android)",
+    "unspecified": "Belirtilmemiş"
+  },
+  "slots": {
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "meta": "Meta",
+    "openai": "OpenAI",
+    "sakana_payg": "Sakana (kullandıkça öde, Namazu)",
+    "sakana_subscription": "Sakana (abonelik, Fugu)",
+    "xai": "xAI"
+  },
+  "probe": {
+    "payg": "Sakana'nın API'si bunu kullandıkça öde API anahtarı olarak belirledi.",
+    "subscription": "Sakana'nın API'si bunu abonelik API anahtarı olarak belirledi.",
+    "invalid": "Sakana'nın API'si bu API anahtarını kabul etmedi.",
+    "unknown": "Sakana'nın API'sine sorulamadı. Kaydedileceği yeri seçin."
+  },
+  "problems": {
+    "rootRequired": "SillyTavern klasörünü girin.",
+    "rootMissing": "Klasör bulunamadı: {path}",
+    "rootSymlink": "Sembolik bağlantı değil, gerçek klasörü belirtin.",
+    "notSillyTavern": "Bu bir SillyTavern kurulum klasörü gibi görünmüyor: {path}",
+    "noData": "Bu klasörde SillyTavern verisi bulunamadı.",
+    "cardUnreadable": "Karakter kartı olarak okunamayan bir PNG var: {file}",
+    "birthDateAmbiguous": "{name} adlı Karakterin kartında birden çok doğum tarihi yazılı. Doğum tarihini seçin.",
+    "chatUnassigned": "Hangi Karaktere ait olduğu bilinmediği için alınmadı: {file}",
+    "chatLeftOut": "Taşıma kapsamı dışında bırakılan Karakterin (SillyTavern ile birlikte gelen Seraphina) sohbeti olduğu için alınmadı: {file}",
+    "groupUnreadable": "Grup tanımı okunamıyor: {file}",
+    "groupMemberMissing": "“{group}” grubu: {member} üyesinin karakter kartı yok.",
+    "groupMemberLeftOut": "“{group}” grubu: {member} üyesi, taşıma kapsamı dışında bırakılan Karakterdir (SillyTavern ile birlikte gelen Seraphina). Onun mesajları alınmaz.",
+    "groupChatOrphan": "Hiçbir gruba ait olmayan grup sohbeti alınmaz: {file}",
+    "noCharacters": "Karakter kartı bulunamadı.",
+    "characterLeftOut": "{name} ({file}) SillyTavern ile birlikte gelen bir Karakter olduğu için taşıma kapsamı dışında bırakıldı.",
+    "idInvalid": "{name}: “{id}” ID'si kullanılamaz (yalnızca harf, rakam, - ve _; en fazla 64 karakter).",
+    "idInUse": "{name}: “{id}” ID'si zaten kullanılıyor.",
+    "birthDateRequired": "{name}: doğum tarihini girin.",
+    "typeRequired": "{name}: türü seçin.",
+    "userRequired": "{name}: atanacak USER'ı seçin.",
+    "userBirthDateInvalid": "{name}: yeni USER'ın doğum tarihi geçerli bir tarih değil.",
+    "apiKeySlotRequired": "{name}: API anahtarının kaydedileceği yeri seçin.",
+    "apiKeySlotTwice": "{name}: aynı yere iki API anahtarı kaydedilemez.",
+    "chatNotRunning": "Akane Chat çalışmıyor.",
+    "geNotRunning": "“Karakter ekle” başlatılamadı. Akane Chat'in menüsünden açıp yeniden deneyin.",
+    "versionMismatch": "“Karakter ekle” ({ge}) ile IC-Source ({source}) farklı sürümlerde. Önce Deploy ile güncelleyin.",
+    "maintenanceRunning": "{name} çalışıyor. Taşıma sırasında bakım yapılamaz; kapatıp yeniden deneyin.",
+    "sourceChanged": "Okumadan sonra SillyTavern dosyaları değişti ({file}). Yeniden okuyun.",
+    "apiKeyMissing": "{name} API anahtarı SillyTavern'da bulunamadı. Yeniden okuyun.",
+    "chatInUse": "“{name}” sohbetinde taşıma dışında gelen mesajlar olduğu için geçmiş alınamıyor.",
+    "historyMismatch": "“{name}” sohbetinde, bu SillyTavern sohbetinden gelmeyen alınmış mesajlar var.",
+    "yaoriRefused": "Yaori kabul etmedi ({item}): {message}",
+    "busy": "Bir taşıma ya da okuma işlemi sürüyor.",
+    "planExpired": "Taşınacaklar listesi güncel değil. Yeniden okuyun.",
+    "nothingToResume": "Devam ettirilebilecek bir taşıma yok.",
+    "neighbourSettings": "Yaori'nin başka bir programının ayar dosyası okunamıyor: {message}",
+    "unexpected": "Beklenmeyen hata: {message}",
+    "chatCharacterNotSelected": "Taşınmayacak: Karakteri seçilmedi.",
+    "chatNoMemberSelected": "Taşınmayacak: grubun hiçbir üyesi seçilmedi.",
+    "chatPersonaNotSelected": "Taşınmayacak: seçilmeyen personalar: {names}",
+    "idReserved": "{name}: “{id}” ID'si Windows'un ayırdığı bir ad (CON, PRN, AUX, NUL, COM0–9, LPT0–9) olduğu için kullanılamaz.",
+    "chatEmpty": "Alınacak mesajı olmayan sohbet dosyası taşınmaz: {file}",
+    "mergeTargetRequired": "{name}: birleştirilecek Yaori Karakterini seçin.",
+    "mergeNeedsRunning": "{name}: önce {target} adlı Karakteri başlatın (SillyTavern karakter kartını Karakter kendi kartına yazar).",
+    "mergeCardTwice": "{name}: {target} yalnızca bir SillyTavern karakter kartı alabilir.",
+    "chatGroupNotSelected": "Taşınmayacak: grubu seçilmedi.",
+    "notRisuAI": "Bu klasörde ne RisuAI uygulama verisi (database klasörü) ne de RisuAI yedeği (.bin) var: {path}",
+    "risuEncrypted": "RisuAI yedeği şifrelenmiş (Web sürümü RisuAI hesabıyla oluşturulmuş). Okunamıyor: {path}",
+    "risuUnreadable": "RisuAI verisi okunamadı (bilinmeyen bir biçim ya da bozuk).",
+    "risuNotBackup": "RisuAI yedeği olarak okunamadı.",
+    "risuSeveralBackups": "{count} RisuAI yedeği var. En yenisi olan {file} okundu.",
+    "risuPictureNotPng": "{name} resmi PNG olmadığı için düz bir resim kullanıldı (daha sonra “Düzenle” ile değiştirilebilir).",
+    "risuBlockMissing": "RisuAI verisinin bir kısmı ({name}) bulunamadı. O Karakter taşınamaz.",
+    "risuColdMissing": "{name} verisi RisuAI'ın soğuk depolamasında bulunamadı. Yalnızca adı ve resmi taşınır.",
+    "apiKeyRefused": "Akane Chat {item} API anahtarını kaydetmedi: {why}"
+  },
+  "job": {
+    "title": "3. Taşıma",
+    "resume": "Devam et",
+    "current": "{step}: {item}",
+    "source": "Kaynak: {path}",
+    "failedHint": "Şimdiye kadar taşınanlar kalır. Nedeni düzeltip “Devam et” düğmesine basarsanız taşıma kaldığı yerden sürer.",
+    "state": {
+      "running": "Çalışıyor",
+      "done": "Tamamlandı",
+      "failed": "Durdu (hata)",
+      "stopped": "Yarıda kesildi",
+      "interrupted": "Yarıda kesildi (“Başka bir sistemden taşı” kapatıldı)"
+    },
+    "step": {
+      "preconditions": "Denetim",
+      "apiKeys": "API anahtarları",
+      "users": "Kullanıcı / persona",
+      "characters": "Karakterler",
+      "groups": "Gruplar",
+      "chats": "Sohbet geçmişi",
+      "done": "Tamamlandı"
+    },
+    "count": {
+      "apiKeys": "API anahtarları",
+      "users": "Kullanıcı / persona",
+      "characters": "Karakterler",
+      "groups": "Gruplar",
+      "chats": "Sohbetler",
+      "messages": "Mesajlar"
+    },
+    "keyRefusal": {
+      "refused": "hizmet bu API anahtarını kabul etmedi (HTTP {status}). {message}",
+      "unreachable": "hizmete bağlanılamadı. {message}",
+      "unchecked": "API anahtarı doğrulanamadı. {message}"
+    },
+    "keySaid": {
+      "noMessage": "yanıtta üretilmiş bir mesaj yok",
+      "noVector": "yanıtta vektör (data[0].embedding) yok",
+      "nothingToAsk": "Doğrulamada kullanılabilecek bir AI modeli yok (OpenAI uyumlu yönlendirici için önce Akane Chat'te modellerini seçip kaydedin).",
+      "pictureNotMade": "API anahtarını doğrulamak için {model} modelinden istenen resim üretilemedi: {why}"
+    }
+  },
+  "report": {
+    "done": "Taşıma tamamlandı. Her Karakter, alınan sohbetleri çalışırken kendi belleğine alır.",
+    "created": "Oluşturulanlar — USER: {users} · Karakter: {characters} · grup: {groups} · API anahtarı: {apiKeys}",
+    "skipped": "Zaten taşındığı için atlananlar — USER: {users} · Karakter: {characters} · grup: {groups} · sohbet: {chats} · API anahtarı: {apiKeys}",
+    "chat": "{title}: {imported} mesaj alındı (zaten alınmış: {already} · üye olmayanların mesajları: {notMembers})",
+    "notStarted": "Çalışmayan Karakterler, Launcher (start-all) ya da her Karakterin start.cmd dosyasıyla başlatıldığında sohbetleri belleğine alır.",
+    "goldExperienceStopped": "Bu taşıma için başlatılan “Karakter ekle” durduruldu.",
+    "mergedYaoriCard": "{name}: {id} ile birleştirildi (Yaori karakter kartı korundu)",
+    "noUser": "Akane Chat'te USER'ı olmayan personaların {count} mesajı alınmadan atlandı.",
+    "mergedSillyTavernCard": "{name}: {id} ile birleştirildi (SillyTavern karakter kartıyla değiştirildi)"
+  },
+  "shutdown": {
+    "button": "Çıkış",
+    "progressTitle": "“Başka bir sistemden taşı” kapatılıyor…",
+    "progressMessage": "Taşıma sürüyorsa yazılmakta olan öğe bitirildikten sonra kapatılır (daha sonra devam ettirilebilir).",
+    "doneTitle": "“Başka bir sistemden taşı” kapatıldı.",
+    "doneMessage": "Bu sekmeyi kapatın.",
+    "failed": "Kapatılamadı: {message}"
+  },
+  "server": {
+    "down": "“{name}” sunucusu durduğu için yeniden başlatılıyor.",
+    "restarted": "“{name}” sunucusu durmuştu ve yeniden başlatıldı. Durumu denetleyip işlemi yeniden yapın.",
+    "chatDown": "“{name}” sunucusu durdu, ancak Akane Chat de durduğu için yeniden başlatılamıyor. Akane Chat başlatılınca otomatik olarak yeniden başlatılır.",
+    "restartFailed": "“{name}” yeniden başlatılamadı: {message}",
+    "restartTimeout": "“{name}” sunucusunun yeniden başlaması bekleniyor ama henüz yanıt yok. Denetlemeye devam ediliyor.",
+    "notDone": "“{name}” sunucusu durmuş olduğu için hiçbir şey yapılmadı."
+  },
+  "risuai": {
+    "app": {
+      "name": "RisuAI'dan taşıma (alfa)",
+      "intro": "RisuAI'daki Karakterleri, personaları, grupları, sohbet geçmişini ve API anahtarlarını Yaori'ye taşır (alfa; gerçek RisuAI verileriyle doğrulanmadı). RisuAI verileri yalnızca okunur, değiştirilmez. Yaori'deki veriler de değiştirilmez; yalnızca eksik olanlar eklenir."
+    },
+    "source": {
+      "title": "1. RisuAI klasörü",
+      "path": "RisuAI veri klasörü ya da yedeğin (.bin) bulunduğu klasör",
+      "placeholder": "ör. C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
+      "hint": "Masaüstü RisuAI'ın veri klasörünü (database klasörünün bulunduğu klasör) ya da RisuAI'ın “Yedekleme” özelliğiyle kaydedilmiş .bin dosyasının bulunduğu klasörü belirtin. Okumadan önce RisuAI'ı kapatmanız daha güvenlidir (okumadan sonra RisuAI verileri değişirse taşıma durur).",
+      "scanning": "RisuAI verileri okunuyor…",
+      "chooseFolder": "RisuAI klasörünü seç",
+      "chooseFolderTitle": "RisuAI veri klasörünü ya da yedeğin (.bin) bulunduğu klasörü seçin"
+    },
+    "preview": {
+      "onlyAdds": "Her RisuAI sohbeti, Yaori'de ayrı bir grup sohbeti olur (başlığı sohbetin adıdır). İlk selamlama (karakter kartının ilk mesajı) da sohbetin ilk mesajı olarak taşınır. Taşınan Karakterin bireysel sohbeti boş başlar. Yapımcısı, o Karakterin sohbetlerinde en çok mesaj yazan personanın USER'ıdır (eşitlikte ilk mesajı daha erken olan; hiç yoksa Akane Chat'te seçili USER). Taşınan Karakterler yeni oluşturulmuş bir Karakterle aynı ayarlarla başlar (epizodik bellek ve uzun süreli bellek KAPALI, tam bellek AÇIK); anıların korunması için AI ücreti ödenmez.",
+      "apiKeysHint": "RisuAI'ın API anahtarları (OpenAI, Anthropic, Google), menüdeki “API anahtarı” ile aynı yöntemle kaydedilir (bundan sonra oluşturulacak Karakterler için ve tüm Karakterlerin .env dosyasına). API anahtarları ekranda gösterilmez.",
+      "chatsHint": "RisuAI sohbetlerinin listesidir; her sohbet ayrı bir grup sohbeti olur. Bir sohbet, yalnızca Karakteri (grup sohbetinde üyelerinden en az biri) ve o sohbette konuşan tüm personalar taşıma kapsamındaysa taşınabilir. Grup sohbeti yalnızca seçilen üyelerle taşınır; diğer üyelerin mesajları alınmaz (sonradan taşınsalar da alınmaz). USER üyeleri, konuşan personaların USER'larıdır. Hiç yoksa o Karakterin yapımcısıdır (grup sohbetinde Akane Chat'te seçili USER).",
+      "mergeSillyTavernCard": "Mevcut {name} (RisuAI Karakterinin içeriği)",
+      "mergeSillyTavernNote": "Birleştirme: karakter kartının metinleri ve resmi RisuAI Karakterininkilerle değiştirilir. ID, doğum tarihi, tür, AI modeli, bellek ayarları, yapımcı gibi Yaori ayarları olduğu gibi kalır."
+    },
+    "problems": {
+      "rootRequired": "RisuAI klasörünü girin.",
+      "noData": "Bu klasörde RisuAI verisi bulunamadı.",
+      "noCharacters": "RisuAI Karakteri bulunamadı.",
+      "groupMemberMissing": "“{group}” grubu: {member} üyesi RisuAI Karakterleri arasında yok.",
+      "sourceChanged": "Okumadan sonra RisuAI verileri değişti ({file}). Yeniden okuyun.",
+      "apiKeyMissing": "{name} API anahtarı RisuAI'da bulunamadı. Yeniden okuyun.",
+      "historyMismatch": "“{name}” sohbetinde, bu RisuAI sohbetinden gelmeyen alınmış mesajlar var.",
+      "mergeNeedsRunning": "{name}: önce {target} adlı Karakteri başlatın (RisuAI Karakterinin içeriğini Karakter kendi kartına yazar).",
+      "mergeCardTwice": "{name}: {target} yalnızca bir RisuAI Karakteri alabilir."
+    },
+    "job": {
+      "state": {
+        "interrupted": "Yarıda kesildi (“RisuAI'dan taşıma” kapatıldı)"
+      }
+    },
+    "report": {
+      "mergedSillyTavernCard": "{name}: {id} ile birleştirildi (RisuAI Karakterinin içeriğiyle değiştirildi)"
+    },
+    "shutdown": {
+      "progressTitle": "“RisuAI'dan taşıma” kapatılıyor…",
+      "doneTitle": "“RisuAI'dan taşıma” kapatıldı."
+    }
+  }
+}

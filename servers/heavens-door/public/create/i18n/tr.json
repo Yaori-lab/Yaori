@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "Arama desteği (RAG / Lorebook)",
+    "add": "+ Dosya ekle",
+    "hint": "Bu Karakterin yanıt verirken kullandığı belgelerdir (oluştururken en fazla 5 belge). PDF'ler, Karakter ilk kez başlatıldığında PDF okuyabilen kendi AI modeliyle (Claude, GPT, Gemini) okunur (okunana kadar aramayla eklenen belgedir). “Her seferinde tamamını ekle” işaretlenen belgeler her seferinde istemin başına tam metin olarak eklenir (Claude ve GPT'nin istem önbelleği devreye girer); işaretlenmeyenlerde yalnızca konuşmayla ilgili kısımlar aranıp eklenir (karakter eşleşmesiyle aranır; AI modelinin [Gelişmiş ayarlar] bölümünde Embedding modeli seçildiyse anlamca da aranır). Her seferinde eklenen belgelerin toplamı, AI modeli ve yedek modelleri arasındaki en küçük bağlamın %30'unu aşamaz. Oluşturduktan sonra Karakter düzenleyicisinde (AI ve Synthetic) ya da Heaven's Door'da (her tür) eklenip silinebilir.",
+    "always": "Her seferinde tamamını ekle",
+    "remove": "Sil",
+    "none": "Belge yok.",
+    "usage": "Her seferinde eklenen belgeler: yaklaşık {used} token / üst sınır yaklaşık {limit} token",
+    "addedAsSearch": "{name} her seferinde tamamı eklenirse üst sınırı aşacağı için aramayla eklenen belge olarak eklendi.",
+    "movedToSearch": "Seçilen AI modelinde her seferinde tamamı eklenirse üst sınır aşılacağı için {names} aramayla eklenen belge yapıldı.",
+    "error": {
+      "ragOnlyText": "Yalnızca metin (.txt), Markdown (.md) ve PDF (.pdf) dosyaları eklenebilir.",
+      "ragTooLarge": "Her seferinde tamamı eklenen belgelerin toplamı üst sınırı aşıyor. İşareti kaldırarak aramayla eklenmesini sağlayın ya da belgeyi küçültün.",
+      "ragTooMany": "Oluştururken en fazla {max} belge eklenebilir. Fazlasını Karakter oluşturulduktan sonra Heaven's Door'da ekleyin."
+    },
+    "pdfUnread": "PDF, Karakter başlatıldığında okunur",
+    "pdfAdded": "{name} aramayla eklenen belge olarak eklendi. Karakter ilk kez başlatıldığında AI modeliyle okur."
+  },
+  "app": {
+    "name": "Karakter ekle",
+    "subtitle": "Yeni Karakterlere hayat verir",
+    "intro": "Yeni bir Karakter oluşturur. Oluşturulan Karakter Akane Chat'e kaydedilir ve hemen başlatılır.",
+    "chatNotRunning": "Akane Chat çalışmıyor. Yaori'yi başlatıp (start-all.cmd) sonra oluşturun."
+  },
+  "form": {
+    "chooseCard": "Karakter kartından oluştur",
+    "clearCard": "Karakter kartını kaldır",
+    "fromCardHint": "Bir karakter kartı (PNG) seçerseniz okunur. Yaori karakter kartıysa doğum tarihi, tür, AI modeli, biliş ve bellek gibi tüm ayarlar da devralınır. SillyTavern ya da RisuAI karakter kartıysa adı, kişiliği, metni ve ilk selamlaması okunur. Resim ve karakter kartının diğer alanları da olduğu gibi devralınır.",
+    "cardLoaded": "{file} okundu ({name})",
+    "cardLoadedYaori": "{file} okundu ({name}; Yaori karakter kartı, tüm ayarları da devralınır)",
+    "cardInvalid": "{file} bir karakter kartı değil.",
+    "typeFixedHint": "Tür oluşturma sırasında seçilir. Oluşturduktan sonra Heaven's Door'da Erkek, Kadın ve 🌈 arasında değiştirilebilir ya da Erkek, Kadın veya 🌈 sibernetikleştirilebilir. Belirtilmemiş, insan olarak kabul edilir (oluşturduktan sonra Heaven's Door'da yalnızca bir kez Erkek, Kadın ya da 🌈 olarak belirlenebilir).",
+    "imageHint": "Resim seçmezseniz karakter kartının resmi (karakter kartı yoksa varsayılan resim) kullanılır.",
+    "descriptionNote": "Yeni Karakterin karakter kartındaki profil (description) olur. Oluşturduktan sonra da düzenlenebilir.",
+    "imageChosen": "Seçilen resim kullanılacak ({file}).",
+    "chooseImage": "Resmi değiştir",
+    "clearImage": "Resmi kaldır",
+    "imagePreview": "Seçilen resim",
+    "create": "Ekle"
+  },
+  "status": {
+    "creating": "{name} oluşturuluyor…",
+    "waiting": "{name} başlatılıyor ve karakter kartı oluşturuluyor…",
+    "created": "{name} eklendi.",
+    "startFailed": "{name} kaydedildi ama otomatik olarak başlatılamadı: {message} independent-characters\\{id}\\start.cmd ile başlatın.",
+    "startTimeout": "{name} kaydedildi ama henüz bağlanmadı. Karakterin penceresini denetleyin.",
+    "failed": "Oluşturulamadı: {message}",
+    "nothingChanged": "Hiçbir şey oluşturulmadı."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat çalışmıyor.",
+    "chatRefused": "Akane Chat Karakteri kaydetmedi: {message}",
+    "chatUncertain": "Akane Chat yanıt vermediği için Karakterin kaydedilip kaydedilmediği doğrulanamadı. Karakterin klasörü bırakıldı. Akane Chat'in çalıştığını denetleyip Karakter listesine bakın: listedeyse oluşturulmuştur. Yoksa, bir sonraki Karakter ekleme ya da çatallamada kalan klasör temizlenir.",
+    "busy": "Başka bir Karakter oluşturuluyor.",
+    "idInUse": "{id} ID'li bir Karakter zaten var.",
+    "sourceMissing": "Kurulu IC-Source bulunamadı. Yaori'yi deploy ile güncelleyin.",
+    "sourceVersion": "IC-Source (v{source}), “Karakter ekle” (v{version}) ile aynı sürüm değil. Yaori'yi deploy ile güncelleyin.",
+    "sourceIncomplete": "IC-Source içinde {file} yok. Yaori'yi deploy ile güncelleyin.",
+    "modelUnavailable": "{model} AI modeli bu Karakter için kullanılamaz (API anahtarı yok, sağlayıcı devre dışı ya da bilinmeyen model). Başka bir model seçin.",
+    "localModelUrl": "{model} yerel LLM'inin sunucu URL'si yok. AI modelinin [Gelişmiş ayarlar] bölümündeki URL alanına girip yeniden oluşturun.",
+    "invalidSettings": "Bir ayar geçerli değil: {message}",
+    "idReserved": "“{id}” ID'si Windows'un ayırdığı bir ad (CON, PRN, AUX, NUL, COM0–9, LPT0–9) olduğu için kullanılamaz. Başka bir ID seçin.",
+    "not_target": "Bu durdurma isteği başka bir program içindi."
+  },
+  "migration": {
+    "blocked": "Taşıma sırasında işlem yapılamaz. SillyTavern'dan taşıma (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
+  },
+  "shutdown": {
+    "button": "Çıkış",
+    "progressTitle": "“Karakter ekle” kapatılıyor…",
+    "progressMessage": "Oluşturulmakta olan bir Karakter varsa önce o tamamlanır, sonra kapatılır.",
+    "doneTitle": "“Karakter ekle” kapatıldı.",
+    "doneMessage": "Bu sekmeyi kapatın.",
+    "failed": "Kapatılamadı: {message}"
+  },
+  "server": {
+    "down": "“{name}” sunucusu durduğu için yeniden başlatılıyor.",
+    "restarted": "“{name}” sunucusu durmuştu ve yeniden başlatıldı. Durumu denetleyip işlemi yeniden yapın.",
+    "chatDown": "“{name}” sunucusu durdu, ancak Akane Chat de durduğu için yeniden başlatılamıyor. Akane Chat başlatılınca otomatik olarak yeniden başlatılır.",
+    "restartFailed": "“{name}” yeniden başlatılamadı: {message}",
+    "restartTimeout": "“{name}” sunucusunun yeniden başlaması bekleniyor ama henüz yanıt yok. Denetlemeye devam ediliyor.",
+    "notDone": "“{name}” sunucusu durmuş olduğu için hiçbir şey yapılmadı."
+  }
+}

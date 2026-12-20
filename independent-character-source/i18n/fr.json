@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Anomalie] Je ne peux plus lire l'historique de cette discussion. Un ingénieur système doit intervenir.",
+  "heldBackReason": "J'ai renoncé à une remarque qui ne convenait pas au moment.",
+  "recallWording": {
+    "personFrame": "Cadre de la personne actuelle : nom={name}, date de naissance={birthDate}. Parmi les souvenirs liés au sujet en cours, privilégier les expériences partagées avec cette personne et la continuité de la relation. Si le message actuel parle explicitement d'une autre personne, rappeler aussi normalement les souvenirs qui la concernent. Ne pas transposer des expériences vécues avec une autre personne en expériences du participant actuel.",
+    "identityUncertain": "L'identité de la personne est incertaine. Le participant actuel est « {current} ». Il existe un historique avec une personne portant le même nom mais un profil différent : « {conflicts} ». Privilégier le rappel des épisodes liés à la continuité des événements concrets, des relations, des promesses, des lieux et des émotions que ce personnage a lui-même partagés avec le participant. Le simple fait que le participant connaisse un fait ne suffit pas à affirmer qu'il s'agit de cette personne.",
+    "additionalPurpose": "Objectif de rappel supplémentaire",
+    "omitted": "Partie centrale de la requête de recherche LongMemory omise",
+    "listSeparator": ", "
+  }
+}

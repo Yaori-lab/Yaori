@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "Augmentasi pencarian (RAG / Lorebook)",
+    "add": "+ Tambah berkas",
+    "hint": "Dokumen yang dipakai Karakter ini saat menjawab (maksimal 5 berkas saat pembuatan). PDF dibaca saat Karakter pertama kali dijalankan, oleh model AI miliknya yang bisa membaca PDF (Claude, GPT, Gemini); sampai saat itu, PDF menjadi dokumen yang dicari. Dokumen yang dicentang \"Selalu masukkan seluruhnya\" dimasukkan utuh di awal setiap prompt (prompt caching Claude dan GPT berlaku); dokumen yang tidak dicentang dicari dan hanya bagian yang berkaitan dengan percakapan yang dimasukkan (pencarian berdasarkan kecocokan teks, dan juga berdasarkan makna bila model Embedding dipilih di [Pengaturan lanjutan] model AI). Total dokumen yang selalu dimasukkan maksimal 30% dari jendela konteks terkecil di antara model AI dan model fallback-nya. Setelah dibuat, dokumen bisa ditambah dan dihapus di editor Karakter (AI dan Synthetic) atau di Heaven's Door (semua jenis).",
+    "always": "Selalu masukkan seluruhnya",
+    "remove": "Hapus",
+    "none": "Tidak ada dokumen.",
+    "usage": "Dokumen yang selalu dimasukkan: sekitar {used} token / batas sekitar {limit} token",
+    "addedAsSearch": "{name} akan melebihi batas bila selalu dimasukkan seluruhnya, jadi ditambahkan sebagai dokumen yang dicari.",
+    "movedToSearch": "Dengan model AI yang dipilih, {names} akan melebihi batas bila selalu dimasukkan seluruhnya, jadi sekarang dijadikan dokumen yang dicari.",
+    "error": {
+      "ragOnlyText": "Yang bisa ditambahkan hanya berkas teks (.txt), Markdown (.md), dan PDF (.pdf).",
+      "ragTooLarge": "Total dokumen yang selalu dimasukkan seluruhnya melebihi batas. Hapus centangnya agar dicari, atau perkecil dokumennya.",
+      "ragTooMany": "Saat pembuatan, maksimal {max} dokumen bisa ditambahkan. Tambahkan sisanya di Heaven's Door setelah Karakter dibuat."
+    },
+    "pdfUnread": "PDF, dibaca saat Karakter dijalankan",
+    "pdfAdded": "{name} ditambahkan sebagai dokumen yang dicari. Karakter akan membacanya dengan model AI saat pertama kali dijalankan."
+  },
+  "app": {
+    "name": "Tambah Karakter",
+    "subtitle": "Memberi kehidupan pada Karakter baru",
+    "intro": "Membuat Karakter baru. Karakter yang dibuat didaftarkan ke Akane Chat dan langsung dijalankan.",
+    "chatNotRunning": "Akane Chat tidak berjalan. Jalankan Yaori (start-all.cmd), lalu buat Karakter."
+  },
+  "form": {
+    "chooseCard": "Buat dari kartu Karakter",
+    "clearCard": "Lepas kartu Karakter",
+    "fromCardHint": "Pilih kartu Karakter (PNG) untuk membacanya. Kartu Yaori juga membawa semua pengaturannya (tanggal lahir, jenis, model AI, kognisi dan memori, dll.). Kartu SillyTavern atau RisuAI membawa nama, kepribadian, deskripsi, dan pesan pertamanya. Gambar dan isian kartu lainnya tetap dibawa apa adanya.",
+    "cardLoaded": "{file} dimuat ({name})",
+    "cardLoadedYaori": "{file} dimuat ({name}, kartu Yaori: semua pengaturannya ikut dibawa)",
+    "cardInvalid": "{file} bukan kartu Karakter.",
+    "typeFixedHint": "Jenis dipilih saat pembuatan. Setelah itu, di Heaven's Door jenis bisa diubah di antara pria / wanita / 🌈, dan pria / wanita / 🌈 bisa menjalani sibernetisasi. \"Belum diatur\" diperlakukan sebagai manusia (setelah pembuatan bisa ditetapkan sekali menjadi pria, wanita, atau 🌈 di Heaven's Door).",
+    "imageHint": "Jika tidak memilih gambar, gambar kartu Karakter yang dipakai (gambar bawaan bila tidak ada kartu).",
+    "descriptionNote": "Ini menjadi profil (description) di kartu Karakter milik Karakter baru. Masih bisa diedit setelah dibuat.",
+    "imageChosen": "Gambar yang dipilih akan dipakai ({file}).",
+    "chooseImage": "Ganti gambar",
+    "clearImage": "Lepas gambar",
+    "imagePreview": "Gambar yang dipilih",
+    "create": "Tambah"
+  },
+  "status": {
+    "creating": "Membuat {name}…",
+    "waiting": "Menjalankan {name} dan membuat kartu Karakternya…",
+    "created": "{name} sudah ditambahkan.",
+    "startFailed": "{name} sudah terdaftar tetapi tidak bisa dijalankan otomatis: {message} Jalankan dari independent-characters\\{id}\\start.cmd.",
+    "startTimeout": "{name} sudah terdaftar tetapi belum tersambung. Periksa jendela Karakter itu.",
+    "failed": "Tidak bisa membuat: {message}",
+    "nothingChanged": "Tidak ada yang dibuat."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat tidak berjalan.",
+    "chatRefused": "Akane Chat tidak mendaftarkan Karakter: {message}",
+    "chatUncertain": "Akane Chat tidak merespons, jadi tidak bisa dipastikan apakah Karakter sudah terdaftar. Folder Karakter tetap disimpan. Pastikan Akane Chat berjalan, lalu periksa daftar Karakter. Jika ada di daftar, Karakter sudah dibuat. Jika tidak ada, folder yang tersisa akan dibereskan saat berikutnya Karakter ditambahkan atau di-fork.",
+    "busy": "Karakter lain sedang dibuat.",
+    "idInUse": "Sudah ada Karakter dengan ID {id}.",
+    "sourceMissing": "IC-Source yang terpasang tidak ditemukan. Perbarui Yaori dengan deploy.",
+    "sourceVersion": "IC-Source (v{source}) tidak sama versinya dengan “Tambah Karakter” (v{version}). Perbarui Yaori dengan deploy.",
+    "sourceIncomplete": "IC-Source tidak memiliki {file}. Perbarui Yaori dengan deploy.",
+    "modelUnavailable": "Model AI {model} tidak bisa dipakai untuk Karakter ini (tidak ada kunci API, penyedia dinonaktifkan, atau model tidak dikenal). Pilih model lain.",
+    "localModelUrl": "LLM lokal {model} tidak memiliki URL server. Isi kolom URL di [Pengaturan lanjutan] model AI, lalu buat lagi.",
+    "invalidSettings": "Ada pengaturan yang tidak valid: {message}",
+    "idReserved": "ID \"{id}\" adalah nama yang dicadangkan Windows (CON, PRN, AUX, NUL, COM0-9, LPT0-9), jadi tidak bisa dipakai. Pilih ID lain.",
+    "not_target": "Permintaan penghentian ini ditujukan ke program lain."
+  },
+  "migration": {
+    "blocked": "Tidak bisa dipakai selama migrasi. Tidak ada yang bisa diubah di layar ini sampai migrasi dari SillyTavern (D4C) selesai atau berhenti."
+  },
+  "shutdown": {
+    "button": "Keluar",
+    "progressTitle": "Menutup “Tambah Karakter”…",
+    "progressMessage": "Jika ada Karakter yang sedang dibuat, pembuatannya diselesaikan dulu sebelum keluar.",
+    "doneTitle": "“Tambah Karakter” sudah ditutup.",
+    "doneMessage": "Silakan tutup tab ini.",
+    "failed": "Tidak bisa keluar: {message}"
+  },
+  "server": {
+    "down": "Server \"{name}\" berhenti, jadi sedang dijalankan ulang.",
+    "restarted": "Server \"{name}\" sempat berhenti dan sudah dijalankan ulang. Periksa keadaannya, lalu coba lagi.",
+    "chatDown": "Server \"{name}\" berhenti, tetapi tidak bisa dijalankan ulang karena Akane Chat juga berhenti. Server akan dijalankan ulang otomatis setelah Akane Chat dijalankan.",
+    "restartFailed": "Tidak bisa menjalankan ulang \"{name}\": {message}",
+    "restartTimeout": "Menunggu \"{name}\" dijalankan ulang; belum ada respons. Masih terus diperiksa.",
+    "notDone": "Tidak ada yang dilakukan karena server \"{name}\" sempat berhenti."
+  }
+}

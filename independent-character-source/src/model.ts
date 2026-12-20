@@ -1,0 +1,2980 @@
+// v0.8.19.64 (answers cut by a time-out arrived seconds later): Node's fetch no longer gives up after 300 s by itself
+import "./fetch-limits.ts";
+import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.179; v0.8.19.180: every AI model, not the local ones only
+import { watchedLocalFetch } from "./local-server-watch.ts"; // v0.8.19.209
+import { openAIRequestControls, validateModelGenerationParameters } from "./model-parameters.ts";
+import type { ModelMessage } from "./types.ts";
+import type { ModelReasoningConfig, ModelVerbosity } from "./config.ts";
+import { getConfiguredTimeZone } from "./time-zone.ts";
+import { llmCallPriority, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
+import type { LlmLanguageContext } from "./llm-language.ts";
+import { LOCAL_WEB_SEARCH_MAX_SEARCHES, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent } from "./local-web-search.ts";
+import { estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
+
+export type ApiKeyProvider = "anthropic" | "google" | "sakana" | "openai" | "meta" | "xai" | "mistral" | "deepseek" | "moonshot" | "local" | "router"; // v0.8.15.152: "local", a local LLM; v0.8.19.219: "router", an OpenAI-compatible router; T171: "mistral", T172: "deepseek", T173: "moonshot", AI services of CHAT_SERVICES
+
+export type StreamTokenUsage = { inputTokens: number | null; outputTokens: number | null };
+
+export type ModelDocumentInput = {
+    mimeType: "application/pdf";
+    dataBase64: string;
+    filename: string;
+};
+
+/** v0.8.15.170: a PNG the speaking model sees (attachments.ts LoadedImage): given with the LAST user message. */
+// v0.8.19.52: with the PNG as it was sent (`original`), which vision-image.ts scales to each model's limits (`width`, `height`: as given)
+export type ModelImageInput = { mimeType: "image/png"; dataBase64: string; filename: string; original?: Buffer; width?: number; height?: number };
+/** The index of the message the images go with (the last user message), or -1. */
+export function lastUserIndex(messages: readonly ModelMessage[]): number {
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i]!.role === "user") return i;
+    return -1;
+}
+
+export function providerSupportsPdfInput(provider: ApiKeyProvider): boolean {
+    return provider === "openai" || provider === "anthropic" || provider === "google";
+}
+
+export function providerPdfMaxBytes(provider: ApiKeyProvider): number {
+    if (provider === "google") return 50 * 1024 * 1024;
+    if (provider === "openai") return 50 * 1024 * 1024;
+    // Anthropic documents the whole request at 32 MB. Base64 expansion makes
+    // 20 MiB a deliberately conservative raw-PDF ceiling.
+    if (provider === "anthropic") return 20 * 1024 * 1024;
+    return 0;
+}
+
+export type StreamTextOptions = {
+    getApiKey: (provider: ApiKeyProvider, configuredEnvName?: string) => string;
+    system: string;
+    /**
+     * v0.8.20.9: the system prompt for one model of a route, when it is not `system` (undefined: `system`). A fallback with
+     * a smaller context gets the reply's input made for it (chat.ts replySystemFor: its RAG documents judged again).
+     */
+    systemFor?: (model: { id: string; contextWindowTokens?: number }) => Promise<string | undefined>;
+    /**
+     * v0.8.22.99 (T31): how many of the first `images` one model of a route does not get (undefined: none): the input made for a
+     * model with a smaller context leaves out the pictures of the newest USER message when its Live Conversation left it out.
+     */
+    imagesLeftOutFor?: (model: { id: string; contextWindowTokens?: number }) => Promise<number | undefined>;
+    messages: ModelMessage[];
+    /** Direct document inputs used by bounded research only. Ordinary chat leaves this empty. */
+    documents?: readonly ModelDocumentInput[];
+    /** v0.8.15.170: images the model sees with the last user message (only a model with `vision` gets them; model-router.ts). */
+    images?: readonly ModelImageInput[];
+    signal?: AbortSignal;
+    logLabel?: string;
+    onText: (text: string) => void;
+    /** When false, local data processing such as memory consolidation does not pass the Web Search tool to the provider. */
+    allowWebSearch?: boolean;
+    /** Called whenever network/SSE data arrives; refreshes the per-model idle timeout. */
+    onActivity?: () => void;
+    /** Final normalized token usage for this provider/model invocation when the provider reports it. */
+    onUsage?: (usage: StreamTokenUsage) => void;
+    /** Prompt/output language routing metadata. Providers never serialize this field automatically. */
+    languageContext?: LlmLanguageContext;
+    /** In-memory observability metadata. It never changes generation behavior. */
+    telemetry?: LlmCallTelemetryContext;
+    /**
+     * v0.8.15.46: the chat this speech belongs to. A provider whose official guidance is to carry the previous response's
+     * output into the next request (Sakana Namazu: its `output` with `namazu_encrypted_content`) keeps that output per
+     * key, in memory only, and replays it on the next call with the same key and model. Absent: nothing is replayed.
+     */
+    conversationKey?: string;
+    /**
+     * v0.8.19.122 (the reasoning a model's API gives back is shown with the inner talk, for such models only): the
+     * readable reasoning of a finished answer, when the provider's API returns it as text (Anthropic's thinking blocks; a local
+     * LLM's <think> block or reasoning_content). Not called for a provider that returns none or only an encrypted one.
+     * v0.8.19.123 (with the inner talk shown, the reasoning is asked for too; not shown, not asked): given, OpenAI is
+     * asked for its reasoning summary (reasoning.summary "auto") and Gemini for its thought summaries (includeThoughts). Not
+     * given, the requests are as before.
+     */
+    onReasoning?: (text: string) => void;
+    onRetry?: (info: {
+        modelId: string;
+        attempt: number;
+        maxAttempts: number;
+        nextModelId?: string;
+    }) => void;
+};
+
+function reportTokenUsage(options: StreamTextOptions, inputTokens: number | undefined, outputTokens: number | undefined): void {
+    if (!options.onUsage) return;
+    try {
+        options.onUsage({
+            inputTokens: Number.isFinite(inputTokens) ? Math.max(0, Math.trunc(inputTokens!)) : null,
+            outputTokens: Number.isFinite(outputTokens) ? Math.max(0, Math.trunc(outputTokens!)) : null,
+        });
+    } catch {
+        // Observability callbacks must never change provider success/failure behavior.
+    }
+}
+
+/**
+ * v0.8.19.222: a stream is cancelled before it is let go. A local server's answer given up in the middle (an error event, an
+ * exception while reading) otherwise kept its liveness watch asking the server every 15 seconds after the call had ended.
+ */
+async function releaseStream(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+    try { await reader.cancel(); } catch { /* ended already; the call's own error is kept */ }
+    reader.releaseLock();
+}
+
+/** v0.8.19.122: hands the readable reasoning of a finished answer on (nothing when there is none). */
+function reportReasoning(options: StreamTextOptions, text: string): void {
+    if (!options.onReasoning || !text.trim()) return;
+    try { options.onReasoning(text.trim()); } catch { /* showing it must never change the answer */ }
+}
+/** v0.8.19.122: the text of Anthropic's thinking blocks (summarized thinking as the API returns it; redacted ones have none). */
+export function anthropicThinking(earlier: readonly AnthropicBlock[], round: ReadonlyArray<{ value: AnthropicBlock }> = []): string {
+    return [...earlier, ...round.map((item) => item.value)].filter((block) => block.type === 'thinking' && typeof block.thinking === 'string').map((block) => block.thinking!.trim()).filter(Boolean).join('\n\n');
+}
+/**
+ * v0.8.19.123: OpenAI's request controls with its reasoning summary asked for (`ask`: the inner talk is shown and OpenAI has not
+ * refused it for this model). Not for a call without reasoning (effort none).
+ */
+export function withOpenAIReasoningSummary<T extends { reasoning?: { effort: string } }>(controls: T, ask: boolean): T | (T & { reasoning: { effort?: string; summary: "auto" } }) {
+    if (!ask || controls.reasoning?.effort === "none") return controls;
+    return { ...controls, reasoning: { ...(controls.reasoning ?? {}), summary: "auto" } };
+}
+/** v0.8.19.123: OpenAI refused the summary (an organization not verified for it, a model without it): asked again without. */
+export function openAIRefusedSummary(status: number, body: string): boolean {
+    return status === 400 && /summary|verif/iu.test(body);
+}
+/** v0.8.19.123: the text of OpenAI's reasoning summary in a stream's events (response.reasoning_summary_text.done). */
+export function openAIReasoningSummaryOf(rawEvent: string): string {
+    const texts: string[] = [];
+    for (const payload of parseSsePayloads(rawEvent)) {
+        const event = payload as { type?: unknown; text?: unknown };
+        if (event?.type === "response.reasoning_summary_text.done" && typeof event.text === "string" && event.text.trim()) texts.push(event.text.trim());
+    }
+    return texts.join("\n\n");
+}
+/** v0.8.19.123: Gemini's thinking settings, with its thought summaries asked for while the inner talk is shown. */
+export function geminiThinkingConfig(level: string | undefined, ask: boolean): { thinkingConfig?: { thinkingLevel?: string; includeThoughts?: true } } {
+    const config = { ...(level === undefined ? {} : { thinkingLevel: level }), ...(ask ? { includeThoughts: true as const } : {}) };
+    return Object.keys(config).length ? { thinkingConfig: config } : {};
+}
+/** v0.8.19.123: the text of Gemini's thought summaries in a stream's events (parts marked thought; never the answer). */
+export function geminiThoughtsOf(rawEvent: string): string {
+    const texts: string[] = [];
+    for (const payload of parseSsePayloads(rawEvent)) {
+        const parts = (payload as GeminiStreamEvent)?.candidates?.[0]?.content?.parts ?? [];
+        for (const part of parts) if (part.thought && typeof part.text === "string") texts.push(part.text);
+    }
+    return texts.join("");
+}
+
+/** v0.8.19.122: a local LLM's thinking: its <think> blocks left in the text. */
+export function localThinkingText(text: string): string {
+    return [...text.matchAll(/<think>([\s\S]*?)<\/think>/gu)].map((match) => match[1]!.trim()).filter(Boolean).join('\n\n');
+}
+/** v0.8.19.122: the reasoning a local server streams apart from the text (reasoning_content, or reasoning). */
+function localReasoningDelta(choice: { delta?: { reasoning_content?: unknown; reasoning?: unknown } } | undefined): string {
+    const value = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
+    return typeof value === "string" ? value : "";
+}
+
+export abstract class LLMModel {
+    readonly provider: ApiKeyProvider;
+    readonly id: string;
+    readonly maxTokens: number;
+
+    constructor(provider: ApiKeyProvider, id: string, maxTokens: number) {
+        this.provider = provider;
+        this.id = id;
+        this.maxTokens = maxTokens;
+    }
+
+    abstract streamText(options: StreamTextOptions): Promise<string>;
+}
+
+
+export class ProviderPolicyError extends Error {
+    readonly provider: ApiKeyProvider;
+    readonly modelId: string;
+
+    constructor(provider: ApiKeyProvider, modelId: string, message: string) {
+        super(message);
+        this.name = "ProviderPolicyError";
+        this.provider = provider;
+        this.modelId = modelId;
+    }
+}
+
+export class IncompleteStreamError extends Error {
+    readonly provider: ApiKeyProvider;
+    readonly modelId: string;
+    readonly receivedCharacters: number;
+
+    constructor(provider: ApiKeyProvider, modelId: string, receivedCharacters: number) {
+        super(`The ${provider}/${modelId} response stream was disconnected before it finished normally.`);
+        this.name = "IncompleteStreamError";
+        this.provider = provider;
+        this.modelId = modelId;
+        this.receivedCharacters = receivedCharacters;
+    }
+}
+
+export class IncompleteResponseError extends Error {
+    readonly provider: ApiKeyProvider;
+    readonly modelId: string;
+    readonly receivedCharacters: number;
+    readonly reason: string;
+
+    constructor(provider: ApiKeyProvider, modelId: string, receivedCharacters: number, reason: string) {
+        super(`The ${provider}/${modelId} response reported completion, but the text may end mid-sentence (${reason}).`);
+        this.name = "IncompleteResponseError";
+        this.provider = provider;
+        this.modelId = modelId;
+        this.receivedCharacters = receivedCharacters;
+        this.reason = reason;
+    }
+}
+
+export type ApiCallDiagnostic = {
+    provider: ApiKeyProvider;
+    modelId: string;
+    endpoint: string;
+    method: string;
+    requestHeaders: Record<string, string>;
+    requestBody: string;
+    responseStatus?: number;
+    responseStatusText?: string;
+    responseHeaders?: Record<string, string>;
+    rawResponse: string;
+    failureKind: "response.failed" | "response.incomplete" | "incomplete_stream" | "http_error" | "exception";
+};
+
+type ErrorWithApiCallDiagnostic = Error & { apiCallDiagnostic?: ApiCallDiagnostic };
+
+function attachApiCallDiagnostic(error: unknown, diagnostic: ApiCallDiagnostic): Error {
+    const target = error instanceof Error ? error as ErrorWithApiCallDiagnostic : new Error(String(error)) as ErrorWithApiCallDiagnostic;
+    target.apiCallDiagnostic = diagnostic;
+    return target;
+}
+
+export function getApiCallDiagnostic(error: unknown): ApiCallDiagnostic | undefined {
+    return error instanceof Error ? (error as ErrorWithApiCallDiagnostic).apiCallDiagnostic : undefined;
+}
+
+function classifyApiFailure(error: unknown, rawResponse: string, responseStatus?: number): ApiCallDiagnostic["failureKind"] {
+    if (error instanceof IncompleteResponseError) return "response.incomplete";
+    if (error instanceof IncompleteStreamError) return "incomplete_stream";
+    if (rawResponse.includes('"response.failed"') || rawResponse.includes('"type":"response.failed"')) return "response.failed";
+    if (responseStatus !== undefined && (responseStatus < 200 || responseStatus >= 300)) return "http_error";
+    return "exception";
+}
+
+function looksLikeTruncatedProse(text: string): boolean {
+    const trimmed = text.trim();
+    if (trimmed.length < 80) return false;
+
+    // Strip only trailing Markdown closing marks and look at the real end of the text.
+    const tail = trimmed.replace(/(?:\*\*|__|`{1,3})+$/u, "").trimEnd();
+    if (!tail) return false;
+
+    // In Character chat, a long text that ends without punctuation, a closing bracket or a symbol
+    // most likely "finished naturally but is incomplete as prose".
+    return !/[。．.!！?？…‥」』）】〉》〕〗〙〛”’"'\)\]\}＞>♪♡♥☆★〜～]$/u.test(tail);
+}
+
+
+const SSE_DONE = Symbol("sse-done");
+type ParsedSsePayload = unknown | typeof SSE_DONE;
+
+function parseJsonSequence(text: string): unknown[] {
+    const values: unknown[] = [];
+    let index = 0;
+
+    while (index < text.length) {
+        while (index < text.length && /\s/u.test(text[index]!)) index++;
+        if (index >= text.length) break;
+
+        const start = index;
+        const first = text[index];
+        if (first !== "{" && first !== "[") {
+            throw new SyntaxError(`Unexpected SSE JSON payload prefix at position ${index}`);
+        }
+        index = jsonValueEnd(text, start);
+        values.push(JSON.parse(text.slice(start, index)) as unknown);
+    }
+
+    return values;
+}
+
+/**
+ * Role: where the JSON object or array that starts at `start` ends (the index after its closing bracket), strings and their
+ * escapes skipped; an unbalanced or unfinished value is an error. v0.8.23.49 (T54): from parseJsonSequence (22).
+ */
+function jsonValueEnd(text: string, start: number): number {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+
+    for (let index = start; index < text.length; index++) {
+        const ch = text[index]!;
+        if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === "\\") escaped = true;
+            else if (ch === '"') inString = false;
+            continue;
+        }
+        if (ch === '"') {
+            inString = true;
+            continue;
+        }
+        if (ch === "{" || ch === "[") depth++;
+        else if (ch === "}" || ch === "]") {
+            depth--;
+            if (depth === 0) return index + 1;
+            if (depth < 0) throw new SyntaxError("Unexpected closing bracket in SSE JSON payload");
+        }
+    }
+    throw new SyntaxError("Incomplete SSE JSON payload");
+}
+
+function parseSsePayloads(rawEvent: string): ParsedSsePayload[] {
+    const dataLines = rawEvent
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart());
+
+    if (dataLines.length === 0) return [];
+
+    const data = dataLines.join("\n").trim();
+    if (!data) return [];
+    if (data === "[DONE]") return [SSE_DONE];
+
+    try {
+        return [JSON.parse(data) as unknown];
+    } catch (joinedError) {
+        // A provider/proxy may coalesce multiple complete data records into one SSE event.
+        // Keep valid multi-line JSON behavior first, then recover separate/concatenated JSON.
+        if (dataLines.length > 1) {
+            const separate: ParsedSsePayload[] = [];
+            let allSeparate = true;
+            for (const line of dataLines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                if (trimmed === "[DONE]") {
+                    separate.push(SSE_DONE);
+                    continue;
+                }
+                try {
+                    separate.push(JSON.parse(trimmed) as unknown);
+                } catch {
+                    allSeparate = false;
+                    break;
+                }
+            }
+            if (allSeparate && separate.length > 0) return separate;
+        }
+
+        try {
+            const sequence = parseJsonSequence(data);
+            if (sequence.length > 1) return sequence;
+        } catch {
+            // Re-throw the original JSON.parse error below for useful diagnostics.
+        }
+        throw joinedError;
+    }
+}
+
+async function readStreamChunk(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    provider: ApiKeyProvider,
+    modelId: string,
+    receivedCharacters: () => number,
+    onActivity?: () => void,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+    try {
+        const result = await reader.read();
+        onActivity?.();
+        return result;
+    } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") throw error;
+        throw new IncompleteStreamError(provider, modelId, receivedCharacters());
+    }
+}
+
+/** v0.8.22.79: an image as a data URL, as the Responses API and the chat completions carry it. */
+function imageDataUrl(image: ModelImageInput): string {
+    return `data:${image.mimeType};base64,${image.dataBase64}`;
+}
+
+/** v0.8.22.79: the images as parts of a Responses API message (OpenAI, xAI, Sakana, Meta): made here only. */
+function responsesImageParts(images: readonly ModelImageInput[] = []): Array<{ type: "input_image"; image_url: string }> {
+    return images.map((image) => ({ type: "input_image", image_url: imageDataUrl(image) }));
+}
+
+/** v0.8.22.79: the images as parts of a chat completions message (local, a router, Meta): made here only. */
+function chatImageParts(images: readonly ModelImageInput[] = []): Array<{ type: "image_url"; image_url: { url: string } }> {
+    return images.map((image) => ({ type: "image_url", image_url: { url: imageDataUrl(image) } }));
+}
+
+/** v0.8.22.79: the messages of a Responses API input (xAI, Sakana): the pictures go before the text of the last user message (v0.8.15.170). */
+function responsesMessages(options: StreamTextOptions): Array<{ role: ModelMessage["role"]; content: string | unknown[] }> {
+    const imagesAt = options.images?.length ? lastUserIndex(options.messages) : -1;
+    return options.messages.map((message, index) => ({
+        role: message.role,
+        content: index === imagesAt ? [...responsesImageParts(options.images), { type: "input_text", text: message.content }] : message.content,
+    }));
+}
+
+/** v0.8.22.79: the messages of a chat completions request (local, a router, Meta): the pictures go after the text of the last user message (v0.8.15.170). */
+function chatMessages(options: StreamTextOptions): Array<{ role: ModelMessage["role"]; content: string | unknown[] }> {
+    const imagesAt = options.images?.length ? lastUserIndex(options.messages) : -1;
+    return options.messages.map((message, index) => ({
+        role: message.role,
+        content: index === imagesAt ? [{ type: "text", text: message.content }, ...chatImageParts(options.images)] : message.content,
+    }));
+}
+
+/**
+ * v0.8.22.79: the events of a server-sent stream, split at a blank line (CRLF read as LF, also across two chunks), each given to
+ * onEvent, then what is left at the end; each decoded piece to onRaw (kept for the call's diagnostic). The one reader of the
+ * calls of Sakana, OpenAI, xAI and Meta.
+ */
+async function readSseEvents(reader: ReadableStreamDefaultReader<Uint8Array>,
+    call: { provider: ApiKeyProvider; modelId: string; received: () => number; onActivity?: () => void },
+    onEvent: (event: string) => void, onRaw: (text: string) => void): Promise<void> {
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const take = (text: string): void => {
+        onRaw(text);
+        buffer = (buffer + text).replaceAll("\r\n", "\n");
+    };
+    while (true) {
+        const { value, done } = await readStreamChunk(reader, call.provider, call.modelId, call.received, call.onActivity);
+        if (done) break;
+        take(decoder.decode(value, { stream: true }));
+        for (let separator = buffer.indexOf("\n\n"); separator >= 0; separator = buffer.indexOf("\n\n")) {
+            onEvent(buffer.slice(0, separator));
+            buffer = buffer.slice(separator + 2);
+        }
+    }
+    take(decoder.decode());
+    if (buffer.trim()) onEvent(buffer);
+}
+
+/** v0.8.22.79: the two log lines of a Web search in a streamed answer, each said once (Sakana, OpenAI, xAI). */
+function webSearchLog(options: StreamTextOptions, who: string, maker: string): { requested: () => void; completed: () => void } {
+    const said = new Set<string>();
+    const say = (what: string) => (): void => {
+        if (said.has(what)) return;
+        said.add(what);
+        console.log(`[WebSearch] ${options.logLabel ?? who}: search ${what} (${maker})`);
+    };
+    return { requested: say("requested"), completed: say("completed") };
+}
+
+/** v0.8.22.79 (from OpenAIModel's request): one input message: the documents with the first user message (input_file), the pictures with the last (input_image; v0.8.15.170), then its text. */
+function openAIInputMessage(message: ModelMessage, index: number, options: StreamTextOptions): { role: ModelMessage["role"]; content: string | unknown[] } {
+    const documentsHere = Boolean(options.documents?.length) && message.role === "user" && index === options.messages.findIndex((item) => item.role === "user");
+    const imagesHere = Boolean(options.images?.length) && index === lastUserIndex(options.messages);
+    if (!documentsHere && !imagesHere) return { role: message.role, content: message.content };
+    return {
+        role: message.role,
+        content: [
+            ...(documentsHere ? (options.documents ?? []).map((document) => ({ type: "input_file", filename: document.filename, file_data: document.dataBase64 })) : []),
+            ...(imagesHere ? responsesImageParts(options.images) : []),
+            { type: "input_text", text: message.content },
+        ],
+    };
+}
+
+type AnthropicUsage = {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_creation_input_tokens?: number;
+    cache_read_input_tokens?: number;
+    server_tool_use?: { web_search_requests?: number };
+};
+
+type AnthropicBlock = {
+    type: string;
+    name?: string;
+    text?: string;
+    thinking?: string;
+    signature?: string;
+    input?: unknown;
+    citations?: unknown[];
+    [key: string]: unknown;
+};
+
+type AnthropicStreamEvent = {
+    type?: string;
+    index?: number;
+    message?: { usage?: AnthropicUsage; content?: AnthropicBlock[] };
+    usage?: AnthropicUsage;
+    content_block?: AnthropicBlock;
+    delta?: {
+        type?: string;
+        text?: string;
+        thinking?: string;
+        signature?: string;
+        partial_json?: string;
+        citation?: unknown;
+        stop_reason?: string | null;
+        stop_details?: unknown;
+    };
+    error?: { type?: string; message?: string };
+};
+
+type AnthropicRound = {
+    started: boolean;
+    completed: boolean;
+    stopReason?: string;
+    finalOutputUsage: boolean;
+    usage: AnthropicUsage;
+    blocks: Array<{ value: AnthropicBlock; json: string; stopped: boolean }>;
+    replayable: boolean;
+};
+
+/** Limits apply to one generation, including its server-tool continuations. */
+export const ANTHROPIC_MAX_CONTINUATIONS = 2;
+export const ANTHROPIC_CONTINUATION_TIMEOUT_MS = 900_000;
+const ANTHROPIC_REPLAY_BYTE_LIMIT = 8 * 1024 * 1024;
+
+/** What one event of the stream is read with: the round's state, the error of a malformed stream, and what is told of the text and the Web search. */
+type AnthropicEventContext = {
+    state: AnthropicRound;
+    invalid: (detail: string) => never;
+    onText: (text: string) => void;
+    onWebSearchRequested: () => void;
+    onWebSearchCompleted: () => void;
+};
+type AnthropicBlockEntry = AnthropicRound['blocks'][number];
+type AnthropicDelta = NonNullable<AnthropicStreamEvent['delta']>;
+
+/** message_start: once, and with no content yet. */
+function anthropicMessageStart(event: AnthropicStreamEvent, { state, invalid }: AnthropicEventContext): void {
+    if (state.started) invalid('duplicate_message_start');
+    state.started = true;
+    if (event.message?.content?.length) invalid('nonempty_initial_content');
+}
+/** content_block_start: the next block in order; its first text is passed on, a Web search's request and result are told. */
+function anthropicBlockStart(event: AnthropicStreamEvent, { state, invalid, onText, onWebSearchRequested, onWebSearchCompleted }: AnthropicEventContext): void {
+    if (!state.started || event.index !== state.blocks.length || !event.content_block?.type) invalid('block_start');
+    const value = structuredClone(event.content_block!);
+    state.blocks.push({ value, json: '', stopped: false });
+    if (value.type === 'text' && value.text) onText(value.text);
+    if (value.type === 'server_tool_use' && value.name === 'web_search') onWebSearchRequested();
+    if (value.type === 'web_search_tool_result') onWebSearchCompleted();
+}
+/** The deltas of a block, each added to what the block holds; one of another kind than its block is a malformed stream. */
+const ANTHROPIC_DELTAS = new Map<string, (entry: AnthropicBlockEntry, delta: AnthropicDelta, context: AnthropicEventContext) => void>([
+    ['text_delta', (entry, delta, { invalid, onText }) => {
+        if (entry.value.type !== 'text' || typeof delta.text !== 'string') invalid('text_delta');
+        entry.value.text = (entry.value.text ?? '') + delta.text!;
+        if (delta.text) onText(delta.text);
+    }],
+    ['thinking_delta', (entry, delta, { invalid }) => {
+        if (entry.value.type !== 'thinking' || typeof delta.thinking !== 'string') invalid('thinking_delta');
+        entry.value.thinking = (entry.value.thinking ?? '') + delta.thinking!;
+    }],
+    ['signature_delta', (entry, delta, { invalid }) => {
+        if (entry.value.type !== 'thinking' || typeof delta.signature !== 'string') invalid('signature_delta');
+        entry.value.signature = (entry.value.signature ?? '') + delta.signature!;
+    }],
+    ['input_json_delta', (entry, delta, { invalid }) => {
+        if (!['tool_use', 'server_tool_use'].includes(entry.value.type) || typeof delta.partial_json !== 'string') invalid('input_json_delta');
+        entry.json += delta.partial_json!;
+    }],
+    ['citations_delta', (entry, delta, { invalid }) => {
+        if (entry.value.type !== 'text' || delta.citation === undefined) invalid('citations_delta');
+        entry.value.citations = [...(entry.value.citations ?? []), structuredClone(delta.citation)];
+    }],
+]);
+/** content_block_delta and content_block_stop: of an open block; the stop reads the tool input gathered from its deltas. */
+function anthropicBlockEvent(event: AnthropicStreamEvent, context: AnthropicEventContext): void {
+    const { state, invalid } = context;
+    const item = Number.isInteger(event.index) ? state.blocks[event.index!] : undefined;
+    if (!item || item.stopped) invalid('missing_or_closed_block');
+    const entry = item!;
+    if (event.type === 'content_block_stop') {
+        if (entry.json) entry.value.input = JSON.parse(entry.json) as unknown;
+        entry.stopped = true;
+        return;
+    }
+    const add = ANTHROPIC_DELTAS.get(event.delta?.type ?? '');
+    if (add) add(entry, event.delta!, context);
+    else state.replayable = false; // Future deltas may be ignored for display, but must never be replayed as if preserved.
+}
+/** message_delta: the stop reason (one for the message) and whether the final output usage came. */
+function anthropicMessageDelta(event: AnthropicStreamEvent, { state, invalid }: AnthropicEventContext): void {
+    if (typeof event.delta?.stop_reason === 'string') {
+        if (state.stopReason && state.stopReason !== event.delta.stop_reason) invalid('conflicting_stop_reason');
+        state.stopReason = event.delta.stop_reason;
+    }
+    if (event.usage?.output_tokens !== undefined) state.finalOutputUsage = true;
+}
+/** message_stop: every block was closed. */
+function anthropicMessageStop(_event: AnthropicStreamEvent, { state, invalid }: AnthropicEventContext): void {
+    if (!state.started || state.blocks.some((entry) => !entry.stopped)) invalid('unfinished_message');
+    state.completed = true;
+}
+/** What each kind of event does to the round (an event of another kind changes nothing). */
+const ANTHROPIC_EVENTS = new Map<string, (event: AnthropicStreamEvent, context: AnthropicEventContext) => void>([
+    ['message_start', anthropicMessageStart], ['content_block_start', anthropicBlockStart], ['content_block_delta', anthropicBlockEvent],
+    ['content_block_stop', anthropicBlockEvent], ['message_delta', anthropicMessageDelta], ['message_stop', anthropicMessageStop],
+]);
+
+/** v0.8.19.204: one SSE frame of the Messages API read into the round; each kind of event and of delta is a function of its own. */
+function parseAnthropicSseEvent(
+    rawEvent: string,
+    state: AnthropicRound,
+    modelId: string,
+    receivedCharacters: () => number,
+    onText: (text: string) => void,
+    onWebSearchRequested: () => void,
+    onWebSearchCompleted: () => void,
+): void {
+    const invalid = (detail: string): never => {
+        throw new IncompleteResponseError('anthropic', modelId, receivedCharacters(), `malformed_stream:${detail}`);
+    };
+    const context: AnthropicEventContext = { state, invalid, onText, onWebSearchRequested, onWebSearchCompleted };
+    for (const payload of parseSsePayloads(rawEvent)) {
+        // [DONE] is not the Messages API's message_stop + stop_reason contract.
+        if (payload === SSE_DONE) continue;
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) invalid('event');
+        const event = payload as AnthropicStreamEvent;
+        if (event.type === 'error') {
+            throw new Error(`Anthropic API stream error (${event.error?.type ?? 'unknown'}): ${event.error?.message ?? 'unknown error'}`);
+        }
+        if (event.type === 'ping') continue;
+        if (state.completed) invalid('event_after_message_stop');
+        const usage = event.message?.usage ?? event.usage;
+        if (usage) state.usage = { ...state.usage, ...usage };
+        ANTHROPIC_EVENTS.get(event.type ?? '')?.(event, context);
+    }
+}
+
+/** Hard limits must not restart an identical expensive server-tool loop. */
+export function isRetryableIncompleteResponse(error: unknown): boolean {
+    if (!(error instanceof IncompleteStreamError || error instanceof IncompleteResponseError)) return false;
+    return !(error instanceof IncompleteResponseError && error.provider === 'anthropic' &&
+        /^(?:max_tokens|model_context_window_exceeded|pause_turn|unsupported_stop_reason)/u.test(error.reason));
+}
+
+const ANTHROPIC_MESSAGES_ENDPOINT = 'https://api.anthropic.com/v1/messages';
+
+/** A token count the API reported: a whole number, not negative. */
+function isTokenCount(value: number | undefined): value is number {
+    return Number.isInteger(value) && value! >= 0;
+}
+
+/** One message of the request: the documents go with the first user message, the images with the last (v0.8.15.170). */
+function anthropicMessage(message: StreamTextOptions['messages'][number], index: number, firstUserIndex: number, imagesAt: number,
+    options: StreamTextOptions): { role: string; content: unknown } {
+    const withDocuments = Boolean(options.documents?.length) && message.role === "user" && index === firstUserIndex;
+    if (!withDocuments && index !== imagesAt) return { role: message.role, content: message.content };
+    return {
+        role: message.role,
+        content: [
+            ...(index === firstUserIndex ? (options.documents ?? []).map((document) => ({
+                type: "document",
+                source: { type: "base64", media_type: document.mimeType, data: document.dataBase64 },
+                title: document.filename,
+            })) : []),
+            ...(index === imagesAt ? (options.images ?? []).map((image) => ({ type: "image", source: { type: "base64", media_type: image.mimeType, data: image.dataBase64 } })) : []),
+            { type: "text", text: message.content },
+        ],
+    };
+}
+
+/** The Messages API's messages of the conversation. */
+function anthropicMessages(options: StreamTextOptions): { role: string; content: unknown }[] {
+    const firstUserIndex = options.messages.findIndex((item) => item.role === "user");
+    const imagesAt = options.images?.length ? lastUserIndex(options.messages) : -1;
+    return options.messages.map((message, index) => anthropicMessage(message, index, firstUserIndex, imagesAt, options));
+}
+
+/** What every request of a turn asks the same: the model, the system prompt, thinking, effort and web search. */
+function anthropicBaseBody(id: string, reasoning: ModelReasoningConfig | undefined, options: StreamTextOptions): Record<string, unknown> {
+    return {
+        model: id,
+        system: options.system,
+        cache_control: { type: 'ephemeral', ttl: '5m' },
+        ...(reasoning?.enabled === undefined ? {} : {
+            thinking: {
+                type: reasoning.enabled
+                    ? 'adaptive'
+                    : (id === 'claude-sonnet-5-5' ? 'between_tools' : 'disabled'),
+            },
+        }),
+        ...(reasoning?.effort === undefined ? {} : { output_config: { effort: reasoning.effort } }),
+        ...(options.allowWebSearch === false ? {} : {
+            tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 4,
+                allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'JP', timezone: getConfiguredTimeZone() } }],
+        }),
+        stream: true,
+    };
+}
+
+/** The prompt cache and the web searches of one round, as the log shows them. */
+function logAnthropicUsage(label: string, usage: AnthropicUsage): void {
+    console.log(`[Claude cache] input=${usage.input_tokens ?? 0} created=${usage.cache_creation_input_tokens ?? 0} read=${usage.cache_read_input_tokens ?? 0}`);
+    if ((usage.server_tool_use?.web_search_requests ?? 0) > 0) {
+        console.log(`[WebSearch] ${label}: completed requests=${usage.server_tool_use!.web_search_requests} (Claude)`);
+    }
+}
+
+/** A paused round is replayed only with its own blocks, none of them a client tool call. */
+function anthropicPauseReplayable(state: AnthropicRound): boolean {
+    return state.replayable && state.blocks.length > 0 && !state.blocks.some((item) => item.value.type === 'tool_use');
+}
+
+/**
+ * One Claude turn (one streamText call): the text so far, the tokens used, and what a paused turn replays.
+ * This state belongs ONLY to this invocation; never to history or a fallback model.
+ */
+class AnthropicTurn {
+    readonly model: LLMModel;
+    text = '';
+    inputTokens?: number;
+    outputTokens?: number;
+    deadline?: number;
+    readonly replay: AnthropicBlock[] = [];
+
+    constructor(model: LLMModel) {
+        this.model = model;
+    }
+
+    incomplete(reason: string): IncompleteResponseError {
+        return new IncompleteResponseError(this.model.provider, this.model.id, this.text.length, reason);
+    }
+
+    remainingTokens(): number {
+        return this.model.maxTokens - (this.outputTokens ?? 0);
+    }
+
+    /** The next request's messages: the conversation, then a paused turn's blocks as one assistant message. */
+    messages(conversation: unknown[]): unknown[] {
+        return this.replay.length ? [...conversation, { role: 'assistant', content: this.replay }] : conversation;
+    }
+
+    /** A continued round runs within the paused turn's deadline. */
+    deadlineSignal(): AbortSignal | undefined {
+        if (this.deadline === undefined) return undefined;
+        const ms = this.deadline - Date.now();
+        if (ms <= 0) throw this.incomplete('pause_turn_time_limit');
+        return AbortSignal.timeout(ms);
+    }
+
+    countInput(usage: AnthropicUsage): void {
+        if (isTokenCount(usage.input_tokens)) this.inputTokens = (this.inputTokens ?? 0) + usage.input_tokens;
+    }
+
+    countOutput(tokens: number): void {
+        this.outputTokens = (this.outputTokens ?? 0) + tokens;
+    }
+
+    /** The turn ended: its usage and reasoning are reported, and its text is the answer. */
+    answer(options: StreamTextOptions, state: AnthropicRound): string {
+        if (!this.text.trim()) throw this.incomplete('empty response');
+        if (isTokenCount(state.usage.output_tokens)) this.countOutput(state.usage.output_tokens);
+        reportTokenUsage(options, this.inputTokens, this.outputTokens);
+        reportReasoning(options, anthropicThinking(this.replay, state.blocks)); // v0.8.19.122
+        return this.text;
+    }
+
+    /** The turn paused (a server tool is still running): the round's blocks are kept for the next request, within the limits. */
+    pause(options: StreamTextOptions, state: AnthropicRound, round: number): void {
+        if (options.allowWebSearch === false) throw this.incomplete('pause_turn_search_disabled');
+        if (round >= ANTHROPIC_MAX_CONTINUATIONS) throw this.incomplete('pause_turn_continuation_limit');
+        if (!anthropicPauseReplayable(state)) throw this.incomplete('pause_turn_unreplayable_content');
+        const outputTokens = state.usage.output_tokens;
+        if (!state.finalOutputUsage || !isTokenCount(outputTokens)) throw this.incomplete('pause_turn_missing_output_usage');
+        this.countOutput(outputTokens);
+        if (this.remainingTokens() <= 0) throw this.incomplete('max_tokens');
+        this.replay.push(...state.blocks.map((item) => item.value));
+        if (Buffer.byteLength(JSON.stringify(this.replay)) > ANTHROPIC_REPLAY_BYTE_LIMIT) throw this.incomplete('pause_turn_replay_byte_limit');
+        // Preserve one assistant message, block order, signatures, system and tool definitions.
+        this.deadline ??= Date.now() + ANTHROPIC_CONTINUATION_TIMEOUT_MS;
+        console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: continuing paused turn (${round + 1}/${ANTHROPIC_MAX_CONTINUATIONS}), remainingOutputTokens=${this.remainingTokens()} (Claude)`);
+    }
+}
+
+/** One request of a turn and what came back, kept for the diagnostic of a failure. */
+class AnthropicExchange {
+    readonly requestBody: string;
+    rawResponse = '';
+    status?: number;
+    statusText?: string;
+    headers?: Record<string, string>;
+    /** The paused turn's deadline, for a continued round. */
+    deadline?: AbortSignal;
+    reader?: ReadableStreamDefaultReader<Uint8Array>;
+
+    constructor(requestBody: string) {
+        this.requestBody = requestBody;
+    }
+
+    /** Sends the request (cancelled by the caller or by the deadline) and keeps its stream when it was accepted. */
+    async open(options: StreamTextOptions, model: LLMModel): Promise<void> {
+        const signal = this.deadline && options.signal ? AbortSignal.any([options.signal, this.deadline]) : (this.deadline ?? options.signal);
+        const response = await unlimitedFetch(ANTHROPIC_MESSAGES_ENDPOINT, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-api-key': options.getApiKey('anthropic'), 'anthropic-version': '2023-06-01' },
+            body: this.requestBody, signal,
+        });
+        options.onActivity?.();
+        this.status = response.status;
+        this.statusText = response.statusText;
+        this.headers = Object.fromEntries(response.headers.entries());
+        if (!response.ok) {
+            this.rawResponse = await response.text();
+            if (response.status === 451) throw new ProviderPolicyError(model.provider, model.id, `Anthropic API 451: ${this.rawResponse}`);
+            throw new Error(`Anthropic API ${response.status}: ${this.rawResponse}`);
+        }
+        if (!response.body) throw new Error('Anthropic API returned no response stream.');
+        this.reader = response.body.getReader();
+    }
+
+    /** Reads the stream's events into the round until message_stop or the stream's end; the text goes to the turn. */
+    async read(options: StreamTextOptions, model: LLMModel, state: AnthropicRound, turn: AnthropicTurn): Promise<void> {
+        const reader = this.reader!;
+        const decoder = new TextDecoder();
+        let buffer = '';
+        const accept = (rawEvent: string): void => parseAnthropicSseEvent(rawEvent, state, model.id,
+            () => turn.text.length,
+            (text) => { turn.text += text; options.onText(text); },
+            () => console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: search requested (Claude)`),
+            () => console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: search results received (Claude)`));
+        while (true) {
+            const { value, done } = await readStreamChunk(reader, model.provider, model.id, () => turn.text.length, options.onActivity);
+            const decoded = done ? decoder.decode() : decoder.decode(value, { stream: true });
+            this.rawResponse += decoded;
+            buffer = (buffer + decoded).replaceAll('\r\n', '\n');
+            let separator: number;
+            while ((separator = buffer.indexOf('\n\n')) >= 0) {
+                const event = buffer.slice(0, separator);
+                buffer = buffer.slice(separator + 2);
+                accept(event);
+            }
+            if (done) {
+                if (buffer.trim()) accept(buffer);
+                break;
+            }
+            if (state.completed) break;
+        }
+    }
+
+    /** The stop_reason of a round read to its end; an error when the round did not finish. */
+    stopReason(options: StreamTextOptions, model: LLMModel, state: AnthropicRound, turn: AnthropicTurn): string {
+        options.signal?.throwIfAborted();
+        if (this.deadline?.aborted) throw turn.incomplete('pause_turn_time_limit');
+        if (!state.completed) throw new IncompleteStreamError(model.provider, model.id, turn.text.length);
+        if (!state.stopReason) throw turn.incomplete('missing_stop_reason');
+        return state.stopReason;
+    }
+
+    /** The failure, with this request and its response attached. */
+    failed(failure: unknown, model: LLMModel): Error {
+        return attachApiCallDiagnostic(failure, {
+            provider: model.provider, modelId: model.id, endpoint: ANTHROPIC_MESSAGES_ENDPOINT, method: 'POST',
+            requestHeaders: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01' },
+            requestBody: this.requestBody, responseStatus: this.status, responseStatusText: this.statusText,
+            responseHeaders: this.headers, rawResponse: this.rawResponse,
+            failureKind: classifyApiFailure(failure, this.rawResponse, this.status),
+        });
+    }
+
+    async close(): Promise<void> {
+        if (this.reader) await releaseStream(this.reader);
+    }
+}
+
+export class AnthropicModel extends LLMModel {
+    readonly reasoning?: ModelReasoningConfig;
+
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+        super('anthropic', id, maxTokens);
+        validateModelGenerationParameters({ provider: 'anthropic', apiModel: id, reasoning });
+        this.reasoning = reasoning;
+    }
+
+    /** One turn: a request, and another while the turn is paused (a server tool still running), up to the limit. */
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        validateModelGenerationParameters({ provider: 'anthropic', apiModel: this.id, reasoning: this.reasoning });
+        const conversation = anthropicMessages(options);
+        const baseBody = anthropicBaseBody(this.id, this.reasoning, options);
+        const turn = new AnthropicTurn(this);
+        for (let round = 0; round <= ANTHROPIC_MAX_CONTINUATIONS; round++) {
+            const body = { ...baseBody, max_tokens: turn.remainingTokens(), messages: turn.messages(conversation) };
+            const answer = await this.streamRound(options, new AnthropicExchange(JSON.stringify(body)), turn, round);
+            if (answer !== undefined) return answer;
+        }
+        throw turn.incomplete('pause_turn_continuation_limit');
+    }
+
+    /** One request of the turn: the answer when the turn ends, undefined when it paused. */
+    private async streamRound(options: StreamTextOptions, exchange: AnthropicExchange, turn: AnthropicTurn, round: number): Promise<string | undefined> {
+        const state: AnthropicRound = { started: false, completed: false, finalOutputUsage: false, usage: {}, blocks: [], replayable: true };
+        try {
+            options.signal?.throwIfAborted();
+            if (turn.remainingTokens() <= 0) throw turn.incomplete('max_tokens');
+            exchange.deadline = turn.deadlineSignal();
+            await exchange.open(options, this);
+            await exchange.read(options, this, state, turn);
+            return this.roundResult(options, exchange.stopReason(options, this, state, turn), state, turn, round);
+        } catch (error) {
+            const failure = options.signal?.aborted ? options.signal.reason
+                : exchange.deadline?.aborted ? turn.incomplete('pause_turn_time_limit') : error;
+            throw exchange.failed(failure, this);
+        } finally {
+            await exchange.close();
+        }
+    }
+
+    /** What the round's stop_reason means for the turn: the answer, a pause (undefined), or an error. */
+    private roundResult(options: StreamTextOptions, reason: string, state: AnthropicRound, turn: AnthropicTurn, round: number): string | undefined {
+        turn.countInput(state.usage);
+        logAnthropicUsage(options.logLabel ?? 'Claude', state.usage);
+        if (reason === 'refusal') throw new ProviderPolicyError(this.provider, this.id, 'Anthropic stop_reason=refusal');
+        if (reason === 'max_tokens' || reason === 'model_context_window_exceeded') throw turn.incomplete(reason);
+        if (reason === 'end_turn' || reason === 'stop_sequence') return turn.answer(options, state);
+        if (reason !== 'pause_turn') throw turn.incomplete(`unsupported_stop_reason:${reason}`);
+        turn.pause(options, state, round);
+        return undefined;
+    }
+}
+
+
+type SakanaResponsesUsage = {
+    input_tokens?: number;
+    output_tokens?: number;
+    total_tokens?: number;
+    input_tokens_details?: {
+        cached_tokens?: number;
+        orchestration_input_tokens?: number;
+        orchestration_input_cached_tokens?: number;
+    };
+    output_tokens_details?: {
+        orchestration_output_tokens?: number;
+    };
+};
+
+export function sakanaUsageForTelemetry(usage?: SakanaResponsesUsage): { inputTokens?: number; outputTokens?: number; cachedTokens: number } {
+    const input = usage?.input_tokens;
+    const output = usage?.output_tokens;
+    const orchestrationInput = usage?.input_tokens_details?.orchestration_input_tokens ?? 0;
+    const orchestrationOutput = usage?.output_tokens_details?.orchestration_output_tokens ?? 0;
+    const cached = (usage?.input_tokens_details?.cached_tokens ?? 0)
+        + (usage?.input_tokens_details?.orchestration_input_cached_tokens ?? 0);
+    return {
+        ...(input === undefined ? {} : { inputTokens: input + orchestrationInput }),
+        ...(output === undefined ? {} : { outputTokens: output + orchestrationOutput }),
+        cachedTokens: cached,
+    };
+}
+
+type SakanaResponsesStreamEvent = {
+    type?: string;
+    delta?: string;
+    item?: {
+        type?: string;
+    };
+    response?: {
+        status?: string;
+        usage?: SakanaResponsesUsage;
+        /** v0.8.15.46: the completed response's output items, replayed on the next request (Sakana Namazu). */
+        output?: unknown[];
+        error?: {
+            message?: string;
+        };
+        incomplete_details?: {
+            reason?: string;
+        };
+    };
+    error?: {
+        message?: string;
+    };
+};
+
+/** Throws for a stream event that reports an error, a failed response, or an incomplete response. */
+function throwOnSakanaFailure(event: SakanaResponsesStreamEvent, modelId: string): void {
+    if (event.error?.message) throw new Error(event.error.message);
+    if (event.type === "response.failed") {
+        throw new Error(event.response?.error?.message ?? "Sakana Responses API failed.");
+    }
+    if (event.type === "response.incomplete") {
+        throw new IncompleteResponseError(
+            "sakana",
+            modelId,
+            0,
+            event.response?.incomplete_details?.reason ?? "response.incomplete",
+        );
+    }
+}
+
+/** Says whether a Responses API stream event (Sakana, SpaceXAI) starts or finishes a web search call. */
+function responsesWebSearchSignal(event: Pick<SakanaResponsesStreamEvent, "type" | "item">): "requested" | "completed" | undefined {
+    const webSearchItem = event.item?.type === "web_search_call";
+    if (
+        event.type === "response.web_search_call.in_progress" ||
+        event.type === "response.web_search_call.searching" ||
+        (event.type === "response.output_item.added" && webSearchItem)
+    ) return "requested";
+    if (
+        event.type === "response.web_search_call.completed" ||
+        (event.type === "response.output_item.done" && webSearchItem)
+    ) return "completed";
+    return undefined;
+}
+
+/** The completed response's output items, when the event carries them. */
+function sakanaCompletedOutput(event: SakanaResponsesStreamEvent): unknown[] | undefined {
+    return Array.isArray(event.response?.output) ? event.response.output : undefined;
+}
+
+function parseSakanaResponsesSseEvent(
+    rawEvent: string,
+    modelId: string,
+    onText: (text: string) => void,
+    onComplete: (usage?: SakanaResponsesUsage, output?: unknown[]) => void,
+    onWebSearchRequested: () => void,
+    onWebSearchCompleted: () => void,
+): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) {
+            onComplete();
+            continue;
+        }
+        const event = payload as SakanaResponsesStreamEvent;
+        throwOnSakanaFailure(event, modelId);
+        if (event.type === "response.output_text.delta" && event.delta) {
+            onText(event.delta);
+            continue;
+        }
+        const webSearch = responsesWebSearchSignal(event);
+        if (webSearch === "requested") onWebSearchRequested();
+        else if (webSearch === "completed") onWebSearchCompleted();
+        else if (event.type === "response.completed") onComplete(event.response?.usage, sakanaCompletedOutput(event));
+    }
+}
+
+/**
+ * v0.8.15.46 (Sakana Namazu's continued conversations were breaking down): console.sakana.ai says
+ * the API is stateless and the previous response's `output` is to be appended unchanged to the next request; an executed
+ * web search carries `namazu_encrypted_content`, and dropping it loses the search result bodies. Akane Chat rebuilds the
+ * prompt every turn, so the Character keeps the last completed output per chat (StreamTextOptions.conversationKey) in
+ * memory and puts it in front of the next request's input. A failed request drops the entry (the next call starts clean).
+ */
+const SAKANA_RESPONSE_REPLAY = new Map<string, { apiModel: string; output: unknown[] }>();
+const SAKANA_REPLAY_BYTE_LIMIT = 2 * 1024 * 1024;
+const SAKANA_REPLAY_MAX_ENTRIES = 64;
+const isSakanaNamazu = (apiModel: string): boolean => /^sakana-namazu(?:-v[0-9.]+)?$/u.test(apiModel);
+export function sakanaReplayedOutput(conversationKey: string | undefined, apiModel: string): unknown[] {
+    if (!conversationKey || !isSakanaNamazu(apiModel)) return [];
+    const entry = SAKANA_RESPONSE_REPLAY.get(conversationKey);
+    return entry && entry.apiModel === apiModel ? entry.output : [];
+}
+export function rememberSakanaOutput(conversationKey: string | undefined, apiModel: string, output: unknown[] | undefined): void {
+    if (!conversationKey || !isSakanaNamazu(apiModel)) return;
+    SAKANA_RESPONSE_REPLAY.delete(conversationKey);
+    if (!output?.length) return;
+    if (Buffer.byteLength(JSON.stringify(output)) > SAKANA_REPLAY_BYTE_LIMIT) {
+        console.warn(`[Namazu] previous output for ${conversationKey} exceeds ${SAKANA_REPLAY_BYTE_LIMIT} bytes; not replayed.`);
+        return;
+    }
+    while (SAKANA_RESPONSE_REPLAY.size >= SAKANA_REPLAY_MAX_ENTRIES) {
+        const oldest = SAKANA_RESPONSE_REPLAY.keys().next().value;
+        if (oldest === undefined) break;
+        SAKANA_RESPONSE_REPLAY.delete(oldest);
+    }
+    SAKANA_RESPONSE_REPLAY.set(conversationKey, { apiModel, output });
+}
+export function forgetSakanaOutput(conversationKey: string | undefined): void {
+    if (conversationKey) SAKANA_RESPONSE_REPLAY.delete(conversationKey);
+}
+
+export class SakanaFuguModel extends LLMModel {
+    readonly reasoning?: ModelReasoningConfig;
+
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+        super("sakana", id, maxTokens);
+        validateModelGenerationParameters({ provider: "sakana", apiModel: id, reasoning });
+        this.reasoning = reasoning;
+    }
+
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        const endpoint = "https://api.sakana.ai/v1/responses";
+        const requestBodyText = JSON.stringify(this.requestBody(options));
+        let rawResponse = "";
+        let responseStatus: number | undefined;
+        let responseStatusText: string | undefined;
+        let responseHeaders: Record<string, string> | undefined;
+
+        try {
+            const response = await unlimitedFetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "content-type": "application/json",
+                    authorization: `Bearer ${options.getApiKey("sakana")}`,
+                },
+                body: requestBodyText,
+                signal: options.signal,
+            });
+            options.onActivity?.();
+            responseStatus = response.status;
+            responseStatusText = response.statusText;
+            responseHeaders = Object.fromEntries(response.headers.entries());
+
+            if (!response.ok) {
+                rawResponse = await response.text();
+                throw new Error(`Sakana ${this.id} API ${response.status}: ${rawResponse}`);
+            }
+
+            if (!response.body) {
+                throw new Error(`Could not obtain a stream from the Sakana ${this.id} API.`);
+            }
+
+            const answer = await this.readAnswer(response.body.getReader(), options, (text) => { rawResponse += text; });
+            const normalizedUsage = sakanaUsageForTelemetry(answer.usage);
+            console.log(
+                `[Fugu] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${answer.text.length}` +
+                (answer.usage ? ` input=${normalizedUsage.inputTokens ?? 0} cached=${normalizedUsage.cachedTokens} output=${normalizedUsage.outputTokens ?? 0}` : ""),
+            );
+            reportTokenUsage(options, normalizedUsage.inputTokens, normalizedUsage.outputTokens);
+            rememberSakanaOutput(options.conversationKey, this.id, answer.output);
+            return answer.text;
+        } catch (error) {
+            forgetSakanaOutput(options.conversationKey);
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider,
+                modelId: this.id,
+                endpoint,
+                method: "POST",
+                requestHeaders: { "content-type": "application/json" },
+                requestBody: requestBodyText,
+                responseStatus,
+                responseStatusText,
+                responseHeaders,
+                rawResponse,
+                failureKind: classifyApiFailure(error, rawResponse, responseStatus),
+            });
+        }
+    }
+
+    /**
+     * v0.8.22.79 (from streamText): the request: the output of the previous response replayed (Namazu), then the messages, the
+     * pictures with the last user message (the Responses API's input_image: before, Sakana's request carried no image).
+     */
+    private requestBody(options: StreamTextOptions): Record<string, unknown> {
+        const replayed = sakanaReplayedOutput(options.conversationKey, this.id);
+        if (replayed.length) console.log(`[Namazu] ${options.logLabel ?? "request"}: replaying ${replayed.length} output item(s) of the previous response`);
+        return {
+            model: this.id,
+            instructions: options.system,
+            input: [...replayed, ...responsesMessages(options)],
+            ...(options.allowWebSearch === false ? {} : {
+                tools: [{ type: "web_search" }],
+                tool_choice: "auto",
+            }),
+            stream: true,
+            max_output_tokens: this.maxTokens,
+            ...(this.reasoning?.effort === undefined ? {} : { reasoning: { effort: this.reasoning.effort } }),
+            // v0.8.15.45: Sakana Namazu switches thinking with chat_template_kwargs.thinking (on by default; model-parameters.ts
+            // keeps reasoning.effort away from Namazu). max_output_tokens includes the thinking tokens.
+            ...(this.reasoning?.enabled === undefined ? {} : { chat_template_kwargs: { thinking: this.reasoning.enabled } }),
+        };
+    }
+
+    /** v0.8.22.79 (from streamText): the answer read from the stream: its text, usage and output (a stream that did not complete is an error). */
+    private async readAnswer(reader: ReadableStreamDefaultReader<Uint8Array>, options: StreamTextOptions, onRaw: (text: string) => void):
+        Promise<{ text: string; usage?: SakanaResponsesUsage; output?: unknown[] }> {
+        let fullText = "";
+        let completed = false;
+        let usage: SakanaResponsesUsage | undefined;
+        let completedOutput: unknown[] | undefined;
+        const search = webSearchLog(options, "Fugu", "Fugu");
+
+        const emitText = (text: string): void => {
+            fullText += text;
+            options.onText(text);
+        };
+
+        const markComplete = (value?: SakanaResponsesUsage, output?: unknown[]): void => {
+            completed = true;
+            if (value) usage = value;
+            if (output) completedOutput = output;
+        };
+
+        await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => fullText.length, onActivity: options.onActivity },
+            (event) => parseSakanaResponsesSseEvent(event, this.id, emitText, markComplete, search.requested, search.completed), onRaw);
+        if (!completed) {
+            throw new IncompleteStreamError(this.provider, this.id, fullText.length);
+        }
+        return { text: fullText, usage, output: completedOutput };
+    }
+}
+
+
+type OpenAIResponsesUsage = {
+    input_tokens?: number;
+    output_tokens?: number;
+    total_tokens?: number;
+    input_tokens_details?: {
+        cached_tokens?: number;
+    };
+};
+
+type OpenAIResponsesStreamEvent = {
+    type?: string;
+    delta?: string;
+    item?: {
+        type?: string;
+    };
+    response?: {
+        status?: string;
+        usage?: OpenAIResponsesUsage;
+        error?: {
+            message?: string;
+        };
+        incomplete_details?: {
+            reason?: string;
+        };
+    };
+    error?: {
+        message?: string;
+    };
+};
+
+/** Reads one SSE event of the OpenAI Responses API and hands each of its payloads to the event handler. */
+function parseOpenAIResponsesSseEvent(
+    rawEvent: string,
+    modelId: string,
+    onText: (text: string) => void,
+    onComplete: (usage?: OpenAIResponsesUsage) => void,
+    onWebSearchRequested: () => void,
+    onWebSearchCompleted: () => void,
+): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) continue;
+        handleOpenAIResponsesEvent(
+            payload as OpenAIResponsesStreamEvent,
+            modelId,
+            onText,
+            onComplete,
+            onWebSearchRequested,
+            onWebSearchCompleted,
+        );
+    }
+}
+
+/** Acts on one Responses API stream event: an error, a text delta, a web search step, an end without completion, or the completion. */
+function handleOpenAIResponsesEvent(
+    event: OpenAIResponsesStreamEvent,
+    modelId: string,
+    onText: (text: string) => void,
+    onComplete: (usage?: OpenAIResponsesUsage) => void,
+    onWebSearchRequested: () => void,
+    onWebSearchCompleted: () => void,
+): void {
+    if (event.error?.message) throw new Error(event.error.message);
+
+    if (event.type === "response.output_text.delta" && event.delta) {
+        onText(event.delta);
+        return;
+    }
+
+    if (isOpenAIWebSearchRequestedEvent(event)) {
+        onWebSearchRequested();
+        return;
+    }
+
+    if (isOpenAIWebSearchCompletedEvent(event)) {
+        onWebSearchCompleted();
+        return;
+    }
+
+    throwIfOpenAIResponseEndedUncompleted(event, modelId);
+
+    if (event.type === "response.completed") onComplete(event.response?.usage);
+}
+
+/** Whether the event says that a web search call started or is searching. */
+function isOpenAIWebSearchRequestedEvent(event: OpenAIResponsesStreamEvent): boolean {
+    return (
+        event.type === "response.web_search_call.in_progress" ||
+        event.type === "response.web_search_call.searching" ||
+        (event.type === "response.output_item.added" && event.item?.type === "web_search_call")
+    );
+}
+
+/** Whether the event says that a web search call finished. */
+function isOpenAIWebSearchCompletedEvent(event: OpenAIResponsesStreamEvent): boolean {
+    return (
+        event.type === "response.web_search_call.completed" ||
+        (event.type === "response.output_item.done" && event.item?.type === "web_search_call")
+    );
+}
+
+/** Throws the error of a response that ended without completing (failed or incomplete). */
+function throwIfOpenAIResponseEndedUncompleted(event: OpenAIResponsesStreamEvent, modelId: string): void {
+    if (event.type === "response.failed") {
+        throw new Error(event.response?.error?.message ?? `OpenAI ${modelId} response failed.`);
+    }
+
+    if (event.type === "response.incomplete") {
+        throw new IncompleteResponseError(
+            "openai",
+            modelId,
+            0,
+            event.response?.incomplete_details?.reason ?? "response.incomplete",
+        );
+    }
+}
+
+/** v0.8.22.79 (from OpenAIModel and XAIModel): the log line of an answer of the Responses API, and its tokens counted. */
+function reportResponsesAnswer(options: StreamTextOptions, maker: string, modelId: string, answer: { text: string; usage?: OpenAIResponsesUsage }): void {
+    const usage = answer.usage;
+    const cached = usage?.input_tokens_details?.cached_tokens ?? 0;
+    console.log(
+        `[${maker}] ${options.logLabel ?? "request"}: model=${modelId} completed chars=${answer.text.length}` +
+        (usage ? ` input=${usage.input_tokens ?? 0} cached=${cached} output=${usage.output_tokens ?? 0}` : ""),
+    );
+    reportTokenUsage(options, usage?.input_tokens, usage?.output_tokens);
+}
+
+export class OpenAIModel extends LLMModel {
+    readonly reasoning?: ModelReasoningConfig;
+    readonly temperature?: number;
+    readonly verbosity?: ModelVerbosity;
+
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, temperature?: number, verbosity?: ModelVerbosity) {
+        super("openai", id, maxTokens);
+        validateModelGenerationParameters({ provider: "openai", apiModel: id, reasoning, temperature, verbosity });
+        this.reasoning = reasoning;
+        this.temperature = temperature;
+        this.verbosity = verbosity;
+    }
+
+    /** v0.8.19.123: OpenAI refused the reasoning summary for this model; it is not asked again. */
+    private summaryRefused = false;
+    /**
+     * v0.8.19.123: with the inner talk shown (options.onReasoning) the reasoning summary is asked for; when OpenAI
+     * refuses it (400), the call is made again without it, and it is not asked again for this model.
+     */
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        const ask = Boolean(options.onReasoning) && !this.summaryRefused;
+        try { return await this.streamResponse(options, ask); }
+        catch (error) {
+            if (!ask || !openAIRefusedSummary(Number((error as { status?: unknown }).status), String((error as Error).message))) throw error;
+            this.summaryRefused = true;
+            console.warn(`[OpenAI] ${this.id}: the reasoning summary was refused; asked again without it`);
+            return await this.streamResponse(options, false);
+        }
+    }
+
+    private async streamResponse(options: StreamTextOptions, askSummary: boolean): Promise<string> {
+        const endpoint = "https://api.openai.com/v1/responses";
+        const requestBodyText = JSON.stringify(this.requestBody(options, askSummary));
+        let rawResponse = "";
+        let responseStatus: number | undefined;
+        let responseStatusText: string | undefined;
+        let responseHeaders: Record<string, string> | undefined;
+
+        try {
+            const response = await unlimitedFetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "content-type": "application/json",
+                    authorization: `Bearer ${options.getApiKey("openai")}`,
+                },
+                body: requestBodyText,
+                signal: options.signal,
+            });
+            options.onActivity?.();
+            responseStatus = response.status;
+            responseStatusText = response.statusText;
+            responseHeaders = Object.fromEntries(response.headers.entries());
+
+            if (!response.ok) {
+                rawResponse = await response.text();
+                throw Object.assign(new Error(`OpenAI API ${response.status}: ${rawResponse}`), { status: response.status });
+            }
+            if (!response.body) throw new Error("Could not obtain a stream from the OpenAI API.");
+
+            const answer = await this.readAnswer(response.body.getReader(), options, (text) => { rawResponse += text; });
+            reportResponsesAnswer(options, "OpenAI", this.id, answer);
+            reportReasoning(options, answer.summaries.filter(Boolean).join("\n\n")); // v0.8.19.123
+            return answer.text;
+        } catch (error) {
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider,
+                modelId: this.id,
+                endpoint,
+                method: "POST",
+                requestHeaders: { "content-type": "application/json" },
+                requestBody: requestBodyText,
+                responseStatus,
+                responseStatusText,
+                responseHeaders,
+                rawResponse,
+                failureKind: classifyApiFailure(error, rawResponse, responseStatus),
+            });
+        }
+    }
+
+    /** v0.8.22.79 (from streamResponse): the request: the documents with the first user message, the pictures with the last. */
+    private requestBody(options: StreamTextOptions, askSummary: boolean): Record<string, unknown> {
+        return {
+            model: this.id,
+            instructions: options.system,
+            input: options.messages.map((message, index) => openAIInputMessage(message, index, options)),
+            ...(options.allowWebSearch === false ? {} : {
+                tools: [{ type: "web_search" }],
+                tool_choice: "auto",
+            }),
+            stream: true,
+            store: false,
+            max_output_tokens: this.maxTokens,
+            ...withOpenAIReasoningSummary(openAIRequestControls({ apiModel: this.id, reasoning: this.reasoning, temperature: this.temperature, verbosity: this.verbosity }), askSummary),
+        };
+    }
+
+    /** v0.8.22.79 (from streamResponse): the answer read from the stream: its text, usage and reasoning summaries (a stream that did not complete is an error). */
+    private async readAnswer(reader: ReadableStreamDefaultReader<Uint8Array>, options: StreamTextOptions, onRaw: (text: string) => void):
+        Promise<{ text: string; usage?: OpenAIResponsesUsage; summaries: string[] }> {
+        const summaries: string[] = []; // v0.8.19.123: the reasoning summary, when asked for
+        let fullText = "";
+        let completed = false;
+        let usage: OpenAIResponsesUsage | undefined;
+        const search = webSearchLog(options, "GPT", "OpenAI");
+
+        const emitText = (text: string): void => {
+            fullText += text;
+            options.onText(text);
+        };
+        const markComplete = (value?: OpenAIResponsesUsage): void => {
+            completed = true;
+            if (value) usage = value;
+        };
+        await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => fullText.length, onActivity: options.onActivity }, (event) => {
+            parseOpenAIResponsesSseEvent(event, this.id, emitText, markComplete, search.requested, search.completed);
+            summaries.push(openAIReasoningSummaryOf(event));
+        }, onRaw);
+        if (!completed) throw new IncompleteStreamError(this.provider, this.id, fullText.length);
+        return { text: fullText, usage, summaries };
+    }
+}
+
+
+type XAIResponsesStreamEvent = OpenAIResponsesStreamEvent;
+
+/** Throws for a SpaceXAI stream event that reports an error, a failed response, or an incomplete response. */
+function throwOnXAIFailure(event: XAIResponsesStreamEvent, modelId: string): void {
+    if (event.error?.message) throw new Error(event.error.message);
+    if (event.type === "response.failed") {
+        throw new Error(event.response?.error?.message ?? `SpaceXAI ${modelId} response failed.`);
+    }
+    if (event.type === "response.incomplete") {
+        throw new IncompleteResponseError(
+            "xai",
+            modelId,
+            0,
+            event.response?.incomplete_details?.reason ?? "response.incomplete",
+        );
+    }
+}
+
+/** The answer text a SpaceXAI stream event carries (it sends both response.output_text.delta and response.text.delta). */
+function xaiTextDelta(event: XAIResponsesStreamEvent): string | undefined {
+    const isText = event.type === "response.output_text.delta" || event.type === "response.text.delta";
+    return isText && event.delta ? event.delta : undefined;
+}
+
+function parseXAIResponsesSseEvent(
+    rawEvent: string,
+    modelId: string,
+    onText: (text: string) => void,
+    onComplete: (usage?: OpenAIResponsesUsage) => void,
+    onWebSearchRequested: () => void,
+    onWebSearchCompleted: () => void,
+): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) continue;
+        const event = payload as XAIResponsesStreamEvent;
+        throwOnXAIFailure(event, modelId);
+        const text = xaiTextDelta(event);
+        if (text) {
+            onText(text);
+            continue;
+        }
+        const webSearch = responsesWebSearchSignal(event);
+        if (webSearch === "requested") onWebSearchRequested();
+        else if (webSearch === "completed") onWebSearchCompleted();
+        else if (event.type === "response.completed") onComplete(event.response?.usage);
+    }
+}
+
+/** SpaceXAI/xAI Responses API with native Web Search. */
+export class XAIModel extends LLMModel {
+    readonly reasoning?: ModelReasoningConfig;
+
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+        super("xai", id, maxTokens);
+        validateModelGenerationParameters({ provider: "xai", apiModel: id, reasoning });
+        this.reasoning = reasoning;
+    }
+
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        const endpoint = "https://api.x.ai/v1/responses";
+        const requestBodyText = JSON.stringify(this.requestBody(options));
+        let rawResponse = "";
+        let responseStatus: number | undefined;
+        let responseStatusText: string | undefined;
+        let responseHeaders: Record<string, string> | undefined;
+
+        try {
+            const response = await unlimitedFetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "content-type": "application/json",
+                    authorization: `Bearer ${options.getApiKey("xai")}`,
+                },
+                body: requestBodyText,
+                signal: options.signal,
+            });
+            options.onActivity?.();
+            responseStatus = response.status;
+            responseStatusText = response.statusText;
+            responseHeaders = Object.fromEntries(response.headers.entries());
+
+            if (!response.ok) {
+                rawResponse = await response.text();
+                throw new Error(`SpaceXAI API ${response.status}: ${rawResponse}`);
+            }
+            if (!response.body) throw new Error("Could not obtain a stream from the SpaceXAI API.");
+
+            const answer = await this.readAnswer(response.body.getReader(), options, (text) => { rawResponse += text; });
+            reportResponsesAnswer(options, "SpaceXAI", this.id, answer);
+            return answer.text;
+        } catch (error) {
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider,
+                modelId: this.id,
+                endpoint,
+                method: "POST",
+                requestHeaders: { "content-type": "application/json" },
+                requestBody: requestBodyText,
+                responseStatus,
+                responseStatusText,
+                responseHeaders,
+                rawResponse,
+                failureKind: classifyApiFailure(error, rawResponse, responseStatus),
+            });
+        }
+    }
+
+    /** v0.8.22.79 (from streamText): the request: the system text, then the messages (the pictures with the last user message; v0.8.15.170). */
+    private requestBody(options: StreamTextOptions): Record<string, unknown> {
+        return {
+            model: this.id,
+            input: [{ role: "system", content: options.system }, ...responsesMessages(options)],
+            ...(options.allowWebSearch === false ? {} : {
+                tools: [{ type: "web_search" }],
+                tool_choice: "auto",
+            }),
+            stream: true,
+            store: false,
+            max_output_tokens: this.maxTokens,
+            ...(this.reasoning?.effort === undefined ? {} : { reasoning: { effort: this.reasoning.effort } }),
+        };
+    }
+
+    /** v0.8.22.79 (from streamText): the answer read from the stream: its text and usage (a stream that did not complete is an error). */
+    private async readAnswer(reader: ReadableStreamDefaultReader<Uint8Array>, options: StreamTextOptions, onRaw: (text: string) => void):
+        Promise<{ text: string; usage?: OpenAIResponsesUsage }> {
+        let fullText = "";
+        let completed = false;
+        let usage: OpenAIResponsesUsage | undefined;
+        const search = webSearchLog(options, "Grok", "SpaceXAI");
+        const emitText = (text: string): void => {
+            fullText += text;
+            options.onText(text);
+        };
+        const markComplete = (value?: OpenAIResponsesUsage): void => {
+            completed = true;
+            if (value) usage = value;
+        };
+        await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => fullText.length, onActivity: options.onActivity },
+            (event) => parseXAIResponsesSseEvent(event, this.id, emitText, markComplete, search.requested, search.completed), onRaw);
+        if (!completed) throw new IncompleteStreamError(this.provider, this.id, fullText.length);
+        return { text: fullText, usage };
+    }
+}
+
+type MetaUsage = {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    completion_tokens_details?: {
+        reasoning_tokens?: number;
+    };
+};
+
+type MetaStreamChunk = {
+    choices?: Array<{
+        delta?: { content?: string };
+        finish_reason?: string | null;
+    }>;
+    usage?: MetaUsage;
+    error?: { message?: string };
+};
+
+function parseMetaSseEvent(
+    rawEvent: string,
+    onText: (text: string) => void,
+    onFinish: (reason: string) => void,
+    onUsage: (usage: MetaUsage) => void,
+    onDone: () => void,
+): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) {
+            onDone();
+            continue;
+        }
+        const chunk = payload as MetaStreamChunk;
+        if (chunk.error?.message) throw new Error(chunk.error.message);
+        if (chunk.usage) onUsage(chunk.usage);
+        const choice = chunk.choices?.[0];
+        if (choice?.delta?.content) onText(choice.delta.content);
+        if (choice?.finish_reason) onFinish(choice.finish_reason);
+    }
+}
+
+type MetaResponsesUsage = {
+    input_tokens?: number;
+    output_tokens?: number;
+    output_tokens_details?: { reasoning_tokens?: number };
+};
+
+type MetaResponseAnnotation = {
+    type?: string;
+    url?: string;
+    title?: string;
+};
+
+type MetaResponsePart = {
+    type?: string;
+    text?: string;
+    refusal?: string;
+    annotations?: MetaResponseAnnotation[];
+};
+
+type MetaResponseItem = {
+    id?: string;
+    type?: string;
+    role?: string;
+    phase?: string;
+    status?: string;
+    content?: MetaResponsePart[];
+};
+
+type MetaResponseError = { code?: string; message?: string };
+type MetaResponsesEvent = {
+    type?: string;
+    delta?: string;
+    text?: string;
+    message?: string;
+    code?: string;
+    item_id?: string;
+    output_index?: number;
+    content_index?: number;
+    item?: MetaResponseItem;
+    part?: MetaResponsePart;
+    annotation?: MetaResponseAnnotation;
+    error?: MetaResponseError;
+    response?: {
+        status?: string;
+        output?: MetaResponseItem[];
+        usage?: MetaResponsesUsage;
+        error?: MetaResponseError;
+        incomplete_details?: { reason?: string };
+    };
+};
+
+type MetaResponseMessageState = {
+    type: string;
+    role: string;
+    phase?: string;
+    parts: Map<number, string>;
+};
+
+function metaResponseFailure(modelId: string, error?: MetaResponseError): Error {
+    const message = error?.message ?? 'Meta Responses API failed.';
+    const code = error?.code ?? '';
+    if (/content[_ -]?filter|policy|safety|refusal|prohibited/i.test(`${code} ${message}`)) {
+        return new ProviderPolicyError('meta', modelId, message);
+    }
+    return new Error(`Meta Responses API ${modelId}: ${code ? `${code}: ` : ''}${message}`);
+}
+
+/**
+ * Request-local Responses state. Never replay remote response IDs or reasoning.
+ * The existing onText/string contract is retained, including a plain-text source
+ * footer (the lightweight chat renderer does not implement Markdown links).
+ */
+class MetaResponsesText {
+    readonly modelId: string;
+    readonly options: StreamTextOptions;
+    text = '';
+    completed = false;
+    usage?: MetaResponsesUsage;
+    searchRequested = false;
+    searchCompleted = false;
+    readonly byId = new Map<string, MetaResponseMessageState>();
+    readonly byIndex = new Map<number, MetaResponseMessageState>();
+    readonly sources = new Map<string, string>();
+
+    constructor(modelId: string, options: StreamTextOptions) {
+        this.modelId = modelId;
+        this.options = options;
+    }
+
+    state(event: MetaResponsesEvent): MetaResponseMessageState {
+        const id = event.item_id ?? event.item?.id;
+        const index = event.output_index;
+        let state = (id ? this.byId.get(id) : undefined) ??
+            (index !== undefined ? this.byIndex.get(index) : undefined);
+        if (!state && !id && index === undefined) state = this.byIndex.get(0);
+        state ??= { type: 'message', role: 'assistant', parts: new Map() };
+        if (id) this.byId.set(id, state);
+        if (index !== undefined) this.byIndex.set(index, state);
+        else if (!id) this.byIndex.set(0, state);
+        if (event.item?.type !== undefined) state.type = event.item.type;
+        if (event.item?.role !== undefined) state.role = event.item.role;
+        if (event.item?.phase !== undefined) state.phase = event.item.phase;
+        return state;
+    }
+
+    visible(state: MetaResponseMessageState): boolean {
+        return state.type === 'message' && state.role === 'assistant' && state.phase !== 'commentary';
+    }
+
+    emit(text: string): void {
+        if (!text) return;
+        this.text += text;
+        this.options.onText(text);
+    }
+
+    addText(state: MetaResponseMessageState, index: number, text: string, snapshot = false): void {
+        if (!this.visible(state) || !text) return;
+        const previous = state.parts.get(index) ?? '';
+        if (snapshot) {
+            if (previous.startsWith(text)) return; // repeated/shorter final snapshot
+            if (!text.startsWith(previous)) {
+                throw new IncompleteResponseError('meta', this.modelId, this.text.length, 'inconsistent output snapshot');
+            }
+            state.parts.set(index, text);
+            this.emit(text.slice(previous.length));
+        } else {
+            state.parts.set(index, previous + text);
+            this.emit(text);
+        }
+    }
+
+    cite(annotation?: MetaResponseAnnotation): void {
+        if (annotation?.type !== 'url_citation' || typeof annotation.url !== 'string') return;
+        // Cite only provider annotations, never fetch arbitrary URLs or execute tools locally.
+        // Reject credentials, control characters and non-Web protocols; cap footer size.
+        if (annotation.url.length > 4096 || /[\u0000-\u0020\u007f<>]/u.test(annotation.url)) return;
+        try {
+            const url = new URL(annotation.url);
+            if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return;
+            if (this.sources.has(url.href) || this.sources.size >= 32) return;
+            const title = (typeof annotation.title === 'string' ? annotation.title : url.hostname)
+                .replace(/[\u0000-\u001f\u007f<>`*|]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 240);
+            this.sources.set(url.href, title || url.hostname);
+        } catch { /* Invalid annotations cannot turn a valid answer into a failed generation. */ }
+    }
+
+    part(state: MetaResponseMessageState, part?: MetaResponsePart, index = 0): void {
+        if (part?.type === 'refusal') {
+            throw new ProviderPolicyError('meta', this.modelId, part.refusal ?? 'Meta refused the response.');
+        }
+        if (part?.type !== 'output_text' || !this.visible(state)) return;
+        if (typeof part.text === 'string') this.addText(state, index, part.text, true);
+        for (const annotation of part.annotations ?? []) this.cite(annotation);
+    }
+
+    search(done = false): void {
+        if (!this.searchRequested) {
+            this.searchRequested = true;
+            console.log(`[WebSearch] ${this.options.logLabel ?? 'Muse'}: search requested (Meta ${this.modelId})`);
+        }
+        if (done && !this.searchCompleted) {
+            this.searchCompleted = true;
+            console.log(`[WebSearch] ${this.options.logLabel ?? 'Muse'}: search completed (Meta ${this.modelId})`);
+        }
+    }
+
+    item(event: MetaResponsesEvent): void {
+        const item = event.item;
+        if (!item) return;
+        if (item.type === 'web_search_call') {
+            this.search(item.status === 'completed');
+            if (item.status === 'failed') console.warn(`[WebSearch] ${this.options.logLabel ?? 'Muse'}: search failed (Meta ${this.modelId})`);
+            return;
+        }
+        const state = this.state(event);
+        for (const [index, part] of (item.content ?? []).entries()) this.part(state, part, index);
+    }
+
+    /** v0.8.22.95 (T54, R24: consume, 47, by its parts): each event of the chunk: a failure thrown, then what it adds. */
+    consume(rawEvent: string): void {
+        for (const payload of parseSsePayloads(rawEvent)) {
+            if (payload === SSE_DONE) continue; // [DONE] alone is not a successful response.
+            if (!payload || typeof payload !== 'object') throw new Error('Invalid Meta Responses event.');
+            const event = payload as MetaResponsesEvent;
+            this.failure(event);
+            if (!this.content(event)) this.progress(event);
+            // Reasoning, summaries, encrypted_content and tool arguments are not speech.
+        }
+    }
+
+    /** v0.8.22.95 (T54): an event that says the response failed, was cut, or was refused, thrown as such. */
+    failure(event: MetaResponsesEvent): void {
+        if (event.error || event.type === 'error') throw metaResponseFailure(this.modelId, event.error ?? event);
+        if (event.type === 'response.failed' || event.type === 'response.cancelled') {
+            throw metaResponseFailure(this.modelId, event.response?.error ?? { message: event.type });
+        }
+        if (event.type === 'response.incomplete') this.incomplete(event);
+        if (event.type === 'response.refusal.delta' || event.type === 'response.refusal.done') {
+            throw new ProviderPolicyError('meta', this.modelId, 'Meta refused the response.');
+        }
+    }
+
+    /** v0.8.22.95 (T54): an incomplete response: a filter's or policy's as a refusal, else cut short. */
+    incomplete(event: MetaResponsesEvent): never {
+        const reason = event.response?.incomplete_details?.reason ?? 'response.incomplete';
+        if (/content[_ -]?filter|policy|safety/iu.test(reason)) throw metaResponseFailure(this.modelId, { code: reason });
+        throw new IncompleteResponseError('meta', this.modelId, this.text.length, reason);
+    }
+
+    /** v0.8.22.95 (T54): the answer's items, text, parts and citations (false: the event is none of them). */
+    content(event: MetaResponsesEvent): boolean {
+        if (event.type === 'response.output_item.added' || event.type === 'response.output_item.done') {
+            this.item(event);
+        } else if (!this.textOf(event)) return this.partOf(event);
+        return true;
+    }
+
+    /** v0.8.22.95 (T54): the answer's text, added (false: the event is not of its text). */
+    textOf(event: MetaResponsesEvent): boolean {
+        if (event.type === 'response.output_text.delta') {
+            if (typeof event.delta === 'string') this.addText(this.state(event), event.content_index ?? 0, event.delta);
+        } else if (event.type === 'response.output_text.done') {
+            if (typeof event.text === 'string') this.addText(this.state(event), event.content_index ?? 0, event.text, true);
+        } else return false;
+        return true;
+    }
+
+    /** v0.8.22.95 (T54): a part of the answer, or a citation (false: the event is neither). */
+    partOf(event: MetaResponsesEvent): boolean {
+        if (event.type === 'response.content_part.added' || event.type === 'response.content_part.done') {
+            this.part(this.state(event), event.part, event.content_index ?? 0);
+        } else if (event.type === 'response.output_text.annotation.added') {
+            if (this.visible(this.state(event))) this.cite(event.annotation);
+        } else return false;
+        return true;
+    }
+
+    /** v0.8.22.95 (T54): the web search's progress, and the completed response (its error, its status, its items and usage). */
+    progress(event: MetaResponsesEvent): void {
+        if (event.type === 'response.web_search_call.in_progress' || event.type === 'response.web_search_call.searching') {
+            this.search();
+        } else if (event.type === 'response.web_search_call.completed') {
+            this.search(true);
+        } else if (event.type === 'response.completed') {
+            this.complete(event.response);
+        }
+    }
+
+    /** v0.8.22.95 (T54): the completed response: its error or a status not completed thrown, else its items and usage kept. */
+    complete(response: MetaResponsesEvent['response']): void {
+        if (response?.error) throw metaResponseFailure(this.modelId, response.error);
+        if (response?.status && response.status !== 'completed') {
+            throw new IncompleteResponseError('meta', this.modelId, this.text.length,
+                response.incomplete_details?.reason ?? response.status);
+        }
+        for (const [index, item] of (response?.output ?? []).entries()) this.item({ item, output_index: index });
+        this.usage = response?.usage;
+        this.completed = true;
+    }
+
+    finish(): string {
+        if (!this.completed) throw new IncompleteStreamError('meta', this.modelId, this.text.length);
+        if (!this.text.trim()) throw new IncompleteResponseError('meta', this.modelId, 0, 'empty final answer');
+        if (looksLikeTruncatedProse(this.text)) {
+            throw new IncompleteResponseError('meta', this.modelId, this.text.length, 'completed with an incomplete-looking prose tail');
+        }
+        // Add sources only after successful completion; never let a footer mask truncation.
+        if (this.sources.size) {
+            const lines = [...this.sources].map(([url, title], index) => `[${index + 1}] ${title}\n${url}`);
+            this.emit(`\n\nSources:\n${lines.join('\n')}`);
+        }
+        console.log(`[Meta] ${this.options.logLabel ?? 'request'}: model=${this.modelId} endpoint=responses completed chars=${this.text.length}` +
+            ` search=${this.searchCompleted ? 'completed' : this.searchRequested ? 'requested' : 'not-used'} sources=${this.sources.size}` +
+            (this.usage ? ` input=${this.usage.input_tokens ?? 0} output=${this.usage.output_tokens ?? 0} reasoning=${this.usage.output_tokens_details?.reasoning_tokens ?? 0}` : ''));
+        reportTokenUsage(this.options, this.usage?.input_tokens, this.usage?.output_tokens);
+        return this.text;
+    }
+}
+
+/** Meta Model API: explicit search permission uses Responses; otherwise retain Chat Completions. */
+export class MetaModel extends LLMModel {
+    readonly temperature?: number;
+    readonly reasoning?: ModelReasoningConfig;
+
+    constructor(id: string, maxTokens: number, temperature?: number, reasoning?: ModelReasoningConfig) {
+        super("meta", id, maxTokens);
+        this.temperature = temperature;
+        this.reasoning = reasoning;
+    }
+
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        // Character external-memory ON is passed explicitly by chat.ts. Local memory
+        // processing passes false; omitted permission also preserves the legacy path.
+        if (options.allowWebSearch === true) return this.streamResponses(options);
+        const endpoint = "https://api.meta.ai/v1/chat/completions";
+        const requestBodyText = JSON.stringify(this.chatBody(options));
+        let rawResponse = "";
+        let responseStatus: number | undefined;
+        let responseStatusText: string | undefined;
+        let responseHeaders: Record<string, string> | undefined;
+
+        try {
+            const response = await unlimitedFetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "content-type": "application/json",
+                    authorization: `Bearer ${options.getApiKey("meta")}`,
+                },
+                body: requestBodyText,
+                signal: options.signal,
+            });
+            options.onActivity?.();
+            responseStatus = response.status;
+            responseStatusText = response.statusText;
+            responseHeaders = Object.fromEntries(response.headers.entries());
+
+            if (!response.ok) {
+                rawResponse = await response.text();
+                throw new Error(`Meta Model API ${this.id} ${response.status}: ${rawResponse}`);
+            }
+            if (!response.body) throw new Error(`Could not obtain a stream from the Meta Model API ${this.id}.`);
+
+            const answer = await this.readChatAnswer(response.body.getReader(), options, (text) => { rawResponse += text; });
+            this.reportChatAnswer(options, answer);
+            return answer.text;
+        } catch (error) {
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider,
+                modelId: this.id,
+                endpoint,
+                method: "POST",
+                requestHeaders: { "content-type": "application/json" },
+                requestBody: requestBodyText,
+                responseStatus,
+                responseStatusText,
+                responseHeaders,
+                rawResponse,
+                failureKind: classifyApiFailure(error, rawResponse, responseStatus),
+            });
+        }
+    }
+
+    /** v0.8.22.79 (from streamText): the chat completions request: the system text, then the messages (the pictures with the last user message: before, Meta's request carried no image). */
+    private chatBody(options: StreamTextOptions): Record<string, unknown> {
+        return {
+            model: this.id,
+            messages: [
+                { role: "developer", content: options.system },
+                ...chatMessages(options),
+            ],
+            max_completion_tokens: this.maxTokens,
+            stream: true,
+            ...(this.temperature === undefined ? {} : { temperature: this.temperature }),
+            ...(this.reasoning?.effort === undefined ? {} : { reasoning_effort: this.reasoning.effort }),
+        };
+    }
+
+    /**
+     * v0.8.22.79 (from streamText): the chat completions answer read from the stream, its text and usage. A stream that did not
+     * end, an end other than stop (length: cut off), or prose that looks cut off is an error.
+     */
+    private async readChatAnswer(reader: ReadableStreamDefaultReader<Uint8Array>, options: StreamTextOptions, onRaw: (text: string) => void):
+        Promise<{ text: string; usage?: MetaUsage }> {
+        let fullText = "";
+        let finishReason: string | undefined;
+        let streamDone = false;
+        let usage: MetaUsage | undefined;
+
+        const emitText = (text: string): void => {
+            fullText += text;
+            options.onText(text);
+        };
+        const captureFinish = (reason: string): void => { finishReason = reason; };
+        const captureUsage = (value: MetaUsage): void => { usage = value; };
+        const markDone = (): void => { streamDone = true; };
+
+        await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => fullText.length, onActivity: options.onActivity },
+            (event) => parseMetaSseEvent(event, emitText, captureFinish, captureUsage, markDone), onRaw);
+        if (!streamDone) throw new IncompleteStreamError(this.provider, this.id, fullText.length);
+        if (finishReason && finishReason !== "stop" && finishReason !== "eos") {
+            if (finishReason === "length") {
+                throw new IncompleteResponseError(this.provider, this.id, fullText.length, `finish_reason=${finishReason}`);
+            }
+            throw new Error(`Meta Model API ${this.id} ended with finish_reason=${finishReason}`);
+        }
+        if (looksLikeTruncatedProse(fullText)) {
+            throw new IncompleteResponseError(this.provider, this.id, fullText.length, "stop with an incomplete-looking prose tail");
+        }
+        return { text: fullText, usage };
+    }
+
+    /** v0.8.22.79 (from streamText): the log line of a chat completions answer and its tokens. */
+    private reportChatAnswer(options: StreamTextOptions, answer: { text: string; usage?: MetaUsage }): void {
+        const usage = answer.usage;
+        const reasoning = usage?.completion_tokens_details?.reasoning_tokens ?? 0;
+        console.log(
+            `[Meta] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${answer.text.length}` +
+            (usage ? ` input=${usage.prompt_tokens ?? 0} output=${usage.completion_tokens ?? 0} reasoning=${reasoning}` : ""),
+        );
+        reportTokenUsage(options, usage?.prompt_tokens, usage?.completion_tokens);
+    }
+
+    private async streamResponses(options: StreamTextOptions): Promise<string> {
+        const endpoint = 'https://api.meta.ai/v1/responses';
+        const requestBodyText = JSON.stringify(this.responsesBody(options));
+        let rawResponse = '';
+        let responseStatus: number | undefined;
+        let responseStatusText: string | undefined;
+        let responseHeaders: Record<string, string> | undefined;
+        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+        const state = new MetaResponsesText(this.id, options);
+        try {
+            this.checkResponsesEffort();
+            const response = await unlimitedFetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    accept: 'text/event-stream',
+                    authorization: `Bearer ${options.getApiKey('meta')}`,
+                },
+                body: requestBodyText,
+                signal: options.signal,
+            });
+            options.onActivity?.();
+            responseStatus = response.status;
+            responseStatusText = response.statusText;
+            responseHeaders = Object.fromEntries(response.headers.entries());
+            if (!response.ok) {
+                rawResponse = await response.text();
+                if (response.status === 451) throw new ProviderPolicyError('meta', this.id, `Meta API 451: ${rawResponse}`);
+                // Keep API <status> together for existing operational retry classification.
+                throw new Error(`Meta API ${response.status} (${this.id}): ${rawResponse}`);
+            }
+            if (!response.body) throw new Error(`Meta Responses API ${this.id}: missing response stream.`);
+            reader = response.body.getReader();
+            await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => state.text.length, onActivity: options.onActivity },
+                (event) => state.consume(event), (text) => { rawResponse += text; });
+            return state.finish();
+        } catch (error) {
+            // Cancel only this request's stream; never affect another Character/session.
+            try { await reader?.cancel(); } catch { /* preserve the original error */ }
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider, modelId: this.id, endpoint, method: 'POST',
+                requestHeaders: { 'content-type': 'application/json', accept: 'text/event-stream' },
+                requestBody: requestBodyText, responseStatus, responseStatusText, responseHeaders,
+                rawResponse, failureKind: classifyApiFailure(error, rawResponse, responseStatus),
+            });
+        } finally {
+            reader?.releaseLock();
+        }
+    }
+
+    /** v0.8.22.79 (from streamResponses): the Responses API request: the messages as parts, the pictures before the text of the last user message (input_image). */
+    private responsesBody(options: StreamTextOptions): Record<string, unknown> {
+        const imagesAt = options.images?.length ? lastUserIndex(options.messages) : -1;
+        return {
+            model: this.id,
+            instructions: options.system,
+            input: options.messages.map((message, index) => ({
+                role: message.role,
+                content: [
+                    ...(index === imagesAt ? responsesImageParts(options.images) : []),
+                    { type: message.role === 'assistant' ? 'output_text' : 'input_text', text: message.content },
+                ],
+            })),
+            tools: [{ type: 'web_search' }],
+            tool_choice: 'auto',
+            stream: true,
+            store: false,
+            max_output_tokens: this.maxTokens,
+            ...(this.temperature === undefined ? {} : { temperature: this.temperature }),
+            ...(this.reasoning?.effort === undefined ? {} : { reasoning: { effort: this.reasoning.effort } }),
+        };
+    }
+
+    /** v0.8.22.79 (from streamResponses): the Responses API takes reasoning.effort max only for 1.3, Wonder and Ember (v0.8.19.40), and none for none. */
+    private checkResponsesEffort(): void {
+        // Do not copy 1.3-only effort values into 1.2 or Contributor requests.
+        // Existing Chat Completions behavior and stored model settings are untouched.
+        if (this.reasoning?.effort === 'none' ||
+            (this.reasoning?.effort === 'max' && this.id !== 'muse-spark-1.3' && this.id !== 'muse-wonder-1.0' && this.id !== 'muse-ember-1.0')) { // v0.8.19.40: Ember takes max
+            throw new Error(`Meta ${this.id}: unsupported reasoning.effort=${this.reasoning.effort}; max requires muse-spark-1.3, muse-wonder-1.0 or muse-ember-1.0 and none is unsupported.`);
+        }
+    }
+
+}
+
+type LocalUsage = { prompt_tokens?: number; completion_tokens?: number };
+type LocalToolCallDelta = { index?: number; id?: string; type?: string; function?: { name?: string; arguments?: string } };
+type LocalStreamChunk = {
+    choices?: Array<{
+        delta?: { content?: string | null; tool_calls?: LocalToolCallDelta[]; reasoning_content?: unknown; reasoning?: unknown }; // v0.8.19.122: reasoning
+        finish_reason?: string | null;
+    }>;
+    usage?: LocalUsage;
+    error?: { message?: string } | string;
+};
+type LocalToolCall = { id: string; name: string; arguments: string };
+type LocalChatMessage =
+    | { role: "system" | "user" | "assistant"; content: string }
+    /** v0.8.15.170: a user message with images (the OpenAI chat completions shape a local server accepts for a model that sees images). */
+    | { role: "user"; content: Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> }
+    | { role: "assistant"; content: string; tool_calls: Array<{ id: string; type: "function"; function: { name: string; arguments: string } }>; reasoning_content?: string } // T172: the round's reasoning, for a service that wants it back
+    | { role: "tool"; tool_call_id: string; content: string };
+
+/**
+ * v0.8.15.152: the visible answer of a local LLM: a thinking block a server leaves in the text (<think>…</think>, or only
+ * its closing tag when the template opened it) is not speech. An unclosed one is thinking cut off.
+ */
+export function localVisibleText(text: string): { text: string; unclosedThinking: boolean } {
+    let rest = text.replace(/<think>[\s\S]*?<\/think>/gu, "");
+    const close = rest.indexOf("</think>");
+    if (close >= 0 && !rest.slice(0, close).includes("<think>")) rest = rest.slice(close + "</think>".length);
+    const open = rest.indexOf("<think>");
+    if (open >= 0) return { text: rest.slice(0, open).trim(), unclosedThinking: true };
+    return { text: rest.trim(), unclosedThinking: false };
+}
+
+/** v0.8.15.156: the rounds a local LLM's answer may offer the search tool in (4 searches and room for two more), and the wrong calls it may make. */
+export const LOCAL_TOOL_ROUNDS = LOCAL_WEB_SEARCH_MAX_SEARCHES + 2;
+export const LOCAL_INVALID_TOOL_CALLS = 2;
+
+/**
+ * v0.8.15.152 (the speech model and the Web search on a local LLM too): a local LLM server
+ * answering as OpenAI's Chat Completions ({baseUrl}/chat/completions, streamed): Ollama, llama.cpp's server, vLLM and the
+ * like. Thinking off (reasoning.enabled false) is asked as reasoning_effort "none" (Ollama) and chat_template_kwargs
+ * enable_thinking false (llama.cpp, vLLM); a thinking block left in the text is removed. Web search (allowWebSearch and
+ * the entry's searchUrl): the model is given the tool web_search, and each call is answered from SearXNG
+ * (local-web-search.ts), at most LOCAL_WEB_SEARCH_MAX_SEARCHES per answer; the sources are added under the answer as the
+ * providers' searches add them. The text of a round is handed on (onText) when the round ends, as a round that turns out
+ * to call the tool is not speech.
+ * v0.8.15.163: without the entry's searchUrl, the Brave Search API answers the calls when this
+ * Character has its key ("Brave Search" in the API keys; `searchKey`); with neither there is no Web search.
+ */
+export class LocalModel extends LLMModel {
+    /** v0.8.19.219: the provider of the models this class calls (RouterModel: "router"), and its name in errors and the log. */
+    static readonly SERVED_PROVIDER: ApiKeyProvider = "local";
+    protected readonly serverName: string = "Local LLM";
+    /** T172: whether a round that called the tool goes back with its reasoning (reasoning_content): DeepSeek and Kimi answer 400 without it while thinking. */
+    protected readonly passesReasoningBack: boolean = false;
+    readonly baseUrl: string;
+    readonly searchUrl?: string;
+    /** v0.8.15.163: the Brave Search API key of this Character (read at each answer: a key saved meanwhile is used), or null. */
+    readonly searchKey?: () => string | null;
+    readonly temperature?: number;
+    readonly reasoning?: ModelReasoningConfig;
+    readonly fetchImpl: typeof fetch;
+    /** v0.8.15.158: the models.json id whose size estimate this model's counts calibrate (token-calibration.ts). */
+    readonly calibrationId?: string;
+
+    constructor(id: string, maxTokens: number, baseUrl: string, options: { searchUrl?: string; searchKey?: () => string | null; temperature?: number; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; calibrationId?: string; provider?: ApiKeyProvider } = {}) {
+        const provider = options.provider ?? (new.target as typeof LocalModel).SERVED_PROVIDER; // v0.8.19.219; T171: an AI service of CHAT_SERVICES says its own
+        super(provider, id, maxTokens);
+        this.calibrationId = options.calibrationId;
+        validateModelGenerationParameters({ provider, apiModel: id, reasoning: options.reasoning, temperature: options.temperature });
+        this.baseUrl = baseUrl.replace(/\/+$/u, "");
+        this.searchUrl = options.searchUrl;
+        this.searchKey = options.searchKey;
+        this.temperature = options.temperature;
+        this.reasoning = options.reasoning;
+        this.fetchImpl = options.fetchImpl ?? unlimitedFetch; // v0.8.19.179: not Node's fetch (its own 300 s)
+    }
+
+    /** v0.8.19.209 (from streamText): the server's key when the Character has one (a server that asks for none: ""). */
+    protected localKey(options: StreamTextOptions): string {
+        try { return options.getApiKey("local"); } catch { return ""; }
+    }
+    /**
+     * v0.8.15.160 (medium unless said, high for the speech's calls only; a session ID reuses OpenAI's own parameter when there is one; the load balancer works as an OpenAI-compatible server): what a balancer in front of the servers needs (Yaori-LocalServers
+     * llm-balancer.js), in OpenAI's own parameters of Chat Completions; a server without a balancer ignores them. The speech's
+     * calls say service_tier "priority" (high); the others say nothing (medium). prompt_cache_key (OpenAI: requests with the
+     * same key go where their prompt is cached) is this Character's: its calls, and the rounds of one answer, are kept on
+     * the GPU that holds its prompt. v0.8.19.219: from streamText (a router is sent neither).
+     */
+    protected routingFields(options: StreamTextOptions): Record<string, string> {
+        return {
+            ...(llmCallPriority(options.telemetry?.purpose) === "high" ? { service_tier: "priority" } : {}),
+            ...(options.telemetry?.characterId ? { prompt_cache_key: `akane-chat-${options.telemetry.characterId}` } : {}),
+        };
+    }
+    /**
+     * v0.8.19.183: the time-out counts from the request's start, not the wait in the load balancer's queue: it sends
+     * "102 Processing" while the request waits (x-yaori-queue-notice), each taken for activity (the idle timer starts again).
+     * v0.8.19.209: the call is watched (local-server-watch.ts): the server's states are asked for (a wait in the queue
+     * is the only one that starts the idle timer again), and a server that stops answering the status check ends the call.
+     * v0.8.19.219: from streamText (a router is called as an AI service of the cloud is: not watched).
+     */
+    protected sendRequest(endpoint: string, init: RequestInit, key: string, options: StreamTextOptions): Promise<Response> {
+        return watchedLocalFetch(this.fetchImpl, endpoint, init, { liveUrl: `${this.baseUrl}/models`, key, onWaiting: options.onActivity });
+    }
+    /** v0.8.19.209 (from streamText): the Brave Search API key for this call's Web search (none: SearXNG is set, no search is allowed, or there is no key). */
+    private braveKeyFor(options: StreamTextOptions): string | null {
+        if (options.allowWebSearch !== true || this.searchUrl) return null;
+        try { return this.searchKey?.() ?? null; } catch { return null; }
+    }
+    /** v0.8.19.209 (from streamText): the conversation as the server takes it: the system text, then the messages (the pictures with the last user message; v0.8.15.170). */
+    private requestMessages(options: StreamTextOptions): LocalChatMessage[] {
+        return [{ role: "system", content: options.system }, ...chatMessages(options) as LocalChatMessage[]]; // v0.8.22.79: the parts made in one place
+    }
+    /**
+     * v0.8.19.209 (from streamText): a round that called the tool. The round's text and its calls go into the conversation, and
+     * each call is answered there: a search's results (its sources kept), or why there are none (no query, an unknown tool, the
+     * limit of this answer, a search that failed). Returns the searches made so far and the wrong calls of this round.
+     */
+    private async answerToolCalls(toolCalls: LocalToolCall[], turn: { messages: LocalChatMessage[]; sources: Map<string, string>; round: number; roundText: string; searches: number; searchName: string; braveKey: string | null }, options: StreamTextOptions): Promise<{ searches: number; invalid: number }> {
+        const { messages, sources } = turn;
+        let searches = turn.searches, invalidCalls = 0;
+        messages.push({ role: "assistant", content: turn.roundText, tool_calls: toolCalls.map((call, index) => ({ id: call.id || `call_${turn.round}_${index}`, type: "function" as const, function: { name: call.name, arguments: call.arguments || "{}" } })) });
+        for (const [index, call] of toolCalls.entries()) {
+            const id = call.id || `call_${turn.round}_${index}`;
+            const query = call.name === "web_search" ? searchQueryOf(call.arguments) : null;
+            let content: string;
+            if (!query) { invalidCalls++; content = searchToolContent("", { error: call.name === "web_search" ? "no query was given" : `there is no tool ${call.name}` }); }
+            else if (searches >= LOCAL_WEB_SEARCH_MAX_SEARCHES) content = searchToolContent(query, { error: "the search limit of this answer was reached; answer with what you have" });
+            else {
+                searches++;
+                console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search requested (local ${this.id}, ${turn.searchName})`);
+                try {
+                    const results = this.searchUrl ? await searchSearxng(this.searchUrl, query, { signal: options.signal })
+                        : await searchBrave(turn.braveKey!, query, { signal: options.signal, fetchImpl: this.fetchImpl });
+                    options.onActivity?.();
+                    for (const result of results) if (!sources.has(result.url) && sources.size < 32) sources.set(result.url, result.title);
+                    content = searchToolContent(query, { results });
+                    console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search completed (local ${this.id}, ${results.length} results)`);
+                } catch (error) {
+                    if (isAbort(error) && options.signal?.aborted) throw error;
+                    const reason = error instanceof Error ? error.message : String(error);
+                    console.warn(`[WebSearch] ${options.logLabel ?? "Local"}: search failed (local ${this.id}): ${reason}`);
+                    content = searchToolContent(query, { error: `the search failed: ${reason}` });
+                }
+            }
+            messages.push({ role: "tool", tool_call_id: id, content });
+        }
+        return { searches, invalid: invalidCalls };
+    }
+    /** T172 (from streamText): the reasoning of a round that called the tool goes with that round's message, for a service that wants it back. */
+    private keepRoundReasoning(messages: LocalChatMessage[], reasoning: string): void {
+        if (!this.passesReasoningBack || !reasoning) return;
+        const turn = [...messages].reverse().find((message) => message.role === "assistant" && "tool_calls" in message);
+        if (turn && "tool_calls" in turn) turn.reasoning_content = reasoning;
+    }
+    /**
+     * v0.8.19.209 (from streamText): the answer of the round that ends the call: an unfinished one is refused (cut by the length,
+     * another finish reason, thinking that did not end, nothing left, a prose tail that looks cut off); the sources of its searches
+     * are listed under a complete answer.
+     */
+    private finalText(roundText: string, finishReason: string | undefined, sources: Map<string, string>): string {
+        if (finishReason === "length") throw new IncompleteResponseError(this.provider, this.id, roundText.length, "finish_reason=length");
+        if (finishReason && !["stop", "eos", "tool_calls"].includes(finishReason)) throw new Error(`${this.serverName} ${this.id} ended with finish_reason=${finishReason}`);
+        const visible = localVisibleText(roundText);
+        if (visible.unclosedThinking) throw new IncompleteResponseError(this.provider, this.id, roundText.length, "thinking that did not end");
+        if (!visible.text) throw new IncompleteResponseError(this.provider, this.id, 0, "empty final answer");
+        if (looksLikeTruncatedProse(visible.text)) throw new IncompleteResponseError(this.provider, this.id, visible.text.length, "stop with an incomplete-looking prose tail");
+        let text = visible.text;
+        // Sources only after a complete answer (as the providers' searches), never hiding a cut-off text.
+        if (sources.size) text += `\n\nSources:\n${[...sources].map(([url, title], index) => `[${index + 1}] ${title}\n${url}`).join("\n")}`;
+        return text;
+    }
+    /**
+     * Role: one answer of the server, round after round: a round that calls the Web search tool is answered and the model goes
+     * on; the round that ends the call gives the answer. A failure carries the call's diagnostic.
+     * v0.8.23.4.3 (T54): its parts with a role of their own are split out (31; its inner reader of the events 28).
+     */
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        const endpoint = `${this.baseUrl}/chat/completions`;
+        const key = this.localKey(options); // the key is optional (a server that asks for one)
+        // v0.8.15.163: SearXNG (the entry's searchUrl) first, else the Brave Search API with this Character's key.
+        const braveKey = this.braveKeyFor(options);
+        const searching = options.allowWebSearch === true && (Boolean(this.searchUrl) || Boolean(braveKey));
+        const searchName = this.searchUrl ? "SearXNG" : "Brave Search";
+        const messages = this.requestMessages(options);
+        const sources = new Map<string, string>();
+        let searches = 0;
+        let invalidCalls = 0;
+        const usage: LocalUsageTotals = { seen: false, input: 0, output: 0 };
+        const routing = this.routingFields(options); // v0.8.15.160; v0.8.19.219: routingFields
+        const diagnostic: LocalCallDiagnostic = { requestBody: "", rawResponse: "" };
+        try {
+            for (let round = 0; ; round++) {
+                // v0.8.15.156 (SA155-01 / ML155-02 of the reviews of v0.8.15.155): the tool is offered for a bounded number of
+                // rounds, not only of searches: a model that keeps calling it wrongly (no query, an unknown tool) never
+                // searched, so it was offered the tool again and again. After LOCAL_TOOL_ROUNDS rounds, or two wrong calls,
+                // the next round has no tool and the model answers with what it has.
+                const offerTool = searching && searches < LOCAL_WEB_SEARCH_MAX_SEARCHES && round < LOCAL_TOOL_ROUNDS && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
+                diagnostic.requestBody = JSON.stringify(this.requestBody(messages, offerTool, routing));
+                const reader = await this.openStream(endpoint, key, diagnostic, options);
+                const { text: roundText, reasoning: roundReasoning, finishReason, input: roundInput, calls } = await this.readRound(reader, diagnostic, usage, options);
+                this.calibrateRound(messages, roundInput);
+                const toolCalls = [...calls.values()].filter((call) => call.name);
+                if (toolCalls.length && offerTool) {
+                    // A round that calls the tool: its text is not speech; each call is answered and the model goes on.
+                    const answered = await this.answerToolCalls(toolCalls, { messages, sources, round, roundText, searches, searchName, braveKey }, options);
+                    searches = answered.searches;
+                    invalidCalls += answered.invalid;
+                    this.keepRoundReasoning(messages, roundReasoning);
+                    continue;
+                }
+                const text = this.finalText(roundText, finishReason, sources);
+                options.onText(text);
+                this.reportAnswer(text, { searches, sources: sources.size, usage }, options);
+                reportReasoning(options, [roundReasoning.trim(), localThinkingText(roundText)].filter(Boolean).join("\n\n")); // v0.8.19.122
+                return text;
+            }
+        } catch (error) {
+            throw attachApiCallDiagnostic(error, {
+                provider: this.provider, modelId: this.id, endpoint, method: "POST",
+                requestHeaders: { "content-type": "application/json", accept: "text/event-stream" },
+                requestBody: diagnostic.requestBody, responseStatus: diagnostic.status, responseStatusText: diagnostic.statusText, responseHeaders: diagnostic.headers,
+                rawResponse: diagnostic.rawResponse, failureKind: classifyApiFailure(error, diagnostic.rawResponse, diagnostic.status),
+            });
+        }
+    }
+    /**
+     * Role: the body of one round's request: the conversation, streamed with its usage, the thinking switched off when the entry
+     * says so, the Web search tool when this round offers it, and the balancer's fields.
+     * v0.8.23.4.3 (T54): from streamText.
+     */
+    private requestBody(messages: LocalChatMessage[], offerTool: boolean, routing: Record<string, string>): Record<string, unknown> {
+        return {
+            model: this.id,
+            messages,
+            stream: true,
+            stream_options: { include_usage: true },
+            max_tokens: this.maxTokens,
+            ...(this.temperature === undefined ? {} : { temperature: this.temperature }),
+            ...(this.reasoning?.enabled === false ? { reasoning_effort: "none", chat_template_kwargs: { enable_thinking: false } } : {}),
+            ...(this.reasoning?.effort ? { reasoning_effort: this.reasoning.effort } : {}), // T171: an AI service of CHAT_SERVICES (a local LLM offers no effort)
+            ...(offerTool ? { tools: [LOCAL_WEB_SEARCH_TOOL] } : {}),
+            ...routing,
+        };
+    }
+    /**
+     * Role: send one round's request and hand back the reader of its stream; the answer's status and headers (and the body of a
+     * refused request) go into the call's diagnostic.
+     * v0.8.23.4.3 (T54): from streamText.
+     */
+    private async openStream(endpoint: string, key: string, diagnostic: LocalCallDiagnostic, options: StreamTextOptions): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+        diagnostic.rawResponse = "";
+        // v0.8.19.183, v0.8.19.209: sendRequest (a local server's call is watched)
+        const response = await this.sendRequest(endpoint, {
+            method: "POST",
+            headers: { "content-type": "application/json", accept: "text/event-stream", "x-yaori-queue-notice": "1", ...(key ? { authorization: `Bearer ${key}` } : {}) },
+            body: diagnostic.requestBody,
+            signal: options.signal,
+        }, key, options);
+        options.onActivity?.();
+        diagnostic.status = response.status;
+        diagnostic.statusText = response.statusText;
+        diagnostic.headers = Object.fromEntries(response.headers.entries());
+        if (!response.ok) {
+            diagnostic.rawResponse = await response.text();
+            throw new Error(`${this.serverName} API ${response.status} (${this.id} at ${this.baseUrl}): ${diagnostic.rawResponse.slice(0, 2000)}`);
+        }
+        if (!response.body) throw new Error(`Could not obtain a stream from the ${this.serverName} ${this.id} at ${this.baseUrl}.`);
+        return response.body.getReader();
+    }
+    /**
+     * Role: read one round's stream to its end (the events by readSseEvents, the one reader of the server-sent streams; each piece
+     * kept for the diagnostic) and refuse a stream that ended before the end of the answer.
+     * v0.8.23.4.3 (T54): from streamText.
+     */
+    private async readRound(reader: ReadableStreamDefaultReader<Uint8Array>, diagnostic: LocalCallDiagnostic, usage: LocalUsageTotals, options: StreamTextOptions): Promise<LocalRound> {
+        const round: LocalRound = { text: "", reasoning: "", done: false, input: null, calls: new Map() }; // v0.8.19.122: reasoning
+        const label = `${this.serverName} ${this.id}`;
+        try {
+            await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => round.text.length, onActivity: options.onActivity },
+                (event) => consumeLocalEvent(event, round, usage, label), (text) => { diagnostic.rawResponse += text; });
+        } finally {
+            await releaseStream(reader);
+        }
+        // Some servers end the stream without [DONE]; a finish reason is the end of the answer too.
+        if (!round.done && !round.finishReason) throw new IncompleteStreamError(this.provider, this.id, round.text.length);
+        return round;
+    }
+    /**
+     * Role: calibrate this model's size estimate with one round's own count of its input.
+     * v0.8.15.158 (SA156-01 / E156-01 of the reviews of v0.8.15.156): the size estimate is calibrated with each round's
+     * own count and what that round sent. Until 157 the sum of every round's count (a search makes two or more) was
+     * set against the first round's input, so a search made the model look twice as costly and the budget halved.
+     * v0.8.23.4.3 (T54): from streamText.
+     */
+    private calibrateRound(messages: LocalChatMessage[], roundInput: number | null): void {
+        if (this.calibrationId && roundInput !== null) {
+            recordTokenUsage(this.calibrationId, estimateInputTokens(messages.map((message) => (typeof message.content === "string" ? message.content : message.content.map((part) => part.type === "text" ? part.text : "").join("")) + ("tool_calls" in message ? JSON.stringify(message.tool_calls) : "")).join("\n\n")), roundInput);
+        }
+    }
+    /**
+     * Role: log the finished answer (its size, searches and sources, and the tokens of all its rounds) and report its tokens.
+     * v0.8.23.4.3 (T54): from streamText.
+     */
+    private reportAnswer(text: string, answer: { searches: number; sources: number; usage: LocalUsageTotals }, options: StreamTextOptions): void {
+        const { usage } = answer;
+        console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${text.length} searches=${answer.searches} sources=${answer.sources}` +
+            (usage.seen ? ` input=${usage.input} output=${usage.output}` : ""));
+        reportTokenUsage(options, usage.seen ? usage.input : undefined, usage.seen ? usage.output : undefined);
+    }
+}
+
+/** v0.8.23.4.3 (T54): what one round of a local stream delivered (from streamText). */
+type LocalRound = { text: string; reasoning: string; finishReason?: string; done: boolean; input: number | null; calls: Map<number, LocalToolCall> };
+/** v0.8.23.4.3 (T54): the token counts of all the rounds of one answer (from streamText). */
+type LocalUsageTotals = { seen: boolean; input: number; output: number };
+/** v0.8.23.4.3 (T54): what a failed local call reports: the last request's body, and the answer's status, headers and raw text. */
+type LocalCallDiagnostic = { requestBody: string; rawResponse: string; status?: number; statusText?: string; headers?: Record<string, string> };
+
+/**
+ * Role: apply one server-sent event of a local stream to the round: [DONE] ends the stream, each chunk adds to it.
+ * v0.8.23.4.3 (T54): from streamText's consume (28).
+ */
+function consumeLocalEvent(rawEvent: string, round: LocalRound, usage: LocalUsageTotals, label: string): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) { round.done = true; continue; }
+        applyLocalChunk(payload as LocalStreamChunk, round, usage, label);
+    }
+}
+
+/**
+ * Role: one chunk of a local stream: an error ends the call; its usage and its first choice go into the round.
+ * v0.8.23.4.3 (T54): from streamText's consume (28).
+ */
+function applyLocalChunk(chunk: LocalStreamChunk, round: LocalRound, usage: LocalUsageTotals, label: string): void {
+    if (chunk.error) throw new Error(`${label}: ${typeof chunk.error === "string" ? chunk.error : chunk.error.message ?? "error"}`);
+    if (chunk.usage) addLocalUsage(chunk.usage, round, usage);
+    applyLocalChoice(chunk.choices?.[0], round);
+}
+
+/**
+ * Role: a chunk's choice: its text, reasoning, tool calls and finish reason go into the round.
+ * v0.8.23.4.3 (T54): from streamText's consume (28).
+ */
+function applyLocalChoice(choice: NonNullable<LocalStreamChunk["choices"]>[number] | undefined, round: LocalRound): void {
+    if (typeof choice?.delta?.content === "string") round.text += choice.delta.content;
+    round.reasoning += localReasoningDelta(choice);
+    addLocalToolCallDeltas(round.calls, choice?.delta?.tool_calls);
+    if (choice?.finish_reason) round.finishReason = choice.finish_reason;
+}
+
+/**
+ * Role: count a chunk's tokens: into the answer's totals, and its input into the round's own count (for the calibration).
+ * v0.8.23.4.3 (T54): from streamText's consume (28).
+ */
+function addLocalUsage(chunkUsage: LocalUsage, round: LocalRound, usage: LocalUsageTotals): void {
+    usage.seen = true;
+    usage.input += chunkUsage.prompt_tokens ?? 0;
+    if (typeof chunkUsage.prompt_tokens === "number") round.input = (round.input ?? 0) + chunkUsage.prompt_tokens;
+    usage.output += chunkUsage.completion_tokens ?? 0;
+}
+
+/**
+ * Role: put the pieces of the tool calls of a chunk together, call by call (by its index; one without an index is a new call).
+ * v0.8.23.4.3 (T54): from streamText's consume (28).
+ */
+function addLocalToolCallDeltas(calls: Map<number, LocalToolCall>, deltas: LocalToolCallDelta[] | undefined): void {
+    if (!deltas) return; // a chunk without tool calls
+    for (const delta of deltas) {
+        const index = delta.index ?? calls.size;
+        const call = calls.get(index) ?? { id: "", name: "", arguments: "" };
+        if (delta.id) call.id = delta.id;
+        if (delta.function?.name) call.name += delta.function.name;
+        if (delta.function?.arguments) call.arguments += delta.function.arguments;
+        calls.set(index, call);
+    }
+}
+
+/**
+ * v0.8.19.219 (an OpenAI-compatible router, set in [API keys / local LLM settings] with its URL and key; the models chosen from
+ * its list): a router's model, called as a local LLM is (Chat Completions at {baseUrl}/chat/completions, streamed, the Web
+ * search with the Brave Search API key), with the router's API key (ROUTER_API_KEY; none: the call is not made). It is an AI
+ * service of the cloud: not watched as a local server, and sent neither the balancer's fields nor a thinking switch.
+ */
+export class RouterModel extends LocalModel {
+    static override readonly SERVED_PROVIDER: ApiKeyProvider = "router";
+    protected override readonly serverName: string = "Router";
+    protected override localKey(options: StreamTextOptions): string { return options.getApiKey("router"); }
+    protected override routingFields(): Record<string, string> { return {}; }
+    protected override sendRequest(endpoint: string, init: RequestInit): Promise<Response> { return this.fetchImpl(endpoint, init); }
+}
+
+/**
+ * T171 (the AI services that answer as OpenAI's Chat Completions at a URL of their own): each one's
+ * URL and its name in errors and the log. A model of one of them is called as a router's model is (ChatServiceModel), with the
+ * key of its own provider. Another such service is one more row here (and its key, capabilities and parameters where every
+ * provider has them).
+ */
+export const CHAT_SERVICES: Readonly<Partial<Record<ApiKeyProvider, { readonly baseUrl: string; readonly name: string }>>> = {
+    mistral: { baseUrl: "https://api.mistral.ai/v1", name: "Mistral" },
+    deepseek: { baseUrl: "https://api.deepseek.com", name: "DeepSeek" }, // T172
+    moonshot: { baseUrl: "https://api.moonshot.ai/v1", name: "Moonshot" }, // T173: Kimi
+};
+
+/** T171: a model of an AI service of CHAT_SERVICES: a router's model at the service's URL, with the service's own key. */
+export class ChatServiceModel extends RouterModel {
+    protected override readonly serverName: string;
+    protected override readonly passesReasoningBack = true; // T172
+
+    constructor(provider: ApiKeyProvider, id: string, maxTokens: number, options: { searchKey?: () => string | null; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch } = {}) {
+        const service = CHAT_SERVICES[provider];
+        if (!service) throw new Error(`Provider ${provider} is not an AI service answering as Chat Completions.`);
+        super(id, maxTokens, service.baseUrl, { ...options, provider });
+        this.serverName = service.name;
+    }
+
+    protected override localKey(options: StreamTextOptions): string { return options.getApiKey(this.provider); }
+}
+
+function isAbort(error: unknown): boolean {
+    return error instanceof Error && error.name === "AbortError";
+}
+
+type GeminiPart = {
+    text?: string;
+    thought?: boolean;
+};
+
+type GeminiUsageMetadata = {
+    promptTokenCount?: number;
+    cachedContentTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
+};
+
+type GeminiPromptFeedback = {
+    blockReason?: string;
+    blockReasonMessage?: string;
+    safetyRatings?: Array<{
+        category?: string;
+        probability?: string;
+        blocked?: boolean;
+    }>;
+};
+
+type GeminiGroundingMetadata = {
+    webSearchQueries?: string[];
+    groundingChunks?: Array<unknown>;
+};
+
+type GeminiStreamEvent = {
+    candidates?: Array<{
+        content?: {
+            parts?: GeminiPart[];
+        };
+        finishReason?: string;
+        finishMessage?: string;
+        groundingMetadata?: GeminiGroundingMetadata;
+    }>;
+    usageMetadata?: GeminiUsageMetadata;
+    promptFeedback?: GeminiPromptFeedback;
+    error?: {
+        message?: string;
+    };
+};
+
+function parseGeminiSseEvent(
+    rawEvent: string,
+    onText: (text: string) => void,
+    onUsage: (usage: GeminiUsageMetadata) => void,
+    onFinish: (reason: string, message?: string) => void,
+    onPromptFeedback: (feedback: GeminiPromptFeedback) => void,
+    onGrounding: (metadata: GeminiGroundingMetadata) => void,
+): void {
+    for (const payload of parseSsePayloads(rawEvent)) {
+        if (payload === SSE_DONE) continue;
+        const event = payload as GeminiStreamEvent;
+
+        if (event.error?.message) throw new Error(event.error.message);
+        if (event.usageMetadata) onUsage(event.usageMetadata);
+        if (event.promptFeedback) onPromptFeedback(event.promptFeedback);
+
+        const candidate = event.candidates?.[0];
+        if (candidate?.finishReason) onFinish(candidate.finishReason, candidate.finishMessage);
+        if (candidate?.groundingMetadata) onGrounding(candidate.groundingMetadata);
+
+        const parts = candidate?.content?.parts ?? [];
+        for (const part of parts) {
+            if (part.thought) continue;
+            if (part.text) onText(part.text);
+        }
+    }
+}
+
+class GeminiHttpError extends Error {
+    readonly status: number;
+
+    constructor(status: number, detail: string) {
+        super(`Gemini API ${status}: ${detail}`);
+        this.name = "GeminiHttpError";
+        this.status = status;
+    }
+}
+
+export class GeminiModel extends LLMModel {
+    /** v0.8.15.45: undefined leaves thinkingConfig out of the request (the model's own default level), never a silent "medium". */
+    readonly thinkingLevel: "minimal" | "low" | "medium" | "high" | "xhigh" | undefined; // v0.8.19.40: xhigh (Gemini 4 Hydrogen)
+    readonly retryModelIds: readonly string[];
+    readonly finalFallback?: LLMModel;
+
+    constructor(
+        id: string,
+        maxTokens: number,
+        thinkingLevel: "minimal" | "low" | "medium" | "high" | "xhigh" | undefined,
+        retryModelIds: readonly string[] = [],
+        finalFallback?: LLMModel,
+    ) {
+        super("google", id, maxTokens);
+        this.thinkingLevel = thinkingLevel;
+        this.retryModelIds = retryModelIds;
+        this.finalFallback = finalFallback;
+    }
+
+    override async streamText(options: StreamTextOptions): Promise<string> {
+        const modelIds = [this.id, ...this.retryModelIds];
+        const streamAttempts = 3;
+        let lastError: unknown;
+
+        for (let index = 0; index < modelIds.length; index++) {
+            const modelId = modelIds[index];
+            const nextModelId = modelIds[index + 1];
+
+            for (let attempt = 1; attempt <= streamAttempts; attempt++) {
+                try {
+                    return await this.streamTextWithModel(modelId, options);
+                } catch (error) {
+                    lastError = error;
+
+                    // A temporary Gemini high-demand response (HTTP 503) falls back to the next Gemini
+                    // immediately instead of waiting on the same model.
+                    if (error instanceof GeminiHttpError && error.status === 503) {
+                        if (nextModelId) {
+                            console.warn(`[Gemini] ${modelId} returned 503. Retrying immediately with ${nextModelId}.`);
+                        }
+                        break;
+                    }
+
+                    const incomplete =
+                        error instanceof IncompleteStreamError ||
+                        error instanceof IncompleteResponseError;
+
+                    // 429/400/401/403, SAFETY / PROHIBITED_CONTENT and the like
+                    // are returned immediately instead of being hidden by a fallback.
+                    if (!incomplete) throw error;
+
+                    if (attempt < streamAttempts) {
+                        const reason = error instanceof IncompleteStreamError
+                            ? "stream ended before a completion marker"
+                            : `response looked incomplete (${error.reason})`;
+                        console.warn(
+                            `[Gemini] ${modelId} ${reason} after ${error.receivedCharacters} chars. ` +
+                            `Regenerating same model immediately (${attempt + 1}/${streamAttempts}).`,
+                        );
+                        options.onRetry?.({
+                            modelId,
+                            attempt: attempt + 1,
+                            maxAttempts: streamAttempts,
+                        });
+                        continue;
+                    }
+
+                    if (nextModelId) {
+                        console.warn(
+                            `[Gemini] ${modelId} failed to complete after ${streamAttempts} attempts. ` +
+                            `Switching immediately to ${nextModelId}.`,
+                        );
+                        options.onRetry?.({
+                            modelId: nextModelId,
+                            attempt: 1,
+                            maxAttempts: streamAttempts,
+                            nextModelId,
+                        });
+                    }
+                    break;
+                }
+            }
+        }
+
+        if (this.finalFallback) {
+            console.warn(
+                `[Gemini] All Gemini fallback models were unavailable or failed to complete. ` +
+                `Switching immediately to ${this.finalFallback.id} (${this.finalFallback.provider}).`,
+            );
+            options.onRetry?.({
+                modelId: this.finalFallback.id,
+                attempt: 1,
+                maxAttempts: streamAttempts,
+                nextModelId: this.finalFallback.id,
+            });
+            return await this.finalFallback.streamText(options);
+        }
+
+        throw lastError instanceof Error ? lastError : new Error(String(lastError));
+    }
+
+    private async streamTextWithModel(modelId: string, options: StreamTextOptions): Promise<string> {
+        const reader = await this.openGeminiStream(modelId, options);
+        const result = await this.readGeminiStream(reader, modelId, options);
+        logGeminiStreamSummary(modelId, options, result);
+        this.assertGeminiStreamComplete(modelId, result);
+
+        const usage = result.usage;
+        reportTokenUsage(options, usage?.promptTokenCount, usage?.candidatesTokenCount);
+        reportReasoning(options, result.thoughts); // v0.8.19.123
+        return result.fullText;
+    }
+
+    /**
+     * Role: send the streamGenerateContent request and hand back the reader of its SSE body.
+     * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+     */
+    private async openGeminiStream(modelId: string, options: StreamTextOptions): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse`;
+        const contents = geminiStreamContents(options);
+
+        const response = await unlimitedFetch(endpoint, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                "x-goog-api-key": options.getApiKey("google"),
+            },
+            body: JSON.stringify({
+                systemInstruction: {
+                    parts: [{ text: options.system }],
+                },
+                contents,
+                ...(options.allowWebSearch === false ? {} : { tools: [{ google_search: {} }] }),
+                generationConfig: {
+                    maxOutputTokens: this.maxTokens,
+                    ...geminiThinkingConfig(this.thinkingLevel, Boolean(options.onReasoning)), // v0.8.19.123: and the thought summaries while the inner talk is shown
+                },
+            }),
+            signal: options.signal,
+        });
+        options.onActivity?.();
+
+        if (!response.ok) {
+            const detail = await response.text();
+            throw new GeminiHttpError(response.status, detail);
+        }
+
+        if (!response.body) {
+            throw new Error("Could not obtain a stream from the Gemini API.");
+        }
+
+        return response.body.getReader();
+    }
+
+    /**
+     * Role: read the SSE stream to its end, splitting it into events and collecting text, usage, finish, feedback, grounding and thoughts.
+     * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+     */
+    private async readGeminiStream(
+        reader: ReadableStreamDefaultReader<Uint8Array>,
+        modelId: string,
+        options: StreamTextOptions,
+    ): Promise<GeminiStreamResult> {
+        const decoder = new TextDecoder();
+        let buffer = "";
+        const result: GeminiStreamResult = { fullText: "", webSearchQueries: new Set<string>(), groundingSources: 0, thoughts: "" };
+        const consumeEvent = geminiStreamEventConsumer(result, options);
+
+        while (true) {
+            const { value, done } = await readStreamChunk(
+                reader,
+                this.provider,
+                modelId,
+                () => result.fullText.length,
+                options.onActivity,
+            );
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true }).replaceAll("\r\n", "\n");
+
+            while (true) {
+                const separator = buffer.indexOf("\n\n");
+                if (separator < 0) break;
+
+                const rawEvent = buffer.slice(0, separator);
+                buffer = buffer.slice(separator + 2);
+                consumeEvent(rawEvent);
+            }
+        }
+
+        buffer += decoder.decode();
+        if (buffer.trim()) consumeEvent(buffer);
+        return result;
+    }
+
+    /**
+     * Role: decide whether the collected stream is a complete answer, and throw the matching error when it is not.
+     * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+     */
+    private assertGeminiStreamComplete(modelId: string, result: GeminiStreamResult): void {
+        throwIfGeminiPromptBlocked(modelId, result.promptFeedback);
+
+        if (!result.finishReason) {
+            throw new IncompleteStreamError(this.provider, modelId, result.fullText.length);
+        }
+
+        if (result.finishReason !== "STOP") {
+            console.warn(
+                `[Gemini] ${modelId} finishReason=${result.finishReason}` +
+                (result.finishMessage ? ` message=${result.finishMessage}` : ""),
+            );
+            throw new Error(
+                `Gemini ${modelId} ended with finishReason=${result.finishReason}` +
+                (result.finishMessage ? `: ${result.finishMessage}` : ""),
+            );
+        }
+
+        if (looksLikeTruncatedProse(result.fullText)) {
+            const tail = result.fullText.trim().slice(-24).replaceAll("\n", " ");
+            console.warn(`[Gemini] ${modelId} returned STOP but the prose tail looks incomplete: "${tail}"`);
+            throw new IncompleteResponseError(
+                this.provider,
+                modelId,
+                result.fullText.length,
+                "STOP with an incomplete-looking prose tail",
+            );
+        }
+    }
+}
+
+/**
+ * What one Gemini SSE stream delivered.
+ * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+ */
+type GeminiStreamResult = {
+    fullText: string;
+    usage?: GeminiUsageMetadata;
+    finishReason?: string;
+    finishMessage?: string;
+    promptFeedback?: GeminiPromptFeedback;
+    webSearchQueries: Set<string>;
+    groundingSources: number;
+    thoughts: string; // v0.8.19.123: Gemini's thought summaries, when asked for
+};
+
+/**
+ * Role: turn the conversation into Gemini contents (documents on the first user turn, images on the last user turn).
+ * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+ */
+function geminiStreamContents(options: StreamTextOptions) {
+    const firstUserIndex = options.messages.findIndex((item) => item.role === "user");
+    const imagesAt = options.images?.length ? lastUserIndex(options.messages) : -1; // v0.8.15.170
+    return options.messages.map((message, index) => ({
+        role: message.role === "assistant" ? "model" : "user",
+        parts: [
+            ...(options.documents?.length && message.role === "user" && index === firstUserIndex ? options.documents.map((document) => ({
+                inlineData: { mimeType: document.mimeType, data: document.dataBase64 },
+            })) : []),
+            ...(index === imagesAt ? (options.images ?? []).map((image) => ({ inlineData: { mimeType: image.mimeType, data: image.dataBase64 } })) : []),
+            { text: message.content },
+        ],
+    }));
+}
+
+/**
+ * Role: apply one raw SSE event to the stream result (text goes out through onText as it arrives).
+ * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+ */
+function geminiStreamEventConsumer(result: GeminiStreamResult, options: StreamTextOptions): (rawEvent: string) => void {
+    const emitText = (text: string): void => {
+        result.fullText += text;
+        options.onText(text);
+    };
+
+    const captureUsage = (value: GeminiUsageMetadata): void => {
+        result.usage = value;
+    };
+
+    const captureFinish = (reason: string, message?: string): void => {
+        result.finishReason = reason;
+        result.finishMessage = message;
+    };
+
+    const capturePromptFeedback = (feedback: GeminiPromptFeedback): void => {
+        result.promptFeedback = feedback;
+    };
+
+    const webSearchQueries = result.webSearchQueries;
+    const captureGrounding = (metadata: GeminiGroundingMetadata): void => {
+        for (const query of metadata.webSearchQueries ?? []) webSearchQueries.add(query);
+        result.groundingSources = Math.max(result.groundingSources, metadata.groundingChunks?.length ?? 0);
+    };
+
+    return (rawEvent: string): void => {
+        parseGeminiSseEvent(rawEvent, emitText, captureUsage, captureFinish, capturePromptFeedback, captureGrounding);
+        result.thoughts += geminiThoughtsOf(rawEvent);
+    };
+}
+
+/**
+ * Role: log the cache usage and the web search of a finished Gemini stream.
+ * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+ */
+function logGeminiStreamSummary(modelId: string, options: StreamTextOptions, result: GeminiStreamResult): void {
+    const usage = result.usage;
+    if (usage) {
+        console.log(
+            `[Gemini cache] model=${modelId} prompt=${usage.promptTokenCount ?? 0} cached=${usage.cachedContentTokenCount ?? 0} ` +
+            `output=${usage.candidatesTokenCount ?? 0} thinking=${usage.thoughtsTokenCount ?? 0}`,
+        );
+    }
+    if (result.webSearchQueries.size > 0 || result.groundingSources > 0) {
+        console.log(
+            `[WebSearch] ${options.logLabel ?? "Gemini"}: completed queries=${result.webSearchQueries.size} sources=${result.groundingSources} (Gemini)`,
+        );
+    }
+}
+
+/**
+ * Role: throw ProviderPolicyError when Gemini blocked the prompt, after logging the reason and the blocking ratings.
+ * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
+ */
+function throwIfGeminiPromptBlocked(modelId: string, promptFeedback: GeminiPromptFeedback | undefined): void {
+    if (!promptFeedback?.blockReason) return;
+    const blockedRatings = (promptFeedback.safetyRatings ?? [])
+        .filter((rating) => rating.blocked)
+        .map((rating) => `${rating.category ?? "UNKNOWN"}:${rating.probability ?? "UNKNOWN"}`)
+        .join(", ");
+    console.warn(
+        `[Gemini] ${modelId} promptFeedback.blockReason=${promptFeedback.blockReason}` +
+        (promptFeedback.blockReasonMessage ? ` message=${promptFeedback.blockReasonMessage}` : "") +
+        (blockedRatings ? ` ratings=${blockedRatings}` : ""),
+    );
+    throw new ProviderPolicyError(
+        "google",
+        modelId,
+        `Gemini ${modelId} prompt blocked with blockReason=${promptFeedback.blockReason}` +
+            (promptFeedback.blockReasonMessage ? `: ${promptFeedback.blockReasonMessage}` : ""),
+    );
+}
+

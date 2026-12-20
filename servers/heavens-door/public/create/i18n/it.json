@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "Ricerca aumentata (RAG / Lorebook)",
+    "add": "+ Aggiungi file",
+    "hint": "I documenti che questo personaggio usa per rispondere (al massimo 5 alla creazione). Un PDF viene letto al primo avvio del personaggio con il suo modello IA in grado di leggere i PDF (Claude, GPT, Gemini); fino ad allora è un documento inserito tramite ricerca. Un documento con \"Inserisci intero ogni volta\" selezionato viene inserito per intero all'inizio di ogni prompt (si applica la cache dei prompt di Claude e GPT); in uno non selezionato si cercano e si inseriscono solo le parti pertinenti alla conversazione (la ricerca avviene per corrispondenza di caratteri e, se nelle [Impostazioni avanzate] del modello IA è scelto un modello di embedding, anche per significato). Il totale dei documenti inseriti ogni volta può usare al massimo il 30% della finestra di contesto più piccola tra il modello IA e i suoi fallback. Dopo la creazione puoi aggiungerli ed eliminarli nella modifica del personaggio (AI e Synthetic) o in Heaven's Door (tutti i tipi).",
+    "always": "Inserisci intero ogni volta",
+    "remove": "Elimina",
+    "none": "Nessun documento.",
+    "usage": "Documenti inseriti ogni volta: circa {used} token / limite circa {limit} token",
+    "addedAsSearch": "{name} supererebbe il limite se fosse inserito per intero ogni volta, quindi è stato aggiunto come documento inserito tramite ricerca.",
+    "movedToSearch": "Con il modello IA scelto, {names} supererebbe il limite se fosse inserito per intero ogni volta, quindi ora viene inserito tramite ricerca.",
+    "error": {
+      "ragOnlyText": "Si possono aggiungere solo file di testo (.txt), Markdown (.md) e PDF (.pdf).",
+      "ragTooLarge": "Il totale dei documenti inseriti ogni volta supererebbe il limite. Deseleziona un documento perché venga inserito tramite ricerca, oppure riducine le dimensioni.",
+      "ragTooMany": "Alla creazione si possono aggiungere al massimo {max} documenti. Aggiungi gli altri in Heaven's Door dopo la creazione."
+    },
+    "pdfUnread": "PDF, verrà letto all'avvio del personaggio",
+    "pdfAdded": "{name} è stato aggiunto come documento inserito tramite ricerca. Il personaggio lo leggerà con il suo modello IA al primo avvio."
+  },
+  "app": {
+    "name": "Aggiungi personaggio",
+    "subtitle": "Dai vita a nuovi personaggi",
+    "intro": "Crea un nuovo personaggio. Il personaggio creato viene registrato in Akane Chat e si avvia subito.",
+    "chatNotRunning": "Akane Chat non è in esecuzione. Avvia Yaori (start-all.cmd), poi crea il personaggio."
+  },
+  "form": {
+    "chooseCard": "Crea da una scheda personaggio",
+    "clearCard": "Rimuovi la scheda personaggio",
+    "fromCardHint": "Scegli una scheda personaggio (PNG) per leggerla. Una scheda personaggio di Yaori porta con sé anche tutte le impostazioni (data di nascita, tipo, modello IA, cognizione e memoria, ecc.). Una scheda personaggio di SillyTavern o RisuAI porta nome, carattere, testo e primo saluto. L'immagine e gli altri campi della scheda personaggio vengono mantenuti così come sono.",
+    "cardLoaded": "Letto {file} ({name})",
+    "cardLoadedYaori": "Letto {file} ({name}, scheda personaggio di Yaori: vengono mantenute anche tutte le impostazioni)",
+    "cardInvalid": "{file} non è una scheda personaggio.",
+    "typeFixedHint": "Il tipo si sceglie alla creazione. Dopo, in Heaven's Door è possibile cambiare tra Uomo, Donna e 🌈, e cyberizzare da Uomo, Donna o 🌈. \"Non impostato\" viene trattato come umano (in seguito si può impostare una sola volta su Uomo, Donna o 🌈 in Heaven's Door).",
+    "imageHint": "Se non scegli un'immagine, viene usata l'immagine della scheda personaggio (l'immagine predefinita se non c'è una scheda personaggio).",
+    "descriptionNote": "Diventa il profilo (description) nella scheda personaggio del nuovo personaggio. Si può modificare anche dopo la creazione.",
+    "imageChosen": "Viene usata l'immagine scelta ({file}).",
+    "chooseImage": "Cambia immagine",
+    "clearImage": "Rimuovi l'immagine",
+    "imagePreview": "Immagine scelta",
+    "create": "Aggiungi"
+  },
+  "status": {
+    "creating": "Creazione di {name}…",
+    "waiting": "{name} si sta avviando e sta creando la sua scheda personaggio…",
+    "created": "{name} è stato aggiunto.",
+    "startFailed": "{name} è stato registrato ma non è stato possibile avviarlo automaticamente: {message} Avvialo con independent-characters\\{id}\\start.cmd.",
+    "startTimeout": "{name} è stato registrato ma non si è ancora connesso. Controlla la finestra del personaggio.",
+    "failed": "Impossibile creare: {message}",
+    "nothingChanged": "Non è stato creato nulla."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat non è in esecuzione.",
+    "chatRefused": "Akane Chat non ha registrato il personaggio: {message}",
+    "chatUncertain": "Akane Chat non ha risposto, quindi non è possibile sapere se il personaggio sia stato registrato. La sua cartella è stata conservata. Controlla che Akane Chat sia in esecuzione, poi cerca il personaggio nell'elenco dei personaggi: se c'è, è stato creato. Se non c'è, la cartella rimasta verrà ripulita la prossima volta che aggiungerai un personaggio o creerai un fork.",
+    "busy": "È in corso la creazione di un altro personaggio.",
+    "idInUse": "Esiste già un personaggio con l'ID {id}.",
+    "sourceMissing": "IC-Source installato non trovato. Aggiorna Yaori con deploy.",
+    "sourceVersion": "IC-Source (v{source}) non è della stessa versione di \"Aggiungi personaggio\" (v{version}). Aggiorna Yaori con deploy.",
+    "sourceIncomplete": "In IC-Source manca {file}. Aggiorna Yaori con deploy.",
+    "modelUnavailable": "Il modello IA {model} non è utilizzabile per questo personaggio (nessuna chiave API, fornitore disattivato o modello sconosciuto). Scegli un altro modello.",
+    "localModelUrl": "L'LLM locale {model} non ha l'URL di un server. Inseriscilo nel campo URL delle [Impostazioni avanzate] del modello IA, poi crea di nuovo.",
+    "invalidSettings": "Un'impostazione non è valida: {message}",
+    "idReserved": "L'ID \"{id}\" è un nome riservato da Windows (CON, PRN, AUX, NUL, COM0-9, LPT0-9), quindi non può essere usato. Scegli un altro ID.",
+    "not_target": "Questa richiesta di arresto era destinata a un altro programma."
+  },
+  "migration": {
+    "blocked": "Non disponibile durante la migrazione. In questa schermata non si può modificare nulla finché la migrazione da SillyTavern (D4C) non è terminata o interrotta."
+  },
+  "shutdown": {
+    "button": "Esci",
+    "progressTitle": "Chiusura di \"Aggiungi personaggio\"…",
+    "progressMessage": "Se è in corso la creazione di un personaggio, viene completata prima di chiudere.",
+    "doneTitle": "\"Aggiungi personaggio\" è stato chiuso.",
+    "doneMessage": "Chiudi questa scheda.",
+    "failed": "Impossibile chiudere: {message}"
+  },
+  "server": {
+    "down": "Il server di \"{name}\" si è fermato, quindi viene riavviato.",
+    "restarted": "Il server di \"{name}\" si era fermato ed è stato riavviato. Controlla lo stato, poi riprova.",
+    "chatDown": "Il server di \"{name}\" si è fermato e non può essere riavviato perché anche Akane Chat è fermo. Si riavvierà automaticamente quando avvierai Akane Chat.",
+    "restartFailed": "Impossibile riavviare \"{name}\": {message}",
+    "restartTimeout": "In attesa del riavvio di \"{name}\"; ancora nessuna risposta. Il controllo continua.",
+    "notDone": "Non è stato fatto nulla: il server di \"{name}\" si era fermato."
+  }
+}

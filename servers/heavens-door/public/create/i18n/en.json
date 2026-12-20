@@ -1,0 +1,85 @@
+{
+  "rag": {
+    "title": "RAG / Lorebook",
+    "add": "+ Add file",
+    "hint": "Documents this Character answers from (up to 5 at creation). A PDF is read when the Character first starts, by its own AI model that reads PDFs (Claude, GPT, Gemini); until then it is a searched document. A document checked \"Put in whole every time\" is put in full at the start of every prompt (Claude and GPT prompt caching applies); an unchecked one is searched and only the parts that match the conversation are added. The search goes by shared characters and, when the AI model has Embedding models ([Detailed settings] of the AI model), by meaning too. Documents put in every time may together use at most 30% of the smallest context window of the AI model and its fallbacks. After creation, add and remove them in the Character's editor (AI and Synthetic) or in Heaven's Door (every type).",
+    "always": "Put in whole every time",
+    "remove": "Remove",
+    "none": "No documents.",
+    "usage": "Documents put in every time: about {used} tokens / limit about {limit} tokens",
+    "addedAsSearch": "{name} would go over the limit if put in whole every time, so it was added as a searched document.",
+    "movedToSearch": "With the chosen AI model, {names} would go over the limit if put in whole every time, so it is now searched instead.",
+    "error": {
+      "ragOnlyText": "Only text (.txt), Markdown (.md) and PDF (.pdf) files can be added.",
+      "ragTooLarge": "The documents put in every time would go over the limit. Uncheck one so that it is searched, or make the document smaller.",
+      "ragTooMany": "At most {max} documents can be added at creation. Add more in Heaven's Door after the Character is created."
+    },
+    "pdfUnread": "PDF, read when the Character starts",
+    "pdfAdded": "{name} was added as a searched document. The Character reads it with its AI model when it first starts."
+  },
+  "app": {
+    "name": "Add character",
+    "subtitle": "Gives life to new Characters",
+    "intro": "Creates a new Character. It is registered with Akane Chat and starts right away.",
+    "chatNotRunning": "Akane Chat is not running. Start Yaori (start-all.cmd), then create the Character."
+  },
+  "form": {
+    "chooseCard": "Create from a Character Card",
+    "clearCard": "Remove card",
+    "fromCardHint": "Choose a Character Card (PNG) to read it. A Yaori card brings all its settings too (birth date, type, AI model, cognition and memory, ...). A SillyTavern or RisuAI card brings its name, personality, description and first message. The picture and other card fields are kept as they are.",
+    "cardLoaded": "Loaded {file} ({name})",
+    "cardLoadedYaori": "Loaded {file} ({name}, a Yaori card: all its settings are taken over)",
+    "cardInvalid": "{file} is not a Character Card.",
+    "typeFixedHint": "The type is chosen at creation. Afterwards Heaven's Door can change it among male / female / 🌈, and cyberize male / female / 🌈. \"Not set\" is treated as human (it can be set once to Male, Female or 🌈 in Heaven's Door later).",
+    "imageHint": "If you choose no picture, the Character Card's picture is used (the default picture when there is no card).",
+    "descriptionNote": "This becomes the profile (description) in the new Character's Character Card. It can still be edited after it is created.",
+    "imageChosen": "The chosen picture is used ({file}).",
+    "chooseImage": "Change image",
+    "clearImage": "Remove picture",
+    "imagePreview": "Chosen picture",
+    "create": "Add"
+  },
+  "status": {
+    "creating": "Creating {name}…",
+    "waiting": "{name} is starting and creating its Character Card…",
+    "created": "{name} was added.",
+    "startFailed": "{name} was registered but could not be started automatically: {message} Start it with independent-characters\\{id}\\start.cmd.",
+    "startTimeout": "{name} was registered but has not connected yet. Check its window.",
+    "failed": "Could not create: {message}",
+    "nothingChanged": "Nothing was created."
+  },
+  "problem": {
+    "chatNotRunning": "Akane Chat is not running.",
+    "chatRefused": "Akane Chat did not register the Character: {message}",
+    "chatUncertain": "Akane Chat did not answer, so it is not known whether the Character was registered. Its folder has been kept. Check that Akane Chat is running, then look for the Character in the Character list: if it is there, it was created. If it is not, the folder is cleared away the next time a Character is added or forked.",
+    "busy": "Another Character is being created.",
+    "idInUse": "A Character with the ID {id} exists now.",
+    "sourceMissing": "The installed IC-Source was not found. Update Yaori with deploy.",
+    "sourceVersion": "IC-Source (v{source}) is not the same version as “Add character” (v{version}). Update Yaori with deploy.",
+    "sourceIncomplete": "IC-Source is missing {file}. Update Yaori with deploy.",
+    "modelUnavailable": "The AI model {model} cannot be used for a new Character (no API key, disabled provider or unknown model). Choose another model.",
+    "localModelUrl": "Local LLM {model} has no server URL. Enter it in the AI model's Details (the URL field), then create again.",
+    "invalidSettings": "A setting is invalid: {message}",
+    "idReserved": "The ID \"{id}\" is a name Windows reserves (CON, PRN, AUX, NUL, COM0-9, LPT0-9), so it cannot be used. Choose another ID.",
+    "not_target": "This stop request was meant for another program."
+  },
+  "migration": {
+    "blocked": "Not available during the migration. Nothing can be changed in this screen until the migration from SillyTavern (D4C) has finished or stopped."
+  },
+  "shutdown": {
+    "button": "Quit",
+    "progressTitle": "Closing “Add character”…",
+    "progressMessage": "A Character being created is finished first.",
+    "doneTitle": "“Add character” has closed.",
+    "doneMessage": "Please close this tab.",
+    "failed": "Could not quit: {message}"
+  },
+  "server": {
+    "down": "{name}'s server has stopped, so it is being restarted.",
+    "restarted": "{name}'s server had stopped and has been restarted. Check the state, then try again.",
+    "chatDown": "{name}'s server has stopped, and it cannot be restarted because Akane Chat has stopped too. It restarts automatically once Akane Chat is started.",
+    "restartFailed": "Could not restart {name}: {message}",
+    "restartTimeout": "Waiting for {name} to restart; no answer yet. Still checking.",
+    "notDone": "Nothing was done: {name}'s server had stopped."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Yedekleme",
+  "note": "Bu ekranı kapatsanız da yedekleme devam eder. Sonuç, Ayarlar sayfasındaki “Yedekleme” bölümünde de gösterilir.",
+  "stages": {
+    "starting-page": "Hazırlanıyor…",
+    "preparing": "Hazırlanıyor (dosyalar sayılıyor, yedek klasörünün boş alanı denetleniyor)…",
+    "stopping": "Sohbet, Karakterler, Heaven's Door ve D4C durduruluyor…",
+    "copying": "Kopyalanıyor…",
+    "pruning": "Eski zamanlanmış yedekler siliniyor…",
+    "restarting": "Yeniden başlatılıyor…"
+  },
+  "amount": "{bytes} / {total} ({files} / {totalFiles} dosya)",
+  "elapsed": "Geçen süre {time}",
+  "done": "Yedekleme tamamlandı.",
+  "failed": "Yedekleme yapılamadı.",
+  "savedTo": "Kaydedildiği yer: {path}",
+  "removedOld": "{count} eski zamanlanmış yedek silindi.",
+  "removedPartial": "Yarıya kadar kopyalanan klasör silindi.",
+  "restartFailed": "Yeniden başlatılamayanlar: {names}. Bunları start-all ile başlatın.",
+  "back": "Ayarlara dön",
+  "errors": {
+    "noFolder": "Yedek klasörü ayarlanmamış. Ayarlar sayfasındaki “Yedekleme” bölümünde [Ayarla] ile bir klasör seçin.",
+    "folderRelative": "Yedek klasörünü tam yol olarak belirtin: {path}",
+    "folderInside": "Yedek klasörü Yaori klasörünün dışında olmalıdır: {path}",
+    "folderMissing": "Yedek klasörü bulunamadı. Harici sürücünün bağlı olduğunu denetleyin: {path}",
+    "noSpace": "Yedek klasörünün bulunduğu sürücüde yeterli boş alan yok (gereken {needed}, boş {free}). Gereksiz dosyaları ya da eski yedekleri silin veya başka bir klasör seçin: {path}",
+    "noSpaceDuring": "Kopyalama sırasında yedek klasörünün sürücüsü doldu (boş {free}). Yer açın ya da başka bir klasör seçin: {path}",
+    "noPermission": "Okuma ya da yazma izni yok: {path}",
+    "busy": "Başka bir programın kullandığı bir dosya var. O programı kapatıp yeniden deneyin: {path}",
+    "pathTooLong": "Yedek klasöründe yol çok uzun oluyor. Yedek klasörü için kısa bir yol kullanın (ör. D:\\Backup): {path}",
+    "ioError": "Sürücüye okuma ya da yazma yapılamadı (sürücü arızalı olabilir ya da çıkarılmış olabilir): {path}",
+    "exists": "Aynı adlı bir yedek zaten var: {path}",
+    "notStopped": "Durmayan bir şey olduğu için kopyalama yapılmadı: {which}",
+    "other": "Beklenmeyen bir hata: {detail}"
+  }
+}

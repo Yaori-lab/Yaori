@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cloud image model"><!-- v0.8.19.23: an image partner whose image model is a cloud service (a generic picture under a cloud) -->
+<rect width="64" height="64" rx="14" fill="#3f5f8f"/>
+<path d="M20 26a8 8 0 0 1 2-15.7A10 10 0 0 1 41 12a7 7 0 0 1 3 14z" fill="#f4f1e8"/>
+<rect x="14" y="30" width="36" height="24" rx="3" fill="#f4f1e8"/>
+<circle cx="23" cy="38" r="3.5" fill="#e8b04a"/>
+<path d="M16 52l10-10 7 7 5-5 10 8z" fill="#5c7fb0"/>
+</svg>

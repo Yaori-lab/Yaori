@@ -1,0 +1,38 @@
+{
+  "title": "Mise à jour de Yaori",
+  "note": "Fermer cet écran n'interrompt pas la mise à jour.",
+  "fromTo": "v{from} → v{to}",
+  "target": "Dossier à mettre à jour : {target} (vers v{to})",
+  "stages": {
+    "starting-page": "Préparation…",
+    "finding": "Recherche de la dernière version…",
+    "downloading": "Téléchargement…",
+    "unpacking": "Décompression…",
+    "checking": "Vérification que la mise à jour est possible (rien n'a encore été modifié)…",
+    "stopping-this": "Arrêt de Yaori dans ce dossier…",
+    "updating": "Mise à jour (arrêt du Yaori utilisé jusqu'ici et remplacement des programmes)…",
+    "starting": "Démarrage…",
+    "waiting-app": "En attente du démarrage de la discussion…"
+  },
+  "amount": "{bytes} / {total}",
+  "elapsed": "Écoulé : {time}",
+  "done": "Mise à jour vers v{to} terminée.",
+  "upToDate": "Vous avez la dernière version (v{version}).",
+  "moving": "Ouverture de la discussion…",
+  "fromDownloads": "Impossible de joindre GitHub : la mise à jour a été faite à partir du ZIP du dossier Téléchargements : {file}",
+  "notAnswering": "La discussion ne répond pas encore. Patientez un peu puis cliquez sur [Ouvrir la discussion], ou démarrez-la avec start-all dans le dossier que vous utilisiez jusqu'ici.",
+  "failed": "La mise à jour a échoué.",
+  "log": "Journal : {path}",
+  "openChat": "Ouvrir la discussion",
+  "back": "Retour",
+  "errors": {
+    "noRelease": "Impossible de vérifier la dernière version (GitHub est injoignable ou aucune version n'est publiée), et le dossier Téléchargements ({folder}) ne contient pas non plus de Yaori-v<version>.zip plus récent que la version actuelle. Placez le ZIP de la nouvelle version dans le dossier Téléchargements et réessayez, ou décompressez-le, démarrez-le avec son start-all, puis cliquez sur [Mettre à jour Yaori] dans l'écran de configuration initiale. Rien n'a été modifié.",
+    "download": "Le téléchargement a échoué, et le dossier Téléchargements ({folder}) ne contient pas non plus de Yaori-v<version>.zip plus récent que la version actuelle. Vérifiez le réseau et réessayez, ou placez le ZIP de la nouvelle version dans le dossier Téléchargements et réessayez. Rien n'a été modifié.",
+    "unpack": "Impossible de décompresser le ZIP téléchargé. Rien n'a été modifié.",
+    "check": "La vérification de la mise à jour a détecté un problème. Rien n'a été modifié.",
+    "stopThis": "Impossible d'arrêter Yaori dans ce dossier. Rien n'a été mis à jour.",
+    "update": "La mise à jour a échoué. La version précédente a été rétablie et reste arrêtée. Consultez le journal, puis démarrez-la avec start-all dans le dossier que vous utilisiez jusqu'ici.",
+    "start": "La mise à jour est terminée, mais Yaori n'a pas pu démarrer. Démarrez-le avec start-all dans le dossier que vous utilisiez jusqu'ici.",
+    "other": "Erreur inattendue."
+  }
+}

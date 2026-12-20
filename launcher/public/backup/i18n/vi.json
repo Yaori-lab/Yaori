@@ -1,0 +1,36 @@
+{
+    "title": "Sao lưu",
+    "note": "Đóng màn hình này thì việc sao lưu vẫn tiếp tục. Kết quả cũng hiện ở mục “Sao lưu” trên trang Cài đặt.",
+    "stages": {
+        "starting-page": "Đang chuẩn bị…",
+        "preparing": "Đang chuẩn bị (đếm tệp, kiểm tra dung lượng trống ở nơi lưu)…",
+        "stopping": "Đang dừng cuộc trò chuyện, các Nhân vật, Heaven's Door và D4C…",
+        "copying": "Đang sao chép…",
+        "pruning": "Đang xóa các bản sao lưu định kỳ cũ…",
+        "restarting": "Đang khởi động lại…"
+    },
+    "amount": "{bytes} / {total} ({files} / {totalFiles} tệp)",
+    "elapsed": "Đã qua {time}",
+    "done": "Sao lưu đã hoàn tất.",
+    "failed": "Không sao lưu được.",
+    "savedTo": "Nơi lưu: {path}",
+    "removedOld": "Đã xóa {count} bản sao lưu định kỳ cũ.",
+    "removedPartial": "Đã xóa thư mục mới sao chép được một phần.",
+    "restartFailed": "Không khởi động lại được: {names}. Hãy khởi động bằng start-all.",
+    "back": "Quay lại Cài đặt",
+    "errors": {
+        "noFolder": "Chưa đặt nơi lưu bản sao lưu. Hãy chọn bằng [Đặt] ở mục “Sao lưu” trên trang Cài đặt.",
+        "folderRelative": "Hãy chỉ định nơi lưu bằng đường dẫn đầy đủ: {path}",
+        "folderInside": "Nơi lưu phải nằm ngoài thư mục Yaori: {path}",
+        "folderMissing": "Không tìm thấy thư mục nơi lưu. Hãy kiểm tra ổ đĩa ngoài đã được kết nối chưa: {path}",
+        "noSpace": "Ổ đĩa nơi lưu không đủ dung lượng trống (cần {needed}, còn trống {free}). Hãy xóa các tệp không cần hoặc bản sao lưu cũ, hoặc chọn nơi lưu khác: {path}",
+        "noSpaceDuring": "Ổ đĩa nơi lưu đã đầy trong khi sao chép (còn trống {free}). Hãy giải phóng dung lượng hoặc chọn nơi lưu khác: {path}",
+        "noPermission": "Không có quyền đọc ghi: {path}",
+        "busy": "Có tệp đang được chương trình khác sử dụng. Hãy đóng chương trình đó rồi thử lại: {path}",
+        "pathTooLong": "Đường dẫn quá dài đối với nơi lưu này. Hãy dùng nơi lưu có đường dẫn ngắn (ví dụ D:\\Backup): {path}",
+        "ioError": "Đọc ghi ổ đĩa thất bại (có thể ổ đĩa bị lỗi hoặc đã bị tháo ra): {path}",
+        "exists": "Đã có bản sao lưu cùng tên: {path}",
+        "notStopped": "Chưa sao chép gì vì có thành phần không dừng được: {which}",
+        "other": "Lỗi không lường trước: {detail}"
+    }
+}

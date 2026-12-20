@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "Wird gestartet …",
+    "screenClose": "Schließen",
+    "chat": "Chat",
+    "chatTitle": "Zurück zu Akane Chat",
+    "menu": "Menü",
+    "characters": "Charaktere",
+    "create": "+ Erstellen",
+    "settingsTitle": "Einstellungen",
+    "savedAwake": "Die Einstellungen von {name} wurden gespeichert. Der Charakter hat sie im wachen Zustand übernommen.",
+    "savedAsleep": "Die Einstellungen von {name} wurden gespeichert. Sie werden ab dem nächsten Start des Charakters verwendet.",
+    "notFound": "Der Charakter {id} wurde nicht gefunden.",
+    "closeTab": "Bitte schließen Sie diesen Tab."
+  },
+  "character": {
+    "memoryEdit": "Bearbeiten",
+    "typeHumanHint": "Sie können zwischen Männlich, Weiblich und 🌈 wechseln und Männlich, Weiblich oder 🌈 kybernetisieren.",
+    "memoryView": "Ansehen",
+    "addCharacterName": "Charakter hinzufügen",
+    "typeUnspecifiedHint": "„Nicht festgelegt“ kann einmalig auf Männlich, Weiblich oder 🌈 festgelegt werden. Danach ist „Nicht festgelegt“ nicht mehr möglich.",
+    "typeAiHint": "AI kann einmalig zu Synthetic (Android) geändert werden. Danach ist keine Rückkehr zu AI möglich.",
+    "typeProstheticHint": "Prosthetic kann einmalig zu Synthetic (Android) geändert werden. Danach ist keine Rückkehr zu Prosthetic möglich. Der Eintrag der Kybernetisierung und das Geschlecht vor der Kybernetisierung bleiben als Vorgeschichte erhalten."
+  },
+  "memorySettle": {
+    "button": "Erinnerungen festigen",
+    "counting": "Erinnerungen und Bilder ohne Vektor werden gezählt…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} gefestigt.",
+    "partly": "{done}/{total} gefestigt. Was nicht erstellt werden konnte, steht im Protokoll und bleibt ohne Vektor (es wird beim nächsten [Erinnerungen festigen] erstellt oder wenn der Charakter das nächste Mal Vektoren erstellt).",
+    "nothing": "Alle Erinnerungen und Bilder haben bereits ihre Vektoren.",
+    "failed": "Die Erinnerungen konnten nicht gefestigt werden: {message}"
+  },
+  "status": {
+    "cardLoading": "Charakterkarte (PNG) wird geladen …",
+    "cardLoadFailed": "Der Text der Charakterkarte kann nicht geladen werden: {message}"
+  },
+  "confirm": {
+    "typeChange": "Den Typ dieses Charakters ändern?",
+    "cyberize": "Der Charakter hatte einen Verkehrsunfall und wird notfallmäßig kybernetisiert. Die Kybernetisierung kann nicht rückgängig gemacht werden (eine Rückkehr zu einem Human-Typ ist nie wieder möglich). Das Geschlecht vor der Kybernetisierung wird das aktuelle Geschlecht. Fortfahren?",
+    "typeSet": "Den Typ auf „{type}“ festlegen? Danach ist „Nicht festgelegt“ nicht mehr möglich.",
+    "aiToSynthetic": "Dieser Charakter wird von AI zu Synthetic (Android) geändert. Eine Rückkehr zu AI ist nicht möglich. Fortfahren?",
+    "prostheticToSynthetic": "Dieser Charakter wird von Prosthetic zu Synthetic (Android) geändert. Eine Rückkehr zu Prosthetic ist nicht möglich. Der Eintrag der Kybernetisierung und das Geschlecht vor der Kybernetisierung bleiben als Vorgeschichte erhalten. Fortfahren?"
+  },
+  "migration": {
+    "blocked": "Während der Migration nicht verfügbar. Bis die Migration von SillyTavern (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
+  },
+  "process": {
+    "state": {
+      "running": "Läuft",
+      "stopped": "Angehalten",
+      "waking": "Wird geweckt …",
+      "stopping": "Wird zum Buch gemacht …"
+    },
+    "book": "Zum Buch machen",
+    "memoryReadWrite": "Lesen und Schreiben der Erinnerungen",
+    "wake": "Aufwecken",
+    "booking": "{name} wird zum Buch gemacht …",
+    "booked": "{name} ist jetzt ein Buch. Sie können es lesen und bearbeiten.",
+    "bookFailed": "{name} konnte nicht zum Buch gemacht werden: {message}",
+    "waking": "{name} wird geweckt …",
+    "woke": "{name} ist wach.",
+    "wakeTimeout": "Es konnte nicht bestätigt werden, dass {name} aufgewacht ist. Prüfen Sie das Protokoll: {path}",
+    "wakeFailed": "{name} konnte nicht geweckt werden: {message}",
+    "reviveConfirm": "Den gesperrten Charakter zurückholen?",
+    "reviveYes": "JA",
+    "reviveNo": "NEIN",
+    "reviving": "{name} wird zurückgeholt …",
+    "revived": "{name} ist zurück.",
+    "reviveFormerGroups": "Er kehrt nicht in die Gruppen zurück, in denen er vor der Sperre war ({groups}). Fügen Sie ihn bei Bedarf in den Einstellungen des Chats wieder hinzu.",
+    "reviveNotStarted": "Er konnte jedoch nicht gestartet werden: {message}",
+    "reviveFailed": "{name} konnte nicht zurückgeholt werden: {message}",
+    "reviveChatDown": "Chat ist nicht erreichbar. Starten Sie Chat und versuchen Sie es erneut.",
+    "editRunning": "Laufende Charaktere können nicht bearbeitet werden. Klicken Sie zuerst auf „Zum Buch machen“.",
+    "styleLabel": "Beim Anhalten",
+    "styleBook": "Zum Buch machen",
+    "styleMaintenance": "Wartung",
+    "maintenance": {
+      "state": {
+        "running": "Läuft",
+        "stopped": "In Wartung",
+        "waking": "Wird neu gestartet …",
+        "stopping": "Wartung wird vorbereitet …"
+      },
+      "book": "Wartung",
+      "wake": "Neu starten",
+      "booking": "{name} bereitet sich auf die Wartung vor …",
+      "booked": "{name} ist in Wartung. Sie können ihn lesen und bearbeiten.",
+      "waking": "{name} wird neu gestartet …",
+      "woke": "{name} wurde neu gestartet.",
+      "wakeTimeout": "Der Neustart von {name} konnte nicht bestätigt werden. Prüfen Sie das Protokoll: {path}",
+      "editRunning": "Laufende Charaktere können nicht bearbeitet werden. Klicken Sie zuerst auf „Wartung“.",
+      "announced": "Eine kurze Nachricht in „{chat}“ hinterlassen.",
+      "notAnnounced": "Es konnte keine kurze Nachricht hinterlassen werden: {reason}"
+    }
+  },
+  "fork": {
+    "open": "Fork",
+    "title": "{name} forken",
+    "hint": "Kopiert den gespeicherten Charakter in einen neuen Charakter. Erinnerungen von vor dem Fork sind die gemeinsame Vergangenheit beider; nach dem Fork lebt jeder für sich weiter. Ob der ursprüngliche Charakter vom Fork erfährt, entscheidet der USER.",
+    "newId": "Neue ID (automatisch)",
+    "name": "Name des neuen Charakters",
+    "producer": "Produzent: {user} (der in Akane Chat ausgewählte USER)",
+    "consent": {
+      "none": "Die Zustimmung des Produzenten von {name} ({producer}) ist nötig.",
+      "pending": "Warten auf die Zustimmung von {producer}. Wechseln Sie in Akane Chat den USER zu {producer} und antworten Sie im 1:1-Chat von {name} mit JA.",
+      "declined": "{producer} hat abgelehnt. Sie können erneut fragen.",
+      "approved": "{producer} hat zugestimmt."
+    },
+    "consentRequest": "Um Zustimmung bitten",
+    "refresh": "Erneut prüfen",
+    "run": "Forken",
+    "nameRequired": "Geben Sie den Namen des neuen Charakters ein.",
+    "working": "Wird geforkt …",
+    "saveFirst": "Es gibt nicht gespeicherte Änderungen. Speichern Sie sie vor dem Forken.",
+    "done": "Als {name} ({id}) geforkt. Erscheint in den 1:1-Chats von {user}.",
+    "doneNotStarted": "Als {name} ({id}) geforkt. Er konnte nicht gestartet werden; starten Sie ihn mit independent-characters\\{id}\\start.cmd.",
+    "failed": "Forken nicht möglich: {message}",
+    "reason": {
+      "humanForkDisabled": "Das Forken eines Menschen (nicht festgelegt / männlich / weiblich / 🌈) ist nicht erlaubt: Das Forken von Menschen (humanFork in config/features.json) ist AUS.",
+      "chatNotRunning": "Akane Chat läuft nicht, daher kann der Charakter nicht geforkt werden."
+    }
+  },
+  "memory": {
+    "title": "Vollständiges Gedächtnis — {name}",
+    "hint": "Die Erinnerung von {name} an den 1:1-Chat mit seinem Produzenten. Umschreiben oder Löschen ändert nur die Erinnerung des Charakters; das Protokoll des Chats in Akane Chat bleibt. Beim nächsten Aufwecken baut der Charakter Live-Gespräch, episodisches Gedächtnis und Langzeitgedächtnis anhand der bearbeiteten Erinnerung neu auf (die erworbene Identität bleibt unverändert).",
+    "search": "Suchen",
+    "empty": "Keine Erinnerungen.",
+    "noMatch": "Nichts gefunden.",
+    "older": "← Älter",
+    "newer": "Neuer →",
+    "edited": "(umgeschrieben)",
+    "deleteConfirm": "Diese Äußerung aus der Erinnerung des Charakters löschen? Das kann nicht rückgängig gemacht werden (das Protokoll des Chats in Akane Chat bleibt).",
+    "attachments": "Anhänge: {names}",
+    "failed": "Das vollständige Gedächtnis konnte nicht geändert werden: {message}",
+    "loadFailed": "Das vollständige Gedächtnis konnte nicht geladen werden: {message}",
+    "close": "Schließen",
+    "range": "{from}–{to} von {total}, neueste zuerst",
+    "add": "+ Hinzufügen",
+    "addAfter": "Danach hinzufügen",
+    "speaker": "Gesagt von",
+    "added": "(hinzugefügt)",
+    "unspoken": "(hat nicht gesprochen)",
+    "unspokenWithdrawn": "(hat eine Antwort begonnen und abgebrochen)",
+    "unspokenRefused": "(hat eine unpassende Bemerkung zurückgehalten)",
+    "unspokenReason": "Grund: {reason}",
+    "unspokenNoReason": "(kein Grund angegeben)",
+    "unspokenAfter": "Nach {said}",
+    "rebuildIndex": "Index neu erstellen",
+    "rebuildIndexHint": "Erstellt den Chat-Index des Charakters aus allen Protokollen neu (wenn der Index fehlt, veraltet ist oder nicht übereinstimmt).",
+    "rebuildIndexConfirm": "Den Chat-Index des Charakters aus allen Protokollen neu erstellen? Die Protokolle selbst werden nicht geändert.",
+    "rebuildIndexDone": "Der Index wurde aus {count} Chat-Protokoll(en) neu erstellt.",
+    "inChat": "im Chat {chat}"
+  },
+  "conceptMap": {
+    "open": "Begriffskarte",
+    "title": "Begriffskarte",
+    "hint": "Die Punkte, die der Charakter jede Nacht um 3:00 dazu erstellt, worum es in seinen Erinnerungen geht, und die Verbindungen zwischen dem, was er zusammen erinnert hat (nur zum Ansehen). Von innen nach außen: Werte, Personen, Dinge. Je dicker eine Linie, desto stärker; ihre Farbe zeigt, was sie dem Charakter bedeutet (blau: glauben, grau gestrichelt: zweifeln, grün: mögen, rot: nicht mögen). Wählen Sie einen Punkt, um die daran hängenden Erinnerungen zu sehen.",
+    "empty": "Noch keine Begriffskarte (sie wird jede Nacht um 3:00 erstellt).",
+    "failed": "Konnte nicht gelesen werden: {message}",
+    "core": "Wert aus der Charakterkarte",
+    "noticed": "Im Gespräch bemerkt: „{words}“",
+    "standing": "Bei „{situation}“: {partner} ({count}-mal)",
+    "anySituation": "(Situation unbekannt)",
+    "kind": {
+      "thing": "Ding",
+      "person": "Person",
+      "value": "Wert"
+    },
+    "item": {
+      "episodic": "Erinnerung",
+      "semantic": "Wissen",
+      "identity": "erworbene Identität"
+    },
+    "meaning": {
+      "believe": "glauben",
+      "doubt": "zweifeln",
+      "like": "mögen",
+      "dislike": "nicht mögen",
+      "none": "nichts Besonderes"
+    }
+  },
+  "gestalt": {
+    "open": "Sichtweisen",
+    "title": "Sichtweisen",
+    "hint": "Die Sichtweisen des Charakters je nach Situation, die er bei seinem nächtlichen Rückblick um 3:00 bildet (nur zum Ansehen). Oben: die Sichtweisen je Situation (die stärksten zuerst). Eine Situation ist „was geschieht / Rolle des Charakters / Stellung des Gegenübers“. Die Kurzbezeichnung und die Beschreibung sind die eigenen Worte des Charakters. Unten: für jede Antwort, welche Sichtweisen in welchem Anteil eingeflossen sind (die neuesten zuerst). Dieselbe Sichtweise hat immer dieselbe Farbe.",
+    "viewsTitle": "Sichtweisen je Situation",
+    "mixesTitle": "Wie sich die Mischung der Sichtweisen verändert hat",
+    "noViews": "Noch keine Sichtweisen (sie werden jede Nacht um 3:00 aus den Antworten des Tages gebildet).",
+    "noMixes": "Noch keine Antwort, in die Sichtweisen eingeflossen sind (in Worte gefasste Sichtweisen fließen ein, wenn sie zur Situation passen).",
+    "unnamed": "(noch nicht in Worte gefasst)",
+    "replies": "{count}-mal",
+    "morePoints": "und {count} weitere",
+    "column": {
+      "situation": "Situation",
+      "name": "Kurz gesagt",
+      "description": "Beschreibung",
+      "strength": "Stärke",
+      "points": "Was dabei mit in den Sinn kommt"
+    },
+    "from": {
+      "now": "die damals genannte Situation",
+      "before": "die zuvor beurteilte Situation"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Langzeitgedächtnis — {name}",
+      "knowledge": "Forschungsgedächtnis — {name}",
+      "identity": "Erworbene Identität — {name}"
+    },
+    "hint": {
+      "long": "Das Langzeitgedächtnis wird aus dem vollständigen Gedächtnis erstellt und hier daher nur angezeigt. Um es zu korrigieren, bearbeiten Sie das vollständige Gedächtnis.",
+      "knowledge": "Wissen, das der Charakter durch autonome Forschung, Anhänge usw. gelernt hat. Umschreibungen und Löschungen übernimmt der Charakter selbst beim nächsten Aufwecken (ihm wird nichts mitgeteilt).",
+      "identity": "Das Selbstverständnis, das der Charakter durch seine Gespräche gebildet hat. Identitäten mit einer Gewissheit ab 0,82 und einer Zentralität ab 0,60 werden als sein Kern verwendet. Umschreibungen und Löschungen übernimmt der Charakter selbst beim nächsten Aufwecken (ihm wird nichts mitgeteilt)."
+    },
+    "empty": "Noch nichts vorhanden.",
+    "oneToOne": "1:1-Chat",
+    "chat": "Chat: {id}",
+    "importance": "Wichtigkeit {value}",
+    "strength": "Stärke {value}",
+    "inconvenience": "Unangenehm: Selbstbild {selfImage}, Werte {values}, Überzeugungen {beliefs}, Schmerz {pain}, Scham {shame}",
+    "status": {
+      "unverified": "Unbestätigt",
+      "supported": "Belegt",
+      "contradicted": "Widersprüchlich",
+      "held": "Zurückgestellt",
+      "candidate": "Kandidat",
+      "active": "Kern",
+      "challenged": "Ins Wanken geraten"
+    },
+    "formation": {
+      "gradual": "Allmählich gebildet",
+      "transformative": "Durch ein einschneidendes Ereignis gebildet",
+      "self_reflection": "Durch Selbstreflexion gebildet",
+      "user": "Vom USER hinzugefügt"
+    },
+    "op": {
+      "new": "Gebildet",
+      "reinforce": "Bestärkt",
+      "revise": "Überarbeitet",
+      "challenge": "Ins Wanken geraten",
+      "retire": "Losgelassen"
+    },
+    "sources": "Quellen: {list}",
+    "confidence": "Gewissheit",
+    "centrality": "Zentralität",
+    "history": "Verlauf",
+    "waitingEdit": "Beim Aufwecken übernommen: Umschreiben",
+    "waitingDelete": "Beim Aufwecken übernommen: Löschen",
+    "cancelWaiting": "Zurücknehmen",
+    "deleteConfirmKnowledge": "Dieses Wissen löschen? Beim nächsten Aufwecken lässt der Charakter dieses Wissen los.",
+    "deleteConfirmIdentity": "Diese Identität löschen? Beim nächsten Aufwecken lässt der Charakter diese Identität los.",
+    "failed": "Konnte nicht geändert werden: {message}",
+    "loadFailed": "Konnte nicht geladen werden: {message}",
+    "waitingAdd": "Beim Aufwecken übernommen: Hinzufügen",
+    "knowledgeConfidence": "Verlässlichkeit",
+    "basis": {
+      "primary": "in der Originalquelle bestätigt",
+      "sites": "von {count} Website(s) gestützt",
+      "checked": "abgeglichen (keine Bestätigung gefunden)",
+      "unchecked": "wartet auf Abgleich",
+      "primaryOn": "in der Originalquelle bestätigt ({kind})",
+      "screenDisplay": "Anzeige einer Bildschirmseite (nicht abgeglichen)",
+      "originScreen": "von derselben Seite wurde auch eine Bildschirmanzeige übernommen",
+      "originNoWork": "ursprüngliche Seite ohne Inhalt (Suche, bibliografische Seite oder Prüfseite)",
+      "firstReading": "erstes Lesen des Inhalts (zählt nicht als Bestätigung)",
+      "notCounted": "{count} Bestätigung(en) nicht gezählt"
+    },
+    "pageKind": {
+      "full-text": "Volltext",
+      "abstract": "Abstract",
+      "bibliographic": "bibliografische Seite",
+      "search": "Suchseite",
+      "access-check": "Prüfseite",
+      "other": "andere Seite",
+      "unknown": "Art unbekannt"
+    },
+    "checks": "Abgleichsprotokoll ({count})",
+    "verdict": {
+      "supports": "stützt",
+      "contradicts": "widerspricht",
+      "mentions": "erwähnt nur",
+      "insufficient": "keine Grundlage zur Beurteilung"
+    },
+    "check": {
+      "primary": "Originalquelle",
+      "independent": "andere Website",
+      "notRead": "nicht gelesen"
+    },
+    "notCounted": {
+      "bibliographic-index": "nicht gezählt: bibliografische Seite",
+      "is-original": "nicht gezählt: die Originalquelle selbst",
+      "same-site": "nicht gezählt: dieselbe Website wie die Originalquelle",
+      "cites-original": "nicht gezählt: diese Seite zitiert die Originalquelle",
+      "original-cites-it": "nicht gezählt: die Originalquelle stammt von dieser Seite",
+      "reprint-group": "nicht gezählt: Nachdruck der Originalquelle",
+      "not-independent": "nicht gezählt: gleiche Herkunft wie die Originalquelle",
+      "same-site-as-checked": "nicht gezählt: dieselbe Website wie eine gezählte Seite",
+      "reprint-of-checked": "nicht gezählt: Nachdruck einer gezählten Seite",
+      "same-lineage-as-original": "nicht gezählt: gleiche Herkunft wie die bestätigte Originalquelle",
+      "first-reading": "nicht gezählt: erstes Lesen",
+      "ai-from-original": "nicht gezählt: aus der Originalquelle geschrieben (KI-Urteil)",
+      "ai-original-from-this": "nicht gezählt: die Originalquelle wurde aus dieser Seite geschrieben (KI-Urteil)",
+      "ai-same-publisher": "nicht gezählt: derselbe Autor oder Herausgeber (KI-Urteil)",
+      "same-work": "nicht gezählt: andere Seite desselben Werks wie die Originalquelle",
+      "same-work-as-checked": "nicht gezählt: andere Seite desselben Werks wie eine gezählte Seite"
+    },
+    "joinedWith": "zusammen mit: {page}",
+    "wording": "Wortlaut: „{text}“",
+    "writtenOn": {
+      "this": "stand auf dieser Seite",
+      "original": "stand in der Originalquelle",
+      "other": "stand auf der anderen Seite"
+    }
+  },
+  "server": {
+    "down": "Der Server von Heaven's Door ist angehalten und wird neu gestartet.",
+    "restarted": "Der Server von Heaven's Door war angehalten und wurde neu gestartet. Prüfen Sie den Zustand und versuchen Sie es dann erneut.",
+    "chatDown": "Der Server von Heaven's Door ist angehalten und kann nicht neu gestartet werden, weil auch Akane Chat angehalten ist. Er startet automatisch neu, sobald Akane Chat gestartet wird.",
+    "restartFailed": "Heaven's Door konnte nicht neu gestartet werden: {message}",
+    "restartTimeout": "Warten auf den Neustart von Heaven's Door; noch keine Antwort. Es wird weiter geprüft.",
+    "notDone": "Es wurde nichts ausgeführt: Der Server von Heaven's Door war angehalten."
+  },
+  "rag": {
+    "title": "Abruferweiterung (RAG / Lorebook)",
+    "add": "+ Datei hinzufügen",
+    "hint": "Unterlagen, aus denen dieser Charakter antwortet. Eine PDF wird beim nächsten Start des Charakters von seinem eigenen KI-Modell gelesen, das PDFs lesen kann (Claude, GPT, Gemini). Unterlagen mit „Jedes Mal vollständig einfügen“ werden jedes Mal vollständig an den Anfang des Prompts gesetzt (das Prompt-Caching von Claude und GPT greift); nicht markierte werden durchsucht, und nur die zum Gespräch passenden Teile werden eingefügt (gesucht wird nach übereinstimmenden Zeichen und, wenn unter [Erweiterte Einstellungen] des KI-Modells Embedding-Modelle gewählt sind, auch nach Bedeutung). Die jedes Mal eingefügten Unterlagen dürfen zusammen höchstens 30 % des kleinsten Kontextfensters des KI-Modells und seiner Fallbacks belegen. Eine Weltbeschreibung (Lorebook; .json: World Info von SillyTavern oder die Weltbeschreibung einer Charakterkarte) fügt in jedem Chat einen Eintrag ein, sobald eines seiner Schlüsselwörter in den letzten Nachrichten vorkommt.",
+    "always": "Jedes Mal vollständig einfügen",
+    "view": "Anzeigen",
+    "remove": "Löschen",
+    "none": "Keine Unterlagen.",
+    "usage": "Jedes Mal eingefügte Unterlagen: etwa {used} Tokens / Limit etwa {limit} Tokens",
+    "confirmRemove": "{name} löschen?",
+    "error": {
+      "ragOnlyText": "Hinzugefügt werden können nur Text (.txt), Markdown (.md), PDF (.pdf) und Weltbeschreibungen (Lorebook; .json).",
+      "ragTooLarge": "Die jedes Mal vollständig eingefügten Unterlagen würden zusammen das Limit überschreiten. Entfernen Sie bei einer die Markierung, damit sie durchsucht wird, oder verkleinern Sie die Unterlage.",
+      "ragNotAvailable": "Auf diesem Bildschirm ist RAG nur für Charaktere vom Typ AI und Synthetic verfügbar (in Heaven's Door für alle Typen).",
+      "ragNotFound": "Diese Unterlage gibt es nicht.",
+      "ragBadMode": "Die Angabe ist ungültig.",
+      "ragNotPdf": "Diese Datei ist keine PDF.",
+      "ragNotLorebook": "Diese JSON-Datei ist keine Weltbeschreibung (Lorebook) (sie hat keine Einträge).",
+      "ragLorebookMode": "Eine Weltbeschreibung (Lorebook) wird über Schlüsselwörter eingefügt; sie kann nicht jedes Mal vollständig eingefügt werden."
+    },
+    "addedAsSearch": "{name} würde beim vollständigen Einfügen das Limit überschreiten und wurde daher als durchsuchte Unterlage hinzugefügt.",
+    "unread": "PDF, noch nicht gelesen",
+    "unreadNote": "Noch nicht gelesen. Der Charakter liest diese PDF beim nächsten Start mit seinem KI-Modell; das Gelesene wird danach hier angezeigt.",
+    "pdfAdded": "{name} wurde als durchsuchte Unterlage hinzugefügt. Der Charakter liest sie beim nächsten Start mit seinem KI-Modell; danach kann sie auch jedes Mal vollständig eingefügt werden.",
+    "keyword": "Über Schlüsselwörter einfügen (Weltbeschreibung / Lorebook)",
+    "lorebookAdded": "{name} wurde als Weltbeschreibung (Lorebook) hinzugefügt. Kommt ein Schlüsselwort eines Eintrags in den letzten Nachrichten vor, erhält der Charakter in jedem Chat diesen Eintrag."
+  },
+  "viewShape": {
+    "gestaltLabel": "Form des Fensters „Sichtweisen“",
+    "gestaltList": "Tabelle",
+    "gestaltChart": "Diagramm",
+    "gestaltChartHint": "Wähle links eine Sichtweise: Im Diagramm rechts wird ihre Farbe kräftig, und unter dem Diagramm steht, was sie ist und was einem mit ihr in den Sinn kommt (nur zum Ansehen). Jeder Balken des Diagramms ist eine Antwort, die älteste links.",
+    "chart": "Die Mischung der Sichtweisen je Antwort (die älteste links)",
+    "mapLabel": "Form der Begriffskarte",
+    "mapRings": "Alle auf Ringen",
+    "mapFocus": "Um den gewählten Punkt",
+    "mapFocusHint": "Wähle links in der Liste einen Punkt (nach Art, die mit den meisten Verbindungen zuerst): Er steht in der Mitte, und die Punkte mit einer Linie zu ihm stehen um ihn herum (nur zum Ansehen). Wähle einen Punkt ringsum, um ihn in die Mitte zu holen. Breite und Farbe der Linien sind wie auf den Ringen.",
+    "search": "Punkt suchen",
+    "moreLines": "{count} weitere Linien"
+  }
+}

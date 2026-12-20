@@ -1,0 +1,367 @@
+{
+  "manage": {
+    "screenWaiting": "Starting…",
+    "screenClose": "Close",
+    "chat": "Chat",
+    "chatTitle": "Back to Akane Chat",
+    "menu": "Menu",
+    "characters": "Characters",
+    "create": "+ Create",
+    "settingsTitle": "Settings",
+    "savedAwake": "The settings of {name} were saved. The Character has applied them while awake.",
+    "savedAsleep": "The settings of {name} were saved. They are used from the Character's next start.",
+    "notFound": "The Character {id} was not found.",
+    "closeTab": "Please close this tab."
+  },
+  "character": {
+    "memoryEdit": "Edit",
+    "typeHumanHint": "You can change among Male, Female and 🌈, and cyberize Male, Female or 🌈.",
+    "memoryView": "View",
+    "addCharacterName": "Add character",
+    "typeUnspecifiedHint": "A type that is \"Not set\" can be set once to Male, Female or 🌈. It cannot go back to \"Not set\" afterwards.",
+    "typeAiHint": "An AI can be changed to Synthetic (android) once. It cannot be changed back to AI.",
+    "typeProstheticHint": "A Prosthetic can be changed to Synthetic (android) once. It cannot be changed back to Prosthetic. The cyberization record and the pre-cyberization sex stay as its history."
+
+  },
+  "memorySettle": {
+    "button": "Settle memories",
+    "counting": "Counting the memories and pictures without a vector…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} settled.",
+    "partly": "{done}/{total} settled. What could not be made is in the log and stays without a vector (it is made the next time you press [Settle memories] or the Character makes its vectors).",
+    "nothing": "Every memory and picture already has its vectors.",
+    "failed": "The memories could not be settled: {message}"
+  },
+  "status": {
+    "cardLoading": "Loading PNG card...",
+    "cardLoadFailed": "Could not load card body: {message}"
+  },
+  "confirm": {
+    "typeChange": "Change this Character's type?",
+    "cyberize": "The Character was in a traffic accident and has emergency cyberization surgery. Cyberization cannot be undone: the Character can never return to a Human type. The pre-cyberization sex becomes the current sex. Continue?",
+    "typeSet": "Set the type to {type}? It cannot go back to \"Not set\" afterwards.",
+    "aiToSynthetic": "This Character changes from AI to Synthetic (android). It cannot be changed back to AI. Continue?",
+    "prostheticToSynthetic": "This Character changes from Prosthetic to Synthetic (android). It cannot be changed back to Prosthetic. The cyberization record and the pre-cyberization sex stay as its history. Continue?"
+
+  },
+  "migration": {
+    "blocked": "Not available during the migration. Nothing can be changed in this screen until the migration from SillyTavern (D4C) has finished or stopped."
+  },
+  "process": {
+    "state": {
+      "running": "Running",
+      "stopped": "Stopped",
+      "waking": "Waking up…",
+      "stopping": "Stopping…"
+    },
+    "book": "Turn into a book",
+    "memoryReadWrite": "Read and write memories",
+    "wake": "Wake up",
+    "booking": "Turning {name} into a book…",
+    "booked": "{name} is now a book. You can read and edit it.",
+    "bookFailed": "Could not turn {name} into a book: {message}",
+    "waking": "Waking {name} up…",
+    "woke": "{name} is awake.",
+    "wakeTimeout": "Could not confirm that {name} woke up. Check its log: {path}",
+    "wakeFailed": "Could not wake {name}: {message}",
+    "reviveConfirm": "Bring the BANned Character back?",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "Bringing {name} back…",
+    "revived": "{name} is back.",
+    "reviveFormerGroups": "It does not return to the groups it was in before the BAN ({groups}). Add it to them again in Chat's settings if needed.",
+    "reviveNotStarted": "But it could not be started: {message}",
+    "reviveFailed": "Could not bring {name} back: {message}",
+    "reviveChatDown": "Chat cannot be reached. Start Chat, then try again.",
+    "editRunning": "Running Characters cannot be edited. Turn it into a book first.",
+    "styleLabel": "When stopped",
+    "styleBook": "Turn into a book",
+    "styleMaintenance": "Maintenance",
+    "maintenance": {
+      "state": {
+        "running": "Running",
+        "stopped": "In maintenance",
+        "waking": "Restarting…",
+        "stopping": "Preparing for maintenance…"
+      },
+      "book": "Maintenance",
+      "wake": "Restart",
+      "booking": "{name} is preparing for maintenance…",
+      "booked": "{name} is in maintenance. You can read and edit it.",
+      "waking": "Restarting {name}…",
+      "woke": "{name} has restarted.",
+      "wakeTimeout": "Could not confirm that {name} has restarted. Check its log: {path}",
+      "editRunning": "Running Characters cannot be edited. Press \"Maintenance\" first.",
+      "announced": "It left a word in \"{chat}\".",
+      "notAnnounced": "It could not leave a word: {reason}"
+    }
+  },
+  "fork": {
+    "open": "Fork",
+    "title": "Fork {name}",
+    "hint": "Copies the saved Character into a new Character. Memories from before the fork are the past of both; after the fork each lives on separately. Whether to tell the original about the fork is up to the USER.",
+    "newId": "New ID (automatic)",
+    "name": "Name of the new Character",
+    "producer": "Producer: {user} (the USER selected in Akane Chat)",
+    "consent": {
+      "none": "The consent of {name}'s producer ({producer}) is needed.",
+      "pending": "Waiting for {producer}'s consent. In Akane Chat, switch the USER to {producer} and answer YES in {name}'s 1:1 chat.",
+      "declined": "{producer} declined. You can ask again.",
+      "approved": "{producer} agreed."
+    },
+    "consentRequest": "Ask for consent",
+    "refresh": "Check again",
+    "run": "Fork",
+    "nameRequired": "Enter the name of the new Character.",
+    "working": "Forking…",
+    "saveFirst": "There are unsaved changes. Save them before forking.",
+    "done": "Forked as {name} ({id}). It appears in {user}'s 1:1 chats.",
+    "doneNotStarted": "Forked as {name} ({id}). It could not be started; start it with independent-characters\\{id}\\start.cmd.",
+    "failed": "Could not fork: {message}",
+    "reason": {
+      "humanForkDisabled": "Forking a Human (not set / male / female / 🌈) is not allowed: Human forking (humanFork in config/features.json) is off.",
+      "chatNotRunning": "Akane Chat is not running, so the Character cannot be forked."
+    }
+  },
+  "memory": {
+    "title": "Direct Chat Archive — {name}",
+    "hint": "{name}'s memory of its 1:1 chat with its producer. Rewriting or deleting changes only the Character's memory; Akane Chat's record of the chat stays. When woken next, the Character rebuilds its live conversation, recent and long-term memory from the edited memory (its acquired identity stays as it is).",
+    "search": "Search",
+    "empty": "No memories.",
+    "noMatch": "Nothing found.",
+    "older": "← Older",
+    "newer": "Newer →",
+    "edited": "(rewritten)",
+    "deleteConfirm": "Delete this message from the Character's memory? This cannot be undone (Akane Chat's record of the chat stays).",
+    "attachments": "Attachments: {names}",
+    "failed": "Could not change the Direct Chat Archive: {message}",
+    "loadFailed": "Could not load the Direct Chat Archive: {message}",
+    "close": "Close",
+    "range": "{from}–{to} of {total}, newest first",
+    "add": "+ Add",
+    "addAfter": "Add after this",
+    "speaker": "Said by",
+    "added": "(added)",
+    "unspoken": "(did not speak)",
+    "unspokenWithdrawn": "(began a reply and stopped)",
+    "unspokenRefused": "(held back a remark that did not fit)",
+    "unspokenReason": "Reason: {reason}",
+    "unspokenNoReason": "(no reason given)",
+    "unspokenAfter": "After {said}",
+    "rebuildIndex": "Rebuild index",
+    "rebuildIndexHint": "Makes the Character's chat index again from every record (for an index that is missing, old or out of step).",
+    "rebuildIndexConfirm": "Rebuild the Character's chat index from every record? The records themselves are not changed.",
+    "rebuildIndexDone": "The index was rebuilt from {count} chat record(s).",
+    "inChat": "in chat {chat}"
+  },
+  "conceptMap": {
+    "open": "Concept map",
+    "title": "Map of concepts",
+    "hint": "The points the Character makes every night at 3:00 of what its memories are about, and the links between what it recalled together (only to look at). From the inside: values, persons, things. The thicker a line, the stronger; its colour is what it means to the Character (blue: believe, grey dashed: doubt, green: like, red: dislike). Choose a point to see what hangs on it.",
+    "empty": "There is no map of concepts yet (it is made every night at 3:00).",
+    "failed": "Could not be read: {message}",
+    "core": "the card's value",
+    "noticed": "Noticed in a conversation: \"{words}\"",
+    "standing": "In \"{situation}\": {partner} ({count} replies)",
+    "anySituation": "(situation not told)",
+    "kind": {
+      "thing": "thing",
+      "person": "person",
+      "value": "value"
+    },
+    "item": {
+      "episodic": "memory",
+      "semantic": "knowledge",
+      "identity": "acquired identity"
+    },
+    "meaning": {
+      "believe": "believe",
+      "doubt": "doubt",
+      "like": "like",
+      "dislike": "dislike",
+      "none": "nothing in particular"
+    }
+  },
+  "gestalt": {
+    "open": "Ways of seeing things",
+    "title": "Ways of seeing things",
+    "hint": "The Character's ways of seeing things in each kind of situation, made in its reflection every night at 3:00 (only to look at). Above: its ways of seeing things by situation, the most settled first. A situation is \"what is going on / the Character's role / the partner's standing\". What each is in a word, and its description, are the Character's own words. Below: for each reply, which of them were mixed into it and in what shares (the newest first). Each keeps its colour.",
+    "viewsTitle": "Ways of seeing things, by situation",
+    "mixesTitle": "How the mix of them has changed",
+    "noViews": "There are none yet (they are made every night at 3:00 from the day's replies).",
+    "noMixes": "No reply has had any mixed into it yet (those the Character has put into words are mixed in when they fit the situation).",
+    "unnamed": "(not put into words yet)",
+    "replies": "{count} replies",
+    "morePoints": "and {count} more",
+    "column": {
+      "situation": "Situation",
+      "name": "In a word",
+      "description": "Description",
+      "strength": "Strength",
+      "points": "What comes to mind together"
+    },
+    "from": {
+      "now": "the situation it said then",
+      "before": "the situation judged before"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Long-term Memory — {name}",
+      "knowledge": "Semantic Knowledge — {name}",
+      "identity": "Acquired Identity — {name}"
+    },
+    "hint": {
+      "long": "Long-term memory is made from the Direct Chat Archive, so it is only shown here. To correct it, edit the Direct Chat Archive.",
+      "knowledge": "What the Character learned through autonomous research, attachments and so on. Rewrites and deletions are applied by the Character itself when it is woken next (it is not told).",
+      "identity": "How the Character has come to see itself through its conversations. Identities with confidence 0.82 or more and centrality 0.60 or more are used as its core. Rewrites and deletions are applied by the Character itself when it is woken next (it is not told)."
+    },
+    "empty": "Nothing yet.",
+    "oneToOne": "1:1 chat",
+    "chat": "Chat: {id}",
+    "importance": "Importance {value}",
+    "strength": "Strength {value}",
+    "inconvenience": "Inconvenience: self-image {selfImage}, values {values}, beliefs {beliefs}, pain {pain}, shame {shame}",
+    "status": {
+      "unverified": "Unverified",
+      "supported": "Supported",
+      "contradicted": "Contradicted",
+      "held": "On hold",
+      "candidate": "Candidate",
+      "active": "Core",
+      "challenged": "Wavering"
+    },
+    "formation": {
+      "gradual": "Formed gradually",
+      "transformative": "Formed by a major event",
+      "self_reflection": "Formed by reflection",
+      "user": "Added by the USER"
+    },
+    "op": {
+      "new": "Formed",
+      "reinforce": "Reinforced",
+      "revise": "Revised",
+      "challenge": "Challenged",
+      "retire": "Let go"
+    },
+    "sources": "Sources: {list}",
+    "confidence": "Confidence",
+    "centrality": "Centrality",
+    "history": "History",
+    "waitingEdit": "Applied when woken: rewrite",
+    "waitingDelete": "Applied when woken: delete",
+    "cancelWaiting": "Withdraw",
+    "deleteConfirmKnowledge": "Delete this knowledge? When woken next, the Character lets go of it.",
+    "deleteConfirmIdentity": "Delete this identity? When woken next, the Character lets go of it.",
+    "failed": "Could not change it: {message}",
+    "loadFailed": "Could not load: {message}",
+    "waitingAdd": "Applied when woken: added",
+    "knowledgeConfidence": "Confidence",
+    "basis": {
+      "primary": "confirmed in the original",
+      "sites": "{count} site(s) support it",
+      "checked": "checked (no support found)",
+      "unchecked": "waiting to be checked",
+      "primaryOn": "confirmed in the original ({kind})",
+      "screenDisplay": "a screen's own display (not checked)",
+      "originScreen": "the same page also gave a screen display",
+      "originNoWork": "learned from a page without the content (search, bibliographic or check screen)",
+      "firstReading": "first reading of the content (not counted as support)",
+      "notCounted": "{count} support(s) not counted"
+    },
+    "pageKind": {
+      "full-text": "full text",
+      "abstract": "abstract",
+      "bibliographic": "bibliographic page",
+      "search": "search page",
+      "access-check": "access-check screen",
+      "other": "other page",
+      "unknown": "kind unknown"
+    },
+    "checks": "Checks ({count})",
+    "verdict": {
+      "supports": "supports",
+      "contradicts": "contradicts",
+      "mentions": "mentions only",
+      "insufficient": "insufficient"
+    },
+    "check": {
+      "primary": "the original",
+      "independent": "another site",
+      "notRead": "not read"
+    },
+    "notCounted": {
+      "bibliographic-index": "not counted: bibliographic page",
+      "is-original": "not counted: the original itself",
+      "same-site": "not counted: same site as the original",
+      "cites-original": "not counted: this page cites the original",
+      "original-cites-it": "not counted: the original came from this page",
+      "reprint-group": "not counted: a reprint of the original",
+      "not-independent": "not counted: same lineage as the original",
+      "same-site-as-checked": "not counted: same site as a counted page",
+      "reprint-of-checked": "not counted: a reprint of a counted page",
+      "same-lineage-as-original": "not counted: same lineage as the confirmed original",
+      "first-reading": "not counted: first reading",
+      "ai-from-original": "not counted: written from the original (AI judged)",
+      "ai-original-from-this": "not counted: the original was written from this page (AI judged)",
+      "ai-same-publisher": "not counted: same author or publisher (AI judged)",
+      "same-work": "not counted: another page of the original's work",
+      "same-work-as-checked": "not counted: another page of a counted page's work"
+    },
+    "joinedWith": "joined with: {page}",
+    "wording": "wording: \"{text}\"",
+    "writtenOn": {
+      "this": "written on this page",
+      "original": "written on the original",
+      "other": "written on the other page"
+    }
+  },
+  "server": {
+    "down": "Heaven's Door's server has stopped, so it is being restarted.",
+    "restarted": "Heaven's Door's server had stopped and has been restarted. Check the state, then try again.",
+    "chatDown": "Heaven's Door's server has stopped, and it cannot be restarted because Akane Chat has stopped too. It restarts automatically once Akane Chat is started.",
+    "restartFailed": "Could not restart Heaven's Door: {message}",
+    "restartTimeout": "Waiting for Heaven's Door to restart; no answer yet. Still checking.",
+    "notDone": "Nothing was done: Heaven's Door's server had stopped."
+  },
+  "rag": {
+    "title": "RAG / Lorebook",
+    "add": "+ Add file",
+    "hint": "Documents this Character answers from. A PDF is read when the Character next starts, by its own AI model that reads PDFs (Claude, GPT, Gemini). A document checked \"Put in whole every time\" is put in full at the start of every prompt (Claude and GPT prompt caching applies); an unchecked one is searched and only the parts that match the conversation are added. The search goes by shared characters and, when the AI model has Embedding models ([Detailed settings] of the AI model), by meaning too. Documents put in every time may together use at most 30% of the smallest context window of the AI model and its fallbacks. A lorebook (.json: SillyTavern's World Info file or the lorebook of a Character Card) gives each entry when one of its keywords appears in the latest messages, in every chat.",
+    "always": "Put in whole every time",
+    "view": "Show",
+    "remove": "Remove",
+    "none": "No documents.",
+    "usage": "Documents put in every time: about {used} tokens / limit about {limit} tokens",
+    "confirmRemove": "Remove {name}?",
+    "error": {
+      "ragOnlyText": "Only text (.txt), Markdown (.md), PDF (.pdf) and lorebook (.json) files can be added.",
+      "ragTooLarge": "The documents put in every time would go over the limit. Uncheck one so that it is searched, or make the document smaller.",
+      "ragNotAvailable": "On this screen RAG is only for AI and Synthetic Characters (Heaven's Door has it for every type).",
+      "ragNotFound": "There is no such document.",
+      "ragBadMode": "The setting is not valid.",
+      "ragNotPdf": "This file is not a PDF.",
+      "ragNotLorebook": "This JSON file is not a lorebook (it has no entries).",
+      "ragLorebookMode": "A lorebook is given by its keywords; it cannot be put in whole every time."
+    },
+    "addedAsSearch": "{name} would go over the limit if put in whole every time, so it was added as a searched document.",
+    "unread": "PDF, not read yet",
+    "unreadNote": "Not read yet. The Character reads this PDF with its AI model when it next starts; what it read is shown here after that.",
+    "pdfAdded": "{name} was added as a searched document. The Character reads it with its AI model when it next starts; after that it can also be put in whole every time.",
+    "keyword": "Given by keywords (lorebook)",
+    "lorebookAdded": "{name} was added as a lorebook. When a keyword of an entry appears in the latest messages, the entry is given to the Character, in every chat."
+  },
+  "viewShape": {
+    "gestaltLabel": "Shape of the Ways of seeing things window",
+    "gestaltList": "Table",
+    "gestaltChart": "Chart",
+    "gestaltChartHint": "Choose a way of seeing things at the left: its colour is strong in the chart at the right, and below the chart is what it is and what comes to mind with it (only to look at). Each bar of the chart is one reply, the oldest at the left.",
+    "chart": "Each reply's mix of ways of seeing things (the oldest at the left)",
+    "mapLabel": "Shape of the concept map",
+    "mapRings": "All on rings",
+    "mapFocus": "Around the chosen point",
+    "mapFocusHint": "Choose a point in the list at the left (by kind, the most connected first): it stands at the centre and the points with a line to it stand around it (only to look at). Choose a point around it to bring it to the centre. The lines' width and colour are as on the rings.",
+    "search": "Find a point",
+    "moreLines": "{count} more lines"
+  }
+}

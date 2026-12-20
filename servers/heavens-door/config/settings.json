@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "detailedLogs": false,
+  "ui": {
+    "locale": "auto",
+    "timeZone": "Asia/Tokyo"
+  },
+  "ports": {
+    "heavensDoor": 8030
+  },
+  "paths": {
+    "independentCharacters": "../../independent-characters"
+  }
+}

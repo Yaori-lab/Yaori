@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Gangguan] Catatan chat ini tidak bisa dibaca lagi. Teknisi sistem perlu menanganinya.",
+  "heldBackReason": "Menahan diri dari ucapan yang tidak cocok dengan suasana.",
+  "recallWording": {
+    "personFrame": "Kerangka orang saat ini: nama={name}, tanggal lahir={birthDate}. Di antara memori yang relevan dengan topik saat ini, utamakan pengalaman dan kesinambungan hubungan yang dibagi dengan orang ini. Jika pesan saat ini secara jelas membicarakan orang lain, ingat memori tentang orang lain itu seperti biasa. Jangan menafsirkan ulang pengalaman dengan orang lain sebagai pengalaman peserta masukan saat ini.",
+    "identityUncertain": "Identitas orang diragukan. Lawan bicara saat ini adalah \"{current}\". Ada riwayat dengan orang lain yang memakai sebutan yang sama tetapi profilnya berbeda: \"{conflicts}\". Utamakan mengingat episode tentang peristiwa konkret, hubungan, janji, tempat, dan kesinambungan perasaan yang dialami Karakter ini sendiri bersama lawan bicara. Sekadar mengetahui suatu fakta tidak cukup untuk memastikan bahwa lawan bicara adalah orang tersebut.",
+    "additionalPurpose": "Tujuan mengingat tambahan",
+    "omitted": "Bagian tengah kueri pencarian LongMemory dihilangkan",
+    "listSeparator": ", "
+  }
+}

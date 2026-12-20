@@ -1,0 +1,942 @@
+'use strict';
+// v0.8.15.154 (the local LLM's installation and setup in a ZIP apart from the product, with a window like the update's and checkboxes instead of command-line options such as /lan): the backend of the setup window (v0.8.19.204: Yaori's own window in the browser, "Add local AI models"; the Windows Forms window and the terminal's questions are gone). It was first the backend of that window and of questions in a
+// terminal. The window only shows choices and results; what this PC has, what is run and what
+// Yaori needs afterwards are decided here, so they can be tested without Windows. The setups themselves are the
+// command-line ones (setup-qwen-embedding.js and the others), run one after another with --yes: the choices made in the window
+// are the answers.
+//
+//   node ui-backend.js detect <result.json> [ui language]
+//   node ui-backend.js run <choices.json> <log file> <result.json> [ui language]
+//   node ui-backend.js devices <program|""> <result.json> [ui language]   (v0.8.19.4: the GPUs the stable-diffusion.cpp program sees; "" = the image server's)
+//   node ui-backend.js image-server <remove|try> <model|GPU> <result.json> [ui language]   (v0.8.19.207: a model out of this PC's image server; a test picture on one of its GPUs)
+//
+// detect: { platform, gpus[{index,name,memoryMiB}], ollama, docker, lan[], installer, recommended{...}, summary[] }
+// devices: { ok, program, devices[{name,description}], text } (v0.8.19.4; nothing is changed)
+// image-server: { ok, action, lines[] } (v0.8.19.207; the lines are what the image server's setup said)
+// run:    { ok, again, steps[{id,title,ok,again,code}], urls[{label,url}], title, message, logFile }. While it runs, the log file
+//         gets every line the setups print, and <log file>.progress the line a download is updating (overwritten).
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { sixteenLanguageOf } = require('./sixteen-languages.cjs');
+const qwen = require('./setup-qwen-embedding.js');
+const llm = require('./setup-local-llm.js');
+const searxng = require('./setup-searxng.js');
+const sparse = require('./setup-bge-m3-sparse.js');
+const balancerImages = require('./balancer-images.js'); // v0.8.19.205
+const localLaunch = require('./local-launch.js'); // v0.8.22.15: the list of the local servers, through its own check
+const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
+const layout = require('./install-layout.js'); // T164: where the UI languages the user adds are
+const gpuDetect = require('./gpu-detect.js'); // v0.8.22.16: the makers' names, for the description of the kept diagnosis
+const image = require('./setup-local-image.js'); // v0.8.15.172
+const catalog = require('./model-catalog.js'); // v0.8.15.173
+const llmCatalog = require('./llm-catalog.js');
+const diskSpace = require('./disk-space.js'); // v0.8.19.195 // v0.8.19.161: the local LLM candidates of each language
+const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet } = require('./local-server-setup.js');
+
+const HERE = __dirname;
+const PACKAGE_ROOT = path.resolve(HERE, '..');
+const VERSION = storedFile.requiredStoredObject(path.join(HERE, 'package.json')).version;
+const EMBEDDING_SIZES = qwen.SIZES;
+const LLM_SIZES = llm.SIZES;
+const OLLAMA_PORT = 11434;
+const STEP_ORDER = ['embedding', 'sparse', 'llm', 'catalog', 'image', 'search']; // v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each)
+const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
+const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
+
+/** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
+function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
+    const read = (code) => storedFile.storedJson(path.join(i18nDir, code + '.json'), storedFile.storedObject); // v0.8.20.14 (R10): null only when there is no such language
+    const english = read('en') || {};
+    // v0.8.22.102 (T84, R13): the language as everywhere (sixteen-languages.cjs); none of the 16, or none written: English
+    const code = sixteenLanguageOf(language);
+    const bundle = userStrings(language, i18nDir) || (code ? read(code) : null);
+    if (bundle) return { ...english, ...bundle };
+    return english;
+}
+
+/**
+ * T164: the words a UI language the user added has for this screen (null when it has none: the product's, else English). A language
+ * the user added is a folder with its language.json (as the servers read it, src/ui-languages.ts); its words are at the place of the
+ * product's, from the root. A file of it that cannot be read is an error naming it (R10).
+ */
+function userStrings(language, i18nDir) {
+    const code = String(language || '');
+    if (!/^[A-Za-z0-9-]{2,20}$/u.test(code)) return null;
+    try { new Intl.Locale(code); } catch { return null; } // a language tag, as the servers take a folder's name (src/ui-languages.ts)
+    const root = layout.installRootFrom(path.join(HERE, '..'));
+    const folder = path.join(layout.uiLanguagesDir(root), code);
+    if (!storedFile.storedJson(path.join(folder, 'language.json'), (value) => uiLanguageOf(value, code))) return null;
+    return storedFile.storedJson(path.join(folder, path.relative(root, i18nDir), code + '.json'), storedFile.storedObject);
+}
+
+/** For a shape: a UI language the user added (language.json: code, name, dir), as the servers read it (src/ui-languages.ts); else the reason is thrown. */
+function uiLanguageOf(value, folder) {
+    const language = storedFile.storedObject(value);
+    if (typeof language.code !== 'string' || typeof language.name !== 'string' || !['ltr', 'rtl'].includes(language.dir)) throw new Error('not a UI language ({ code, name, dir: "ltr" | "rtl" })');
+    if (language.code !== folder) throw new Error(`"code" is not the folder's name (${folder})`);
+    return language;
+}
+
+function format(text, values = {}) {
+    return String(text == null ? '' : text).replace(/\{([A-Za-z0-9_]+)\}/gu, (match, name) => (Object.hasOwn(values, name) ? String(values[name]) : match));
+}
+
+/**
+ * What to offer first, from the GPUs (memory in MiB): the speech model that fits one GPU, every GPU of 10 GB or more sharing
+ * one model (v0.8.15.160, --multi-gpu; until 159 two GPUs for speech and Aux), and the Qwen3-Embedding size. Only a
+ * starting point: every choice can be changed in the window.
+ */
+function recommend(gpus) {
+    const big = (gpu) => gpu.memoryMiB >= 10 * 1024;
+    const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB), 0);
+    const pair = gpus.filter(big);
+    const llmSize = largest >= 22 * 1024 ? '35b-a3b' : largest >= 18 * 1024 ? '27b' : largest >= 10 * 1024 ? '9b' : null; // v0.8.17.6: Qwen3.5 9B (was gemma4-12b)
+    const multiGpu = pair.length >= 2 && largest < 22 * 1024;
+    return {
+        llmSize: multiGpu ? llm.MULTI_DEFAULT_SIZE : (llmSize || llm.MULTI_DEFAULT_SIZE),
+        llmFits: Boolean(llmSize),
+        multiGpu,
+        gpus: multiGpu ? pair.map((gpu) => gpu.index) : gpus.map((gpu) => gpu.index),
+        embeddingSize: largest >= 8 * 1024 ? '4b' : '0.6b',
+        // v0.8.19.195: BGE-M3 sparse's PyTorch is installed for CUDA (NVIDIA) only; other GPUs: its CPU build
+        sparseCpu: !gpus.some(isNvidia),
+        // v0.8.15.172: the image server's backend: CUDA for a NVIDIA GPU, else Vulkan (AMD, Intel and others; v0.8.19.195: by the
+        // GPU's maker, until 0.8.19.194 by whether nvidia-smi answered); the GPU number is that backend's own. Only a starting point.
+        imageBackend: gpus.some(isNvidia) ? 'cuda' : 'vulkan',
+        imageDevice: 0,
+        imageSize: image.DEFAULT_SIZE,
+    };
+}
+
+/** An Ollama installer at hand (Windows): OllamaSetup.exe in servers/local, else in Downloads. */
+function findInstaller({ platform = process.platform, env = process.env, exists = fs.existsSync, root = PACKAGE_ROOT } = {}) {
+    if (platform !== 'win32') return null;
+    const candidates = [path.win32.join(root, 'OllamaSetup.exe'), env.USERPROFILE && path.win32.join(env.USERPROFILE, 'Downloads', 'OllamaSetup.exe')];
+    return candidates.find((file) => file && exists(file)) || null;
+}
+
+/** v0.8.15.172: the stable-diffusion.cpp program at hand: sd-server (v0.8.15.177) / sd / sd-cli (.exe on Windows) in servers/local, else in Downloads. */
+function findImageProgram({ platform = process.platform, env = process.env, exists = fs.existsSync, root = PACKAGE_ROOT } = {}) {
+    const p = platform === 'win32' ? path.win32 : path.posix;
+    const names = image.PROGRAM_NAMES.filter((name) => (platform === 'win32') === name.endsWith('.exe'));
+    const home = platform === 'win32' ? env.USERPROFILE : env.HOME;
+    const dirs = [root, ...(home ? [p.join(home, 'Downloads')] : [])];
+    for (const dir of dirs) for (const name of names) { const file = p.join(dir, name); if (exists(file)) return file; }
+    return null;
+}
+
+/** v0.8.15.173: the model catalogue for the window (id, label, defaults, licenses). v0.8.19.77: bestSize (v0.8.22.65: the sizes offered within it are gone: every screen takes a width and a height, checked against it). */
+function imageCatalog() {
+    return catalog.CATALOG.map((entry) => ({ id: entry.id, label: entry.label, recommended: entry.recommended, minVramMiB: entry.minVramMiB, size: entry.defaults.size, steps: entry.defaults.steps, bestSize: entry.bestSize, licenses: catalog.entryLicenses(entry).map((license) => ({ name: license.name, url: license.url })), civitai: catalog.catalogFromCivitai(entry) /* v0.8.19.116 */ }));
+}
+
+/** v0.8.19.116: a CivitAI model's file downloaded in the browser (the window's path, when one is given) for --catalog-file. */
+function catalogFileArgs(modelSource, model) {
+    return model && catalog.catalogFromCivitai(catalog.catalogEntry(modelSource)) ? ['--catalog-file', model] : [];
+}
+
+/**
+ * v0.8.17.6 (the image models offered are narrowed by the GPU chosen): the catalogue's models that fit the chosen
+ * GPU's memory (minVramMiB). The CPU, or a GPU the detection does not list (its memory unknown), offers them all. The window
+ * and Yaori's screens (image-server-editor.js) apply the same rule.
+ */
+function imageCatalogFor(list, gpus, backendName, device) {
+    const entries = Array.isArray(list) ? list : [];
+    if (backendName === 'cpu') return entries;
+    const gpu = (Array.isArray(gpus) ? gpus : []).find((item) => item && item.index === device);
+    if (!gpu || !Number.isFinite(gpu.memoryMiB)) return entries;
+    return entries.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= gpu.memoryMiB);
+}
+
+/**
+ * v0.8.19.4 (the report's fix 7: the image server is one on this PC and keeps every model installed): what the image server of
+ * this PC holds — { program, models[{name,size}], devices[{name,gpu}] } — or null when it is not set up (v0.8.20.14: settings that cannot be read are an error).
+ */
+/** v0.8.19.208 (--list-models went with the commands): a model of the image server for the window: its id, its size, and what was taken from CivitAI when it says so. */
+function installedImageModel(model) {
+    return { name: model.name, size: model.defaults.size, ...(model.source ? { source: model.source } : {}) };
+}
+function installedImageServer({ localDir = PACKAGE_ROOT, readFile } = {}) {
+    const found = image.readExisting(image.serverFiles(localDir).config, readFile);
+    if (!found.config) return null;
+    return { program: found.config.sdServer, models: found.config.models.map(installedImageModel), devices: found.config.devices.map((device) => ({ name: require('./image-server.js').deviceName(device), ...(device.gpu ? { gpu: device.gpu } : {}) })) };
+}
+
+/**
+ * v0.8.19.4 (the report's fix 4: the GPU chosen by what the program sees, not by a number guessed from another tool): the GPUs
+ * the stable-diffusion.cpp program lists (its --list-devices; sd-server of the folder of the program given, or the image server's own program
+ * when none is given). { ok, program, devices[{name,description}], text } — text: one line for the window.
+ */
+function imageDevices(program, strings = {}, deps = {}) {
+    const exists = deps.exists || fs.existsSync;
+    const given = imageProgramGiven(program, deps);
+    if (!given || !exists(given)) return { ok: false, program: given, devices: [], text: strings.imageGpusNoProgram || 'The program is not there yet (a download happens at the setup).' };
+    const platform = deps.platform || process.platform;
+    const sd = image.sdServerBeside(given, exists, platform === 'win32' ? path.win32 : path.posix) || given;
+    const listed = imageGpusListed(sd, deps.runOutput || require('./local-server-setup.js').runOutput);
+    return imageDevicesAnswer(sd, listed, strings);
+}
+
+/** T54 (R24): the program asked for its GPUs: the one given, or the image server's own program when none is given ('' when neither). */
+function imageProgramGiven(program, deps) {
+    if (typeof program === 'string' && program.trim()) return image.cleanPath(program);
+    return (installedImageServer(deps) || {}).program || '';
+}
+
+/** T54 (R24): what the program says of its GPUs: { canList: false } when its --help has no --list-devices, else its GPUs (not the CPU) and its output. */
+function imageGpusListed(sd, output) {
+    const help = output(sd, ['--help'], { timeout: 30000 });
+    if (!/--list-devices/u.test(help.output)) return { canList: false };
+    const listed = output(sd, ['--list-devices'], { timeout: 60000 });
+    const devices = require('./image-server.js').parseDeviceList(listed.output).filter((item) => item.index >= 0).map((item) => ({ name: item.name, description: item.description })); // v0.8.19.5: the GPUs (not the CPU)
+    return { canList: true, devices, output: listed.output };
+}
+
+/** T54 (R24): the answer for the window from what the program said: { ok, program, devices, text }. */
+function imageDevicesAnswer(sd, listed, strings) {
+    if (!listed.canList) return { ok: false, program: sd, devices: [], text: strings.imageGpusNoList || 'This build of the program cannot list its GPUs: give their numbers.' };
+    const devices = listed.devices;
+    if (!devices.length) return { ok: false, program: sd, devices: [], text: format(strings.imageGpusFailed || 'The GPUs could not be listed: {message}', { message: listed.output.split(/\r?\n/u).filter(Boolean).at(-1) || 'no output' }) };
+    return { ok: true, program: sd, devices, text: format(strings.imageGpusFound || 'The GPUs the program sees: {list}', { list: devices.map((item) => item.name + (item.description ? ' ' + item.description : '')).join(', ') }) };
+}
+
+/** v0.8.19.161: the memory a local LLM may take on this PC (llm-catalog.js memoryOf; deps.arch and deps.totalBytes for the tests). */
+function memoryHere(deps, platform, gpus) {
+    return llmCatalog.memoryOf({ platform, arch: deps.arch || process.arch, gpus, totalBytes: deps.totalBytes || require('node:os').totalmem() });
+}
+
+const isNvidia = (gpu) => gpu.vendor === 'nvidia';
+
+/**
+ * v0.8.19.199 (looking at this PC took minutes at each opening of the window): the diagnosis of this PC is kept in
+ * servers/local/data/pc-diagnosis.json: the window's first opening makes it (detect), later openings read it, and
+ * [Diagnose this PC again] (`refresh`) makes it again. The image server's program's GPUs (imageDevices) are part of it. The words of its
+ * lines follow the UI language of each reading.
+ */
+const DIAGNOSIS_FILE = path.join(__dirname, '..', 'data', 'pc-diagnosis.json');
+function diagnosis({ refresh = false, file = DIAGNOSIS_FILE, now = () => new Date(), deps = {} } = {}) {
+    const kept = refresh ? null : readDiagnosis(file);
+    if (kept) return { ...withProduct(kept, deps), kept: true };
+    const found = { ...pcFacts(deps), imageGpus: imageGpusOf(deps), diagnosedAt: now().toISOString() };
+    try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(found, null, 2), 'utf8'); } catch { /* not kept: the next opening looks again */ }
+    return { ...withProduct(found, deps), kept: false };
+}
+/**
+ * v0.8.19.199: the kept diagnosis, or null when none is kept. v0.8.20.14 (R10): one that is there and cannot be read, or is not a
+ * diagnosis, is an error naming the file (it was "none", and the next diagnosis was written over it); [Diagnose this PC again] writes a new one without reading it.
+ */
+function readDiagnosis(file) {
+    return storedFile.storedJson(file, namedDiagnosis);
+}
+/**
+ * v0.8.22.15 kept the whole of what the window is told, with what is made from the product's own files. v0.8.22.16: what is kept
+ * is what looking at this PC found (pcFacts), the GPUs the image program lists, and when; each part is described here.
+ */
+const DIAGNOSIS_PARTS = {
+    platform: 'string',
+    memory: { kind: storedFile.storedOneOf('gpu', 'unified', 'gpuUnknown', 'cpu'), budgetMiB: 'number', systemMiB: 'number', gpuMiB: 'number' },
+    gpus: [{ index: storedFile.storedCount, vendor: storedFile.storedOneOf(...Object.values(gpuDetect.VENDORS)), name: 'string', memoryMiB: storedFile.storedOrNull('number'), pci: storedFile.storedOrNull('string') }],
+    gpuProblem: storedFile.storedOrNull('string'),
+    ollama: 'boolean', docker: 'boolean', dockerTooOld: storedFile.storedOrNull('number'),
+    lan: ['string'], installer: storedFile.storedOrNull('string'), imageProgram: storedFile.storedOrNull('string'),
+    imageGpus: storedFile.storedOrNull([{ name: 'string', description: 'string' }]),
+    diagnosedAt: storedFile.storedTime,
+};
+const STORED_DIAGNOSIS = storedFile.storedShape(DIAGNOSIS_PARTS);
+/** For the entry: a kept diagnosis, checked, as the parts the description names (a part it does not name is not looked at, and not handed on). */
+function namedDiagnosis(value) {
+    const kept = STORED_DIAGNOSIS(value);
+    return Object.fromEntries(Object.keys(DIAGNOSIS_PARTS).map((key) => [key, kept[key]]));
+}
+/** v0.8.19.199: the GPUs the image server's program sees (until 0.8.19.198 the window's [Find GPUs]); null without the program. */
+function imageGpusOf(deps) {
+    const answer = (deps.imageDevices || imageDevices)('', {}, deps); // v0.8.20.14 (R10): no catch around it: the image server's settings that cannot be read are an error (every failure was "no program")
+    return answer.ok ? answer.devices : null;
+}
+
+/** What this PC has now; nothing is changed. */
+function detect(deps = {}) { return withProduct(pcFacts(deps), deps); }
+/** What looking at this PC finds (the part that takes time, and is kept: diagnosis). */
+function pcFacts(deps = {}) {
+    const platform = deps.platform || process.platform;
+    const env = deps.env || process.env;
+    const capture = deps.capture || runCapture;
+    const run = deps.run || runQuiet;
+    const exists = deps.exists || fs.existsSync;
+    const gpuReport = llm.thisPcGpuReport(capture, deps); // v0.8.19.195: every maker's GPUs (gpu-detect.js), until 0.8.19.194 nvidia-smi's
+    const gpus = gpuReport.gpus;
+    let ollama = false;
+    try { ollama = Boolean(qwen.findOllama({ platform, env, run, exists })); } catch { ollama = false; }
+    const docker = run('docker', ['--version']).ok;
+    // v0.8.15.163: a Windows Docker Desktop does not run on (its build), or null; the window does not offer the Web search then.
+    const dockerTooOld = docker ? null : searxng.dockerDesktopTooOld(platform, deps.osRelease);
+    const lan = lanAddresses(deps.interfaces || networkInterfaces()).map((item) => item.address);
+    const memory = memoryHere(deps, platform, gpus); // v0.8.19.161: the memory a local LLM may take here, and the candidates with what it takes
+    // v0.8.19.196: gpuProblem, why no GPU was found (the window says it)
+    return { platform, memory, gpus, gpuProblem: gpuReport.problem, ollama, docker, dockerTooOld, lan, installer: findInstaller({ platform, env, exists, root: deps.root || PACKAGE_ROOT }),
+        imageProgram: findImageProgram({ platform, env, exists, root: deps.root || PACKAGE_ROOT }) };
+}
+/**
+ * `facts` with what is made at each reading from the product's own files and this PC's image server's settings: the lists of
+ * the models and sizes, the version, the recommendation. v0.8.22.16: these are not kept with the diagnosis (a kept one went on
+ * saying the lists and the version of the product that made it, and the image server's settings of that day).
+ */
+function withProduct(facts, deps = {}) {
+    return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: [...IMAGE_BACKENDS], imageCatalog: imageCatalog(), recommended: recommend(facts.gpus),
+        imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
+        // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
+        sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })), llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })) } };
+}
+
+/** v0.8.19.161: the line of the memory a local LLM may take ([] when detect did not say it). */
+function memoryLines(memory, strings, gb) {
+    if (!memory) return [];
+    return [format(strings['foundMemory_' + memory.kind], { gb: gb(memory.budgetMiB), system: gb(memory.systemMiB) })];
+}
+
+/** v0.8.19.195: one GPU of the line: its number, name and memory (when the system says it). */
+function gpuText(gpu, strings, gb) {
+    return gpu.memoryMiB ? format(strings.gpuItem, { index: gpu.index, name: gpu.name, gb: gb(gpu.memoryMiB) }) : format(strings.gpuItemNoMemory, { index: gpu.index, name: gpu.name });
+}
+
+/** v0.8.19.196: the line of no GPU, with why none was found when detect says it. */
+function noGpuText(found, strings) {
+    return found.gpuProblem ? strings.foundNoGpu + ' ' + format(strings.foundGpuProblem, { reason: found.gpuProblem }) : strings.foundNoGpu;
+}
+
+/** The lines the window shows about this PC. */
+function summaryLines(found, strings) {
+    const gb = (mib) => (Math.round(mib / 102.4) / 10).toFixed(1).replace(/\.0$/u, '');
+    const lines = [];
+    lines.push(found.gpus.length
+        ? format(strings.foundGpus, { list: found.gpus.map((gpu) => gpuText(gpu, strings, gb)).join(', ') })
+        : noGpuText(found, strings));
+    lines.push(found.ollama ? strings.foundOllama : strings.foundNoOllama);
+    lines.push(found.docker ? strings.foundDocker : found.dockerTooOld ? format(strings.foundDockerTooOld, { build: found.dockerTooOld }) : strings.foundNoDocker);
+    lines.push(found.lan.length ? format(strings.foundLan, { address: found.lan.join(', ') }) : strings.foundNoLan);
+    if (found.installer) lines.push(format(strings.foundInstaller, { file: found.installer }));
+    if (found.imageProgram) lines.push(format(strings.foundImageProgram, { file: found.imageProgram })); // v0.8.15.172
+    // v0.8.19.4: the image server of this PC, its models and GPUs (the report's fix 7)
+    lines.push(...memoryLines(found.memory, strings, gb)); // v0.8.19.161
+    if (found.imageServer) lines.push(format(strings.foundImageServer, { models: found.imageServer.models.map((model) => model.name).join(', '), gpus: found.imageServer.devices.map((device) => device.name + (device.gpu ? ' ' + device.gpu : '')).join(', ') }));
+    return lines;
+}
+
+class ChoiceError extends Error {}
+/** v0.8.19.195: a disk without room for the models chosen: `text` says which, how much is free and how much is needed. */
+class DiskError extends ChoiceError {
+    constructor(text) { super('errorDiskShort'); this.text = text; }
+}
+
+/** The setups to run for the choices of the window, in order; a choice that cannot be made throws a ChoiceError(key). */
+function planSteps(choices) {
+    const c = choices || {};
+    const on = (part) => Boolean(c[part] && c[part].enabled);
+    if (!STEP_ORDER.some(on)) throw new ChoiceError('errorNothingChosen');
+    const lan = c.lan ? ['--lan'] : [];
+    const keep = c.keepLoaded ? ['--keep-loaded'] : []; // v0.8.19.199: the window always asks for it (its choices' keepLoaded: true)
+    const installer = typeof c.installer === 'string' && c.installer.trim() ? ['--installer', c.installer.trim()] : [];
+    const steps = [];
+    const embedding = embeddingPlace(c, on, [...lan, ...keep, ...installer]); // v0.8.19.200: after the speech AI's when the GPUs share the work
+    steps.push(...embedding.before);
+    if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)] }); // v0.8.19.200: sparseDevice
+    if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
+    steps.push(...embedding.after);
+    steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
+    if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
+    if (on('search')) steps.push({ id: 'search', args: [...lan] });
+    return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
+}
+
+/**
+ * v0.8.19.199 (the balancer could be chosen for one shipped model only): the speech AI's step: with --multi-gpu the candidates
+ * chosen (`candidates`, any of the list, several) on every GPU's server, else one shipped model of its size.
+ */
+function llmStep(c, on, common) {
+    const multi = c.llm.multiGpu ? multiArgs(c) : [];
+    const candidates = c.llm.multiGpu && Array.isArray(c.llm.candidates) ? [...new Set(c.llm.candidates.map(String))] : null;
+    if (candidates) {
+        if (!candidates.length || !candidates.every((id) => llmCatalog.entryOf(id) && llmCatalog.installable(llmCatalog.entryOf(id)))) throw new ChoiceError('errorChoice');
+        return { id: 'llm', args: [...multi, '--candidates', candidates.join(','), ...common] };
+    }
+    const size = c.llm.size || llm.DEFAULT_SIZE;
+    if (!LLM_SIZES.includes(size)) throw new ChoiceError('errorChoice');
+    return { id: 'llm', args: [size, ...multi, ...common] };
+}
+/** v0.8.19.200: BGE-M3 on the CPU (--cpu), on the NVIDIA GPU chosen (--gpu, CUDA's number), or on PyTorch's first GPU. */
+function sparseDevice(sparse) {
+    if (sparse.cpu) return ['--cpu'];
+    if (sparse.gpu === undefined || sparse.gpu === null) return [];
+    if (!Number.isInteger(sparse.gpu) || sparse.gpu < 0 || sparse.gpu > 99) throw new ChoiceError('errorChoice');
+    return ['--gpu', String(sparse.gpu)];
+}
+/**
+ * v0.8.19.200 (the balancer for the Embedding too): Qwen3-Embedding's step and its place. With the speech AI on every GPU it runs
+ * after that one: setup-qwen-embedding.js then finds the balancer on the port and puts the model into the GPUs' servers
+ * (v0.8.19.166), and the balancer gives each Embedding request to a free GPU. Until 0.8.19.199 the two could not be chosen together.
+ */
+function embeddingPlace(c, on, common) {
+    if (!on('embedding')) return { before: [], after: [] };
+    const size = c.embedding.size || '4b';
+    if (!EMBEDDING_SIZES.includes(size)) throw new ChoiceError('errorChoice');
+    const step = { id: 'embedding', args: [size, ...common] };
+    return on('llm') && c.llm.multiGpu ? { before: [], after: [step] } : { before: [step], after: [] };
+}
+/** v0.8.15.160: --multi-gpu and its GPUs; the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
+function multiArgs(c) {
+    const gpus = Array.isArray(c.llm.gpus) ? c.llm.gpus.map(Number) : [];
+    if (gpus.length < 2 || !gpus.every((gpu) => Number.isInteger(gpu) && gpu >= 0) || new Set(gpus).size !== gpus.length) throw new ChoiceError('errorGpus');
+    return ['--multi-gpu', '--gpus', gpus.join(',')];
+}
+/** v0.8.19.199: the image models chosen (`models`: [{ modelSource, model }], the window's [+]; else the one of modelSource and model), one step each. */
+function imageSteps(img, lan) {
+    const models = Array.isArray(img.models) && img.models.length ? img.models : [{ modelSource: img.modelSource, model: img.model }];
+    const sizes = [img.size, ...models.slice(1).map((item) => addedModelSize(item.modelSource, img.size))];
+    return models.map((item, index) => imageStep({ ...img, modelSource: item.modelSource, model: item.model, size: sizes[index] }, lan));
+}
+/**
+ * v0.8.19.202: the window's size is the first model's (it shows that model's own). A model added with [+] that the size is too
+ * large for (Stable Diffusion 1.5 after a 1024x1024 model) takes its own catalogue size; the whole plan used to be refused for it,
+ * though nobody had typed a size.
+ */
+function addedModelSize(modelSource, size) {
+    const entry = catalog.catalogEntry(modelSource);
+    const best = entry ? catalog.catalogBestSize(modelSource) : null;
+    if (!best) return size;
+    try { require('./image-server.js').parseSize(String(size || image.DEFAULT_SIZE), best.split('x').map(Number)); return size; }
+    catch { return entry.defaults?.size || best; }
+}
+/** One image model's step (until 0.8.19.198 in planSteps). */
+function imageStep(img, lan) {
+    // v0.8.15.172: the image server on one GPU of its own (never behind the balancer); the program and the model are the user's.
+    const { programSource, modelSource, sd, model } = imageSources(img);
+    const backend = String(img.backend || '');
+    if (!IMAGE_BACKENDS.includes(backend)) throw new ChoiceError('errorChoice');
+    // v0.8.19.4: one GPU, several ("0,1" or [0, 1]) or "all" (every GPU the program sees)
+    const device = imageDeviceText(backend, img.device);
+    const size = String(img.size || image.DEFAULT_SIZE);
+    // v0.8.19.77: a catalogue model's size within its best size
+    const best = catalog.catalogEntry(modelSource) ? catalog.catalogBestSize(modelSource) : null;
+    try { require('./image-server.js').parseSize(size, best ? best.split('x').map(Number) : null); } catch { throw new ChoiceError('errorImageSize'); }
+    const program = programSource === 'download' ? ['--get-program'] : ['--sd', sd];
+    return { id: 'image', args: [...program, ...imageModelArgs(modelSource, model), ...catalogFileArgs(modelSource, model), '--device', backend === 'cpu' ? 'cpu' : backend + ':' + device, '--size', size, ...lan] };
+}
+/**
+ * v0.8.15.173: the program from the official releases (programSource "download") or a file, the model from the catalogue
+ * (modelSource = its id), a URL (modelSource "url", the URL in `model`) or a file, each under its license (acceptLicense).
+ */
+function imageSources(img) {
+    const programSource = img.programSource === undefined ? 'file' : String(img.programSource);
+    const modelSource = img.modelSource === undefined ? 'file' : String(img.modelSource);
+    const sd = typeof img.sd === 'string' ? img.sd.trim() : '';
+    const model = typeof img.model === 'string' ? img.model.trim() : '';
+    if (programSource !== 'download' && programSource !== 'file') throw new ChoiceError('errorChoice');
+    if (modelSource !== 'file' && modelSource !== 'url' && !catalog.catalogEntry(modelSource)) throw new ChoiceError('errorChoice');
+    if ((programSource === 'file' && !sd) || ((modelSource === 'file' || modelSource === 'url') && !model)) throw new ChoiceError('errorImageProgram');
+    if (modelSource !== 'file' && img.acceptLicense !== true) throw new ChoiceError('errorImageLicense');
+    return { programSource, modelSource, sd, model };
+}
+function imageModelArgs(modelSource, model) {
+    return modelSource === 'file' ? ['--model', model] : modelSource === 'url' ? ['--model-url', model, '--accept-license'] : ['--catalog', modelSource, '--accept-license'];
+}
+
+/**
+ * v0.8.19.161: one step per candidate chosen (one or more, each one Ollama can install; v0.8.19.195: as many as the window's [+]
+ * adds, until 0.8.19.194 three at most), on the Ollama of this PC (port 11434): not with --multi-gpu, whose balancer holds that port.
+ */
+function catalogSteps(c, on, common) {
+    if (!on('catalog')) return [];
+    const ids = Array.isArray(c.catalog.ids) ? [...new Set(c.catalog.ids.map(String))] : [];
+    if (!ids.length) throw new ChoiceError('errorCatalogCount');
+    if (on('llm') && c.llm.multiGpu) throw new ChoiceError('errorMultiWithCatalog');
+    const entries = ids.map((id) => llmCatalog.entryOf(id));
+    if (!entries.every((entry) => entry && llmCatalog.installable(entry))) throw new ChoiceError('errorChoice');
+    return entries.map((entry) => candidateStep(entry, common));
+}
+/** v0.8.19.162: one candidate's step: a shipped model by setup-local-llm.js (its size), another by setup-catalog-llm.js. */
+function candidateStep(entry, common) {
+    return entry.install.builtin ? { id: 'llm', args: [entry.install.builtin, ...common] } : { id: 'catalog', model: entry.id, name: entry.name, args: [entry.id, ...common] };
+}
+
+/**
+ * v0.8.19.114 (the setup says that it installs each thing under its terms): what the chosen setups install, each with
+ * its license or terms and where to read them ({ name, terms, url, ifMissing }: ifMissing, only when this PC does not have it).
+ * winget accepts its sources' agreements and the packages' (--accept-source-agreements --accept-package-agreements); the user
+ * agrees to them here, before anything is installed. The licenses as their publishers state them (2026-11).
+ */
+const TERMS_OF = Object.freeze({
+    winget: { name: 'winget (Microsoft): the agreements of its sources', terms: 'e.g. the Microsoft Store Terms of Transaction', url: 'https://aka.ms/microsoft-store-terms-of-transaction', ifMissing: true },
+    ollama: { name: 'Ollama', terms: 'MIT License', url: 'https://github.com/ollama/ollama/blob/main/LICENSE', ifMissing: true },
+    qwen35: { name: 'Qwen3.5 (Qwen, Alibaba Cloud)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/qwen3.5' },
+    gemma4: { name: 'Gemma 4 (Google)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/gemma4' },
+    qwenEmbedding: { name: 'Qwen3-Embedding (Qwen, Alibaba Cloud)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/qwen3-embedding' },
+    python: { name: 'Python 3.12', terms: 'PSF License', url: 'https://docs.python.org/3/license.html', ifMissing: true },
+    pytorch: { name: 'PyTorch', terms: 'BSD 3-Clause License', url: 'https://github.com/pytorch/pytorch/blob/main/LICENSE' },
+    flagEmbedding: { name: 'FlagEmbedding (and the Python packages it needs, each under its own license on PyPI)', terms: 'MIT License', url: 'https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE' },
+    bgeM3: { name: 'BAAI/bge-m3 (the model)', terms: 'MIT License', url: 'https://huggingface.co/BAAI/bge-m3' },
+    dockerDesktop: { name: 'Docker Desktop', terms: 'Docker Subscription Service Agreement (a paid subscription for larger businesses)', url: 'https://www.docker.com/legal/docker-subscription-service-agreement/', ifMissing: true },
+    dockerEngine: { name: 'Docker Engine', terms: 'Apache License 2.0', url: 'https://github.com/moby/moby/blob/master/LICENSE', ifMissing: true },
+    searxng: { name: 'SearXNG (container image searxng/searxng)', terms: 'GNU Affero General Public License v3.0', url: 'https://github.com/searxng/searxng/blob/master/LICENSE' },
+    sdcpp: { name: 'stable-diffusion.cpp (the program)', terms: 'MIT License', url: 'https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE' },
+    llamacpp: { name: 'llama.cpp (its llama-gguf-split joins a model in parts; v0.8.19.162)', terms: 'MIT License', url: 'https://github.com/ggml-org/llama.cpp/blob/master/LICENSE' },
+});
+function thirdPartyTerms(choices, platform = process.platform) {
+    const c = choices || {};
+    const on = (part) => Boolean(c[part] && c[part].enabled);
+    const list = [];
+    const add = (entry) => { if (!list.includes(entry)) list.push(entry); };
+    const winget = platform === 'win32' && (on('embedding') || on('llm') || on('sparse') || on('search'));
+    if (winget) add(TERMS_OF.winget);
+    if (on('embedding') || on('llm')) add(TERMS_OF.ollama);
+    if (on('llm')) add(String(c.llm.size || '').startsWith('gemma4') ? TERMS_OF.gemma4 : TERMS_OF.qwen35);
+    catalogTerms(c, on, platform).forEach(add); // v0.8.19.161
+    if (on('embedding')) add(TERMS_OF.qwenEmbedding);
+    if (on('sparse')) [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3].forEach(add);
+    if (on('search')) { add(platform === 'linux' ? TERMS_OF.dockerEngine : TERMS_OF.dockerDesktop); add(TERMS_OF.searxng); }
+    if (on('image')) imageTerms(c.image).forEach(add);
+    return list;
+}
+/** v0.8.19.161: what the candidates chosen install: winget's agreements (Windows), Ollama, and each candidate under its license. */
+function catalogTerms(c, on, platform) {
+    if (!on('catalog')) return [];
+    return [...(platform === 'win32' ? [TERMS_OF.winget] : []), TERMS_OF.ollama, ...splitTerms(catalogEntries(c)), ...catalogEntries(c).map((entry) => ({ name: entry.name, terms: entry.license, url: entry.url }))];
+}
+/** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts). */
+function splitTerms(entries) { return entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []; }
+/** v0.8.19.161: the candidates chosen that the list has. */
+function catalogEntries(c) { return (Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((id) => llmCatalog.entryOf(String(id))).filter(Boolean); }
+function imageTerms(image) {
+    const list = image.programSource === 'download' ? [TERMS_OF.sdcpp] : [];
+    const entry = catalog.catalogEntry(String(image.modelSource));
+    if (entry) for (const license of catalog.entryLicenses(entry)) list.push({ name: license.applies, terms: license.name, url: license.url });
+    if (image.modelSource === 'url') list.push({ name: String(image.model || ''), terms: 'the license of the file at that address (yours to check)', url: String(image.model || '') });
+    return list;
+}
+/** The lines shown before the setup starts (the intro, one line per thing, the question is the caller's). */
+function termsLines(choices, strings, platform = process.platform) {
+    const lines = [strings.termsIntro];
+    for (const item of thirdPartyTerms(choices, platform)) lines.push('- ' + item.name + (item.ifMissing ? ' ' + strings.termsIfMissing : '') + ': ' + item.terms + '  ' + item.url);
+    return lines;
+}
+
+/** v0.8.19.4: the window's GPU choice as --device takes it after "<backend>:" — "0", "0,1" or "all"; a mistake is errorImageDevice. */
+function imageDeviceText(backend, value) {
+    if (backend === 'cpu') return '0';
+    const text = Array.isArray(value) ? value.join(',') : String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+    if (text === 'all') return 'all';
+    const items = text.split(',').map((item) => item.trim());
+    const numbers = items.map(Number);
+    if (!text || !items.every((item) => /^\d{1,2}$/u.test(item)) || new Set(numbers).size !== numbers.length || numbers.length > require('./image-server.js').MAX_DEVICES) throw new ChoiceError('errorImageDevice');
+    return numbers.join(',');
+}
+
+/** v0.8.19.161: the URL of each candidate chosen (Ollama's: the Yaori screen adds the candidate to the AI models with it). */
+function catalogUrls(c, on, host, strings) {
+    if (!on('catalog')) return [];
+    return catalogEntries(c).map((entry) => ({ label: format(strings.urlCatalog, { model: entry.name }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' }));
+}
+
+/** v0.8.19.199: the speech AI's URL: with --multi-gpu the balancer's one URL for the candidates chosen (or the shipped model). */
+function llmUrl(c, host, strings) {
+    const candidates = c.llm.multiGpu && Array.isArray(c.llm.candidates) ? c.llm.candidates.map((id) => llmCatalog.entryOf(String(id))).filter(Boolean).map((entry) => entry.name) : [];
+    const model = llm.MODELS[c.llm.size || llm.DEFAULT_SIZE];
+    const label = candidates.length ? candidates.join(', ') : model.label;
+    // v0.8.15.160: with --multi-gpu the balancer's one URL, for the AI model and its Aux model alike.
+    return { label: format(c.llm.multiGpu ? strings.urlBalancer : strings.urlSpeech, { model: label, aux: candidates.length ? label : model.auxLabel || model.label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' };
+}
+/** v0.8.19.199: the image server's URL for each image model chosen. */
+function imageUrls(img, host, strings) {
+    const models = Array.isArray(img.models) && img.models.length ? img.models : [{ modelSource: img.modelSource, model: img.model }];
+    return models.map((item) => imageUrl(item, host, strings));
+}
+function imageUrl(item, host, strings) {
+    // v0.8.15.172: the model id is the model file's name without its extension (setup-local-image.js); v0.8.15.173: a
+    // catalogue model's id is the id itself (a URL's: its file name).
+    const source = item.modelSource === undefined ? 'file' : String(item.modelSource);
+    const model = source !== 'file' && source !== 'url' ? source : path.basename(String(item.model || '').trim().replace(/\\/gu, '/').split('?')[0]).replace(/\.[A-Za-z0-9]+$/u, '');
+    return { label: format(strings.urlImage, { model }), url: 'http://' + host + ':' + image.DEFAULT_PORT + '/v1' };
+}
+
+/**
+ * v0.8.19.205 (the image models behind the load balancer): the address Yaori is given for a PC's image models: the balancer's
+ * image entrance (balancer-images.js: /yaori-images on the balancer's port) when the PC has the balancer, else the image
+ * server's own port.
+ */
+function imageBase(host, viaBalancer) {
+    return viaBalancer ? 'http://' + host + ':' + OLLAMA_PORT + balancerImages.IMAGE_PREFIX + '/v1' : 'http://' + host + ':' + image.DEFAULT_PORT + '/v1';
+}
+/** Whether this PC has the balancer: this setup puts it there (the speech AI on several GPUs), or start-all starts one (launch.json). */
+function balancerHere(c, { localDir = PACKAGE_ROOT, readFile } = {}) {
+    if (c.llm && c.llm.enabled && c.llm.multiGpu) return true;
+    // v0.8.20.14 (R10): no launch.json is "nothing set up"; one that cannot be read is an error (it was "no balancer", and the URLs shown were the image server's own)
+    // v0.8.22.15: the whole list through its own check (local-launch.js readLaunchFile), as start-all reads it: a list start-all refuses is not read here as one without a balancer
+    const launched = localLaunch.readLaunchFile(localDir, readFile);
+    return launched !== null && Object.values(launched.servers).some((entry) => entry.dir === 'llm-balancer');
+}
+/** The image models' URLs (imageUrls) at `base`. */
+function imageUrlsAt(img, base, strings) { return imageUrls(img, '', strings).map((entry) => ({ ...entry, url: base })); }
+/** The URLs to enter in Yaori (its "Details"): the LAN address with --lan, else this PC. */
+function serverUrls(choices, lan, strings) {
+    const c = choices || {};
+    const on = (part) => Boolean(c[part] && c[part].enabled);
+    const host = c.lan && lan.length ? lan[0] : '127.0.0.1';
+    const urls = [];
+    if (on('embedding')) urls.push({ label: format(strings.urlEmbedding, { model: qwen.MODELS[c.embedding.size || '4b'].label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' });
+    if (on('sparse')) urls.push({ label: strings.urlSparse, url: 'http://' + host + ':' + sparse.DEFAULT_PORT });
+    if (on('llm')) urls.push(llmUrl(c, host, strings)); // v0.8.19.199: llmUrl
+    urls.push(...catalogUrls(c, on, host, strings)); // v0.8.19.161
+    if (on('image')) urls.push(...imageUrlsAt(c.image, imageBase(host, balancerHere(c)), strings)); // v0.8.19.199: one per image model; v0.8.19.205: through the balancer when this PC has it
+    if (on('search')) urls.push({ label: strings.urlSearch, url: 'http://' + host + ':' + searxng.DEFAULT_PORT });
+    return urls;
+}
+
+/**
+ * The output of a setup as lines for the log: escape sequences taken out, and a line a download keeps rewriting (ending in
+ * a carriage return) handed to `progress` instead, so the log holds each line once.
+ * v0.8.19.55 (installing the speaking model from [API keys / local LLM settings] filled "What the setting prints" with hundreds to thousands of `pulling …` lines): `ollama pull` redraws its whole progress block about every 0.1 s
+ * without carriage returns: it hides the cursor (ESC[?25l), moves it up to the block's first line (ESC[A, or ESC[nA), goes to
+ * the line's start (ESC[1G), writes each line followed by ESC[K and a line feed (none after the last), and shows the cursor
+ * (ESC[?25h); when it stops, one line feed. Taking the sequences out made every redraw new lines. Now such a block (from a
+ * cursor hidden or moved up) is kept as rows of a small screen: a redrawn row only updates `progress`; when the block ends (a
+ * line ends below it while nothing is being drawn, e.g. Ollama's last line feed) or the output ends, each row's last state is
+ * written once (a row already in the log as it is, not again). Output without these sequences is handled as before.
+ */
+const MAX_BLOCK_ROWS = 500;  // a block that grows past this is written out (a program that never ends its drawing)
+const RECENT_LINES = 200;    // the lines last written, for a redraw that moves above its block
+class LineCleaner {
+    constructor(writeLine, progress) {
+        this.writeLine = writeLine;
+        this.progress = progress;
+        this.current = '';
+        this.carriageReturn = false; // a CR that may still be the first half of CRLF
+        this.escape = '';            // an escape sequence not complete yet (a chunk may end inside one)
+        this.block = null;           // { rows, logged, row, drawing, fresh } while a program redraws lines in place
+        this.recent = [];
+    }
+    log(line) {
+        this.writeLine(line);
+        this.recent.push(line);
+        if (this.recent.length > RECENT_LINES) this.recent.shift();
+    }
+    push(chunk) {
+        for (const char of String(chunk)) {
+            if (this.escape) {
+                this.escape += char;
+                const done = this.escape.length === 2 ? !'[]'.includes(char)
+                    : this.escape[1] === '[' ? /[@-~]/u.test(char)
+                    : char === '\u0007' || this.escape.endsWith('\u001b\\');
+                if (done) { const sequence = this.escape; this.escape = ''; this.sequence(sequence); }
+                continue;
+            }
+            if (char === '\u001b') { this.escape = char; continue; }
+            if (this.block) { this.blockChar(char); continue; }
+            if (this.carriageReturn) {
+                this.carriageReturn = false;
+                if (char === '\n') { this.log(this.current); this.current = ''; continue; }
+                if (this.current.trim()) this.progress(this.current.trim());
+                this.current = '';
+            }
+            if (char === '\n') { this.log(this.current); this.current = ''; }
+            else if (char === '\r') this.carriageReturn = true;
+            else this.current += char;
+        }
+    }
+    /** A complete escape sequence: outside a block only the start of one matters (the others are dropped, as before). */
+    sequence(text) {
+        const csi = /^\u001b\[([0-9;?]*)([@-~])$/u.exec(text);
+        if (!csi) return; // OSC and the rest: dropped
+        const [, parameter, final] = csi;
+        const startsDrawing = parameter === '?25' && final === 'l';
+        if (!this.block) {
+            if (!startsDrawing && final !== 'A') return;
+            if (this.carriageReturn) { this.carriageReturn = false; if (this.current.trim()) this.progress(this.current.trim()); this.current = ''; }
+            this.block = { rows: [this.current], logged: [null], shown: [null], row: 0, drawing: false, fresh: false, pulled: 0 };
+        }
+        const block = this.block;
+        if (startsDrawing) block.drawing = true;
+        else if (parameter === '?25' && final === 'h') { block.drawing = false; this.shown(block, block.row, this.current); } // a drawing done: its last line too
+        else if (final === 'A') {
+            block.rows[block.row] = this.current;
+            let up = Math.max(1, Number.parseInt(parameter, 10) || 1);
+            // above the block: the lines already in the log become its rows (a row redrawn as it is is not written again)
+            while (up > block.row && block.pulled < this.recent.length) {
+                const line = this.recent[this.recent.length - 1 - block.pulled];
+                block.pulled++;
+                block.rows.unshift(line); block.logged.unshift(line); block.shown.unshift(line); block.row++;
+            }
+            block.row = Math.max(0, block.row - up);
+            this.current = block.rows[block.row];
+            block.fresh = false;
+        } else if (final === 'G' || (final === 'K' && parameter === '2')) {
+            block.fresh = true; // back to the line's start (and erased): what is written next replaces the row
+        } else if (final === 'K') {
+            if (block.fresh) { this.current = ''; block.fresh = false; }
+        }
+    }
+    blockChar(char) {
+        const block = this.block;
+        if (char === '\r') { block.fresh = true; return; } // a CRLF ends the row with its line feed; a lone CR rewrites it
+        if (char !== '\n') {
+            if (block.fresh) { this.current = ''; block.fresh = false; }
+            this.current += char;
+            return;
+        }
+        // a row is done
+        block.rows[block.row] = this.current;
+        this.shown(block, block.row, this.current);
+        const bottom = block.row === block.rows.length - 1;
+        block.row++;
+        if (block.row === block.rows.length) { block.rows.push(''); block.logged.push(null); block.shown.push(null); }
+        this.current = block.rows[block.row];
+        block.fresh = true;
+        if ((bottom && !block.drawing) || block.rows.length > MAX_BLOCK_ROWS) this.closeBlock();
+    }
+    /** A row redrawn with another text than it showed: the progress shows it (so the line that moves is the one shown). */
+    shown(block, row, text) {
+        if (!text.trim() || text === block.shown[row]) return;
+        block.shown[row] = text;
+        this.progress(text.trim());
+    }
+    /** Each row of the block in its last state, once (not a row the log has as it is; not the empty rows below its last line). */
+    closeBlock() {
+        const block = this.block;
+        this.block = null;
+        block.rows[block.row] = this.current;
+        this.current = '';
+        let last = block.rows.length;
+        while (last > 0 && block.rows[last - 1] === '' && block.logged[last - 1] === null) last--;
+        for (let index = 0; index < last; index++) {
+            if (block.rows[index] !== block.logged[index]) this.log(block.rows[index]);
+        }
+    }
+    end() {
+        if (this.block) this.closeBlock();
+        this.escape = ''; this.carriageReturn = false; if (this.current) this.writeLine(this.current); this.current = '';
+    }
+}
+
+/**
+ * v0.8.19.207 (what only the commands of servers/local/command-line did is in the window; the commands are gone): the
+ * arguments of one action on this PC's image server, as its setup takes them (setup-local-image.js):
+ *   "remove", a model the server holds:              --remove-model (the model out of the server; its file stays; the server starts again)
+ *   "try", a GPU the server uses, by name ("vulkan1"): --try-device (a small test picture on that GPU of the running server)
+ * Only a model and a GPU of the server's own settings are passed on; anything else is a ChoiceError(key).
+ */
+function imageActionArgs(action, value, config) {
+    const port = ['--port', String(config.listen.port)];
+    if (action === 'remove') {
+        if (!config.models.some((model) => model.name === value)) throw new ChoiceError('errorImageActionModel');
+        return ['--remove-model', value, ...port];
+    }
+    if (action !== 'try') throw new ChoiceError('errorChoice');
+    const device = config.devices.find((item) => require('./image-server.js').deviceName(item) === value);
+    if (!device) throw new ChoiceError('errorImageActionDevice');
+    return ['--try-device', device.backend === 'cpu' ? 'cpu' : device.backend + ':' + device.index, ...port];
+}
+/** v0.8.19.207: that action done, with what the setup said: { ok, action, lines }. */
+async function imageServerAction(action, value, deps = {}) {
+    const strings = loadStrings(deps.language);
+    const found = image.readExisting(image.serverFiles(deps.localDir || PACKAGE_ROOT).config, deps.readFile);
+    if (!found.config) return { ok: false, action, lines: [strings.imageActionNoServer] };
+    let args;
+    try { args = imageActionArgs(action, String(value ?? ''), found.config); }
+    catch (error) {
+        if (!(error instanceof ChoiceError)) throw error;
+        return { ok: false, action, lines: [strings[error.message] || error.message] };
+    }
+    const lines = [];
+    const code = await (deps.runStep || runStep)({ script: SCRIPTS.image, args }, { appendLog: (line) => lines.push(line), progress: () => {} });
+    return { ok: code === 0, action, lines };
+}
+
+/** One setup, its output into the log; its exit code. */
+// v0.8.18.8: each setup runs in a folder Yaori never replaces (local-server-setup.js neutralFolder), so nothing it starts (an
+// installer that starts Ollama's app, say) keeps servers/local/setup as its current folder; the setups find their files by __dirname.
+function runStep(step, { node = process.execPath, appendLog, progress, spawn = childProcess.spawn, env = process.env, cwd = neutralFolder() || HERE }) {
+    return new Promise((resolve) => {
+        let child;
+        try {
+            child = spawn(node, [path.join(HERE, step.script), ...step.args], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+        } catch (error) {
+            appendLog('ERROR: ' + (error && error.message ? error.message : String(error)));
+            resolve(1);
+            return;
+        }
+        const out = new LineCleaner(appendLog, progress);
+        const err = new LineCleaner(appendLog, progress);
+        child.stdout.on('data', (chunk) => out.push(chunk));
+        child.stderr.on('data', (chunk) => err.push(chunk));
+        child.on('error', (error) => { appendLog('ERROR: ' + error.message); });
+        child.on('close', (code) => { out.end(); err.end(); resolve(code === null ? 1 : code); });
+    });
+}
+
+/** "2026-11-07 09:51:08 +09:00": the time as the PC's clock shows it. */
+function localTime(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const offset = -date.getTimezoneOffset();
+    const sign = offset >= 0 ? '+' : '-';
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds()) + ' ' + sign + pad(Math.floor(Math.abs(offset) / 60)) + ':' + pad(Math.abs(offset) % 60);
+}
+
+/** v0.8.19.161: a step's title: its words, a candidate's with its name. */
+function stepTitle(step, strings) { return step.model ? format(strings.step_catalog, { model: step.name }) : strings['step_' + step.id]; }
+/** A step's result (v0.8.19.161: out of runPlan, with the candidate's id): ok, and again (the Web search's "run it again"). */
+function stepResult(step, title, code) {
+    return { id: step.id, ...(step.model ? { model: step.model } : {}), title, ok: code === 0, again: step.id === 'search' && code === searxng.AGAIN_EXIT, code };
+}
+
+/** v0.8.19.195: one disk's answer as the window's words (its folder, GB free and needed, the models). */
+function diskText(key, disk, strings) {
+    return format(strings[key], { dir: disk.dir, free: diskSpace.gb(disk.freeBytes), need: diskSpace.gb(disk.needBytes), models: disk.models.join(', ') });
+}
+/**
+ * v0.8.19.195: the steps of the choices (planSteps), refused (DiskError) when a disk has less free space than the models
+ * chosen need, with a warning in the log for each disk that would have less than 1 GB left; the warnings are returned too.
+ */
+function plannedSteps(choices, strings, appendLog, check) {
+    const steps = planSteps(choices);
+    const disks = (check || diskSpace.diskCheck)(choices);
+    const short = disks.filter((disk) => disk.level === 'short');
+    if (short.length) throw new DiskError(short.map((disk) => diskText('errorDiskShort', disk, strings)).join('\n'));
+    const warnings = disks.filter((disk) => disk.level === 'tight').map((disk) => diskText('warningDiskTight', disk, strings));
+    for (const line of warnings) appendLog('WARNING: ' + line);
+    for (const disk of disks.filter((item) => item.level === 'unknown')) appendLog('Note: the free space of ' + disk.dir + ' is not known (' + diskSpace.gb(disk.needBytes) + ' GB are needed there).');
+    return { steps, warnings };
+}
+/** v0.8.19.195: what the log and the window say of choices that cannot be set up. */
+function choiceFailure(error, strings) {
+    const key = error instanceof ChoiceError ? error.message : 'errorChoice';
+    if (error instanceof DiskError) return { log: key + ': ' + error.text, message: error.text };
+    return { log: key, message: strings[key] || strings.errorChoice };
+}
+
+/** The setup's log: the file (emptied, its folder made) and the window's lines, and the throttled progress line beside it. */
+function setupLog(logFile, onLine, onProgress) {
+    const appendLog = (line) => { if (logFile) fs.appendFileSync(logFile, line + '\n', 'utf8'); if (onLine) onLine(line); };
+    let lastProgress = 0;
+    const progress = (line) => {
+        if (onProgress) onProgress(line);
+        if (!logFile) return;
+        const time = Date.now();
+        if (time - lastProgress < 300) return;
+        lastProgress = time;
+        try { fs.writeFileSync(logFile + '.progress', line, 'utf8'); } catch { /* the window reads it now and then */ }
+    };
+    if (logFile) { fs.mkdirSync(path.dirname(logFile), { recursive: true }); fs.writeFileSync(logFile, '', 'utf8'); }
+    return { appendLog, progress };
+}
+/** The log's first lines: the version, the time, the choices, Node and the proxy. */
+function logHeader(appendLog, choices, now, env) {
+    appendLog('Yaori local server setup v' + VERSION);
+    appendLog('Time: ' + localTime(now)); // v0.8.15.175: the PC's own time (easier to read than an ISO/UTC time)
+    appendLog('Choices: ' + JSON.stringify(choices));
+    appendLog('Node: ' + process.version + ', proxy settings: ' + proxySettings(env)); // v0.8.19.162: what fetch goes through
+}
+/** Runs the steps one after another (each one even when one before it failed), logging each, and returns their results. */
+async function runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env }) {
+    const results = [];
+    for (const step of steps) {
+        const title = stepTitle(step, strings); // v0.8.19.161: a candidate by its name
+        appendLog('');
+        appendLog('===== ' + step.script + ' ' + step.args.join(' '));
+        if (logFile) { try { fs.writeFileSync(logFile + '.progress', title, 'utf8'); } catch { /* shown later */ } }
+        const code = await runStep(step, { appendLog, progress, ...(spawn ? { spawn } : {}), ...(node ? { node } : {}), ...(env ? { env } : {}) });
+        appendLog('===== exit code ' + code);
+        results.push(stepResult(step, title, code));
+    }
+    return results;
+}
+/** The window's answer to the steps' results: ok, again (only "run it again" failures), the lines, the URLs and the title. */
+function planOutcome(choices, results, warnings, addresses, strings) {
+    const ok = results.every((step) => step.ok);
+    const again = !ok && results.every((step) => step.ok || step.again);
+    const lineOf = (step) => format(step.ok ? strings.stepDone : step.again ? strings.stepAgain : strings.stepFailed, { step: step.title });
+    const urls = serverUrls(choices, addresses, strings);
+    const message = [
+        ...warnings, // v0.8.19.195: a disk nearly full
+        ...results.map(lineOf),
+        '',
+        ok ? strings.doneMessage : again ? strings.againMessage : strings.failedMessage,
+        ...(choices && choices.lan ? [] : ['', strings.notLanNote]),
+    ].join('\n');
+    return { ok, again, steps: results, urls, title: ok ? strings.doneTitle : again ? strings.againTitle : strings.failedTitle, message };
+}
+/** Runs the setups of the choices one after another (each one even when one before it failed) and reports each. */
+async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck } = {}) {
+    const strings = loadStrings(language);
+    const { appendLog, progress } = setupLog(logFile, onLine, onProgress);
+    logHeader(appendLog, choices, now, env);
+    let steps, warnings;
+    try { ({ steps, warnings } = plannedSteps(choices, strings, appendLog, diskCheck)); } catch (error) { // v0.8.19.195: and the disks' space
+        const failure = choiceFailure(error, strings);
+        appendLog('ERROR: ' + failure.log);
+        return { ok: false, again: false, steps: [], urls: [], title: strings.failedTitle, message: failure.message, logFile: logFile || '' };
+    }
+    const addresses = lan || lanAddresses(networkInterfaces()).map((item) => item.address);
+    const results = await runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env });
+    const outcome = planOutcome(choices, results, warnings, addresses, strings);
+    if (logFile) { try { fs.rmSync(logFile + '.progress', { force: true }); } catch { /* left behind: harmless */ } }
+    return { ...outcome, logFile: logFile || '' };
+}
+
+function stamp(date = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    return date.getFullYear() + p(date.getMonth() + 1) + p(date.getDate()) + '-' + p(date.getHours()) + p(date.getMinutes()) + p(date.getSeconds());
+}
+/** Where the window keeps its logs: servers/local/logs. */
+function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
+
+module.exports = { DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+
+if (require.main === module) {
+    const [mode, ...rest] = process.argv.slice(2);
+    const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2), 'utf8');
+    if (mode === 'detect' && rest[0]) {
+        // v0.8.19.199: node ui-backend.js detect [refresh] <result.json> [language]: the kept diagnosis, or a new one
+        const refresh = rest[0] === 'refresh';
+        const [out, language] = refresh ? rest.slice(1) : rest;
+        // v0.8.22.17 (R10): a kept diagnosis (or this PC's image server's settings) that cannot be read ends this with code 1 and the
+        // error as its last line, which names the file (the error was not caught: the last line was Node's version, and Akane
+        // Chat, which shows the last line, said "failed" without the file)
+        try {
+            const found = diagnosis({ refresh, file: process.env.AKANECHAT_PC_DIAGNOSIS_FILE || DIAGNOSIS_FILE }); // the variable: a test's own file
+            const summary = summaryLines(found, loadStrings(language));
+            // v0.8.19.28: gpuSummary, the first line (v0.8.19.195: every maker's GPUs; until 0.8.19.194 nvidia-smi's, which an image model's [Install on this PC] left out)
+            write(out, { ...found, summary, gpuSummary: summary[0] });
+        } catch (error) { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; }
+    } else if (mode === 'run' && rest[2]) {
+        const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^﻿/u, ''));
+        runPlan(choices, { logFile: rest[1], language: rest[3] }).then((result) => {
+            write(rest[2], result);
+            process.exitCode = result.ok ? 0 : 1;
+        }, (error) => {
+            write(rest[2], { ok: false, again: false, steps: [], urls: [], title: 'ERROR', message: String(error && error.message ? error.message : error), logFile: rest[1] });
+            process.exitCode = 1;
+        });
+    } else if (mode === 'terms' && rest[1]) {
+        // v0.8.19.114: node ui-backend.js terms <choices.json> <result.json> [language]: the window's lines before it asks;
+        // T195: with the question asked over them (every screen that installs asks the same, image-server-editor.js agreedToTerms)
+        const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/u, ''));
+        const strings = loadStrings(rest[2]);
+        write(rest[1], { question: strings.confirm, lines: termsLines(choices, strings) });
+    } else if (mode === 'image-server' && rest[2]) {
+        // v0.8.19.207: node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]
+        imageServerAction(rest[0], rest[1], { language: rest[3] }).then((result) => { write(rest[2], result); process.exitCode = result.ok ? 0 : 1; }, (error) => {
+            write(rest[2], { ok: false, action: rest[0], lines: [String(error && error.message ? error.message : error)] });
+            process.exitCode = 1;
+        });
+    } else if (mode === 'devices' && rest[1]) {
+        // v0.8.19.4: node ui-backend.js devices <program or ""> <result.json> [language]
+        try { write(rest[1], imageDevices(rest[0], loadStrings(rest[2]))); }
+        catch (error) { write(rest[1], { ok: false, program: rest[0], devices: [], text: String(error && error.message ? error.message : error) }); process.exitCode = 1; }
+    } else {
+        console.error('Usage: node ui-backend.js detect <result.json> [language]');
+        console.error('       node ui-backend.js devices <program or ""> <result.json> [language]');
+        console.error('       node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]');
+        console.error('       node ui-backend.js run <choices.json> <log file> <result.json> [language]');
+        console.error('       node ui-backend.js terms <choices.json> <result.json> [language]');
+        process.exitCode = 2;
+    }
+}

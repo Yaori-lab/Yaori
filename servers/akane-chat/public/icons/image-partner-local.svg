@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Local image model"><!-- v0.8.19.23: an image partner whose image model runs on this PC (a generic picture over a computer) -->
+<rect width="64" height="64" rx="14" fill="#3f6f5a"/>
+<rect x="12" y="12" width="40" height="28" rx="3" fill="#f4f1e8"/>
+<circle cx="22" cy="21" r="4" fill="#e8b04a"/>
+<path d="M14 38l11-11 8 8 6-6 11 9z" fill="#5c8f74"/>
+<rect x="26" y="40" width="12" height="5" fill="#f4f1e8"/>
+<rect x="18" y="45" width="28" height="5" rx="2" fill="#f4f1e8"/>
+</svg>

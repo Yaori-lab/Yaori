@@ -1,0 +1,29 @@
+# Yaori (nome provisório), AkaneChat (nome anterior)
+
+[日本語](../ja/README.md) / [English](../en/README.md)
+
+Crie personagens que mantêm a memória e não esquecem, e interaja com eles.
+Cada personagem pensa e age por conta própria.
+
+## Requisitos
+
+- Windows ou Linux
+- Node.js (https://nodejs.org/): recomenda-se 26.13 LTS ou posterior (com 22.18 ou posterior provavelmente funciona)
+- Uma chave de API ou um ambiente de LLM local (10 GB de VRAM ou mais)
+
+## Como começar
+
+1. Inicie com o start-all da pasta onde você descompactou o ZIP.
+   - Windows: clique duas vezes em `start-all.cmd`
+   - Linux: `./start-all.sh` (ou `sh start-all.sh`)
+   - No Linux, abra <http://127.0.0.1:8010/> no navegador
+   - Nada é instalado. Mova a pasta para onde quiser
+
+2. Seguindo as orientações, informe uma chave de API ou configure um LLM local.
+   ※ Também é possível migrar do SillyTavern ou do RisuAI.
+
+3. Depois de alguns segundos, a Concierge e o Mordomo aparecem e ensinam a usar.
+
+## Licença
+
+Licença Yaori (nome provisório) 0.8 (rascunho). Uma licença de código disponível apenas para uso não comercial, com cláusulas copyleft. O uso comercial exige um contrato à parte. Veja [LICENSE](../../LICENSE). Esta licença é um rascunho em análise e será substituída depois pela versão definitiva.

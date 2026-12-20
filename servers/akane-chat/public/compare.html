@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akane Chat</title>
+  <link rel="stylesheet" href="/ui-theme.css">
+  <script src="/ui-theme.js"></script><!-- v0.8.19.110: the light or dark mode before the page is drawn -->
+  <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="compare-page">
+<!-- v0.8.19.107: one Character's replies with several AI models side by side, to find the AI model that suits it -->
+<header class="compare-header">
+  <h1 id="compare-title"></h1>
+  <label class="compare-count"><span data-i18n="compare.panes"></span><select id="compare-panes"><option value="2">2</option><option value="4">4</option><option value="8">8</option></select></label>
+  <button id="compare-clear" class="small-button" type="button" data-i18n="compare.clear"></button>
+  <button id="compare-close" class="ghost-button" type="button" data-i18n="common.close" hidden></button><!-- v0.8.19.157: over another page (?overlay=1) -->
+  <p class="compare-note" data-i18n="compare.note"></p>
+</header>
+<p id="compare-status" class="compare-status" role="status" hidden></p>
+<main id="compare-grid" class="compare-grid"></main>
+<template id="compare-pane">
+  <section class="compare-pane">
+    <select class="compare-model"></select>
+    <select class="compare-image-model"></select><!-- v0.8.19.153: the window's image model -->
+    <div class="compare-messages" aria-live="polite"></div>
+  </section>
+</template>
+<template id="compare-composer">
+  <form class="compare-composer">
+    <textarea class="compare-input" rows="3"></textarea>
+    <button class="compare-send small-button primary" type="submit" data-i18n="compare.send"></button>
+  </form>
+</template>
+<script type="module" src="/compare.js"></script>
+</body>
+</html>

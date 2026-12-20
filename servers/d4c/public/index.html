@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yaori</title>
+    <link rel="stylesheet" href="/ui-theme.css">
+    <script src="/ui-theme.js"></script><!-- v0.8.19.110: the light or dark mode before the page is drawn -->
+    <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="app">
+    <section id="main-screen" class="screen active">
+        <header class="header">
+            <div>
+                <h1 data-i18n="app.name"></h1>
+                <div class="status"><span id="app-version"></span></div>
+            </div>
+            <div class="header-actions">
+                <button id="shutdown-button" type="button" class="icon-button" data-i18n-title="shutdown.button" data-i18n-aria-label="shutdown.button"><span class="quit-x" aria-hidden="true">×</span></button>
+            </div>
+        </header>
+        <div class="body">
+            <p class="note" data-i18n="app.intro"></p>
+            <!-- v0.8.22.71: SillyTavern's default Character is left out of the migration (src/sillytavern.ts LEFT_OUT_DEFAULT_CARDS) -->
+            <div id="left-out-notice" class="banner error strong" data-i18n="app.leftOut"></div>
+            <div id="chat-warning" class="banner warning" hidden data-i18n="app.chatNotRunning"></div>
+            <div id="message" class="banner" aria-live="polite" hidden></div>
+
+            <section id="source-panel" class="panel">
+                <div class="panel-header"><h2 data-i18n="source.title"></h2></div>
+                <form id="source-form" class="panel-body">
+                    <!-- v0.8.13.27: as Gold Experience's "Create from a Character Card": a blue button that opens Windows' folder
+                         dialog (D4C shows it: a page cannot know where a folder is), then the chosen folder is read at once.
+                         Without the dialog (not on Windows) the folder path can be entered. -->
+                    <!-- v0.8.15.133: where from (RisuAI is an alpha). -->
+                    <div id="source-kind" class="source-kind" role="radiogroup" aria-labelledby="source-kind-label"><span id="source-kind-label" data-i18n="source.kind"></span>
+                        <label class="checkbox-label"><input type="radio" name="source-kind" value="sillytavern" checked><span data-i18n="source.kindSillyTavern"></span></label>
+                        <label class="checkbox-label"><input type="radio" name="source-kind" value="risuai"><span data-i18n="source.kindRisuAI"></span></label>
+                    </div>
+                    <div class="folder-picker"><button id="folder-choose" type="button" class="ghost-button accent-button" data-i18n="source.chooseFolder"></button><span id="source-root-display" class="note"></span></div>
+                    <p class="note" data-i18n="source.hint"></p>
+                    <label id="source-root-field" class="field" hidden><span data-i18n="source.path"></span>
+                        <input id="source-root" required autocomplete="off" spellcheck="false" data-i18n-placeholder="source.placeholder">
+                    </label>
+                    <div id="source-actions" class="form-actions" hidden><button id="scan-button" type="submit" class="primary-button" data-i18n="source.scan"></button></div>
+                </form>
+            </section>
+
+            <section id="preview-panel" class="panel" hidden>
+                <div class="panel-header"><h2 data-i18n="preview.title"></h2><span id="preview-summary" class="note"></span></div>
+                <div class="panel-body">
+                    <div id="memory-warning" class="banner warning strong" data-i18n="preview.memoryWarning"></div>
+                    <p class="note" data-i18n="preview.onlyAdds"></p>
+
+                    <h3 data-i18n="preview.characters"></h3>
+                    <p class="note" data-i18n="preview.charactersHint"></p>
+                    <div class="select-tools"><button type="button" class="ghost-button small" data-select-all="#character-table" data-i18n="preview.selectAll"></button><button type="button" class="ghost-button small" data-clear-all="#character-table" data-i18n="preview.clearAll"></button></div>
+                    <div class="table-wrap"><table id="character-table" class="grid-table">
+                        <thead><tr><th data-i18n="preview.include"></th><th data-i18n="common.name"></th><th data-i18n="preview.yaoriCharacter"></th><th data-i18n="common.id" hidden></th><th data-i18n="common.birthDate"></th><th data-i18n="character.type"></th><th data-i18n="preview.chats"></th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+
+                    <h3 data-i18n="preview.users"></h3>
+                    <p class="note" data-i18n="preview.usersHint"></p>
+                    <div class="select-tools"><button type="button" class="ghost-button small" data-select-all="#user-table" data-i18n="preview.selectAll"></button><button type="button" class="ghost-button small" data-clear-all="#user-table" data-i18n="preview.clearAll"></button></div>
+                    <div class="table-wrap"><table id="user-table" class="grid-table">
+                        <thead><tr><th data-i18n="preview.include"></th><th data-i18n="preview.persona"></th><th data-i18n="preview.yaoriUser"></th><th data-i18n="common.id"></th><th data-i18n="common.birthDate"></th><th data-i18n="preview.sex"></th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+
+                    <h3 data-i18n="preview.groups"></h3>
+                    <p class="note" data-i18n="preview.groupsHint"></p>
+                    <div class="table-wrap"><table id="group-table" class="grid-table">
+                        <thead><tr><th data-i18n="preview.include"></th><th data-i18n="preview.group"></th><th data-i18n="preview.members"></th><th data-i18n="preview.chats"></th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+                    <p id="no-groups" class="note" data-i18n="preview.noGroups" hidden></p>
+
+                    <h3 data-i18n="preview.chatsTitle"></h3>
+                    <p class="note" data-i18n="preview.chatsHint"></p>
+                    <div class="select-tools"><button type="button" class="ghost-button small" data-select-all="#chat-table" data-i18n="preview.selectAll"></button><button type="button" class="ghost-button small" data-clear-all="#chat-table" data-i18n="preview.clearAll"></button></div>
+                    <div class="table-wrap"><table id="chat-table" class="grid-table">
+                        <thead><tr><th data-i18n="preview.include"></th><th data-i18n="preview.chatTitle"></th><th data-i18n="preview.chatOf"></th><th data-i18n="preview.messages"></th><th data-i18n="preview.personas"></th><th data-i18n="preview.chatStatus"></th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+                    <p id="no-chats" class="note" data-i18n="preview.noChatsAtAll" hidden></p>
+
+                    <h3 data-i18n="preview.apiKeys"></h3>
+                    <p class="note" data-i18n="preview.apiKeysHint"></p>
+                    <div class="table-wrap"><table id="api-key-table" class="grid-table">
+                        <thead><tr><th data-i18n="preview.apiKey"></th><th data-i18n="preview.slot"></th><th data-i18n="preview.action"></th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+                    <p id="no-api-keys" class="note" data-i18n="preview.noApiKeys" hidden></p>
+
+                    <h3 data-i18n="preview.notImportedTitle"></h3>
+                    <p id="not-imported" class="note"></p>
+                    <ul id="warnings" class="warning-list"></ul>
+
+                    <div id="problems" class="banner error" hidden></div>
+                    <div class="form-actions"><button id="commit-button" type="button" class="primary-button" data-i18n="preview.commit"></button></div>
+                </div>
+            </section>
+
+            <section id="job-panel" class="panel" hidden>
+                <div class="panel-header"><h2 data-i18n="job.title"></h2><span id="job-state" class="badge"></span></div>
+                <div class="panel-body">
+                    <p id="job-current" class="note"></p>
+                    <div id="job-progress" class="progress-list"></div>
+                    <div id="job-error" class="banner error" hidden></div>
+                    <div id="job-report" class="report" hidden></div>
+                    <div class="form-actions"><button id="resume-button" type="button" class="primary-button" data-i18n="job.resume" hidden></button></div>
+                </div>
+            </section>
+        </div>
+    </section>
+    <section id="shutdown-screen" class="screen shutdown-screen" aria-live="polite">
+        <div class="shutdown-page">
+            <h1 id="shutdown-screen-title" data-i18n="shutdown.progressTitle"></h1>
+            <p id="shutdown-screen-message" data-i18n="shutdown.progressMessage"></p>
+        </div>
+    </section>
+</main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

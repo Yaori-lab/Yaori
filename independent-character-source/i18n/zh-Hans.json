@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "【异常】无法再读取此聊天的记录。需要 SE 处理。",
+  "heldBackReason": "克制住了不合时宜的发言。",
+  "recallWording": {
+    "personFrame": "当前的人物框架为“姓名={name}，出生日期={birthDate}”。在与当前话题相关的记忆中，优先回想与此人共同的经历及关系的连续性。但如果当前发言明确谈及另一个人，则照常回想与那个人有关的记忆。不要把与另一个人的经历改读为当前输入参与者本人的经历。",
+    "identityUncertain": "人物同一性存疑。当前的对象是“{current}”。存在与同一称呼、但资料不同的人物“{conflicts}”的历史。优先回想这个角色自己与对方共同经历的具体事件、关系、约定、地点及情感连续性相关的情景。仅凭对方知道某个事实，不能断定其为本人。",
+    "additionalPurpose": "追加的回想目的",
+    "omitted": "省略了 LongMemory 搜索 query 的中间部分",
+    "listSeparator": "、"
+  }
+}

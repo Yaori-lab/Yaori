@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "Memulai…",
+    "screenClose": "Tutup",
+    "chat": "Chat",
+    "chatTitle": "Kembali ke Akane Chat",
+    "menu": "Menu",
+    "characters": "Karakter",
+    "create": "+ Buat",
+    "settingsTitle": "Pengaturan",
+    "savedAwake": "Pengaturan {name} sudah disimpan. Karakter sudah menerapkannya tanpa perlu ditidurkan.",
+    "savedAsleep": "Pengaturan {name} sudah disimpan. Pengaturan dipakai mulai Karakter dijalankan berikutnya.",
+    "notFound": "Karakter {id} tidak ditemukan.",
+    "closeTab": "Silakan tutup tab ini."
+  },
+  "character": {
+    "memoryEdit": "Edit",
+    "typeHumanHint": "Jenis bisa diubah di antara pria, wanita, dan 🌈, dan pria, wanita, atau 🌈 bisa menjalani sibernetisasi.",
+    "memoryView": "Lihat",
+    "addCharacterName": "Tambah Karakter",
+    "typeUnspecifiedHint": "Jenis \"Belum diatur\" bisa ditetapkan sekali menjadi pria, wanita, atau 🌈. Setelah ditetapkan, tidak bisa kembali ke \"Belum diatur\".",
+    "typeAiHint": "AI bisa diubah sekali menjadi Synthetic (android). Setelah diubah, tidak bisa kembali menjadi AI.",
+    "typeProstheticHint": "Prosthetic bisa diubah sekali menjadi Synthetic (android). Setelah diubah, tidak bisa kembali menjadi Prosthetic. Catatan sibernetisasi dan jenis kelamin sebelum sibernetisasi tetap tersimpan sebagai riwayatnya."
+  },
+  "memorySettle": {
+    "button": "Mantapkan ingatan",
+    "counting": "Menghitung ingatan dan gambar yang belum punya vektor…",
+    "progress": "{done}/{total}",
+    "done": "{done}/{total} dimantapkan.",
+    "partly": "{done}/{total} dimantapkan. Yang tidak dapat dibuat dicatat di log dan tetap tanpa vektor (akan dibuat saat Anda menekan [Mantapkan ingatan] berikutnya atau saat karakter membuat vektornya lagi).",
+    "nothing": "Semua ingatan dan gambar sudah memiliki vektor.",
+    "failed": "Ingatan tidak dapat dimantapkan: {message}"
+  },
+  "status": {
+    "cardLoading": "Memuat kartu Karakter (PNG)…",
+    "cardLoadFailed": "Isi kartu Karakter tidak bisa dimuat: {message}"
+  },
+  "confirm": {
+    "typeChange": "Ubah jenis Karakter ini?",
+    "cyberize": "Karakter ini mengalami kecelakaan lalu lintas dan menjalani operasi sibernetisasi darurat. Sibernetisasi tidak bisa dibatalkan (tidak akan pernah bisa kembali ke jenis Human). Jenis kelamin sebelum sibernetisasi menjadi jenis kelamin saat ini. Lanjutkan?",
+    "typeSet": "Tetapkan jenis menjadi \"{type}\"? Setelah ditetapkan, tidak bisa kembali ke \"Belum diatur\".",
+    "aiToSynthetic": "Karakter ini akan diubah dari AI menjadi Synthetic (android). Tidak bisa kembali menjadi AI. Lanjutkan?",
+    "prostheticToSynthetic": "Karakter ini akan diubah dari Prosthetic menjadi Synthetic (android). Tidak bisa kembali menjadi Prosthetic. Catatan sibernetisasi dan jenis kelamin sebelum sibernetisasi tetap tersimpan sebagai riwayatnya. Lanjutkan?"
+  },
+  "migration": {
+    "blocked": "Tidak bisa dipakai selama migrasi. Tidak ada yang bisa diubah di layar ini sampai migrasi dari SillyTavern (D4C) selesai atau berhenti."
+  },
+  "process": {
+    "state": {
+      "running": "Berjalan",
+      "stopped": "Berhenti",
+      "waking": "Sedang bangun…",
+      "stopping": "Sedang dijadikan buku…"
+    },
+    "book": "Jadikan buku",
+    "memoryReadWrite": "Baca-tulis memori",
+    "wake": "Bangunkan",
+    "booking": "Menjadikan {name} buku…",
+    "booked": "{name} sudah menjadi buku. Sekarang bisa dibaca dan diedit.",
+    "bookFailed": "{name} tidak bisa dijadikan buku: {message}",
+    "waking": "Membangunkan {name}…",
+    "woke": "{name} sudah bangun.",
+    "wakeTimeout": "Tidak bisa dipastikan apakah {name} sudah bangun. Periksa log-nya: {path}",
+    "wakeFailed": "{name} tidak bisa dibangunkan: {message}",
+    "reviveConfirm": "Pulihkan Karakter yang di-BAN?",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "Memulihkan {name}…",
+    "revived": "{name} sudah dipulihkan.",
+    "reviveFormerGroups": "Karakter ini tidak kembali ke grup tempatnya berada sebelum di-BAN ({groups}). Jika perlu, masukkan lagi ke grup itu di pengaturan Chat.",
+    "reviveNotStarted": "Namun, tidak bisa dijalankan: {message}",
+    "reviveFailed": "{name} tidak bisa dipulihkan: {message}",
+    "reviveChatDown": "Chat tidak bisa dihubungi. Jalankan Chat, lalu coba lagi.",
+    "editRunning": "Karakter yang sedang berjalan tidak bisa diedit. Tekan \"Jadikan buku\" terlebih dahulu.",
+    "styleLabel": "Saat dihentikan",
+    "styleBook": "Jadikan buku",
+    "styleMaintenance": "Pemeliharaan",
+    "maintenance": {
+      "state": {
+        "running": "Berjalan",
+        "stopped": "Dalam pemeliharaan",
+        "waking": "Memulai ulang…",
+        "stopping": "Menyiapkan pemeliharaan…"
+      },
+      "book": "Pemeliharaan",
+      "wake": "Mulai ulang",
+      "booking": "{name} sedang bersiap untuk pemeliharaan…",
+      "booked": "{name} sedang dalam pemeliharaan. Sekarang bisa dibaca dan diedit.",
+      "waking": "Memulai ulang {name}…",
+      "woke": "{name} sudah dimulai ulang.",
+      "wakeTimeout": "Tidak bisa dipastikan apakah {name} sudah dimulai ulang. Periksa log-nya: {path}",
+      "editRunning": "Karakter yang sedang berjalan tidak bisa diedit. Tekan \"Pemeliharaan\" terlebih dahulu.",
+      "announced": "Karakter meninggalkan sepatah kata di \"{chat}\".",
+      "notAnnounced": "Tidak bisa meninggalkan sepatah kata: {reason}"
+    }
+  },
+  "fork": {
+    "open": "Fork",
+    "title": "Fork {name}",
+    "hint": "Menyalin isi yang sudah disimpan untuk membuat Karakter baru. Memori sebelum fork menjadi masa lalu bersama keduanya; setelah fork, masing-masing menjalani hidupnya sendiri. Memberi tahu Karakter asli tentang fork atau tidak, diserahkan kepada USER.",
+    "newId": "ID baru (otomatis)",
+    "name": "Nama Karakter baru",
+    "producer": "Produser: {user} (USER yang dipilih di Akane Chat)",
+    "consent": {
+      "none": "Diperlukan persetujuan produser {name} ({producer}).",
+      "pending": "Menunggu persetujuan {producer}. Di Akane Chat, ganti USER ke {producer} lalu tekan YES di chat 1-on-1 dengan {name}.",
+      "declined": "{producer} menolak. Permintaan bisa diajukan lagi.",
+      "approved": "{producer} sudah setuju."
+    },
+    "consentRequest": "Minta persetujuan",
+    "refresh": "Periksa lagi",
+    "run": "Fork",
+    "nameRequired": "Masukkan nama Karakter baru.",
+    "working": "Melakukan fork…",
+    "saveFirst": "Ada perubahan yang belum disimpan. Simpan dulu sebelum melakukan fork.",
+    "done": "Fork selesai sebagai {name} ({id}). Karakter ini muncul di chat 1-on-1 milik {user}.",
+    "doneNotStarted": "Fork selesai sebagai {name} ({id}). Karakter ini tidak bisa dijalankan; jalankan dengan independent-characters\\{id}\\start.cmd.",
+    "failed": "Tidak bisa melakukan fork: {message}",
+    "reason": {
+      "humanForkDisabled": "Fork untuk manusia (belum diatur / pria / wanita / 🌈) tidak diizinkan: izin fork manusia (humanFork di config/features.json) mati.",
+      "chatNotRunning": "Akane Chat tidak berjalan, jadi Karakter tidak bisa di-fork."
+    }
+  },
+  "memory": {
+    "title": "Memori lengkap — {name}",
+    "hint": "Memori {name} tentang chat 1-on-1 dengan produsernya. Menulis ulang atau menghapus hanya mengubah memori Karakter; catatan chat di Akane Chat tetap. Saat dibangunkan berikutnya, Karakter menyusun ulang percakapan langsung, memori episodik, dan memori jangka panjangnya dari memori yang sudah diedit (identitas yang diperoleh tetap seperti semula).",
+    "search": "Cari",
+    "empty": "Tidak ada memori.",
+    "noMatch": "Tidak ditemukan.",
+    "older": "← Lebih lama",
+    "newer": "Lebih baru →",
+    "edited": "(ditulis ulang)",
+    "deleteConfirm": "Hapus pesan ini dari memori Karakter? Tindakan ini tidak bisa dibatalkan (catatan chat di Akane Chat tetap ada).",
+    "attachments": "Lampiran: {names}",
+    "failed": "Memori lengkap tidak bisa diubah: {message}",
+    "loadFailed": "Memori lengkap tidak bisa dimuat: {message}",
+    "close": "Tutup",
+    "range": "{from}–{to} dari {total}, terbaru lebih dulu",
+    "add": "+ Tambah",
+    "addAfter": "Tambah setelah ini",
+    "speaker": "Diucapkan oleh",
+    "added": "(ditambahkan)",
+    "unspoken": "(tidak bicara)",
+    "unspokenWithdrawn": "(mulai mengetik lalu berhenti)",
+    "unspokenRefused": "(menahan diri dari ucapan yang tidak cocok dengan suasana)",
+    "unspokenReason": "Alasan: {reason}",
+    "unspokenNoReason": "(tanpa alasan)",
+    "unspokenAfter": "Setelah {said}",
+    "rebuildIndex": "Bangun ulang indeks",
+    "rebuildIndexHint": "Menyusun ulang indeks chat Karakter dari semua catatan (bila indeks tidak ada, usang, atau tidak sesuai).",
+    "rebuildIndexConfirm": "Susun ulang indeks chat Karakter dari semua catatan? Catatannya sendiri tidak berubah.",
+    "rebuildIndexDone": "Indeks sudah disusun ulang dari {count} catatan chat.",
+    "inChat": "di chat {chat}"
+  },
+  "conceptMap": {
+    "open": "Peta konsep",
+    "title": "Peta konsep",
+    "hint": "Titik-titik tentang apa isi memori Karakter, yang dibuat Karakter setiap malam pukul 3:00, beserta hubungan antara hal-hal yang diingat bersamaan (hanya untuk dilihat). Dari dalam ke luar: nilai, orang, hal. Makin tebal garis, makin kuat; warnanya menunjukkan maknanya bagi Karakter (biru: percaya, titik-titik abu-abu: ragu, hijau: suka, merah: tidak suka). Pilih titik untuk melihat memori yang terkait dengannya.",
+    "empty": "Belum ada peta konsep (dibuat setiap malam pukul 3:00).",
+    "failed": "Tidak bisa dibaca: {message}",
+    "core": "nilai dari kartu Karakter",
+    "noticed": "Disadari dalam percakapan: \"{words}\"",
+    "standing": "Saat {situation}: {partner} ({count} kali)",
+    "anySituation": "(situasi tidak diketahui)",
+    "kind": {
+      "thing": "hal",
+      "person": "orang",
+      "value": "nilai"
+    },
+    "item": {
+      "episodic": "memori",
+      "semantic": "pengetahuan",
+      "identity": "identitas yang diperoleh"
+    },
+    "meaning": {
+      "believe": "percaya",
+      "doubt": "ragu",
+      "like": "suka",
+      "dislike": "tidak suka",
+      "none": "tidak ada yang khusus"
+    }
+  },
+  "gestalt": {
+    "open": "Cara memandang sesuatu",
+    "title": "Cara memandang sesuatu",
+    "hint": "Cara Karakter memandang sesuatu dalam tiap jenis situasi, dibuat saat refleksi setiap malam pukul 3:00 (hanya untuk dilihat). Atas: daftar cara memandang per situasi (yang terkuat lebih dulu). Situasi ditulis sebagai \"apa yang sedang terjadi / peran Karakter / kedudukan lawan bicara\". Ringkasan satu kata dan penjelasannya adalah kata-kata Karakter sendiri. Bawah: untuk tiap balasan, cara memandang mana yang bercampur di dalamnya dan dengan porsi berapa (terbaru lebih dulu). Cara memandang yang sama selalu berwarna sama.",
+    "viewsTitle": "Cara memandang sesuatu per situasi",
+    "mixesTitle": "Perubahan campuran cara memandang",
+    "noViews": "Belum ada cara memandang (dibuat setiap malam pukul 3:00 dari balasan hari itu).",
+    "noMixes": "Belum ada balasan yang tercampur cara memandang (cara memandang yang sudah diungkapkan dengan kata-kata akan tercampur bila cocok dengan situasinya).",
+    "unnamed": "(belum diungkapkan dengan kata-kata)",
+    "replies": "{count} kali",
+    "morePoints": "dan {count} lainnya",
+    "column": {
+      "situation": "Situasi",
+      "name": "Dalam satu kata",
+      "description": "Penjelasan",
+      "strength": "Kekuatan",
+      "points": "Yang terlintas bersamaan"
+    },
+    "from": {
+      "now": "situasi yang disebut saat itu",
+      "before": "situasi yang dinilai sebelumnya"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Memori jangka panjang — {name}",
+      "knowledge": "Memori riset — {name}",
+      "identity": "Identitas yang diperoleh — {name}"
+    },
+    "hint": {
+      "long": "Memori jangka panjang dibuat dari memori lengkap, jadi di sini hanya ditampilkan. Untuk memperbaikinya, edit memori lengkap.",
+      "knowledge": "Pengetahuan yang dipelajari Karakter lewat riset mandiri, berkas lampiran, dan lain-lain. Penulisan ulang dan penghapusan diterapkan oleh Karakter sendiri saat dibangunkan berikutnya (Karakter tidak diberi tahu).",
+      "identity": "Cara Karakter memandang dirinya, yang terbentuk lewat percakapan. Identitas dengan keyakinan 0,82 atau lebih dan sentralitas 0,60 atau lebih dipakai sebagai inti Karakter. Penulisan ulang dan penghapusan diterapkan oleh Karakter sendiri saat dibangunkan berikutnya (Karakter tidak diberi tahu)."
+    },
+    "empty": "Belum ada.",
+    "oneToOne": "Chat 1-on-1",
+    "chat": "Chat: {id}",
+    "importance": "Kepentingan {value}",
+    "strength": "Kekuatan {value}",
+    "inconvenience": "Ketidaknyamanan: citra diri {selfImage}, nilai {values}, keyakinan {beliefs}, rasa sakit {pain}, rasa malu {shame}",
+    "status": {
+      "unverified": "Belum dikonfirmasi",
+      "supported": "Ada dukungan",
+      "contradicted": "Ada kontradiksi",
+      "held": "Ditangguhkan",
+      "candidate": "Kandidat",
+      "active": "Inti",
+      "challenged": "Goyah"
+    },
+    "formation": {
+      "gradual": "Terbentuk sedikit demi sedikit",
+      "transformative": "Terbentuk oleh peristiwa besar",
+      "self_reflection": "Terbentuk lewat refleksi diri",
+      "user": "Ditambahkan oleh USER"
+    },
+    "op": {
+      "new": "Terbentuk",
+      "reinforce": "Diperkuat",
+      "revise": "Direvisi",
+      "challenge": "Digoyahkan",
+      "retire": "Dilepaskan"
+    },
+    "sources": "Sumber: {list}",
+    "confidence": "Keyakinan",
+    "centrality": "Sentralitas",
+    "history": "Riwayat",
+    "waitingEdit": "Diterapkan saat dibangunkan: tulis ulang",
+    "waitingDelete": "Diterapkan saat dibangunkan: hapus",
+    "cancelWaiting": "Batalkan",
+    "deleteConfirmKnowledge": "Hapus pengetahuan ini? Saat dibangunkan berikutnya, Karakter akan melepaskan pengetahuan ini.",
+    "deleteConfirmIdentity": "Hapus identitas ini? Saat dibangunkan berikutnya, Karakter akan melepaskan identitas ini.",
+    "failed": "Tidak bisa diubah: {message}",
+    "loadFailed": "Tidak bisa dimuat: {message}",
+    "waitingAdd": "Diterapkan saat dibangunkan: tambah",
+    "knowledgeConfidence": "Tingkat kepastian",
+    "basis": {
+      "primary": "dikonfirmasi di sumber asli",
+      "sites": "didukung {count} situs",
+      "checked": "sudah dicocokkan (tidak ada dukungan)",
+      "unchecked": "menunggu dicocokkan",
+      "primaryOn": "dikonfirmasi di sumber asli ({kind})",
+      "screenDisplay": "tampilan layar (tidak dicocokkan)",
+      "originScreen": "halaman yang sama juga memberikan tampilan layar",
+      "originNoWork": "halaman asli tidak berisi konten (layar pencarian, bibliografi, atau pemeriksaan)",
+      "firstReading": "pembacaan pertama (tidak dihitung sebagai dukungan)",
+      "notCounted": "{count} dukungan tidak dihitung"
+    },
+    "pageKind": {
+      "full-text": "teks lengkap",
+      "abstract": "abstrak",
+      "bibliographic": "halaman bibliografi",
+      "search": "halaman pencarian",
+      "access-check": "layar pemeriksaan akses",
+      "other": "halaman lain",
+      "unknown": "jenis tidak diketahui"
+    },
+    "checks": "Catatan pencocokan ({count})",
+    "verdict": {
+      "supports": "mendukung",
+      "contradicts": "menentang",
+      "mentions": "hanya menyebut",
+      "insufficient": "tidak cukup bahan"
+    },
+    "check": {
+      "primary": "sumber asli",
+      "independent": "situs lain",
+      "notRead": "tidak dibaca"
+    },
+    "notCounted": {
+      "bibliographic-index": "tidak dihitung: halaman bibliografi",
+      "is-original": "tidak dihitung: sumber asli itu sendiri",
+      "same-site": "tidak dihitung: situs yang sama dengan sumber asli",
+      "cites-original": "tidak dihitung: halaman ini mengutip sumber asli",
+      "original-cites-it": "tidak dihitung: sumber asli diambil dari halaman ini",
+      "reprint-group": "tidak dihitung: salinan ulang dari sumber asli",
+      "not-independent": "tidak dihitung: satu garis turunan dengan sumber asli",
+      "same-site-as-checked": "tidak dihitung: situs yang sama dengan halaman yang dihitung",
+      "reprint-of-checked": "tidak dihitung: salinan ulang dari halaman yang dihitung",
+      "same-lineage-as-original": "tidak dihitung: satu garis turunan dengan sumber asli yang dikonfirmasi",
+      "first-reading": "tidak dihitung: pembacaan pertama",
+      "ai-from-original": "tidak dihitung: ditulis dari sumber asli (penilaian AI)",
+      "ai-original-from-this": "tidak dihitung: sumber asli ditulis dari halaman ini (penilaian AI)",
+      "ai-same-publisher": "tidak dihitung: penulis atau penerbit yang sama (penilaian AI)",
+      "same-work": "tidak dihitung: halaman lain dari karya yang sama dengan sumber asli",
+      "same-work-as-checked": "tidak dihitung: halaman lain dari karya yang sama dengan halaman yang dihitung"
+    },
+    "joinedWith": "pasangan: {page}",
+    "wording": "kata-kata: \"{text}\"",
+    "writtenOn": {
+      "this": "tertulis di halaman ini",
+      "original": "tertulis di sumber asli",
+      "other": "tertulis di halaman pasangan"
+    }
+  },
+  "server": {
+    "down": "Server Heaven's Door berhenti, jadi sedang dijalankan ulang.",
+    "restarted": "Server Heaven's Door sempat berhenti dan sudah dijalankan ulang. Periksa keadaannya, lalu coba lagi.",
+    "chatDown": "Server Heaven's Door berhenti, tetapi tidak bisa dijalankan ulang karena Akane Chat juga berhenti. Server akan dijalankan ulang otomatis setelah Akane Chat dijalankan.",
+    "restartFailed": "Tidak bisa menjalankan ulang Heaven's Door: {message}",
+    "restartTimeout": "Menunggu Heaven's Door dijalankan ulang; belum ada respons. Masih terus diperiksa.",
+    "notDone": "Tidak ada yang dilakukan karena server Heaven's Door sempat berhenti."
+  },
+  "rag": {
+    "title": "Augmentasi pencarian (RAG / Lorebook)",
+    "add": "+ Tambah berkas",
+    "hint": "Dokumen yang dipakai Karakter ini saat menjawab. PDF dibaca saat Karakter dijalankan berikutnya, oleh model AI miliknya yang bisa membaca PDF (Claude, GPT, Gemini). Dokumen yang dicentang \"Selalu masukkan seluruhnya\" dimasukkan utuh di awal setiap prompt (prompt caching Claude dan GPT berlaku); dokumen yang tidak dicentang dicari dan hanya bagian yang berkaitan dengan percakapan yang dimasukkan (pencarian berdasarkan kecocokan teks, dan juga berdasarkan makna bila model Embedding dipilih di [Pengaturan lanjutan] model AI). Total dokumen yang selalu dimasukkan maksimal 30% dari jendela konteks terkecil di antara model AI dan model fallback-nya. Latar dunia (Lorebook; .json: World Info SillyTavern atau latar dunia di kartu Karakter) memasukkan sebuah entri di chat mana pun bila salah satu kata kuncinya muncul di pesan terbaru.",
+    "always": "Selalu masukkan seluruhnya",
+    "view": "Tampilkan",
+    "remove": "Hapus",
+    "none": "Tidak ada dokumen.",
+    "usage": "Dokumen yang selalu dimasukkan: sekitar {used} token / batas sekitar {limit} token",
+    "confirmRemove": "Hapus {name}?",
+    "error": {
+      "ragOnlyText": "Yang bisa ditambahkan hanya berkas teks (.txt), Markdown (.md), PDF (.pdf), dan latar dunia (Lorebook; .json).",
+      "ragTooLarge": "Total dokumen yang selalu dimasukkan seluruhnya melebihi batas. Hapus centangnya agar dicari, atau perkecil dokumennya.",
+      "ragNotAvailable": "Di layar ini, RAG hanya bisa dipakai oleh Karakter AI dan Synthetic (di Heaven's Door bisa dipakai oleh semua jenis).",
+      "ragNotFound": "Dokumen itu tidak ada.",
+      "ragBadMode": "Pengaturan tidak valid.",
+      "ragNotPdf": "Berkas ini bukan PDF.",
+      "ragNotLorebook": "Berkas JSON ini bukan latar dunia (Lorebook) (tidak ada entri).",
+      "ragLorebookMode": "Latar dunia (Lorebook) dimasukkan berdasarkan kata kunci; tidak bisa selalu dimasukkan seluruhnya."
+    },
+    "addedAsSearch": "{name} akan melebihi batas bila selalu dimasukkan seluruhnya, jadi ditambahkan sebagai dokumen yang dicari.",
+    "unread": "PDF, belum dibaca",
+    "unreadNote": "Belum dibaca. Karakter akan membaca PDF ini dengan model AI miliknya saat dijalankan berikutnya; isi yang dibaca akan ditampilkan di sini setelah itu.",
+    "pdfAdded": "{name} ditambahkan sebagai dokumen yang dicari. Karakter akan membacanya dengan model AI saat dijalankan berikutnya; setelah dibaca, dokumen ini juga bisa dijadikan \"Selalu masukkan seluruhnya\".",
+    "keyword": "Dimasukkan berdasarkan kata kunci (latar dunia, Lorebook)",
+    "lorebookAdded": "{name} ditambahkan sebagai latar dunia (Lorebook). Bila kata kunci sebuah entri muncul di pesan terbaru, entri itu diberikan kepada Karakter di chat mana pun."
+  },
+  "viewShape": {
+    "gestaltLabel": "Bentuk jendela Cara memandang sesuatu",
+    "gestaltList": "Tabel",
+    "gestaltChart": "Grafik",
+    "gestaltChartHint": "Pilih satu cara memandang di sebelah kiri: warnanya menjadi tegas pada grafik di kanan, dan di bawah grafik tampil apa itu dan apa yang terlintas bersamanya (hanya untuk dilihat). Setiap batang grafik adalah satu balasan, yang terlama di kiri.",
+    "chart": "Campuran cara memandang di setiap balasan (yang terlama di kiri)",
+    "mapLabel": "Bentuk peta konsep",
+    "mapRings": "Semua pada cincin",
+    "mapFocus": "Di sekitar titik yang dipilih",
+    "mapFocusHint": "Pilih satu titik dalam daftar di kiri (per jenis, yang paling banyak terhubung lebih dulu): titik itu berada di tengah dan titik-titik yang bergaris dengannya berada di sekelilingnya (hanya untuk dilihat). Pilih titik di sekeliling untuk membawanya ke tengah. Tebal dan warna garis sama seperti pada cincin.",
+    "search": "Cari titik",
+    "moreLines": "{count} garis lagi"
+  }
+}

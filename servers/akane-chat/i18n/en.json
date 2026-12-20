@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Drawing…",
+    "drawn": "{label}: {w}×{h} ({s} s)",
+    "failed": "Could not draw: {message}",
+    "noPrompt": "Send what to draw as text (a picture attached becomes a reference image).",
+    "cut": "Akane Chat stopped, so this picture was not drawn. Please send it again."
+  }
+}

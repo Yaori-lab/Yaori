@@ -1,0 +1,12 @@
+{
+  "name": "yaori-launcher",
+  "version": "0.8.23.69",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "private": true,
+  "description": "Short-lived launcher and graceful shutdown orchestrator for Akane Chat independent modules",
+  "scripts": {
+    "start": "node --import ./src/console-log.ts launcher.js",
+    "shutdown": "node --import ./src/console-log.ts launcher.js --shutdown",
+    "test": "node --test test/*.test.js"
+  }
+}

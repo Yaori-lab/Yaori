@@ -1,0 +1,306 @@
+'use strict';
+
+/**
+ * v0.8.19.225 (in place of update.cmd / update.sh: the menu's update icon, and [Update Yaori] on the first-run Settings page of a
+ * new version unzipped): the update, in a process of its own with a screen of its own, as backup.js. Started by Akane Chat (the
+ * update icon: --download) or by Heaven's Door (the first-run page: --target <the folder used until now>):
+ *   --download         the latest release on GitHub (its Yaori-v<version>.zip, checked against the SHA-256 GitHub gives) is
+ *                      downloaded and unpacked into launcher/data/update/ of this installation, and that release updates this
+ *                      installation; the download is removed afterwards, also when the update failed;
+ *   --target <folder>  this folder is the release: it updates <folder>, and is stopped (stop-all) before it does.
+ * Both: the release's deploy.js checks first (--dry-run, nothing changed; a failure stops here), then updates (it stops the
+ * installation, replaces its programs and rolls them back on a failure: the installation then stays stopped), and the installation
+ * is started (start-all). The screen moves to the chat when it answers. --back <url>: where the screen's link goes when the
+ * update stopped before anything was stopped. The state: launcher/data/update-latest.json (its `url` is the screen's).
+ * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
+ * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
+ */
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+const launcher = require('./launcher.js');
+const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
+const { serveStatusPage, shownFields } = require('./status-page.js');
+
+const RELEASES_API = 'https://api.github.com/repos/Yaori-lab/Yaori/releases/latest';
+const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not Yaori-development-package-v<version>.zip)
+const PAGE_DIR = path.join(__dirname, 'public', 'update');
+const PAGE_WAIT_MS = 30_000; // the tab that started the update moves to the screen before what serves it stops
+const LINGER_MS = 10 * 60_000; // the screen's server after the end, when no screen has seen it
+const APP_WAIT_MS = 180_000; // the chat answering after start-all
+
+class UpdateFailure extends Error {
+    constructor(code, detail) { super(detail); this.code = code; }
+}
+
+/** -1, 0 or 1: version a before, as or after b (dotted numbers). */
+function compareVersions(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        const d = (x[i] || 0) - (y[i] || 0);
+        if (d) return d < 0 ? -1 : 1;
+    }
+    return 0;
+}
+/** The latest release's product ZIP: { version, name, url, size, sha256 }; an UpdateFailure when GitHub has none. */
+async function latestRelease(fetchImpl = fetch) {
+    let body;
+    try {
+        const res = await fetchImpl(RELEASES_API, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Yaori-update' }, signal: AbortSignal.timeout(30_000) });
+        if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+        body = await res.json();
+    } catch (error) { throw new UpdateFailure('noRelease', error instanceof Error ? error.message : String(error)); }
+    const asset = (Array.isArray(body.assets) ? body.assets : []).find((item) => ASSET_RE.test(String(item.name)));
+    if (!asset) throw new UpdateFailure('noRelease', `The latest release (${body.tag_name ?? '?'}) has no Yaori-v<version>.zip.`);
+    const digest = String(asset.digest || '');
+    return { version: ASSET_RE.exec(asset.name)[1], name: asset.name, url: asset.browser_download_url, size: Number(asset.size) || null,
+        sha256: /^sha256:[0-9a-f]{64}$/u.test(digest) ? digest.slice(7) : null };
+}
+
+/** A program run to its end: { code, output } (stdout and stderr together). It does not hold up this process's screen. */
+function runNode(args, options = {}) {
+    return new Promise((resolve) => {
+        let output = '';
+        const child = spawn(options.command || process.execPath, args, { cwd: options.cwd, env: { ...process.env, ...options.env }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+        child.stdout.on('data', (d) => { output += d; });
+        child.stderr.on('data', (d) => { output += d; });
+        child.on('error', (error) => resolve({ code: -1, output: `${output}${error.message}\n` }));
+        child.on('close', (code) => resolve({ code, output }));
+    });
+}
+/** The ERROR line of a program's output (deploy.js says ERROR: ...), else its last line. */
+function errorOf(output) {
+    const lines = String(output).split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+    const error = lines.find((line) => line.startsWith('ERROR:'));
+    return error ? error.slice('ERROR:'.length).trim() : lines.at(-1) ?? '';
+}
+
+/**
+ * v0.8.19.226 (when GitHub cannot be reached, the newest Yaori ZIP in the user's Downloads folder): the user's default Downloads
+ * folder. Windows: the shell's own place for it (the user may have moved it; PowerShell's shell:Downloads, in UTF-8 for a name in
+ * the user's language), else Downloads in the user's folder; Linux: XDG_DOWNLOAD_DIR of ~/.config/user-dirs.dirs (a name in the
+ * user's language), else ~/Downloads.
+ */
+const SHELL_DOWNLOADS = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; [Console]::Out.Write((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path)";
+function downloadsFolder(platform = process.platform, deps = {}) {
+    const home = (deps.homedir || os.homedir)();
+    if (platform === 'win32') {
+        const shell = (deps.spawnSync || spawnSync)('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', SHELL_DOWNLOADS], { encoding: 'utf8', windowsHide: true, timeout: 30_000 });
+        const folder = String(shell.stdout ?? '').trim();
+        return folder && path.win32.isAbsolute(folder) ? folder : path.win32.join(home, 'Downloads');
+    }
+    try {
+        const line = /^XDG_DOWNLOAD_DIR="([^"]+)"/mu.exec((deps.readFile || fs.readFileSync)(path.join(home, '.config', 'user-dirs.dirs'), 'utf8'));
+        if (line) return line[1].replace(/^\$HOME(?=\/|$)/u, home);
+    } catch { /* no such file: the usual name */ }
+    return path.join(home, 'Downloads');
+}
+const DOWNLOADED_RE = /^Yaori-v(\d+(?:\.\d+)+)(?: \(\d+\))?\.zip$/u; // a browser names a second copy "... (1).zip"
+/** The newest Yaori-v<version>.zip in a folder: { version, file }, or null. */
+function newestZipIn(folder) {
+    let names = [];
+    try { names = fs.readdirSync(folder); } catch { return null; }
+    return names.map((name) => ({ name, match: DOWNLOADED_RE.exec(name) })).filter((item) => item.match)
+        .map((item) => ({ version: item.match[1], file: path.join(folder, item.name) }))
+        .sort((a, b) => compareVersions(b.version, a.version))[0] ?? null;
+}
+
+/** --download: the ZIP fetched from GitHub (checked against its SHA-256) into launcher/data/update/; its path. */
+async function downloadZip(run, release, deps) {
+    const { status, progress } = run.state;
+    const zip = path.join(run.baseDir, 'data', 'update', release.name);
+    status.stage = 'downloading';
+    Object.assign(progress, { bytes: 0, totalBytes: release.size || 0 });
+    try {
+        await (deps.download || downloadHelpers(run).downloadFile)(release.url, zip, { expectedSize: release.size, sha256: release.sha256, onProgress: (received, total) => { progress.bytes = received; if (total) progress.totalBytes = total; } });
+    } catch (error) { throw new UpdateFailure('download', error instanceof Error ? error.message : String(error)); }
+    return zip;
+}
+/** The setups' downloads (curl, resume, SHA-256, the OS's unzip). */
+function downloadHelpers(run) { return require(path.join(run.ownRoot, 'servers', 'local', 'setup', 'downloads.js')); }
+/** A ZIP unpacked into launcher/data/update/: the release's folder (Yaori-v<version>). */
+async function unpackZip(run, zip, version, deps) {
+    const dir = path.join(run.baseDir, 'data', 'update');
+    fs.mkdirSync(dir, { recursive: true });
+    run.state.status.stage = 'unpacking';
+    const unpack = (deps.extractor || downloadHelpers(run).zipExtractor)(process.platform, zip, dir);
+    if (!unpack) throw new UpdateFailure('unpack', 'Nothing on this PC unpacks a ZIP (tar, unzip or python3).');
+    const unpacked = await (run.deps.runNode || runNode)(unpack.args, { command: unpack.command });
+    if (unpacked.code !== 0) throw new UpdateFailure('unpack', errorOf(unpacked.output));
+    const releaseRoot = path.join(dir, `Yaori-v${version}`);
+    if (!fs.existsSync(path.join(releaseRoot, 'deploy', 'deploy.js'))) throw new UpdateFailure('unpack', `${path.basename(zip)} has no Yaori-v${version}/deploy/deploy.js.`);
+    return releaseRoot;
+}
+/**
+ * v0.8.19.226: GitHub could not be reached (or its ZIP not downloaded): the newest ZIP of the Downloads folder, when it is newer
+ * than this version; else the failure stands (it names the folder looked in).
+ */
+function downloadedInstead(run, failure, deps) {
+    const folder = (deps.downloadsFolder || downloadsFolder)();
+    const zip = newestZipIn(folder);
+    run.state.status.downloadsFolder = folder;
+    run.logLines.push(`GitHub: ${failure.message}; the Downloads folder ${folder}: ${zip ? zip.file : 'no Yaori ZIP'}`);
+    if (!zip || compareVersions(zip.version, launcher.VERSION) <= 0) throw failure;
+    Object.assign(run.state.status, { toVersion: zip.version, source: 'downloads', zipFile: zip.file });
+    return zip;
+}
+/** The newer version's ZIP: from GitHub, else from the Downloads folder; null when this version is the latest. */
+async function newerZip(run, deps) {
+    let release;
+    try { release = await (deps.latestRelease || latestRelease)(); } catch (failure) { return downloadedInstead(run, failure, deps); }
+    run.state.status.toVersion = release.version;
+    if (compareVersions(release.version, launcher.VERSION) <= 0) return null;
+    try { return { version: release.version, file: await downloadZip(run, release, deps) }; } catch (failure) { return downloadedInstead(run, failure, deps); }
+}
+/** Where the release comes from: this folder (--target), or the newer version's ZIP unpacked (--download; up to date: null). */
+async function releaseFor(run, deps) {
+    if (!run.download) return run.ownRoot;
+    run.state.status.stage = 'finding';
+    fs.rmSync(path.join(run.baseDir, 'data', 'update'), { recursive: true, force: true });
+    const zip = await newerZip(run, deps);
+    return zip ? unpackZip(run, zip.file, zip.version, deps) : null;
+}
+/** A step's program; an UpdateFailure of `code` when it did not end well. */
+async function step(run, stage, code, args, env) {
+    run.state.status.stage = stage;
+    const result = await (run.deps.runNode || runNode)(args, { cwd: run.ownRoot, env });
+    run.logLines.push(`== ${stage} (exit ${result.code})`, result.output.trimEnd());
+    if (result.code !== 0) throw new UpdateFailure(code, errorOf(result.output));
+}
+/** The update itself: the release found, checked, this folder stopped (--target), the installation updated and started. */
+async function update(run) {
+    const { status } = run.state;
+    const releaseRoot = await releaseFor(run, run.deps);
+    if (!releaseRoot) { status.upToDate = true; return; }
+    const deployJs = path.join(releaseRoot, 'deploy', 'deploy.js');
+    await step(run, 'checking', 'check', [deployJs, '--dry-run', run.target]);
+    status.stopped = true; // from here on the back link is not offered: what served the tab is stopped
+    if (!run.download) await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
+    await step(run, 'updating', 'update', [deployJs, run.target]);
+    await step(run, 'starting', 'start', [path.join(run.target, 'launcher', 'launcher.js')], { YAORI_NO_BROWSER: '1' });
+    status.stage = 'waiting-app';
+    status.appUrl = chatUrl(run.target);
+    status.appReady = await answers(status.appUrl, run.deps);
+}
+/** The chat of an installation (its Akane Chat's port), or null when it has no settings of Akane Chat. */
+function chatUrl(root) {
+    // v0.8.20.16 (R10): null only when that installation has no settings of Akane Chat; settings that cannot be read, or without
+    // the port, are an error (the Launcher's one reader of a program's port, servicePort)
+    const chat = path.join(root, 'servers', 'akane-chat');
+    if (!fs.existsSync(path.join(chat, 'config', 'settings.json'))) return null;
+    return `http://127.0.0.1:${launcher.servicePort(chat, 'akaneChat', 'Akane Chat')}/`;
+}
+/** Whether the chat answers within APP_WAIT_MS. */
+async function answers(url, deps) {
+    if (!url) return false;
+    const until = Date.now() + (deps.appWaitMs ?? APP_WAIT_MS);
+    while (Date.now() < until) {
+        try { if ((await (deps.fetch || fetch)(`${url}api/info`, { signal: AbortSignal.timeout(3000) })).ok) return true; } catch { /* not yet */ }
+        await sleep(1000);
+    }
+    return false;
+}
+
+function sleep(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
+async function waitFor(test, ms, every = 200) {
+    for (const until = Date.now() + ms; Date.now() < until && !test();) await sleep(every);
+}
+function writeJson(file, value) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    fs.renameSync(`${file}.tmp`, file);
+}
+function statusPath(baseDir) { return path.join(baseDir, 'data', 'update-latest.json'); }
+
+/** The screen's look (language, dark mode) from the installation's Akane Chat, as the backup's screen. */
+function pageLook(root) {
+    // v0.8.20.16: through the one entry. Settings that cannot be read fail the update itself, with the file's name (Deploy's check):
+    // this page is what shows that failure, so it is shown in English, light, as before.
+    try {
+        const ui = storedFile.requiredStoredObject(path.join(root, 'servers', 'akane-chat', 'config', 'settings.json')).ui;
+        return { locale: ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en'), auto: ui.locale === 'auto', theme: ui.theme === 'dark' ? 'dark' : 'light' };
+    } catch { return { locale: 'en', theme: 'light' }; }
+}
+/**
+ * The screen's files, read before anything is updated (an update replaces this folder's programs while the screen is shown):
+ * the page, its words, and Heaven's Door's theme files.
+ */
+function pageFiles(root) {
+    const files = new Map();
+    const add = (name, file) => { try { files.set(name, fs.readFileSync(file)); } catch { /* not served */ } };
+    for (const name of ['index.html', 'page.js', 'page.css']) add(`/${name}`, path.join(PAGE_DIR, name));
+    for (const name of fs.readdirSync(path.join(PAGE_DIR, 'i18n'))) add(`/i18n/${name}`, path.join(PAGE_DIR, 'i18n', name));
+    for (const name of ['ui-theme.css', 'ui-theme.js']) add(`/${name}`, path.join(root, 'servers', 'heavens-door', 'public', name));
+    files.set('/', files.get('/index.html'));
+    return files;
+}
+/** --download, --target <folder>, --back <url>; without arguments, from YAORI_UPDATE_DOWNLOAD=1, YAORI_UPDATE_TARGET, YAORI_UPDATE_BACK. */
+function parseUpdateArgs(argv, env = process.env) {
+    if (!argv.length) return checkedArgs({ download: env.YAORI_UPDATE_DOWNLOAD === '1', target: env.YAORI_UPDATE_TARGET || null, back: env.YAORI_UPDATE_BACK || null });
+    const options = { download: false, target: null, back: null };
+    for (let i = 0; i < argv.length; i++) {
+        if (argv[i] === '--download') options.download = true;
+        else if (argv[i] === '--target') options.target = argv[++i] ?? null;
+        else if (argv[i] === '--back') options.back = argv[++i] ?? null;
+    }
+    return checkedArgs(options);
+}
+function checkedArgs(options) {
+    if (options.download === Boolean(options.target)) throw new Error('Give either --download or --target <folder>.');
+    return options;
+}
+/** What the screen shows (public/update/page.js): not its own address. */
+const SHOWN = ['state', 'stage', 'mode', 'fromVersion', 'toVersion', 'target', 'source', 'zipFile', 'downloadsFolder', 'upToDate', 'stopped', 'appUrl', 'appReady', 'backUrl', 'error', 'logFile', 'startedAt', 'finishedAt'];
+function updateRun(options) {
+    const baseDir = options.baseDir || __dirname;
+    const ownRoot = path.resolve(baseDir, '..');
+    const args = parseUpdateArgs(options.argv ?? process.argv.slice(2));
+    const target = args.download ? ownRoot : path.resolve(args.target);
+    const progress = { bytes: 0, totalBytes: 0 };
+    const status = { state: 'running', stage: 'starting-page', mode: args.download ? 'download' : 'target', fromVersion: args.download ? launcher.VERSION : null, toVersion: args.download ? null : launcher.VERSION, target, startedAt: new Date().toISOString(), backUrl: args.back };
+    const look = pageLook(target);
+    const state = { status, progress, look, seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress }, look }) };
+    const logLines = [`[${status.startedAt}] Yaori Launcher v${launcher.VERSION} update (${status.mode}) of ${target}`];
+    return { baseDir, ownRoot, target, download: args.download, deps: options.deps || {}, state, logLines };
+}
+function finish(run, error) {
+    const { status } = run.state;
+    if (error) {
+        status.state = 'failed';
+        status.error = error instanceof UpdateFailure ? { code: error.code, detail: error.message } : { code: 'other', detail: error instanceof Error ? error.message : String(error) };
+        run.logLines.push(`ERROR ${status.error.code}: ${status.error.detail}`);
+    } else status.state = 'done';
+    if (run.download) fs.rmSync(path.join(run.baseDir, 'data', 'update'), { recursive: true, force: true });
+    status.logFile = path.join(run.baseDir, 'data', 'log', 'update-latest.log');
+    status.stage = 'finished';
+    status.finishedAt = new Date().toISOString();
+    writeJson(statusPath(run.baseDir), status);
+    fs.mkdirSync(path.join(run.baseDir, 'data', 'log'), { recursive: true });
+    fs.writeFileSync(path.join(run.baseDir, 'data', 'log', 'update-latest.log'), `${run.logLines.join('\n')}\n`, 'utf8');
+}
+
+async function runUpdate(options = {}) {
+    const run = updateRun(options);
+    const { state } = run;
+    const files = options.noPage ? null : pageFiles(run.ownRoot);
+    const server = files ? await serveStatusPage(state, (pathname) => files.get(pathname)) : null;
+    if (server) state.status.url = `http://127.0.0.1:${server.address().port}/`;
+    writeJson(statusPath(run.baseDir), state.status);
+    if (server && !options.noWaitForPage) await waitFor(() => state.seen, PAGE_WAIT_MS);
+    let failure = null;
+    try { await update(run); } catch (error) { failure = error; }
+    finish(run, failure);
+    if (server) {
+        if (state.seen) { await waitFor(() => state.seenEnd, options.lingerMs ?? LINGER_MS, 500); await sleep(1500); }
+        server.close();
+    }
+    return state.status;
+}
+
+if (require.main === module) {
+    runUpdate().then((status) => { process.exitCode = status.state === 'done' ? 0 : 1; })
+        .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
+}
+
+module.exports = { chatUrl, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };

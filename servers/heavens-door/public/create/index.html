@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yaori</title>
+    <link rel="stylesheet" href="/ui-theme.css">
+    <script src="/ui-theme.js"></script><!-- v0.8.19.110: the light or dark mode before the page is drawn -->
+    <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
+    <link rel="stylesheet" href="/create/style.css">
+</head>
+<body class="hints-off">
+<main class="app">
+    <section id="main-screen" class="screen active">
+        <header class="header">
+            <div>
+                <h1 data-i18n="app.name"></h1>
+                <div class="status" hidden><span data-i18n="app.subtitle"></span> <span id="app-version"></span></div><!-- v0.8.19.129: a title alone, as the other add screens -->
+            </div>
+            <!-- v0.8.19.129 (one look for add and edit, UI-GUIDELINES 4.5): [Show descriptions] [Cancel] [Add] at the top right (and
+                 [Cancel] [Add] at the bottom right); no ×, [Cancel] does what it did; [Add] adds and closes -->
+            <div class="header-actions">
+                <label class="hints-toggle"><input id="show-hints" type="checkbox"><span data-i18n="character.showHints"></span></label>
+                <button type="button" class="ghost-button" data-create-cancel data-i18n="common.cancel"></button>
+                <button id="create-submit-top" type="submit" form="create-form" class="primary-button" data-i18n="form.create"></button>
+            </div>
+        </header>
+        <div class="body">
+            <p class="note" data-i18n="app.intro"></p>
+            <div id="chat-warning" class="banner warning" hidden data-i18n="app.chatNotRunning"></div>
+            <div id="message" class="banner" aria-live="polite" hidden></div>
+            <section class="panel">
+                <form id="create-form" class="create-form">
+                    <!-- v0.8.19.129: [Create from a Character Card] [Change image] [Export] under the title, left-aligned in this order -->
+                    <div class="card-picker"><input id="card-file" type="file" accept="image/png,.png" hidden><button id="card-choose" type="button" class="ghost-button accent-button" data-i18n="form.chooseCard"></button><input id="image-file" type="file" accept="image/*" hidden><button id="image-choose" type="button" class="ghost-button" data-i18n="form.chooseImage"></button><button id="character-card-export" type="button" class="ghost-button" data-i18n="character.exportCard" disabled></button><span id="card-name" class="note"></span><button id="card-clear" type="button" class="ghost-button" hidden data-i18n="form.clearCard"></button><button id="image-clear" type="button" class="ghost-button" hidden data-i18n="form.clearImage"></button></div>
+                    <p class="note" data-i18n="form.fromCardHint"></p>
+                    <!-- v0.8.13.24: one row as in Heaven's Door: Name | Sex / type | Date of birth (v0.8.13.16: no ID, Gold Experience makes
+                         one); the type's description below the row. A red * marks a required field. -->
+                    <div class="form-grid identity-grid">
+                        <label><span class="field-title"><span data-i18n="common.name"></span><span class="required-mark" aria-hidden="true">*</span></span><input id="character-name" required maxlength="80"></label>
+                        <div id="character-type-field" class="field-block">
+                            <label for="character-sex" data-i18n="character.type"></label>
+                            <select id="character-sex" aria-describedby="character-type-note"><option value="unspecified" data-i18n="character.unspecified" selected></option><option value="female" data-i18n="character.female"></option><option value="male" data-i18n="character.male"></option><option value="diverse" data-i18n="character.diverse" data-i18n-title="character.diverseHint"></option><option value="ai" data-i18n="character.ai"></option><option value="prosthetic" data-i18n="character.prosthetic"></option><option value="synthetic" data-i18n="character.synthetic"></option></select>
+                        </div>
+                        <label><span data-i18n="common.birthDate"></span><input id="character-birth-date" type="date"></label>
+                        <label id="pre-cyberization-field" hidden><span data-i18n="character.preCyberizationSex"></span><select id="pre-cyberization-sex"><option value="" data-i18n="character.preCyberizationSexUnspecified"></option><option value="male" data-i18n="character.male"></option><option value="female" data-i18n="character.female"></option><option value="diverse" data-i18n="character.diverse"></option></select></label>
+                    </div>
+                    <p id="character-type-note" class="note" data-i18n="form.typeFixedHint"></p>
+                    <!-- v0.8.18.10 (Heaven's Door's full "+ Add" gets [Social networks and boards] and the export): as in Akane
+                         Chat's "+ Add" (venue-editor.js, the same file): what is typed goes with the creation into the new .env. -->
+                    <section id="character-venue-section" class="settings-section" hidden>
+                        <div class="field-block">
+                            <label for="character-venue" data-i18n="venues.title"></label>
+                            <div class="character-venue-row"><select id="character-venue"></select><button id="character-venue-settings" class="small-button" type="button" data-i18n="venues.settings"></button><button id="character-venue-connect" class="small-button" type="button"></button></div>
+                            <p id="character-venue-state" class="venue-state" role="status"></p>
+                            <p id="character-venue-writes" class="venue-state hint-note" role="status"></p><!-- v0.8.19.127: only with [Show descriptions], as in the editor and Akane Chat's [+ Add] -->
+                        </div>
+                    </section>
+                    <!-- v0.8.10.18: the settings Heaven's Door edits later, chosen at creation (same ids as Heaven's Door's editor). -->
+                    <section id="character-model-section" class="settings-section">
+                        <div id="character-model-field" class="field-block">
+                            <label for="character-model"><span data-i18n="character.aiModel"></span><span class="required-mark" aria-hidden="true">*</span></label>
+                            <p class="note" data-i18n="character.auxModelHint"></p>
+                            <p class="note" data-i18n="character.crossProviderFallbackHint"></p>
+                            <p class="note" data-i18n="modelPrice.note"></p><!-- v0.8.19.53: what the prices in the pull-down are -->
+                            <!-- v0.8.15.80: [Detailed settings] on the right of the AI model (model-details.js). -->
+                            <div class="character-model-row"><select id="character-model"></select><button id="character-model-details" class="small-button" type="button" data-i18n="modelDetails.open"></button></div>
+                        </div>
+                        <p id="character-model-availability-message" class="note" hidden></p>
+                        <!-- v0.8.15.171: the image-generation model (IC-Source's models.json imageModels); none = no generated pictures.
+                             v0.8.15.175: chosen in the AI model's [Detailed settings] (the row after the Embedding model; image-server-editor.js loadImageModelSection). -->
+                        <!-- v0.8.15.18: AI model fallback order, Aux model fallback order, Embedding model
+                             (fixed; always shown), API key — in this order (model-route.js). -->
+                        <!-- v0.8.18.13 (the fallback explanations and the API key's variables only with [Show descriptions]): the fallback orders and the key rule are hint-notes; the Embedding model stays (always shown, v0.8.15.18). -->
+                        <div id="character-model-route-info" class="settings-notes">
+                            <p id="character-model-route" class="note hint-note" hidden></p>
+                            <p id="character-aux-route" class="note hint-note" hidden></p>
+                            <!-- v0.8.19.26 (the Embedding model's line only with [Show descriptions]): a hint-note too -->
+                            <p id="character-embedding-route" class="note hint-note"></p>
+                            <p id="character-key-rule" class="note hint-note" data-i18n="character.apiKeyRuleGeneric"></p>
+                        </div>
+                    </section>
+                    <!-- v0.8.13.25: AI model → Profile → Character image → Cognition / Memory → Detailed settings. The profile is the card's description;
+                         the note says which card fields are written. -->
+                    <section id="character-profile-section" class="settings-section">
+                        <div id="character-description-field" class="field-block">
+                            <label for="character-description" data-i18n="character.descriptionHeader"></label>
+                            <!-- v0.8.15.8: its own note (the shared editor note describes Heaven's Door's editing of an existing card). -->
+                            <p id="character-description-note" class="note" data-i18n="form.descriptionNote"></p>
+                            <!-- v0.8.15.42: the macros the Character expands, and that others are not. -->
+                            <p id="character-macro-note" class="note" data-i18n="character.macroNote"></p>
+                            <textarea id="character-description" rows="6" aria-describedby="character-description-note character-macro-note character-card-budget"></textarea>
+                            <!-- v0.8.15.156: a card too large for the chosen AI model is warned of, with that model's limit. -->
+                            <p id="character-card-budget" class="note card-budget" aria-live="polite" hidden></p>
+                        </div>
+                    </section>
+                    <!-- v0.8.13.25: Character image: its title like the profile's, the description (shown with "Show descriptions"), then the
+                         picture buttons on the left. The picture is cropped to 2:3 (400x600 PNG); previewed on a canvas (no blob: images). -->
+                    <section id="character-card-section" class="settings-section card-section">
+                        <!-- v0.8.19.129: the buttons are in the row under the title; here the picture's preview and status and the descriptions -->
+                        <p class="note" data-i18n="form.imageHint"></p>
+                        <div class="card-header">
+                            <canvas id="image-preview" class="image-thumb" width="400" height="600" hidden role="img" data-i18n-aria-label="form.imagePreview"></canvas>
+                            <div id="character-card-status" class="card-status"></div>
+                        </div>
+                        <p class="note" data-i18n="character.exportHintNew"></p>
+                    </section>
+                    <section id="character-cognition-section" class="settings-section">
+                        <details id="character-cognition-details" class="settings-details">
+                            <summary data-i18n="character.cognitionHeader"></summary>
+                            <div id="character-cognition-controls" class="settings-stack">
+                                <!-- v0.8.15.18: Acquired Identity right below Active Context, with its switch (fewer API calls). -->
+                                <div id="character-acquired-identity-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label id="character-acquired-identity-field" class="checkbox-label"><input id="character-acquired-identity" type="checkbox" checked aria-describedby="character-acquired-identity-note"><span data-i18n="character.acquiredIdentity"></span></label>
+                                    </div>
+                                    <p id="character-acquired-identity-note" class="note" data-i18n="character.acquiredIdentityHint"></p>
+                                </div>
+                                <!-- v0.8.15.16: Active Context and Short-term memory are always on, so their title shows a
+                                     checked, disabled checkbox like the other memory layers' switches. -->
+                                <div id="character-active-chunks-field" class="field-block">
+                                    <div class="memory-title-row">
+                                        <span class="checkbox-label always-on-label"><input id="character-active-chunks-always" type="checkbox" checked disabled><label for="character-active-chunks" data-i18n="character.activeChunks"></label></span>
+                                    </div>
+                                    <p id="character-active-chunks-note" class="note" data-i18n="character.cognitionHint"></p>
+                                    <input id="character-active-chunks" type="number" min="5" max="9" value="7" aria-describedby="character-active-chunks-note">
+                                </div>
+                                <!-- v0.8.18.10: "[In group chats, the light model (Aux model) decides whether to speak]", checked by default; unchecked, the
+                                     speaking model decides (the card's groupDirectReply: true, v0.8.15.168). Right after Active Context. -->
+                                <div id="character-group-aux-decides-block" class="checkbox-block">
+                                    <label id="character-group-aux-decides-field" class="checkbox-label"><input id="character-group-aux-decides" type="checkbox" checked aria-describedby="character-group-aux-decides-note"><span data-i18n="character.groupAuxDecides"></span></label>
+                                    <p id="character-group-aux-decides-note" class="note" data-i18n="character.groupAuxDecidesHint"></p>
+                                </div>
+                                <!-- v0.8.13.22: next to Active Context (it shows them on avatar hover in Akane Chat; v0.8.15.16: not for an AI). -->
+                                <div id="character-active-context-hover-block" class="checkbox-block">
+                                    <label id="character-active-context-hover-field" class="checkbox-label"><input id="character-active-context-hover" type="checkbox" aria-describedby="character-active-context-hover-note"><span data-i18n="character.activeContextHover"></span></label>
+                                    <p id="character-active-context-hover-note" class="note" data-i18n="character.activeContextHoverHint"></p>
+                                </div>
+                                <!-- v0.8.10.21: each memory layer is its title line, then its description, then (for Short-term memory) the input. -->
+                                <div id="character-live-messages-field" class="field-block">
+                                    <div class="memory-title-row">
+                                        <span class="checkbox-label always-on-label"><input id="character-live-messages-always" type="checkbox" checked disabled><label for="character-live-messages" data-i18n="character.liveMessages"></label></span>
+                                    </div>
+                                    <p id="character-live-messages-note" class="note" data-i18n="character.liveMessagesHint"></p>
+                                    <input id="character-live-messages" type="number" min="0" max="64" value="24" aria-describedby="character-live-messages-note">
+                                </div>
+                                <p id="character-ai-cognition-note" class="note" hidden data-i18n="character.aiActiveContextHint"></p>
+                                <!-- v0.8.15.13: the first RAG documents (AI and Synthetic only); the editors manage them later.
+                                     v0.8.19.216: inside Cognition / Memory, where the editor has them; shown with [Auto] checked too (auto-kept). -->
+                                <div id="character-rag-block" class="field-block auto-kept" hidden>
+                                    <div class="rag-title-row"><strong data-i18n="rag.title"></strong><button id="character-rag-add" type="button" class="ghost-button" data-i18n="rag.add"></button><input id="character-rag-file" type="file" accept=".md,.txt,.pdf,text/markdown,text/plain,application/pdf" hidden></div>
+                                    <p class="note" data-i18n="rag.hint"></p>
+                                    <div id="character-rag-list" class="rag-list"></div>
+                                    <p id="character-rag-usage" class="note"></p>
+                                    <p id="character-rag-message" class="note" role="status" hidden></p>
+                                </div>
+                                <div id="character-episodic-memory-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label id="character-episodic-memory-field" class="checkbox-label"><input id="character-episodic-memory" type="checkbox"><span data-i18n="character.episodicMemory"></span></label>
+                                    </div>
+                                    <p id="character-episodic-memory-note" class="note" data-i18n="character.episodicMemoryHint"></p>
+                                </div>
+                    <!-- v0.8.22.100 (T46, Q49-B): not built yet: in its place of the list, greyed and not to be operated -->
+                    <div id="character-procedural-memory-block" class="checkbox-block not-yet-built" aria-disabled="true">
+                        <div class="memory-title-row"><label class="checkbox-label"><input type="checkbox" disabled><span data-i18n="character.proceduralMemory"></span></label></div>
+                        <p class="form-note note-keep" data-i18n="character.proceduralMemoryHint"></p>
+                    </div>
+                                <div id="character-long-memory-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label id="character-long-memory-field" class="checkbox-label"><input id="character-long-memory" type="checkbox"><span data-i18n="character.longMemory"></span></label>
+                                    </div>
+                                    <p id="character-long-memory-note" class="note" data-i18n="character.longMemoryHint"></p>
+                                    <!-- v0.8.19.0 (no pull-down; BM25 is always used beside the Embedding models): v0.8.15.142's choice of how BM25 is used is gone. -->
+                                    <!-- v0.8.19.233 (stage 4a of the redesign): how far associations go along the map of concepts when the Character tries to remember. -->
+                                    <div id="character-association-depth-field" class="field-block recall-avoidance">
+                                        <label for="character-association-depth" data-i18n="character.associationDepth"></label>
+                                        <p id="character-association-depth-note" class="note" data-i18n="character.associationDepthHint"></p>
+                                        <input id="character-association-depth" type="number" min="0" max="1" step="0.05" value="0.5" aria-describedby="character-association-depth-note">
+                                    </div>
+                                    <!-- v0.8.19.231 (stage 3b of the redesign): how hard an inconvenient memory is to recall (each 0-1; not told to the Character). -->
+                                    <div id="character-recall-avoidance-field" class="field-block recall-avoidance">
+                                        <strong data-i18n="character.recallAvoidance"></strong>
+                                        <p class="note" data-i18n="character.recallAvoidanceHint"></p>
+                                        <div class="recall-avoidance-grid">
+                                            <label for="character-recall-avoid-self-image" data-i18n="character.recallAvoidSelfImage"></label><input id="character-recall-avoid-self-image" type="number" min="0" max="1" step="0.05" value="0.5">
+                                            <label for="character-recall-avoid-values" data-i18n="character.recallAvoidValues"></label><input id="character-recall-avoid-values" type="number" min="0" max="1" step="0.05" value="0.5">
+                                            <label for="character-recall-avoid-beliefs" data-i18n="character.recallAvoidBeliefs"></label><input id="character-recall-avoid-beliefs" type="number" min="0" max="1" step="0.05" value="0.5">
+                                            <label for="character-recall-avoid-pain" data-i18n="character.recallAvoidPain"></label><input id="character-recall-avoid-pain" type="number" min="0" max="1" step="0.05" value="0.5">
+                                            <label for="character-recall-avoid-shame" data-i18n="character.recallAvoidShame"></label><input id="character-recall-avoid-shame" type="number" min="0" max="1" step="0.05" value="0.5">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- v0.8.22.100 (T46, Q48-A): Autonomous Research and its settings, then Semantic Knowledge, at their numbers in the attachment (9, 10),
+                                 after Long-term Memory (from v0.8.18.10 to 0.8.22.99 they came after the external memory). -->
+                            <div id="character-research-stack" class="settings-stack">
+                                <label id="character-research-enabled-field" class="checkbox-label"><input id="character-research-enabled" type="checkbox"><span data-i18n="character.researchEnabled"></span></label>
+                                <!-- v0.8.10.20: the research settings are shown only while research is on (hidden ones keep their values).
+                                     v0.8.15.18: indented by a checkbox and one character, under the switch. -->
+                                <div id="character-research-settings" class="research-settings">
+                                <div id="character-research-threshold-field" class="field-block">
+                                    <label for="character-research-threshold" data-i18n="character.researchThreshold"></label>
+                                    <p id="character-research-threshold-note" class="note" data-i18n="character.researchThresholdHint"></p>
+                                    <input id="character-research-threshold" type="number" min="0" max="1" step="0.05" value="0.5" aria-describedby="character-research-threshold-note">
+                                </div>
+                                <!-- v0.8.19.229 (stage 2 of the redesign): the research temperament, each 0-1 -->
+                                <div id="character-counter-evidence-field" class="field-block">
+                                    <label for="character-counter-evidence" data-i18n="character.counterEvidenceSeeking"></label>
+                                    <p id="character-counter-evidence-note" class="note" data-i18n="character.counterEvidenceSeekingHint"></p>
+                                    <input id="character-counter-evidence" type="number" min="0" max="1" step="0.05" value="0.5" aria-describedby="character-counter-evidence-note">
+                                </div>
+                                <div id="character-curiosity-breadth-field" class="field-block">
+                                    <label for="character-curiosity-breadth" data-i18n="character.curiosityBreadth"></label>
+                                    <p id="character-curiosity-breadth-note" class="note" data-i18n="character.curiosityBreadthHint"></p>
+                                    <input id="character-curiosity-breadth" type="number" min="0" max="1" step="0.05" value="0.5" aria-describedby="character-curiosity-breadth-note">
+                                </div>
+                                <!-- v0.8.11.4: the gap between autonomous research stretches (v0.8.13.39; minutes, 1-120, default 30). -->
+                                <div id="character-research-interval-field" class="field-block">
+                                    <label for="character-research-interval" data-i18n="character.researchInterval"></label>
+                                    <p id="character-research-interval-note" class="note" data-i18n="character.researchIntervalHint"></p>
+                                    <input id="character-research-interval" type="number" min="1" max="120" step="1" value="30" aria-describedby="character-research-interval-note">
+                                </div>
+                                <div id="character-research-schedule-field" class="field-block research-schedule">
+                                    <label id="character-research-hours-title" data-i18n="character.researchHours"></label>
+                                    <p id="character-research-schedule-note" class="note" data-i18n="character.researchScheduleHint"></p>
+                                    <p id="character-research-all-day-note" class="note" hidden data-i18n="character.researchAllDayHint"></p>
+                                    <input id="character-research-start-time" type="time" step="60" value="08:00" data-i18n-aria-label="character.researchStartTime" aria-describedby="character-research-schedule-note">
+                                    <input id="character-research-end-time" type="time" step="60" value="21:00" data-i18n-aria-label="character.researchEndTime" aria-describedby="character-research-schedule-note">
+                                </div>
+                                </div>
+                                <!-- v0.8.15.18: Semantic knowledge is called Research results and follows the research switch (and its
+                                     settings while they are shown), with its own switch (fewer API calls). -->
+                                <div id="character-semantic-knowledge-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label id="character-semantic-knowledge-field" class="checkbox-label"><input id="character-semantic-knowledge" type="checkbox" checked aria-describedby="character-semantic-knowledge-note"><span data-i18n="character.semanticKnowledge"></span></label>
+                                    </div>
+                                    <p id="character-semantic-knowledge-note" class="note" data-i18n="character.semanticKnowledgeHint"></p>
+                                </div>
+                                <div id="character-jsonl-direct-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label id="character-jsonl-direct-field" class="checkbox-label"><input id="character-jsonl-direct" type="checkbox" checked><span data-i18n="character.jsonlDirect"></span></label>
+                                    </div>
+                                    <p id="character-jsonl-note" class="note" data-i18n="character.jsonlNote"></p>
+                                </div>
+                                <!-- v0.8.22.100 (T46, Q49-B): not built yet: in its place of the list, greyed and not to be operated -->
+                                <div id="character-memory-decay-block" class="checkbox-block not-yet-built" aria-disabled="true">
+                                    <div class="memory-title-row"><label class="checkbox-label"><input type="checkbox" disabled><span data-i18n="character.memoryDecay"></span></label></div>
+                                    <p class="form-note note-keep" data-i18n="character.memoryDecayHint"></p>
+                                </div>
+                                <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked><span data-i18n="character.webSearch"></span></label>
+                                <!-- v0.8.19.130: the AI models it consults (Deliberation partners), chosen when it is added too (consult-models.js, as in
+                                     Heaven's Door's editor). Whether its inner talk is shown is set in [Read and write memories] only: that box is never shown here. -->
+                                <div id="character-consult-field" class="field-block">
+                                    <details id="character-consult-details" class="consult-details"><!-- v0.8.19.132: a fold; [+] adds a row (consult-models.js) -->
+                                        <summary><span data-i18n="character.consultModels"></span><span id="character-consult-count" class="consult-count"></span></summary>
+                                        <p class="note hint-note" data-i18n="character.consultModelsHint"></p>
+                                        <div id="character-consult-models" class="consult-models"></div>
+                                        <button id="character-consult-add" type="button" class="small-button consult-add" data-i18n-title="character.consultAdd" data-i18n-aria-label="character.consultAdd">＋</button>
+                                    </details>
+                                    <input id="character-consult-show-inner-talk" type="checkbox" hidden>
+                                </div>
+                            </div>
+                        </details>
+                    </section>
+                    <section id="character-other-section" class="settings-section">
+                        <details id="character-other-details" class="settings-details">
+                            <summary data-i18n="character.detailsTitle"></summary>
+                            <!-- v0.8.13.25: typing speed reads like the personality / first_mes fields (title, description, input). -->
+                            <div id="character-typing-speed-field" class="field-block">
+                                <label for="character-typing-speed" id="character-typing-speed-title" data-i18n="character.typingSpeed"></label>
+                                <p id="character-typing-speed-note" class="note" data-i18n="character.typingSpeedHint"></p>
+                                <input id="character-typing-speed" type="number" min="0" max="1" step="0.05" value="0.1" aria-describedby="character-typing-speed-note">
+                            </div>
+                            <!-- v0.8.15.167: the body / reproductive settings of the new Character (new-character-settings.ts normalizeReproductive),
+                                 back after v0.8.13.61. Shown only when IC-Source's config/features.json has reproductiveLifecycle true (the new
+                                 Character inherits it) and the type has a body, with a birth date 18 or more years ago (nothing here turns it on). -->
+                            <section id="character-reproductive-section" class="settings-subsection" hidden>
+                                <strong data-i18n="character.reproductiveTitle"></strong>
+                                <p class="note" data-i18n="character.reproductiveHintNew"></p>
+                                <p id="character-reproductive-artificial-note" class="note" data-i18n="character.reproductiveArtificialHint" hidden></p>
+                                <div class="form-grid identity-grid">
+                                    <label id="character-reproductive-female-stage-field" hidden><span data-i18n="character.reproductiveFemaleStage"></span>
+                                        <select id="character-reproductive-female-stage">
+                                            <option value="" data-i18n="character.reproductiveStageUnset"></option>
+                                            <option value="pre_menarche" data-i18n="character.reproductiveStagePreMenarche"></option>
+                                            <option value="reproductive" data-i18n="character.reproductiveStageReproductive"></option>
+                                            <option value="post_menopause" data-i18n="character.reproductiveStagePostMenopause"></option>
+                                        </select>
+                                    </label>
+                                    <label id="character-reproductive-male-stage-field" hidden><span data-i18n="character.reproductiveMaleStage"></span>
+                                        <select id="character-reproductive-male-stage">
+                                            <option value="" data-i18n="character.reproductiveStageUnset"></option>
+                                            <option value="pre_spermarche" data-i18n="character.reproductiveStagePreSpermarche"></option>
+                                            <option value="post_spermarche" data-i18n="character.reproductiveStagePostSpermarche"></option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <label id="character-reproductive-adult-pre-menarche-field" class="checkbox-label" hidden><input id="character-reproductive-adult-pre-menarche" type="checkbox"><span data-i18n="character.reproductiveAdultPreMenarche"></span></label>
+                                <div id="character-reproductive-cycle-block" class="checkbox-block" hidden>
+                                    <label class="checkbox-label"><input id="character-reproductive-cycle-enabled" type="checkbox"><span data-i18n="character.reproductiveCycleEnabled"></span></label>
+                                    <div class="form-grid identity-grid">
+                                        <label><span data-i18n="character.reproductiveCycleBaseline"></span><input id="character-reproductive-cycle-baseline" type="date"></label>
+                                        <label><span data-i18n="character.reproductiveCycleDays"></span><input id="character-reproductive-cycle-days" type="number" min="15" max="90" step="1" value="28"></label>
+                                    </div>
+                                </div>
+                                <div id="character-reproductive-pregnancy-block" class="checkbox-block" hidden>
+                                    <label class="checkbox-label"><input id="character-reproductive-pregnancy-active" type="checkbox"><span data-i18n="character.reproductivePregnancyActive"></span></label>
+                                    <div class="form-grid identity-grid">
+                                        <label><span data-i18n="character.reproductivePregnancyStartedOn"></span><input id="character-reproductive-pregnancy-started" type="date"></label>
+                                        <label><span data-i18n="character.reproductivePregnancyDuration"></span><input id="character-reproductive-pregnancy-duration" type="number" min="1" max="500" step="1" value="280"></label>
+                                    </div>
+                                </div>
+                                <div id="character-reproductive-menopause-block" class="checkbox-block" hidden>
+                                    <label class="checkbox-label"><input id="character-reproductive-menopause-enabled" type="checkbox"><span data-i18n="character.reproductiveMenopauseEnabled"></span></label>
+                                    <div class="form-grid identity-grid">
+                                        <label><span data-i18n="character.reproductiveMenopauseStartedOn"></span><input id="character-reproductive-menopause-started" type="date"></label>
+                                        <label><span data-i18n="character.reproductiveMenopauseEndsOn"></span><input id="character-reproductive-menopause-ends" type="date"></label>
+                                    </div>
+                                </div>
+                            </section>
+                            <label><span data-i18n="character.personalityLabel"></span><textarea id="character-personality" rows="3"></textarea></label>
+                            <!-- v0.8.19.227: the card's values (its core), one a line -->
+                            <div id="character-values-field" class="field-block">
+                                <label for="character-values" data-i18n="character.valuesLabel"></label>
+                                <p id="character-values-note" class="note" data-i18n="character.valuesHint"></p>
+                                <textarea id="character-values" rows="3" aria-describedby="character-values-note"></textarea>
+                            </div>
+                            <div id="character-first-mes-field" class="field-block">
+                                <label for="character-first-mes" data-i18n="character.firstMesLabel"></label>
+                                <p id="character-first-mes-note" class="note" data-i18n="character.firstMesHint"></p>
+                                <textarea id="character-first-mes" rows="3" aria-describedby="character-first-mes-note"></textarea>
+                            </div>
+                            <section id="character-card-instructions-section" class="settings-subsection">
+                                <p class="note" data-i18n="character.cardInstructionsHint"></p>
+                                <!-- v0.8.10.19: a checked option shows its text, editable (prefilled from a loaded card); it is written into the new card. -->
+                                <label class="checkbox-label"><input id="character-card-system-prompt" type="checkbox"><span id="character-card-system-prompt-label" data-i18n="character.cardSystemPrompt"></span></label>
+                                <textarea id="character-card-system-prompt-text" rows="4" spellcheck="false" hidden aria-labelledby="character-card-system-prompt-label"></textarea>
+                                <label class="checkbox-label"><input id="character-card-post-history" type="checkbox"><span id="character-card-post-history-label" data-i18n="character.cardPostHistoryInstructions"></span></label>
+                                <textarea id="character-card-post-history-text" rows="4" spellcheck="false" hidden aria-labelledby="character-card-post-history-label"></textarea>
+                            </section>
+                        </details>
+                    </section>
+                    <div id="progress" class="banner" hidden aria-live="polite"></div>
+                    <div id="form-message" class="banner error" hidden></div>
+                    <div class="form-actions"><button type="button" class="ghost-button" data-create-cancel data-i18n="common.cancel"></button><button id="create-submit" type="submit" class="primary-button" data-i18n="form.create"></button></div>
+                </form>
+            </section>
+        </div>
+    </section>
+    <section id="shutdown-screen" class="screen shutdown-screen" aria-live="polite">
+        <div class="shutdown-page">
+            <h1 id="shutdown-screen-title" data-i18n="shutdown.progressTitle"></h1>
+            <p id="shutdown-screen-message" data-i18n="shutdown.progressMessage"></p>
+        </div>
+    </section>
+</main>
+
+<dialog id="venue-dialog" class="editor-dialog"><form id="venue-form" class="editor-form"><h2 id="venue-dialog-title"></h2>
+  <label><span data-i18n="venues.url"></span><input id="venue-url" type="url" required maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://misskey.example.net"></label>
+  <p class="form-note" data-i18n="venues.urlHint"></p>
+  <label><span data-i18n="venues.token"></span><input id="venue-token" type="password" autocomplete="new-password" maxlength="4096" spellcheck="false"></label>
+  <p id="venue-token-saved" class="form-note" hidden></p>
+  <p class="form-note" data-i18n="venues.tokenHint"></p>
+  <!-- v0.8.15.169: who may write here, and the Synthetic's line (venue-write-policy.ts). -->
+  <label class="checkbox-label"><input id="venue-domestic-japan" type="checkbox"><span data-i18n="venues.domesticJapan"></span></label>
+  <p class="form-note" data-i18n="venues.domesticJapanHint"></p>
+  <label><span data-i18n="venues.syntheticNotice"></span><input id="venue-synthetic-notice" type="text" autocomplete="off"></label>
+  <p id="venue-synthetic-notice-default" class="form-note"></p>
+  <p class="form-note" data-i18n="venues.syntheticNoticeHint"></p>
+  <div id="venue-check-result" class="venue-check" role="status" aria-live="polite" hidden></div>
+  <div class="dialog-actions"><button id="venue-clear" type="button" class="ghost-button danger" data-i18n="venues.clear"></button><span class="dialog-action-spacer"></span><button id="venue-check" type="button" class="small-button" data-i18n="venues.check"></button><button id="venue-cancel" type="button" class="ghost-button" data-i18n="common.cancel"></button><button id="venue-save" type="submit" class="small-button primary" data-i18n="common.save"></button></div>
+</form></dialog>
+
+<script type="module" src="/create/app.js"></script>
+</body>
+</html>

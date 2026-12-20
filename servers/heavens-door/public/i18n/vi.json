@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "Đang khởi động…",
+    "screenClose": "Đóng",
+    "chat": "Trò chuyện",
+    "chatTitle": "Quay lại Akane Chat",
+    "menu": "Menu",
+    "characters": "Nhân vật",
+    "create": "+ Tạo",
+    "settingsTitle": "Cài đặt",
+    "savedAwake": "Đã lưu cài đặt của {name}. Nhân vật đã áp dụng ngay trong khi vẫn thức.",
+    "savedAsleep": "Đã lưu cài đặt của {name}. Cài đặt được dùng từ lần khởi động tiếp theo của nhân vật.",
+    "notFound": "Không tìm thấy nhân vật {id}.",
+    "closeTab": "Hãy đóng tab này."
+  },
+  "character": {
+    "memoryEdit": "Sửa",
+    "typeHumanHint": "Có thể đổi qua lại giữa Nam, Nữ, 🌈, và điện não hóa từ Nam, Nữ hoặc 🌈.",
+    "memoryView": "Xem",
+    "addCharacterName": "Thêm nhân vật",
+    "typeUnspecifiedHint": "Loại “Chưa đặt” có thể đặt một lần thành Nam, Nữ hoặc 🌈. Sau khi đặt thì không thể trở lại “Chưa đặt”.",
+    "typeAiHint": "AI có thể đổi sang Synthetic (người máy android) một lần. Sau khi đổi thì không thể trở lại AI.",
+    "typeProstheticHint": "Prosthetic có thể đổi sang Synthetic (người máy android) một lần. Sau khi đổi thì không thể trở lại Prosthetic. Bản ghi điện não hóa và giới tính trước khi điện não hóa được giữ lại như lý lịch."
+  },
+  "memorySettle": {
+    "button": "Củng cố ký ức",
+    "counting": "Đang đếm các ký ức và hình ảnh chưa có vectơ…",
+    "progress": "{done}/{total}",
+    "done": "Đã củng cố {done}/{total}.",
+    "partly": "Đã củng cố {done}/{total}. Những mục không tạo được đã ghi vào nhật ký và vẫn chưa có vectơ (sẽ được tạo khi bạn nhấn [Củng cố ký ức] lần sau hoặc khi nhân vật tạo vectơ lần tới).",
+    "nothing": "Mọi ký ức và hình ảnh đều đã có vectơ.",
+    "failed": "Không thể củng cố ký ức: {message}"
+  },
+  "status": {
+    "cardLoading": "Đang đọc thẻ nhân vật (PNG)…",
+    "cardLoadFailed": "Không đọc được nội dung thẻ nhân vật: {message}"
+  },
+  "confirm": {
+    "typeChange": "Đổi loại của nhân vật này?",
+    "cyberize": "Nhân vật gặp tai nạn giao thông và phải phẫu thuật điện não hóa khẩn cấp. Điện não hóa thì không thể quay lại (không bao giờ trở lại loại Human được nữa). Giới tính trước khi điện não hóa sẽ là giới tính hiện tại. Tiếp tục?",
+    "typeSet": "Đặt loại thành “{type}”? Sau khi đặt thì không thể trở lại “Chưa đặt”.",
+    "aiToSynthetic": "Đổi nhân vật này từ AI sang Synthetic (người máy android). Không thể trở lại AI. Tiếp tục?",
+    "prostheticToSynthetic": "Đổi nhân vật này từ Prosthetic sang Synthetic (người máy android). Không thể trở lại Prosthetic. Bản ghi điện não hóa và giới tính trước khi điện não hóa được giữ lại như lý lịch. Tiếp tục?"
+  },
+  "migration": {
+    "blocked": "Không thể thao tác trong khi đang di chuyển dữ liệu. Cho đến khi việc di chuyển từ SillyTavern (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
+  },
+  "process": {
+    "state": {
+      "running": "Đang chạy",
+      "stopped": "Đã dừng",
+      "waking": "Đang thức dậy…",
+      "stopping": "Đang đóng thành sách…"
+    },
+    "book": "Đóng thành sách",
+    "memoryReadWrite": "Đọc và ghi ký ức",
+    "wake": "Đánh thức",
+    "booking": "Đang đóng {name} thành sách…",
+    "booked": "Đã đóng {name} thành sách. Có thể đọc và ghi.",
+    "bookFailed": "Không đóng được {name} thành sách: {message}",
+    "waking": "Đang đánh thức {name}…",
+    "woke": "{name} đã thức dậy.",
+    "wakeTimeout": "Không xác nhận được {name} đã thức dậy. Hãy xem nhật ký: {path}",
+    "wakeFailed": "Không đánh thức được {name}: {message}",
+    "reviveConfirm": "Đưa nhân vật đã bị BAN trở lại?",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "Đang đưa {name} trở lại…",
+    "revived": "Đã đưa {name} trở lại.",
+    "reviveFormerGroups": "Nhân vật không quay lại các nhóm đã ở trước khi bị BAN ({groups}). Nếu cần, hãy thêm lại vào nhóm trong cài đặt của Chat.",
+    "reviveNotStarted": "Tuy nhiên không khởi động được: {message}",
+    "reviveFailed": "Không đưa được {name} trở lại: {message}",
+    "reviveChatDown": "Không kết nối được Chat. Hãy khởi động Chat rồi thử lại.",
+    "editRunning": "Không thể sửa nhân vật đang chạy. Hãy nhấn “Đóng thành sách” trước.",
+    "styleLabel": "Khi dừng",
+    "styleBook": "Đóng thành sách",
+    "styleMaintenance": "Bảo trì",
+    "maintenance": {
+      "state": {
+        "running": "Đang chạy",
+        "stopped": "Đang bảo trì",
+        "waking": "Đang khởi động lại…",
+        "stopping": "Đang chuẩn bị bảo trì…"
+      },
+      "book": "Bảo trì",
+      "wake": "Khởi động lại",
+      "booking": "{name} đang chuẩn bị bảo trì…",
+      "booked": "{name} đang được bảo trì. Có thể đọc và ghi.",
+      "waking": "Đang khởi động lại {name}…",
+      "woke": "{name} đã khởi động lại.",
+      "wakeTimeout": "Không xác nhận được {name} đã khởi động lại. Hãy xem nhật ký: {path}",
+      "editRunning": "Không thể sửa nhân vật đang chạy. Hãy nhấn “Bảo trì” trước.",
+      "announced": "Đã để lại một lời nhắn trong “{chat}”.",
+      "notAnnounced": "Không để lại được lời nhắn: {reason}"
+    }
+  },
+  "fork": {
+    "open": "Phân nhánh",
+    "title": "Phân nhánh {name}",
+    "hint": "Sao chép nội dung đã lưu để tạo một nhân vật mới. Ký ức trước khi phân nhánh là quá khứ chung của cả hai; sau khi phân nhánh, mỗi bên sống riêng. Có cho nhân vật gốc biết về việc phân nhánh hay không là tùy USER.",
+    "newId": "ID mới (tự động)",
+    "name": "Tên của nhân vật mới",
+    "producer": "Nhà sản xuất: {user} (USER đang chọn trong Akane Chat)",
+    "consent": {
+      "none": "Cần sự đồng ý của nhà sản xuất ({producer}) của {name}.",
+      "pending": "Đang chờ {producer} đồng ý. Trong Akane Chat, hãy chuyển USER sang {producer} và nhấn YES trong trò chuyện 1:1 với {name}.",
+      "declined": "{producer} đã từ chối. Có thể yêu cầu lại.",
+      "approved": "{producer} đã đồng ý."
+    },
+    "consentRequest": "Yêu cầu đồng ý",
+    "refresh": "Kiểm tra lại",
+    "run": "Phân nhánh",
+    "nameRequired": "Hãy nhập tên của nhân vật mới.",
+    "working": "Đang phân nhánh…",
+    "saveFirst": "Có thay đổi chưa lưu. Hãy lưu rồi mới phân nhánh.",
+    "done": "Đã phân nhánh thành {name} ({id}). Nhân vật sẽ hiện trong các trò chuyện 1:1 của {user}.",
+    "doneNotStarted": "Đã phân nhánh thành {name} ({id}). Không khởi động được, hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
+    "failed": "Không phân nhánh được: {message}",
+    "reason": {
+      "humanForkDisabled": "Không được phép phân nhánh con người (Chưa đặt / Nam / Nữ / 🌈): quyền phân nhánh con người (humanFork trong config/features.json) đang TẮT.",
+      "chatNotRunning": "Akane Chat chưa khởi động nên không thể phân nhánh."
+    }
+  },
+  "memory": {
+    "title": "Ký ức trọn vẹn — {name}",
+    "hint": "Ký ức về trò chuyện 1:1 giữa {name} và nhà sản xuất. Sửa hay xóa chỉ thay đổi ký ức của nhân vật; bản ghi trò chuyện của Akane Chat không thay đổi. Lần đánh thức tới, nhân vật sẽ dựng lại hội thoại trực tiếp, ký ức giai thoại và ký ức dài hạn theo ký ức đã sửa (tự nhận thức tích lũy giữ nguyên).",
+    "search": "Tìm kiếm",
+    "empty": "Không có ký ức nào.",
+    "noMatch": "Không tìm thấy.",
+    "older": "← Cũ hơn",
+    "newer": "Mới hơn →",
+    "edited": "(đã sửa)",
+    "deleteConfirm": "Xóa lời nói này khỏi ký ức của nhân vật? Không thể hoàn tác (bản ghi trò chuyện của Akane Chat vẫn còn).",
+    "attachments": "Tệp đính kèm: {names}",
+    "failed": "Không thay đổi được ký ức trọn vẹn: {message}",
+    "loadFailed": "Không đọc được ký ức trọn vẹn: {message}",
+    "close": "Đóng",
+    "range": "Mục {from}–{to} trên tổng {total}, mới nhất trước",
+    "add": "+ Thêm",
+    "addAfter": "Thêm sau mục này",
+    "speaker": "Người nói",
+    "added": "(đã thêm)",
+    "unspoken": "(đã không nói)",
+    "unspokenWithdrawn": "(đã gõ dở rồi thôi)",
+    "unspokenRefused": "(đã kìm lại lời nói không hợp với bầu không khí)",
+    "unspokenReason": "Lý do: {reason}",
+    "unspokenNoReason": "(không có lý do)",
+    "unspokenAfter": "Sau {said}",
+    "rebuildIndex": "Dựng lại chỉ mục",
+    "rebuildIndexHint": "Dựng lại chỉ mục trò chuyện của nhân vật từ mọi bản ghi (khi chỉ mục bị thiếu, cũ hoặc không khớp).",
+    "rebuildIndexConfirm": "Dựng lại chỉ mục trò chuyện của nhân vật từ mọi bản ghi? Bản thân các bản ghi không thay đổi.",
+    "rebuildIndexDone": "Đã dựng lại chỉ mục từ bản ghi của {count} cuộc trò chuyện.",
+    "inChat": "trong cuộc trò chuyện {chat}"
+  },
+  "conceptMap": {
+    "open": "Bản đồ khái niệm",
+    "title": "Bản đồ khái niệm",
+    "hint": "Các điểm nhân vật tạo lúc 3:00 mỗi đêm, cho biết ký ức nói về điều gì, và mối liên kết giữa những điều đã được nhớ lại cùng nhau (chỉ để xem). Từ trong ra ngoài: giá trị quan, con người, sự vật. Đường càng dày càng mạnh; màu là ý nghĩa đối với nhân vật (xanh dương: tin, chấm xám: nghi ngờ, xanh lá: thích, đỏ: ghét). Chọn một điểm để xem các ký ức gắn với nó.",
+    "empty": "Chưa có bản đồ khái niệm (được tạo lúc 3:00 mỗi đêm).",
+    "failed": "Không đọc được: {message}",
+    "core": "giá trị quan của thẻ nhân vật",
+    "noticed": "Nhận ra trong hội thoại: “{words}”",
+    "standing": "Khi {situation}: {partner} ({count} lần)",
+    "anySituation": "(không rõ tình huống)",
+    "kind": {
+      "thing": "sự vật",
+      "person": "con người",
+      "value": "giá trị quan"
+    },
+    "item": {
+      "episodic": "ký ức",
+      "semantic": "kiến thức",
+      "identity": "tự nhận thức tích lũy"
+    },
+    "meaning": {
+      "believe": "tin",
+      "doubt": "nghi ngờ",
+      "like": "thích",
+      "dislike": "ghét",
+      "none": "không có gì đặc biệt"
+    }
+  },
+  "gestalt": {
+    "open": "Cách nhìn nhận sự việc",
+    "title": "Cách nhìn nhận sự việc",
+    "hint": "Cách nhìn nhận sự việc theo từng tình huống, do nhân vật tạo khi tự nhìn lại lúc 3:00 mỗi đêm (chỉ để xem). Trên: danh sách cách nhìn nhận theo tình huống (mạnh nhất trước). Tình huống là “việc đang diễn ra / vai trò của nhân vật / vị thế của đối phương”. Cách gọi ngắn gọn và lời giải thích là lời của chính nhân vật. Dưới: với mỗi câu trả lời, những cách nhìn nhận nào đã pha trộn vào và theo tỷ lệ nào (mới nhất trước). Cùng một cách nhìn nhận có cùng màu.",
+    "viewsTitle": "Cách nhìn nhận sự việc theo tình huống",
+    "mixesTitle": "Sự thay đổi của việc pha trộn các cách nhìn nhận",
+    "noViews": "Chưa có cách nhìn nhận nào (được tạo lúc 3:00 mỗi đêm từ các câu trả lời trong ngày).",
+    "noMixes": "Chưa có câu trả lời nào có cách nhìn nhận pha trộn vào (các cách nhìn nhận đã thành lời sẽ được pha trộn khi hợp với tình huống).",
+    "unnamed": "(chưa thành lời)",
+    "replies": "{count} lần",
+    "morePoints": "và {count} khác",
+    "column": {
+      "situation": "Tình huống",
+      "name": "Nói ngắn gọn",
+      "description": "Giải thích",
+      "strength": "Độ mạnh",
+      "points": "Những điều cùng hiện lên"
+    },
+    "from": {
+      "now": "tình huống đã nói lúc đó",
+      "before": "tình huống đã đánh giá trước đó"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "Ký ức dài hạn — {name}",
+      "knowledge": "Ký ức nghiên cứu — {name}",
+      "identity": "Tự nhận thức tích lũy — {name}"
+    },
+    "hint": {
+      "long": "Ký ức dài hạn được tạo từ ký ức trọn vẹn nên ở đây chỉ để xem. Muốn sửa, hãy sửa ký ức trọn vẹn.",
+      "knowledge": "Kiến thức nhân vật đã học qua nghiên cứu tự chủ, tệp đính kèm, v.v. Việc sửa và xóa sẽ do chính nhân vật áp dụng vào lần đánh thức tới (nhân vật không được cho biết).",
+      "identity": "Nhận thức về bản thân mà nhân vật hình thành qua các cuộc hội thoại. Những tự nhận thức có độ tin chắc từ 0.82 trở lên và độ trung tâm từ 0.60 trở lên được dùng làm cốt lõi của nhân vật. Việc sửa và xóa sẽ do chính nhân vật áp dụng vào lần đánh thức tới (nhân vật không được cho biết)."
+    },
+    "empty": "Chưa có gì.",
+    "oneToOne": "Trò chuyện 1:1",
+    "chat": "Cuộc trò chuyện: {id}",
+    "importance": "Độ quan trọng {value}",
+    "strength": "Độ mạnh {value}",
+    "inconvenience": "Mức bất lợi: tự nhận thức {selfImage}, giá trị quan {values}, điều mình tin {beliefs}, đau buồn {pain}, xấu hổ {shame}",
+    "status": {
+      "unverified": "Chưa xác minh",
+      "supported": "Có căn cứ",
+      "contradicted": "Có mâu thuẫn",
+      "held": "Tạm gác",
+      "candidate": "Ứng viên",
+      "active": "Cốt lõi",
+      "challenged": "Đang dao động"
+    },
+    "formation": {
+      "gradual": "Hình thành dần dần",
+      "transformative": "Hình thành do sự kiện lớn",
+      "self_reflection": "Hình thành qua tự xét",
+      "user": "USER đã thêm"
+    },
+    "op": {
+      "new": "Hình thành",
+      "reinforce": "Củng cố",
+      "revise": "Sửa đổi",
+      "challenge": "Dao động",
+      "retire": "Đã buông bỏ"
+    },
+    "sources": "Nguồn: {list}",
+    "confidence": "Độ tin chắc",
+    "centrality": "Độ trung tâm",
+    "history": "Lịch sử",
+    "waitingEdit": "Áp dụng khi đánh thức: sửa",
+    "waitingDelete": "Áp dụng khi đánh thức: xóa",
+    "cancelWaiting": "Hủy bỏ",
+    "deleteConfirmKnowledge": "Xóa kiến thức này? Lần đánh thức tới, nhân vật sẽ buông bỏ kiến thức này.",
+    "deleteConfirmIdentity": "Xóa tự nhận thức này? Lần đánh thức tới, nhân vật sẽ buông bỏ tự nhận thức này.",
+    "failed": "Không thay đổi được: {message}",
+    "loadFailed": "Không đọc được: {message}",
+    "waitingAdd": "Áp dụng khi đánh thức: thêm",
+    "knowledgeConfidence": "Độ chắc chắn",
+    "basis": {
+      "primary": "đã xác nhận ở nguồn gốc",
+      "sites": "{count} trang web ủng hộ",
+      "checked": "đã đối chiếu (không có căn cứ)",
+      "unchecked": "đang chờ đối chiếu",
+      "primaryOn": "đã xác nhận ở nguồn gốc ({kind})",
+      "screenDisplay": "nội dung hiển thị của màn hình (không thuộc đối tượng đối chiếu)",
+      "originScreen": "cùng trang đó cũng cho ra nội dung hiển thị của màn hình",
+      "originNoWork": "trang gốc không có nội dung (màn hình tìm kiếm, thư mục hoặc xác nhận)",
+      "firstReading": "lần đọc đầu tiên (không tính là căn cứ)",
+      "notCounted": "không tính {count} lượt ủng hộ"
+    },
+    "pageKind": {
+      "full-text": "toàn văn",
+      "abstract": "tóm tắt",
+      "bibliographic": "trang thư mục",
+      "search": "trang tìm kiếm",
+      "access-check": "màn hình xác nhận",
+      "other": "trang khác",
+      "unknown": "không rõ loại"
+    },
+    "checks": "Bản ghi đối chiếu ({count})",
+    "verdict": {
+      "supports": "ủng hộ",
+      "contradicts": "phản bác",
+      "mentions": "chỉ đề cập",
+      "insufficient": "không đủ căn cứ"
+    },
+    "check": {
+      "primary": "nguồn gốc",
+      "independent": "trang khác",
+      "notRead": "chưa đọc"
+    },
+    "notCounted": {
+      "bibliographic-index": "không tính: trang thư mục",
+      "is-original": "không tính: chính là nguồn gốc",
+      "same-site": "không tính: cùng trang web với nguồn gốc",
+      "cites-original": "không tính: trang này trích dẫn nguồn gốc",
+      "original-cites-it": "không tính: nguồn gốc lấy từ trang này",
+      "reprint-group": "không tính: bản đăng lại của nguồn gốc",
+      "not-independent": "không tính: cùng hệ với nguồn gốc",
+      "same-site-as-checked": "không tính: cùng trang web với trang đã được tính",
+      "reprint-of-checked": "không tính: bản đăng lại của trang đã được tính",
+      "same-lineage-as-original": "không tính: cùng hệ với nguồn gốc đã xác nhận",
+      "first-reading": "không tính: lần đọc đầu tiên",
+      "ai-from-original": "không tính: được viết từ nguồn gốc (AI đánh giá)",
+      "ai-original-from-this": "không tính: nguồn gốc được viết từ trang này (AI đánh giá)",
+      "ai-same-publisher": "không tính: cùng người viết hoặc nơi phát hành (AI đánh giá)",
+      "same-work": "không tính: trang khác của cùng tác phẩm với nguồn gốc",
+      "same-work-as-checked": "không tính: trang khác của cùng tác phẩm với trang đã được tính"
+    },
+    "joinedWith": "đối chiếu với: {page}",
+    "wording": "câu chữ: “{text}”",
+    "writtenOn": {
+      "this": "được viết trên trang này",
+      "original": "được viết trên nguồn gốc",
+      "other": "được viết trên trang đối chiếu"
+    }
+  },
+  "server": {
+    "down": "Máy chủ Heaven's Door đã dừng nên đang được khởi động lại.",
+    "restarted": "Máy chủ Heaven's Door đã dừng và đã được khởi động lại. Hãy kiểm tra trạng thái rồi thao tác lại.",
+    "chatDown": "Máy chủ Heaven's Door đã dừng, nhưng không thể khởi động lại vì Akane Chat cũng đã dừng. Khi khởi động Akane Chat, máy chủ sẽ tự khởi động lại.",
+    "restartFailed": "Không khởi động lại được Heaven's Door: {message}",
+    "restartTimeout": "Đang chờ Heaven's Door khởi động lại nhưng chưa có phản hồi. Vẫn tiếp tục kiểm tra.",
+    "notDone": "Máy chủ Heaven's Door đã dừng nên chưa thực hiện gì."
+  },
+  "rag": {
+    "title": "Tăng cường tìm kiếm (RAG / Lorebook)",
+    "add": "+ Thêm tệp",
+    "hint": "Tài liệu nhân vật này dùng khi trả lời. PDF được đọc vào lần khởi động tiếp theo của nhân vật, bằng chính mô hình AI đọc được PDF của nhân vật (Claude, GPT, Gemini). Tài liệu được đánh dấu “Đưa toàn bộ vào mỗi lần” sẽ được đưa toàn văn vào đầu prompt mỗi lần (bộ nhớ đệm prompt của Claude và GPT có tác dụng); tài liệu không đánh dấu thì chỉ những phần liên quan đến hội thoại được tìm và đưa vào (tìm theo ký tự trùng khớp, và nếu đã chọn mô hình Embedding trong [Cài đặt chi tiết] của mô hình AI thì tìm cả theo ý nghĩa). Tổng các tài liệu đưa vào mỗi lần tối đa bằng 30% ngữ cảnh nhỏ nhất trong số mô hình AI và các mô hình dự phòng. Thiết lập thế giới (Lorebook; .json: World Info của SillyTavern hoặc thiết lập thế giới của thẻ nhân vật) sẽ đưa mục vào khi từ khóa của mục xuất hiện trong các tin nhắn gần nhất, ở mọi cuộc trò chuyện.",
+    "always": "Đưa toàn bộ vào mỗi lần",
+    "view": "Hiện",
+    "remove": "Xóa",
+    "none": "Không có tài liệu nào.",
+    "usage": "Tài liệu đưa vào mỗi lần: khoảng {used} token / giới hạn khoảng {limit} token",
+    "confirmRemove": "Xóa {name}?",
+    "error": {
+      "ragOnlyText": "Chỉ có thể thêm tệp văn bản (.txt), Markdown (.md), PDF (.pdf) và thiết lập thế giới (Lorebook; .json).",
+      "ragTooLarge": "Tổng các tài liệu đưa toàn bộ vào mỗi lần sẽ vượt giới hạn. Hãy bỏ đánh dấu để đưa vào bằng tìm kiếm, hoặc làm tài liệu nhỏ lại.",
+      "ragNotAvailable": "Trên màn hình này, chỉ nhân vật AI và Synthetic mới dùng được RAG (trong Heaven's Door thì loại nào cũng dùng được).",
+      "ragNotFound": "Không có tài liệu đó.",
+      "ragBadMode": "Chỉ định không hợp lệ.",
+      "ragNotPdf": "Tệp này không phải PDF.",
+      "ragNotLorebook": "Tệp JSON này không phải thiết lập thế giới (Lorebook) (không có mục nào).",
+      "ragLorebookMode": "Thiết lập thế giới (Lorebook) là tài liệu được đưa vào theo từ khóa. Không thể đưa toàn bộ vào mỗi lần."
+    },
+    "addedAsSearch": "Nếu đưa toàn bộ {name} vào mỗi lần sẽ vượt giới hạn, nên đã thêm thành tài liệu đưa vào bằng tìm kiếm.",
+    "unread": "PDF · chưa đọc",
+    "unreadNote": "Chưa đọc. Vào lần khởi động tiếp theo, nhân vật sẽ đọc PDF này bằng mô hình AI của mình. Nội dung đã đọc sẽ hiện ở đây sau đó.",
+    "pdfAdded": "Đã thêm {name} thành tài liệu đưa vào bằng tìm kiếm. Nhân vật sẽ đọc bằng mô hình AI vào lần khởi động tiếp theo. Sau khi đọc, cũng có thể đặt thành “Đưa toàn bộ vào mỗi lần”.",
+    "keyword": "Đưa vào theo từ khóa (thiết lập thế giới · Lorebook)",
+    "lorebookAdded": "Đã thêm {name} thành thiết lập thế giới (Lorebook). Khi từ khóa của một mục xuất hiện trong các tin nhắn gần nhất, mục đó được đưa cho nhân vật ở mọi cuộc trò chuyện."
+  },
+  "viewShape": {
+    "gestaltLabel": "Kiểu hiển thị cửa sổ Cách nhìn nhận sự việc",
+    "gestaltList": "Bảng",
+    "gestaltChart": "Biểu đồ",
+    "gestaltChartHint": "Chọn một cách nhìn ở bên trái: màu của nó đậm lên trong biểu đồ bên phải, và bên dưới biểu đồ hiện nó là gì cùng những điều gợi lên theo nó (chỉ để xem). Mỗi cột của biểu đồ là một lần trả lời, cũ nhất ở bên trái.",
+    "chart": "Sự pha trộn các cách nhìn trong mỗi lần trả lời (cũ nhất ở bên trái)",
+    "mapLabel": "Kiểu hiển thị bản đồ khái niệm",
+    "mapRings": "Tất cả trên các vòng",
+    "mapFocus": "Quanh điểm đã chọn",
+    "mapFocusHint": "Chọn một điểm trong danh sách bên trái (theo loại, điểm có nhiều liên kết nhất trước): điểm đó nằm ở giữa và các điểm có đường nối với nó nằm xung quanh (chỉ để xem). Chọn một điểm xung quanh để đưa nó vào giữa. Độ dày và màu của đường giống như trên các vòng.",
+    "search": "Tìm một điểm",
+    "moreLines": "{count} đường nữa"
+  }
+}

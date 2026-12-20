@@ -1,0 +1,365 @@
+{
+  "manage": {
+    "screenWaiting": "啟動中…",
+    "screenClose": "關閉",
+    "chat": "聊天",
+    "chatTitle": "返回 Akane Chat",
+    "menu": "選單",
+    "characters": "角色",
+    "create": "＋建立",
+    "settingsTitle": "設定",
+    "savedAwake": "已儲存 {name} 的設定。角色在醒著的狀態下已套用。",
+    "savedAsleep": "已儲存 {name} 的設定。會從角色下次啟動時開始使用。",
+    "notFound": "找不到角色 {id}。",
+    "closeTab": "請關閉這個分頁。"
+  },
+  "character": {
+    "memoryEdit": "編輯",
+    "typeHumanHint": "可在男、女、🌈 之間變更，以及從男、女、🌈 電腦化。",
+    "memoryView": "檢視",
+    "addCharacterName": "新增角色",
+    "typeUnspecifiedHint": "未設定可以設為男、女、🌈，僅限一次。設定後無法改回未設定。",
+    "typeAiHint": "AI 可以改為 Synthetic（仿生人），僅限一次。改了之後就無法改回 AI。",
+    "typeProstheticHint": "Prosthetic 可以改為 Synthetic（仿生人），僅限一次。改了之後就無法改回 Prosthetic。電腦化的記錄與電腦化前的性別會作為經歷保留。"
+  },
+  "memorySettle": {
+    "button": "記憶鞏固",
+    "counting": "正在統計尚無向量的記憶和圖片…",
+    "progress": "{done}/{total}",
+    "done": "已鞏固 {done}/{total}。",
+    "partly": "已鞏固 {done}/{total}。未能產生的部分已寫入記錄，仍維持無向量狀態（下次按［記憶鞏固］或角色下次產生向量時會產生）。",
+    "nothing": "沒有尚無向量的記憶和圖片。",
+    "failed": "無法鞏固記憶：{message}"
+  },
+  "status": {
+    "cardLoading": "正在讀取角色卡（PNG）…",
+    "cardLoadFailed": "無法讀取角色卡的內文：{message}"
+  },
+  "confirm": {
+    "typeChange": "要變更這個角色的類型嗎？",
+    "cyberize": "角色遭遇交通事故，將接受緊急的電腦化手術。電腦化後無法復原（再也無法回到 Human 的類型）。電腦化前的性別會是目前的性別。確定要繼續嗎？",
+    "typeSet": "要把類型設為「{type}」嗎？設定後無法改回未設定。",
+    "aiToSynthetic": "要把這個角色從 AI 改為 Synthetic（仿生人）嗎？無法改回 AI。",
+    "prostheticToSynthetic": "要把這個角色從 Prosthetic 改為 Synthetic（仿生人）嗎？無法改回 Prosthetic。電腦化的記錄與電腦化前的性別會作為經歷保留。"
+  },
+  "migration": {
+    "blocked": "移轉期間無法操作。在從 SillyTavern 的移轉（D4C）完成或停止之前，無法在這個畫面進行變更。"
+  },
+  "process": {
+    "state": {
+      "running": "運作中",
+      "stopped": "已停止",
+      "waking": "正在醒來…",
+      "stopping": "正在化為書本…"
+    },
+    "book": "化為書本",
+    "memoryReadWrite": "記憶讀寫",
+    "wake": "喚醒",
+    "booking": "正在把 {name} 化為書本…",
+    "booked": "已把 {name} 化為書本。可以讀寫。",
+    "bookFailed": "無法把 {name} 化為書本：{message}",
+    "waking": "正在喚醒 {name}…",
+    "woke": "{name} 醒來了。",
+    "wakeTimeout": "無法確認 {name} 已醒來。請查看日誌：{path}",
+    "wakeFailed": "無法喚醒 {name}：{message}",
+    "reviveConfirm": "要讓被 BAN 的角色復活嗎？",
+    "reviveYes": "YES",
+    "reviveNo": "NO",
+    "reviving": "正在讓 {name} 復活…",
+    "revived": "{name} 已復活。",
+    "reviveFormerGroups": "不會回到 BAN 之前所在的群組（{groups}）。如有需要，請在 Chat 的設定中重新加入群組。",
+    "reviveNotStarted": "但無法啟動：{message}",
+    "reviveFailed": "無法讓 {name} 復活：{message}",
+    "reviveChatDown": "無法連線到 Chat。請啟動 Chat 後再試一次。",
+    "editRunning": "運作中的角色無法編輯。請先按「化為書本」。",
+    "styleLabel": "停止時",
+    "styleBook": "化為書本",
+    "styleMaintenance": "維護",
+    "maintenance": {
+      "state": {
+        "running": "運作中",
+        "stopped": "維護中",
+        "waking": "重新啟動中…",
+        "stopping": "正在準備維護…"
+      },
+      "book": "維護",
+      "wake": "重新啟動",
+      "booking": "{name} 正在準備維護…",
+      "booked": "{name} 正在維護中。可以讀寫。",
+      "waking": "正在重新啟動 {name}…",
+      "woke": "{name} 已重新啟動。",
+      "wakeTimeout": "無法確認 {name} 已重新啟動。請查看日誌：{path}",
+      "editRunning": "運作中的角色無法編輯。請先按「維護」。",
+      "announced": "已在「{chat}」留下一句話。",
+      "notAnnounced": "無法留下一句話：{reason}"
+    }
+  },
+  "fork": {
+    "open": "分叉",
+    "title": "分叉{name}",
+    "hint": "複製已儲存的內容，建立新的角色。分叉前的記憶由兩者共有，作為各自的過去；分叉後各自分別度過。要不要把分叉的事告訴原本的角色，交由 USER 決定。",
+    "newId": "新的 ID（自動）",
+    "name": "新角色的名稱",
+    "producer": "製作人：{user}（Akane Chat 中選擇的 USER）",
+    "consent": {
+      "none": "需要{name}的製作人（{producer}）同意。",
+      "pending": "正在等待{producer}同意。請在 Akane Chat 把 USER 切換為{producer}，在{name}的 1 對 1 聊天中按下 YES。",
+      "declined": "{producer}拒絕了。可以再請求一次。",
+      "approved": "{producer}已同意。"
+    },
+    "consentRequest": "請求同意",
+    "refresh": "重新確認",
+    "run": "分叉",
+    "nameRequired": "請輸入新角色的名稱。",
+    "working": "正在分叉…",
+    "saveFirst": "有尚未儲存的變更。請先儲存再分叉。",
+    "done": "已分叉為{name}（{id}）。會顯示在{user}的 1 對 1 聊天中。",
+    "doneNotStarted": "已分叉為{name}（{id}）。由於無法啟動，請用 independent-characters\\{id}\\start.cmd 啟動。",
+    "failed": "無法分叉：{message}",
+    "reason": {
+      "humanForkDisabled": "不允許分叉人類（未設定、男、女、🌈）。人類分叉的許可（config/features.json 的 humanFork）為關閉。",
+      "chatNotRunning": "Akane Chat 尚未啟動，因此無法分叉。"
+    }
+  },
+  "memory": {
+    "title": "完整記憶 — {name}",
+    "hint": "這是{name}與製作人的 1 對 1 聊天的記憶。改寫或刪除只會改變角色的記憶，Akane Chat 的聊天記錄不會改變。下次喚醒時，角色會配合改寫後的記憶，重新建立即時對話、情節記憶與長期記憶（習得自我認同維持不變）。",
+    "search": "搜尋",
+    "empty": "沒有記憶。",
+    "noMatch": "找不到。",
+    "older": "← 較舊",
+    "newer": "較新 →",
+    "edited": "（已改寫）",
+    "deleteConfirm": "要從角色的記憶中刪除這則發言嗎？無法復原（Akane Chat 的聊天記錄會保留）。",
+    "attachments": "附件：{names}",
+    "failed": "無法變更完整記憶：{message}",
+    "loadFailed": "無法讀取完整記憶：{message}",
+    "close": "關閉",
+    "range": "共 {total} 筆，從最新算起第 {from}～{to} 筆",
+    "add": "＋新增",
+    "addAfter": "在這之後新增",
+    "speaker": "發言者",
+    "added": "（已新增）",
+    "unspoken": "（沒有發言）",
+    "unspokenWithdrawn": "（打到一半就放棄了）",
+    "unspokenRefused": "（忍住了不合時宜的發言）",
+    "unspokenReason": "理由：{reason}",
+    "unspokenNoReason": "（沒有理由）",
+    "unspokenAfter": "在 {said} 之後",
+    "rebuildIndex": "重建索引",
+    "rebuildIndexHint": "根據所有記錄，重新建立角色的聊天索引（索引不存在、過舊或不一致時）。",
+    "rebuildIndexConfirm": "要根據所有記錄重新建立角色的聊天索引嗎？記錄本身不會改變。",
+    "rebuildIndexDone": "已根據 {count} 筆聊天記錄重建索引。",
+    "inChat": "在聊天 {chat} 中"
+  },
+  "conceptMap": {
+    "open": "概念地圖",
+    "title": "概念地圖",
+    "hint": "角色每晚 3:00 建立的圖：表示記憶是關於什麼的點，以及一起想起的事物之間的連結（僅供檢視）。由內而外依序是價值觀、人、事物。線越粗代表越強，顏色代表對角色的意義（藍：相信，灰色虛線：懷疑，綠：喜歡，紅：討厭）。選擇一個點，就會顯示連結在上面的記憶。",
+    "empty": "還沒有概念地圖（每晚 3:00 建立）。",
+    "failed": "無法讀取：{message}",
+    "core": "角色卡的價值觀",
+    "noticed": "在對話中注意到的：「{words}」",
+    "standing": "{situation} 時：{partner}（{count} 次）",
+    "anySituation": "（場面不明）",
+    "kind": {
+      "thing": "事物",
+      "person": "人",
+      "value": "價值觀"
+    },
+    "item": {
+      "episodic": "記憶",
+      "semantic": "知識",
+      "identity": "習得自我認同"
+    },
+    "meaning": {
+      "believe": "相信",
+      "doubt": "懷疑",
+      "like": "喜歡",
+      "dislike": "討厭",
+      "none": "沒有特別"
+    }
+  },
+  "gestalt": {
+    "open": "看待事物的方式",
+    "title": "看待事物的方式",
+    "hint": "角色在每晚 3:00 的回顧中建立的、各種場面中看待事物的方式（僅供檢視）。上方：各場面的看待方式一覽（由強到弱）。場面是「正在進行的事／角色的角色定位／對方的立場」。一句話的概括與說明，都是角色自己的話。下方：每次回覆中，各種看待方式以什麼比例混合（由新到舊）。同一種看待方式使用同一種顏色。",
+    "viewsTitle": "各場面看待事物的方式",
+    "mixesTitle": "看待方式混合的變化",
+    "noViews": "還沒有看待方式（每晚 3:00 會根據當天的回覆建立）。",
+    "noMixes": "還沒有混合了看待方式的回覆（已化為言語的看待方式，在符合場面時才會混入）。",
+    "unnamed": "（尚未化為言語）",
+    "replies": "{count} 次",
+    "morePoints": "其他 {count} 個",
+    "column": {
+      "situation": "場面",
+      "name": "一句話概括",
+      "description": "說明",
+      "strength": "強度",
+      "points": "一起浮現的事物"
+    },
+    "from": {
+      "now": "當時所說的場面",
+      "before": "先前判斷的場面"
+    }
+  },
+  "records": {
+    "title": {
+      "long": "長期記憶 — {name}",
+      "knowledge": "研究記憶 — {name}",
+      "identity": "習得自我認同 — {name}"
+    },
+    "hint": {
+      "long": "長期記憶是由完整記憶產生的，所以這裡只能檢視。要修正時，請編輯完整記憶。",
+      "knowledge": "角色透過自主研究、附件等學到的知識。改寫與刪除會在下次喚醒時由角色自己套用（不會告訴角色）。",
+      "identity": "角色透過對話形成的自我認識。確信度 0.82 以上且中心度 0.60 以上的自我認同，會作為角色的核心使用。改寫與刪除會在下次喚醒時由角色自己套用（不會告訴角色）。"
+    },
+    "empty": "目前還沒有。",
+    "oneToOne": "1 對 1 聊天",
+    "chat": "聊天：{id}",
+    "importance": "重要度 {value}",
+    "strength": "強度 {value}",
+    "inconvenience": "不利程度：自我認同 {selfImage}、價值觀 {values}、相信的事 {beliefs}、痛苦 {pain}、羞恥 {shame}",
+    "status": {
+      "unverified": "未確認",
+      "supported": "有佐證",
+      "contradicted": "有矛盾",
+      "held": "保留",
+      "candidate": "候選",
+      "active": "核心",
+      "challenged": "動搖中"
+    },
+    "formation": {
+      "gradual": "逐漸形成",
+      "transformative": "因重大事件形成",
+      "self_reflection": "經由內省形成",
+      "user": "由 USER 新增"
+    },
+    "op": {
+      "new": "形成",
+      "reinforce": "強化",
+      "revise": "修訂",
+      "challenge": "動搖",
+      "retire": "放下了"
+    },
+    "sources": "出處：{list}",
+    "confidence": "確信度",
+    "centrality": "中心度",
+    "history": "歷程",
+    "waitingEdit": "喚醒時套用：改寫",
+    "waitingDelete": "喚醒時套用：刪除",
+    "cancelWaiting": "取消",
+    "deleteConfirmKnowledge": "要刪除這項知識嗎？下次喚醒時，角色會放下這項知識。",
+    "deleteConfirmIdentity": "要刪除這項自我認同嗎？下次喚醒時，角色會放下這項自我認同。",
+    "failed": "無法變更：{message}",
+    "loadFailed": "無法讀取：{message}",
+    "waitingAdd": "喚醒時套用：新增",
+    "knowledgeConfidence": "可信度",
+    "basis": {
+      "primary": "已在原典確認",
+      "sites": "{count} 個網站支持",
+      "checked": "已對照（無佐證）",
+      "unchecked": "等待對照",
+      "primaryOn": "已在原典確認（{kind}）",
+      "screenDisplay": "畫面上的顯示（不在對照範圍內）",
+      "originScreen": "同一頁面也取得了畫面上的顯示",
+      "originNoWork": "原本的頁面沒有內容（搜尋、書目或確認畫面）",
+      "firstReading": "第一次讀取（不算作佐證）",
+      "notCounted": "{count} 筆支持未計入"
+    },
+    "pageKind": {
+      "full-text": "內文",
+      "abstract": "摘要",
+      "bibliographic": "書目頁面",
+      "search": "搜尋畫面",
+      "access-check": "確認畫面",
+      "other": "其他頁面",
+      "unknown": "類型不明"
+    },
+    "checks": "對照記錄（{count} 筆）",
+    "verdict": {
+      "supports": "支持",
+      "contradicts": "反對",
+      "mentions": "僅提及",
+      "insufficient": "沒有判斷依據"
+    },
+    "check": {
+      "primary": "原典",
+      "independent": "其他網站",
+      "notRead": "未讀取"
+    },
+    "notCounted": {
+      "bibliographic-index": "不計入：書目頁面",
+      "is-original": "不計入：原本的出處本身",
+      "same-site": "不計入：與原本的出處同一網站",
+      "cites-original": "不計入：這個頁面引用了原本的出處",
+      "original-cites-it": "不計入：原本的出處取自這個頁面",
+      "reprint-group": "不計入：原本出處的轉載",
+      "not-independent": "不計入：與原本的出處同一系統",
+      "same-site-as-checked": "不計入：與已計入的頁面同一網站",
+      "reprint-of-checked": "不計入：已計入頁面的轉載",
+      "same-lineage-as-original": "不計入：與已確認的原典同一系統",
+      "first-reading": "不計入：第一次讀取",
+      "ai-from-original": "不計入：根據原本的出處寫成（AI 判斷）",
+      "ai-original-from-this": "不計入：原本的出處是根據這個頁面寫成（AI 判斷）",
+      "ai-same-publisher": "不計入：同一作者、發布來源（AI 判斷）",
+      "same-work": "不計入：與原本的出處同一著作的其他頁面",
+      "same-work-as-checked": "不計入：與已計入頁面同一著作的其他頁面"
+    },
+    "joinedWith": "對象：{page}",
+    "wording": "文字：「{text}」",
+    "writtenOn": {
+      "this": "寫在這個頁面上",
+      "original": "寫在原本的出處上",
+      "other": "寫在對象的頁面上"
+    }
+  },
+  "server": {
+    "down": "Heaven's Door 的伺服器已停止，正在重新啟動。",
+    "restarted": "Heaven's Door 的伺服器曾停止，已重新啟動。請確認狀態後再操作一次。",
+    "chatDown": "Heaven's Door 的伺服器已停止，但 Akane Chat 也已停止，因此無法重新啟動。啟動 Akane Chat 後，會自動重新啟動。",
+    "restartFailed": "無法重新啟動 Heaven's Door：{message}",
+    "restartTimeout": "正在等待 Heaven's Door 重新啟動，但尚未回應。會繼續確認。",
+    "notDone": "Heaven's Door 的伺服器曾停止，因此沒有執行任何操作。"
+  },
+  "rag": {
+    "title": "檢索增強（RAG / Lorebook）",
+    "add": "＋新增檔案",
+    "hint": "這個角色回答時使用的資料。PDF 會在角色下次啟動時，由能讀取 PDF 的角色自己的 AI 模型（Claude、GPT、Gemini）讀取。勾選「每次整份放入」的資料，每次都會把全文放在提示詞的開頭（Claude、GPT 的提示詞快取會生效）；未勾選的資料只會搜尋並放入與對話相關的部分（以文字比對尋找，若在 AI 模型的［進階設定］選了 Embedding 模型，也會依語意尋找）。每次放入的資料合計，最多為 AI 模型與備援模型中最小上下文的 3 成。世界觀設定（Lorebook，.json：SillyTavern 的 World Info 或角色卡中的世界觀設定）會在項目的關鍵字出現在最近的訊息中時，在任何聊天中放入該項目。",
+    "always": "每次整份放入",
+    "view": "顯示",
+    "remove": "刪除",
+    "none": "沒有資料。",
+    "usage": "每次放入的資料：約 {used} 個 token／上限約 {limit} 個 token",
+    "confirmRemove": "要刪除 {name} 嗎？",
+    "error": {
+      "ragOnlyText": "只能新增文字檔（.txt）、Markdown（.md）、PDF（.pdf）與世界觀設定（Lorebook，.json）。",
+      "ragTooLarge": "每次整份放入的資料合計超過上限。請取消勾選改以搜尋放入，或縮小資料。",
+      "ragNotAvailable": "在這個畫面中，只有 AI 與 Synthetic 的角色能使用 RAG（在 Heaven's Door 中任何類型都能使用）。",
+      "ragNotFound": "沒有這份資料。",
+      "ragBadMode": "指定不正確。",
+      "ragNotPdf": "這個檔案不是 PDF。",
+      "ragNotLorebook": "這個 JSON 檔案不是世界觀設定（Lorebook）（沒有項目）。",
+      "ragLorebookMode": "世界觀設定（Lorebook）是依關鍵字放入的資料，無法每次整份放入。"
+    },
+    "addedAsSearch": "{name} 若每次整份放入會超過上限，因此已新增為以搜尋放入的資料。",
+    "unread": "PDF、尚未讀取",
+    "unreadNote": "尚未讀取。角色下次啟動時，會用自己的 AI 模型讀取這個 PDF。讀取的內容之後會顯示在這裡。",
+    "pdfAdded": "已將 {name} 新增為以搜尋放入的資料。角色下次啟動時會用 AI 模型讀取。讀取後也可以改為「每次整份放入」。",
+    "keyword": "依關鍵字放入（世界觀設定、Lorebook）",
+    "lorebookAdded": "已將 {name} 新增為世界觀設定（Lorebook）。項目的關鍵字出現在最近的訊息中時，在任何聊天中都會把該項目交給角色。"
+  },
+  "viewShape": {
+    "gestaltLabel": "看待事物的方式視窗的形式",
+    "gestaltList": "表格",
+    "gestaltChart": "圖表",
+    "gestaltChartHint": "在左側選擇一種看待方式後，右側圖表中它的顏色會變深，圖表下方會顯示它是什麼以及隨之想到的內容（僅供檢視）。圖表的每一根長條是一次回覆，最左邊最舊。",
+    "chart": "每次回覆中看待方式的混合（最左邊最舊）",
+    "mapLabel": "概念地圖的形式",
+    "mapRings": "全部排成環",
+    "mapFocus": "以選取的點為中心",
+    "mapFocusHint": "在左側列表（依種類，連結多的在前）中選擇一個點，該點會位於中心，與它直接相連的點排在周圍（僅供檢視）。點選周圍的點，該點會移到中心。線的粗細和顏色與全部排成環時相同。",
+    "search": "尋找點",
+    "moreLines": "另有 {count} 條"
+  }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yaori Backup</title>
+    <link rel="stylesheet" href="/ui-theme.css">
+    <script src="/ui-theme.js"></script><!-- the light or dark mode before the page is drawn -->
+    <link rel="stylesheet" href="/page.css">
+</head>
+<!-- v0.8.19.114 (the backup's own screen, with a progress bar, at once and on the schedule; a stop names its cause).
+     Served by the Launcher's backup.js while it runs (Heaven's Door is stopped then); GET /status every half second. -->
+<body>
+<main class="backup-app">
+    <h1 data-i18n="title"></h1>
+    <p id="stage" class="backup-stage" role="status" aria-live="polite"></p>
+    <progress id="bar" class="backup-bar" max="1000" value="0"></progress>
+    <p class="backup-amount"><span id="percent"></span> <span id="amount"></span></p>
+    <p id="current" class="backup-current"></p>
+    <p id="elapsed" class="backup-note"></p>
+    <section id="result" class="backup-result" hidden>
+        <p id="result-title" class="backup-result-title"></p>
+        <p id="result-text"></p>
+        <p id="result-detail" class="backup-detail"></p>
+    </section>
+    <p id="restart" class="backup-result-line" hidden></p>
+    <p class="backup-actions"><a id="back" class="backup-back" href="#" hidden data-i18n="back"></a></p>
+    <p id="note" class="backup-note" data-i18n="note"></p>
+</main>
+<script type="module" src="/page.js"></script>
+</body>
+</html>

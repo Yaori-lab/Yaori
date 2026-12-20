@@ -1,0 +1,11 @@
+{
+  "unreadableChatNotice": "[Failure] I can no longer read this chat's record. A system engineer needs to look at it.",
+  "heldBackReason": "I held back a remark that did not fit the moment.",
+  "recallWording": {
+    "personFrame": "Current person frame: name={name}, birth date={birthDate}. Among memories relevant to the current topic, prefer experiences and relationship continuity shared with this person. If the current message explicitly talks about another person, recall memories about that person as usual. Do not reinterpret experiences with another person as experiences of the current input participant.",
+    "identityUncertain": "Person identity is uncertain. The current participant is \"{current}\". There is history with a person of the same display name but a different profile: \"{conflicts}\". Prefer recalling episodes about concrete events, relationships, promises, places and emotional continuity this Character itself shared with the participant. Merely knowing a fact does not establish that the participant is that person.",
+    "additionalPurpose": "Additional recall purpose",
+    "omitted": "Middle of the LongMemory search query omitted",
+    "listSeparator": ", "
+  }
+}

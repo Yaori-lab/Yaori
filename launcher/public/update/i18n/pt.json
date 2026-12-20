@@ -1,0 +1,38 @@
+{
+    "title": "Atualização do Yaori",
+    "note": "Fechar esta tela não interrompe a atualização.",
+    "fromTo": "v{from} → v{to}",
+    "target": "Pasta a atualizar: {target} (para v{to})",
+    "stages": {
+        "starting-page": "Preparando…",
+        "finding": "Verificando a versão mais recente…",
+        "downloading": "Baixando…",
+        "unpacking": "Descompactando…",
+        "checking": "Verificando se a atualização pode ser feita (nada foi alterado ainda)…",
+        "stopping-this": "Parando o Yaori desta pasta…",
+        "updating": "Atualizando (parando o Yaori que você estava usando e substituindo os programas)…",
+        "starting": "Iniciando…",
+        "waiting-app": "Aguardando o chat iniciar…"
+    },
+    "amount": "{bytes} / {total}",
+    "elapsed": "Decorrido: {time}",
+    "done": "Atualizado para v{to}.",
+    "upToDate": "Esta é a versão mais recente (v{version}).",
+    "moving": "Indo para o chat…",
+    "fromDownloads": "Não foi possível conectar ao GitHub; a atualização foi feita com o ZIP da pasta Downloads: {file}",
+    "notAnswering": "O chat ainda não responde. Aguarde um pouco e pressione [Abrir o chat] ou inicie-o com o start-all da pasta que você estava usando.",
+    "failed": "Não foi possível atualizar.",
+    "log": "Registro: {path}",
+    "openChat": "Abrir o chat",
+    "back": "Voltar",
+    "errors": {
+        "noRelease": "Não foi possível verificar a versão mais recente (não há conexão com o GitHub ou nenhuma versão foi publicada), e a pasta Downloads ({folder}) também não tem um Yaori-v<versão>.zip mais novo que esta versão. Coloque o ZIP da nova versão na pasta Downloads e tente de novo, ou descompacte o ZIP, inicie-o com o start-all dele e pressione [Atualizar o Yaori] na primeira tela de configuração. Nada foi alterado.",
+        "download": "Não foi possível baixar, e a pasta Downloads ({folder}) também não tem um Yaori-v<versão>.zip mais novo que esta versão. Verifique a rede e tente de novo, ou coloque o ZIP da nova versão na pasta Downloads e tente de novo. Nada foi alterado.",
+        "unpack": "Não foi possível descompactar o ZIP baixado. Nada foi alterado.",
+        "check": "A verificação da atualização encontrou um problema. Nada foi alterado.",
+        "stopThis": "Não foi possível parar o Yaori desta pasta. Nada foi atualizado.",
+        "update": "A atualização falhou. A versão anterior foi restaurada e permanece parada. Verifique o registro e inicie-o com o start-all da pasta que você estava usando.",
+        "start": "A atualização foi concluída, mas não foi possível iniciar o Yaori. Inicie-o com o start-all da pasta que você estava usando.",
+        "other": "Erro inesperado."
+    }
+}
