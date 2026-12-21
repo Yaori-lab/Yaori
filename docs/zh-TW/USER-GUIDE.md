@@ -1,6 +1,6 @@
 # Yaori（暫定名），AkaneChat（舊名）使用指南
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.3（Windows、Linux）。
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.4.1（Windows、Linux）。
 
 Yaori（暫定名），AkaneChat（舊名）是一套聊天系統：每個角色都以各自獨立的處理程序執行，
 在保有自己的記憶與人格的狀態下，與 USER 及其他角色對話。
@@ -12,7 +12,7 @@ Yaori（暫定名），AkaneChat（舊名）是一套聊天系統：每個角色
 | 元件 | 預設連接埠 | 用途 |
 |---|---:|---|
 | Akane Chat | 8010 | 聊天畫面。從齒輪開啟「設定」（Heaven's Door 的設定頁面） |
-| AI Model Activity | 8020 | 顯示各角色的 AI 模型使用狀況（每一列顯示角色名稱，其下方為 ID）。用左上（標題旁）的開關，可以把列的排序切換為「最新順序」（Most recent。依最近使用 AI 的順序。預設）或「今日 Token」（Tokens today。依今天的 Token 數由多到少）（每個瀏覽器分別記住）。即使重新啟動 AI Model Activity，今天的 Token 數仍是當天的累計。AI 的呼叫會依角色與月份記錄在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期時間、角色 ID、AI 模型、用途、輸入與輸出的 Token 數。保存 12 個月）中；在右上的「Monthly usage」選擇月份並按「Download CSV」，就能取得該月份所有角色的呼叫記錄，格式為每筆 1 列（年月日時分秒、角色 ID、用途、AI 模型、Token 數）的 CSV。可以用試算表軟體彙總 |
+| AI Model Activity | 8020 | 顯示各角色的 AI 模型使用狀況（每一列顯示角色名稱，其下方為 ID）。用左上（標題旁）的開關，可以把列的排序切換為「最新順序」（Most recent。依最近使用 AI 的順序。預設）或「今日 Token」（Tokens today。依今天的 Token 數由多到少）（每個瀏覽器分別記住）。即使重新啟動 AI Model Activity，今天的 Token 數仍是當天的累計。AI 的呼叫會依角色與月份記錄在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期時間、角色 ID、AI 模型、用途、輸入與輸出的 Token 數。保存 12 個月）中；在右上的「Monthly usage」選擇月份並按「Download CSV」，就能取得該月份所有角色的呼叫記錄，格式為每筆 1 列的 CSV。欄位為 `dateTime`（精確到秒的日期時間，日本時間）、`characterId`（角色 ID）、`axis`（畫面上的欄名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（輸入、輸出與合計的 Token 數）以及 `paygCostUsd`（假如該呼叫為用量計費時的概略費用，美元；不是實際請款金額）。AI 服務沒有回報 Token 數的呼叫，Token 數為空白；價格不明的模型，`paygCostUsd` 為空白（空白不一定是 0）。日與月從日本時間 4:00 開始，與「今日 Token」相同。可以用試算表軟體彙總 |
 | Heaven's Door | 8030 | 用來確認角色狀態、編輯記憶等的維護畫面。建立新角色（新增角色。`/create/`） |
 | 從其他系統移轉 | 8044 | 把在 SillyTavern、RisuAI 使用的資料移轉到 Yaori（資料夾名稱為 `d4c`） |
 | 角色 | 8050～ | 角色本身。每個角色 1 個處理程序。主控台預設不顯示（在 Windows 上可用 `launcher\config\settings.json` 的 `consoleWindows` 顯示。Linux 上一律在背景執行） |
@@ -154,30 +154,94 @@ API 金鑰會**儲存給今後要建立的角色使用**，並且也會儲存到
   - **名稱與自訂的 AI 模型**：最上方的「名稱」，是顯示在下拉選單中的 AI 模型名稱。不改名稱就［儲存］，會變更該 AI 模型的設定；改了名稱再［儲存］，原本的 AI 模型維持不變，並建立該名稱的**自訂 AI 模型**。自訂 AI 模型會分發給新角色以及現有的角色（已停止的角色從下次啟動起），可以在 AI 模型的下拉選單中選擇。無法分發的角色（缺少該 AI 模型所需的東西等），會顯示名稱與理由。自訂 AI 模型的［進階設定］中有［刪除］，在沒有任何角色使用時可以刪除（預設的 AI 模型，以及作為其他 AI 模型的 Aux、備援的模型無法刪除）。角色的「編輯」、Heaven's Door、新增角色的［進階設定］也一樣。
   - **圖片模型的備援**：圖片模型無法畫圖時，會依序嘗試下一個圖片模型（與發話模型的備援相同）。預設的順序為：圖片模型 → 本機的圖片伺服器 → OpenAI 最新 → Google（Gemini）最新 → xAI 最新。在［進階設定］的「圖片模型的備援」中，可以與發話模型一樣用 ↑ ↓、［刪除］、［新增］變更順序，用［恢復預設的順序］還原。沒有 API 金鑰的圖片模型會顯示「（沒有 API 金鑰，目前會略過）」，在填入金鑰前都會略過。例如即使只有 Claude 的金鑰，只要登錄本機的圖片伺服器就能畫圖。
   - **由角色選擇繪圖模型**：圖片模型與備援中有 2 個以上的繪圖模型時，角色會針對每張圖，自己選擇要用哪個模型來畫。選擇時參考的是各模型的註解。註解寫在圖片模型的［進階設定］（用圖片模型下拉選單右邊的按鈕開啟的小視窗。備援的繪圖模型則是列表中各列的［進階設定］）的「註解」欄位中，例如「畫動漫風格的圖時使用」「拍照時使用」（1 行、200 字以內。同一個繪圖模型，在任何 AI 模型中都是相同的註解。用［套用到所有角色］會送達所有角色）。沒有註解的模型，會看模型的名稱來選擇。用選擇的模型無法畫圖時，會依備援的順序嘗試其餘的模型。繪圖模型只有 1 個時，不會進行選擇。
-  - **與圖片模型對話、交給圖片模型的提示詞**：點擊角色畫的圖，會在放大的圖下方（直向畫面）或右方（橫向畫面）顯示實際交給圖片模型的提示詞。可以選取複製，也有［複製］。「其他指定」中會顯示模型、尺寸等，以及本機圖片伺服器使用的 steps、負面提示、seed（圖片模型改寫了提示詞時也會顯示）。要不透過角色確認圖片模型，請用選單的［與圖片模型對話］→［開啟］開啟視窗，選擇圖片模型、寫好提示詞後按［畫圖］（Ctrl+Enter）。會以與角色相同的處理畫圖並貼上。可以連續委託好幾張。圖不會被儲存，想留下的圖請放大後儲存（儲存的 PNG 中也包含提示詞）。
-  - 貼在與角色的對話中的圖，點擊後也會顯示交給圖片模型的提示詞。與圖片模型對話的視窗中的圖，會在 AI Model Activity 中以「Akane Chat」的圖片生成顯示。AI 模型中有 Gemini 4 Carbon（Google 最強的模型。思考量大，1 次回覆的費用容易偏高）。
-  - 在與圖片模型對話的視窗中可以交付**參考圖片**。用［＋參考圖片］選擇圖片，或貼到提示詞欄位，或拖曳到視窗中（PNG、JPEG 最多 3 張。其他格式或太大的圖，視窗會調整為每邊 2048 以內再送出）。用這個視窗畫的圖下方的［設為參考圖片］，也能讓它以那張圖為基礎重畫。參考圖片會與 1 次的提示詞一起送出，送出的圖會小小地顯示在提示詞上方。畫出的圖的形狀（長寬比）會配合第 1 張參考圖片。在本機的圖片伺服器上，FLUX.2、FLUX.3 klein 會參考參考圖片來畫，Z-Image Turbo 則以第 1 張為底圖重畫（img2img）。本機的圖片伺服器在更新後，用 `stop-all.cmd` → `start-all.cmd` 重新啟動就會成為新版本。
+  - **交給圖片模型的提示詞**：點擊角色畫的圖，放大的圖下方（直向畫面）或旁邊（橫向畫面）會顯示實際交給圖片模型的提示詞。可以選取複製，也有［複製］。「其他指定」中會顯示模型、大小等，以及本機圖片伺服器使用的 steps、negative、seed（圖片模型改寫了提示詞時也會顯示改寫後的提示詞）。儲存的 PNG 中也帶有提示詞。與角色的聊天中貼出的圖，點擊後也會顯示交給圖片模型的提示詞。Gemini 4 Carbon（Google 最強的模型；思考較多，每次回覆的費用容易偏高）在 AI 模型之中。
+  - **畫一張圖附加到聊天（🎨）**：要不經過角色讓圖片模型畫圖，請在與角色聊天的輸入欄中按 📎 旁邊的 🎨（「畫圖並附加」）。在視窗中選擇圖片模型，寫好提示詞後按［畫圖］（Ctrl+Enter），圖片模型畫好的圖會顯示在視窗中（可以只變更這一張的大小，本機圖片伺服器還可以變更 steps、CFG scale、seed 與 negative prompt；留空則依圖片模型的設定；「顯示說明」會說明每個欄位）。不滿意就再按［畫圖］。滿意的話，用［附加］把它作為輸入欄的附件。之後用［發言］送出，它就會貼到聊天中（和其他附件一樣，角色也會收到）。這個視窗不接受參考圖片（要用參考圖片畫圖，請使用下方的「圖片生成專門角色」）。圖片生成專門角色的聊天中不會顯示 🎨。用 🎨 畫圖的呼叫，會在 AI Model Activity 中顯示為「Akane Chat」的圖片生成。
+  - 本機圖片伺服器透過更新成為新版本的方式，以及需要自己重新啟動的情況，整理在 [8. 更新](#8-更新) 中。
   - **展開與收合**：「名稱」下方分為 ▶參數、▶備援、▶Aux 模型、▶Embedding 模型、▶圖片模型，按標題即可展開或收合（一開始為收合狀態）。
   - AI 模型欄位下方的備援順序與 API 金鑰的尋找方式，只有在［顯示說明］有勾選時才會出現。
   - Embedding 模型那一列也只有在［顯示說明］有勾選時才會出現（Heaven's Door 的編輯與新增角色、Akane Chat 的新增角色）。
-- **設定頁面**：預設 AI 模型的下拉選單中會出現可選擇的模型。在詳細的設定中，用角色［＋新增］左邊的［Heaven's Door］，會在新分頁開啟 Heaven's Door 的角色列表。從其他系統移轉 API 金鑰與角色的按鈕是［從其他系統移轉 API 金鑰與角色］。
-- **圖片模型的尺寸與參考圖片的強度**：在 AI 模型［進階設定］的「圖片模型」中，選擇圖片模型後按右邊的［進階設定］，雲端的圖片模型可以變更尺寸（GPT Image 為 1024×1024、1536×1024、1024×1536 其中之一），本機的圖片伺服器可以變更尺寸與「參考圖片的強度」。尺寸在任何畫面中都是寬與高 2 個欄位。只填其中一個時，空白的一方會使用欄位中淡色顯示的值。強度在與圖片模型對話的視窗中交付參考圖片時，對像 Z-Image Turbo 這樣以第 1 張為底圖重畫的模型有效（越小越接近參考圖片。空白則為 0.7）。FLUX.2、FLUX.3 klein 與雲端的圖片模型沒有強度的指定。用對話框的［儲存］，會對與圖片模型對話的視窗以及今後建立的角色生效。現有的角色請用［套用到所有角色］分發。
+- **設定頁面**：預設 AI 模型的下拉選單會顯示可以選擇的模型。「角色」的［Heaven's Door］會在設定頁面上開啟 Heaven's Door 的角色列表。從其他系統移轉 API 金鑰與角色的按鈕，是「從 SillyTavern／RisuAI 搬家」中的［選擇 API 金鑰與角色來搬家］（一開始在選單（☰）中，移轉成功一次或角色達到 5 個以上後，會移到「設定」中）。
+- **圖片模型的大小與參考圖片的強度**：在 AI 模型［進階設定］的「圖片模型」中選擇圖片模型，再按右側的［進階設定］，雲端的圖片模型可以變更大小（GPT Image 為 1024×1024、1536×1024、1024×1536 之一），本機圖片伺服器可以變更大小與「參考圖片的強度」。大小在任何畫面都是寬與高兩個欄位。只輸入一邊時，空白的一邊會取欄位中淡色顯示的值。強度在給圖片生成專門角色參考圖片時，或角色用參考圖片讓圖片模型畫圖時，對像 Z-Image Turbo 這樣把第 1 張當作底稿重畫的模型有效（越小越接近參考圖片；留空為 0.7）。FLUX.2、FLUX.3 klein 與雲端圖片模型沒有強度的指定。設定頁面預設 AI 模型［進階設定］對話框中的［儲存］，會對 🎨「畫圖並附加」、圖片生成專門角色（沒有自己強度的）以及今後建立的角色生效。對現有的角色，請用［套用到所有角色］分發。
 - **動漫系的圖片模型**：在［API 金鑰／本機 LLM 設定］的「新增本機 AI 模型」視窗的圖片生成（這台 PC）中，模型可以選擇 WAI-illustrious-SDXL、JANKU Trained + NoobAI + RouWei、Nova Anime XL（Illustrious）、Anima Turbo 2B、Anima Aesthetic 2B、Anima-Expanded 3.8B、JANIMA v1.0、IllustMixLuminous v1。只要閱讀並同意授權條款，按［安裝］即可。
-- **符合語言的本機 LLM 候選**：在［API 金鑰／本機 LLM 設定］的「新增本機 AI 模型」視窗（設定頁面的［+新增］也一樣）中，於發話 AI 選擇「這台 PC」後，會出現「要安裝的模型」。介面語言與聊天語言的候選中，能以這台 PC 的 GPU（沒有 GPU 時為 CPU）記憶體執行的為推薦。打開右邊的「全部」後，其他候選（包括無法從這裡安裝的、記憶體不足的，並附上理由）也會出現。要安裝的候選在欄位的下拉選單中選擇，還要再安裝時用［＋］增加欄位（數量沒有上限。所有欄位都已選擇、且還有尚未選擇的可安裝候選時，才能使用［＋］）。選擇的候選會用［安裝］透過 Ollama 安裝，各自成為 1 個 AI 模型（「名稱 (local)」）。［詳細］中有授權條款（也有非商用的）。
   - 前 3 個與 Anima-Expanded 3.8B 會從 CivitAI 下載當時最新的版本（下載了哪個版本會顯示在安裝的畫面中）。CivitAI 的模型中，有些沒有 CivitAI 的 API 金鑰就無法下載。請在 CivitAI 的設定 → API Keys 建立金鑰，填入視窗的「CivitAI 的 API 金鑰」並［儲存］（只放在這台 PC 上，不會顯示在畫面上）。即使如此仍無法下載時，請用瀏覽器從 CivitAI 下載檔案，再在「在瀏覽器中下載的模型檔案」中選擇。
   - 這些模型用 Danbooru 風格的標籤來描述時，比較容易畫出預期的結果，因此角色會用標籤寫圖的說明（Anima 則混合標籤與句子）。要選為角色的圖片模型，請在視窗的［確認連線］之後，於 AI 模型［進階設定］的「圖片模型」中選擇。
   - JANKU、Anima 是非商用的授權（用 Anima 畫的圖可以用於商業用途）。
+- **符合語言的本機 LLM 候選**：在［API 金鑰／本機 LLM 設定］的「新增本機 AI 模型」視窗（設定頁面的［+新增］也一樣）中，於發話 AI 選擇「這台 PC」後，會出現「要安裝的模型」。候選有出現在列表中的、可作為這台 PC 的候選選擇的、能透過安裝來安裝的之分。**出現在列表中的**，一開始只有推薦的候選。推薦的是多語言的候選，以及介面語言與聊天語言的候選中，能從這裡安裝、並能以這台 PC 的 GPU（沒有 GPU 時為 CPU）記憶體執行的候選（中國企業原樣公開的模型不會被推薦，並排在其他候選的最後）。打開右邊的「全部」後，其他候選也會全部出現在列表中（記憶體不足的，以及無法從這裡安裝的，也都各自附上理由）。**可作為這台 PC 的候選選擇的**，只有能從這裡安裝的候選（記憶體不足的候選也會在顯示所需記憶體量的同時可以選擇）。無法從這裡安裝的候選，即使出現在列表中也是無效的，不能選擇。**能透過安裝來安裝的**，是選擇的候選。要安裝的候選在欄位的下拉選單中選擇，還要再安裝時用［＋］增加欄位（數量沒有上限。所有欄位都已選擇、且還有尚未選擇的可安裝候選時，才能使用［＋］）。選擇的候選會用［安裝］透過 Ollama 安裝，各自成為 1 個 AI 模型（「名稱 (local)」）。本指南中提到的 Qwen3.5 與 Gemma 4 只是例子，能安裝的候選與無法安裝的候選的所有名稱都在「[附帶的 AI 模型與本機 LLM 候選](#附帶的-ai-模型與本機-llm-候選)」中。［詳細］中有授權條款（也有非商用的）。
 - **［介面語言］的 Auto**：［介面語言］最上方的「Auto」，會以瀏覽器的顯示語言顯示（若不是 Yaori 的 16 種語言之一則為英文）。全新安裝時為 Auto。更新不會改變［介面語言］的設定，想改為 Auto 時請在［介面語言］中選擇。
 - **頁面的語言**：Heaven's Door 的「設定」頁面，也會以介面語言的頁面開啟。介面語言為「Auto」時，Heaven's Door 與 D4C 的畫面也會使用開啟它的瀏覽器的語言。
 - **設定頁面的捲動**：設定頁面可以縱向捲動。在較矮的視窗中，選單（☰）也會捲動。
-- **依序使用圖片伺服器的 GPU**：圖片伺服器有 2 個以上的 GPU 時，會把一張一張畫的圖依序分配給 GPU（2 個時則輪流）。這樣不會只有 1 個 GPU 發熱。只有在第 2 個 GPU 第一次畫圖時，需要載入模型的時間（更新時 Update 也會重新啟動圖片伺服器，因此不需要自己重新啟動）。只會使用圖片伺服器設定中的 GPU。只使用了 1 個時，請用瀏覽器開啟 http://127.0.0.1:8070/health ，看看 `devices` 中有幾個 GPU。若只有 1 個，請在［進階設定］的「安裝到這台 PC」的圖片伺服器中勾選「使用所有 GPU」，再執行一次安裝（已安裝的模型會保留）。
+- **依序使用圖片伺服器的 GPU**：圖片伺服器有 2 個以上的 GPU 時，一張一張畫的圖，會交給空閒的 GPU 中已載入該圖模型的 GPU（以及還沒有載入任何東西的 GPU）裡最久以前用過的那個（這樣的 GPU 有 2 個時則輪流）。不會只為了輪流，就替已載入其他模型的 GPU 換模型再交給它。因此，各 GPU 的使用程度與發熱，可能會因畫圖的模型與 GPU 的狀態而不平均。只有在第 2 個 GPU 第一次畫圖時，需要載入模型的時間（更新後圖片伺服器的重新啟動請見 [8. 更新](#8-更新)）。只會使用圖片伺服器設定中的 GPU。只使用了 1 個時，請用瀏覽器開啟 http://127.0.0.1:8070/health ，看看 `devices` 中有幾個 GPU。若只有 1 個，請在［進階設定］的「安裝到這台 PC」的圖片伺服器中勾選「使用所有 GPU」，再執行一次安裝（已安裝的模型會保留）。
 - **在有負載平衡器的 PC 上，圖片模型也透過負載平衡器使用**：在有 2 個以上的 GPU、並以負載平衡器執行發話模型的 PC 上，圖片的請求也由負載平衡器接收。圖片會分配到沒有在回應發話請求的 GPU，發話請求會分配到沒有在畫圖的 GPU（不會為了把圖片移到載有其他模型的 GPU 而替換模型）。該 PC 的圖片模型 URL 會是 `http://<該 PC>:11434/yaori-images/v1`（沒有負載平衡器的 PC 是 `http://<該 PC>:8070/v1`）。在沒有把圖片伺服器開放給 LAN 的 PC 上，其他 PC 即使透過負載平衡器也無法使用（請在該 PC 上勾選「從 LAN 內的其他 PC 使用。」，再重新安裝圖片模型）。其他 PC 上也有圖片伺服器時，把它們列在負載平衡器的設定檔 `servers\local\llm-balancer\config.json` 的 `images` 中，就會分配到空閒的圖片伺服器。
-- **圖片模型的對象**：在 Heaven's Door 設定頁面的「圖片模型的對象」中，選擇名稱與圖片模型並按［新增］，該對象就會出現在 Akane Chat 的對話列表中。送出的文字會直接成為給圖片模型的提示詞，附加的 PNG 會成為參考圖片。畫圖期間會顯示「正在畫圖…」，畫好後圖就會送達。即使關閉頁面也會繼續畫，圖會留在對話中。在 Akane Chat 中途停止的圖，請再送一次。
-  - 設定頁面中的名稱為「直接委託圖片生成專門角色」。在用［＋新增］開啟的視窗中，填入名稱、圖片模型、圖片的寬與高（px。空白的一方使用圖片模型尺寸的值，兩者都空白時使用圖片模型的尺寸。OpenAI 的圖片模型為 1024×1024、1536×1024、1024×1536 其中之一）。欄位與角色、使用者／人設的形式相同，用名稱下拉選單右邊的［編輯］，隨時可以修改名稱、圖片模型與尺寸（對話與參考圖片維持不變）。所選對象的圖片模型與尺寸，會顯示在下拉選單下方。
-  - 參考圖片會在每個對話中保留到用［×］移除為止（最多 3 張）。附加的 PNG，以及用圖下方的［設為參考圖片］加入的圖，會排在輸入欄上方，也會與之後的提示詞一起送出。對象的圖示由圖片模型的種類（這台 PC、雲端）決定，對話的標題會顯示圖片模型的名稱。
+- **圖片生成專門角色**：在 Heaven's Door 設定頁面的「圖片生成專門角色」中按［＋新增］，填寫名稱、選擇圖片模型並儲存後，該角色就會出現在 Akane Chat 的對話列表中。送出的文字會原樣成為給圖片模型的提示詞，附加的 PNG 會成為參考圖片。畫圖期間會顯示「正在畫圖…」，畫好後圖會送達。即使關閉頁面也會繼續畫，圖會留在聊天中。因 Akane Chat 中途停止而中斷的圖，請再送一次。
+  - 在［＋新增］開啟的視窗（「新增圖片生成專門角色」）中，輸入名稱、圖片模型、圖片的寬與高（px。空白的一邊取圖片模型大小的值，兩邊都空白則為圖片模型的大小。OpenAI 的圖片模型為 1024×1024、1536×1024、1024×1536 之一）。也可以輸入等待一張圖的時間（逾時，秒），本機圖片伺服器的模型還可以輸入參考圖片的強度（留空則依圖片模型的設定）。欄位的形式與角色以及使用者／人設相同，用名稱下拉選單右側的［編輯］，隨時可以修改名稱、圖片模型與大小（聊天與參考圖片維持不變）。所選角色的圖片模型與大小會顯示在下拉選單下方。
+  - 參考圖片在每個聊天中會一直保留，直到用［×］移除（最多 3 張）。附加的 PNG 與用圖下方的［設為參考圖片］加入的圖會排在輸入欄上方，之後的提示詞也會一起送出。要以畫好的圖為基礎重畫時，按那張圖的［設為參考圖片］，再送出提示詞。在本機圖片伺服器上，FLUX.2、FLUX.3 klein 會參照參考圖片來畫，Z-Image Turbo 會把第 1 張當作底稿重畫（img2img；重畫的程度為「參考圖片的強度」）。角色的圖示依圖片模型的種類（這台 PC、雲端）決定，聊天標題中會顯示圖片模型的名稱。
 - **超過 5 分鐘的圖**：用本機的圖片伺服器畫圖需要超過 5 分鐘的圖（大尺寸、慢的 GPU）也能畫。等待的長度取決於圖片伺服器的 `timeoutSeconds`（預設 1800 秒）與圖片模型的逾時（本機為 7200 秒）。無法畫圖時會顯示理由（無法連線到圖片伺服器、5 分鐘內沒有回應、中途中斷）。
 - **圖形等化器的 Tokens today**：不傳回 Token 數的 Embedding 與圖片生成（本機的伺服器、Gemini 等），也會依今天的呼叫次數亮起。把滑鼠移到上面會顯示「N calls (no tokens reported)」。
 - **圖形等化器與圖片生成專門角色**：本機的圖片模型花好幾分鐘畫圖的期間，圖形等化器的長條也會持續顯示到畫完為止。標題中「Calls / Day」右邊的「(no tokens reported)」不顯示（把滑鼠移到上面會顯示說明）。
+
+#### 附帶的 AI 模型與本機 LLM 候選
+
+這些是附帶的 `models.json` 中的 AI 模型、圖片模型與 Embedding 模型，以及本機 LLM 候選的名稱（與畫面上顯示的名稱相同）。AI 模型與圖片模型要在輸入該 AI 服務的 API 金鑰後，才會出現在下拉選單中（本機 LLM 在輸入 URL 之前就會帶著「（未設定 URL）」出現）。標有「（Aux 用）」的不會出現在角色的 AI 模型下拉選單中，可以選作 Aux 模型與備援。Sakana.AI 同名的模型，用量計費（Namazu）與月費（Fugu）兩種都有。這裡沒有的模型，寫進 `models.json` 也可以使用（[MODELS-JSON.md](MODELS-JSON.md)）。
+
+| AI 服務 | AI 模型 |
+|---|---|
+| Anthropic Claude | Claude Fable 5.2、Claude Fable 5.1、Claude Fable 5、Claude Opus 5.5、Claude Opus 5、Claude Opus 4.8、Claude Opus 4.8 (aux, light)（Aux 用）、Claude Opus 4.7、Claude Opus 4.6、Claude Opus 4.5、Claude Sonnet 5.5、Claude Sonnet 5、Claude Sonnet 4.6、Claude Haiku 5.5 |
+| DeepSeek | DeepSeek V4 Pro、DeepSeek V4.1 Flash |
+| Google Gemini | Gemini 4 Neon、Gemini 4 Carbon、Gemini Helium、Gemini 4 Hydrogen、Gemini 3.1 Pro、Gemini 3.8 Flash、Gemini 3.7 Flash（Aux 用）、Gemini 3.6 Flash、Gemini 3.5 Flash（Aux 用）、Gemini 3.5 Flash Lite、Gemini 3 Flash Preview（Aux 用） |
+| Meta Model API | Muse Wonder、Muse Spark 1.3、Muse Spark 1.2、Muse Ember |
+| Mistral AI | Mistral Large 4 |
+| Moonshot AI Kimi | Kimi K3.1 Pro |
+| OpenAI ChatGPT | ChatGPT 6.3 Astra、ChatGPT 6.2 Astra、ChatGPT 6.2 Sol、ChatGPT 6 Astra、ChatGPT 6.1 Sol、ChatGPT 6 Sol、ChatGPT 5.6 Sol、ChatGPT 6.1 Terra、ChatGPT 5.6 Terra、ChatGPT 6 Luna、ChatGPT 5.6 Luna、ChatGPT 5.5 |
+| Sakana.AI | Sakana Fugu Ultra、Sakana Fugu Ultra v2.0、Sakana Fugu Ultra v1.1、Sakana Fugu Ultra v1.0、Sakana Fugu Max、Sakana Fugu Max v2.0、Sakana Fugu Max v1.0、Sakana Namazu、Sakana Fugu |
+| SpaceXAI | XAI Grok 4.7、XAI Grok 4.3 |
+| 本機 LLM | Gemma 4 12B (local)、Gemma 4 12B (local, aux)（Aux 用）、Qwen3.5 35B-A3B (local)、Qwen3.5 27B (local)、Qwen3.5 9B (local)、Qwen3.5 9B (local, aux)（Aux 用） |
+
+圖片模型（在 AI 模型［進階設定］的「圖片模型」與圖片生成專門角色中選擇；本機圖片伺服器的模型用上方的「動漫系的圖片模型」等安裝）：
+
+| AI 服務 | 圖片模型 |
+|---|---|
+| OpenAI | OpenAI GPT Image 2.6 Sunburst (quality)、OpenAI GPT Image 2.6 Sunburst (quality, moderation low)、OpenAI GPT Image 2.6 Flare (fast)、OpenAI GPT Image 2.6 Flare (fast, moderation low)、OpenAI GPT Image 2.5 Sunburst、OpenAI GPT Image 2.5 Sunburst (moderation low)、OpenAI GPT Image 2.5 Flare、OpenAI GPT Image 2.5 Flare (moderation low)、OpenAI GPT Image 2、OpenAI GPT Image 2 (moderation low)、OpenAI GPT Image 1.5、OpenAI GPT Image 1.5 (moderation low)、OpenAI GPT Image 1 mini (low cost)、OpenAI GPT Image 1 mini (low cost, moderation low)、OpenAI ChatGPT Image (latest) |
+| Google | Google Nano Banana 3 (newest)、Google Nano Banana 2.1、Google Nano Banana 2 (Gemini 3.1 Flash Image)、Google Nano Banana 2 Lite (fastest, cheapest)、Google Nano Banana Pro (Gemini 3 Pro Image)、Google Nano Banana (Gemini 2.5 Flash Image, legacy) |
+| xAI | xAI Grok Imagine Image 2.0 |
+| Meta | Meta Muse Image 2 |
+
+Embedding 模型（在 AI 模型［進階設定］的「▶ Embedding 模型」中取消勾選「使用預設」後，列表中會全部顯示；見下方「備援，以及 AI 服務的拒絕」中 Embedding 模型的說明）：
+
+| 搜尋方式 | Embedding 模型 |
+|---|---|
+| 文字（意思的接近程度） | OpenAI text-embedding-3-small、OpenAI text-embedding-3-large、Qwen3-Embedding 0.6B、Qwen3-Embedding 4B、Qwen3-Embedding 8B |
+| 文字與圖片（意思的接近程度） | Google gemini-embedding-2（1536、3072 維兩種）、Qwen3-VL-Embedding 2B、Qwen3-VL-Embedding 8B |
+| 關鍵字（sparse；也有稠密向量） | BGE-M3 sparse |
+
+本機 LLM 候選（在「新增本機 AI 模型」中於發話 AI 選擇「這台 PC」時的「要安裝的模型」；打開右邊的「全部」後會全部出現在列表中）。下表是可作為這台 PC 的候選選擇、並能用［安裝］安裝的候選。安裝的候選會成為「名稱 (local)」的 AI 模型。依候選適合的語言排列（適合多種語言的候選會出現在各自的列中）：
+
+| 語言 | 本機 LLM 候選 |
+|---|---|
+| 多語言 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、DeepSeek R1-0528 Qwen3 8B Heretic (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
+| 孟加拉語 | Sarvam-M 24B、TigerLLM-9B-it、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+| 德語 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 70B (Q8_0)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
+| 西班牙語 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra 7B Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 法語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 印地語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
+| 印尼語 | Gemma2 9B CPT Sahabat-AI v1 Instruct、Gemma-SEA-LION-v4-27B-IT、Apertus-SEA-LION-v4-8B-IT、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
+| 義大利語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 日語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE)、Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)、Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0) |
+| 韓語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、A.X 4.0 abliterated (Q8_0)、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
+| 葡萄牙語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
+| 俄語 | GigaChat 3.1 Lightning (10B-A1.8B)、YandexGPT-5-Lite-8B-instruct、Saiga YandexGPT 8B、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、GigaChat 3.5 (432B-A28B, Q6_K, MoE) |
+| 土耳其語 | Kumru-2B、Sungur-9B、Turkish-LLM-14B-Instruct、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+| 越南語 | Gemma-SEA-LION-v4-27B-IT、Vistral-7B-ChatML、Arcee-VyLinh (3B)、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
+| 中文（簡體） | Qwen3.8 27B mrfakename Abliterated (UD-Q4_K_XL)、Gemma-SEA-LION-v4-27B-IT、Qwen3.8 27B RANA Abliterated (Q4_K_M)、Huihui Qwen3.5 122B-A10B abliterated (Q4_K, MoE)、Huihui Qwen3.5 397B-A17B abliterated (Q3_K, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+| 中文（繁體） | Llama-Breeze2-8B-Instruct (text only)、Llama-3.1-TAIDE-LX-8B-Chat、Breeze-7B-Instruct-v1_0、Llama-3-Taiwan-70B-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+
+以下候選只會出現在列表中，無法安裝（打開「全部」後會附上理由出現在列表中，但它們是無效的，不能選擇，安裝時也不會安裝它們）：
+
+| 無法安裝的候選 | 語言 | 無法安裝的理由 |
+|---|---|---|
+| Sarvam-30B (MoE, 2.4B active) | 孟加拉語、印地語 | 無法從這裡安裝：Ollama 尚無法讀取的格式 |
+| Sarvam-105B (Q4_K_M, MoE, 10.3B active) | 孟加拉語、印地語 | 無法從這裡安裝：Ollama 尚無法讀取的格式 |
+| Mistral NeMo 12B Abliterated (Q4_K_M) | 多語言 | 無法從這裡安裝：未指定發布檔案（搜尋頁面） |
 
 #### 備援，以及 AI 服務的拒絕
 
@@ -193,8 +257,8 @@ API 金鑰會**儲存給今後要建立的角色使用**，並且也會儲存到
 - 不會成為發言的內部思考與記憶，不論遇到哪種拒絕，都會依備援順序進到下一個模型。對象包括興趣關注的判定、自主研究的所有階段、把最近的對話整理成記憶的處理，以及長期記憶的整理。不會因為 1 個服務的拒絕，就讓角色的關注、研究、記憶停止。備援順序中的所有模型都拒絕時，不會做任何補充。最近的對話會原樣保留到能整理為止；長期記憶的整理則會把原本的對話原樣保存，記錄為已被拒絕，並在下一個夜晚再試一次（沒有新對話的夜晚也一樣）。
 - Embedding 模型不論遇到拒絕或錯誤，都不會切換到其他模型。因為記憶是透過比較嵌入向量來搜尋的，混用 2 個 Embedding 模型就無法正確比較。Embedding 模型無法使用的期間，會在 PC 上以字詞比對來搜尋記憶，新記憶的嵌入則之後再繼續。明明設定了 API 金鑰卻嵌入失敗時，日誌與「最近的錯誤」中會出現 `[ERROR] [Embedding]`（例如需要更換 API 金鑰時）。
 - Embedding 模型是依每個 AI 模型決定的（與 Aux 模型相同）。角色使用自己 AI 模型的 Embedding 模型，即使在備援模型回答的期間也不會改變。沒有選擇時使用預設：同一家公司的 1536 維模型（ChatGPT 為 OpenAI 的 `text-embedding-3-small`，Gemini 為 Google 的 1536 維模型。OpenAI 相容路由器的 AI 模型，則是在路由器視窗中儲存的 1536 維 Embedding 模型），沒有的話用已登錄的本機 LLM，再沒有的話用已登錄 API 金鑰之公司的模型（OpenAI → Google）。Claude 等沒有 Embedding 模型之公司的 AI 模型，會使用本機 LLM 或有 API 金鑰之公司的模型。全都沒有的期間，只靠文字搜尋來想起，儲存 API 金鑰後就會立刻使用。
-- 也可以自己選擇。在角色的「編輯」中展開 AI 模型［進階設定］最下方的「▶ Embedding 模型」，取消勾選「使用預設」，再勾選要使用的模型。取消勾選後，會顯示列表中的全部模型（OpenAI 3-small、3-large，Gemini 1536、3072，Qwen3-Embedding 0.6B、4B、8B，BGE-M3 sparse）。用各列右側的［進階設定］設定該模型：列表中的 Qwen 輸入伺服器的 URL（到 `/v1` 為止）後就算登錄，可以勾選。也可以輸入維度數（僅限模型可以選擇時。留空則依模型原本的值）。其他本機 LLM（OpenAI 相容的伺服器，如 Ollama、LM Studio 等）可以用列表下方的［新增本機 Embedding］，輸入模型名稱、URL、維度數、金鑰的環境變數名稱（選填）來新增（數量不限。新增的項目可以用其［進階設定］中的［刪除］刪除）。全部不勾選時就不使用。用［確認連線］可以當場測試（對勾選的項目逐一測試：能否使用、維度數，無法使用時的原因）。會從角色下次啟動開始使用，並以新模型依序重建記憶（需要時間，使用 API 時也會產生費用）。用之前的模型建立的部分會保留，所以改回去時不會重建。勾選的項目不論情況如何都會使用，取消勾選的項目則不使用。
-- **本機伺服器的準備**：Qwen3-Embedding、BGE-M3 sparse、發話用的本機 LLM（Qwen3.5、Gemma 4）、網頁搜尋用的 SearXNG、圖片伺服器，要在執行伺服器的 PC 上解壓縮 Yaori 並啟動，再開啟設定頁面的「新增本機 AI 模型」來安裝（安裝用的畫面就是這個，以及 AI 模型［進階設定］中的「▶ 安裝到這台 PC」（見下文））。檢查與安裝的目標，是顯示畫面的 Yaori 所運作的 PC（不論從哪台 PC 的瀏覽器開啟都一樣）。畫面會檢查並顯示那台 PC 的 GPU、Ollama、Docker、LAN 位址，請勾選要執行的項目（Embedding 的大小、發話模型與使用的 GPU）與設定（「從 LAN 內的其他 PC 使用。」、Ollama 安裝程式的位置），然後按「安裝」。會安裝缺少的東西（Ollama、Python、PyTorch、Docker Desktop 等），下載模型，並確認每一項都能回應。因為要下載數 GB，需要一些時間，途中也會要求系統管理員的核准。完成後，會顯示要填入 Yaori 的 URL（「複製 URL」）。安裝了 Docker Desktop 時，或 Docker 沒有回應時，請開啟 Docker Desktop，完成首次啟動的同意（Accept）以及 WSL 2、重新開機等要求，等出現「Engine running」後，再按一次「安裝」。「安裝過程的輸出」中會顯示 Docker 說了什麼，以及該做的事（重新登入、`wsl --update`、在 BIOS 中開啟虛擬化等）。在螢幕較小的 PC 上，請調整視窗大小或捲動畫面來按「安裝」。勾選「從 LAN 內的其他 PC 使用。」時，若 Windows 之前詢問的「是否允許存取」被拒絕（按了取消等）後一直維持原狀，留有阻擋 Ollama 或 Docker Desktop 的規則，就會要求系統管理員的核准，只把該伺服器的連接埠從那條規則中排除（其他連接埠維持阻擋。若有其他規則也允許從 LAN 以外存取該連接埠，就不做任何變更而停止，並顯示那條規則的名稱。因為 Windows 不會再次詢問這個問題）。在這台 PC 上的確認不會經過防火牆，所以也請從執行 Yaori 的 PC 確認（在那台 PC 的「新增本機 AI 模型」中，於該欄位選擇「本機伺服器／其他 PC」，輸入伺服器 PC 的位址後按［確認連線］）。在沒有畫面（只透過 SSH 使用）的伺服器 PC 上，從手邊的 PC 用 `ssh -L <連接埠>:127.0.0.1:<連接埠> <伺服器>` 連線（`<連接埠>` 是那台伺服器上 Yaori 的連接埠。手邊這一側也用相同的號碼），再在手邊的瀏覽器開啟 `http://127.0.0.1:<連接埠>`，就能使用那台伺服器上 Yaori 的畫面。伺服器不會自動啟動（Yaori 是可攜版，因此不會在 `%LOCALAPPDATA%` 或啟動資料夾中放任何東西）：那台 PC 的 `start-all.cmd` 會把準備好的伺服器（寫在 `servers\local\launch.json` 中的伺服器）與 Yaori 一起啟動，`stop-all.cmd` 則會停止它們。在其他 PC 上執行伺服器時，也要在那台 PC 上執行 `start-all.cmd`。SearXNG 的前提是 Docker（Windows 為 Docker Desktop）正在運作。各伺服器的設定、記錄、模型都位於 `servers\local\` 中（`image-server\`、`llm-balancer\`、`bge-m3-sparse\`、`searxng\`），可以連同 Yaori 的資料夾整個移動。
+- 也可以自己選擇。在角色的「編輯」中展開 AI 模型［進階設定］最下方的「▶ Embedding 模型」，取消勾選「使用預設」，再勾選要使用的模型。取消勾選後，會顯示列表中的全部模型（OpenAI 3-small、3-large，Gemini 1536、3072，Qwen3-Embedding 0.6B、4B、8B，BGE-M3 sparse，Qwen3-VL-Embedding 2B、8B；名稱見「[附帶的 AI 模型與本機 LLM 候選](#附帶的-ai-模型與本機-llm-候選)」）。用各列右側的［進階設定］設定該模型：列表中的 Qwen 輸入伺服器的 URL（到 `/v1` 為止）後就算登錄，可以勾選。也可以輸入維度數（僅限模型可以選擇時。留空則依模型原本的值）。其他本機 LLM（OpenAI 相容的伺服器，如 Ollama、LM Studio 等）可以用列表下方的［新增本機 Embedding］，輸入模型名稱、URL、維度數、金鑰的環境變數名稱（選填）來新增（數量不限。新增的項目可以用其［進階設定］中的［刪除］刪除）。全部不勾選時就不使用。用［確認連線］可以當場測試（對勾選的項目逐一測試：能否使用、維度數，無法使用時的原因）。會從角色下次啟動開始使用，並以新模型依序重建記憶（需要時間，使用 API 時也會產生費用）。用之前的模型建立的部分會保留，所以改回去時不會重建。勾選的項目不論情況如何都會使用，取消勾選的項目則不使用。
+- **本機伺服器的準備**：Qwen3-Embedding、BGE-M3 sparse、圖片 Embedding（Qwen3-VL-Embedding）、發話用的本機 LLM（除了 Qwen3.5、Gemma 4 等例子，[候選](#附帶的-ai-模型與本機-llm-候選)中的任何一個都可以）、網頁搜尋用的 SearXNG、圖片伺服器，要在執行伺服器的 PC 上解壓縮 Yaori 並啟動，再開啟設定頁面的「新增本機 AI 模型」來安裝（安裝用的畫面就是這個，以及 AI 模型［進階設定］中的「▶ 安裝到這台 PC」（見下文））。檢查與安裝的目標，是顯示畫面的 Yaori 所運作的 PC（不論從哪台 PC 的瀏覽器開啟都一樣）。畫面會檢查並顯示那台 PC 的 GPU、Ollama、Docker、LAN 位址，請勾選要執行的項目（Embedding 的大小、發話模型與使用的 GPU）與設定（「從 LAN 內的其他 PC 使用。」、Ollama 安裝程式的位置），然後按「安裝」。會安裝缺少的東西（Ollama、Python、PyTorch、Docker Desktop 等），下載模型，並確認每一項都能回應。因為要下載數 GB，需要一些時間，途中也會要求系統管理員的核准。完成後，視窗會顯示伺服器的 URL，並立即設定到這台 PC 的 Yaori 中（沒有需要複製輸入的 URL；其他 PC 的伺服器用那台 PC 的位址登錄：見下文的「本機伺服器／其他 PC」與［確認連線］）。安裝了 Docker Desktop 時，或 Docker 沒有回應時，請開啟 Docker Desktop，完成首次啟動的同意（Accept）以及 WSL 2、重新開機等要求，等出現「Engine running」後，再按一次「安裝」。「安裝過程的輸出」中會顯示 Docker 說了什麼，以及該做的事（重新登入、`wsl --update`、在 BIOS 中開啟虛擬化等）。在螢幕較小的 PC 上，請調整視窗大小或捲動畫面來按「安裝」。勾選「從 LAN 內的其他 PC 使用。」時，若 Windows 之前詢問的「是否允許存取」被拒絕（按了取消等）後一直維持原狀，留有阻擋 Ollama 或 Docker Desktop 的規則，就會要求系統管理員的核准，只把該伺服器的連接埠從那條規則中排除（其他連接埠維持阻擋。若有其他規則也允許從 LAN 以外存取該連接埠，就不做任何變更而停止，並顯示那條規則的名稱。因為 Windows 不會再次詢問這個問題）。在這台 PC 上的確認不會經過防火牆，所以也請從執行 Yaori 的 PC 確認（在那台 PC 的「新增本機 AI 模型」中，於該欄位選擇「本機伺服器／其他 PC」，輸入伺服器 PC 的位址後按［確認連線］）。在沒有畫面（只透過 SSH 使用）的伺服器 PC 上，從手邊的 PC 用 `ssh -L <連接埠>:127.0.0.1:<連接埠> <伺服器>` 連線（`<連接埠>` 是那台伺服器上 Yaori 的連接埠。手邊這一側也用相同的號碼），再在手邊的瀏覽器開啟 `http://127.0.0.1:<連接埠>`，就能使用那台伺服器上 Yaori 的畫面。伺服器不會自動啟動（Yaori 是可攜版，因此不會在 `%LOCALAPPDATA%` 或啟動資料夾中放任何東西）：那台 PC 的 `start-all.cmd` 會把準備好的伺服器（寫在 `servers\local\launch.json` 中的伺服器）與 Yaori 一起啟動，`stop-all.cmd` 則會停止它們。在其他 PC 上執行伺服器時，也要在那台 PC 上執行 `start-all.cmd`。SearXNG 的前提是 Docker（Windows 為 Docker Desktop）正在運作。各伺服器的設定、記錄、模型都位於 `servers\local\` 中（`image-server\`、`llm-balancer\`、`bge-m3-sparse\`、`searxng\`），可以連同 Yaori 的資料夾整個移動。
 - **圖片伺服器的多個模型與 GPU**：圖片伺服器每台 PC 只有 1 個，安裝過的模型會全部保留。再安裝另一個模型時，會加入列表（同名則取代），角色會用在圖片模型中選擇的模型作畫。在視窗的圖片生成中勾選「使用所有 GPU」，每個 GPU 會各畫 1 張，同時進行。若有已載入該模型的 GPU 就在那裡畫，沒有的話就把模型載入空閒的 GPU（不會替換正在作畫之 GPU 的模型。載入所需的時間視模型大小而定）。用［檢查 GPU］可以知道 stable-diffusion.cpp 所計算的 GPU 編號與名稱（可能與工作管理員的編號不同）。安裝時的試畫會逐一針對每個 GPU，在作畫前指名該 GPU，所以可以在工作管理員中確認是哪個 GPU 在運作。GPU 也會以名稱記住，即使 PC 重新開機後編號互換，也會用同一個 GPU 作畫（找不到時不會作畫，而是出現錯誤）。已安裝的模型與使用中的 GPU，會顯示在「新增本機 AI 模型」中「圖片生成」的［詳細］。用模型那一列的［移除］可以從圖片伺服器移除（檔案會保留。最後 1 個無法移除。移除後，請在 AI 模型的［進階設定］中，把它從 Yaori 的圖片模型列表移除）。GPU 那一列的［試畫］會指名該 GPU 畫 1 張小圖。只使用部分 GPU 時，請取消勾選「使用所有 GPU」，並在「GPU 編號」中以逗號分隔輸入（例如：0,2）。
   - 「使用所有 GPU」一開始就是選取狀態。只有想使用部分 GPU 時才需要選擇 GPU。第 2 張以後的 GPU，只有在同時收到請求時才會載入模型。內建 GPU（共用 PC 記憶體的 GPU），若還有其他 GPU，就會從「所有」中排除。無法載入模型的 GPU，在其他 GPU 能作畫的期間，5 分鐘內不會再把該模型分配給它。若有 2 張同型號的 GPU，程式看起來會是同一個名稱而無法區分，所以維持「使用所有 GPU」最為可靠。
 - **Krea 2 Turbo and its content filter**: in image generation of "Add local AI model" you can choose Krea 2 Turbo (photographs and pictures; about 18.2 GB, 16 GB of VRAM or more). It needs no API key. Krea 2's license has whoever uses it filter what it makes, so installing this model also installs a checker (Qwen3-VL 4B with llama.cpp's llama-server; about 0.8 GB more is downloaded), and the image server checks the prompt before drawing and the picture after. Only the three things the license and Krea's safety guide name as unlawful are stopped: sexual content involving a minor, sexual content without consent, and sexual content of a real, identifiable person. Sexual content of fictional adults is not stopped. What is stopped is not drawn or not sent; the Character is told why and tries the next model of its image fallback. The checker runs on the CPU, not the GPU, so checking takes time for every picture. When the checker cannot start or does not answer, no unchecked picture is sent: the picture fails. Commercial use is allowed only under US$1M of yearly revenue (the license).
@@ -204,8 +268,10 @@ API 金鑰會**儲存給今後要建立的角色使用**，並且也會儲存到
 - 勾選多個時，會為每個勾選的模型建立對話記憶與研究記憶的向量，想起時會同時用所有模型搜尋。任一模型找到的記憶都會想起，所以比只用 1 個模型更容易找到。相對地，模型數量越多，時間與費用也越多。想起是與對話分開並行進行的，所以即使有較慢的模型，也不會讓發言等待（只是想起那段記憶會稍微晚一點）。超過 5 分鐘仍未回應的模型，該次會放棄，改由其他模型想起。各模型的結果與關鍵字搜尋的結果，不是以相似度的數值，而是以名次來合併（因為不同模型的相似度分布不同）。未登錄 API 金鑰的 OpenAI、Google Gemini，以及未登錄的本機 LLM，會顯示為灰色而無法選擇。
 - 各模型的［進階設定］中有「下限」（初始值 Embedding 模型為 0.22，BGE-M3 sparse 為 0）。該模型的相似度在此值以上的記憶或知識，會成為該模型的候選（全都達不到時，從其一半開始）。調小會找到更多，調大則只留下接近的項目。請輸入 0～1 的數字。會從角色下次啟動開始使用。
 - 列表中的「BGE-M3 sparse」是以關鍵字搜尋的項目。依每個詞（token）的權重來搜尋，可處理 100 種以上的語言。要使用時，請在上述畫面安裝伺服器（會把 Python、PyTorch、FlagEmbedding 安裝到專用環境中，並下載模型（約 2.3 GB）。伺服器由 `start-all` 啟動。在 Windows 上，若 PyTorch 所需的 Microsoft Visual C++ 執行階段太舊，會安裝 Microsoft 提供的版本），再把顯示的 URL（`http://<該 PC 的位址>:8090`）輸入「BGE-M3 sparse」那一列並勾選（預設不會選取）。［確認連線］會顯示加上權重的 token 數。也會使用 BGE-M3 在同 1 次計算中產生的密集向量（dense）（出廠即啟用。以［進階設定］的「也使用密集向量（dense）」切換，並在其下方決定密集向量的下限）。詞的權重與密集向量會一起鞏固，想起時分別搜尋再依名次合併，所以即使是 GPU 較少的 PC，只用 BGE-M3 也能有 2 種搜尋方式。［確認連線］也會顯示密集向量的維度數。不使用 ColBERT 的結果。
-- 列表中的「Qwen3-VL-Embedding 2B」與「8B」把文字和貼在聊天中的圖片放進同一個空間，不用任何 AI 服務，角色也能憑圖片裡的內容想起它。它們在 llama.cpp 的 llama-server 上執行（Ollama 不產生圖片的向量）。要使用，在該視窗的「Embedding」中勾選「圖片 Embedding（Qwen3-VL-Embedding）」，選擇大小並安裝（可在任何廠商 GPU 上執行的 llama.cpp Vulkan 版本與模型：2B 約 2.7 GB，8B 約 9.2 GB；開始前需同意它們的授權；伺服器由 `start-all` 啟動）。它只在本機接聽（`http://127.0.0.1:8095/v1`），安裝結束時列表中那一列會填入這個 URL；然後勾選它。
-- **用本機 LLM 進行角色的發話**：AI 模型列表中有「Qwen3.5 35B-A3B (local)」「Qwen3.5 27B (local)」（不需要 API 金鑰）。(1) 在執行 LLM 的 PC 上，於上述畫面勾選「發話 AI（本機 LLM）」並選擇模型，然後安裝（35B-A3B 約 22 GB，需要約 24 GB 的 GPU 記憶體；27B 約 17 GB，需要約 20 GB；Qwen3.5 9B約 6.6 GB，需要約 9 GB；Gemma 4 12B 約 6.7 GB，需要約 9 GB。對話長度（上下文長度）設為 32768）。(2) 在角色的「編輯」，或 Akane Chat 設定中的預設 AI 模型，選擇「Qwen3.5 … (local)（未設定 URL）」等，在［進階設定］的「伺服器的 URL」中輸入畫面上顯示的 URL（`http://<該 PC 的位址>:11434/v1`）並儲存。會從角色下次啟動開始使用。沒有 URL 的期間，該角色會用預設的 AI 模型交談。本機 LLM 無法使用時，會備援到其他模型（有 API 金鑰的模型）。不想轉到雲端的話，請在［進階設定］中刪除備援。思考處理一開始就是 OFF（為了快速回答）。本機 LLM 一次能讀取的長度（32,768 token）比雲端模型短，因此交給 LLM 的內容會依下列順序盡量放入：①角色卡、規則、習得自我認同、交談對象、最新的發言（一律全部放入），②目前的對話（由新到舊），③目前的關注（Active Context），④情節記憶，⑤長期記憶，⑥完整記憶，⑦研究的知識，⑧RAG 的搜尋結果。放不下的記憶會 1 筆 1 筆整筆排除，不會從中間截斷，也不會因錯誤而不說話。估算會依本機 LLM 實際計算的 token 數逐步調整。被排除的內容會顯示在該角色資料夾的 `data\log\console.txt` 中 `[InputBudget]` 的那一行。光是①就放不下時，只用最新的發言來交談，並在那一行顯示哪個部分太大。角色卡對該 AI 模型來說太大時，編輯角色時會顯示「這個 AI 模型（…）的上限約為 … 字」（[角色卡的大小](#角色卡的大小)）。長期記憶的整理，即使是本機 LLM 也會分割成能讀取的大小來進行。本機 LLM 的伺服器一次只能回應 1 個請求，因此會先進行是否發言的判斷（Speech Intent）與發話，當時正在執行的背景處理（興趣關注、記憶的整理等）會先停止，之後再重做。興趣關注不論使用哪種 AI 模型，都是每則發言在讀完記憶後產生 1 次。人類角色的回覆會在完成後，以「打字速度」（預設每字 0.1 秒）打出來顯示，所以回覆越長就越花時間（設為 0 則一次顯示）。
+- 列表中的「Qwen3-VL-Embedding 2B」與「8B」把文字和貼在聊天中的圖片放進同一個空間，不用任何 AI 服務，角色也能憑圖片裡的內容想起它。它們在 llama.cpp 的 llama-server 上執行（Ollama 不產生圖片的向量）。要使用，在該視窗的「Embedding」中勾選「圖片 Embedding（Qwen3-VL-Embedding）」，選擇大小並安裝（llama.cpp 與模型：2B 約 2.7 GB，8B 約 9.2 GB；開始前需同意它們的授權；伺服器由 `start-all` 啟動）。它只在本機接聽（`http://127.0.0.1:8095/v1`），安裝結束時列表中那一列會填入這個 URL；然後勾選它。
+  - **GPU 版與 CPU 版**：若公開的發行版中有適用這台 PC 作業系統的 GPU 版（可在任何廠商 GPU 上執行的 Vulkan 版；macOS 為內含 Metal 的版本），llama.cpp 就安裝它，沒有則安裝 CPU 版（CPU 版在 CPU 上執行）。安裝了哪一個會寫在安裝的記錄中。安裝了 GPU 版，與它能在那台 PC 的 GPU 上執行是兩回事：安裝最後的確認（那台 PC 的伺服器為一個詞與一張小圖產生向量）可以知道它能否執行。沒有通過時，安裝會失敗；變更了大小時，會還原為之前的伺服器。
+  - **確認過的範圍**：產品的測試使用假的伺服器代替真的伺服器。在實際 GPU 與模型上的運作（各廠商 GPU 上的運作、速度、回想的精確度）沒有確認過。
+- **用本機 LLM 進行角色的發話**：AI 模型列表中有「Qwen3.5 35B-A3B (local)」「Qwen3.5 27B (local)」（不需要 API 金鑰）。這裡以有附帶設定的 Qwen3.5 與 Gemma 4 為例，但[本機 LLM 候選](#附帶的-ai-模型與本機-llm-候選)中能安裝的候選，任何一個都可以用同樣的方法安裝，並成為「名稱 (local)」的 AI 模型（無法安裝的候選只會出現在列表中，不能選擇）。(1) 在執行 LLM 的 PC 上，於上述畫面勾選「發話 AI（本機 LLM）」並選擇模型，然後安裝（35B-A3B 約 22 GB，需要約 24 GB 的 GPU 記憶體；27B 約 17 GB，需要約 20 GB；Qwen3.5 9B約 6.6 GB，需要約 9 GB；Gemma 4 12B 約 6.7 GB，需要約 9 GB。對話長度（上下文長度）設為 32768）。(2) 在角色的「編輯」，或 Akane Chat 設定中的預設 AI 模型，選擇「Qwen3.5 … (local)（未設定 URL）」等，在［進階設定］的「伺服器的 URL」中輸入畫面上顯示的 URL（`http://<該 PC 的位址>:11434/v1`）並儲存。會從角色下次啟動開始使用。沒有 URL 的期間，該角色會用預設的 AI 模型交談。本機 LLM 無法使用時，會備援到其他模型（有 API 金鑰的模型）。不想轉到雲端的話，請在［進階設定］中刪除備援。思考處理一開始就是 OFF（為了快速回答）。本機 LLM 一次能讀取的長度（32,768 token）比雲端模型短，因此交給 LLM 的內容會依下列順序盡量放入：①角色卡、規則、習得自我認同、交談對象、最新的發言（一律全部放入），②目前的對話（由新到舊），③目前的關注（Active Context），④情節記憶，⑤長期記憶，⑥完整記憶，⑦研究的知識，⑧RAG 的搜尋結果。放不下的記憶會 1 筆 1 筆整筆排除，不會從中間截斷，也不會因錯誤而不說話。估算會依本機 LLM 實際計算的 token 數逐步調整。被排除的內容會顯示在該角色資料夾的 `data\log\console.txt` 中 `[InputBudget]` 的那一行。光是①就放不下時，只用最新的發言來交談，並在那一行顯示哪個部分太大。角色卡對該 AI 模型來說太大時，編輯角色時會顯示「這個 AI 模型（…）的上限約為 … 字」（[角色卡的大小](#角色卡的大小)）。長期記憶的整理，即使是本機 LLM 也會分割成能讀取的大小來進行。本機 LLM 的伺服器一次只能回應 1 個請求，因此會先進行是否發言的判斷（Speech Intent）與發話，當時正在執行的背景處理（興趣關注、記憶的整理等）會先停止，之後再重做。興趣關注不論使用哪種 AI 模型，都是每則發言在讀完記憶後產生 1 次。人類角色的回覆會在完成後，以「打字速度」（預設每字 0.1 秒）打出來顯示，所以回覆越長就越花時間（設為 0 則一次顯示）。
 - **在多個 GPU 上執行同一個模型以分散負載**：在有 2 張以上 GPU 的 PC 上，於發話 AI 的「這台 PC」選擇模型與要使用的 GPU 後，若所選的 GPU 中至少有 2 張，每 1 張都能單獨滿足所選模型中最大的必要記憶體（VRAM），就會自動進行負載分散（沒有勾選框。並不是把 GPU 的記憶體加總來判斷，所以大小不同的 GPU 組合可能不會使用）。負載分散時，會為每個 GPU 各執行 1 個 Ollama，並在前面放置分配器（11434）。分配器會把請求交給當時空閒的 GPU，優先處理發話類的請求，並盡量讓 1 則回覆中的搜尋往返使用同一個 GPU。它與 OpenAI 相容，所以其他應用程式也能用相同的 URL 使用。在 Windows 上，會讓 Ollama 應用程式不在登入時啟動。每個 GPU 的 Ollama 與分配器，不是從啟動資料夾啟動，而是與其他本機伺服器一樣，由 Yaori 的 `start-all`／`stop-all` 啟動與停止（上述「本機伺服器的準備」。更新 Ollama 後，請重新安裝一次）。之後選擇所選模型的 AI 模型（預設為「Qwen3.5 9B (local)」。Gemma 4 12B 則為「Gemma 4 12B (local)」），在［進階設定］中輸入 `http://<該 PC 的位址>:11434/v1`，並在其中 Aux 模型（「Qwen3.5 9B (local, aux)」等）的［進階設定］也輸入相同的 URL。要更換模型時，在同一台 PC 上重新安裝就會覆寫（之前的模型會留在 Ollama 中，不需要的話可以用 `ollama rm gemma4:12b` 刪除）。
 - **本機 LLM 的網頁搜尋**：使用 SearXNG。在執行 SearXNG 之 PC 的上述畫面中勾選「網頁搜尋（SearXNG）」並安裝，就會在 Docker（Windows、macOS 為 Docker Desktop）中執行 SearXNG，確認後顯示 URL（`http://<該 PC 的位址>:8888`）。把那個 URL 輸入本機 LLM［進階設定］的「網頁搜尋的 SearXNG 的 URL」。角色的網頁搜尋為 ON 時，模型會在需要時搜尋，並在回答後附上出處。SearXNG 不隨附於產品中，而是直接執行官方的 Docker 映像檔。大型組織（員工 250 人以上，或年營收 1,000 萬美元以上）使用 Docker Desktop 需要付費合約。Docker Desktop 無法在早於 Windows 10 22H2、Windows 11 23H2 的 Windows（舊版的 Windows 10 或 LTSC 版等）上執行，此時請在 Yaori 的 PC 等其他 PC 上準備（畫面會這樣提示）。
 - **用 Brave Search 進行網頁搜尋**：不想安裝任何東西就進行網頁搜尋時，請取得 Brave 的 Brave Search API 金鑰，從該本機 LLM［進階設定］中「Brave Search 的 API 金鑰」的［設定］輸入（也可以從「API 金鑰／本機 LLM 設定」中「Local LLM」的［已設定］所開啟之視窗的發話 AI 部分輸入。不會出現在下拉選單中）。［進階設定］中「網頁搜尋的 SearXNG 的 URL」為空的本機 LLM，會用這個金鑰搜尋（有 URL 時使用 SearXNG）。搜尋的字詞會傳送給 Brave。費用與可免費使用的次數，依 Brave 的方案而定。
@@ -230,7 +296,7 @@ USER（您自己）一開始登錄了 1 位 `user1`。名稱與出生日期可�
 - 用 Akane Chat 選單中的電源按鈕（「結束」），可以選擇結束的範圍。
   - **全部結束**（預設）：也會結束 Akane Chat 的角色與其他畫面。以與 `stop-all.cmd` 相同的程序，由 Launcher 同時停止畫面與角色，最後停止 Akane Chat 與 AI Model Activity。Akane Chat 不會直接停止角色。結束後，會關閉從 Akane Chat 開啟的畫面分頁與 Akane Chat 的分頁（瀏覽器不允許關閉的分頁，會顯示「可以關閉這個視窗了。」）。若有無法停止的項目，Akane Chat 會繼續運作，並顯示 Launcher 記錄的位置。
   - **只結束聊天**：只停止 Akane Chat 的畫面處理程序。角色與其他畫面會繼續運作。之後即使用 `start-all.cmd` 啟動，也不會再次啟動正在運作的角色與畫面。
-- 設定頁面與 Heaven's Door 的右上與右下有「聊天」按鈕。按下後會回到 Akane Chat。Heaven's Door 不會因按鈕而結束。Heaven's Door 的左上有與聊天相同的選單（☰）按鈕，按下後會出現與聊天相同的選單（選擇使用者、角色、群組聊天，工具，設定，結束）。
+- 設定頁面與 Heaven's Door 的右上與右下有「聊天」按鈕。按下後會回到 Akane Chat。Heaven's Door 不會因按鈕而結束。Heaven's Door 的左上有與聊天相同的選單（☰）按鈕，按下後會出現與聊天相同的選單（選擇使用者、角色、群組聊天，工具，設定，結束）。最下方與［聊天］同一列的左端，有與選單相同的設定、更新、電源圖示，排列順序與設定頁面相同。設定圖示會關閉角色列表並回到設定頁面，更新圖示開啟「更新 Yaori」，電源圖示開啟「結束」（開啟的是聊天畫面的視窗，與選單中相同的圖示一樣）。選單按鈕與這 3 個圖示，只有在從聊天開啟的設定頁面上開啟角色列表時才會出現（從開啟聊天之前最初的設定頁面開啟時不會出現）。
 - 「新增角色」、「從其他系統移轉」右上的 × 按鈕只會結束該畫面（沒有確認）。若正在作業，會在完成後才結束，從 Akane Chat 開啟的分頁會自動關閉。要再次使用時，從 Akane Chat 開啟就會啟動。
 - **AI Model Activity 也可以顯示在聊天畫面中。** 在「設定」中「預設的 AI 模型」下一項的「AI Model Activity」，可以在「啟動」的左側選擇「在聊天畫面內顯示」（預設）或「在其他分頁顯示」（每個瀏覽器分別記住）。以「在聊天畫面內顯示」按「啟動」時，會關閉設定的分頁回到聊天，並顯示在聊天畫面中。在聊天畫面內時，視窗為橫長則顯示在聊天的右側，為直長則顯示在下方，視窗形狀改變時會當場切換。中間的分隔線可以拖曳（或選取後按方向鍵）移動，大小會被記住。此時右上的 × 只會關閉該區塊，讓聊天恢復為全畫面。「在其他分頁顯示」時的 × 也只會關閉分頁。不論哪一種，AI Model Activity 都會繼續運作並持續統計，要用 `stop-all.cmd` 或選單電源按鈕的「全部結束」才會停止。在開啟狀態下重新載入，會再次顯示。以「在聊天畫面內顯示」開啟的狀態下結束時，下次開啟 Akane Chat 時，AI Model Activity 會自動啟動並照原樣顯示（「在其他分頁顯示」因瀏覽器的限制，無法自動開啟）。使用多台螢幕而想放在另一個螢幕上時，請選「在其他分頁顯示」。
 - **AI Model Activity 的 POWER 圖示**：右上的 × 與連線指示燈是 1 個 POWER 圖示。符號的顏色表示連線狀態（黑色（淺色模式為灰色）：未連線，紅色：連線中，綠色：已連線）。紅色或綠色時按下，可以選擇與選單電源按鈕相同的「全部結束」「只結束聊天」。黑色（灰色）時按下，會啟動 AI Model Activity 與設定（Heaven's Door）（Akane Chat 未運作時，請執行 `start-all.cmd`）。要關閉聊天畫面內的 AI Model Activity，請再按一次選單中的［AI Model Activity］。連線的文字與時鐘顯示在 1 個黑色顯示上（深色模式下為點陣顯示，連線中時文字會跑動）。
@@ -240,7 +306,7 @@ USER（您自己）一開始登錄了 1 位 `user1`。名稱與出生日期可�
 - **主控台的日誌**：所有系統（Akane Chat、各角色、AI Model Activity、Heaven's Door、「新增角色」、「從其他系統移轉」、Launcher）都以相同的方式記錄到各自資料夾的 `data\log\console.txt`（每行附日期時間。錯誤附 `[ERROR]`，警告附 `[WARN]`）。在啟動途中停止時（找不到檔案、設定錯誤等）的錯誤也會記錄。前 3 次的記錄會以 `console1.txt` 等名稱保留。
 - 顯示中的主控台視窗若因錯誤而結束，不會關閉而是停住（按任意鍵即可關閉）。
 - Launcher（`start-all.cmd`）不會再次啟動已在運作的程式（`launcher-latest.log` 中會記為 `RUNNING ... (not started again)`）。是否在運作，是以各程式從啟動後到結束為止一直持有的鎖（角色為 `ownership\lock.sqlite`，Akane Chat、AI Model Activity、Heaven's Door、D4C 為 `data\instance\lock.sqlite`）來確認，因此啟動途中的程式也會被視為運作中，而其他應用程式使用相同的連接埠時，則不會被視為運作中。Heaven's Door 的編輯畫面正開著的角色不會啟動，並記錄為錯誤。即使如此仍被重複啟動時，第 2 個會在 `console.txt` 留下「already running」的警告並立即結束，不會影響正在運作的那一個。停止（`stop-all.cmd`、「全部結束」）也是依這個鎖中記錄的處理程序編號與應用程式名稱來決定對象，因此不會停止使用相同連接埠的其他應用程式。Launcher 啟動、停止的錯誤也會顯示在設定的「最近的錯誤」中。
-- **關閉所有畫面後，10 分鐘後會停止**：聊天、設定、AI Model Activity 的畫面全部關閉後經過 10 分鐘，伺服器與角色就會停止。在角色編輯中勾選［常時運作］的角色不會停止，會繼續進行自主研究與參與 SNS（因為該角色可能會用到，這台 PC 的本機伺服器也會繼續運作）。要再次使用時，請執行 `start-all.cmd`。
+- **關閉所有畫面後，10 分鐘後會停止**：開著的每個畫面（聊天、設定、Heaven's Door、新增角色、從其他系統移轉、AI Model Activity）每 30 秒會告訴伺服器自己開著（在背景分頁中，瀏覽器可能會把它放慢到大約每分鐘一次）。Akane Chat 每分鐘確認來自自己的畫面與其他執行中畫面的最後一次通知，10 分鐘內沒有任何畫面通知時，就會停止伺服器與角色。只要還有一個其他畫面開著，就不會停止。從未開過 Akane Chat 的畫面時（例如沒有開瀏覽器就啟動時），這個機制不會讓它停止（請用 `stop-all.cmd` 停止）。在角色編輯中勾選［常時運作］的角色不會停止，會繼續進行自主研究與參與 SNS（因為該角色可能會用到，這台 PC 的本機伺服器也會繼續運作）。要再次使用時，請執行 `start-all.cmd`。
 - 所有系統最近的錯誤，可以在「設定」最下方的「最近的錯誤」→「顯示錯誤」中一併確認（即使 Akane Chat 未運作也能查看。顯示設定頁面的 Heaven's Door 會自行讀取日誌）（各系統中不同的錯誤，依最後發生的順序，每個系統最多 20 筆。用「複製」可以複製為文字）。相同的錯誤會合併為 1 筆，展開後會顯示發生的次數，以及第一次與最後一次發生的日期時間與版本。不論多久以前的錯誤都會顯示（會讀取各程式的 `data/log/errors.txt`）。D4C 會以畫面的名稱（從其他系統移轉）顯示。
 - 角色與各畫面的主控台視窗預設不會顯示。想顯示時，請把 `launcher\config\settings.json` 的 `consoleWindows` 設為 `"visible"`（`characters`：角色，`screens`：Akane Chat、AI Model Activity、Heaven's Door、「新增角色」、「從其他系統移轉」）。不論從 Launcher、Akane Chat、Heaven's Door 的哪一處啟動，都會依照這個設定。
 
@@ -275,7 +341,7 @@ USER（您自己）一開始登錄了 1 位 `user1`。名稱與出生日期可�
 - 在這裡沒有輸入的設定會成為預設值。建立後，可以在角色的［編輯］或 Heaven's Door 的編輯畫面中變更。
 - 負責建立的是在背景運作的 Heaven's Door「新增角色」（為 Heaven's Door 的一部分。包含所有項目的畫面為 `http://127.0.0.1:8030/create/`）。Heaven's Door 會在需要時自動啟動，若沒有開啟其畫面，完成後就會停止。
 
-按 Heaven's Door 角色列表中的「＋建立」，會顯示「為新角色注入生命」，並開啟包含所有項目的「新增角色」畫面（未啟動時會先啟動）。在 Akane Chat 的「設定」→「角色」按［＋新增］，也會開啟相同的畫面。以下是這個畫面的說明。
+按 Akane Chat 選單（☰）中「角色（AI）」的［＋新增］，或「設定」→「角色」的［＋新增］，會顯示「為新角色注入生命」，並開啟含所有項目的「新增角色」畫面（Heaven's Door 沒有在執行時會先啟動它）。Heaven's Door 的角色列表中沒有建立角色的按鈕。以下說明這個畫面。
 
 - 這個畫面也有 **［參與 SNS／討論區］**（性別、類型說明的下方）與角色卡的 **［匯出］**（角色圖片的下方）。參與 SNS／討論區與 Akane Chat 的「＋新增」一樣，可以用［設定］輸入連線目標，並選擇［連線］。輸入的設定會一起寫入新角色的 `.env`，從角色第一次啟動開始使用（沒有選擇［連線］時，不會連線，只會寫入設定。［確認連線］在角色啟動後，可於 Akane Chat 的「編輯」中使用）。［匯出］會以目前輸入的內容（選擇的圖片，沒有的話用讀取的角色卡圖片，再沒有的話用預設圖片）匯出角色卡（PNG）（輸入名稱後即可按下）。
 
@@ -324,7 +390,7 @@ AI 模型的說明（選擇欄的上方）：
 | 19 | 腦內會議（Deliberation） | 需要慎重思考時，在心中召來商量對象開會 |
 
 - **Active Context 的話題與隨場景切換**：角色自己按話題整理興趣，並為每個話題取一個簡短的名字（怎麼命名、怎麼整理由角色決定）。回覆前判斷「現在發生了什麼」時，角色也會說出在這個場景中心裡最靠前的話題。場景改變、另一個話題來到前面時，這個話題的興趣和與之相關的獲得自我認知（按語境選擇的部分）會一起來到前面。其他話題的興趣不會消失，留在後面；回到之前的場景時會恢復原樣。核心的獲得自我認知不隨場景改變。
-- **預想與重新看待場景**：在回覆之前判斷「現在發生了什麼」時，角色也可以說出它認為接下來會發生的事（對方會如何理解、接下來會發生什麼）。說不說由角色自己決定。說出的預想會在任何人做出反應之前與回覆一起保留。夜裡（3:00），角色自己將每個預想與之後的發言對照，判斷是「如預想」「不同」還是「還不清楚」。不同的預想會連同當時對事物的看法一起交還給角色，由角色自己決定是改變對該場景的看法還是保持原樣。預想無論準不準都不會被刪除。
+- **預想與重新看待場景**：在回覆之前判斷「現在發生了什麼」時，角色也可以說出它認為接下來會發生的事（對方會如何理解、接下來會發生什麼）。說不說由角色自己決定。說出的預想會在任何人做出反應之前與回覆一起保留。夜裡（3:00），角色自己將每個預想與之後的發言對照，判斷是「如預想」「不同」還是「還不清楚」。看的只有那次回覆之後緊接著的最多 10 則發言（自己的下一則發言也計算在內；之後的談話視為另一個場景）。還沒有其他人（USER 或其他角色）回應的預想不看，等到下一個夜裡（自己的下一則發言不算對預想的反應）。「還不清楚」的預想會在發言又增加了的夜裡再看一次，過了 10 則仍不清楚時，就維持「還不清楚」。不同的預想會連同當時對事物的看法一起交還給角色，由角色自己決定是改變對該場景的看法還是保持原樣。預想無論準不準都不會被刪除。
 - **自主研究**由勾選了「自主研究」的角色進行。類型為 AI 的角色無法勾選。研究記憶即使沒有勾選，也能檢視與編輯。
 - 自主研究的開始門檻、間隔、時間（Synthetic 則為可以不受時段限制進行研究的說明），只有在勾選「自主研究」期間才會顯示。取消勾選而隱藏的期間，輸入的值也會保留。
 - 「自主研究的間隔（分鐘）」是自主研究的一次份（從角色開始研究到以「今天就到這裡」告一段落為止）與下一次份之間的間隔。一次份中的 AI 呼叫會連續進行。中途停止只發生在陷入兜圈子時（重複同樣的事、一次份超過 200 步等。見下方的「停止兜圈子」）。下一次份會在最後一次呼叫後隔一段間隔才開始。為 1～120 的整數，預設為 30 分鐘（未設定的角色也是 30 分鐘）。說明：「縮短間隔能讓研究進展更快，但請留意 API 使用費用。」變更會立即生效，執行中的研究會先停止，再以新的間隔繼續。AI 類型沒有這個項目。角色的認知狀態（診斷）中也會以唯讀方式顯示，研究的日誌中會顯示間隔（interval=…m）與下次可呼叫的時間。
@@ -409,14 +475,14 @@ AI 模型的說明（選擇欄的上方）：
 ### 從 SillyTavern 移轉
 
 在 SillyTavern 中使用的角色、人設、群組、聊天記錄、API 金鑰，可以用「從其他系統移轉」（`http://127.0.0.1:8044/`）移到 Yaori。
-**SillyTavern 內建的角色「Seraphina」及其世界觀設定（Lorebook），基於著作權的考量，不列入移轉的對象（其聊天也不會移轉）。** 畫面的最上方也會以紅字顯示。是否排除，是依卡片的檔名（`default_Seraphina.png`）決定的。您自己建立的角色，即使顯示名稱相同，只要檔名不同就能移轉（這個檔名的卡片，即使是您自己建立的也會被排除）。
+**SillyTavern 內建的角色「Seraphina」及其世界觀設定（Lorebook），基於著作權的考量，不會移轉（已從移轉的對象中排除，其聊天也不會移轉）。** 畫面的最上方也會以紅字顯示。是否排除，是依卡片的檔名（`default_Seraphina.png`）決定的。您自己建立的角色，即使顯示名稱相同，只要檔名不同就能移轉（這個檔名的卡片，即使是您自己建立的也會被排除）。
 從選單（☰）中「從 SillyTavern／RisuAI 搬家」的［選擇 API 金鑰與角色來搬家］開啟（未啟動時會啟動。搬家成功過一次，或角色達到 5 個以上之後，改在「設定」的同一欄位）。上方的「移轉來源：」一開始為「從 SillyTavern 移轉（β 版）」。**在尚未輸入 API 金鑰的最初狀態下也能使用**（可以直接帶入 SillyTavern 的 API 金鑰）。
 
 「從其他系統移轉」只會**讀取** SillyTavern 的檔案，不會變更。Yaori 中既有的角色、USER、群組、聊天也**不會變更**（只有以 SillyTavern 卡片整合之角色的卡片例外。見下文）。只會新增缺少的部分。
 
 1. **「選擇 SillyTavern 的資料夾」**：按下藍色按鈕會開啟資料夾選擇（Windows 的資料夾選擇。Linux 為 zenity 或 kdialog 的對話框）。選擇 SillyTavern 的安裝資料夾（有 `config.yaml` 的資料夾）後，會立即讀取（無法使用資料夾選擇時，會顯示輸入欄位，請輸入資料夾後按「讀取」）。`config.yaml` 中 `dataRoot`（預設為 `data`）下各使用者的資料，以及舊版 `public\` 的形式都能讀取。讀取前請先結束 SillyTavern（讀取後 SillyTavern 的檔案若有變動，移轉不會開始，進行中則會停止）。
 2. **確認移轉的內容並選擇**：
-   - 畫面上方會顯示以下注意事項。「**角色參與過的所有聊天，都會納入該角色的記憶。不想納入記憶的聊天，請事先刪除。**」
+   - 畫面上方會顯示以下提醒：「**勾選的聊天，會納入參與過的角色的記憶。不想納入記憶的聊天，請取消勾選。請不要刪除原本的聊天檔案。**」不移轉的聊天，只要在聊天記錄清單中取消勾選即可。請不要刪除 SillyTavern 或 RisuAI 的檔案（移轉只會讀取原檔案，絕不變更，因此取消勾選的聊天與移轉了的聊天，都會照樣留在原處）。
    - 角色、人設、聊天（每個聊天檔案）會以**全部選取的狀態**顯示（「移轉」的勾選。各欄位有「全部選取」「全部取消」）。取消勾選的項目不會移轉。需要輸入出生日期或類型等的，只有選擇的項目。取消的項目，之後再讀取一次並選擇，就會在那時移轉。
    - **角色**：ID 會自動設定，不會顯示。出生日期若在卡片中寫成「生年月日: 2001年4月2日」「Date of birth: April 2, 2001」這樣，就會自動填入。沒有寫的話就保持空白（選填。保持空白時不會使用年齡）。類型（未設定、男、女、🌈、AI、Prosthetic、Synthetic）在卡片中沒有 Yaori 的類型時為「未設定」。必要時請選擇。
    - **整合到既有的角色**：在角色那一列的「Yaori 的角色」中，除了「新角色」之外，Yaori 中的每個角色都可以選擇以下 2 種。整合後不會建立新角色，該角色的聊天檔案會成為整合目標角色的群組聊天，並進入整合目標角色的記憶。整合目標角色的製作人不會改變。
@@ -434,7 +500,8 @@ AI 模型的說明（選擇欄的上方）：
      - 資料夾：角色的聊天檔案，會放進該角色（整合時為整合目標角色）的資料夾（在對話列表中與角色的個別聊天同為 1 列。[對話列表的資料夾](#對話列表的資料夾)）。群組的聊天檔案，會放進以 SillyTavern 群組名稱命名的資料夾。
    - **群組**：每個 SillyTavern 群組都有勾選（一開始全部選取）。取消勾選的群組，其所有聊天檔案都不會移轉，聊天記錄欄位中的那些檔案也無法勾選。
    - **API 金鑰**：把 SillyTavern `secrets.json` 中 OpenAI、Anthropic（Claude）、Google（Gemini）、xAI、Meta、Sakana 的 API 金鑰，以與選單「API 金鑰」相同的方式儲存（供今後建立的角色使用，以及所有角色的 `.env`）。已有 API 金鑰的項目，會選取「維持目前的 API 金鑰」。Sakana 的 API 金鑰（`fish_…`，或指向 Sakana 之自訂連線的 API 金鑰），會用該 API 金鑰向 Sakana 的 API 查詢，自動判斷是按量計費（Namazu）還是訂閱（Fugu）。無法確認時，請選擇儲存位置。API 金鑰不會顯示在畫面上。
-   - **不匯入的內容**：隱藏（hidden）的訊息、未選擇的滑動（swipe）、推論（reasoning）、圖片等附件、聊天的中繼資料、沒有內文的訊息。會顯示數量。世界觀設定（Lorebook）不會移轉。
+   - **不會移轉的內容**：隱藏的訊息（hidden）、未選擇的 swipe、推理（reasoning）、圖片等附件、聊天的中繼資料、沒有內文的訊息。會顯示它們的數量。
+   - **世界觀設定（Lorebook）**：SillyTavern 的世界觀設定檔案（World Info：`worlds` 資料夾中的 .json）不會移轉。角色卡中帶有世界觀設定（character_book）的角色作為**新角色**移轉時，卡中的世界觀設定會在該角色第一次啟動時放入 RAG（[世界觀設定（Lorebook）](#世界觀設定lorebook)）。**合併到既有角色**時，即使選擇「（SillyTavern 的角色卡）」，也只會取代卡的內文與圖片，卡中的世界觀設定不會放入。沒有移轉的世界觀設定，之後可以在 Heaven's Door 的 RAG 或聊天的［編輯世界觀設定］中，用［讀取檔案］讀入 .json。
 3. **「移轉」**：依 API 金鑰 → USER → 角色（以「新增角色」建立）→ 群組（每個聊天檔案）→ 聊天記錄的順序移轉。會顯示進度，完成後會顯示結果（建立的項目、已移轉而略過的項目、每個聊天匯入的則數）。人設沒有對應 USER 的發言，或該 USER 已不在 Akane Chat 中的發言，不會匯入而是略過，若有 1 則以上，結果中會顯示「在 Akane Chat 中沒有 USER 的人設的發言 {則數} 則，已略過未匯入。」（該聊天的其他發言會匯入）。
 
 關於聊天記錄：
@@ -450,7 +517,13 @@ AI 模型的說明（選擇欄的上方）：
 
 - 移轉過的內容由「從其他系統移轉」記錄（`servers\d4c\data\ledger.json`。聊天以檔案為單位）。再次讀取時，已移轉的項目會顯示為「已移轉」，移轉時只會新增缺少的部分。
 - 中途發生錯誤時，到那時為止已移轉的內容會保留。排除原因後按「繼續」，就會從中斷處接著移轉。結束「從其他系統移轉」時，會先寫完正在寫入的 1 項再停止，之後可以繼續。
-- 想取消時，請以一般的方式刪除移轉的角色、USER、群組。
+- **沒有一步就能還原移轉的方法。**若想能夠回到移轉前，請在移轉前先備份（[11. 資料的位置與備份](#11-資料的位置與備份)）。要回到移轉前的狀態，請還原那份備份。
+- 移轉後用平常的操作能刪除的內容，以及會留下、不會恢復的內容：
+  - **群組（移轉的聊天）**：可以在「設定」的群組編輯中刪除。Akane Chat 的聊天記錄會刪除，但角色已經接收的對話與記憶會留在角色那裡（[群組](#群組)）。
+  - **USER**：可以在「設定」→「使用者／人設」中刪除（身為角色製作人的 USER 無法刪除；[USER 與聊天的成員](#user-與聊天的成員)）。
+  - **角色**：沒有刪除角色的操作。不需要的角色請進行帳號 BAN（[7. 角色的帳號 BAN](#7-角色的帳號-ban)）。被 BAN 的角色的資料夾（記憶、對話、卡）會保留。
+  - **API 金鑰**：移轉的 API 金鑰和選單的「API 金鑰」一樣儲存，因此不會回到移轉前的金鑰。要換回之前的金鑰，請在「API 金鑰」中重新輸入，或用「刪除 API 金鑰」刪除。
+  - **合併的角色的卡**：被「（SillyTavern 的角色卡）」取代的卡的內文與圖片，用平常的操作無法恢復。請在 Heaven's Door 或角色的「編輯」中重寫，或還原移轉前做的備份。
 
 移轉期間無法使用 Heaven's Door（嘗試開啟時會顯示理由）。禮賓助理與管家在移轉期間也不會新增，而是在結束後回到對話列表時新增。Heaven's Door 開著時無法開始移轉。移轉正在寫入的期間，在 Akane Chat、Heaven's Door、「新增角色」的畫面中進行任何變更操作（傳送發言、變更 USER 或群組、設定等），都會顯示「移轉期間無法操作」，且不會有任何改變（只看的操作與「結束」可以進行）。移轉完成或停止後，就能恢復正常使用。
 需要 Akane Chat 與「新增角色」（「新增角色」未啟動時，「從其他系統移轉」會請求啟動）。由「從其他系統移轉」啟動的「新增角色」，會在移轉結束時（不論成功、錯誤或停止）由「從其他系統移轉」停止（結果中會顯示）。移轉前就已啟動的「新增角色」會繼續運作。「從其他系統移轉」的畫面會保持顯示結果的狀態。
@@ -463,7 +536,7 @@ AI 模型的說明（選擇欄的上方）：
   - 桌面版 RisuAI 的資料資料夾（有 `database` 資料夾的資料夾。在 Windows 上通常是 `%APPDATA%` 下的 RisuAI 資料夾）。
   - 有以 RisuAI 設定中的「備份」儲存之 `.bin` 檔案的資料夾（有多個時，讀取最新的一個）。以網頁版 RisuAI 帳號建立的加密備份無法讀取。
 - **角色**：RisuAI 沒有角色卡的檔案，因此「從 RisuAI 移轉」會根據角色的內容（說明、個性、情境、第一則訊息、對話範例、系統提示詞等）與圖片建立角色卡，再以「新增角色」建立。圖片不是 PNG 時，會成為素色的圖片（之後可以在「編輯」中變更）。
-- **聊天記錄**：RisuAI 的**1 個聊天，會成為 Yaori 的 1 個群組聊天**（聊天的名稱為標題）。RisuAI 中不會留在聊天裡的第一句問候（角色卡的第一則訊息，或選擇的其他問候），也會作為聊天的第一則發言移轉。註解與停用的訊息不會移轉。冷儲存（一段時間沒有使用的聊天）也會讀取。
+- **聊天記錄**：RisuAI 的**1 個聊天，會成為 Yaori 的 1 個群組聊天**（聊天的名稱為標題）。RisuAI 中不會留在聊天裡的第一句問候（角色卡的第一則訊息，或選擇的其他問候），也會作為聊天的第一則發言移轉。註解與停用的訊息不會移轉。冷儲存（一段時間沒有使用的聊天）也會讀取。找不到或無法讀取冷儲存中的聊天時，會顯示與空聊天相同的提醒「沒有可匯入訊息的聊天檔案不會移轉：…」，該聊天不會移轉。在冷儲存中找不到角色的資料時，會顯示「在 RisuAI 的冷儲存中找不到 … 的資料。只移轉名稱與圖片。」。記錄是真的為空還是無法讀取，請用預覽中的數量與提醒來確認。請不要刪除原始資料。
 - **人設 → USER**：對 RisuAI 的每個人設，建立新的 USER，或分配給既有的 USER。USER 的發言，會作為與聊天綁定之人設（沒有的話為當時選擇的人設）的發言移轉。
 - **API 金鑰**：把 RisuAI 中 OpenAI、Anthropic（Claude）、Google（Gemini）的 API 金鑰，以與選單「API 金鑰」相同的方式儲存。
 - 其他（選擇方式、整合、製作人、再次執行時、移轉期間的限制）都與「從其他系統移轉」相同。
@@ -566,7 +639,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 在 Heaven's Door 的編輯畫面（先用「化為書本」停止角色）的「認知與記憶」中，可以查看或修正下列內容。
 
 - **長期記憶**（標題右側的「檢視」）：可以依由新到舊的順序，查看角色記得的長期記憶（何時、來自哪個聊天的記憶，以及重要度）。長期記憶是從完整記憶建立的，所以只能查看。要修正時，請編輯完整記憶。
-- **記憶鞏固**（長期記憶標題的右側，「檢視」的左邊）：為還沒有 Embedding 向量的記憶和圖片立即產生向量，過去的也全部包含在內：長期記憶、情節記憶的片段，以及角色記得的聊天圖片（圖片僅限使用支援圖片的 Embedding 模型的角色）。按下後，標題下方會顯示進度列和「已完成數/總數」，結束時顯示「nn/nn 已鞏固。」。數量依每則記憶、片段或圖片，並依角色使用的每個 Embedding 模型各計 1 個。向量由角色自己的程式用角色的 API 金鑰和 Embedding 模型產生，因此會產生 Embedding 的使用費。向量已經齊全時，不傳送任何內容就結束。未能產生的部分（沒有 API 金鑰、AI 服務沒有回應等）會寫入記錄並維持無向量狀態，下次按下按鈕時或角色平時產生向量時（例如夜間整理之後）再產生。關閉編輯畫面後，即使正在產生也會在一個段落處停止（此前產生的會保留）。產生期間不能「喚醒」該角色。 產生期間的 Embedding 呼叫會作為該角色的呼叫顯示在 AI Model Activity 中。
+- **記憶鞏固**（長期記憶標題的右側，「檢視」的左邊）：為還沒有 Embedding 向量的記憶和圖片立即產生向量，過去的也全部包含在內：長期記憶、情節記憶的片段，以及角色記得的聊天圖片（圖片僅限使用支援圖片的 Embedding 模型的角色）。按下後，標題下方會顯示進度列和「已完成數/總數」，結束時顯示「已鞏固 nn/nn。」。數量依每則記憶、片段或圖片，並依角色使用的每個 Embedding 模型各計 1 個。向量由角色自己的程式用角色的 API 金鑰和 Embedding 模型產生，因此會產生 Embedding 的使用費。向量已經齊全時，不傳送任何內容就結束（「沒有尚無向量的記憶和圖片。」）。無法計算記憶和圖片時，會顯示無法鞏固記憶以及理由。未能產生的部分（沒有 API 金鑰、AI 服務沒有回應等）會寫入記錄並維持無向量狀態，下次按下按鈕時或角色平時產生向量時（例如夜間整理之後）再產生。關閉編輯畫面後，即使正在產生也會在一個段落處停止（此前產生的會保留）。產生期間不能「喚醒」該角色。 產生期間的 Embedding 呼叫，若 AI Model Activity 正在執行，會立即作為該角色的呼叫顯示在 AI Model Activity 中。因 AI Model Activity 停止而沒有送達的呼叫，在鞏固結束時不會顯示，會在角色下次啟動時交給 AI Model Activity。
 - **研究記憶**（Semantic Knowledge。「編輯」）：可以連同出處一起，查看角色透過自主研究、附件等學到的知識。可以改寫內文與刪除。知識會以角色 1 對 1 聊天的語言記錄（其他語言的資料會翻譯後記錄）。
 - **知識的可信程度（可信度）**：剛學到的知識是「等待對照」（可信度 0.30。出處只有 1 個）。要不要對照、要查什麼、怎麼查，由角色自己決定（見下方的「自己進行的研究」）。對於等待對照的知識，角色也會參考自己最近 14 天的對話中談過的內容。在對話中決定的事（例如「先放著不動」），只要想法沒有改變，就會照樣受到尊重。對照時，會讀取頁面中出現知識所述內容（人名、年份、用語）的所有部分（都沒有出現時則讀開頭）。對照後的知識，有支持的出處時為 0.55 以上，沒有時為 0.40（已對照、無佐證），有反對的出處時為 0.12。支持分成 2 種記錄。**已在原典確認**（讀了知識所述的論文或資料本身，確認上面確實這樣寫。能知道的只到「上面這樣寫」為止）與**其他網站的支持**（與原本的出處不同的網站，沒有引用或轉載原本的出處，也不是原本的出處標明「取自這裡」的文章。一篇文章與它的轉載也只算 1 個。同一網站無論有幾頁都算 1 個）。可信度的階段依兩者的合計而定：1 個為 0.55，2 個為 0.72，3 個以上為 0.82～0.90。Google Scholar、Semantic Scholar、ResearchGate 等書目網站，彼此視為同一個出處，既不算作支持，也不算作原典確認。取得的頁面會記錄其類型（內文、摘要、書目頁面、搜尋畫面、確認畫面、其他）。因為即使是同一個 PMC 或 Google Scholar，有時是論文的內文，有時則是連線確認或錯誤的畫面（例如「目前系統無法執行處理」）。從確認畫面不會讀取任何內容（既不取出新的知識，也不用於對照）。搜尋畫面不用於對照。關於畫面顯示的知識（被引用次數、搜尋結果筆數、「找不到」、確認畫面的文字、Cookie 或登入的提示、「已儲存到我的圖書館」、關於 AI 回答的注意事項等）不會列為對照的候選，即使對照了，也不算作原典確認或佐證。新學習時，關於頁面或網站本身的文字，也會依意義而不是依措辭清單來判斷，不予取出。每項知識都會記錄學到它的頁面類型（未記錄類型的頁面為「類型不明」）、該頁面是否也被取出了畫面上的顯示、該頁面是否有內容（只有搜尋、書目或確認畫面時為「沒有」），並且也讓角色看到。從沒有內容的頁面（只有搜尋、書目或確認畫面）學到的知識，在原典尚未確認時，第一個支持它的其他網站會記錄為「第一次讀取」，不算作佐證（維持已對照 0.40。下一個網站支持時為 0.55）。從類型不明的頁面學到的知識不適用這種處理。其他記錄不會改變可信度，而是讓角色自己判斷輕重的材料。在其他網站讀了原典的內文並確認時，算作原典確認 1 次，不會重複算作其他網站的支持。已對照的知識經過 14 天、什麼都沒找到的嘗試經過 1 天後，會再次成為候選。Heaven's Door 的「研究記憶」中會顯示可信度，以及「已在原典確認（內文）」「已在原典確認（摘要）」「N 個網站支持」「已對照（無佐證）」「等待對照」「畫面上的顯示（不在對照範圍內）」「同一頁面也取得了畫面上的顯示」「原本的頁面沒有內容（搜尋、書目或確認畫面）」「第一次讀取（不算作佐證）」，出處則會附上頁面的類型。打開「對照記錄」，就能知道每次對照的日期時間、網站、頁面類型與結果（支持、反對、僅提及、沒有判斷依據，是原典還是其他網站，是否沒有讀取）。有支持卻未計入的，會附上「不計入：…」與理由（與原本的出處同一網站、這個頁面引用了原本的出處、原本的出處取自這個頁面、已計入頁面的轉載、第一次讀取等），也會顯示歸併的對象頁面、作為決定依據的文字，以及那段文字寫在哪一個頁面上。角色也會以「Supports not counted」看到同樣的內容。對照時讀取頁面的 Aux 模型，會在判斷支持或反對的同時，也從內容判斷該頁面與原本的出處是否屬於同一系統（包括沒有標明出處的轉載或改寫）。判斷的材料是原本出處的標題、網址與引用行，以及該頁面的開頭、結尾與引用行。只有在 AI 判斷為「同一系統」，且作為根據的文字確實出現在給它看的文章中時，才會用在不計入的那一方（顯示為「AI 判斷」）。即使 AI 判斷為「獨立」，程式視為同一系統的仍不計入。AI 的判斷（包括模型名稱與根據）即使沒有被採用，也會留在記錄中。同一個 Aux 模型也會判斷原本出處的頁面是否真的有知識的內容本身（還是只是在搜尋、書目、清單或導覽頁面中指向該作品）。判斷為「沒有」時，即使是從類型不明的頁面學到的知識，第一個支持的頁面也會視為「第一次讀取（AI 判斷）」而不計入。頁面的類型，也由讀取該頁面的 Aux 模型（對照、取出知識）在同一個回答中判斷。程式只會先排除一眼就能看出的確認畫面，AI 判斷為確認畫面或搜尋畫面的頁面會停止讀取，而程式標為「其他、類型不明」的頁面則會附上 AI 判斷的類型（也會保留做出判斷的模型名稱）。搜尋並尋找出處的階段，由 Aux 模型進行。可信度的數字由程式決定。每次對照結束時，角色都會在自己的詮釋中，用自己的話寫下一句，說明它如何看待該可信度與未計入的理由（可信度不會改變）。同一著作的頁面（DOI、PubMed、PMC、出版社的頁面、不同版本、arXiv 的版本），彼此視為同一個出處而只算 1 個。即使在與學到知識的頁面同一著作的其他頁面上得到支持，也不算作其他網站的佐證（「不計入：與原本的出處同一著作的其他頁面」。若在該頁面上確認了原典本身，則算作原典確認）。
 - **自己進行的研究（研究筆記）**：自主研究的每一回，都由角色自己的 AI 模型一步一步決定並進行。角色為每個問題保有一本研究筆記，一邊看筆記一邊選擇下一步。可以選擇的有：提出問題、繼續問題、Web 搜尋、搜尋自己的書庫（讀過的頁面）、用書目資料庫（Europe PMC、Crossref、OpenAlex。作者、出版年、刊載期刊、出版社、版本、DOI/PMID/PMCID、內文公開的地方）查詢、讀取頁面、對照學到的知識、寫進筆記、結束問題、這次到此為止、休息。讀取頁面並判定的是 Aux 模型。筆記中會留下問題、搜尋、讀過的頁面（網址與出處名稱）、對照的結果、已知道的事、不足的事與接下來要做的事，下一回就從那裡繼續。
@@ -583,9 +656,9 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 ### RAG（資料）
 
-可以讓角色擁有回答時使用的資料（RAG）。在打開「認知與記憶」後其中的「RAG」中，新增、顯示與刪除資料。出現的地方有 3 處。(1) Heaven's Door 的編輯畫面（停止角色後的「記憶讀寫」）：任何類型的角色都會出現。(2) 選單或設定中的「編輯角色」（「詳細」）：類型為 AI 與 Synthetic 的角色會出現。角色運作中也能變更，從下一則發言起使用。(3) 新增角色：把類型設為 AI 或 Synthetic 時會出現，最多可以附上 5 份初始資料來建立（上限依所選的 AI 模型而定，因變更模型而超過上限的資料，會變成以搜尋放入的資料）。
+可以讓角色擁有回答時使用的資料（RAG）。在打開「認知與記憶」後其中的「RAG」中，新增、顯示與刪除資料。出現的地方有 3 處。(1) Heaven's Door 的編輯畫面（停止角色後的「記憶讀寫」）：任何類型的角色都會出現。(2) 選單或設定中的「編輯角色」：類型為 AI 與 Synthetic 的角色會出現。角色運作中也能變更，從下一則發言起使用。(3) 新增角色：把類型設為 AI 或 Synthetic 時會出現，最多可以附上 5 份初始資料來建立（上限依所選的 AI 模型而定，因變更模型而超過上限的資料，會變成以搜尋放入的資料）。
 
-- **可以新增的內容**：文字（.txt）與 Markdown（.md）檔案、PDF（.pdf），以及世界觀設定（Lorebook。.json）。檔案大小沒有上限。Word 等檔案，請先轉成文字、Markdown 或 PDF 再新增。
+- **可以新增的內容**：文字（.txt）與 Markdown（.md）檔案、PDF（.pdf），以及世界觀設定（Lorebook。.json）。新增並保存的檔案大小沒有上限。但 AI 模型讀取的 PDF，Claude 最多 20 MiB，GPT 與 Gemini 最多 50 MiB。更大的 PDF 也會保存，但沒有能讀取它的模型時，會一直維持尚未讀取的狀態（超過 50 MiB 的 PDF 任何模型都不讀取；請分割後再新增）。Word 等檔案，請先轉成文字、Markdown 或 PDF 再新增。
 - **PDF**：角色下次啟動時（在新增角色時附上的 PDF，則是第一次啟動時），會用自己能讀取 PDF 的 AI 模型（Claude、GPT、Gemini）讀取。在讀完之前，該 PDF 不會用於對話，清單中會顯示「PDF、尚未讀取」。讀取的內容可以用「顯示」查看，那就是資料的內文。PDF 會新增為以搜尋放入的資料。讀完後也可以改為「每次整份放入」。角色沒有能讀取 PDF 的 AI 模型時就無法讀取（角色的日誌中會顯示理由，下次啟動時會再試一次）。讀取內容的檔案損壞（無法讀取或是空的）時，會先拿掉該資料繼續對話，並用 AI 模型重新讀取（角色的日誌中會出現 1 行。無法重新讀取時會出現錯誤的行，下次啟動時會再試一次）。讀取時會產生該 AI 模型的費用。
 - **「每次整份放入」**（勾選）：把資料的全文，放在每次發言的提示詞開頭。因為放在開頭，Claude 與 GPT 的提示詞快取會生效，第 2 次以後的費用會降低。每次放入的資料合計，最多為角色 AI 模型上下文的 3 成（會顯示目前的量與上限）。新增超過上限的檔案時，會新增為以搜尋放入的資料。AI 模型無法使用、由備援的模型回答時，只有放不進該模型的資料，會在那次回覆中自動變成「以搜尋放入」（設定不會改變）。
 - **以搜尋放入**（不勾選）：預先把資料按段落切分，只放入與對話最近往來相關的段落（最多 8 處）。適合大型資料，或不需要全部內容的資料。搜尋會同時依詞語（文字序列）的一致與意義的相近來進行。依意義相近來尋找，是在 AI 模型的［進階設定］中選了 Embedding 模型時（若沒有做任何變更，則是預設的 Embedding 模型），若選了 BGE-M3 的 Sparse，也會一併使用。會合併各自的排名，先放入在多種找法中排名都靠前的段落，因此即使措辭或語言不同也能找到。沒有 Embedding 模型時，只依文字序列尋找。段落的向量只在角色喚醒時與資料變更時建立一次，保存在角色資料夾的 `data\rag\vectors\` 中（會把資料的段落送到所選 Embedding 模型的公司，或本機的伺服器）。
@@ -638,9 +711,11 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 在 Heaven's Door（Akane Chat 的「設定」→「角色」中的［Heaven's Door］）中，按被 BAN 帳號的角色的「喚醒」時，會詢問「要讓被 BAN 的角色復活嗎？」。選「YES」就會復活，選「NO」則什麼都不會改變。復活需要 Akane Chat 正在運作。
 
 - 記憶、對話、角色卡與角色自己的設定，會**原封不動**地回到 BAN 時的狀態。連接埠與驗證權杖也維持原樣。
-- 角色會自動啟動，個別聊天與該資料夾中的聊天會回到對話列表。
+- 在啟動之前進行復活（解除 BAN，個別聊天與該資料夾中的聊天回到對話列表）。之後啟動角色。
+  - 無法啟動時，會顯示「（名稱）已復活。但無法啟動：（理由）」。復活不會取消，也不會再次被 BAN。請排除理由後再按一次「喚醒」。
+  - 已啟動但 60 秒內無法確認醒來時，會顯示「無法確認（名稱）已醒來。請查看日誌：（日誌的路徑）」。請查看該日誌後再按一次「喚醒」。
 - 不會恢復群組的所屬（會顯示以前的所屬，必要時請在「設定」的群組編輯中重新邀請。要不要參加由角色決定）。
-- 角色的資料夾已不存在、其他角色正在使用該連接埠等情況下，無法恢復。會顯示理由，且不做任何變更。
+- 角色的資料夾或 `.env` 不見了、其他角色正在使用該連接埠等情況下，無法復活。這些會在復活之前確認，因此會顯示「無法讓（名稱）復活：（理由）」，並且不做任何變更（維持 BAN 的狀態）。
 
 ---
 
@@ -648,13 +723,17 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 更新有 2 種途徑。
 
-- **選單中的更新圖示**（設定的右側）：按下後，會當場確認最新版本，並顯示目前的版本與最新的版本。按［更新］後，會從 GitHub 的 Releases 下載最新版本（以公開的 SHA-256 確認），解壓縮到這個資料夾中，更新這個資料夾，然後重新啟動。進度會顯示在更新畫面的進度條上（是整個更新的進度），完成後會回到聊天。下載的檔案在完成後會刪除。最新版本會在啟動時，以及運作期間每天 5:00 向 GitHub 查詢確認，有新版本時圖示會加上紅色的「!」。按［重新確認］可以立即確認。無法連上 GitHub 時（包括無法下載時），若使用者預設的下載資料夾中最新的 `Yaori-v<版本>.zip` 比目前的版本新，就會用它來更新（ZIP 會原樣保留）。如果先用瀏覽器等把新版本的 ZIP 下載到下載資料夾，按圖示時就會找到它（標記會在啟動時與 5:00 的確認時加上）。
+- **選單中的更新圖示**（設定的右側）：按下後，會當場確認最新版本，並顯示目前的版本與最新的版本。按［更新］後，會從 GitHub 的 Releases 下載最新版本（GitHub 提供 ZIP 的 SHA-256 時以它確認下載的檔案，不提供時不確認），解壓縮到這個資料夾中，更新這個資料夾，然後重新啟動。進度會顯示在更新畫面的進度條上（是整個更新的進度），完成後會回到聊天。下載的檔案在完成後會刪除。最新版本會在啟動時，以及運作期間每天 5:00 向 GitHub 查詢確認，有新版本時圖示會加上紅色的「!」。按［重新確認］可以立即確認。無法連上 GitHub 時（包括無法下載時），若使用者預設的下載資料夾中最新的 `Yaori-v<版本>.zip` 比目前的版本新，就會用它來更新（ZIP 會原樣保留）。如果先用瀏覽器等把新版本的 ZIP 下載到下載資料夾，按圖示時就會找到它（標記會在啟動時與 5:00 的確認時加上）。下載資料夾中的 ZIP 不經 SHA-256 確認就會使用。請從 GitHub 的官方 Releases 取得 ZIP，並在放進去之前確認它與 Releases 上顯示的 SHA-256 一致。
 - **解壓縮新版本的 ZIP 後按［更新 Yaori］**：這是給無法連上網路的電腦，或目前版本無法啟動時使用的途徑。把新版本的 ZIP 解壓縮到**其他位置**（建議放在目前使用的資料夾旁邊），用其中的 `start-all` 啟動後，會以沒有角色的新環境啟動，初次設定的畫面中會出現「從先前的版本更新時」。選擇目前使用的資料夾（從旁邊的資料夾中找到的、輸入的，或用［瀏覽…］選擇的）後按［更新 Yaori］，就會確認能否更新，沒有問題的話會直接停止新版本的資料夾，更新目前使用的資料夾並啟動。新版本的資料夾在更新完成後可以刪除。
-- 兩種途徑都會先確認能否更新（不做任何變更），有問題時會在那裡停止並顯示理由。更新會停止目前使用的 Yaori，只替換程式，然後啟動。
-- 更新途中失敗時，會還原為原本的檔案，並保持停止狀態（為了不啟動未經確認的程式）。更新畫面中會顯示原因與記錄的位置（`launcher\data\log\update-latest.log`），請確認已經還原後，再用 `start-all` 啟動。還原本身失敗時，會留下記錄與更新的記錄（`deploy\data\active-transaction.json`）。請不要刪除這份記錄，排除原因（使用中的檔案等）後，再更新一次。會先還原前一次的更新再繼續（從中途停止的還原接著進行）。
-- 用命令更新時，請使用新版本的 `deploy\deploy.cmd "<一直在用的資料夾>"`（Linux 為 `deploy/deploy.sh`），只想確認時則使用 `deploy\plan.cmd`（`plan.sh`）。
+- 兩種途徑都會先確認能否更新（不做任何變更），有問題時會在那裡停止並顯示理由。更新會停止目前使用的 Yaori，只替換程式，然後啟動。停止並重新啟動的對象，也包括這台 PC 的 `start-all` 啟動的本機伺服器（本機 LLM、圖片伺服器、Embedding 伺服器），因此更新完成後，它們也會以新版本執行。更新完成後，不需要自己用 `stop-all`、`start-all` 重新啟動（用命令更新時，以及中途失敗時，請依照下面的項目）。在其他 PC 上執行的本機伺服器，不會因這台 PC 的更新而改變。請也更新那台 PC 的 Yaori。
+- 更新中途失敗時，該怎麼做取決於停在哪裡。更新畫面會顯示原因與日誌（`launcher\data\log\update-latest.log`）。
+  - **停在確認階段，或停止這個資料夾的 Yaori 時**（「更新前的確認發現問題。沒有做任何變更。」或「無法停止這個資料夾的 Yaori。沒有做任何更新。」）：什麼都沒有改變。請排除顯示的理由後再更新。
+  - **取代時失敗**（「更新失敗。已還原為原本的版本，並維持停止狀態。…」）：還原為原檔案，並維持停止狀態（為了不啟動未經確認的程式）。請在日誌中確認已經還原，然後用目前使用的資料夾中的 `start-all` 啟動。
+  - **還原本身失敗**（畫面上會顯示與上面相同的文字，但其下方的詳細內容和日誌中有「Rollback was incomplete. Transaction journal has been retained」，以及無法還原的資料夾和原因）：維持停止狀態。那裡列出的資料夾中的程式沒有完全還原為原本的版本（可能缺少原本版本的部分檔案，也可能混有新版本的檔案；尚未放回的原本版本的檔案保留在該資料夾的 `.yaori-deploy-backup-<id>` 中）。其他程式已還原為原本的版本。如果進行過移轉，移轉改寫的檔案也尚未還原。請不要在這種狀態下用 `start-all` 啟動（未完全還原的程式不一定能正常運作）。更新的記錄（`deploy\data\active-transaction.json`）會保留在目前使用的資料夾中。請不要刪除它和 `.yaori-deploy-backup-<id>`。排除原因（使用中的檔案等）後再更新（Yaori 處於停止狀態，因此請把新版本的 ZIP 解壓縮到其他位置後按［更新 Yaori］，或用下面的命令更新）。更新會先還原上一次的更新再進行（接續中途停止的還原，並從副本放回移轉改寫的檔案）。
+  - **取代後無法啟動**（「更新已完成，但無法啟動。…」）：已經是新版本（不會還原；只有取代後的清理失敗時也一樣）。請用目前使用的資料夾中的 `start-all` 啟動。無法啟動時，請查看 `launcher\data\log\launcher-latest.log` 與各程式的主控台（Windows 為各程式的視窗，Linux 為各資料夾中的 `data/log/console.txt`）。完成的更新所做的事記錄在 `deploy\data\deploy-latest.json` 中。
+- 用命令更新時，請使用新版本的 `deploy\deploy.cmd "<一直在用的資料夾>"`（Linux 為 `deploy/deploy.sh`），只想確認時則使用 `deploy\plan.cmd`（`plan.sh`）。用命令更新時，只有在更新前 Yaori 正在執行的情況下，才會在完成後重新啟動（本機伺服器也會以新版本執行）。更新前已停止時會維持停止（輸出中會顯示 `Restarted: no (system was already stopped)`），用 `start-all` 啟動後就會以新版本執行。
 - 安裝位置最上層的 `start-all`、`stop-all`、README、LICENSE 與 `docs`，也會換成新版本的內容。各程式的 `start.cmd`／`start.sh` 也會更新。沒有安裝的程式不會安裝（會略過）。
-- **移轉**：當發行版需要一次性變更已安裝的設定等內容時，「確認」會列出該移轉的步驟（不做任何變更），「更新」則會先進行該移轉，再進行平常的更新。目前的發行版沒有移轉的步驟。在 0.8.x 期間由先前版本寫入的格式的資料，要先用與產品分開的資料移轉工具轉成目前的格式後再使用。
+- **移轉**：已安裝版本之後的某個版本改變了已安裝的資料或設定的形式時，確認會列出所需的移轉步驟（不做任何變更），更新會先依版本順序進行這些移轉，再進行平常的更新。移轉會改寫檔案的寫法（如項目與設定的名稱），讓新版本能夠讀取。移轉改寫的每個檔案，都會先在安裝位置保留一份改寫前的副本；移轉或其後的更新失敗時，就從副本放回。中途停下時，下次更新會先放回再繼續。
 
 
 會更新的是程式、發布的設定，以及 IC-Source（新角色的範本）。
@@ -671,11 +750,11 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 ## 9. 聊天畫面
 
 - **對話列表**：會列出目前選擇的 USER 身為成員的聊天（個別聊天與群組聊天）（[USER 與聊天的成員](#user-與聊天的成員)）。同一資料夾的聊天會合併為 1 列（[對話列表的資料夾](#對話列表的資料夾)）。給目前選擇的 USER 的群組邀請，會顯示在列表的最前面（[群組](#群組)）。
-- **送出**：按 Enter 送出，按 Shift+Enter 換行。用 📎 可以附加檔案（文字、docx、epub、PDF、PNG。PDF 會用能讀取 PDF 的 AI 模型讀取）。每次送出只能附加 1 個。檔案大小沒有上限。非常長的文章，角色會從頭讀取其 AI 模型一次能讀的份量，並被告知後面還有內容（檔案會完整保留）。送出前再選一次，就會取代之前選的檔案。要給多個檔案時，請分開送出（與 RAG 資料的上限無關）。
+- **送出**：按 Enter 送出，按 Shift+Enter 換行。用 📎 可以附加檔案（文字、docx、epub、PDF、PNG。PDF 會用能讀取 PDF 的 AI 模型讀取）。用 📎 旁邊的 🎨 可以讓圖片模型畫一張要附加的圖（[預設的 AI 模型](#預設的-ai-模型)中的「畫一張圖附加到聊天（🎨）」）。每次送出可以新選擇 1 個檔案（修改自己的發言時，修改前發言的附件會保留，還可以再加 1 個）。空的（0 位元組）檔案，或類型（MIME）名稱超過 160 個字元的檔案，無法附加（會顯示理由）。附加並保存的檔案大小沒有上限。但 AI 模型讀取的 PDF，Claude 最多 20 MiB，GPT 與 Gemini 最多 50 MiB，超過 50 MiB 的 PDF 任何模型都不讀取。非常長的文章，角色會從頭讀取其 AI 模型一次能讀的份量，並被告知後面還有內容（檔案會完整保留）。送出前再選一次，就會取代之前選的檔案。要給多個檔案時，請分開送出（與 RAG 資料的上限無關）。
 - **沒有內文也沒有附件時的［發言］**：在與一般角色的聊天中，輸入欄維持空白按［發言］時，不會留下 USER 的空白發言，而是催促角色說話（要不要回覆由角色決定）。
 - **編輯上一則訊息**：你在聊天中最新的一則訊息上會出現［編輯］（角色已經回覆時也會出現）。按下後，該訊息會放入輸入框，上方顯示「正在編輯你的上一則訊息」和［取消］。送出後，編輯後的訊息會作為新訊息加入，之前的訊息摺疊在「編輯前的訊息」下（展開即可閱讀）。編輯後的訊息標有「已編輯」。之前訊息的附件會保留。按［取消］或 Esc 回到一般輸入。之前的訊息不會被刪除，角色會被告知新訊息是對同一人上一則訊息的更正（如何看待由角色自己決定）。
 - **PNG 圖片**：附加的 PNG 會以圖片顯示在聊天視窗中（縮小顯示。點一下顯示原尺寸，再點一下或按 Esc 關閉）。
-  - 角色能**看見**圖片，是在該角色的發話途徑（AI 模型，以及其備援中可用的模型）中，有在 models.json 寫了 `"vision": true` 的 AI 模型時（MODELS-JSON.md 5.。任何公司的模型都可以寫。模型能否處理圖片，由您確認後寫入。附帶的模型中能處理圖片的已經加上了）。即使主要的 AI 模型只能處理文字，只要途徑中有能處理圖片的模型，附有圖片的發言就會由那個模型接收。途徑中一個都沒有時，角色只會知道名稱與大小。會看的是 USER 最新發言所附的 PNG（只限該發言包含在那次回覆的最近對話（短期記憶）中時），以及用名稱或「剛才的圖」「確認一下圖片」等方式問起先前附加的 PNG 時的那個 PNG。會縮放到各 AI 模型能接收的最大尺寸以內再交給它。
+  - 角色能**看見**圖片，是在該角色的發話途徑（AI 模型，以及其備援中可用的模型）中，有在 models.json 寫了 `"vision": true` 的 AI 模型時（MODELS-JSON.md 5.。任何公司的模型都可以寫。模型能否處理圖片，由您確認後寫入。附帶的模型中能處理圖片的已經加上了）。即使主要的 AI 模型只能處理文字，只要途徑中有能處理圖片的模型，附有圖片的發言就會由那個模型接收。途徑中一個都沒有時，角色只會知道名稱與大小。會看的有 4 種：(1) USER 最新發言所附的 PNG（只限該發言包含在那次回覆的最近對話（短期記憶）中時）；(2) 用名稱或「剛才的圖」「確認一下圖片」等方式問起先前附加的 PNG 時的那個 PNG；(3) 角色自己在這個聊天中貼出的圖（在這個聊天最新的 8 個附件中的，不用選擇每次都在眼前；更早的用 (2) 或 (4) 看）；(4) 角色自己選擇要看的：發言前讀對話，從這個聊天中先前附加的圖（不論是誰附加的）、自己其他聊天記錄中的圖與自己的臉的圖中最多選 2 張（也會開啟最多 2 個檔案，也可以不選）。角色的 Embedding 模型也接收圖片時（Google 的 gemini-embedding-2，或本機的 Qwen3-VL-Embedding），它記得的圖中內容與對話接近的最多 8 張也會成為候選（圖會不帶名稱與日期，從話題中浮現；看不看由角色自己決定）。會縮放到各 AI 模型能接收的最大尺寸以內再交給它。
   - 角色可以**畫、修改** PNG（不使用圖片生成 AI。在產品內進行裁切、縮放、旋轉、翻轉、亮度、對比、黑白、反色、填色，以及畫方形、外框、線、圓、環、點。新建立的圖片與縮放後的大小，每邊最多 800 px。能讀取的 PNG 可以維持原尺寸修改，所以在大圖上畫線時也不必先縮小。還無法加入文字）。會以名稱修改聊天中的 PNG（無論是您附加的，還是角色做的），或建立新的圖片，並作為附件附在該發言上。可以連續修改同一個名稱，所以能分幾次補畫。本機 LLM 也能使用（看不見圖片的模型只能摸索著修改，角色也會這麼說）。
   - **讓角色製作圖畫**：在 models.json 寫入圖片生成模型的清單 `imageModels`（MODELS-JSON.md 18.。附帶的 models.json 中收錄了 OpenAI 的 GPT Image、Google 的 Nano Banana（Gemini 的圖片模型）、xAI 的 Grok Imagine 共 14 個。會出現在選項中的，和其他 AI 模型一樣，只有在 `.env` 中寫了 API 金鑰的服務），並在 AI 模型［進階設定］中 Embedding 模型的下一列「圖片模型」選擇 1 個後（設定畫面、角色的「編輯」、Heaven's Door、新增角色這 4 處都是相同的構成，雲端的圖片模型與本機的圖片伺服器都能選擇。打開選擇欄右側的［進階設定］，用其中的［試畫］，可以不經過 LLM，直接用該圖片模型畫 1 張來確認（雲端與本機都一樣）。本機的圖片模型以 512x512、8 步的小圖確認（確認的是模型、GPU 與途徑，不是圖的品質），雲端則維持該模型的尺寸。本機伺服器在畫第 1 張時會載入模型，可能要花幾分鐘，這段期間會等待），角色就會在發言中寫下圖的說明，讓圖片模型製作，並作為附件附在該發言上（沒有選擇時就不會製作）。新角色的圖片模型，若什麼都沒選，就會是該 AI 模型的供應商最新的圖片模型（OpenAI 為 GPT Image 2.6 Sunburst，Google 為 Nano Banana 2.1，xAI 為 Grok Imagine 2.0。像 Anthropic、Sakana 這樣沒有圖片模型的供應商則為「（不使用）」）。圖片模型是 AI 模型的項目，沒有選擇時就是同一供應商的圖片模型（沒有「（無）」）。畫 1 張所需的時間依模型而定，等待的上限可以依模型決定（預設 1800 秒，本機為 7200 秒）。圖片生成的呼叫會出現在 AI Model Activity 的「Image Generation」欄。製作出的 PNG 中會加入表示由圖片模型製作的註記（檔案內的文字）。角色也可以在同一則發言中修改自己做的圖（外框、裁切等）。無法製作時，會在沒有那張圖的情況下發言，並留在處理日誌中（角色會在知道無法製作的前提下重寫發言，也會記在記憶中）。角色會記得自己做的圖是怎麼做的（圖片模型與說明，或畫圖的操作），在同一個聊天中之後被問到或要重畫時會參考。本機圖片伺服器的準備，請參閱 `servers\local\` 的 README。準備好的伺服器，和其他本機 LLM 一樣，在 AI 模型的［進階設定］中登記（選擇「圖片模型」下拉選單最後的「＋ 新增本機伺服器…」，在開啟的畫面中寫入 URL（`http://<伺服器的 PC>:8070/v1`），按［確認連線］就會填入模型名稱（大小會填入該模型擅長的大小以內）。按［OK］就會成為選項並被選取。若這台電腦上有圖片伺服器在運作，不必新增也會以「＜模型＞ (local)」出現在下拉選單中。選擇後按［儲存］就會登記。登記的伺服器可以用下拉選單右側的［進階設定］修改，其中也有［試畫］與［刪除］。在設定畫面登記的，可用於新角色與「套用到所有角色」；在角色的「編輯」或 Heaven's Door 登記的，則從該角色下次啟動時起可以選擇）。
 - **發言的格式**：發言可以用 Markdown 書寫。可以使用粗體（`**粗體字**`）、斜體（`*斜體字*`）、刪除線（`~~ ~~`）、`` `程式碼` ``、標題（`# `）、項目符號清單（`- `）與編號清單（`1. `）、引用（`> `）、程式碼區塊（以 ` ``` ` 包住）、分隔線（`---`）與表格。用「」（以及半形的 ｢｣）包住的部分會加上顏色。以 https 開頭的 URL 與 `[連結文字](https://…)` 會成為連結，點下後在新分頁開啟（https 以外的 URL、含有使用者名稱或密碼的 URL 不會成為連結）。圖片與圖表（Mermaid 等）不會顯示。
@@ -684,7 +763,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 - **打字期間對話有進展時**：正在顯示打字的角色，在這段期間也會看著聊天。有人發言時，會一邊繼續打字，一邊比對那則發言與自己的草稿，每個回覆只決定 1 次：照樣送出／修改後送出／重寫／不送出。修改或重寫時，會先把文字刪到要改變的地方再重新打。不送出時，會先刪掉再沉默。不顯示打字的類型（AI、Synthetic、恢復後的 Prosthetic），寫好就直接發佈。
 - **不發言判斷的記憶**：角色考慮要不要說話而決定「不說」時，或決定不送出正在打的回覆時，會以「在〇〇的發言之後，因為（理由）決定不發言」的形式，連同本人的理由留在自己的記憶中（不會出現在聊天中）。會作為本人「沒有發言」的記錄，進入最近的記憶、長期記憶與完整記憶。
 - **興趣關注的懸停顯示**：只有在「認知與記憶」中把「以滑鼠懸停顯示興趣關注、習得自我認同」設為 ON 的角色，把指標移到頭像上（或使其取得焦點）時，會顯示興趣關注、研究狀態與習得的自我認同（唯讀）。
-- **對話的語言**（🌐）：每個聊天選擇「對話語言」。選擇最上方的「自動」（預設。從 USER 的發言判斷，並維持下去），或從語言清單中選擇（各語言以該語言自己的名稱顯示）。清單包括畫面的語言（16）、日語的方言（8：薄めの現代津軽弁、名古屋弁、京ことば(現代寄り)、摂津弁(大阪弁)、広島弁、土佐弁、博多弁、ウチナーヤマトグチ）、日語的說話方式（11：ネコ語、イヌ語、コギャル語、ギャル語、JK語、腐女子、クール系男子、俺様系男子、甘やかし系男子、攻め系男子、受け系男子）、中文（繁體中文（香港）、粵語、吴语（上海话））、英語的地區（英國標準、Cockney、Scouse、Geordie、蘇格蘭、威爾斯、北愛爾蘭，印度，澳洲，紐西蘭，美國標準、南部、德州、紐約、波士頓、中西部、加州），以及其他語言（阿拉伯語、泰語、荷蘭語等 54 種）。方言、說話方式與地區不會由「自動」判斷（只有從清單中選擇時）。在選了語言的聊天中，角色會用該語言說話：提示詞中會加入「這個聊天的規則是用〇〇對話。請您也用〇〇發言。」（以英文寫入）。在角色卡中寫入巨集 `{{speech_language}}`，就會放在那個位置，沒有寫則會自動加入。「自動」時，提示詞不會決定語言（讓 AI 模型能配合場合與個人簡介選擇用語。巨集 `{{speech_language}}` 不會填入任何內容）（巨集的一覽見 [USER 與聊天的成員](#user-與聊天的成員)）。角色記憶的搜尋也會使用這個語言（方言與說話方式，會當作該語言（日語等）處理）。自動且尚未能判斷語言的聊天（新的聊天等），會使用選單（☰）中的「介面語言」（顯示為「選單的介面語言」）。
+- **對話的語言**（🌐）：每個聊天選擇「對話語言」。選擇最上方的「自動」（預設。從 USER 的發言判斷，並維持下去），或從語言清單中選擇（各語言以該語言自己的名稱顯示）。清單包括畫面的語言（16）、日語的方言（8：薄めの現代津軽弁、名古屋弁、京ことば(現代寄り)、摂津弁(大阪弁)、広島弁、土佐弁、博多弁、ウチナーヤマトグチ）、日語的說話方式（11：ネコ語、イヌ語、コギャル語、ギャル語、JK語、腐女子、クール系男子、俺様系男子、甘やかし系男子、攻め系男子、受け系男子）、中文（繁體中文（香港）、粵語、吴语（上海话））、英語的地區（英國標準、Cockney、Scouse、Geordie、蘇格蘭、威爾斯、北愛爾蘭，印度，澳洲，紐西蘭，美國標準、南部、德州、紐約、波士頓、中西部、加州），以及其他語言（阿拉伯語、泰語、荷蘭語等 54 種）。方言、說話方式與地區不會由「自動」判斷（只有從清單中選擇時）。在選了語言的聊天中，角色會用該語言說話：提示詞中會加入「這個聊天的規則是用〇〇對話。請您也用〇〇發言。」（以英文寫入）。在角色卡中寫入巨集 `{{speech_language}}`，就會放在那個位置，沒有寫則會自動加入。「自動」時，提示詞不會決定語言（讓 AI 模型能配合場合與個人簡介選擇用語。巨集 `{{speech_language}}` 不會填入任何內容）（巨集的一覽見 [USER 與聊天的成員](#user-與聊天的成員)）。「自動」在第一次能從 USER 的發言判斷出語言時採用該語言。之後，同一種其他語言連續兩次被判斷出來時，才換成那種語言（中間夾著一則目前語言的發言，就重新計數）。短的發言，或無法判斷語言的發言（只有符號、幾種語言差不多各占一半等），不做判斷，語言也不變。角色記憶的搜尋也會使用這個語言（方言與說話方式，會當作該語言（日語等）處理）。自動且尚未能判斷語言的聊天（新的聊天等），會使用選單（☰）中的「介面語言」（顯示為「選單的介面語言」）。
 - **預定**（📅）：每個聊天的共用預定（單次與重複）。以月曆開啟，有預定的日子會以小字顯示時間與概要（放不下的部分顯示為「+筆數」。畫面寬度窄時只顯示筆數）。按日期就會進入當天的預定清單與新增、編輯的畫面（日期固定為當天）。用「‹」「›」切換前後的月份，用「今天」回到本月。預定的 3 分鐘前，聊天的 USER 成員與角色雙方都會收到通知。那個時刻 Akane Chat 或角色停止時，會在開始運作後送達。收到通知的角色會醒來，自己決定要不要說話。說話時也可以在 Web 上查詢（Web 搜尋為開啟的角色）。對 USER 而言，尚未收到的通知會在開啟畫面時顯示。角色也能確認與變更預定。
   - **重複的預定**：在新增、編輯畫面的「重複」中，可以選擇每天、每週、每月。用「間隔」設成「每 2 週」這樣的隔週或隔月，每週的話選擇星期（可複選。例：週一、週三、週五），每月的話在「每月的日期」中選擇開始日的日期（例：「3 日」）或與開始日相同的第 n 個星期幾（例：「第 1 個星期二」。第 5 週則為「最後一個星期二」）。「結束日期」可以不填。按下的日期就是開始日（最早可能符合的日子），隔週等的週從星期一開始，開始日所在的週是第 1 週。月份中不存在的日子（2 月 31 日），以及因夏令時間切換而沒有該時刻的日子會略過。月曆上會在所有符合的日子顯示，日期的畫面中會顯示像「重複：每 2 週 一、三、五 開始 2026-11-03 下次 2026-11-04」這樣的內容。通知會在每一回的 3 分鐘前送達，該回過去後，行事曆會顯示下一回（Akane Chat 停止期間的各回，只有第 1 回會延遲送達，其餘略過）。最後一回已經過去的預定，會和過去的單次預定一樣保留下來。重複的預定也算作 1 筆（每個聊天最多 128 筆）。
   - 也可以請角色做（例：「隔週的一三五早上 5 點，幫我整理那一週的新聞」）。角色會把重複的預定登記為 1 筆，在每一回的通知時醒來，每次都會查詢並說話。不需要每天重新建立預定。
@@ -715,7 +794,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 聊天的成員是角色與 USER。
 
-- **個別聊天**：每個角色有 1 個，只屬於該角色的**製作人**。製作人是建立該角色時（用「新增角色」建立時）在 Akane Chat 中選擇的 USER。從帳號 BAN 復活的角色，其製作人與 BAN 之前相同。用「從其他系統移轉」移轉的角色，製作人是由在 SillyTavern 中與該角色交談最多的人設移轉而來的 USER（[從 SillyTavern 移轉（「從其他系統移轉」）](#從-sillytavern-移轉)）。
+- **個別聊天**：每個角色有 1 個，只屬於該角色的**製作人**。製作人是建立該角色時（用「新增角色」建立時）在 Akane Chat 中選擇的 USER。從帳號 BAN 復活的角色，其製作人與 BAN 之前相同。用「從其他系統移轉」移轉的角色，製作人是由在 SillyTavern 中與該角色交談最多的人設移轉而來的 USER（[從 SillyTavern 移轉（「從其他系統移轉」）](#從-sillytavern-移轉)）。但禮賓助理與管家的個別聊天以所有 USER 為成員，不論哪個 USER 開啟都是同一個對話（在那裡說的話由各 USER 共享）。從那裡用「＋新聊天」建立的聊天，只有當時選擇的 USER 是成員。與圖片生成專門角色的聊天只屬於新增它的 USER。
 - **群組聊天**：受到邀請並參加的人是成員（[群組](#群組)）。
 - **對話列表**中，只會列出目前選擇的 USER 身為成員的聊天。在選單（☰）的「使用者／人設」中切換 USER 後，列表也會變成該 USER 的。沒有 USER 成員的聊天，不會出現在任何人的列表中。
 - 目前選擇的 USER 不是任何聊天的成員，也沒有收到邀請時，對話列表中會顯示「（USER 名稱） 沒有參加任何聊天。在選單（☰）的「使用者／人設」中切換，就會顯示其他 USER 的聊天。」。
@@ -763,7 +842,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 有一位引導 Yaori 用法的角色「禮賓助理」。每種語言各 1 位，名稱是以該語言表示的「Concierge」（繁體中文為「禮賓人員」）。英文、德文、法文、義大利文、印尼文、葡萄牙文的名稱都會是 Concierge，所以會附上語言名稱來區分（例：Concierge(English)、Concierge(Deutsch)）。禮賓助理扮演女性（寫在角色卡的說明（description）中）。想用方言接受引導時，請在該聊天的對話語言（🌐）中選擇方言（[9. 聊天畫面](#9-聊天畫面)）。
 
-- **何時新增**：用第一把 API 金鑰（或本機 LLM）決定了預設的 AI 模型時，就會新增當時畫面語言的禮賓助理（畫面不是英文時，不會新增英文的禮賓助理。角色會自動啟動，個別聊天會出現在對話列表中）。在選單（☰）中變更畫面的語言再回到對話列表，就會新增該語言的禮賓助理。16 種語言全都有準備。
+- **何時新增**：用第一把 API 金鑰（或本機 LLM）決定了預設的 AI 模型時，就會新增當時畫面語言的禮賓助理（畫面不是英文時，不會新增英文的禮賓助理。角色會自動啟動，個別聊天會出現在對話列表中）。在選單（☰）中變更畫面的語言再回到對話列表，就會新增該語言的禮賓助理。16 種語言全都有準備。用「新增介面語言」新增的 16 種以外的語言作為畫面語言時，會是英文的禮賓助理（已經有英文的禮賓助理時不會新增）。
 - **依據什麼引導**：翻譯成該語言的這份使用指南與路線圖。指南與路線圖作為「每次整份放入」的資料，放在角色的 RAG（[RAG](#rag資料)）中。職責（「你是依照 Yaori 使用指南及 Yaori 路線圖的內容，引導 {{USER}} 使用 Yaori 的禮賓人員。Play a female concierge.」，以及有其他禮賓助理在場時的回答方式）寫在角色卡的說明（description）中，和其他角色一樣可以改寫。
 - **更新時**：在更新（[8. 更新](#8-更新)）中，禮賓助理 RAG 中的指南與路線圖會換成新版本。記憶、對話、說明（description）、設定，以及自己新增的 RAG 資料都會原樣保留。即使改寫了指南與路線圖的檔案，更新時也會恢復原狀，所以想改變的事，請寫在說明（description）中，或作為另一份資料新增到 RAG。
 - **AI 模型**：使用新增時的預設 AI 模型（[預設的 AI 模型](#預設的-ai-模型)），Web 搜尋為開啟（為了用 Web 查詢指南中沒有寫的最新資訊，並只附上出處回答確實的資訊）。完整記憶也是開啟。之後可以用「編輯」變更。因為每次都會把整份指南送給 AI，每次使用的費用會比其他角色高（Claude 與 GPT 會因提示詞快取，第 2 次以後較便宜）。
@@ -825,7 +904,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 畫面的語言在所有畫面中共用。初始值為「Auto」，以瀏覽器的顯示語言顯示（不在 16 種支援語言中的語言則為英文。日文的瀏覽器則為日文。粵語為繁體中文，吳語為簡體中文）。語言在「設定」的「介面設定」中以［介面語言］選擇，所有畫面都會變成該語言。保持開啟的其他畫面，會在切換到該分頁時切換。Akane Chat 停止期間選擇的語言，只會用於該畫面。AI Model Activity 無論畫面的語言為何，都以英文顯示（這是規格）。
 變更畫面的語言再回到對話列表，就會新增該語言的禮賓助理（[禮賓助理與禮賓櫃檯](#禮賓助理與禮賓櫃檯)）。
 
-**Adding a UI language**: [Add language] under "UI settings" on the "Settings" page adds a language that is not one of the 16. Enter the language's name (as it is written in that language) and its language code (BCP 47, e.g. nl, pt-BR): the default AI model translates the words of every screen into it, and it appears in the [UI language] list. The translation is kept in the user data of this PC, and an update does not remove it. It takes a while, and the AI service charges for the words. Words it could not translate, and words whose translation changed a placeholder (`{name}` and the like), stay in English. [Translate the rest] translates the words of the language shown now that are still English (the words an update adds, or a product language whose words are English). The User Guide is not translated. A language written from right to left may disarrange the screens.
+**新增介面語言**：用「設定」頁面「介面設定」中的［Add language］新增 16 種以外的語言。輸入該語言的名稱（以該語言書寫）與語言代碼（BCP 47，例如 nl、pt-BR）後，預設的 AI 模型會把所有畫面的文字翻譯成該語言，它會出現在［介面語言］的清單中。翻譯保存在這台 PC 的使用者資料中，更新不會刪除它。需要一些時間，AI 服務會依文字量收費。文字會送到預設 AI 模型（無法使用時為代替它的模型）的 AI 服務，這些呼叫會在 AI Model Activity 中顯示為 Akane Chat 的呼叫。無法翻譯的文字，以及翻譯後預留位置（`{name}` 等）改變了的文字，維持英文。［Translate the rest］會翻譯目前顯示的語言中仍是英文的文字（更新增加的文字，或文字是英文的產品語言）。使用指南不會翻譯。禮賓助理與管家只有 16 種語言的，因此把新增的語言作為畫面語言時，不會出現該語言的禮賓助理與管家（使用英文的禮賓助理與管家；還沒有時新增英文的，已經有時不新增）。由右往左書寫的語言可能會使畫面錯亂。
 
 時區（在聊天畫面的🌐）：預設為「本機（這台 PC：時區名稱）」，也就是執行 Yaori 的電腦的時區。在「時區」右側的下拉選單（左側是時區）中選擇「全部」（預設）並儲存，所有聊天（沒有自己時區的聊天）的時區都會改變。選擇「僅這個聊天」，就能只讓該聊天使用不同的時區。聊天的時刻與行事曆，會以該聊天的時區顯示。
 
@@ -879,7 +958,7 @@ Português、Русский、Türkçe、Tiếng Việt、简体中文、繁體�
 | 視窗一閃就消失、無法啟動 | 「設定」最下方的「最近的錯誤」。start-all 什麼都無法啟動時，設定頁面會自動開啟並顯示「最近的錯誤」。設定頁面也打不開時，看該系統資料夾中的 `data\log\console.txt` |
 | 啟動、停止不順利 | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat 的畫面打不開 | `servers\akane-chat\data\log\console.txt`、連接埠 8010 是否被其他軟體使用 |
-| 更新時顯示「無法更新。」 | 更新工具複製到剪貼簿的日誌路徑（`launcher\data\log\update-latest.log`） |
+| 更新時顯示「無法更新。」 | 更新工具複製到剪貼簿的日誌路徑（`launcher\data\log\update-latest.log`）。下方的句子會說明是什麼都沒有改變、已經還原，還是更新已完成只是啟動失敗（[8. 更新](#8-更新)） |
 | 顯示「ERROR: Node.js was not found.」 | 安裝 Node.js（26.13 以上。建議使用 26.x 最新的 LTS），並重新啟動電腦（Node.js 比 26.13 舊時，`start-all` 會以英文警告並詢問是否繼續。比 22.18 舊則無法運作，所以會停止）。在 Linux，或使用不在 PATH 中的 node 時，請設定 `NODE_EXE=/path/to/node` |
 
 ---
@@ -908,7 +987,7 @@ Português、Русский、Türkçe、Tiếng Việt、简体中文、繁體�
 - 讀過的貼文會以**每個討論串（根貼文與其回覆）1 個聊天**的形式，留在角色的記憶 `data\chats\misskey-<主機>-<根貼文ID>.jsonl` 中。可以用 Heaven's Door 的完整記憶搜尋（跨聊天）閱讀。
 - 單純的轉發（沒有內文、CW 與檔案的）不會記住。投票與反應也不會讀取。
 - 串流中斷時，會在 5 秒後重新連線，並重新讀取中斷期間的貼文。首頁與提及會各自從最新的 100 則開始讀，若還有比之前記住的位置更新的貼文，會再讀最多 50 頁（1 頁 100 則）。引用的通知 1 次最多 10 頁。長時間停止且貼文非常多時，可能無法全部取入。
-- **說話方式**：要不要說話，與 Akane Chat 的群組是相同的判斷（Speech Intent）。說話時會以**對該討論串的回覆**發文：有給自己的貼文（提及、對自己貼文的回覆、引用）時回覆它，沒有時回覆討論串最新的貼文。可見性（公開、首頁、追隨者、指定使用者）與回覆對象相同。
+- **說話方式**：要不要說話，與 Akane Chat 的群組是相同的判斷（Speech Intent）。說話時會以**對該討論串的回覆**發文：在自己於該討論串最後一次發文之後有給自己的貼文（提及、對自己貼文的回覆、引用）時，回覆其中最新的一則；沒有時（給自己的貼文都比自己最後一次發文更早時也一樣），回覆討論串最新的貼文。不會對同一則舊的提及一再回覆。可見性（公開、首頁、追隨者、指定使用者）與回覆對象相同。
 - 會透過提示詞告訴角色：這裡是公開的場所、每則貼文的字數上限、場所的規則（不重複同樣的文字、不要對同一個人連續回覆太多、不要洗版。違反就會被 BAN）。連續發言的上限（2 次）與 3 秒的間隔，與 Akane Chat 相同。
 - **等平靜下來再思考**：即使討論串中有別人的貼文進來，也不會每次都思考。會在沒有人再寫之後過一段時間（1～5 分鐘。每次都是 3 分鐘會顯得機械化，所以角色每次發言時，會用亂數決定到下一次的長度），只彙整思考 1 次。
 - 討論串只在最新貼文後的 36 小時內被當作「目前的聊天」，在更舊的討論串中不會說話（有新的貼文進來就會恢復）。

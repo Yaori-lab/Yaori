@@ -491,9 +491,6 @@
     "linked": "{models} agora usa este Embedding (fala, Aux, busca na web e Embedding ficam reunidos em um só modelo de IA)."
   },
   "imageChat": {
-    "open": "Abrir",
-    "title": "Conversar com o modelo de imagem",
-    "note": "Escreva um prompt e o modelo de imagem o desenha e publica como está (sem passar por um personagem). Clique em uma imagem para ver o prompt que o modelo de imagem recebeu. As imagens não são salvas (é possível salvar pela imagem ampliada).",
     "model": "Modelo de imagem",
     "noModels": "Não há modelo de imagem disponível (configure um servidor de imagens ou uma chave de API nas configurações)",
     "promptPlaceholder": "Prompt para o modelo de imagem (Ctrl+Enter desenha)",
@@ -509,12 +506,8 @@
     "details": "Outras opções da solicitação",
     "edited": "Esta imagem foi editada depois de desenhada (o prompt é o da imagem antes da edição).",
     "references": "Imagens de referência",
-    "addReference": "+ Imagem de referência",
-    "referencesNote": "O modelo de imagem desenha com base nas imagens de referência (até 3; adicione pelo botão, colando ou arrastando, ou com [Usar como referência] em uma imagem desenhada aqui). Elas ficam até serem removidas com [×] e são enviadas junto com cada prompt.",
     "removeReference": "Remover",
     "useAsReference": "Usar como referência",
-    "tooMany": "No máximo {max} imagens de referência.",
-    "notPicture": "Não foi possível ler {name} como imagem.",
     "drawAttach": "Desenhar uma imagem para anexar",
     "drawAttachNote": "O modelo de imagem desenha exatamente o prompt que você escreveu. Se gostar, [Anexar] coloca a imagem nos anexos da mensagem que você vai enviar.",
     "prompt": "Prompt",

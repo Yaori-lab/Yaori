@@ -490,9 +490,6 @@
     "linked": "{models} now use this Embedding (the speech AI, its Aux model, the Web search and the Embedding make one AI model)."
   },
   "imageChat": {
-    "open": "Open",
-    "title": "Talk with the image model",
-    "note": "Write a prompt and the image model draws it and posts it as it is (no Character in between). Click a picture to see the prompt given to the image model. Pictures are not saved (save one from its full-size view).",
     "model": "Image model",
     "noModels": "No image model can be used (set an image server or an API key in Settings)",
     "promptPlaceholder": "The prompt for the image model (Ctrl+Enter draws)",
@@ -508,12 +505,8 @@
     "details": "Other settings of the request",
     "edited": "This picture was edited after it was drawn (the prompt is that of the picture before the edit).",
     "references": "Reference images",
-    "addReference": "+ Reference image",
-    "referencesNote": "The image model draws from the reference images (up to 3; add them with the button, by pasting or by dragging, or with [Use as reference] under a picture drawn here). They stay and go with every prompt until [×] removes them.",
     "removeReference": "Remove",
     "useAsReference": "Use as reference",
-    "tooMany": "At most {max} reference images.",
-    "notPicture": "{name} could not be read as a picture.",
     "drawAttach": "Draw a picture to attach",
     "drawAttachNote": "The image model draws from your prompt as written. If you like it, [Attach] puts it in the attachment of the message you are about to send.",
     "prompt": "Prompt",

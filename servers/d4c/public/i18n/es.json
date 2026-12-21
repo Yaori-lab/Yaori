@@ -27,7 +27,7 @@
   "preview": {
     "title": "2. Contenido de la migración",
     "summary": "Personajes: {characters} · personas: {users} · grupos: {groups} · mensajes: {messages}",
-    "memoryWarning": "Todos los chats en los que participó un personaje pasan a su memoria. Si quiere dejar algún chat fuera de su memoria, elimínelo antes de migrar.",
+    "memoryWarning": "Los chats marcados pasan a la memoria de los personajes que participaron en ellos. Desmarque los chats que quiera dejar fuera de su memoria. No elimine los archivos de chat originales.",
     "onlyAdds": "Cada archivo de chat de SillyTavern se convierte en un chat de grupo de Yaori (con el nombre del archivo como título; los archivos nunca se unen, tampoco las ramas). El chat individual de un personaje migrado empieza vacío. Su productor es el USER de la persona con más mensajes en los chats de ese personaje (en caso de empate, la de primer mensaje más antiguo; si no hay ninguna, el USER elegido en Akane Chat). Los personajes migrados empiezan con la misma configuración que un personaje recién creado (Memoria episódica y Memoria a largo plazo desactivadas, Memoria completa activada), así que conservar sus recuerdos no tiene coste de IA.",
     "characters": "Personajes",
     "charactersHint": "Todos están seleccionados. La fecha de nacimiento de un personaje seleccionado se rellena automáticamente si figura en su tarjeta; si no, elíjala. Elija también el tipo. Un personaje no seleccionado no se migra y no hace falta rellenar nada. En \"Personaje de Yaori\" se puede fusionar con un personaje que ya existe en Yaori en lugar de crear uno nuevo. Si en Yaori hay un personaje con el mismo nombre, viene seleccionado (conservando su tarjeta de Yaori).",

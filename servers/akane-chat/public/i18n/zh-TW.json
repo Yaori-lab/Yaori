@@ -487,9 +487,6 @@
     "linked": "已讓 {models} 使用這個 Embedding（發話、Aux、網頁搜尋、Embedding 會整合為一個 AI 模型）。"
   },
   "imageChat": {
-    "open": "開啟",
-    "title": "與圖片模型對話",
-    "note": "寫下提示詞後，圖片模型會原樣畫出並貼上（不經過角色）。點選畫好的圖，會顯示交給圖片模型的提示詞。圖片不會儲存（可從放大的圖片儲存）。",
     "model": "圖片模型",
     "noModels": "沒有可用的圖片模型（請在設定中設定圖片伺服器或 API 金鑰）",
     "promptPlaceholder": "給圖片模型的提示詞（按 Ctrl+Enter 畫圖）",
@@ -505,12 +502,8 @@
     "details": "其他指定",
     "edited": "這張圖在畫好後經過編輯（提示詞是編輯前的圖的提示詞）。",
     "references": "參考圖片",
-    "addReference": "＋參考圖片",
-    "referencesNote": "圖片模型會根據參考圖片來畫（最多 3 張。可用按鈕、貼上或拖曳加入，也可用這裡畫好的圖的［設為參考圖片］）。參考圖片會保留到按［×］移除為止，每次都會與提示詞一起送出。",
     "removeReference": "移除",
     "useAsReference": "設為參考圖片",
-    "tooMany": "參考圖片最多 {max} 張。",
-    "notPicture": "無法將 {name} 作為圖片讀取。",
     "drawAttach": "畫圖並附加",
     "drawAttachNote": "圖片模型會依照寫好的提示詞原樣作畫。滿意的話，按［附加］放進送出前的附件中。",
     "prompt": "提示詞",

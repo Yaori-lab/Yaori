@@ -488,9 +488,6 @@
     "linked": "{models} verwenden jetzt dieses Embedding (Sprach-KI, Aux-Modell, Websuche und Embedding bilden zusammen ein KI-Modell)."
   },
   "imageChat": {
-    "open": "Öffnen",
-    "title": "Mit dem Bildmodell sprechen",
-    "note": "Schreiben Sie einen Prompt, und das Bildmodell zeichnet ihn unverändert und stellt das Bild ein (ohne Charakter dazwischen). Klicken Sie auf ein Bild, um den an das Bildmodell übergebenen Prompt zu sehen. Bilder werden nicht gespeichert (Sie können ein Bild aus der vergrößerten Ansicht speichern).",
     "model": "Bildmodell",
     "noModels": "Kein Bildmodell verfügbar (legen Sie in den Einstellungen einen Bildserver oder einen API-Schlüssel fest)",
     "promptPlaceholder": "Prompt für das Bildmodell (Strg+Enter zeichnet)",
@@ -506,12 +503,8 @@
     "details": "Weitere Angaben der Anfrage",
     "edited": "Dieses Bild wurde nach dem Zeichnen bearbeitet (der Prompt gehört zum Bild vor der Bearbeitung).",
     "references": "Referenzbilder",
-    "addReference": "+ Referenzbild",
-    "referencesNote": "Das Bildmodell zeichnet auf Grundlage der Referenzbilder (bis zu 3; hinzufügen per Schaltfläche, Einfügen oder Ziehen, oder mit [Als Referenz verwenden] unter einem hier gezeichneten Bild). Sie bleiben erhalten und werden mit jedem Prompt gesendet, bis [×] sie entfernt.",
     "removeReference": "Entfernen",
     "useAsReference": "Als Referenz verwenden",
-    "tooMany": "Höchstens {max} Referenzbilder.",
-    "notPicture": "{name} konnte nicht als Bild gelesen werden.",
     "drawAttach": "Bild zeichnen und anhängen",
     "drawAttachNote": "Das Bildmodell zeichnet Ihren Prompt so, wie er geschrieben ist. Gefällt Ihnen das Bild, legt [Anhängen] es in die Anhänge der Nachricht, die Sie gleich senden.",
     "prompt": "Prompt",

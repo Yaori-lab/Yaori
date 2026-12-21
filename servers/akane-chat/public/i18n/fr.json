@@ -491,9 +491,6 @@
     "linked": "{models} utilise désormais cet embedding (la parole, l'Aux, la recherche Web et l'embedding forment un seul modèle d'IA)."
   },
   "imageChat": {
-    "open": "Ouvrir",
-    "title": "Parler avec le modèle d'image",
-    "note": "Écrivez un prompt : le modèle d'image le dessine tel quel et publie l'image (sans passer par un personnage). Cliquez sur une image pour voir le prompt transmis au modèle d'image. Les images ne sont pas enregistrées (vous pouvez en enregistrer une depuis son affichage agrandi).",
     "model": "Modèle d'image",
     "noModels": "Aucun modèle d'image utilisable (configurez un serveur d'images ou une clé API dans les Paramètres)",
     "promptPlaceholder": "Prompt pour le modèle d'image (Ctrl+Enter pour dessiner)",
@@ -509,12 +506,8 @@
     "details": "Autres réglages de la demande",
     "edited": "Cette image a été modifiée après avoir été dessinée (le prompt est celui de l'image avant modification).",
     "references": "Images de référence",
-    "addReference": "+ Image de référence",
-    "referencesNote": "Le modèle d'image dessine à partir des images de référence (3 au maximum ; ajoutez-les avec le bouton, en collant ou en faisant glisser, ou avec [Utiliser comme référence] sous une image dessinée ici). Elles restent et accompagnent chaque prompt jusqu'à ce que vous les retiriez avec [×].",
     "removeReference": "Retirer",
     "useAsReference": "Utiliser comme référence",
-    "tooMany": "{max} images de référence au maximum.",
-    "notPicture": "{name} n'a pas pu être lu comme une image.",
     "drawAttach": "Dessiner une image à joindre",
     "drawAttachNote": "Le modèle d'image dessine à partir de votre prompt tel quel. Si l'image vous plaît, [Joindre] l'ajoute aux pièces jointes du message que vous allez envoyer.",
     "prompt": "Prompt",

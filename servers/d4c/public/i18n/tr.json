@@ -27,7 +27,7 @@
   "preview": {
     "title": "2. Taşınacaklar",
     "summary": "Karakter: {characters} · persona: {users} · grup: {groups} · mesaj: {messages}",
-    "memoryWarning": "Bir Karakterin katıldığı tüm sohbetler o Karakterin belleğine alınır. Bellekten çıkarmak istediğiniz sohbetleri önceden silin.",
+    "memoryWarning": "İşaretlediğiniz sohbetler, katılan Karakterlerin belleğine alınır. Belleklerine girmesini istemediğiniz sohbetlerin işaretini kaldırın. Özgün sohbet dosyalarını silmeyin.",
     "onlyAdds": "Her SillyTavern sohbet dosyası, Yaori'de ayrı bir grup sohbeti olur (başlığı dosya adıdır; dallar dahil, dosyalar birleştirilmez). Taşınan Karakterin bireysel sohbeti boş başlar. Yapımcısı, o Karakterin sohbetlerinde en çok mesaj yazan personanın USER'ıdır (eşitlikte ilk mesajı daha erken olan; hiç yoksa Akane Chat'te seçili USER). Taşınan Karakterler yeni oluşturulmuş bir Karakterle aynı ayarlarla başlar (epizodik bellek ve uzun süreli bellek KAPALI, tam bellek AÇIK); anıların korunması için AI ücreti ödenmez.",
     "characters": "Karakterler",
     "charactersHint": "Hepsi seçili. Seçilen Karakterin doğum tarihi karakter kartında yazılıysa otomatik girilir. Yoksa doğum tarihini ve türü seçin. Seçilmeyen Karakterler taşınmaz ve bilgi girmeniz gerekmez. “Yaori Karakteri” ile yeni oluşturmak yerine Yaori'deki mevcut bir Karakterle birleştirebilirsiniz. Yaori'de aynı adlı bir Karakter varsa o Karakter (Yaori karakter kartı korunarak) seçili gelir.",

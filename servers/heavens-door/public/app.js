@@ -124,6 +124,17 @@ const CHAT_MENU = PAGE_OVERLAY && pageQuery.get("burger") === "1";
 function askChatMenu(event) { tellPopupHost({ menu: menuPlaceUnder(event.currentTarget) }); }
 document.querySelector("#chat-menu-open").hidden = !CHAT_MENU;
 document.querySelector("#chat-menu-open").addEventListener("click", askChatMenu);
+/**
+ * v0.9.4 (T201: as on the Settings page): with the burger, the burger menu's Settings, update and power icons at the left of the
+ * bottom row. Settings takes this screen away and leaves the Settings page under it ({ closed }, no chat); update and power ask the
+ * chat page for its update and Quit windows ({ menuAction }: the Settings page passes it on, settings/app.js).
+ */
+const MENU_ICON_ANSWERS = { "#menu-settings": { closed: true }, "#menu-update": { menuAction: "update" }, "#menu-shutdown": { menuAction: "shutdown" } };
+for (const [id, answer] of Object.entries(MENU_ICON_ANSWERS)) {
+    const button = document.querySelector(id);
+    button.hidden = !CHAT_MENU;
+    button.addEventListener("click", () => { tellPopupHost(answer); });
+}
 let pageRoad = ""; // the road the page's Character takes: "character" (it is awake and changes itself) or "files"
 
 let adminConfig = null;

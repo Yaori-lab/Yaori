@@ -27,7 +27,7 @@
   "preview": {
     "title": "2. Isi migrasi",
     "summary": "Karakter: {characters} · persona: {users} · grup: {groups} · pesan: {messages}",
-    "memoryWarning": "Semua chat yang diikuti Karakter akan dimasukkan ke memori Karakter itu. Hapus terlebih dahulu chat yang tidak ingin dimasukkan ke memorinya.",
+    "memoryWarning": "Chat yang dicentang dimasukkan ke memori Karakter yang ikut di dalamnya. Hapus centang pada chat yang tidak ingin dimasukkan ke memori mereka. Jangan hapus file chat aslinya.",
     "onlyAdds": "Setiap berkas chat SillyTavern menjadi satu chat grup tersendiri di Yaori, dengan nama berkas sebagai judulnya (berkas tidak pernah digabung, termasuk cabang). Chat pribadi Karakter yang dipindahkan dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang dipindahkan mulai dengan pengaturan yang sama seperti Karakter yang baru dibuat (Memori episodik dan memori jangka panjang mati, memori lengkap aktif), sehingga menyimpan memorinya tidak memakan biaya AI.",
     "characters": "Karakter",
     "charactersHint": "Semua sudah dipilih. Tanggal lahir Karakter yang dipilih terisi otomatis bila tertulis di kartu Karakter; jika tidak ada, isi sendiri. Pilih juga jenisnya. Karakter yang tidak dipilih tidak dipindahkan dan tidak perlu diisi. Di \"Karakter Yaori\", Karakter bisa digabungkan ke Karakter Yaori yang sudah ada alih-alih dibuat baru; jika ada Karakter bernama sama di Yaori, Karakter itu sudah terpilih (dengan kartu Karakter Yaori-nya).",

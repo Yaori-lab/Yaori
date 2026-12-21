@@ -37,7 +37,9 @@
                 <p class="form-note" data-i18n="character.characterBoundaryNote"></p>
                 <div id="character-list" class="manage-list"></div>
             </section>
-            <div class="page-bottom-actions"><button type="button" class="small-button primary back-to-chat" data-i18n="manage.chat" data-i18n-title="manage.chatTitle"></button></div>
+            <!-- v0.9.4 (T201): over the Settings page over the chat page (app.js CHAT_MENU), the burger menu's Settings, update and power icons
+                 at the left of the bottom row, as on the Settings page -->
+            <div class="page-bottom-actions"><button id="menu-settings" type="button" class="menu-icon-button" data-i18n-title="manage.settings" data-i18n-aria-label="manage.settings" hidden><img src="/api/chat/icons/settings-button.png" alt=""></button><button id="menu-update" type="button" class="menu-icon-button" data-i18n-title="manage.update" data-i18n-aria-label="manage.update" hidden><img src="/api/chat/icons/update-button.png" alt=""></button><button id="menu-shutdown" type="button" class="menu-icon-button" data-i18n-title="manage.shutdown" data-i18n-aria-label="manage.shutdown" hidden><img src="/api/chat/icons/power-button.png" alt=""></button><button type="button" class="small-button primary back-to-chat" data-i18n="manage.chat" data-i18n-title="manage.chatTitle"></button></div>
         </div>
     </section>
 </main>

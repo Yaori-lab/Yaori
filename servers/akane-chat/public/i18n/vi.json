@@ -488,9 +488,6 @@
     "linked": "{models} nay dùng Embedding này (phát ngôn, Aux, tìm kiếm Web và Embedding gộp thành một mô hình AI)."
   },
   "imageChat": {
-    "open": "Mở",
-    "title": "Trò chuyện với mô hình hình ảnh",
-    "note": "Khi bạn viết prompt, mô hình hình ảnh sẽ vẽ đúng như vậy và đăng lên (không qua nhân vật). Nhấp vào tranh đã vẽ để xem prompt đã đưa cho mô hình hình ảnh. Tranh không được lưu (có thể lưu từ tranh đã phóng to).",
     "model": "Mô hình hình ảnh",
     "noModels": "Không có mô hình hình ảnh nào dùng được (hãy đặt máy chủ hình ảnh hoặc khóa API trong Cài đặt)",
     "promptPlaceholder": "Prompt cho mô hình hình ảnh (Ctrl+Enter để vẽ)",
@@ -506,12 +503,8 @@
     "details": "Các chỉ định khác",
     "edited": "Tranh này đã được chỉnh sửa sau khi vẽ (prompt là của tranh trước khi chỉnh sửa).",
     "references": "Ảnh tham chiếu",
-    "addReference": "+ Ảnh tham chiếu",
-    "referencesNote": "Mô hình hình ảnh vẽ dựa trên ảnh tham chiếu (tối đa 3 ảnh; thêm bằng nút, dán hoặc kéo thả, hoặc bằng [Dùng làm ảnh tham chiếu] dưới tranh đã vẽ ở đây). Ảnh tham chiếu được giữ cho đến khi bỏ bằng [×], và được gửi kèm mỗi prompt.",
     "removeReference": "Bỏ",
     "useAsReference": "Dùng làm ảnh tham chiếu",
-    "tooMany": "Tối đa {max} ảnh tham chiếu.",
-    "notPicture": "Không đọc được {name} như một bức tranh.",
     "drawAttach": "Vẽ tranh để đính kèm",
     "drawAttachNote": "Mô hình hình ảnh vẽ đúng theo prompt bạn viết. Nếu thích, nhấn [Đính kèm] để đưa tranh vào tệp đính kèm của tin nhắn sắp gửi.",
     "prompt": "Prompt",

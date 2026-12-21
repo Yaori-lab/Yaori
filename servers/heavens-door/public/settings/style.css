@@ -293,11 +293,5 @@ body:not(.setup-only) #update-box { display: none; }
 .local-servers-balancer { margin: 0; }
 .local-servers-details > * + * { margin-top: 8px; }
 /* v0.8.23.35.2 (T158): over the chat page, Akane Chat's burger button left of the title (the look of Heaven's Door's page's, one rule in
-   /style.css) and the burger menu's update and power icons at the left end of the bottom row (Akane Chat's look) */
+   /style.css) and the burger menu's update and power icons at the left end of the bottom row (their look: /style.css, v0.9.4 T201) */
 .settings-title-row > .menu-button { margin-inline-end: -8px; } /* its look: /style.css, with Heaven's Door's page's */
-.menu-icon-button:hover { background: var(--color-button-hover); }
-.menu-icon-button { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-box); background: transparent; cursor: pointer; }
-.menu-icon-button[hidden] { display: none; }
-.menu-icon-button > img { width: 30px; height: 30px; display: block; object-fit: contain; }
-.page-bottom-actions > .menu-icon-button + .menu-icon-button { margin-inline-start: 10px; }
-.page-bottom-actions > .back-to-chat { margin-inline-start: auto; align-self: center; }

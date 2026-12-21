@@ -299,7 +299,17 @@ type ResolvedResearchUrl = {
     family: 4 | 6;
 };
 
+/**
+ * The address Autonomous Research may fetch: a standard http(s) URL (researchUrlOf) whose host is not a local name
+ * (researchHostname), pinned to a public address (publicAddressOf).
+ */
 async function assertPublicResearchUrl(rawUrl: string): Promise<ResolvedResearchUrl> {
+    const url = researchUrlOf(rawUrl);
+    return { url, ...await publicAddressOf(researchHostname(url)) };
+}
+
+/** v0.9.4 T54 (from assertPublicResearchUrl): the URL, if it is http(s) on its standard port and carries no credentials. */
+function researchUrlOf(rawUrl: string): URL {
     let url: URL;
     try { url = new URL(rawUrl); } catch { throw new Error("Autonomous Research source URL is invalid."); }
     if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Autonomous Research only fetches http/https sources.");
@@ -307,14 +317,24 @@ async function assertPublicResearchUrl(rawUrl: string): Promise<ResolvedResearch
     const expectedPort = url.protocol === "https:" ? "443" : "80";
     const effectivePort = url.port || expectedPort;
     if (effectivePort !== expectedPort) throw new Error(`Autonomous Research only fetches standard ${url.protocol === "https:" ? "HTTPS/443" : "HTTP/80"} sources.`);
+    return url;
+}
+
+/** v0.9.4 T54 (from assertPublicResearchUrl): the URL's host (lower case, IPv6 without brackets), if it is not a local name. */
+function researchHostname(url: URL): string {
     const hostname = url.hostname.replace(/^\[|\]$/gu, "").toLowerCase();
     if (!hostname || hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal") || hostname.endsWith(".home.arpa")) {
         throw new Error("Autonomous Research refuses local/private hostnames.");
     }
+    return hostname;
+}
+
+/** v0.9.4 T54 (from assertPublicResearchUrl): the public address to connect to (the literal IP, or the first one the name resolves to, all of them public). */
+async function publicAddressOf(hostname: string): Promise<{ address: string; family: 4 | 6 }> {
     const literalFamily = isIP(hostname);
     if (literalFamily) {
         if (!isPublicResearchAddress(hostname)) throw new Error("Autonomous Research refuses non-public IP addresses.");
-        return { url, address: hostname, family: literalFamily as 4 | 6 };
+        return { address: hostname, family: literalFamily as 4 | 6 };
     }
     const addresses = await lookup(hostname, { all: true, verbatim: true });
     if (addresses.length === 0 || addresses.some((item) => !isPublicResearchAddress(item.address))) {
@@ -324,7 +344,7 @@ async function assertPublicResearchUrl(rawUrl: string): Promise<ResolvedResearch
     // ask the HTTP client to resolve the hostname again; that closes the DNS-rebinding
     // gap between the safety check and the connection. Redirects are resolved/check-pinned anew.
     const selected = addresses[0]!;
-    return { url, address: selected.address, family: selected.family as 4 | 6 };
+    return { address: selected.address, family: selected.family as 4 | 6 };
 }
 
 function decodeHtmlEntities(text: string): string {

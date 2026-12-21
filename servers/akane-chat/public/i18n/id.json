@@ -487,9 +487,6 @@
     "linked": "{models} sekarang memakai Embedding ini (AI ucapan, model Aux, pencarian web, dan Embedding menjadi satu model AI)."
   },
   "imageChat": {
-    "open": "Buka",
-    "title": "Bicara dengan model gambar",
-    "note": "Tulis prompt, dan model gambar akan menggambarnya lalu menempelkannya apa adanya (tanpa melalui Karakter). Klik gambar untuk melihat prompt yang diberikan ke model gambar. Gambar tidak disimpan (bisa disimpan dari tampilan ukuran penuhnya).",
     "model": "Model gambar",
     "noModels": "Tidak ada model gambar yang bisa dipakai (atur server gambar atau kunci API di Pengaturan)",
     "promptPlaceholder": "Prompt untuk model gambar (Ctrl+Enter untuk menggambar)",
@@ -505,12 +502,8 @@
     "details": "Pengaturan permintaan lainnya",
     "edited": "Gambar ini diedit setelah dibuat (prompt-nya adalah prompt gambar sebelum diedit).",
     "references": "Gambar referensi",
-    "addReference": "+ Gambar referensi",
-    "referencesNote": "Model gambar menggambar berdasarkan gambar referensi (maksimal 3; tambahkan dengan tombol, dengan menempel, dengan menyeret, atau dengan [Jadikan referensi] pada gambar yang dibuat di sini). Gambar referensi tetap ada dan dikirim bersama setiap prompt sampai dilepas dengan [×].",
     "removeReference": "Lepas",
     "useAsReference": "Jadikan referensi",
-    "tooMany": "Gambar referensi maksimal {max}.",
-    "notPicture": "{name} tidak bisa dibaca sebagai gambar.",
     "drawAttach": "Buat gambar untuk dilampirkan",
     "drawAttachNote": "Model gambar menggambar persis sesuai prompt yang Anda tulis. Jika suka, [Lampirkan] memasukkannya ke lampiran pesan yang akan dikirim.",
     "prompt": "Prompt",

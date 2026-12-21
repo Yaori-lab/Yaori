@@ -27,7 +27,7 @@
   "preview": {
     "title": "2. Nội dung di chuyển",
     "summary": "Nhân vật: {characters} · persona: {users} · nhóm: {groups} · tin nhắn: {messages}",
-    "memoryWarning": "Mọi cuộc trò chuyện mà một nhân vật đã tham gia sẽ được đưa vào ký ức của nhân vật đó. Nếu muốn loại cuộc trò chuyện nào khỏi ký ức, hãy xóa trước.",
+    "memoryWarning": "Các cuộc trò chuyện được đánh dấu sẽ được đưa vào ký ức của những nhân vật đã tham gia. Hãy bỏ dấu ở cuộc trò chuyện nào bạn không muốn đưa vào ký ức của họ. Đừng xóa các tệp trò chuyện gốc.",
     "onlyAdds": "Mỗi tệp trò chuyện của SillyTavern trở thành một trò chuyện nhóm riêng trong Yaori (tên tệp là tiêu đề; các tệp không được nối lại, kể cả các nhánh). Trò chuyện riêng của nhân vật đã chuyển bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã chuyển bắt đầu với cài đặt giống nhân vật mới tạo (ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT), nên việc giữ ký ức không tốn phí AI.",
     "characters": "Nhân vật",
     "charactersHint": "Tất cả đều đã được chọn. Ngày sinh của nhân vật được chọn sẽ tự động điền nếu thẻ nhân vật có ghi; nếu không có thì hãy nhập. Hãy chọn loại cho từng nhân vật. Nhân vật không được chọn sẽ không được chuyển và không cần nhập gì. Ở “Nhân vật của Yaori”, có thể hợp nhất vào một nhân vật đã có của Yaori thay vì tạo mới. Nếu Yaori có nhân vật cùng tên, nhân vật đó (giữ nguyên thẻ nhân vật của Yaori) đã được chọn sẵn.",

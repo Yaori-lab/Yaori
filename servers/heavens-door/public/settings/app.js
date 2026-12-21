@@ -135,6 +135,8 @@ $("#open-heavens-door").addEventListener("click", () => { openScreenFrame(HEAVEN
  * ({ menu }, popup-frame.js "yaori-screen-menu") is passed on to the chat page, which shows its burger menu over the screens.
  */
 window.addEventListener("yaori-screen-menu", (event) => { tellPopupHost({ menu: event.detail.place }); });
+/** v0.9.4 (T201): and its update and power icons ({ menuAction }, popup-frame.js "yaori-screen-menu-action"), as this page's own. */
+window.addEventListener("yaori-screen-menu-action", (event) => { tellPopupHost({ menuAction: event.detail }); });
 /**
  * v0.8.19.157: the chat page's menu asks for the migration: ?migrate=1 (v0.8.19.214: the only way, the Settings page being over
  * the chat page; the message of 0.8.19.157 is gone). The address loses migrate=1, so that a reload does not open D4C again.

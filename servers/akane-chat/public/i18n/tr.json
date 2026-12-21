@@ -488,9 +488,6 @@
     "linked": "{models} artık bu Embedding'i kullanıyor (konuşma, Aux, Web araması ve Embedding tek bir AI modelinde toplanır)."
   },
   "imageChat": {
-    "open": "Aç",
-    "title": "Resim modeliyle konuş",
-    "note": "Bir istem (prompt) yazdığınızda resim modeli onu olduğu gibi çizer ve paylaşır (araya Karakter girmez). Çizilen resme tıklarsanız resim modeline verilen istem görünür. Resimler kaydedilmez (büyütülmüş görünümden kaydedebilirsiniz).",
     "model": "Resim modeli",
     "noModels": "Kullanılabilecek resim modeli yok (Ayarlar'dan bir resim sunucusu ya da API anahtarı ayarlayın)",
     "promptPlaceholder": "Resim modeli için istem (Ctrl+Enter ile çiz)",
@@ -506,12 +503,8 @@
     "details": "Diğer ayarlar",
     "edited": "Bu resim çizildikten sonra düzenlendi (istem, düzenlemeden önceki resme aittir).",
     "references": "Referans resimler",
-    "addReference": "+ Referans resim",
-    "referencesNote": "Resim modeli referans resimlere dayanarak çizer (en fazla 3 tane; düğmeyle, yapıştırarak ya da sürükleyerek ekleyebilirsiniz, burada çizilen bir resmin altındaki [Referans yap] ile de). Referans resimler [×] ile kaldırılana kadar kalır ve her istemle birlikte gönderilir.",
     "removeReference": "Kaldır",
     "useAsReference": "Referans yap",
-    "tooMany": "En fazla {max} referans resim eklenebilir.",
-    "notPicture": "{name} resim olarak okunamadı.",
     "drawAttach": "Resim çizip ekle",
     "drawAttachNote": "Resim modeli, yazdığınız istemi olduğu gibi kullanarak çizer. Beğenirseniz [Ekle] ile göndermek üzere olduğunuz mesajın eklerine konur.",
     "prompt": "İstem",

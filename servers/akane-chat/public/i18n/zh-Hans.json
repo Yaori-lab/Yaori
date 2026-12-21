@@ -487,9 +487,6 @@
     "linked": "已让 {models} 使用此 Embedding（发言、Aux、网页搜索和 Embedding 合为一个 AI 模型）。"
   },
   "imageChat": {
-    "open": "打开",
-    "title": "与图像模型对话",
-    "note": "写下提示词，图像模型会原样绘制并贴出（不经过角色）。点击画好的图，会显示交给图像模型的提示词。图像不会被保存（可以从放大的图中保存）。",
     "model": "图像模型",
     "noModels": "没有可用的图像模型（请在设置中设置图像服务器或 API 密钥）",
     "promptPlaceholder": "给图像模型的提示词（Ctrl+Enter 绘制）",
@@ -505,12 +502,8 @@
     "details": "其他指定",
     "edited": "此图在绘制后经过了编辑（提示词是编辑前的图的提示词）。",
     "references": "参考图像",
-    "addReference": "＋参考图像",
-    "referencesNote": "图像模型会根据参考图像绘制（最多 3 张。可以用按钮、粘贴或拖放添加，也可以在此处画好的图下点击［设为参考图像］）。参考图像会一直保留到点击［×］移除为止，并与每次的提示词一起发送。",
     "removeReference": "移除",
     "useAsReference": "设为参考图像",
-    "tooMany": "参考图像最多 {max} 张。",
-    "notPicture": "无法将 {name} 作为图像读取。",
     "drawAttach": "画图并附加",
     "drawAttachNote": "图像模型会按所写的提示词原样绘制。满意的话，点击［附加］即可放入发送前的附件中。",
     "prompt": "提示词",

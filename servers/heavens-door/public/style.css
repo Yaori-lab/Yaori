@@ -850,6 +850,14 @@ select:focus, input:focus { border-color: var(--color-focus); }
 /* v0.8.19.218: [Chat] again at the bottom right of a page (Heaven's Door's and the Settings page's), as at its top right */
 .page-bottom-actions { display: flex; justify-content: flex-end; padding: 14px 14px 4px; }
 .manage-body > .page-bottom-actions { padding-inline: 0; } /* under the list, whose box has the page's own margin: in line with the button above */
+/* v0.8.23.35.2 (T158) the Settings page's, v0.9.4 (T201) Heaven's Door's page's too (one rule): the burger menu's icons at the left end
+   of the bottom row (Akane Chat's look), [Chat] at its end */
+.menu-icon-button:hover { background: var(--color-button-hover); }
+.menu-icon-button { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-box); background: transparent; cursor: pointer; }
+.menu-icon-button[hidden] { display: none; }
+.menu-icon-button > img { width: 30px; height: 30px; display: block; object-fit: contain; }
+.page-bottom-actions > .menu-icon-button + .menu-icon-button { margin-inline-start: 10px; }
+.page-bottom-actions > .back-to-chat { margin-inline-start: auto; align-self: center; }
 
 
 
