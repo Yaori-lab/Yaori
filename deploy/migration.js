@@ -16,6 +16,7 @@
 // back (or, the update's journal saying committed, removes it).
 // A new step: { version, plan: (root, releaseRoot) => steps }, added to MIGRATION_STEPS, with its test in deploy/test.
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
@@ -153,6 +154,94 @@ export function yaoriNames(root) {
 }
 
 /**
+ * T220 (0.9.9.1.3, the audit's A991-01): the topic names (T47) of an Active Context kept before 0.9.9.1. From 0.9.9.1 each name a
+ * Character gives one of its interests is a row of the table interest_topic_names in its memory database (data/memory/<ID>.sqlite),
+ * written with its Active Context (active_context_latest). An Active Context kept before holds the names in its selections only;
+ * the names that are not their interests' topics in the table yet (none of the table, or another name as the last row of that
+ * interest) are added, one row each, at the time the Active Context was saved, whatever the Character's settings (also when its
+ * number of interests is 0: the program no longer reads them at its start). Planned while a name is missing, so a migration that
+ * stopped half way adds only the rest, and again adds nothing. A database whose kept Active Context or names cannot be read stops
+ * the update (R10), as it would stop the Character.
+ */
+export const TOPIC_NAMES_IN = '0.9.9.1.3';
+const ACTIVE_CONTEXT_TABLE = 'active_context_latest';
+const TOPIC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS interest_topic_names (
+    seq INTEGER PRIMARY KEY, item_key TEXT NOT NULL, topic TEXT NOT NULL, named_at TEXT NOT NULL);`;
+const TOPIC_NAME_CHARS = 60; // the Character's perception.ts topicName
+const isTopicName = (value) => typeof value === 'string' && value === value.replace(/\s+/gu, ' ').trim() && value !== '' && Array.from(value).length <= TOPIC_NAME_CHARS;
+let sqlite = null;
+/** node:sqlite, loaded when a memory database is read (Node.js 22 calls it experimental; that notice says nothing about Deploy). */
+function sqliteDatabase(file, options) {
+  if (!sqlite) {
+    const emit = process.emitWarning;
+    process.emitWarning = (warning, ...rest) => { if (!/SQLite is an experimental feature/u.test(String(warning?.message ?? warning))) emit.call(process, warning, ...rest); };
+    try { sqlite = createRequire(import.meta.url)('node:sqlite'); } finally { process.emitWarning = emit; }
+  }
+  return options ? new sqlite.DatabaseSync(file, options) : new sqlite.DatabaseSync(file);
+}
+const tableIn = (db, table) => Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+/** The kept Active Context of a memory database (its saved time and selections), or null when there is none. */
+function keptActiveContext(db, file) {
+  if (!tableIn(db, ACTIVE_CONTEXT_TABLE)) return null;
+  const row = db.prepare(`SELECT payload FROM ${ACTIVE_CONTEXT_TABLE} WHERE singleton=1`).get();
+  if (!row) return null;
+  const where = `${ACTIVE_CONTEXT_TABLE}.payload of ${file}`;
+  const state = storedJsonOf(row.payload, where, storedObject);
+  const readable = Array.isArray(state.result?.selections) && typeof state.savedAt === 'string' && Number.isFinite(Date.parse(state.savedAt));
+  if (!readable) throw new Error(`Stored data cannot be read (no saved time or selections): ${where}`);
+  return { savedAt: state.savedAt, selections: state.result.selections };
+}
+/** The topic of each interest by its key (the name of its last row) in a memory database; none without the table. */
+function keptTopics(db, file) {
+  const topics = new Map();
+  if (!tableIn(db, 'interest_topic_names')) return topics;
+  for (const naming of db.prepare('SELECT seq,item_key,topic,named_at FROM interest_topic_names ORDER BY seq').all()) {
+    // as the Character reads a row (active-context-persistence.ts keptTopicNaming): one it would stop at stops the update
+    const readable = Number.isSafeInteger(naming.seq) && typeof naming.item_key === 'string' && naming.item_key && isTopicName(naming.topic)
+      && typeof naming.named_at === 'string' && Number.isFinite(Date.parse(naming.named_at));
+    if (!readable) throw new Error(`Stored data cannot be read (its number, key, topic name or time): interest_topic_names row ${String(naming.seq)} of ${file}`);
+    topics.set(naming.item_key, naming.topic);
+  }
+  return topics;
+}
+/** The names an Active Context kept in this database gives that are not their interests' topics in the table yet: [key, topic, time] each. */
+function missingTopicNames(file) {
+  const db = sqliteDatabase(file, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout=5000;');
+    const kept = keptActiveContext(db, file);
+    if (!kept) return [];
+    const topics = keptTopics(db, file), missing = [];
+    for (const item of kept.selections) {
+      if (item === null || typeof item !== 'object') throw new Error(`Stored data cannot be read (a selection that is not an object): ${ACTIVE_CONTEXT_TABLE}.payload of ${file}`);
+      if (item.topic === undefined) continue;
+      if (typeof item.key !== 'string' || !item.key || !isTopicName(item.topic)) throw new Error(`Stored data cannot be read (a selection's key or topic name): ${ACTIVE_CONTEXT_TABLE}.payload of ${file}`);
+      if (topics.get(item.key) === item.topic) continue;
+      topics.set(item.key, item.topic);
+      missing.push([item.key, item.topic, kept.savedAt]);
+    }
+    return missing;
+  } finally { db.close(); }
+}
+/** Every installed Character's memory database (data/memory/<its ID>.sqlite, the ID of its character-local.json), where there is one. */
+function memoryDatabases(root) {
+  return characterProgramDirs(root).flatMap((dir) => {
+    const localFile = path.join(dir, 'character-local.json');
+    if (!isFile(localFile)) return []; // IC-Source: no Character
+    const id = readJsonSoft(localFile)?.characterId;
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/u.test(id)) throw new Error(`The Character's ID cannot be read: ${localFile}`);
+    const file = path.join(dir, 'data', 'memory', `${id}.sqlite`);
+    return isFile(file) ? [file] : [];
+  });
+}
+export function keptTopicNames(root) {
+  return memoryDatabases(root).flatMap((file) => {
+    const rows = missingTopicNames(file);
+    return rows.length ? [{ text: `add the ${rows.length} topic name(s) of the kept Active Context to the table of topic names in ${file} (T47)`, sqlite: [file, rows] }] : [];
+  });
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
  * installation to; `plan(root, releaseRoot)` answers the steps while its condition holds. yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
@@ -160,6 +249,7 @@ export function yaoriNames(root) {
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
+  Object.freeze({ version: TOPIC_NAMES_IN, plan: keptTopicNames }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -261,10 +351,24 @@ export function recoverMigrationBackups(root, committedDir = null) {
   }
 }
 
-// What a step may do: write a file (the only action any step has taken since 0.8.19.211; the others of the frame were never used
-// and are gone). With a backup, the file as it was is kept first.
+// What a step may do: write a file (the others of the frame of 0.8.19.211 were never used and are gone), or (T220, 0.9.9.1.3) add
+// topic names to a Character's memory database, in one transaction, with the table made when it is not there. With a backup, each
+// file as it was is kept first (a database with the files SQLite keeps beside it: put back together, or removed when not there).
 const STEP_ACTIONS = Object.freeze({
   write: ([file, content], backup) => { if (backup) keepOriginal(backup, file); writeFileWhole(file, content); },
+  sqlite: ([file, rows], backup) => {
+    if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);
+    const db = sqliteDatabase(file);
+    try {
+      db.exec(`PRAGMA busy_timeout=5000; ${TOPIC_TABLE_SQL}`);
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const add = db.prepare('INSERT INTO interest_topic_names(item_key,topic,named_at) VALUES(?,?,?)');
+        for (const row of rows) add.run(...row);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+    } finally { db.close(); }
+  },
 });
 const inPhase = (phase) => (step) => (phase === 'beforeStop' ? Boolean(step.beforeStop) : phase !== 'afterStop' || !step.beforeStop);
 /**

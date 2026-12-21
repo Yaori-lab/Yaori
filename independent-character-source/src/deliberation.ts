@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13): a reason and a decision as written, never cut (v0.8.22.83: and shown whole)
 import { consultEntry, consultParts, type ConsultEntry, type ThinkingPattern } from "./cognition.ts"; // v0.8.19.132
-import { getModelConfig } from "./config.ts";
+import { getModelConfig, ownVoiceOf } from "./config.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts"; // v0.8.19.135
 import { speechLanguageName } from "./speech-language.ts"; // v0.8.19.135
 import { promptField } from "./prompt-trust.ts";
-import { appendChatRecord, isChatFileRecord, loadChatRecords, type ChatFileRecord } from "./storage.ts";
+import { appendChatRecord, formatPromptTimestampLocal, isChatFileRecord, linesAfter, listStoredChatIds, loadChatRecords, type ChatFileRecord } from "./storage.ts";
+import { storedOneOf, storedOrNull, storedPartProblem, storedTime, type StoredPart } from "./stored-file.ts";
 
 /**
  * v0.8.19.115 (a deliberative path in which the Character talks a reply over in its own
@@ -41,9 +42,15 @@ export const DELIBERATION_RECORD = "deliberation";
 /**
  * v0.9.2 (T49: the Character makes the partners of its inner meeting itself): after its reply, a line
  * NEW_VOICE_MARKER "<AI model id> | <its way of thinking in the Character's own words>" makes a voice of its own mind for its later
- * inner meetings (never shown; chat.ts adds it to its own card: config.ts addOwnConsultVoices). One line per voice.
+ * inner meetings (never shown; chat.ts adds it to its own card: config.ts changeOwnConsultVoices). One line per voice.
  */
 export const NEW_VOICE_MARKER = "[[new-voice]]";
+/**
+ * v0.9.8 (T49: whether to keep a voice it made, the Character decides, seeing how it was used): after its reply, a line
+ * DROP_VOICE_MARKER "<number>" takes the voice of that number among those it made itself (ownVoiceLines) away from its card (never
+ * shown; chat.ts: config.ts changeOwnConsultVoices). One line per voice.
+ */
+export const DROP_VOICE_MARKER = "[[drop-voice]]";
 /** one round of answers by default, the speaking model may ask for more, three at most. */
 export const MAX_ROUNDS = 3;
 /** v0.8.19.122: the reasoning a model's API gave back, kept with the reply up to this many characters. */
@@ -51,9 +58,12 @@ export const MAX_REASONING = 20_000;
 
 /** v0.8.19.132: one consulted voice: its AI model and its way of thinking. */
 // v0.8.19.133: a "custom" one's prompt.
-export type ConsultVoice = { model: string; pattern: ThinkingPattern; prompt?: string };
+// v0.9.2 (T49): `by: "character"`, a voice the Character made itself (the card's entry as it is).
+export type ConsultVoice = { model: string; pattern: ThinkingPattern; prompt?: string; by?: "character" };
 // v0.8.19.132: slot (the voice's place in consults) and pattern.
-export type DeliberationVoice = { round: number; stage: "proposal" | "answer"; slot: number; modelId: string; pattern?: ThinkingPattern; label: string; text: string | null; error?: string };
+// v0.9.8 (T49): `way`, the way of thinking of a voice the Character made itself (absent for every other voice): which of the voices it
+// made spoke, in the records of later meetings (ownVoiceUsage), as one AI model may be several voices.
+export type DeliberationVoice = { round: number; stage: "proposal" | "answer"; slot: number; modelId: string; pattern?: ThinkingPattern; label: string; text: string | null; error?: string; way?: string };
 // v0.8.19.135: language, the English name of the language the inner talk is written in (absent: none asked).
 export type Deliberation = { reason: string | null; consultModels: string[]; consults: ConsultVoice[]; voices: DeliberationVoice[]; rounds: number; focus: string[]; decided: string | null; allFailed: boolean; language?: string };
 
@@ -126,8 +136,14 @@ export function customLines(prompt: string, who: string): string[] {
 
 /** v0.8.19.132: the consulted voices of a card (an AI model and a way of thinking each), those whose model is in its models.json (unknown ones are left out). */
 export function consultVoices(cognition: { consultModels?: readonly unknown[] } | undefined): ConsultVoice[] {
-    return (cognition?.consultModels ?? []).map(consultEntry).filter((entry): entry is ConsultEntry => entry !== null)
-        .map(consultParts).filter((voice) => Boolean(getModelConfig(voice.model)));
+    return cardEntries(cognition).map(consultParts).filter((voice) => Boolean(getModelConfig(voice.model)));
+}
+/**
+ * v0.9.8.3 (T49, R13: the one reading of a card's voices, for consultVoices and ownVoiceEntries): its entries as stored (consultEntry),
+ * in the card's order. No list is no voice (the card as validateCharacter made it: an empty list is stored as absent, cognition.ts).
+ */
+function cardEntries(cognition: { consultModels?: readonly unknown[] } | undefined): ConsultEntry[] {
+    return (cognition?.consultModels ?? []).map(consultEntry).filter((entry): entry is ConsultEntry => entry !== null);
 }
 export function modelLabel(id: string): string { return getModelConfig(id)?.label ?? id; }
 /** v0.8.19.132: a voice as the prompts and the memory name it: the AI model, and its way of thinking unless flat. */
@@ -170,17 +186,19 @@ export function againAsked(text: string): { focus: string } | null {
 }
 /** The reply without its DECIDED_MARKER line (and without any other deliberation marker), and what it decided. */
 // v0.9.2 (T49): and the NEW_VOICE_MARKER lines (newVoices: what follows each marker), never part of the reply.
-export function splitDecided(text: string): { reply: string; decided: string | null; newVoices: string[] } {
+// v0.9.8 (T49): and the DROP_VOICE_MARKER lines (dropVoices), the same way.
+export function splitDecided(text: string): { reply: string; decided: string | null; newVoices: string[]; dropVoices: string[] } {
     const kept: string[] = [];
-    const newVoices: string[] = [];
+    const marked: Record<string, string[]> = { [NEW_VOICE_MARKER]: [], [DROP_VOICE_MARKER]: [] };
     let decided: string | null = null;
     for (const line of text.split("\n")) {
         const at = line.indexOf(DECIDED_MARKER);
         if (at >= 0 && !line.slice(0, at).trim()) { decided = ownReason(line.slice(at + DECIDED_MARKER.length)) ?? decided; continue; }
-        if (line.trim().startsWith(NEW_VOICE_MARKER)) { newVoices.push(line.trim().slice(NEW_VOICE_MARKER.length).trim()); continue; }
+        const marker = Object.keys(marked).find((one) => line.trim().startsWith(one));
+        if (marker) { marked[marker]!.push(line.trim().slice(marker.length).trim()); continue; }
         kept.push(line.split(DELIBERATE_MARKER).join("").split(AGAIN_MARKER).join(""));
     }
-    return { reply: kept.join("\n").trim(), decided, newVoices };
+    return { reply: kept.join("\n").trim(), decided, newVoices: marked[NEW_VOICE_MARKER]!, dropVoices: marked[DROP_VOICE_MARKER]! };
 }
 
 /** v0.9.2 (T49): an AI model the Character can use now, as it is offered for a voice of its own (usable-character-models.ts). */
@@ -207,6 +225,114 @@ export function newVoiceEntry(text: string, models: readonly VoiceModel[]): { en
     const error = !model ? `${id || "no AI model"} is not an AI model it can use now` : !way ? "no way of thinking was written" : null;
     const entry: ConsultEntry | null = error ? null : { model: id, pattern: "custom", prompt: way, by: "character" };
     return { entry, title: model ? model.label : id, way, error };
+}
+
+/** v0.9.8 (T49): how a voice it made was used: the inner meetings it was called to, those it answered in, those it could not be reached in, the last one. */
+export type VoiceUsage = { meetings: number; answered: number; unreached: number; last: string | null };
+/**
+ * v0.9.8 (T49): a voice the Character made itself, as its card keeps it ({ model, pattern: "custom", prompt, by: "character" }), with
+ * its AI model's name, whether it can use that AI model now (the same list it makes voices with: VoiceModel), and how it was used in
+ * the inner meetings recorded before this one (ownVoiceUsage).
+ */
+export type OwnVoice = { model: string; way: string; label: string; usable: boolean; earlier: VoiceUsage };
+/**
+ * v0.9.8 (T49): what it is told of the voices it made after its meeting: the voices, the time this meeting began (its usage counts this
+ * one too) and (R15) the most characters of each way of thinking given (the section fitted to its input budget: chat.ts judgeText).
+ */
+export type OwnVoices = { voices: readonly OwnVoice[]; meetingAt: string; wayChars: number };
+export const NO_OWN_VOICES: OwnVoices = { voices: [], meetingAt: "", wayChars: Number.POSITIVE_INFINITY };
+/** v0.9.8 (T49): the voices of a card the Character made itself ({ model, way }), in the card's order (R13: config.ts ownVoiceOf). */
+export function ownVoiceEntries(cognition: { consultModels?: readonly unknown[] } | undefined): Array<{ model: string; way: string }> {
+    return cardEntries(cognition).flatMap((entry) => { const made = ownVoiceOf(entry); return made ? [made] : []; });
+}
+/** v0.9.8 (T49): the way of thinking a voice keeps in the record of its meeting: of one the Character made itself only (config.ts ownVoiceOf). */
+export function ownWayOf(voice: ConsultVoice | undefined): { way?: string } {
+    const made = ownVoiceOf(voice);
+    return made ? { way: made.way } : {};
+}
+type HeardVoice = Pick<DeliberationVoice, "stage" | "modelId" | "text" | "way">;
+/**
+ * v0.9.8 (T49): how one voice it made was used in these meetings (each: its time and its voices as recorded), added to `before` (the
+ * usage counted so far: none, or that of the meetings before this one, to which this one is added: ownVoiceLine).
+ */
+export function voiceUsageIn(meetings: ReadonlyArray<{ at: string; voices: readonly HeardVoice[] }>, voice: { model: string; way: string }, before?: VoiceUsage): VoiceUsage {
+    const usage: VoiceUsage = before ? { ...before } : { meetings: 0, answered: 0, unreached: 0, last: null };
+    for (const meeting of meetings) {
+        const heard = meeting.voices.filter((one) => one.modelId === voice.model && one.way === voice.way);
+        if (!heard.length) continue;
+        usage.meetings += 1;
+        if (heard.some((one) => one.text)) usage.answered += 1; else usage.unreached += 1;
+        if (!usage.last || Date.parse(meeting.at) > Date.parse(usage.last)) usage.last = meeting.at;
+    }
+    return usage;
+}
+type HeardMeeting = { at: string; generationId: string; voices: HeardVoice[] };
+const HEARD_SHAPE: StoredPart = { at: storedTime, generationId: "string", voices: [{ stage: storedOneOf("proposal", "answer"), modelId: "string", text: storedOrNull("string"), "way?": "string" }] };
+/** v0.9.8 (T49, R10): a deliberation record as the usage reads it; one of another shape is an error naming its chat and record. */
+function heardMeeting(line: unknown, chatId: string): HeardMeeting {
+    const problem = storedPartProblem(line, HEARD_SHAPE, "");
+    if (problem) throw new Error(`Chat ${chatId}: the deliberation record ${String((line as { id?: unknown })?.id)} cannot be read: ${problem}`);
+    return line as HeardMeeting;
+}
+/**
+ * 0.9.9.1.3 (T219, the audit's A983-01, A983-02): the meetings of each chat counted so far, one for each reply (its generation id):
+ * a reply's inner talk recorded again with its reasoning translated (chat.ts) is the same meeting, and the screen shows its last
+ * record (deliberationOf). Each count reads only the records added after the last one counted (by its place in the chat's record,
+ * so a reply recorded after a later one is not missed), not every meeting again. Kept while the Character runs; a chat that stops
+ * being one of its chats is forgotten (server.ts releaseChatCaches) and read again whole if it comes back.
+ */
+const countedMeetings = new Map<string, { after: number; meetings: Map<string, HeardMeeting> }>();
+export function forgetCountedMeetings(chatId: string): void { countedMeetings.delete(chatId); }
+async function meetingsOf(chatId: string): Promise<Iterable<HeardMeeting>> {
+    const counted = countedMeetings.get(chatId) ?? { after: -1, meetings: new Map<string, HeardMeeting>() };
+    const added = await linesAfter(chatId, counted.after, [DELIBERATION_RECORD]);
+    for (const line of added.lines) {
+        const meeting = heardMeeting(line, chatId);
+        // only what the count reads: the voices it made (a voice with its way of thinking), not the others' words
+        counted.meetings.set(meeting.generationId, { at: meeting.at, generationId: meeting.generationId, voices: meeting.voices.filter((voice) => voice.way !== undefined) });
+    }
+    counted.after = added.offset;
+    countedMeetings.set(chatId, counted);
+    return counted.meetings.values();
+}
+/**
+ * v0.9.8 (T49): how each voice it made was used in the inner meetings recorded in its chats (the deliberation records, by the index).
+ * A record that cannot be read is an error (R10): it is thrown to the reply, which fails then (chat.ts deliberate).
+ */
+export async function ownVoiceUsage(voices: ReadonlyArray<{ model: string; way: string }>): Promise<VoiceUsage[]> {
+    if (!voices.length) return [];
+    const meetings: HeardMeeting[] = [];
+    for (const chatId of await listStoredChatIds()) meetings.push(...await meetingsOf(chatId));
+    return voices.map((voice) => voiceUsageIn(meetings, voice));
+}
+/**
+ * v0.9.8 (T49): the facts of one voice it made, as the speaking model reads them after its meeting: how it was used in the meetings
+ * recorded with its way of thinking, this one included (whether it answered now is counted, and the last one is this one).
+ */
+function ownVoiceLine(voice: OwnVoice, number: number, deliberation: Deliberation, own: OwnVoices): string {
+    const usage = voiceUsageIn([{ at: own.meetingAt, voices: deliberation.voices }], voice, voice.earlier);
+    const used = usage.meetings
+        ? `called to ${usage.meetings} inner meeting(s) recorded with its way of thinking, this one included: it answered in ${usage.answered} and could not be reached in ${usage.unreached}; the last one ${formatPromptTimestampLocal(usage.last!)}`
+        : "not called to any inner meeting recorded with its way of thinking, this one included";
+    const slot = deliberation.consults.findIndex((one) => one.model === voice.model && ownWayOf(one).way === voice.way);
+    const now = slot >= 0 ? `this time it is ${voiceName(slot)}` : "it was not among the voices this time";
+    return `${number}. ${voice.label} (${voice.model}), thinking: "${promptField(voice.way, own.wayChars)}"; ${used}; ${now}${voice.usable ? "" : "; you cannot use its AI model now"}.`;
+}
+/**
+ * v0.9.8 (T49, R09: the facts and the choice, no order): after its meeting, the voices it made itself, each with how it was used, and
+ * that keeping each or taking it away from its later meetings is its own choice (none made: nothing is said).
+ */
+export function ownVoiceLines(own: OwnVoices, deliberation: Deliberation): string[] {
+    if (!own.voices.length) return [];
+    return ["These are the voices of your own mind that you made yourself (the person can see them in Heaven's Door):",
+        ...own.voices.map((voice, at) => ownVoiceLine(voice, at + 1, deliberation, own)),
+        `You can keep each of them for your later inner meetings or take it away; that is yours. To take one away, add after the reply a line: ${DROP_VOICE_MARKER} <its number>. It is never shown; you will remember it.`];
+}
+/** v0.9.8 (T49): one DROP_VOICE_MARKER line as the voice it takes away, or why it cannot be (no voice it made has that number). */
+export function droppedVoice(text: string, voices: readonly OwnVoice[]): { voice: OwnVoice | null; error: string | null } {
+    const number = /^\d+$/u.test(text.trim()) ? Number(text.trim()) : 0;
+    const voice = voices[number - 1] ?? null;
+    return { voice, error: voice ? null : `${text.trim() || "no number"} is not the number of a voice it made` };
 }
 
 export function newDeliberation(reason: string | null, consults: readonly ConsultVoice[]): Deliberation {
@@ -274,7 +400,8 @@ function patternNote(deliberation: Deliberation): string | null {
 }
 /** The section the speaking model reads before it decides (and the rule of AGAIN_MARKER while rounds are left). */
 // v0.9.2 (T49): `models`, the AI models it may make a new voice of its own with (newVoiceLines; none: not offered).
-export function judgeSection(name: string, deliberation: Deliberation, models: readonly VoiceModel[] = []): string {
+// v0.9.8 (T49): `own`, the voices it made itself, whether to keep each (ownVoiceLines; none: not offered).
+export function judgeSection(name: string, deliberation: Deliberation, models: readonly VoiceModel[] = [], own: OwnVoices = NO_OWN_VOICES): string {
     const more = deliberation.rounds < MAX_ROUNDS;
     const lines = [
         "# Your inner deliberation (private; nobody else sees it)",
@@ -285,6 +412,7 @@ export function judgeSection(name: string, deliberation: Deliberation, models: r
         `After the reply, add one last line: ${DECIDED_MARKER} followed by what you decided to convey and why, in a sentence. It is never shown; you will remember it.`,
         decidedLanguageLine(deliberation), // v0.8.19.135
         ...newVoiceLines(models), // v0.9.2 (T49)
+        ...ownVoiceLines(own, deliberation), // v0.9.8 (T49)
         more && !deliberation.allFailed ? `If you are not ready to decide, output instead only one line: ${AGAIN_MARKER} followed by what the voices should think over once more (${MAX_ROUNDS - deliberation.rounds} more round(s) at most).` : null,
         `Do not output ${DELIBERATE_MARKER} again.`,
     ];

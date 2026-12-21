@@ -64,10 +64,15 @@ export type SpeechIntentDeed =
      * v0.9.2 (T49): after that inner meeting it made a new voice of its own mind (an AI model, by its label, and a way of thinking in its
      * own words) for its later ones; error: why it could not be made (only in an acted record).
      */
-    | { kind: "made-voice"; model: string; way: string; error: string | null };
+    | { kind: "made-voice"; model: string; way: string; error: string | null }
+    /**
+     * v0.9.8 (T49): after that inner meeting it took away a voice it had made (an AI model, by its label, and its way of thinking whole)
+     * from its later ones; error: why it could not be (model and way empty when no voice it made had the number it wrote).
+     */
+    | { kind: "dropped-voice"; model: string; way: string; error: string | null };
 /** Which deeds each record keeps: a decision not to speak, and what it did with its 1:1 reply (speech-restraint.ts). */
 export const UNSPOKEN_DEED_KINDS: readonly SpeechIntentDeed["kind"][] = ["schedule-request", "create-chat", "speak-elsewhere"];
-export const ACTED_DEED_KINDS: readonly SpeechIntentDeed["kind"][] = ["schedule-request", "create-chat", "hospital-request", "image-failed", "deliberated", "made-voice"]; // v0.9.2 (T49): made-voice
+export const ACTED_DEED_KINDS: readonly SpeechIntentDeed["kind"][] = ["schedule-request", "create-chat", "hospital-request", "image-failed", "deliberated", "made-voice", "dropped-voice"]; // v0.9.2 (T49): made-voice; v0.9.8: dropped-voice
 /** Someone else's message that was the last one in the chat (null when the Character itself had the last word). */
 export type SpeechIntentAfter = { messageId: string; speakerName: string; excerpt: string };
 /** The whole decision as the Character made it (built once in speech.ts, after the calendar request was sent). */
@@ -270,9 +275,14 @@ const DEED_SHAPES: Readonly<Record<string, (value: Record<string, unknown>) => b
     "hospital-request": (value) => hasExactKeys(value, ["kind"]),
     "image-failed": (value) => hasExactKeys(value, ["kind", "name", "error"]) && typeof value.name === "string" && typeof value.error === "string",
     deliberated: (value) => validDeliberatedDeed(value),
-    "made-voice": (value) => hasExactKeys(value, ["kind", "model", "way", "error"]) && typeof value.model === "string" && typeof value.way === "string"
-        && (value.error === null || typeof value.error === "string"), // v0.9.2 (T49)
+    "made-voice": (value) => validVoiceDeed(value), // v0.9.2 (T49)
+    "dropped-voice": (value) => validVoiceDeed(value), // v0.9.8 (T49)
 };
+/** v0.9.2 (T49): a voice it made (v0.9.8: or took away): its AI model, its way of thinking, and why it could not be (or null). */
+function validVoiceDeed(value: Record<string, unknown>): boolean {
+    return hasExactKeys(value, ["kind", "model", "way", "error"]) && typeof value.model === "string" && typeof value.way === "string"
+        && (value.error === null || typeof value.error === "string");
+}
 function validDeed(value: unknown): value is SpeechIntentDeed {
     if (!isObject(value) || typeof value.kind !== "string" || !Object.hasOwn(DEED_SHAPES, value.kind)) return false;
     return DEED_SHAPES[value.kind]!(value);
@@ -365,6 +375,8 @@ function actionDeedText(deed: Exclude<SpeechIntentDeed, { kind: "deliberated" }>
             return `${w.subject} asked the person to go to the hospital with ${w.object} for ${w.possessive} cyberization (the person is asked separately whether to go)`;
         case "made-voice": // v0.9.2 (T49)
             return madeVoiceText(deed, w);
+        case "dropped-voice": // v0.9.8 (T49)
+            return droppedVoiceText(deed, w);
         case "image-failed":
             return `${w.subject} tried to attach the picture ${quoted(deed.name, Number.POSITIVE_INFINITY)}, but it could not be made (${promptField(deed.error, Number.POSITIVE_INFINITY)}), so it was not attached`; // v0.8.23.4: whole
     }
@@ -373,6 +385,13 @@ function actionDeedText(deed: Exclude<SpeechIntentDeed, { kind: "deliberated" }>
 function madeVoiceText(deed: Extract<SpeechIntentDeed, { kind: "made-voice" }>, w: Words): string {
     const voice = `a new voice of ${w.possessive} own mind for later inner meetings (${promptField(deed.model, Number.POSITIVE_INFINITY)}, thinking: ${quoted(deed.way, Number.POSITIVE_INFINITY)})`;
     return deed.error ? `${w.subject} tried to make ${voice}, but it could not be made (${promptField(deed.error, Number.POSITIVE_INFINITY)})` : `${w.subject} made ${voice}`;
+}
+/** v0.9.8 (T49): a voice it had made that it took away from its later inner meetings, or tried to, as remembered. */
+function droppedVoiceText(deed: Extract<SpeechIntentDeed, { kind: "dropped-voice" }>, w: Words): string {
+    if (!deed.model) return `${w.subject} tried to take away a voice of ${w.possessive} own mind, but it could not be (${promptField(deed.error ?? "", Number.POSITIVE_INFINITY)})`;
+    const voice = `a voice of ${w.possessive} own mind that ${w.subject} had made (${promptField(deed.model, Number.POSITIVE_INFINITY)}, thinking: ${quoted(deed.way, Number.POSITIVE_INFINITY)})`;
+    return deed.error ? `${w.subject} tried to take away ${voice} from later inner meetings, but it could not be (${promptField(deed.error, Number.POSITIVE_INFINITY)})`
+        : `${w.subject} took away ${voice} from later inner meetings`;
 }
 /** v0.8.19.115: the deliberation before a reply, as remembered. */
 function deliberatedText(deed: Extract<SpeechIntentDeed, { kind: "deliberated" }>, w: Words): string {

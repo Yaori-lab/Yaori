@@ -109,7 +109,7 @@ import { CATCH_UP_STAGES, IndependentCharacterPhase2Controller, resolveAkaneChat
 import { IndependentCharacterPhase3Outbox } from "./independent-character-phase3.ts";
 import { PubertyStore, runPubertyCheck } from "./puberty.ts";
 import { CyberizationStore, applyCyberizationAnswer, cyberizationOptionAvailable } from "./cyberization.ts";
-import { ChatCreationStore, ChatInvitationAgent, ChatInvitationStore, knownPeopleFromChats, parseChatInvitation, runOpeningPass, type ChatInvitationRecord } from "./chat-invitations.ts";
+import { ChatCreationStore, ChatInvitationAgent, ChatInvitationStore, knownPeopleFromChats, parseChatInvitation, pendingChatsOf, runOpeningPass, type ChatInvitationRecord } from "./chat-invitations.ts";
 import { IndependentCharacterPhase5Attachments } from "./independent-character-phase5.ts";
 import { IndependentCharacterPhase6Controller } from "./independent-character-phase6.ts";
 import { ChatLorebookClient } from "./chat-lorebook-client.ts";
@@ -140,6 +140,7 @@ import { setConceptMapStores } from "./concept-map.ts"; // v0.8.19.233
 import { ConceptMapStores } from "./concept-map-db.ts";
 import { setGestaltStores } from "./gestalt.ts"; // v0.8.19.239
 import { GestaltStores } from "./gestalt-db.ts";
+import { forgetCountedMeetings } from "./deliberation.ts"; // 0.9.9.1.3 (T219): the meetings counted for the voices it made
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
@@ -336,7 +337,7 @@ let cognitionLanes: CognitionLaneCoordinator | null = null;
  * v0.8.15.140 (ML139-02, ML139-03): and the outbox's turn waiting for an utterance and the calendar's time zone.
  */
 function releaseChatCaches(chatId: string): void {
-    forgetRecentWindow(chatId); cognitionLanes?.forgetChat(chatId);
+    forgetRecentWindow(chatId); cognitionLanes?.forgetChat(chatId); forgetCountedMeetings(chatId); // 0.9.9.1.3 (T219)
     independentCharacterPhase3?.forgetChat(chatId); independentCharacterPhase6?.forgetChat(chatId);
 }
 onChatRemoved(releaseChatCaches);
@@ -1363,23 +1364,11 @@ async function refreshPendingChats(): Promise<void> {
         const resolution = resolveIndependentCharacterHandshakeConfig();
         if (!resolution.ok) return;
         const selfIds = [resolution.config.instanceId, resolution.config.characterId];
-        const chats = independentCharacterPhase2.knownChats();
-        const member = (chatId: string, id: string) => chats.some((chat) => chat.id === chatId && chat.active && (chat.participants ?? []).some((person) => person.id === id));
-        const names = new Map(knownPeopleFromChats(chats, selfIds).map((person) => [person.id, person.name]));
-        const result: PendingChat[] = [];
-        for (const invitation of await chatInvitationStore?.all() ?? []) {
-            if (invitation.respondedAt || invitation.refused || invitation.decision || selfIds.some((id) => member(invitation.chatId, id))) continue;
-            const people = [invitation.inviter.name, ...invitation.participants.filter((person) => !selfIds.includes(person.id) && person.id !== invitation.inviter.id).map((person) => person.name)];
-            result.push({ title: invitation.title, people: [...new Set(people)], state: "invited-you" });
-        }
-        const since = Date.now() - PENDING_CREATION_DAYS * 86_400_000;
-        for (const created of await chatCreationStore?.created() ?? []) {
-            if (created.rejected || Date.parse(created.requestedAt) < since) continue;
-            const waiting = created.inviteeIds.filter((id) => !created.chatId || !member(created.chatId, id));
-            if (!waiting.length) continue;
-            result.push({ title: created.title, people: created.inviteeIds.map((id) => names.get(id) ?? id), state: "you-invited" });
-        }
-        pendingChatsSnapshot = result.slice(-10);
+        if (!chatInvitationStore || !chatCreationStore) return; // not set up yet: nothing being set up is shown
+        const invitations = await chatInvitationStore.all();
+        const created = await chatCreationStore.created();
+        // 0.9.9.1.3 (T54): what is shown is worked out by pendingChatsOf (chat-invitations.ts)
+        pendingChatsSnapshot = pendingChatsOf({ invitations, created, chats: independentCharacterPhase2.knownChats(), selfIds, now: Date.now(), days: PENDING_CREATION_DAYS });
     } catch (error) { console.error(`[ChatCreate] pending chats: ${error instanceof Error ? error.message : String(error)}`); }
 }
 

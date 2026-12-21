@@ -510,6 +510,13 @@ export function indexedLines(dir: string, chatId: string, options: { kind?: stri
     if (options.limit !== undefined) { sql += " LIMIT ? OFFSET ?"; params.push(Math.max(0, Math.trunc(options.limit)), Math.max(0, Math.trunc(options.from ?? 0))); }
     return (openChatIndex(dir, chatId).prepare(sql).all(...(params as string[])) as Record<string, unknown>[]).map(toLine);
 }
+/** 0.9.9.1.3 (T219): the lines of some kinds written after a byte offset of the chat's record (record order): what was added since. */
+export function indexedLinesAfter(dir: string, chatId: string, offset: number, kinds: readonly string[]): IndexedLine[] {
+    if (!kinds.length) return [];
+    const rows = openChatIndex(dir, chatId).prepare(`${SELECT} WHERE chat_id = ? AND offset > ? AND kind IN (${kinds.map(() => "?").join(",")}) ORDER BY offset`)
+        .all(chatId, offset, ...kinds) as Record<string, unknown>[];
+    return rows.map(toLine);
+}
 /** v0.8.15.60: the chats the index holds (sorted), for a search over every chat. */
 export function indexedChatIds(dir: string): string[] {
     return (openChatIndex(dir).prepare("SELECT chat_id FROM chats ORDER BY chat_id").all() as Array<{ chat_id: string }>).map((row) => row.chat_id);

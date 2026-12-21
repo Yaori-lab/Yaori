@@ -32,7 +32,7 @@ import {
     speakingModelOf, // T131
 } from "./character.ts";
 import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
-import { addOwnConsultVoices, characterImageChain, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
+import { changeOwnConsultVoices, characterImageChain, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
 import { availableCharacterModels } from "./usable-character-models.ts"; // v0.9.2 (T49)
 import { characterFaceReference } from "./character-face.ts"; // v0.8.19.73
 import { characterFaceSize, faceUseSentence, learnFaceUse } from "./face-use.ts"; // v0.8.20.2
@@ -62,7 +62,7 @@ import type { CyberizationRequestChoice } from "./speech-intent.ts";
 import { resolveSpeechPacing, revealSpeech, eraseSpeech, sharedRevealedPrefix, isPacedSpeech, speechFrames, type SpeechFrame, type SpeechPacingPlan } from "./speech-pacing.ts";
 import { reconsiderDraft, type DraftReconsideration } from "./speech-intent.ts";
 import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.19.135: the reasoning in the chat's language
-import { consultTitle, consultVoices, deliberateAsked, deliberatedDeed, deliberationOfferLines, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, type ConsultVoice, type Deliberation, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
+import { consultTitle, consultVoices, deliberateAsked, deliberatedDeed, deliberationOfferLines, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, droppedVoice, NO_OWN_VOICES, ownVoiceEntries, ownVoiceUsage, ownWayOf, type ConsultVoice, type Deliberation, type OwnVoice, type OwnVoices, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
 import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, type DirectReply } from "./direct-reply.ts";
 import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -539,7 +539,13 @@ class ReplyRun {
     /** v0.8.20.9: what the inputs made for the other models share with this one (never replaced, so a view of the run sees the same). */
     readonly ragShared: { rankings: Promise<RagRanking[]> | null; systems: Map<string, Promise<ModelInput>> } = { rankings: null, systems: new Map() };
     /** v0.8.20.9: what a step put after the fitted system prompt for one call (the judge's section of a deliberation); the other models' inputs get it too. */
+    // v0.9.8 (T49, R15): counted among what is always given when the input is fitted (fitReplyInput: withSystemAdded, replySystemFor and
+    // voiceInput fit it again when it does not fit beside the input); an inner voice's instruction is its view's (voiceInput)
     systemAdded = "";
+    /** v0.9.8 (T49, R15): the tokens of what the last fit always gave (without systemAdded): what a step's section is fitted beside (judgeText). */
+    alwaysGivenTokens = 0;
+    /** v0.9.8 (T49, R15): whether what the last fit always gives (with systemAdded) is over its budget (an inner voice is not called then: oneVoice). */
+    inputOver = false;
     characterSystem = "";
     baseSystem = "";
     inputBudget = 0;
@@ -602,6 +608,10 @@ class ReplyRun {
     makesOwnVoices = true;
     /** v0.9.2 (T49): the NEW_VOICE_MARKER lines of its decision after the inner meeting (made once the reply is kept). */
     newVoices: string[] = [];
+    /** v0.9.8 (T49): the voices it made itself, as it was told of them after the inner meeting (none: not told). */
+    ownVoices: OwnVoices = NO_OWN_VOICES;
+    /** v0.9.8 (T49): the DROP_VOICE_MARKER lines of its decision after the inner meeting (taken away once the reply is kept). */
+    dropVoices: string[] = [];
     /** v0.8.19.122: the reasoning the reply's AI model gave back as text (kept only when the Character shows its inner talk). */
     reasoning = "";
     assistantText = "";
@@ -1065,11 +1075,37 @@ async function withSpeakingModel<T>(run: ReplyRun, model: CharacterDefinition["m
 }
 
 /** What a step puts after the fitted system prompt for its call (the other models' inputs get it too: replySystemFor). */
+// v0.9.8 (T49, R15: the one way a section is put after the fit: the choice of weight, the serious note, the inner deliberation's
+// section): when the input and the section do not fit its budget together, the input is fitted again with the section counted among
+// what is always given (the layers give way in their order: fitReplyInput), and the pictures as that input gives them.
 async function withSystemAdded<T>(run: ReplyRun, added: string, step: () => Promise<T>): Promise<T> {
-    const base = run.system;
+    const base = run.system, images = run.images;
     run.systemAdded = added;
-    run.system = `${base}${added}`;
-    try { return await step(); } finally { run.system = base; run.systemAdded = ""; }
+    const input = await inputBeside(run, added);
+    run.system = `${input.system}${added}`;
+    run.images = input.images;
+    try { return await step(); } finally { run.system = base; run.images = images; run.systemAdded = ""; }
+}
+/** v0.9.8 (T49, R15): the reply's input as it is when `added` fits beside it in its budget, else fitted again with `added` counted. */
+async function inputBeside(run: ReplyRun, added: string): Promise<{ system: string; images: ReplyRun["images"] }> {
+    if (promptRoom(run.inputBudget, run.system, added, run.messages[0]!.content) >= 0) return { system: run.system, images: run.images };
+    const view = await refittedView(run);
+    console.log(`[InputBudget] ${run.character.name}: fitted again beside the section of this step (~${estimateInputTokens(added)} tokens)`);
+    return { system: view.system, images: view.images };
+}
+
+/**
+ * v0.9.8.3 (T49, R13: the one way the reply's input is fitted again for one call: inputBeside, voiceSystem, replySystemMadeFor): a view
+ * of the run of its own (its sections copied, so the reply's own input is not changed; its deliberate note not rewritten again),
+ * changed first by `prepare` (another input budget, a step's section, the documents judged for another model), then fitted.
+ */
+async function refittedView(run: ReplyRun, prepare: (view: ReplyRun) => void | Promise<void> = () => {}): Promise<ReplyRun> {
+    const view = Object.create(run) as ReplyRun;
+    view.sections = { ...run.sections, durable: [...run.sections.durable], cognition: [...run.sections.cognition] };
+    view.deliberateNoteAt = -1;
+    await prepare(view);
+    await fitReplyInput(view);
+    return view;
 }
 
 /** T131 (Q55-A): the model that writes after the inner council: the AI model's deliberationModel, else the AI model itself. */
@@ -1114,27 +1150,54 @@ async function deliberate(run: ReplyRun): Promise<void> {
     const deliberation = run.deliberation!;
     const base = run.system;
     const models = ownVoiceModels(run); // v0.9.2 (T49)
+    run.ownVoices = { voices: await ownVoicesOf(run, models), meetingAt: new Date().toISOString(), wayChars: Number.POSITIVE_INFINITY }; // v0.9.8 (T49)
     console.log(`[Deliberation] ${run.character.name}: talks it over with ${deliberation.consults.map((voice) => consultTitle(voice, run.character.name)).join(", ")}`);
     await voicesSpeak(run, base, "proposal", 0);
     deliberation.allFailed = !deliberation.voices.some((voice) => voice.text);
     const writer = deliberationWriter(run); // T131 (Q55-A)
     for (let deciding = true; deciding;) {
         if (!deliberation.allFailed) { deliberation.rounds += 1; await voicesSpeak(run, base, "answer", deliberation.rounds); }
-        await withSpeakingModel(run, writer, () => withSystemAdded(run, `\n\n${judgeSection(run.character.name, deliberation, models)}`, () => streamReplyText(run)));
+        await withSpeakingModel(run, writer, () => withSystemAdded(run, judgeText(run, models, writer), () => streamReplyText(run)));
         const again = deliberation.rounds < MAX_ROUNDS && !deliberation.allFailed ? againAsked(run.assistantText) : null;
         if (again) deliberation.focus.push(again.focus);
         deciding = Boolean(again);
     }
-    const { reply, decided, newVoices } = splitDecided(run.assistantText);
+    const { reply, decided, newVoices, dropVoices } = splitDecided(run.assistantText);
     run.assistantText = reply;
     deliberation.decided = decided;
     run.newVoices = models.length ? newVoices : []; // v0.9.2 (T49): only when it was offered
+    run.dropVoices = run.ownVoices.voices.length ? dropVoices : []; // v0.9.8 (T49): the same
     console.log(`[Deliberation] ${run.character.name}: decided after ${deliberation.rounds} round(s)${deliberation.allFailed ? " (its inner voices could not be reached)" : ""}`);
+}
+/**
+ * v0.9.8 (T49, R15): the section it decides by after its meeting, with each way of thinking of the voices it made (of any length) as
+ * long as the section fits beside what is always given in the smallest budget of the models that write it (prompt-fit.ts
+ * fittedByLength). Not even a character of each fits: it is not told of them this time (nor afterwards in this reply), said in the log.
+ */
+function judgeText(run: ReplyRun, models: readonly VoiceModel[], writer: CharacterDefinition["model"]): string {
+    const make = (wayChars: number): string => `\n\n${judgeSection(run.character.name, run.deliberation!, models, { ...run.ownVoices, wayChars })}`;
+    if (!run.ownVoices.voices.length) return make(Number.POSITIVE_INFINITY);
+    const budget = Math.min(run.inputBudget, cognitionInputBudget(writer)) - run.alwaysGivenTokens;
+    const fitted = fittedByLength(make, (made) => promptRoom(budget, made) >= 0);
+    if (fitted !== null) return fitted;
+    console.warn(`[InputBudget] ${run.character.name}: the voices it made do not fit in the input budget beside its inner deliberation; it is not told of them this time`);
+    run.ownVoices = NO_OWN_VOICES;
+    return make(Number.POSITIVE_INFINITY);
 }
 /** v0.9.2 (T49): the AI models it may make a voice of its own with: those it can use now (none in the comparison window). */
 function ownVoiceModels(run: ReplyRun): VoiceModel[] {
     if (!run.makesOwnVoices) return [];
     return availableCharacterModels(run.character.id).filter((model) => model.registered !== false).map((model) => ({ id: model.id, label: model.label }));
+}
+/**
+ * v0.9.8 (T49): the voices on its card it made itself, each with whether it can use its AI model now (`models`: ownVoiceModels) and how
+ * it was used in its recorded inner meetings (none in the comparison window: nothing of it is kept, so it changes no voice there).
+ */
+async function ownVoicesOf(run: ReplyRun, models: readonly VoiceModel[]): Promise<OwnVoice[]> {
+    if (!run.makesOwnVoices) return [];
+    const entries = ownVoiceEntries(run.character.config.cognition);
+    const usage = await ownVoiceUsage(entries);
+    return entries.map((entry, at) => ({ ...entry, label: modelLabel(entry.model), usable: models.some((model) => model.id === entry.model), earlier: usage[at]! }));
 }
 /** One stage of the voices, in parallel: each that has spoken so far (all of them at first); a failure is kept with its error. */
 // v0.8.19.132: the voices by their place in the list (one AI model may be two voices with two ways of thinking).
@@ -1145,7 +1208,7 @@ async function voicesSpeak(run: ReplyRun, base: string, stage: "proposal" | "ans
     const results = await Promise.all(speaking.map((slot, at) => voiceResult(run, base, slot, instructions[at])));
     for (const result of results) {
         if (result.error) console.warn(`[Deliberation] ${run.character.name}: ${result.modelId} did not answer: ${result.error}`);
-        deliberation.voices.push({ round, stage, slot: result.slot, modelId: result.modelId, pattern: deliberation.consults[result.slot].pattern, label: modelLabel(result.modelId), text: result.text, ...(result.error ? { error: result.error.slice(0, 500) } : {}) });
+        deliberation.voices.push({ round, stage, slot: result.slot, modelId: result.modelId, pattern: deliberation.consults[result.slot].pattern, label: modelLabel(result.modelId), text: result.text, ...(result.error ? { error: result.error.slice(0, 500) } : {}), ...ownWayOf(deliberation.consults[result.slot]) }); // v0.9.8 (T49): way
     }
 }
 /** v0.8.19.132: one voice's call and what came of it: its text, or its error. */
@@ -1157,8 +1220,9 @@ function voiceResult(run: ReplyRun, base: string, slot: number, instruction: str
 /** One consulted model's call: the reply's input fitted to its own input budget, with the voice's instruction. */
 async function oneVoice(run: ReplyRun, base: string, modelId: string, instruction: string): Promise<string> {
     const model = new ConfiguredFallbackModel(modelId);
-    const input = await voiceInput(run, base, model);
-    const system = `${input.system}\n\n${instruction}`;
+    const input = await voiceInput(run, base, model, `\n\n${instruction}`);
+    if (input.over) throw new Error("its way of thinking does not fit in its AI model's input budget beside what is always given"); // v0.9.8 (T49, R15): not sent over it
+    const system = input.system;
     const images = run.images.slice(input.leftOut); // v0.8.22.99 (T31): less the pictures its own input left out
     const text = await model.streamText({
         getApiKey: (provider, configuredEnvName) => getCharacterApiKey(run.character, provider, configuredEnvName),
@@ -1172,19 +1236,19 @@ async function oneVoice(run: ReplyRun, base: string, modelId: string, instructio
     return text.trim();
 }
 /** v0.8.20.9: a consulted model that does not get the same RAG documents whole gets the input made for it (its documents judged again). */
-async function voiceInput(run: ReplyRun, base: string, model: ConfiguredFallbackModel): Promise<ModelInput> {
-    return (await replySystemFor(run, model.route, model.route[0]!)) ?? await voiceSystem(run, base, model);
+// v0.9.8 (T49, R15): with the voice's instruction after it (`instruction`), counted among what is always given (replySystemFor, voiceSystem)
+async function voiceInput(run: ReplyRun, base: string, model: ConfiguredFallbackModel, instruction: string): Promise<ModelInput> {
+    const voice = Object.create(run) as ReplyRun; // a view of its own: the voices speak at the same time
+    voice.systemAdded = instruction;
+    return (await replySystemFor(voice, model.route, model.route[0]!)) ?? await voiceSystem(voice, base, model);
 }
 /** The reply's input for a model with a smaller input budget: fitted again to it (the reply's own input when it fits). */
+// v0.9.8 (T49, R15): and with the voice's instruction (run.systemAdded): fitted again when the two do not fit together
 async function voiceSystem(run: ReplyRun, base: string, model: ConfiguredFallbackModel): Promise<ModelInput> {
-    const budget = cognitionInputBudget(model);
-    if (budget >= run.inputBudget) return { system: base, leftOut: 0 };
-    const view = Object.create(run) as ReplyRun;
-    view.sections = { ...run.sections, durable: [...run.sections.durable], cognition: [...run.sections.cognition] };
-    view.inputBudget = budget;
-    view.deliberateNoteAt = -1;
-    await fitReplyInput(view);
-    return { system: view.system, leftOut: run.images.length - view.images.length };
+    const budget = Math.min(cognitionInputBudget(model), run.inputBudget);
+    if (budget === run.inputBudget && promptRoom(budget, base, run.systemAdded, run.messages[0]!.content) >= 0) return { system: `${base}${run.systemAdded}`, leftOut: 0, budget, over: false };
+    const view = await refittedView(run, (own) => { own.inputBudget = budget; });
+    return { system: `${view.system}${run.systemAdded}`, leftOut: run.images.length - view.images.length, budget, over: view.inputOver };
 }
 /** After the reply is kept: the inner talk in its own chat file, and what it weighed and decided in its memory (acted record). */
 // v0.8.19.122: or the reasoning its AI model gave back (the Character shows its inner talk), kept the same way.
@@ -1214,37 +1278,64 @@ async function trialDeliberationInLanguage(run: ReplyRun): Promise<{ deliberatio
 }
 /** v0.8.19.122: what it weighed and decided, in its memory (a deliberation only, not a model's reasoning). */
 async function rememberDeliberatedDeed(run: ReplyRun, stored: { id: string; timestamp: string }): Promise<void> {
-    if (run.deliberation) await recordActed({ chatId: run.chatId, reply: stored, deeds: [deliberatedDeed(run.deliberation, run.character.name), ...madeOwnVoices(run)] }); // v0.8.19.132: who
+    if (run.deliberation) await recordActed({ chatId: run.chatId, reply: stored, deeds: [deliberatedDeed(run.deliberation, run.character.name), ...ownVoiceDeeds(run)] }); // v0.8.19.132: who
 }
+type MadeVoice = { entry: ConsultEntry | null; title: string; way: string; error: string | null };
+type DroppedVoice = { voice: OwnVoice | null; error: string | null };
 /**
  * v0.9.2 (T49, R01: the Character makes the voices of its inner meeting itself): each voice it wrote after its reply is added to
- * its own card (config.ts addOwnConsultVoices: written once for all of them), from its next inner meeting on; what became of each
- * is remembered with the reply.
+ * its own card, from its next inner meeting on; what became of each is remembered with the reply.
+ * v0.9.8 (T49): and each voice it made that it chose to take away is taken off its card (config.ts changeOwnConsultVoices: the card
+ * written once for both); remembered the same way, with its way of thinking whole (R27: the records of its meetings stay).
  */
-function madeOwnVoices(run: ReplyRun): SpeechIntentDeed[] {
+function ownVoiceDeeds(run: ReplyRun): SpeechIntentDeed[] {
     const models = run.newVoices.length ? ownVoiceModels(run) : [];
-    const voices = run.newVoices.map((line) => newVoiceEntry(line, models));
-    const errors = addedOwnVoices(run, voices);
-    const deeds = voices.map((voice, at): SpeechIntentDeed => {
-        const error = errors[at] ?? null;
-        if (error) console.warn(`[Deliberation] ${run.character.name}: a voice of its own was not made: ${error}`);
-        else console.log(`[Deliberation] ${run.character.name}: made a voice of its own (${voice.title})`);
-        return { kind: "made-voice", model: voice.title, way: voice.way, error };
-    });
-    if (deeds.some((deed) => deed.kind === "made-voice" && !deed.error)) reloadCharacters(); // its next replies read its card as it is now
+    const made = run.newVoices.map((line) => newVoiceEntry(line, models));
+    const dropped = droppedVoices(run);
+    const errors = changedOwnVoices(run, made, dropped);
+    const deeds = [...made.map((voice, at) => madeVoiceDeed(run, voice, errors.made[at] ?? null)),
+        ...dropped.map((drop, at) => droppedVoiceDeed(run, drop, errors.dropped[at] ?? null))];
+    if (deeds.some((deed) => !(deed as { error: string | null }).error)) reloadCharacters(); // its next replies read its card as it is now
     return deeds;
+}
+/** v0.9.8 (T49): each DROP_VOICE_MARKER line as the voice it takes away; a number given twice is taken once. */
+function droppedVoices(run: ReplyRun): DroppedVoice[] {
+    const taken = new Set<OwnVoice>();
+    return run.dropVoices.map((line) => {
+        const drop = droppedVoice(line, run.ownVoices.voices);
+        if (!drop.voice || !taken.has(drop.voice)) { if (drop.voice) taken.add(drop.voice); return drop; }
+        return { voice: null, error: "that voice was taken away once already" };
+    });
+}
+function madeVoiceDeed(run: ReplyRun, voice: MadeVoice, error: string | null): SpeechIntentDeed {
+    if (error) console.warn(`[Deliberation] ${run.character.name}: a voice of its own was not made: ${error}`);
+    else console.log(`[Deliberation] ${run.character.name}: made a voice of its own (${voice.title})`);
+    return { kind: "made-voice", model: voice.title, way: voice.way, error };
+}
+function droppedVoiceDeed(run: ReplyRun, drop: DroppedVoice, error: string | null): SpeechIntentDeed {
+    if (error) console.warn(`[Deliberation] ${run.character.name}: a voice of its own was not taken away: ${error}`);
+    else console.log(`[Deliberation] ${run.character.name}: took a voice of its own away (${drop.voice!.label})`);
+    return { kind: "dropped-voice", model: drop.voice?.label ?? "", way: drop.voice?.way ?? "", error };
 }
 /**
  * v0.9.2 (T49): per voice, null when it is added to its card, else why not (it could not be made, the same voice is there, or the
  * card could not be written). T209 (A92-05, R16): the voices that could be made are added in one write.
+ * v0.9.8 (T49): the same for the voices it takes away (no longer on its card), in the same write.
  */
-function addedOwnVoices(run: ReplyRun, voices: ReadonlyArray<{ entry: ConsultEntry | null; error: string | null }>): Array<string | null> {
-    const made = voices.filter((voice) => !voice.error);
-    let added: boolean[];
-    try { added = made.length ? addOwnConsultVoices(run.character.id, made.map((voice) => voice.entry!)) : []; }
-    catch (error) { const why = `its card could not be written: ${error instanceof Error ? error.message : String(error)}`; return voices.map((voice) => voice.error ?? why); }
+function changedOwnVoices(run: ReplyRun, made: readonly MadeVoice[], dropped: readonly DroppedVoice[]): { made: Array<string | null>; dropped: Array<string | null> } {
+    const adding = made.filter((voice) => !voice.error), taking = dropped.filter((drop) => !drop.error);
+    let changed: { added: boolean[]; dropped: boolean[] };
+    try { changed = changeOwnConsultVoices(run.character.id, adding.map((voice) => voice.entry!), taking.map((drop) => drop.voice!)); }
+    catch (error) {
+        const why = `its card could not be written: ${error instanceof Error ? error.message : String(error)}`;
+        return { made: made.map((voice) => voice.error ?? why), dropped: dropped.map((drop) => drop.error ?? why) };
+    }
+    return { made: outcomes(made, changed.added, "the same voice is already among its voices"), dropped: outcomes(dropped, changed.dropped, "that voice is no longer among its voices") };
+}
+/** v0.9.8 (T49): per item, its own error, else null when the card took the change (in the order of those without an error), else `why`. */
+function outcomes(items: ReadonlyArray<{ error: string | null }>, done: readonly boolean[], why: string): Array<string | null> {
     let at = 0;
-    return voices.map((voice) => voice.error ?? (added[at++] ? null : "the same voice is already among its voices"));
+    return items.map((item) => item.error ?? (done[at++] ? null : why));
 }
 /** v0.8.19.122: a deliberation, or the model's reasoning kept: the reply carries `deliberated` (it has an inner talk to show). */
 function hasInnerTalk(run: ReplyRun): boolean { return Boolean(run.deliberation) || reasoningField(run.reasoning).reasoning !== undefined; }
@@ -1398,21 +1489,27 @@ async function replySystemFor(run: ReplyRun, route: readonly ModelConfig[], conf
     if (run.ragRoute.some((entry) => entry.id === config.id)) return undefined;
     const key = replyClass(run, route, route.find((entry) => entry.id === config.id)).map((entry) => entry.id).join("\n");
     let made = run.ragShared.systems.get(key);
-    if (!made) { made = replySystemMadeFor(run, route, config); run.ragShared.systems.set(key, made); }
+    if (!made) { made = replySystemMadeFor(run, route, config, ""); run.ragShared.systems.set(key, made); }
     const input = await made;
-    return { system: `${input.system}${run.systemAdded}`, leftOut: input.leftOut };
+    // v0.9.8 (T49, R15): the section of the step beside it when it fits in that model's budget, else the input made again with the
+    // section counted among what is always given (for this call only: the section is the step's)
+    if (!run.systemAdded || promptRoom(input.budget, input.system, run.systemAdded, run.messages[0]!.content) >= 0) return { ...input, system: `${input.system}${run.systemAdded}` };
+    const again = await replySystemMadeFor(run, route, config, run.systemAdded);
+    return { ...again, system: `${again.system}${run.systemAdded}` };
 }
 /** v0.8.22.99 (T31): the input made for one model: its system prompt, and how many of the reply's first pictures it left out. */
-type ModelInput = { system: string; leftOut: number };
-async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }): Promise<ModelInput> {
-    const view = Object.create(run) as ReplyRun;
-    view.sections = { ...run.sections, durable: [...run.sections.durable], cognition: [...run.sections.cognition], ragSearch: null };
-    view.deliberateNoteAt = -1;
-    view.ragSearchContent = null;
-    fitRagToModel(view, route, route.find((entry) => entry.id === config.id));
-    await searchRagForReply(view);
-    await fitReplyInput(view);
-    return { system: view.system, leftOut: run.images.length - view.images.length };
+// v0.9.8 (T49, R15): and the input budget it was fitted to, and whether what it always gives is over it (fitReplyInput inputOver)
+type ModelInput = { system: string; leftOut: number; budget: number; over: boolean };
+// v0.9.8 (T49, R15): `added`, the section of a step counted among what is always given ("": none)
+async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }, added: string): Promise<ModelInput> {
+    const view = await refittedView(run, async (own) => {
+        own.systemAdded = added;
+        own.sections.ragSearch = null;
+        own.ragSearchContent = null;
+        fitRagToModel(own, route, route.find((entry) => entry.id === config.id));
+        await searchRagForReply(own);
+    });
+    return { system: view.system, leftOut: run.images.length - view.images.length, budget: view.inputBudget, over: view.inputOver };
 }
 /** The reply's calls of the Character's own model: each model of its route gets the input made for it (v0.8.22.99: and its pictures). */
 // T131: of `model`'s route (the Aux model's, the deliberation model's), the Character's AI model's when none is named.
@@ -1855,11 +1952,13 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     const { character, chatId, sections, inputBudget } = run;
     // v0.8.13.61: its own decisions not to speak in this chat are part of the conversation as it remembers it.
     const ownDecisions = restraintEntriesFromLines(await recentLines(chatId), character.id, character.name, chatId);
-    const others = [run.baseSystem, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + "\n" + run.messages[0]!.content;
+    // v0.9.8 (T49, R15): the section a step puts after it (run.systemAdded: withSystemAdded) is always given too
+    const others = [run.baseSystem, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + run.systemAdded + "\n" + run.messages[0]!.content;
     const attachments = sections.attachment, attachment = attachmentsThatFit(run, attachments, others);
     const mustSystem = [run.baseSystem, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
-    const mustInput = mustSystem + "\n" + run.messages[0]!.content;
+    const mustInput = mustSystem + run.systemAdded + "\n" + run.messages[0]!.content;
     const mustTokens = estimateInputTokens(mustInput);
+    run.inputOver = mustTokens > inputBudget;
     // T73: the newest message is given apart, last (speech-sections.ts); the room its part adds is kept beside the fixed input
     const conversation = buildCognitionConversationContext(
         run.history, character.id, run.profile, `${mustInput}\n${NEWEST_PART_ROOM}`,
@@ -1867,6 +1966,8 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     );
     leaveOutNewestOutOfConversation(run, conversation.messageIds); // v0.8.22.99 (T31)
     const leftForLayers = inputBudget - mustTokens - [conversation.earlier, conversation.newest].reduce((sum, part) => sum + (part ? estimateInputTokens(part) + 16 : 0), 0);
+    // v0.9.8 (T49, R15): what is always given without the step's section: the fixed input and the newest message (cognition-context.ts)
+    run.alwaysGivenTokens = estimateInputTokens(mustSystem + "\n" + run.messages[0]!.content) + (conversation.newest ? estimateInputTokens(conversation.newest) + 16 : 0);
     const recent = splitResearchReferences(run.cognitionSnapshot?.recentEpisodicMemory);
     const fitLayers = (unifiedText: string | null): FittedReplyLayers => fitReplyLayers(run, leftForLayers, recent, unifiedText);
     const fittedNow = putBackLostLongMemories(run, fitLayers(sections.unifiedRecall), fitLayers);
@@ -2038,6 +2139,7 @@ function logInputBudget(run: ReplyRun, fittedNow: FittedReplyLayers, mustTokens:
         ["attachments", sections.attachment],
         ["current person frame", sections.personFrame],
         ["generation control message", run.messages[0]!.content],
+        ["the section of this call (the choice of weight, the serious note, the inner deliberation, an inner voice's instruction)", run.systemAdded], // v0.9.8 (T49, R15)
     ], inputBudgetLimiter(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model)); // v0.8.22.94 (T80): of the models this input is for
 }
 

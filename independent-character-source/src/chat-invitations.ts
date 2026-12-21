@@ -6,6 +6,7 @@ import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "
 import { dataBlock, promptField, promptJson, promptTrustBoundary } from "./prompt-trust.ts";
 import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
 import { sanitizeParticipants, type ChatParticipantInfo } from "./akane-chat-state.ts";
+import type { PendingChat } from "./speech-intent.ts";
 import { saveStoreState } from "./store-state.ts";
 
 /**
@@ -246,6 +247,36 @@ export function knownPeopleFromChats(chats: readonly { active: boolean; particip
         for (const person of chat.participants ?? []) if (!selfIds.includes(person.id)) people.set(person.id, person.name);
     }
     return [...people].map(([id, name]) => ({ id, name }));
+}
+
+type KnownChat = { id: string; active: boolean; participants?: readonly ChatParticipantInfo[] };
+/** The chats being set up that the new-chat choice shows, from its records (v0.8.13.10): what refreshPendingChats (server.ts) keeps. */
+export type PendingChatsInput = { invitations: readonly ChatInvitationRecord[]; created: readonly ChatCreationRecord[]; chats: readonly KnownChat[]; selfIds: readonly string[]; now: number; days: number };
+type IsMember = (chatId: string, id: string) => boolean;
+/**
+ * v0.8.13.10: the last 10 of the invitations it has not answered to chats it is not in yet, then of the chats it asked for in the
+ * last `days` whose invitees are not all in yet. 0.9.9.1.3 (T54): the work of server.ts refreshPendingChats, in its parts, the same.
+ */
+export function pendingChatsOf(input: PendingChatsInput): PendingChat[] {
+    const member: IsMember = (chatId, id) => input.chats.some((chat) => chat.id === chatId && chat.active && chat.participants?.some((person) => person.id === id) === true);
+    const names = new Map(knownPeopleFromChats(input.chats, input.selfIds).map((person) => [person.id, person.name]));
+    return [...invitedPending(input, member), ...createdPending(input, member, names)].slice(-10);
+}
+function invitedPending(input: PendingChatsInput, member: IsMember): PendingChat[] {
+    const { selfIds } = input;
+    return input.invitations.flatMap((invitation): PendingChat[] => {
+        if (invitation.respondedAt || invitation.refused || invitation.decision || selfIds.some((id) => member(invitation.chatId, id))) return [];
+        const people = [invitation.inviter.name, ...invitation.participants.filter((person) => !selfIds.includes(person.id) && person.id !== invitation.inviter.id).map((person) => person.name)];
+        return [{ title: invitation.title, people: [...new Set(people)], state: "invited-you" }];
+    });
+}
+function createdPending(input: PendingChatsInput, member: IsMember, names: ReadonlyMap<string, string>): PendingChat[] {
+    const since = input.now - input.days * 86_400_000;
+    return input.created.flatMap((created): PendingChat[] => {
+        if (created.rejected || Date.parse(created.requestedAt) < since) return [];
+        if (!created.inviteeIds.some((id) => !created.chatId || !member(created.chatId, id))) return [];
+        return [{ title: created.title, people: created.inviteeIds.map((id) => names.get(id) ?? id), state: "you-invited" }];
+    });
 }
 
 /**

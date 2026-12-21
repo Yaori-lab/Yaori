@@ -1,6 +1,6 @@
 # Yaori(가칭), 옛 이름 AkaneChat 이용 가이드
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.7.3(Windows·Linux).
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.9.1.3(Windows·Linux).
 
 Yaori(가칭), 옛 이름 AkaneChat은 캐릭터가 각각 독립된 프로세스로 동작하며,
 자신의 기억과 인격을 스스로 지닌 채 USER나 다른 캐릭터와 대화하는 채팅 시스템입니다.

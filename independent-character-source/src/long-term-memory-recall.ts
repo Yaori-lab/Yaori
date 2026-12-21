@@ -996,8 +996,29 @@ export class LongTermMemoryRecall {
         if (activeChunks === 0) return emptyActiveContext(activeChunks);
 
         const now = input.now ?? new Date();
+        const { traces, scored, recallSource, consolidatedThroughMs } = await this.scoredCandidates(input, profile.longTermMemory, now);
+        const eligible = eligibleByActivation(scored);
+        const ranked = pinnedFirst(eligible, input.pinnedCandidateKeys, activeChunks);
+
+        const shortlist = this.weighingShortlist(input, characterConfig, eligible, activeChunks);
+        const { selected, domainWeighting } = shortlist ? await this.weighedSelection(input, shortlist, ranked, activeChunks) : { selected: ranked, domainWeighting: null };
+
+        const updates = reactivatedTraces(input, selected, now);
+        if (this.activationStore && updates.size > 0) await this.activationStore.updateCharacter(input.characterId, updates, now, traces);
+
+        if (selected.length === 0 && !domainWeighting?.external) return emptyActiveContext(activeChunks, scored.length, recallSource);
+        return selectedActiveContext({ input, activeChunks, selected, domainWeighting, now, traces, consolidatedThroughMs, candidateCount: scored.length, recallSource });
+    }
+
+    /**
+     * The candidates for attention (from buildActiveContext, by its parts): the Recent Episodes and live-derived topics given, and
+     * the LongMemory items (retrieved here unless given; with the ones active before), each scored with its activation traces.
+     */
+    private async scoredCandidates(input: ActiveContextInput, longTermMemory: boolean, now: Date): Promise<{
+        traces: ActivationTraces; scored: ScoredCandidate[]; recallSource: RecallSource; consolidatedThroughMs: number;
+    }> {
         const excludeIds = input.excludeMessageIds ?? new Set<string>();
-        const includeLong = input.includeLongTermMemory !== false && profile.longTermMemory;
+        const includeLong = input.includeLongTermMemory !== false && longTermMemory;
         const traces: ActivationTraces = this.activationStore && !input.memoryOnly
             ? await this.activationStore.loadCharacter(input.characterId)
             : new Map<string, ActiveContextActivationTrace>();
@@ -1018,16 +1039,6 @@ export class LongTermMemoryRecall {
         const consolidatedThroughMs = this.consolidatedThroughMs(input.characterId);
         const scoring: ScoringContext = { input, traces, nowMs: now.getTime(), consolidatedThroughMs };
         const scored = [...recent, ...long].map((candidate) => scoredCandidate(candidate, scoring));
-        const eligible = eligibleByActivation(scored);
-        const ranked = pinnedFirst(eligible, input.pinnedCandidateKeys, activeChunks);
-
-        const shortlist = this.weighingShortlist(input, characterConfig, eligible, activeChunks);
-        const { selected, domainWeighting } = shortlist ? await this.weighedSelection(input, shortlist, ranked, activeChunks) : { selected: ranked, domainWeighting: null };
-
-        const updates = reactivatedTraces(input, selected, now);
-        if (this.activationStore && updates.size > 0) await this.activationStore.updateCharacter(input.characterId, updates, now, traces);
-
-        if (selected.length === 0 && !domainWeighting?.external) return emptyActiveContext(activeChunks, scored.length, recallSource);
-        return selectedActiveContext({ input, activeChunks, selected, domainWeighting, now, traces, consolidatedThroughMs, candidateCount: scored.length, recallSource });
+        return { traces, scored, recallSource, consolidatedThroughMs };
     }
 }

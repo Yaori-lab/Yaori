@@ -394,19 +394,28 @@ function validatedMenopause(input: unknown, femaleStage: string | undefined): No
  * checking in the order and with the messages of 0.8.19.71's one function.
  */
 
-/** The id, name, card file, birth date and model of a card. */
-function validatedCharacterBasics(input: CharacterConfig): { id: string; name: string; cardFile: string; birthDate: string; modelId: string } {
-    const id = String(input.id ?? "").trim();
-    const name = String(input.name ?? "").trim();
-    const cardFile = String(input.cardFile ?? "").trim();
-    const birthDate = String(input.birthDate ?? "").trim();
-    const model = String(input.model ?? "").trim();
-    validateId(id, "Character");
-    if (!name || name.length > 80) throw new Error("Character name must be 1-80 characters.");
+/** v0.9.8 (T54): a field of a card as text without the spaces around it (absent: empty). */
+function trimmedField(value: unknown): string { return String(value ?? "").trim(); }
+/** v0.9.8 (T54): the card's file: only a PNG file's name inside data/characters/ (in the order and with the messages of before). */
+function validateCardFile(cardFile: string): void {
     if (!cardFile || cardFile.length > 120 || cardFile.includes("/") || cardFile.includes("\\")) {
         throw new Error("Specify only a file name inside data/characters/ for the card image.");
     }
     if (!cardFile.toLowerCase().endsWith(".png")) throw new Error("The Character settings original is the PNG card. Specify a PNG file.");
+}
+/**
+ * The id, name, card file, birth date and model of a card.
+ * v0.9.8 (T54, R24: 16, by its parts): a field as text (trimmedField) and the card file's checks (validateCardFile) are their own.
+ */
+function validatedCharacterBasics(input: CharacterConfig): { id: string; name: string; cardFile: string; birthDate: string; modelId: string } {
+    const id = trimmedField(input.id);
+    const name = trimmedField(input.name);
+    const cardFile = trimmedField(input.cardFile);
+    const birthDate = trimmedField(input.birthDate);
+    const model = trimmedField(input.model);
+    validateId(id, "Character");
+    if (!name || name.length > 80) throw new Error("Character name must be 1-80 characters.");
+    validateCardFile(cardFile);
     if (birthDate && !validDate(birthDate)) throw new Error("Character birth date must be an existing date in YYYY-MM-DD format (or empty).");
     // v0.8.15.19 (B3): the card names its model by models.json id only (no matching by apiModel).
     const modelConfig = modelsFile.models.find((item) => item.id === model);
@@ -1754,25 +1763,44 @@ export function rememberCharacterProducerName(characterId: string, producerId: s
  * v0.9.2 (T49, R01: the Character makes the voices of its own inner meeting): the voices it made itself (deliberation.ts newVoiceEntry,
  * "custom" ones with by: "character") are added to the end of its own card's cognition.consultModels, kept with the others (the
  * same place and shape as the voices set in Heaven's Door: R07). For each, whether it was added: false when the same voice (model,
- * way of thinking) is already there. T209 (A92-05, R16): the card is written once for all of them (none added: not written).
- * Everything else on the card is kept.
+ * way of thinking) is already there. T209 (A92-05, R16): the card is written once for all of them (none changed: not written).
+ * v0.9.8 (T49: whether to keep a voice it made, the Character decides): `drop`, the voices it made that it takes away ({ model, way }):
+ * only an entry it made itself (by: "character") with that AI model and way of thinking goes; for each, whether it went (false: no
+ * such entry now, such as one changed in Heaven's Door). Added and taken away in the same one write. Everything else on the card is kept.
  */
-export function addOwnConsultVoices(characterId: string, entries: readonly ConsultEntry[]): boolean[] {
+export function changeOwnConsultVoices(characterId: string, add: readonly ConsultEntry[], drop: ReadonlyArray<{ model: string; way: string }>): { added: boolean[]; dropped: boolean[] } {
     const existing = characterConfigs.find((item) => item.id === characterId);
     if (!existing) throw new Error(`Character ${characterId} does not exist.`);
     let character = existing;
-    const added = entries.map((entry) => {
-        const voices = character.cognition?.consultModels ? character.cognition.consultModels : []; // absent: it consults nobody yet
-        const next = validateCharacter({ ...character, cognition: { ...character.cognition, consultModels: [...voices, entry] } });
-        const before = voices.length;
-        if (next.cognition?.consultModels?.length === before) return false;
+    const withVoices = (voices: ConsultEntry[]): CharacterConfig => validateCharacter({ ...character, cognition: { ...character.cognition, consultModels: voices } });
+    const voicesNow = (): ConsultEntry[] => character.cognition?.consultModels ?? []; // absent: it consults nobody (yet, or none left)
+    const added = add.map((entry) => {
+        const voices = voicesNow();
+        const next = withVoices([...voices, entry]);
+        if (next.cognition?.consultModels?.length === voices.length) return false;
         character = next;
         return true;
     });
-    if (!added.includes(true)) return added;
+    const dropped = drop.map((voice) => {
+        const voices = voicesNow();
+        const at = voices.findIndex((entry) => { const made = ownVoiceOf(entry); return made?.model === voice.model && made.way === voice.way; });
+        if (at < 0) return false;
+        character = withVoices(voices.filter((_entry, index) => index !== at)); // none left: stored as absent (cognition.ts)
+        return true;
+    });
+    if (!added.includes(true) && !dropped.includes(true)) return { added, dropped };
     updateCharacterYaoriConfigInPng(characterCardPath(character.cardFile), toCardConfig(character), character.name);
     reloadOwnCharacter();
-    return added;
+    return { added, dropped };
+}
+/**
+ * v0.9.8 (T49, R13: the one rule of a voice the Character made itself, for the card's writer here and deliberation.ts): a card's entry
+ * as the voice it made ({ model, way }: a "custom" one with by: "character" and its way of thinking), else null (a voice set in
+ * Heaven's Door, or one changed there and no longer marked).
+ */
+export function ownVoiceOf(entry: unknown): { model: string; way: string } | null {
+    const voice = entry && typeof entry === "object" ? entry as { model?: unknown; prompt?: unknown; by?: unknown } : {};
+    return voice.by === "character" && typeof voice.model === "string" && typeof voice.prompt === "string" && voice.prompt ? { model: voice.model, way: voice.prompt } : null;
 }
 
 export function cyberizeCharacter(characterId: string, reason: CyberizationReason, at = new Date()): CharacterConfig {

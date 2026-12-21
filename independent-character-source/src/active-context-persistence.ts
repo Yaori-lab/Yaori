@@ -12,6 +12,7 @@ import { interestProfileContext, interestProfileHash, validStoredResearchInteres
 import { researchProfileKey, researchTopicText } from "./research-active-context.ts";
 import type { ActiveContextResult } from "./long-term-memory-recall.ts";
 import { topicName } from "./perception.ts";
+import { StoredDataError } from "./stored-file.ts";
 import { MAX_STORED_QUERY_VECTORS, validStoredQueryVector, type StoredQueryVector } from "./query-embedding-cache.ts";
 
 export type PersistentAttentionCharacter = {
@@ -28,6 +29,17 @@ export type StoredActiveContext = {
     queryVectors?: StoredQueryVector[];
 };
 const TABLE = "active_context_latest";
+/**
+ * T47: the topic names the Character gave its interests, in the same database: one row each time an interest is given a name
+ * it did not have (the first one, or another one). A row is never changed or deleted, so a name stays after its interest has
+ * left the Active Context, and the interest is under that name again when it comes back. An interest's topic is the name of
+ * its last row; the interests whose topics have the same key (perception.ts topicKey) are one topic.
+ */
+const TOPIC_TABLE = "interest_topic_names";
+const TOPIC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS interest_topic_names (
+    seq INTEGER PRIMARY KEY, item_key TEXT NOT NULL, topic TEXT NOT NULL, named_at TEXT NOT NULL);`;
+/** T47: a name the Character gave one of its interests, and when. */
+export type TopicNaming = { itemKey: string; topic: string; namedAt: string };
 
 /** Recalculate visible scores from original clocks, never from a prior rounded score. */
 export function projectPersistedAttention(result: ActiveContextResult, config: CognitionSource, now = new Date()): ActiveContextResult {
@@ -132,16 +144,69 @@ function validSelections(selections: StoredActiveContext["result"]["selections"]
     return true;
 }
 
+/** T47: a row of the topic names as it is kept (the reason is thrown: an error of stored data that names the row). */
+function keptTopicNaming(row: Record<string, unknown>, characterId: string): TopicNaming {
+    const where = `${TOPIC_TABLE} row ${String(row.seq)} of ${characterId}`;
+    if (!Number.isSafeInteger(row.seq)) throw new StoredDataError(where, "no row number");
+    if (typeof row.item_key !== "string" || !row.item_key) throw new StoredDataError(where, "no interest key");
+    if (typeof row.topic !== "string" || topicName(row.topic) !== row.topic) throw new StoredDataError(where, "not a topic name");
+    if (typeof row.named_at !== "string" || !Number.isFinite(Date.parse(row.named_at))) throw new StoredDataError(where, "not a time");
+    return { itemKey: row.item_key, topic: row.topic, namedAt: row.named_at };
+}
+
+/** T47: the topic of each interest the Character named (the name of its last row), by its key. */
+function topicsByKey(namings: readonly TopicNaming[]): Map<string, string> {
+    return new Map(namings.map((naming) => [naming.itemKey, naming.topic]));
+}
+
+/** T47: the names of selections that are not their interests' topics yet (the rows to add: none for a name that did not change). */
+function newNamings(selections: StoredActiveContext["result"]["selections"], topics: ReadonlyMap<string, string>, namedAt: string): TopicNaming[] {
+    return selections.flatMap((item) => item.topic && topics.get(item.key) !== item.topic ? [{ itemKey: item.key, topic: item.topic, namedAt }] : []);
+}
+
 /** The vectors of the topics `result` holds (the latest ones first out when there are too many). */
 function vectorsOfTopics(vectors: readonly StoredQueryVector[] | undefined, result: ActiveContextResult): StoredQueryVector[] {
     const texts = new Set((result.researchSnapshot?.items ?? []).map((item) => researchTopicText(item.text)));
     return (vectors ?? []).filter((item) => texts.has(item.text)).slice(-MAX_STORED_QUERY_VECTORS);
 }
 
+/**
+ * The Active Context kept in the Character's database, as it is stored: none when there is no table or no row. v0.8.22.36
+ * (R10): the column through the one entry (stored-column.ts); a payload that is not JSON, not a state as it is kept, or larger
+ * than one is kept is an error of stored data that says the table and the column; nothing is written over it.
+ */
+function storedStateIn(db: DatabaseSync, characterId: string): StoredActiveContext | null {
+    if (!tableIn(db, TABLE)) return null;
+    const row = db.prepare(`SELECT payload FROM ${TABLE} WHERE singleton=1`).get() as { payload?: unknown } | undefined;
+    return storedColumn(row?.payload, `${TABLE}.payload of ${characterId}`, storedActiveContext);
+}
+
+/** T47: the topic names kept in the Character's database, in the order they were given (none when there is no table); a row of another shape is an error. */
+function storedNamingsIn(db: DatabaseSync, characterId: string): TopicNaming[] {
+    if (!tableIn(db, TOPIC_TABLE)) return [];
+    const rows = db.prepare(`SELECT seq,item_key,topic,named_at FROM ${TOPIC_TABLE} ORDER BY seq`).all() as Array<Record<string, unknown>>;
+    return rows.map((row) => keptTopicNaming(row, characterId));
+}
+
+/** Whether the database has the table. */
+function tableIn(db: DatabaseSync, table: string): boolean {
+    return Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
+}
+
+/** T47: the names added, one row each, in the order they were given. */
+function addNamings(db: DatabaseSync, namings: readonly TopicNaming[]): void {
+    const add = db.prepare(`INSERT INTO ${TOPIC_TABLE}(item_key,topic,named_at) VALUES(?,?,?)`);
+    for (const naming of namings) add.run(naming.itemKey, naming.topic, naming.namedAt);
+}
+
 export class SqliteActiveContextStore implements ActiveContextActivationStoreLike {
     private readonly rootDir?: string;
     private readonly cache = new Map<string, StoredActiveContext>();
     private readonly dirty = new Set<string>();
+    /** T47: the topic of each interest the Character named, by its key (its database's rows, read once, and the names since). */
+    private readonly topics = new Map<string, Map<string, string>>();
+    /** T47: the names not written yet (written with the next write of the Active Context, in the same transaction). */
+    private readonly pendingNamings = new Map<string, TopicNaming[]>();
     constructor(rootDir?: string) { this.rootDir = rootDir; }
 
     /** RAM read only. This path is shared with the normal attention builder. */
@@ -157,28 +222,52 @@ export class SqliteActiveContextStore implements ActiveContextActivationStoreLik
         // Repeated card reload never replaces the current in-memory state with older disk state.
         const cached = this.cache.get(character.id);
         if (cached) return structuredClone(cached);
-        const parsed = this.storedState(character.id);
-        if (!parsed) return null;
-        return this.adopt(parsed, character, now);
+        const { state, namings } = this.readStored(character.id, (db) => ({ state: storedStateIn(db, character.id), namings: storedNamingsIn(db, character.id) }),
+            { state: null, namings: [] });
+        if (!this.topics.has(character.id)) this.topics.set(character.id, topicsByKey(namings));
+        if (!state) return null;
+        // 0.9.9.1.3 (T220, R11): reading at the start writes nothing
+        return this.adopt(state, character, now);
     }
 
-    /**
-     * The Active Context kept in the Character's database, as it is stored: none when there is no database, no table or no
-     * row. v0.8.22.36 (R10): the column through the one entry (stored-column.ts); a payload that is not JSON, not a state as
-     * it is kept, or larger than one is kept is an error of stored data that says the table and the column (they were
-     * errors that named neither); nothing is written over it.
-     */
-    private storedState(characterId: string): StoredActiveContext | null {
+    /** What `read` reads from the Character's database (opened to be read only); `none` when there is no database. */
+    private readStored<T>(characterId: string, read: (db: DatabaseSync) => T, none: T): T {
         const filename = semanticKnowledgeDbPath(characterId, this.rootDir);
-        if (!existsSync(filename)) return null;
+        if (!existsSync(filename)) return none;
         const db = new DatabaseSync(filename, { readOnly: true });
         try {
             db.exec("PRAGMA query_only=ON; PRAGMA busy_timeout=50;");
-            if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(TABLE)) return null;
-            const row = db.prepare(`SELECT payload FROM ${TABLE} WHERE singleton=1`).get() as { payload?: unknown } | undefined;
-            const where = `${TABLE}.payload of ${characterId}`;
-            return storedColumn(row?.payload, where, storedActiveContext);
+            return read(db);
         } finally { db.close(); }
+    }
+
+    /** T47: the topic of each interest the Character named, by its key (its database is read the first time). */
+    private keptTopics(characterId: string): Map<string, string> {
+        let topics = this.topics.get(characterId);
+        if (!topics) {
+            topics = topicsByKey(this.readStored(characterId, (db) => storedNamingsIn(db, characterId), []));
+            this.topics.set(characterId, topics);
+        }
+        return topics;
+    }
+
+    /** T47: the names of `selections` that are not their interests' topics yet become their topics (written with the next write). */
+    private noteNamings(characterId: string, selections: StoredActiveContext["result"]["selections"], namedAt: string): void {
+        const topics = this.keptTopics(characterId);
+        const added = newNamings(selections, topics, namedAt);
+        if (!added.length) return;
+        for (const naming of added) topics.set(naming.itemKey, naming.topic);
+        const pending = this.pendingNamings.get(characterId);
+        if (pending) pending.push(...added);
+        else this.pendingNamings.set(characterId, added);
+    }
+
+    /**
+     * T47: the topic each interest the Character named is under now, by its key, also of the interests that are not in its
+     * Active Context now (its database is read once: when its Active Context is loaded, first saved, or here).
+     */
+    knownTopics(characterId: string): Map<string, string> {
+        return new Map(this.keptTopics(characterId));
     }
 
     /** A kept Active Context taken up by the Character it is of (or by the one forked from it); none when its profile or identity is no longer the Character's. */
@@ -213,6 +302,7 @@ export class SqliteActiveContextStore implements ActiveContextActivationStoreLik
             revision: (prior?.revision ?? 0) + 1, savedAt: now.toISOString(), chatId, result: prepared,
             ...(kept.length ? { queryVectors: kept } : {}) };
         if (!validState(record)) throw new Error("Cannot save malformed Active Context.");
+        this.noteNamings(character.id, prepared.selections, record.savedAt);
         // Keep the accepted state even if disk is temporarily unavailable; retry on the next update/shutdown.
         this.cache.set(character.id, record); this.dirty.add(character.id);
         this.write(character.id);
@@ -242,22 +332,28 @@ export class SqliteActiveContextStore implements ActiveContextActivationStoreLik
         this.write(characterId);
     }
 
+    /** The Active Context (when it changed) and the topic names not written yet (T47), in one transaction. */
     private write(characterId: string): void {
-        const record = this.cache.get(characterId);
-        if (!record || !this.dirty.has(characterId)) return;
-        const payload = JSON.stringify(record);
+        const record = this.dirty.has(characterId) ? this.cache.get(characterId) : undefined;
+        const namings = this.pendingNamings.get(characterId);
+        if (!record && !namings) return;
         const filename = semanticKnowledgeDbPath(characterId, this.rootDir);
         // Foundation/Fork must be initialized first. Never accidentally create a partial knowledge DB.
         if (!existsSync(filename)) throw new Error("Active Context character DB is not initialized.");
         const db = new DatabaseSync(filename);
         try {
             db.exec(`PRAGMA busy_timeout=50; CREATE TABLE IF NOT EXISTS ${TABLE} (
-                singleton INTEGER PRIMARY KEY CHECK(singleton=1), payload TEXT NOT NULL);`);
-            db.prepare(`INSERT INTO ${TABLE}(singleton,payload) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET payload=excluded.payload`).run(payload);
-            this.dirty.delete(characterId);
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1), payload TEXT NOT NULL); ${TOPIC_TABLE_SQL}`);
+            db.exec("BEGIN IMMEDIATE");
+            try {
+                if (record) db.prepare(`INSERT INTO ${TABLE}(singleton,payload) VALUES(1,?) ON CONFLICT(singleton) DO UPDATE SET payload=excluded.payload`).run(JSON.stringify(record));
+                if (namings) addNamings(db, namings);
+                db.exec("COMMIT");
+            } catch (error) { db.exec("ROLLBACK"); throw error; }
+            this.dirty.delete(characterId); this.pendingNamings.delete(characterId);
         } finally { db.close(); }
     }
     /** No retained handle, and no long network task can hold an attention transaction. */
-    flush(): void { for (const id of this.dirty) this.write(id); }
+    flush(): void { for (const id of new Set([...this.dirty, ...this.pendingNamings.keys()])) this.write(id); }
     forget(characterId: string): void { this.cache.delete(characterId); this.dirty.delete(characterId); }
 }

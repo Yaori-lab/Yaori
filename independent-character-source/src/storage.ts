@@ -3,7 +3,7 @@ import { mkdir, open, readdir } from "node:fs/promises";
 import { editFor, loadChatEdits } from "./chat-edits.ts";
 import { endsInCutOffLine } from "./durable-file.ts";
 import {
-    catchUpChatIndex, closeAllChatIndexes, createChatIndex, indexedByteCount, indexedLinesBetween, indexedMessageById, indexedMessagesAfter, indexedMessagesByGeneration,
+    catchUpChatIndex, closeAllChatIndexes, createChatIndex, indexedByteCount, indexedLinesAfter, indexedLinesBetween, indexedMessageById, indexedMessagesAfter, indexedMessagesByGeneration,
     indexedMessagesByTurn, indexedSpeakers, indexedTail, lineEntry, noteAppendedLines, openChatIndex, readIndexedLine, readIndexedLines, rebuildAllChatIndexes, rebuildChatIndex, type IndexedLine,
 } from "./chat-index.ts";
 import path from "node:path";
@@ -291,11 +291,16 @@ async function recentWindow(chatId: ChatId): Promise<ChatLine[]> {
         const seen = new Set<number>();
         const lines = [...indexedTail(DATA_DIR, chatId, RECENT_MIN_LINES), ...indexedLinesBetween(DATA_DIR, chatId, since, "9999-12-31T23:59:59.999Z")]
             .filter((line) => !seen.has(line.rowid) && seen.add(line.rowid)).sort((a, b) => a.offset - b.offset);
-        const texts = readIndexedLines(DATA_DIR, chatId, lines);
-        lines.forEach((line, position) => { const parsed = parseChatLine(texts[position]!, `${filePath}@${line.offset}`); if (parsed) window.push(parsed); });
+        window.push(...parsedIndexedLines(chatId, lines));
     }
     recentWindows.set(chatId, window);
     return window;
+}
+/** The lines the index names, read from the chat's record and parsed as every reader parses them (a torn line is skipped). 0.9.9.1.3: one place for the readers by the index. */
+function parsedIndexedLines(chatId: ChatId, lines: readonly IndexedLine[]): ChatLine[] {
+    const filePath = chatFile(chatId), texts = readIndexedLines(DATA_DIR, chatId, lines), out: ChatLine[] = [];
+    lines.forEach((line, position) => { const parsed = parseChatLine(texts[position]!, `${filePath}@${line.offset}`); if (parsed) out.push(parsed); });
+    return out;
 }
 /** Called inside the append queue, right after a line was written and indexed. */
 function noteRecentLine(chatId: ChatId, serialized: string): void {
@@ -318,11 +323,7 @@ export async function linesSinceUnkept(chatId: ChatId, since: string): Promise<C
     if (cached) return cached.filter((line) => lineTime(line) >= since).map(copyLine);
     const filePath = chatFile(chatId);
     if (!existsSync(filePath)) return [];
-    const lines = indexedLinesBetween(DATA_DIR, chatId, since, "9999-12-31T23:59:59.999Z").sort((a, b) => a.offset - b.offset);
-    const texts = readIndexedLines(DATA_DIR, chatId, lines);
-    const out: ChatLine[] = [];
-    lines.forEach((line, position) => { const parsed = parseChatLine(texts[position]!, `${filePath}@${line.offset}`); if (parsed) out.push(parsed); });
-    return out;
+    return parsedIndexedLines(chatId, indexedLinesBetween(DATA_DIR, chatId, since, "9999-12-31T23:59:59.999Z").sort((a, b) => a.offset - b.offset));
 }
 /** The recent lines of a chat (messages and records, record order; see recentWindow). */
 export async function recentLines(chatId: ChatId): Promise<ChatLine[]> { return (await recentWindow(chatId)).map(copyLine); }
@@ -330,16 +331,24 @@ export async function recentLines(chatId: ChatId): Promise<ChatLine[]> { return 
 export async function recentMessages(chatId: ChatId): Promise<StoredMessage[]> {
     return (await recentWindow(chatId)).filter((item): item is StoredMessage => !isChatFileRecord(item)).map(copyLine);
 }
+/**
+ * 0.9.9.1.3 (T219): the lines of some kinds added to a chat's record after a byte offset (-1: from its start), by the index, with the
+ * offset of the last one (the offset given when none): the record only grows while the program runs, so a reader that keeps this
+ * offset reads only what was added since.
+ */
+export async function linesAfter(chatId: ChatId, offset: number, kinds: readonly string[]): Promise<{ lines: ChatLine[]; offset: number }> {
+    await ensureDataDir();
+    const filePath = chatFile(chatId);
+    if (!existsSync(filePath)) return { lines: [], offset };
+    const found = indexedLinesAfter(DATA_DIR, chatId, offset, kinds);
+    return { lines: parsedIndexedLines(chatId, found), offset: found.at(-1)?.offset ?? offset };
+}
 /** The lines of a chat within a time range (ISO 8601, inclusive), by the index: all kinds, or some. */
 export async function linesBetween(chatId: ChatId, from: string, to: string, kinds?: readonly string[]): Promise<ChatLine[]> {
     await ensureDataDir();
     const filePath = chatFile(chatId);
     if (!existsSync(filePath)) return [];
-    const lines = indexedLinesBetween(DATA_DIR, chatId, from, to, kinds);
-    const texts = readIndexedLines(DATA_DIR, chatId, lines);
-    const out: ChatLine[] = [];
-    lines.forEach((line, position) => { const parsed = parseChatLine(texts[position]!, `${filePath}@${line.offset}`); if (parsed) out.push(parsed); });
-    return out;
+    return parsedIndexedLines(chatId, indexedLinesBetween(DATA_DIR, chatId, from, to, kinds));
 }
 export async function messagesBetween(chatId: ChatId, from: string, to: string): Promise<StoredMessage[]> {
     return (await linesBetween(chatId, from, to, ["message"])).filter((item): item is StoredMessage => !isChatFileRecord(item));

@@ -1,6 +1,6 @@
 # Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.7.3 (Windows, Linux).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.9.1.3 (Windows, Linux).
 
 Yaori (Arbeitstitel), ehemals AkaneChat, ist ein Chatsystem, in dem jeder Charakter als eigener, unabhängiger Prozess läuft
 und mit seinen eigenen Erinnerungen und seiner eigenen Persönlichkeit mit dem USER und mit anderen Charakteren spricht.

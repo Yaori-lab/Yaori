@@ -45,7 +45,7 @@ function ownLocale(): { read(): string; save(locale: string): string; codes(): s
  * API keys and the imported chat history. Each Character then takes the imported history into its complete memory
  * (direct chat archive) through its normal chat sync. Its own data: data/ (ledger, plan, job).
  */
-const VERSION = "0.9.7.3";
+const VERSION = "0.9.9.1.3";
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(thisDir, "../public");
 const dataDir = path.resolve("data");

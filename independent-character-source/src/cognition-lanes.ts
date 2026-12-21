@@ -516,6 +516,16 @@ export class CognitionLaneCoordinator {
         return active ? active.selections.map(({ key, text, topic }) => ({ key, text, ...(topic ? { topic } : {}) })) : [];
     }
 
+    /**
+     * T47: the topic each of the Character's interests is under: the names kept in its database (also of the interests that
+     * left its Active Context), and over them the ones of its Active Context now.
+     */
+    private knownTopicsOf(characterId: string): Map<string, string> {
+        const topics = this.persistence ? this.persistence.knownTopics(characterId) : new Map<string, string>();
+        for (const item of this.activeInterests(characterId)) if (item.topic) topics.set(item.key, item.topic);
+        return topics;
+    }
+
     /** Pure projection shared with speech; no I/O, activation or work scheduling. */
     private currentActiveResult(characterId: string): ActiveContextResult | null {
         const snapshot = this.states.get(characterId)?.activeSnapshot, character = CHARACTERS[characterId];
@@ -1131,7 +1141,7 @@ export class CognitionLaneCoordinator {
                 : character.semanticInterpretationContext,
             retrievedLongMemory: sources.retrievedLongMemory,
             // T47: the topics it named its interests by, and the one it last said is in front of it in this chat
-            knownTopics: new Map(this.activeInterests(characterId).flatMap((item) => item.topic ? [[item.key, item.topic] as const] : [])),
+            knownTopics: this.knownTopicsOf(characterId),
             frontTopic: perceptionOf(characterId, stimulus.chatId)?.topic ?? null,
         } satisfies Parameters<LongTermMemoryRecall["buildActiveContext"]>[0];
     }

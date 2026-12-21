@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.7.3
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.9.1.3
 
 ## 0. Avant de commencer : utilisez les écrans
 

@@ -1,6 +1,6 @@
 # Yaori（暫定名），AkaneChat（舊名）使用指南
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.7.3（Windows、Linux）。
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.9.1.3（Windows、Linux）。
 
 Yaori（暫定名），AkaneChat（舊名）是一套聊天系統：每個角色都以各自獨立的處理程序執行，
 在保有自己的記憶與人格的狀態下，與 USER 及其他角色對話。
