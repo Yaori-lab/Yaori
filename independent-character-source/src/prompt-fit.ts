@@ -13,7 +13,7 @@
  * in `firstBlocks` give up all their records before the others (Recent Episodic Memory's research references).
  */
 import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG } from "./prompt-trust.ts";
-import { estimateInputTokens } from "./cognition-context.ts";
+import { estimateInputTokens } from "./token-calibration.ts"; // T210: not through cognition-context.ts, so that model.ts can fit with it (no cycle)
 
 const OLDEST_FIRST_KINDS = new Set(["completed-recent-episodes", "forming-recent-episodes-not-yet-summarized"]);
 const RECORD_START = "【";

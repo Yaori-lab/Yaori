@@ -77,6 +77,52 @@ export function associationDepthPayload(root, message) {
     return value === 0.5 ? {} : { associationDepth: value };
 }
 /**
+ * T210: the searches of one utterance (src/cognition.ts webSearchLimit). The field is shown while [External memory (Web Search /
+ * Attachments)] is checked and the AI model takes the number: the server gives such a model its default and range
+ * (webSearchLimitDefault, webSearchLimitMin, webSearchLimitMax: src/cognition.ts webSearchLimitOffer, the range the card is read
+ * with); a model without them searches by its own rule, and the field is not shown.
+ */
+function webSearchLimitShown(root, model) {
+    return root.querySelector("#character-web-search").checked && model?.webSearchLimitDefault !== undefined;
+}
+/** T210: the card's number as it was given to the form (kept while the field is not shown), per field. */
+const cardWebSearchLimits = new WeakMap();
+/** T210: the card's number, else the model's default (empty for a model that takes none). */
+export function fillWebSearchLimit(root, cognition, model) {
+    const field = root.querySelector("#character-web-search-limit");
+    cardWebSearchLimits.set(field, cognition?.webSearchLimit);
+    field.value = String(cognition?.webSearchLimit ?? model?.webSearchLimitDefault ?? "");
+}
+/** T210: shows or hides the field for the model and the Web search switch now, with the model's range; shown empty (the model changed), it has the model's default. */
+export function showWebSearchLimit(root, model) {
+    const shown = webSearchLimitShown(root, model), field = root.querySelector("#character-web-search-limit");
+    root.querySelector("#character-web-search-limit-field").hidden = !shown;
+    if (!shown) return;
+    field.min = String(model.webSearchLimitMin); field.max = String(model.webSearchLimitMax);
+    if (!field.value.trim()) field.value = String(model.webSearchLimitDefault);
+}
+/**
+ * T210: the field as the card's cognition: while it is not shown, the card's number as it was (unchanged); nothing at the model's
+ * default; not an integer in the model's range throws `message`.
+ */
+export function webSearchLimitPayload(root, model, message) {
+    if (!webSearchLimitShown(root, model)) {
+        const kept = cardWebSearchLimits.get(root.querySelector("#character-web-search-limit"));
+        return kept === undefined ? {} : { webSearchLimit: kept };
+    }
+    const text = root.querySelector("#character-web-search-limit").value, value = Number(text);
+    if (!text.trim() || !Number.isInteger(value) || value < model.webSearchLimitMin || value > model.webSearchLimitMax) throw new Error(message);
+    return value === model.webSearchLimitDefault ? {} : { webSearchLimit: value };
+}
+/**
+ * T210 (after a save): the number the card now has is the one kept while the field is not shown, so a page that stays open after
+ * [Save] keeps it on the next save. `cognition` is what was sent (none: the card's cognition was not sent, and stays as it was).
+ */
+export function keepSavedWebSearchLimit(root, cognition) {
+    if (!cognition) return;
+    cardWebSearchLimits.set(root.querySelector("#character-web-search-limit"), cognition.webSearchLimit);
+}
+/**
  * The [Autonomous research] check box of a form: disabled for an AI, as before; while research is unavailable, unchecked and
  * disabled for every type (a card that had it checked is saved without it).
  */

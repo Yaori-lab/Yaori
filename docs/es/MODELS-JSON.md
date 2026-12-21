@@ -1,6 +1,6 @@
 # Manual de configuración de `models.json`
 
-Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.4.1
+Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.5.3
 
 ## 0. Antes de empezar: use las pantallas
 
@@ -469,7 +469,7 @@ No existe el campo `thinkingLevel` (es un error). Use `reasoning.effort`.
 
 - el modelo de habla también con un LLM local, y la búsqueda web también con un LLM local. Un servidor que responde como Chat Completions de OpenAI (Ollama, el servidor de llama.cpp, vLLM y similares) se convierte en el modelo de IA de un personaje.
 - `baseUrl`: la URL /v1 del servidor (Ollama: `http://<address of that PC>:11434/v1`). Sin ella, el modelo no está registrado y se omite sin llamarlo (como un modelo sin su clave de API). "Editar" del personaje y el modelo de IA predeterminado de la configuración de Akane Chat lo muestran con "(URL sin configurar)": elíjalo y escriba la URL en [Configuración avanzada].
-- `searchUrl`: la URL del SearXNG para la búsqueda web (`http://<address of that PC>:8888`). Un LLM local recibe la herramienta de búsqueda `web_search` cuando tiene dónde buscar; cuando la llama, el personaje busca y devuelve los resultados (hasta 4 búsquedas por respuesta, los 5 primeros; las fuentes después de la respuesta). Dónde busca: el SearXNG de `searchUrl` o, sin él, la API de Brave Search con la clave de API "Brave Search (búsqueda web)" del personaje (`BRAVE_SEARCH_API_KEY`). Sin ninguno de los dos no hay búsqueda. `setup-searxng` instala SearXNG (con el formato json activado).
+- `searchUrl`: la URL del SearXNG para la búsqueda web (`http://<address of that PC>:8888`). Un LLM local recibe la herramienta de búsqueda `web_search` cuando tiene dónde buscar; cuando la llama, el personaje busca y devuelve los resultados (por defecto hasta 4 búsquedas por respuesta, que "Búsquedas por intervención" en "Cognición / Memoria" del personaje cambia de 1 a 20; cuando más resultados ya no cabrían en el contexto del modelo (`contextWindowTokens`), las búsquedas se detienen ahí y responde con lo encontrado; los 5 primeros; las fuentes después de la respuesta). Dónde busca: el SearXNG de `searchUrl` o, sin él, la API de Brave Search con la clave de API "Brave Search (búsqueda web)" del personaje (`BRAVE_SEARCH_API_KEY`). Sin ninguno de los dos no hay búsqueda. `setup-searxng` instala SearXNG (con el formato json activado).
 - `apiKeyEnv`: opcional, solo para un servidor que pide una clave (sin él se busca `LOCAL_LLM_API_KEY`, y también se llama sin ella).
 - `reasoning`: solo `enabled`. `false` desactiva el pensamiento (se envían `reasoning_effort: "none"` y `chat_template_kwargs.enable_thinking: false`). `effort` es un error. `temperature` de 0 a 2; `verbosity` es un error.
 - Se incluyen dos (ambos sin registrar): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) y `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Cada uno es su propio modelo Aux, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false, y `fallback` tiene todos los proveedores, como los demás modelos (uno sin su clave se omite; quite el respaldo en [Configuración avanzada] para no salir a la nube).

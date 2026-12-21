@@ -1,6 +1,6 @@
 # Guia do usuário do Yaori (nome provisório), AkaneChat (nome anterior)
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.4.1 (Windows, Linux).
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.5.3 (Windows, Linux).
 
 O Yaori (nome provisório), AkaneChat (nome anterior), é um sistema de chat em que cada personagem funciona como um processo independente
 e conversa com o USER e com outros personagens mantendo, por conta própria, a sua memória e a sua personalidade.
@@ -419,6 +419,7 @@ No quadro "Cognição / Memória":
 - "Nos chats em grupo, o modelo leve (modelo Aux) decide se o personagem fala" (no início, ligado): ligado, nos chats em grupo, o modelo Aux (Speech Intent) decide antes se o personagem fala, e então o modelo de fala fala. Desmarcado, como no chat individual, o modelo de fala decide sozinho "se fala", sem passar pelo Speech Intent, e responde direto (cada fala precisa de uma só chamada ao LLM, e as respostas ficam mais rápidas com um LLM local). Nesse caso, se o tamanho máximo de contexto do modelo do personagem for 131,072 tokens ou mais, ele também vê as falas novas de outros chats que estão esperando por ele e pode escolher falar lá. Modelos menores (o LLM local incluído tem 32,768) respondem só ao chat que está diante deles. Pode ser usado mesmo no tipo AI.
 - No Heaven's Door, há "Editar" à direita do título da memória completa, "Consolidar memórias" e "Ver" à direita do título da memória de longo prazo e "Editar" à direita dos títulos da identidade adquirida e da memória de pesquisa ([Editar a memória completa](#edição-da-memória-completa), [Ver a memória de longo prazo, editar a memória de pesquisa e a identidade adquirida](#visualizar-a-memória-de-longo-prazo-e-editar-a-memória-de-pesquisa-e-a-identidade-adquirida)).
 - Os personagens do tipo AI não usam interesses, identidade adquirida, memória episódica, memória de longo prazo, pesquisa autônoma nem memória de pesquisa. A memória completa pode ser ligada e desligada (no início, ligada). Na tela de edição de AI, a identidade adquirida e a memória de pesquisa (e o "Editar") não aparecem.
+- Ao marcar a memória externa, se o modelo de IA do personagem puder receber o número de pesquisas (Anthropic Claude, LLMs locais, modelos de um roteador, Mistral AI, DeepSeek, Moonshot AI Kimi), aparece abaixo o campo "Pesquisas por fala". No início é 4 e pode ser mudado para um número inteiro de 1 a 20. Os outros serviços de IA (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) decidem sozinhos o número de pesquisas, por isso o campo não aparece para eles. Também não aparece com a caixa desmarcada. Ao trocar o modelo de IA, o campo aparece ou some conforme o modelo. Se salvar enquanto o campo não é mostrado, o número fica como estava. Quando mais resultados de pesquisa não caberiam no contexto do modelo de IA, as pesquisas param ali mesmo que ainda restem, e o personagem responde com o que encontrou (nos modelos para os quais o próprio personagem pesquisa, ou seja, exceto Claude).
 
 ### Os campos
 

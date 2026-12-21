@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.4.1
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.5.3
 
 ## 0. 开始之前：请使用界面
 
@@ -469,7 +469,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 
 - 发言模型也可以使用本地 LLM，网页搜索也可以用本地 LLM。以 OpenAI 的 Chat Completions 形式回答的服务器（Ollama、llama.cpp 的服务器、vLLM 等）可以成为角色的 AI 模型。
 - `baseUrl`：服务器的 /v1 URL（Ollama：`http://<address of that PC>:11434/v1`）。没有它时，该模型未登记，不调用就被跳过（与没有 API 密钥的模型相同）。角色的“编辑”和 Akane Chat 设置中的默认 AI 模型会以“（未设置 URL）”显示它：选择它，然后在［高级设置］中输入 URL。
-- `searchUrl`：用于网页搜索的 SearXNG 的 URL（`http://<address of that PC>:8888`）。本地 LLM 有可搜索的地方时会获得搜索工具 `web_search`；它调用该工具时，角色进行搜索并返回结果（每个回答最多 4 次搜索，取前 5 条；来源附在回答之后）。搜索的地方：`searchUrl` 的 SearXNG，没有时为使用角色的 API 密钥“Brave Search（网页搜索）”（`BRAVE_SEARCH_API_KEY`）的 Brave Search API。两者都没有时不搜索。`setup-searxng` 会安装 SearXNG（开启 json 格式）。
+- `searchUrl`：用于网页搜索的 SearXNG 的 URL（`http://<address of that PC>:8888`）。本地 LLM 有可搜索的地方时会获得搜索工具 `web_search`；它调用该工具时，角色进行搜索并返回结果（默认每个回答最多 4 次搜索，可在角色的“认知·记忆”的“每次发言的搜索次数”中改为 1 到 20 次；更多结果放不进模型的上下文（`contextWindowTokens`）时，就在此停止搜索，用已找到的内容回答；取前 5 条；来源附在回答之后）。搜索的地方：`searchUrl` 的 SearXNG，没有时为使用角色的 API 密钥“Brave Search（网页搜索）”（`BRAVE_SEARCH_API_KEY`）的 Brave Search API。两者都没有时不搜索。`setup-searxng` 会安装 SearXNG（开启 json 格式）。
 - `apiKeyEnv`：可选，只用于要求密钥的服务器（没有它时查找 `LOCAL_LLM_API_KEY`，没有也会调用）。
 - `reasoning`：只能用 `enabled`。`false` 关闭思考（发送 `reasoning_effort: "none"` 和 `chat_template_kwargs.enable_thinking: false`）。`effort` 是错误。`temperature` 为 0 到 2；`verbosity` 是错误。
 - 附带两个（都未登记）：`local-qwen3.5-35b-a3b`（Qwen3.5 35B-A3B (local)，`qwen3.5:35b-a3b`）和 `local-qwen3.5-27b`（Qwen3.5 27B (local)，`qwen3.5:27b`）。各自是自己的 Aux 模型，`maxTokens` 8192，`contextWindowTokens` 32768，`idleTimeoutSeconds` 300，`reasoning.enabled` false，`fallback` 与其他模型一样包含所有服务商（没有密钥的会被跳过；要避免使用云端，请在［高级设置］中删除备用）。

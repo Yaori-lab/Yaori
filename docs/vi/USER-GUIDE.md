@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.4.1 (Windows, Linux).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.5.3 (Windows, Linux).
 
 Yaori (tên tạm), tên cũ AkaneChat, là hệ thống trò chuyện trong đó mỗi nhân vật chạy như một tiến trình độc lập,
 tự giữ ký ức và nhân cách của riêng mình trong khi trò chuyện với USER và với các nhân vật khác.
@@ -419,6 +419,7 @@ Trong khung “Nhận thức · Ký ức”:
 - “Trong trò chuyện nhóm, mô hình nhẹ (mô hình Aux) quyết định có cần nói hay không” (ban đầu là bật): Khi bật, trong trò chuyện nhóm, mô hình Aux (Speech Intent) quyết định trước có nói hay không, rồi mô hình phát ngôn mới nói. Khi bỏ đánh dấu, giống như trò chuyện riêng, mô hình phát ngôn tự quyết định “có nói hay không” mà không qua Speech Intent và trả lời luôn (một lần phát ngôn chỉ cần một lần gọi LLM, nên với LLM cục bộ câu trả lời nhanh hơn). Khi đó, nếu kích thước ngữ cảnh tối đa của mô hình của nhân vật từ 131,072 token trở lên, nhân vật còn xem cả các lời nói mới trong những cuộc trò chuyện khác đang chờ mình, và có thể chọn nói ở đó. Mô hình nhỏ hơn thế (LLM cục bộ đi kèm là 32,768) chỉ trả lời cuộc trò chuyện trước mắt. Loại AI cũng dùng được.
 - Trong Heaven's Door, bên phải tiêu đề ký ức trọn vẹn có “Sửa”, bên phải tiêu đề ký ức dài hạn có “Củng cố ký ức” và “Xem”, bên phải tiêu đề tự nhận thức tích lũy và ký ức nghiên cứu có “Sửa” ([Sửa ký ức trọn vẹn](#sửa-ký-ức-trọn-vẹn), [Xem ký ức dài hạn, sửa ký ức nghiên cứu và tự nhận thức tích lũy](#xem-ký-ức-dài-hạn-sửa-ký-ức-nghiên-cứu-và-tự-nhận-thức-tích-lũy)).
 - Nhân vật thuộc loại AI không dùng mối quan tâm, tự nhận thức tích lũy, ký ức giai thoại, ký ức dài hạn, nghiên cứu tự chủ và ký ức nghiên cứu. Ký ức trọn vẹn có thể bật / tắt (ban đầu là bật). Màn hình sửa của AI không hiển thị tự nhận thức tích lũy và ký ức nghiên cứu (cùng “Sửa”).
+- Khi đánh dấu ký ức bên ngoài và mô hình AI của nhân vật có thể nhận số lần tìm kiếm (Anthropic Claude, LLM cục bộ, mô hình của router, Mistral AI, DeepSeek, Moonshot AI Kimi), ô “Số lần tìm kiếm mỗi lượt nói” hiện ra bên dưới. Ban đầu là 4 và có thể đổi thành số nguyên từ 1 đến 20. Các dịch vụ AI khác (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) tự quyết định số lần tìm kiếm nên ô này không hiện với chúng. Khi bỏ đánh dấu, ô cũng không hiện. Đổi mô hình AI thì ô hiện hay ẩn cũng thay đổi theo. Nếu lưu khi ô không hiện, số lần vẫn giữ nguyên. Khi kết quả của lần tìm kiếm tiếp theo không vừa ngữ cảnh (context) của mô hình AI, việc tìm kiếm dừng ở đó dù vẫn còn lượt, và nhân vật trả lời bằng những gì đã tìm được (với các mô hình mà nhân vật tự tìm kiếm, tức là ngoài Claude).
 
 ### Các mục cần nhập
 

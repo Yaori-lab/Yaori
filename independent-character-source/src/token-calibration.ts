@@ -7,6 +7,8 @@
  * local LLM has answered once, and for the cloud models (whose reported input may leave cached parts out), the estimate
  * stays as it is (conservative). Kept in memory only: a new start begins conservative again.
  */
+import { INPUT_MARGIN_TOKENS } from "./models-file.ts"; // T210: models-file.ts imports nothing that imports a model (no cycle with model.ts)
+
 /** The size estimate of a text: an ASCII character 1/3 token, any other 1.5 (until v0.8.15.155 in cognition-context.ts). */
 export function estimateInputTokens(text: string): number {
     let ascii = 0, other = 0;
@@ -39,6 +41,19 @@ export function tokenRatio(modelId: string): number | null {
 export function estimatedBudget(modelId: string, realTokens: number): number {
     const ratio = tokenRatio(modelId);
     return ratio === null ? realTokens : Math.floor((realTokens * CALIBRATED_MARGIN) / ratio);
+}
+
+/** The context of a model whose entry states none (contextWindowTokens), as every input budget counts it. */
+export const UNSTATED_CONTEXT_TOKENS = 65536;
+/**
+ * T210 (R13, R15: the one rule, from cognition-context.ts budgetOfModel, so that model.ts can use it too): what a model's context
+ * leaves for its input beside an answer of `answerTokens` and INPUT_MARGIN_TOKENS, and at most `share` of the context, in estimated
+ * tokens (a local LLM through its ratio, estimatedBudget). A model that states no context has UNSTATED_CONTEXT_TOKENS.
+ */
+export function contextInputRoom(model: { id: string; provider?: string; contextWindowTokens?: number }, answerTokens: number, share = 1): number {
+    const limit = model.contextWindowTokens ?? UNSTATED_CONTEXT_TOKENS;
+    const real = Math.floor(Math.min(limit * share, limit - answerTokens - INPUT_MARGIN_TOKENS));
+    return model.provider === "local" ? estimatedBudget(model.id, real) : real;
 }
 
 /** Tests only. */

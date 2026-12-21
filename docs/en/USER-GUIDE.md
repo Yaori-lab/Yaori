@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.4.1 (Windows, Linux).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.5.3 (Windows, Linux).
 
 Yaori (working title), formerly AkaneChat, is a chat system in which each Character runs as its own process and
 keeps its own memories and personality while talking with the USER and with other Characters.
@@ -418,6 +418,7 @@ In the "Cognition / Memory" box:
 - "In group chats, the light model (Aux model) decides whether to speak" (on at first): when on, in a group chat the Aux model (Speech Intent) decides first whether to speak, then the speaking model speaks. When unchecked, the Character's speaking model decides whether to speak and answers in one go, as in its 1:1 chat, without Speech Intent: one utterance is one LLM call, which makes a local LLM answer sooner. Then, when the context window of the Character's model is 131,072 tokens or more, it also sees the newest messages of its other chats that wait for it and may choose to speak there instead; a smaller model (the packaged local LLMs have 32,768) answers only the chat in front of it. Available for the AI type too.
 - In Heaven's Door, "Edit" sits to the right of the Direct Chat Archive heading, "Settle memories" and "View" to the right of the Long-term Memory heading, and "Edit" to the right of the Acquired Identity and Semantic Knowledge headings ([Editing the Direct Chat Archive](#editing-the-direct-chat-archive), [Viewing long-term memory, editing Semantic Knowledge and Acquired Identity](#viewing-long-term-memory-editing-semantic-knowledge-and-acquired-identity)).
 - A Character of the AI type does not use Active Context Domain, Acquired Identity, Recent Episodic Memory, Long-term Memory, autonomous research or Semantic Knowledge. Direct Chat Archive can be turned on or off (on at first). An AI's editor does not show Acquired Identity or Semantic Knowledge (or their "Edit").
+- When External memory is checked and the Character's AI model can take the number of searches (Anthropic Claude, local LLMs, router models, Mistral AI, DeepSeek, Moonshot AI Kimi), "Searches per utterance" appears under it. It is 4 at first and can be changed to an integer from 1 to 20. The other AI services (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) decide the number of searches themselves, so the field does not appear for them. It does not appear while External memory is unchecked either. Changing the AI model shows or hides the field accordingly. Saving while the field is not shown keeps the number as it was. When more search results would not fit in the AI model's context, the searches stop there even if some are left, and the Character answers with what it has found (the models the Character searches for, other than Claude).
 
 ### Fields
 

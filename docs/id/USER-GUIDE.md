@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.4.1 (Windows, Linux).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.5.3 (Windows, Linux).
 
 Yaori (nama sementara), sebelumnya AkaneChat, adalah sistem chat tempat setiap Karakter berjalan sebagai proses yang berdiri sendiri,
 dan bercakap-cakap dengan USER maupun Karakter lain sambil tetap memegang memori dan kepribadiannya sendiri.
@@ -419,6 +419,7 @@ Di bingkai "Kognisi & memori":
 - "Di chat grup, model ringan (model Aux) yang menentukan perlu bicara atau tidak" (awalnya ON): Bila ON, di chat grup model Aux (Speech Intent) memutuskan lebih dulu apakah akan bicara, lalu model ucapan berbicara. Bila centangnya dihapus, seperti di chat pribadi, model ucapan memutuskan sendiri "apakah akan bicara" tanpa melalui Speech Intent lalu langsung menjawab (satu ucapan cukup dengan satu panggilan LLM, dan dengan LLM lokal balasan menjadi lebih cepat). Saat itu, bila ukuran konteks maksimum model Karakter 131.072 token atau lebih, Karakter juga melihat pesan baru di chat lain yang menunggunya dan bisa memilih untuk berbicara di sana. Model yang lebih kecil (LLM lokal yang disertakan: 32.768) hanya menjawab chat yang ada di depannya. Bisa dipakai juga untuk jenis AI.
 - Di Heaven's Door, ada "Edit" di kanan judul memori lengkap, "Mantapkan ingatan" dan "Lihat" di kanan judul memori jangka panjang, dan "Edit" di kanan judul identitas yang diperoleh dan memori riset ([Mengedit memori lengkap](#mengedit-memori-lengkap), [Melihat memori jangka panjang, mengedit memori riset dan identitas yang diperoleh](#melihat-memori-jangka-panjang-mengedit-memori-riset-dan-identitas-yang-diperoleh)).
 - Karakter berjenis AI tidak memakai minat, identitas yang diperoleh, memori episodik, memori jangka panjang, riset mandiri, dan memori riset. Memori lengkap bisa di-ON/OFF-kan (awalnya ON). Layar edit AI tidak menampilkan identitas yang diperoleh dan memori riset (beserta "Edit"-nya).
+- Jika memori eksternal dicentang dan model AI karakter dapat menerima jumlah pencarian (Anthropic Claude, LLM lokal, model router, Mistral AI, DeepSeek, Moonshot AI Kimi), kolom "Pencarian per ucapan" muncul di bawahnya. Awalnya 4 dan dapat diubah menjadi bilangan bulat dari 1 sampai 20. Layanan AI lainnya (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) menentukan sendiri jumlah pencarian, jadi kolom itu tidak muncul untuk mereka. Kolom juga tidak muncul saat centang dilepas. Mengganti model AI membuat kolom muncul atau hilang sesuai model. Jika disimpan saat kolom tidak tampil, jumlahnya tetap seperti sebelumnya. Bila hasil pencarian berikutnya tidak muat dalam konteks model AI, pencarian berhenti di situ meskipun jatahnya masih ada, dan karakter menjawab dengan apa yang sudah ditemukannya (pada model yang pencariannya dilakukan karakter sendiri, yaitu selain Claude).
 
 ### Item yang diisi
 

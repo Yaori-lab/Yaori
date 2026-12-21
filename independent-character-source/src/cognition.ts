@@ -71,6 +71,12 @@ export type CognitionOverrides = {
      * map of concepts 3 + 2 × this steps (0: 3, 0.5: 4, 1: 5); otherwise 2. Absent = 0.5.
      */
     associationDepth?: number;
+    /**
+     * T210 (in Heaven's Door's Cognition / Memory, under the Web search switch): how many times the Character may search the Web in
+     * one utterance, an integer from 1 to 20 (MIN_WEB_SEARCH_LIMIT, MAX_WEB_SEARCH_LIMIT). Absent = 4 (DEFAULT_WEB_SEARCH_LIMIT). Taken only by a model whose searches Yaori can
+     * bound (webSearchLimitOffer); every type, an AI included.
+     */
+    webSearchLimit?: number;
 };
 export type CognitionSource = { sex?: string; cognition?: CognitionOverrides; webSearch?: boolean };
 export const DEFAULT_RESEARCH_THRESHOLD = 0.5;
@@ -140,6 +146,37 @@ export function resolveRecallAvoidance(source: CognitionSource | null | undefine
 }
 /** v0.8.19.233: the association depth (0-1), 0.5 when the card has none. */
 export const DEFAULT_ASSOCIATION_DEPTH = 0.5;
+/** T210: the searches of one utterance when the card does not say (cognition.webSearchLimit). */
+export const DEFAULT_WEB_SEARCH_LIMIT = 4;
+/**
+ * T210 (R15): the fewest and the most searches of one utterance a card may set: the one range of the card's check
+ * (withWebSearchLimit) and the screens' field (webSearchLimitOffer). Claude is sent the number as max_uses as it is.
+ */
+export const MIN_WEB_SEARCH_LIMIT = 1;
+export const MAX_WEB_SEARCH_LIMIT = 20;
+/**
+ * T210: the providers whose searches of one utterance Yaori can bound, so the card's cognition.webSearchLimit is taken: Anthropic
+ * (the web search tool's max_uses, model.ts) and those whose searches Yaori makes itself with its own tool (model.ts LocalModel:
+ * a local LLM, a router's model and the AI services of CHAT_SERVICES). The other providers search by themselves and their
+ * requests have no such number: the screens do not offer it for them.
+ */
+const WEB_SEARCH_LIMIT_PROVIDERS: ReadonlySet<string> = new Set(["anthropic", "local", "router", "mistral", "deepseek", "moonshot"]);
+/**
+ * T210: what the screens are told of a model of `provider`: the default and the range of the searches of one utterance when it
+ * takes the number, else nothing.
+ */
+export function webSearchLimitOffer(provider: string): { webSearchLimitDefault?: number; webSearchLimitMin?: number; webSearchLimitMax?: number } {
+    return WEB_SEARCH_LIMIT_PROVIDERS.has(provider)
+        ? { webSearchLimitDefault: DEFAULT_WEB_SEARCH_LIMIT, webSearchLimitMin: MIN_WEB_SEARCH_LIMIT, webSearchLimitMax: MAX_WEB_SEARCH_LIMIT } : {};
+}
+/** T210 (R13: the one fallback, of the card and of a request): the searches of one utterance as given, else 4. */
+export function webSearchLimitOrDefault(limit: number | undefined): number {
+    return limit ?? DEFAULT_WEB_SEARCH_LIMIT;
+}
+/** T210: the searches one utterance of the Character may make: its card's (checked when the card was read), else 4. */
+export function resolveWebSearchLimit(source: CognitionSource | null | undefined): number {
+    return webSearchLimitOrDefault(source?.cognition?.webSearchLimit);
+}
 export function resolveAssociationDepth(source: CognitionSource | null | undefined): number {
     const value = source?.cognition?.associationDepth;
     return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1 ? value : DEFAULT_ASSOCIATION_DEPTH;
@@ -255,6 +292,7 @@ export const COGNITION_FIELDS: Readonly<Record<keyof CognitionOverrides, true>> 
     counterEvidenceSeeking: true, curiosityBreadth: true, // v0.8.19.229
     recallAvoidSelfImage: true, recallAvoidValues: true, recallAvoidBeliefs: true, recallAvoidPain: true, recallAvoidShame: true, // v0.8.19.231
     associationDepth: true, // v0.8.19.233
+    webSearchLimit: true, // T210
 };
 export function assertKnownCognitionFields(value: unknown, location: string): asserts value is CognitionOverrides {
     assertKnownFields(value, COGNITION_FIELDS, location);
@@ -272,6 +310,7 @@ export function normalizeCognitionOverrides(sex: string | undefined, raw: Cognit
     withMemoryAndLimits(raw, result, strict, sex);
     withConsultModels(raw, result, strict); // v0.8.19.115
     withShowInnerTalk(raw, result, strict); // v0.8.19.122
+    withWebSearchLimit(raw, result, strict); // T210
     return Object.keys(result).length ? result : undefined;
 }
 
@@ -292,7 +331,17 @@ function aiCognitionOverrides(raw: CognitionOverrides, strict: boolean): Cogniti
     }
     withConsultModels(raw, result, strict); // v0.8.19.115
     withShowInnerTalk(raw, result, strict); // v0.8.19.122
+    withWebSearchLimit(raw, result, strict); // T210
     return Object.keys(result).length ? result : undefined;
+}
+
+/** T210: the searches of one utterance, an integer from MIN_WEB_SEARCH_LIMIT to MAX_WEB_SEARCH_LIMIT; stored only when not 4. */
+function withWebSearchLimit(raw: CognitionOverrides, result: CognitionOverrides, strict: boolean): void {
+    if (raw.webSearchLimit === undefined) return;
+    const value = raw.webSearchLimit;
+    const valid = typeof value === "number" && Number.isInteger(value) && value >= MIN_WEB_SEARCH_LIMIT && value <= MAX_WEB_SEARCH_LIMIT;
+    if (strict && !valid) throw new Error(`cognition.webSearchLimit must be an integer from ${MIN_WEB_SEARCH_LIMIT} to ${MAX_WEB_SEARCH_LIMIT}.`);
+    if (valid && value !== DEFAULT_WEB_SEARCH_LIMIT) result.webSearchLimit = value;
 }
 
 /** v0.8.19.229 (from normalizeCognitionOverrides): an AI's live messages (0-64, absent = 64). */

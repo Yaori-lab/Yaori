@@ -7,7 +7,7 @@ import { emptySpeechSections, orderedSpeechSections, type SpeechSections } from 
 import { researchRemarkContext, type ResearchRemarkStore } from "./research-remark.ts";
 import type { ScheduleReminder } from "./schedule-reminders.ts";
 import { scheduleContext, type ScheduleOutcome, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
-import { resolveCognitionProfile, type ConsultEntry } from "./cognition.ts";
+import { resolveCognitionProfile, resolveWebSearchLimit, type ConsultEntry } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter, NEWEST_PART_ROOM } from "./cognition-context.ts";
 import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
 import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type RecallCueHit } from "./direct-chat-archive.ts";
@@ -2075,6 +2075,7 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
         messages: run.messages,
         ...(run.images.length ? { images: run.images } : {}),
         allowWebSearch: run.cognition.webSearch,
+        webSearchLimit: resolveWebSearchLimit(character.config), // T210
         signal: run.signal,
         logLabel: character.name,
         languageContext: llmLanguageContextForChat(chatId),
@@ -2497,6 +2498,7 @@ async function rewriteDraft(run: ReplyRun, kind: "revise" | "rewrite", newer: re
         system: run.system, ...replySystemOfRoute(run), messages: [{ role: "user", content: rewritePromptContent(run.messages[0]!.content, instruction, Boolean(directReply)) }],
         allowWebSearch: run.cognition.webSearch, signal: run.signal, logLabel: character.name,
         ...(run.images.length ? { images: run.images } : {}), // v0.8.19.59 (a draft rewritten after another's utterance had not seen the picture)
+        webSearchLimit: resolveWebSearchLimit(character.config), // T210
         languageContext: llmLanguageContextForChat(chatId),
         telemetry: { characterId: character.id, purpose: "speech", requestId: createLlmTelemetryRequestId() },
         conversationKey: chatId,

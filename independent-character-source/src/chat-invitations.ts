@@ -329,13 +329,8 @@ export class ChatCreationStore {
     }
 }
 
-/**
- * One pass over the pending openings. An opening is done once the Character has said it (its own message in the chat as
- * Akane Chat shows it or in its own record, or a successful generation just now); a due one is
- * deferred (backoff) and then generated. Its generation is public speech: when an AI service refuses it, it is recorded
- * as refused and never tried again; any other failure keeps the backoff retry.
- */
-export async function runOpeningPass(deps: {
+/** What one pass over the pending openings needs from the Character. */
+interface OpeningPassDeps {
     store: ChatCreationStore;
     selfIds: ReadonlySet<string>;
     /** The Character owning the chat here (undefined: not this Character's, or not shown to it). */
@@ -343,26 +338,48 @@ export async function runOpeningPass(deps: {
     history: (chatId: string) => Promise<readonly { speakerId: string }[]>;
     open: (chatId: string, ownerId: string, topic: string) => Promise<{ spoken: boolean; refused?: boolean; error?: string } | null> | null;
     now?: () => number;
-}): Promise<void> {
+}
+
+/** What one opening's generation gave (null: nothing said). */
+type OpeningOutcome = Awaited<ReturnType<OpeningPassDeps["open"]>>;
+
+/**
+ * One pass over the pending openings. An opening is done once the Character has said it (its own message in the chat as
+ * Akane Chat shows it or in its own record, or a successful generation just now); a due one is
+ * deferred (backoff) and then generated. Its generation is public speech: when an AI service refuses it, it is recorded
+ * as refused and never tried again; any other failure keeps the backoff retry.
+ * T54 (0.9.5, R24: it was 20): a due opening is attempted by attemptOpening, its result kept by recordOpeningOutcome.
+ */
+export async function runOpeningPass(deps: OpeningPassDeps): Promise<void> {
     for (const item of await deps.store.pendingOpenings()) {
         const owner = deps.owner(item.chatId);
         if (!owner) continue;
         const history = await deps.history(item.chatId);
         if (history.some((message) => deps.selfIds.has(message.speakerId))) { await deps.store.markOpened(item.chatId); continue; }
         if (Date.parse(item.nextAttemptAt) > (deps.now?.() ?? Date.now())) continue;
-        await deps.store.deferOpening(item.chatId, deps.now?.());
-        let outcome: Awaited<ReturnType<typeof deps.open>> = null;
-        try { outcome = await deps.open(item.chatId, owner, openingTopic(item.opening)); }
-        catch (error) { console.error(`[ChatCreate] opening ${item.chatId} failed (tried again later): ${error instanceof Error ? error.message : String(error)}`); continue; }
-        if (outcome?.spoken) {
-            // Said and remembered by the Character; its publication is the durable outbox's job (never said twice).
-            await deps.store.markOpened(item.chatId, deps.now?.());
-        } else if (outcome?.refused) {
-            await deps.store.markOpeningRefused(item.chatId, outcome.error ?? "refused", deps.now?.());
-            console.log(`[ChatCreate] opening ${item.chatId} was refused by the AI service; it is not tried again.`);
-        } else if (outcome && !outcome.spoken) {
-            console.error(`[ChatCreate] opening ${item.chatId} failed (tried again later)${outcome.error ? `: ${outcome.error}` : ""}`);
-        }
+        await attemptOpening(deps, item, owner);
+    }
+}
+
+/** T54 (0.9.5, R24: it was 20) from runOpeningPass: one due opening: deferred (backoff) first, then generated. */
+async function attemptOpening(deps: OpeningPassDeps, item: PendingOpening, owner: string): Promise<void> {
+    await deps.store.deferOpening(item.chatId, deps.now?.());
+    let outcome: OpeningOutcome = null;
+    try { outcome = await deps.open(item.chatId, owner, openingTopic(item.opening)); }
+    catch (error) { console.error(`[ChatCreate] opening ${item.chatId} failed (tried again later): ${error instanceof Error ? error.message : String(error)}`); return; }
+    await recordOpeningOutcome(deps, item.chatId, outcome);
+}
+
+/** T54 (0.9.5, R24: it was 20) from runOpeningPass: the generation's result: said (opened), refused (never again) or failed (the backoff retries). */
+async function recordOpeningOutcome(deps: OpeningPassDeps, chatId: string, outcome: OpeningOutcome): Promise<void> {
+    if (outcome?.spoken) {
+        // Said and remembered by the Character; its publication is the durable outbox's job (never said twice).
+        await deps.store.markOpened(chatId, deps.now?.());
+    } else if (outcome?.refused) {
+        await deps.store.markOpeningRefused(chatId, outcome.error ?? "refused", deps.now?.());
+        console.log(`[ChatCreate] opening ${chatId} was refused by the AI service; it is not tried again.`);
+    } else if (outcome && !outcome.spoken) {
+        console.error(`[ChatCreate] opening ${chatId} failed (tried again later)${outcome.error ? `: ${outcome.error}` : ""}`);
     }
 }
 

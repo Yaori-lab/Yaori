@@ -27,8 +27,8 @@ export const LOCAL_WEB_SEARCH_TOOL = Object.freeze({
     }),
 });
 
-/** How many searches one answer may make (the providers' own searches are bounded the same way, Anthropic max_uses 4). */
-export const LOCAL_WEB_SEARCH_MAX_SEARCHES = 4;
+// T210: how many searches one answer may make is the Character's (cognition.ts resolveWebSearchLimit, 4 by default), as
+// Claude's max_uses is: model.ts LocalModel counts them.
 /** The results handed to the model per search, and the length of each snippet. */
 export const LOCAL_WEB_SEARCH_RESULTS = 5;
 const SNIPPET_CHARACTERS = 500;
@@ -164,14 +164,20 @@ function braveResults(list: unknown[]): LocalSearchResult[] {
  * The tool result the model reads: the trust boundary (search results are outside data, L3) and the results as JSON, or
  * the error when the search failed (the model then answers without it).
  */
-export function searchToolContent(query: string, outcome: { results: LocalSearchResult[] } | { error: string }): string {
+export function searchToolContent(query: string, outcome: { results: readonly LocalSearchResult[]; note?: string } | { error: string }): string {
     const body = "error" in outcome
         ? { query, error: outcome.error }
-        : { query, results: outcome.results.map((result, index) => ({ n: index + 1, title: result.title, url: result.url, snippet: result.snippet })) };
+        : { query, results: outcome.results.map((result, index) => ({ n: index + 1, title: result.title, url: result.url, snippet: result.snippet })), ...(outcome.note ? { note: outcome.note } : {}) }; // T210: note, why fewer results fit
     return `${promptTrustBoundary(3)}\n${JSON.stringify(body)}`;
 }
 
 /** The query of a web_search call's arguments (a JSON object with "query"), or null when there is none. */
+/** T216 (the reader of searchToolContent, R13): the results a tool answer of this model gives (none: an answer without results). */
+export function searchToolResults(content: string): Array<{ title: string; url: string }> {
+    const body = JSON.parse(content.slice(content.lastIndexOf("\n") + 1)) as { results: Array<{ title: string; url: string }> } | { error: string };
+    return "error" in body ? [] : body.results; // an error's answer (searchToolContent) holds no results
+}
+
 export function searchQueryOf(argumentsText: string): string | null {
     try {
         const value = JSON.parse(argumentsText || "{}") as { query?: unknown };

@@ -1,6 +1,6 @@
 # Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.4.1 (Windows, Linux).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.5.3 (Windows, Linux).
 
 Yaori (nome provvisorio), già AkaneChat, è un sistema di chat in cui ogni personaggio funziona come un processo indipendente
 e, mantenendo da sé i propri ricordi e la propria personalità, conversa con lo USER e con gli altri personaggi.
@@ -419,6 +419,7 @@ Nel riquadro «Cognizione e memoria»:
 - «Nelle chat di gruppo, il modello leggero (modello Aux) decide se parlare» (all'inizio attivo): se è attivo, nelle chat di gruppo il modello Aux (Speech Intent) decide prima se parlare e poi parla il modello del parlato. Togliendo la spunta, come nelle chat individuali, il modello del parlato decide da sé «se parlare» senza passare da Speech Intent e risponde direttamente (un messaggio richiede una sola chiamata all'LLM, e con un LLM locale le risposte sono più rapide). In quel caso, se la dimensione massima del contesto del modello del personaggio è di 131,072 token o più, guarda anche i nuovi messaggi delle altre chat che lo aspettano e può scegliere di parlare lì. I modelli più piccoli (gli LLM locali inclusi hanno 32,768) rispondono solo alla chat che hanno davanti. Si può usare anche con il tipo AI.
 - In Heaven's Door ci sono «Modifica» a destra del titolo della memoria completa, «Consolida i ricordi» e «Consulta» a destra del titolo della memoria a lungo termine e «Modifica» a destra dei titoli dell'identità acquisita e della memoria di ricerca ([Modificare la memoria completa](#modificare-la-memoria-completa), [Consultare la memoria a lungo termine, modificare memoria di ricerca e identità acquisita](#consultare-la-memoria-a-lungo-termine-modificare-memoria-di-ricerca-e-identità-acquisita)).
 - I personaggi di tipo AI non usano interessi, identità acquisita, memoria episodica, memoria a lungo termine, ricerca autonoma e memoria di ricerca. La memoria completa si può attivare e disattivare (all'inizio è attiva). Nella schermata di modifica di un AI non compaiono identità acquisita e memoria di ricerca (né il loro «Modifica»).
+- Quando la memoria esterna è spuntata e il modello di IA del personaggio può ricevere il numero di ricerche (Anthropic Claude, LLM locali, modelli di un router, Mistral AI, DeepSeek, Moonshot AI Kimi), sotto compare il campo «Ricerche per intervento». All'inizio vale 4 e si può cambiare in un numero intero da 1 a 20. Gli altri servizi di IA (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) decidono da sé il numero di ricerche, quindi per loro il campo non compare. Non compare nemmeno quando la casella non è spuntata. Cambiando il modello di IA il campo compare o scompare di conseguenza. Salvando mentre il campo non è mostrato, il numero resta com'era. Quando i risultati della ricerca successiva non entrano nel contesto del modello di IA, le ricerche si fermano lì anche se ne restano, e il personaggio risponde con ciò che ha trovato (con i modelli per cui cerca il personaggio stesso, cioè tranne Claude).
 
 ### Voci da inserire
 

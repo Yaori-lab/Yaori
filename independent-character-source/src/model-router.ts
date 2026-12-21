@@ -143,10 +143,11 @@ export function characterInternalModelRoute(primaryModelId: string): ModelConfig
  * v0.8.19.219 (a router's models beside the local LLMs; a table, so that providerModel stays as simple): the models called at their
  * entry's URL. A local LLM's Web search: its SearXNG (searchUrl) or the Brave Search key; its counts calibrate its size estimate.
  * A router's model: the Brave Search key only (it has no SearXNG of its own); nothing to calibrate (its service counts the tokens).
+ * T210 (R15): each gets the entry's contextWindowTokens, which its searches' results are fitted to.
  */
 const SERVED_MODELS: Partial<Record<ModelConfig["provider"], (config: ModelConfig, maxTokens: number) => LLMModel>> = {
-    local: (config, maxTokens) => new LocalModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchUrl: config.searchUrl, searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, reasoning: config.reasoning, calibrationId: config.id }),
-    router: (config, maxTokens) => new RouterModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature }),
+    local: (config, maxTokens) => new LocalModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchUrl: config.searchUrl, searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, reasoning: config.reasoning, calibrationId: config.id, contextWindowTokens: config.contextWindowTokens }),
+    router: (config, maxTokens) => new RouterModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, contextWindowTokens: config.contextWindowTokens }),
 };
 function providerModel(config: ModelConfig, maxTokensOverride?: number): LLMModel {
     const maxTokens = maxTokensOverride ?? config.maxTokens ?? 8192;
@@ -157,7 +158,7 @@ function providerModel(config: ModelConfig, maxTokensOverride?: number): LLMMode
     if (config.provider === "sakana") return new SakanaFuguModel(config.apiModel, maxTokens, config.reasoning);
     const served = SERVED_MODELS[config.provider]; // v0.8.19.219: a local LLM or a router's model
     if (served) return served(config, maxTokens);
-    if (CHAT_SERVICES[config.provider]) return new ChatServiceModel(config.provider, config.apiModel, maxTokens, { searchKey: () => webSearchApiKey(ownCharacterId()), reasoning: config.reasoning }); // T171
+    if (CHAT_SERVICES[config.provider]) return new ChatServiceModel(config.provider, config.apiModel, maxTokens, { searchKey: () => webSearchApiKey(ownCharacterId()), reasoning: config.reasoning, contextWindowTokens: config.contextWindowTokens }); // T171; T210: the context a search's results are fitted to
     // v0.8.15.45: the level is validated per model (model-parameters.ts); no level means the API's default, not "medium".
     validateModelGenerationParameters({ provider: "google", apiModel: config.apiModel, reasoning: config.reasoning, temperature: config.temperature });
     const geminiEffort = config.reasoning?.effort as "minimal" | "low" | "medium" | "high" | "xhigh" | undefined; // v0.8.19.40: xhigh (Hydrogen)

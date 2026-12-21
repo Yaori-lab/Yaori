@@ -20,7 +20,7 @@ import {
     valuesField,
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
-import { assertKnownCognitionFields, characterType, consultParts, normalizeCognitionOverrides, type CharacterType, type CognitionOverrides } from "./cognition.ts";
+import { assertKnownCognitionFields, characterType, consultParts, normalizeCognitionOverrides, webSearchLimitOffer, type CharacterType, type CognitionOverrides } from "./cognition.ts";
 import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { embeddingSummaryFor, type EmbeddingUsable } from "./embedding-choice.ts";
@@ -573,6 +573,7 @@ export function characterModelOptions(characterId: string, preferredProvider = "
             route: route(model.id),
             auxModel: model.auxModel,
             auxRoute: route(model.auxModel),
+            ...webSearchLimitOffer(model.provider), // T210: the editor offers the searches of one utterance for it
         }));
     const routeModels = file.models.map((model) => ({ id: model.id, label: shownModelLabel(model) /* v0.8.19.31 */, provider: model.provider, apiKeyEnv: model.apiKeyEnv }));
     // v0.8.15.171: the image-generation models (models.json imageModels) the editor offers; the card's choice is one of them or none.

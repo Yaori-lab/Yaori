@@ -5,11 +5,10 @@ import type { StoredMessage } from "./types.ts";
 import { promptRecord, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { isRestraintRecord } from "./speech-restraint.ts";
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
-import { estimatedBudget, estimateInputTokens } from "./token-calibration.ts";
-import { INPUT_MARGIN_TOKENS } from "./models-file.ts";
+import { contextInputRoom, estimateInputTokens, UNSTATED_CONTEXT_TOKENS } from "./token-calibration.ts";
 
 /** Conservative local estimate, not a provider tokenizer. No filesystem access. */
-// v0.8.15.156: the estimate lives in token-calibration.ts (no imports there), so that model-router.ts can use it without
+// v0.8.15.156: the estimate lives in token-calibration.ts (T210: it imports only models-file.ts), so that model-router.ts can use it without
 // importing this module (config.ts → model-router.ts would be a cycle).
 export { estimateInputTokens };
 /** Known catalog models receive documented contextWindowTokens in config; truly unspecified/custom limits use a local 65536-token budgeting ceiling.
@@ -25,11 +24,12 @@ function modelsSized(model: SizedModel): readonly (ModelConfig | undefined)[] {
     const route = model.sizedRoute ?? model.route;
     return route?.length ? route : [getModelConfig(model.id)];
 }
-/** v0.8.22.94 (R13: the one rule, of cognitionInputBudget and inputBudgetLimiter): one model's input budget beside an answer of `maxTokens` at least. */
+/**
+ * v0.8.22.94 (R13: the one rule, of cognitionInputBudget and inputBudgetLimiter): one model's input budget beside an answer of
+ * `maxTokens` at least: 80% of its context at most. T210: the room is counted in token-calibration.ts contextInputRoom (model.ts too).
+ */
 function budgetOfModel(r: ModelConfig | undefined, maxTokens: number): number {
-    const limit = r?.contextWindowTokens ?? 65536;
-    const real = Math.floor(Math.min(limit * 0.8, limit - Math.max(maxTokens, r?.maxTokens ?? 0) - INPUT_MARGIN_TOKENS));
-    return r?.provider === "local" ? estimatedBudget(r.id, real) : real;
+    return contextInputRoom(r ?? { id: "" }, Math.max(maxTokens, r?.maxTokens ?? 0), 0.8);
 }
 
 /** v0.8.22.86 (R13): the input budget of a route of internal models: the smallest of its models, each with its own answer's room. */
@@ -43,7 +43,7 @@ export function inputBudgetLimiter(model: SizedModel): { id: string; contextWind
     let found: { id: string; contextWindowTokens: number; maxTokens: number; budget: number } | null = null;
     for (const r of routes) {
         if (!r) continue;
-        const limit = r.contextWindowTokens ?? 65536, maxTokens = Math.max(model.maxTokens, r.maxTokens ?? 0);
+        const limit = r.contextWindowTokens ?? UNSTATED_CONTEXT_TOKENS, maxTokens = Math.max(model.maxTokens, r.maxTokens ?? 0);
         const budget = Math.max(0, budgetOfModel(r, model.maxTokens));
         if (!found || budget < found.budget) found = { id: r.id, contextWindowTokens: limit, maxTokens, budget };
     }

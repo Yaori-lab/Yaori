@@ -9,8 +9,10 @@ import type { ModelReasoningConfig, ModelVerbosity } from "./config.ts";
 import { getConfiguredTimeZone } from "./time-zone.ts";
 import { llmCallPriority, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
 import type { LlmLanguageContext } from "./llm-language.ts";
-import { LOCAL_WEB_SEARCH_MAX_SEARCHES, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent } from "./local-web-search.ts";
-import { estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
+import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
+import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
+import { contextInputRoom, estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
+import { beginningOf, itemsForCall, promptRoom, type CallOfItems } from "./prompt-fit.ts"; // T210 (R15): a search's results fitted to the context
 
 export type ApiKeyProvider = "anthropic" | "google" | "sakana" | "openai" | "meta" | "xai" | "mistral" | "deepseek" | "moonshot" | "local" | "router"; // v0.8.15.152: "local", a local LLM; v0.8.19.219: "router", an OpenAI-compatible router; T171: "mistral", T172: "deepseek", T173: "moonshot", AI services of CHAT_SERVICES
 
@@ -67,6 +69,12 @@ export type StreamTextOptions = {
     onText: (text: string) => void;
     /** When false, local data processing such as memory consolidation does not pass the Web Search tool to the provider. */
     allowWebSearch?: boolean;
+    /**
+     * T210: how many times this answer may search the Web (the Character's card, cognition.ts resolveWebSearchLimit; absent: 4).
+     * Taken by the models whose searches Yaori can bound (cognition.ts webSearchLimitOffer): Claude's max_uses, and the searches
+     * LocalModel makes itself.
+     */
+    webSearchLimit?: number;
     /** Called whenever network/SSE data arrives; refreshes the per-model idle timeout. */
     onActivity?: () => void;
     /** Final normalized token usage for this provider/model invocation when the provider reports it. */
@@ -705,7 +713,7 @@ function anthropicBaseBody(id: string, reasoning: ModelReasoningConfig | undefin
         }),
         ...(reasoning?.effort === undefined ? {} : { output_config: { effort: reasoning.effort } }),
         ...(options.allowWebSearch === false ? {} : {
-            tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 4,
+            tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: webSearchLimitOf(options),
                 allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'JP', timezone: getConfiguredTimeZone() } }],
         }),
         stream: true,
@@ -2165,8 +2173,41 @@ export function localVisibleText(text: string): { text: string; unclosedThinking
     return { text: rest.trim(), unclosedThinking: false };
 }
 
-/** v0.8.15.156: the rounds a local LLM's answer may offer the search tool in (4 searches and room for two more), and the wrong calls it may make. */
-export const LOCAL_TOOL_ROUNDS = LOCAL_WEB_SEARCH_MAX_SEARCHES + 2;
+/** T210 (from LocalModel.answerToolCalls, R24): a search's results kept as the answer's sources (each URL once, 32 at most). */
+function keepSources(sources: Map<string, string>, results: readonly { url: string; title: string }[]): void {
+    for (const result of results) if (!sources.has(result.url) && sources.size < 32) sources.set(result.url, result.title);
+}
+/** T216 (from LocalModel.fullAfterFitting, R13: keepSources): the sources kept again from the results the conversation still gives, in their order. */
+function keepSourcesGiven(sources: Map<string, string>, messages: readonly LocalChatMessage[]): void {
+    sources.clear();
+    for (const message of messages) if (message.role === "tool") keepSources(sources, searchToolResults(message.content));
+}
+/** T210: the searches one answer may make (the caller's webSearchLimit, else 4): the one reading of it for every model. */
+function webSearchLimitOf(options: StreamTextOptions): number {
+    return webSearchLimitOrDefault(options.webSearchLimit);
+}
+/** T210 (R15; R09: a fact, not an order): the tool's answer when the next search's results do not fit in the model's context. */
+const LOCAL_CONTEXT_FULL = "the context of this model is full: no more search results fit in it, so the answer is made from what has been found so far";
+/**
+ * v0.8.15.158 (T210: from LocalModel.calibrateRound, R13): the conversation as its size is estimated: each message's text and its tool
+ * calls. T216 (A95-03): and the reasoning a round goes back with (reasoning_content), which the next request carries too.
+ */
+function localMessagesText(messages: readonly LocalChatMessage[]): string {
+    return messages.map((message) => (typeof message.content === "string" ? message.content : message.content.map((part) => part.type === "text" ? part.text : "").join("")) + ("tool_calls" in message ? JSON.stringify(message.tool_calls) + (message.reasoning_content ?? "") : "")).join("\n\n");
+}
+/** T216 (from LocalModel.searchResultsCall and fullAfterFitting, R13): a request as its size is estimated: the conversation, and the search tool when it is offered. */
+function localRequestText(messages: readonly LocalChatMessage[], tool: boolean): string {
+    return tool ? `${localMessagesText(messages)}\n\n${JSON.stringify(LOCAL_WEB_SEARCH_TOOL)}` : localMessagesText(messages);
+}
+/** v0.8.19.209 (T210: a type of its own): what a round that called the tool goes on with (full: no more results fit in the model's context). */
+type LocalToolTurn = { messages: LocalChatMessage[]; sources: Map<string, string>; round: number; roundText: string; roundReasoning: string; searches: number; limit: number; full: boolean; searchName: string; braveKey: string | null };
+/**
+ * v0.8.15.156: the rounds a local LLM's answer may offer the search tool in (its searches and room for two more), and the wrong
+ * calls it may make. T210: the searches are the answer's webSearchLimit.
+ */
+export function localToolRounds(searches: number): number {
+    return searches + 2;
+}
 export const LOCAL_INVALID_TOOL_CALLS = 2;
 
 /**
@@ -2175,7 +2216,7 @@ export const LOCAL_INVALID_TOOL_CALLS = 2;
  * like. Thinking off (reasoning.enabled false) is asked as reasoning_effort "none" (Ollama) and chat_template_kwargs
  * enable_thinking false (llama.cpp, vLLM); a thinking block left in the text is removed. Web search (allowWebSearch and
  * the entry's searchUrl): the model is given the tool web_search, and each call is answered from SearXNG
- * (local-web-search.ts), at most LOCAL_WEB_SEARCH_MAX_SEARCHES per answer; the sources are added under the answer as the
+ * (local-web-search.ts), at most the answer's webSearchLimit (T210; 4 when not given); the sources are added under the answer as the
  * providers' searches add them. The text of a round is handed on (onText) when the round ends, as a round that turns out
  * to call the tool is not speech.
  * v0.8.15.163: without the entry's searchUrl, the Brave Search API answers the calls when this
@@ -2196,11 +2237,14 @@ export class LocalModel extends LLMModel {
     readonly fetchImpl: typeof fetch;
     /** v0.8.15.158: the models.json id whose size estimate this model's counts calibrate (token-calibration.ts). */
     readonly calibrationId?: string;
+    /** T210 (R15): the entry's contextWindowTokens (none: counted as every input budget counts it), which a search's results are fitted to. */
+    readonly contextWindowTokens?: number;
 
-    constructor(id: string, maxTokens: number, baseUrl: string, options: { searchUrl?: string; searchKey?: () => string | null; temperature?: number; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; calibrationId?: string; provider?: ApiKeyProvider } = {}) {
+    constructor(id: string, maxTokens: number, baseUrl: string, options: { searchUrl?: string; searchKey?: () => string | null; temperature?: number; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; calibrationId?: string; provider?: ApiKeyProvider; contextWindowTokens?: number } = {}) {
         const provider = options.provider ?? (new.target as typeof LocalModel).SERVED_PROVIDER; // v0.8.19.219; T171: an AI service of CHAT_SERVICES says its own
         super(provider, id, maxTokens);
         this.calibrationId = options.calibrationId;
+        this.contextWindowTokens = options.contextWindowTokens; // T210
         validateModelGenerationParameters({ provider, apiModel: id, reasoning: options.reasoning, temperature: options.temperature });
         this.baseUrl = baseUrl.replace(/\/+$/u, "");
         this.searchUrl = options.searchUrl;
@@ -2265,40 +2309,98 @@ export class LocalModel extends LLMModel {
     /**
      * v0.8.19.209 (from streamText): a round that called the tool. The round's text and its calls go into the conversation, and
      * each call is answered there: a search's results (its sources kept), or why there are none (no query, an unknown tool, the
-     * limit of this answer, a search that failed). Returns the searches made so far and the wrong calls of this round.
+     * limit of this answer, a context with no room for more results (T210), a search that failed). Returns the searches made so
+     * far, the wrong calls of this round, and whether the context is full.
+     * T216 (A95-03): the round's reasoning goes with its message before the calls are answered, so that the results are fitted beside it.
      */
-    private async answerToolCalls(toolCalls: LocalToolCall[], turn: { messages: LocalChatMessage[]; sources: Map<string, string>; round: number; roundText: string; searches: number; searchName: string; braveKey: string | null }, options: StreamTextOptions): Promise<{ searches: number; invalid: number }> {
-        const { messages, sources } = turn;
-        let searches = turn.searches, invalidCalls = 0;
+    private async answerToolCalls(toolCalls: LocalToolCall[], turn: LocalToolTurn, options: StreamTextOptions): Promise<{ searches: number; invalid: number; full: boolean }> {
+        const { messages } = turn;
+        let searches = turn.searches, invalidCalls = 0, full = turn.full;
         messages.push({ role: "assistant", content: turn.roundText, tool_calls: toolCalls.map((call, index) => ({ id: call.id || `call_${turn.round}_${index}`, type: "function" as const, function: { name: call.name, arguments: call.arguments || "{}" } })) });
+        this.keepRoundReasoning(messages, turn.roundReasoning); // T172; T216: before the results are fitted
         for (const [index, call] of toolCalls.entries()) {
             const id = call.id || `call_${turn.round}_${index}`;
             const query = call.name === "web_search" ? searchQueryOf(call.arguments) : null;
             let content: string;
             if (!query) { invalidCalls++; content = searchToolContent("", { error: call.name === "web_search" ? "no query was given" : `there is no tool ${call.name}` }); }
-            else if (searches >= LOCAL_WEB_SEARCH_MAX_SEARCHES) content = searchToolContent(query, { error: "the search limit of this answer was reached; answer with what you have" });
-            else {
-                searches++;
-                console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search requested (local ${this.id}, ${turn.searchName})`);
-                try {
-                    const results = this.searchUrl ? await searchSearxng(this.searchUrl, query, { signal: options.signal })
-                        : await searchBrave(turn.braveKey!, query, { signal: options.signal, fetchImpl: this.fetchImpl });
-                    options.onActivity?.();
-                    for (const result of results) if (!sources.has(result.url) && sources.size < 32) sources.set(result.url, result.title);
-                    content = searchToolContent(query, { results });
-                    console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search completed (local ${this.id}, ${results.length} results)`);
-                } catch (error) {
-                    if (isAbort(error) && options.signal?.aborted) throw error;
-                    const reason = error instanceof Error ? error.message : String(error);
-                    console.warn(`[WebSearch] ${options.logLabel ?? "Local"}: search failed (local ${this.id}): ${reason}`);
-                    content = searchToolContent(query, { error: `the search failed: ${reason}` });
-                }
-            }
+            else if (searches >= turn.limit) content = searchToolContent(query, { error: "the search limit of this answer was reached; answer with what you have" });
+            else if (full) content = searchToolContent(query, { error: LOCAL_CONTEXT_FULL }); // T210
+            else { const found = await this.fittedSearch(query, turn, options); searches += found.searched ? 1 : 0; full = found.full; content = found.content; }
             messages.push({ role: "tool", tool_call_id: id, content });
         }
-        return { searches, invalid: invalidCalls };
+        return { searches, invalid: invalidCalls, full };
     }
-    /** T172 (from streamText): the reasoning of a round that called the tool goes with that round's message, for a service that wants it back. */
+    /** T210 (R15): what this model's context leaves for a request beside its answer (token-calibration.ts contextInputRoom, as the input budgets count it). */
+    private contextRoom(): number {
+        return contextInputRoom({ id: this.calibrationId ?? this.id, provider: this.provider, contextWindowTokens: this.contextWindowTokens }, this.maxTokens);
+    }
+    /**
+     * T210 (R15): how one search's results are fitted (prompt-fit.ts itemsForCall): beside the conversation so far and the tool, in
+     * what the context leaves; measured with the note that the context is full, so that a cut answer fits too.
+     */
+    private searchResultsCall(messages: readonly LocalChatMessage[], query: string): CallOfItems<LocalSearchResult> & { budget: number } {
+        return {
+            budget: this.contextRoom(),
+            system: localRequestText(messages, true),
+            input: (taken) => searchToolContent(query, { results: taken, note: LOCAL_CONTEXT_FULL }),
+            most: LOCAL_WEB_SEARCH_RESULTS,
+            beginning: (item, chars) => ({ ...item, snippet: beginningOf(item.snippet, chars) }),
+        };
+    }
+    /**
+     * T210 (R15: a request never grows past the model's context, and the conversation goes on): one search of the answer. It is not
+     * made when not even an answer without results fits beside the conversation so far; else as many of its results as fit are
+     * given (their sources kept). When some or all do not fit, the tool's answer says that the context is full, and no more
+     * searches are offered in this answer: the model answers with what it has.
+     * T216 (A95-03): a single result given with its text cut is told so too (itemsForCall gives it as a new item: beginning).
+     */
+    private async fittedSearch(query: string, turn: LocalToolTurn, options: StreamTextOptions): Promise<{ content: string; searched: boolean; full: boolean }> {
+        const call = this.searchResultsCall(turn.messages, query);
+        const contextFull = { content: searchToolContent(query, { error: LOCAL_CONTEXT_FULL }), full: true };
+        if (promptRoom(call.budget, call.system, call.input([])) < 0) return { ...contextFull, searched: false };
+        const found = await this.searchedResults(query, turn, options);
+        if (typeof found === "string") return { content: found, searched: true, full: false };
+        const kept = itemsForCall(found, call);
+        if (kept === null) return { ...contextFull, searched: true };
+        keepSources(turn.sources, kept);
+        const full = kept.length < found.length || kept[0] !== found[0];
+        return { content: searchToolContent(query, { results: kept, ...(full ? { note: LOCAL_CONTEXT_FULL } : {}) }), searched: true, full };
+    }
+    /**
+     * T210 (from answerToolCalls, R24: it was 20; then from searchedContent, so that its results are fitted): one search of the
+     * answer: its results, or the tool's answer saying why there are none (a search that failed). A call given up is not answered
+     * as a failed search.
+     */
+    private async searchedResults(query: string, turn: LocalToolTurn, options: StreamTextOptions): Promise<LocalSearchResult[] | string> {
+        console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search requested (local ${this.id}, ${turn.searchName})`);
+        try {
+            const results = this.searchUrl ? await searchSearxng(this.searchUrl, query, { signal: options.signal })
+                : await searchBrave(turn.braveKey!, query, { signal: options.signal, fetchImpl: this.fetchImpl });
+            options.onActivity?.();
+            console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search completed (local ${this.id}, ${results.length} results)`);
+            return results;
+        } catch (error) {
+            if (isAbort(error) && options.signal?.aborted) throw error;
+            const reason = error instanceof Error ? error.message : String(error);
+            console.warn(`[WebSearch] ${options.logLabel ?? "Local"}: search failed (local ${this.id}): ${reason}`);
+            return searchToolContent(query, { error: `the search failed: ${reason}` });
+        }
+    }
+    /**
+     * T216 (A95-03, R15: the request sent never grows past the model's context, and the conversation goes on): before each request,
+     * the conversation is measured in what the context leaves (contextRoom). Every round's request was measured before it was sent,
+     * so only the last round that called the tool can be too large (its reasoning and its calls, with the answers given without
+     * results: when the context had no room for them); it is taken out whole (a service that wants a round's reasoning back refuses
+     * the round without it), with the sources of its results (only what is given is listed under the answer), and no more searches
+     * are offered. Nor when the tool does not fit beside the conversation. Returns whether no more search results fit (full).
+     */
+    private fullAfterFitting(messages: LocalChatMessage[], sources: Map<string, string>, searching: boolean, full: boolean): boolean {
+        const room = this.contextRoom();
+        const lastRound = messages.map((message) => "tool_calls" in message).lastIndexOf(true);
+        if (lastRound >= 0 && promptRoom(room, localRequestText(messages, false)) < 0) { messages.splice(lastRound); keepSourcesGiven(sources, messages); return true; }
+        return full || (searching && promptRoom(room, localRequestText(messages, true)) < 0);
+    }
+    /** T172 (from streamText; T216: from answerToolCalls, before the results are fitted): the reasoning of a round that called the tool goes with that round's message, for a service that wants it back. */
     private keepRoundReasoning(messages: LocalChatMessage[], reasoning: string): void {
         if (!this.passesReasoningBack || !reasoning) return;
         const turn = [...messages].reverse().find((message) => message.role === "assistant" && "tool_calls" in message);
@@ -2333,10 +2435,12 @@ export class LocalModel extends LLMModel {
         const braveKey = this.braveKeyFor(options);
         const searching = options.allowWebSearch === true && (Boolean(this.searchUrl) || Boolean(braveKey));
         const searchName = this.searchUrl ? "SearXNG" : "Brave Search";
+        const limit = webSearchLimitOf(options); // T210
         const messages = this.requestMessages(options);
         const sources = new Map<string, string>();
         let searches = 0;
         let invalidCalls = 0;
+        let full = false; // T210 (R15): no more search results fit in the model's context
         const usage: LocalUsageTotals = { seen: false, input: 0, output: 0 };
         const routing = { ...this.routingFields(options), ...this.cacheFields(options) }; // v0.8.15.160; v0.8.19.219: routingFields; T73: cacheFields
         const diagnostic: LocalCallDiagnostic = { requestBody: "", rawResponse: "" };
@@ -2344,9 +2448,10 @@ export class LocalModel extends LLMModel {
             for (let round = 0; ; round++) {
                 // v0.8.15.156 (SA155-01 / ML155-02 of the reviews of v0.8.15.155): the tool is offered for a bounded number of
                 // rounds, not only of searches: a model that keeps calling it wrongly (no query, an unknown tool) never
-                // searched, so it was offered the tool again and again. After LOCAL_TOOL_ROUNDS rounds, or two wrong calls,
-                // the next round has no tool and the model answers with what it has.
-                const offerTool = searching && searches < LOCAL_WEB_SEARCH_MAX_SEARCHES && round < LOCAL_TOOL_ROUNDS && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
+                // searched, so it was offered the tool again and again. After localToolRounds(limit) rounds, or two wrong calls,
+                // the next round has no tool and the model answers with what it has. T210: nor once the context is full.
+                full = this.fullAfterFitting(messages, sources, searching, full); // T216 (R15)
+                const offerTool = searching && !full && searches < limit && round < localToolRounds(limit) && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
                 diagnostic.requestBody = JSON.stringify(this.requestBody(messages, offerTool, routing));
                 const reader = await this.openStream(endpoint, key, diagnostic, options);
                 const { text: roundText, reasoning: roundReasoning, finishReason, input: roundInput, calls } = await this.readRound(reader, diagnostic, usage, options);
@@ -2354,10 +2459,10 @@ export class LocalModel extends LLMModel {
                 const toolCalls = [...calls.values()].filter((call) => call.name);
                 if (toolCalls.length && offerTool) {
                     // A round that calls the tool: its text is not speech; each call is answered and the model goes on.
-                    const answered = await this.answerToolCalls(toolCalls, { messages, sources, round, roundText, searches, searchName, braveKey }, options);
+                    const answered = await this.answerToolCalls(toolCalls, { messages, sources, round, roundText, roundReasoning, searches, limit, full, searchName, braveKey }, options);
                     searches = answered.searches;
+                    full = answered.full;
                     invalidCalls += answered.invalid;
-                    this.keepRoundReasoning(messages, roundReasoning);
                     continue;
                 }
                 const text = this.finalText(roundText, finishReason, sources);
@@ -2448,7 +2553,7 @@ export class LocalModel extends LLMModel {
      */
     private calibrateRound(messages: LocalChatMessage[], roundInput: number | null): void {
         if (this.calibrationId && roundInput !== null) {
-            recordTokenUsage(this.calibrationId, estimateInputTokens(messages.map((message) => (typeof message.content === "string" ? message.content : message.content.map((part) => part.type === "text" ? part.text : "").join("")) + ("tool_calls" in message ? JSON.stringify(message.tool_calls) : "")).join("\n\n")), roundInput);
+            recordTokenUsage(this.calibrationId, estimateInputTokens(localMessagesText(messages)), roundInput);
         }
     }
     /**
@@ -2562,7 +2667,7 @@ export class ChatServiceModel extends RouterModel {
     protected override readonly serverName: string;
     protected override readonly passesReasoningBack = true; // T172
 
-    constructor(provider: ApiKeyProvider, id: string, maxTokens: number, options: { searchKey?: () => string | null; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch } = {}) {
+    constructor(provider: ApiKeyProvider, id: string, maxTokens: number, options: { searchKey?: () => string | null; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; contextWindowTokens?: number } = {}) {
         const service = CHAT_SERVICES[provider];
         if (!service) throw new Error(`Provider ${provider} is not an AI service answering as Chat Completions.`);
         super(id, maxTokens, service.baseUrl, { ...options, provider });

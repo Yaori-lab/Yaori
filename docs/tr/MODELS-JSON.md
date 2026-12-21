@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.4.1
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.5.3
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -469,7 +469,7 @@ Bunların dışındaki her değer (`none`, `xhigh`, `max` ya da desteklenmediği
 
 - konuşma modeli de yerel LLM olabilir, Web araması da yerel LLM ile yapılabilir. OpenAI'ın Chat Completions'ı gibi yanıt veren bir sunucu (Ollama, llama.cpp sunucusu, vLLM ve benzerleri) bir Karakterin AI modeli olur.
 - `baseUrl`: sunucunun /v1 URL'si (Ollama: `http://<address of that PC>:11434/v1`). Yazılmazsa model kayıtlı olmaz ve çağrı yapılmadan atlanır (API anahtarı olmayan bir model gibi). Karakterin “Düzenle” ekranı ve Akane Chat ayarlarındaki varsayılan AI modeli onu “(URL ayarlanmadı)” ile gösterir: seçin, ardından URL'yi [Gelişmiş ayarlar] bölümüne girin.
-- `searchUrl`: Web araması için SearXNG URL'si (`http://<address of that PC>:8888`). Yerel LLM, arayacak bir yeri olduğunda `web_search` arama aracını alır; onu çağırdığında Karakter arama yapar ve sonuçları döndürür (yanıt başına en fazla 4 arama, ilk 5 sonuç; kaynaklar yanıttan sonra). Aranan yer: `searchUrl` içindeki SearXNG ya da o yoksa Karakterin “Brave Search (Web araması)” API anahtarıyla (`BRAVE_SEARCH_API_KEY`) Brave Search API. İkisi de yoksa arama yapılmaz. `setup-searxng` SearXNG'yi kurar (json biçimi açık olarak).
+- `searchUrl`: Web araması için SearXNG URL'si (`http://<address of that PC>:8888`). Yerel LLM, arayacak bir yeri olduğunda `web_search` arama aracını alır; onu çağırdığında Karakter arama yapar ve sonuçları döndürür (varsayılan olarak yanıt başına en fazla 4 arama; Karakterin “Biliş / bellek” bölümündeki “Konuşma başına arama sayısı” bunu 1 ile 20 arasında değiştirir; daha fazla sonuç modelin bağlamına (`contextWindowTokens`) sığmayacaksa arama orada durur ve bulduklarıyla yanıt verir; ilk 5 sonuç; kaynaklar yanıttan sonra). Aranan yer: `searchUrl` içindeki SearXNG ya da o yoksa Karakterin “Brave Search (Web araması)” API anahtarıyla (`BRAVE_SEARCH_API_KEY`) Brave Search API. İkisi de yoksa arama yapılmaz. `setup-searxng` SearXNG'yi kurar (json biçimi açık olarak).
 - `apiKeyEnv`: isteğe bağlıdır, yalnızca anahtar isteyen bir sunucu için (yazılmazsa `LOCAL_LLM_API_KEY` aranır ve anahtarsız da çağrılır).
 - `reasoning`: yalnızca `enabled`. `false` düşünmeyi kapatır (`reasoning_effort: "none"` ve `chat_template_kwargs.enable_thinking: false` gönderilir). `effort` hatadır. `temperature` 0 ile 2 arası; `verbosity` hatadır.
 - İki tane hazır gelir (ikisi de kayıtlı değildir): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) ve `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Her biri kendi Aux modelidir; `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false'tur ve `fallback` diğer modeller gibi her sağlayıcıyı içerir (anahtarı olmayan atlanır; buluta gitmemesi için yedek modelleri [Gelişmiş ayarlar] içinden kaldırın).

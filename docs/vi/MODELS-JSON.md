@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.4.1
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.5.3
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -469,7 +469,7 @@ Không có trường `thinkingLevel` (đó là lỗi). Hãy dùng `reasoning.eff
 
 - mô hình lời nói cũng có thể là LLM cục bộ, và tìm kiếm Web cũng có thể dùng LLM cục bộ. Máy chủ trả lời theo kiểu Chat Completions của OpenAI (Ollama, máy chủ của llama.cpp, vLLM và tương tự) có thể làm mô hình AI của nhân vật.
 - `baseUrl`: URL /v1 của máy chủ (Ollama: `http://<address of that PC>:11434/v1`). Không có thì mô hình chưa được đăng ký và bị bỏ qua mà không gọi (như mô hình không có khóa API). Màn hình “Sửa” nhân vật và mô hình AI mặc định trong cài đặt của Akane Chat hiển thị nó kèm “(chưa đặt URL)”: hãy chọn nó, rồi nhập URL trong [Cài đặt chi tiết].
-- `searchUrl`: URL của SearXNG cho tìm kiếm Web (`http://<address of that PC>:8888`). LLM cục bộ được cấp công cụ tìm kiếm `web_search` khi có nơi để tìm; khi nó gọi công cụ này, nhân vật thực hiện tìm kiếm và trả kết quả (tối đa 4 lần tìm mỗi câu trả lời, 5 kết quả đầu; nguồn ở sau câu trả lời). Nơi tìm: SearXNG của `searchUrl`, hoặc nếu không có thì Brave Search API với khóa API “Brave Search (tìm kiếm Web)” của nhân vật (`BRAVE_SEARCH_API_KEY`). Không có cả hai thì không tìm. `setup-searxng` cài SearXNG (bật định dạng json).
+- `searchUrl`: URL của SearXNG cho tìm kiếm Web (`http://<address of that PC>:8888`). LLM cục bộ được cấp công cụ tìm kiếm `web_search` khi có nơi để tìm; khi nó gọi công cụ này, nhân vật thực hiện tìm kiếm và trả kết quả (mặc định tối đa 4 lần tìm mỗi câu trả lời, có thể đổi thành 1 đến 20 ở “Số lần tìm kiếm mỗi lượt nói” trong “Nhận thức · Ký ức” của nhân vật; khi kết quả thêm không còn vừa ngữ cảnh của mô hình (`contextWindowTokens`), việc tìm kiếm dừng ở đó và nhân vật trả lời bằng những gì đã tìm được; 5 kết quả đầu; nguồn ở sau câu trả lời). Nơi tìm: SearXNG của `searchUrl`, hoặc nếu không có thì Brave Search API với khóa API “Brave Search (tìm kiếm Web)” của nhân vật (`BRAVE_SEARCH_API_KEY`). Không có cả hai thì không tìm. `setup-searxng` cài SearXNG (bật định dạng json).
 - `apiKeyEnv`: không bắt buộc, chỉ dành cho máy chủ yêu cầu khóa (không có thì tìm `LOCAL_LLM_API_KEY`, và cũng gọi khi không có khóa).
 - `reasoning`: chỉ `enabled`. `false` tắt suy nghĩ (gửi `reasoning_effort: "none"` và `chat_template_kwargs.enable_thinking: false`). `effort` là lỗi. `temperature` từ 0 đến 2; `verbosity` là lỗi.
 - Kèm sẵn hai mô hình (cả hai chưa đăng ký): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) và `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Mỗi mô hình là mô hình Aux của chính nó, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false, và `fallback` gồm mọi nhà cung cấp như các mô hình khác (mô hình không có khóa bị bỏ qua; xóa mô hình dự phòng trong [Cài đặt chi tiết] để không đi lên đám mây).

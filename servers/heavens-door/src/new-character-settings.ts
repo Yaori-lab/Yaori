@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { valuesField } from "./character-card.ts"; // v0.8.19.227
 import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
-import { newCharacterCognitionDefaults, normalizeCognitionOverrides, type CognitionOverrides } from "./cognition.ts";
+import { newCharacterCognitionDefaults, normalizeCognitionOverrides, webSearchLimitOffer, type CognitionOverrides } from "./cognition.ts";
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { embeddingSummaryFor, type EmbeddingUsable } from "./embedding-choice.ts";
 import { settingsDefaultModel } from "./custom-model-files.ts";
@@ -113,7 +113,9 @@ export type ModelOption = { id: string; label: string; provider: string; apiKeyE
     /** v0.8.19.50: the price the pull-down shows (models.json). */
     pricing?: ModelPricing;
     /** v0.8.15.175: a local LLM only: false while IC-Source's entry has no server URL (the form offers it as "(URL not set)"; the URL typed in its [Detailed settings] goes with the creation). */
-    registered?: boolean };
+    registered?: boolean;
+    /** T210: the default and the range of the searches of one utterance, for a model that takes the card's number (cognition.ts webSearchLimitOffer). */
+    webSearchLimitDefault?: number; webSearchLimitMin?: number; webSearchLimitMax?: number };
 export const RAG_SHARE = 0.3;
 export type NewCharacterOptions = {
     models: ModelOption[];
@@ -187,6 +189,7 @@ export function newCharacterOptions(paths: SettingsPaths, env: Readonly<Record<s
         ...(model.provider === "local" ? { registered: localModelRegistered(model) } : {}),
         ...(model.auxModel ? { auxModel: model.auxModel } : {}), auxRoute: route(model.auxModel),
         ragLimitTokens: Math.floor(RAG_SHARE * (typeof model.contextWindowTokens === "number" ? model.contextWindowTokens : 65536)),
+        ...webSearchLimitOffer(model.provider), // T210: the form offers the searches of one utterance for it
     }));
     const reproductiveLifecycle = reproductiveLifecycleEnabled(paths);
     // v0.8.13.27: the default AI model chosen in Akane Chat's settings (written into IC-Source's config/settings.json)

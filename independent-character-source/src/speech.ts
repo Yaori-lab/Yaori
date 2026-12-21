@@ -82,6 +82,8 @@ interface SpeechIntentGiven {
     reminders: ScheduleReminder[]; wake: SpeechWake; externalSchedule: { document: ScheduleView; timeZone: string } | null;
     knownPeople: KnownPerson[] | null; cyberizationRequest: CyberizationRequestChoice | null; selfContinuation: SelfContinuationContext | undefined;
 }
+/** T54 (from Speech.handle): a wake taken up: what woke the Character, and whether something of its own (a reminder, a late recall, a finished action) did */
+interface FreshWake extends Pick<SpeechIntentGiven, "reminders" | "wake" | "externalSchedule"> { ownStimulus: boolean }
 /** v0.8.19.96 (from Speech.handle): right after its one utterance as the last word, the Character may go on (what it said) */
 function selfContinuationOf(stimulus: SpeechStimulus, state: SpeechTraffic): SelfContinuationContext | undefined {
     const latest = stimulus.history.at(-1);
@@ -229,12 +231,22 @@ export class Speech {
      * One wake of the Character in a chat: whether it answers directly, or its Speech Intent decides whether and where to
      * speak, and what follows from that decision. v0.8.19.96 (the next ten most complex functions to 20 or
      * less, by meaning; this was 106): its parts are methods and functions of their own, called in the order of before.
+     * T54 (0.9.5.1; this was 20): whether the wake is taken up (freshWake), then the answer (answerWake, decideAndAct).
      */
     async handle(stimulus: SpeechStimulus): Promise<void> {
         if (this.outOfChat(stimulus)) return;
         // Recognition was already recorded at the committed-message boundary. A coalesced
         // or stale lane snapshot must never rewind that cursor or reset the counter twice.
         const revisions = this.revisionsOf(stimulus.characterId);
+        const fresh = await this.freshWake(stimulus, revisions);
+        if (fresh) await this.answerWake(stimulus, fresh, revisions);
+    }
+    /**
+     * T54 (from handle, by role): what woke the Character in this chat, or undefined when the wake is not taken up: the chat
+     * is not one Akane Chat has given it, it left the chat meanwhile, or this revision of the chat was already handled and
+     * nothing of its own (a reminder, a late recall, a finished action) woke it. Marks the revision as handled.
+     */
+    private async freshWake(stimulus: SpeechStimulus, revisions: Map<string, string | undefined>): Promise<FreshWake | undefined> {
         const externalChat = this.hooks.externalChat?.(stimulus.chatId) ?? false;
         // A Character always runs with Akane Chat: a chat Akane Chat has not given it (one no longer synced) is not
         // spoken in, because what is said there would be seen by nobody.
@@ -248,6 +260,14 @@ export class Speech {
         const ownStimulus = reminders.length > 0 || wake.lateRecall || wake.actionCompletion;
         if (!ownStimulus && revisions.has(stimulus.chatId) && revisions.get(stimulus.chatId) === revision) return;
         revisions.set(stimulus.chatId, revision);
+        return { reminders, wake, externalSchedule, ownStimulus };
+    }
+    /**
+     * T54 (from handle, by role): the Character answers a wake taken up: within its character-wide allowance, it replies
+     * directly, or its Speech Intent decides.
+     */
+    private async answerWake(stimulus: SpeechStimulus, fresh: FreshWake, revisions: Map<string, string | undefined>): Promise<void> {
+        const { reminders, wake, externalSchedule, ownStimulus } = fresh;
         const state = await this.state(stimulus.characterId);
         if (ownStimulus) await this.mutate(stimulus.characterId, (traffic) => {
             if (traffic.consecutiveSelfSpeechCount === 0) return false;
@@ -262,8 +282,14 @@ export class Speech {
             await this.replyDirectly(stimulus, state, externalSchedule, cyberizationRequest, revisions);
             return;
         }
+        await this.decideAndAct(stimulus, state, { reminders, wake, externalSchedule, cyberizationRequest, selfContinuation }, revisions);
+    }
+    /** T54 (from handle, by role): the Speech Intent decides; its reminders and schedule plan are applied, the decision is accounted for, and acted on */
+    private async decideAndAct(stimulus: SpeechStimulus, state: SpeechTraffic, given: Omit<SpeechIntentGiven, "knownPeople">,
+        revisions: Map<string, string | undefined>): Promise<void> {
+        const { reminders, wake, externalSchedule } = given;
         const knownPeople = this.hooks.createChat && this.hooks.knownPeople ? this.hooks.knownPeople(stimulus.characterId) : null;
-        const decision = await this.decideIntent(stimulus, { reminders, wake, externalSchedule, knownPeople, cyberizationRequest, selfContinuation });
+        const decision = await this.decideIntent(stimulus, { ...given, knownPeople });
         await this.receiveReminders(stimulus, reminders, decision);
         await this.applySchedulePlan(stimulus, decision);
         console.log(`[SpeechIntent] ${stimulus.characterId}: ${decision.action}${decision.targetChatId ? " -> " + decision.targetChatId : ""}`);

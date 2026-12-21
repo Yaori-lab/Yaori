@@ -6,7 +6,7 @@ import { cropImage } from "../image-crop.js";
 import { createServerWatch } from "./server-watch.js";
 import { installConsultModels } from "../consult-models.js"; // v0.8.19.130: Deliberation partners when it is added too
 import { installLocalAiModels } from "../local-ai-models.js"; // v0.8.19.152: the window of the local AI models from [Detailed settings]
-import { NEW_CHARACTER_COGNITION, alignMemorySwitches, linkMemorySwitches, installAutoBox, setResearchSwitch, fillResearchTemperament, researchTemperamentPayload, setTemperamentHidden, fillRecallAvoidance, recallAvoidancePayload, fillAssociationDepth, associationDepthPayload } from "../auto-mark.js"; // v0.8.19.130: [Auto] of Cognition / Memory / Detailed settings
+import { NEW_CHARACTER_COGNITION, alignMemorySwitches, linkMemorySwitches, installAutoBox, setResearchSwitch, fillResearchTemperament, researchTemperamentPayload, setTemperamentHidden, fillRecallAvoidance, recallAvoidancePayload, fillAssociationDepth, associationDepthPayload, fillWebSearchLimit, showWebSearchLimit, webSearchLimitPayload } from "../auto-mark.js"; // v0.8.19.130: [Auto] of Cognition / Memory / Detailed settings
 import { embeddingLines } from "../model-route.js";
 import { createModelDetailsDialog } from "../model-details.js";
 import { followModelIcons, providerFrom, setUserIconBase } from "../user-icons.js"; // v0.8.19.121: the user's own pictures
@@ -121,7 +121,7 @@ function renderModels(selected = $("#character-model").value) {
     const needsUrl = Boolean(chosen && localModelUnregistered(chosen));
     $("#character-model-availability-message").hidden = !optionsLoaded || (options.models.length > 0 && !needsUrl);
     $("#character-model-availability-message").textContent = !options.models.length ? t("character.noAvailableModels") : needsUrl ? t("character.localModelUrl") : "";
-    renderModelRoute(); fitRagToModel();
+    renderModelRoute(); fitRagToModel(); updateWebSearchLimit(); // T210
 }
 // v0.8.15.171: the image-generation model (IC-Source's models.json imageModels). v0.8.15.175: chosen in the AI model's
 // [Detailed settings] (the row after the Embedding model). v0.8.15.176 (cloud and local image models from every Details; a test
@@ -150,8 +150,12 @@ function detailsSectionRequest(url, options = {}) {
 function routeText(ids) {
     return ids.map((id) => { const model = options.routeModels.find((item) => item.id === id) ?? options.models.find((item) => item.id === id); return model ? modelLabel(model) : id; }).join(" → ");
 }
+/** The chosen AI model's entry of the options (what the server tells of it), or undefined. */
+function chosenModel() { return options.models.find((item) => item.id === $("#character-model").value); }
+/** T210: the searches of one utterance, shown for the chosen model while Web search is on (auto-mark.js). */
+function updateWebSearchLimit() { showWebSearchLimit(document, chosenModel()); }
 function renderModelRoute() {
-    const model = options.models.find((item) => item.id === $("#character-model").value);
+    const model = chosenModel();
     // v0.8.15.18: each line on its own; the Embedding model and the API key are always shown (model-route.js).
     $("#character-model-route").hidden = !model?.route?.length;
     $("#character-model-route").textContent = model?.route?.length ? t("character.fallbackOrder", { route: routeText(model.route) }) : "";
@@ -177,7 +181,7 @@ function estimateTokens(text) {
     for (const c of text) { if (c.codePointAt(0) < 128) ascii++; else other++; }
     return Math.ceil(ascii / 3 + other * 1.5);
 }
-const ragLimitTokens = () => options.models.find((model) => model.id === $("#character-model").value)?.ragLimitTokens ?? Math.floor(0.3 * 65536);
+const ragLimitTokens = () => chosenModel()?.ragLimitTokens ?? Math.floor(0.3 * 65536);
 const ragAlwaysTokens = (except = null) => ragDocuments.filter((doc) => doc.mode === "always" && doc !== except).reduce((sum, doc) => sum + doc.tokens, 0);
 function ragShowMessage(text, error = false) { const box = $("#character-rag-message"); box.hidden = !text; box.textContent = text || ""; box.classList.toggle("error", Boolean(error)); }
 function renderRag() {
@@ -277,6 +281,7 @@ function updateCognitionVisibility() {
     const allDayResearch = type === "synthetic";
     // v0.8.10.21: one title, then the start / end inputs side by side; Synthetic researches all day (no hours).
     for (const id of ["#character-research-hours-title", "#character-research-start-time", "#character-research-end-time"]) $(id).hidden = ai || allDayResearch;
+    updateWebSearchLimit(); // T210
     $("#character-research-all-day-note").hidden = ai || !allDayResearch;
     $("#character-research-start-time").disabled = ai || allDayResearch; $("#character-research-end-time").disabled = ai || allDayResearch;
 }
@@ -286,6 +291,7 @@ function setCognition(cognition = NEW_CHARACTER_COGNITION, webSearch = true) {
     setResearchFields(c);
     fillRecallAvoidance(document, c, sexValue()); // v0.8.19.231
     fillAssociationDepth(document, c); // v0.8.19.233
+    fillWebSearchLimit(document, c, chosenModel()); // T210
     $("#character-live-messages").value = String(c.liveMessages ?? (sexValue() === "ai" ? 64 : 24));
     $("#character-episodic-memory").checked = c.episodicMemory ?? true; $("#character-long-memory").checked = c.longTermMemory ?? true;
     $("#character-jsonl-direct").checked = c.jsonlDirectAccess ?? false;
@@ -309,11 +315,12 @@ function setResearchFields(c) {
 function cognitionPayload() {
     const type = sexValue(), webSearch = $("#character-web-search").checked, liveMessages = Number($("#character-live-messages").value);
     if (!Number.isInteger(liveMessages) || liveMessages < 0 || liveMessages > 64) throw new Error(t("error.liveMessages"));
+    const searchModel = chosenModel(), webSearchLimit = webSearchLimitPayload(document, searchModel, t("error.webSearchLimit", { min: searchModel?.webSearchLimitMin, max: searchModel?.webSearchLimitMax })); // T210
     // v0.8.15.168: groupDirectReply is OFF by default, so only ON is written (for an AI too). v0.8.18.10: unchecked = the speaking model decides.
     const groupDirectReply = $("#character-group-aux-decides").checked ? {} : { groupDirectReply: true };
-    if (type === "ai") return { cognition: { ...(liveMessages === 64 ? {} : { liveMessages }), ...($("#character-jsonl-direct").checked ? { jsonlDirectAccess: true } : {}), ...groupDirectReply, ...consultModels.payload() }, webSearch }; // v0.8.19.130: consultModels
+    if (type === "ai") return { cognition: { ...(liveMessages === 64 ? {} : { liveMessages }), ...($("#character-jsonl-direct").checked ? { jsonlDirectAccess: true } : {}), ...webSearchLimit, ...groupDirectReply, ...consultModels.payload() }, webSearch }; // v0.8.19.130: consultModels
     const activeChunks = formActiveChunks(type);
-    const cognition = { ...researchCognition(type), ...memoryCognition(activeChunks, liveMessages), ...recallAvoidancePayload(document, type, t("error.recallAvoidance")), ...associationDepthPayload(document, t("error.associationDepth")) }; // v0.8.19.231, v0.8.19.233
+    const cognition = { ...researchCognition(type), ...memoryCognition(activeChunks, liveMessages), ...recallAvoidancePayload(document, type, t("error.recallAvoidance")), ...associationDepthPayload(document, t("error.associationDepth")), ...webSearchLimit }; // v0.8.19.231, v0.8.19.233, T210
     Object.assign(cognition, groupDirectReply, consultModels.payload()); // v0.8.19.130: consultModels
     return { cognition, webSearch };
 }
@@ -360,7 +367,7 @@ function memoryCognition(activeChunks, liveMessages) {
 function confirmResearchWebSearch() {
     if (sexValue() === "ai" || !$("#character-research-enabled").checked || $("#character-web-search").checked) return true;
     if (!confirm(t("confirm.enableWebSearchForResearch"))) { $("#character-research-enabled").checked = false; updateCognitionVisibility(); return false; }
-    $("#character-web-search").checked = true; return true;
+    $("#character-web-search").checked = true; updateWebSearchLimit(); return true;
 }
 
 /**
@@ -622,6 +629,7 @@ $("#card-file").addEventListener("change", async () => {
 });
 $("#character-sex").addEventListener("change", syncType);
 $("#character-model").addEventListener("change", () => { renderModelRoute(); fitRagToModel(); refreshCardBudget(); });
+for (const input of [$("#character-model"), $("#character-web-search")]) input.addEventListener("change", updateWebSearchLimit); // T210
 // v0.8.15.156 (a Character Card that alone does not fit the LLM gets a warning with the recommended size when it is edited, based on the chosen AI model's limit and worded as the limit for this AI model): the card's size (personality and description) against the
 // chosen AI model (card-budget.ts), on each change of the texts or the model.
 let cardBudgetTimer = null, cardBudgetRequest = 0;

@@ -248,6 +248,12 @@
                                     <p class="form-note note-keep" data-i18n="character.memoryDecayHint"></p>
                                 </div>
                                 <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked><span data-i18n="character.webSearch"></span></label>
+                                <!-- T210: the searches of one utterance, under Web search: shown while it is checked, for an AI model that takes the number (auto-mark.js; its range from the server). -->
+                                <div id="character-web-search-limit-field" class="field-block" hidden>
+                                    <label for="character-web-search-limit" data-i18n="character.webSearchLimit"></label>
+                                    <p id="character-web-search-limit-note" class="note" data-i18n="character.webSearchLimitHint"></p>
+                                    <input id="character-web-search-limit" type="number" step="1" aria-describedby="character-web-search-limit-note">
+                                </div>
                                 <!-- v0.8.19.130: the AI models it consults (Deliberation partners), chosen when it is added too (consult-models.js, as in
                                      Heaven's Door's editor). Whether its inner talk is shown is set in [Read and write memories] only: that box is never shown here. -->
                                 <div id="character-consult-field" class="field-block">

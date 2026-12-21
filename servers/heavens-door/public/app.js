@@ -11,7 +11,7 @@ import { loadEmbeddingSection } from "./embedding-editor.js";
 import { installVenueEditor } from "./venue-editor.js"; // v0.8.18.10: [Social networks and boards] (the same file as Akane Chat's)
 import { installConsultModels } from "./consult-models.js"; // v0.8.19.115: the AI models it consults in its mind
 import { installLocalAiModels } from "./local-ai-models.js"; // v0.8.19.152: the window of the local AI models from [Detailed settings]
-import { NEW_CHARACTER_COGNITION, linkMemorySwitches, installAutoBox, setResearchSwitch, fillResearchTemperament, researchTemperamentPayload, setTemperamentHidden, fillRecallAvoidance, recallAvoidancePayload, fillAssociationDepth, associationDepthPayload } from "./auto-mark.js"; // v0.8.19.130: [Auto] of Cognition / Memory / Detailed settings
+import { NEW_CHARACTER_COGNITION, linkMemorySwitches, installAutoBox, setResearchSwitch, fillResearchTemperament, researchTemperamentPayload, setTemperamentHidden, fillRecallAvoidance, recallAvoidancePayload, fillAssociationDepth, associationDepthPayload, fillWebSearchLimit, showWebSearchLimit, webSearchLimitPayload, keepSavedWebSearchLimit } from "./auto-mark.js"; // v0.8.19.130: [Auto] of Cognition / Memory / Detailed settings
 import { installConceptMap } from "./concept-map.js"; // v0.8.19.235: the Character's map of concepts (only to look at)
 import { installMemorySettle } from "./memory-settle.js"; // T169: [Settle memories]
 import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Character's views and the mixes of its replies (only to look at)
@@ -65,6 +65,7 @@ const characterAcquiredIdentity = document.querySelector("#character-acquired-id
 // "the Aux model decides whether to speak in a group chat", checked by default (checked = groupDirectReply off).
 const characterGroupAuxDecides = document.querySelector("#character-group-aux-decides");
 const characterWebSearch = document.querySelector("#character-web-search");
+const characterWebSearchLimit = document.querySelector("#character-web-search-limit"); // T210
 const characterPreCyberizationSexField = document.querySelector("#character-pre-cyberization-sex-field");
 const characterTypeLockNote = document.querySelector("#character-type-lock-note");
 const characterTypeHumanNote = document.querySelector("#character-type-human-note");
@@ -450,8 +451,14 @@ function populateCharacterModelOptions(models, selectedModel = "", defaultModelI
 function characterRouteText(ids) {
     return ids.map((id) => { const model = characterRouteModels.find((item) => item.id === id) ?? characterModelOptions.find((item) => item.id === id); return model ? characterModelDisplayLabel(model) : id; }).join(" → ");
 }
+/** T210: the chosen AI model's entry of the list (what the server tells of it), or undefined. */
+function selectedCharacterModelOption() {
+    return characterModelOptions.find((item) => item.id === effectiveCharacterModel());
+}
+/** T210: the searches of one utterance, shown for the chosen model while Web search is on (auto-mark.js). */
+function updateWebSearchLimit() { showWebSearchLimit(document, selectedCharacterModelOption()); }
 function updateCharacterModelRoute() {
-    const model = characterModelOptions.find((item) => item.id === effectiveCharacterModel());
+    const model = selectedCharacterModelOption();
     // v0.8.15.18: each line on its own; the Embedding model and the API key are always shown (model-route.js).
     characterModelRoute.hidden = !model?.route?.length;
     characterModelRoute.textContent = characterModelRoute.hidden ? "" : t("character.fallbackOrder", { route: characterRouteText(model.route) });
@@ -470,6 +477,7 @@ async function refreshCharacterModelOptions(selectedModel = "") {
     characterRouteModels = result.routeModels ?? [];
     characterEmbedding = result.embedding ?? []; // v0.8.15.18
     populateCharacterModelOptions(result.models ?? [], selectedModel, result.defaultModelId ?? "");
+    updateWebSearchLimit(); // T210: the field follows the chosen model
     updateCharacterApiKeyRule();
 }
 /**
@@ -746,6 +754,7 @@ function updateCognitionVisibility() {
     clampNumberInput(characterActiveChunks, characterActiveChunks.min);
     for (const el of [characterActiveChunks, characterEpisodicMemory, characterLongMemory, characterSemanticKnowledge, characterAcquiredIdentity, characterResearchThreshold, characterResearchInterval]) el.disabled = ai;
     updateResearchVisibility(type, ai);
+    updateWebSearchLimit(); // T210
 }
 /** v0.8.19.229 (from updateCognitionVisibility, rule B): autonomous research's fields, shown only while research is on (not for an AI). */
 function updateResearchVisibility(type, ai) {
@@ -816,10 +825,10 @@ function confirmAutonomousResearchWebSearch() {
     const type = document.querySelector("#character-sex").value;
     if (type === "ai" || !characterResearchEnabled.checked || characterWebSearch.checked) return true;
     if (!confirm(t("confirm.enableWebSearchForResearch"))) { characterResearchEnabled.checked = false; updateCognitionVisibility(); return false; }
-    characterWebSearch.checked = true; return true;
+    characterWebSearch.checked = true; updateWebSearchLimit(); return true;
 }
 function cognitionSnapshot() {
-    return { type: document.querySelector("#character-sex").value, activeChunks: characterActiveChunks.value,
+    return { type: document.querySelector("#character-sex").value, activeChunks: characterActiveChunks.value, webSearchLimit: characterWebSearchLimit.value, // T210
         researchThreshold: characterResearchThreshold.value, researchIntervalMinutes: characterResearchInterval.value, researchEnabled: characterResearchEnabled.checked, researchStartTime: characterResearchStartTime.value,
         researchEndTime: characterResearchEndTime.value, liveMessages: characterLiveMessages.value, episodicMemory: characterEpisodicMemory.checked,
         longTermMemory: characterLongMemory.checked, jsonlDirectAccess: characterJsonlDirect.checked, semanticKnowledge: characterSemanticKnowledge.checked,
@@ -828,11 +837,12 @@ function cognitionSnapshot() {
 function characterCognitionPayload() {
     const type = document.querySelector("#character-sex").value; const webSearch = characterWebSearch.checked; const liveMessages = Number(characterLiveMessages.value);
     if (!Number.isInteger(liveMessages) || liveMessages < 0 || liveMessages > 64) throw new Error(t("error.liveMessages"));
+    const searchModel = selectedCharacterModelOption(), webSearchLimit = webSearchLimitPayload(document, searchModel, t("error.webSearchLimit", { min: searchModel?.webSearchLimitMin, max: searchModel?.webSearchLimitMax })); // T210
     // v0.8.15.168: groupDirectReply is OFF by default, so only ON is written (for an AI too).
     const groupDirectReply = characterGroupAuxDecides.checked ? {} : { groupDirectReply: true };
-    if (type === "ai") return { cognition: { ...(liveMessages === 64 ? {} : { liveMessages }), ...(characterJsonlDirect.checked ? { jsonlDirectAccess: true } : {}), ...groupDirectReply, ...consultModels.payload() }, webSearch };
+    if (type === "ai") return { cognition: { ...(liveMessages === 64 ? {} : { liveMessages }), ...(characterJsonlDirect.checked ? { jsonlDirectAccess: true } : {}), ...webSearchLimit, ...groupDirectReply, ...consultModels.payload() }, webSearch };
     const activeChunks = checkedActiveChunks(type);
-    const cognition = { ...characterResearchCognition(type), ...characterMemoryCognition(activeChunks, liveMessages), ...recallAvoidancePayload(document, type, t("error.recallAvoidance")), ...associationDepthPayload(document, t("error.associationDepth")) }; // v0.8.19.231, v0.8.19.233
+    const cognition = { ...characterResearchCognition(type), ...characterMemoryCognition(activeChunks, liveMessages), ...recallAvoidancePayload(document, type, t("error.recallAvoidance")), ...associationDepthPayload(document, t("error.associationDepth")), ...webSearchLimit }; // v0.8.19.231, v0.8.19.233, T210
     Object.assign(cognition, groupDirectReply, consultModels.payload()); // v0.8.19.115: consultModels
     return { cognition, webSearch };
 }
@@ -1146,6 +1156,7 @@ function fillCharacterCognition(character, sex) {
     fillCharacterResearch(cognition, sex);
     fillRecallAvoidance(document, cognition, sex); // v0.8.19.231
     fillAssociationDepth(document, cognition); // v0.8.19.233
+    fillWebSearchLimit(document, cognition, selectedCharacterModelOption()); // T210
     characterEpisodicMemory.checked=cognition.episodicMemory??true;characterLongMemory.checked=cognition.longTermMemory??true;characterLiveMessages.value=String(cognition.liveMessages??(sex==="ai"?64:24));
     characterJsonlDirect.checked=cognition.jsonlDirectAccess??false;characterSemanticKnowledge.checked=cognition.semanticKnowledge??true;characterAcquiredIdentity.checked=cognition.acquiredIdentity??true;characterGroupAuxDecides.checked=cognition.groupDirectReply!==true;consultModels.set(cognition.consultModels);consultModels.setShown(cognition.showInnerTalk);
 }
@@ -1192,9 +1203,14 @@ function characterSentFields(payload) {
     const sent=EDIT_LEVEL==="simple"?{name:payload.name,model:payload.model}:EDIT_LEVEL==="detailed"?Object.fromEntries(Object.entries(payload).filter(([key])=>!["sex","birthDate","preCyberizationSex","reproductive","reproductiveLifecycle"].includes(key))):payload;
     return sent;
 }
-/** v0.8.23.1.3 (from characterForm's submit): the one request, then [Always on], the card's saved texts and its picture */
+/**
+ * v0.8.23.1.3 (from characterForm's submit): the one request, then [Always on], the card's saved texts and its picture.
+ * T216 (A95-02): the card's settings are saved once the one request is answered, so the number of searches kept while its field is
+ * not shown is the saved one from then on, even when [Always on] or the picture then fails.
+ */
 async function putCharacterSettings(originalId, payload, sent, cardChanged) {
     const saved=await apiJson(characterUrl(originalId),{method:"PUT",headers:editSessionHeaders({"content-type":"application/json"}),body:JSON.stringify({character:sent,...(cardChanged?{card:{description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,expectedCardFile:characterCardLoadedFile}}:{})})}); rememberCharacterModelProvider(payload.model);
+    keepSavedWebSearchLimit(document,sent.cognition); // T210; T216: as soon as the card has it
     await saveAlwaysOn(originalId); // v0.8.19.158: [Always on] (Akane Chat)
     if(cardChanged){characterCardSavedDescription=characterCardDescription.value;characterCardSavedPersonality=characterCardPersonality.value;characterCardSavedFirstMes=characterCardFirstMes.value;}
     // v0.8.18.10: a Character Card read in: its picture too (the texts went with the card above)
@@ -1726,6 +1742,7 @@ for (const id of ["female-stage", "male-stage"]) $r(id).addEventListener("change
 document.querySelector("#character-birth-date").addEventListener("input", updateReproductiveVisibility);
 characterResearchEnabled.addEventListener("change",updateCognitionVisibility);
 document.querySelector("#character-model").addEventListener("change",()=>{rememberCharacterModelProvider();updateCharacterApiKeyRule();updateCharacterModelRoute();refreshCharacterCardBudget();});
+for (const input of [document.querySelector("#character-model"), characterWebSearch]) input.addEventListener("change", updateWebSearchLimit); // T210
 // v0.8.19.133: [Compare AI models] on the right of [Detailed settings]: Akane Chat's compare page for this Character (compare.js;
 // the burger menu's [Compare AI models] opens the same), one window per Character.
 document.querySelector("#character-model-compare").addEventListener("click", () => {

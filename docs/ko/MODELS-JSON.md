@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.4.1
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.5.3
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -469,7 +469,7 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 
 - 발화 모델도 로컬 LLM으로, 웹 검색도 로컬 LLM으로 할 수 있습니다. OpenAI의 Chat Completions처럼 응답하는 서버(Ollama, llama.cpp의 서버, vLLM 등)가 캐릭터의 AI 모델이 됩니다.
 - `baseUrl`: 서버의 /v1 URL(Ollama: `http://<address of that PC>:11434/v1`). 없으면 모델이 등록되지 않으며, 호출하지 않고 건너뜁니다(API 키가 없는 모델과 같습니다). 캐릭터의 "편집"과 Akane Chat 설정의 기본 AI 모델에는 "(URL 미설정)"으로 표시됩니다. 그것을 고른 뒤 [고급 설정]에서 URL을 입력하세요.
-- `searchUrl`: 웹 검색용 SearXNG의 URL(`http://<address of that PC>:8888`). 로컬 LLM은 검색할 곳이 있을 때 검색 도구 `web_search`를 받으며, 그것을 호출하면 캐릭터가 검색해서 결과를 돌려줍니다(한 답에 최대 4번 검색, 상위 5건. 출처는 답 뒤에). 검색하는 곳: `searchUrl`의 SearXNG, 없으면 캐릭터의 API 키 "Brave Search(웹 검색)"(`BRAVE_SEARCH_API_KEY`)로 Brave Search API. 둘 다 없으면 검색하지 않습니다. `setup-searxng`이 SearXNG를 설치합니다(json 형식을 켠 상태로).
+- `searchUrl`: 웹 검색용 SearXNG의 URL(`http://<address of that PC>:8888`). 로컬 LLM은 검색할 곳이 있을 때 검색 도구 `web_search`를 받으며, 그것을 호출하면 캐릭터가 검색해서 결과를 돌려줍니다(기본은 한 답에 최대 4번 검색이며, 캐릭터의 "인지·기억"의 "발언당 검색 횟수"에서 1~20으로 바꿀 수 있습니다. 결과가 모델의 문맥(`contextWindowTokens`)에 더 들어가지 않게 되면 거기서 검색을 멈추고 찾은 것으로 답합니다. 상위 5건. 출처는 답 뒤에). 검색하는 곳: `searchUrl`의 SearXNG, 없으면 캐릭터의 API 키 "Brave Search(웹 검색)"(`BRAVE_SEARCH_API_KEY`)로 Brave Search API. 둘 다 없으면 검색하지 않습니다. `setup-searxng`이 SearXNG를 설치합니다(json 형식을 켠 상태로).
 - `apiKeyEnv`: 선택. 키를 요구하는 서버에만 씁니다(없으면 `LOCAL_LLM_API_KEY`를 찾으며, 그것도 없이 호출합니다).
 - `reasoning`: `enabled`만. `false`는 사고를 끕니다(`reasoning_effort: "none"`과 `chat_template_kwargs.enable_thinking: false`를 전송). `effort`는 오류입니다. `temperature`는 0~2, `verbosity`는 오류입니다.
 - 두 개를 동봉합니다(둘 다 미등록): `local-qwen3.5-35b-a3b`(Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`)와 `local-qwen3.5-27b`(Qwen3.5 27B (local), `qwen3.5:27b`). 각각 자기 자신이 Aux 모델이며, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false이고, `fallback`에는 다른 모델과 마찬가지로 모든 프로바이더가 들어 있습니다(키가 없는 것은 건너뜁니다. 클라우드를 쓰지 않으려면 [고급 설정]에서 폴백을 지우세요).

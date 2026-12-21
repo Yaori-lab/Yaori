@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.4.1 (Windows, Linux).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.5.3 (Windows, Linux).
 
 Yaori (geçici ad), eski adıyla AkaneChat; her Karakterin ayrı bir süreç olarak çalıştığı ve
 Karakterlerin kendi belleklerini ve kişiliklerini kendilerinde tutarak USER ile ve diğer Karakterlerle konuştuğu bir sohbet sistemidir.
@@ -419,6 +419,7 @@ AI modelinin açıklaması (seçim alanının üstünde):
 - “Grup sohbetlerinde konuşup konuşmamaya hafif model (Aux modeli) karar verir” (başta açık): Açıkken grup sohbetlerinde konuşup konuşmamaya önce Aux modeli (Speech Intent) karar verir, ardından konuşma modeli konuşur. İşaret kaldırılırsa, bireysel sohbetlerdeki gibi Speech Intent'ten geçmeden konuşma modeli “konuşup konuşmayacağına” kendisi karar verip doğrudan yanıt verir (bir konuşma tek bir LLM çağrısıyla biter; yerel LLM'lerde yanıtlar hızlanır). Bu durumda Karakterin modelinin en büyük bağlam boyutu 131.072 token veya daha fazlaysa, kendisini bekleyen diğer sohbetlerdeki yeni mesajlara da bakıp orada konuşmayı seçebilir. Daha küçük modeller (pakete dahil yerel LLM'lerde 32.768) yalnızca önündeki sohbete yanıt verir. Türü AI olanlarda da kullanılabilir.
 - Heaven's Door'da tam belleğin başlığının sağında “Düzenle”, uzun süreli belleğin başlığının sağında “Anıları yerleştir” ve “Görüntüle”, edinilmiş kimlik ve araştırma belleğinin başlıklarının sağında “Düzenle” bulunur ([Tam belleği düzenleme](#tam-belleğin-düzenlenmesi), [Uzun süreli belleği görüntüleme, araştırma belleğini ve edinilmiş kimliği düzenleme](#uzun-süreli-belleğin-görüntülenmesi-araştırma-belleğinin-ve-edinilmiş-kimliğin-düzenlenmesi)).
 - Türü AI olan Karakterler ilgi alanlarını, edinilmiş kimliği, epizodik belleği, uzun süreli belleği, özerk araştırmayı ve araştırma belleğini kullanmaz. Tam bellek açılıp kapatılabilir (başta açıktır). AI'ın düzenleme ekranında edinilmiş kimlik ve araştırma belleği (ve “Düzenle”) gösterilmez.
+- Harici bellek işaretlendiğinde, Karakterin AI modeli arama sayısını alabiliyorsa (Anthropic Claude, yerel LLM'ler, yönlendirici modelleri, Mistral AI, DeepSeek, Moonshot AI Kimi) altında “Konuşma başına arama sayısı” alanı görünür. Başta 4'tür ve 1 ile 20 arasında bir tam sayıya değiştirilebilir. Diğer AI hizmetleri (OpenAI ChatGPT, Google Gemini, SpaceXAI, Meta Model API, Sakana.AI) arama sayısına kendileri karar verdiği için alan onlarda görünmez. İşaret kaldırıldığında da görünmez. AI modeli değiştirildiğinde alanın görünüp görünmemesi de değişir. Alan görünmezken kaydedilse de sayı olduğu gibi kalır. Daha fazla arama sonucu AI modelinin bağlamına (context) sığmayacaksa, hakkı kalsa bile arama orada durur ve Karakter o ana kadar bulduklarıyla yanıt verir (Claude dışında, aramayı Karakterin kendisinin yaptığı modellerde).
 
 ### Girilecek öğeler
 
