@@ -25,7 +25,7 @@ import type {
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { requiredColumn, storedAnyJson, storedStrings } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
-import { earlierViewChainSql, earlierViewsOfRows, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
+import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, StoredMessage } from "./types.ts";
 
 /**
@@ -921,9 +921,19 @@ class CharacterEpisodicMemoryDatabase {
         return new Set(rows.flatMap((row) => transcriptMessages(`${runId}/${row.batch_key}`, row.transcript_json).map((message) => message.id)));
     }
 
-    activeMemoryById(memoryId: string): { id: string; memoryText: string } | null {
-        const row = this.db.prepare("SELECT id,memory_text FROM episodic_memories WHERE id=? AND status='active'").get(memoryId) as { id?: unknown; memory_text?: unknown } | undefined;
-        return row?.id ? { id: String(row.id), memoryText: String(row.memory_text ?? "") } : null;
+    /**
+     * T35 (0.9.12): the current view of a memory (memory-correction.ts correctionStep): the memory itself while it is active, or
+     * the active memory that replaced it (following superseded_by_id); null when there is none (no such memory, or deleted).
+     */
+    private currentViewOf(memoryId: string): CorrectionTarget | null {
+        const row = this.db.prepare(`WITH RECURSIVE forward(id, status, next, depth) AS (
+                SELECT id, status, superseded_by_id, 0 FROM episodic_memories WHERE id=?
+                UNION
+                SELECT m.id, m.status, m.superseded_by_id, forward.depth + 1 FROM episodic_memories m JOIN forward ON m.id = forward.next WHERE forward.status='superseded'
+            )
+            SELECT forward.id, forward.depth, m.occurred_at FROM forward JOIN episodic_memories m ON m.id = forward.id WHERE forward.status='active' LIMIT 1`)
+            .get(memoryId) as { id: unknown; depth: unknown; occurred_at: unknown } | undefined;
+        return row ? { id: String(row.id), occurredAt: row.occurred_at == null ? null : String(row.occurred_at), current: Number(row.depth) === 0 } : null;
     }
 
     activeMemoriesByIds(memoryIds: readonly string[]): ActiveMemoryLookup[] {
@@ -1174,21 +1184,18 @@ class CharacterEpisodicMemoryDatabase {
         const key = memoryKeyForText(memory.memoryText);
         const exact = this.activeMemoryByKey(key);
         if (exact && this.isNearTimeExactDuplicate(exact, memory.occurredAt)) return 0;
-        const relation = memory.reconciliationType ?? "new";
-        const target = memory.targetMemoryId ? this.activeMemoryById(memory.targetMemoryId) : null;
-        if (relation === "duplicate" && target) return 0;
+        // T35 (0.9.12): what recording it does, from the one place of the rule of a correction (memory-correction.ts)
+        const target = memory.targetMemoryId ? this.currentViewOf(memory.targetMemoryId) : null;
+        const step = correctionStep(memory.reconciliationType ?? "new", target, memory.occurredAt, this.dbPath);
+        if (!step.recorded) return 0;
         if (memory.sourceMessageIds.length === 0) throw new Error(`A memory of batch ${input.runId}/${input.batchKey} cites no message`);
         const memoryId = randomUUID();
         statements.memory.run(memoryId, memory.memoryText, memory.occurredAt, memory.sourceChatId, memory.sourceMessageStartId, memory.sourceMessageEndId,
             clamp01(memory.importance), clamp01(memory.confidence), input.completedAt, input.completedAt, input.runId, input.batchKey, memory.extractionModel, key);
         memory.sourceMessageIds.forEach((messageId, ordinal) => statements.source.run(memoryId, messageId, ordinal));
-        if (!target) return 1;
-        if (relation === "update" || relation === "correction") {
-            statements.supersede.run(memoryId, relation, input.completedAt, target.id);
-            statements.relation.run(memoryId, target.id, relation === "update" ? "updates" : "corrects", input.runId, input.completedAt);
-        } else if (relation === "contradiction") {
-            statements.relation.run(memoryId, target.id, "contradicts", input.runId, input.completedAt);
-        }
+        const idOf = (role: CorrectionRole): string => role === "new" ? memoryId : target!.id;
+        if (step.replaced) statements.supersede.run(idOf(step.replaced.by), step.replaced.kind, input.completedAt, idOf(step.replaced.memory));
+        if (step.relation) statements.relation.run(idOf(step.relation.source), idOf(step.relation.target), step.relation.type, input.runId, input.completedAt);
         return 1;
     }
 

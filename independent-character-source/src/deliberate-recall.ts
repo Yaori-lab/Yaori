@@ -232,26 +232,33 @@ export const RECALLED_WHILE_SPEAKING = "While you were writing your last reply i
 /** The note given to the speech: what the Character tried to remember (`heading`: when), and whether anything came back. */
 export function deliberateRecallNote(results: readonly DeliberateRecallCueResult[], heading = RECALLED_BEFORE_SPEAKING): string | null {
     if (!results.length) return null;
-    const lines = results.map((result) => {
-        const cue = `"${promptField(result.cue, CUE_CHARS)}"`;
-        // v0.8.19.33: a cue looked for by its words says where it was found, or that it was not (never something near it instead)
-        const order = result.which === "first" ? " (the earliest first)" : result.which === "last" ? " (the latest first)" : ""; // v0.8.19.42
-        const otherOf = result.otherWordOf ? `, another word for "${promptField(result.otherWordOf, CUE_CHARS)}"` : "";
-        // v0.8.19.45: with which, one place per occasion; the earliest (or the latest) may be where it was only talked about
-        const occasions = result.which ? `; one place for each occasion it was said; the ${result.which === "first" ? "earliest" : "latest"} may be where it was only talked about, not where it happened: tell what happened from what was said around it` : "";
-        // v0.8.19.71 (S68-02): a place the input budget left out of Complete Memory is not said to be below
-        const shown = (result.found ?? []).filter((item) => item.shown !== false), unshown = (result.found ?? []).filter((item) => item.shown === false);
-        if (result.how === "words" && result.found?.length && !shown.length) return `- ${cue} (by its words${otherOf}): found where it was said${order} — ${unshown.map((item) => item.timestamp).join(", ")}; but what was said there did not fit in this prompt, so you do not see it now: do not make it up${occasions}`;
-        if (result.how === "words") return result.found?.length
-            ? `- ${cue} (by its words${otherOf}): found where it was said${order} — ${shown.map((item) => item.timestamp).join(", ")}; it is first in your complete memory below${unshown.length ? ` (also at ${unshown.map((item) => item.timestamp).join(", ")}, which did not fit in this prompt)` : ""}${occasions}`
-            : `- ${cue} (by its words${otherOf}): not found in your conversations${result.when ? ` (around ${promptField(result.when, 40)})` : ""}; what was said near it is not it`;
-        return `- ${cue}${result.how === "meaning" ? " (by its meaning)" : ""}: ${recalledAnswer(result, order)}`;
-    });
     return [
         heading,
-        ...lines,
+        ...results.map(cueLine),
         "What came back is in your memories below. When nothing came back, you do not remember it now: do not make it up; you may say that you cannot remember.",
     ].join("\n");
+}
+
+/** One cue's line of the note: the cue, how it was looked for, and what came back. */
+function cueLine(result: DeliberateRecallCueResult): string {
+    const cue = `"${promptField(result.cue, CUE_CHARS)}"`;
+    // v0.8.19.33: a cue looked for by its words says where it was found, or that it was not (never something near it instead)
+    const order = result.which === "first" ? " (the earliest first)" : result.which === "last" ? " (the latest first)" : ""; // v0.8.19.42
+    if (result.how === "words") return foundByWords(result, cue, order);
+    return `- ${cue}${result.how === "meaning" ? " (by its meaning)" : ""}: ${recalledAnswer(result, order)}`;
+}
+
+/** A cue looked for by its words: where it was said (those the input budget left out said so), or that it was not found. */
+function foundByWords(result: DeliberateRecallCueResult, cue: string, order: string): string {
+    const otherOf = result.otherWordOf ? `, another word for "${promptField(result.otherWordOf, CUE_CHARS)}"` : "";
+    // v0.8.19.45: with which, one place per occasion; the earliest (or the latest) may be where it was only talked about
+    const occasions = result.which ? `; one place for each occasion it was said; the ${result.which === "first" ? "earliest" : "latest"} may be where it was only talked about, not where it happened: tell what happened from what was said around it` : "";
+    // v0.8.19.71 (S68-02): a place the input budget left out of Complete Memory is not said to be below
+    const found = result.found ?? [];
+    const shown = found.filter((item) => item.shown !== false), unshown = found.filter((item) => item.shown === false);
+    if (!found.length) return `- ${cue} (by its words${otherOf}): not found in your conversations${result.when ? ` (around ${promptField(result.when, 40)})` : ""}; what was said near it is not it`;
+    if (!shown.length) return `- ${cue} (by its words${otherOf}): found where it was said${order} — ${unshown.map((item) => item.timestamp).join(", ")}; but what was said there did not fit in this prompt, so you do not see it now: do not make it up${occasions}`;
+    return `- ${cue} (by its words${otherOf}): found where it was said${order} — ${shown.map((item) => item.timestamp).join(", ")}; it is first in your complete memory below${unshown.length ? ` (also at ${unshown.map((item) => item.timestamp).join(", ")}, which did not fit in this prompt)` : ""}${occasions}`;
 }
 
 /** What came back from Long-term Memory for one cue (v0.8.19.106, S104-02: what the input budget left out is said so). */

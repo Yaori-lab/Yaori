@@ -10,14 +10,18 @@
  * - One that went otherwise is given back to the Character with the way of seeing it was in (the views mixed into that reply, else
  *   the view of the situation it saw or its night judged), when that view is named or described again: the Character may see that
  *   situation differently now, or keep how it saw it. Its answer is the view's name and description, as on any night.
- * Nothing is removed or lowered: every expectation stays with what came of it (held ones too), and a view keeps its strength.
+ * T27 (0.9.11, part 2: what is done with each outcome): one that held strengthens the views it was in (strengthenHeld), as one more
+ * reply a day apart would ((1 − strength) × 0.2), once a night for each view however many held in it; one that went otherwise is
+ * looked at again as above, and one not clear yet is held back. A view without one yet keeps it waiting (held back too).
+ * Nothing is removed or lowered: every expectation stays with what came of it, and no outcome lowers a view (a weak one stays).
  */
 import { CHARACTERS } from "./character.ts";
 import { dataBlock, promptJson } from "./prompt-trust.ts";
 import { beginningOf, itemsForCall } from "./prompt-fit.ts";
 import { messageAndFollowing, messagesBetween } from "./storage.ts";
 import { signatureOf } from "./gestalt-db.ts";
-import type { Expectation, ExpectationOutcome, GestaltDatabase, GestaltView } from "./gestalt-db.ts";
+import { strengthGain } from "./recall-firing-db.ts";
+import type { Expectation, ExpectationOutcome, ExpectationState, GestaltDatabase, GestaltView } from "./gestalt-db.ts";
 import type { StoredMessage } from "./types.ts";
 
 /** The question asked with the situation before a reply (deliberate-recall.ts): what the Character expects to come next, if anything. */
@@ -95,10 +99,11 @@ export function parseExpectationChecks(text: string): Map<string, Check> {
     return new Map(moments.map(readCheck).filter((read): read is [string, Check] => read !== null));
 }
 
-/** Where an expectation stands once its outcome is known: otherwise is to be looked at again; unclear waits for more (until FOLLOWING came). */
-function stateAfter(outcome: ExpectationOutcome): "to-check" | "to-revisit" | "done" {
+/** Where an expectation stands once its outcome is known: held strengthens its views; otherwise is to be looked at again; unclear waits for more (until FOLLOWING came). */
+function stateAfter(outcome: ExpectationOutcome): ExpectationState {
+    if (outcome.verdict === "held") return "to-strengthen";
     if (outcome.verdict === "otherwise") return "to-revisit";
-    return outcome.verdict === "unclear" && outcome.followed < FOLLOWING ? "to-check" : "done";
+    return outcome.followed < FOLLOWING ? "to-check" : "done";
 }
 
 type Judge = (input: { characterId: string; chatId: string; system: string; user: string }) => Promise<string>;
@@ -136,25 +141,45 @@ export async function checkExpectations(characterId: string, store: GestaltDatab
     return checked;
 }
 
-/** The views an expectation was in: those mixed into its reply, else the view of the situation it saw, else of the one its night judged. */
+/**
+ * The views an expectation was in: those mixed into its reply, else the view of the situation it saw, else of the one its night
+ * judged. 0.9.11.1.2 (T222, the audit's A111-02): the first of those situations whose view is there (a situation it saw whose view
+ * is not there yet does not hide the view of the one its night judged).
+ */
 function viewsOf(store: GestaltDatabase, expectation: Expectation): string[] {
     const mixed = store.mixOf(expectation.replyId);
     if (mixed?.views.length) return mixed.views.map((view) => view.id);
-    const situation = expectation.situation ?? store.situationOfReply(expectation.replyId);
-    const view = situation ? store.view(signatureOf(situation)) : null;
+    const seen = expectation.situation ? store.view(signatureOf(expectation.situation)) : null;
+    if (seen) return [seen.id];
+    const judged = store.situationOfReply(expectation.replyId);
+    const view = judged ? store.view(signatureOf(judged)) : null;
     return view ? [view.id] : [];
 }
 
-/** What went otherwise and has not been looked at again, by the view it was in (one with no view yet waits). */
-export function otherwiseByView(store: GestaltDatabase): Map<string, Expectation[]> {
-    const byView = new Map<string, Expectation[]>();
-    for (const expectation of store.expectations("to-revisit")) {
-        for (const id of viewsOf(store, expectation)) {
+/** 0.9.11.1.2 (T222, the audit's A111-03): the views an expectation was brought back to so far (none: an empty list). */
+const revisitedViews = (expectation: Expectation): string[] => (expectation.revisited ? expectation.revisited.views : []);
+
+/** An expectation with every view it was in (read once, by byViewIn, for the whole of one night's look: R16). */
+export type ExpectationIn = Expectation & { readonly views: readonly string[] };
+
+/** The expectations that stand so, by each view they were in and are not brought back to yet (one with no view yet waits). */
+function byViewIn(store: GestaltDatabase, state: ExpectationState): Map<string, ExpectationIn[]> {
+    const byView = new Map<string, ExpectationIn[]>();
+    for (const expectation of store.expectations(state)) {
+        const done = new Set(revisitedViews(expectation));
+        const views = viewsOf(store, expectation);
+        const each: ExpectationIn = { ...expectation, views };
+        for (const id of views.filter((view) => !done.has(view))) {
             const there = byView.get(id);
-            if (there) there.push(expectation); else byView.set(id, [expectation]);
+            if (there) there.push(each); else byView.set(id, [each]);
         }
     }
     return byView;
+}
+
+/** What went otherwise and has not been looked at again, by the view it was in (one with no view yet waits). */
+export function otherwiseByView(store: GestaltDatabase): Map<string, ExpectationIn[]> {
+    return byViewIn(store, "to-revisit");
 }
 
 /** What a view is given of what went otherwise in it: what was expected and what happened. */
@@ -162,13 +187,46 @@ export function turnedOutOtherwise(expectations: readonly Expectation[]): Array<
     return expectations.map((expectation) => ({ expected: expectation.expect, happened: expectation.outcome!.happened }));
 }
 
-/** Those that went otherwise, looked at again with these views (each with the views it was looked at with), are done. */
-export function markRevisited(store: GestaltDatabase, looked: ReadonlyArray<Pick<GestaltView, "id">>, byView: ReadonlyMap<string, readonly Expectation[]>, at: string): void {
+/**
+ * Those brought back to these views keep the views they were brought back to (looked at again, or strengthened), with the ones
+ * before. 0.9.11.1.2 (T222, the audit's A111-03): one is done when it is brought back to every view it was in; until then it
+ * stands as it was (`waiting`), and the next night gives it only to the views it is not brought back to yet.
+ */
+export function markRevisited(store: GestaltDatabase, looked: ReadonlyArray<Pick<GestaltView, "id">>, byView: ReadonlyMap<string, readonly ExpectationIn[]>, at: string, waiting: ExpectationState): void {
     const lookedAt = new Set(looked.map((view) => view.id));
-    const views = new Map<string, { expectation: Expectation; views: string[] }>();
+    const views = new Map<string, { expectation: ExpectationIn; views: string[] }>();
     for (const [id, expectations] of byView) if (lookedAt.has(id)) for (const expectation of expectations) {
         const entry = views.get(expectation.replyId);
         if (entry) entry.views.push(id); else views.set(expectation.replyId, { expectation, views: [id] });
     }
-    for (const { expectation, views: ids } of views.values()) store.saveExpectation({ ...expectation, revisited: { at, views: ids } }, "done");
+    for (const { expectation: { views: inViews, ...expectation }, views: ids } of views.values()) {
+        const all = [...new Set([...revisitedViews(expectation), ...ids])];
+        const done = inViews.every((view) => all.includes(view));
+        store.saveExpectation({ ...expectation, revisited: { at, views: all } }, done ? "done" : waiting);
+    }
+}
+
+/**
+ * T27 (0.9.11): what held strengthens the views it was in, once a night for each view (as one more reply a day apart:
+ * strengthGain with no earlier one), never past 1; those are done, with when and the views they strengthened. One whose view is
+ * not there yet waits. How many views were strengthened.
+ * 0.9.11.1.2 (T222, the audit's A111-01): the night a view was strengthened is kept with it (gestalt_meta held_night:<view>, in the
+ * same transaction), so a second look on the same night (the night's work again after an edit of the Complete Memory) strengthens
+ * it no more: what held then is done with it all the same.
+ */
+export function strengthenHeld(store: GestaltDatabase, night: string, at: string): number {
+    const held = byViewIn(store, "to-strengthen");
+    const brought: GestaltView[] = [];
+    let strengthened = 0;
+    store.transaction(() => {
+        for (const view of store.views()) if (held.has(view.id)) {
+            brought.push(view);
+            if (store.meta(`held_night:${view.id}`) === night) continue;
+            store.save({ ...view, strength: Math.min(1, view.strength + strengthGain(view.strength, null, at)) }, at);
+            store.setMeta(`held_night:${view.id}`, night);
+            strengthened++;
+        }
+        markRevisited(store, brought, held, at, "to-strengthen");
+    });
+    return strengthened;
 }

@@ -13,6 +13,8 @@
  * T27 (0.9.2, part 1 of the gestalt's expectations): gestalt_expectations: what the Character expected to come next when it replied
  * (said with the situation it saw, before anyone reacted), and, once its night has looked at what came after, whether it held, went
  * otherwise (with what happened) or is not clear yet, and when a way of seeing was looked at again with it. Never removed.
+ * T27 (0.9.11): one that held strengthens the views it was in (expectation.ts strengthenHeld); `revisited` says when it was brought
+ * back to its views and which (held: they were strengthened; otherwise: they were looked at again with it).
  */
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
@@ -65,13 +67,13 @@ const storedView = (row: { id: string; data_json: unknown }): GestaltView => req
 
 /** T27: how what came after a reply stood to what the Character expected: as expected, otherwise (what happened instead), or not clear yet. */
 export type ExpectationOutcome = { verdict: "held" | "otherwise" | "unclear"; happened: string; followed: number; checkedAt: string };
-/** T27: what the Character expected to come next when it replied, with the situation it saw then, what came of it, and when it was looked at again (the views it was looked at with). */
+/** T27: what the Character expected to come next when it replied, with the situation it saw then, what came of it, and when it was brought back to its views (those it was looked at again with, or, held, those it strengthened). */
 export type Expectation = {
     replyId: string; chatId: string; utteredAt: string; expect: string; situation: SituationKind | null;
     outcome: ExpectationOutcome | null; revisited: { at: string; views: string[] } | null;
 };
-/** T27: where an expectation stands: to be looked at against what came after, to be looked at again with a view (it went otherwise), or done. */
-export type ExpectationState = "to-check" | "to-revisit" | "done";
+/** T27: where an expectation stands: to be looked at against what came after, to strengthen its views (it held, 0.9.11), to be looked at again with a view (it went otherwise), or done. */
+export type ExpectationState = "to-check" | "to-strengthen" | "to-revisit" | "done";
 
 /** v0.8.21.1: the one about to be answered, with what they have been to the Character before. */
 export type KnownPartner = { name: string; standings: PartnerStanding[] };

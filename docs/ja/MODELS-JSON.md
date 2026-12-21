@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.9.1.3
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.11.1.2
 
 ## 0. はじめに：設定は画面で
 
@@ -196,8 +196,9 @@ semantic_revalidation / semantic_extract / research_interest / research_discover
 - たどるのは1段だけです（`auxModel` の `auxModel` は使いません）。
 - Auxモデルの経路は、Auxモデル自身の `fallback` です。
 - 1対1のチャットでは、まず Auxモデルが返事のプロンプトを読み、答え方を選びます：黙る・雑談として答える（Auxモデルがその 1 回で返事を書く）・丁寧に答える（同じプロンプトで AIモデルが書く）・熟考してから答える（脳内会議の後に `deliberationModel` が書く）。`auxModel` が自分自身のときは、AIモデルが 1 回で答えます。
+- グループチャットでも同じ答え方を選びます：Speech Intent が話すと決めるときに答え方も選び（雑談なら Auxモデルが発言を書く）、直接返事のグループ（`groupDirectReply`）は 1対1 と同じく 1 回で選びます。
 
-`deliberationModel`（任意）は、キャラが心の中で相談した（脳内会議の）後に返事を書くモデルの `id` です。決まりは `auxModel` と同じで、**同じプロバイダ** のモデル、1段だけです。書かなければ、AIモデル自身が書きます。同梱の OpenAI・Anthropic・Meta・xAI・DeepSeek のAIモデルには、自社の最上位（GPT 6.3 Astra・Claude Fable 5.2・Muse Wonder・Grok 4.7・DeepSeek V4 Pro）を書いています（最上位そのものと、軽い `claude-opus-4-8-aux` には書いていません）。
+`deliberationModel`（任意）は、キャラが心の中で相談した（脳内会議の）後に返事を書くモデルの `id` です。決まりは `auxModel` と同じで、**同じプロバイダ** のモデル、1段だけです。書かなければ、AIモデル自身が書きます（熟考はそのまま選べます。同梱の Google・Sakana などの AIモデル）。同梱の OpenAI・Anthropic・Meta・xAI・DeepSeek のAIモデルには、自社の最上位（GPT 6.3 Astra・Claude Fable 5.2・Muse Wonder・Grok 4.7・DeepSeek V4 Pro）を書いています（最上位そのものと、軽い `claude-opus-4-8-aux` には書いていません）。
 
 ### 4.6 `apiKeyEnv`
 

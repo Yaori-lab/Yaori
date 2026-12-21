@@ -93,22 +93,30 @@ const SERVED_CAPABILITIES: Partial<Record<ApiKeyProvider, () => ModelParameterCa
     local: () => cap({ reasoningEnabled: [true, false], efforts: [], temperature: true, serverUrls: true }),
     router: () => cap({ reasoningEnabled: [], efforts: [], temperature: true, checked: false }),
 };
-/** v0.8.19.147: the Anthropic models (its own function, so that modelParameterCapabilities stays as simple). */
+/** The Anthropic models named exactly (a table, so that anthropicCapabilities stays as simple). AnthropicModel gets reasoning only
+ * (thinking.type from enabled, output_config.effort from effort); no temperature. */
+const ANTHROPIC_EXACT: Readonly<Record<string, () => ModelParameterCapabilities>> = {
+    "claude-fable-5-2": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    "claude-fable-5-1": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    "claude-fable-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    "claude-opus-5": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH }),
+    "claude-opus-5-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    "claude-sonnet-5-5": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH }),
+    "claude-haiku-5-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    // v0.8.15.102: platform.claude.com thinking (Opus 4.8 / 4.7: "adaptive" or "disabled", no limit on effort when disabled) and effort (low to max) pages.
+    "claude-opus-4-8": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX }),
+    "claude-opus-4-7": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX }),
+    // v0.8.19.147 (still active at Anthropic): platform.claude.com effort and adaptive-thinking pages: adaptive (default) or disabled.
+    "claude-sonnet-5": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX }),
+    "claude-opus-4-6": () => cap({ reasoningEnabled: [true, false], efforts: CLAUDE_46_EFFORTS }), // no xhigh
+    "claude-sonnet-4-6": () => cap({ reasoningEnabled: [true, false], efforts: CLAUDE_46_EFFORTS }),
+};
+/** v0.8.19.147: the Anthropic models (its own function, so that modelParameterCapabilities stays as simple): Haiku 4.5 first (its dated names), then the exact names, then Opus 4.5 (extended thinking only, not implemented). */
 function anthropicCapabilities(apiModel: string): ModelParameterCapabilities {
-    // AnthropicModel gets reasoning only (thinking.type from enabled, output_config.effort from effort); no temperature.
     if (apiModel.startsWith("claude-haiku-4-5")) return cap({ reasoningEnabled: [false], efforts: [] });
-    if (apiModel === "claude-fable-5-2" || apiModel === "claude-fable-5-1" || apiModel === "claude-fable-5") return cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX });
-    if (apiModel === "claude-opus-5") return cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH });
-    if (apiModel === "claude-opus-5-5") return cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX });
-    if (apiModel === "claude-sonnet-5-5") return cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH });
-    if (apiModel === "claude-haiku-5-5") return cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX });
-    // v0.8.15.102: platform.claude.com thinking (Opus 4.8 / 4.7: "adaptive" or "disabled", no limit on effort when
-    // disabled) and effort (low to max) pages.
-    if (apiModel === "claude-opus-4-8" || apiModel === "claude-opus-4-7") return cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX });
-    // v0.8.19.147 (still active at Anthropic): platform.claude.com effort and adaptive-thinking pages.
-    if (apiModel === "claude-sonnet-5") return cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX }); // adaptive (default) or disabled
-    if (apiModel === "claude-opus-4-6" || apiModel === "claude-sonnet-4-6") return cap({ reasoningEnabled: [true, false], efforts: CLAUDE_46_EFFORTS }); // no xhigh
-    if (apiModel.startsWith("claude-opus-4-5")) return cap({ reasoningEnabled: [false], efforts: LOW_TO_HIGH }); // extended thinking only (not implemented), as Haiku 4.5
+    const exact = Object.hasOwn(ANTHROPIC_EXACT, apiModel) ? ANTHROPIC_EXACT[apiModel] : undefined;
+    if (exact) return exact();
+    if (apiModel.startsWith("claude-opus-4-5")) return cap({ reasoningEnabled: [false], efforts: LOW_TO_HIGH });
     return cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, checked: false });
 }
 /** The OpenAI models. */

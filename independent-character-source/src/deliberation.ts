@@ -5,6 +5,7 @@ import { getModelConfig, ownVoiceOf } from "./config.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts"; // v0.8.19.135
 import { speechLanguageName } from "./speech-language.ts"; // v0.8.19.135
 import { promptField } from "./prompt-trust.ts";
+import { chosenLine } from "./reply-tier.ts"; // R08: what it chose, said as every weight is (one place)
 import { appendChatRecord, formatPromptTimestampLocal, isChatFileRecord, linesAfter, listStoredChatIds, loadChatRecords, type ChatFileRecord } from "./storage.ts";
 import { storedOneOf, storedOrNull, storedPartProblem, storedTime, type StoredPart } from "./stored-file.ts";
 
@@ -12,10 +13,10 @@ import { storedOneOf, storedOrNull, storedPartProblem, storedTime, type StoredPa
  * v0.8.19.115 (a deliberative path in which the Character talks a reply over in its own
  * mind with several AI models before it decides what to say):
  * - its card names the AI models it consults (cognition.consultModels; several; empty: it never deliberates);
- * - whether to deliberate is the AI model's own judgment, asked within a call that is made anyway: the speaking model's call
- *   of a 1:1 reply (and of a group reply without Speech Intent), Speech Intent's decision in a group, and the comparison
- *   window's speaking call. Not deliberating changes nothing (the same calls as before). It starts its answer with
- *   DELIBERATE_MARKER and a short private reason (Speech Intent: "deliberate": true with "deliberateReason");
+ * - whether to deliberate is the Character's own judgment, asked within a call that is made anyway: the call that chooses the
+ *   weight (T131: the Aux model's, of a 1:1 reply and of a group reply without Speech Intent; Speech Intent's decision), the
+ *   speaking model's call of such a reply when the Aux model is the AI model, and the comparison window's speaking call. Not deliberating changes nothing (the same calls as before). It starts its answer with
+ *   DELIBERATE_MARKER and a short private reason (Speech Intent: v0.9.10, "tier": "deliberate" with "deliberateReason");
  * - the consulted models write, each as a voice of the Character's own mind, what should be said and why (in parallel); then
  *   each answers the others (agrees, objects, revises) once; the speaking model reads it and either writes the reply or
  *   starts its answer with AGAIN_MARKER to have one more round of answers, at most MAX_ROUNDS rounds of them;
@@ -163,17 +164,7 @@ export function deliberationOfferLines(consults: readonly ConsultVoice[], who: s
         + " Do so only when you yourself judge that this reply deserves it (something difficult, delicate or important); most replies do not.",
         `To do so, output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in your own words, in ${language}. Nobody sees it; you will answer after you have talked it over.`];
 }
-/** Speech Intent's line (none when it consults nobody). */
-export function speechIntentDeliberateLine(consults: readonly ConsultVoice[], who: string): string {
-    if (!consults.length) return "";
-    return `\nWhen you decide to speak and you yourself judge that what you will say deserves careful thought, you may add "deliberate":true and "deliberateReason":"why, briefly, in the language of the chat you choose" to talk it over in your own mind with other ways of thinking (${consults.map((voice) => consultTitle(voice, who)).join(", ")}) before you speak. Most replies do not need it.`;
-}
-/** Speech Intent's decision: { reason } when it chose to deliberate. */
-export function deliberateOfIntent(data: Record<string, unknown>): { deliberate?: { reason: string | null } } {
-    if (data.deliberate !== true) return {};
-    return { deliberate: { reason: ownReason(data.deliberateReason) } };
-}
-
+// v0.9.10 (T131): Speech Intent offers deliberate as one of its weights (reply-tier.ts intentTierLine, intentTierOf).
 /** The speaking model's answer starting with DELIBERATE_MARKER: { reason } (null: it answered). */
 export function deliberateAsked(text: string): { reason: string | null } | null {
     const trimmed = text.trim();
@@ -405,7 +396,7 @@ export function judgeSection(name: string, deliberation: Deliberation, models: r
     const more = deliberation.rounds < MAX_ROUNDS;
     const lines = [
         "# Your inner deliberation (private; nobody else sees it)",
-        `You chose to talk this reply over in your own mind${deliberation.reason ? ` (${promptField(deliberation.reason, Number.POSITIVE_INFINITY)})` : ""}. These are the voices of your own mind (other ways of thinking), not participants of the conversation:`,
+        `${chosenLine("deliberate", deliberation.reason)}. These are the voices of your own mind (other ways of thinking), not participants of the conversation:`,
         deliberation.allFailed ? "Your inner voices could not be reached this time (the AI models did not answer): decide by yourself." : transcriptText(deliberation, name),
         patternNote(deliberation), // v0.8.19.132
         "Now decide what to convey and write your reply in your own voice, as you always do (what you say is yours; you need not follow any voice).",

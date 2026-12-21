@@ -13,6 +13,8 @@
  * T27 (0.9.2, part 1 of the gestalt's expectations; expectation.ts): with the situation it may say what it expects to come next; that is
  * kept with the reply. At night it looks at each beside what came after, and one that went otherwise is given back to it with the
  * view it was in, when that view is named or described again (it may see the situation differently now, or keep how it saw it).
+ * T27 (0.9.11): one that held strengthens the views it was in, before the views are named (expectation.ts strengthenHeld); one not
+ * clear yet is held back; no outcome lowers a view or removes one.
  */
 import { CHARACTERS } from "./character.ts";
 import { auxModelDeliberateRecallCall, type DeliberateRecallCall } from "./deliberate-recall.ts";
@@ -22,7 +24,7 @@ import type { GestaltDatabase, GestaltStores, GestaltView, KnownPartner, KnownSi
 import { judgeBudget, type RecallJudgeCall } from "./recall-firing.ts";
 import { itemsForCall } from "./prompt-fit.ts";
 import { topicName } from "./perception.ts";
-import { checkExpectations, markRevisited, otherwiseByView, turnedOutOtherwise } from "./expectation.ts";
+import { checkExpectations, markRevisited, otherwiseByView, strengthenHeld, turnedOutOtherwise } from "./expectation.ts";
 import type { Expectation } from "./gestalt-db.ts";
 
 /** A view is named when it has this many replies and points that took part in this many of them; at most this many named a night. */
@@ -119,7 +121,7 @@ async function nameViews(characterId: string, views: GestaltDatabase, judge: Rec
                 const named = read.get(`V${index + 1}`);
                 if (named) { views.save({ ...view, ...named, namedPoints: viewPoints(view).map((point) => point.id) }, at); answered.push(view); }
             });
-            markRevisited(views, answered, otherwise, at); // T27: what went otherwise has been looked at again with them
+            markRevisited(views, answered, otherwise, at, "to-revisit"); // T27: what went otherwise has been looked at again with them
         });
         return read.size;
     } catch (error) {
@@ -128,15 +130,16 @@ async function nameViews(characterId: string, views: GestaltDatabase, judge: Rec
     }
 }
 
-/** One Character's night of views: the day's replies counted, the views named, then settled for the night. */
+/** One Character's night of views: the day's replies counted, the expectations looked at (what held strengthens its views: T27), the views named, then settled for the night. */
 export async function reflectViews(characterId: string, night: string, judge: RecallJudgeCall, now: () => Date): Promise<void> {
     if (!stores) return;
     const views = stores.views(characterId);
     const counted = countReplies(views, now().toISOString());
     const checked = await checkExpectations(characterId, views, judge, judgeBudget(judge, characterId), now); // T27
+    const strengthened = strengthenHeld(views, night, now().toISOString()); // T27 (0.9.11); once a night for each view (0.9.11.1.2, T222)
     const named = await nameViews(characterId, views, judge, now().toISOString());
     views.settleNight(night, now().toISOString());
-    console.log(`[Gestalt] ${CHARACTERS[characterId]?.name ?? characterId} ${night}: ${counted} replies counted into views, ${checked} expectations looked at, ${named} views named`);
+    console.log(`[Gestalt] ${CHARACTERS[characterId]?.name ?? characterId} ${night}: ${counted} replies counted into views, ${checked} expectations looked at, ${strengthened} views strengthened by what held, ${named} views named`);
 }
 
 // ---------- v0.8.20.3 (stage 5c): the views mixed into a reply ----------

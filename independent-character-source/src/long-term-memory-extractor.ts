@@ -5,8 +5,9 @@ import { CHATS } from "./chats.ts";
 import { characterHasGroupHistory, characterWasGroupMemberAt, getGroupHistoryTitle, getUiTimeZone, type ModelConfig } from "./config.ts";
 import type {
     AcquiredIdentityChange, AcquiredIdentityFormationMode, AcquiredIdentityOperation, AcquiredIdentityRecord,
-    ConsolidationRun, LongTermMemoryInsert, MemoryReconciliationType,
+    ConsolidationRun, LongTermMemoryInsert,
 } from "./long-term-memory-db.ts";
+import { memoryRelationOf, memoryRelationRules } from "./memory-correction.ts"; // T35 (0.9.12): the one place of the rule of a correction
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { isPolicyError, refusingModelId } from "./policy-refusal.ts"; // v0.8.23.20 (T130): the one judgment of a refusal
 import {
@@ -477,12 +478,8 @@ export function extractionSystemPrompt(characterName: string, languageContext: L
         `Repetitions: when the record repeats an act that existing ACTIVE memory candidates already show happening (an everyday kiss, a greeting, a meal together), do not store the occurrence as a new memory; use duplicate, or update the memory of the habit (how often and how it is done) when that changes. Store a repeated act as a new memory only when this occurrence is itself notable.\n` +
         `Combine one event, encounter, or coherent unit into one memory; return as many memories as the record supports. Return an empty array when nothing is important enough.\n` +
         `A memory should normally be a natural third-person sentence with the target character as subject and include the people, events, and relationships needed for future recall. Write natural-language output in the language identified by BCP 47 tag "${languageContext.outputLanguage}".\n` +
-        `If existing ACTIVE memory candidates are supplied, classify each memory's relation as one of new / duplicate / update / correction / contradiction.\n` +
-        `duplicate means the same durable fact or same event is already adequately expressed by an existing memory and there is essentially no new information. Mere topical similarity is not duplicate.\n` +
-        `update means an existing memory describes a continuing state, plan, preference, judgment, or similar current value and the new record clearly changes that current value. Do not treat a past event itself as an update merely because a later state changed.\n` +
-        `correction means the new record clearly corrects an existing memory as mistaken, misunderstood, or misidentified.\n` +
-        `contradiction means the new record conflicts with an existing memory but the record does not establish which is correct or which supersedes the other. Do not erase an old memory merely because of conflict.\n` +
-        `For duplicate/update/correction/contradiction, targetMemoryId must be exactly one id from the supplied existing ACTIVE memory candidates. Never invent an id. If uncertain, use new.\n` +
+        // T35 (0.9.12): the grounds of a correction, from the one place of its rule
+        memoryRelationRules() +
         `For each memory, put in sourceMessageIds every provided messageId that supports it; they are its evidence.\n` +
         `importance and confidence are 0-1. As a guide, importance 0.0-0.2 is trivial, 0.3-0.5 ordinary, 0.6-0.8 important for future continuity, 0.9-1.0 extremely important matters such as people, relationships, firsts and turning points, strong promises, or major decisions. confidence should be higher when directly supported by the record.\n` +
         (withIdentity ? `Also evaluate whether the record changes the target character's durable self-understanding. Acquired Identity is NOT an event memory, preference-of-the-moment, topic interest, or world knowledge. It is a long-lived generalization about SELF or SELF-IN-RELATIONSHIP that the character acquired from experience or explicit self-reflection.\n` +
@@ -635,7 +632,7 @@ function extractedMemoryOf(rawMemory: unknown, batch: ExtractionBatch, byId: Rea
     if (sources.length === 0) return null;
     const first = sources[0]!;
     const last = sources.reduce((latest, source) => (source.endIndex > latest.endIndex ? source : latest));
-    const { reconciliationType, targetMemoryId } = reconciliationOf(item, existingIds);
+    const { reconciliationType, targetMemoryId } = memoryRelationOf(item, existingIds);
     return {
         memoryText,
         occurredAt: last.end.timestamp,
@@ -649,17 +646,6 @@ function extractedMemoryOf(rawMemory: unknown, batch: ExtractionBatch, byId: Rea
         reconciliationType,
         targetMemoryId,
     };
-}
-
-/** How a memory the model gave stands to an existing one: "new" unless it names an existing memory it is related to. */
-function reconciliationOf(item: Record<string, unknown>, existingIds: ReadonlySet<string>): { reconciliationType: MemoryReconciliationType; targetMemoryId: string | null } {
-    const rawRelation = typeof item.relation === "string" ? item.relation.trim().toLowerCase() : "new";
-    const allowedRelations = new Set<MemoryReconciliationType>(["new", "duplicate", "update", "correction", "contradiction"]);
-    const relation = allowedRelations.has(rawRelation as MemoryReconciliationType) ? rawRelation as MemoryReconciliationType : "new";
-    const requestedTarget = typeof item.targetMemoryId === "string" ? item.targetMemoryId.trim() : "";
-    const targetMemoryId = requestedTarget && existingIds.has(requestedTarget) ? requestedTarget : null;
-    if (relation === "new" || !targetMemoryId) return { reconciliationType: "new", targetMemoryId: null };
-    return { reconciliationType: relation, targetMemoryId };
 }
 
 /** What a change of acquired identity says, and how (null: no statement, or an operation or formation not known). */

@@ -1,6 +1,7 @@
 import { reminderContext, type ScheduleReminder } from "./schedule-reminders.ts";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
-import { consultVoices, deliberateOfIntent, speechIntentDeliberateLine } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking
+import { consultTitle, consultVoices } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking
+import { intentTierLine, intentTierOf, type IntentTier } from "./reply-tier.ts"; // v0.9.10 (T131)
 import type { ActionCompletion } from "./action-completion.ts";
 import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
 import { getUiTimeZone } from "./config.ts";
@@ -52,8 +53,11 @@ export type SpeechIntentDecision = {
     reason?: string;
     /** v0.8.13.60: a 1:1 reply without Speech Intent: what the speaking model may choose with its utterance. */
     direct?: DirectReplyChoices;
-    /** v0.8.19.115: it chose to talk what it will say over in its own mind first (deliberation.ts), with its reason. */
+    /** v0.8.19.115: it chose to talk what it will say over in its own mind first (deliberation.ts), with its reason (v0.9.10: the weight deliberate). */
     deliberate?: { reason: string | null };
+    /** v0.9.10 (T131): the weight it chose for what it says (reply-tier.ts intentTierOf), and what was not usable as written. */
+    tier?: IntentTier;
+    tierProblem?: string;
     /**
      * v0.8.15.24: the whole decision (what woke it, why, and what it did besides speaking, with outcomes), set by Speech
      * after everything it asked for was done; given to the speaking model as its own decision. Absent: no Speech Intent
@@ -130,7 +134,7 @@ function speakDecision(data: Record<string, unknown>, { silent, reason, characte
     if (data.action !== "speak" || typeof data.chatId !== "string") return silent;
     const chat = candidates.find((candidate) => candidate.id === data.chatId && candidate.participantIds.includes(characterId));
     if (!chat || !usableTopic(data.topic)) return silent;
-    return { ...silent, action: "speak", targetChatId: chat.id, topic: typeof data.topic === "string" ? data.topic.trim() : "", ...reason, ...deliberateOfIntent(data),
+    return { ...silent, action: "speak", targetChatId: chat.id, topic: typeof data.topic === "string" ? data.topic.trim() : "", ...reason, ...intentTierOf(data),
         ...(typeof data.activeContextKey === "string" && activeTopics.some((item) => item.key === data.activeContextKey)
             ? { activeContextKey: data.activeContextKey } : {}) };
 }
@@ -416,7 +420,7 @@ Return JSON only: {"action":"speak","chatId":"exact listed id","topic":"brief pr
 The reason is private and your own: when you speak, you will know as you speak why you decided to; when you stay silent, you will remember that you decided not to speak, and why. Whatever else you do here (a calendar change you ask for, a new chat you start) you will also know and remember as your own act, with what became of it.
 The topic is an intention, not a spoken reply. Never invent a destination or another participant's utterance.
 When your chosen topic directly concerns a listed Active Context item, add "activeContextKey":"exact listed key".
-Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${speechIntentDeliberateLine(consultVoices(character.config.cognition), character.name)}`;
+Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${intentTierLine(consultVoices(character.config.cognition).map((voice) => consultTitle(voice, character.name)))}`;
 }
 
 /** T125: what came to mind while it wrote its last reply in the chat and is not said yet, as a memory layer (none: null). */
@@ -576,22 +580,37 @@ export function parseDraftReconsideration(text: string): DraftReconsideration {
         return { action, ...(reason ? { reason } : {}) };
     } catch { return { action: "keep" }; }
 }
-export async function reconsiderDraft(input: {
+type ReconsiderInput = {
     characterId: string; chatId: string; history: readonly StoredMessage[]; newer: readonly StoredMessage[]; draft: string; signal?: AbortSignal;
     /** v0.8.13.60: a 1:1 reply has no Speech Intent: the speaking model itself reads again and decides. */
     bySpeakingModel?: boolean;
-}): Promise<DraftReconsideration> {
+};
+export async function reconsiderDraft(input: ReconsiderInput): Promise<DraftReconsideration> {
     const character = CHARACTERS[input.characterId];
     const chat = CHATS[input.chatId];
     if (!character || !chat || input.signal?.aborted) return { action: "keep" };
-    const effectivePrimaryId = character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model;
-    const auxRoute = characterInternalModelRouteForPurpose(effectivePrimaryId, "speech_intent");
-    const model = input.bySpeakingModel ? character.model : new ConfiguredFallbackModel(auxRoute[0]!.id, undefined, auxRoute.map((entry) => entry.id));
-    const profile = resolveCognitionProfile(character.config);
-    const budget = cognitionInputBudget(model);
-    const identity = character.hasChatDependentParticipantMacros ? character.semanticInterpretationContextForChat(chat) : character.semanticInterpretationContext;
-    const who = input.bySpeakingModel ? `You are ${character.name}, deciding privately for yourself.` : `You are the private Speech Intent cognition of ${character.name}, not a moderator.`;
-    const controls = `${who}
+    const model = reconsiderModel(character, input.bySpeakingModel === true);
+    const system = await reconsiderSystem(character, chat, input, cognitionInputBudget(model));
+    try {
+        return parseDraftReconsideration(await askReconsider(model, character, input, system));
+    } catch (error) {
+        if (input.signal?.aborted) throw error;
+        console.warn(`[SpeechIntent] ${character.name}: the draft could not be reconsidered; it is sent as typed (${error instanceof Error ? error.message : String(error)})`);
+        return { action: "keep" };
+    }
+}
+
+/** T54 (from reconsiderDraft; R24): who reads again: its speaking model (a reply without Speech Intent), or its Speech Intent route (R13: speechIntentRoute). */
+function reconsiderModel(character: SpeechIntentCharacter, bySpeakingModel: boolean): SpeechIntentCharacter["model"] | ConfiguredFallbackModel {
+    if (bySpeakingModel) return character.model;
+    const auxRoute = speechIntentRoute(character);
+    return new ConfiguredFallbackModel(auxRoute[0]!.id, undefined, auxRoute.map((entry) => entry.id));
+}
+
+/** T54 (from reconsiderDraft): the choices it has with its unsent draft (keep, revise, rewrite, withhold), as itself. */
+function reconsiderControls(name: string, bySpeakingModel: boolean): string {
+    const who = bySpeakingModel ? `You are ${name}, deciding privately for yourself.` : `You are the private Speech Intent cognition of ${name}, not a moderator.`;
+    return `${who}
 You were typing a reply in this chat, not yet sent. While you typed, the messages marked NEW below were said.
 Read them and your unsent draft, and decide once, as yourself:
 - "keep": the draft still fits (nothing in the new messages contradicts it or makes it pointless); keep typing and send it.
@@ -602,6 +621,13 @@ Never write the reply itself here.
 ${promptTrustBoundary(1, "en")}
 ${recordRules()}
 Return JSON only: {"action":"keep|revise|rewrite|withhold","reason":"why, briefly, in your own words"}.`;
+}
+
+/** T54 (from reconsiderDraft): the system prompt: the choices, who it is, and the chat before and during its typing, fitted to the budget. */
+async function reconsiderSystem(character: SpeechIntentCharacter, chat: ChatDefinition, input: ReconsiderInput, budget: number): Promise<string> {
+    const profile = resolveCognitionProfile(character.config);
+    const identity = character.hasChatDependentParticipantMacros ? character.semanticInterpretationContextForChat(chat) : character.semanticInterpretationContext;
+    const controls = reconsiderControls(character.name, input.bySpeakingModel === true);
     const fixed = [controls, identity, acquiredIdentityCoreContext(character.id)].filter(Boolean).join("\n\n");
     const share = Math.max(0, budget - estimateInputTokens(fixed) - estimateInputTokens(input.draft) - 512);
     const newerIds = new Set(input.newer.map((message) => message.id));
@@ -609,19 +635,18 @@ Return JSON only: {"action":"keep|revise|rewrite|withhold","reason":"why, briefl
     const ownDecisions = restraintEntriesFromLines(await recentLines(input.chatId), character.id, character.name, input.chatId);
     const context = buildCognitionConversationContext(before, character.id, profile, "", Math.floor(share * 0.7), ownDecisions);
     const newContext = buildCognitionConversationContext(input.newer, character.id, profile, "", Math.floor(share * 0.3));
-    try {
-        const text = await model.streamText({
-            getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system: `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`,
-            messages: [{ role: "user", content: `[Not a participant utterance]\nYour unsent draft (your own words, not yet seen by anyone):\n${dataBlock("unsent-draft", input.draft)}\n\nDecide only keep, revise, rewrite or withhold. Return only the JSON specified above.` }],
-            allowWebSearch: false, signal: input.signal, logLabel: input.bySpeakingModel ? `Reconsider:${character.name}` : `SpeechIntent:${character.name}`,
-            languageContext: llmLanguageContextForChat(input.chatId),
-            telemetry: { characterId: character.id, purpose: input.bySpeakingModel ? "speech" : "speech_intent" }, onText() {},
-        });
-        return parseDraftReconsideration(text);
-    } catch (error) {
-        if (input.signal?.aborted) throw error;
-        console.warn(`[SpeechIntent] ${character.name}: the draft could not be reconsidered; it is sent as typed (${error instanceof Error ? error.message : String(error)})`);
-        return { action: "keep" };
-    }
+    return `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`;
+}
+
+/** T54 (from reconsiderDraft): the call itself, its unsent draft as data (a failure is thrown to the caller). */
+function askReconsider(model: SpeechIntentCharacter["model"] | ConfiguredFallbackModel, character: SpeechIntentCharacter, input: ReconsiderInput, system: string): Promise<string> {
+    const bySpeakingModel = input.bySpeakingModel === true;
+    return model.streamText({
+        getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+        system,
+        messages: [{ role: "user", content: `[Not a participant utterance]\nYour unsent draft (your own words, not yet seen by anyone):\n${dataBlock("unsent-draft", input.draft)}\n\nDecide only keep, revise, rewrite or withhold. Return only the JSON specified above.` }],
+        allowWebSearch: false, signal: input.signal, logLabel: bySpeakingModel ? `Reconsider:${character.name}` : `SpeechIntent:${character.name}`,
+        languageContext: llmLanguageContextForChat(input.chatId),
+        telemetry: { characterId: character.id, purpose: bySpeakingModel ? "speech" : "speech_intent" }, onText() {},
+    });
 }

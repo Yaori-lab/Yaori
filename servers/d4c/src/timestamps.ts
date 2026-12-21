@@ -43,11 +43,21 @@ export type ParsedTimestamp = { iso: string; guessed: boolean };
 
 function daysIn(year: number, month: number): number { return new Date(Date.UTC(year, month, 0)).getUTCDate(); }
 
-/** v0.8.15.149: the parts name a time that exists on a calendar (not yet: in the zone). */
+/** v0.8.15.149: the parts name a time that exists on a calendar (not yet: in the zone). 0.9.12 (R24, T54): by its parts. */
 function validParts(parts: Parts): boolean {
-    const { year, month, day, hour = 0, minute = 0, second = 0 } = parts;
+    const { hour = 0, minute = 0, second = 0 } = parts;
+    return validDate(parts.year, parts.month, parts.day) && validClock(hour, minute, second);
+}
+
+/** A day that exists on the calendar (years 1 to 9999). */
+function validDate(year: number, month: number, day: number): boolean {
     return Number.isInteger(year) && year >= 1 && year <= 9999 && Number.isInteger(month) && month >= 1 && month <= 12
-        && Number.isInteger(day) && day >= 1 && day <= daysIn(year, month) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && second >= 0 && second <= 59;
+        && Number.isInteger(day) && day >= 1 && day <= daysIn(year, month);
+}
+
+/** A time that a clock shows (00:00:00 to 23:59:59). */
+function validClock(hour: number, minute: number, second: number): boolean {
+    return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && second >= 0 && second <= 59;
 }
 
 /** v0.8.15.149: the instant of a local time, reported as guessed when the zone does not show that time (a gap). */

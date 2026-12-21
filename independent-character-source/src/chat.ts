@@ -47,7 +47,7 @@ import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type 
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
 import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
-import { fromTierMark, noteTier, previousTier, seriousNote, tierChoiceSection, tierOf, type TierChoice } from "./reply-tier.ts"; // T131
+import { fromTierMark, noteTier, previousTier, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
 import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
 import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
@@ -474,11 +474,12 @@ export function keywordRecallText(history: readonly StoredMessage[], selfId: Cha
 }
 
 /** v0.8.13.60 / v0.8.15.24: a 1:1 reply without Speech Intent (the choices offered, what the speaking model chose, the stored reply). */
-// T131: oneToOne, a reply in the 1:1 chat (false: a group reply without Speech Intent).
-type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; oneToOne: boolean; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
+// T131: v0.9.10, group: the group chat's title of a group reply without Speech Intent (null: a reply in the 1:1 chat).
+type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; group: string | null; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
 // v0.8.19.115: deliberate (Speech Intent chose it). T124: readUpTo, the chat's last message it read before writing (rereadBeforeSpeech).
 // T126: wokenBy, the message its wake decided on (Speech Intent's target, or the message a 1:1 reply answers).
-type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; readUpTo?: string; wokenBy?: string };
+// v0.9.10 (T131): tier, the weight Speech Intent chose for the utterance (reply-tier.ts intentTierOf).
+type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; tier?: IntentTier; readUpTo?: string; wokenBy?: string };
 type FittedReplyLayers = { layers: Array<[string, FittedLayer]>; lorebook: string | null; active: string | null; episodes: string | null; unified: string | null; complete: string | null; research: string | null; rag: string | null };
 type DraftJudgment = Promise<{ decision: DraftReconsideration; newer: StoredMessage[]; latest: readonly StoredMessage[] }>;
 
@@ -1018,17 +1019,60 @@ function ownWakeSuperseded(run: ReplyRun, latest: ChatHistory): boolean {
  */
 async function speakThinking(run: ReplyRun): Promise<void> {
     startIntentDeliberation(run);
-    if (!run.deliberation && run.tierAux) await chooseTier(run, run.tierAux);
-    else if (!run.deliberation) { await streamReplyText(run); deliberationAsked(run); }
+    if (!run.deliberation) await speakByWeight(run);
     if (run.deliberation) await deliberate(run);
 }
 
 /**
- * T131 (reply-tier.ts): the Aux model of the Character's AI model, for a 1:1 reply (null: a group reply, a trial, or the Aux model
- * is its AI model: one call as before). Its route is its own fallback (as Speech Intent's, one auxModel hop).
+ * T131: the utterance by its weight. A reply without Speech Intent whose Aux model chooses it (chooseTier); v0.9.10: one Speech
+ * Intent decided as everyday talk, written by the Aux model (intentChat), or with care, written by the AI model; the model that
+ * writes is told what Speech Intent chose (R08: writeAsChosen). Otherwise (no weight chosen, or deliberate with nobody to consult,
+ * which was not offered: told of none) the speaking call as before (offered the choice to deliberate when it is).
+ */
+async function speakByWeight(run: ReplyRun): Promise<void> {
+    if (run.tierAux) return chooseTier(run, run.tierAux);
+    const tier = run.trace?.tier;
+    if (tier === "chat") return intentChat(run);
+    if (tier === "serious") {
+        console.log(`[ReplyTier] ${run.character.name}: serious (chosen by Speech Intent; written by ${run.character.model.id})`);
+        return writeAsChosen(run, { tier, reason: null, problem: null });
+    }
+    if (tier === "deliberate") console.log(`[ReplyTier] ${run.character.name}: Speech Intent chose to think it over with nobody to consult; the AI model writes`);
+    await streamReplyText(run);
+    deliberationAsked(run);
+}
+
+/**
+ * v0.9.10: Speech Intent chose everyday talk: its Aux model writes the utterance, told of that choice (R08); an Aux model that is
+ * the AI model, or that cannot write, leaves it to the AI model, told the same (it is what Speech Intent chose).
+ */
+async function intentChat(run: ReplyRun): Promise<void> {
+    const choice: TierChoice = { tier: "chat", reason: null, problem: null };
+    const aux = auxModelOf(run);
+    console.log(`[ReplyTier] ${run.character.name}: chat (chosen by Speech Intent; written by ${(aux ?? run.character.model).id})`);
+    if (!aux) return writeAsChosen(run, choice);
+    try { await withSpeakingModel(run, aux, () => writeAsChosen(run, choice)); }
+    catch (error) {
+        if (run.signal?.aborted) throw error;
+        console.warn(`[ReplyTier] ${run.character.name}: the Aux model did not write (${error instanceof Error ? error.message : String(error)}); the AI model writes`);
+        run.assistantText = "";
+        await writeAsChosen(run, choice);
+    }
+}
+
+/**
+ * T131 (reply-tier.ts): the Aux model that chooses the weight of a reply without Speech Intent: the 1:1 chat's, and v0.9.10 a
+ * group's (cognition.groupDirectReply). Null: a reply after Speech Intent, a trial, or the Aux model is its AI model.
  */
 function tierAuxModel(run: ReplyRun): ConfiguredFallbackModel | null {
-    if (!run.directReply?.oneToOne) return null;
+    return run.directReply ? auxModelOf(run) : null;
+}
+
+/**
+ * T131: the Aux model of the Character's AI model (null: it is the AI model: one call as before). Its route is its own fallback
+ * (as Speech Intent's, one auxModel hop).
+ */
+function auxModelOf(run: ReplyRun): ConfiguredFallbackModel | null {
     const mainId = run.character.model.id;
     const route = characterInternalModelRouteForPurpose(mainId, "speech_intent");
     if (route[0]!.id === mainId) return null;
@@ -1045,13 +1089,19 @@ async function chooseTier(run: ReplyRun, aux: ConfiguredFallbackModel): Promise<
     const consults = consultVoices(character.config.cognition);
     const perception = run.perceivedNow ?? perceptionOf(character.id, chatId);
     const section = tierChoiceSection(character.name, { voices: consults.map((voice) => consultTitle(voice, character.name)), language: innerTalkLanguage(chatId),
-        perception, previous: previousTier(character.id, chatId, perception) });
+        perception, previous: previousTier(character.id, chatId, perception), group: run.directReply?.group ?? null });
     const tier = await auxTierAnswer(run, aux, section, consults.length > 0);
     run.tier = tier;
     noteTier(character.id, chatId, perception, tier.tier);
     console.log(`[ReplyTier] ${character.name}: ${tier.tier} (chosen by ${aux.id})${tier.problem ? `; ${tier.problem}` : ""}`);
     if (tier.tier === "deliberate") run.deliberation = newDeliberationIn(tier.reason, consults, chatId);
-    if (tier.tier === "serious") await withSystemAdded(run, `\n\n${seriousNote(tier.reason)}`, () => streamReplyText(run));
+    if (tier.tier === "serious") await writeAsChosen(run, tier);
+}
+
+/** T131: the speaking model writes after a weight chosen before its call, told of it only when it was chosen (R08: reply-tier.ts tierNote). */
+async function writeAsChosen(run: ReplyRun, choice: TierChoice): Promise<void> {
+    const note = tierNote(choice);
+    await (note ? withSystemAdded(run, `\n\n${note}`, () => streamReplyText(run)) : streamReplyText(run));
 }
 
 /** T131: the Aux model's answer and the weight it chose; an Aux model that cannot answer is taken as serious (the AI model writes). */
@@ -1138,8 +1188,10 @@ function addDeliberationOffer(run: ReplyRun): void {
 }
 /** Control lines are never streamed: a 1:1 reply's, and a deliberation's markers. */
 function hidesControlLines(run: ReplyRun): boolean { return Boolean(run.directReply || run.deliberation || run.offeredDeliberation); }
-function deliberateTrace(decision: { deliberate?: { reason: string | null } }): { deliberate?: { reason: string | null } } {
-    return decision.deliberate ? { deliberate: decision.deliberate } : {};
+/** What Speech Intent chose with its decision to speak: deliberate, and v0.9.10 the weight (reply-tier.ts intentTierOf). */
+function intentTrace(decision: SpeechIntentDecision): Pick<ReplyTrace, "deliberate" | "tier"> {
+    if (decision.tierProblem) console.log(`[ReplyTier] ${CHARACTERS[decision.characterId]?.name ?? decision.characterId}: Speech Intent chose no weight (${decision.tierProblem}); the AI model writes`);
+    return { ...(decision.deliberate ? { deliberate: decision.deliberate } : {}), ...(decision.tier ? { tier: decision.tier } : {}) };
 }
 
 /**
@@ -3091,7 +3143,7 @@ function directReplyRequest(decision: SpeechIntentDecision, chatId: ChatId): Dir
     return decision.direct ? {
         context: directReplyContext(CHARACTERS[decision.characterId]?.name ?? decision.characterId, chatId, decision.direct),
         parse: (text: string) => parseDirectReply(text, decision.characterId, chatId, decision.direct!),
-        oneToOne: !decision.direct.group, // T131
+        group: decision.direct.group?.title ?? null, // T131
     } : null;
 }
 
@@ -3185,7 +3237,7 @@ export async function attachSpeechIntentIndependentCharacter(
                 const intent = await timedStep("Speech Intent context", () => speechIntentContextFor(hooks, decision, chatId, generationStartedMs));
                 const independentCharacterController = beginGenerationIn(chatId);
                 const direct = directReplyRequest(decision, chatId);
-                const trace: ReplyTrace = { turnId: hooks.turnId?.(chatId) ?? randomUUID(), speechIntentId: decision.id, wokenBy: decision.targetMessageId, ...deliberateTrace(decision) };
+                const trace: ReplyTrace = { turnId: hooks.turnId?.(chatId) ?? randomUUID(), speechIntentId: decision.id, wokenBy: decision.targetMessageId, ...intentTrace(decision) };
                 try {
                     const spoken = await generateCharacterReply(chatId, chat, decision.characterId,
                         (event) => {

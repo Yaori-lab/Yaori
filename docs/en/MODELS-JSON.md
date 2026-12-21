@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.9.1.3
+Applies to: Yaori (working title), formerly AkaneChat v0.9.11.1.2
 
 ## 0. Before you start: use the screens
 
@@ -196,8 +196,9 @@ semantic_revalidation / semantic_extract / research_interest / research_discover
 - Only one level is followed (an `auxModel`'s own `auxModel` is not used).
 - The Aux model's route is the Aux model's own `fallback`.
 - In a 1:1 chat the Aux model reads the reply's own prompt first and chooses how to answer: say nothing, answer as everyday talk (the Aux model writes the reply in that one call), answer with care (the AI model writes it with the same prompt), or think it over first (after the inner council, the `deliberationModel` writes it). When the `auxModel` is the model itself, the AI model answers in one call.
+- In a group chat it chooses how to answer in the same way: Speech Intent chooses it when it decides to speak (everyday talk: the Aux model writes the utterance), and a group answered directly (`groupDirectReply`) chooses in one call, as in the 1:1 chat.
 
-`deliberationModel` (optional) is the `id` of the model that writes a reply after the Character talked it over in its own mind (the inner council). The same rules as `auxModel`: a model of **the same provider**, one level. Without it, the AI model itself writes that reply. The shipped OpenAI, Anthropic, Meta, xAI and DeepSeek AI models name their maker's top model (GPT 6.3 Astra, Claude Fable 5.2, Muse Wonder, Grok 4.7, DeepSeek V4 Pro); the top model itself and the light `claude-opus-4-8-aux` have none.
+`deliberationModel` (optional) is the `id` of the model that writes a reply after the Character talked it over in its own mind (the inner council). The same rules as `auxModel`: a model of **the same provider**, one level. Without it, the AI model itself writes that reply (deliberating stays a choice: the shipped Google and Sakana AI models, for example). The shipped OpenAI, Anthropic, Meta, xAI and DeepSeek AI models name their maker's top model (GPT 6.3 Astra, Claude Fable 5.2, Muse Wonder, Grok 4.7, DeepSeek V4 Pro); the top model itself and the light `claude-opus-4-8-aux` have none.
 
 ### 4.6 `apiKeyEnv`
 

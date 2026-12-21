@@ -9,17 +9,22 @@
  *   deliberationModel; absent: the main model).
  * The choices are given as facts, each with the scenes it fits (R09: nothing tells it which to take). What the system does when an
  * answer is not one of them: a mark it cannot read is serious; deliberate without anyone to consult (cognition.consultModels) is
- * serious. The marks are never shown (DirectReplyStreamFilter holds back everything from "[[").
+ * serious; the main model writes then without being told of a choice it did not make (R08: tierNote). The marks are never shown (DirectReplyStreamFilter holds back everything from "[[").
  * When the Aux model is the main model the reply stays one call, as before (chat.ts tieredReply).
+ * v0.9.10 (T131): a group chat has the same weights. A Character whose cognition.groupDirectReply is on answers the group
+ * as the 1:1 chat (the same section, said of the group; "[[chat:<id>]]", another waiting chat, is read as its choice not to
+ * speak here). Through Speech Intent, its JSON carries "tier" (intentTierLine, intentTierOf): chat, its Aux model writes the
+ * utterance; serious, its main model; deliberate, the inner council and its deliberation model. The scenes each weight fits are
+ * written once (TIER_SCENES) for both.
  * The perception of the chat (T47 perception.ts: the topic in front and the situation) and the weight it chose with that
  * perception before are given with the choices; what it chose is kept in memory by perception (not a record).
  */
-import { SILENT_MARKER } from "./direct-reply.ts";
+import { ELSEWHERE_MARKER, SILENT_MARKER } from "./direct-reply.ts";
 import { DELIBERATE_MARKER } from "./deliberation.ts";
 import { ownReason } from "./own-reason.ts";
 import { situationKey } from "./partner-standings.ts";
 import { topicKey, type Perception } from "./perception.ts";
-import { promptField } from "./prompt-trust.ts";
+import { promptField, promptJson } from "./prompt-trust.ts";
 
 export const SERIOUS_MARKER = "[[serious]]";
 export const REPLY_TIERS = ["silent", "chat", "serious", "deliberate"] as const;
@@ -28,22 +33,32 @@ export type ReplyTier = (typeof REPLY_TIERS)[number];
 /** What the Aux model's answer chose: its weight, its private reason when it gave one, and what was not usable as written. */
 export type TierChoice = { tier: ReplyTier; reason: string | null; problem: string | null };
 
-/** What the choices say beside the four of them: the voices it may consult (none: no deliberate), the chat's language, its perception. */
-export type TierOffer = { voices: readonly string[]; language: string; perception: Perception | null; previous: ReplyTier | null };
+/**
+ * What the choices say beside the four of them: the voices it may consult (none: no deliberate), the chat's language, its
+ * perception; v0.9.10: the group chat it answers (null: its 1:1 chat).
+ */
+export type TierOffer = { voices: readonly string[]; language: string; perception: Perception | null; previous: ReplyTier | null; group: string | null };
+
+/** The scenes each weight fits, as facts (R09); the 1:1 and group sections and Speech Intent's JSON say the same (R13). */
+const TIER_SCENES = {
+    chat: "It fits greetings, back-channel replies, impressions, light jokes, reactions to everyday news, and short questions you can answer without looking into your memories.",
+    serious: "It fits a consultation or a worry, an answer that has to be exact (dates and times, numbers, steps), a person who is emotional, a change of plans or promises, answering by remembering, the contents of attachments, and being asked for your opinion.",
+    deliberate: "It fits heavy decisions about life, relationships, money or health, delicate matters that could hurt someone, questions on which people's answers divide, reasoning or planning in many steps, and what may not fit what you said before or your values.",
+    unsure: "When you are unsure between two of them, the more careful one is also a choice.",
+} as const;
 
 /** The section the Aux model reads with the reply's prompt (only for that call; the model that writes after it does not get it). */
 export function tierChoiceSection(name: string, offer: TierOffer): string {
     const lines = [
         "# How you answer this (your choice)",
-        `You are ${name}. Before anything is said, you choose how you answer the person in your 1:1 chat. There are these choices:`,
-        "- Answer now as everyday talk: write your utterance as usual (with its action lines, if any). It fits greetings, back-channel replies, impressions, light jokes, reactions to everyday news, and short questions you can answer without looking into your memories.",
-        `- Answer with care: output only one line: ${SERIOUS_MARKER}, optionally followed by a brief private reason. Then you write the answer again from the same memories, more carefully. It fits a consultation or a worry, an answer that has to be exact (dates and times, numbers, steps), a person who is emotional, a change of plans or promises, answering by remembering, the contents of attachments, and being asked for your opinion.`,
+        `You are ${name}. Before anything is said, you choose how you answer ${offer.group === null ? "the person in your 1:1 chat" : `in the group chat ${promptJson(offer.group)}`}. There are these choices:`,
+        `- Answer now as everyday talk: write your utterance as usual (with its action lines, if any). ${TIER_SCENES.chat}`,
+        `- Answer with care: output only one line: ${SERIOUS_MARKER}, optionally followed by a brief private reason. Then you write the answer again from the same memories, more carefully. ${TIER_SCENES.serious}`,
     ];
     if (offer.voices.length) {
-        lines.push(`- Think it over first: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind with other ways of thinking (${offer.voices.join(", ")}) and then write the answer. It fits heavy decisions about life, relationships, money or health, delicate matters that could hurt someone, questions on which people's answers divide, reasoning or planning in many steps, and what may not fit what you said before or your values.`);
+        lines.push(`- Think it over first: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind with other ways of thinking (${offer.voices.join(", ")}) and then write the answer. ${TIER_SCENES.deliberate}`);
     }
-    lines.push(`- Say nothing now: output only one line: ${SILENT_MARKER} followed by your private reason. It fits when no answer is needed.`,
-        "When you are unsure between two of them, the more careful one is also a choice.");
+    lines.push(`- Say nothing now: output only one line: ${SILENT_MARKER} followed by your private reason. It fits when no answer is needed.`, TIER_SCENES.unsure);
     const seen = perceptionLine(offer.perception, offer.previous);
     if (seen) lines.push(seen);
     return lines.join("\n");
@@ -61,10 +76,13 @@ const TIER_NAMES: Record<ReplyTier, string> = { silent: "to say nothing", chat: 
 /**
  * The weight the Aux model's answer chose. A mark it cannot read (another "[[...]]" first) is serious, and so is deliberate
  * when there is nobody to consult: the main model writes then. Text without a mark first is the reply itself (chat).
+ * v0.9.10: "[[chat:<id>]]" (a group reply's other waiting chat) says nothing here: silent, its answer read as the reply's
+ * (direct-reply.ts parseDirectReply: that chat, or a silence when it was not offered).
  */
 export function tierOf(text: string, canDeliberate: boolean): TierChoice {
     const trimmed = text.trim();
     if (trimmed.startsWith(SILENT_MARKER)) return { tier: "silent", reason: ownReason(trimmed.slice(SILENT_MARKER.length)), problem: null };
+    if (trimmed.startsWith(ELSEWHERE_MARKER)) return { tier: "silent", reason: null, problem: null };
     if (trimmed.startsWith(SERIOUS_MARKER)) return { tier: "serious", reason: ownReason(firstLine(trimmed.slice(SERIOUS_MARKER.length))), problem: null };
     if (trimmed.startsWith(DELIBERATE_MARKER)) {
         const reason = ownReason(trimmed.slice(DELIBERATE_MARKER.length));
@@ -82,14 +100,59 @@ const firstLine = (text: string): string => text.split("\n", 1)[0] ?? "";
  */
 export function fromTierMark(text: string): string {
     const lines = text.split("\n");
-    const at = lines.findIndex((line) => TIER_MARKS.some((mark) => line.trim().startsWith(mark)));
+    // v0.9.10: the marks are read here, not at the module's start (speech-intent.ts, direct-reply.ts and this module import one another)
+    const marks = [SILENT_MARKER, SERIOUS_MARKER, DELIBERATE_MARKER, ELSEWHERE_MARKER];
+    const at = lines.findIndex((line) => marks.some((mark) => line.trim().startsWith(mark)));
     return at > 0 ? lines.slice(at).join("\n").trim() : text;
 }
-const TIER_MARKS: readonly string[] = [SILENT_MARKER, SERIOUS_MARKER, DELIBERATE_MARKER];
 
-/** The line the main model reads when it writes after the Aux model chose serious (the same mind: it knows what it chose and why). */
-export function seriousNote(reason: string | null): string {
-    return `# Your choice before this answer\nYou chose to answer this with care${reason ? ` (${promptField(reason, Number.POSITIVE_INFINITY)})` : ""}. Write your answer now in your own voice, as you always do.`;
+/**
+ * R08 (one mind: the model that writes knows every weight chosen before its call, and nothing that was not chosen): the one place
+ * that says what it is told, for a weight Speech Intent chose (chat: the Aux model writes in a call of its own; serious) and for
+ * the serious the Aux model chose in the reply's call. Null: a weight it did not choose (an Aux model that did not answer, a mark
+ * it cannot read, deliberate when it was not offered: problem), silent (nobody writes), and deliberate, whose writer reads the
+ * same line (chosenLine) at the head of the inner council's section (deliberation.ts judgeSection).
+ */
+export function tierNote(choice: TierChoice): string | null {
+    if (choice.problem !== null || (choice.tier !== "chat" && choice.tier !== "serious")) return null;
+    return `# Your choice before this answer\n${chosenLine(choice.tier, choice.reason)}. Write your answer now in your own voice, as you always do.`;
+}
+
+/** The weight it chose, as the model that writes reads it (R08), with its private reason when it gave one. */
+export function chosenLine(tier: IntentTier, reason: string | null): string {
+    return `${CHOSEN_LINES[tier]}${reason ? ` (${promptField(reason, Number.POSITIVE_INFINITY)})` : ""}`;
+}
+const CHOSEN_LINES: Record<IntentTier, string> = {
+    chat: "You chose to answer this at once, as everyday talk",
+    serious: "You chose to answer this with care",
+    deliberate: "You chose to talk this reply over in your own mind",
+};
+
+/** v0.9.10: the weights of an utterance Speech Intent decided (silence is its "action"). */
+export type IntentTier = Exclude<ReplyTier, "silent">;
+const INTENT_TIERS: readonly IntentTier[] = ["chat", "serious", "deliberate"];
+
+/**
+ * v0.9.10: the weight in Speech Intent's JSON, offered with the same scenes (R09); deliberate only with someone to consult, its
+ * reason in the chat's language (it is shown with the inner talk).
+ */
+export function intentTierLine(voices: readonly string[]): string {
+    return ["", 'When you decide to speak, you also choose how you will say it, with "tier" (your choice):',
+        `- "chat": you say it at once, as everyday talk. ${TIER_SCENES.chat}`,
+        `- "serious": you say it with care. ${TIER_SCENES.serious}`,
+        ...(voices.length ? [`- "deliberate": you talk it over in your own mind with other ways of thinking (${voices.join(", ")}) before you speak; add "deliberateReason":"why, briefly, in the language of the chat you choose". ${TIER_SCENES.deliberate}`] : []),
+        TIER_SCENES.unsure].join("\n");
+}
+
+/**
+ * v0.9.10: the weight Speech Intent's decision chose, and its reason to deliberate. No "tier", or one it cannot read, is no weight
+ * (its main model writes as the speaking call always does, told of no choice: R08), the problem told; whether anyone is there to
+ * consult is seen where it deliberates (chat.ts).
+ */
+export function intentTierOf(data: Record<string, unknown>): { tier?: IntentTier; deliberate?: { reason: string | null }; tierProblem?: string } {
+    const tier = INTENT_TIERS.find((name) => name === data.tier);
+    if (!tier) return { tierProblem: data.tier === undefined ? "no tier" : `unreadable tier: ${promptField(String(data.tier), 40)}` };
+    return tier === "deliberate" ? { tier, deliberate: { reason: ownReason(data.deliberateReason) } } : { tier };
 }
 
 /** The weight chosen last, by Character, chat and perception (in memory: what it chose, not a record). */
