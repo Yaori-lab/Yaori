@@ -495,7 +495,7 @@
     "provider": "Provedor",
     "fieldsRequired": "Digite a URL do servidor e o nome do modelo.",
     "referenceStrength": "Intensidade da imagem de referência",
-    "referenceStrengthHint": "Quando uma imagem de referência é passada na janela “Conversar com o modelo de imagem”: o quanto um modelo que redesenha usando a 1ª como esboço (como o Z-Image Turbo) redesenha. Acima de 0 e até 1; quanto menor, mais próximo da imagem de referência. Vazio: o padrão do servidor de imagens (0,7). FLUX.2 e FLUX.3 klein desenham consultando as imagens de referência e não usam a intensidade.",
+    "referenceStrengthHint": "Quando uma imagem de referência é passada a um personagem especializado em gerar imagens, ou um personagem desenha a partir do próprio rosto ou de uma imagem do chat: o quanto um modelo que redesenha usando a 1ª como esboço (como o Z-Image Turbo) redesenha. Acima de 0 e até 1; quanto menor, mais próximo da imagem de referência. Vazio: o padrão do servidor de imagens (0,7). FLUX.2 e FLUX.3 klein desenham consultando as imagens de referência e não usam a intensidade.",
     "sizeHintOpenai": "O tamanho do GPT Image é um destes: {sizes}. O lado deixado em branco recebe o valor do tamanho atual. Com imagens de referência, segue o formato da 1ª.",
     "sizeHintCloud": "É enviado como proporção e nível de detalhe (1K se o lado maior tiver até 1024; acima disso, 2K). Largura e altura de 64 a 2048 cada. O lado deixado em branco recebe o valor do tamanho atual. Com imagens de referência, segue o formato da 1ª.",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",

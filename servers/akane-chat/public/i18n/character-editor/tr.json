@@ -494,7 +494,7 @@
     "provider": "Sağlayıcı",
     "fieldsRequired": "Sunucu URL'sini ve model adını girin.",
     "referenceStrength": "Referans resmin gücü",
-    "referenceStrengthHint": "Resim modeliyle konuşma penceresinde referans resim verildiğinde, ilk resmi taslak olarak alıp yeniden çizen modellerin (Z-Image Turbo gibi) ne kadar yeniden çizeceği. 0'dan büyük, en fazla 1; küçüldükçe referans resme daha yakın olur. Boşsa resim sunucusunun varsayılanı (0,7). FLUX.2 ve FLUX.3 klein referans resimlere bakarak çizdiği için güç kullanmaz.",
+    "referenceStrengthHint": "Resim üretmeye özel bir Karaktere referans resim verildiğinde veya bir Karakter kendi yüzünden ya da sohbetteki bir resimden çizdiğinde, ilk resmi taslak olarak alıp yeniden çizen modellerin (Z-Image Turbo gibi) ne kadar yeniden çizeceği. 0'dan büyük, en fazla 1; küçüldükçe referans resme daha yakın olur. Boşsa resim sunucusunun varsayılanı (0,7). FLUX.2 ve FLUX.3 klein referans resimlere bakarak çizdiği için güç kullanmaz.",
     "sizeHintOpenai": "GPT Image boyutu şunlardan biridir: {sizes}. Boş bırakılan taraf şu anki boyutun değerini alır. Referans resim varsa ilk resmin biçimine uyulur.",
     "sizeHintCloud": "En-boy oranı ve ayrıntı düzeyi olarak gönderilir (uzun kenar en fazla 1024 ise 1K, daha büyükse 2K). Genişlik ve yükseklik her biri 64–2048. Boş bırakılan taraf şu anki boyutun değerini alır. Referans resim varsa ilk resmin biçimine uyulur.",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",

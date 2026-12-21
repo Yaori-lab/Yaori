@@ -220,58 +220,82 @@ function actionCompletionCueOf(completion: ActionCompletion | undefined): string
             : null;
 }
 
-/**
- * v0.8.19.208 (from decideSpeechIntent): the decision for this conversation was declined by a model. The rest of the route
- * decides as a person would at such a point: silence, or consulting someone trusted in another existing chat or a new one.
- */
-async function consultAfterRefusal(state: {
+/** v0.8.19.208 (from decideSpeechIntent): what consultAfterRefusal is given. */
+type RefusalState = {
     input: { triggerChatId: string; signal?: AbortSignal; knownPeople?: readonly KnownPerson[]; pendingChats?: readonly PendingChat[]; selfIds?: readonly string[] };
     character: NonNullable<(typeof CHARACTERS)[string]>; model: ConfiguredFallbackModel; candidates: readonly ChatDefinition[];
     catalog: readonly { id: string; kind: unknown; title: unknown; participants: unknown }[]; cognition: string; sections: readonly string[];
     latest: ReadonlyMap<string, string | undefined>; silent: SpeechIntentDecision;
-}): Promise<SpeechIntentDecision> {
-    const { input, character, model, candidates, catalog, cognition, sections, latest, silent } = state;
+};
+/** v0.9.6 (T54, from consultAfterRefusal): who can be consulted after a refused decision, and by which models (none: null). */
+type Consultation = { rest: ConfiguredFallbackModel["route"]; others: readonly ChatDefinition[]; option: string | null };
+
+/**
+ * v0.8.19.208 (from decideSpeechIntent): the decision for this conversation was declined by a model. The rest of the route
+ * decides as a person would at such a point: silence, or consulting someone trusted in another existing chat or a new one.
+ * v0.9.6 (T54): its steps by role: who can be consulted (consultationOf), the fixed part of the prompt (consultationSystem),
+ * asking the rest of the route (askConsultation).
+ */
+async function consultAfterRefusal(state: RefusalState): Promise<SpeechIntentDecision> {
+    const { input, character, model, latest, silent } = state;
     // The decision for this conversation was declined. The rest of the route decides as a person would at such a
     // point: silence, or consulting someone trusted in another existing chat or a new one. Never this conversation.
-    // v0.8.15.12: by position, since a route may list the same model more than once.
-    const refusedIndex = model.lastAttemptedRouteIndex;
-    const rest = model.route.slice(refusedIndex >= 0 ? refusedIndex + 1 : model.route.length);
-    const refusedChat = candidates.find((chat) => chat.id === input.triggerChatId) ?? CHATS[input.triggerChatId];
-    const others = candidates.filter((chat) => chat.id !== input.triggerChatId);
-    const option = consultationCreateChatOption(input.knownPeople ?? [], input.pendingChats ?? []);
-    if (!rest.length || (!others.length && !option)) {
+    const consultation = consultationOf(state);
+    if (!consultation) {
         console.log(`[SpeechIntent] ${character.name}: no other model or no one to consult after a refused decision in ${input.triggerChatId}; silent.`);
         return silent;
     }
-    const consultation = new ConfiguredFallbackModel(rest[0]!.id, undefined, rest.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
-    const otherCatalog = catalog.filter((item) => item.id !== input.triggerChatId);
-    const consultationFixed = [consultationSpeechIntentControls(character.name, refusedChat?.title ?? input.triggerChatId, others.length > 0, Boolean(option)),
-        character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognition,
-        "This conversation (you are not speaking here now): " + promptJson(catalog.find((item) => item.id === input.triggerChatId) ?? { id: input.triggerChatId }),
-        others.length ? "Chats you already share with people (you may speak in one of these):\n" + promptJson(otherCatalog) : null,
-        option].filter(Boolean).join("\n\n");
-    let consultationText: string;
-    try {
-        consultationText = await consultation.streamText({
-            getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system: consultationFixed + "\n\n" + sections.join("\n\n"),
-            messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} stays silent or talks it over with someone trusted. Return only the JSON specified above.` }],
-            allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
-            languageContext: llmLanguageContextForChat(input.triggerChatId),
-            telemetry: { characterId: character.id, purpose: "speech_intent" }, onText() {},
-        });
-    } catch (fallbackError) {
-        if (!isPolicyError(fallbackError) || input.signal?.aborted) throw fallbackError;
-        console.log(`[SpeechIntent] ${character.name}: every model declined the decision in ${input.triggerChatId}; silent.`);
-        return silent;
-    }
+    const asked = await askConsultation(state, consultation);
+    if (!asked) return silent;
+    const consultationText = asked.text;
+    const { others } = consultation;
     // Only the other chats are destinations: "speak" in this conversation or an unknown chat becomes silence. No
     // schedule edit, reminder receipt or Active Context key is taken from this decision (a pending reminder stays pending).
     const parsed = parseSpeechIntent(consultationText, character.id, others, [], input.knownPeople ?? [], input.selfIds ?? []);
     const decision = consultedDecision(parsed, input.triggerChatId, latest, silent);
     console.log(`[SpeechIntent] ${character.name}: decision in ${input.triggerChatId} declined by ${model.lastAttemptedModelId}; `
-        + `${consultation.lastUsedModelId ?? rest[0]!.id} decided: ${decision.action}${consultedWhere(decision)}`);
+        + `${asked.modelId} decided: ${decision.action}${consultedWhere(decision)}`);
     return decision;
+}
+/** v0.9.6 (T54, from consultAfterRefusal): the rest of the route after the refusing model, the other chats and the new-chat option; null when no model is left or there is no one to consult. */
+function consultationOf({ input, model, candidates }: RefusalState): Consultation | null {
+    // v0.8.15.12: by position, since a route may list the same model more than once.
+    const refusedIndex = model.lastAttemptedRouteIndex;
+    const rest = model.route.slice(refusedIndex >= 0 ? refusedIndex + 1 : model.route.length);
+    const others = candidates.filter((chat) => chat.id !== input.triggerChatId);
+    const option = consultationCreateChatOption(input.knownPeople ?? [], input.pendingChats ?? []);
+    return !rest.length || (!others.length && !option) ? null : { rest, others, option };
+}
+/** v0.9.6 (T54, from consultAfterRefusal): the fixed part of the consultation's prompt: the controls, who the Character is, this conversation and the other chats. */
+function consultationSystem({ input, character, candidates, catalog, cognition }: RefusalState, { others, option }: Consultation): string {
+    const refusedChat = candidates.find((chat) => chat.id === input.triggerChatId) ?? CHATS[input.triggerChatId];
+    const otherCatalog = catalog.filter((item) => item.id !== input.triggerChatId);
+    return [consultationSpeechIntentControls(character.name, refusedChat?.title ?? input.triggerChatId, others.length > 0, Boolean(option)),
+        character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognition,
+        "This conversation (you are not speaking here now): " + promptJson(catalog.find((item) => item.id === input.triggerChatId) ?? { id: input.triggerChatId }),
+        others.length ? "Chats you already share with people (you may speak in one of these):\n" + promptJson(otherCatalog) : null,
+        option].filter(Boolean).join("\n\n");
+}
+/** v0.9.6 (T54, from consultAfterRefusal): the rest of the route decides; its text and the model that wrote it, or null when every model declined. */
+async function askConsultation(state: RefusalState, consultation: Consultation): Promise<{ text: string; modelId: string } | null> {
+    const { input, character, sections } = state;
+    const { rest } = consultation;
+    const asking = new ConfiguredFallbackModel(rest[0]!.id, undefined, rest.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
+    try {
+        const text = await asking.streamText({
+            getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
+            system: consultationSystem(state, consultation) + "\n\n" + sections.join("\n\n"),
+            messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} stays silent or talks it over with someone trusted. Return only the JSON specified above.` }],
+            allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
+            languageContext: llmLanguageContextForChat(input.triggerChatId),
+            telemetry: { characterId: character.id, purpose: "speech_intent" }, onText() {},
+        });
+        return { text, modelId: asking.lastUsedModelId ?? rest[0]!.id };
+    } catch (fallbackError) {
+        if (!isPolicyError(fallbackError) || input.signal?.aborted) throw fallbackError;
+        console.log(`[SpeechIntent] ${character.name}: every model declined the decision in ${input.triggerChatId}; silent.`);
+        return null;
+    }
 }
 /** v0.8.19.208 (from decideSpeechIntent): a consultation's decision: speaking in another chat, a new chat, or silence (never the conversation that was declined). */
 function consultedDecision(parsed: SpeechIntentDecision, triggerChatId: string, latest: ReadonlyMap<string, string | undefined>, silent: SpeechIntentDecision): SpeechIntentDecision {

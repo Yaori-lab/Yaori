@@ -494,7 +494,7 @@
     "provider": "服务商",
     "fieldsRequired": "请填入服务器的 URL 和模型名。",
     "referenceStrength": "参考图像的强度",
-    "referenceStrengthHint": "在与图像模型对话的窗口中提供参考图像时，以第 1 张为底稿重绘的模型（Z-Image Turbo 等）重绘的程度。大于 0 且最大为 1，越小越接近参考图像。留空则使用图像服务器的默认值（0.7）。FLUX.2·FLUX.3 klein 会参照参考图像绘制，因此不使用强度。",
+    "referenceStrengthHint": "向图像生成专用角色提供参考图像时，或角色根据自己的脸或聊天中的图片绘制时，以第 1 张为底稿重绘的模型（Z-Image Turbo 等）重绘的程度。大于 0 且最大为 1，越小越接近参考图像。留空则使用图像服务器的默认值（0.7）。FLUX.2·FLUX.3 klein 会参照参考图像绘制，因此不使用强度。",
     "sizeHintOpenai": "GPT Image 的尺寸为 {sizes} 之一。留空的一边为当前尺寸的值。有参考图像时，会配合第 1 张的形状。",
     "sizeHintCloud": "以宽高比和精细度（长边不超过 1024 时为 1K，更大时为 2K）发送。宽度和高度各为 64〜2048。留空的一边为当前尺寸的值。有参考图像时，会配合第 1 张的形状。",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",

@@ -494,7 +494,7 @@
     "provider": "Nhà cung cấp",
     "fieldsRequired": "Hãy nhập URL máy chủ và tên mô hình.",
     "referenceStrength": "Cường độ ảnh tham chiếu",
-    "referenceStrengthHint": "Khi đưa ảnh tham chiếu trong cửa sổ trò chuyện với mô hình hình ảnh, đây là mức vẽ lại của các mô hình lấy ảnh đầu tiên làm bản phác để vẽ lại (Z-Image Turbo, v.v.). Lớn hơn 0 và tối đa 1; càng nhỏ càng gần ảnh tham chiếu. Để trống thì dùng mặc định của máy chủ hình ảnh (0.7). FLUX.2 và FLUX.3 klein vẽ bằng cách tham chiếu ảnh nên không dùng cường độ.",
+    "referenceStrengthHint": "Khi đưa ảnh tham chiếu cho nhân vật chuyên tạo ảnh, hoặc khi nhân vật vẽ dựa trên khuôn mặt của mình hay một bức ảnh trong chat, đây là mức vẽ lại của các mô hình lấy ảnh đầu tiên làm bản phác để vẽ lại (Z-Image Turbo, v.v.). Lớn hơn 0 và tối đa 1; càng nhỏ càng gần ảnh tham chiếu. Để trống thì dùng mặc định của máy chủ hình ảnh (0.7). FLUX.2 và FLUX.3 klein vẽ bằng cách tham chiếu ảnh nên không dùng cường độ.",
     "sizeHintOpenai": "Kích thước của GPT Image là một trong {sizes}. Chiều để trống sẽ lấy giá trị của kích thước hiện tại. Khi có ảnh tham chiếu, tranh sẽ theo hình dạng của ảnh đầu tiên.",
     "sizeHintCloud": "Được gửi dưới dạng tỷ lệ khung hình và độ chi tiết (1K khi cạnh dài tối đa 1024, lớn hơn thì 2K). Chiều rộng và chiều cao mỗi chiều 64–2048. Chiều để trống sẽ lấy giá trị của kích thước hiện tại. Khi có ảnh tham chiếu, tranh sẽ theo hình dạng của ảnh đầu tiên.",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",

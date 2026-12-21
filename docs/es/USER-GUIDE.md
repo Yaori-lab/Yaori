@@ -1,6 +1,6 @@
 # Yaori (nombre provisional), antes AkaneChat: Guía de uso
 
-Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.5.3 (Windows, Linux).
+Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.6.1 (Windows, Linux).
 
 Yaori (nombre provisional), antes AkaneChat, es un sistema de chat en el que cada personaje funciona como un proceso independiente
 y conversa con el USER y con otros personajes conservando su propia memoria y su propia personalidad.

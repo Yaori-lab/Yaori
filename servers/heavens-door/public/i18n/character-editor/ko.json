@@ -494,7 +494,7 @@
     "provider": "프로바이더",
     "fieldsRequired": "서버 URL과 모델 이름을 입력하세요.",
     "referenceStrength": "기준 이미지 강도",
-    "referenceStrengthHint": "이미지 모델과 대화하는 창에서 기준 이미지를 전달했을 때, 첫 번째 이미지를 밑그림으로 삼아 다시 그리는 모델(Z-Image Turbo 등)이 얼마나 다시 그릴지. 0보다 크고 1 이하이며, 작을수록 기준 이미지에 가까워집니다. 비워 두면 이미지 서버의 기본값(0.7). FLUX.2·FLUX.3 klein은 기준 이미지를 참조해 그리므로 강도는 사용하지 않습니다.",
+    "referenceStrengthHint": "이미지 생성 전문 캐릭터에게 기준 이미지를 전달했을 때나 캐릭터가 자기 얼굴이나 채팅의 그림을 바탕으로 그릴 때, 첫 번째 이미지를 밑그림으로 삼아 다시 그리는 모델(Z-Image Turbo 등)이 얼마나 다시 그릴지. 0보다 크고 1 이하이며, 작을수록 기준 이미지에 가까워집니다. 비워 두면 이미지 서버의 기본값(0.7). FLUX.2·FLUX.3 klein은 기준 이미지를 참조해 그리므로 강도는 사용하지 않습니다.",
     "sizeHintOpenai": "GPT Image의 크기는 {sizes} 중 하나입니다. 비워 둔 쪽은 현재 크기 값이 됩니다. 기준 이미지가 있을 때는 첫 번째 이미지의 형태에 맞춥니다.",
     "sizeHintCloud": "가로세로 비율과 세밀도(긴 변이 1024까지면 1K, 그보다 크면 2K)로 보냅니다. 너비와 높이는 각각 64~2048. 비워 둔 쪽은 현재 크기 값이 됩니다. 기준 이미지가 있을 때는 첫 번째 이미지의 형태에 맞춥니다.",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",

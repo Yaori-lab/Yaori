@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.5.3
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.6.1
 
 ## 0. Başlamadan önce: ekranları kullanın
 

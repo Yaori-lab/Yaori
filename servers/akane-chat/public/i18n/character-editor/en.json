@@ -494,7 +494,7 @@
     "provider": "Provider",
     "fieldsRequired": "Enter the server URL and the model name.",
     "referenceStrength": "Reference image strength",
-    "referenceStrengthHint": "When a reference image is given in Talking with the image model, how much a model that draws over the first one (Z-Image Turbo and the like) draws again: above 0, at most 1; the smaller, the closer to the reference image. Empty: the image server's own (0.7). FLUX.2 and FLUX.3 klein draw from the reference images and use no strength.",
+    "referenceStrengthHint": "When a reference image is given to an Image-generation Character, or a Character draws from its face or a picture of the chat, how much a model that draws over the first one (Z-Image Turbo and the like) draws again: above 0, at most 1; the smaller, the closer to the reference image. Empty: the image server's own (0.7). FLUX.2 and FLUX.3 klein draw from the reference images and use no strength.",
     "sizeHintOpenai": "GPT Image takes one of {sizes}. A side left empty takes the current size's. With reference images the picture takes the first one's shape.",
     "sizeHintCloud": "Sent as its aspect ratio and detail (1K when the longer side is at most 1024, else 2K). The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape.",
     "sizeHintMeta": "Sent as it is; Meta takes its aspect ratio. The width and the height each 64 to 2048; a side left empty takes the current size's. With reference images the picture takes the first one's shape when no size is set.",
