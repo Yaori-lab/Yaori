@@ -618,31 +618,35 @@ export function imagesInChatPromptLine(existing: readonly string[]): string {
  * withheld from its "[[image " line to its "[[/image]]" line (what is shown is the utterance; the block is work).
  * Text that may be the start of a block ("[[", "[[ima") is held back until it is known either way.
  */
-export class ImageBlockStreamFilter {
+export class BlockStreamFilter {
     private pending = "";
     private inBlock = false;
+    /** 0.9.7 (T212): the markers of the block withheld (an image block, or a report of Yaori's errors: issue-report.ts). */
+    private readonly open: string;
+    private readonly close: string;
+    constructor(open: string, close: string) { this.open = open; this.close = close; }
     feed(chunk: string): string {
         this.pending += chunk;
         let out = "";
         for (;;) {
             if (this.inBlock) {
-                const end = this.pending.indexOf(IMAGE_CLOSE);
-                if (end < 0) { this.pending = this.pending.slice(-IMAGE_CLOSE.length); return out; }
-                this.pending = this.pending.slice(end + IMAGE_CLOSE.length).replace(/^\n/u, "");
+                const end = this.pending.indexOf(this.close);
+                if (end < 0) { this.pending = this.pending.slice(-this.close.length); return out; }
+                this.pending = this.pending.slice(end + this.close.length).replace(/^\n/u, "");
                 this.inBlock = false;
                 continue;
             }
-            const start = this.pending.indexOf(IMAGE_OPEN);
+            const start = this.pending.indexOf(this.open);
             if (start >= 0) {
                 out += this.pending.slice(0, start).replace(/\n$/u, "");
                 this.pending = this.pending.slice(start);
                 this.inBlock = true;
                 continue;
             }
-            // keep a tail that could still become "[[image "
+            // keep a tail that could still become the open marker
             let hold = 0;
-            for (let n = Math.min(IMAGE_OPEN.length - 1, this.pending.length); n > 0; n--) {
-                if (IMAGE_OPEN.startsWith(this.pending.slice(-n))) { hold = n; break; }
+            for (let n = Math.min(this.open.length - 1, this.pending.length); n > 0; n--) {
+                if (this.open.startsWith(this.pending.slice(-n))) { hold = n; break; }
             }
             out += this.pending.slice(0, this.pending.length - hold);
             this.pending = this.pending.slice(this.pending.length - hold);
@@ -652,6 +656,8 @@ export class ImageBlockStreamFilter {
     /** What is still held back at the end (text that never became a block). */
     flush(): string { const rest = this.inBlock ? "" : this.pending; this.pending = ""; this.inBlock = false; return rest; }
 }
+/** v0.8.15.170: an image block, from its "[[image " line to its "[[/image]]" line. */
+export class ImageBlockStreamFilter extends BlockStreamFilter { constructor() { super(IMAGE_OPEN, IMAGE_CLOSE); } }
 
 /**
  * The failure path: the blocks (closed or not) taken out of an utterance that could not be run, so the text is still said.

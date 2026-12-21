@@ -1,5 +1,6 @@
 import { renderMessageHtml } from "./message-format.js";
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
+import { isIssueReport, issueReportCard } from "./issue-report.js"; // 0.9.7 (T212)
 import { installChatSchedule } from "./chat-schedule.js";
 import { installChatLorebook } from "./chat-lorebook.js"; // v0.8.19.238
 import { installScheduleReminders } from "./schedule-reminders.js";
@@ -483,12 +484,14 @@ function messageImageFigure(item) {
     return figure;
 }
 /** v0.8.23.35.2 (T54): a message's attachments under its bubble (none: nothing is added). */
-function appendMessageAttachments(bubble, message) {
+function appendMessageAttachments(bubble, message, user) {
     if (!message.attachments?.length) return;
     const attachments = document.createElement("div"); attachments.className = "message-attachments";
     for (const item of message.attachments) {
         // v0.8.15.170: a PNG is shown as a picture (smaller; clicking opens it at full size); other kinds by name.
-        if (/\.png$/iu.test(item.name) && /^[0-9a-f-]{36}$/u.test(item.id)) attachments.append(messageImageFigure(item));
+        const served = /^[0-9a-f-]{36}$/u.test(item.id); // an attachment Akane Chat keeps (and serves by its ID)
+        if (/\.png$/iu.test(item.name) && served) attachments.append(messageImageFigure(item));
+        else if (!user && served && isIssueReport(item, info?.issueReportFile)) attachments.append(issueReportCard(t, { attachmentId: item.id })); // 0.9.7 (T212): a Character's
         else { const tag = document.createElement("span"); tag.textContent = `📎 ${item.name}`; attachments.append(tag); }
     }
     bubble.append(attachments);
@@ -503,7 +506,7 @@ function createMessageRow(message) {
     const meta = document.createElement("div"); meta.className = "message-meta"; meta.textContent = `${message.speakerName || message.speakerId} ·${formatTime(message.timestamp, currentChat?.timeZone)}`;
     meta.append(...correctionMark(t, message)); // v0.8.23.65 (T193)
     const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.innerHTML = renderMessageHtml(message.content || "");
-    appendMessageAttachments(bubble, message);
+    appendMessageAttachments(bubble, message, user);
     content.append(meta, bubble, ...deliberationFoldOf(message)); row.append(avatar, content); return row;
 }
 /** v0.8.19.122: whether a Character's inner talk is shown (its own setting in Heaven's Door's [Read and write memories], reported in its /info). */

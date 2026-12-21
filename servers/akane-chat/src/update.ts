@@ -17,7 +17,9 @@ import { storedJson, storedObject, storedOneOf, storedShape, storedStringAt, sto
  * v0.8.19.226: when GitHub cannot be reached, the newest Yaori-v<version>.zip of the user's Downloads folder is the update (the
  * check marks the icon for it, and the Launcher's update unpacks it from there).
  */
-export const RELEASES_API = "https://api.github.com/repos/Yaori-lab/Yaori/releases/latest";
+/** Yaori's public repository on GitHub (its releases; 0.9.7, T212: its Issues, where the USER may send a report of Yaori's errors). */
+export const PUBLIC_REPOSITORY = "Yaori-lab/Yaori";
+export const RELEASES_API = `https://api.github.com/repos/${PUBLIC_REPOSITORY}/releases/latest`;
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)
 const CHECK_HOUR = 5; // every day at 5:00 while it runs
 const RUNNING_FOR_AT_MOST_MS = 2 * 60 * 60 * 1000; // a "running" record older than this is one cut by a power cut

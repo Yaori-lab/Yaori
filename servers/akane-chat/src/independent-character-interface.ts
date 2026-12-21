@@ -13,7 +13,7 @@ import { chatSchedules } from "./chat-schedule-runtime.ts";
 import { chatLorebooks } from "./chat-lorebook-runtime.ts";
 import { ScheduleError } from "./chat-schedule.ts";
 import { loadAttachmentBinary, loadAttachmentRefs, storeAttachment, AttachmentChatError } from "./attachments.ts";
-import { appendIndependentCharacterMessage, chatDigest, findStoredGeneration, findStoredMessage, loadMessages, storedHistory, type StoredHistory } from "./storage.ts";
+import { appendIndependentCharacterMessage, chatDigest, findStoredGeneration, findStoredMessage, isUserMessage, loadMessages, storedHistory, type StoredHistory } from "./storage.ts";
 import { stripPngMetadata } from "./user-card.ts";
 import { getConversationLanguageState } from "./conversation-language.ts";
 import { detailedDiagnostic } from "./detailed-diagnostics.ts";
@@ -23,6 +23,9 @@ import { CyberizationRequestError, cyberizationRequests } from "./cyberization-r
 import { writeFileDurable } from "./durable-file.ts";
 import { requestCharacter } from "./management-request.ts"; // v0.8.19.179
 import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.180: the outbox stream stays open (Node's fetch ends one that is silent for 300 s)
+import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, scrubForPublic, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212)
+import { installRootFrom } from "./install-layout.ts";
+import os from "node:os";
 import { readBody } from "./request-body.ts"; // v0.8.23.3.1 (T102): the one reader (the public avatar's 14,000,000 bytes are judged after it, by storeIndependentCharacterPublicAvatar)
 
 export const YAORI_INDEPENDENT_CHARACTER_PROTOCOL = "yaori-independent-character/1";
@@ -297,6 +300,18 @@ export function reportedModelInfo(value: unknown): IndependentCharacterModelInfo
     const id = text(raw.id); if (!id) return undefined;
     const effort = text(raw.reasoningEffort);
     return { id, label: text(raw.label) ?? id, ...(effort ? { reasoningEffort: effort } : {}) };
+}
+/** 0.9.7 (T212): the OS user's name ("" where the OS has none for this process: os.userInfo throws). */
+function osUserName(): string { try { return os.userInfo().username; } catch { return ""; } }
+/** 0.9.7 (T212): what is taken out of a report of this chat: the installation's and the home's folders, the names, the USERs' words. */
+async function publicReportFacts(chatId: string, characterNames: readonly string[]): Promise<PublicReportFacts> {
+    const messages = await loadMessages(chatId);
+    const home = os.homedir();
+    return {
+        folders: [{ path: installRootFrom(), as: "<Yaori>" }, ...(home ? [{ path: home, as: "<home>" }] : [])],
+        names: [osUserName(), ...characterNames, ...getUsersConfig().users.map((user) => user.name), ...messages.map((message) => message.speakerName ?? "")],
+        userTexts: messages.filter(isUserMessage).map((message) => message.content),
+    };
 }
 type ParticipantDisplay = { connected: boolean; characterName?: string; model?: { id: string; label: string; reasoningEffort?: string } };
 
@@ -1254,19 +1269,34 @@ export class IndependentCharacterInterfaceManager {
     }
     /**
      * v0.8.15.170: POST a PNG the Character drew or edited for a chat it takes part in (the utterance's speech.commit.request names
-     * it). Only image/png, a plain .png name (v0.8.22.101, T86: any size; was at most 10 MiB).
+     * it). Only image/png, a plain .png name (v0.8.22.101, T86: any size; was at most 10 MiB). 0.9.7 (T212): or a report of
+     * Yaori's errors (text/markdown named ISSUE_REPORT_FILE), kept with what is personal taken out (public-report.ts).
      */
     private async placeAttachment(req: IncomingMessage, res: ServerResponse, auth: IndependentCharacterAuth, encodedChatId: string): Promise<boolean> {
         if (!this.methodIs(req, res, "POST")) return true;
         const found = this.participantChat(res, auth, encodedChatId); if (!found) return true;
         const mimeType = String(req.headers["content-type"] ?? "").split(";", 1)[0]!.trim().toLowerCase();
-        if (mimeType !== "image/png") { json(res, 415, errorBody("unsupported_attachment", "A Character places image/png files only.", false)); return true; }
         let name = ""; try { name = decodeURIComponent(String(req.headers["x-file-name"] ?? "")); } catch { name = ""; }
+        if (mimeType === ISSUE_REPORT_MIME && name === ISSUE_REPORT_FILE) return this.placeIssueReport(req, res, found.chatId); // 0.9.7 (T212)
+        if (mimeType !== "image/png") { json(res, 415, errorBody("unsupported_attachment", "A Character places image/png files and reports of Yaori's errors only.", false)); return true; }
         // v0.8.23.2 (T101; no limit on size): a name of any length (was at most 80 characters); the file is kept under its ID.
         if (!/^[^\\/:*?"<>|\u0000-\u001f]+\.png$/iu.test(name) || name.startsWith(".")) { json(res, 400, errorBody("invalid_file_name", "x-file-name must be a plain name ending in .png.", false)); return true; }
         const bytes = await readBody(req);
         if (bytes.length < 8 || !bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) { json(res, 400, errorBody("not_png", "The file is not a PNG.", false)); return true; }
         json(res, 201, await storeAttachment(name, "image/png", bytes, found.chatId)); return true;
+    }
+    /** 0.9.7 (T212): a report of Yaori's errors (UTF-8 text), kept as public-report.ts leaves it. */
+    private async placeIssueReport(req: IncomingMessage, res: ServerResponse, chatId: string): Promise<boolean> {
+        const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
+        let report: string;
+        try { report = text.decode(await readBody(req)); } catch { json(res, 400, errorBody("not_utf8", "A report must be UTF-8 text.", false)); return true; }
+        if (!report.trim()) { json(res, 400, errorBody("empty_report", "A report must not be empty.", false)); return true; }
+        const kept = scrubForPublic(report, await publicReportFacts(chatId, this.registeredNames()));
+        json(res, 201, await storeAttachment(ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, Buffer.from(kept, "utf8"), chatId)); return true;
+    }
+    /** The names and IDs of every registered Character, as yaori-errors.txt may name them (not only this chat's). */
+    private registeredNames(): string[] {
+        return this.entries.flatMap((entry) => { const status = this.statusFor(entry); return [entry.instanceId, status.characterId ?? "", status.characterName ?? ""]; });
     }
     /** GET an attachment the chat's record refers to (304 when the Character has it already). */
     private async sendAttachment(req: IncomingMessage, res: ServerResponse, auth: IndependentCharacterAuth, encodedChatId: string, encodedAttachmentId: string): Promise<boolean> {

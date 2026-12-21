@@ -174,17 +174,26 @@ function checkSpace(folder, needed) {
     if (free !== null && needed > free) throw new BackupFailure('noSpace', `Not enough free space in the backup folder's drive: ${needed} bytes needed, ${free} free.`, { path: folder, needed, free });
 }
 
+/** The system errors of the copy that the screen names by their code alone: the kind and what is said of the path. */
+const COPY_FAILURE_OF_CODE = {
+    ENOSPC: ['noSpace', (where) => `The backup folder's drive became full: ${where}`],
+    EDQUOT: ['noSpace', (where) => `The backup folder's drive became full: ${where}`],
+    EACCES: ['noPermission', (where) => `No permission to read or write: ${where}`],
+    EPERM: ['noPermission', (where) => `No permission to read or write: ${where}`],
+    EBUSY: ['busy', (where) => `A file is in use by another program: ${where}`],
+    ETXTBSY: ['busy', (where) => `A file is in use by another program: ${where}`],
+    ENAMETOOLONG: ['pathTooLong', (where) => `A path is too long for the backup folder: ${where}`],
+    EIO: ['ioError', (where) => `The drive could not read or write: ${where}`],
+};
 /** A system error of the copy as the screen names it. */
 function copyFailure(error, where, folder) {
     const code = error && error.code;
-    const extra = { path: where };
-    if (code === 'ENOSPC' || code === 'EDQUOT') return new BackupFailure('noSpace', `The backup folder's drive became full: ${where}`, { ...extra, free: freeBytes(folder) });
-    if (code === 'EACCES' || code === 'EPERM') return new BackupFailure('noPermission', `No permission to read or write: ${where}`, extra);
-    if (code === 'EBUSY' || code === 'ETXTBSY') return new BackupFailure('busy', `A file is in use by another program: ${where}`, extra);
-    if (code === 'ENAMETOOLONG') return new BackupFailure('pathTooLong', `A path is too long for the backup folder: ${where}`, extra);
+    if (typeof code === 'string' && Object.hasOwn(COPY_FAILURE_OF_CODE, code)) {
+        const [kind, said] = COPY_FAILURE_OF_CODE[code];
+        return new BackupFailure(kind, said(where), kind === 'noSpace' ? { path: where, free: freeBytes(folder) } : { path: where });
+    }
     if (code === 'ENOENT' && !fs.existsSync(folder)) return new BackupFailure('folderMissing', `The backup folder disappeared while copying (a drive disconnected?): ${folder}`, { path: folder });
-    if (code === 'EIO') return new BackupFailure('ioError', `The drive could not read or write: ${where}`, extra);
-    return new BackupFailure('other', `${code ? `${code}: ` : ''}${error instanceof Error ? error.message : String(error)}`, extra);
+    return new BackupFailure('other', `${code ? `${code}: ` : ''}${error instanceof Error ? error.message : String(error)}`, { path: where });
 }
 
 async function copyFile(source, target, entry, onBytes) {

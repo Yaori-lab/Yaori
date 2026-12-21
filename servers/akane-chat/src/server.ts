@@ -41,7 +41,8 @@ import { remoteHostOf } from "./new-character.ts"; // v0.8.18.5
 import { FileDialogError, pickFile } from "./file-dialog.ts"; // v0.8.18.7: [Browse...] of the local servers' screen
 import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.112: [Settings] of the backup folder (D4C's, the same file)
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
-import { UpdateError, createUpdateCheck, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
+import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
 import { uiLanguageAnswer, userUiLanguages } from "./ui-languages.ts"; // T164: the UI languages the user adds
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
@@ -266,6 +267,7 @@ function publicInfo() {
         locale: getUiLocale(), timeZone: getUiTimeZone(), timeZoneSetting: getUiTimeZoneSetting(), localTimeZone: hostTimeZone(), timeZones: supportedTimeZones(),
         independentCharacters: characters,
         attachments: { supportedExtensions: SUPPORTED_ATTACHMENT_EXTENSIONS }, configPaths: configPaths(), // v0.8.22.101 (T86): no attachments.maxBytes (no limit)
+        issueReportFile: ISSUE_REPORT_FILE, // 0.9.7 (T212): the file of a report of Yaori's errors (issue-report.js)
     };
 }
 function openBrowserEventStream(req: IncomingMessage, res: ServerResponse): void {
@@ -1084,6 +1086,21 @@ async function requestsForUiTimeZone(req: IncomingMessage, res: ServerResponse, 
     return false;
 }
 
+/** T212: answers GET /api/attachments/{id}/issue-report[/open] */
+async function getIssueReport(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    // 0.9.7: a report of Yaori's errors a Character placed: its title and text as a new Issue gets them, or (open) GitHub's page that [Open as a GitHub Issue]
+    // opens in a new tab: the Issue of the same error, or a new Issue with the report written in (public-report.ts issueReportLink)
+    const found = /^\/api\/attachments\/([0-9a-f-]{36})\/issue-report(\/open)?$/u.exec(pathname);
+    if (found && req.method === "GET") {
+        const loaded = await loadAttachmentBinary(found[1]!);
+        if (loaded.ref.name !== ISSUE_REPORT_FILE || loaded.ref.mimeType !== ISSUE_REPORT_MIME) { json(res, 404, { error: "Not a report of Yaori's errors.", code: "not_a_report" }); return true; }
+        const report = readIssueReport(loaded.bytes); // unreadable: an error (logged, 500)
+        if (!found[2]) { json(res, 200, issueText(PUBLIC_REPOSITORY, report, VERSION)); return true; } // shown as a new Issue gets it (A97-01)
+        res.writeHead(302, { location: await issueReportLink(PUBLIC_REPOSITORY, report, VERSION), "cache-control": "no-store", "referrer-policy": "no-referrer" });
+        res.end(); return true;
+    }
+    return false;
+}
 /** v0.8.19.83: answers GET /api/attachments/{id}. */
 async function getAttachment(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // v0.8.15.170: the chat shows a PNG attachment as a picture; the browser fetches it here.
@@ -3346,6 +3363,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     // the screens' events and settings
     requestsForUiTimeZone,
     // attachments
+    getIssueReport,
     getAttachment,
     postAttachments,
     // USERs and groups

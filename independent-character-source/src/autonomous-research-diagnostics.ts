@@ -1,5 +1,6 @@
 import type { AutonomousResearchResult } from "./semantic-knowledge-autonomous-research.ts";
 import type { AutonomousResearchSourceRecord } from "./semantic-knowledge-db.ts";
+import { urlWithoutSecrets, withoutCredentials } from "./credential-text.ts";
 
 /** Diagnostics are projections of recorded outcomes, never another model call or a new failure policy. */
 const MAX_ROWS = 128;
@@ -18,16 +19,12 @@ export function researchLogText(value: unknown, maxChars = MAX_ERROR_CHARS): str
 }
 
 /**
- * R13 (the one rule of what outside text may carry into a log or a status): credential forms (Bearer, key=value of the
- * common credential names), URL credentials and query values (http, https, ws, wss) are redacted, and control and
- * bidirectional characters are escaped. Nothing is cut: a caller that bounds its log (researchLogText) cuts after this.
+ * What outside text may carry into a log or a status: credentials are redacted (withoutCredentials, the one rule), and
+ * control and bidirectional characters are escaped. Nothing is cut: a caller that bounds its log (researchLogText) cuts after this.
  */
 export function logClean(value: unknown): string | null {
     if (typeof value !== "string") return null;
-    return value
-        .replace(/\bBearer\s+[^\s"',;}]+/giu, "Bearer [redacted]")
-        .replace(/((?:["']?)(?:api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|password|secret|token)(?:["']?)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&}]+)/giu, "$1[redacted]")
-        .replace(/(?:https?|wss?):\/\/[^\s<>"']+/giu, (raw) => urlWithoutSecrets(raw, ["http:", "https:", "ws:", "wss:"]))
+    return withoutCredentials(value)
         .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,
             (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
@@ -36,17 +33,6 @@ export function logClean(value: unknown): string | null {
 export function researchLogUrl(value: unknown): string | null {
     if (typeof value !== "string") return null;
     return urlWithoutSecrets(value, ["http:", "https:"]);
-}
-
-/** The URL without its user, password, query values and fragment; a protocol not in `protocols` is not shown. */
-function urlWithoutSecrets(value: string, protocols: readonly string[]): string {
-    try {
-        const url = new URL(value);
-        if (!protocols.includes(url.protocol)) return "[non-http-url]";
-        const query = url.search ? "?[query-omitted]" : "";
-        url.username = ""; url.password = ""; url.search = ""; url.hash = "";
-        return `${url.toString()}${query}`;
-    } catch { return "[invalid-url]"; }
 }
 
 function outcomes(body: Row): Row[] {

@@ -129,6 +129,14 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .message-attachments span { border: 1px solid var(--color-panel-border); border-radius: var(--radius-round); padding: 3px 8px; font-size: 12px; }
 /* v0.8.15.170: a PNG attachment as a picture (at most 320px; click for full size). */
 .message-image { margin: 0; max-width: 320px; }
+/* 0.9.7 (T212): a Concierge's or a Butler's report of Yaori's errors under its message (issue-report.js) */
+.issue-report { flex-basis: 100%; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); padding: 8px 10px; font-size: 13px; }
+.issue-report-heading { font-size: 12px; color: var(--color-status); }
+.issue-report-title { font-weight: 600; margin-top: 4px; overflow-wrap: anywhere; }
+.issue-report-body { margin: 6px 0; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.issue-report-note { margin: 4px 0 6px; font-size: 12px; color: var(--color-note); }
+.issue-report-open { display: inline-block; text-decoration: none; }
+.issue-report-open[hidden] { display: none; }
 .message-image img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); cursor: zoom-in; background: var(--color-panel-bg); }
 .message-image figcaption { font-size: 12px; color: var(--color-status); margin-top: 3px; overflow-wrap: anywhere; }
 .image-dialog { border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); padding: 16px; max-width: 96vw; max-height: 96vh; cursor: zoom-out; }

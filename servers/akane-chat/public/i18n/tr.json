@@ -558,6 +558,13 @@
     "noteTwo": "Sol penceredeki mesajınız, tüm pencerelere sizin mesajınız olarak kopyalanır. Karakter, her pencerede o pencere için ayarlanan AI modeliyle yanıt verir. Karaktere en uygun AI modelini ararken başvurabilirsiniz. Anılar her zamanki gibi hatırlanır ama buradaki konuşma belleğe kaydedilmez; bu ekran kapatılınca buradaki konuşmanın tamamı unutulur.",
     "none": "Yok"
   },
+  "issueReport": {
+    "heading": "Yaori hata raporu (GitHub Issue)",
+    "loading": "Rapor yükleniyor…",
+    "note": "Yaori'nin GitHub'ı herkese açıktır. Kişisel bilgiler çıkarıldı, ancak açmadan önce raporu okuyun. Düğme bu başlığı ve metni GitHub'a verir ve GitHub'ın yeni Issue sayfası bunlar yazılmış olarak açılır (hatanın anahtarı varsa Yaori önce GitHub'a aynı hatanın Issue'su olup olmadığını sorar). Bunlar yalnızca Issue'yu GitHub'da gönderdiğinizde herkese açık olur.",
+    "open": "GitHub Issue olarak aç",
+    "failed": "Rapor okunamadı: {error}"
+  },
   "deliberation": {
     "title": "İç konuşma",
     "loading": "Yükleniyor…",

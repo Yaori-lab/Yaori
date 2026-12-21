@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 import { StoredDataError, sayUnlessSaid, storedJson, storedObject, storedPartProblem } from "./stored-file.ts";
 import { STORED_ATTACHMENT_REF } from "./attachments.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { charactersDir } from "./install-layout.ts";
+import { withoutCredentials } from "./credential-text.ts";
 import { ERRORS_PER_SYSTEM, characterFolderNames, recentErrors, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
 import { wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import type { AttachmentRef } from "./types.ts";
@@ -110,12 +112,58 @@ const whoseOf = (system: SystemErrors): string => (system.kind === "character" ?
 function occurrences({ error: { count, first, last } }: ErrorGroup): string {
     return count === 1 ? `once, at [${last.at}] (v${last.version})` : `${count} times, first at [${first.at}] (v${first.version}), last at [${last.at}] (v${last.version})`;
 }
-/** An error without its details (one told before); and with its newest details. */
-const briefText = (group: ErrorGroup): string => [`## ${whoseOf(group.system)} (${group.system.log})`, occurrences(group), group.error.message].join("\n");
-const entryText = (group: ErrorGroup): string => (group.error.detail ? `${briefText(group)}\n${group.error.detail}` : briefText(group));
+/** 0.9.7 (T212): an error's key as a report of it carries it (the first KEY_CHARS of errorKey: issue-report.js finds an Issue by it). */
+export const KEY_CHARS = 12;
+/**
+ * An error without its details (one told before); and with its newest details (0.9.7, T212: and the source lines its stack names).
+ * 0.9.7.3 (T218, the audit's A97-02): the notice goes to the model of the Concierge or the Butler, which may be another AI
+ * service than the one a key in a log is for: an error's text and details are written without keys and secrets (credential-text.ts,
+ * the one rule); the source lines are Yaori's own installed files, as they are.
+ */
+const briefText = (group: ErrorGroup): string => [`## ${whoseOf(group.system)} (${group.system.log})`, `Key: ${group.key.slice(0, KEY_CHARS)}`, occurrences(group), withoutCredentials(group.error.message)].join("\n");
+function entryText(group: ErrorGroup, installRoot: string): string {
+    const source = sourceNear(group.error.detail, installRoot);
+    return `${briefText(group)}${group.error.detail ? `\n${withoutCredentials(group.error.detail)}` : ""}${source ? `\n${source}` : ""}`;
+}
+/** How many places of a stack are shown with their source, and how many lines before and after each. */
+export const SOURCE_PLACES = 3;
+export const SOURCE_AROUND = 5;
+
+/** A stack's file URL path as a file path; a path that is not a valid URL path (a "%" in a folder's name) stays as it is. */
+function decodedPath(text: string): string {
+    try { return decodeURI(text); } catch { return text; }
+}
+
+/**
+ * 0.9.7 (T212: the Concierge or the Butler says what it thinks the cause is): the source lines of the first SOURCE_PLACES places
+ * of Yaori's own files that an error's stack names (a path under the installation, `file.ts:line`), each as its path in the
+ * installation and its lines, numbered; a place outside the installation, or a file that cannot be read, is left out.
+ */
+export function sourceNear(detail: string, installRoot: string): string {
+    const root = path.resolve(installRoot);
+    const places = new Map<string, number>();
+    for (const found of detail.matchAll(/(?:file:\/\/\/?)?((?:[A-Za-z]:)?[\\/][^\s():]+?\.(?:ts|js|cjs|mjs)):(\d+)(?::\d+)?/gu)) {
+        const file = path.resolve(decodedPath(found[1]!));
+        const relative = path.relative(root, file);
+        if (relative.startsWith("..") || path.isAbsolute(relative) || places.has(`${relative}:${found[2]}`)) continue;
+        places.set(`${relative}:${found[2]}`, Number(found[2]));
+        if (places.size >= SOURCE_PLACES) break;
+    }
+    const shown: string[] = [];
+    for (const [place, line] of places) { const lines = sourceLines(root, place.slice(0, place.lastIndexOf(":")), line); if (lines) shown.push(lines); }
+    return shown.length ? `Source near the error (Yaori's installed files):\n${shown.join("\n")}` : "";
+}
+function sourceLines(root: string, relative: string, line: number): string {
+    let lines: string[];
+    try { lines = readFileSync(path.join(root, relative), "utf8").split("\n"); } catch { return ""; }
+    const from = Math.max(1, line - SOURCE_AROUND), to = Math.min(lines.length, line + SOURCE_AROUND);
+    const numbered = lines.slice(from - 1, to).map((text, index) => `${String(from + index).padStart(5)}${from + index === line ? ">" : " "} ${text}`);
+    return `--- ${relative.split(path.sep).join("/")}:${line}\n${numbered.join("\n")}`;
+}
 const HEADER = "Errors recorded in the logs of Yaori's programs and Characters (collected by Akane Chat; each entry is a program's own log text, not a person's words).\n"
     + `This is what Settings > Recent errors shows now (the ${ERRORS_PER_SYSTEM} different errors that came last in each program's and each Character's log): `
-    + "each different error of a program or a Character is here once, with how many times it came and when the first and the last were.";
+    + "each different error of a program or a Character is here once, with how many times it came and when the first and the last were. "
+    + "Keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out.";
 /**
  * v0.8.22.49: the Characters whose logs are read: every folder of the Characters' folder, as the Settings page reads them
  * (a Character that is BANned or not registered has a log too), each by the name Akane Chat knows it by (`known`), or else by
@@ -155,10 +203,10 @@ function whoLine(groups: readonly ErrorGroup[], room = Number.MAX_SAFE_INTEGER):
  * the text was at most 200,000 bytes (so that one event fitted the Character's inbox of 512 KiB, which has no limit now): the
  * errors that did not fit came with the next notice, the ones told before were left out, and one longer entry was cut.
  */
-export function noticeText(groups: readonly ErrorGroup[]): { text: string; held: ErrorGroup[] } {
+export function noticeText(groups: readonly ErrorGroup[], installRoot: string): { text: string; held: ErrorGroup[] } {
     const fresh = groups.filter((group) => group.fresh), before = groups.filter((group) => !group.fresh);
     const body = (list: readonly ErrorGroup[], render: (group: ErrorGroup) => string): string => list.map((group) => `\n\n${render(group)}`).join("");
-    const parts = [`${HEADER}\n${whoLine(groups)}`, `# Not told to the user yet: ${plural(fresh.length, "different error")}${body(fresh, entryText)}`];
+    const parts = [`${HEADER}\n${whoLine(groups)}`, `# Not told to the user yet: ${plural(fresh.length, "different error")}${body(fresh, (group) => entryText(group, installRoot))}`];
     if (before.length) parts.push(`# Told before, and still among the recent errors: ${plural(before.length, "different error")}${body(before, briefText)}`);
     return { text: `${parts.join("\n\n")}\n`, held: fresh };
 }
@@ -217,7 +265,7 @@ export async function tellNewErrors(deps: ErrorNoticeDeps): Promise<ErrorNotice 
     const told = state.told;
     const groups = groupedErrors(recentErrors(deps.installRoot, charactersWithLogs(deps.installRoot, deps.characters())).systems, new Set(told));
     if (!groups.some((group) => group.fresh)) return null;
-    const { text, held } = noticeText(groups);
+    const { text, held } = noticeText(groups, deps.installRoot);
     const keys = held.map((item) => item.key);
     const attachment = await deps.storeAttachment(ERROR_NOTICE_FILE, "text/plain", Buffer.from(text, "utf8"), instanceId);
     const notice: ErrorNotice = { instanceId, chatId: instanceId, keys, reminder: noticeReminder(keys, noticeSummary(groups), deps.timeZone(instanceId), (deps.now ?? (() => new Date()))()), attachment };

@@ -557,6 +557,13 @@
     "noteTwo": "Yang Anda ucapkan di jendela kiri disalin ke semua jendela sebagai ucapan Anda. Karakter menjawab di setiap jendela melalui model AI yang diatur di sana. Gunakan untuk mencari model AI yang paling cocok dengan Karakter. Memori diingat seperti biasa, tetapi percakapan di sini tidak masuk ke memori; begitu layar ini ditutup, semua percakapan di sini dilupakan.",
     "none": "Tidak ada"
   },
+  "issueReport": {
+    "heading": "Laporan kesalahan Yaori (Issue GitHub)",
+    "loading": "Memuat laporan…",
+    "note": "GitHub Yaori bersifat publik. Hal pribadi sudah dihapus, tetapi baca laporan sebelum membukanya. Tombol ini memberikan judul dan teks ini ke GitHub, lalu halaman Issue baru GitHub terbuka dengan isinya sudah tertulis (bila galat punya kunci, Yaori lebih dulu menanyakan ke GitHub apakah sudah ada Issue untuk galat yang sama). Isinya baru menjadi publik saat Anda mengirim Issue di GitHub.",
+    "open": "Buka sebagai Issue GitHub",
+    "failed": "Laporan tidak dapat dibaca: {error}"
+  },
   "deliberation": {
     "title": "Percakapan batin",
     "loading": "Memuat…",

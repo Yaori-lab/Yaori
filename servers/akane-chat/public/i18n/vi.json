@@ -558,6 +558,13 @@
     "noteTwo": "Lời bạn nói ở cửa sổ bên trái được sao chép thành lời nói trong mọi cửa sổ. Nhân vật trả lời ở mỗi cửa sổ thông qua mô hình AI đặt cho cửa sổ đó. Hãy dùng để tham khảo khi tìm mô hình AI hợp nhất với nhân vật. Ký ức vẫn được nhớ lại như bình thường, nhưng cuộc hội thoại ở đây không được ghi vào ký ức; khi đóng màn hình này, mọi điều nói ở đây sẽ bị quên.",
     "none": "Không có"
   },
+  "issueReport": {
+    "heading": "Báo cáo lỗi của Yaori (GitHub Issue)",
+    "loading": "Đang tải báo cáo…",
+    "note": "GitHub của Yaori là công khai. Thông tin cá nhân đã được loại bỏ, nhưng hãy đọc báo cáo trước khi mở. Nút này đưa tiêu đề và nội dung này cho GitHub, và trang Issue mới của GitHub sẽ mở với chúng đã được điền sẵn (nếu lỗi có khóa, Yaori trước tiên hỏi GitHub xem đã có Issue của cùng lỗi chưa). Chúng chỉ trở nên công khai khi bạn gửi Issue trên GitHub.",
+    "open": "Mở dưới dạng GitHub Issue",
+    "failed": "Không thể đọc báo cáo: {error}"
+  },
   "deliberation": {
     "title": "Đối thoại nội tâm",
     "loading": "Đang tải…",

@@ -560,6 +560,13 @@
     "noteTwo": "What you say in the left window is copied into every window as your words. The Character answers in each window through the AI model set there. Use it to find the AI model that suits the Character best. Memories are recalled as usual, but this conversation is not remembered: when this screen is closed, all of it is forgotten.",
     "none": "None"
   },
+  "issueReport": {
+    "heading": "Report of Yaori's errors (GitHub Issue)",
+    "loading": "Loading the report…",
+    "note": "Yaori's GitHub is public. Personal things were taken out, but read the report before you open it. The button gives GitHub this title and text, and its page of a new Issue opens with them written in (with the error's key, Yaori first asks GitHub for an Issue of the same error). They become public only when you send the Issue on GitHub.",
+    "open": "Open as a GitHub Issue",
+    "failed": "The report could not be read: {error}"
+  },
   "deliberation": {
     "title": "Inner talk",
     "loading": "Loading…",

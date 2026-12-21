@@ -36,16 +36,17 @@ const STATES = new Set<unknown>(["pending", "approved", "declined", "reserved"])
 function parseConsentFile(raw: unknown, file: string): ForkConsentFile {
     const value = raw as Partial<ForkConsentFile> | null;
     if (!value || value.version !== 1 || !Array.isArray(value.consents)) throw new Error(`${file} is not a fork consent file of version 1; it was not changed.`);
-    for (const item of value.consents) {
-        const entry = item as Partial<ForkConsentEntry> | null;
-        if (!entry || typeof entry !== "object" || typeof entry.characterId !== "string" || !entry.characterId || typeof entry.requesterUserId !== "string" || !entry.requesterUserId
-            || typeof entry.requestedAt !== "string" || !STATES.has(entry.state) || (entry.answeredAt !== undefined && typeof entry.answeredAt !== "string")
-            || (entry.reservedFor !== undefined && typeof entry.reservedFor !== "string")) {
-            throw new Error(`${file} has an entry that is not a fork consent; it was not changed.`);
-        }
-    }
+    if (!value.consents.every(isConsentEntry)) throw new Error(`${file} has an entry that is not a fork consent; it was not changed.`);
     return { version: 1, consents: value.consents };
 }
+/** 0.9.7 (T54, R24: parseConsentFile, 17, by its parts): an entry of the file is a consent (who, by whom, when, its state). */
+function isConsentEntry(item: unknown): boolean {
+    const entry = item as Partial<ForkConsentEntry> | null;
+    return Boolean(entry) && typeof entry === "object" && nonEmpty(entry!.characterId) && nonEmpty(entry!.requesterUserId)
+        && typeof entry!.requestedAt === "string" && STATES.has(entry!.state) && optionalText(entry!.answeredAt) && optionalText(entry!.reservedFor);
+}
+const nonEmpty = (value: unknown): boolean => typeof value === "string" && value !== "";
+const optionalText = (value: unknown): boolean => value === undefined || typeof value === "string";
 
 export class ForkConsents {
     private readonly file: string;

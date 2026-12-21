@@ -561,6 +561,13 @@
     "noteTwo": "Ciò che scrivi nella finestra a sinistra viene copiato in tutte le finestre come tuo messaggio. Il personaggio risponde in ogni finestra tramite il modello IA impostato lì. Usalo come riferimento per trovare il modello IA più adatto al personaggio. I ricordi vengono richiamati come di consueto, ma questa conversazione non resta nella memoria: chiudendo questa schermata viene dimenticata del tutto.",
     "none": "Nessuno"
   },
+  "issueReport": {
+    "heading": "Segnalazione degli errori di Yaori (Issue GitHub)",
+    "loading": "Caricamento della segnalazione…",
+    "note": "Il GitHub di Yaori è pubblico. Le cose personali sono state rimosse, ma leggi la segnalazione prima di aprirla. Il pulsante passa questo titolo e questo testo a GitHub, e si apre la sua pagina di un nuovo Issue già compilata (con la chiave dell'errore, Yaori chiede prima a GitHub se c'è un Issue dello stesso errore). Diventano pubblici solo quando invii l'Issue su GitHub.",
+    "open": "Apri come Issue GitHub",
+    "failed": "Impossibile leggere la segnalazione: {error}"
+  },
   "deliberation": {
     "title": "Dialogo interiore",
     "loading": "Caricamento…",

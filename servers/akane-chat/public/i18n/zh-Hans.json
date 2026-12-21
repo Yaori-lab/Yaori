@@ -557,6 +557,13 @@
     "noteTwo": "你在左侧窗口中的发言，会作为所有窗口的发言复制过去。角色会通过各窗口中设置的 AI 模型来回答。可作为寻找最适合角色的 AI 模型时的参考。记忆会像平常一样被回想，但这里的对话不会留在记忆中，关闭此界面后，这里的对话会全部被忘记。",
     "none": "无"
   },
+  "issueReport": {
+    "heading": "Yaori 错误报告（GitHub Issue）",
+    "loading": "正在加载报告…",
+    "note": "Yaori 的 GitHub 是公开的。个人信息已去除，但请在打开前阅读内容。点击按钮后，这个标题和正文会交给 GitHub，并打开已填好它们的新 Issue 页面（如果有错误的键，会先在 GitHub 上查找同一错误的 Issue）。只有当你在 GitHub 上发送时，它们才会公开。",
+    "open": "在 GitHub 上打开 Issue",
+    "failed": "无法读取报告：{error}"
+  },
   "deliberation": {
     "title": "内心的交流",
     "loading": "正在加载…",

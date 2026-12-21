@@ -561,6 +561,13 @@
     "noteTwo": "Ce que vous dites dans la fenêtre de gauche est copié dans toutes les fenêtres comme vos paroles. Le personnage répond dans chaque fenêtre avec le modèle d'IA qui y est choisi. Servez-vous-en pour trouver le modèle d'IA qui convient le mieux au personnage. Les souvenirs sont rappelés comme d'habitude, mais cette conversation n'est pas mémorisée : quand cet écran est fermé, tout ce qui s'y est dit est oublié.",
     "none": "Aucun"
   },
+  "issueReport": {
+    "heading": "Rapport des erreurs de Yaori (Issue GitHub)",
+    "loading": "Chargement du rapport…",
+    "note": "Le GitHub de Yaori est public. Les éléments personnels ont été retirés, mais lisez le rapport avant de l'ouvrir. Le bouton transmet ce titre et ce texte à GitHub, et sa page d'un nouvel Issue s'ouvre avec eux déjà écrits (avec la clé de l'erreur, Yaori demande d'abord à GitHub s'il existe un Issue de la même erreur). Ils ne deviennent publics que lorsque vous envoyez l'Issue sur GitHub.",
+    "open": "Ouvrir comme Issue GitHub",
+    "failed": "Impossible de lire le rapport : {error}"
+  },
   "deliberation": {
     "title": "Échanges intérieurs",
     "loading": "Chargement…",

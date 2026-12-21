@@ -561,6 +561,13 @@
     "noteTwo": "O que você diz na janela da esquerda é copiado como sua fala em todas as janelas. O personagem responde em cada janela pelo modelo de IA definido nela. Use isto para encontrar o modelo de IA que combina melhor com o personagem. As memórias são lembradas como sempre, mas esta conversa não fica na memória: ao fechar esta tela, tudo o que foi dito aqui é esquecido.",
     "none": "Nenhum"
   },
+  "issueReport": {
+    "heading": "Relatório de erros do Yaori (Issue do GitHub)",
+    "loading": "Carregando o relatório…",
+    "note": "O GitHub do Yaori é público. O que era pessoal foi removido, mas leia o relatório antes de abri-lo. O botão entrega este título e este texto ao GitHub, e a página de um novo Issue abre com eles já escritos (com a chave do erro, o Yaori primeiro pergunta ao GitHub se há um Issue do mesmo erro). Eles só ficam públicos quando você envia o Issue no GitHub.",
+    "open": "Abrir como Issue do GitHub",
+    "failed": "Não foi possível ler o relatório: {error}"
+  },
   "deliberation": {
     "title": "Diálogo interior",
     "loading": "Carregando…",

@@ -38,9 +38,11 @@ import { characterFaceReference } from "./character-face.ts"; // v0.8.19.73
 import { characterFaceSize, faceUseSentence, learnFaceUse } from "./face-use.ts"; // v0.8.20.2
 import { IMAGE_EDITED_KEY, IMAGE_PROMPT_KEY, imageRequestTexts, MAX_REFERENCE_IMAGES, referenceImage, type ImageRequestOverride, type ReferenceImage } from "./image-generation.ts";
 import { stripPngMetadata } from "./character-card.ts"; // T159: an image of the chat goes to the image model without its notes
+import { ISSUE_CLOSE, ISSUE_OPEN, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportFileText, issueReportPromptLines, offersIssueReports, splitIssueReports, utteranceWithReports, type IssueReport } from "./issue-report.ts"; // 0.9.7 (T212)
+import { noticeFilesOf } from "./notice-files.ts"; // 0.9.7 (T212): whether it was told of Yaori's errors in this chat
 import { generateImage } from "./image-call.ts"; // v0.8.22.50: the Character's calls say a refusal (4xx) in the log
 import { resolveCharacterApiKey } from "./api-keys.ts";
-import { ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
+import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
@@ -577,6 +579,10 @@ class ReplyRun {
     originalIds: Record<string, string[]> = {};
     system = "";
     makesImages = false;
+    /** 0.9.7 (T212): it is told it can write reports of Yaori's errors (issue-report.ts), and the files of those it wrote. */
+    writesIssues = false;
+    issueFiles: AttachmentRef[] = [];
+    issueReports: IssueReport[] = [];
     /** v0.8.19.107: the recall decision's call (the comparison of AI models: another AI model's); unset, the Character's own. */
     recallCall: DeliberateRecallCall | undefined;
     /** v0.8.19.109: the decision of the links to open (the comparison of AI models: another AI model's); unset, the Character's own. */
@@ -828,6 +834,7 @@ async function speakReply(run: ReplyRun): Promise<boolean> {
     await timedStep("Speech", () => speakThinking(run)); // v0.8.19.115: with its inner deliberation when it chooses one
     if (!(await timedStep("Settling the reply", () => settleDirectReply(run)))) return false;
     await timedStep("Images of the reply", () => makeReplyImages(run));
+    await timedStep("Reports of Yaori's errors", () => placeIssueReports(run)); // 0.9.7 (T212)
     addArchiveFooter(run);
     releaseSpeechTurn(); // T126: written; the next wake prepares while it is typed and published
     if (isPacedSpeech(run.pacing) && !(await timedStep("Typing", () => typeReply(run)))) return false;
@@ -1360,6 +1367,8 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
     // v0.8.19.105 (S68-06): the explanation of images, the same every turn, follows the base system prompt.
     // v0.8.19.109: and what it can do with links (Deliberate Open), the same every turn.
     run.baseSystem = [ragAlways?.text, run.characterSystem, imageRulesFor(run), linkRulesFor(run)].filter(Boolean).join("\n\n");
+    const issueRules = issueRulesFor(run); // 0.9.7 (T212): the same text while it holds, after the rest of the base system prompt
+    if (issueRules) run.baseSystem += `\n\n${issueRules}`;
     run.inputBudget = cognitionInputBudget(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model);
     if (ragAlways?.text) console.log(`[RAG] ${character.name}: every time=${ragAlways.included.length} tokens~${ragAlways.tokens}`);
 }
@@ -1484,6 +1493,24 @@ function opensLinks(run: ReplyRun): boolean {
     return run.cognition.webSearch && !isVenueChatId(run.chatId);
 }
 
+/**
+ * 0.9.7 (T212): the reports of Yaori's errors, offered where it was told of them (notice-files.ts) when it speaks with an AI
+ * service's model (issue-report.ts offersIssueReports); the same text while that holds, after the image rules.
+ */
+/** 0.9.7 (T212): the providers of every model that may write the reply: the AI model's route, the Aux model's (tiers), the deliberation writer's. */
+function replyWriterProviders(run: ReplyRun): Array<string | undefined> {
+    return [run.character.model, ...(run.tierAux ? [run.tierAux] : []), deliberationWriter(run)].flatMap((model) => {
+        const route = replyRoute(model);
+        return route.length ? route.map((config) => config.provider) : [undefined];
+    });
+}
+function issueRulesFor(run: ReplyRun): string | null {
+    run.writesIssues = offersIssueReports({
+        placesFiles: Boolean(run.io.uploadAttachment), comparing: run.comparing, venueChat: isVenueChatId(run.chatId),
+        noticeFileNames: noticeFilesOf(run.chatId).map((item) => item.ref.name), providers: replyWriterProviders(run),
+    });
+    return run.writesIssues ? issueReportPromptLines().join("\n") : null;
+}
 function linkRulesFor(run: ReplyRun): string | null {
     return opensLinks(run) ? deliberateOpenRules() : null;
 }
@@ -2041,9 +2068,11 @@ function logReplyLayers(run: ReplyRun, fittedNow: FittedReplyLayers, conversatio
 }
 
 /** The filters of the stream: v0.8.13.60 a 1:1 reply's control lines, v0.8.15.170 an image block (work, not speech); never streamed. */
-type ReplyStreamFilters = { stream: DirectReplyStreamFilter | null; image: ImageBlockStreamFilter | null };
+// 0.9.7 (T212): and a report of Yaori's errors (issue-report.ts).
+type ReplyStreamFilters = { stream: DirectReplyStreamFilter | null; image: ImageBlockStreamFilter | null; issue: BlockStreamFilter | null };
 function freshStreamFilters(run: ReplyRun): ReplyStreamFilters {
-    return { stream: hidesControlLines(run) ? new DirectReplyStreamFilter() : null, image: run.makesImages ? new ImageBlockStreamFilter() : null };
+    return { stream: hidesControlLines(run) ? new DirectReplyStreamFilter() : null, image: run.makesImages ? new ImageBlockStreamFilter() : null,
+        issue: run.writesIssues ? new BlockStreamFilter(ISSUE_OPEN, ISSUE_CLOSE) : null };
 }
 
 async function streamReplyText(run: ReplyRun): Promise<void> {
@@ -2084,9 +2113,10 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
         ...reasoningListener(run), // v0.8.19.122
         onText(text) {
             run.assistantText += text;
-            const { stream, image } = filters();
+            const { stream, image, issue } = filters();
             const unmasked = stream ? stream.feed(text) : text;
-            const shown = image && unmasked ? image.feed(unmasked) : unmasked;
+            const pictured = image && unmasked ? image.feed(unmasked) : unmasked;
+            const shown = issue && pictured ? issue.feed(pictured) : pictured;
             if (!isPacedSpeech(pacing) && shown) onEvent({ type: "delta", speakerId: character.id, text: shown });
         },
         onRetry(info) {
@@ -2168,6 +2198,33 @@ async function makeReplyImages(run: ReplyRun): Promise<void> {
     const made = await makeImages(run.chatId, character.id, character.name, run.generationId, run.assistantText, run.given, seeingIo(run.io, seen), run.imageKeeping);
     run.made = made;
     run.assistantText = await afterImagesMade(run, made, seen, written); // v0.8.20.2
+}
+
+/** 0.9.7 (T212): the utterance without its reports (what is typed and said). */
+function withoutIssueBlocks(run: ReplyRun, text: string): string { return run.writesIssues ? splitIssueReports(text).text : text; }
+/**
+ * 0.9.7 (T212): the reports it wrote leave the utterance and are placed in Akane Chat as files of the message (issue-report.ts).
+ * A report that could not be placed stays in the utterance as its words (nothing it wrote is lost: R27).
+ */
+async function placeIssueReports(run: ReplyRun): Promise<void> {
+    if (!run.writesIssues) return;
+    const { text, reports } = splitIssueReports(run.assistantText);
+    if (!reports.length) return;
+    const unplaced: string[] = [];
+    for (const report of reports) {
+        const fileText = issueReportFileText(report);
+        try { run.issueFiles.push(await run.io.uploadAttachment!(run.chatId, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, Buffer.from(fileText, "utf8"))); run.issueReports.push(report); }
+        catch (error) {
+            console.error(`[Issue report] ${run.character.name}: the report could not be placed; it stays in the utterance: ${error instanceof Error ? error.message : String(error)}`);
+            unplaced.push(fileText.trim());
+        }
+    }
+    run.assistantText = (text ? [text, ...unplaced] : unplaced).join("\n\n");
+}
+/** v0.8.15.170 and 0.9.7 (T212): the files of the utterance: the pictures made, then the reports of Yaori's errors. */
+function utteranceFiles(run: ReplyRun): { attachments?: AttachmentRef[] } {
+    const files = run.made ? [...run.made.attachments, ...run.issueFiles] : run.issueFiles;
+    return files.length ? { attachments: files } : {};
 }
 
 /**
@@ -2321,7 +2378,7 @@ function startTyping(run: ReplyRun): ReplyTyping {
         // v0.8.17.4 (a Human-paced Character typed its image block, [[image …]] … [[/image]], and the picture appeared only
         // when it finished; that gimmick is odd): what is typed is the utterance without its image blocks, as the unpaced stream shows
         // it (ImageBlockStreamFilter). The blocks are work, run when the utterance is sent; the picture comes with the message.
-        typed: (text: string): string => (run.makesImages ? stripImageBlocksLoosely(text) : text),
+        typed: (text: string): string => withoutIssueBlocks(run, run.makesImages ? stripImageBlocksLoosely(text) : text), // 0.9.7 (T212)
     };
     return typing;
 }
@@ -2429,6 +2486,7 @@ async function applyReconsideration(run: ReplyRun, typing: ReplyTyping, { decisi
     }
     if (decision.action === "revise" || decision.action === "rewrite") {
         run.assistantText = await retypeAsWritten(run, typing); // T124: typed as it is written
+        await placeIssueReports(run); // 0.9.7 (T212): a report written in the rewrite is placed too (the draft's already are: R27)
     }
     return true;
 }
@@ -2546,7 +2604,8 @@ async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnTy
     // v0.8.17.5: the pictures were made before the utterance was typed (above); a block left in a rewritten draft is not run.
     if (made) run.assistantText = stripImageBlocksLoosely(run.assistantText);
     const utteredAt = new Date().toISOString();
-    const stored = await appendMessage(run.chatId, character.id, run.assistantText, utteredAt, {
+    // 0.9.7 (T212): its own record keeps the reports it placed as it wrote them (utteranceWithReports); Akane Chat gets the utterance
+    const stored = await appendMessage(run.chatId, character.id, utteranceWithReports(run.assistantText, run.issueReports), utteredAt, {
         speakerName: character.name,
         processingStartedAt: run.processingStartedAt,
         turnId: trace?.turnId,
@@ -2554,7 +2613,7 @@ async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnTy
         selectorRunId: trace?.selectorRunId,
         modelId: run.generationModelId,
         speechIntentId: trace?.speechIntentId,
-        ...(made?.attachments.length ? { attachments: made.attachments } : {}),
+        ...utteranceFiles(run), // 0.9.7 (T212): with its reports
     });
     if (run.directReply) run.directReply.uttered = { id: stored.id, timestamp: stored.timestamp };
     // v0.8.17.5: the pictures that could not be made, remembered right after the utterance (what it did, not only what it said)
@@ -2585,14 +2644,14 @@ function rememberRecalled(run: ReplyRun, stored: { id: string; timestamp: string
 }
 
 async function requestPublication(run: ReplyRun, stored: { id: string }, utteredAt: string, turnId: string): Promise<void> {
-    const { character, chatId, trace, made } = run;
+    const { character, chatId, trace } = run;
     const event = { turnId, generationId: run.generationId, messageId: stored.id, triggerMessageId: run.triggerMessageId, speakerId: character.id, speakerName: character.name };
     try {
         await run.io.commit({
             chatId, turnId, generationId: run.generationId, speakerId: character.id, speakerName: character.name,
             processingStartedAt: run.processingStartedAt, ...(trace?.speechIntentId ? { speechIntentId: trace.speechIntentId } : {}),
             modelId: run.generationModelId, content: run.assistantText,
-            ...(made?.attachments.length ? { attachments: made.attachments } : {}), // v0.8.15.170
+            ...utteranceFiles(run), // v0.8.15.170; 0.9.7 (T212): with its reports
             ...deliberatedCommit(run), // v0.8.19.115
         });
         await logChatProcessEvent(chatId, {

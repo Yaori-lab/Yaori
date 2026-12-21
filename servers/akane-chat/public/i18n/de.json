@@ -558,6 +558,13 @@
     "noteTwo": "Was Sie im linken Fenster sagen, wird als Ihre Äußerung in alle Fenster kopiert. Der Charakter antwortet in jedem Fenster über das dort eingestellte KI-Modell. Nutzen Sie dies, um das KI-Modell zu finden, das am besten zum Charakter passt. Erinnerungen werden wie gewohnt abgerufen, aber dieses Gespräch wird nicht gespeichert: Wenn dieser Bildschirm geschlossen wird, ist alles hier Gesagte vergessen.",
     "none": "Keins"
   },
+  "issueReport": {
+    "heading": "Bericht über Yaoris Fehler (GitHub-Issue)",
+    "loading": "Bericht wird geladen…",
+    "note": "Yaoris GitHub ist öffentlich. Persönliches wurde entfernt, aber lies den Bericht, bevor du ihn öffnest. Die Schaltfläche übergibt diesen Titel und Text an GitHub, und dessen Seite für ein neues Issue öffnet sich damit ausgefüllt (mit dem Schlüssel des Fehlers fragt Yaori GitHub zuerst nach einem Issue zum selben Fehler). Öffentlich werden sie erst, wenn du das Issue auf GitHub sendest.",
+    "open": "Als GitHub-Issue öffnen",
+    "failed": "Der Bericht konnte nicht gelesen werden: {error}"
+  },
   "deliberation": {
     "title": "Innerer Dialog",
     "loading": "Wird geladen …",
