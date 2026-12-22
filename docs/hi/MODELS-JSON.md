@@ -1,6 +1,6 @@
 # `models.json` सेटिंग मैनुअल
 
-लागू संस्करण: Yaori (अस्थायी नाम), पूर्व नाम AkaneChat, v0.9.20.3
+लागू संस्करण: Yaori (अस्थायी नाम), पूर्व नाम AkaneChat, v0.9.21.2
 
 ## 0. शुरू करने से पहले: स्क्रीन का उपयोग करें
 
@@ -335,7 +335,7 @@ API से कुछ न आने के दौरान कितने से
 | GPT 6 Sol | केवल तब भेजा जाता है जब रीज़निंग असल में बंद हो (`effort: none`) |
 | GPT 6.1 Sol | त्रुटि |
 | दूसरे OpenAI | नहीं भेजा जाता |
-| Claude Opus 5.5, Sonnet 5.5 | त्रुटि |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | त्रुटि |
 | दूसरे Anthropic | नहीं भेजा जाता |
 | Grok 4.3, Grok 4.7 | त्रुटि |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | त्रुटि |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 सातों मान लिखे जा सकते हैं, लेकिन केवल `effort` भेजा जाता है, `"reasoning": { "effort": "..." }` के रूप में। `enabled` इस्तेमाल नहीं होता। मॉडल मान स्वीकार करता है या नहीं, यह मॉडल पर निर्भर है।
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - सोचना हमेशा चालू रहता है। `enabled: false` और `temperature` त्रुटियाँ हैं।
@@ -447,7 +447,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) साथ आए `models.json` �
 - `effort`: `low` `medium` `high` `xhigh` `max` (साथ आया: `low`)
 - adaptive thinking डिफ़ॉल्ट रूप से चालू है। `enabled: false` और `temperature` त्रुटियाँ हैं।
 - सोचना आउटपुट सीमा में गिना जाता है, इसलिए `maxTokens` 32768 है।
-- यह Claude 5 और बाद के मॉडलों (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5) का `auxModel` है। जब यह इस्तेमाल न हो सके, तो इसका अपना `fallback` `claude-opus-4-8-aux` पर जाता है (7.6)।
+- यह Claude 5 और बाद के मॉडलों (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5) का `auxModel` है। जब यह इस्तेमाल न हो सके, तो इसका अपना `fallback` `claude-opus-4-8-aux` पर जाता है (7.6)।
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) साथ आए `models.json` �
 | GPT 6 Sol | केवल बंद होने पर | इस्तेमाल होता है | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | त्रुटि | false त्रुटि है | low/medium/high/xhigh/max | त्रुटि |
 | दूसरे OpenAI | नहीं भेजा जाता | इस्तेमाल नहीं होता | API पर निर्भर | त्रुटि |
-| Claude Opus 5.5 | त्रुटि | false त्रुटि है | low/medium/high/xhigh/max | त्रुटि |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | त्रुटि | false त्रुटि है | low/medium/high/xhigh/max | त्रुटि |
 | Claude Sonnet 5.5 | त्रुटि | इस्तेमाल होता है | low/medium/high/xhigh/max (false होने पर low/medium/high) | त्रुटि |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | त्रुटि | false त्रुटि है | low/medium/high/xhigh/max | त्रुटि |
 | Claude Opus 5 | त्रुटि | xhigh/max के साथ false नहीं | low/medium/high/xhigh/max | त्रुटि |

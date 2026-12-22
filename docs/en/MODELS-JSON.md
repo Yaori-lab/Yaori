@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.20.3
+Applies to: Yaori (working title), formerly AkaneChat v0.9.21.2
 
 ## 0. Before you start: use the screens
 
@@ -341,7 +341,7 @@ A number from 0 to 2 can be written, but **being writable and being sent are dif
 | GPT 6 Sol | sent only when reasoning is effectively off (`effort: none`) |
 | GPT 6.1 Sol | error |
 | Other OpenAI | not sent |
-| Claude Opus 5.5, Sonnet 5.5 | error |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | error |
 | Other Anthropic | not sent |
 | Grok 4.3, Grok 4.7 | error |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | error |
@@ -385,7 +385,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 All seven values can be written, but only `effort` is sent, as `"reasoning": { "effort": "..." }`. `enabled` is not used. Whether the model accepts the value depends on the model.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Thinking is always on. `enabled: false` and `temperature` are errors.
@@ -453,7 +453,7 @@ There is no field `thinkingLevel` (it is an error). Use `reasoning.effort`.
 - `effort`: `low` `medium` `high` `xhigh` `max` (shipped: `low`)
 - Adaptive thinking is on by default. `enabled: false` and `temperature` are errors.
 - Thinking counts toward the output limit, so `maxTokens` is 32768.
-- It is the `auxModel` of Claude 5 and later (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5). When it cannot be used, its own `fallback` goes to `claude-opus-4-8-aux` (7.6).
+- It is the `auxModel` of Claude 5 and later (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5). When it cannot be used, its own `fallback` goes to `claude-opus-4-8-aux` (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -569,7 +569,7 @@ Vectors are kept per kind, model and dimensions asked for: another model leaves 
 | GPT 6 Sol | only when off | used | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | error | false is an error | low/medium/high/xhigh/max | error |
 | Other OpenAI | not sent | not used | depends on the API | error |
-| Claude Opus 5.5 | error | false is an error | low/medium/high/xhigh/max | error |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | error | false is an error | low/medium/high/xhigh/max | error |
 | Claude Sonnet 5.5 | error | used | low/medium/high/xhigh/max (low/medium/high when false) | error |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | error | false is an error | low/medium/high/xhigh/max | error |
 | Claude Opus 5 | error | false not with xhigh/max | low/medium/high/xhigh/max | error |

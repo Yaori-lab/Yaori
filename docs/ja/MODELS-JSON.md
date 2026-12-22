@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.20.3
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.21.2
 
 ## 0. はじめに：設定は画面で
 
@@ -341,7 +341,7 @@ API から何も届かない状態を何秒まで待つかです。整数 1 以�
 | GPT 6 Sol | reasoning が実質 OFF（`effort: none`）のときだけ送られる |
 | GPT 6.1 Sol | 書くとエラー |
 | そのほかの OpenAI | 送られない |
-| Claude Opus 5.5・Sonnet 5.5 | 書くとエラー |
+| Claude Opus 5.6・Opus 5.5・Sonnet 5.6・Sonnet 5.5 | 書くとエラー |
 | そのほかの Anthropic | 送られない |
 | Grok 4.3・Grok 4.7 | 書くとエラー |
 | Claude Haiku 5.5・Gemini 4 Carbon・Muse Wonder | 書くとエラー |
@@ -385,7 +385,7 @@ GPT 6.3 Astra（`gpt-6.3-astra`）、GPT 6.2 Astra・6.2 Sol（`gpt-6.2-astra`�
 
 7つの値を書けますが、送るのは `"reasoning": { "effort": "..." }` の `effort` だけです。`enabled` は使いません。その値をモデルが受け付けるかは、モデルの仕様によります。
 
-### 7.4 Claude Opus 5.5（`apiModel: claude-opus-5-5`）
+### 7.4 Claude Opus 5.6・Sonnet 5.6・Opus 5.5（`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`）
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - 考える処理（thinking）は常に ON です。`enabled: false` と `temperature` はエラーです。
@@ -453,7 +453,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 - `effort`: `low` `medium` `high` `xhigh` `max`（出荷時は `low`）
 - 考える処理（adaptive thinking）は既定で ON です。`enabled: false` と `temperature` はエラーです。
 - 考えた分も出力の上限に含まれるので、`maxTokens` は 32768 にしています。
-- Claude 5 以降（Fable 5.2・Fable 5.1・Fable 5・Opus 5.5・Sonnet 5.5・Opus 5）の `auxModel` です。使えないときは、自身の `fallback` の `claude-opus-4-8-aux`（7.6）に進みます。
+- Claude 5 以降（Fable 5.2・Fable 5.1・Fable 5・Opus 5.6・Opus 5.5・Sonnet 5.6・Sonnet 5.5・Opus 5）の `auxModel` です。使えないときは、自身の `fallback` の `claude-opus-4-8-aux`（7.6）に進みます。
 
 ### 7.13 Gemini 4 Carbon（`apiModel: gemini-4-carbon`）
 
@@ -569,7 +569,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 | GPT 6 Sol | OFF のときだけ | 使う | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | エラー | false はエラー | low/medium/high/xhigh/max | エラー |
 | そのほかの OpenAI | 送らない | 使わない | API しだい | エラー |
-| Claude Opus 5.5 | エラー | false はエラー | low/medium/high/xhigh/max | エラー |
+| Claude Opus 5.6・Sonnet 5.6・Opus 5.5 | エラー | false はエラー | low/medium/high/xhigh/max | エラー |
 | Claude Sonnet 5.5 | エラー | 使う | low/medium/high/xhigh/max（false 時は low/medium/high） | エラー |
 | Claude Fable 5.2・Fable 5.1・Fable 5 | エラー | false はエラー | low/medium/high/xhigh/max | エラー |
 | Claude Opus 5 | エラー | false は xhigh/max とは不可 | low/medium/high/xhigh/max | エラー |

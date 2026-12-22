@@ -1,6 +1,6 @@
 # Yaori (nombre provisional), antes AkaneChat: Guía de uso
 
-Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.20.3 (Windows, Linux).
+Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.21.2 (Windows, Linux).
 
 Yaori (nombre provisional), antes AkaneChat, es un sistema de chat en el que cada personaje funciona como un proceso independiente
 y conversa con el USER y con otros personajes conservando su propia memoria y su propia personalidad.
@@ -185,7 +185,7 @@ Estos son los nombres de los modelos de IA, los modelos de imagen y los modelos 
 
 | Servicio de IA | Modelos de IA |
 |---|---|
-| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (para Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
+| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.6; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (para Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.6; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
 | DeepSeek | DeepSeek V4 Pro; DeepSeek V4.1 Flash |
 | Google Gemini | Gemini 4 Neon; Gemini 4 Carbon; Gemini Helium; Gemini 4 Hydrogen; Gemini 3.1 Pro; Gemini 3.8 Flash; Gemini 3.7 Flash (para Aux); Gemini 3.6 Flash; Gemini 3.5 Flash (para Aux); Gemini 3.5 Flash Lite; Gemini 3 Flash Preview (para Aux) |
 | Meta Model API | Muse Wonder; Muse Spark 1.3; Muse Spark 1.2; Muse Ember |

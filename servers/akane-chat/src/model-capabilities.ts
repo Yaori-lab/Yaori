@@ -100,7 +100,9 @@ const ANTHROPIC_EXACT: Readonly<Record<string, () => ModelParameterCapabilities>
     "claude-fable-5-1": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
     "claude-fable-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
     "claude-opus-5": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH }),
+    "claude-opus-5-6": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }), // T226: always thinks, like Opus 5.5
     "claude-opus-5-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
+    "claude-sonnet-5-6": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }), // T226: thinking cannot be disabled (no between_tools)
     "claude-sonnet-5-5": () => cap({ reasoningEnabled: [true, false], efforts: LOW_TO_MAX, effortsWhenDisabled: LOW_TO_HIGH }),
     "claude-haiku-5-5": () => cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX }),
     // v0.8.15.102: platform.claude.com thinking (Opus 4.8 / 4.7: "adaptive" or "disabled", no limit on effort when disabled) and effort (low to max) pages.

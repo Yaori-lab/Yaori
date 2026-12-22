@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.20.3
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.21.2
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -335,7 +335,7 @@ API에서 아무것도 오지 않는 상태를 몇 초까지 기다릴지입니�
 | GPT 6 Sol | reasoning이 사실상 꺼져 있을 때(`effort: none`)만 전송 |
 | GPT 6.1 Sol | 오류 |
 | 그 밖의 OpenAI | 전송하지 않음 |
-| Claude Opus 5.5, Sonnet 5.5 | 오류 |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | 오류 |
 | 그 밖의 Anthropic | 전송하지 않음 |
 | Grok 4.3, Grok 4.7 | 오류 |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | 오류 |
@@ -379,7 +379,7 @@ GPT 6.3 Astra(`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol(`gpt-6.2-astra`, `gpt-6.2
 
 7개 값 모두 적을 수 있지만, 전송하는 것은 `effort`뿐이며 `"reasoning": { "effort": "..." }`로 보냅니다. `enabled`는 사용하지 않습니다. 모델이 그 값을 받아들일지는 모델에 따라 다릅니다.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - 사고는 항상 켜져 있습니다. `enabled: false`와 `temperature`는 오류입니다.
@@ -447,7 +447,7 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 - `effort`: `low` `medium` `high` `xhigh` `max`(동봉: `low`)
 - adaptive thinking이 기본으로 켜져 있습니다. `enabled: false`와 `temperature`는 오류입니다.
 - 사고가 출력 상한에 포함되므로 `maxTokens`는 32768입니다.
-- Claude 5 이후(Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5)의 `auxModel`입니다. 사용할 수 없을 때는 자신의 `fallback`으로 `claude-opus-4-8-aux`(7.6)에 갑니다.
+- Claude 5 이후(Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5)의 `auxModel`입니다. 사용할 수 없을 때는 자신의 `fallback`으로 `claude-opus-4-8-aux`(7.6)에 갑니다.
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 | GPT 6 Sol | 꺼져 있을 때만 | 사용 | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | 오류 | false는 오류 | low/medium/high/xhigh/max | 오류 |
 | 그 밖의 OpenAI | 전송하지 않음 | 사용하지 않음 | API에 따름 | 오류 |
-| Claude Opus 5.5 | 오류 | false는 오류 | low/medium/high/xhigh/max | 오류 |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | 오류 | false는 오류 | low/medium/high/xhigh/max | 오류 |
 | Claude Sonnet 5.5 | 오류 | 사용 | low/medium/high/xhigh/max(false일 때 low/medium/high) | 오류 |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | 오류 | false는 오류 | low/medium/high/xhigh/max | 오류 |
 | Claude Opus 5 | 오류 | false는 xhigh/max와 함께 불가 | low/medium/high/xhigh/max | 오류 |

@@ -1,6 +1,6 @@
 # `models.json` কনফিগারেশন নির্দেশিকা
 
-প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.20.3
+প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.21.2
 
 ## 0. শুরুর আগে: স্ক্রিন ব্যবহার করুন
 
@@ -335,7 +335,7 @@ API থেকে কিছু না আসা অবস্থায় কত �
 | GPT 6 Sol | শুধু reasoning কার্যত বন্ধ থাকলে (`effort: none`) পাঠানো হয় |
 | GPT 6.1 Sol | ত্রুটি |
 | অন্যান্য OpenAI | পাঠানো হয় না |
-| Claude Opus 5.5, Sonnet 5.5 | ত্রুটি |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | ত্রুটি |
 | অন্যান্য Anthropic | পাঠানো হয় না |
 | Grok 4.3, Grok 4.7 | ত্রুটি |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | ত্রুটি |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 সাতটি মানই লেখা যায়, কিন্তু শুধু `effort` পাঠানো হয়, `"reasoning": { "effort": "..." }` হিসেবে। `enabled` ব্যবহৃত হয় না। মডেলটি মান গ্রহণ করবে কি না তা মডেলের ওপর নির্ভর করে।
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - চিন্তা সবসময় চালু। `enabled: false` এবং `temperature` ত্রুটি।
@@ -447,7 +447,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) সঙ্গে দেওয়�
 - `effort`: `low` `medium` `high` `xhigh` `max` (সঙ্গে দেওয়া: `low`)
 - adaptive thinking ডিফল্টভাবে চালু। `enabled: false` এবং `temperature` ত্রুটি।
 - চিন্তা আউটপুট সীমার মধ্যে গোনা হয়, তাই `maxTokens` হলো 32768।
-- এটি Claude 5 ও পরবর্তী মডেলগুলোর (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5) `auxModel`। এটি ব্যবহার করা না গেলে এর নিজস্ব `fallback` `claude-opus-4-8-aux`-এ যায় (7.6)।
+- এটি Claude 5 ও পরবর্তী মডেলগুলোর (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5) `auxModel`। এটি ব্যবহার করা না গেলে এর নিজস্ব `fallback` `claude-opus-4-8-aux`-এ যায় (7.6)।
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) সঙ্গে দেওয়�
 | GPT 6 Sol | শুধু বন্ধ থাকলে | ব্যবহৃত | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | ত্রুটি | false ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
 | অন্যান্য OpenAI | পাঠানো হয় না | ব্যবহৃত হয় না | API-র ওপর নির্ভর করে | ত্রুটি |
-| Claude Opus 5.5 | ত্রুটি | false ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | ত্রুটি | false ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
 | Claude Sonnet 5.5 | ত্রুটি | ব্যবহৃত | low/medium/high/xhigh/max (false হলে low/medium/high) | ত্রুটি |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | ত্রুটি | false ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
 | Claude Opus 5 | ত্রুটি | xhigh/max-এর সঙ্গে false নয় | low/medium/high/xhigh/max | ত্রুটি |

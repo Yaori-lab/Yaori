@@ -1727,6 +1727,25 @@ function metaResponseFailure(modelId: string, error?: MetaResponseError): Error 
  * The existing onText/string contract is retained, including a plain-text source
  * footer (the lightweight chat renderer does not implement Markdown links).
  */
+/** 0.9.21 (T54, R24: cite of 14 split by its roles): a cited address as a Web page, or undefined. Credentials, control characters
+ * and non-Web protocols are refused; an invalid address cannot turn a valid answer into a failed generation. */
+function citableUrl(raw: string): URL | undefined {
+    if (raw.length > 4096 || /[\u0000-\u0020\u007f<>]/u.test(raw)) return undefined;
+    try {
+        const url = new URL(raw);
+        return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The title a cited page shows in the footer: the provider's, or the host, on one line without markup characters. */
+function citationTitle(title: unknown, url: URL): string {
+    const shown = (typeof title === 'string' ? title : url.hostname)
+        .replace(/[\u0000-\u001f\u007f<>`*|]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 240);
+    return shown || url.hostname;
+}
+
 class MetaResponsesText {
     readonly modelId: string;
     readonly options: StreamTextOptions;
@@ -1788,17 +1807,10 @@ class MetaResponsesText {
 
     cite(annotation?: MetaResponseAnnotation): void {
         if (annotation?.type !== 'url_citation' || typeof annotation.url !== 'string') return;
-        // Cite only provider annotations, never fetch arbitrary URLs or execute tools locally.
-        // Reject credentials, control characters and non-Web protocols; cap footer size.
-        if (annotation.url.length > 4096 || /[\u0000-\u0020\u007f<>]/u.test(annotation.url)) return;
-        try {
-            const url = new URL(annotation.url);
-            if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return;
-            if (this.sources.has(url.href) || this.sources.size >= 32) return;
-            const title = (typeof annotation.title === 'string' ? annotation.title : url.hostname)
-                .replace(/[\u0000-\u001f\u007f<>`*|]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 240);
-            this.sources.set(url.href, title || url.hostname);
-        } catch { /* Invalid annotations cannot turn a valid answer into a failed generation. */ }
+        // Cite only provider annotations, never fetch arbitrary URLs or execute tools locally; cap footer size.
+        const url = citableUrl(annotation.url);
+        if (!url || this.sources.has(url.href) || this.sources.size >= 32) return;
+        this.sources.set(url.href, citationTitle(annotation.title, url));
     }
 
     part(state: MetaResponseMessageState, part?: MetaResponsePart, index = 0): void {

@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.20.3
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.21.2
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -335,7 +335,7 @@ Có thể ghi một số từ 0 đến 2, nhưng **ghi được và được g�
 | GPT 6 Sol | chỉ được gửi khi reasoning thực tế tắt (`effort: none`) |
 | GPT 6.1 Sol | lỗi |
 | OpenAI khác | không gửi |
-| Claude Opus 5.5, Sonnet 5.5 | lỗi |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | lỗi |
 | Anthropic khác | không gửi |
 | Grok 4.3, Grok 4.7 | lỗi |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | lỗi |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 Có thể ghi cả bảy giá trị, nhưng chỉ `effort` được gửi, dưới dạng `"reasoning": { "effort": "..." }`. `enabled` không được dùng. Mô hình có chấp nhận giá trị hay không tùy vào mô hình.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Suy nghĩ luôn bật. `enabled: false` và `temperature` là lỗi.
@@ -447,7 +447,7 @@ Không có trường `thinkingLevel` (đó là lỗi). Hãy dùng `reasoning.eff
 - `effort`: `low` `medium` `high` `xhigh` `max` (kèm sẵn: `low`)
 - Adaptive thinking bật theo mặc định. `enabled: false` và `temperature` là lỗi.
 - Phần suy nghĩ được tính vào giới hạn đầu ra, nên `maxTokens` là 32768.
-- Đây là `auxModel` của Claude 5 trở về sau (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5). Khi không dùng được, `fallback` riêng của nó chuyển sang `claude-opus-4-8-aux` (7.6).
+- Đây là `auxModel` của Claude 5 trở về sau (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5). Khi không dùng được, `fallback` riêng của nó chuyển sang `claude-opus-4-8-aux` (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Vectơ được giữ riêng theo loại, mô hình và số chiều yêu cầu:
 | GPT 6 Sol | chỉ khi tắt | được dùng | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | lỗi | false là lỗi | low/medium/high/xhigh/max | lỗi |
 | OpenAI khác | không gửi | không dùng | tùy API | lỗi |
-| Claude Opus 5.5 | lỗi | false là lỗi | low/medium/high/xhigh/max | lỗi |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | lỗi | false là lỗi | low/medium/high/xhigh/max | lỗi |
 | Claude Sonnet 5.5 | lỗi | được dùng | low/medium/high/xhigh/max (low/medium/high khi false) | lỗi |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | lỗi | false là lỗi | low/medium/high/xhigh/max | lỗi |
 | Claude Opus 5 | lỗi | false không đi cùng xhigh/max | low/medium/high/xhigh/max | lỗi |

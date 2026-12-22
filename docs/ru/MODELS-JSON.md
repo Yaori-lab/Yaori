@@ -1,6 +1,6 @@
 # Руководство по настройке `models.json`
 
-Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.20.3
+Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.21.2
 
 ## 0. Прежде всего: используйте экраны
 
@@ -335,7 +335,7 @@ Meta, xAI: 16384
 | GPT 6 Sol | отправляется, только когда рассуждение фактически выключено (`effort: none`) |
 | GPT 6.1 Sol | ошибка |
 | Прочие OpenAI | не отправляется |
-| Claude Opus 5.5, Sonnet 5.5 | ошибка |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | ошибка |
 | Прочие Anthropic | не отправляется |
 | Grok 4.3, Grok 4.7 | ошибка |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | ошибка |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 Записать можно все семь значений, но отправляется только `effort`, как `"reasoning": { "effort": "..." }`. `enabled` не используется. Примет ли модель значение, зависит от модели.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Рассуждение всегда включено. `enabled: false` и `temperature` — ошибки.
@@ -447,7 +447,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 - `effort`: `low` `medium` `high` `xhigh` `max` (поставляется: `low`)
 - Adaptive thinking включено по умолчанию. `enabled: false` и `temperature` — ошибки.
 - Рассуждение засчитывается в предел выхода, поэтому `maxTokens` — 32768.
-- Это `auxModel` для Claude 5 и новее (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5). Когда её нельзя использовать, её собственный `fallback` ведёт к `claude-opus-4-8-aux` (7.6).
+- Это `auxModel` для Claude 5 и новее (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5). Когда её нельзя использовать, её собственный `fallback` ведёт к `claude-opus-4-8-aux` (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 | GPT 6 Sol | только когда выключено | используется | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | ошибка | false — ошибка | low/medium/high/xhigh/max | ошибка |
 | Прочие OpenAI | не отправляется | не используется | зависит от API | ошибка |
-| Claude Opus 5.5 | ошибка | false — ошибка | low/medium/high/xhigh/max | ошибка |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | ошибка | false — ошибка | low/medium/high/xhigh/max | ошибка |
 | Claude Sonnet 5.5 | ошибка | используется | low/medium/high/xhigh/max (low/medium/high при false) | ошибка |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | ошибка | false — ошибка | low/medium/high/xhigh/max | ошибка |
 | Claude Opus 5 | ошибка | false нельзя с xhigh/max | low/medium/high/xhigh/max | ошибка |

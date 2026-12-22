@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.20.3
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.21.2
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -335,7 +335,7 @@ Angka 0 sampai 2 bisa ditulis, tetapi **bisa ditulis dan benar-benar dikirim ada
 | GPT 6 Sol | dikirim hanya bila reasoning pada dasarnya mati (`effort: none`) |
 | GPT 6.1 Sol | galat |
 | OpenAI lainnya | tidak dikirim |
-| Claude Opus 5.5, Sonnet 5.5 | galat |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | galat |
 | Anthropic lainnya | tidak dikirim |
 | Grok 4.3, Grok 4.7 | galat |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | galat |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 Ketujuh nilai bisa ditulis, tetapi hanya `effort` yang dikirim, sebagai `"reasoning": { "effort": "..." }`. `enabled` tidak dipakai. Apakah model menerima nilainya bergantung pada model.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Proses berpikir selalu aktif. `enabled: false` dan `temperature` adalah galat.
@@ -447,7 +447,7 @@ Tidak ada field `thinkingLevel` (itu galat). Gunakan `reasoning.effort`.
 - `effort`: `low` `medium` `high` `xhigh` `max` (bawaan: `low`)
 - Adaptive thinking aktif secara bawaan. `enabled: false` dan `temperature` adalah galat.
 - Proses berpikir dihitung ke dalam batas keluaran, jadi `maxTokens` adalah 32768.
-- Ini adalah `auxModel` untuk Claude 5 dan sesudahnya (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5). Bila tidak bisa dipakai, `fallback`-nya sendiri beralih ke `claude-opus-4-8-aux` (7.6).
+- Ini adalah `auxModel` untuk Claude 5 dan sesudahnya (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5). Bila tidak bisa dipakai, `fallback`-nya sendiri beralih ke `claude-opus-4-8-aux` (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Vektor disimpan per jenis, model, dan dimensi yang diminta: model lain membiarka
 | GPT 6 Sol | hanya saat mati | dipakai | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | galat | false adalah galat | low/medium/high/xhigh/max | galat |
 | OpenAI lainnya | tidak dikirim | tidak dipakai | bergantung pada API | galat |
-| Claude Opus 5.5 | galat | false adalah galat | low/medium/high/xhigh/max | galat |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | galat | false adalah galat | low/medium/high/xhigh/max | galat |
 | Claude Sonnet 5.5 | galat | dipakai | low/medium/high/xhigh/max (low/medium/high bila false) | galat |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | galat | false adalah galat | low/medium/high/xhigh/max | galat |
 | Claude Opus 5 | galat | false tidak dengan xhigh/max | low/medium/high/xhigh/max | galat |

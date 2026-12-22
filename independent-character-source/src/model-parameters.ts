@@ -170,7 +170,7 @@ function checkMuseSpark(c: ParameterCheck): void {
     const allowed = c.config.apiModel === 'muse-spark-1.3' ? ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] : ['minimal', 'low', 'medium', 'high', 'xhigh'];
     effortOneOf(c, allowed, ' (none is not supported)');
 }
-/** gpt-6-sol, gpt-6.1-sol, claude-opus-5-5 and claude-sonnet-5-5: the common checks, then each one's own. */
+/** gpt-6-sol, gpt-6.1-sol, the Claude 5.5 and 5.6 Opus and Sonnet: the common checks, then each one's own. */
 function checkNewestModels(c: ParameterCheck): void {
     const { provider, apiModel, reasoning } = c.config;
     enabledIsBoolean(c);
@@ -183,15 +183,19 @@ function checkNewestModels(c: ParameterCheck): void {
     if (reasoning?.enabled === false && effort !== undefined && effort !== 'none') c.fail('reasoning.enabled=false conflicts with reasoning.effort; omit effort or specify none.');
     if (reasoning?.enabled === true && effort === 'none') c.fail('reasoning.enabled=true conflicts with reasoning.effort=none.');
 }
+/** T226 (platform.claude.com: Opus 5.5, Opus 5.6 and Sonnet 5.6 accept adaptive thinking only, and no sampling parameters). */
+function alwaysThinkingClaude(c: ParameterCheck, label: string): void {
+    if (c.config.reasoning?.enabled === false) c.fail('Thinking is always enabled; reasoning.enabled=false is not supported.');
+    noTemperature(c, `temperature must be omitted for ${label}.`);
+}
 const NEWEST_OWN_CHECKS: Readonly<Record<string, (c: ParameterCheck) => void>> = {
     'openai/gpt-6.1-sol': (c) => {
         if (c.config.reasoning?.enabled === false) c.fail('GPT 6.1 Sol does not support reasoning.enabled=false or reasoning.effort=none.');
         noTemperature(c, 'temperature must be omitted for GPT 6.1 Sol.');
     },
-    'anthropic/claude-opus-5-5': (c) => {
-        if (c.config.reasoning?.enabled === false) c.fail('Thinking is always enabled; reasoning.enabled=false is not supported.');
-        noTemperature(c, 'temperature must be omitted for Claude Opus 5.5.');
-    },
+    'anthropic/claude-opus-5-6': (c) => alwaysThinkingClaude(c, 'Claude Opus 5.6'),
+    'anthropic/claude-opus-5-5': (c) => alwaysThinkingClaude(c, 'Claude Opus 5.5'),
+    'anthropic/claude-sonnet-5-6': (c) => alwaysThinkingClaude(c, 'Claude Sonnet 5.6'), // T226: unlike Sonnet 5.5, no between_tools
     'anthropic/claude-sonnet-5-5': (c) => {
         noTemperature(c, 'temperature must be omitted for Claude Sonnet 5.5.');
         const reasoning = c.config.reasoning;
@@ -216,7 +220,7 @@ function checkKimi(c: ParameterCheck): void {
     noTemperature(c, 'temperature must be omitted for this Kimi model.');
     effortOneOf(c, ['low', 'high', 'max']);
 }
-const NEWEST_MODELS: readonly string[] = ['openai/gpt-6-sol', 'openai/gpt-6.1-sol', 'anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5'];
+const NEWEST_MODELS: readonly string[] = ['openai/gpt-6-sol', 'openai/gpt-6.1-sol', 'anthropic/claude-opus-5-6', 'anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-6', 'anthropic/claude-sonnet-5-5'];
 const FABLE_MODELS: readonly string[] = ['claude-fable-5-2', 'claude-fable-5-1', 'claude-fable-5'];
 const WONDER_MODELS: readonly string[] = ['muse-wonder-1.0', 'muse-ember-1.0']; // v0.8.19.40: Muse Ember takes Wonder's (minimal to max, default max)
 /** The families checked before verbosity, in their order (v0.8.15.45: the official specifications, checked). */

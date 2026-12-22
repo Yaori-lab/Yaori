@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.20.3
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.21.2
 
 ## 0. 开始之前：请使用界面
 
@@ -335,7 +335,7 @@ API 没有任何数据到达时等待的秒数。1 以上的整数，无上限�
 | GPT 6 Sol | 仅在推理实际关闭时（`effort: none`）发送 |
 | GPT 6.1 Sol | 错误 |
 | 其他 OpenAI | 不发送 |
-| Claude Opus 5.5、Sonnet 5.5 | 错误 |
+| Claude Opus 5.6、Opus 5.5、Sonnet 5.6、Sonnet 5.5 | 错误 |
 | 其他 Anthropic | 不发送 |
 | Grok 4.3、Grok 4.7 | 错误 |
 | Claude Haiku 5.5、Gemini 4 Carbon、Muse Wonder | 错误 |
@@ -379,7 +379,7 @@ GPT 6.3 Astra（`gpt-6.3-astra`）、GPT 6.2 Astra、6.2 Sol（`gpt-6.2-astra`�
 
 七个值都可以写入，但只发送 `effort`，形式为 `"reasoning": { "effort": "..." }`。`enabled` 不使用。模型是否接受该值取决于模型。
 
-### 7.4 Claude Opus 5.5（`apiModel: claude-opus-5-5`）
+### 7.4 Claude Opus 5.6、Sonnet 5.6、Opus 5.5（`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`）
 
 - `effort`：`low` `medium` `high` `xhigh` `max`
 - 思考始终开启。`enabled: false` 和 `temperature` 是错误。
@@ -447,7 +447,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 - `effort`：`low` `medium` `high` `xhigh` `max`（附带：`low`）
 - 自适应思考默认开启。`enabled: false` 和 `temperature` 是错误。
 - 思考计入输出上限，因此 `maxTokens` 为 32768。
-- 它是 Claude 5 及之后（Fable 5.2、Fable 5.1、Fable 5、Opus 5.5、Sonnet 5.5、Opus 5）的 `auxModel`。无法使用时，它自己的 `fallback` 转到 `claude-opus-4-8-aux`（7.6）。
+- 它是 Claude 5 及之后（Fable 5.2、Fable 5.1、Fable 5、Opus 5.6、Opus 5.5、Sonnet 5.6、Sonnet 5.5、Opus 5）的 `auxModel`。无法使用时，它自己的 `fallback` 转到 `claude-opus-4-8-aux`（7.6）。
 
 ### 7.13 Gemini 4 Carbon（`apiModel: gemini-4-carbon`）
 
@@ -563,7 +563,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 | GPT 6 Sol | 仅在关闭时 | 使用 | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | 错误 | false 是错误 | low/medium/high/xhigh/max | 错误 |
 | 其他 OpenAI | 不发送 | 不使用 | 取决于 API | 错误 |
-| Claude Opus 5.5 | 错误 | false 是错误 | low/medium/high/xhigh/max | 错误 |
+| Claude Opus 5.6、Sonnet 5.6、Opus 5.5 | 错误 | false 是错误 | low/medium/high/xhigh/max | 错误 |
 | Claude Sonnet 5.5 | 错误 | 使用 | low/medium/high/xhigh/max（false 时 low/medium/high） | 错误 |
 | Claude Fable 5.2、Fable 5.1、Fable 5 | 错误 | false 是错误 | low/medium/high/xhigh/max | 错误 |
 | Claude Opus 5 | 错误 | false 不能与 xhigh/max 一起 | low/medium/high/xhigh/max | 错误 |

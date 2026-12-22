@@ -1,6 +1,6 @@
 # Yaori (рабочее название), ранее AkaneChat: руководство пользователя
 
-Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.20.3 (Windows, Linux).
+Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.21.2 (Windows, Linux).
 
 Yaori (рабочее название), ранее AkaneChat, — это система чата, в которой каждый персонаж работает как отдельный процесс
 и, сохраняя собственные память и личность, разговаривает с USER и с другими персонажами.
@@ -185,7 +185,7 @@ API-ключ **сохраняется для персонажей, которы�
 
 | AI-сервис | AI-модели |
 |---|---|
-| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (для Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
+| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.6; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (для Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.6; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
 | DeepSeek | DeepSeek V4 Pro; DeepSeek V4.1 Flash |
 | Google Gemini | Gemini 4 Neon; Gemini 4 Carbon; Gemini Helium; Gemini 4 Hydrogen; Gemini 3.1 Pro; Gemini 3.8 Flash; Gemini 3.7 Flash (для Aux); Gemini 3.6 Flash; Gemini 3.5 Flash (для Aux); Gemini 3.5 Flash Lite; Gemini 3 Flash Preview (для Aux) |
 | Meta Model API | Muse Wonder; Muse Spark 1.3; Muse Spark 1.2; Muse Ember |

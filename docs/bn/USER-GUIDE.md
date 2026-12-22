@@ -1,6 +1,6 @@
 # Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat — ব্যবহার নির্দেশিকা
 
-প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.20.3 (Windows, Linux)।
+প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.21.2 (Windows, Linux)।
 
 Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat একটি চ্যাট সিস্টেম, যেখানে প্রতিটি চরিত্র আলাদা স্বাধীন প্রসেস হিসেবে চলে এবং
 নিজের স্মৃতি ও ব্যক্তিত্ব নিজের কাছে রেখেই USER ও অন্য চরিত্রদের সঙ্গে কথা বলে।
@@ -185,7 +185,7 @@ API কী **এখন থেকে তৈরি হওয়া চরিত্
 
 | AI সেবা | AI মডেল |
 |---|---|
-| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (Aux-এর জন্য); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
+| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.6; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (Aux-এর জন্য); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.6; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
 | DeepSeek | DeepSeek V4 Pro; DeepSeek V4.1 Flash |
 | Google Gemini | Gemini 4 Neon; Gemini 4 Carbon; Gemini Helium; Gemini 4 Hydrogen; Gemini 3.1 Pro; Gemini 3.8 Flash; Gemini 3.7 Flash (Aux-এর জন্য); Gemini 3.6 Flash; Gemini 3.5 Flash (Aux-এর জন্য); Gemini 3.5 Flash Lite; Gemini 3 Flash Preview (Aux-এর জন্য) |
 | Meta Model API | Muse Wonder; Muse Spark 1.3; Muse Spark 1.2; Muse Ember |

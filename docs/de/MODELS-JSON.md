@@ -1,6 +1,6 @@
 # Handbuch zur Konfiguration von `models.json`
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.20.3
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.21.2
 
 ## 0. Vorab: die Bildschirme verwenden
 
@@ -335,7 +335,7 @@ Eine Zahl von 0 bis 2 kann geschrieben werden, aber **geschrieben werden können
 | GPT 6 Sol | nur gesendet, wenn Reasoning effektiv aus ist (`effort: none`) |
 | GPT 6.1 Sol | Fehler |
 | Andere OpenAI | nicht gesendet |
-| Claude Opus 5.5, Sonnet 5.5 | Fehler |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | Fehler |
 | Andere Anthropic | nicht gesendet |
 | Grok 4.3, Grok 4.7 | Fehler |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | Fehler |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 Alle sieben Werte können geschrieben werden, aber nur `effort` wird gesendet, als `"reasoning": { "effort": "..." }`. `enabled` wird nicht verwendet. Ob das Modell den Wert akzeptiert, hängt vom Modell ab.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Denken ist immer an. `enabled: false` und `temperature` sind Fehler.
@@ -447,7 +447,7 @@ Es gibt kein Feld `thinkingLevel` (es ist ein Fehler). Verwenden Sie `reasoning.
 - `effort`: `low` `medium` `high` `xhigh` `max` (mitgeliefert: `low`)
 - Adaptive Thinking ist standardmäßig an. `enabled: false` und `temperature` sind Fehler.
 - Denken zählt zur Ausgabegrenze, daher ist `maxTokens` 32768.
-- Es ist das `auxModel` von Claude 5 und später (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5). Wenn es nicht verwendet werden kann, geht sein eigenes `fallback` zu `claude-opus-4-8-aux` (7.6).
+- Es ist das `auxModel` von Claude 5 und später (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5). Wenn es nicht verwendet werden kann, geht sein eigenes `fallback` zu `claude-opus-4-8-aux` (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Vektoren werden pro Art, Modell und angeforderten Dimensionen gespeichert: Ein a
 | GPT 6 Sol | nur wenn aus | verwendet | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | Fehler | false ist ein Fehler | low/medium/high/xhigh/max | Fehler |
 | Andere OpenAI | nicht gesendet | nicht verwendet | hängt von der API ab | Fehler |
-| Claude Opus 5.5 | Fehler | false ist ein Fehler | low/medium/high/xhigh/max | Fehler |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | Fehler | false ist ein Fehler | low/medium/high/xhigh/max | Fehler |
 | Claude Sonnet 5.5 | Fehler | verwendet | low/medium/high/xhigh/max (low/medium/high bei false) | Fehler |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | Fehler | false ist ein Fehler | low/medium/high/xhigh/max | Fehler |
 | Claude Opus 5 | Fehler | false nicht mit xhigh/max | low/medium/high/xhigh/max | Fehler |

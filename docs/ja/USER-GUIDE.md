@@ -1,6 +1,6 @@
 # Yaori(仮) AkaneChat(旧称) 利用ガイド
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.20.3（Windows・Linux）。
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.21.2（Windows・Linux）。
 
 Yaori(仮) AkaneChat(旧称) は、キャラがそれぞれ独立したプロセスとして動き、
 自分の記憶と人格を自分で持ったまま、USER や他のキャラと会話するチャットシステムです。
@@ -185,7 +185,7 @@ APIキーは**これから作るキャラ用に保存され**、さらに**登�
 
 | AI サービス | AIモデル |
 |---|---|
-| Anthropic Claude | Claude Fable 5.2、Claude Fable 5.1、Claude Fable 5、Claude Opus 5.5、Claude Opus 5、Claude Opus 4.8、Claude Opus 4.8 (aux, light)（Aux 用）、Claude Opus 4.7、Claude Opus 4.6、Claude Opus 4.5、Claude Sonnet 5.5、Claude Sonnet 5、Claude Sonnet 4.6、Claude Haiku 5.5 |
+| Anthropic Claude | Claude Fable 5.2、Claude Fable 5.1、Claude Fable 5、Claude Opus 5.6、Claude Opus 5.5、Claude Opus 5、Claude Opus 4.8、Claude Opus 4.8 (aux, light)（Aux 用）、Claude Opus 4.7、Claude Opus 4.6、Claude Opus 4.5、Claude Sonnet 5.6、Claude Sonnet 5.5、Claude Sonnet 5、Claude Sonnet 4.6、Claude Haiku 5.5 |
 | DeepSeek | DeepSeek V4 Pro、DeepSeek V4.1 Flash |
 | Google Gemini | Gemini 4 Neon、Gemini 4 Carbon、Gemini Helium、Gemini 4 Hydrogen、Gemini 3.1 Pro、Gemini 3.8 Flash、Gemini 3.7 Flash（Aux 用）、Gemini 3.6 Flash、Gemini 3.5 Flash（Aux 用）、Gemini 3.5 Flash Lite、Gemini 3 Flash Preview（Aux 用） |
 | Meta Model API | Muse Wonder、Muse Spark 1.3、Muse Spark 1.2、Muse Ember |

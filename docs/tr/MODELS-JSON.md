@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.20.3
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.21.2
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -335,7 +335,7 @@ Yerel bir AI modelinde (`provider` `local`), isteğin yük dengeleyicinin kuyru�
 | GPT 6 Sol | yalnızca reasoning fiilen kapalıyken (`effort: none`) gönderilir |
 | GPT 6.1 Sol | hata |
 | Diğer OpenAI | gönderilmez |
-| Claude Opus 5.5, Sonnet 5.5 | hata |
+| Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 | hata |
 | Diğer Anthropic | gönderilmez |
 | Grok 4.3, Grok 4.7 | hata |
 | Claude Haiku 5.5, Gemini 4 Carbon, Muse Wonder | hata |
@@ -379,7 +379,7 @@ GPT 6.3 Astra (`gpt-6.3-astra`), GPT 6.2 Astra, 6.2 Sol (`gpt-6.2-astra`, `gpt-6
 
 Yedi değerin hepsi yazılabilir, ancak yalnızca `effort`, `"reasoning": { "effort": "..." }` olarak gönderilir. `enabled` kullanılmaz. Modelin değeri kabul edip etmediği modele bağlıdır.
 
-### 7.4 Claude Opus 5.5 (`apiModel: claude-opus-5-5`)
+### 7.4 Claude Opus 5.6, Sonnet 5.6, Opus 5.5 (`apiModel: claude-opus-5-6` / `claude-sonnet-5-6` / `claude-opus-5-5`)
 
 - `effort`: `low` `medium` `high` `xhigh` `max`
 - Düşünme her zaman açıktır. `enabled: false` ve `temperature` hatadır.
@@ -447,7 +447,7 @@ Bunların dışındaki her değer (`none`, `xhigh`, `max` ya da desteklenmediği
 - `effort`: `low` `medium` `high` `xhigh` `max` (hazır: `low`)
 - Adaptive thinking varsayılan olarak açıktır. `enabled: false` ve `temperature` hatadır.
 - Düşünme çıktı sınırına sayıldığından `maxTokens` 32768'dir.
-- Claude 5 ve sonrasının (Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Sonnet 5.5, Opus 5) `auxModel` modelidir. Kullanılamadığında kendi `fallback` değeri `claude-opus-4-8-aux` modeline gider (7.6).
+- Claude 5 ve sonrasının (Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Opus 5) `auxModel` modelidir. Kullanılamadığında kendi `fallback` değeri `claude-opus-4-8-aux` modeline gider (7.6).
 
 ### 7.13 Gemini 4 Carbon (`apiModel: gemini-4-carbon`)
 
@@ -563,7 +563,7 @@ Vektörler tür, model ve istenen boyut sayısına göre ayrı tutulur: başka b
 | GPT 6 Sol | yalnızca kapalıyken | kullanılır | none/low/medium/high/xhigh/max | low/medium/high |
 | GPT 6.1 Sol | hata | false hatadır | low/medium/high/xhigh/max | hata |
 | Diğer OpenAI | gönderilmez | kullanılmaz | API'ye bağlı | hata |
-| Claude Opus 5.5 | hata | false hatadır | low/medium/high/xhigh/max | hata |
+| Claude Opus 5.6, Sonnet 5.6, Opus 5.5 | hata | false hatadır | low/medium/high/xhigh/max | hata |
 | Claude Sonnet 5.5 | hata | kullanılır | low/medium/high/xhigh/max (false iken low/medium/high) | hata |
 | Claude Fable 5.2, Fable 5.1, Fable 5 | hata | false hatadır | low/medium/high/xhigh/max | hata |
 | Claude Opus 5 | hata | false, xhigh/max ile olmaz | low/medium/high/xhigh/max | hata |

@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.20.3 (Windows, Linux).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.21.2 (Windows, Linux).
 
 Yaori (tên tạm), tên cũ AkaneChat, là hệ thống trò chuyện trong đó mỗi nhân vật chạy như một tiến trình độc lập,
 tự giữ ký ức và nhân cách của riêng mình trong khi trò chuyện với USER và với các nhân vật khác.
@@ -185,7 +185,7 @@ Ngay sau “Khóa API” trong “Cài đặt” là “Mô hình AI mặc đị
 
 | Dịch vụ AI | Mô hình AI |
 |---|---|
-| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (dùng cho Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
+| Anthropic Claude | Claude Fable 5.2; Claude Fable 5.1; Claude Fable 5; Claude Opus 5.6; Claude Opus 5.5; Claude Opus 5; Claude Opus 4.8; Claude Opus 4.8 (aux, light) (dùng cho Aux); Claude Opus 4.7; Claude Opus 4.6; Claude Opus 4.5; Claude Sonnet 5.6; Claude Sonnet 5.5; Claude Sonnet 5; Claude Sonnet 4.6; Claude Haiku 5.5 |
 | DeepSeek | DeepSeek V4 Pro; DeepSeek V4.1 Flash |
 | Google Gemini | Gemini 4 Neon; Gemini 4 Carbon; Gemini Helium; Gemini 4 Hydrogen; Gemini 3.1 Pro; Gemini 3.8 Flash; Gemini 3.7 Flash (dùng cho Aux); Gemini 3.6 Flash; Gemini 3.5 Flash (dùng cho Aux); Gemini 3.5 Flash Lite; Gemini 3 Flash Preview (dùng cho Aux) |
 | Meta Model API | Muse Wonder; Muse Spark 1.3; Muse Spark 1.2; Muse Ember |
