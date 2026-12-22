@@ -75,21 +75,26 @@ function progressLogger(log, { live = (text) => process.stdout.write(text + '\r'
     let lastTime = 0;
     let lastLive = 0;
     return (received, total, info = {}) => {
-        const rate = info.bytesPerSecond;
-        const left = total && Number.isFinite(rate) && rate > 0 ? (total - received) / rate : NaN;
-        const detail = (Number.isFinite(rate) && rate > 0 ? ' (' + formatRate(rate) + (total ? ', ' + formatLeft(left) : '') + ')' : '');
+        const text = progressText(received, total, info.bytesPerSecond);
         const time = now();
         if (live && time - lastLive >= 1000) {
             lastLive = time;
-            live('  ' + (name ? name + ': ' : '') + (total ? Math.floor(received / total * 100) + '% of ' + formatBytes(total) : formatBytes(received)) + detail);
+            live('  ' + (name ? name + ': ' : '') + text);
         }
         const step = total ? received - lastShown >= total * every : false;
         if (step || (lastTime && time - lastTime >= atLeastMs && received > lastShown)) {
             lastShown = received;
             lastTime = time;
-            log('  ' + (total ? Math.floor(received / total * 100) + '% of ' + formatBytes(total) : formatBytes(received)) + detail);
+            log('  ' + text);
         } else if (!lastTime) lastTime = time;
     };
+}
+
+/** A line of progressLogger: how far ("42% of 1.2 GB", or the bytes when the size is not known), then the speed and the time left. */
+function progressText(received, total, rate) {
+    const moving = Number.isFinite(rate) && rate > 0;
+    const detail = moving ? ' (' + formatRate(rate) + (total ? ', ' + formatLeft((total - received) / rate) : '') + ')' : '';
+    return (total ? Math.floor(received / total * 100) + '% of ' + formatBytes(total) : formatBytes(received)) + detail;
 }
 
 /** The OS's curl ("curl.exe" on Windows, "curl" elsewhere), or null when there is none. */

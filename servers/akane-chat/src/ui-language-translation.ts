@@ -1,6 +1,6 @@
 /**
  * T165: [Add language] and [Translate the rest] (Settings, under [UI language]). The words of the screens are translated by the
- * default AI model into a UI language the user adds, or into a product language whose words are still English, and placed in the
+ * default AI model into a UI language the user adds (T246: not into a product language, whose words come with it), and placed in the
  * user's data (ui-languages.ts: <uiLanguagesDir>/<code>/<the product folder of a bundle>/<code>.json), which an update does not
  * replace. Only the words of the bundles the screens read are translated (TRANSLATED_BUNDLES); each word is asked for once
  * however many bundles have it. A translation whose placeholders ({name} ...) are not the English word's is not placed: the
@@ -13,8 +13,8 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { uiLanguagesDir } from "./install-layout.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
-import { requiredStoredJson, storedJson, storedOneOf, storedShape } from "./stored-file.ts";
-import { isLanguageCode, userUiLanguages, type UiLanguage } from "./ui-languages.ts";
+import { requiredStoredJson, storedJson, storedShape } from "./stored-file.ts";
+import { isLanguageCode, productUiLanguages, userUiLanguages, type UiLanguage } from "./ui-languages.ts";
 import { startedProcessEnv } from "./console-windows.ts";
 
 /** The folders (from the installation's root) of the word bundles the screens read; each has en.json. */
@@ -88,25 +88,30 @@ export function placeholdersMatch(english: string, translated: string): boolean 
 /** One bundle of a translation: the words it has now for the language, and the English words it is still missing. */
 export type BundlePlan = { bundle: string; has: Words; missing: Words };
 
-/**
- * The words a bundle has for a language: the user's file once there is one; before that, the product's words that are not
- * English (a product language whose words are partly English: the translated ones are kept, the English ones asked for).
- */
-function wordsHad(root: string, code: string, bundle: string, english: Words): Words {
-    const own = storedJson(userBundleFileOf(root, code, bundle), wordsShape);
-    if (own) return own;
-    const product = storedJson(path.join(root, ...bundle.split("/"), `${code}.json`), wordsShape);
-    if (!product) return new Map();
-    return new Map([...product].filter(([at, text]) => english.has(at) && text !== english.get(at)));
+/** The English words of the bundles the screens read (TRANSLATED_BUNDLES), by bundle: read once for every language they are compared with. */
+export function englishWords(root: string): ReadonlyMap<string, Words> {
+    return new Map(TRANSLATED_BUNDLES.map((bundle) => [bundle, requiredStoredJson(path.join(root, ...bundle.split("/"), `${SOURCE_LANGUAGE}.json`), wordsShape)]));
 }
 
-/** What a translation into `code` has to ask for, bundle by bundle. */
-export function translationPlan(root: string, code: string): BundlePlan[] {
+/** Whether a language's word stands for the English word: there, with the English word's placeholders (T246: an English word that changed them is asked for again). */
+function standsFor(english: string, own: string | undefined): boolean {
+    return own !== undefined && placeholdersMatch(english, own);
+}
+
+/** What a translation into `code` (a language the user added) has to ask for, bundle by bundle: the English words its file has not standing for them. */
+export function translationPlan(root: string, code: string, english: ReadonlyMap<string, Words>): BundlePlan[] {
     return TRANSLATED_BUNDLES.map((bundle) => {
-        const english = requiredStoredJson(path.join(root, ...bundle.split("/"), `${SOURCE_LANGUAGE}.json`), wordsShape);
-        const has = wordsHad(root, code, bundle, english);
-        return { bundle, has, missing: new Map([...english].filter(([at]) => !has.has(at))) };
+        const has = storedJson(userBundleFileOf(root, code, bundle), wordsShape) ?? new Map<string, string>();
+        return { bundle, has, missing: new Map([...english.get(bundle)!].filter(([at, text]) => !standsFor(text, has.get(at)))) };
     });
+}
+
+/** T246: the languages the user added, each with the number of its words still English (what [Translate the rest] would ask for). */
+export function uiLanguagesWithUntranslated(root: string): Array<UiLanguage & { untranslated: number }> {
+    const languages = userUiLanguages(root);
+    if (languages.length === 0) return [];
+    const english = englishWords(root);
+    return languages.map((language) => ({ ...language, untranslated: translationPlan(root, language.code, english).reduce((count, item) => count + item.missing.size, 0) }));
 }
 
 /** The English words of a plan, each once. */
@@ -138,14 +143,6 @@ export function placeTranslations(root: string, code: string, plan: readonly Bun
     return counts;
 }
 
-type ProductLocale = { code: string; name: string; dir: "ltr" | "rtl" };
-const productLocalesShape = storedShape<{ locales: ProductLocale[] }>({ locales: [{ code: "string", name: "string", dir: storedOneOf("ltr", "rtl") }] });
-
-/** The product's UI languages (Akane Chat's public/i18n/locales.json). */
-function productLocales(root: string): ProductLocale[] {
-    return requiredStoredJson(path.join(root, "servers", "akane-chat", "public", "i18n", "locales.json"), productLocalesShape).locales;
-}
-
 /** Writes a language's language.json. */
 function writeLanguage(root: string, language: UiLanguage): UiLanguage {
     const file = path.join(uiLanguagesDir(root), language.code, "language.json");
@@ -167,19 +164,20 @@ export function addUiLanguage(root: string, input: { code?: unknown; name?: unkn
     const written = typeof input.code === "string" ? input.code.trim() : "";
     if (!isLanguageCode(written)) throw new UiTranslationError(400, "The language code is not a BCP 47 language tag (e.g. nl, pt-BR, sr-Latn).");
     const code = Intl.getCanonicalLocales(written)[0]!;
-    const known = [...productLocales(root).map((item) => item.code), ...userUiLanguages(root).map((item) => item.code)];
+    const product = productUiLanguages(root);
+    const known = [...product.map((item) => item.code), ...userUiLanguages(root, product.map((item) => item.code)).map((item) => item.code)];
     if (known.some((item) => item.toLowerCase() === code.toLowerCase())) throw new UiTranslationError(409, `${code} is already a UI language.`);
     return writeLanguage(root, { code, name, dir: directionOf(code) });
 }
 
-/** The language to translate into: one the user added, or a product language (its language.json written from the product's). */
-function languageToTranslate(root: string, code: string): UiLanguage {
+/** [Translate the rest]: the language to translate into, one the user added (T246: a product language's words come with the product). */
+export function languageToTranslate(root: string, code: string): UiLanguage {
     if (code === SOURCE_LANGUAGE) throw new UiTranslationError(400, "English is the language the words are translated from.");
-    const own = userUiLanguages(root).find((item) => item.code === code);
-    if (own) return own;
-    const product = productLocales(root).find((item) => item.code === code);
-    if (!product) throw new UiTranslationError(404, `${code} is not a UI language.`);
-    return writeLanguage(root, { code: product.code, name: product.name, dir: product.dir });
+    const product = productUiLanguages(root);
+    if (product.some((item) => item.code === code)) throw new UiTranslationError(400, `${code} is a language of the product: its words come with it.`);
+    const own = userUiLanguages(root, product.map((item) => item.code)).find((item) => item.code === code);
+    if (!own) throw new UiTranslationError(404, `${code} is not a UI language.`);
+    return own;
 }
 
 const answerShape = storedShape<{ translations: Record<string, string>; failedGroups: number }>({ translations: { "*": "string" }, failedGroups: "whole" });
@@ -234,7 +232,7 @@ export function createUiTranslationRunner(runner: Runner) {
     const log = runner.log ?? console.log;
     async function translate(language: UiLanguage): Promise<void> {
         try {
-            const plan = translationPlan(runner.root, language.code);
+            const plan = translationPlan(runner.root, language.code, englishWords(runner.root));
             const texts = textsOf(plan);
             const translations = texts.length === 0 ? new Map<string, string>() : await runTranslation(runner, language, texts, (done, total) => { state = { ...state!, done, total }; });
             const placed = placeTranslations(runner.root, language.code, plan, translations, log);
@@ -247,9 +245,9 @@ export function createUiTranslationRunner(runner: Runner) {
     }
     return {
         state: (): UiTranslationState | null => state,
-        start(code: string): UiTranslationState {
+        /** Translates into a language the user added (addUiLanguage's or languageToTranslate's: each reads the languages once). */
+        start(language: UiLanguage): UiTranslationState {
             if (state?.running) throw new UiTranslationError(409, `The words are being translated into ${state.code}; wait until it ends.`);
-            const language = languageToTranslate(runner.root, code);
             state = { code: language.code, name: language.name, running: true, done: 0, total: 0 };
             void translate(language);
             return state;

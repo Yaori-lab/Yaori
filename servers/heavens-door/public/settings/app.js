@@ -17,6 +17,7 @@ import { installLlmActivity } from "./llm-activity.js"; // v0.8.19.26: LLM Activ
 import { installBackup } from "./backup.js"; // v0.8.19.112: the backup
 import { installLanAccess } from "./lan-access.js"; // T192: [Use from other devices on the LAN]
 import { installUpdateBox } from "./update-box.js"; // v0.8.19.225: [Update Yaori] of the first-run page
+import { installTranslateRest } from "./translate-rest.js"; // T246: [Translate the rest], only for an added language with English words
 import { setUserIconBase } from "../user-icons.js";
 import { showHintSwitches } from "../editor-dialog.js"; // v0.8.19.129: [Show descriptions] in the add / edit dialogs too
 import { hidePopupWaiting, menuPlaceUnder, openScreenFrame, showPopupWaiting } from "../popup-frame.js"; // v0.8.19.157: D4C and Heaven's Door over this page
@@ -27,6 +28,7 @@ const $ = (selector) => document.querySelector(selector);
 const chatButtons = [...document.querySelectorAll(".back-to-chat")];
 const i18n = createI18n({ own: "/settings/i18n", shared: "/i18n/character-editor", mount: "characterEditor" });
 const t = i18n.t;
+const translateRest = installTranslateRest({ t, button: $("#ui-language-translate") }); // T246
 const params = new URLSearchParams(window.location.search);
 let currentLocale = "en";
 let localeSetting = "en"; // v0.8.19.15: [UI language] as set ("auto" = the browser's language, or a language)
@@ -196,7 +198,7 @@ async function settingLocale(state) {
     localeSetting = typeof state?.locale === "string" && state.locale ? state.locale : "en";
     return i18n.uiLocaleOfSetting(state, (code) => request("/api/ui/locale/auto", { method: "PUT", body: JSON.stringify({ locale: code }) }));
 }
-async function loadTranslations(locale) { currentLocale = await i18n.load(locale); document.documentElement.lang = currentLocale; applyStaticTranslations(); renderLocales(); apiKeys?.render(); people?.render(); imagePartners?.render(); }
+async function loadTranslations(locale) { currentLocale = await i18n.load(locale); document.documentElement.lang = currentLocale; applyStaticTranslations(); renderLocales(); translateRest.render(currentLocale); apiKeys?.render(); people?.render(); imagePartners?.render(); }
 $("#locale-select").addEventListener("change", async (event) => {
     try { await loadTranslations(await settingLocale(await request("/api/ui/locale", { method: "PUT", body: JSON.stringify({ locale: event.target.value }) }))); void defaultModel?.refresh(); }
     catch (error) { showMessage(error.message, true); }
@@ -217,7 +219,7 @@ function showTranslation(state) {
     $("#ui-language-translate").disabled = Boolean(state?.running);
 }
 async function watchTranslation() {
-    const { translation } = await request("/api/ui/languages");
+    const translation = translateRest.take(await request("/api/ui/languages"), currentLocale);
     showTranslation(translation);
     if (translation?.running) { setTimeout(() => void watchTranslation().catch((error) => showMessage(error.message, true)), TRANSLATION_POLL_MS); return; }
     if (translation && !translation.error && translation.code === currentLocale) await loadTranslations(currentLocale);
@@ -248,7 +250,7 @@ async function init() {
     d4cInstalled = typeof config.d4cUrl === "string" && config.d4cUrl !== "";
     await loadTranslations(locale || "en");
     applyShowHints(await showHints.get().catch(() => false));
-    void request("/api/ui/languages").then(({ translation }) => { if (translation?.running) return watchTranslation(); return undefined; }).catch(() => undefined); // T165: a translation still running is shown
+    void request("/api/ui/languages").then((answer) => { if (translateRest.take(answer, currentLocale)?.running) return watchTranslation(); return undefined; }).catch(() => undefined); // T165: a translation still running is shown
     let info = null;
     try { info = await request("/api/info"); } catch (error) { if (error.status === 502) $("#chat-not-running").hidden = false; else showMessage(error.message, true); }
     applyMode();

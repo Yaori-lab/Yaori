@@ -407,7 +407,7 @@
   },
   "uiLanguages": {
     "add": "Add language",
-    "translate": "Translate the rest",
+    "translate": "나머지 번역 ({count}개 단어)",
     "title": "Add a UI language",
     "name": "Name of the language (as it is written in that language)",
     "namePlaceholder": "e.g. Nederlands",

@@ -1,6 +1,6 @@
 # Manual de configuração do `models.json`
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.35.8
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.37
 
 ## 0. Antes de começar: use as telas
 

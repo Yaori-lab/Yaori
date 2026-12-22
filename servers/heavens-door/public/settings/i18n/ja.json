@@ -407,7 +407,7 @@
   },
   "uiLanguages": {
     "add": "言語を追加",
-    "translate": "訳し足す",
+    "translate": "訳し足す（{count} 語）",
     "title": "UI 言語を追加",
     "name": "言語の名前（その言語での書き方）",
     "namePlaceholder": "例：Nederlands",

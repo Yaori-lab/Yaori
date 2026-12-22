@@ -154,8 +154,16 @@ function checkModelSource(options) {
     if (modelSources.length > 1) throw new Error('give the model one way only; got ' + modelSources.join(' and '));
     if (!modelSources.length) throw new Error('--model <the model file> is required (or --catalog <id> / --model-url <URL> to download one)');
     if (options.catalog && !catalog.catalogEntry(options.catalog)) throw new Error('--catalog: unknown model "' + options.catalog + '"');
+    checkDownloadLicense(options);
+    if (options.modelUrl) checkModelUrl(options.modelUrl);
+}
+/** T54 (0.9.37): a model downloaded (a catalogue model or a URL) only with --accept-license, its license shown for a catalogue model. */
+function checkDownloadLicense(options) {
     if ((options.catalog || options.modelUrl) && !options.acceptLicense) throw new Error((options.catalog ? '--catalog' : '--model-url') + ' downloads a model under its own license: read it and add --accept-license to agree' + (options.catalog ? '\n' + catalog.licenseLines(catalog.catalogEntry(options.catalog)).join('\n') : ''));
-    if (options.modelUrl) { try { const url = new URL(options.modelUrl); if (!/^https?:$/u.test(url.protocol)) throw new Error('x'); } catch { throw new Error('--model-url must be an http(s) URL'); } }
+}
+/** T54 (0.9.37): --model-url is an http(s) URL. */
+function checkModelUrl(modelUrl) {
+    try { const url = new URL(modelUrl); if (!/^https?:$/u.test(url.protocol)) throw new Error('x'); } catch { throw new Error('--model-url must be an http(s) URL'); }
 }
 
 /** v0.8.19.116: --catalog-file only with --catalog of a model whose file comes from CivitAI. */
@@ -769,7 +777,7 @@ async function removeModel(options, io, local) {
     return 0;
 }
 
-module.exports = { contentFilterOf, parseDevices, firstDevice, readExisting, chooseDevices, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { checkModelSource, contentFilterOf, parseDevices, firstDevice, readExisting, chooseDevices, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

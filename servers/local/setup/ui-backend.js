@@ -19,7 +19,7 @@ const childProcess = require('node:child_process');
 const crypto = require('node:crypto'); // T104: the id of the plan agreed to
 const fs = require('node:fs');
 const path = require('node:path');
-const { sixteenLanguageOf } = require('./sixteen-languages.cjs');
+const { SIXTEEN_LANGUAGES, sixteenLanguageOf } = require('./sixteen-languages.cjs');
 const qwen = require('./setup-qwen-embedding.js');
 const llm = require('./setup-local-llm.js');
 const speechServer = require('./speech-llm-server.js'); // T73: the speech AI of one GPU on llama-server
@@ -62,11 +62,12 @@ function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
 /**
  * T164: the words a UI language the user added has for this screen (null when it has none: the product's, else English). A language
  * the user added is a folder with its language.json (as the servers read it, src/ui-languages.ts); its words are at the place of the
- * product's, from the root. A file of it that cannot be read is an error naming it (R10).
+ * product's, from the root. A file of it that cannot be read is an error naming it (R10). A product language is none the user added
+ * (T246: its words are the product's; a folder of its name is not read), as the servers take it (src/ui-languages.ts).
  */
 function userStrings(language, i18nDir) {
     const code = String(language || '');
-    if (!/^[A-Za-z0-9-]{2,20}$/u.test(code)) return null;
+    if (!/^[A-Za-z0-9-]{2,20}$/u.test(code) || SIXTEEN_LANGUAGES.some((product) => product.toLowerCase() === code.toLowerCase())) return null;
     try { new Intl.Locale(code); } catch { return null; } // a language tag, as the servers take a folder's name (src/ui-languages.ts)
     const root = layout.installRootFrom(path.join(HERE, '..'));
     const folder = path.join(layout.uiLanguagesDir(root), code);

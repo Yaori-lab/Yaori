@@ -44,8 +44,8 @@ import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule,
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
 import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
-import { uiLanguageAnswer, userUiLanguages } from "./ui-languages.ts"; // T164: the UI languages the user adds
-import { UiTranslationError, addUiLanguage, createUiTranslationRunner } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
+import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages the user adds
+import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
 import { linkLocalEmbedding } from "./local-set.ts"; // v0.8.18.7: the local LLM's set (its Embedding)
 import { SpeechPresentations, speechStreamEvent } from "./chat-stream.ts";
 import { checkApiKey, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
@@ -855,7 +855,7 @@ async function putUiLocaleAuto(req: IncomingMessage, res: ServerResponse, pathna
 
 /** T165: answers GET, POST /api/ui/languages and POST /api/ui/languages/translate */
 async function requestsForUiLanguages(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    if (pathname === "/api/ui/languages" && req.method === "GET") { json(res, 200, { languages: userUiLanguages(INSTALL_ROOT), translation: uiTranslation.state() }); return true; }
+    if (pathname === "/api/ui/languages" && req.method === "GET") { json(res, 200, { languages: uiLanguagesWithUntranslated(INSTALL_ROOT), translation: uiTranslation.state() }); return true; }
     if (req.method === "POST" && (pathname === "/api/ui/languages" || pathname === "/api/ui/languages/translate")) { await startUiTranslation(req, res, pathname); return true; }
     return false;
 }
@@ -865,8 +865,8 @@ async function startUiTranslation(req: IncomingMessage, res: ServerResponse, pat
     if (!mutationAllowed(req, res)) return;
     const body = await readJsonBody(req) as { code?: unknown; name?: unknown };
     try {
-        const code = pathname === "/api/ui/languages" ? addUiLanguage(INSTALL_ROOT, body).code : String(body.code ?? "");
-        json(res, 202, { translation: uiTranslation.start(code) });
+        const language = pathname === "/api/ui/languages" ? addUiLanguage(INSTALL_ROOT, body) : languageToTranslate(INSTALL_ROOT, String(body.code ?? ""));
+        json(res, 202, { translation: uiTranslation.start(language) });
     } catch (error) {
         if (!(error instanceof UiTranslationError)) throw error;
         json(res, error.status, { error: error.message });

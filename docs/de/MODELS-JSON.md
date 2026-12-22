@@ -1,6 +1,6 @@
 # Handbuch zur Konfiguration von `models.json`
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.35.8
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.37
 
 ## 0. Vorab: die Bildschirme verwenden
 

@@ -1,18 +1,18 @@
 /**
  * T164: the UI languages the user adds. The product's own languages are its pages' i18n/locales.json; a language the user adds
- * (or a product language the user translates, where the product carries English) is a folder of the user's data, which an update
- * does not replace:
+ * is a folder of the user's data, which an update does not replace:
  *
  *   <root>/servers/akane-chat/data/ui-languages/<code>/language.json      { "code": "<code>", "name": "<its own name>", "dir": "ltr" | "rtl" }
  *   <root>/servers/akane-chat/data/ui-languages/<code>/<the product folder of a bundle, from the root>/<code>.json
  *
  * e.g. servers/heavens-door/public/settings/i18n/<code>.json. A word the folder has not translated is English (the pages' fallback).
  * The folder is install-layout's uiLanguagesDir. The same file in Akane Chat, Heaven's Door and D4C (R13): each server adds these languages to its locales.json and serves their
- * bundles, so the pages need nothing of their own. A folder that cannot be read is an error naming it (R10).
+ * bundles, so the pages need nothing of their own. A folder that cannot be read is an error naming it (R10). A folder named for a
+ * product language is not a language the user added (T246: a product language's words are the product's) and is not read.
  */
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { uiLanguagesDir } from "./install-layout.ts";
+import { SERVER_DIRS, serverDir, uiLanguagesDir } from "./install-layout.ts";
 import { requiredStoredJson, storedShape, storedOneOf, StoredDataError } from "./stored-file.ts";
 
 type Registry = { locales: Array<{ code: string }> };
@@ -20,7 +20,24 @@ const registryShape = storedShape<Registry>({ locales: [{ code: "string" }] });
 
 export type UiLanguage = { code: string; name: string; dir: "ltr" | "rtl" };
 
-const languageShape = storedShape<UiLanguage>({ code: "string", name: "string", dir: storedOneOf("ltr", "rtl") });
+const languagePart = { code: "string", name: "string", dir: storedOneOf("ltr", "rtl") } as const;
+const languageShape = storedShape<UiLanguage>(languagePart);
+const productLanguagesShape = storedShape<{ locales: UiLanguage[] }>({ locales: [languagePart] });
+
+/** The product's UI languages (Akane Chat's public/i18n/locales.json; every screen has these). */
+export function productUiLanguages(root: string): UiLanguage[] {
+    return requiredStoredJson(path.join(serverDir(root, SERVER_DIRS.akaneChat), "public", "i18n", "locales.json"), productLanguagesShape).locales;
+}
+
+/**
+ * The folders of the user's languages that are no product language (T246: those are the product's). The product's languages are
+ * read only when there is a folder, unless the caller has read them already (`productCodes`).
+ */
+function addedLanguageFolders(root: string, names: readonly string[], productCodes: readonly string[] | undefined): string[] {
+    if (names.length === 0) return [];
+    const codes = new Set((productCodes ?? productUiLanguages(root).map((language) => language.code)).map((code) => code.toLowerCase()));
+    return names.filter((name) => !codes.has(name.toLowerCase()));
+}
 
 
 /** A BCP 47 tag as a folder name: letters, digits and "-" only, up to 20 (as a page's <html lang> and the setting take it). */
@@ -29,8 +46,8 @@ export function isLanguageCode(code: string): boolean {
     try { new Intl.Locale(code); return true; } catch { return false; }
 }
 
-/** The languages the user added, by folder name; none when there is no folder. */
-export function userUiLanguages(root: string): UiLanguage[] {
+/** The languages the user added, by folder name; none when there is no folder (`productCodes`: the product's languages, when read already). */
+export function userUiLanguages(root: string, productCodes?: readonly string[]): UiLanguage[] {
     const dir = uiLanguagesDir(root);
     let names: string[];
     try { names = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort(); }
@@ -38,7 +55,7 @@ export function userUiLanguages(root: string): UiLanguage[] {
         if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return [];
         throw new StoredDataError(dir, error instanceof Error ? error.message : String(error));
     }
-    return names.map((name) => {
+    return addedLanguageFolders(root, names, productCodes).map((name) => {
         const file = path.join(dir, name, "language.json");
         if (!isLanguageCode(name)) throw new StoredDataError(path.join(dir, name), "not a language tag");
         const language = requiredStoredJson(file, languageShape);
@@ -49,13 +66,14 @@ export function userUiLanguages(root: string): UiLanguage[] {
 
 /** A page's locales.json with the user's languages added after the product's (a product language keeps its entry). */
 export function localesWithUserLanguages<T extends { locales: Array<{ code: string }> }>(registry: T, root: string): T {
-    const own = new Set(registry.locales.map((item) => item.code));
-    return { ...registry, locales: [...registry.locales, ...userUiLanguages(root).filter((language) => !own.has(language.code))] };
+    const codes = registry.locales.map((item) => item.code);
+    const own = new Set(codes);
+    return { ...registry, locales: [...registry.locales, ...userUiLanguages(root, codes).filter((language) => !own.has(language.code))] };
 }
 
 /** The codes of a page's locales.json and the user's languages. */
 export function uiLanguageCodes(productCodes: readonly string[], root: string): string[] {
-    return [...new Set([...productCodes, ...userUiLanguages(root).map((language) => language.code)])];
+    return [...new Set([...productCodes, ...userUiLanguages(root, productCodes).map((language) => language.code)])];
 }
 
 /**
