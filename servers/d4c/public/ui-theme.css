@@ -10,6 +10,7 @@
  * <html> (ui-theme.js; Akane Chat keeps the choice, ui.theme). Both blocks name the same variables.
  * v0.8.19.112 (in the light mode the words on LLM Activity's dark panels were dark too): an element marked
  * data-surface="dark" (a panel that stays dark in both modes) takes the dark block in the light mode too.
+ * T241: four more blocks at the end, the system's contrast ("more", "less") in each mode, over the words and the lines only.
  */
 :root {
     color-scheme: light;
@@ -199,4 +200,61 @@
     --color-saturday: #9fc2f2;
 
     --icon-filter: none;
+}
+
+/* T241 (light, dark or the system's): with the system's choice, the system's contrast (ui-theme.js: data-contrast on <html>,
+   prefers-contrast). "more": darker words and lines in the light mode, brighter in the dark; "less": softer, the words still
+   4.5:1 on the page. Only the words and the lines change; the surfaces, the accent and the lamps stay. A forced high contrast
+   (forced-colors) is the browser's own. Both modes name the same variables in both contrasts. */
+:root[data-contrast="more"] {
+    --color-text: #111316;
+    --color-label: #25282d;
+    --color-note: #2f3338;
+    --color-status: #2f3338;
+    --color-input-text: #111316;
+    --color-panel-border: #6b7178;
+    --color-dialog-border: #5e646b;
+    --color-divider: #7d838a;
+    --color-input-border: #5e646b;
+    --color-button-border: #5e646b;
+    --color-focus: #3a3f46;
+}
+:root[data-theme="dark"][data-contrast="more"] {
+    --color-text: #ffffff;
+    --color-label: #d5d9de;
+    --color-note: #c4c9cf;
+    --color-status: #c4c9cf;
+    --color-input-text: #ffffff;
+    --color-panel-border: #6a727c;
+    --color-dialog-border: #77808a;
+    --color-divider: #59616b;
+    --color-input-border: #77808a;
+    --color-button-border: #8a939e;
+    --color-focus: #9aa2ad;
+}
+:root[data-contrast="less"] {
+    --color-text: #44484e;
+    --color-label: #575c63;
+    --color-note: #5e646b;
+    --color-status: #5e646b;
+    --color-input-text: #44484e;
+    --color-panel-border: #d0d3d7;
+    --color-dialog-border: #c8ccd1;
+    --color-divider: #d6d9dc;
+    --color-input-border: #c3c7cc;
+    --color-button-border: #c3c7cc;
+    --color-focus: #9aa0a8;
+}
+:root[data-theme="dark"][data-contrast="less"] {
+    --color-text: #c9cbce;
+    --color-label: #969ba2;
+    --color-note: #8a919a;
+    --color-status: #8a919a;
+    --color-input-text: #c9cbce;
+    --color-panel-border: #282c32;
+    --color-dialog-border: #32373e;
+    --color-divider: #24282d;
+    --color-input-border: #30353c;
+    --color-button-border: #4a515a;
+    --color-focus: #555b64;
 }

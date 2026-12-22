@@ -70,16 +70,23 @@ function entryOf(value: Record<string, unknown> | null): ChatEditEntry | null {
     return entry as unknown as ChatEditEntry;
 }
 
+/** An added message as Heaven's Door writes it: after a message, with the message itself under the edit's own ID. */
+function validAddition(entry: ChatEditEntry): boolean {
+    const message = entry.message;
+    return typeof entry.afterId === "string" && Boolean(message) && message!.id === entry.localId
+        && typeof message!.content === "string" && typeof message!.timestamp === "string" && typeof message!.speakerId === "string";
+}
+/** What each kind of edit holds: an edit its new text, a deletion nothing more, an addition its message. */
+function validAction(entry: ChatEditEntry): boolean {
+    if (entry.action === "edit") return typeof entry.content === "string";
+    return entry.action === "delete" || (entry.action === "add" && validAddition(entry));
+}
+/** The identities of an utterance an edit may name besides its ID: each absent or a string. */
+const OPTIONAL_TEXTS = ["generationId", "turnId", "processingStartedAt"] as const;
 function validEntry(value: unknown): value is ChatEditEntry {
     const entry = value as ChatEditEntry | null;
-    return Boolean(entry) && typeof entry!.localId === "string" && entry!.localId.length > 0
-        && (entry!.action === "edit" ? typeof entry!.content === "string" : entry!.action === "delete"
-            || (entry!.action === "add" && typeof entry!.afterId === "string" && Boolean(entry!.message) && entry!.message!.id === entry!.localId
-                && typeof entry!.message!.content === "string" && typeof entry!.message!.timestamp === "string" && typeof entry!.message!.speakerId === "string"))
-        && typeof entry!.editedAt === "string"
-        && (entry!.generationId === undefined || typeof entry!.generationId === "string")
-        && (entry!.turnId === undefined || typeof entry!.turnId === "string")
-        && (entry!.processingStartedAt === undefined || typeof entry!.processingStartedAt === "string");
+    return Boolean(entry) && typeof entry!.localId === "string" && entry!.localId.length > 0 && validAction(entry!)
+        && typeof entry!.editedAt === "string" && OPTIONAL_TEXTS.every((key) => entry![key] === undefined || typeof entry![key] === "string");
 }
 
 /**

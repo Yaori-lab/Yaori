@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori yerel sunucuları",
   "dialogTitle": "Yerel AI modeli ekle",
-  "intro": "Konuşma, Embedding ve resim için ayrı ayrı, bu bilgisayarda mı hazırlanacağını yoksa başka bir bilgisayardakinin (yerel sunucu) mi kullanılacağını seçin. Bu bilgisayarda hazırlanacaklar “Kur” ile kurulur (eksik olanlar da kurulur: Ollama, Python, Docker).",
+  "intro": "Konuşma, Embedding ve resim için ayrı ayrı, bu bilgisayarda mı hazırlanacağını yoksa başka bir bilgisayardakinin (yerel sunucu) mi kullanılacağını seçin. Bu bilgisayarda hazırlanacaklar “Kur” ile kurulur (eksik olanlar da kurulur: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "Bu bilgisayar",
   "detecting": "Bu bilgisayar inceleniyor...",
@@ -411,7 +411,7 @@
   "balancerPending": "Yük dengeleyici: Konuşma AI'ının modeli seçilince kullanılıp kullanılmayacağı otomatik belirlenir.",
   "balancerOn": "Yük dengeleyici: kullanılıyor (GPU'lar {list}; konuşma AI'ı ve Qwen3-Embedding istekleri boşta olan GPU'ya dağıtılır)",
   "balancerOffOne": "Yük dengeleyici: kullanılmıyor (kullanılacak GPU sayısı 1 olduğu için)",
-  "balancerOffLarge": "Yük dengeleyici: kullanılmıyor (seçilen model tek bir GPU'ya sığmadığı için; Ollama onu birden çok GPU'ya yayarak çalıştırır)",
+  "balancerOffLarge": "Yük dengeleyici: kullanılmıyor (seçilen model tek bir GPU'ya sığmadığı için; birlikte gelen modeli llama-server, diğer adayları Ollama birden çok GPU'ya yayarak çalıştırır)",
   "sparseColbert": "Dense + Sparse + ColBERT (desteklenmiyor)",
   "sparseColbertNote": "BGE-M3 tek bir hesaplamayla Dense, Sparse ve ColBERT (multi-vector) çıktılarının üçünü de verebilir. Yaori'nin araması Dense ve Sparse kullanır; ColBERT alınmaz.",
   "sparseUse": "BGE-M3'ten kullanılacaklar",

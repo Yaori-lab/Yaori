@@ -250,26 +250,29 @@ export function releaseCaughtUpCall(characterId: string, requestId: string): voi
     if (index >= 0) terminalOrder.splice(index, 1);
 }
 
+/** A heartbeat's characterName: a text of at most CHARACTER_NAME_MAX_LENGTH characters (trimmed; empty is none), or none. */
+function heartbeatName(raw: unknown): string | null {
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw !== "string") fail("characterName must be a string or null");
+    const trimmed = raw.trim();
+    if (trimmed.length > CHARACTER_NAME_MAX_LENGTH) fail(`characterName must be at most ${CHARACTER_NAME_MAX_LENGTH} characters`);
+    return trimmed.length > 0 ? trimmed : null;
+}
+/** A heartbeat's characterPort: an integer from 1 to 65535, or null. */
+function heartbeatPort(raw: unknown): number | null {
+    if (raw === null) return null;
+    if (!Number.isInteger(raw) || Number(raw) < 1 || Number(raw) > 65_535) fail("characterPort must be an integer from 1 to 65535 or null");
+    return Number(raw);
+}
+
 export function ingestIndependentCharacterHeartbeat(raw: unknown, receivedAt = Date.now()): IndependentCharacterHeartbeatPayload {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("body must be a JSON object");
     const body = raw as Record<string, unknown>;
     const characterId = nonEmptyString(body.characterId, "characterId");
     const characterVersion = nonEmptyString(body.characterVersion, "characterVersion");
-    let characterName: string | null = null;
-    if (body.characterName !== undefined && body.characterName !== null) {
-        if (typeof body.characterName !== "string") fail("characterName must be a string or null");
-        const trimmed = body.characterName.trim();
-        if (trimmed.length > CHARACTER_NAME_MAX_LENGTH) fail(`characterName must be at most ${CHARACTER_NAME_MAX_LENGTH} characters`);
-        characterName = trimmed.length > 0 ? trimmed : null;
-    }
+    const characterName = heartbeatName(body.characterName);
     const sentAt = isoTimestamp(body.sentAt, "sentAt");
-    let characterPort: number | null = null;
-    if (body.characterPort !== null) {
-        if (!Number.isInteger(body.characterPort) || Number(body.characterPort) < 1 || Number(body.characterPort) > 65_535) {
-            fail("characterPort must be an integer from 1 to 65535 or null");
-        }
-        characterPort = Number(body.characterPort);
-    }
+    const characterPort = heartbeatPort(body.characterPort);
     const payload: IndependentCharacterHeartbeatPayload = { characterId, characterName, characterPort, characterVersion, sentAt: sentAt.text };
     heartbeats.delete(characterId); // the Map's order is the order heard: the most recent last
     heartbeats.set(characterId, { ...payload, receivedAt });

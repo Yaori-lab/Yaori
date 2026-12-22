@@ -10,6 +10,7 @@
 // not stopped (this is not a filter of adult content). A picture is never answered unchecked: when the checker cannot start, does
 // not answer or answers in another shape, the request fails. Plain JavaScript (Node.js only), English console text only.
 const { spawn } = require('node:child_process');
+const { answersHealth } = require('./local-server-setup.js');
 
 /** What the checker is asked about, by the key of its answer: the words of a refusal. */
 const KINDS = Object.freeze({
@@ -148,7 +149,7 @@ class ContentFilter {
     }
 
     async healthy() {
-        try { return (await this.fetchImpl('http://127.0.0.1:' + this.port + '/health', { signal: AbortSignal.timeout(5000) })).ok; } catch { return false; }
+        return answersHealth('http://127.0.0.1:' + this.port, this.fetchImpl); // T73 (R13): the one way
     }
 
     stop() {

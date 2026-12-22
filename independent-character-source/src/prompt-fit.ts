@@ -12,11 +12,16 @@
  * episodic blocks of Recent Episodic Memory list theirs oldest first, so the oldest go first there; and the blocks named
  * in `firstBlocks` give up all their records before the others (Recent Episodic Memory's research references).
  */
-import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG } from "./prompt-trust.ts";
+import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG, promptRecordHeader } from "./prompt-trust.ts";
 import { estimateInputTokens } from "./token-calibration.ts"; // T210: not through cognition-context.ts, so that model.ts can fit with it (no cycle)
 
 const OLDEST_FIRST_KINDS = new Set(["completed-recent-episodes", "forming-recent-episodes-not-yet-summarized"]);
 const RECORD_START = "【";
+/**
+ * 0.9.28.4 (T232, the GPT audit of 0.9.21.4: A214-01): a Claim of research memory (unified-recall.ts formatSemanticCandidate) is given
+ * whole, with its status, the Character's interpretation and its sources, or left out: never its beginning without its sources.
+ */
+export const WHOLE_ONLY_RECORD = `${promptRecordHeader(["SEMANTIC"])}\n`;
 
 type Block = { kind: string; open: string; records: string[]; close: string };
 type Piece = string | Block;
@@ -144,7 +149,8 @@ export const EXCERPT_NOTE = "[This record continues; the rest of it does not fit
 
 /**
  * v0.8.22.83: the layer with `giant.record` put back in its place among the records its block still has: whole when it fits
- * after all (the estimates above are from above), else the beginning of its text that fits and EXCERPT_NOTE, else left out
+ * after all (the estimates above are from above), else the beginning of its text that fits and EXCERPT_NOTE (never for a
+ * research-knowledge record, WHOLE_ONLY_RECORD: it is whole or out), else left out
  * (`dropped`: the records already out besides it). Null when the layer then has no records.
  */
 function withExcerpt(pieces: Piece[], giant: Giant, maxTokens: number, dropped: number): FittedLayer {
@@ -158,7 +164,7 @@ function withExcerpt(pieces: Piece[], giant: Giant, maxTokens: number, dropped: 
     };
     const whole = tokensWith(record);
     if (whole.tokens <= maxTokens) return { ...whole, dropped };
-    const excerpt = excerptOf(record, maxTokens, (text) => tokensWith(text).tokens);
+    const excerpt = record.startsWith(WHOLE_ONLY_RECORD) ? null : excerptOf(record, maxTokens, (text) => tokensWith(text).tokens);
     const result = tokensWith(excerpt);
     return { ...result, dropped: excerpt === null ? dropped + 1 : dropped };
 }
@@ -261,12 +267,22 @@ export function itemsForCall<T>(items: readonly T[], call: CallOfItems<T>): T[] 
     const first = items.slice(0, call.most);
     if (call.budget === null) return first;
     const fits = (taken: readonly T[]): boolean => promptRoom(call.budget!, call.system, call.input(taken)) >= 0;
-    let count = 0;
-    while (count < first.length && fits(first.slice(0, count + 1))) count++;
-    if (count || !first.length) return first.slice(0, count);
+    const whole = wholeItemsThatFit(first, fits);
+    if (whole.length || !first.length) return whole;
     const longest = call.input(first.slice(0, 1)).length; // no text of the item is longer than its input
     const chars = mostThatFits(1, longest, (at) => fits([call.beginning(first[0]!, at)]));
     return chars === null ? null : [call.beginning(first[0]!, chars)];
+}
+
+/**
+ * 0.9.18.1 (T217, R13 and R15: the review of 0.9.18): the one count of whole items that fit: as many of `items`, from the first, as
+ * `fits` holds for, taken together; none cut. itemsForCall counts with it, and so do the Claims its research just added (kept whole,
+ * never cut: speech-intent.ts, speech-intent-account.ts).
+ */
+export function wholeItemsThatFit<T>(items: readonly T[], fits: (taken: readonly T[]) => boolean): T[] {
+    let count = 0;
+    while (count < items.length && fits(items.slice(0, count + 1))) count++;
+    return items.slice(0, count);
 }
 
 /** The text of a record (what follows its header line). */

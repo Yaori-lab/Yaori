@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori – lokale Server",
   "dialogTitle": "Lokale KI-Modelle hinzufügen",
-  "intro": "Wählen Sie für Sprach-KI, Embedding und Bilder jeweils, ob dieser PC sie bereitstellt oder ob die eines anderen PCs (eines lokalen Servers) verwendet werden. Was dieser PC bereitstellt, wird mit „Einrichten“ installiert (samt allem, was fehlt: Ollama, Python, Docker).",
+  "intro": "Wählen Sie für Sprach-KI, Embedding und Bilder jeweils, ob dieser PC sie bereitstellt oder ob die eines anderen PCs (eines lokalen Servers) verwendet werden. Was dieser PC bereitstellt, wird mit „Einrichten“ installiert (samt allem, was fehlt: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "Dieser PC",
   "detecting": "Dieser PC wird untersucht ...",
@@ -411,7 +411,7 @@
   "balancerPending": "Load Balancer: wird automatisch festgelegt, sobald ein Modell für die Sprach-KI gewählt ist.",
   "balancerOn": "Load Balancer: wird verwendet (GPUs {list}; Anfragen der Sprach-KI und von Qwen3-Embedding gehen an eine freie GPU)",
   "balancerOffOne": "Load Balancer: wird nicht verwendet (nur eine GPU zu verwenden)",
-  "balancerOffLarge": "Load Balancer: wird nicht verwendet (ein gewähltes Modell passt nicht in eine GPU; Ollama verteilt es auf mehrere GPUs)",
+  "balancerOffLarge": "Load Balancer: wird nicht verwendet (ein gewähltes Modell passt nicht in eine GPU; ein mitgeliefertes Modell verteilt llama-server, einen anderen Kandidaten Ollama auf mehrere GPUs)",
   "sparseColbert": "Dense + Sparse + ColBERT (nicht unterstützt)",
   "sparseColbertNote": "BGE-M3 liefert in einer Berechnung Dense, Sparse und ColBERT (Multi-Vektor). Die Suche von Yaori verwendet Dense und Sparse; ColBERT wird nicht abgerufen.",
   "sparseUse": "Was von BGE-M3 verwendet wird",

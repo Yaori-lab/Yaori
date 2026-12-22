@@ -52,4 +52,7 @@ function shownFields(status, names) {
     return Object.fromEntries(names.filter((name) => status[name] !== undefined).map((name) => [name, status[name]]));
 }
 
-module.exports = { isLoopbackHost, serveStatusPage, shownFields };
+/** T241: the mode the update's and the backup's pages show: Akane Chat's choice (ui.theme: light, dark or the system's), the system's
+ *  when it has none of the three. */
+function pageTheme(theme) { return ['light', 'dark', 'system'].includes(theme) ? theme : 'system'; }
+module.exports = { pageTheme, isLoopbackHost, serveStatusPage, shownFields };

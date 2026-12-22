@@ -32,12 +32,18 @@ export type CognitionOverrides = {
     groupDirectReply?: boolean;
     /**
      * v0.8.19.115 (a deliberative path; the AI models it consults chosen per Character): the AI models (models.json
-     * ids) the Character talks a reply over with in its own mind (deliberation.ts). Absent or empty: it never deliberates.
+     * ids) the Character talks a reply over with in its own mind (deliberation.ts). Absent or empty: it never deliberates (T49: unless makeOwnVoices).
      * Every type, an AI included. Whether a model exists is checked where the card is saved and where it is used.
      * v0.8.19.132 (each with a way of thinking): an entry is the model's id (it thinks flat, as before) or
      * { model, pattern } with one of THINKING_PATTERNS; the same model may come more than once with other patterns.
      */
     consultModels?: ConsultEntry[];
+    /**
+     * T49 (in Heaven's Door's Inner meeting, per Character; off by default): the Character makes and drops voices of its own inner
+     * meeting itself (deliberation.ts newVoiceLines, ownVoiceLines), and with none yet it may think a reply over alone so as to make its
+     * first one. Absent = OFF: only the voices the user set; with them it deliberates as before. Every type, an AI included.
+     */
+    makeOwnVoices?: boolean;
     /**
      * v0.8.19.122 (per Character, in Heaven's Door's [Read and write memories] under Cognition / Memory; off by default): the inner talk of
      * a deliberated reply, and the reasoning its AI model's API gives back (for a model whose API returns it), are shown folded
@@ -288,6 +294,7 @@ export const COGNITION_FIELDS: Readonly<Record<keyof CognitionOverrides, true>> 
     longTermMemory: true, jsonlDirectAccess: true, semanticKnowledge: true, acquiredIdentity: true, // v0.8.15.18
     groupDirectReply: true, // v0.8.15.168
     consultModels: true, // v0.8.19.115
+    makeOwnVoices: true, // T49
     showInnerTalk: true, // v0.8.19.122
     counterEvidenceSeeking: true, curiosityBreadth: true, // v0.8.19.229
     recallAvoidSelfImage: true, recallAvoidValues: true, recallAvoidBeliefs: true, recallAvoidPain: true, recallAvoidShame: true, // v0.8.19.231
@@ -309,6 +316,7 @@ export function normalizeCognitionOverrides(sex: string | undefined, raw: Cognit
     withAssociationDepth(raw, result, strict); // v0.8.19.233
     withMemoryAndLimits(raw, result, strict, sex);
     withConsultModels(raw, result, strict); // v0.8.19.115
+    withMakeOwnVoices(raw, result, strict); // T49
     withShowInnerTalk(raw, result, strict); // v0.8.19.122
     withWebSearchLimit(raw, result, strict); // T210
     return Object.keys(result).length ? result : undefined;
@@ -330,6 +338,7 @@ function aiCognitionOverrides(raw: CognitionOverrides, strict: boolean): Cogniti
         if (raw.groupDirectReply === true) result.groupDirectReply = true;
     }
     withConsultModels(raw, result, strict); // v0.8.19.115
+    withMakeOwnVoices(raw, result, strict); // T49
     withShowInnerTalk(raw, result, strict); // v0.8.19.122
     withWebSearchLimit(raw, result, strict); // T210
     return Object.keys(result).length ? result : undefined;
@@ -490,6 +499,12 @@ function withMemorySwitches(raw: CognitionOverrides, result: CognitionOverrides,
     }
 }
 
+/** T49: whether the Character makes voices of its own inner meeting (and, with none yet, may think a reply over alone); stored only when true. */
+function withMakeOwnVoices(raw: CognitionOverrides, result: CognitionOverrides, strict: boolean): void {
+    if (raw.makeOwnVoices === undefined) return;
+    if (strict && typeof raw.makeOwnVoices !== "boolean") throw new Error("cognition.makeOwnVoices must be boolean.");
+    if (raw.makeOwnVoices === true) result.makeOwnVoices = true;
+}
 /** v0.8.19.122: whether the inner talk is shown; only `true` is stored (off by default). */
 function withShowInnerTalk(raw: CognitionOverrides, result: CognitionOverrides, strict: boolean): void {
     if (raw.showInnerTalk === undefined) return;

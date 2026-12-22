@@ -189,7 +189,7 @@
     },
     "includeLocal": "Yerel AI modellerini de yedekle",
     "includeLocalHint": "Varsayılan olarak dahil edilmez: boyutları büyüktür (onlarca GB olabilir) ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Ayarları dahil edilmese de yedeklenir. Dahil edilmezse geri yükledikten sonra yerel sunucuları yeniden kurun.",
-    "includeLocalWarning": "Yerel sunucuların kurulumunda indirilen dosyalar (resim modelleri, stable-diffusion.cpp programı, BGE-M3'ün Python ortamı ve modeli) de yedeğe kopyalanacak.\n\nBunlar büyüktür ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Bu yedeği başkasına kopyalamayın ya da vermeyin.\n\nDahil etmek için [Tamam] düğmesine basın."
+    "includeLocalWarning": "Yerel sunucuların kurulumunda indirilen dosyalar (yerel LLM, yerel Embedding ve yerel resim modelinin programları ve modelleri) de yedeğe kopyalanacak.\n\nBunlar büyüktür ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Bu yedeği başkasına kopyalamayın ya da vermeyin.\n\nDahil etmek için [Tamam] düğmesine basın."
   },
   "lanAccess": {
     "title": "LAN'daki diğer cihazlardan kullan",
@@ -253,6 +253,8 @@
     "uiLanguage": "Arayüz dili",
     "lightMode": "Açık mod",
     "darkMode": "Karanlık mod",
+    "systemMode": "Sistemi izle",
+    "themeChoice": "Ekran parlaklığı",
     "migrationHeader": "SillyTavern / RisuAI'dan taşınma",
     "migrate": "API anahtarlarını ve Karakterleri seçerek taşın"
   },

@@ -1,6 +1,6 @@
 import { reminderContext, type ScheduleReminder } from "./schedule-reminders.ts";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
-import { consultTitle, consultVoices } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking
+import { consultTitle, deliberationVoices } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking; T49: deliberationVoices
 import { intentTierLine, intentTierOf, type IntentTier } from "./reply-tier.ts"; // v0.9.10 (T131)
 import type { ActionCompletion } from "./action-completion.ts";
 import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
@@ -11,7 +11,7 @@ import { CHATS } from "./chats.ts";
 import { characterWasGroupMemberAt } from "./config.ts";
 import { resolveCognitionProfile } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens } from "./cognition-context.ts";
-import { fitRecordText } from "./prompt-fit.ts";
+import { fitRecordText, promptRoom, wholeItemsThatFit } from "./prompt-fit.ts";
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, isPolicyError } from "./model-router.ts";
 import { recentLines } from "./storage.ts";
 import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
@@ -215,13 +215,30 @@ function actionCompletionCueOf(completion: ActionCompletion | undefined): string
         ? "Private action-completion event: your autonomous research added " + completion.newKnowledgeCount
             + " new recallable knowledge result(s). This is not a participant message, command, or obligation to speak. "
             + "Decide for yourself whether any result is worth mentioning now; silence is allowed, and you may choose any listed membership chat.\n"
-            + externalMaterial("learned-claims", JSON.stringify(completion.claims.slice(0, 8)))
+            // 0.9.18 (T217, G1): every Claim, whole (were the first 8); fitted into the input budget by whole Claims (fittedActionCompletionCue)
+            + externalMaterial("learned-claims", JSON.stringify(completion.claims.map(({ claimText, status }) => ({ claimText, status }))))
         // v0.8.13.53: its own research went round in circles and was stopped.
         : completion?.kind === "autonomous-research-stopped"
             ? "Private event: your own research" + (completion.question ? ` on "${promptField(completion.question)}"` : "")
                 + " kept going round in circles (" + promptField(completion.detail) + ") and was stopped. "
                 + "This is not a participant message. You may well want to say something about it now, in your own way (a grumble is fine if that is like you); you may choose any listed membership chat."
             : null;
+}
+
+/** A Claim its research just added, as the event of it has it. */
+type ResearchClaim = Extract<ActionCompletion, { kind: "autonomous-research" }>["claims"][number];
+
+/**
+ * 0.9.18 (T217, R15): the private event of its research with as many of its new Claims, whole and from the first, as fit `room`
+ * (0.9.18.1, the review of 0.9.18: none is cut; one that does not fit is left out with those after it: wholeItemsThatFit); none fits:
+ * the event without them, else no event. Its research stopped: the event as it is (short).
+ */
+function fittedActionCompletionCue(completion: ActionCompletion | undefined, room: number): string | null {
+    if (completion?.kind !== "autonomous-research") return actionCompletionCueOf(completion);
+    const cueWith = (claims: readonly ResearchClaim[]): string => actionCompletionCueOf({ ...completion, claims: [...claims] }) ?? "";
+    const fits = (claims: readonly ResearchClaim[]): boolean => promptRoom(room, cueWith(claims)) >= 0;
+    const taken = wholeItemsThatFit(completion.claims, fits);
+    return taken.length || fits([]) ? cueWith(taken) : null;
 }
 
 /** v0.8.19.208 (from decideSpeechIntent): what consultAfterRefusal is given. */
@@ -420,7 +437,7 @@ Return JSON only: {"action":"speak","chatId":"exact listed id","topic":"brief pr
 The reason is private and your own: when you speak, you will know as you speak why you decided to; when you stay silent, you will remember that you decided not to speak, and why. Whatever else you do here (a calendar change you ask for, a new chat you start) you will also know and remember as your own act, with what became of it.
 The topic is an intention, not a spoken reply. Never invent a destination or another participant's utterance.
 When your chosen topic directly concerns a listed Active Context item, add "activeContextKey":"exact listed key".
-Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${intentTierLine(consultVoices(character.config.cognition).map((voice) => consultTitle(voice, character.name)))}`;
+Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${intentTierLine(deliberationVoices(character.config.cognition)?.map((voice) => consultTitle(voice, character.name)) ?? null)}`;
 }
 
 /** T125: what came to mind while it wrote its last reply in the chat and is not said yet, as a memory layer (none: null). */
@@ -494,7 +511,8 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     const scheduleInput = scheduleInputOf(schedule, input.scheduleTimeZone);
     const reminders = triggerRemindersOf(input.scheduleReminders, input.triggerChatId, candidates);
     const perChatIdentity = perChatIdentityOf(character, candidates);
-    const fixedWith = (cognitionText: string): string => [controls, speechIntentSelfContinuationContext(input.selfContinuation), scheduleInput, character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognitionText, lateRecallCue, actionCompletionCue, reminderContext(reminders),
+    let cue = actionCompletionCue;
+    const fixedWith = (cognitionText: string): string => [controls, speechIntentSelfContinuationContext(input.selfContinuation), scheduleInput, character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognitionText, lateRecallCue, cue, reminderContext(reminders),
         "Trigger chat: " + input.triggerChatId, "Membership chats:\n" + promptJson(catalog), createChatOption(input.knownPeople ?? [], input.pendingChats ?? []),
         cyberizationChoice ? cyberizationRequestOption(cyberizationChoice.chatId, cyberizationChoice.lastDeclinedAt) : null,
         "Your current Active Context items (reference data):\n" + promptJson(input.activeTopics ?? [])].filter(Boolean).join("\n\n");
@@ -506,6 +524,9 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     // what the rest leaves, keeping room for each chat's conversation (512 tokens a chat at least); never an error (until
     // 155 an excess stopped the Speech Intent, so the Character did not speak).
     if (estimateInputTokens(fixed) + identitySectionsCost + 512 * candidates.length > budget) {
+        // 0.9.18 (T217, R15): the Claims its research just added before the memory layers, by whole records into what the rest leaves
+        cue = null;
+        cue = fittedActionCompletionCue(input.actionCompletion, budget - estimateInputTokens(fixedWith("")) - identitySectionsCost - 512 * candidates.length);
         cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("")) - identitySectionsCost - 512 * candidates.length);
         fixed = fixedWith(cognition);
         console.log(`[InputBudget] SpeechIntent:${character.name}: the memory layers were fitted into ${budget} tokens (estimated) of ${model.id}`);

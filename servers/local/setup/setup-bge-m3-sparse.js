@@ -14,7 +14,7 @@
 // "Add local AI models" (ui-backend.js; until 0.8.19.206 also by the commands of servers/local/command-line). Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { lanAddresses, firewallPlan, runQuiet, runCapture, runShown, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { lanTarget, firewallPlan, stepError, ruleRefused, answersHealth, launchTools, consoleLines, writeWithFolder, runQuiet, runCapture, runShown, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
 const launch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 
@@ -234,14 +234,8 @@ function sparseWeights(text) {
     return weights;
 }
 
-async function healthy(base, fetchImpl = fetch) {
-    try {
-        const response = await fetchImpl(base + '/health', { signal: AbortSignal.timeout(3000) });
-        return response.ok;
-    } catch {
-        return false;
-    }
-}
+/** T73 (R13): its /health within 3 seconds (local-server-setup.js answersHealth). */
+function healthy(base, fetchImpl = fetch) { return answersHealth(base, fetchImpl, 3000); }
 
 function screenSteps(base) {
     return [
@@ -296,8 +290,7 @@ function sparseProcessIo(deps) {
     return {
         platform: deps.platform || process.platform,
         env: deps.env || process.env,
-        log: deps.log || ((line) => console.log(line)),
-        logError: deps.logError || ((line) => console.error(line)),
+        ...consoleLines(deps),
         quiet: deps.run || runQuiet,
         capture: deps.capture || runCapture,
         shown: deps.runShown || runShown,
@@ -312,26 +305,22 @@ function sparseWorldIo(deps, own) {
         fetchImpl: deps.fetch || fetch,
         sleep: deps.sleep || delay,
         exists: deps.exists || fs.existsSync,
-        writeFile: deps.writeFile || ((file, content, mode) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content, mode ? { mode } : undefined); if (mode) fs.chmodSync(file, mode); }),
+        writeFile: deps.writeFile || ((file, content, mode) => { writeWithFolder(file, content, mode ? { mode } : undefined); if (mode) fs.chmodSync(file, mode); }),
         readFile: deps.readFile || ((file) => fs.readFileSync(file, 'utf8')),
         kill: deps.kill || ((pid) => process.kill(pid)),
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
         waitMs: deps.serverWaitMs || 600000,
-        startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node: process.execPath }), { log: logError })),
-        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, LAUNCH_KEY, entry)),
+        ...launchTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, node: process.execPath }), // T73 (R13): the one way
     };
 }
 
 /** --lan: this PC's LAN addresses (one is needed) and networks */
 function sparseLan(setup, io, deps) {
-    const { options } = setup;
-    setup.lan = options.lan ? lanAddresses(deps.interfaces) : [];
-    if (options.lan && !setup.lan.length) {
-        io.logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open the server to it.');
-        return 1;
-    }
-    setup.networks = [...new Set(setup.lan.map((entry) => entry.network))];
+    const target = lanTarget(setup.options.lan, deps.interfaces, 'the server', io.logError); // R13: local-server-setup.js
+    if (!target) return 1;
+    setup.lan = target.lan;
+    setup.networks = target.networks;
     return null;
 }
 
@@ -525,17 +514,9 @@ async function runServiceStep(step, setup, io) {
     if (step.stopOld) { await stopOld({ files, base, fetchImpl: io.fetchImpl, readFile: io.readFile, kill: io.kill, sleep: io.sleep }); return null; }
     if (step.launch) { io.writeLaunch(step.launch); return null; }
     if (step.start) { io.startEntry(step.start); return null; }
-    const done = io.shown(step.command, step.args, {});
-    if (step.verify) {
-        if (!io.quiet(step.verify.command, step.verify.args).ok) {
-            io.logError('ERROR: ' + (step.failure || 'The firewall rule was not added (the administrator\'s approval may have been refused). Run this with --lan again, or allow TCP ' + options.port + ' from the local subnet yourself.'));
-            return 1;
-        }
-    } else if (!done.ok && !step.mayFail) {
-        io.logError('ERROR: Could not ' + step.text + '. See the messages above.');
-        return 1;
-    }
-    return null;
+    const error = stepError(step, io.shown(step.command, step.args, {}), io.quiet, ruleRefused(options.port)); // T73 (R13): the one judge
+    if (error) io.logError(error);
+    return error ? 1 : null;
 }
 
 /** the server answering (on the LAN with --lan) after loading the model, and a sparse embedding from it */

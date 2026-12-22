@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13): a reason and a decision as written, never cut (v0.8.22.83: and shown whole)
 import { consultEntry, consultParts, type ConsultEntry, type ThinkingPattern } from "./cognition.ts"; // v0.8.19.132
-import { getModelConfig, ownVoiceOf } from "./config.ts";
+import { getModelConfig, makesOwnVoices, ownVoiceOf } from "./config.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts"; // v0.8.19.135
 import { speechLanguageName } from "./speech-language.ts"; // v0.8.19.135
 import { promptField } from "./prompt-trust.ts";
@@ -12,7 +12,7 @@ import { storedOneOf, storedOrNull, storedPartProblem, storedTime, type StoredPa
 /**
  * v0.8.19.115 (a deliberative path in which the Character talks a reply over in its own
  * mind with several AI models before it decides what to say):
- * - its card names the AI models it consults (cognition.consultModels; several; empty: it never deliberates);
+ * - its card names the AI models it consults (cognition.consultModels; several; empty: it never deliberates, T49: unless it makes voices of its own, deliberationVoices);
  * - whether to deliberate is the Character's own judgment, asked within a call that is made anyway: the call that chooses the
  *   weight (T131: the Aux model's, of a 1:1 reply and of a group reply without Speech Intent; Speech Intent's decision), the
  *   speaking model's call of such a reply when the Aux model is the AI model, and the comparison window's speaking call. Not deliberating changes nothing (the same calls as before). It starts its answer with
@@ -139,6 +139,21 @@ export function customLines(prompt: string, who: string): string[] {
 export function consultVoices(cognition: { consultModels?: readonly unknown[] } | undefined): ConsultVoice[] {
     return cardEntries(cognition).map(consultParts).filter((voice) => Boolean(getModelConfig(voice.model)));
 }
+/** T49: whether the Character makes and drops voices of its own (R13: one rule, in config.ts beside the card's writer that reads it). */
+export { makesOwnVoices };
+/**
+ * T49 (R13: the one answer to whether, and with whom, a reply may be thought over, for every place that offers it): the voices it
+ * consults; none, but it makes voices of its own (makesOwnVoices), an empty list: it thinks it over alone and may then make its first
+ * one (newVoiceLines); else null, no inner meeting is offered (as before).
+ */
+export function deliberationVoices(cognition: { consultModels?: readonly unknown[]; makeOwnVoices?: boolean } | undefined): ConsultVoice[] | null {
+    const voices = consultVoices(cognition);
+    return voices.length || makesOwnVoices(cognition) ? voices : null;
+}
+/** T49: how the prompts say whom it thinks a reply over with: the voices' titles (consultTitle), or none: alone, with no voice yet. */
+export function deliberationWith(titles: readonly string[]): string {
+    return titles.length ? `with other ways of thinking (${titles.join(", ")})` : "alone, as you have no other voices of your own mind yet";
+}
 /**
  * v0.9.8.3 (T49, R13: the one reading of a card's voices, for consultVoices and ownVoiceEntries): its entries as stored (consultEntry),
  * in the card's order. No list is no voice (the card as validateCharacter made it: an empty list is stored as absent, cognition.ts).
@@ -153,14 +168,15 @@ export function consultTitle(voice: ConsultVoice, who: string): string {
     return pattern ? `${modelLabel(voice.model)} (${pattern})` : modelLabel(voice.model);
 }
 
-/** The lines offered to the speaking model (none when it consults nobody). */
+/** The lines offered to the speaking model (none when it is not offered: deliberationVoices null). */
 // v0.8.19.132: the voices with their ways of thinking.
 // v0.8.19.135: `language`, the chat's language its reason is written in.
-export function deliberationOfferLines(consults: readonly ConsultVoice[], who: string, language: string): string[] {
-    if (!consults.length) return [];
+// T49: `consults` as deliberationVoices gives them (null: not offered; none: alone).
+export function deliberationOfferLines(consults: readonly ConsultVoice[] | null, who: string, language: string): string[] {
+    if (!consults) return [];
     return ["",
         "# Talking it over in your own mind (your choice)",
-        `Before you answer you may talk it over in your own mind with other ways of thinking (other AI models: ${consults.map((voice) => consultTitle(voice, who)).join(", ")}) and then decide what to say.`
+        `Before you answer you may talk it over in your own mind ${deliberationWith(consults.map((voice) => consultTitle(voice, who)))} and then decide what to say.`
         + " Do so only when you yourself judge that this reply deserves it (something difficult, delicate or important); most replies do not.",
         `To do so, output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in your own words, in ${language}. Nobody sees it; you will answer after you have talked it over.`];
 }
@@ -390,14 +406,18 @@ function patternNote(deliberation: Deliberation): string | null {
     return named ? "A voice named with a way of thinking was asked to think only in that way and not to weigh everything; weighing them is yours." : null;
 }
 /** The section the speaking model reads before it decides (and the rule of AGAIN_MARKER while rounds are left). */
+// T49: with no voice (deliberating alone: deliberationVoices gave none), it says so in place of the voices' transcript, and there are no
+// rounds (no AGAIN_MARKER); it may make its first voice then (`models`), as after any deliberation of a Character that makes its own.
 // v0.9.2 (T49): `models`, the AI models it may make a new voice of its own with (newVoiceLines; none: not offered).
 // v0.9.8 (T49): `own`, the voices it made itself, whether to keep each (ownVoiceLines; none: not offered).
 export function judgeSection(name: string, deliberation: Deliberation, models: readonly VoiceModel[] = [], own: OwnVoices = NO_OWN_VOICES): string {
-    const more = deliberation.rounds < MAX_ROUNDS;
+    const alone = !deliberation.consults.length; // T49: no voice yet (deliberationVoices): no rounds of voices
+    const more = deliberation.rounds < MAX_ROUNDS && !alone;
     const lines = [
         "# Your inner deliberation (private; nobody else sees it)",
-        `${chosenLine("deliberate", deliberation.reason)}. These are the voices of your own mind (other ways of thinking), not participants of the conversation:`,
-        deliberation.allFailed ? "Your inner voices could not be reached this time (the AI models did not answer): decide by yourself." : transcriptText(deliberation, name),
+        ...(alone ? [`${chosenLine("deliberate", deliberation.reason)}. You have no other voices of your own mind yet, so you think it over alone.`] : [
+            `${chosenLine("deliberate", deliberation.reason)}. These are the voices of your own mind (other ways of thinking), not participants of the conversation:`,
+            deliberation.allFailed ? "Your inner voices could not be reached this time (the AI models did not answer): decide by yourself." : transcriptText(deliberation, name)]),
         patternNote(deliberation), // v0.8.19.132
         "Now decide what to convey and write your reply in your own voice, as you always do (what you say is yours; you need not follow any voice).",
         `After the reply, add one last line: ${DECIDED_MARKER} followed by what you decided to convey and why, in a sentence. It is never shown; you will remember it.`,

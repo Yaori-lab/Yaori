@@ -8,8 +8,8 @@
  * - deliberate: DELIBERATE_MARKER and its reason; after the inner council its deliberation model writes the reply (models.json
  *   deliberationModel; absent: the main model).
  * The choices are given as facts, each with the scenes it fits (R09: nothing tells it which to take). What the system does when an
- * answer is not one of them: a mark it cannot read is serious; deliberate without anyone to consult (cognition.consultModels) is
- * serious; the main model writes then without being told of a choice it did not make (R08: tierNote). The marks are never shown (DirectReplyStreamFilter holds back everything from "[[").
+ * answer is not one of them: a mark it cannot read is serious; deliberate when it was not offered (nobody to consult and
+ * no voices of its own made: deliberation.ts deliberationVoices) is serious; the main model writes then without being told of a choice it did not make (R08: tierNote). The marks are never shown (DirectReplyStreamFilter holds back everything from "[[").
  * When the Aux model is the main model the reply stays one call, as before (chat.ts tieredReply).
  * v0.9.10 (T131): a group chat has the same weights. A Character whose cognition.groupDirectReply is on answers the group
  * as the 1:1 chat (the same section, said of the group; "[[chat:<id>]]", another waiting chat, is read as its choice not to
@@ -20,7 +20,7 @@
  * perception before are given with the choices; what it chose is kept in memory by perception (not a record).
  */
 import { ELSEWHERE_MARKER, SILENT_MARKER } from "./direct-reply.ts";
-import { DELIBERATE_MARKER } from "./deliberation.ts";
+import { DELIBERATE_MARKER, deliberationWith } from "./deliberation.ts"; // T49: deliberationWith
 import { ownReason } from "./own-reason.ts";
 import { situationKey } from "./partner-standings.ts";
 import { topicKey, type Perception } from "./perception.ts";
@@ -34,10 +34,10 @@ export type ReplyTier = (typeof REPLY_TIERS)[number];
 export type TierChoice = { tier: ReplyTier; reason: string | null; problem: string | null };
 
 /**
- * What the choices say beside the four of them: the voices it may consult (none: no deliberate), the chat's language, its
- * perception; v0.9.10: the group chat it answers (null: its 1:1 chat).
+ * What the choices say beside the four of them: the voices it may consult (null: no deliberate; T49: none, alone, as
+ * deliberation.ts deliberationVoices gives them), the chat's language, its perception; v0.9.10: the group chat it answers (null: its 1:1 chat).
  */
-export type TierOffer = { voices: readonly string[]; language: string; perception: Perception | null; previous: ReplyTier | null; group: string | null };
+export type TierOffer = { voices: readonly string[] | null; language: string; perception: Perception | null; previous: ReplyTier | null; group: string | null };
 
 /** The scenes each weight fits, as facts (R09); the 1:1 and group sections and Speech Intent's JSON say the same (R13). */
 const TIER_SCENES = {
@@ -55,8 +55,8 @@ export function tierChoiceSection(name: string, offer: TierOffer): string {
         `- Answer now as everyday talk: write your utterance as usual (with its action lines, if any). ${TIER_SCENES.chat}`,
         `- Answer with care: output only one line: ${SERIOUS_MARKER}, optionally followed by a brief private reason. Then you write the answer again from the same memories, more carefully. ${TIER_SCENES.serious}`,
     ];
-    if (offer.voices.length) {
-        lines.push(`- Think it over first: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind with other ways of thinking (${offer.voices.join(", ")}) and then write the answer. ${TIER_SCENES.deliberate}`);
+    if (offer.voices) {
+        lines.push(`- Think it over first: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind ${deliberationWith(offer.voices)} and then write the answer. ${TIER_SCENES.deliberate}`);
     }
     lines.push(`- Say nothing now: output only one line: ${SILENT_MARKER} followed by your private reason. It fits when no answer is needed.`, TIER_SCENES.unsure);
     const seen = perceptionLine(offer.perception, offer.previous);
@@ -136,11 +136,12 @@ const INTENT_TIERS: readonly IntentTier[] = ["chat", "serious", "deliberate"];
  * v0.9.10: the weight in Speech Intent's JSON, offered with the same scenes (R09); deliberate only with someone to consult, its
  * reason in the chat's language (it is shown with the inner talk).
  */
-export function intentTierLine(voices: readonly string[]): string {
+// T49: `voices` as deliberationVoices gives them (null: no deliberate; none: alone).
+export function intentTierLine(voices: readonly string[] | null): string {
     return ["", 'When you decide to speak, you also choose how you will say it, with "tier" (your choice):',
         `- "chat": you say it at once, as everyday talk. ${TIER_SCENES.chat}`,
         `- "serious": you say it with care. ${TIER_SCENES.serious}`,
-        ...(voices.length ? [`- "deliberate": you talk it over in your own mind with other ways of thinking (${voices.join(", ")}) before you speak; add "deliberateReason":"why, briefly, in the language of the chat you choose". ${TIER_SCENES.deliberate}`] : []),
+        ...(voices ? [`- "deliberate": you talk it over in your own mind ${deliberationWith(voices)} before you speak; add "deliberateReason":"why, briefly, in the language of the chat you choose". ${TIER_SCENES.deliberate}`] : []),
         TIER_SCENES.unsure].join("\n");
 }
 

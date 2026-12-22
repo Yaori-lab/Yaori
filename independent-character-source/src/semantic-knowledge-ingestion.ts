@@ -27,7 +27,7 @@ import {
     type EvidenceSourceReference,
 } from "./semantic-knowledge-evidence.ts";
 import { promptTrustBoundaryForSource, promptTrustContextFromMetadata, externalMaterial } from "./prompt-trust.ts";
-import { DEFAULT_CONVERSATION_LANGUAGE, llmLanguageContextForChat } from "./llm-language.ts";
+import { llmLanguageContextForChat } from "./llm-language.ts";
 import { ownText } from "./own-reason.ts";
 
 export const MAX_RESEARCH_TASK_SOURCES = 12;
@@ -322,9 +322,12 @@ export function parseResearchPageKind(text: string): AiPageKind | null {
     try { return parseAiPageKind(parseJsonObject(text).pageKind); } catch { return null; }
 }
 
-/** v0.8.13.10: the language claims are written in: the Character's conversation language (its own 1:1 chat). */
+/**
+ * v0.8.13.10: the language claims are written in: the Character's conversation language (its own 1:1 chat). 0.9.18 (T217, G6; R10):
+ * a language record that cannot be read is an error, and the step of research that needs it fails (until then Japanese was taken).
+ */
 export function claimLanguage(characterId: string): string {
-    try { return llmLanguageContextForChat(characterId).outputLanguage; } catch { return DEFAULT_CONVERSATION_LANGUAGE; }
+    return llmLanguageContextForChat(characterId).outputLanguage;
 }
 
 /** v0.8.22.90 (R24: defaultExtractClaims, 15, by its parts): the extractor's instructions. */
@@ -350,6 +353,7 @@ async function defaultExtractClaims(chunk: string, sourceLabel: string, characte
     limits: ClaimExtractionLimits = LEGACY_RESEARCH_CHUNK_PLAN, signal?: AbortSignal): Promise<{ claims: string[]; modelId: string; pageKind?: AiPageKind | null }> {
     const route = characterModelIdsForPurpose(characterId, "semantic_extract");
     const callModel = createResearchModelCall(callBudget, "claim-extraction", { characterId, purpose: "semantic_extract" });
+    const system = claimExtractionSystem(characterId, trustBoundary, limits); // 0.9.18 (G6): its language unreadable fails the extraction at once
     let lastError: unknown = null;
     for (let routeIndex = 0; routeIndex < route.length; routeIndex++) {
         const modelId = route[routeIndex]!;
@@ -360,7 +364,7 @@ async function defaultExtractClaims(chunk: string, sourceLabel: string, characte
                     signal,
                     getApiKey: (provider, configuredEnvName) =>
                         characterInternalApiKey(characterId, provider, "SemanticKnowledgeResearch", configuredEnvName),
-                    system: claimExtractionSystem(characterId, trustBoundary, limits),
+                    system,
                     messages: [{ role: "user", content: `CHARACTER STORE: ${characterId}\n\n${externalMaterial("research-source", chunk, sourceLabel)}` }],
                     allowWebSearch: false,
                     logLabel: `ResearchIngestion/${characterId}`,

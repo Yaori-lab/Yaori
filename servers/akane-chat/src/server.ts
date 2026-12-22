@@ -649,31 +649,42 @@ const valueOrRemoved = (value: string): string | null => value || null;
  * own), handed to every registered Character as a request it applies on its next start; the first LLM becomes the default.
  * v0.8.18.5: one function for the setup on this PC and for a server PC set by its address (/api/admin/local-remote).
  */
-function saveLocalLlmUrl(sourceDir: string, model: string, baseUrl: string, searchUrl = ""): { models: string[]; characters: Array<{ instanceId: string; applied: boolean; error?: string }>; defaultModel: string } {
+function saveLocalLlmUrl(sourceDir: string, model: string, baseUrl: string, searchUrl = "", auxUrl: AuxUrl = () => baseUrl): { models: string[]; characters: Array<{ instanceId: string; applied: boolean; error?: string }>; defaultModel: string } {
     const modelsPath = path.join(sourceDir, "config", "models.json");
     const hadLlm = sourceHasLlm(sourceDir);
     const details = readModelDetails(modelsPath, model);
     // v0.8.18.7: and the Web search (SearXNG) of the same server when it answered (the Web search is the speech AI's)
     const search = searchUrl ? { searchUrl } : {};
-    const saved = [saveModelDetails(modelsPath, model, { ...details.fields, baseUrl, ...search })];
-    const aux = typeof details.fields.auxModel === "string" ? details.fields.auxModel : "";
-    if (aux && aux !== model && readModelDetails(modelsPath, aux).capabilities.serverUrls) saved.push(saveModelDetails(modelsPath, aux, { ...readModelDetails(modelsPath, aux).fields, baseUrl, ...search }));
+    const saved = [{ entry: saveModelDetails(modelsPath, model, { ...details.fields, baseUrl, ...search }), url: baseUrl }];
+    const aux = auxOf(modelsPath, model, details.fields.auxModel);
+    const auxBase = aux ? auxUrl(aux) : null; // T249: null, the Aux model is left as it is
+    if (aux && auxBase !== null) saved.push({ entry: saveModelDetails(modelsPath, aux.id, { ...aux.fields, baseUrl: auxBase, ...search }), url: auxBase });
     const characters = independentCharacterInterface.publicSummary().instances.map((item) => {
         const dir = characterDir(INSTALL_ROOT, item.instanceId);
         // v0.8.19.178: the URL only (writePendingFields); IC-Source's whole entry replaced the Character's own settings of the
         // model and was refused by a Character that lacks a model IC-Source's entry names
-        try { for (const entry of saved) writePendingFields(dir, entry.model, { baseUrl: valueOrRemoved(baseUrl), ...search }); return { instanceId: item.instanceId, applied: true }; }
+        try { for (const { entry, url } of saved) writePendingFields(dir, entry.model, { baseUrl: valueOrRemoved(url), ...search }); return { instanceId: item.instanceId, applied: true }; }
         catch (error) { return { instanceId: item.instanceId, applied: false, error: error instanceof Error ? error.message : String(error) }; }
     });
-    console.log(`[LocalLLM] ${saved.map((entry) => entry.model).join(", ")}: the server URL ${baseUrl || "(none)"} was saved in IC-Source's config/models.json.`);
+    console.log(`[LocalLLM] ${saved.map(({ entry, url }) => `${entry.model}: the server URL ${url || "(none)"}`).join(", ")} was saved in IC-Source's config/models.json.`);
     const adopted = baseUrl ? adoptFirstDefaultModel(sourceDir, hadLlm, { localModel: model }) : null;
-    return { models: saved.map((entry) => entry.model), characters, defaultModel: adopted ?? getDefaultModel() };
+    return { models: saved.map(({ entry }) => entry.model), characters, defaultModel: adopted ?? getDefaultModel() };
+}
+/** T249: the URL a model's own Aux model (a local entry of its own) is saved with; null: it is left as it is. */
+type AuxUrl = (aux: LocalAux) => string | null;
+type LocalAux = { id: string; apiModel: string; fields: Record<string, unknown> };
+/** A model's own Aux model when it is another local entry of IC-Source (one with server URLs), or null. */
+function auxOf(modelsPath: string, model: string, auxModel: unknown): LocalAux | null {
+    if (typeof auxModel !== "string" || !auxModel || auxModel === model) return null;
+    const details = readModelDetails(modelsPath, auxModel);
+    return details.capabilities.serverUrls ? { id: auxModel, apiModel: details.apiModel, fields: details.fields } : null;
 }
 /** v0.8.18.5: the ports servers/local's setup gives the speech AI (Ollama, or the balancer in front of it) and the image server. */
 const LOCAL_LLM_PORT = 11434;
 const LOCAL_IMAGE_PORT = 8070;
 const LOCAL_SPARSE_PORT = 8090; // BGE-M3 sparse (servers/local setup-bge-m3-sparse.js)
 const LOCAL_VL_EMBEDDING_PORT = 8095; // T162: Qwen3-VL-Embedding on llama.cpp's llama-server (servers/local setup-qwen-vl-embedding.js)
+const LOCAL_SPEECH_LLM_PORT = 8096; // T73: the shipped speech models of one GPU on llama.cpp's llama-server (servers/local speech-llm-server.js)
 const LOCAL_SEARCH_PORT = 8888; // v0.8.18.7: SearXNG (servers/local setup-searxng.js)
 /** v0.8.18.7: whether a server answers GET `url` (SearXNG's /healthz answers "OK", not JSON). */
 async function answersOk(url: string): Promise<boolean> {
@@ -913,7 +924,7 @@ async function requestsForUiSettingsMode(req: IncomingMessage, res: ServerRespon
 
 /** v0.8.19.110: answers GET, PUT /api/ui/theme. */
 async function requestsForUiTheme(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    // v0.8.19.110: the light (the default) or dark mode of every screen; the other screens pass it on.
+    // T241: light, dark or the system's (the default) for every screen; the other screens pass it on.
     if (pathname === "/api/ui/theme") {
         if (req.method === "GET") { json(res, 200, { theme: getUiTheme() }); return true; }
         if (req.method === "PUT") { if (!mutationAllowed(req, res)) return true; const body = await readJsonBody(req) as { theme?: unknown }; json(res, 200, { theme: setUiTheme(body.theme) }); return true; }
@@ -1367,8 +1378,9 @@ async function postAdminLocalFilePick(req: IncomingMessage, res: ServerResponse,
     /**
      * v0.8.18.5 (for a local LLM on another PC only the server's address is set for each LLM and image model; the rest follows and the connection is checked): only the address of the PC the servers run on (set up there by
      * servers/local with "use from the Yaori of another PC"). The rest is the setup's own: the speech AI behind
-     * http://<address>:11434/v1 (Ollama or the balancer; every local LLM of IC-Source's whose Ollama tag that server has gets
-     * that URL, as a setup on this PC gives it), the image server behind http://<address>:8070/v1 (added to IC-Source's local
+     * http://<address>:8096/v1 (llama-server: the shipped models on one GPU, T73) and http://<address>:11434/v1 (Ollama or the
+     * balancer); every local LLM of IC-Source's whose name one of them has gets that server's URL, as a setup on this PC gives
+     * it), the image server behind http://<address>:8070/v1 (added to IC-Source's local
      * image servers with the model it runs, or the entry of that URL updated). Each is checked first; nothing is written when
      * it does not answer, and the answer says why.
      */
@@ -1438,23 +1450,31 @@ function handImageModelsToCharacters(sourceDir: string): void {
 }
 /** v0.8.19.83: a server PC's local LLMs (and its Web search) saved in IC-Source. */
 async function remoteLocalLlm(res: ServerResponse, host: string, sourceDir: string): Promise<void> {
-    const baseUrl = `http://${host}:${LOCAL_LLM_PORT}/v1`;
-    const served = await serverModelIds(baseUrl);
-    if (!served.ok) { json(res, 200, { ok: false, baseUrl, message: served.message }); return; }
-    const notAdded = adoptServedCandidates(sourceDir, served.ids); // v0.8.19.161: the candidates it has become AI models first
+    // T73: the shipped models of one GPU on llama-server's port, the others (several GPUs' balancer, the candidates) on Ollama's
+    const speechUrl = `http://${host}:${LOCAL_SPEECH_LLM_PORT}/v1`, ollamaUrl = `http://${host}:${LOCAL_LLM_PORT}/v1`;
+    const [speech, ollama] = await Promise.all([serverModelIds(speechUrl), serverModelIds(ollamaUrl)]);
+    if (!speech.ok && !ollama.ok) { json(res, 200, { ok: false, baseUrl: speechUrl, message: `${speech.message} ${ollama.message}` }); return; }
+    const notAdded = adoptServedCandidates(sourceDir, ollama.ok ? ollama.ids : []); // v0.8.19.161: the candidates it has become AI models first
     const modelsPath = path.join(sourceDir, "config", "models.json");
-    const locals = sourceModelOptions(sourceDir).filter((model) => model.provider === "local").map((model) => ({ ...model, apiModel: readModelDetails(modelsPath, model.id).apiModel }));
-    const found = locals.filter((model) => served.ids.some((id) => id === model.apiModel || id === `${model.apiModel}:latest`));
-    if (!found.length) { json(res, 200, { ok: false, baseUrl, served: served.ids, message: `The server answers, but has none of IC-Source's local LLMs (it has: ${served.ids.join(", ") || "nothing"}).` }); return; }
+    const servers = [[speech, speechUrl], [ollama, ollamaUrl]] as const;
+    const found = sourceModelOptions(sourceDir).filter((model) => model.provider === "local")
+        .map((model) => { const details = readModelDetails(modelsPath, model.id); return { ...model, url: servingUrl(details.apiModel, servers, details.fields.baseUrl) }; })
+        .filter((model): model is typeof model & { url: string } => model.url !== null);
+    const served = [...(speech.ok ? speech.ids : []), ...(ollama.ok ? ollama.ids : [])];
+    if (!found.length) { json(res, 200, { ok: false, baseUrl: speech.ok ? speechUrl : ollamaUrl, served, message: `The server answers, but has none of IC-Source's local LLMs (it has: ${served.join(", ") || "nothing"}).` }); return; }
     // v0.8.18.7: the Web search of the same server (SearXNG), and the local Embedding already set, with it
     const searchUrl = await answersOk(`http://${host}:${LOCAL_SEARCH_PORT}/healthz`) ? `http://${host}:${LOCAL_SEARCH_PORT}` : "";
     let defaultModel = getDefaultModel();
-    for (const model of found) defaultModel = saveLocalLlmUrl(sourceDir, model.id, baseUrl, searchUrl).defaultModel;
+    // T249 (A322-02): a model's own Aux model is saved with the URL of the server that has it (as the models found are), and left
+    // as it is when neither server has it (also after the setup on this PC, which checks 127.0.0.1 here); PUT /api/admin/local-llms
+    // still gives both the one URL it saves
+    const auxUrl: AuxUrl = (aux) => servingUrl(aux.apiModel, servers, aux.fields.baseUrl);
+    for (const model of found) defaultModel = saveLocalLlmUrl(sourceDir, model.id, model.url, searchUrl, auxUrl).defaultModel;
     handServedCustomModels(sourceDir, found.map((model) => model.id)); // v0.8.19.177: with their URL, to the Characters
     const linked = linkLocalEmbedding(sourceDir);
     res.once("finish", () => publishEvent("api-keys-updated", { slot: "local" }));
     // v0.8.19.32 (0.8.19.31: the names were made before the URL was saved): each as "(local:<this server's address>)"
-    json(res, 200, { ok: true, baseUrl, models: found.map((model) => localModelLabel(model.label, baseUrl)), defaultModel, searchUrl, linked, notAdded }); return;
+    json(res, 200, { ok: true, baseUrl: found[0]!.url, models: found.map((model) => localModelLabel(model.label, model.url)), defaultModel, searchUrl, linked, notAdded }); return;
 }
 
 /**
@@ -1514,10 +1534,15 @@ async function remoteEmbedding(res: ServerResponse, host: string, sourceDir: str
     json(res, 200, { ok: true, baseUrl: ollamaUrl, models: found, linked: linkLocalEmbedding(sourceDir) }); return; // v0.8.18.7: with the local LLMs set
 }
 
-/** T162: the URL of the first server that has the model (by its name, or Ollama's "<name>:latest"), or null. */
-function servingUrl(model: string, servers: ReadonlyArray<readonly [Awaited<ReturnType<typeof serverModelIds>>, string]>): string | null {
+/**
+ * T162: the URL of the first server that has the model (by its name, or Ollama's "<name>:latest"), or null.
+ * T245 (A28-01): the server it is set to now (`current`, its saved URL) when that one has it, though one before it has it too: checking
+ * the connection does not move a model to another server (one left unset, or set to a server that does not answer or lacks it: the first).
+ */
+function servingUrl(model: string, servers: ReadonlyArray<readonly [Awaited<ReturnType<typeof serverModelIds>>, string]>, current?: unknown): string | null {
     const has = (answer: Awaited<ReturnType<typeof serverModelIds>>) => answer.ok && answer.ids.some((id) => id === model || id === `${model}:latest`);
-    return servers.find(([answer]) => has(answer))?.[1] ?? null;
+    const serving = servers.filter(([answer]) => has(answer)).map(([, url]) => url);
+    return serving.find((url) => url === current) ?? serving[0] ?? null;
 }
 /** v0.8.19.83: answers POST /api/admin/local-remote. */
 async function postAdminLocalRemote(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {

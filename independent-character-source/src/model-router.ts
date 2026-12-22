@@ -884,6 +884,7 @@ export class ConfiguredFallbackModel extends LLMModel {
             const answer = await this.answerOrOtherSphere(call, step, leftOut);
             if (answer !== null) {
                 this.lastUsedModelId = answer.modelId;
+                options.onModel?.(answer.modelId); // T230: this call's own (lastUsedModelId is the last call's of any chat)
                 return answer.text;
             }
         }

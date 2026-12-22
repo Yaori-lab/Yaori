@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { lanAddresses, firewallPlan, runQuiet, runOutput, runShown, startDetached, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { lanTarget, firewallPlan, stepError, ruleRefused, launchTools, consoleLines, writeWithFolder, runQuiet, runOutput, runShown, startDetached, delay, waitUntil, ask } = require('./local-server-setup.js');
 const launch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 
@@ -203,8 +203,7 @@ function toolsOf(deps) {
     return {
         platform: deps.platform || process.platform,
         env: deps.env || process.env,
-        log: deps.log || ((line) => console.log(line)),
-        logError: deps.logError || ((line) => console.error(line)),
+        ...consoleLines(deps),
         quiet: deps.run || runQuiet,
         shown: deps.runShown || runShown,
         detached: deps.startDetached || startDetached,
@@ -219,7 +218,7 @@ function toolsOf(deps) {
 function filesOf(deps) {
     return {
         readFile: deps.readFile || ((file) => fs.readFileSync(file, 'utf8')),
-        writeFile: deps.writeFile || ((file, content) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content, { mode: 0o600 }); }),
+        writeFile: deps.writeFile || ((file, content) => writeWithFolder(file, content, { mode: 0o600 })),
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
     };
@@ -229,7 +228,7 @@ function placesOf(options, deps) {
     const localDir = deps.localDir || LOCAL_DIR;
     const dir = installDir(localDir);
     return { dir, settingsFile: path.join(dir, 'settings.yml'), base: 'http://127.0.0.1:' + options.port,
-        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, LAUNCH_KEY, entry)) };
+        writeLaunch: launchTools(deps, { localDir, launchKey: LAUNCH_KEY }).writeLaunch }; // T73 (R13): the one way
 }
 /** Docker as it is on this PC: answering (docker), installed, or how it would be installed (installPlan). */
 function dockerHere(t) {
@@ -392,15 +391,9 @@ async function runContainer(docker, net, places, t) {
 /** One step of the firewall done and, when it has a check, checked. False: said why not. */
 function firewallStep(step, port, t) {
     t.log('  - ' + step.text);
-    const done = t.shown(step.command, step.args, {});
-    if (step.verify) {
-        if (t.quiet(step.verify.command, step.verify.args).ok) return true;
-        t.logError('ERROR: ' + (step.failure || 'The firewall rule was not added (the administrator\'s approval may have been refused). Run this with --lan again, or allow TCP ' + port + ' from the local subnet yourself.'));
-        return false;
-    }
-    if (done.ok) return true;
-    t.logError('ERROR: Could not ' + step.text + '. See the messages above.');
-    return false;
+    const error = stepError(step, t.shown(step.command, step.args, {}), t.quiet, ruleRefused(port)); // T73 (R13): the one judge
+    if (error) t.logError(error);
+    return !error;
 }
 /** --lan: the firewall opened to the LAN (not on Linux), the LAN address checked, and what the other PC does. Its URL, or null (said). */
 async function lanReady(net, t, deps) {
@@ -431,12 +424,8 @@ function closing(shownBase, options, t) {
 }
 /** The LAN this PC is on when --lan is given (its addresses and networks); null: it has none (said). */
 function lanOf(options, t, deps) {
-    const lan = options.lan ? lanAddresses(deps.interfaces) : [];
-    if (options.lan && !lan.length) {
-        t.logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open SearXNG to it.');
-        return null;
-    }
-    return { options, lan, networks: [...new Set(lan.map((entry) => entry.network))] };
+    const target = lanTarget(options.lan, deps.interfaces, 'SearXNG', t.logError); // R13: local-server-setup.js
+    return target && { options, lan: target.lan, networks: target.networks };
 }
 
 async function main(argv, deps = {}) {

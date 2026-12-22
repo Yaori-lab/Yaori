@@ -950,20 +950,28 @@ type TypeTransition = {
  * Heaven's Door is the emergency operation after a traffic accident (cyberization-rules.ts). v0.8.13.22: a type that was not
  * set is set once, to male / female / diverse (not a sex change). v0.8.15.0: an AI can become a
  * Synthetic (an android body; it cannot be undone). v0.8.15.169: a Prosthetic can become a Synthetic
- * (one way); syntheticSince records when. Every other change is refused.
+ * (one way); syntheticSince records when. Every other change is refused. T54 (0.9.34): which kind of change a request is (and
+ * the refusal of any other) is typeChangeKind; typeTransition checks the two types and works out sexChanged and syntheticSince.
  */
 function typeTransition(current: CharacterConfig, input: Partial<CharacterConfig>, now: Date): TypeTransition {
     const currentSex = characterType(current.sex, `Character ${current.id}`);
     const requestedSex = characterType(input.sex ?? currentSex, `Character ${current.id} (requested type)`);
-    const typeChange = requestedSex !== currentSex;
-    const sexChange = typeChange && isHumanSex(currentSex) && isHumanSex(requestedSex);
-    const cyberizing = typeChange && isHumanSex(currentSex) && requestedSex === "prosthetic";
-    const settingType = typeChange && currentSex === "unspecified" && isHumanSex(requestedSex);
-    const toSynthetic = typeChange && (currentSex === "ai" || currentSex === "prosthetic") && requestedSex === "synthetic";
-    if (typeChange && !sexChange && !cyberizing && !settingType && !toSynthetic) throw new Error(refusedTypeChange(currentSex));
+    const { typeChange, sexChange, cyberizing, toSynthetic } = typeChangeKind(currentSex, requestedSex);
     const prostheticToSynthetic = toSynthetic && currentSex === "prosthetic";
     const syntheticSince = prostheticToSynthetic ? now.toISOString() : current.syntheticSince;
     return { currentSex, requestedSex, typeChange, sexChange, cyberizing, sexChanged: current.sexChanged === true || sexChange, syntheticSince };
+}
+
+type TypeChangeKind = { typeChange: boolean; sexChange: boolean; cyberizing: boolean; toSynthetic: boolean };
+/** T54 (0.9.34): which kind of change of type a request is (a sex change, cyberizing, setting a type that is not set, to Synthetic); any other is refused. */
+function typeChangeKind(currentSex: CharacterType, requestedSex: CharacterType): TypeChangeKind {
+    if (requestedSex === currentSex) return { typeChange: false, sexChange: false, cyberizing: false, toSynthetic: false };
+    const sexChange = isHumanSex(currentSex) && isHumanSex(requestedSex);
+    const cyberizing = isHumanSex(currentSex) && requestedSex === "prosthetic";
+    const settingType = currentSex === "unspecified" && isHumanSex(requestedSex);
+    const toSynthetic = (currentSex === "ai" || currentSex === "prosthetic") && requestedSex === "synthetic";
+    if (!sexChange && !cyberizing && !settingType && !toSynthetic) throw new Error(refusedTypeChange(currentSex));
+    return { typeChange: true, sexChange, cyberizing, toSynthetic };
 }
 
 /** v0.8.19.89: why a change of type is refused, by the type it would change from. */

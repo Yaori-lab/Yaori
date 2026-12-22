@@ -21,7 +21,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
-const { serveStatusPage, shownFields } = require('./status-page.js');
+const { serveStatusPage, shownFields, pageTheme } = require('./status-page.js');
 
 const RELEASES_API = 'https://api.github.com/repos/Yaori-lab/Yaori/releases/latest';
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not Yaori-development-package-v<version>.zip)
@@ -216,11 +216,11 @@ function statusPath(baseDir) { return path.join(baseDir, 'data', 'update-latest.
 /** The screen's look (language, dark mode) from the installation's Akane Chat, as the backup's screen. */
 function pageLook(root) {
     // v0.8.20.16: through the one entry. Settings that cannot be read fail the update itself, with the file's name (Deploy's check):
-    // this page is what shows that failure, so it is shown in English, light, as before.
+    // this page is what shows that failure, so it is shown in English, in the system's mode.
     try {
         const ui = storedFile.requiredStoredObject(path.join(root, 'servers', 'akane-chat', 'config', 'settings.json')).ui;
-        return { locale: ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en'), auto: ui.locale === 'auto', theme: ui.theme === 'dark' ? 'dark' : 'light' };
-    } catch { return { locale: 'en', theme: 'light' }; }
+        return { locale: ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en'), auto: ui.locale === 'auto', theme: pageTheme(ui.theme) };
+    } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 /**
  * The screen's files, read before anything is updated (an update replaces this folder's programs while the screen is shown):

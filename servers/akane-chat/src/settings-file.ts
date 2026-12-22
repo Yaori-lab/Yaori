@@ -14,7 +14,7 @@ import { checkedBackup, type BackupSettings } from "./backup.ts"; // v0.8.19.112
  * `ui.settingsMode` is Settings shown "simple" or "detailed"; `ui.migrationInSettings` is true once [Move Characters from
  * another system] has moved from the menu to Settings (it stays there: v0.8.22.10 ships both, so that an update keeps them).
  * `ui.locale` "auto" follows the browser's language and `ui.autoLocale` is the language "auto" stands for, as the browser
- * last told it ("" until a page told it); `ui.theme` is the mode of every screen; `ui.llmActivityMode` is where LLM Activity
+ * last told it ("" until a page told it); `ui.theme` is the mode of every screen ("light", "dark", or "system": the system's, T241); `ui.llmActivityMode` is where LLM Activity
  * is shown ("inline": inside Akane Chat's page); `ui.llmActivityTaste` is AI Model Activity's look (T135: one of four era tastes,
  * which also decide its brightness; it does not follow `ui.theme`); `defaultModel` is the default AI model ("" = none): new Characters start
  * with it, and a Character uses it while its own model cannot be used; `backup` is the backup folder and the schedule
@@ -33,7 +33,9 @@ export type SettingsFile = {
 
 export const SETTINGS_PATH = path.resolve("config/settings.json");
 /** v0.8.19.110: the light (the default) or dark mode of every screen. */
-export type UiTheme = "light" | "dark";
+/** T241: the choices of ui.theme; "system" follows the system's mode and contrast. */
+export const UI_THEMES = ["light", "dark", "system"] as const;
+export type UiTheme = (typeof UI_THEMES)[number];
 /** v0.8.19.125: where LLM Activity is shown. */
 export type LlmActivityMode = "inline" | "tab";
 /** T135: AI Model Activity's look, one of four era tastes (70s: the analog meters and the lamps; 80s: the LED meters and the fluorescent
@@ -64,9 +66,11 @@ function booleanOf(value: unknown, where: string): boolean {
     if (typeof value !== "boolean") throw new Error(`config/settings.json ${where}: must be a boolean.`);
     return value;
 }
-function oneOf<T extends string>(value: unknown, values: readonly [T, T], where: string): T {
-    if (value !== values[0] && value !== values[1]) throw new Error(`config/settings.json ${where}: must be ${values[0]} or ${values[1]}.`);
-    return value as T;
+/** One of the values (T241: ui.theme has three): "must be a or b", "must be a, b or c". */
+function oneOf<T extends string>(value: unknown, values: readonly T[], where: string): T {
+    const known = values.find((one) => one === value);
+    if (known === undefined) throw new Error(`config/settings.json ${where}: must be ${values.slice(0, -1).join(", ")} or ${values.at(-1)}.`);
+    return known;
 }
 function uiOf(ui: unknown): SettingsFile["ui"] {
     assertKnownFields(ui, SETTINGS_UI_FIELDS, "config/settings.json ui");
@@ -76,7 +80,7 @@ function uiOf(ui: unknown): SettingsFile["ui"] {
     if (!isTimeZoneSetting(timeZone)) throw new Error("config/settings.json ui.timeZone is invalid."); // v0.8.18.0: "local" (the PC's) too
     const autoLocale = ui.autoLocale;
     if (typeof autoLocale !== "string" || (autoLocale !== "" && !UI_LOCALE.test(autoLocale))) throw new Error("config/settings.json ui.autoLocale is invalid."); // v0.8.19.15
-    return { locale, timeZone, showHints: booleanOf(ui.showHints, "ui.showHints"), settingsMode: oneOf(ui.settingsMode, ["simple", "detailed"], "ui.settingsMode"), migrationInSettings: booleanOf(ui.migrationInSettings, "ui.migrationInSettings"), autoLocale, theme: oneOf(ui.theme, ["light", "dark"], "ui.theme"), llmActivityMode: oneOf(ui.llmActivityMode, ["inline", "tab"], "ui.llmActivityMode"), llmActivityTaste: llmActivityTasteOf(ui.llmActivityTaste, "config/settings.json ui.llmActivityTaste") };
+    return { locale, timeZone, showHints: booleanOf(ui.showHints, "ui.showHints"), settingsMode: oneOf(ui.settingsMode, ["simple", "detailed"], "ui.settingsMode"), migrationInSettings: booleanOf(ui.migrationInSettings, "ui.migrationInSettings"), autoLocale, theme: oneOf(ui.theme, UI_THEMES, "ui.theme"), llmActivityMode: oneOf(ui.llmActivityMode, ["inline", "tab"], "ui.llmActivityMode"), llmActivityTaste: llmActivityTasteOf(ui.llmActivityTaste, "config/settings.json ui.llmActivityTaste") };
 }
 function portsOf(ports: unknown): SettingsFile["ports"] {
     assertKnownFields(ports, SETTINGS_PORT_FIELDS, "config/settings.json ports");

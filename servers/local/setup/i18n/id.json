@@ -1,7 +1,7 @@
 {
   "windowTitle": "Server lokal Yaori",
   "dialogTitle": "Tambah model AI lokal",
-  "intro": "Untuk AI ucapan, Embedding, dan gambar, pilih masing-masing apakah disiapkan di PC ini atau memakai milik PC lain (server lokal). Yang disiapkan di PC ini dipasang dengan \"Siapkan\" (termasuk yang belum ada: Ollama, Python, Docker).",
+  "intro": "Untuk AI ucapan, Embedding, dan gambar, pilih masing-masing apakah disiapkan di PC ini atau memakai milik PC lain (server lokal). Yang disiapkan di PC ini dipasang dengan \"Siapkan\" (termasuk yang belum ada: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "PC ini",
   "detecting": "Memeriksa PC ini...",
@@ -411,7 +411,7 @@
   "balancerPending": "Penyeimbang beban: ditentukan otomatis setelah model AI ucapan dipilih.",
   "balancerOn": "Penyeimbang beban: dipakai (GPU {list}; permintaan AI ucapan dan Qwen3-Embedding dikirim ke GPU yang sedang luang)",
   "balancerOffOne": "Penyeimbang beban: tidak dipakai (hanya satu GPU yang dipakai)",
-  "balancerOffLarge": "Penyeimbang beban: tidak dipakai (model yang dipilih tidak muat di satu GPU; Ollama menjalankannya di beberapa GPU sekaligus)",
+  "balancerOffLarge": "Penyeimbang beban: tidak dipakai (model yang dipilih tidak muat di satu GPU; llama-server menjalankan model bawaan, Ollama kandidat lainnya, di beberapa GPU sekaligus)",
   "sparseColbert": "Dense + sparse + ColBERT (belum didukung)",
   "sparseColbertNote": "Satu kali komputasi BGE-M3 menghasilkan dense, sparse, dan ColBERT (multi-vector). Pencarian Yaori memakai dense dan sparse; ColBERT tidak diambil.",
   "sparseUse": "Yang dipakai dari BGE-M3",

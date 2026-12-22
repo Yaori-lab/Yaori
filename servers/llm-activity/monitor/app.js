@@ -963,14 +963,22 @@ function keepStatus(state) {
  */
 const STANDBY_POLL_MS = 5000;
 let onStandby = false, nextStandbyPoll = 0;
+/**
+ * T228: the standby took the start (202) and nothing has answered /api/state since: the standby lets its address go at once, so an
+ * /api/state that is not answered then keeps the screen on the standby (standbyWhileLost), and POWER pressed again asks the standby.
+ */
+let standbyStarting = false;
 async function stateOf(response) {
     const body = await response.json().catch(() => ({}));
     onStandby = response.status === 503 && body.standby === true;
+    if (!onStandby) standbyStarting = false; // an answer that is not the standby's (a standby that answers keeps it: its start may be on its way)
     standbyStopping = stillStopping(body); // v0.8.19.191
     nextStandbyPoll = Date.now() + STANDBY_POLL_MS;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return body;
 }
+/** T228: an /api/state not answered: the screen is on the standby only while the standby's start is on its way. */
+function standbyWhileLost() { return onStandby && standbyStarting; }
 /** v0.8.19.191: the standby says stop-all still runs (standby.ts). */
 function stillStopping(body) { return onStandby && body.stopping === true; }
 function pollDue() { return !polling && !document.hidden && (!onStandby || Date.now() >= nextStandbyPoll); }
@@ -981,7 +989,7 @@ async function poll() {
     if (!pollDue()) return;
     polling = true;
     try {
-        const response = await fetch(`/api/state?recent=${RECENT_LIMIT}`, { cache: "no-store" }).catch((error) => { onStandby = false; throw error; });
+        const response = await fetch(`/api/state?recent=${RECENT_LIMIT}`, { cache: "no-store" }).catch((error) => { onStandby = standbyWhileLost(); throw error; });
         const state = await stateOf(response);
         // v0.8.15.150 (O149-02): an answer that came after the page was hidden is not drawn (it is fetched again when shown).
         if (!document.hidden) renderAnswer(state);
@@ -1187,11 +1195,17 @@ async function askAkaneChat(pathname) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.error || `HTTP ${response.status}`);
 }
-/** v0.8.19.167: the standby on this page's own address is asked to start everything (standby.ts). */
+/**
+ * v0.8.19.167: the standby on this page's own address is asked to start everything (standby.ts). T228: the screen stays on the
+ * standby until /api/state answers otherwise (stateOf), so that a POWER pressed again while nothing answers, or after the
+ * standby took the address again because the start failed, asks the standby again, not Akane Chat (also while /api/state is not
+ * answered: standbyWhileLost); it is asked at once.
+ */
 async function askStandby() {
     const response = await fetch("/api/power/start", { method: "POST", cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    onStandby = false;
+    standbyStarting = true;
+    nextStandbyPoll = 0;
 }
 function startRequests() {
     return onStandby ? askStandby() : Promise.all(STARTED_BY_POWER.map((id) => askAkaneChat(`/api/admin/services/${id}/start`)));
@@ -1260,6 +1274,8 @@ const timingsList = document.getElementById("reply-timings");
 const openTimings = new Set();
 let seenTimings = new Set();
 let drawnTimings = "";
+/** T229: the bars of the AI calls drawn, with their models: their colors follow the 90s shades' order without the rows made again. */
+let timingBars = [];
 for (const [id, key] of [["timing-note", "timing.note"], ["timing-empty", "timing.empty"]]) { const element = document.getElementById(id); if (element) element.textContent = t(key); }
 function seconds(ms) { return `${(ms / 1000).toFixed(1)} s`; }
 /** A call's tokens; "—" for a number its AI service did not report. */
@@ -1290,7 +1306,7 @@ function timingRow(rows, label, part, totalMs, call) {
     bar.className = `timing-bar${call ? " is-call" : ""}${part.failed || (call && part.status !== "completed") ? " is-failed" : ""}`; // T225: is-call
     bar.style.setProperty("--bar-start", String(totalMs > 0 ? part.startMs / totalMs : 0));
     bar.style.setProperty("--bar-width", String(totalMs > 0 ? part.durationMs / totalMs : 0));
-    if (call) bar.style.setProperty("--bar-color", modelColor(call.modelId));
+    if (call) { const color = modelColor(call.modelId); bar.style.setProperty("--bar-color", color); timingBars.push({ bar, modelId: call.modelId, color }); } // T229
     bar.title = t("timing.bar", { label, seconds: seconds(part.durationMs), start: seconds(part.startMs) });
     track.append(bar);
     const value = document.createElement("span");
@@ -1334,10 +1350,20 @@ function renderTimings(state) {
     const timings = state.replyTimings;
     if (!timings?.length) return; // none yet: "No reply timed yet." stays
     const names = new Map(state.characters.map((character) => [character.id, character.name]));
-    const key = JSON.stringify([timings.map((timing) => timing.timingId), [...names], chosenColors, inkOrder]);
-    if (key === drawnTimings) return;
+    // T229: not the order of the 90s shades (inkOrder): a model coming or going in the legend changed it, and the rows were made
+    // again under the pointer; the bars' colors follow it where they are (recolorTimings)
+    const key = JSON.stringify([timings.map((timing) => timing.timingId), [...names], chosenColors]);
+    if (key === drawnTimings) { recolorTimings(); return; }
     drawnTimings = key;
+    timingBars = [];
     if (!seenTimings.has(timings[0].timingId)) openTimings.add(timings[0].timingId);
     seenTimings = new Set(timings.map((timing) => timing.timingId));
     timingsList.replaceChildren(...timings.map((timing) => timingEntry(timing, names)));
+}
+/** T229: each AI call's bar takes its model's color as it is now (only the 90s shades change with inkOrder); one that is the same is left. */
+function recolorTimings() {
+    for (const drawn of timingBars) {
+        const color = modelColor(drawn.modelId);
+        if (color !== drawn.color) { drawn.bar.style.setProperty("--bar-color", color); drawn.color = color; }
+    }
 }

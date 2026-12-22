@@ -45,7 +45,7 @@ function ownLocale(): { read(): string; save(locale: string): string; codes(): s
  * API keys and the imported chat history. Each Character then takes the imported history into its complete memory
  * (direct chat archive) through its normal chat sync. Its own data: data/ (ledger, plan, job).
  */
-const VERSION = "0.9.21.2";
+const VERSION = "0.9.35.8";
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(thisDir, "../public");
 const dataDir = path.resolve("data");
@@ -256,7 +256,7 @@ async function getUiLocale(req: IncomingMessage, res: ServerResponse): Promise<v
     json(res, 200, await sharedUiLocaleState(yaori.chatUrl(), ownLocale(), String(req.headers["accept-language"] ?? "")));
 }
 
-/** answers GET /api/ui/theme. v0.8.19.110: the light (the default) or dark mode Akane Chat keeps for every screen. */
+/** answers GET /api/ui/theme. T241: light, dark or the system's (the default), as Akane Chat keeps it for every screen. */
 async function getUiTheme(_req: IncomingMessage, res: ServerResponse): Promise<void> {
     json(res, 200, { theme: await sharedUiTheme(yaori.chatUrl()) });
 }

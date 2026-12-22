@@ -189,7 +189,7 @@
     },
     "includeLocal": "Fazer backup também dos modelos de IA locais",
     "includeLocalHint": "Por padrão, não são incluídos: são grandes (às vezes dezenas de GB) e alguns não podem ser redistribuídos conforme suas licenças. As configurações entram no backup mesmo sem eles. Se não forem incluídos, configure de novo os servidores locais depois de restaurar.",
-    "includeLocalWarning": "Os arquivos baixados na configuração dos servidores locais (modelos de imagem, o programa stable-diffusion.cpp, o ambiente Python e o modelo do BGE-M3) também serão copiados para o backup.\n\nEles são grandes, e alguns não podem ser redistribuídos conforme suas licenças. Não copie nem entregue este backup a outras pessoas.\n\nPara incluí-los, pressione [OK]."
+    "includeLocalWarning": "Os arquivos baixados na configuração dos servidores locais (os programas e modelos do LLM local, do Embedding local e do modelo de imagem local) também serão copiados para o backup.\n\nEles são grandes, e alguns não podem ser redistribuídos conforme suas licenças. Não copie nem entregue este backup a outras pessoas.\n\nPara incluí-los, pressione [OK]."
   },
   "lanAccess": {
     "title": "Usar a partir de outros dispositivos da LAN",
@@ -253,6 +253,8 @@
     "uiLanguage": "Idioma da interface",
     "lightMode": "Modo claro",
     "darkMode": "Modo escuro",
+    "systemMode": "Seguir o sistema",
+    "themeChoice": "Brilho da tela",
     "migrationHeader": "Mudar do SillyTavern / RisuAI",
     "migrate": "Escolher chaves de API e personagens para trazer"
   },

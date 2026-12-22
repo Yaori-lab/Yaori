@@ -189,7 +189,7 @@
     },
     "includeLocal": "로컬 AI 모델도 백업",
     "includeLocalHint": "기본으로는 포함하지 않습니다. 용량이 크고(수십 GB가 되기도 합니다), 각각의 라이선스상 재배포할 수 없는 것이 있기 때문입니다. 설정은 포함하지 않아도 백업합니다. 포함하지 않을 때는 복원한 뒤 로컬 서버를 다시 설치하세요.",
-    "includeLocalWarning": "로컬 서버 설치에서 내려받은 파일(이미지 생성 모델, stable-diffusion.cpp 프로그램, BGE-M3의 Python 환경과 모델)도 백업에 복사합니다.\n\n이 파일들은 용량이 크고, 각각의 라이선스상 재배포할 수 없는 것이 있습니다. 이 백업은 다른 사람에게 복사하거나 주지 마세요.\n\n포함하려면 [OK]를 누르세요."
+    "includeLocalWarning": "로컬 서버 설치에서 내려받은 파일(로컬 LLM·로컬 Embedding·로컬 이미지 생성 모델의 프로그램과 모델)도 백업에 복사합니다.\n\n이 파일들은 용량이 크고, 각각의 라이선스상 재배포할 수 없는 것이 있습니다. 이 백업은 다른 사람에게 복사하거나 주지 마세요.\n\n포함하려면 [OK]를 누르세요."
   },
   "lanAccess": {
     "title": "LAN의 다른 기기에서 사용",
@@ -253,6 +253,8 @@
     "uiLanguage": "UI 언어",
     "lightMode": "라이트 모드",
     "darkMode": "다크 모드",
+    "systemMode": "시스템 설정 따르기",
+    "themeChoice": "화면 밝기",
     "migrationHeader": "SillyTavern/RisuAI에서 옮겨 오기",
     "migrate": "API 키와 캐릭터를 선택해 옮겨 오기"
   },

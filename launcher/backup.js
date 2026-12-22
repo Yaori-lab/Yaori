@@ -31,7 +31,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
-const { serveStatusPage, shownFields } = require('./status-page.js');
+const { serveStatusPage, shownFields, pageTheme } = require('./status-page.js');
 
 const EARLY_STAGES = ['d4c', 'heavensDoor', 'independentCharacters']; // stopped together, as stop-all does
 const LATE_STAGE = 'akaneChat';
@@ -43,9 +43,10 @@ const RESTARTED_KINDS = ['akaneChat', 'independentCharacter', 'heavensDoor']; //
  * v0.8.19.174: Ollama's models and program too (inside the product since 0.8.19.168: servers/local/ollama).
  * T209 (A92-02): and llama.cpp's programs (servers/local/llama-cpp), the picture Embedding's model files (vl-embedding/models) and
  * a local LLM's parts joined before Ollama takes it (llm-files).
+ * T73: and the speech models llama-server runs on one GPU (speech-llm/models; its presets models.ini are copied).
  */
 const LOCAL_DOWNLOADS = Object.freeze(['servers/local/image-server/models', 'servers/local/image-server/sd', 'servers/local/bge-m3-sparse/venv', 'servers/local/bge-m3-sparse/hf-cache', 'servers/local/ollama/models', 'servers/local/ollama/program',
-    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files']);
+    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files', 'servers/local/speech-llm/models']);
 const PAGE_DIR = path.join(__dirname, 'public', 'backup');
 const AUTO_PREFIX = 'Yaori-autobackup-';
 /**
@@ -338,12 +339,12 @@ function startItem(item, config, logLines, options) {
 function pageLook(config) {
     // v0.8.20.16: read once, when the backup begins (as the update's page does; it was read at every question of the page). Settings
     // that are not there or cannot be read fail the backup itself, with the file's name (backupSettings): this page is what shows
-    // that failure, so it is shown in English, light, as before.
+    // that failure, so it is shown in English, in the system's mode.
     try {
         const ui = chatSettings(config).ui; // settings without it are not read by Akane Chat either: the page is shown as when they cannot be read
         const locale = ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en');
-        return { locale, auto: ui.locale === 'auto', theme: ui.theme === 'dark' ? 'dark' : 'light' }; // v0.8.19.117: auto
-    } catch { return { locale: 'en', theme: 'light' }; }
+        return { locale, auto: ui.locale === 'auto', theme: pageTheme(ui.theme) }; // v0.8.19.117: auto
+    } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 function settingsUrl(config) {
     try { return `http://127.0.0.1:${launcher.servicePort(config.paths.heavensDoor, 'heavensDoor', "Heaven's Door")}/settings/`; } catch { return null; }

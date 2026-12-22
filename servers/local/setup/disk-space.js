@@ -6,11 +6,13 @@
 // files needs twice its size (the parts and the joined file, then the joined file and Ollama's copy). Less free space than
 // that: the setup is refused before anything is downloaded; less than that and SPARE_BYTES more: it goes on with a warning.
 // T162: Qwen3-VL-Embedding's files too (servers/local/vl-embedding/models; nothing when its model file is there).
+// T73: a shipped speech model on one GPU, llama-server's files (servers/local/speech-llm/models/<size>), not Ollama's.
 // Plain JavaScript, English text only.
 const fs = require('node:fs');
 const path = require('node:path');
 const llmCatalog = require('./llm-catalog.js');
 const place = require('./ollama-place.js');
+const speechServer = require('./speech-llm-server.js'); // T73 (R13): which server a model is on (serverOf)
 
 const LOCAL_DIR = path.resolve(__dirname, '..');
 const SPARE_BYTES = 1024 ** 3;
@@ -45,20 +47,34 @@ function chosenModels(choices, embeddingModels, folders) {
     const c = choices || {};
     const on = (part) => Boolean(c[part] && c[part].enabled);
     const entries = (ids) => ids.map((id) => llmCatalog.entryOf(String(id))).filter((entry) => entry && llmCatalog.installable(entry));
+    const speech = (entry) => speechServer.serverOf(entry.install.builtin, c).llamaServer; // T73 (R13): llama-server's files
     const models = [
-        ...entries(on('llm') ? llmIdsOf(c.llm) : []).map((entry) => catalogItem(entry, folders.own, folders)), // every GPU: the product's folder
-        ...entries(on('catalog') && Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((entry) => catalogItem(entry, folders.ollama, folders)),
+        ...entries(on('llm') ? llmIdsOf(c.llm) : []).flatMap((entry) => (speech(entry) ? speechItems(entry, folders) : [catalogItem(entry, folders.own, folders)])), // every GPU: the product's folder
+        ...entries(on('catalog') && Array.isArray(c.catalog.ids) ? c.catalog.ids : []).flatMap((entry) => (speech(entry) ? speechItems(entry, folders) : [catalogItem(entry, folders.ollama, folders)])),
     ];
     const embedding = on('embedding') ? embeddingModels[c.embedding.size] : null;
     if (embedding) models.push({ label: embedding.label, tag: embedding.tag, models: folders.ollama, dir: folders.ollama, bytes: bytesOf(embedding.download) });
     return [...models, ...vlEmbeddingItems(c, on, folders)];
+}
+/**
+ * T73: a shipped speech model's files on one GPU (servers/local/speech-llm/models/<size>), each counted while it is not there.
+ * T245 (A28-02): its two files apart, as llama-server's setup downloads them (speech-llm-server.js filesOf, R13): the model file and its
+ * vision part (mmproj; its size is the catalog's mmprojBytes, the rest of the shipped row's download is the model file), so a setup cut
+ * off after the model file still counts the vision part it lacks, and one with the vision part only counts the model file.
+ */
+function speechItems(entry, folders) {
+    const llm = require('./setup-local-llm.js');
+    const size = entry.install.builtin, model = llm.MODELS[size], files = speechServer.filesOf(model), dir = speechServer.modelDir(size, folders.local);
+    const vision = Number(model.gguf.mmprojBytes) || 0, total = bytesOf(model.download);
+    return [{ label: entry.name, present: path.join(dir, files.model.saveAs), dir, bytes: Math.max(total - vision, 0) },
+        { label: entry.name, present: path.join(dir, files.mmproj.saveAs), dir, bytes: vision }];
 }
 /** T162: Qwen3-VL-Embedding's files ({ label, present: its model file, which says it is here, dir, bytes }), when it is chosen. */
 function vlEmbeddingItems(c, on, folders) {
     if (!on('vlEmbedding')) return [];
     const vl = require('./setup-qwen-vl-embedding.js');
     const size = vl.SIZES.includes(c.vlEmbedding.size) ? c.vlEmbedding.size : vl.DEFAULT_SIZE;
-    return [{ label: vl.MODELS[size].label, present: vl.modelPath(size, folders.local), dir: path.dirname(vl.modelPath(size, folders.local)), bytes: vl.modelBytes(size) }];
+    return [{ label: vl.MODELS[size].label, present: vl.modelPath(size, folders.local), dir: path.dirname(vl.modelPath(size, folders.local)), bytes: bytesOf(vl.MODELS[size].download) }];
 }
 /** The nearest folder of `dir` that is there (the disk it will be on). */
 function existingDir(dir, exists) {
@@ -98,7 +114,7 @@ function deviceOf(dir, stat) {
 function answerOf(disk, statfs) {
     const needBytes = disk.models.reduce((sum, model) => sum + model.bytes, 0);
     const freeBytes = freeOn(disk.dir, statfs);
-    return { level: levelOf(needBytes, freeBytes), needBytes, freeBytes, dir: disk.dir, models: disk.models.map((model) => model.label) };
+    return { level: levelOf(needBytes, freeBytes), needBytes, freeBytes, dir: disk.dir, models: [...new Set(disk.models.map((model) => model.label))] }; // T245: a model's two files, one name
 }
 function levelOf(needBytes, freeBytes) {
     if (!needBytes) return 'ok';

@@ -189,7 +189,7 @@
     },
     "includeLocal": "也備份本機 AI 模型",
     "includeLocalHint": "預設不包含。因為檔案很大（有時達數十 GB），而且有些依各自的授權不能再散布。即使不包含，設定也會備份。不包含時，還原後請重新安裝本機伺服器。",
-    "includeLocalWarning": "本機伺服器安裝時下載的檔案（繪圖模型、stable-diffusion.cpp 程式、BGE-M3 的 Python 環境與模型）也會複製到備份中。\n\n這些檔案很大，而且有些依各自的授權不能再散布。請不要把這份備份複製或交給他人。\n\n要包含時，請按［OK］。"
+    "includeLocalWarning": "本機伺服器安裝時下載的檔案（本機 LLM、本機 Embedding、本機繪圖模型的程式與模型）也會複製到備份中。\n\n這些檔案很大，而且有些依各自的授權不能再散布。請不要把這份備份複製或交給他人。\n\n要包含時，請按［OK］。"
   },
   "lanAccess": {
     "title": "從區域網路中的其他裝置使用",
@@ -253,6 +253,8 @@
     "uiLanguage": "介面語言",
     "lightMode": "淺色模式",
     "darkMode": "深色模式",
+    "systemMode": "跟隨系統",
+    "themeChoice": "螢幕亮度",
     "migrationHeader": "從 SillyTavern／RisuAI 搬家",
     "migrate": "選擇 API 金鑰與角色來搬家"
   },

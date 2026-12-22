@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.21.2
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.35.8
 
 ## 0. Avant de commencer : utilisez les écrans
 
@@ -468,14 +468,14 @@ Il n'existe pas de champ `thinkingLevel` (c'est une erreur). Utilisez `reasoning
 ### 7.15 Un LLM local (`provider: local`)
 
 - le modèle de parole peut aussi être un LLM local, et la recherche Web aussi passer par un LLM local. Un serveur qui répond comme le Chat Completions d'OpenAI (Ollama, le serveur de llama.cpp, vLLM, etc.) devient le modèle d'IA d'un personnage.
-- `baseUrl` : l'URL /v1 du serveur (Ollama : `http://<address of that PC>:11434/v1`). Sans elle, le modèle n'est pas enregistré et il est ignoré sans appel (comme un modèle sans sa clé API). « Modifier » du personnage et le modèle d'IA par défaut des paramètres d'Akane Chat l'affichent avec « (URL non définie) » : choisissez-le, puis saisissez l'URL dans [Paramètres détaillés].
+- `baseUrl` : l'URL /v1 du serveur (un modèle fourni sur un seul GPU, llama-server : `http://<address of that PC>:8096/v1` ; Ollama : `http://<address of that PC>:11434/v1`). Sans elle, le modèle n'est pas enregistré et il est ignoré sans appel (comme un modèle sans sa clé API). « Modifier » du personnage et le modèle d'IA par défaut des paramètres d'Akane Chat l'affichent avec « (URL non définie) » : choisissez-le, puis saisissez l'URL dans [Paramètres détaillés].
 - `searchUrl` : l'URL du SearXNG pour la recherche Web (`http://<address of that PC>:8888`). Un LLM local reçoit l'outil de recherche `web_search` quand il a de quoi chercher ; quand il l'appelle, le personnage effectue la recherche et renvoie les résultats (par défaut jusqu'à 4 recherches par réponse, que « Recherches par prise de parole » dans « Cognition / mémoire » du personnage change de 1 à 20 ; quand d'autres résultats ne tiendraient plus dans le contexte du modèle (`contextWindowTokens`), les recherches s'arrêtent là et il répond avec ce qu'il a trouvé ; les 5 premiers résultats ; les sources après la réponse). Où il cherche : le SearXNG de `searchUrl` ou, à défaut, l'API Brave Search avec la clé API « Brave Search (recherche Web) » du personnage (`BRAVE_SEARCH_API_KEY`). Sans l'un ni l'autre, pas de recherche. `setup-searxng` installe SearXNG (avec le format json activé).
 - `apiKeyEnv` : facultatif, uniquement pour un serveur qui demande une clé (sans lui, `LOCAL_LLM_API_KEY` est cherché, et l'appel a lieu aussi sans clé).
 - `reasoning` : `enabled` uniquement. `false` désactive la réflexion (`reasoning_effort: "none"` et `chat_template_kwargs.enable_thinking: false` sont envoyés). `effort` est une erreur. `temperature` de 0 à 2 ; `verbosity` est une erreur.
 - Deux sont fournis (tous deux non enregistrés) : `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) et `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Chacun est son propre modèle Aux, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false, et `fallback` contient tous les fournisseurs, comme les autres modèles (un modèle sans sa clé est ignoré ; supprimez le repli dans [Paramètres détaillés] pour rester hors du cloud).
 - Deux pour Gemma 4 12B : `local-gemma4-12b` (Gemma 4 12B (local), `gemma4:12b`) et son Aux `local-gemma4-12b-aux` (Gemma 4 12B (local, aux), `selectable: false`). Chaque [Paramètres détaillés] reçoit son URL. Plusieurs GPU sont utilisés via l'URL unique de l'équilibreur (quand « Ajouter des modèles d'IA locaux » l'a installé sur plusieurs GPU ; `…:11434/v1`) ; les deux reçoivent donc la même URL (une autre seulement quand l'Aux tourne sur son propre serveur).
 - Deux pour Qwen3.5 9B : `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) et son Aux `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Pour un GPU de 11 à 12 Go. Utilisés comme Gemma 4 12B (avec `--multi-gpu`, l'URL unique de l'équilibreur pour les deux).
-- Pour l'installer sur ce PC (ou un autre PC du LAN), « Ajouter des modèles d'IA locaux » de la page des paramètres de Yaori installe Ollama et le modèle et fixe la longueur de contexte (`OLLAMA_CONTEXT_LENGTH`, 32768 par défaut). Pour un autre modèle, ajoutez une entrée avec le nom de ce modèle dans `apiModel`.
+- Pour l'installer sur ce PC (ou un autre PC du LAN), utilisez « Ajouter des modèles d'IA locaux » de la page des paramètres de Yaori : un modèle fourni sur un seul GPU tourne sur le llama-server de llama.cpp (port 8096, longueur de contexte 32768) ; un modèle sur tous les GPU et un candidat non fourni tournent sur Ollama, qui fixe la longueur de contexte (port 11434, `OLLAMA_CONTEXT_LENGTH`, 32768 par défaut). Pour un autre modèle, ajoutez une entrée avec le nom de ce modèle dans `apiModel`.
 
 ### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
 

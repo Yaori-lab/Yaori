@@ -9,7 +9,8 @@ import { settingsDefaultModel } from "./custom-model-files.ts";
 import { storedFeatures } from "./features-file.ts";
 import { requiredStoredJson, storedJson, storedText } from "./stored-file.ts";
 import { storedModelsFile } from "./stored-models.ts";
-import { LOCAL_LLM_API_KEY_ENV, inPullDownOrder, routerKeyOfEntry, localModelRegistered, localModelLabel, shownModelLabel, validateImageModels, validateModels, type ModelsFile, type ModelPricing } from "./models-file.ts";
+import { routerSlotOfEnv } from "./router-slots.ts"; // T231
+import { LOCAL_LLM_API_KEY_ENV, ROUTER_API_KEY_ENV, inPullDownOrder, routerKeyOfEntry, localModelRegistered, localModelLabel, shownModelLabel, validateImageModels, validateModels, type ModelsFile, type ModelPricing } from "./models-file.ts";
 
 /**
  * v0.8.10.18: the settings a new Character starts with, chosen in Gold Experience (the same ones Heaven's Door edits
@@ -44,7 +45,13 @@ export function envValues(text: string): Map<string, string> {
 export const isUsableKey = (value: string | undefined) => Boolean(value?.trim() && value.trim() !== "PASTE_KEY_HERE");
 
 /**
- * The API keys a new Character gets, for each *_API_KEY in IC-Source's .env.example. Placeholders and empty values
+ * T231 (the audit's A203-01): the key of the second router and the next ones (ROUTER_2_API_KEY …; router-slots.ts, the same file
+ * as Akane Chat's and the Character's). .env.example names only the first (ROUTER_API_KEY); a later router's key is in the .env
+ * that Akane Chat's menu saved it to.
+ */
+const laterRouterKey = (name: string) => routerSlotOfEnv(name) !== null && name !== ROUTER_API_KEY_ENV;
+/**
+ * The API keys a new Character gets, for each *_API_KEY in IC-Source's .env.example, and the later routers' keys (T231). Placeholders and empty values
  * never count; only key values are taken, never the whole file.
  * v0.8.10.25.1: when IC-Source's own .env exists (Akane Chat's menu saves and deletes keys there), it is the only
  * source — a key deleted there never comes back from a stopped Character's older .env. Only an installation without
@@ -57,6 +64,7 @@ export function newCharacterApiKeys(paths: SettingsPaths): Map<string, string> {
     const sourceEnv = path.join(paths.independentCharacterSource, ".env");
     const donors = existsSync(sourceEnv) ? [] : existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith(".")).map((d) => path.join(root, d.name)).sort() : [];
     const envFiles = [paths.independentCharacterSource, ...donors].map((dir) => storedEnvValues(path.join(dir, ".env")));
+    for (const name of envFiles.flatMap((env) => [...env.keys()])) if (laterRouterKey(name) && !names.includes(name)) names.push(name);
     for (const name of names) {
         const value = envFiles.map((env) => env.get(name)).find((candidate) => isUsableKey(candidate));
         if (value !== undefined) keys.set(name, value.trim());

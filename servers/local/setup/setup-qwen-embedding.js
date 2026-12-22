@@ -14,7 +14,8 @@
 // one for a profile (EMBEDDING_PROFILE here; setup-local-llm.js gives the profile of the speech models).
 const fs = require('node:fs');
 const path = require('node:path');
-const { embeddingVector, fetchFailure, lanAddresses, firewallPlan, runQuiet, runShown, startDetached, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { OLLAMA_PORT, consoleLines, embeddingVector, fetchFailure, lanAddresses, lanTarget, firewallPlan, stepRun, stepError, ruleRefused, runQuiet, runShown, startDetached, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
+const launch = require('./local-launch.js'); // T73 (R13): its question whether a server answers
 const place = require('./ollama-place.js'); // v0.8.19.168: Ollama's program and models inside the product
 const LOCAL_DIR = path.resolve(__dirname, '..');
 
@@ -25,7 +26,7 @@ const MODELS = Object.freeze({
 });
 const SIZES = Object.keys(MODELS);
 const DEFAULT_SIZE = '0.6b';
-const DEFAULT_HOST = 'http://127.0.0.1:11434';
+const DEFAULT_HOST = 'http://127.0.0.1:' + OLLAMA_PORT;
 const LINUX_INSTALL = 'curl -fsSL https://ollama.com/install.sh | sh';
 const WINGET_ARGS = ['install', '--id', 'Ollama.Ollama', '-e', '--accept-source-agreements', '--accept-package-agreements'];
 const DOWNLOAD_PAGE = 'https://ollama.com/download';
@@ -83,7 +84,7 @@ function serverUrl(env = process.env) {
     const url = new URL(value);
     // A server listening on every address is reached on this computer; "host" alone is Ollama's port 11434.
     if (url.hostname === '0.0.0.0' || url.hostname === '[::]') url.hostname = '127.0.0.1';
-    if (!url.port && !scheme) url.port = '11434';
+    if (!url.port && !scheme) url.port = String(OLLAMA_PORT);
     // An URL copied from the screen ends with /v1: the server is the part before it.
     return url.origin + url.pathname.replace(/\/+$/u, '').replace(/\/v1$/u, '');
 }
@@ -236,7 +237,7 @@ async function waitForOllama({ platform, env, run, exists, sleep, timeoutMs = 60
  * What --lan does on this platform (v0.8.15.146): the steps, each { text, command, args, input?, shell? } run in turn
  * (`detached` ones are started and not waited for), and notes. Nothing of it is run here.
  */
-function lanPlan({ platform = process.platform, port = 11434, networks = [], run = runQuiet, exists = fs.existsSync, env = process.env, ollama = 'ollama', extraEnv = {}, capture } = {}) {
+function lanPlan({ platform = process.platform, port = OLLAMA_PORT, networks = [], run = runQuiet, exists = fs.existsSync, env = process.env, ollama = 'ollama', extraEnv = {}, capture } = {}) {
     const c = { platform, port, networks, run, exists, env, ollama, extraEnv, capture, bind: '0.0.0.0:' + port, steps: [], notes: [] };
     if (platform === 'win32') return lanPlanWindows(c);
     if (platform === 'darwin') return lanPlanMac(c);
@@ -369,22 +370,14 @@ async function runStep(step, io) {
     if (step.moveModels) {
         try { (io.moveModels || place.moveHomeModels)(step.moveModels.from, step.moveModels.to, { log }); return null; } catch (error) { logError('ERROR: Could not move the models: ' + error.message + ' (they stay where they are; nothing is lost)'); return 1; }
     }
-    // v0.8.15.163: a step that says quiet (taskkill: its lines are in the console's code page, garbled in the log) is run without its output.
-    const done = shown(step.command, step.args, { ...(step.input !== undefined ? { input: step.input, quietOutput: step.quietOutput } : {}), ...(step.quiet ? { silent: true } : {}), env: { ...env, ...(step.env || {}) } });
-    if (!done.ok && !step.mayFail) {
-        logError('ERROR: Could not ' + step.text + '. See the messages above.');
-        return 1;
-    }
-    return null;
+    const error = stepError(step, stepRun(step, shown, env || {}), io.quiet); // T73 (R13): the one way
+    if (error) logError(error);
+    return error ? 1 : null;
 }
 
-async function answering(base, fetchImpl = fetch) {
-    try {
-        const response = await fetchImpl(base + '/api/version', { signal: AbortSignal.timeout(3000) });
-        return response.ok;
-    } catch {
-        return false;
-    }
+/** Whether Ollama answers at `base` (GET /api/version: it has no /health) within 3 seconds; T73 (R13): local-launch.js isHealthy, the one way. */
+function answering(base, fetchImpl = fetch) {
+    return launch.isHealthy({ health: base + '/api/version' }, { fetchImpl, timeoutMs: 3000 });
 }
 
 /**
@@ -464,8 +457,7 @@ function setupIo(deps) {
 /** v0.8.22.89 (R24: setupIo, by its parts): what the setup says and asks. */
 function setupConsole(deps) {
     return {
-        log: deps.log || ((line) => console.log(line)),
-        logError: deps.logError || ((line) => console.error(line)),
+        ...consoleLines(deps),
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
     };
@@ -487,12 +479,9 @@ function setupTarget(argv, deps, profile, io) {
         io.logError('ERROR: Not a server URL: ' + io.env.OLLAMA_HOST);
         return 2;
     }
-    const lan = options.lan ? lanAddresses(deps.interfaces) : [];
-    if (options.lan && !lan.length) {
-        io.logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open Ollama to it.');
-        return 1;
-    }
-    return { options, base, port: portOf(base), lan };
+    const target = lanTarget(options.lan, deps.interfaces, 'Ollama', io.logError); // R13: local-server-setup.js
+    if (!target) return 1;
+    return { options, base, port: portOf(base), lan: target.lan, networks: target.networks };
 }
 
 /** v0.8.22.89 (R24: from main): what the setup will do, told before it asks. */
@@ -564,7 +553,7 @@ async function keptSettings(run, startedHere, io) {
     log('Keeping the settings of Ollama ...');
     const { steps, notes } = settingsPlan({ platform, settings, run: quiet, exists, env, ollama, startEnv: options.lan ? { OLLAMA_HOST: '0.0.0.0:' + port } : {} });
     for (const note of notes) log('Note: ' + note);
-    const failed = await runSteps(steps, { log, logError, shown, detached, env, sleep });
+    const failed = await runSteps(steps, { log, logError, shown, detached, env, sleep, quiet });
     if (failed !== null) return failed;
     if (steps.length && !(await waitForServer(base, { fetchImpl, timeoutMs: io.waitMs, sleep }))) {
         logError('ERROR: Ollama does not answer at ' + base + ' after the restart (' + await whyNotAnswering(base, fetchImpl) + '). Start Ollama (the app, or: ollama serve) and run this again.');
@@ -645,12 +634,12 @@ async function main(argv, deps = {}, profile = EMBEDDING_PROFILE) {
     return setupWithServer(run, deps, io);
 }
 
-/** v0.8.22.89 (R24: from main): what this run is to do: the install plans (none when Ollama is there), the settings to keep, the LAN's networks. */
+/** v0.8.22.89 (R24: from main): what this run is to do: the install plans (none when Ollama is there), the settings to keep (the LAN's networks are the target's: lanTarget). */
 function setupRun(target, model, profile, found, io) {
     const plans = found ? [] : installPlans({ platform: io.platform, run: io.quiet, installer: target.options.installer || null });
     // v0.8.15.152: the settings kept for Ollama (--keep-loaded; the speech models' context length); v0.8.19.168: OLLAMA_MODELS too
     const settings = { ...profile.settings(target.options), ...modelsSetting(io.platform) };
-    return { ...target, model, profile, settings, plans, ollama: found, networks: [...new Set(target.lan.map((entry) => entry.network))], justInstalled: plans.length > 0 };
+    return { ...target, model, profile, settings, plans, ollama: found, justInstalled: plans.length > 0 };
 }
 
 /** v0.8.22.89 (R24: from main): with Ollama there, the server running, its settings kept, the model downloaded and checked, then the screen or the LAN. */
@@ -775,16 +764,9 @@ async function runLanStep(step, { port, base, env }, io) {
     log('  - ' + step.text);
     if (step.delayMs) await sleep(step.delayMs);
     if (step.detached) { detached(step.command, step.args, step.env); return false; }
-    // v0.8.15.163: a step that says quiet (taskkill: its lines are in the console's code page, garbled in the log) is run without its output.
-    const done = shown(step.command, step.args, { ...(step.input !== undefined ? { input: step.input, quietOutput: step.quietOutput } : {}), ...(step.quiet ? { silent: true } : {}), env: { ...env, ...(step.env || {}) } });
-    if (step.verify) {
-        if (quiet(step.verify.command, step.verify.args).ok) return false;
-        logError('ERROR: ' + (step.failure || 'The firewall rule was not added (the administrator\'s approval may have been refused). Run this with --lan again, or allow TCP ' + port + ' from the local subnet yourself.'));
-        return true;
-    }
-    if (done.ok || step.mayFail) return false;
-    logError('ERROR: Could not ' + step.text + '. See the messages above.');
-    return true;
+    const error = stepError(step, stepRun(step, shown, env || {}), quiet, ruleRefused(port)); // T73 (R13): the one judge
+    if (error) logError(error);
+    return Boolean(error);
 }
 /** After the restart: Ollama answering on the LAN address and the model checked there ({ result }), or null (the error said). */
 async function checkOnLan(lanBase, model, profile, io) {

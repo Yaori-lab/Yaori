@@ -189,7 +189,7 @@
     },
     "includeLocal": "Auch die lokalen KI-Modelle sichern",
     "includeLocalHint": "Standardmäßig nicht enthalten: Sie sind groß (oft mehrere Dutzend GB), und manche dürfen nach ihren Lizenzen nicht weitergegeben werden. Ihre Einstellungen werden in jedem Fall gesichert; ohne die Dateien richten Sie die lokalen Server nach dem Wiederherstellen erneut ein.",
-    "includeLocalWarning": "Die Dateien, die bei der Einrichtung der lokalen Server heruntergeladen wurden (Zeichenmodelle, das Programm stable-diffusion.cpp, die Python-Umgebung und das Modell von BGE-M3), werden ebenfalls in die Sicherungen kopiert.\n\nSie sind groß, und manche dürfen nach ihren Lizenzen nicht weitergegeben werden. Kopieren Sie eine solche Sicherung nie für andere und geben Sie sie nicht weiter.\n\nKlicken Sie auf [OK], um sie einzuschließen."
+    "includeLocalWarning": "Die Dateien, die bei der Einrichtung der lokalen Server heruntergeladen wurden (Programme und Modelle des lokalen LLM, des lokalen Embeddings und des lokalen Bildmodells), werden ebenfalls in die Sicherungen kopiert.\n\nSie sind groß, und manche dürfen nach ihren Lizenzen nicht weitergegeben werden. Kopieren Sie eine solche Sicherung nie für andere und geben Sie sie nicht weiter.\n\nKlicken Sie auf [OK], um sie einzuschließen."
   },
   "lanAccess": {
     "title": "Von anderen Geräten im LAN verwenden",
@@ -253,6 +253,8 @@
     "uiLanguage": "UI-Sprache",
     "lightMode": "Hellmodus",
     "darkMode": "Dunkelmodus",
+    "systemMode": "Systemeinstellung folgen",
+    "themeChoice": "Bildschirmhelligkeit",
     "migrationHeader": "Umzug von SillyTavern / RisuAI",
     "migrate": "API-Schlüssel und Charaktere für den Umzug auswählen"
   },

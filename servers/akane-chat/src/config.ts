@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlin
 import type { BackupSettings } from "./backup.ts"; // v0.8.19.112
 import path from "node:path";
 import { isTimeZoneSetting, resolveTimeZone, setConfiguredTimeZone } from "./time-zone.ts";
-import { readSettingsFile, SETTINGS_PATH, validateSettings, llmActivityTasteOf, type LlmActivityMode, type LlmActivityTaste, type SettingsFile, type UiTheme } from "./settings-file.ts";
+import { readSettingsFile, SETTINGS_PATH, validateSettings, llmActivityTasteOf, UI_THEMES, type LlmActivityMode, type LlmActivityTaste, type SettingsFile, type UiTheme } from "./settings-file.ts";
 import { setDetailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import { charactersProducedBy, REGISTRY_FILE, registeredCharacterProducers } from "./producer-users.ts";
 import { sharedDefaultCharacterIds } from "./concierge.ts";
@@ -304,7 +304,6 @@ export function setUiLlmActivityTaste(taste: unknown): LlmActivityTaste {
     const value = llmActivityTasteOf(taste, "taste");
     commitSettings({ ...settingsFile, ui: { ...settingsFile.ui, llmActivityTaste: value } }); return value;
 }
-/** v0.8.19.110 (a dark mode switch right of [UI language], light by default): the mode of every screen (ui.theme). */
 /** v0.8.19.112 ([Backup] in Settings): the backup folder and the schedule (off until set). */
 export function getBackupSettings(): BackupSettings { return settingsFile.backup; }
 /** T192: [Use from other devices on the LAN] as saved (Akane Chat reads it when it starts: lan-access.ts). */
@@ -314,10 +313,12 @@ export function setLanAccess(on: unknown): boolean {
     commitSettings({ ...settingsFile, lanAccess: on }); return on;
 }
 export function setBackupSettings(next: BackupSettings): BackupSettings { commitSettings({ ...settingsFile, backup: next }); return next; }
+/** T241: the light or dark mode of every screen, or the system's ("system", the default) (ui.theme), chosen right of [UI language]. */
 export function getUiTheme(): UiTheme { return settingsFile.ui.theme; }
 export function setUiTheme(theme: unknown): UiTheme {
-    if (theme !== "light" && theme !== "dark") throw new Error("theme must be light or dark.");
-    commitSettings({ ...settingsFile, ui: { ...settingsFile.ui, theme } }); return theme;
+    const value = UI_THEMES.find((one) => one === theme);
+    if (value === undefined) throw new Error("theme must be light, dark or system.");
+    commitSettings({ ...settingsFile, ui: { ...settingsFile.ui, theme: value } }); return value;
 }
 /** v0.8.19.0 (a switch at the top of Settings, simple by default): how Settings is shown (ui.settingsMode). */
 export type UiSettingsMode = "simple" | "detailed";

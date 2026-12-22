@@ -5,7 +5,7 @@
 // is started through Akane Chat (/api/admin/services, as the migration's D4C) and opened in a new tab from here.
 // T135: the row is its taste's pull-down (Akane Chat keeps it: /api/ui/llm-activity-taste; AI Model Activity asks it when it is shown),
 // then "In the chat [switch] Separate tab" (the switch on: a separate tab; it replaced the pull-down of where), then [Start].
-import { focusOpened, keepTab } from "../open-once.js"; // v0.8.19.125
+import { focusOpened, keepTab, openedTab } from "../open-once.js"; // v0.8.19.125
 /** v0.8.19.157 (the hourglass while a server starts, everywhere): the tab shows it until AI Model Activity is there. */
 function waitInTab(tab, text) {
     try { tab?.document.write(`<!doctype html><title>AI Model Activity</title><link rel="stylesheet" href="/ui-theme.css"><link rel="stylesheet" href="/settings/style.css"><body class="placeholder-tab"><div class="popup-waiting" role="status"><div class="popup-waiting-card"><span class="popup-waiting-glass" aria-hidden="true">⏳</span><span>${text.replace(/[<>&]/gu, "")}</span></div></div></body>`); } catch { /* the tab may already be elsewhere */ }
@@ -41,25 +41,38 @@ export function installLlmActivity({ t, request, backToChat }) {
     // T135: the taste Akane Chat keeps is shown (the pull-down is disabled until it answers: nothing else is known); a choice is kept there
     taste.disabled = true;
     void request("/api/ui/llm-activity-taste").then((saved) => { taste.value = saved.taste; taste.disabled = false; }).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
+    // T239: the taste's saving, which [Start] waits for (AI Model Activity, loaded at [Start], shows the taste just chosen)
+    let saving = Promise.resolve();
     taste.addEventListener("change", () => {
-        void request("/api/ui/llm-activity-taste", { method: "PUT", body: JSON.stringify({ taste: taste.value }) }).then(() => report("")).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
+        saving = request("/api/ui/llm-activity-taste", { method: "PUT", body: JSON.stringify({ taste: taste.value }) }).then(() => report("")).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
     });
-    /** v0.8.19.125: LLM Activity already open in a tab from here comes to the front. */
-    async function openTabOnce() { if (!focusOpened("llmActivity")) await openInTab(); }
-    async function openInTab() {
-        const tab = window.open("", "_blank");
-        keepTab("llmActivity", tab);
-        waitInTab(tab, t("tools.waiting")); // v0.8.19.157
+    /**
+     * v0.8.19.125: LLM Activity already open in a tab from here comes to the front. T239: and is loaded again (a window on another
+     * display stays visible, so it did not ask its taste again: the taste chosen meanwhile was shown only after a reload).
+     */
+    async function openTabOnce() { await openInTab(openedTab("llmActivity")); }
+    /** AI Model Activity started through Akane Chat; its status once it runs, or the last one answered (not running: not in time). */
+    async function startActivity() {
+        let status = await request("/api/admin/services/llmActivity/start", { method: "POST", body: "{}" });
+        if (status.started || status.alreadyStarting) report(t("tools.starting", { name: "AI Model Activity" }));
+        for (let i = 0; !status.running && i < 120; i += 1) { await new Promise((resolve) => setTimeout(resolve, 1000)); status = (await request("/api/admin/services")).services.find((item) => item.id === "llmActivity") ?? status; }
+        return status;
+    }
+    /** AI Model Activity in `opened` (its tab already open: to the front, then loaded again), or in a new tab. */
+    async function openInTab(opened) {
+        const tab = opened ?? window.open("", "_blank");
+        if (opened) focusOpened("llmActivity");
+        else { keepTab("llmActivity", tab); waitInTab(tab, t("tools.waiting")); } // v0.8.19.157
+        const drop = () => { if (!opened) tab?.close(); }; // a tab open before stays
         button.disabled = true;
         try {
-            let status = await request("/api/admin/services/llmActivity/start", { method: "POST", body: "{}" });
-            if (status.started || status.alreadyStarting) report(t("tools.starting", { name: "AI Model Activity" }));
-            for (let i = 0; !status.running && i < 120; i += 1) { await new Promise((resolve) => setTimeout(resolve, 1000)); status = (await request("/api/admin/services")).services.find((item) => item.id === "llmActivity") ?? status; }
-            if (!status.running || !status.url) { tab?.close(); report(t("tools.timeout", { name: "AI Model Activity" }), true); return; }
+            await saving;
+            const status = await startActivity();
+            if (!status.running || !status.url) { drop(); report(t("tools.timeout", { name: "AI Model Activity" }), true); return; }
             if (tab) tab.location.href = status.url; else window.open(status.url, "_blank");
             button.classList.add("running"); // v0.8.19.138
             report("");
-        } catch (error) { tab?.close(); report(t("tools.failed", { name: "AI Model Activity", message: error.message }), true); }
+        } catch (error) { drop(); report(t("tools.failed", { name: "AI Model Activity", message: error.message }), true); }
         finally { button.disabled = false; }
     }
     /**
@@ -85,8 +98,8 @@ export function installLlmActivity({ t, request, backToChat }) {
     button.addEventListener("click", () => {
         const chat = chatPage();
         if (place() === "inline" && chat) {
-            chat.postMessage({ type: "yaori-settings-open-llm-activity" }, "*");
-            backToChat();
+            // T239: once the taste is saved (the chat page loads AI Model Activity again)
+            void saving.then(() => { chat.postMessage({ type: "yaori-settings-open-llm-activity" }, "*"); backToChat(); });
             return;
         }
         void openTabOnce();

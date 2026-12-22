@@ -75,18 +75,23 @@ export function sourceApiKeyStatus(sourceDir: string): Record<string, boolean> {
 /** Replace (or with an empty value, remove) one NAME="value" line of an existing .env text; all other lines are kept. */
 function withEnvKey(text: string, envName: string, value: string): string {
     const newline = text.includes("\r\n") ? "\r\n" : "\n";
-    const pattern = new RegExp(`^\\s*${envName}\\s*=`, "u");
     const line = `${envName}="${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-    const next: string[] = [];
-    let replaced = false;
-    for (const current of text ? text.split(/\r?\n/u) : []) {
-        if (!pattern.test(current)) { next.push(current); continue; }
-        if (!replaced && value) next.push(line);
-        replaced = true;
-    }
-    if (!replaced && value) { if (next.length && next.at(-1) !== "") next.push(""); next.push(line); }
+    const next = linesWithKey(text ? text.split(/\r?\n/u) : [], new RegExp(`^\\s*${envName}\\s*=`, "u"), value ? line : null);
     while (next.length > 1 && next.at(-1) === "" && next.at(-2) === "") next.pop();
     return next.join(newline).replace(new RegExp(`(?:${newline})*$`, "u"), "") + newline;
+}
+/** v0.9.24 (T54, R24: withEnvKey in parts): the lines with the key's first line replaced by <line> (null: removed), its other
+ *  lines removed, and <line> added after a blank line when the key had none. */
+function linesWithKey(lines: string[], pattern: RegExp, line: string | null): string[] {
+    const next: string[] = [];
+    let replaced = false;
+    for (const current of lines) {
+        if (!pattern.test(current)) { next.push(current); continue; }
+        if (!replaced && line !== null) next.push(line);
+        replaced = true;
+    }
+    if (!replaced && line !== null) { if (next.length && next.at(-1) !== "") next.push(""); next.push(line); }
+    return next;
 }
 
 /**

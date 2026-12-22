@@ -189,7 +189,7 @@
     },
     "includeLocal": "Cadangkan juga model AI lokal",
     "includeLocalHint": "Secara bawaan tidak disertakan, karena ukurannya besar (sering puluhan GB) dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Pengaturannya tetap dicadangkan. Jika tidak disertakan, atur ulang server lokal setelah pemulihan.",
-    "includeLocalWarning": "Berkas yang diunduh saat pengaturan server lokal (model gambar, program stable-diffusion.cpp, lingkungan Python dan model BGE-M3) juga akan disalin ke cadangan.\n\nBerkas ini besar, dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Jangan salin atau berikan cadangan ini kepada orang lain.\n\nTekan [OK] untuk menyertakannya."
+    "includeLocalWarning": "Berkas yang diunduh saat pengaturan server lokal (program dan model LLM lokal, Embedding lokal, dan model gambar lokal) juga akan disalin ke cadangan.\n\nBerkas ini besar, dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Jangan salin atau berikan cadangan ini kepada orang lain.\n\nTekan [OK] untuk menyertakannya."
   },
   "lanAccess": {
     "title": "Gunakan dari perangkat lain di LAN",
@@ -253,6 +253,8 @@
     "uiLanguage": "Bahasa UI",
     "lightMode": "Mode terang",
     "darkMode": "Mode gelap",
+    "systemMode": "Ikuti sistem",
+    "themeChoice": "Kecerahan layar",
     "migrationHeader": "Pindah dari SillyTavern / RisuAI",
     "migrate": "Pilih kunci API dan Karakter untuk dipindahkan"
   },

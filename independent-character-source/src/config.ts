@@ -378,13 +378,18 @@ function validatedMenopause(input: unknown, femaleStage: string | undefined): No
         throw new Error("Menopausal symptoms can only be configured in the reproductive or post_menopause stage.");
     }
     const value = input as Record<string, unknown>;
+    const { startedOn, endsOn } = menopauseDates(value);
+    if (value.enabled !== undefined && typeof value.enabled !== "boolean") throw new Error("reproductive.menopause.enabled must be boolean.");
+    return { enabled: value.enabled !== false, startedOn, endsOn };
+}
+/** T54 (R24, from validatedMenopause): its start and end, each a valid YYYY-MM-DD date and the end not before the start. */
+function menopauseDates(value: Record<string, unknown>): { startedOn: string; endsOn: string } {
     const startedOn = String(value.startedOn ?? "").trim();
     const endsOn = String(value.endsOn ?? "").trim();
     if (!validDate(startedOn)) throw new Error("Menopause start date must be a valid YYYY-MM-DD date.");
     if (!validDate(endsOn)) throw new Error("Menopause end date must be a valid YYYY-MM-DD date.");
     if (endsOn < startedOn) throw new Error("Menopause end date must not be before its start date.");
-    if (value.enabled !== undefined && typeof value.enabled !== "boolean") throw new Error("reproductive.menopause.enabled must be boolean.");
-    return { enabled: value.enabled !== false, startedOn, endsOn };
+    return { startedOn, endsOn };
 }
 
 /**
@@ -1777,6 +1782,12 @@ export function rememberCharacterProducerName(characterId: string, producerId: s
     return true;
 }
 
+/** T49: whether the Character makes and drops voices of its own inner meeting itself (its card's cognition.makeOwnVoices; absent: no). */
+export function makesOwnVoices(cognition: { makeOwnVoices?: boolean } | undefined): boolean { return cognition?.makeOwnVoices === true; }
+/** T244 (A26-01): the card's own voices are not changed: it no longer makes its own voices (switched off while it was answering). */
+export class OwnVoicesSwitchedOff extends Error {
+    constructor() { super("it no longer makes voices of its own (switched off while it was answering)"); this.name = "OwnVoicesSwitchedOff"; }
+}
 /**
  * v0.9.2 (T49, R01: the Character makes the voices of its own inner meeting): the voices it made itself (deliberation.ts newVoiceEntry,
  * "custom" ones with by: "character") are added to the end of its own card's cognition.consultModels, kept with the others (the
@@ -1789,6 +1800,8 @@ export function rememberCharacterProducerName(characterId: string, producerId: s
 export function changeOwnConsultVoices(characterId: string, add: readonly ConsultEntry[], drop: ReadonlyArray<{ model: string; way: string }>): { added: boolean[]; dropped: boolean[] } {
     const existing = characterConfigs.find((item) => item.id === characterId);
     if (!existing) throw new Error(`Character ${characterId} does not exist.`);
+    // T244 (A26-01): read where the card is written, from its settings now; a reply begun before the switch was saved off changes nothing.
+    if (!makesOwnVoices(existing.cognition)) throw new OwnVoicesSwitchedOff();
     let character = existing;
     const withVoices = (voices: ConsultEntry[]): CharacterConfig => validateCharacter({ ...character, cognition: { ...character.cognition, consultModels: voices } });
     const voicesNow = (): ConsultEntry[] => character.cognition?.consultModels ?? []; // absent: it consults nobody (yet, or none left)

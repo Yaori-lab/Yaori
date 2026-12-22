@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori 本機伺服器",
   "dialogTitle": "新增本機 AI 模型",
-  "intro": "請分別為發話、Embedding、圖片選擇要在這台 PC 上準備，還是使用其他 PC（本機伺服器）上的。要在這台 PC 上準備的，按「安裝」來安裝（缺少的東西（Ollama、Python、Docker）也會一併安裝）。",
+  "intro": "請分別為發話、Embedding、圖片選擇要在這台 PC 上準備，還是使用其他 PC（本機伺服器）上的。要在這台 PC 上準備的，按「安裝」來安裝（缺少的東西（llama.cpp、Ollama、Python、Docker）也會一併安裝）。",
   "versionLabel": "v{version}",
   "foundLabel": "這台 PC",
   "detecting": "正在檢查這台 PC...",
@@ -411,7 +411,7 @@
   "balancerPending": "負載平衡器：選擇發話 AI 的模型後，會自動決定是否使用。",
   "balancerOn": "負載平衡器：使用（GPU {list}。把發話 AI 與 Qwen3-Embedding 的請求分配給空閒的 GPU）",
   "balancerOffOne": "負載平衡器：不使用（使用的 GPU 只有 1 個）",
-  "balancerOffLarge": "負載平衡器：不使用（所選的模型放不進 1 個 GPU。Ollama 會跨多個 GPU 執行）",
+  "balancerOffLarge": "負載平衡器：不使用（所選的模型放不進 1 個 GPU。隨附的模型由 llama-server、其他候選由 Ollama 跨多個 GPU 執行）",
   "sparseColbert": "Dense ＋ Sparse ＋ ColBERT（不支援）",
   "sparseColbertNote": "BGE-M3 一次計算就能產生 Dense、Sparse、ColBERT（multi-vector）3 種。Yaori 的搜尋使用 Dense 與 Sparse，不取得 ColBERT。",
   "sparseUse": "從 BGE-M3 使用的項目",

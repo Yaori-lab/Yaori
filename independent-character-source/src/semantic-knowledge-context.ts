@@ -2,7 +2,7 @@ import { sourcePageKind } from "./research-page-kind.ts";
 import { estimateInputTokens } from "./cognition-context.ts";
 import type { KnowledgeSourceRecord } from "./semantic-knowledge-db.ts";
 import type { SemanticKnowledgeRecallClaim, SemanticKnowledgeRecallResult } from "./semantic-knowledge-recall.ts";
-import { promptTrustBoundaryForSource, externalMaterial } from "./prompt-trust.ts";
+import { promptTrustBoundaryForSource, externalMaterial, promptText } from "./prompt-trust.ts";
 import { sourceMetadata } from "./source-metadata.ts";
 
 function statusMeaning(status: SemanticKnowledgeRecallClaim["status"]): string {
@@ -120,6 +120,52 @@ export function formatSemanticRecallClaim(claim: SemanticKnowledgeRecallClaim): 
     ].join("\n");
 }
 
+/**
+ * 0.9.28.4 (T232, A214-01): the Claims that reached a prompt by one of their `records` (by ID: the same Claim read by the
+ * recall and read for the research references, whose interpretation may be of another chat's context): a record reached it when
+ * its whole text as Unified Recall and the research references give it (formatSemanticRecallClaim, as prompt text) is there.
+ * Another Claim quoting its text, or its beginning, is not it.
+ * 0.9.35.8 (T247, the GPT audit of 0.9.28.4: A284-01): Claims of other IDs can be given as the same text (the same title, text, status
+ * and time, their sources apart only past what is shown): one such record given is one of them, not all. Each time a record's text is
+ * in one of `shownTexts` (the layers as fitted: Unified Recall, Active Context) it is given to one Claim that has a record of that text,
+ * and a Claim is shown when it got one: as many Claims as can each have a time of their own (a matching: a Claim read first is given
+ * one first, and gives it up to another only when it can take another time of its own). The count is over all `records`, asked or
+ * not: which of the same texts was meant cannot be told, so none is counted twice.
+ * Made once for a reply (R16): each result keeps the IDs of its own in it.
+ */
+export function shownClaims(records: readonly SemanticKnowledgeRecallClaim[], shownTexts: readonly string[]): ReadonlySet<string> {
+    const textsOf = new Map<string, Set<string>>();
+    for (const claim of records) {
+        const text = promptText(formatSemanticRecallClaim(claim));
+        const texts = textsOf.get(claim.claimId);
+        if (texts) texts.add(text); else textsOf.set(claim.claimId, new Set([text]));
+    }
+    const given = new Map<string, { times: number; to: string[] }>();
+    for (const texts of textsOf.values()) for (const text of texts) {
+        if (!given.has(text)) given.set(text, { times: shownTexts.reduce((sum, shownText) => sum + timesIn(shownText, text), 0), to: [] });
+    }
+    for (const id of textsOf.keys()) takeTime(id, textsOf, given, new Set());
+    return new Set([...given.values()].flatMap((time) => time.to));
+}
+/** T247: gives Claim `id` a time of one of its texts: a free one, or one a Claim holding it can give up for another of its own. */
+function takeTime(id: string, textsOf: ReadonlyMap<string, ReadonlySet<string>>, given: ReadonlyMap<string, { times: number; to: string[] }>, tried: Set<string>): boolean {
+    for (const text of textsOf.get(id)!) {
+        if (tried.has(text)) continue;
+        tried.add(text);
+        const time = given.get(text)!;
+        if (time.to.length < time.times) { time.to.push(id); return true; }
+        const at = time.to.findIndex((holder) => takeTime(holder, textsOf, given, tried));
+        if (at >= 0) { time.to[at] = id; return true; }
+    }
+    return false;
+}
+/** T247: how many times `text` is in `shownText`, without overlapping. */
+function timesIn(shownText: string, text: string): number {
+    let times = 0;
+    for (let at = shownText.indexOf(text); text && at >= 0; at = shownText.indexOf(text, at + text.length)) times++;
+    return times;
+}
+
 export function emptySemanticRecallResult(candidateCount = 0): SemanticKnowledgeRecallResult {
     return { content: null, candidateCount, recalledClaimCount: 0, estimatedTokens: 0, claims: [] };
 }
@@ -180,16 +226,20 @@ export function semanticRecallCue(result: SemanticKnowledgeRecallResult | null |
     return lines.length ? lines.join("\n").slice(0, 1200) : null;
 }
 
+/** 0.9.28.4 (T54, R24: from semanticArchiveFooter): an archived URL that may be given: http(s), without a user or password, at most 4,096 characters, no spaces or control characters. */
+function archiveUrlUsable(url: string): boolean {
+    if (url.length > 4096 || /[\u0000-\u0020\u007f]/u.test(url)) return false;
+    try { const parsed = new URL(url); return ["http:", "https:"].includes(parsed.protocol) && !parsed.username && !parsed.password; }
+    catch { return false; }
+}
+
 /** Deterministic appendix for the exact fitted snapshot, not a claim that every source was used. */
 export function semanticArchiveFooter(result: SemanticKnowledgeRecallResult | null | undefined, speech: string): string {
     const seen = new Set<string>();
     const lines: string[] = [];
     for (const claim of result?.claims ?? []) for (const source of claim.sources) {
         for (const url of source.archivedUrls ?? []) {
-            if (seen.has(url) || speech.includes(url) || lines.length >= 8) continue;
-            if (url.length > 4096 || /[\u0000-\u0020\u007f]/u.test(url)) continue;
-            try { const parsed = new URL(url); if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) continue; }
-            catch { continue; }
+            if (seen.has(url) || speech.includes(url) || lines.length >= 8 || !archiveUrlUsable(url)) continue;
             seen.add(url);
             lines.push(`${oneLine(source.title, 180) ?? "Source"}: ${url}`);
         }

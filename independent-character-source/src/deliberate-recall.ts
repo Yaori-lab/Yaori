@@ -17,6 +17,7 @@ import { storedSpeakerName } from "./storage.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import type { StoredMessage } from "./types.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
+import type { SemanticKnowledgeRecallClaim } from "./semantic-knowledge-recall.ts";
 import type { KnownPartner, KnownSituations } from "./gestalt-db.ts";
 import { expectationLine } from "./expectation.ts";
 
@@ -53,6 +54,10 @@ export type RecallCueFound = { messageId: string; timestamp: string; rank: numbe
 export type DeliberateRecallCueResult = { cue: string; longMemoryIds: string[]; completeMemory: boolean; how?: "words" | "meaning"; when?: string; found?: RecallCueFound[];
     /** v0.8.19.106 (S104-02): of longMemoryIds, those in the prompt after the input budget (unset: not looked at, as all). */
     shownMemoryIds?: string[];
+    /** 0.9.18 (T217, G3): the Claims of its research memory the cue brought back (only when there are some). */
+    knowledgeClaimIds?: string[];
+    /** 0.9.18 (T217): of knowledgeClaimIds, those in the prompt after the input budget (unset: not looked at, as all). */
+    shownClaimIds?: string[];
     /** v0.8.19.42: in order of time (the oldest first for "first"); only when the Character asked for it. */
     which?: "first" | "last";
     /** v0.8.19.42: a word looked for because a cue gave it as another word for what it wanted (the cue). */
@@ -262,9 +267,12 @@ function foundByWords(result: DeliberateRecallCueResult, cue: string, order: str
 }
 
 /** What came back from Long-term Memory for one cue (v0.8.19.106, S104-02: what the input budget left out is said so). */
+// 0.9.18 (T217, G3): and from its research memory (what it learned): the same answer.
 function recalledAnswer(result: DeliberateRecallCueResult, order: string): string {
-    if (result.longMemoryIds.length > 0 && result.shownMemoryIds?.length === 0) return `something came back${order}, but it did not fit in this prompt, so you do not see it now: do not make it up`;
-    if (result.longMemoryIds.length > 0) return `something came back${order}; it is first among your recalled memories`;
+    const found = result.longMemoryIds.length + (result.knowledgeClaimIds?.length ?? 0);
+    const shown = (result.shownMemoryIds ?? result.longMemoryIds).length + ((result.shownClaimIds ?? result.knowledgeClaimIds)?.length ?? 0);
+    if (found > 0 && shown === 0) return `something came back${order}, but it did not fit in this prompt, so you do not see it now: do not make it up`;
+    if (found > 0) return `something came back${order}; it is first among your recalled memories`;
     return result.completeMemory ? "nothing in your long-term memory; its words were looked for in your complete memory (the conversations below)" : "nothing came back";
 }
 
@@ -289,24 +297,26 @@ export type DeliberateRecallInput = {
     completeMemory: boolean;
     /** v0.8.19.42: `order` when the Character asked for the first or the last time (the cue's other words with it). */
     search: ((cue: string, order?: { which: "first" | "last"; words: string[] }) => Promise<LongTermMemorySearchResult[]>) | null;
+    /** 0.9.18 (T217, G3): its research memory searched with a cue (null: research memory is off). */
+    searchKnowledge?: ((cue: string) => Promise<SemanticKnowledgeRecallClaim[]>) | null;
     call?: DeliberateRecallCall;
     signal?: AbortSignal;
     log?: (line: string) => void;
 };
-type DeliberateRecallOutcome = { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[] };
+type DeliberateRecallOutcome = { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[]; claims: SemanticKnowledgeRecallClaim[] };
 
 export async function runDeliberateRecall(input: DeliberateRecallInput): Promise<DeliberateRecallOutcome> {
     const log = input.log ?? ((line: string) => console.log(line));
-    const none = { results: [], memories: [] };
+    const none = { results: [], memories: [], claims: [] };
     if (!input.history.length || input.signal?.aborted) return none;
     const cues = await decidedCues(input, log);
     if (!cues) return none;
     if (!cues.length) { log(`[DeliberateRecall] ${input.name}: nothing to remember`); return none; }
-    const { results, memories } = await searchedCues(input, cues);
+    const { results, memories, claims } = await searchedCues(input, cues);
     // v0.8.19.42: each other word a cue gave is looked for as words in Complete Memory (chat.ts recallCueHits), with the cue's when and which
     if (input.completeMemory) results.push(...otherWordResults(cues, results));
     log(recallLogLine(input, results)); // v0.8.19.42: how, which, other words
-    return { results, memories };
+    return { results, memories, claims };
 }
 
 /** The Character's decision: what it wants to remember. Null when the decision failed or was refused (logged; the speech goes on). */
@@ -326,21 +336,29 @@ function decisionPrompt(input: DeliberateRecallInput): { system: string; user: s
     return deliberateRecallPrompt({ ...input, partner: input.partner ? input.partner() : null });
 }
 
-/** Each cue looked for in Long-term Memory (not one given by its words), with the memories found, each once. */
+/**
+ * Each cue looked for in Long-term Memory (not one given by its words), with the memories found, each once. 0.9.18 (T217, G3): and
+ * in its research memory (what its own research learned), with the Claims found, each once.
+ */
 async function searchedCues(input: DeliberateRecallInput, cues: readonly RecallRequest[]): Promise<DeliberateRecallOutcome> {
-    const results: DeliberateRecallCueResult[] = [], memories: LongTermMemorySearchResult[] = [], seen = new Set<string>();
+    const results: DeliberateRecallCueResult[] = [], memories = new Map<string, LongTermMemorySearchResult>(), claims = new Map<string, SemanticKnowledgeRecallClaim>();
     for (const cue of cues) {
-        // v0.8.19.33: a cue by its words is not looked for in Long-term Memory (Complete Memory looks for it: recallCueHits)
-        const order = cue.which ? { which: cue.which, words: [...(cue.how === "meaning" ? [] : [cue.text]), ...(cue.words ?? [])] } : null; // v0.8.19.42
-        const found = cue.how !== "words" && input.search ? await (order ? input.search(cue.text, order) : input.search(cue.text)) : [];
-        const ids: string[] = [];
-        for (const memory of found) {
-            ids.push(memory.id);
-            if (!seen.has(memory.id)) { seen.add(memory.id); memories.push(memory); }
-        }
-        results.push(cueResult(cue, ids, input.completeMemory));
+        const { found, learned } = await cueSearched(input, cue);
+        for (const memory of found) if (!memories.has(memory.id)) memories.set(memory.id, memory);
+        for (const claim of learned) if (!claims.has(claim.claimId)) claims.set(claim.claimId, claim);
+        const result = cueResult(cue, found.map((memory) => memory.id), input.completeMemory);
+        results.push(learned.length ? { ...result, knowledgeClaimIds: learned.map((claim) => claim.claimId) } : result);
     }
-    return { results, memories };
+    return { results, memories: [...memories.values()], claims: [...claims.values()] };
+}
+
+/** 0.9.18 (from searchedCues, R24): what one cue brings back from Long-term Memory and from its research memory. */
+async function cueSearched(input: DeliberateRecallInput, cue: RecallRequest): Promise<{ found: LongTermMemorySearchResult[]; learned: SemanticKnowledgeRecallClaim[] }> {
+    // v0.8.19.33: a cue by its words is not looked for in Long-term Memory (Complete Memory looks for it: recallCueHits)
+    if (cue.how === "words") return { found: [], learned: [] };
+    const order = cue.which ? { which: cue.which, words: [...(cue.how === "meaning" ? [] : [cue.text]), ...(cue.words ?? [])] } : null; // v0.8.19.42
+    const found = input.search ? await (order ? input.search(cue.text, order) : input.search(cue.text)) : [];
+    return { found, learned: input.searchKnowledge ? await input.searchKnowledge(cue.text) : [] };
 }
 
 /** A cue's result as the note and the trace read it. */
@@ -362,5 +380,5 @@ function otherWordResults(cues: readonly RecallRequest[], results: readonly Deli
 }
 
 function recallLogLine(input: DeliberateRecallInput, results: readonly DeliberateRecallCueResult[]): string {
-    return `[DeliberateRecall] ${input.name}: ${results.map((result) => `"${promptField(result.cue, 80)}"${result.how ? ` [${result.how}${result.which ? `, ${result.which}` : ""}${result.otherWordOf ? `, for "${promptField(result.otherWordOf, 40)}"` : ""}]` : result.which ? ` [${result.which}]` : ""} -> long-term ${result.longMemoryIds.length ? result.longMemoryIds.join(",") : "none"}`).join("; ")}${input.completeMemory ? " (complete memory: searched by these words)" : ""}`;
+    return `[DeliberateRecall] ${input.name}: ${results.map((result) => `"${promptField(result.cue, 80)}"${result.how ? ` [${result.how}${result.which ? `, ${result.which}` : ""}${result.otherWordOf ? `, for "${promptField(result.otherWordOf, 40)}"` : ""}]` : result.which ? ` [${result.which}]` : ""} -> long-term ${result.longMemoryIds.length ? result.longMemoryIds.join(",") : "none"}${result.knowledgeClaimIds ? `, research ${result.knowledgeClaimIds.join(",")}` : ""}`).join("; ")}${input.completeMemory ? " (complete memory: searched by these words)" : ""}`;
 }

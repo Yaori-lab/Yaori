@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori ローカルサーバ",
   "dialogTitle": "ローカルAIモデルの追加",
-  "intro": "発話・Embedding・画像のそれぞれで、この PC に用意するか、ほかの PC（ローカルサーバ）のものを使うかを選んでください。この PC に用意するものは「セットアップ」で入れます（足りないもの（Ollama・Python・Docker）も入れます）。",
+  "intro": "発話・Embedding・画像のそれぞれで、この PC に用意するか、ほかの PC（ローカルサーバ）のものを使うかを選んでください。この PC に用意するものは「セットアップ」で入れます（足りないもの（llama.cpp・Ollama・Python・Docker）も入れます）。",
   "versionLabel": "v{version}",
   "foundLabel": "この PC",
   "detecting": "この PC を調べています...",
@@ -411,7 +411,7 @@
   "balancerPending": "ロードバランサ：発話 AI のモデルを選ぶと、使うかどうかが自動で決まります。",
   "balancerOn": "ロードバランサ：使います（GPU {list}。発話 AI と Qwen3-Embedding の要求を、空いている GPU に振り分けます）",
   "balancerOffOne": "ロードバランサ：使いません（使う GPU が 1 つのため）",
-  "balancerOffLarge": "ロードバランサ：使いません（選んだモデルが 1 つの GPU に入りきらないため。Ollama が複数の GPU にまたがって動かします）",
+  "balancerOffLarge": "ロードバランサ：使いません（選んだモデルが 1 つの GPU に入りきらないため。同梱のモデルは llama-server が、ほかの候補は Ollama が、複数の GPU にまたがって動かします）",
   "sparseColbert": "Dense ＋ Sparse ＋ ColBERT（未対応）",
   "sparseColbertNote": "BGE-M3 は 1 回の計算で Dense・Sparse・ColBERT（multi-vector）の 3 つを出せます。Yaori の検索が使うのは Dense と Sparse で、ColBERT は取得しません。",
   "sparseUse": "BGE-M3 から使うもの",

@@ -15,6 +15,10 @@ const { fetchJson, downloadFile, zipExtractor, findFile, formatBytes, progressLo
 const REPO = 'ggml-org/llama.cpp';
 const RELEASES_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
 const RELEASES_PAGE = 'https://github.com/' + REPO + '/releases';
+/** T73 (R13: four setups showed llama.cpp's license, each its own copy): its terms and where they are, in one place. */
+const LICENSE = Object.freeze({ terms: 'MIT License', url: 'https://github.com/' + REPO + '/blob/master/LICENSE' });
+/** llama.cpp's entry of the licenses a setup shows before it installs anything, for what its program `does` there. */
+function licenseOf(does) { return { name: 'llama.cpp (its ' + does + ')', terms: LICENSE.terms, url: LICENSE.url }; }
 /** The program's file name on each OS (T157: llama-server too, which runs Krea 2's content filter on the CPU). */
 const programFile = (program, platform) => program + (platform === 'win32' ? '.exe' : '');
 const BUILDS = Object.freeze({ 'win32-x64': 'win-cpu-x64', 'win32-arm64': 'win-cpu-arm64', 'linux-x64': 'ubuntu-x64', 'linux-arm64': 'ubuntu-arm64', 'darwin-arm64': 'macos-arm64', 'darwin-x64': 'macos-x64' });
@@ -85,4 +89,4 @@ async function unpackedProgram(found, asset, target, { wanted, name, platform, f
     return program;
 }
 
-module.exports = { REPO, RELEASES_API, RELEASES_PAGE, programFile, BUILDS, GPU_BUILDS, latestRelease, chooseAsset, unpackStep, installLlamaCppProgram };
+module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, programFile, BUILDS, GPU_BUILDS, latestRelease, chooseAsset, unpackStep, installLlamaCppProgram };

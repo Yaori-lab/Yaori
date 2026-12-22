@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori लोकल सर्वर",
   "dialogTitle": "लोकल AI मॉडल जोड़ें",
-  "intro": "बोलने वाले AI, Embedding और चित्र, हर एक के लिए चुनें कि वह इसी PC पर चले या किसी दूसरे PC (लोकल सर्वर) वाला इस्तेमाल हो। इस PC पर चलने वाली चीज़ें \"सेट अप करें\" से इंस्टॉल होती हैं (कमी वाली चीज़ें भी: Ollama, Python, Docker)।",
+  "intro": "बोलने वाले AI, Embedding और चित्र, हर एक के लिए चुनें कि वह इसी PC पर चले या किसी दूसरे PC (लोकल सर्वर) वाला इस्तेमाल हो। इस PC पर चलने वाली चीज़ें \"सेट अप करें\" से इंस्टॉल होती हैं (कमी वाली चीज़ें भी: llama.cpp, Ollama, Python, Docker)।",
   "versionLabel": "v{version}",
   "foundLabel": "यह PC",
   "detecting": "इस PC की जाँच हो रही है...",
@@ -411,7 +411,7 @@
   "balancerPending": "लोड बैलेंसर: बोलने वाले AI का मॉडल चुनने पर अपने आप तय होता है कि इस्तेमाल होगा या नहीं।",
   "balancerOn": "लोड बैलेंसर: इस्तेमाल होगा (GPU {list}; बोलने वाले AI और Qwen3-Embedding के अनुरोध ख़ाली GPU पर भेजे जाते हैं)",
   "balancerOffOne": "लोड बैलेंसर: इस्तेमाल नहीं होगा (इस्तेमाल होने वाला GPU एक ही है)",
-  "balancerOffLarge": "लोड बैलेंसर: इस्तेमाल नहीं होगा (चुना गया मॉडल एक GPU में नहीं समाता; Ollama उसे कई GPU पर फैलाकर चलाता है)",
+  "balancerOffLarge": "लोड बैलेंसर: इस्तेमाल नहीं होगा (चुना गया मॉडल एक GPU में नहीं समाता; साथ आने वाले मॉडल को llama-server, और दूसरे उम्मीदवार को Ollama, कई GPU पर फैलाकर चलाता है)",
   "sparseColbert": "Dense + Sparse + ColBERT (समर्थित नहीं)",
   "sparseColbertNote": "BGE-M3 एक ही गणना में Dense, Sparse और ColBERT (multi-vector) तीनों दे सकता है। Yaori की खोज Dense और Sparse इस्तेमाल करती है; ColBERT नहीं लिया जाता।",
   "sparseUse": "BGE-M3 से क्या इस्तेमाल हो",

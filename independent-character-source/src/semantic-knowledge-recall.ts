@@ -190,6 +190,12 @@ export type SemanticRecallSearchInput = {
     /** v0.8.15.139: query vectors kept from before (used, not asked for again), and whether to return the ones used. */
     knownQueryVectors?: readonly StoredQueryVector[];
     returnQueryVectors?: boolean;
+    /**
+     * 0.9.18 (T217, G1): the Claims asked for by their IDs (those its own research just added), in that order, instead of a search
+     * (no query, no Embedding call). Each is given as a recalled Claim is (status, basis, sources, interpretation); one withdrawn or
+     * gone is not. They are fitted into maxTokens as whole Claims; their number is not limited.
+     */
+    claimIds?: readonly string[];
 };
 
 /** The two queries of a search: split (current question and background) or legacy (one query, as the current one). */
@@ -427,28 +433,43 @@ function matchingInterpretation(db: SemanticKnowledgeDatabase, entry: RecallCand
 /** A candidate as a recalled claim, or null when it is withdrawn, matched by neither query, or not eligible. */
 function recalledClaim(db: SemanticKnowledgeDatabase, entry: RecallCandidate, fused: { current: FusedClaims; context: FusedClaims }, queries: RecallQueries,
     expectedProfileHash: string | null, archiveCache: Map<string, string[]>): SemanticKnowledgeRecallClaim | null {
-    const status = entry.claim.status;
-    if (status === "retracted" || status === "superseded") return null;
     const current = fused.current.get(entry.claim.id);
     const context = fused.context.get(entry.claim.id);
     const priority = recallPriority(current, context, queries);
-    if (!priority) return null;
+    return priority ? recallableClaim(db, entry, expectedProfileHash, archiveCache, { score: priority.relevance, currentQueryScore: current?.score ?? 0,
+        contextQueryScore: context?.score ?? 0, rankScore: priority.rankScore, matchBasis: priority.matchBasis }) : null;
+}
+
+/** How a recalled Claim was matched (asked for by its ID: a score of 1 and nothing else). */
+type ClaimRanking = Pick<SemanticKnowledgeRecallClaim, "score" | "currentQueryScore" | "contextQueryScore" | "rankScore" | "matchBasis">;
+
+/**
+ * 0.9.18.1 (T217, R13: the review of 0.9.18, from recalledClaim and askedClaims, which wrote it twice): the one rule of which Claims
+ * may be recalled (none retracted or superseded, and only one its verification makes eligible: verificationSummary) and the one shape
+ * of a recalled Claim (its text and status, `ranking`, its verification, the Character's interpretation and its sources). Null: not
+ * recallable.
+ */
+function recallableClaim(db: SemanticKnowledgeDatabase, entry: RecallCandidate, expectedProfileHash: string | null, archiveCache: Map<string, string[]>,
+    ranking: ClaimRanking): SemanticKnowledgeRecallClaim | null {
+    const status = entry.claim.status;
+    if (status === "retracted" || status === "superseded") return null;
     const verification = db.verificationSummary(entry.claim.id);
     if (!verification.recallEligible) return null;
-    const sources = claimSources(db, entry, verification, archiveCache);
-    return {
-        claimId: entry.claim.id,
-        status,
-        claimText: entry.currentRevision.claimText,
-        score: priority.relevance,
-        currentQueryScore: current?.score ?? 0,
-        contextQueryScore: context?.score ?? 0,
-        rankScore: priority.rankScore,
-        matchBasis: priority.matchBasis,
-        verification,
-        interpretation: matchingInterpretation(db, entry, expectedProfileHash),
-        sources,
-    };
+    return { claimId: entry.claim.id, status, claimText: entry.currentRevision.claimText, ...ranking, verification,
+        interpretation: matchingInterpretation(db, entry, expectedProfileHash), sources: claimSources(db, entry, verification, archiveCache) };
+}
+
+/** 0.9.18 (T217, G1): the Claims asked for by their IDs, in that order, as recalled Claims (one withdrawn, gone or not eligible is left out: recallableClaim). */
+function askedClaims(db: SemanticKnowledgeDatabase, claimIds: readonly string[], expectedProfileHash: string | null): SemanticKnowledgeRecallClaim[] {
+    const archiveCache = new Map<string, string[]>();
+    const asked: SemanticKnowledgeRecallClaim[] = [];
+    for (const claimId of new Set(claimIds)) {
+        const claim = db.claim(claimId);
+        const currentRevision = db.currentRevision(claimId);
+        const recalled = claim && currentRevision ? recallableClaim(db, emptyCandidate(claim, currentRevision), expectedProfileHash, archiveCache, { score: 1 }) : null;
+        if (recalled) asked.push(recalled);
+    }
+    return asked;
 }
 
 /** The recalled claims, best first. */
@@ -509,6 +530,7 @@ export class SemanticKnowledgeRecall {
     async search(input: SemanticRecallSearchInput): Promise<SemanticKnowledgeRecallResult> {
         const maxTokens = Math.max(0, Math.trunc(input.maxTokens));
         if (maxTokens <= 0 || !semanticKnowledgeEligible(input.character)) return emptyResult();
+        if (input.claimIds) return this.claimsById(input, input.claimIds, maxTokens);
         const queries = recallQueries(input);
         if (!queries) return emptyResult();
         const expectedProfileHash = expectedInterpretationProfileHash(input.characterContext);
@@ -536,6 +558,21 @@ export class SemanticKnowledgeRecall {
                 }, maxTokens, maxClaims);
                 const diagnostics = recallDiagnostics(ranked, fitted.decisions, queries);
                 return { ...fitted.result, diagnostics, ...(queryVectors.length ? { queryVectors } : {}) };
+            });
+        } finally {
+            db.close();
+        }
+    }
+
+    /** 0.9.18 (T217, G1): the Claims asked for by their IDs (askedClaims), fitted into maxTokens as whole Claims (no limit on their number). */
+    private async claimsById(input: SemanticRecallSearchInput, claimIds: readonly string[], maxTokens: number): Promise<SemanticKnowledgeRecallResult> {
+        if (!claimIds.length || !existsSync(semanticKnowledgeDbPath(input.character.id, this.rootDir))) return emptyResult();
+        const db = new SemanticKnowledgeDatabase(input.character.id, this.rootDir, { readOnly: true });
+        try {
+            return await db.readSnapshotAsync(async () => {
+                const claims = askedClaims(db, claimIds, expectedInterpretationProfileHash(input.characterContext));
+                return fitSemanticRecallResultWithTrace({ content: null, claims, candidateCount: claims.length, recalledClaimCount: 0, estimatedTokens: 0 },
+                    maxTokens, Math.max(1, claims.length)).result;
             });
         } finally {
             db.close();

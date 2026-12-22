@@ -18,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fetchJson, downloadFile, formatBytes, progressLogger, fileSha256, USER_AGENT } = require('./downloads.js');
+const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
 
 const HF = 'https://huggingface.co';
 /** v0.8.19.116: CivitAI's two addresses (one API and one account behind both). */
@@ -206,7 +207,7 @@ const CATALOG = Object.freeze([
             mmproj: Object.freeze({ repo: 'unsloth/Qwen3-VL-4B-Instruct-GGUF', file: 'mmproj-F16.gguf', saveAs: 'mmproj-Qwen3-VL-4B-Instruct-F16.gguf' }),
             licenses: Object.freeze([
                 Object.freeze({ name: 'Apache License 2.0 (the vision part of Qwen3-VL 4B Instruct; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-VL-4B-Instruct-GGUF', applies: 'mmproj-Qwen3-VL-4B-Instruct-F16.gguf' }),
-                Object.freeze({ name: 'MIT License (llama.cpp, ggml-org: its llama-server runs the filter on the CPU)', url: 'https://github.com/ggml-org/llama.cpp/blob/master/LICENSE', applies: 'llama-server' }),
+                Object.freeze({ name: llamaCpp.LICENSE.terms + ' (llama.cpp, ggml-org: its llama-server runs the filter on the CPU)', url: llamaCpp.LICENSE.url, applies: 'llama-server' }),
             ]),
         }),
         licenses: Object.freeze([

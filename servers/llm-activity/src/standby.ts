@@ -52,39 +52,65 @@ export function startScripts(root: string, platform: NodeJS.Platform = process.p
     ];
 }
 
-/** One start step (a script started); the promise is settled once the standby may end without ending the step with it. */
-export type StartStep = (dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) => Promise<void> | void;
+/** T228: how long a start step is waited for before it counts as not started (its script may still come up; the step is left). */
+export const START_STEP_LIMIT_MS = 60_000;
+/** T228: a start step's result: null, it was started; else why it was not (logged, and the standby takes its address again). */
+export type StepResult = string | null;
+/** One start step (a script started); the promise is settled with its result once the standby may end without ending the step with it. */
+export type StartStep = (dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) => Promise<StepResult>;
 /**
  * Windows: the script in a hidden console (as Akane Chat starts a screen); Linux: under /bin/sh in its own session.
  * T221 (the POWER icon started nothing after everything had stopped): on Windows Node.js ends a child that is not detached
  * together with its parent, and the standby ends at once after its start (main): the short PowerShell step that starts the
  * script is waited for until it has ended (or could not be started), as the Launcher waits for its own (launchHiddenOnWindows);
- * the script it started runs on. Linux: the script runs on in its own session (detached): nothing to wait for.
+ * the script it started runs on. Linux: the script runs on in its own session (detached): it is waited for until it was started.
+ * T228 (a start that failed could not be asked again from the same screen): the result says whether it was started: on Windows,
+ * the PowerShell step ended with 0; on Linux, the process was spawned. Not started: it could not be started, it ended with
+ * another code or a signal, or it did not answer within START_STEP_LIMIT_MS.
  */
-export function launch(dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform, spawnFn: typeof spawn = spawn): Promise<void> {
+export function launch(dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform, spawnFn: typeof spawn = spawn, limitMs = START_STEP_LIMIT_MS): Promise<StepResult> {
     const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
     const command = `Start-Process -FilePath $env:ComSpec -ArgumentList '/d','/s','/c',${quote(script)} -WorkingDirectory ${quote(dir)} -WindowStyle Hidden`;
-    const child = platform === "win32"
+    const windows = platform === "win32";
+    const child = windows
         ? spawnFn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")], { cwd: dir, stdio: "ignore", windowsHide: true, env })
         : spawnFn("/bin/sh", [script], { cwd: dir, stdio: "ignore", detached: true, env });
-    const done = new Promise<void>((resolve) => {
-        child.once("error", (error) => { console.error(`[AI Model Activity standby] ${path.join(dir, script)} could not be started: ${error.message}`); resolve(); });
-        child.once("exit", () => resolve());
+    return new Promise<StepResult>((resolve) => {
+        const timer = setTimeout(() => settle(`it did not answer within ${limitMs / 1000} seconds`), limitMs);
+        const settle = (result: StepResult) => { clearTimeout(timer); resolve(result); };
+        child.once("error", (error) => settle(`it could not be started: ${error.message}`));
+        if (windows) child.once("exit", (code, signal) => settle(stepEnd(code, signal)));
+        else child.once("spawn", () => { child.unref(); settle(null); });
     });
-    if (platform === "win32") return done;
-    child.unref();
-    return Promise.resolve();
+}
+/** T228: a Windows start step's end: 0 is started; another code or a signal is not. */
+function stepEnd(code: number | null, signal: NodeJS.Signals | null): StepResult {
+    if (code === 0) return null;
+    return signal ? `it was ended by ${signal}` : `it ended with ${code}`;
 }
 
 /**
+ * T228: what a start did: the scripts started, those not started with why (a script that is not there among them), and whether
+ * AI Model Activity's own start was started (it takes this address over; when it was not, the standby takes it again).
+ */
+export type StartResult = { started: string[]; failed: Array<{ script: string; reason: string }>; screen: boolean };
+/**
  * v0.8.19.191 (the chat screen did not open after the POWER icon started everything): start-all opens its screen as a start
  * of its own does (the chat, or Settings at the first run; on Windows the starting window until it is up); AI Model
- * Activity (its screen is the one asking) and Heaven's Door open no new tab.
+ * Activity (its screen is the one asking) and Heaven's Door open no new tab. T228: each step's result, logged when not started.
  */
-export async function startEverything(root = ROOT, platform: NodeJS.Platform = process.platform, run: StartStep = launch): Promise<number> {
-    const scripts = startScripts(root, platform).filter((item) => existsSync(path.join(item.dir, item.script)));
-    await Promise.all(scripts.map((item) => run(item.dir, item.script, startEnv(item.dir === root), platform))); // T221: every step done
-    return scripts.length;
+export async function startEverything(root = ROOT, platform: NodeJS.Platform = process.platform, run: StartStep = launch): Promise<StartResult> {
+    const steps = startScripts(root, platform).map((item) => ({ ...item, file: path.join(item.dir, item.script) }));
+    const results = await Promise.all(steps.map((item) => (existsSync(item.file) ? run(item.dir, item.script, startEnv(item.dir === root), platform) : "the script is not there"))); // T221: every step done
+    const result: StartResult = { started: [], failed: [], screen: false };
+    steps.forEach((item, index) => {
+        const reason = results[index];
+        if (typeof reason !== "string") { result.started.push(item.file); return; }
+        console.error(`[AI Model Activity standby] ${item.file} was not started: ${reason}`);
+        result.failed.push({ script: item.file, reason });
+    });
+    result.screen = result.started.includes(steps[1]!.file); // startScripts: the second is AI Model Activity's own
+    return result;
 }
 /** v0.8.19.191: a script's environment: a hidden console; a new tab only for start-all (`opens`). */
 function startEnv(opens: boolean): NodeJS.ProcessEnv {
@@ -178,22 +204,50 @@ export type Closable = Pick<Server, "close" | "closeAllConnections">;
 /**
  * What the standby's start and quit do: its port is freed at once (the screen's polling keeps its connection open, so those are
  * closed too), then it ends; T221: a start ends it only once everything was started (startEverything: its steps done).
+ * T228: when AI Model Activity's own start was not started (or the start failed), the standby takes its address again (reopen),
+ * so that the screen still answers and its POWER icon can ask again.
+ * T243 (0.9.24.2's audit, A242-01: a script started that ended before AI Model Activity listened left nothing to ask again): its own
+ * start started is not enough; the standby ends only once AI Model Activity answers at its address (`ready`: screenAnswers), else it
+ * takes the address again the same way.
  */
-export function standbyActions(server: () => Closable, exit: (code: number) => void, start: () => Promise<unknown> = startEverything): StandbyActions {
+export function standbyActions(server: () => Closable, exit: (code: number) => void, start: () => Promise<StartResult> = startEverything, reopen: () => void = () => exit(1), ready: () => Promise<boolean> = async () => true): StandbyActions {
     const end = (then: () => void) => { server().close(() => then()); server().closeAllConnections(); };
+    const again = (why: string) => { console.error(`[AI Model Activity standby] ${why}: the standby takes its address again (the POWER icon can ask once more).`); reopen(); };
     return {
-        start: () => end(() => { void start().then(() => exit(0), () => exit(1)); }),
+        start: () => end(() => {
+            void start().then(async (result) => {
+                if (!result.screen) { again("AI Model Activity was not started"); return; }
+                if (await ready()) exit(0); else again(`AI Model Activity did not answer at its address within ${READY_LIMIT_MS / 1000} seconds of its start`);
+            }, (error: unknown) => again(`the start failed (${error instanceof Error ? error.message : String(error)})`));
+        }),
         quit: () => end(() => exit(0)),
     };
 }
 
+/** T243 (A242-01): how long AI Model Activity is waited for at its address after its start was started (as the screen waits: T185). */
+export const READY_LIMIT_MS = 90_000;
+/**
+ * T243 (A242-01): whether AI Model Activity itself answers its state at `port` within `limitMs` (asked every `everyMs`; the standby
+ * no longer listens there): a 200 of /api/state is its own (the standby answers 503).
+ */
+export async function screenAnswers(port: number, limitMs = READY_LIMIT_MS, everyMs = 500, fetchFn: typeof fetch = fetch, now: () => number = Date.now): Promise<boolean> {
+    const until = now() + limitMs;
+    for (;;) {
+        const status = await fetchFn(`http://127.0.0.1:${port}/api/state`, { cache: "no-store", signal: AbortSignal.timeout(everyMs * 4) }).then((res) => { void res.body?.cancel(); return res.status; }, () => 0);
+        if (status === 200) return true;
+        if (now() >= until) return false;
+        await new Promise((resolve) => setTimeout(resolve, everyMs));
+    }
+}
+
 function main(): void {
     const { llmActivity, ports } = llmActivitySettings();
-    const server: Server = createStandbyServer(ports.llmActivity, standbyActions(() => server, (code) => process.exit(code)),
+    const host = listenHost(llmActivity.host); // T192: every address while the LAN addresses are served (monitor-files.ts)
+    const server: Server = createStandbyServer(ports.llmActivity, standbyActions(() => server, (code) => process.exit(code), startEverything, () => listen(server, host, ports.llmActivity), () => screenAnswers(ports.llmActivity)),
         standbyStopping(leftSince(process.argv))); // v0.8.19.191: left by stop-all, which goes on with the local servers
     // v0.8.22.17 (R10): started. Akane Chat's settings, read for each page, are said in the log when they cannot be read (stored-file.ts)
     sayStoredDataErrors((message) => console.error(`[AI Model Activity standby] ${message}`));
-    listen(server, listenHost(llmActivity.host), ports.llmActivity); // T192: every address while the LAN addresses are served (monitor-files.ts)
+    listen(server, host, ports.llmActivity);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

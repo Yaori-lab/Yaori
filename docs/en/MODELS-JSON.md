@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.21.2
+Applies to: Yaori (working title), formerly AkaneChat v0.9.35.8
 
 ## 0. Before you start: use the screens
 
@@ -474,14 +474,14 @@ There is no field `thinkingLevel` (it is an error). Use `reasoning.effort`.
 ### 7.15 A local LLM (`provider: local`)
 
 - the speech model on a local LLM too, and Web search with a local LLM too. A server answering as OpenAI's Chat Completions (Ollama, llama.cpp's server, vLLM and the like) becomes a Character's AI model.
-- `baseUrl`: the server's /v1 URL (Ollama: `http://<address of that PC>:11434/v1`). Without it the model is not registered and is skipped without a call (as a model without its API key). A Character's "Edit" and the default AI model of Akane Chat's settings show it with "(URL not set)": choose it, then enter the URL in [Details].
+- `baseUrl`: the server's /v1 URL (a shipped model on one GPU, llama-server: `http://<address of that PC>:8096/v1`; Ollama: `http://<address of that PC>:11434/v1`). Without it the model is not registered and is skipped without a call (as a model without its API key). A Character's "Edit" and the default AI model of Akane Chat's settings show it with "(URL not set)": choose it, then enter the URL in [Details].
 - `searchUrl`: the URL of the SearXNG for Web search (`http://<address of that PC>:8888`). A local LLM gets the search tool `web_search` when it has somewhere to search; when it calls it, the Character searches and returns the results (up to 4 searches per answer by default, which the Character's "Searches per utterance" in "Cognition / Memory" changes to 1 to 20; when more results would not fit in the model's context (`contextWindowTokens`), the searches stop there and it answers with what it has found; the top 5; the sources after the answer). Where it searches: the SearXNG of `searchUrl`, or without it the Brave Search API with the Character's API key "Brave Search (Web search)" (`BRAVE_SEARCH_API_KEY`). With neither there is no search. `setup-searxng` installs SearXNG (with the json format on).
 - `apiKeyEnv`: optional, only for a server that asks for a key (without it `LOCAL_LLM_API_KEY` is looked for, and it is called without one too).
 - `reasoning`: `enabled` only. `false` switches thinking off (`reasoning_effort: "none"` and `chat_template_kwargs.enable_thinking: false` are sent). `effort` is an error. `temperature` 0 to 2; `verbosity` is an error.
 - Two are shipped (both not registered): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) and `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Each is its own Aux model, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false, and `fallback` has every provider as the other models (one without its key is skipped; remove the fallback in [Details] to keep it off the cloud).
 - Two of Gemma 4 12B: `local-gemma4-12b` (Gemma 4 12B (local), `gemma4:12b`) and its Aux `local-gemma4-12b-aux` (Gemma 4 12B (local, aux), `selectable: false`). Each [Details] gets its URL. Several GPUs are used through the one URL of the balancer (when "Add local AI models" set it up on several GPUs; `…:11434/v1`), so both get the same URL (a different one only when the Aux runs on a server of its own).
 - Two of Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) and its Aux `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). For a GPU of 11 to 12 GB. Used as Gemma 4 12B is (with `--multi-gpu`, the balancer's one URL for both).
-- To install it on this PC (or another PC of the LAN), "Add local AI models" on Yaori's Settings page installs Ollama and the model and keeps the context length (`OLLAMA_CONTEXT_LENGTH`, default 32768). For another model, add an entry with that model's name in `apiModel`.
+- To install it on this PC (or another PC of the LAN), use "Add local AI models" on Yaori's Settings page: a shipped model on one GPU runs on llama.cpp's llama-server (port 8096, context length 32768); a model on every GPU and a candidate that is not shipped run on Ollama, which keeps the context length (port 11434, `OLLAMA_CONTEXT_LENGTH`, default 32768). For another model, add an entry with that model's name in `apiModel`.
 
 ### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
 

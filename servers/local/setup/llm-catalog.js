@@ -34,6 +34,23 @@ function readCatalog(file = CATALOG_FILE, readFile) {
 let cached = null;
 function models() { if (!cached) cached = readCatalog().models; return cached; }
 function entryOf(id, list = models()) { return list.find((entry) => entry.id === id) || null; }
+/**
+ * T73 (R13; the review of 0.9.22.1: the shipped rows had Ollama's sizes and pages while llama-server installs Hugging Face's GGUF):
+ * a shipped model's row (setup-local-llm.js's size) is the one place of what is installed for it: its GGUF (`install.gguf`: the
+ * repository, the file, the maker, the original), its size (`sizeGB`: the model and its vision part), its license, and its page in
+ * Ollama's library (`install.library`) for the balancer of several GPUs.
+ */
+function shippedOf(size, list = models()) {
+    const entry = list.find((item) => item.install.builtin === size);
+    if (!entry || !entry.install.gguf) throw new Error(CATALOG_FILE + ' has no shipped model ' + size + ' with its GGUF.');
+    return entry;
+}
+/** A candidate's page in the list: a shipped model's GGUF on Hugging Face (llama-server installs it on one GPU: T73), else the page the list names. */
+function pageOf(entry) { return entry.install.gguf ? HF + '/' + entry.install.gguf.repo : entry.url; }
+/** The page of what Ollama pulls for a candidate: a shipped model's in Ollama's library (`install.library`: every GPU's Ollama behind the balancer), else the list's. */
+function ollamaPageOf(entry) { return entry.install.library || entry.url; }
+/** What a candidate downloads, as the setups say it ("22.9 GB"). */
+function downloadOf(entry) { return (Math.round(entry.sizeGB * 10) / 10) + ' GB'; }
 
 /** What Ollama pulls for a candidate ("hf.co/<repo>:<quantization>", or a library name), or null when it cannot install it. */
 // v0.8.19.162: the kinds of tag, in the order they are told apart (a split one has a repo too): joined from its parts, shipped
@@ -111,7 +128,7 @@ function fits(entry, memory) { return Boolean(memory) && needMiB(entry) <= memor
 function forWindow(memory, list = models()) {
     return list.map((entry) => {
         const tag = installTag(entry);
-        return { id: entry.id, builtin: entry.install.builtin /* v0.8.19.162: setup-local-llm.js's size */, name: entry.name, sizeGB: entry.sizeGB, tier: entry.tier, languages: entry.languages, url: entry.url, license: entry.license,
+        return { id: entry.id, builtin: entry.install.builtin /* v0.8.19.162: setup-local-llm.js's size */, name: entry.name, sizeGB: entry.sizeGB, tier: entry.tier, languages: entry.languages, url: pageOf(entry), license: entry.license,
             culture: entry.culture, refusal: entry.refusal, notes: entry.notes,
             // v0.8.19.195: "prc", a model as released by a Chinese company (trained under the Chinese state's censorship): never recommended, last of all
             censorship: entry.censorship,
@@ -139,4 +156,4 @@ async function resolveTag(entry, { fetchImpl = fetch, log = () => {} } = {}) {
     return 'hf.co/' + install.repo + ':' + matching.sort((a, b) => a.length - b.length)[0];
 }
 
-module.exports = { splitModelName, repoFiles, quantFiles, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };
+module.exports = { splitModelName, repoFiles, quantFiles, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, shippedOf, pageOf, ollamaPageOf, downloadOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };

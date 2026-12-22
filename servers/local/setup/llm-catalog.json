@@ -5,7 +5,7 @@
     {
       "id": "builtin-35b-a3b",
       "name": "Qwen3.5 35B-A3B",
-      "sizeGB": 22,
+      "sizeGB": 22.9,
       "tier": "standard",
       "languages": [
         {
@@ -16,13 +16,20 @@
       ],
       "refusal": "None (the model as released). No comparison of refusal rates is published. Made by a Chinese company: it may refuse on political topics",
       "censorship": "prc",
-      "url": "https://ollama.com/library/qwen3.5",
       "culture": "A multilingual model by Alibaba (China)",
-      "license": "Apache 2.0",
+      "license": "Apache License 2.0",
       "notes": "MoE (about 3B active). Yaori ships settings for it (the Aux model, the balancer of several GPUs). About 24 GB of GPU memory",
       "install": {
         "builtin": "35b-a3b",
-        "tag": "qwen3.5:35b-a3b"
+        "tag": "qwen3.5:35b-a3b",
+        "library": "https://ollama.com/library/qwen3.5",
+        "gguf": {
+          "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+          "file": "Qwen3.5-35B-A3B-Q4_K_M.gguf",
+          "mmprojBytes": 899283648,
+          "maker": "Qwen, Alibaba Cloud",
+          "original": "Qwen/Qwen3.5-35B-A3B"
+        }
       },
       "cultureKey": "catalogText_c0",
       "refusalKey": "catalogText_c64",
@@ -31,7 +38,7 @@
     {
       "id": "builtin-27b",
       "name": "Qwen3.5 27B",
-      "sizeGB": 17,
+      "sizeGB": 17.7,
       "tier": "standard",
       "languages": [
         {
@@ -42,13 +49,20 @@
       ],
       "refusal": "None (the model as released). No comparison of refusal rates is published. Made by a Chinese company: it may refuse on political topics",
       "censorship": "prc",
-      "url": "https://ollama.com/library/qwen3.5",
       "culture": "A multilingual model by Alibaba (China)",
-      "license": "Apache 2.0",
+      "license": "Apache License 2.0",
       "notes": "A dense model. Slower than 35B-A3B but with more room for context. Yaori ships settings for it. About 20 GB of GPU memory",
       "install": {
         "builtin": "27b",
-        "tag": "qwen3.5:27b"
+        "tag": "qwen3.5:27b",
+        "library": "https://ollama.com/library/qwen3.5",
+        "gguf": {
+          "repo": "unsloth/Qwen3.5-27B-GGUF",
+          "file": "Qwen3.5-27B-Q4_K_M.gguf",
+          "mmprojBytes": 927607040,
+          "maker": "Qwen, Alibaba Cloud",
+          "original": "Qwen/Qwen3.5-27B"
+        }
       },
       "cultureKey": "catalogText_c0",
       "refusalKey": "catalogText_c64",
@@ -68,13 +82,20 @@
       ],
       "refusal": "None (the model as released). No comparison of refusal rates is published. Made by a Chinese company: it may refuse on political topics",
       "censorship": "prc",
-      "url": "https://ollama.com/library/qwen3.5",
       "culture": "A multilingual model by Alibaba (China)",
-      "license": "Apache 2.0",
+      "license": "Apache License 2.0",
       "notes": "For GPUs of 10 to 12 GB (the balancer's default). Yaori ships settings for it (the Aux model)",
       "install": {
         "builtin": "9b",
-        "tag": "qwen3.5:9b"
+        "tag": "qwen3.5:9b",
+        "library": "https://ollama.com/library/qwen3.5",
+        "gguf": {
+          "repo": "unsloth/Qwen3.5-9B-GGUF",
+          "file": "Qwen3.5-9B-Q4_K_M.gguf",
+          "mmprojBytes": 918166080,
+          "maker": "Qwen, Alibaba Cloud",
+          "original": "Qwen/Qwen3.5-9B"
+        }
       },
       "cultureKey": "catalogText_c0",
       "refusalKey": "catalogText_c64",
@@ -83,7 +104,7 @@
     {
       "id": "builtin-gemma4-12b",
       "name": "Gemma 4 12B",
-      "sizeGB": 6.7,
+      "sizeGB": 7.3,
       "tier": "standard",
       "languages": [
         {
@@ -93,13 +114,20 @@
         }
       ],
       "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://ollama.com/library/gemma4",
       "culture": "By Google (USA). A multilingual model for more than 140 languages",
-      "license": "Apache 2.0",
+      "license": "Apache License 2.0",
       "notes": "For GPUs of 11 to 12 GB. Yaori ships settings for it (the Aux model)",
       "install": {
         "builtin": "gemma4-12b",
-        "tag": "gemma4:12b"
+        "tag": "gemma4:12b",
+        "library": "https://ollama.com/library/gemma4",
+        "gguf": {
+          "repo": "unsloth/gemma-4-12b-it-GGUF",
+          "file": "gemma-4-12b-it-Q4_K_M.gguf",
+          "mmprojBytes": 175115840,
+          "maker": "Google",
+          "original": "google/gemma-4-12B-it"
+        }
       },
       "cultureKey": "catalogText_c1",
       "refusalKey": "catalogText_c65",

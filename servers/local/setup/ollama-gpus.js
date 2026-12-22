@@ -43,8 +43,11 @@ function deviceOf(line) {
     const library = String(fields.library || '').toLowerCase();
     if (!library || library === 'cpu' || fields.id === 'cpu') return null;
     const name = fields.description || fields.name || '';
-    const pci = /^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/iu.test(fields.pci_id || '') ? fields.pci_id.toLowerCase() : null;
-    return { library, id: String(fields.id || ''), filterId: String(fields.filter_id || fields.filtered_id || ''), name, vendor: vendorOfDevice(library, name), pci, memoryMiB: sizeMiB(fields.total), type: fields.type || '' };
+    return { library, id: String(fields.id || ''), filterId: String(fields.filter_id || fields.filtered_id || ''), name, vendor: vendorOfDevice(library, name), pci: pciOf(fields.pci_id), memoryMiB: sizeMiB(fields.total), type: fields.type || '' };
+}
+/** T54 (R24, 0.9.32.2: out of deviceOf): a PCI address as written ("0000:01:00.0", in small letters), else null. */
+function pciOf(value) {
+    return /^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/iu.test(value || '') ? value.toLowerCase() : null;
 }
 /** Every GPU Ollama wrote in its log (in its order), each with `ordinal`, its place among the GPUs of its library. */
 function parseInferenceCompute(text) {

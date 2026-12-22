@@ -7,7 +7,7 @@ import { interestProfileContext, interestProfileHash, interestProposalTrace, sam
 import { RecentResearchMemory, planRecentResearchReferences, composeRecentResearchMemory, semanticCandidatesForUnifiedRecall, type RecentResearchRequest } from "./recent-research-context.ts";
 import { cognitionInputBudget } from "./cognition-context.ts";
 import type { AsyncSemanticRecall } from "./semantic-knowledge-workers.ts";
-import type { SemanticKnowledgeRecallResult, SemanticRecallDiagnostics } from "./semantic-knowledge-recall.ts";
+import type { SemanticKnowledgeRecallClaim, SemanticKnowledgeRecallResult, SemanticRecallDiagnostics } from "./semantic-knowledge-recall.ts";
 import { semanticRecallCue } from "./semantic-knowledge-context.ts";
 import { rankUnifiedRecall, type UnifiedRecallResult } from "./unified-recall.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
@@ -109,7 +109,7 @@ type LateRecallCue = {
 export type NoticedWhileSpeaking = {
     /** What came to mind, as Speech Intent's cognition context reads it. */
     note: string;
-    recalled: { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[]; situationNow: SituationKind | null; topicNow?: string | null; expectNow?: string | null } | null;
+    recalled: { results: DeliberateRecallCueResult[]; memories: LongTermMemorySearchResult[]; claims: SemanticKnowledgeRecallClaim[]; situationNow: SituationKind | null; topicNow?: string | null; expectNow?: string | null } | null;
     /** What it chose to look at: its section of the attachments, its pictures, and their names. */
     looked: { section: string | null; images: ModelImageInput[]; names: string[] } | null;
 };
@@ -296,6 +296,18 @@ export function nextSpeechIntentChat(pending: ReadonlyMap<ChatId, Pick<Cognition
     return best?.chatId ?? null;
 }
 
+/** 0.9.18 (from searchSemanticRecall, R13): what a search of its research memory may take of its input budget. */
+function semanticRecallTokens(character: CharacterDefinition): number {
+    return Math.max(0, Math.min(16000, Math.floor(cognitionInputBudget(character.model) * 0.20)));
+}
+
+/** 0.9.18 (from searchSemanticRecall, R13): the identity its interpretations are matched with in a chat (that chat's when it takes part). */
+function semanticContextIn(character: CharacterDefinition, characterId: CharacterId, chatId: ChatId): string | undefined {
+    return CHATS[chatId]?.participantIds.includes(characterId) && typeof character.semanticInterpretationContextForChat === "function"
+        ? character.semanticInterpretationContextForChat(CHATS[chatId]!)
+        : character.semanticInterpretationContext;
+}
+
 function takePending(lane: LaneQueue): CognitionStimulus | null {
     const first = lane.pending.entries().next();
     if (first.done) { lane.current = undefined; return null; }
@@ -311,8 +323,9 @@ export function mergedNoticed(before: NoticedWhileSpeaking, now: NoticedWhileSpe
 }
 function mergedRecalled(before: NoticedWhileSpeaking["recalled"], now: NoticedWhileSpeaking["recalled"]): NoticedWhileSpeaking["recalled"] {
     if (!before || !now) return now ?? before;
-    const kept = new Set(before.memories.map((memory) => memory.id));
+    const kept = new Set(before.memories.map((memory) => memory.id)), keptClaims = new Set(before.claims.map((claim) => claim.claimId));
     return { results: [...before.results, ...now.results], memories: [...before.memories, ...now.memories.filter((memory) => !kept.has(memory.id))],
+        claims: [...before.claims, ...now.claims.filter((claim) => !keptClaims.has(claim.claimId))], // 0.9.18 (T217, G3)
         situationNow: now.situationNow ?? before.situationNow, topicNow: now.topicNow ?? before.topicNow, expectNow: now.expectNow ?? before.expectNow };
 }
 function mergedLooked(before: NoticedWhileSpeaking["looked"], now: NoticedWhileSpeaking["looked"]): NoticedWhileSpeaking["looked"] {
@@ -746,6 +759,26 @@ export class CognitionLaneCoordinator {
         const out: LongTermMemorySearchResult[] = [], seen = new Set<string>();
         for (const memory of [...ordered, ...near]) if (!seen.has(memory.id)) { seen.add(memory.id); out.push(memory); }
         return byTime(out, order.which).slice(0, limit + 2);
+    }
+
+    /**
+     * 0.9.18 (T217): Claims of its research memory for the speech, read through the reader Worker (asked by the speech: not a lane):
+     * those its own research just added, by their IDs (G1: it speaks of its own accord after that research), or those a cue of its
+     * Deliberate Recall finds (G3: the same search as the Semantic lane's, with the cue as its text; the best 4). Research results off
+     * (always for an AI): none. A failure is logged as an error and gives none (the speech goes on with what it has, as the lanes do).
+     */
+    async speechClaims(characterId: CharacterId, chatId: ChatId, ask: { claimIds: readonly string[] } | { cue: string }): Promise<SemanticKnowledgeRecallClaim[]> {
+        const character = CHARACTERS[characterId];
+        if (!character || !this.semanticRecall || !semanticKnowledgeEnabled(character.config)) return [];
+        try {
+            const result = await this.semanticRecall.search({ character: { id: characterId, sex: character.config.sex }, history: [],
+                ...("cue" in ask ? { queryText: ask.cue, maxClaims: 4 } : { claimIds: ask.claimIds }),
+                maxTokens: semanticRecallTokens(character), characterContext: semanticContextIn(character, characterId, chatId) });
+            return result.claims;
+        } catch (error) {
+            console.error(`[SemanticRecall] ${characterId}: research memory could not be read for the speech; it goes on without it: ${error instanceof Error ? error.message : String(error)}`);
+            return [];
+        }
     }
 
     promptSnapshot(characterId: CharacterId, chatId: ChatId): CognitionPromptSnapshot {
@@ -1271,11 +1304,8 @@ export class CognitionLaneCoordinator {
             currentQueryText,
             contextQueryText,
             maxClaims: 16,
-            maxTokens: Math.max(0, Math.min(16000, Math.floor(cognitionInputBudget(character.model) * 0.20))),
-            characterContext: CHATS[stimulus.chatId]?.participantIds.includes(characterId)
-                && typeof character.semanticInterpretationContextForChat === "function"
-                ? character.semanticInterpretationContextForChat(CHATS[stimulus.chatId]!)
-                : character.semanticInterpretationContext,
+            maxTokens: semanticRecallTokens(character),
+            characterContext: semanticContextIn(character, characterId, stimulus.chatId),
         });
     }
 

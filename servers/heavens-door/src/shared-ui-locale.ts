@@ -92,24 +92,26 @@ export async function saveSharedUiHints(chatUrl: string, show: unknown, timeoutM
 }
 
 /**
- * v0.8.19.110 (a dark mode switch, light by default): the light or dark mode of every screen. Akane Chat keeps it
- * (ui.theme); light whenever it does not answer.
+ * T241: the light or dark mode of every screen, or the system's ("system", the default). Akane Chat keeps it (ui.theme); the
+ * system's whenever it does not answer.
  */
-export type UiTheme = "light" | "dark";
+export type UiTheme = "light" | "dark" | "system";
+const UI_THEMES: readonly UiTheme[] = ["light", "dark", "system"];
+const uiThemeOf = (value: unknown): UiTheme => UI_THEMES.find((theme) => theme === value) ?? "system";
 export async function sharedUiTheme(chatUrl: string, timeoutMs = 1500): Promise<UiTheme> {
     try {
         const response = await fetch(`${chatUrl}/api/ui/theme`, { signal: AbortSignal.timeout(timeoutMs) });
-        if (response.ok) return ((await response.json()) as { theme?: unknown }).theme === "dark" ? "dark" : "light";
+        if (response.ok) return uiThemeOf(((await response.json()) as { theme?: unknown }).theme);
     } catch { /* Akane Chat does not run */ }
-    return "light";
+    return "system";
 }
 
 /** A choice made on this screen, saved in Akane Chat for the other screens. */
 export async function saveSharedUiTheme(chatUrl: string, theme: unknown, timeoutMs = 3000): Promise<UiTheme> {
-    if (theme !== "light" && theme !== "dark") throw new Error("theme must be light or dark.");
+    if (!UI_THEMES.some((known) => known === theme)) throw new Error("theme must be light, dark or system.");
     try {
         const response = await fetch(`${chatUrl}/api/ui/theme`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ theme }), signal: AbortSignal.timeout(timeoutMs) });
-        if (response.ok) return ((await response.json()) as { theme?: unknown }).theme === "dark" ? "dark" : "light";
+        if (response.ok) return uiThemeOf(((await response.json()) as { theme?: unknown }).theme);
     } catch { /* Akane Chat does not run: only this page shows the choice until it is made again */ }
-    return theme;
+    return uiThemeOf(theme);
 }

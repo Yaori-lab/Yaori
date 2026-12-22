@@ -247,7 +247,12 @@
                                     <div class="memory-title-row"><label class="checkbox-label"><input type="checkbox" disabled><span data-i18n="character.memoryDecay"></span></label></div>
                                     <p class="form-note note-keep" data-i18n="character.memoryDecayHint"></p>
                                 </div>
-                                <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked><span data-i18n="character.webSearch"></span></label>
+                                <div id="character-web-search-block" class="checkbox-block">
+                                    <div class="memory-title-row">
+                                        <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked aria-describedby="character-web-search-note"><span data-i18n="character.webSearch"></span></label>
+                                    </div>
+                                    <p id="character-web-search-note" class="note" data-i18n="character.webSearchHint"></p>
+                                </div>
                                 <!-- T210: the searches of one utterance, under Web search: shown while it is checked, for an AI model that takes the number (auto-mark.js; its range from the server). -->
                                 <div id="character-web-search-limit-field" class="field-block" hidden>
                                     <label for="character-web-search-limit" data-i18n="character.webSearchLimit"></label>
@@ -264,6 +269,7 @@
                                         <button id="character-consult-add" type="button" class="small-button consult-add" data-i18n-title="character.consultAdd" data-i18n-aria-label="character.consultAdd">＋</button>
                                     </details>
                                     <input id="character-consult-show-inner-talk" type="checkbox" hidden>
+                                    <input id="character-consult-make-own" type="checkbox" hidden><!-- T49: off when it is added (set in the editor) -->
                                 </div>
                             </div>
                         </details>

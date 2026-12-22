@@ -1247,11 +1247,25 @@ body:has(> .server-notice:not([hidden])) .app-shell { padding-top: 36px; }
 .switch input:checked + .switch-track::after { inset-inline-start: 18px; } /* T166: the knob goes to the end (the right, or the left in a right-to-left language) */
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--color-focus-visible); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
-/* A setting of two states (UI-GUIDELINES 4.1: a window's two shapes, the light and dark mode): the switch with the states' names at its
+/* A setting of two states (UI-GUIDELINES 4.1: a window's two shapes): the switch with the states' names at its
    sides, the one shown lit; the left one (not checked) is the default */
 .state-switch { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--color-status); cursor: pointer; user-select: none; white-space: nowrap; }
 .editor-form .state-switch { justify-self: start; margin: 2px 0 4px; }
 .state-switch:has(input:not(:checked)) .state-switch-option:first-child, .state-switch:has(input:checked) .state-switch-option:last-child { color: var(--color-text); font-weight: 600; }
+/* T241: a setting of three states (UI-GUIDELINES 4.1: light, dark or the system's): one lit track (the accent, as .switch) with the
+   three names in it; the one chosen is the knob's color with the track's color on it. The radio buttons are hidden in their names. */
+.theme-choice { display: inline-flex; align-items: stretch; padding: 2px; gap: 2px; border-radius: var(--radius-box); border: 1px solid var(--color-accent-border); background: var(--color-accent-bg); font-size: 12px; white-space: nowrap; user-select: none; }
+.theme-choice-option { position: relative; display: inline-flex; align-items: center; padding: 1px 10px; border-radius: var(--radius-box); color: var(--color-accent-text); cursor: pointer; }
+.theme-choice-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.theme-choice-option:has(input:checked) { background: var(--color-accent-text); color: var(--color-accent-bg); font-weight: 600; }
+.theme-choice-option:has(input:focus-visible) { outline: 2px solid var(--color-focus-visible); outline-offset: 1px; }
+/* T241: in a forced high contrast (the system's) the browser takes the colors away: the knobs and the chosen name keep a shape */
+@media (forced-colors: active) {
+    .switch-track { border-color: ButtonText; }
+    .switch-track::after { background: ButtonText; }
+    .theme-choice { border-color: ButtonText; }
+    .theme-choice-option:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 .wide-dialog.shape-second { width: min(94vw, 1100px); }
 .gestalt-focus { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .gestalt-focus[hidden] { display: none; }

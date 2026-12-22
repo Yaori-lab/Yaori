@@ -298,7 +298,12 @@
                         <div class="memory-title-row"><label class="checkbox-label"><input type="checkbox" disabled><span data-i18n="character.memoryDecay"></span></label></div>
                         <p class="form-note note-keep" data-i18n="character.memoryDecayHint"></p>
                     </div>
-                    <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked><span data-i18n="character.webSearch"></span></label>
+                    <div id="character-web-search-block" class="checkbox-block">
+                        <div class="memory-title-row">
+                            <label class="checkbox-label"><input id="character-web-search" type="checkbox" checked aria-describedby="character-web-search-note"><span data-i18n="character.webSearch"></span></label>
+                        </div>
+                        <p id="character-web-search-note" class="form-note" data-i18n="character.webSearchHint"></p>
+                    </div>
                     <!-- T210: the searches of one utterance, under Web search: shown while it is checked, for an AI model that takes the number (auto-mark.js; its range from the server). -->
                     <div id="character-web-search-limit-field" class="field-block" hidden>
                         <label for="character-web-search-limit" data-i18n="character.webSearchLimit"></label>
@@ -315,6 +320,9 @@
                             <div id="character-consult-models" class="consult-models"></div>
                             <button id="character-consult-add" type="button" class="small-button consult-add" data-i18n-title="character.consultAdd" data-i18n-aria-label="character.consultAdd">＋</button>
                         </details>
+                        <!-- T49: whether the Character makes voices of its own (cognition.makeOwnVoices; off by default) -->
+                        <label id="character-consult-make-own-field" class="checkbox-label"><input id="character-consult-make-own" type="checkbox" aria-describedby="character-consult-make-own-note"><span data-i18n="character.consultMakeOwn"></span></label>
+                        <p id="character-consult-make-own-note" class="form-note" data-i18n="character.consultMakeOwnHint"></p>
                         <label id="character-consult-show-inner-talk-field" class="checkbox-label"><input id="character-consult-show-inner-talk" type="checkbox" aria-describedby="character-consult-show-inner-talk-note"><span data-i18n="character.showInnerTalk"></span></label>
                         <p id="character-consult-show-inner-talk-note" class="form-note" data-i18n="character.showInnerTalkHint"></p>
                     </div>

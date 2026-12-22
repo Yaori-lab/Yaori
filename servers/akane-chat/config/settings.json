@@ -8,7 +8,7 @@
     "showHints": false,
     "settingsMode": "simple",
     "migrationInSettings": false,
-    "theme": "light",
+    "theme": "system",
     "autoLocale": "",
     "llmActivityMode": "inline",
     "llmActivityTaste": "70s"

@@ -1,7 +1,7 @@
 {
   "windowTitle": "Máy chủ cục bộ Yaori",
   "dialogTitle": "Thêm mô hình AI cục bộ",
-  "intro": "Với từng phần phát ngôn, Embedding và hình ảnh, hãy chọn chuẩn bị trên máy này hay dùng của máy khác (máy chủ cục bộ). Những gì chuẩn bị trên máy này được cài bằng “Cài đặt” (kể cả những gì còn thiếu: Ollama, Python, Docker).",
+  "intro": "Với từng phần phát ngôn, Embedding và hình ảnh, hãy chọn chuẩn bị trên máy này hay dùng của máy khác (máy chủ cục bộ). Những gì chuẩn bị trên máy này được cài bằng “Cài đặt” (kể cả những gì còn thiếu: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "Máy này",
   "detecting": "Đang kiểm tra máy này...",
@@ -411,7 +411,7 @@
   "balancerPending": "Bộ cân bằng tải: khi chọn mô hình AI phát ngôn, việc có dùng hay không sẽ được quyết định tự động.",
   "balancerOn": "Bộ cân bằng tải: có dùng (GPU {list}; yêu cầu của AI phát ngôn và Qwen3-Embedding được phân cho GPU đang rảnh)",
   "balancerOffOne": "Bộ cân bằng tải: không dùng (chỉ dùng một GPU)",
-  "balancerOffLarge": "Bộ cân bằng tải: không dùng (mô hình đã chọn không vừa một GPU; Ollama chạy nó trải trên nhiều GPU)",
+  "balancerOffLarge": "Bộ cân bằng tải: không dùng (mô hình đã chọn không vừa một GPU; llama-server chạy mô hình đi kèm, Ollama chạy ứng viên khác, trải trên nhiều GPU)",
   "sparseColbert": "Dense + Sparse + ColBERT (chưa hỗ trợ)",
   "sparseColbertNote": "BGE-M3 có thể cho ra cả 3 loại Dense, Sparse và ColBERT (multi-vector) trong một lần tính. Việc tìm kiếm của Yaori dùng Dense và Sparse; ColBERT không được lấy.",
   "sparseUse": "Những gì dùng từ BGE-M3",

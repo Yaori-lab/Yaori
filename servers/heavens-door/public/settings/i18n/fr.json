@@ -189,7 +189,7 @@
     },
     "includeLocal": "Sauvegarder aussi les modèles d'IA locaux",
     "includeLocalHint": "Désactivé par défaut : ils sont volumineux (souvent plusieurs dizaines de Go) et certains ne peuvent pas être redistribués selon leur licence. Leurs paramètres sont sauvegardés dans tous les cas ; s'ils ne sont pas inclus, configurez de nouveau les serveurs locaux après la restauration.",
-    "includeLocalWarning": "Les fichiers téléchargés lors de la configuration des serveurs locaux (modèles de dessin, programme stable-diffusion.cpp, environnement Python et modèle BGE-M3) seront aussi copiés dans les sauvegardes.\n\nIls sont volumineux, et certains ne peuvent pas être redistribués selon leur licence : ne copiez ni ne donnez jamais une telle sauvegarde à quelqu'un d'autre.\n\nCliquez sur [OK] pour les inclure."
+    "includeLocalWarning": "Les fichiers téléchargés lors de la configuration des serveurs locaux (programmes et modèles du LLM local, de l'Embedding local et du modèle de dessin local) seront aussi copiés dans les sauvegardes.\n\nIls sont volumineux, et certains ne peuvent pas être redistribués selon leur licence : ne copiez ni ne donnez jamais une telle sauvegarde à quelqu'un d'autre.\n\nCliquez sur [OK] pour les inclure."
   },
   "lanAccess": {
     "title": "Utiliser depuis d'autres appareils du réseau local",
@@ -253,6 +253,8 @@
     "uiLanguage": "Langue de l'interface",
     "lightMode": "Mode clair",
     "darkMode": "Mode sombre",
+    "systemMode": "Selon le système",
+    "themeChoice": "Luminosité de l’écran",
     "migrationHeader": "Déménager depuis SillyTavern / RisuAI",
     "migrate": "Choisir les clés API et les personnages à déménager"
   },

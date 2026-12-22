@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.21.2
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.35.8
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -468,14 +468,14 @@ Bunların dışındaki her değer (`none`, `xhigh`, `max` ya da desteklenmediği
 ### 7.15 Yerel LLM (`provider: local`)
 
 - konuşma modeli de yerel LLM olabilir, Web araması da yerel LLM ile yapılabilir. OpenAI'ın Chat Completions'ı gibi yanıt veren bir sunucu (Ollama, llama.cpp sunucusu, vLLM ve benzerleri) bir Karakterin AI modeli olur.
-- `baseUrl`: sunucunun /v1 URL'si (Ollama: `http://<address of that PC>:11434/v1`). Yazılmazsa model kayıtlı olmaz ve çağrı yapılmadan atlanır (API anahtarı olmayan bir model gibi). Karakterin “Düzenle” ekranı ve Akane Chat ayarlarındaki varsayılan AI modeli onu “(URL ayarlanmadı)” ile gösterir: seçin, ardından URL'yi [Gelişmiş ayarlar] bölümüne girin.
+- `baseUrl`: sunucunun /v1 URL'si (tek GPU'daki birlikte gelen model, llama-server: `http://<address of that PC>:8096/v1`; Ollama: `http://<address of that PC>:11434/v1`). Yazılmazsa model kayıtlı olmaz ve çağrı yapılmadan atlanır (API anahtarı olmayan bir model gibi). Karakterin “Düzenle” ekranı ve Akane Chat ayarlarındaki varsayılan AI modeli onu “(URL ayarlanmadı)” ile gösterir: seçin, ardından URL'yi [Gelişmiş ayarlar] bölümüne girin.
 - `searchUrl`: Web araması için SearXNG URL'si (`http://<address of that PC>:8888`). Yerel LLM, arayacak bir yeri olduğunda `web_search` arama aracını alır; onu çağırdığında Karakter arama yapar ve sonuçları döndürür (varsayılan olarak yanıt başına en fazla 4 arama; Karakterin “Biliş / bellek” bölümündeki “Konuşma başına arama sayısı” bunu 1 ile 20 arasında değiştirir; daha fazla sonuç modelin bağlamına (`contextWindowTokens`) sığmayacaksa arama orada durur ve bulduklarıyla yanıt verir; ilk 5 sonuç; kaynaklar yanıttan sonra). Aranan yer: `searchUrl` içindeki SearXNG ya da o yoksa Karakterin “Brave Search (Web araması)” API anahtarıyla (`BRAVE_SEARCH_API_KEY`) Brave Search API. İkisi de yoksa arama yapılmaz. `setup-searxng` SearXNG'yi kurar (json biçimi açık olarak).
 - `apiKeyEnv`: isteğe bağlıdır, yalnızca anahtar isteyen bir sunucu için (yazılmazsa `LOCAL_LLM_API_KEY` aranır ve anahtarsız da çağrılır).
 - `reasoning`: yalnızca `enabled`. `false` düşünmeyi kapatır (`reasoning_effort: "none"` ve `chat_template_kwargs.enable_thinking: false` gönderilir). `effort` hatadır. `temperature` 0 ile 2 arası; `verbosity` hatadır.
 - İki tane hazır gelir (ikisi de kayıtlı değildir): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) ve `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Her biri kendi Aux modelidir; `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false'tur ve `fallback` diğer modeller gibi her sağlayıcıyı içerir (anahtarı olmayan atlanır; buluta gitmemesi için yedek modelleri [Gelişmiş ayarlar] içinden kaldırın).
 - Gemma 4 12B için iki tane: `local-gemma4-12b` (Gemma 4 12B (local), `gemma4:12b`) ve onun Aux modeli `local-gemma4-12b-aux` (Gemma 4 12B (local, aux), `selectable: false`). URL'si her birinin [Gelişmiş ayarlar] bölümüne girilir. Birden çok GPU, dengeleyicinin tek URL'si üzerinden kullanılır (“Yerel AI modeli ekle” onu birden çok GPU'ya kurduğunda; `…:11434/v1`), bu yüzden ikisi de aynı URL'yi alır (yalnızca Aux kendi sunucusunda çalışıyorsa farklı bir URL).
 - Qwen3.5 9B için iki tane: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) ve onun Aux modeli `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). 11–12 GB'lık bir GPU içindir. Gemma 4 12B gibi kullanılır (`--multi-gpu` ile ikisi için de dengeleyicinin tek URL'si).
-- Bu bilgisayara (ya da LAN'daki başka bir bilgisayara) kurmak için Yaori'nin Ayarlar sayfasındaki “Yerel AI modeli ekle”, Ollama'yı ve modeli kurar ve bağlam uzunluğunu (`OLLAMA_CONTEXT_LENGTH`, varsayılan 32768) ayarlar. Başka bir model için `apiModel` alanında o modelin adını taşıyan bir girdi ekleyin.
+- Bu bilgisayara (ya da LAN'daki başka bir bilgisayara) kurmak için Yaori'nin Ayarlar sayfasındaki “Yerel AI modeli ekle”yi kullanın: tek GPU'daki birlikte gelen model llama.cpp'nin llama-server'ında çalışır (port 8096, bağlam uzunluğu 32768); her GPU'daki model ve birlikte gelmeyen aday, bağlam uzunluğunu ayarlayan Ollama'da çalışır (port 11434, `OLLAMA_CONTEXT_LENGTH`, varsayılan 32768). Başka bir model için `apiModel` alanında o modelin adını taşıyan bir girdi ekleyin.
 
 ### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
 

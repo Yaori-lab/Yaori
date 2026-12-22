@@ -61,6 +61,8 @@ function chooseAssets(release, { platform, arch, backend }) {
 /**
  * Downloads the chosen files into `dir/<tag>/`, unpacks them and finds the program. Resolves to { program, tag, files };
  * when the folder already holds the program of that tag, nothing is downloaded again.
+ * T54 (R24): by its parts: the release's files downloaded and unpacked (unpackedAssets, one of them: unpackedAsset) and the
+ * program found in them (foundProgram).
  */
 async function installProgram({ dir, platform, arch, backend, fetchImpl = fetch, run, log = () => {}, release = null, fsImpl = fs, extractorFor = null, download = {} }) {
     const found = release || await latestRelease({ fetchImpl });
@@ -69,27 +71,37 @@ async function installProgram({ dir, platform, arch, backend, fetchImpl = fetch,
     const names = PROGRAM_NAMES[platform] || [];
     const already = findFile(target, names, { fsImpl });
     if (already) { log('The program of release ' + found.tag + ' is already here: ' + already); return { program: already, tag: found.tag, files: [], downloaded: false }; }
-    fsImpl.mkdirSync(target, { recursive: true });
     const extract = extractorFor || ((zip, into) => zipExtractor(platform, zip, into));
-    if (!extract('probe.zip', target)) throw new Error('nothing on this PC unpacks a ZIP (tar, unzip or python3). Unpack the file from ' + RELEASES_PAGE + ' yourself and give the program with --sd.');
+    const files = await unpackedAssets(assets, target, { extract, fetchImpl, run, log, fsImpl, download });
+    return { program: foundProgram(target, names, { platform, fsImpl, log, tag: found.tag }), tag: found.tag, files, downloaded: true };
+}
+/** T54 (out of installProgram): every chosen file downloaded into `target` and unpacked there; their names. */
+async function unpackedAssets(assets, target, how) {
+    how.fsImpl.mkdirSync(target, { recursive: true });
+    if (!how.extract('probe.zip', target)) throw new Error('nothing on this PC unpacks a ZIP (tar, unzip or python3). Unpack the file from ' + RELEASES_PAGE + ' yourself and give the program with --sd.');
     const files = [];
-    for (const asset of assets) {
-        const zip = path.join(target, asset.name);
-        log('Downloading ' + asset.name + (asset.size ? ' (' + formatBytes(asset.size) + ')' : '') + ' ...');
-        // v0.8.15.175: the download's way (curl, segments) and its live line come from `download` (setup-local-image.js deps)
-        const result = await downloadFile(asset.url, zip, { fetchImpl, expectedSize: asset.size, fsImpl, ...download, onProgress: progressLogger(log, { name: asset.name, every: 0.1, live: download.live }) });
-        log(asset.name + ': ' + formatBytes(result.bytes) + ' (' + result.method + (result.segments > 1 ? ', ' + result.segments + ' segments' : '') + ')');
-        const step = extract(zip, target);
-        const done = run(step.command, step.args);
-        if (!done.ok) throw new Error('could not unpack ' + zip + ' with ' + step.command + '. Unpack it yourself and give the program with --sd.');
-        fsImpl.rmSync(zip, { force: true });
-        files.push(asset.name);
-    }
+    for (const asset of assets) files.push(await unpackedAsset(asset, target, how));
+    return files;
+}
+/** T54 (out of installProgram): one file downloaded, unpacked and removed; its name. */
+async function unpackedAsset(asset, target, { extract, fetchImpl, run, log, fsImpl, download }) {
+    const zip = path.join(target, asset.name);
+    log('Downloading ' + asset.name + (asset.size ? ' (' + formatBytes(asset.size) + ')' : '') + ' ...');
+    // v0.8.15.175: the download's way (curl, segments) and its live line come from `download` (setup-local-image.js deps)
+    const result = await downloadFile(asset.url, zip, { fetchImpl, expectedSize: asset.size, fsImpl, ...download, onProgress: progressLogger(log, { name: asset.name, every: 0.1, live: download.live }) });
+    log(asset.name + ': ' + formatBytes(result.bytes) + ' (' + result.method + (result.segments > 1 ? ', ' + result.segments + ' segments' : '') + ')');
+    const step = extract(zip, target);
+    if (!run(step.command, step.args).ok) throw new Error('could not unpack ' + zip + ' with ' + step.command + '. Unpack it yourself and give the program with --sd.');
+    fsImpl.rmSync(zip, { force: true });
+    return asset.name;
+}
+/** T54 (out of installProgram): the program among the unpacked files (executable on Linux and macOS), said in the log. */
+function foundProgram(target, names, { platform, fsImpl, log, tag }) {
     const program = findFile(target, names, { fsImpl });
     if (!program) throw new Error('the release\'s ZIP holds none of ' + names.join(', ') + ' (looked under ' + target + ').');
     if (platform !== 'win32') { try { fsImpl.chmodSync(program, 0o755); } catch { /* the archive's mode */ } }
-    log('The program: ' + program + ' (release ' + found.tag + ')');
-    return { program, tag: found.tag, files, downloaded: true };
+    log('The program: ' + program + ' (release ' + tag + ')');
+    return program;
 }
 
 module.exports = { REPO, RELEASES_API, RELEASES_PAGE, PROGRAM_NAMES, latestRelease, assetPattern, chooseAssets, installProgram };

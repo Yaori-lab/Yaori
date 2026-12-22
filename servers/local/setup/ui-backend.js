@@ -22,6 +22,7 @@ const path = require('node:path');
 const { sixteenLanguageOf } = require('./sixteen-languages.cjs');
 const qwen = require('./setup-qwen-embedding.js');
 const llm = require('./setup-local-llm.js');
+const speechServer = require('./speech-llm-server.js'); // T73: the speech AI of one GPU on llama-server
 const searxng = require('./setup-searxng.js');
 const sparse = require('./setup-bge-m3-sparse.js');
 const vlEmbedding = require('./setup-qwen-vl-embedding.js'); // T162: the Embedding of pictures (Qwen3-VL-Embedding on llama-server)
@@ -33,15 +34,16 @@ const gpuDetect = require('./gpu-detect.js'); // v0.8.22.16: the makers' names, 
 const image = require('./setup-local-image.js'); // v0.8.15.172
 const catalog = require('./model-catalog.js'); // v0.8.15.173
 const llmCatalog = require('./llm-catalog.js');
+const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
 const diskSpace = require('./disk-space.js'); // v0.8.19.195 // v0.8.19.161: the local LLM candidates of each language
-const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet } = require('./local-server-setup.js');
+const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet, writeWithFolder } = require('./local-server-setup.js');
 
 const HERE = __dirname;
 const PACKAGE_ROOT = path.resolve(HERE, '..');
 const VERSION = storedFile.requiredStoredObject(path.join(HERE, 'package.json')).version;
 const EMBEDDING_SIZES = qwen.SIZES;
 const LLM_SIZES = llm.SIZES;
-const OLLAMA_PORT = 11434;
+const { OLLAMA_PORT } = speechServer; // T73 (R13): the port beside llama-server's, where speechServer.serverOf puts it
 const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'image', 'search']; // v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each); T162: vlEmbedding
 const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
 const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
@@ -222,7 +224,7 @@ function diagnosis({ refresh = false, file = DIAGNOSIS_FILE, now = () => new Dat
     const kept = refresh ? null : readDiagnosis(file);
     if (kept) return { ...withProduct(kept, deps), kept: true };
     const found = { ...pcFacts(deps), imageGpus: imageGpusOf(deps), diagnosedAt: now().toISOString() };
-    try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(found, null, 2), 'utf8'); } catch { /* not kept: the next opening looks again */ }
+    try { writeWithFolder(file, JSON.stringify(found, null, 2), 'utf8'); } catch { /* not kept: the next opening looks again */ }
     return { ...withProduct(found, deps), kept: false };
 }
 /**
@@ -342,7 +344,7 @@ function planSteps(choices) {
     const c = choices || {};
     const on = (part) => Boolean(c[part] && c[part].enabled);
     if (!STEP_ORDER.some(on)) throw new ChoiceError('errorNothingChosen');
-    const lan = c.lan ? ['--lan'] : [];
+    const lan = lanArgs(c);
     const keep = c.keepLoaded ? ['--keep-loaded'] : []; // v0.8.19.199: the window always asks for it (its choices' keepLoaded: true)
     const installer = typeof c.installer === 'string' && c.installer.trim() ? ['--installer', c.installer.trim()] : [];
     const steps = [];
@@ -372,7 +374,9 @@ function llmStep(c, on, common) {
     }
     const size = c.llm.size || llm.DEFAULT_SIZE;
     if (!LLM_SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    return { id: 'llm', args: [size, ...multi, ...common], terms: [TERMS_OF.ollama, size.startsWith('gemma4') ? TERMS_OF.gemma4 : TERMS_OF.qwen35] };
+    const server = speechServer.serverOf(size, c); // T73 (R13): which server, decided in one place
+    if (server.llamaServer) return speechStep(server, c); // one GPU, llama-server
+    return { id: 'llm', args: [size, ...multi, ...common], terms: [TERMS_OF.ollama, ...candidatesTerms([llmCatalog.shippedOf(size)])] }; // R13: the shipped row's license and page
 }
 /** v0.8.19.200: BGE-M3 on the CPU (--cpu), on the NVIDIA GPU chosen (--gpu, CUDA's number), or on PyTorch's first GPU. */
 function sparseDevice(sparse) {
@@ -448,11 +452,15 @@ function imageSources(img) {
     const modelSource = img.modelSource === undefined ? 'file' : String(img.modelSource);
     const sd = typeof img.sd === 'string' ? img.sd.trim() : '';
     const model = typeof img.model === 'string' ? img.model.trim() : '';
+    checkImageSources(programSource, modelSource, sd, model, img.acceptLicense);
+    return { programSource, modelSource, sd, model };
+}
+/** T54 (0.9.35.8): the checks of imageSources: a known choice, a program and a model where a file or URL is chosen, the license. */
+function checkImageSources(programSource, modelSource, sd, model, acceptLicense) {
     if (programSource !== 'download' && programSource !== 'file') throw new ChoiceError('errorChoice');
     if (modelSource !== 'file' && modelSource !== 'url' && !catalog.catalogEntry(modelSource)) throw new ChoiceError('errorChoice');
     if ((programSource === 'file' && !sd) || ((modelSource === 'file' || modelSource === 'url') && !model)) throw new ChoiceError('errorImageProgram');
-    if (modelSource !== 'file' && img.acceptLicense !== true) throw new ChoiceError('errorImageLicense');
-    return { programSource, modelSource, sd, model };
+    if (modelSource !== 'file' && acceptLicense !== true) throw new ChoiceError('errorImageLicense');
 }
 function imageModelArgs(modelSource, model) {
     return modelSource === 'file' ? ['--model', model] : modelSource === 'url' ? ['--model-url', model, '--accept-license'] : ['--catalog', modelSource, '--accept-license'];
@@ -469,13 +477,24 @@ function catalogSteps(c, on, common) {
     if (on('llm') && c.llm.multiGpu) throw new ChoiceError('errorMultiWithCatalog');
     const entries = ids.map((id) => llmCatalog.entryOf(id));
     if (!entries.every((entry) => entry && llmCatalog.installable(entry))) throw new ChoiceError('errorChoice');
-    return entries.map((entry) => candidateStep(entry, common));
+    return entries.map((entry) => {
+        const server = speechServer.serverOf(entry.install.builtin, c); // T73 (R13): a shipped one is llama-server's
+        return server.llamaServer ? speechStep(server, c) : candidateStep(entry, common);
+    });
 }
-/** v0.8.19.162: one candidate's step: a shipped model by setup-local-llm.js (its size), another by setup-catalog-llm.js. */
+/** v0.8.19.162: a candidate's step by setup-catalog-llm.js (Ollama). T73: a shipped one is speechStep's. */
 function candidateStep(entry, common) {
-    const terms = [TERMS_OF.ollama, ...candidatesTerms([entry])]; // T104
-    return entry.install.builtin ? { id: 'llm', args: [entry.install.builtin, ...common], terms } : { id: 'catalog', model: entry.id, name: entry.name, args: [entry.id, ...common], terms };
+    return { id: 'catalog', model: entry.id, name: entry.name, args: [entry.id, ...common], terms: [TERMS_OF.ollama, ...candidatesTerms([entry])] }; // T104
 }
+/**
+ * T73: a shipped speech model on llama-server (`server`: speechServer.serverOf's answer; setup-local-llm.js), under the licenses
+ * its setup names (llama.cpp, the model). `llamaServer` marks the step for stepTerms (R13: the decision is serverOf's, not guessed from the terms).
+ */
+function speechStep(server, c) {
+    return { id: 'llm', llamaServer: true, args: [server.size, ...lanArgs(c)], terms: speechServer.licensesOf(llm.MODELS[server.size]) };
+}
+/** The window's choice to open the servers to the LAN, as the setups take it. */
+function lanArgs(c) { return c.lan ? ['--lan'] : []; }
 
 /**
  * v0.8.19.114 (the setup says that it installs each thing under its terms): what the chosen setups install, each with
@@ -486,8 +505,6 @@ function candidateStep(entry, common) {
 const TERMS_OF = Object.freeze({
     winget: { name: 'winget (Microsoft): the agreements of its sources', terms: 'e.g. the Microsoft Store Terms of Transaction', url: 'https://aka.ms/microsoft-store-terms-of-transaction', ifMissing: true },
     ollama: { name: 'Ollama', terms: 'MIT License', url: 'https://github.com/ollama/ollama/blob/main/LICENSE', ifMissing: true },
-    qwen35: { name: 'Qwen3.5 (Qwen, Alibaba Cloud)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/qwen3.5' },
-    gemma4: { name: 'Gemma 4 (Google)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/gemma4' },
     qwenEmbedding: { name: 'Qwen3-Embedding (Qwen, Alibaba Cloud)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/qwen3-embedding' },
     python: { name: 'Python 3.12', terms: 'PSF License', url: 'https://docs.python.org/3/license.html', ifMissing: true },
     pytorch: { name: 'PyTorch', terms: 'BSD 3-Clause License', url: 'https://github.com/pytorch/pytorch/blob/main/LICENSE' },
@@ -497,13 +514,13 @@ const TERMS_OF = Object.freeze({
     dockerEngine: { name: 'Docker Engine', terms: 'Apache License 2.0', url: 'https://github.com/moby/moby/blob/master/LICENSE', ifMissing: true },
     searxng: { name: 'SearXNG (container image searxng/searxng)', terms: 'GNU Affero General Public License v3.0', url: 'https://github.com/searxng/searxng/blob/master/LICENSE' },
     sdcpp: { name: 'stable-diffusion.cpp (the program)', terms: 'MIT License', url: 'https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE' },
-    llamacpp: { name: 'llama.cpp (its llama-gguf-split joins a model in parts; v0.8.19.162)', terms: 'MIT License', url: 'https://github.com/ggml-org/llama.cpp/blob/master/LICENSE' },
+    llamacpp: llamaCpp.licenseOf('llama-gguf-split joins a model in parts; v0.8.19.162'),
 });
 /** T104: the steps whose setups may install their programs with winget on Windows (Ollama, Python, Docker Desktop). */
 const WINGET_STEPS = new Set(['embedding', 'sparse', 'llm', 'catalog', 'search']);
 /** T104: what one step installs: winget's agreements (Windows), Docker for the web search (Engine on Linux, else Desktop), then the step's own. */
 function stepTerms(step, platform) {
-    const winget = platform === 'win32' && WINGET_STEPS.has(step.id) ? [TERMS_OF.winget] : [];
+    const winget = platform === 'win32' && WINGET_STEPS.has(step.id) && !step.llamaServer ? [TERMS_OF.winget] : []; // T73: llama-server is not installed with winget (speechStep's mark)
     const docker = step.id === 'search' ? [platform === 'linux' ? TERMS_OF.dockerEngine : TERMS_OF.dockerDesktop] : [];
     return [...winget, ...docker, ...step.terms];
 }
@@ -530,9 +547,9 @@ function setupPlan(choices, platform = process.platform) {
 }
 /** What the chosen setups install, each with its license or terms and where to read them (setupPlan's terms). */
 function thirdPartyTerms(choices, platform = process.platform) { return setupPlan(choices, platform).terms; }
-/** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts), then each candidate under its license. */
+/** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts), then each candidate under its license (T73: these are Ollama's steps, so the page of what Ollama pulls). */
 function candidatesTerms(entries) {
-    return [...(entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []), ...entries.map((entry) => ({ name: entry.name, terms: entry.license, url: entry.url }))];
+    return [...(entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []), ...entries.map((entry) => ({ name: entry.name, terms: entry.license, url: llmCatalog.ollamaPageOf(entry) }))];
 }
 /** v0.8.19.161: the candidates chosen that the list has. */
 function catalogEntries(c) { return (Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((id) => llmCatalog.entryOf(String(id))).filter(Boolean); }
@@ -565,7 +582,7 @@ function imageDeviceText(backend, value) {
 /** v0.8.19.161: the URL of each candidate chosen (Ollama's: the Yaori screen adds the candidate to the AI models with it). */
 function catalogUrls(c, on, host, strings) {
     if (!on('catalog')) return [];
-    return catalogEntries(c).map((entry) => ({ label: format(strings.urlCatalog, { model: entry.name }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' }));
+    return catalogEntries(c).map((entry) => ({ label: format(strings.urlCatalog, { model: entry.name }), url: 'http://' + host + ':' + speechServer.serverOf(entry.install.builtin, c).port + '/v1' })); // T73 (R13): the port of its server
 }
 
 /** v0.8.19.199: the speech AI's URL: with --multi-gpu the balancer's one URL for the candidates chosen (or the shipped model). */
@@ -574,7 +591,9 @@ function llmUrl(c, host, strings) {
     const model = llm.MODELS[c.llm.size || llm.DEFAULT_SIZE];
     const label = candidates.length ? candidates.join(', ') : model.label;
     // v0.8.15.160: with --multi-gpu the balancer's one URL, for the AI model and its Aux model alike.
-    return { label: format(c.llm.multiGpu ? strings.urlBalancer : strings.urlSpeech, { model: label, aux: candidates.length ? label : model.auxLabel || model.label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' };
+    // T73 (R13): the server speechServer.serverOf decides: on one GPU llama-server's port
+    const server = speechServer.serverOf(c.llm.size || llm.DEFAULT_SIZE, c);
+    return { label: format(server.llamaServer ? strings.urlSpeech : strings.urlBalancer, { model: label, aux: candidates.length ? label : model.auxLabel || model.label }), url: 'http://' + host + ':' + server.port + '/v1' };
 }
 /** v0.8.19.199: the image server's URL for each image model chosen. */
 function imageUrls(img, host, strings) {
@@ -869,7 +888,7 @@ function setupLog(logFile, onLine, onProgress) {
         lastProgress = time;
         try { fs.writeFileSync(logFile + '.progress', line, 'utf8'); } catch { /* the window reads it now and then */ }
     };
-    if (logFile) { fs.mkdirSync(path.dirname(logFile), { recursive: true }); fs.writeFileSync(logFile, '', 'utf8'); }
+    if (logFile) writeWithFolder(logFile, '', 'utf8');
     return { appendLog, progress };
 }
 /** The log's first lines: the version, the time, the choices, Node and the proxy. */

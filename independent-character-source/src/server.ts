@@ -1,3 +1,4 @@
+import type { ActionCompletion } from "./action-completion.ts";
 import { buildCognitionDiagnostic } from "./cognition-diagnostics.ts";
 import { ResearchRemarkStore } from "./research-remark.ts";
 import { applyDirectMemoryEdits } from "./memory-edits.ts";
@@ -391,34 +392,37 @@ const autonomousResearchScheduler = new AutonomousResearchScheduler({
     },
     onResearchStopped: async ({ characterId, question, detail }) => {
         await researchRemarkStore?.record({ at: new Date().toISOString(), question, detail });
-        const lanes = cognitionLanes;
-        if (!lanes || !startupReady || shutdownInProgress || !CHARACTERS[characterId]) return;
-        let selected: { chatId: string; history: StoredMessage[]; at: number } | null = null;
-        for (const chat of Object.values(CHATS).filter((entry) => entry.participantIds.includes(characterId))) {
-            const history = await recentMessages(chat.id);
-            const at = Date.parse(history.at(-1)?.timestamp ?? "") || 0;
-            if (!selected || at > selected.at) selected = { chatId: chat.id, history, at };
-        }
-        if (!selected || lanes !== cognitionLanes || shutdownInProgress) return;
-        lanes.wakeSpeechIntent({ characterId, chatId: selected.chatId, history: selected.history, speechWakeReason: "action-complete",
-            actionCompletion: { kind: "autonomous-research-stopped", question, detail } });
+        await wakeAfterResearch(characterId, { kind: "autonomous-research-stopped", question, detail });
     },
     onKnowledgeGained: async ({ characterId, claims }) => {
-        const lanes = cognitionLanes;
-        if (!lanes || !startupReady || shutdownInProgress || !CHARACTERS[characterId]) return;
-        const memberships = Object.values(CHATS).filter((chat) => chat.participantIds.includes(characterId));
-        let selected: { chatId: string; history: StoredMessage[]; at: number } | null = null;
-        for (const chat of memberships) {
-            const history = await recentMessages(chat.id);
-            const at = Date.parse(history.at(-1)?.timestamp ?? "") || 0;
-            if (!selected || at > selected.at) selected = { chatId: chat.id, history, at };
-        }
-        if (!selected || lanes !== cognitionLanes || shutdownInProgress) return;
-        lanes.wakeSpeechIntent({ characterId, chatId: selected.chatId, history: selected.history, speechWakeReason: "action-complete",
-            actionCompletion: { kind: "autonomous-research", newKnowledgeCount: claims.length,
-                claims: claims.slice(0, 8).map((claim) => ({ claimText: claim.claimText, status: claim.status })) } });
+        // 0.9.18 (T217, G1): every Claim it added, with its ID (were the first 8)
+        await wakeAfterResearch(characterId, { kind: "autonomous-research", newKnowledgeCount: claims.length,
+            claims: claims.map((claim) => ({ claimId: claim.claimId, claimText: claim.claimText, status: claim.status })) });
     },
 });
+
+/**
+ * 0.9.18 (R13, R24: from onResearchStopped and onKnowledgeGained, the same steps written twice; 14): its own research finished or was
+ * stopped: its Speech Intent is woken in the chat it takes part in whose last message is the newest (it decides whether to speak).
+ */
+async function wakeAfterResearch(characterId: string, actionCompletion: ActionCompletion): Promise<void> {
+    const lanes = cognitionLanes;
+    if (!lanes || !startupReady || shutdownInProgress || !CHARACTERS[characterId]) return;
+    const selected = await newestMembershipChat(characterId);
+    if (!selected || lanes !== cognitionLanes || shutdownInProgress) return;
+    lanes.wakeSpeechIntent({ characterId, chatId: selected.chatId, history: selected.history, speechWakeReason: "action-complete", actionCompletion });
+}
+
+/** 0.9.18 (from wakeAfterResearch, R24): the chat the Character takes part in whose last message is the newest, with its recent messages (null: none). */
+async function newestMembershipChat(characterId: string): Promise<{ chatId: string; history: StoredMessage[]; at: number } | null> {
+    let selected: { chatId: string; history: StoredMessage[]; at: number } | null = null;
+    for (const chat of Object.values(CHATS).filter((entry) => entry.participantIds.includes(characterId))) {
+        const history = await recentMessages(chat.id);
+        const at = Date.parse(history.at(-1)?.timestamp ?? "") || 0;
+        if (!selected || at > selected.at) selected = { chatId: chat.id, history, at };
+    }
+    return selected;
+}
 
 function errorDetail(error: unknown): string {
     if (error instanceof Error) return error.stack ?? error.message;

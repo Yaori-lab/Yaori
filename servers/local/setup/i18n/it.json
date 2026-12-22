@@ -1,7 +1,7 @@
 {
   "windowTitle": "Server locali di Yaori",
   "dialogTitle": "Aggiungi modelli IA locali",
-  "intro": "Per il parlato, l'Embedding e le immagini, scegli se prepararli su questo PC o usare quelli di un altro PC (un server locale). Ciò che prepari su questo PC viene installato con \"Configura\" (insieme a ciò che manca: Ollama, Python, Docker).",
+  "intro": "Per il parlato, l'Embedding e le immagini, scegli se prepararli su questo PC o usare quelli di un altro PC (un server locale). Ciò che prepari su questo PC viene installato con \"Configura\" (insieme a ciò che manca: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "Questo PC",
   "detecting": "Analisi di questo PC...",
@@ -411,7 +411,7 @@
   "balancerPending": "Bilanciatore di carico: si decide automaticamente se usarlo una volta scelto il modello dell'IA del parlato.",
   "balancerOn": "Bilanciatore di carico: usato (GPU {list}; le richieste dell'IA del parlato e di Qwen3-Embedding vanno a una GPU libera)",
   "balancerOffOne": "Bilanciatore di carico: non usato (si usa una sola GPU)",
-  "balancerOffLarge": "Bilanciatore di carico: non usato (un modello scelto non entra in una sola GPU; Ollama lo esegue su più GPU)",
+  "balancerOffLarge": "Bilanciatore di carico: non usato (un modello scelto non entra in una sola GPU; llama-server esegue un modello incluso, Ollama ogni altro candidato, su più GPU)",
   "sparseColbert": "Dense + Sparse + ColBERT (non supportato)",
   "sparseColbertNote": "BGE-M3 fornisce con un solo calcolo Dense, Sparse e ColBERT (multi-vector). La ricerca di Yaori usa Dense e Sparse; ColBERT non viene richiesto.",
   "sparseUse": "Cosa usare di BGE-M3",

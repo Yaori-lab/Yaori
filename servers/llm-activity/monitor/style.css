@@ -27,12 +27,20 @@
     /* v0.8.23.23.1 (T133): the light mode's annunciator. v0.8.23.24 (as the picture): an unlit
        plate a brownish black, lighter at the top, its word faintly readable; a lit plate brighter at its middle (core) than
        around it (mid) and at its edges (edge), its word a pale tint of its color, glowing. v0.8.23.48 (T176): each plate under a clear cover, its
-       frame's edge brighter at the top (rim), a thin reflection inside it (glint), a faint sheen on its upper half (glass); T225: the cover
-       clear again (a brighter rim, reflection and sheen) and a lit plate bright at its middle (until then subdued) */
-    --viz-lamp-rim-top: #A08A72;
-    --viz-lamp-rim-bottom: #3A2F26;
-    --viz-lamp-glint-top: rgba(255, 244, 228, 0.42);
-    --viz-lamp-glint-bottom: rgba(255, 244, 228, 0.10);
+       frame's edge and a thin reflection inside it (since T238 below), a faint sheen on its upper half (glass); T225: the cover
+       clear again (a brighter sheen) and a lit plate bright at its middle (until then subdued) */
+    /* T238 (as the picture): the cover square-cornered, its edge the thin cut edge of the acrylic (cut) and a thin reflection
+       just inside it (glint): on an unlit lamp dark and faint (off), on a lit one in the color of the light inside it */
+    --viz-lamp-off-cut: rgba(120, 104, 88, 0.55);
+    --viz-lamp-off-glint: rgba(255, 244, 228, 0.12);
+    --viz-lamp-red-cut: rgba(255, 140, 105, 0.6);
+    --viz-lamp-red-glint: rgba(255, 170, 140, 0.35);
+    --viz-lamp-amber-cut: rgba(255, 205, 110, 0.6);
+    --viz-lamp-amber-glint: rgba(255, 220, 140, 0.35);
+    --viz-lamp-green-cut: rgba(150, 255, 140, 0.6);
+    --viz-lamp-green-glint: rgba(170, 255, 160, 0.35);
+    --viz-lamp-cut: var(--viz-lamp-off-cut); /* a lamp's, set by its color when it is lit (the rules of #connection-text by the lamp's color) */
+    --viz-lamp-glint: var(--viz-lamp-off-glint);
     --viz-lamp-glass-top: rgba(255, 255, 255, 0.16);
     --viz-lamp-glass-bottom: rgba(255, 255, 255, 0.02);
     --viz-lamp-off-top: #24201C;
@@ -117,37 +125,37 @@
    the palette above (until T135 the light and the dark mode's). The 90s, a CD boombox's monochrome LCD: black (its unlit segments a
    faint shadow of it) on grey, in a dark frame, on the boombox's silver plastic. */
 :root[data-taste="90s"] {
-    --viz-lcd-bg: #B3B6AE;
+    --viz-lcd-bg: #B2B6BB;
     --viz-lcd-ink: #15171A;
     --viz-lcd-label: #3D4044;
     --viz-lcd-frame: #4A4C4F;
     --viz-lcd-shade: rgba(21, 23, 26, 0.22);
-    --viz-body-top: #DCDCD7;
-    --viz-body-bottom: #B5B6B0;
+    --viz-body-top: #DADCDF;
+    --viz-body-bottom: #B3B6BA;
     --viz-page-glow: rgba(255, 255, 255, 0.45);
     --viz-panel-border: #4A4C4F;
-    --viz-panel-bg: #B3B6AE;
+    --viz-panel-bg: #B2B6BB;
     --viz-grid-line: rgba(21, 23, 26, 0.2);
-    --viz-axis-bg: #A8ABA3;
-    --viz-character-bg: #B3B6AE;
+    --viz-axis-bg: #A7ABB0;
+    --viz-character-bg: #B2B6BB;
     --viz-divider: rgba(21, 23, 26, 0.3);
     --viz-meter-cell-glow: rgba(0, 0, 0, 0);
     --viz-meter-cell-fade: rgba(0, 0, 0, 0);
     --viz-meter-border: rgba(21, 23, 26, 0.3);
-    --viz-meter-bg: #A9ACA4;
+    --viz-meter-bg: #A7ABB0;
     --viz-meter-shadow: rgba(21, 23, 26, 0.12);
     --viz-segment-off: rgba(21, 23, 26, 0.08);
     --viz-clock-lit: #15171A;
     --viz-clock-unlit: rgba(21, 23, 26, 0.08);
-    --viz-clock-bg: #B3B6AE;
+    --viz-clock-bg: #B2B6BB;
     --viz-meter-active-border: #15171A;
     --viz-active: #15171A;
     --viz-active-glow: rgba(0, 0, 0, 0);
     --viz-route-border-base: #15171A;
-    --viz-route-bg-base: #B3B6AE;
+    --viz-route-bg-base: #B2B6BB;
     --viz-route-index-base: #15171A;
     --viz-route-text: #15171A;
-    --viz-route-index-text: #EEF0EA; /* 0.9.20.1: lighter than the LCD, to be read on the lightest of the four shades too */
+    --viz-route-index-text: #EEEEEE; /* 0.9.20.1: lighter than the LCD, to be read on the lightest of the four shades too */
     --viz-radius-segment: 0;
     /* T225: the models in four shades of the LCD's black, darkest first (app.js modelColor: in the other tastes these are not set and
        each model keeps its color) */
@@ -441,11 +449,7 @@ h1 {
 :root[data-taste="70s"] .led-panel #updated-at { grid-area: 1 / 1; justify-self: end; align-self: start; justify-content: center; width: 61px; height: 24px; padding: 0; }
 :root[data-taste="70s"] .led-panel #updated-at svg { height: 15px; }
 #connection-text .lamp text { fill: var(--viz-lamp-off-text); font-family: var(--font-ui); font-weight: 700; letter-spacing: 0.1px; }
-#connection-text .lamp-stop-rim-top { stop-color: var(--viz-lamp-rim-top); } /* v0.8.23.48 (T176): the clear cover (led-display.js lampGlass) */
-#connection-text .lamp-stop-rim-bottom { stop-color: var(--viz-lamp-rim-bottom); }
-#connection-text .lamp-stop-glint-top { stop-color: var(--viz-lamp-glint-top); }
-#connection-text .lamp-stop-glint-bottom { stop-color: var(--viz-lamp-glint-bottom); }
-#connection-text .lamp-stop-glass-top { stop-color: var(--viz-lamp-glass-top); }
+#connection-text .lamp-stop-glass-top { stop-color: var(--viz-lamp-glass-top); } /* v0.8.23.48 (T176): the clear cover (led-display.js lampGlass) */
 #connection-text .lamp-stop-glass-bottom { stop-color: var(--viz-lamp-glass-bottom); }
 #connection-text .lamp-stop-off-top { stop-color: var(--viz-lamp-off-top); }
 #connection-text .lamp-stop-off-bottom { stop-color: var(--viz-lamp-off-bottom); }
@@ -463,9 +467,12 @@ h1 {
 #connection-text .lamp-color-green text { fill: var(--viz-lamp-green-text); }
 /* T225: a lit lamp's light around its plate in its color, and its word's faint white shine */
 #connection-text .lamp-on { filter: drop-shadow(0 0 1.6px var(--viz-lamp-halo)) drop-shadow(0 0 3px var(--viz-lamp-halo)); }
-#connection-text .lamp-color-red { --viz-lamp-halo: var(--viz-lamp-red-halo); }
-#connection-text .lamp-color-amber { --viz-lamp-halo: var(--viz-lamp-amber-halo); }
-#connection-text .lamp-color-green { --viz-lamp-halo: var(--viz-lamp-green-halo); }
+/* T238: the cover's cut edge and its reflection, dark on an unlit lamp, in the color of the light on a lit one (by its color, as its halo) */
+#connection-text .lamp-color-red { --viz-lamp-halo: var(--viz-lamp-red-halo); --viz-lamp-cut: var(--viz-lamp-red-cut); --viz-lamp-glint: var(--viz-lamp-red-glint); }
+#connection-text .lamp-color-amber { --viz-lamp-halo: var(--viz-lamp-amber-halo); --viz-lamp-cut: var(--viz-lamp-amber-cut); --viz-lamp-glint: var(--viz-lamp-amber-glint); }
+#connection-text .lamp-color-green { --viz-lamp-halo: var(--viz-lamp-green-halo); --viz-lamp-cut: var(--viz-lamp-green-cut); --viz-lamp-glint: var(--viz-lamp-green-glint); }
+#connection-text .lamp-cut { stroke: var(--viz-lamp-cut); }
+#connection-text .lamp-glint { stroke: var(--viz-lamp-glint); }
 #connection-text .lamp-word-shine { flood-color: var(--viz-lamp-word-shine); } /* in the lit word's own filter (led-display.js lamp-word-glow), under its color's glow */
 
 /* v0.8.19.182: the row order switch above Monthly usage, its month and [Download CSV] */

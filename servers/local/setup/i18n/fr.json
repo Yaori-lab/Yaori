@@ -1,7 +1,7 @@
 {
   "windowTitle": "Serveurs locaux Yaori",
   "dialogTitle": "Ajouter des modèles d'IA locaux",
-  "intro": "Pour la parole, l'embedding et les images, choisissez si ce PC les fait tourner ou si ceux d'un autre PC (serveur local) sont utilisés. Ce que ce PC fait tourner s'installe avec « Configurer » (ce qui manque est aussi installé : Ollama, Python, Docker).",
+  "intro": "Pour la parole, l'embedding et les images, choisissez si ce PC les fait tourner ou si ceux d'un autre PC (serveur local) sont utilisés. Ce que ce PC fait tourner s'installe avec « Configurer » (ce qui manque est aussi installé : llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "Ce PC",
   "detecting": "Examen de ce PC...",
@@ -411,7 +411,7 @@
   "balancerPending": "Répartiteur de charge : son utilisation sera décidée automatiquement une fois un modèle d'IA de parole choisi.",
   "balancerOn": "Répartiteur de charge : utilisé (GPU {list} ; les requêtes de l'IA de parole et de Qwen3-Embedding vont à un GPU libre)",
   "balancerOffOne": "Répartiteur de charge : non utilisé (un seul GPU utilisé)",
-  "balancerOffLarge": "Répartiteur de charge : non utilisé (un modèle choisi ne tient pas sur un seul GPU ; Ollama le fait tourner sur plusieurs GPU)",
+  "balancerOffLarge": "Répartiteur de charge : non utilisé (un modèle choisi ne tient pas sur un seul GPU ; llama-server fait tourner un modèle fourni, Ollama tout autre candidat, sur plusieurs GPU)",
   "sparseColbert": "Dense + sparse + ColBERT (non pris en charge)",
   "sparseColbertNote": "Un seul calcul de BGE-M3 fournit dense, sparse et ColBERT (multi-vecteur). La recherche de Yaori utilise dense et sparse ; ColBERT n'est pas récupéré.",
   "sparseUse": "Ce qui est utilisé de BGE-M3",

@@ -95,7 +95,7 @@ function progressLogger(log, { live = (text) => process.stdout.write(text + '\r'
 /** The OS's curl ("curl.exe" on Windows, "curl" elsewhere), or null when there is none. */
 function findCurl(platform, { which = null } = {}) {
     const name = platform === 'win32' ? 'curl.exe' : 'curl';
-    const found = which ? which(name) : Boolean(require('./local-server-setup.js').runQuiet(platform === 'win32' ? 'where' : 'which', [name]).ok);
+    const found = which ? which(name) : require('./local-server-setup.js').onPath(name, undefined, platform); // T73 (R13): the one way
     return found ? name : null;
 }
 
@@ -357,7 +357,7 @@ async function downloadFile(url, dest, options = {}) {
  * What unpacks a ZIP on this PC: tar (Windows 10 and later ship bsdtar, which reads ZIPs), else unzip, else python3's
  * zipfile. { command, args } for `zip` into `dir`, or null when none is there.
  */
-function zipExtractor(platform, zip, dir, { which = (name) => Boolean(require('./local-server-setup.js').runQuiet(platform === 'win32' ? 'where' : 'which', [name]).ok) } = {}) {
+function zipExtractor(platform, zip, dir, { which = (name) => require('./local-server-setup.js').onPath(name, undefined, platform) } = {}) {
     if (platform === 'win32') return which('tar') ? { command: 'tar', args: ['-xf', zip, '-C', dir] } : null;
     if (which('unzip')) return { command: 'unzip', args: ['-o', '-q', zip, '-d', dir] };
     if (which('python3')) return { command: 'python3', args: ['-m', 'zipfile', '-e', zip, dir] };

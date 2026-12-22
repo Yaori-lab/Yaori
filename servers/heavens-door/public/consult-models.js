@@ -15,6 +15,8 @@
 // v0.9.2 (T49): a row the Character made itself ({ ..., by: "character" }; the Character's deliberation.ts newVoiceEntry) is shown with
 // a mark (character.consultMadeByCharacter) and kept so; changed here (its AI model, way of thinking or prompt), it is no longer the
 // Character's own one and is kept without the mark.
+// T49 (0.9.26): the check box of whether the Character makes (and drops) voices of its own (cognition.makeOwnVoices, off by default):
+// off, only the rows set here are its voices.
 import { alignModelChoices, modelChoiceLabel } from "./model-price.js";
 import { companyIn, followModelIcons } from "./user-icons.js"; // v0.8.19.151: the pull-downs' pictures
 
@@ -48,6 +50,7 @@ function option(value, label, selected) {
 export function installConsultModels({ t }) {
     const box = document.querySelector("#character-consult-models");
     const show = document.querySelector("#character-consult-show-inner-talk");
+    const own = document.querySelector("#character-consult-make-own"); // T49
     const add = document.querySelector("#character-consult-add");
     const count = document.querySelector("#character-consult-count");
     const store = document.createElement("input"); store.type = "hidden"; store.className = "consult-value"; store.value = "[]";
@@ -135,5 +138,8 @@ export function installConsultModels({ t }) {
     /** v0.8.19.122: the saved showInnerTalk of the Character being edited. */
     function setShown(value) { show.checked = value === true; }
     const shownField = () => (show.checked ? { showInnerTalk: true } : {});
-    return { fill, set, setShown, selected, payload: () => ({ consultModels: selected(), ...shownField() }) };
+    /** T49: the saved makeOwnVoices of the Character being edited. */
+    function setMakesOwn(value) { own.checked = value === true; }
+    const ownField = () => (own.checked ? { makeOwnVoices: true } : {});
+    return { fill, set, setShown, setMakesOwn, selected, payload: () => ({ consultModels: selected(), ...ownField(), ...shownField() }) };
 }

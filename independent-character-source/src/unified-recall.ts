@@ -36,6 +36,8 @@ export type UnifiedRecallSemanticCandidate = {
     rankScore: number;
     text: string;
     claim: SemanticKnowledgeRecallClaim;
+    /** 0.9.18 (T217): a Claim its own research just added, or one it wanted to remember (Deliberate Recall); given before every other candidate. */
+    pinned?: true;
 };
 
 export type UnifiedRecallCandidate = UnifiedRecallLongCandidate | UnifiedRecallSemanticCandidate;
@@ -93,7 +95,7 @@ function weighted(memory: LongTermMemorySearchResult, weights: ReadonlyMap<strin
 }
 
 function pinnedFirst(a: UnifiedRecallCandidate, b: UnifiedRecallCandidate): number {
-    return Number(b.source === "long-memory" && b.pinned === true) - Number(a.source === "long-memory" && a.pinned === true);
+    return Number(b.pinned === true) - Number(a.pinned === true);
 }
 
 function normalizedRecallText(value: string): string {
@@ -270,6 +272,24 @@ export function withPinnedLongMemories(result: UnifiedRecallResult | null, chara
 }
 
 /**
+ * 0.9.18 (T217, G1 and G3): the Claims of its research memory that are put first, in the order given, before the pinned memories: those
+ * its own research just added when it speaks of its own accord after it (with their status, basis, sources and its interpretation, as
+ * any recalled Claim), and those it wanted to remember (Deliberate Recall). A Claim already among the candidates becomes the pinned one
+ * (never twice). They are fitted into the budget as whole items like every other (R15): one that does not fit is left out, never cut.
+ */
+export function withPinnedClaims(result: UnifiedRecallResult | null, characterId: CharacterId, claims: readonly SemanticKnowledgeRecallClaim[]): UnifiedRecallResult | null {
+    const unique = [...new Map(claims.map((claim) => [claim.claimId, claim])).values()];
+    if (unique.length === 0) return result;
+    const base = result ?? rankUnifiedRecall({ characterId });
+    // the score only keeps the given order, above the pinned memories (1 and below)
+    const pinned: UnifiedRecallSemanticCandidate[] = unique.map((claim, index) => ({ key: `semantic:${claim.claimId}`, source: "semantic-knowledge",
+        rankScore: 2 - index / unique.length, text: claim.claimText, claim, pinned: true }));
+    const keys = new Set(pinned.map((candidate) => candidate.key));
+    const candidates = [...pinned, ...base.candidates.filter((candidate) => !keys.has(candidate.key))].sort(rankOrder);
+    return { ...base, candidateCount: base.candidateCount + pinned.length, deduplicatedCandidateCount: candidates.length, candidates };
+}
+
+/**
  * T35: the long-term memories among the candidates, each with its earlier views (what the Character had understood before it
  * replaced them), before the budget is fitted, so each item's cost holds them.
  */
@@ -399,8 +419,8 @@ export function fitUnifiedRecallResult(
     const balancedTarget = Math.floor(itemLimit / 2);
     const selection = recallSelection(result.characterId, header, maxTokens, itemLimit);
 
-    // v0.8.19.1 Keyword Recall: the pinned memories first (they hold a word of the message being answered).
-    for (const candidate of result.candidates) if (candidate.source === "long-memory" && candidate.pinned) selection.trySelect(candidate);
+    // v0.8.19.1 Keyword Recall: the pinned memories first (they hold a word of the message being answered). 0.9.18 (T217): and the pinned Claims.
+    for (const candidate of result.candidates) if (candidate.pinned) selection.trySelect(candidate);
 
     if (balancedTarget > 0) selectBalanced(selection, result.candidates, balancedTarget);
 

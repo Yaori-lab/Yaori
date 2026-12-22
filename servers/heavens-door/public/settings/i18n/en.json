@@ -189,7 +189,7 @@
     },
     "includeLocal": "Also back up the local AI models",
     "includeLocalHint": "Off by default: they are large (often tens of GB) and some of them may not be passed on under their licenses. Their settings are backed up either way; without the files, set the local servers up again after restoring.",
-    "includeLocalWarning": "The files the local servers' setups downloaded (image models, the stable-diffusion.cpp program, the BGE-M3 Python environment and model) will be copied into the backups.\n\nThey are large, and some of them may not be passed on under their licenses: never copy or give such a backup to anyone else.\n\nPress OK to include them."
+    "includeLocalWarning": "The files the local servers' setups downloaded (the programs and models of the local LLM, the local Embedding and the local image model) will be copied into the backups.\n\nThey are large, and some of them may not be passed on under their licenses: never copy or give such a backup to anyone else.\n\nPress OK to include them."
   },
   "lanAccess": {
     "title": "Use from other devices on the LAN",
@@ -253,6 +253,8 @@
     "uiLanguage": "UI Language",
     "lightMode": "Light mode",
     "darkMode": "Dark mode",
+    "systemMode": "Follow the system",
+    "themeChoice": "Screen brightness",
     "migrationHeader": "Move from SillyTavern / RisuAI",
     "migrate": "Choose API keys and Characters to move"
   },

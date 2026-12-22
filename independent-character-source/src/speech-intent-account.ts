@@ -6,6 +6,7 @@ import { reminderContext, type ScheduleReminder } from "./schedule-reminders.ts"
 import { CYBERIZATION_REQUEST_INTENTION } from "./cyberization.ts";
 import { speechGenerationSelfContinuationContext, type SelfContinuationContext } from "./speech-self-continuation.ts";
 import { promptField } from "./prompt-trust.ts";
+import { wholeItemsThatFit } from "./prompt-fit.ts"; // 0.9.18.1 (R13, R15)
 import type { SpeechIntentDecision } from "./speech-intent.ts";
 import type { StoredMessage } from "./types.ts";
 
@@ -30,7 +31,7 @@ export type SpeechIntentTrigger =
     | { kind: "reminder"; reminders: Array<{ date: string; time: string; timeZone: string; summary: string }> }
     /** A LongMemory or Semantic Recall result that came after the moment to answer had passed. */
     | { kind: "late-recall" }
-    /** Its own autonomous research added knowledge (how many, and the first few claims). */
+    /** Its own autonomous research added knowledge: how many, and the claims, every one whole (0.9.18, T217: were the first 3, each cut at 160 characters). */
     | { kind: "research-finished"; newKnowledgeCount: number; claims: string[] }
     /** Its own research went round in circles and was stopped (on what question, when known). */
     | { kind: "research-stopped"; question: string | null };
@@ -87,13 +88,16 @@ export type SpeechIntentAccount = {
     /** Where and with what intention it decided to speak (null: it decided not to speak). */
     speak: { chatId: string; chatTitle: string; topic: string; activeContextKey: string | null; consulting: boolean;
         hospitalRequest: boolean; selfContinuation: SelfContinuationContext | null } | null;
+    /**
+     * 0.9.18 (T217, G1): the IDs of the Claims its own research just added, when that woke it (else none); the speaking model gets those
+     * Claims with their status, sources and its interpretation first in its recalled memories (chat.ts). Not kept in a record.
+     */
+    learnedClaimIds: string[];
 };
 
 const MAX_EXCERPT = 160;
 const MAX_NAME = 120;
 const MAX_TRIGGERS = 4;
-const MAX_CLAIMS = 3;
-const MAX_CLAIM = 160;
 const MAX_QUESTION = 300;
 // v0.8.23.4.1 (T87, R27): what the Character asked for, wrote or was refused is kept whole in the record (the reminders, the
 // operations, the invitees, any summary, title, error, message and topic; until then cut or refused over 16, 8, 32 and 500,
@@ -119,8 +123,9 @@ export function speechIntentTriggers(input: { reminders?: readonly ScheduleRemin
         .map(({ date, time, timeZone, summary }) => ({ date, time, timeZone, summary })) });
     if (input.lateRecall) triggers.push({ kind: "late-recall" });
     const done = input.actionCompletion;
+    // 0.9.18 (T217, G1; R27): every claim, whole (were the first 3, each cut at 160 characters)
     if (done?.kind === "autonomous-research") triggers.push({ kind: "research-finished", newKnowledgeCount: done.newKnowledgeCount,
-        claims: done.claims.slice(0, MAX_CLAIMS).map((claim) => oneLine(claim.claimText, MAX_CLAIM)) });
+        claims: done.claims.map((claim) => claim.claimText) });
     if (done?.kind === "autonomous-research-stopped") triggers.push({ kind: "research-stopped",
         question: done.question ? oneLine(done.question, MAX_QUESTION) : null });
     return triggers;
@@ -173,7 +178,12 @@ export function speechIntentAccountOf(decision: SpeechIntentDecision, wake: {
             activeContextKey: decision.activeContextKey ?? null, consulting: Boolean(decision.afterRefusalIn),
             hospitalRequest: decision.requestCyberization === true,
             selfContinuation: decision.selfContinuation?.chatId === target ? decision.selfContinuation : null } : null,
+        learnedClaimIds: learnedClaimIdsOf(wake.actionCompletion),
     };
+}
+/** 0.9.18 (T217, G1): the IDs of the Claims its own research just added, when that woke it (none for any other wake). */
+function learnedClaimIdsOf(done: ActionCompletion | null): string[] {
+    return done?.kind === "autonomous-research" ? done.claims.map((claim) => claim.claimId) : [];
 }
 /**
  * What the record of the chat that woke it keeps when nothing was said there: everything it did, and speaking in another
@@ -240,9 +250,9 @@ function validTrigger(value: unknown): value is SpeechIntentTrigger {
         case "late-recall":
             return hasExactKeys(value, ["kind"]);
         case "research-finished":
+            // 0.9.18 (T217): any number of claims, of any length (the records of before, 3 at most of 160 characters, are of this shape too)
             return hasExactKeys(value, ["kind", "newKnowledgeCount", "claims"]) && Number.isSafeInteger(value.newKnowledgeCount)
-                && (value.newKnowledgeCount as number) >= 0 && Array.isArray(value.claims) && value.claims.length <= MAX_CLAIMS
-                && value.claims.every((claim: unknown) => boundedString(claim, MAX_CLAIM));
+                && (value.newKnowledgeCount as number) >= 0 && Array.isArray(value.claims) && value.claims.every(isText);
         case "research-stopped":
             return hasExactKeys(value, ["kind", "question"]) && (value.question === null || boundedString(value.question, MAX_QUESTION));
         default:
@@ -288,9 +298,10 @@ function validDeed(value: unknown): value is SpeechIntentDeed {
     return DEED_SHAPES[value.kind]!(value);
 }
 /** v0.8.19.115: a "deliberated" deed (its models' labels, its reason and decision bounded as a reason is). */
+// T49 (0.9.26): no models, it thought it over alone (no voice of its own mind yet: deliberation.ts deliberationVoices).
 function validDeliberatedDeed(value: Record<string, unknown>): boolean {
     const optionalText = (text: unknown) => text === null || typeof text === "string"; // v0.8.22.82: any length (written uncut)
-    return value.kind === "deliberated" && hasExactKeys(value, ["kind", "models", "reason", "rounds", "decided", "failed"]) && Array.isArray(value.models) && value.models.length > 0
+    return value.kind === "deliberated" && hasExactKeys(value, ["kind", "models", "reason", "rounds", "decided", "failed"]) && Array.isArray(value.models)
         && value.models.every((label: unknown) => boundedString(label, MAX_NAME)) && optionalText(value.reason) && optionalText(value.decided)
         && Number.isInteger(value.rounds) && (value.rounds as number) >= 0 && typeof value.failed === "boolean";
 }
@@ -330,7 +341,7 @@ function triggerText(trigger: SpeechIntentTrigger, w: Words): string {
             return `a memory came back to ${w.object} after the moment to answer had passed`;
         case "research-finished":
             return `${w.possessive} own research had just added ${trigger.newKnowledgeCount} new piece(s) of knowledge`
-                + (trigger.claims.length ? ` (${trigger.claims.map((claim) => quoted(claim, MAX_CLAIM)).join("; ")})` : "");
+                + (trigger.claims.length ? ` (${trigger.claims.map((claim) => quoted(claim, Number.POSITIVE_INFINITY)).join("; ")})` : ""); // 0.9.18 (T217): whole
         case "research-stopped":
             return `${w.possessive} own research${trigger.question ? ` on ${quoted(trigger.question, MAX_QUESTION)}` : ""} had been stopped for going round in circles`;
     }
@@ -396,7 +407,8 @@ function droppedVoiceText(deed: Extract<SpeechIntentDeed, { kind: "dropped-voice
 /** v0.8.19.115: the deliberation before a reply, as remembered. */
 function deliberatedText(deed: Extract<SpeechIntentDeed, { kind: "deliberated" }>, w: Words): string {
     const models = deed.models.map((label) => promptField(label, MAX_NAME)).join(", ");
-    const talked = deed.failed ? `${w.subject} had wanted to talk it over first in ${w.possessive} own mind with other AI models (${models}), but they could not be reached`
+    const talked = !deed.models.length ? `${w.subject} had first thought it over alone in ${w.possessive} own mind, with no other voices of ${w.possessive} own mind yet` // T49 (0.9.26)
+        : deed.failed ? `${w.subject} had wanted to talk it over first in ${w.possessive} own mind with other AI models (${models}), but they could not be reached`
         : `${w.subject} had first talked it over in ${w.possessive} own mind with other AI models (${models}) over ${deed.rounds} round(s)`;
     return talked + (deed.reason ? `, because ${promptField(deed.reason, Number.POSITIVE_INFINITY)}` : "") + (deed.decided ? `; ${w.subject} decided: ${promptField(deed.decided, Number.POSITIVE_INFINITY)}` : "");
 }
@@ -408,6 +420,20 @@ export function speechIntentAccount(account: SpeechIntentAccountText, voice: Spe
     const w = words(voice);
     const reason = account.reason ? promptField(account.reason, Number.POSITIVE_INFINITY) : null; // v0.8.22.83: its own reason, whole (until then 300 characters)
     return voice.kind === "memory" ? memoryAccountText(account, voice, w, reason) : speakingAccountText(account, w, reason);
+}
+
+/**
+ * 0.9.18.1 (T217, R15: the review of 0.9.18): the account to the speaking model ("you") with as many of the Claims its research just
+ * added (its research-finished trigger), whole and from the first, as `fits` holds for (chat.ts: beside what else is always given, in
+ * its input budget); none is cut, and one that does not fit is left out with those after it (prompt-fit.ts wholeItemsThatFit). Those
+ * left out stay in its research memory. `claims` of the `of` Claims are in `text`.
+ */
+export function speakingAccountWithin(account: SpeechIntentAccountText, fits: (text: string) => boolean): { text: string; claims: number; of: number } {
+    const all = account.triggers.flatMap((trigger) => trigger.kind === "research-finished" ? trigger.claims : []);
+    const withClaims = (claims: readonly string[]): string => speechIntentAccount({ ...account, triggers: account.triggers.map((trigger) =>
+        trigger.kind === "research-finished" ? { ...trigger, claims: [...claims] } : trigger) }, { kind: "you" });
+    const taken = wholeItemsThatFit(all, (claims) => fits(withClaims(claims)));
+    return { text: withClaims(taken), claims: taken.length, of: all.length };
 }
 
 /** v0.8.22.83 (R24: speechIntentAccount, 36, by its voices): the account as the Character remembers it. */

@@ -66,6 +66,8 @@ type Fetcher = (url: string, signal?: AbortSignal) => Promise<AutonomousFetchedS
 /** v0.8.19.229: a chance in [0, 1) (Math.random; a test gives its own). */
 type Chance = () => number;
 type PdfReader = typeof readPdfForResearch;
+/** What a notebook entry may say of the addresses it was written from (learnKnownUrls). */
+type NotebookEntryLinks = { url?: unknown; urls?: unknown; pages?: Array<{ url?: unknown }>; records?: Array<Record<string, unknown>> };
 
 /** v0.8.13.53: when the loop is going round in circles (the runaway guard). Not a cost limit. */
 /**
@@ -516,16 +518,20 @@ class ResearchRun {
     urlAllowed(url: string): boolean { const key = urlKey(url); return Boolean((key && this.knownUrls.has(key)) || workAliases(workIdentifiers(url)).some((alias) => this.knownAliases.has(alias)) || this.db.libraryLookup(url)); }
     /** The addresses already seen: in the notebooks, and the pages the knowledge to compare came from. */
     learnKnownUrls(): void {
-        for (const item of this.db.notebooks()) for (const entry of this.db.notebookEntries(item.id, 500)) {
-            const data = entry.data as { url?: unknown; urls?: unknown; pages?: Array<{ url?: unknown }>; records?: Array<Record<string, unknown>> } | null;
-            this.learnUrl(data?.url); for (const url of Array.isArray(data?.urls) ? data!.urls : []) this.learnUrl(url);
-            for (const page of data?.pages ?? []) this.learnUrl(page?.url);
-            for (const record of data?.records ?? []) for (const alias of workAliases({ doi: record.doi as string, pmid: record.pmid as string, pmcid: record.pmcid as string })) this.knownAliases.add(alias);
-        }
-        for (const claim of this.input.claims) {
-            const revision = this.db.currentRevision(claim.claimId);
-            for (const evidence of revision ? this.db.revisionSources(revision.id) : []) this.learnUrl(this.db.source(evidence.sourceId)?.locator);
-        }
+        for (const item of this.db.notebooks()) for (const entry of this.db.notebookEntries(item.id, 500)) this.learnEntryUrls(entry.data as NotebookEntryLinks | null);
+        for (const claim of this.input.claims) this.learnClaimSources(claim.claimId);
+    }
+    /** The addresses one notebook entry holds: its url and urls, its pages', and the DOI / PMID / PMCID of its records. */
+    learnEntryUrls(data: NotebookEntryLinks | null): void {
+        if (!data) return;
+        this.learnUrl(data.url); for (const url of Array.isArray(data.urls) ? data.urls : []) this.learnUrl(url);
+        for (const page of data.pages ?? []) this.learnUrl(page?.url);
+        for (const record of data.records ?? []) for (const alias of workAliases({ doi: record.doi as string, pmid: record.pmid as string, pmcid: record.pmcid as string })) this.knownAliases.add(alias);
+    }
+    /** The pages the current revision of a claim to compare was drawn from. */
+    learnClaimSources(claimId: string): void {
+        const revision = this.db.currentRevision(claimId);
+        for (const evidence of revision ? this.db.revisionSources(revision.id) : []) this.learnUrl(this.db.source(evidence.sourceId)?.locator);
     }
 
     /** v0.8.22.88 (T71, R16): the notebooks a step is shown, read once (the prompt is then made from them at as many lengths as fitting takes). */

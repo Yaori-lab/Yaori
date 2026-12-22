@@ -1,7 +1,7 @@
 {
   "windowTitle": "Yaori local servers",
   "dialogTitle": "Add local AI models",
-  "intro": "For the speech AI, the Embedding and the images, choose whether this PC runs them or the ones of another PC (a local server) are used. What this PC runs is installed by \"Set up\" (with what is missing: Ollama, Python, Docker).",
+  "intro": "For the speech AI, the Embedding and the images, choose whether this PC runs them or the ones of another PC (a local server) are used. What this PC runs is installed by \"Set up\" (with what is missing: llama.cpp, Ollama, Python, Docker).",
   "versionLabel": "v{version}",
   "foundLabel": "This PC",
   "detecting": "Looking at this PC...",
@@ -411,7 +411,7 @@
   "balancerPending": "Load balancer: decided automatically once a speech AI model is chosen.",
   "balancerOn": "Load balancer: used (GPUs {list}; the requests of the speech AI and Qwen3-Embedding go to a free GPU)",
   "balancerOffOne": "Load balancer: not used (one GPU to use)",
-  "balancerOffLarge": "Load balancer: not used (a model chosen does not fit one GPU; Ollama runs it across the GPUs)",
+  "balancerOffLarge": "Load balancer: not used (a model chosen does not fit one GPU; llama-server runs a shipped model, Ollama any other candidate, across the GPUs)",
   "sparseColbert": "Dense + sparse + ColBERT (not supported)",
   "sparseColbertNote": "One computation of BGE-M3 gives dense, sparse and ColBERT (multi-vector). Yaori's search uses dense and sparse; ColBERT is not made.",
   "sparseUse": "What is used of BGE-M3",

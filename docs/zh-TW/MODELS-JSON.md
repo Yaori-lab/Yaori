@@ -1,6 +1,6 @@
 # `models.json` 設定手冊
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.21.2
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.35.8
 
 ## 0. 開始之前：請使用畫面
 
@@ -468,14 +468,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 ### 7.15 本機 LLM（`provider: local`）
 
 - 發話模型也可以使用本機 LLM，網頁搜尋也可以用本機 LLM。以 OpenAI 的 Chat Completions 形式回答的伺服器（Ollama、llama.cpp 的伺服器、vLLM 等）可以成為角色的 AI 模型。
-- `baseUrl`：伺服器的 /v1 URL（Ollama：`http://<address of that PC>:11434/v1`）。沒有它時，該模型未登錄，不呼叫就被略過（與沒有 API 金鑰的模型相同）。角色的「編輯」與 Akane Chat 設定中的預設 AI 模型會以「（未設定 URL）」顯示它：選擇它，然後在［進階設定］中輸入 URL。
+- `baseUrl`：伺服器的 /v1 URL（單一 GPU 上的隨附模型為 llama-server：`http://<address of that PC>:8096/v1`；Ollama：`http://<address of that PC>:11434/v1`）。沒有它時，該模型未登錄，不呼叫就被略過（與沒有 API 金鑰的模型相同）。角色的「編輯」與 Akane Chat 設定中的預設 AI 模型會以「（未設定 URL）」顯示它：選擇它，然後在［進階設定］中輸入 URL。
 - `searchUrl`：用於網頁搜尋的 SearXNG 的 URL（`http://<address of that PC>:8888`）。本機 LLM 有可搜尋的地方時會獲得搜尋工具 `web_search`；它呼叫該工具時，角色會進行搜尋並傳回結果（預設每個回答最多搜尋 4 次，可在角色的「認知與記憶」的「每次發言的搜尋次數」中改為 1 到 20 次；更多結果放不進模型的上下文（`contextWindowTokens`）時，就在此停止搜尋，以已找到的內容回答；取前 5 筆；來源附在回答之後）。搜尋的地方：`searchUrl` 的 SearXNG，沒有時為使用角色的 API 金鑰「Brave Search（網頁搜尋）」（`BRAVE_SEARCH_API_KEY`）的 Brave Search API。兩者都沒有時不搜尋。`setup-searxng` 會安裝 SearXNG（開啟 json 格式）。
 - `apiKeyEnv`：選填，只用於要求金鑰的伺服器（沒有它時尋找 `LOCAL_LLM_API_KEY`，沒有也會呼叫）。
 - `reasoning`：只能用 `enabled`。`false` 會關閉思考（傳送 `reasoning_effort: "none"` 與 `chat_template_kwargs.enable_thinking: false`）。`effort` 是錯誤。`temperature` 為 0 到 2；`verbosity` 是錯誤。
 - 附帶兩個（都未登錄）：`local-qwen3.5-35b-a3b`（Qwen3.5 35B-A3B (local)，`qwen3.5:35b-a3b`）與 `local-qwen3.5-27b`（Qwen3.5 27B (local)，`qwen3.5:27b`）。各自是自己的 Aux 模型，`maxTokens` 8192，`contextWindowTokens` 32768，`idleTimeoutSeconds` 300，`reasoning.enabled` false，`fallback` 與其他模型一樣包含所有供應商（沒有金鑰的會被略過；要避免使用雲端，請在［進階設定］中刪除備援）。
 - Gemma 4 12B 的兩個：`local-gemma4-12b`（Gemma 4 12B (local)，`gemma4:12b`）與其 Aux `local-gemma4-12b-aux`（Gemma 4 12B (local, aux)，`selectable: false`）。在各自的［進階設定］中設定 URL。多個 GPU 透過負載平衡器的一個 URL 使用（「新增本機 AI 模型」在多個 GPU 上安裝設定時；`…:11434/v1`），因此兩者設定相同的 URL（只有 Aux 在獨立的伺服器上執行時才設定不同的 URL）。
 - Qwen3.5 9B 的兩個：`local-qwen3.5-9b`（Qwen3.5 9B (local)，`qwen3.5:9b`）與其 Aux `local-qwen3.5-9b-aux`（Qwen3.5 9B (local, aux)，`selectable: false`）。適用於 11 到 12 GB 的 GPU。用法與 Gemma 4 12B 相同（使用 `--multi-gpu` 時，兩者都用負載平衡器的一個 URL）。
-- 要安裝到這台 PC（或 LAN 內的其他 PC），Yaori 設定頁面上的「新增本機 AI 模型」會安裝 Ollama 與模型，並保持上下文長度（`OLLAMA_CONTEXT_LENGTH`，預設 32768）。使用其他模型時，新增一個在 `apiModel` 中寫入該模型名稱的項目。
+- 要安裝到這台 PC（或 LAN 內的其他 PC），請使用 Yaori 設定頁面上的「新增本機 AI 模型」：單一 GPU 上的隨附模型由 llama.cpp 的 llama-server 執行（連接埠 8096，上下文長度 32768）；裝到每個 GPU 上的模型與非隨附的候選由 Ollama 執行，並保持上下文長度（連接埠 11434，`OLLAMA_CONTEXT_LENGTH`，預設 32768）。使用其他模型時，新增一個在 `apiModel` 中寫入該模型名稱的項目。
 
 ### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
 

@@ -79,6 +79,11 @@ export type StreamTextOptions = {
     onActivity?: () => void;
     /** Final normalized token usage for this provider/model invocation when the provider reports it. */
     onUsage?: (usage: StreamTokenUsage) => void;
+    /**
+     * 0.9.24.2 (T230): the id of the model that answered (a route's: the one of its models that answered, model-router.ts), told
+     * inside the call, before its text is returned: a caller records it with the text, not later from a model's shared state.
+     */
+    onModel?: (modelId: string) => void;
     /** Prompt/output language routing metadata. Providers never serialize this field automatically. */
     languageContext?: LlmLanguageContext;
     /** In-memory observability metadata. It never changes generation behavior. */

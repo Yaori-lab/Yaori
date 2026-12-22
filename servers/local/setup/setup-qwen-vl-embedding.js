@@ -10,12 +10,13 @@
 // /v1/embeddings is asked with a text and a picture. It changes nothing of Yaori: the window that ran it finds the server at
 // http://127.0.0.1:<port>/v1 by the model's name (its --alias) and sets that URL into the list's Qwen3-VL-Embedding row.
 // Its arguments (ui-backend.js): [2b | 8b] --yes. Plain JavaScript, English console text only.
-const fs = require('node:fs');
 const path = require('node:path');
-const { embeddingVector, runQuiet, waitUntil } = require('./local-server-setup.js');
+const { consoleLines, embeddingVector, runQuiet } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const launch = require('./local-launch.js');
+const llamaServer = require('./llama-server-setup.js'); // T73 (R13): what the llama-server setups do alike
+const { underLocal } = llamaServer;
 
 const LOCAL_DIR = path.resolve(__dirname, '..');
 /** The server's folder under servers/local (its models, its log, its pids) and its key in launch.json. */
@@ -44,11 +45,13 @@ const MODELS = Object.freeze({
 });
 const SIZES = Object.keys(MODELS);
 const DEFAULT_SIZE = '2b';
+/** What the setup says with an earlier server put back (llama-server-setup.js restoreEarlier): its files are the earlier size's. */
+const NOTHING_ELSE = '; nothing else was changed';
 /** What a size installs, under which license (the window asks for them before anything is installed: ui-backend.js vlEmbeddingStep). */
 function licensesOf(size) {
     const model = MODELS[size];
     return [
-        { name: 'llama.cpp (its llama-server runs ' + model.label + ')', terms: 'MIT License', url: 'https://github.com/ggml-org/llama.cpp/blob/master/LICENSE' },
+        llamaCpp.licenseOf('llama-server runs ' + model.label),
         { name: model.label + ' (Qwen, Alibaba Cloud; GGUF by mradermacher: ' + catalog.HF + '/' + model.files.model.repo + ')', terms: 'Apache License 2.0', url: catalog.HF + '/Qwen/' + model.label.replace(/ /gu, '-') },
     ];
 }
@@ -69,12 +72,6 @@ function parseArgs(argv) {
     return { ...options, size: options.size || DEFAULT_SIZE };
 }
 
-/** A path under servers/local written as launch.json keeps it (`${local}/...`: the folder can be moved). */
-function underLocal(file, localDir) {
-    const relative = path.relative(localDir, file);
-    if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error(file + ' is not under ' + localDir);
-    return '${local}/' + relative.split(path.sep).join('/');
-}
 /** llama-server's start: the model and its vision part, Embedding only (the last token's vector, as the model is made), every layer on the GPU, this PC only. */
 function serverArgs(model, files, port) {
     return ['-m', files.model, '--mmproj', files.mmproj, '--embeddings', '--pooling', 'last', '--alias', model.id, '--host', '127.0.0.1', '--port', String(port),
@@ -112,76 +109,22 @@ async function checkServer(base, model, fetchImpl = fetch) {
 /** The tools of a run: this PC's, or the tests' (`deps`). */
 function ioOf(deps) {
     const localDir = deps.localDir || LOCAL_DIR;
-    const logError = deps.logError || ((line) => console.error(line));
-    const quiet = deps.quiet || runQuiet;
+    const { log, logError } = consoleLines(deps);
+    const platform = deps.platform || process.platform;
     return {
-        localDir, log: deps.log || ((line) => console.log(line)), logError,
-        platform: deps.platform || process.platform, arch: deps.arch || process.arch, fetchImpl: deps.fetch || fetch, fsImpl: deps.fsImpl || fs,
-        which: (name) => quiet(process.platform === 'win32' ? 'where' : 'which', [name]).ok,
-        run: (command, args) => quiet(command, args, { timeout: 600000 }),
-        installLlamaCppProgram: deps.installLlamaCppProgram || llamaCpp.installLlamaCppProgram,
-        placeHfFile: deps.placeHfFile || catalog.placeHfFile,
-        waitMs: deps.waitMs === undefined ? 10 * 60000 : deps.waitMs, sleep: deps.sleep, port: deps.port || DEFAULT_PORT,
-        ...launchTools(deps, localDir, logError),
+        localDir, log, logError,
+        platform, arch: deps.arch || process.arch,
+        port: deps.port || DEFAULT_PORT,
+        ...llamaServer.serverTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, quiet: deps.quiet || runQuiet, platform }),
     };
-}
-/** R24 (out of ioOf): launch.json's tools (an earlier server stopped, the entry written and read, the server started), this PC's or the tests'. */
-function launchTools(deps, localDir, logError) {
-    return {
-        stopEntry: deps.stopEntry || ((entry) => launch.stopEntry(launch.resolveEntry(entry, { localDir }))),
-        startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir }), { log: logError })),
-        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, LAUNCH_KEY, entry)),
-        readLaunch: deps.readLaunchFile || (() => launch.readLaunchFile(localDir)),
-    };
-}
-
-/** llama.cpp's llama-server, its GPU build (downloaded once into servers/local/llama-cpp). */
-async function serverProgram(io) {
-    const tool = await io.installLlamaCppProgram({ program: 'llama-server', gpu: true, dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, which: io.which, run: io.run, log: io.log, fetchImpl: io.fetchImpl });
-    io.log('llama-server of llama.cpp ' + tool.tag + ' (' + (tool.build || 'its build for this PC') + '): ' + tool.program);
-    return tool.program;
 }
 /** The model and its vision part in servers/local/vl-embedding/models (a file already whole is kept): their paths. */
 async function placedFiles(model, io) {
-    const dir = path.join(io.localDir, SERVER_FOLDER, 'models');
-    const how = { fetchImpl: io.fetchImpl, log: io.log, fsImpl: io.fsImpl, verifyExisting: true, download: {} };
-    const files = {};
-    for (const part of ['model', 'mmproj']) files[part] = (await io.placeHfFile(model.files[part], dir, how)).dest;
-    return files;
-}
-/** The entry of an earlier setup in launch.json (null: none), put back if the new one does not work (T209, A92-01: restoreEarlier). */
-function earlierEntry(io) {
-    const launched = io.readLaunch();
-    return (launched && launched.servers[LAUNCH_KEY]) || null;
-}
-/** The server of an earlier setup stopped (its files may be replaced), the new one written into launch.json and started. */
-async function startServer(entry, earlier, io) {
-    if (earlier) await io.stopEntry(earlier);
-    io.writeLaunch(entry);
-    io.startEntry(entry);
-}
-/**
- * T209 (A92-01: a change of size that failed left the picture recall that worked before stopped, start-all starting the new one):
- * the new server stopped and the earlier entry written back into launch.json and started again (the setting as it was).
- */
-async function restoreEarlier(entry, earlier, io) {
-    try {
-        await io.stopEntry(entry);
-        io.writeLaunch(earlier);
-        io.startEntry(earlier);
-        io.logError('The earlier server (' + earlier.label + ') is written back into ' + launch.LAUNCH_FILE + ' and started again; nothing else was changed.');
-    } catch (error) {
-        io.logError('ERROR: the earlier server could not be put back: ' + error.message);
-    }
+    return llamaServer.placeModel(model.files, path.join(io.localDir, SERVER_FOLDER, 'models'), io);
 }
 /** The server answering after loading the model, and a vector of a text and of a picture from it; 0, or 1 with why. */
 async function checkStarted(model, base, io) {
-    io.log('Waiting for llama-server to load the model (up to ' + Math.round(io.waitMs / 60000) + ' minutes) ...');
-    const healthy = async () => { try { return (await io.fetchImpl(base + '/health', { signal: AbortSignal.timeout(5000) })).ok; } catch { return false; } };
-    if (!(await waitUntil(healthy, { timeoutMs: io.waitMs, intervalMs: 2000, ...(io.sleep ? { sleep: io.sleep } : {}) }))) {
-        io.logError('ERROR: llama-server does not answer at ' + base + '. Run it by hand to see why: start-all, or the command in ' + path.join(io.localDir, launch.LAUNCH_FILE) + '.');
-        return 1;
-    }
+    if (!(await llamaServer.serverAnswers(base, 'load the model', io))) return 1;
     try {
         const result = await checkServer(base, model, io.fetchImpl);
         io.log('Works: ' + model.label + ' at ' + base + '/v1 (' + result.dimensions + ' dimensions for a text and a picture, ' + result.ms + ' ms).');
@@ -199,30 +142,18 @@ async function main(argv, deps = {}) {
     const model = MODELS[options.size];
     io.log('Setting up ' + model.label + ' (Embedding of pictures and words; a download of ' + model.download + ', ' + model.memory + ') on llama.cpp\'s llama-server.');
     for (const license of licensesOf(options.size)) io.log('  - ' + license.name + ': ' + license.terms + '  ' + license.url);
-    let entry, earlier = null;
-    try {
-        const program = await serverProgram(io);
-        const files = await placedFiles(model, io);
-        entry = launchEntry(model, program, files, io.port, io.localDir);
-        earlier = earlierEntry(io);
-        await startServer(entry, earlier, io);
-    } catch (error) {
-        io.logError('ERROR: ' + error.message);
-        if (entry && earlier) await restoreEarlier(entry, earlier, io);
-        return 1;
-    }
+    const started = await llamaServer.launchedServer(async (program) => ({ entry: launchEntry(model, program, await placedFiles(model, io), io.port, io.localDir), files: [] }), NOTHING_ELSE, io);
+    if (!started) return 1;
     const code = await checkStarted(model, 'http://127.0.0.1:' + io.port, io);
+    await llamaServer.settled(started, code === 0, NOTHING_ELSE, io);
     if (code === 0) io.log('start-all starts it from now on, stop-all stops it (' + launch.LAUNCH_FILE + ' "' + LAUNCH_KEY + '").');
-    else if (earlier) await restoreEarlier(entry, earlier, io);
     return code;
 }
 
-/** The bytes the model's files take (both), for the window's check of the disk (disk-space.js). */
-function modelBytes(size) { return Math.round(Number(String(MODELS[size].download).replace(/ GB$/u, '')) * 1e9); }
 /** Where a size's model file is once set up (the window's check of the disk counts nothing for one already here). */
 function modelPath(size, localDir = LOCAL_DIR) { return path.join(localDir, SERVER_FOLDER, 'models', MODELS[size].files.model.saveAs); }
 
-module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, DEFAULT_PORT, IMAGE_MAX_TOKENS, CONTEXT_TOKENS, MODELS, SIZES, DEFAULT_SIZE, licensesOf, parseArgs, underLocal, serverArgs, launchEntry, checkServer, modelBytes, modelPath, main };
+module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, DEFAULT_PORT, IMAGE_MAX_TOKENS, CONTEXT_TOKENS, MODELS, SIZES, DEFAULT_SIZE, licensesOf, parseArgs, underLocal, serverArgs, launchEntry, checkServer, modelPath, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

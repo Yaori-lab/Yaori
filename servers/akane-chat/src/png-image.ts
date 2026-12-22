@@ -85,18 +85,28 @@ function unfilter(raw: Uint8Array, offset: number, width: number, height: number
         const row = rows.subarray(y * stride, (y + 1) * stride);
         row.set(raw.subarray(at + 1, at + 1 + stride));
         at += 1 + stride;
-        switch (filter) {
-            case 0: break;
-            case 1: for (let i = bpp; i < stride; i++) row[i] = (row[i]! + row[i - bpp]!) & 0xff; break;
-            case 2: if (previous) for (let i = 0; i < stride; i++) row[i] = (row[i]! + previous[i]!) & 0xff; break;
-            case 3: for (let i = 0; i < stride; i++) row[i] = (row[i]! + (((i >= bpp ? row[i - bpp]! : 0) + (previous ? previous[i]! : 0)) >> 1)) & 0xff; break;
-            case 4: for (let i = 0; i < stride; i++) row[i] = (row[i]! + paeth(i >= bpp ? row[i - bpp]! : 0, previous ? previous[i]! : 0, previous && i >= bpp ? previous[i - bpp]! : 0)) & 0xff; break;
-            default: throw new Error(`PNG: unknown row filter ${filter}.`);
-        }
+        unfilterRow(filter, row, previous, bpp);
         previous = row;
     }
     return { rows, next: at };
 }
+
+/** T54 (0.9.29, from unfilter): undoes one row's filter in place; the bytes left of, above and above-left of byte i are 0 outside the image. */
+function unfilterRow(filter: number, row: Uint8Array, previous: Uint8Array | null, bpp: number): void {
+    const stride = row.length;
+    switch (filter) {
+        case 0: break;
+        case 1: for (let i = bpp; i < stride; i++) row[i] = (row[i]! + row[i - bpp]!) & 0xff; break;
+        case 2: if (previous) for (let i = 0; i < stride; i++) row[i] = (row[i]! + previous[i]!) & 0xff; break;
+        case 3: for (let i = 0; i < stride; i++) row[i] = (row[i]! + ((leftOf(row, i, bpp) + aboveOf(previous, i)) >> 1)) & 0xff; break;
+        case 4: for (let i = 0; i < stride; i++) row[i] = (row[i]! + paeth(leftOf(row, i, bpp), aboveOf(previous, i), aboveLeftOf(previous, i, bpp))) & 0xff; break;
+        default: throw new Error(`PNG: unknown row filter ${filter}.`);
+    }
+}
+
+const leftOf = (row: Uint8Array, i: number, bpp: number): number => i >= bpp ? row[i - bpp]! : 0;
+const aboveOf = (previous: Uint8Array | null, i: number): number => previous ? previous[i]! : 0;
+const aboveLeftOf = (previous: Uint8Array | null, i: number, bpp: number): number => previous && i >= bpp ? previous[i - bpp]! : 0;
 
 type Header = { width: number; height: number; bitDepth: number; colorType: number; interlace: number };
 

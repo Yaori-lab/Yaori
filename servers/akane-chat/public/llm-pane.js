@@ -59,6 +59,11 @@ export function installLlmPane({ doc = document, win = window } = {}) {
     function show(url) {
         const target = embeddedUrl(url);
         if (frame.getAttribute("src") !== target) load(target);
+        reveal();
+    }
+    /** T239: [Start] in Settings: loaded again, also when it is the page shown (the taste chosen meanwhile is shown). */
+    function showAgain(url) { load(embeddedUrl(url)); reveal(); }
+    function reveal() {
         pane.hidden = false; splitter.hidden = false; workspace.classList.add("with-llm");
         write(OPEN_KEY, "1"); layout();
     }
@@ -96,7 +101,7 @@ export function installLlmPane({ doc = document, win = window } = {}) {
     return {
         inline: () => mode.value !== "tab",
         isOpen: () => !pane.hidden,
-        show, close,
+        show, showAgain, close,
         /** T209 (A92-10): Settings was closed: the page in the pane asks for its taste again (a taste chosen there is shown at once). */
         settingsClosed: () => frame.contentWindow?.postMessage({ type: "yaori-llm-activity-taste" }, "*"),
         /** Open again after a reload or a restart when it was open (v0.8.13.31: LLM Activity is started again if it stopped). */

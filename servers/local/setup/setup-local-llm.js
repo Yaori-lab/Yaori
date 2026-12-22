@@ -13,24 +13,35 @@
 // v0.8.16.1 (the product is portable; no %LOCALAPPDATA%, no autostart): the balancer runs from servers/local/setup,
 // its settings and log are in servers/local/llm-balancer, and the Launcher starts and stops the GPUs' servers and the
 // balancer (servers/local/launch.json, local-launch.js). Nothing of them starts at sign-in or with the PC.
+// T73: on one GPU a shipped model runs on llama.cpp's llama-server, not Ollama (speech-llm-server.js; --keep-loaded and --installer
+// are Ollama's and change nothing there: llama-server keeps the model loaded until another one is asked for). --multi-gpu, and the
+// candidates of the list (setup-catalog-llm.js with PROFILE), are Ollama's as before.
 const fs = require('node:fs');
 const path = require('node:path');
 const qwen = require('./setup-qwen-embedding.js');
-const { lanAddresses, firewallPlan, runQuiet, runCapture, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { OLLAMA_PORT, lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, stepRun, stepError, runQuiet, runCapture, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
 const gpuDetect = require('./gpu-detect.js');
 const llmCatalog = require('./llm-catalog.js'); // v0.8.19.199: the candidates of --candidates // v0.8.19.195: every maker's GPUs
 const ollamaGpus = require('./ollama-gpus.js'); // v0.8.19.195: the GPUs Ollama can use, and with which library
 const launch = require('./local-launch.js'); // v0.8.16.1
 const place = require('./ollama-place.js'); // v0.8.19.168: Ollama's models inside the product
+const speechServer = require('./speech-llm-server.js'); // T73: one GPU of this PC: llama.cpp's llama-server
 
+// T73: `gguf`, the files llama-server runs on one GPU (speech-llm-server.js), `download` (theirs: the model and its vision part),
+// `license` and `tag` (the name the Characters ask for, models.json's apiModel, on llama-server and Ollama alike) are the shipped
+// row's of the candidates' list (R13: llm-catalog.js shippedOf, the one place; the window's list shows the same).
+const shipped = (size, own) => {
+    const entry = llmCatalog.shippedOf(size);
+    return Object.freeze({ tag: entry.install.tag, ...own, download: llmCatalog.downloadOf(entry), license: entry.license, gguf: Object.freeze({ ...entry.install.gguf }) });
+};
 const MODELS = Object.freeze({
-    '35b-a3b': Object.freeze({ tag: 'qwen3.5:35b-a3b', label: 'Qwen3.5 35B-A3B (local)', download: '22 GB', memory: 'about 24 GB of GPU memory' }),
-    '27b': Object.freeze({ tag: 'qwen3.5:27b', label: 'Qwen3.5 27B (local)', download: '17 GB', memory: 'about 20 GB of GPU memory; slower than 35b-a3b, with more room for the context' }),
+    '35b-a3b': shipped('35b-a3b', { label: 'Qwen3.5 35B-A3B (local)', memory: 'about 24 GB of GPU memory' }),
+    '27b': shipped('27b', { label: 'Qwen3.5 27B (local)', memory: 'about 20 GB of GPU memory; slower than 35b-a3b, with more room for the context' }),
     // v0.8.17.6 (Gemma 4 12B is not clever enough; Qwen3.5 on GPUs of 11 GB): Qwen3.5 9B for a GPU of 10-12 GB, the
     // default of --multi-gpu (one copy on every GPU); its Aux entry is "Qwen3.5 9B (local, aux)" of models.json.
-    '9b': Object.freeze({ tag: 'qwen3.5:9b', label: 'Qwen3.5 9B (local)', auxLabel: 'Qwen3.5 9B (local, aux)', download: '6.6 GB', memory: 'about 9 GB of GPU memory with the context (a GPU of 10-12 GB)' }),
+    '9b': shipped('9b', { label: 'Qwen3.5 9B (local)', auxLabel: 'Qwen3.5 9B (local, aux)', memory: 'about 9 GB of GPU memory with the context (a GPU of 10-12 GB)' }),
     // v0.8.15.153: for a GPU of 11-12 GB; with --multi-gpu (v0.8.15.160) on every GPU.
-    'gemma4-12b': Object.freeze({ tag: 'gemma4:12b', label: 'Gemma 4 12B (local)', auxLabel: 'Gemma 4 12B (local, aux)', download: '6.7 GB', memory: 'about 9 GB of GPU memory with the context (a GPU of 10-12 GB)' }),
+    'gemma4-12b': shipped('gemma4-12b', { label: 'Gemma 4 12B (local)', auxLabel: 'Gemma 4 12B (local, aux)', memory: 'about 9 GB of GPU memory with the context (a GPU of 10-12 GB)' }),
 });
 const SIZES = Object.keys(MODELS);
 const DEFAULT_SIZE = '35b-a3b';
@@ -93,7 +104,7 @@ const PROFILE = Object.freeze({
 // CUDA, ROCm or Vulkan: ollama-gpus.js deviceEnv; until 0.8.19.194 CUDA_VISIBLE_DEVICES, NVIDIA's only), each with the same model,
 // and the balancer llm-balancer.js in front of them on port 11434: the Characters' speech and Aux models both use its one
 // URL, and it gives each request to a free GPU (the speech first, the rounds of one answer on one GPU; llm-balancer.js).
-const BALANCER_PORT = 11434;
+const BALANCER_PORT = OLLAMA_PORT; // the balancer takes Ollama's port (local-server-setup.js)
 const FIRST_GPU_PORT = 11441;
 const MULTI_DEFAULT_SIZE = '9b'; // v0.8.17.6 (was gemma4-12b)
 /** v0.8.16.1: the balancer's folder under servers/local, and the entry (the GPUs' servers and the balancer) in launch.json. */
@@ -186,13 +197,13 @@ function multiModels(options) {
     if (!options.candidates) { const model = MODELS[options.size || MULTI_DEFAULT_SIZE]; return [{ label: model.tag, download: model.download, tag: model.tag, entry: null, screen: model }]; }
     const entries = options.candidates.map((id) => llmCatalog.entryOf(id));
     if (!entries.length || !entries.every((entry) => entry && llmCatalog.installable(entry))) return null;
-    return entries.map((entry) => (entry.install.builtin ? multiModels({ size: entry.install.builtin })[0] : { label: entry.name, download: (Math.round(entry.sizeGB * 10) / 10) + ' GB', tag: null, entry, screen: null }));
+    return entries.map((entry) => (entry.install.builtin ? multiModels({ size: entry.install.builtin })[0] : { label: entry.name, download: llmCatalog.downloadOf(entry), tag: null, entry, screen: null }));
 }
 /** v0.8.19.199: one model into the servers' shared folder through the first GPU's server: pulled, or a candidate in several files joined and created. Its tag, or null (said). */
 async function installModel(model, server, { ollama, env, shown, deps, log, logError }) {
     let ready = { tag: model.tag };
     if (model.entry) {
-        try { ready = await require('./setup-catalog-llm.js').readyOf(model.entry, deps, log); } catch (error) { logError('ERROR: ' + error.message + ' Its page: ' + model.entry.url); return null; }
+        try { ready = await require('./setup-catalog-llm.js').readyOf(model.entry, deps, log); } catch (error) { logError('ERROR: ' + error.message + ' Its page: ' + llmCatalog.ollamaPageOf(model.entry)); return null; }
     }
     const tag = ready.tag || llmCatalog.installTag(model.entry);
     log('Downloading ' + model.label + ' (' + tag + ') ...');
@@ -357,10 +368,9 @@ async function multiStep(step, io) {
     if (step.rename) { try { io.rename(step.rename.from, step.rename.to); } catch (error) { io.logError('ERROR: Could not rename ' + step.rename.from + ': ' + error.message); return 1; } return null; }
     if (step.write) { io.writeFile(step.write.path, step.write.content); return null; }
     if (step.moveModels) { try { io.moveModels(step.moveModels.from, step.moveModels.to, { log: io.log }); } catch (error) { io.logError('ERROR: Could not move the models: ' + error.message + ' (they stay where they are; nothing is lost)'); return 1; } return null; }
-    // v0.8.15.163: a step that says quiet (taskkill: its lines are in the console's code page, garbled in the log) is run without its output.
-    const done = io.shown(step.command, step.args, { ...(step.input !== undefined ? { input: step.input, quietOutput: step.quietOutput } : {}), ...(step.quiet ? { silent: true } : {}) });
-    if (!done.ok && !step.mayFail) { io.logError('ERROR: Could not ' + step.text + '. See the messages above.'); return 1; }
-    return null;
+    const error = stepError(step, stepRun(step, io.shown), io.quiet); // T73 (R13): the one way
+    if (error) io.logError(error);
+    return error ? 1 : null;
 }
 
 /** GET {base}/yaori-balancer/status: the balancer's servers, or null. */
@@ -381,8 +391,7 @@ function multiIo(deps) {
     return {
         platform: deps.platform || process.platform,
         env: deps.env || process.env,
-        log: deps.log || ((line) => console.log(line)),
-        logError: deps.logError || ((line) => console.error(line)),
+        ...consoleLines(deps),
         quiet: deps.run || runQuiet,
         capture: deps.capture || runCapture,
         shown: deps.runShown || runShown,
@@ -397,13 +406,12 @@ function multiPlaces(deps, c) {
     const node = deps.node || process.execPath;
     const localDir = deps.localDir || LOCAL_DIR;
     return {
-        writeFile: deps.writeFile || ((file, content) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); }),
+        writeFile: deps.writeFile || writeWithFolder,
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
         waitMs: deps.serverWaitMs || 60000,
         node, localDir,
-        startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node }), { log: c.logError })),
-        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, LAUNCH_KEY, entry)),
+        ...launchTools(deps, { localDir, launchKey: LAUNCH_KEY, logError: c.logError, node }), // T73 (R13): the one way
     };
 }
 /** v0.8.22.86 (R24, T54): the platform, the models and the LAN asked for (an exit code when one cannot be used, else null). */
@@ -411,8 +419,9 @@ function multiTargetRefused(options, deps, c) {
     if (c.platform !== 'win32' && c.platform !== 'linux') { c.logError('ERROR: --multi-gpu runs on Windows and Linux (one Ollama server per GPU).'); return 1; }
     c.models = multiModels(options); // v0.8.19.199: the candidates chosen, else one shipped model
     if (!c.models) { c.logError('ERROR: --candidates names a candidate that is not in the list or that Ollama cannot install from this PC.'); return 1; }
-    c.lan = options.lan ? lanAddresses(deps.interfaces) : [];
-    if (options.lan && !c.lan.length) { c.logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open the balancer to it.'); return 1; }
+    const target = lanTarget(options.lan, deps.interfaces, 'the balancer', c.logError); // R13: local-server-setup.js
+    if (!target) return 1;
+    Object.assign(c, target);
     return null;
 }
 /** v0.8.22.86 (R24, T54): the GPUs used (an exit code when fewer than two of this PC's are given, or the installer is missing, else null). */
@@ -433,8 +442,6 @@ function multiSetting(options, c) {
     c.ollama = qwen.findOllama({ platform: c.platform, env: c.env, run: c.quiet, exists: c.exists });
     c.plans = c.ollama ? [] : qwen.installPlans({ platform: c.platform, run: c.quiet, installer: options.installer || null });
     c.settings = PROFILE.settings(options);
-    c.bind = options.lan ? '0.0.0.0' : '127.0.0.1';
-    c.networks = [...new Set(c.lan.map((entry) => entry.network))];
     c.servers = gpuServers(c.wanted, c.settings);
     c.files = balancerFiles(c.localDir);
 }
@@ -517,15 +524,7 @@ async function multiChecked(deps, c) {
 async function multiOnLan(deps, c) {
     const { log, logError, quiet, shown, lan, platform, networks, node } = c;
     const firewall = firewallPlan({ platform, port: BALANCER_PORT, networks, ruleName: MULTI_FIREWALL_RULE, run: quiet, programs: [node], ...(deps.capture ? { capture: deps.capture } : {}) });
-    for (const step of firewall.steps) {
-        log('  - ' + step.text);
-        const done = shown(step.command, step.args, {});
-        if (step.verify ? !quiet(step.verify.command, step.verify.args).ok : !done.ok) {
-            logError('ERROR: ' + (step.failure || 'The firewall rule for port ' + BALANCER_PORT + ' was not added (the administrator\'s approval may have been refused). Run this again, or allow TCP ' + BALANCER_PORT + ' from the LAN yourself.'));
-            return null;
-        }
-    }
-    for (const note of firewall.notes) log('Note: ' + note);
+    if (!firewallOpened(firewall, BALANCER_PORT, { log, logError, shown, quiet })) return null; // T73 (R13): the one way
     const shownBase = 'http://' + lan[0].address + ':' + BALANCER_PORT;
     if (!(await qwen.answering(shownBase, c.fetchImpl))) { logError('ERROR: The balancer does not answer on ' + shownBase + '.'); return null; }
     log('Works on the LAN: the balancer at ' + shownBase);
@@ -563,14 +562,16 @@ async function main(argv, deps = {}) {
     let options;
     try { options = parseArgs(argv); }
     catch (error) {
-        (deps.logError || ((line) => console.error(line)))('ERROR: ' + error.message);
+        consoleLines(deps).logError('ERROR: ' + error.message);
         return 2;
     }
-    if (!options.multiGpu) return qwen.main(argv, deps, PROFILE);
+    // T73: one GPU, llama.cpp's llama-server (speech-llm-server.js); every GPU, Ollama's servers and the balancer (R13: serverOf decides)
+    const server = speechServer.serverOf(options.size || DEFAULT_SIZE, { llm: { enabled: true, multiGpu: options.multiGpu } });
+    if (server.llamaServer) return speechServer.main({ ...options, size: server.size }, deps, { models: MODELS, sizes: SIZES, context: options.context, check: checkChat });
     return multiMain(options, deps);
 }
 
-module.exports = { MODELS, SIZES, DEFAULT_SIZE, DEFAULT_CONTEXT, BALANCER_PORT, FIRST_GPU_PORT, MULTI_DEFAULT_SIZE, BALANCER_FOLDER, LAUNCH_KEY, LOCAL_DIR, PROFILE, checkChat, screenSteps, multiScreenSteps, multiDoneLines,
+module.exports = { SERVER_FOLDER: speechServer.SERVER_FOLDER /* T73: one GPU's folder */, MODELS, SIZES, DEFAULT_SIZE, DEFAULT_CONTEXT, BALANCER_PORT, FIRST_GPU_PORT, MULTI_DEFAULT_SIZE, BALANCER_FOLDER, LAUNCH_KEY, LOCAL_DIR, PROFILE, checkChat, screenSteps, multiScreenSteps, multiDoneLines,
     takeCandidates, multiModels, installModel, installOnServers, parseArgs, splitMultiArgs, thisPcGpus, thisPcGpuReport, gpuMemoryUsed, gpuServers, unusedGpus, meterOf, placeOnDevices, logGpuMemory, balancerDir, balancerFiles, balancerConfig, launchEntry, multiPlan, balancerStatus, main };
 
 if (require.main === module) {

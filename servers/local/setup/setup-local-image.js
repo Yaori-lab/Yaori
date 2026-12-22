@@ -27,7 +27,7 @@ const imageServer = require('./image-server.js');
 const sdRelease = require('./sd-release.js'); // v0.8.15.173
 const catalog = require('./model-catalog.js'); // v0.8.15.173
 const llamaCpp = require('./llama-cpp-release.js'); // T157: llama-server for a model's content filter
-const { lanAddresses, firewallPlan, runQuiet, runOutput, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, programTools, runQuiet, runOutput, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
 const launch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 
@@ -486,8 +486,7 @@ function setupIo(deps) {
 function processIo(deps) {
     return {
         platform: deps.platform || process.platform,
-        log: deps.log || ((line) => console.log(line)),
-        logError: deps.logError || ((line) => console.error(line)),
+        ...consoleLines(deps),
         quiet: deps.run || runQuiet,
         output: deps.runOutput || runOutput,
         shown: deps.runShown || runShown,
@@ -501,12 +500,11 @@ function processIo(deps) {
 function worldIo(deps, own) {
     const { localDir, node, logError, platform } = own;
     return {
-        startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node }), { log: logError })),
-        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, LAUNCH_KEY, entry)),
+        ...launchTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, node }), // T73 (R13): the one way
         fetchImpl: deps.fetch || fetch,
         sleep: deps.sleep || delay,
         exists: deps.exists || fs.existsSync,
-        writeFile: deps.writeFile || ((file, content) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); }),
+        writeFile: deps.writeFile || writeWithFolder,
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
         waitMs: deps.serverWaitMs || 60000,
@@ -607,10 +605,9 @@ function takeDownloaded({ options, resolved }, got) {
  * build of its latest release (downloaded once into servers/local/llama-cpp), with the model and vision files the catalogue placed.
  */
 async function contentFilterOf(placed, io, deps) {
-    const which = (name) => io.quiet(io.platform === 'win32' ? 'where' : 'which', [name]).ok;
     const tool = await (deps.installLlamaCppProgram || llamaCpp.installLlamaCppProgram)({
-        program: 'llama-server', dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, which, log: io.log, fetchImpl: io.fetchImpl, download: io.download,
-        run: (command, args) => io.quiet(command, args, { timeout: 600000 }),
+        program: 'llama-server', dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, log: io.log, fetchImpl: io.fetchImpl, download: io.download,
+        ...programTools(io.quiet, io.platform), // T73 (R13): the one way
     });
     io.log('The content filter runs on the CPU with ' + tool.program + ' (llama.cpp ' + tool.tag + ').');
     return { llamaServer: tool.program, model: placed.model, mmproj: placed.mmproj };
@@ -618,11 +615,9 @@ async function contentFilterOf(placed, io, deps) {
 
 /** --lan: this PC's LAN addresses (one is needed) and networks; the address the server listens on */
 function lanOf(setup, io, deps) {
-    const { options } = setup;
-    setup.lan = options.lan ? lanAddresses(deps.interfaces) : [];
-    if (options.lan && !setup.lan.length) { io.logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open the server to it.'); return 1; }
-    setup.bind = options.lan ? '0.0.0.0' : '127.0.0.1';
-    setup.networks = [...new Set(setup.lan.map((entry) => entry.network))];
+    const target = lanTarget(setup.options.lan, deps.interfaces, 'the server', io.logError); // R13: local-server-setup.js
+    if (!target) return 1;
+    Object.assign(setup, target);
     return null;
 }
 
@@ -712,15 +707,7 @@ async function openToLan(setup, io, deps) {
     const { options } = setup;
     if (!options.lan) return null;
     const firewall = firewallPlan({ platform: io.platform, port: options.port, networks: setup.networks, ruleName: FIREWALL_RULE, run: io.quiet, programs: [io.node], ...(deps.capture ? { capture: deps.capture } : {}) });
-    for (const step of firewall.steps) {
-        io.log('  - ' + step.text);
-        const done = io.shown(step.command, step.args, {});
-        if (step.verify ? !io.quiet(step.verify.command, step.verify.args).ok : !done.ok) {
-            io.logError('ERROR: ' + (step.failure || 'The firewall rule for port ' + options.port + ' was not added (the administrator\'s approval may have been refused). Run this again, or allow TCP ' + options.port + ' from the LAN yourself.'));
-            return 1;
-        }
-    }
-    for (const note of firewall.notes) io.log('Note: ' + note);
+    if (!firewallOpened(firewall, options.port, io)) return 1; // T73 (R13): the one way
     const lanBase = 'http://' + setup.lan[0].address + ':' + options.port;
     io.log('Checking ' + lanBase + ' ...');
     if (!(await health(lanBase, io.fetchImpl))) { io.logError('ERROR: The server does not answer at ' + lanBase + '.'); return 1; }

@@ -2,8 +2,9 @@
  * v0.8.22.61 (several OpenAI-compatible routers): a router is told by the slot of its API key. The first is "router"
  * (ROUTER_API_KEY), the next ones "router_2", "router_3" … (ROUTER_2_API_KEY …; no number is too large). A router's entries in models.json (its
  * AI models, Embedding models and image models) say which router they are of by their `apiKeyEnv`; their `baseUrl` is
- * its URL. The one rule of these names: the same file in Akane Chat and the Character (Heaven's Door follows a model's
- * apiKeyEnv and needs none of it), and, for the pages, public/router-slots.js (the same answers: integration-tests shared-files).
+ * its URL. The one rule of these names: the same file in Akane Chat, the Character and Heaven's Door (which follows a model's
+ * apiKeyEnv, and gives a new Character the later routers' keys: new-character-settings.ts), and, for the pages, public/router-slots.js
+ * (the same answers: integration-tests shared-files).
  */
 import { ROUTER_API_KEY_ENV } from "./models-file.ts"; // the first router's key (models-file.ts: the key a router's entry has when it names none)
 

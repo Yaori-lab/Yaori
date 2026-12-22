@@ -189,7 +189,7 @@
     },
     "includeLocal": "Sao lưu cả các mô hình AI cục bộ",
     "includeLocalHint": "Mặc định không bao gồm, vì chúng lớn (có khi tới vài chục GB) và có cái không được phân phối lại theo giấy phép của chúng. Cài đặt của chúng vẫn được sao lưu dù không bao gồm. Khi không bao gồm, sau khi khôi phục hãy cài đặt lại các máy chủ cục bộ.",
-    "includeLocalWarning": "Các tệp mà việc cài đặt máy chủ cục bộ đã tải về (mô hình vẽ, chương trình stable-diffusion.cpp, môi trường Python và mô hình BGE-M3) cũng sẽ được sao chép vào bản sao lưu.\n\nChúng có dung lượng lớn, và có cái không được phân phối lại theo giấy phép của chúng. Đừng sao chép hay đưa bản sao lưu này cho người khác.\n\nNếu muốn bao gồm, hãy nhấn [OK]."
+    "includeLocalWarning": "Các tệp mà việc cài đặt máy chủ cục bộ đã tải về (chương trình và mô hình của LLM cục bộ, Embedding cục bộ và mô hình vẽ cục bộ) cũng sẽ được sao chép vào bản sao lưu.\n\nChúng có dung lượng lớn, và có cái không được phân phối lại theo giấy phép của chúng. Đừng sao chép hay đưa bản sao lưu này cho người khác.\n\nNếu muốn bao gồm, hãy nhấn [OK]."
   },
   "lanAccess": {
     "title": "Dùng từ thiết bị khác trong mạng LAN",
@@ -253,6 +253,8 @@
     "uiLanguage": "Ngôn ngữ giao diện",
     "lightMode": "Chế độ sáng",
     "darkMode": "Chế độ tối",
+    "systemMode": "Theo hệ thống",
+    "themeChoice": "Độ sáng màn hình",
     "migrationHeader": "Chuyển sang từ SillyTavern / RisuAI",
     "migrate": "Chọn khóa API và nhân vật để chuyển sang"
   },

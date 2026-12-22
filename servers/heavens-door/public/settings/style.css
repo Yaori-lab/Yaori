@@ -201,8 +201,8 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .local-servers-candidate-meta.warning { color: var(--color-warning-text); }
 .local-servers-candidate-more summary { font-size: 12px; color: var(--color-label); cursor: pointer; }
 .local-servers-candidate-more p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
-/* "Light mode [switch] Dark mode" (.state-switch of /style.css) right of the [UI language] picker */
-.settings-theme { margin-inline-start: 24px; font-size: 13px; }
+/* T241: the three-way switch "Light mode | Dark mode | Follow the system" (.theme-choice of /style.css) right of the [UI language] picker */
+.settings-theme { margin-inline-start: 24px; }
 /* v0.8.19.111: the group chats' pull-down: the first two Characters, as in Akane Chat's menu */
 .icon-select-icon.picker-avatar-group { position: relative; width: 26px; height: 26px; flex: 0 0 26px; }
 .picker-avatar-group .avatar { position: absolute; width: 18px; height: 18px; border-radius: var(--radius-tiny); font-size: 10px; border: 1px solid var(--color-page-bg); }

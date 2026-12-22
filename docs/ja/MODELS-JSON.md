@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.21.2
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.35.8
 
 ## 0. はじめに：設定は画面で
 
@@ -474,14 +474,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 ### 7.15 ローカル LLM（`provider: local`）
 
 - 依頼：発話モデルもローカル LLM に対応し、Web 検索もローカル LLM でできるようにする。OpenAI 互換の Chat Completions を答えるサーバ（Ollama・llama.cpp の server・vLLM など）を、キャラのAIモデルにします。
-- `baseUrl`：サーバの /v1 の URL（Ollama なら `http://<その PC のアドレス>:11434/v1`）。無い間は未登録で、そのモデルは呼ばずに次へ進みます（APIキーの無いモデルと同じ）。キャラの「編集」と Akane Chat の設定の既定のAIモデルでは「（URL 未設定）」と付いて出るので、選んでから［詳細設定］で入れます。
+- `baseUrl`：サーバの /v1 の URL（1 台の GPU の同梱のモデルは llama-server の `http://<その PC のアドレス>:8096/v1`、Ollama なら `http://<その PC のアドレス>:11434/v1`）。無い間は未登録で、そのモデルは呼ばずに次へ進みます（APIキーの無いモデルと同じ）。キャラの「編集」と Akane Chat の設定の既定のAIモデルでは「（URL 未設定）」と付いて出るので、選んでから［詳細設定］で入れます。
 - `searchUrl`：Web 検索に使う SearXNG の URL（`http://<その PC のアドレス>:8888`）。ローカル LLM は、検索先があるときにモデルへ検索のツール `web_search` を渡し、呼ばれたらキャラが探して結果を返します（1 回の答えで既定 4 回まで。キャラの「認知・記憶」の「1 回の発言で検索する回数」で 1〜20 回に変えられます。結果がモデルの文脈（`contextWindowTokens`）に収まらなくなると、そこで検索をやめて、それまでに見つけたもので答えます。上位 5 件。答えのあとに出典）。検索先は、`searchUrl` があればその SearXNG、無ければキャラの APIキー「Brave Search（Web 検索）」（`BRAVE_SEARCH_API_KEY`）での Brave Search API です。どちらも無ければ検索しません。SearXNG は `setup-searxng` で入れられます（json の形を有効にします）。
 - `apiKeyEnv`：任意。キーを求めるサーバのときだけ書きます（書かなければ `LOCAL_LLM_API_KEY` を探し、無くても呼びます）。
 - `reasoning`：`enabled` だけ。`false` で考える処理を切ります（`reasoning_effort: "none"` と `chat_template_kwargs.enable_thinking: false` を送ります）。`effort` はエラーです。`temperature` は 0〜2、`verbosity` はエラーです。
 - 出荷時は2つ（どちらも未登録）：`local-qwen3.5-35b-a3b`（Qwen3.5 35B-A3B (local)、`qwen3.5:35b-a3b`）と `local-qwen3.5-27b`（Qwen3.5 27B (local)、`qwen3.5:27b`）。Auxモデルは自分自身、`maxTokens` 8192、`contextWindowTokens` 32768、`idleTimeoutSeconds` 300、`reasoning.enabled` false、`fallback` はほかのモデルと同じくすべてのプロバイダ（キーの無いものは飛ばします。クラウドに回したくなければ［詳細設定］でフォールバックを消します）。
 - Gemma 4 12B の 2 つ：`local-gemma4-12b`（Gemma 4 12B (local)、`gemma4:12b`）とその Aux の `local-gemma4-12b-aux`（Gemma 4 12B (local, aux)、`selectable: false`）。それぞれの［詳細設定］に URL を書きます。複数の GPU は振り分け役の 1 つの URL で使うので（「ローカルAIモデルの追加」が複数の GPU に入れたとき。`…:11434/v1`）、2 つに同じ URL を書きます（Aux を別のサーバで動かすときだけ別の URL）。
 - Qwen3.5 9B の 2 つ：`local-qwen3.5-9b`（Qwen3.5 9B (local)、`qwen3.5:9b`）とその Aux の `local-qwen3.5-9b-aux`（Qwen3.5 9B (local, aux)、`selectable: false`）。11〜12 GB の GPU 向け。使い方は Gemma 4 12B と同じ（`--multi-gpu` なら両方に振り分け役の同じ URL）。
-- この PC（または LAN の別の PC）に入れるには、Yaori の設定のページの「ローカルAIモデルの追加」が Ollama とモデルを入れ、文脈長（`OLLAMA_CONTEXT_LENGTH`、既定 32768）を残します。ほかのモデルを使うときは、エントリを足して `apiModel` にそのモデル名を書きます。
+- この PC（または LAN の別の PC）に入れるには、Yaori の設定のページの「ローカルAIモデルの追加」を使います。1 台の GPU の同梱のモデルは llama.cpp の llama-server（ポート 8096、文脈長 32768）が動かし、複数の GPU に入れたモデルと同梱でない候補は Ollama（ポート 11434。文脈長 `OLLAMA_CONTEXT_LENGTH`、既定 32768 を残します）が動かします。ほかのモデルを使うときは、エントリを足して `apiModel` にそのモデル名を書きます。
 
 ### 7.16 Mistral（Mistral Large 4。`provider: mistral`）
 

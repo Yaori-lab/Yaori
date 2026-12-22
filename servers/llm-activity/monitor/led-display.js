@@ -26,31 +26,31 @@ const LED_GLOW = '<defs><filter id="led-display-glow" x="-20%" y="-20%" width="1
  * below. v0.8.23.48 (T176): every plate under a clear cover (lampGlass), its word glowing only a little. T225: a lit word shines faintly
  * white as well, under its own color's glow, both in lamp-word-glow (the white's strength by the class lamp-word-shine, style.css; a CSS
  * filter on the word would replace this filter, not add to it). Which color a state's lamp lights is said here only (LAMP_COLORS: the plate's gradient and the class lamp-color-<color>,
- * by which style.css colors the word); style.css gives every color (the gradients' stops by class).
+ * by which style.css colors the word); style.css gives every color (the gradients' stops by class). T238: the plates and their covers
+ * square-cornered (no rx), and the cover's edge a thin cut edge of clear acrylic (edge, its reflection glint glintInset inside it).
  */
-const LAMP = { width: 62, height: 11.5, gap: 1.5, radius: 1.2, fontSize: 6.4, rim: 0.8, glint: 0.35 };
+const LAMP = { width: 62, height: 11.5, gap: 1.5, fontSize: 6.4, edge: 0.35, glint: 0.25, glintInset: 0.75 };
 /** [column, row] of each state's lamp. */
 const LAMP_PLACES = { connecting: [0, 0], connected: [0, 1], disconnected: [0, 2], stopping: [1, 2] };
 const LAMP_COLORS = { disconnected: "red", connecting: "amber", connected: "green", stopping: "amber" };
 function lampStops(name, parts) { return parts.map(([offset, part]) => `<stop offset="${offset}" class="lamp-stop-${name}-${part}"/>`).join(""); }
 const LAMP_DEFS = `<defs>${["red", "amber", "green"].map((color) => `<radialGradient id="lamp-lit-${color}" cx="50%" cy="42%" r="70%">${lampStops(color, [["0", "core"], ["0.55", "mid"], ["1", "edge"]])}</radialGradient>`).join("")}`
     + `<linearGradient id="lamp-unlit" x1="0" y1="0" x2="0" y2="1">${lampStops("off", [["0", "top"], ["1", "bottom"]])}</linearGradient>`
-    + `<linearGradient id="lamp-rim" x1="0" y1="0" x2="0" y2="1">${lampStops("rim", [["0", "top"], ["1", "bottom"]])}</linearGradient>`
-    + `<linearGradient id="lamp-glint" x1="0" y1="0" x2="0" y2="1">${lampStops("glint", [["0", "top"], ["1", "bottom"]])}</linearGradient>`
     + `<linearGradient id="lamp-glass" x1="0" y1="0" x2="0" y2="1">${lampStops("glass", [["0", "top"], ["0.5", "bottom"]])}</linearGradient>`
     + '<filter id="lamp-word-glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.6" result="shape"/><feFlood class="lamp-word-shine"/><feComposite in2="shape" operator="in" result="shine"/>'
     + '<feGaussianBlur in="SourceGraphic" stdDeviation="0.45" result="blur"/><feComponentTransfer in="blur" result="halo"><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode in="shine"/><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-/** The clear cover over a plate (v0.8.23.48, T176, as the picture): its frame's edge catching the light, brighter at the top
- * (lamp-rim), a thin reflection just inside it (lamp-glint), and a faint sheen over the upper half (lamp-glass). */
+/** The clear cover over a plate (v0.8.23.48, T176, as the picture): a faint sheen over the upper half (lamp-glass); T238: its
+ * edge the thin cut edge of the acrylic (lamp-cut), shining in the color of the light inside it, and a thin reflection just inside
+ * it (lamp-glint). Their colors, by the lamp's color, come from style.css (no stroke attribute here for a CSS rule to replace). */
 function lampGlass(x, y) {
-    const inset = LAMP.rim / 2 + LAMP.glint;
-    return `<rect class="lamp-cover" x="${x}" y="${y}" width="${LAMP.width}" height="${LAMP.height}" rx="${LAMP.radius}" fill="url(#lamp-glass)" stroke="url(#lamp-rim)" stroke-width="${LAMP.rim}"/>`
-        + `<rect class="lamp-cover" x="${x + inset}" y="${y + inset}" width="${LAMP.width - 2 * inset}" height="${LAMP.height - 2 * inset}" rx="${LAMP.radius / 2}" fill="none" stroke="url(#lamp-glint)" stroke-width="${LAMP.glint}"/>`;
+    const inset = LAMP.glintInset;
+    return `<rect class="lamp-cover lamp-cut" x="${x}" y="${y}" width="${LAMP.width}" height="${LAMP.height}" fill="url(#lamp-glass)" stroke-width="${LAMP.edge}"/>`
+        + `<rect class="lamp-cover lamp-glint" x="${x + inset}" y="${y + inset}" width="${LAMP.width - 2 * inset}" height="${LAMP.height - 2 * inset}" fill="none" stroke-width="${LAMP.glint}"/>`;
 }
 function lampSvg([state, word], lit) {
     const [column, row] = LAMP_PLACES[state], on = state === lit;
     const x = column * (LAMP.width + LAMP.gap), y = row * (LAMP.height + LAMP.gap);
-    const plate = `<rect x="${x}" y="${y}" width="${LAMP.width}" height="${LAMP.height}" rx="${LAMP.radius}" fill="url(#${on ? `lamp-lit-${LAMP_COLORS[state]}` : "lamp-unlit"})"/>`;
+    const plate = `<rect x="${x}" y="${y}" width="${LAMP.width}" height="${LAMP.height}" fill="url(#${on ? `lamp-lit-${LAMP_COLORS[state]}` : "lamp-unlit"})"/>`;
     const glow = on ? ' filter="url(#lamp-word-glow)"' : "";
     const text = `<text x="${x + LAMP.width / 2}" y="${y + LAMP.height / 2}" font-size="${LAMP.fontSize}" text-anchor="middle" dominant-baseline="central"${glow}>${String(word).toUpperCase()}</text>`;
     return `<g class="lamp lamp-${state}${on ? ` lamp-on lamp-color-${LAMP_COLORS[state]}` : ""}">${plate}${text}${lampGlass(x, y)}</g>`;

@@ -27,6 +27,9 @@ export function waitingHtml(text) {
     return `<div class="popup-waiting" role="status" aria-live="polite"><div class="popup-waiting-card"><span class="popup-waiting-glass" aria-hidden="true">⏳</span><span>${text.replace(/[<>&]/gu, "")}</span></div></div>`;
 }
 
+/** T239: the screens whose tab, opened again, is loaded again (not only brought to the front): AI Model Activity, whose taste is chosen in Settings. */
+const LOADED_AGAIN = new Set(["llmActivity"]);
+
 /** v0.8.19.148: how soon the menu asks again while LLM Activity's lamp is red. */
 export const READY_EVERY_MS = 2000;
 
@@ -42,9 +45,14 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
     const screens = new Map();
     const screenKey = (id, path, query) => `${id}|${path}|${query}`;
     function forget(tab) { for (const [key, value] of screens) if (value === tab) screens.delete(key); }
-    function focusOpened(key) {
+    function openedScreen(key) {
         const tab = screens.get(key);
-        if (!tab || tab.closed) { screens.delete(key); return false; }
+        if (!tab || tab.closed) { screens.delete(key); return null; }
+        return tab;
+    }
+    function focusOpened(key) {
+        const tab = openedScreen(key);
+        if (!tab) return false;
         try { tab.focus(); return true; } catch { return false; }
     }
     /** A menu entry by its screen's status; v0.8.19.148: `ready` makes [LLM Activity]'s lamp green (red while it runs without it). */
@@ -81,7 +89,7 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
     function keepScreen(key, tab, url) {
         const opened = tab ?? window.open(url, "_blank");
         if (tab) tab.location.href = url;
-        if (!opened) return;
+        if (!opened || screens.get(key) === opened) return; // T239: a tab loaded again is watched already
         openedTabs.add(opened); screens.set(key, opened); watchUntilClosed(opened);
     }
     async function waitUntilRunning(id) {
@@ -121,23 +129,33 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
     async function open(id, options) {
         const { name, notice, shown, button, into, query, quiet, path } = openOptions(id, options);
         const report = (text, error = false) => shown(quiet && text === notice ? "" : text, error);
-        if (!into && focusOpened(screenKey(id, path, query))) return; // v0.8.19.125: already open: to the front
+        const place = screenTab(id, screenKey(id, path, query), { into, name, notice });
+        if (!place) return; // v0.8.19.125: already open: to the front
         report(notice);
-        // v0.8.13.17: `into` shows it inside this page (LLM Activity's pane) instead of a new tab.
-        const tab = into ? null : window.open("", "_blank");
-        writePlaceholder(tab, name, notice);
+        const { tab, fresh } = place, drop = () => { if (fresh) tab?.close(); }; // a tab open before stays
         if (button) button.disabled = true;
         try {
             const ready = await startUntilRunning(id, { name, notice, quiet }, report);
-            if (!ready) { tab?.close(); report(t("tools.timeout", { name }), true); return; }
+            if (!ready) { drop(); report(t("tools.timeout", { name }), true); return; }
             const url = screenUrl(ready, { path, query });
             if (into) into(url);
             else keepScreen(screenKey(id, path, query), tab, url);
             report(notice);
         } catch (error) {
-            tab?.close();
+            drop();
             report(t("tools.failed", { name, message: error.message }), true);
         } finally { if (button) button.disabled = false; void refresh(); }
+    }
+    // Role: where the screen is shown. v0.8.13.17: `into` shows it inside this page (LLM Activity's pane): no tab. Its tab already
+    // open comes to the front (v0.8.19.125): null, nothing more; T239: AI Model Activity's is loaded again in it (its taste is chosen
+    // in Settings; a window on another display stays visible and did not ask it again). Else a new tab with the hourglass (`fresh`).
+    function screenTab(id, key, { into, name, notice }) {
+        if (into) return { tab: null, fresh: false };
+        const again = LOADED_AGAIN.has(id) ? openedScreen(key) : null;
+        if (focusOpened(key)) return again ? { tab: again, fresh: false } : null;
+        const tab = window.open("", "_blank");
+        writePlaceholder(tab, name, notice);
+        return { tab, fresh: true };
     }
     // Role: ask the server to start the screen and wait until it runs (null when it did not in time). v0.8.23.3.2 (T54): split from open (33)
     async function startUntilRunning(id, { name, notice, quiet }, report) {
@@ -188,7 +206,8 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
             const mode = document.querySelector("#llm-activity-mode");
             const chosen = type === "yaori-settings-open-llm-activity" ? "inline" : event.data.mode === "tab" ? "tab" : "inline";
             if (mode && mode.value !== chosen) { mode.value = chosen; mode.dispatchEvent(new Event("change")); }
-            if (type === "yaori-settings-open-llm-activity") void open("llmActivity", { name: "AI Model Activity", into: pane?.show ?? null });
+            // T239: [Start] in Settings loads it again (in the pane too), showing the taste chosen there
+            if (type === "yaori-settings-open-llm-activity") void open("llmActivity", { name: "AI Model Activity", into: pane?.showAgain ?? null });
         });
     });
     function closeOpenedTabs() {

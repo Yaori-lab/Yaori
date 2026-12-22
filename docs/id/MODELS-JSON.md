@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.21.2
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.35.8
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -468,14 +468,14 @@ Tidak ada field `thinkingLevel` (itu galat). Gunakan `reasoning.effort`.
 ### 7.15 LLM lokal (`provider: local`)
 
 - model ucapan juga di LLM lokal, dan pencarian web juga dengan LLM lokal. Server yang menjawab seperti Chat Completions OpenAI (Ollama, server llama.cpp, vLLM, dan sejenisnya) menjadi model AI Karakter.
-- `baseUrl`: URL /v1 server (Ollama: `http://<address of that PC>:11434/v1`). Tanpanya model tidak terdaftar dan dilewati tanpa panggilan (seperti model tanpa kunci API). "Edit" Karakter dan model AI bawaan di pengaturan Akane Chat menampilkannya dengan "(URL belum diatur)": pilih, lalu masukkan URL di [Pengaturan lanjutan].
+- `baseUrl`: URL /v1 server (model bawaan di satu GPU, llama-server: `http://<address of that PC>:8096/v1`; Ollama: `http://<address of that PC>:11434/v1`). Tanpanya model tidak terdaftar dan dilewati tanpa panggilan (seperti model tanpa kunci API). "Edit" Karakter dan model AI bawaan di pengaturan Akane Chat menampilkannya dengan "(URL belum diatur)": pilih, lalu masukkan URL di [Pengaturan lanjutan].
 - `searchUrl`: URL SearXNG untuk pencarian web (`http://<address of that PC>:8888`). LLM lokal mendapat alat pencarian `web_search` bila ada tempat untuk mencari; saat ia memanggilnya, Karakter mencari dan mengembalikan hasilnya (bawaannya hingga 4 pencarian per jawaban, yang dapat diubah menjadi 1 sampai 20 lewat "Pencarian per ucapan" di "Kognisi & memori" Karakter; bila hasil berikutnya tidak lagi muat dalam konteks model (`contextWindowTokens`), pencarian berhenti di situ dan ia menjawab dengan yang sudah ditemukan; 5 teratas; sumber setelah jawaban). Tempat pencarian: SearXNG dari `searchUrl`, atau tanpanya API Brave Search dengan kunci API Karakter "Brave Search (pencarian web)" (`BRAVE_SEARCH_API_KEY`). Tanpa keduanya, tidak ada pencarian. `setup-searxng` memasang SearXNG (dengan format json aktif).
 - `apiKeyEnv`: opsional, hanya untuk server yang meminta kunci (tanpanya `LOCAL_LLM_API_KEY` dicari, dan juga dipanggil tanpa kunci).
 - `reasoning`: hanya `enabled`. `false` mematikan proses berpikir (`reasoning_effort: "none"` dan `chat_template_kwargs.enable_thinking: false` dikirim). `effort` adalah galat. `temperature` 0 sampai 2; `verbosity` adalah galat.
 - Dua dibawa (keduanya belum terdaftar): `local-qwen3.5-35b-a3b` (Qwen3.5 35B-A3B (local), `qwen3.5:35b-a3b`) dan `local-qwen3.5-27b` (Qwen3.5 27B (local), `qwen3.5:27b`). Masing-masing adalah model Aux bagi dirinya sendiri, `maxTokens` 8192, `contextWindowTokens` 32768, `idleTimeoutSeconds` 300, `reasoning.enabled` false, dan `fallback` berisi setiap penyedia seperti model lain (yang tanpa kunci dilewati; hapus fallback di [Pengaturan lanjutan] agar tidak pernah ke cloud).
 - Dua untuk Gemma 4 12B: `local-gemma4-12b` (Gemma 4 12B (local), `gemma4:12b`) dan Aux-nya `local-gemma4-12b-aux` (Gemma 4 12B (local, aux), `selectable: false`). [Pengaturan lanjutan] masing-masing mendapat URL-nya. Beberapa GPU dipakai melalui satu URL balancer (bila "Tambah model AI lokal" memasangnya di beberapa GPU; `…:11434/v1`), jadi keduanya mendapat URL yang sama (URL berbeda hanya bila Aux berjalan di server tersendiri).
 - Dua untuk Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) dan Aux-nya `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Untuk GPU 11 sampai 12 GB. Dipakai seperti Gemma 4 12B (dengan `--multi-gpu`, satu URL balancer untuk keduanya).
-- Untuk memasangnya di PC ini (atau PC lain di LAN), "Tambah model AI lokal" di halaman Pengaturan Yaori memasang Ollama dan modelnya serta mempertahankan panjang konteks (`OLLAMA_CONTEXT_LENGTH`, bawaan 32768). Untuk model lain, tambahkan entri dengan nama model itu di `apiModel`.
+- Untuk memasangnya di PC ini (atau PC lain di LAN), gunakan "Tambah model AI lokal" di halaman Pengaturan Yaori: model bawaan di satu GPU berjalan di llama-server dari llama.cpp (port 8096, panjang konteks 32768); model di setiap GPU dan kandidat yang bukan bawaan berjalan di Ollama, yang mempertahankan panjang konteks (port 11434, `OLLAMA_CONTEXT_LENGTH`, bawaan 32768). Untuk model lain, tambahkan entri dengan nama model itu di `apiModel`.
 
 ### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
 

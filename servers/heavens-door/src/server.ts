@@ -77,7 +77,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.21.2";
+const VERSION = "0.9.35.8";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -888,7 +888,7 @@ async function routeChatProxy(req: IncomingMessage, res: ServerResponse): Promis
     await forwardToChat(req, res, target);
     return true;
 }
-// v0.8.19.110: the light (the default) or dark mode, kept by Akane Chat for every screen; [Dark mode] in Settings.
+// T241: light, dark or the system's (the default), kept by Akane Chat for every screen; chosen in Settings.
 async function routeUiTheme(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (req.method === "GET" && req.url === "/api/ui/theme") { json(res, 200, { theme: await sharedUiTheme(chatUrl()) }); return true; }
     if (!(req.method === "PUT" && req.url === "/api/ui/theme")) return false;

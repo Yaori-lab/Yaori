@@ -9,7 +9,12 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const { startHidden } = require('./local-launch.js');
+const launch = require('./local-launch.js');
+const { startHidden } = launch;
+
+/** The port of this PC's Ollama (T73, R13: its one place): Qwen3-Embedding, the candidates that are not shipped, and with --multi-gpu the
+ * balancer in front of every GPU's Ollama (setup-qwen-embedding.js, setup-local-llm.js, speech-llm-server.js serverOf, ui-backend.js). */
+const OLLAMA_PORT = 11434;
 
 const PRIVATE_V4 = [[10, 0, 8], [172, 16, 12], [192, 168, 16]];
 function v4(address) { return address.split('.').reduce((value, part) => ((value << 8) | Number(part)) >>> 0, 0); }
@@ -53,6 +58,17 @@ function lanAddresses(interfaces = networkInterfaces()) {
     }
     const rank = (entry) => (entry.address.startsWith('192.168.') ? 0 : entry.address.startsWith('10.') ? 1 : 2);
     return found.sort((a, b) => rank(a) - rank(b));
+}
+/**
+ * T73 (R13: the judge and the words of --lan were in six setups): what a setup listens on. With --lan (`lan` true): this PC's LAN
+ * addresses, their networks (the firewall's) and every address; none found is said (--lan cannot open `what` to it) and gives null.
+ * Without it: this PC only.
+ */
+function lanTarget(lan, interfaces, what, logError) {
+    if (!lan) return { lan: [], networks: [], bind: '127.0.0.1' };
+    const found = lanAddresses(interfaces);
+    if (!found.length) { logError('ERROR: This PC has no private IPv4 address on a LAN (10.x, 172.16-31.x, 192.168.x), so --lan cannot open ' + what + ' to it.'); return null; }
+    return { lan: found, networks: [...new Set(found.map((entry) => entry.network))], bind: '0.0.0.0' };
 }
 
 /**
@@ -190,6 +206,17 @@ function linuxFirewallPlan({ port, networks, run }) {
     return { steps, notes };
 }
 
+/** T73 (R13: the setups and the downloads each asked it in a copy of their own): whether `name` is a program on this PC's PATH. */
+function onPath(name, quiet = runQuiet, platform = process.platform) {
+    return Boolean(quiet(platform === 'win32' ? 'where' : 'which', [name]).ok);
+}
+/**
+ * T73 (R13: three setups made them in a copy of their own): the commands a llama.cpp program is downloaded with
+ * (llama-cpp-release.js installLlamaCppProgram): `which` finds a program on the PATH, `run` unpacks a download, for up to 10 minutes.
+ */
+function programTools(quiet = runQuiet, platform = process.platform) {
+    return { which: (name) => onPath(name, quiet, platform), run: (command, args) => quiet(command, args, { timeout: 600000 }) };
+}
 function runQuiet(command, args, options = {}) {
     try {
         const result = childProcess.spawnSync(command, args, { stdio: 'ignore', windowsHide: true, timeout: 30000, ...options });
@@ -313,6 +340,76 @@ function proxySettings(env = process.env) {
 }
 
 /**
+ * T73 (R13: SearXNG's, Qwen3-Embedding's and BGE-M3 sparse's setups judged a step of their plan each in a copy of their own): the
+ * error to say once a step's command ran (`done`: runShown's answer), or null when it went through. A step with `verify` (a Windows
+ * firewall rule) is judged by that check, its own `failure` said, else `refused`; any other by its command (`mayFail`: it may fail),
+ * `failed` said.
+ */
+function stepError(step, done, quiet, refused, failed = 'Could not ' + step.text + '. See the messages above.') {
+    if (step.verify) return quiet(step.verify.command, step.verify.args).ok ? null : 'ERROR: ' + (step.failure || refused);
+    return done.ok || step.mayFail ? null : 'ERROR: ' + failed;
+}
+/**
+ * T73 (R13: the step runners of Qwen3-Embedding's and the multi-GPU setups each ran it in a copy of their own): a plan step's command
+ * run (`shown`: runShown or the tests'), its `input` given; a step that says quiet (v0.8.15.163: taskkill's lines are in the console's
+ * code page, garbled in the log) without its output; with `env` and the step's own when given. runShown's answer.
+ */
+function stepRun(step, shown, env = null) {
+    return shown(step.command, step.args, { ...(step.input !== undefined ? { input: step.input, quietOutput: step.quietOutput } : {}), ...(step.quiet ? { silent: true } : {}), ...(env ? { env: { ...env, ...(step.env || {}) } } : {}) });
+}
+/** What the setups run with --lan say when the firewall rule for `port` was not added (stepError's `refused`). */
+function ruleRefused(port) {
+    return 'The firewall rule was not added (the administrator\'s approval may have been refused). Run this with --lan again, or allow TCP ' + port + ' from the local subnet yourself.';
+}
+/**
+ * T73 (R13: the image server, the balancer and llama-server did it each in a copy of their own): the steps of firewallPlan run
+ * one after another and its notes said; true when every rule went through (stepError), else false with what to do said.
+ */
+function firewallOpened(firewall, port, { log, logError, shown, quiet }) {
+    const refused = 'The firewall rule for port ' + port + ' was not added (the administrator\'s approval may have been refused). Run this again, or allow TCP ' + port + ' from the LAN yourself.';
+    for (const step of firewall.steps) {
+        log('  - ' + step.text);
+        const error = stepError(step, shown(step.command, step.args, {}), quiet, refused, refused);
+        if (error) { logError(error); return false; }
+    }
+    for (const note of firewall.notes) log('Note: ' + note);
+    return true;
+}
+/**
+ * T73 (R13: the setups' servers and the content filter each asked it in a copy of their own): whether GET {base}/health answers
+ * with 2xx within `timeoutMs` (the question start-all asks a launch.json entry: local-launch.js isHealthy).
+ */
+function answersHealth(base, fetchImpl = fetch, timeoutMs = 5000) {
+    return launch.isHealthy({ health: base + '/health' }, { fetchImpl, timeoutMs });
+}
+/**
+ * T73 (R13; the review of 0.9.24.8: each setup gave its own default of these in a copy): a setup's console, this PC's or the
+ * tests' (`deps.log`, `deps.logError`).
+ */
+function consoleLines(deps) {
+    return { log: deps.log || ((line) => console.log(line)), logError: deps.logError || ((line) => console.error(line)) };
+}
+/** T73 (R13; the review of 0.9.24.8): a file written whole, its folder made first when it is not there (`options`: fs.writeFileSync's). */
+function writeWithFolder(file, content, options) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content, options);
+}
+/**
+ * T73 (R13: every setup that writes a server into launch.json made these tools in a copy of its own): launch.json's tools of a
+ * setup, this PC's or the tests' (`deps`): an earlier server stopped, the entry (`launchKey`) written and read, a server started
+ * (`node`: the Node.js that runs the product's own servers; local-launch.js resolveEntry's own when not given).
+ */
+function launchTools(deps, { localDir, launchKey, logError, node }) {
+    return {
+        launchKey,
+        stopEntry: deps.stopEntry || ((entry) => launch.stopEntry(launch.resolveEntry(entry, { localDir, node }))),
+        startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node }), { log: logError })),
+        writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, launchKey, entry)),
+        readLaunch: deps.readLaunchFile || (() => launch.readLaunchFile(localDir)),
+    };
+}
+
+/**
  * v0.8.19.207 (the single commands are gone; a server PC is checked from Yaori's own window): the line a setup opened to
  * the LAN ends with: how the PC that runs Yaori checks this server.
  */
@@ -326,4 +423,4 @@ function embeddingVector(vector, length = null) {
         && vector.every((value) => typeof value === 'number' && Number.isFinite(value)) && vector.some((value) => value !== 0);
 }
 
-module.exports = { embeddingVector, checkFromAkaneChat, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };
+module.exports = { OLLAMA_PORT, embeddingVector, checkFromAkaneChat, stepRun, stepError, ruleRefused, firewallOpened, answersHealth, launchTools, consoleLines, writeWithFolder, onPath, programTools, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, lanTarget, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };

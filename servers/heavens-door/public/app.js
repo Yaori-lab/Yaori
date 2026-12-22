@@ -1158,7 +1158,7 @@ function fillCharacterCognition(character, sex) {
     fillAssociationDepth(document, cognition); // v0.8.19.233
     fillWebSearchLimit(document, cognition, selectedCharacterModelOption()); // T210
     characterEpisodicMemory.checked=cognition.episodicMemory??true;characterLongMemory.checked=cognition.longTermMemory??true;characterLiveMessages.value=String(cognition.liveMessages??(sex==="ai"?64:24));
-    characterJsonlDirect.checked=cognition.jsonlDirectAccess??false;characterSemanticKnowledge.checked=cognition.semanticKnowledge??true;characterAcquiredIdentity.checked=cognition.acquiredIdentity??true;characterGroupAuxDecides.checked=cognition.groupDirectReply!==true;consultModels.set(cognition.consultModels);consultModels.setShown(cognition.showInnerTalk);
+    characterJsonlDirect.checked=cognition.jsonlDirectAccess??false;characterSemanticKnowledge.checked=cognition.semanticKnowledge??true;characterAcquiredIdentity.checked=cognition.acquiredIdentity??true;characterGroupAuxDecides.checked=cognition.groupDirectReply!==true;consultModels.set(cognition.consultModels);consultModels.setShown(cognition.showInnerTalk);consultModels.setMakesOwn(cognition.makeOwnVoices);
 }
 
 /** v0.8.19.95 (from openCharacterEditor): Web search, the card's system prompt and post-history instructions, the hover, the typing speed */

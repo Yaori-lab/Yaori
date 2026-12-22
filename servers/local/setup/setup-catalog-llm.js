@@ -1,7 +1,7 @@
 'use strict';
 // v0.8.19.161 (the local LLM candidates of each language, up to three installed at once): installs one
-// model of the candidate list (llm-catalog.js) with Ollama, the way setup-local-llm.js installs Qwen3.5 (setup-qwen-embedding.js
-// main with this profile): Ollama installed when it is missing, the context length kept, the model pulled (hf.co/<repo>:<file>
+// model of the candidate list (llm-catalog.js) with Ollama, with the Ollama settings of setup-local-llm.js (its PROFILE, given to
+// setup-qwen-embedding.js main; T73: a shipped model is not installed here: on one GPU it runs on llama-server, speech-llm-server.js): Ollama installed when it is missing, the context length kept, the model pulled (hf.co/<repo>:<file>
 // or a library name), POST {URL}/v1/chat/completions checked as a Character sends it, --lan and --keep-loaded as there.
 // The window runs it once per model chosen. It changes nothing of Yaori: the Yaori screen that ran it adds the model to
 // IC-Source's AI models with this PC's URL (Akane Chat's /api/admin/local-remote finds the candidates Ollama has).
@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
 const { downloadFile, formatBytes, progressLogger } = require('./downloads.js');
-const { runQuiet, runShown } = require('./local-server-setup.js');
+const { consoleLines, programTools, runShown } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const qwen = require('./setup-qwen-embedding.js');
 const llm = require('./setup-local-llm.js');
@@ -85,8 +85,8 @@ async function concatParts(parts, out, fsImpl = fs) {
 }
 /** v0.8.19.162: the parts of a split GGUF joined by llama.cpp's llama-gguf-split (its latest release, downloaded once). */
 async function mergeGguf(parts, out, deps, log) {
-    const which = (name) => runQuiet(process.platform === 'win32' ? 'where' : 'which', [name]).ok;
-    const tool = await (deps.installGgufSplit || llamaCpp.installLlamaCppProgram)({ dir: path.join(deps.localDir || LOCAL_DIR, 'llama-cpp'), run: deps.run || ((command, args) => runQuiet(command, args, { timeout: 600000 })), which, log, fetchImpl: deps.fetch || fetch });
+    const tools = programTools(); // T73 (R13): the one way
+    const tool = await (deps.installGgufSplit || llamaCpp.installLlamaCppProgram)({ dir: path.join(deps.localDir || LOCAL_DIR, 'llama-cpp'), run: deps.run || tools.run, which: tools.which, log, fetchImpl: deps.fetch || fetch });
     log('Joining ' + parts.length + ' parts with ' + tool.program + ' ...');
     if (!(deps.runShown || runShown)(tool.program, ['--merge', parts[0], out], {}).ok) throw new Error('llama-gguf-split could not join the parts (see the messages above).');
 }
@@ -125,8 +125,7 @@ function candidateOf(argv) {
 }
 
 async function main(argv, deps = {}) {
-    const log = deps.log || ((line) => console.log(line));
-    const logError = deps.logError || ((line) => console.error(line));
+    const { log, logError } = consoleLines(deps);
     const list = deps.models || catalog.models();
     const id = candidateOf(argv);
     const entry = id ? catalog.entryOf(id, list) : null;
@@ -134,7 +133,7 @@ async function main(argv, deps = {}) {
         logError('ERROR: ' + (id ? id + ' is not a candidate of the list.' : 'No candidate to install was named.'));
         return 2;
     }
-    if (!catalog.installable(entry)) { logError('ERROR: Ollama cannot install ' + entry.name + ' from this PC (' + entry.install.reason + '). Its page: ' + entry.url); return 1; }
+    if (!catalog.installable(entry)) { logError('ERROR: Ollama cannot install ' + entry.name + ' from this PC (' + entry.install.reason + '). Its page: ' + catalog.ollamaPageOf(entry)); return 1; }
     return installCandidate(entry, argv, deps, { log, logError }); // v0.8.19.162: a joined one too
 }
 /** v0.8.19.162: what Ollama is given: a file to pull (its tag), or a joined file and its Modelfile (a candidate in several files). */
@@ -146,7 +145,7 @@ async function readyOf(entry, deps, log) {
 async function installCandidate(entry, argv, deps, { log, logError }) {
     let ready;
     try { ready = await readyOf(entry, deps, log); }
-    catch (error) { logError('ERROR: ' + error.message + ' Its page: ' + entry.url); return 1; }
+    catch (error) { logError('ERROR: ' + error.message + ' Its page: ' + catalog.ollamaPageOf(entry)); return 1; }
     const code = await qwen.main(argv, deps, profileFor(entry, ready.tag || catalog.installTag(entry), ready.modelfile || null));
     if (code === 0 && ready.joined) removeJoined(ready, deps.fsImpl || fs, log);
     return code;
