@@ -8,6 +8,7 @@ import {
     initializeCharacterCardFromTemplate,
     normalizeTypingSecondsPerCharacter,
     updateCharacterCardInPng,
+    validateName,
     valuesField,
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
@@ -15,6 +16,7 @@ import { characterType, loadedCardCognition, newCharacterCognitionDefaults, norm
 import { replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
 import { lorebookEntries } from "./lorebook-entries.ts";
 import { storedCharacterCard } from "./stored-card.ts";
+import { validatedPersonas } from "./persona.ts"; // T132
 import { fitCardFilePicture, MAX_CHARACTER_PICTURE_BYTES } from "./character-picture.ts"; // v0.8.19.73
 
 /**
@@ -100,7 +102,7 @@ function requestObject(value: unknown): Record<string, unknown> & { id: string }
 /** v0.8.22.87 (R24): the name (1-80 characters, trimmed). */
 function requestName(input: Record<string, unknown>): string {
     const name = typeof input.name === "string" ? input.name.trim() : "";
-    if (!name || name.length > 80) throw new Error(`${PROVISION_FILE}: name must be 1-80 characters.`);
+    validateName(name, `${PROVISION_FILE}:`); // R13: the one rule of a name (character-card.ts)
     return name;
 }
 
@@ -222,6 +224,25 @@ function cardValues(values: unknown): { values?: string[] } {
     try { return valuesField(values); } catch { return {}; }
 }
 
+/**
+ * T132: the personas of a Yaori card come along. A persona's AI model that this installation cannot give (as the card's own model)
+ * is left out of it (it uses the card's). A list that is still not one of personas of the new Character (its ID characterId, not
+ * the card's old ID) is an error naming the card (R10: the stored card's wrong shape; R27: the new Character never loses the list
+ * without a word), thrown to the provisioning that read the card, before the new card is written.
+ */
+function cardPersonas(source: CharacterCardYaoriConfig, characterId: string, sex: string, known: (id: string) => boolean): Pick<CharacterCardYaoriConfig, "personas"> {
+    if (source.personas === undefined) return {};
+    const personas = Array.isArray(source.personas)
+        ? source.personas.map((persona) => persona && typeof persona === "object" && typeof persona.model === "string" && !known(persona.model) ? withoutModel(persona) : persona)
+        : source.personas;
+    const kept = validatedPersonas(personas, { id: characterId, sex }, known, "the Character Card extensions.yaori");
+    return kept ? { personas: kept } : {};
+}
+function withoutModel<T extends { model?: unknown }>(persona: T): Omit<T, "model"> {
+    const { model: _model, ...rest } = persona;
+    return rest;
+}
+
 /** v0.8.11.3: the Active Context hover switch and the typing speed (clamped; the default, 0.1 s since v0.8.19.48, is left absent). */
 function displaySettings(source: Pick<CharacterCardYaoriConfig, "activeContextHover" | "typingSecondsPerCharacter">): Partial<CharacterCardYaoriConfig> {
     let typing: number | undefined;
@@ -261,12 +282,14 @@ export function defaultCharacterModel(modelsFile: unknown, env: Readonly<Record<
  * v0.8.10.16: created from a Yaori Character Card (one exported from Yaori): its Yaori settings come along — model
  * (when this installation has it), cognition / memory, Web Search, body settings (same type only) and the card
  * instruction switches. Not taken over: the ID, the old API key variable names (they belong to the old ID) and
- * Fork / lineage (it names other Characters). Birth date and type are the ones chosen in the form.
+ * Fork / lineage (it names other Characters). Birth date and type are the ones chosen in the form. T132: characterId is the new
+ * Character's ID (its personas are checked against it).
  */
-export function inheritedYaoriSettings(source: CharacterCardYaoriConfig | undefined, sex: string, modelsFile: unknown): Partial<CharacterCardYaoriConfig> | null {
+export function inheritedYaoriSettings(source: CharacterCardYaoriConfig | undefined, characterId: string, sex: string, modelsFile: unknown): Partial<CharacterCardYaoriConfig> | null {
     if (!source || typeof source !== "object") return null;
     const models = (modelsFile as { models?: Array<{ id?: unknown; selectable?: unknown }> })?.models ?? [];
-    const modelKnown = typeof source.model === "string" && models.some((model) => model.id === source.model && model.selectable !== false);
+    const known = (id: string): boolean => models.some((model) => model.id === id && model.selectable !== false);
+    const modelKnown = typeof source.model === "string" && known(source.model);
     // v0.8.15.9: a setting the card does not have gets the new-Character default.
     const cognition = loadedCardCognition(sex, source.cognition);
     return {
@@ -278,6 +301,7 @@ export function inheritedYaoriSettings(source: CharacterCardYaoriConfig | undefi
         ...(source.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...displaySettings(source),
         ...cardValues(source.values), // v0.8.19.227: its values come along
+        ...cardPersonas(source, characterId, sex, known),
     };
 }
 
@@ -319,7 +343,7 @@ type ProvisionCardSource = { template: string; description: string | undefined; 
  * and every card field (personality, scenario, greetings, ...) are kept; the name, description and Yaori settings chosen in
  * Akane Chat are written into it. Without one, or when it cannot be read, the default card.
  */
-function provisionCardSource(root: string, request: ProvisionRequest, modelsFile: unknown): ProvisionCardSource {
+function provisionCardSource(root: string, characterId: string, request: ProvisionRequest, modelsFile: unknown): ProvisionCardSource {
     const cardPath = path.join(root, PROVISION_CARD_FILE);
     const source: ProvisionCardSource = { template: path.join(root, "assets", "default-character.png"), description: request.description, inherited: null };
     // v0.8.22.37 (R10): the default card only when no card was given; a card that was given and cannot be read is an error
@@ -327,7 +351,7 @@ function provisionCardSource(root: string, request: ProvisionRequest, modelsFile
     const card = storedCharacterCard(cardPath);
     if (!card) return source;
     source.template = cardPath; source.description ??= card.description;
-    source.inherited = inheritedYaoriSettings(card.yaoriConfig, request.sex, modelsFile);
+    source.inherited = inheritedYaoriSettings(card.yaoriConfig, characterId, request.sex, modelsFile);
     return source;
 }
 /** The new card's Yaori settings: chosen in Gold Experience, else a Yaori card's own, else the new-Character defaults. */
@@ -337,6 +361,8 @@ function provisionedConfig(characterId: string, request: ProvisionRequest, model
         sex: request.sex as CharacterCardYaoriConfig["sex"],
         // A Yaori card keeps its own settings; any other new Character starts with the new-Character defaults.
         ...(chosen ?? inherited ?? newCharacterCognitionDefaults(request.sex)),
+        // T132: the personas of a Yaori card come along also when the settings were chosen in Gold Experience (it does not choose them).
+        ...(inherited?.personas ? { personas: inherited.personas } : {}),
         ...(request.preCyberizationSex ? { preCyberizationSex: request.preCyberizationSex as CharacterCardYaoriConfig["preCyberizationSex"] } : {}),
         // v0.8.13.59: part of its own profile (a Yaori card's earlier producer is never taken over).
         ...(request.producer ? { producer: { ...request.producer } } : {}),
@@ -382,7 +408,7 @@ export function provisionCharacterIfRequested(root: string, characterId: string)
     const target = path.join(cardsDir, `${characterId}.png`);
     const modelsFile = requiredStoredJson(path.join(root, "config", "models.json"), STORED_PROVISIONING_MODELS);
     const model = defaultCharacterModel(modelsFile);
-    const source = provisionCardSource(root, request, modelsFile);
+    const source = provisionCardSource(root, characterId, request, modelsFile);
     mkdirSync(cardsDir, { recursive: true }); // after what is read: a start stopped by a file that cannot be read leaves no empty folder
     // v0.8.10.18: settings chosen in Gold Experience win (the form was prefilled from a Yaori card).
     const chosen = request.settings ? chosenSettings(request.settings, request.sex, modelsFile) : null;

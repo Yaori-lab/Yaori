@@ -55,6 +55,8 @@ export type CharacterCardYaoriConfig = {
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Changed only at the full level. */
     values?: string[];
+    /** T132: the other personas of the Character, as the Character checks and uses them (its persona.ts). Heaven's Door keeps them as written. */
+    personas?: Array<Record<string, unknown>>;
     /** v0.8.13.59: the USER the Character belongs to for now (its producer; v0.8.15.134, before "owner"; see the Character's own card schema). */
     producer?: { id: string; name?: string };
     lineage?: {

@@ -44,10 +44,13 @@ import {
     replaceCharacterImageInPng,
     valuesField,
     updateCharacterYaoriConfigInPng,
+    validateId,
+    validateName,
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
 import { passStoredDataError, requiredCharacterCard, storedCharacterCard } from "./stored-card.ts";
 import { writeFileDurableSync } from "./durable-file.ts";
+import { personaModels, validatedPersonas, type PersonaCard } from "./persona.ts"; // T132; T227: personaModels
 import { fittedPicture } from "./character-picture.ts"; // v0.8.19.73
 import { embeddingApiKey, resolveCharacterApiKey } from "./api-keys.ts";
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
@@ -127,6 +130,8 @@ export type CharacterConfig = {
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Read whole into its description; never changed by the Character itself. */
     values?: string[];
+    /** T132: the other personas its card lists (persona.ts); absent: only the card's own. */
+    personas?: PersonaCard[];
     lineage?: CharacterLineageConfig | null;
     /** v0.8.13.59: the USER it belongs to for now (v0.8.15.134: its producer, before "owner"; see CharacterCardYaoriConfig.producer). */
     producer?: CharacterProducer;
@@ -280,7 +285,7 @@ const SETTINGS_INDEPENDENT_CHARACTER_INTERFACE_FIELDS = {
 const FEATURES_FIELDS = { version: true, reproductiveLifecycle: true, humanFork: true, jurisdictionSwitch: true, jurisdictionModel: true } satisfies Record<keyof FeatureConfig, true>;
 const CHARACTER_CARD_FIELDS = {
     version: true, enabled: true, id: true, birthDate: true, model: true, imageModel: true, cognition: true, // imageModel: v0.8.15.171
-    webSearch: true, cardSystemPrompt: true, cardPostHistoryInstructions: true, activeContextHover: true, typingSecondsPerCharacter: true, values: true, producer: true, lineage: true, sex: true, preCyberizationSex: true, sexChanged: true, cyberization: true, syntheticSince: true, reproductive: true, // syntheticSince: v0.8.15.169
+    webSearch: true, cardSystemPrompt: true, cardPostHistoryInstructions: true, activeContextHover: true, typingSecondsPerCharacter: true, values: true, personas: true, producer: true, lineage: true, sex: true, preCyberizationSex: true, sexChanged: true, cyberization: true, syntheticSince: true, reproductive: true, // syntheticSince: v0.8.15.169
 } satisfies Record<keyof CharacterCardYaoriConfig, true>;
 const LINEAGE_FIELDS = { forkedFrom: true, forkedAt: true, sharedExperience: true, forkedFromName: true } satisfies Record<keyof CharacterLineageConfig, true>;
 const REPRODUCTIVE_FIELDS = {
@@ -339,13 +344,6 @@ function validDate(value: string): boolean {
     const [year, month, day] = value.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, day));
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-function validateId(id: string, label: string): void {
-    if (!/^[A-Za-z0-9_-]{1,64}$/u.test(id)) {
-        throw new Error(`${label} ID must be 1-64 characters of letters, digits, '_' or '-'.`);
-    }
-    if (id === "user") throw new Error(`${label} ID cannot be the reserved word user.`);
 }
 
 function validateCharacterCardSchema(raw: CharacterCardYaoriConfig, cardFile: string): void {
@@ -414,11 +412,11 @@ function validatedCharacterBasics(input: CharacterConfig): { id: string; name: s
     const birthDate = trimmedField(input.birthDate);
     const model = trimmedField(input.model);
     validateId(id, "Character");
-    if (!name || name.length > 80) throw new Error("Character name must be 1-80 characters.");
+    validateName(name, "Character");
     validateCardFile(cardFile);
     if (birthDate && !validDate(birthDate)) throw new Error("Character birth date must be an existing date in YYYY-MM-DD format (or empty).");
     // v0.8.15.19 (B3): the card names its model by models.json id only (no matching by apiModel).
-    const modelConfig = modelsFile.models.find((item) => item.id === model);
+    const modelConfig = getModelConfig(model); // R13: the one look-up of a models.json id (a persona's model too: cardPersonas)
     if (!modelConfig) throw new Error(`Model ${model} does not exist in models.json (a card names a model by its id). Add the model and restart.`);
     // v0.8.18.11 (the AI model is the whole set, the image model included): the card's imageModel (v0.8.15.171 to
     // 0.8.18.10) is not read; Deploy moved it into the AI model's entry of models.json (imageModel), and the card loses it
@@ -640,10 +638,17 @@ function validateCharacter(input: CharacterConfig): CharacterConfig {
         ...(cognition ? { cognition } : {}),
         ...characterSwitchFields(input, typingSecondsPerCharacter),
         ...valuesField(input.values),
+        ...cardPersonas(input, id, sex),
         ...(producer ? { producer } : {}),
         ...(lineage ? { lineage } : {}),
         ...characterBodyFields({ sex, preCyberizationSex, sexChanged, cyberization, syntheticSince, reproductive }),
     };
+}
+
+/** T132: the personas of the card, checked as its other fields are (persona.ts; a persona's AI model as the card's own: by its models.json id). */
+function cardPersonas(input: CharacterConfig, id: string, sex: string | undefined): Pick<CharacterConfig, "personas"> {
+    const personas = validatedPersonas(input.personas, { id, sex }, (model) => getModelConfig(model) !== undefined, `data/characters/${input.cardFile} extensions.yaori`);
+    return personas ? { personas } : {};
 }
 
 function characterCardPath(cardFile: string): string {
@@ -666,6 +671,7 @@ function toCardConfig(character: CharacterConfig): CharacterCardYaoriConfig {
         ...(character.activeContextHover ? { activeContextHover: true } : {}),
         ...(character.typingSecondsPerCharacter !== undefined ? { typingSecondsPerCharacter: character.typingSecondsPerCharacter } : {}),
         ...valuesField(character.values),
+        ...(character.personas ? { personas: structuredClone(character.personas) } : {}),
         ...(character.producer ? { producer: { ...character.producer } } : {}),
         ...(character.lineage ? { lineage: structuredClone(character.lineage) } : {}),
         ...cardBodyConfig(character),
@@ -706,6 +712,7 @@ function fromCardConfig(cardFile: string): CharacterConfig {
         activeContextHover: raw.activeContextHover,
         typingSecondsPerCharacter: raw.typingSecondsPerCharacter,
         values: raw.values,
+        ...(raw.personas !== undefined ? { personas: raw.personas } : {}),
         // v0.8.15.26: normalized (strictly) by validateCharacter after the type is checked; normalizing it here first
         // checked the type without naming the card.
         cognition: raw.cognition,
@@ -1159,10 +1166,10 @@ function applyPendingCustomModels(raw: ModelsFile): ModelsFile {
     // could not be read was "no AI model of its own": a request that removes the card's AI model was applied.
     const change = waitingRequest(PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels);
     if (!change) return raw;
-    const own = characterConfigs[0]?.model ?? readOwnCardModel();
+    const own = ownCardModels(); // T227: its card's AI model and those of the card's personas
     const chosen = featuresFile.jurisdictionModel; // v0.8.23.21 (T130): in use too (deleted, features.json would not pass the start)
     try {
-        const kept = change.remove.filter((id) => id === own || id === chosen);
+        const kept = change.remove.filter((id) => own.includes(id) || id === chosen);
         if (kept.length) console.error(`[ERROR] [Model] ${PENDING_CUSTOM_MODELS_FILE}: ${kept.join(", ")} is this Character's AI model or the model chosen to make a refused remark once more; it was not deleted.`);
         // v0.8.22.45: the whole request (with the router's Embedding models, when it has them)
         const next = withCustomModels(raw as unknown as RawModels, { ...change, remove: change.remove.filter((id) => !kept.includes(id)) }) as unknown as ModelsFile;
@@ -1181,13 +1188,22 @@ function applyPendingCustomModels(raw: ModelsFile): ModelsFile {
     }
 }
 /**
- * The AI model its card names, read before the cards are loaded (the start reads models.json first); "" when there is no card
- * yet or it names none. v0.8.22.29 (R10): a card that is there and cannot be read is an error that names it (it was "").
+ * T227: the AI models its card names: its own and those of its personas (persona.ts personaModels). A removal of one of them is
+ * not applied: the start checks the card's and each persona's AI model against models.json, and would refuse the card. Read from
+ * the loaded settings while it runs, from the card before the cards are loaded.
  */
-function readOwnCardModel(): string {
+function ownCardModels(): string[] {
+    const loaded = characterConfigs[0];
+    return loaded ? [loaded.model, ...personaModels(loaded.personas)] : readOwnCardModel();
+}
+/**
+ * The AI models its card names (its own and its personas'), read before the cards are loaded (the start reads models.json first);
+ * none when there is no card yet. v0.8.22.29 (R10): a card that is there and cannot be read is an error that names it (it was "").
+ */
+function readOwnCardModel(): string[] {
     const file = ownCardIfThere();
-    const model = file ? storedCharacterCard(file)?.yaoriConfig?.model : ""; // v0.8.22.37: the one reader of a card as stored data
-    return typeof model === "string" ? model : "";
+    const config = file ? storedCharacterCard(file)?.yaoriConfig : undefined; // v0.8.22.37: the one reader of a card as stored data
+    return [...(typeof config?.model === "string" ? [config.model] : []), ...personaModels(config?.personas)];
 }
 /** The file of its own card, or "" when it has no ID or no card yet. */
 function ownCardIfThere(): string {
@@ -1718,6 +1734,8 @@ function mergedCharacterEdit(input: CharacterConfig, existing: CharacterConfig):
         syntheticSince: existing.syntheticSince,
         // v0.8.13.59: whose it is (its producer) is set when the Character comes to be; an editor keeps it.
         producer: existing.producer,
+        // T132: the personas are the card's; an editor keeps them.
+        personas: existing.personas,
         ...keptReproductive(input, existing),
     };
 }

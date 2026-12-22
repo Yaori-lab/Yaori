@@ -63,8 +63,26 @@ function modelHue(modelId) {
 let chosenColors = {};
 /** v0.8.19.153 (a clock on standby power): the server's time against this browser's clock (ms), from the last answer. */
 let clockOffset = 0;
-function modelColor(modelId) {
+/** The color chosen for a model, else the one made from its ID (the picker's color; the model's color in the 70s, 80s and millennium). */
+function pickedColor(modelId) {
     return chosenColors[modelId] ?? `hsl(${modelHue(modelId).toFixed(1)} 72% 58%)`;
+}
+// T225: the 90s LCD is monochrome: each model in one of INK_SHADES shades of its black (--viz-model-ink-1, the darkest, to
+// --viz-model-ink-4), in the order of inkOrder from the darkest, the fifth model the first shade again. Only the 90s sets those
+// variables, so in the other tastes the same value is the model's color, and a taste changed while the page is open needs no drawing.
+const INK_SHADES = 4;
+/** The models in the order they take the shades: the legend's (by ID), then those only in Reply timing (by ID). renderLegend sets it,
+ * before the meters and Reply timing are drawn. */
+let inkOrder = [];
+function modelColor(modelId) {
+    const at = inkOrder.indexOf(modelId);
+    const shade = (at < 0 ? Math.floor(modelHue(modelId) / 90) : at) % INK_SHADES + 1; // one not drawn in the legend: by its ID's hue
+    return `var(--viz-model-ink-${shade}, ${pickedColor(modelId)})`;
+}
+/** The models of the legend (by ID), then the models of Reply timing's calls that are not there (by ID). */
+function inkOrderOf(state, legendIds) {
+    const timingIds = (state.replyTimings ?? []).flatMap((timing) => timing.calls.map((call) => call.modelId));
+    return [...legendIds, ...[...new Set(timingIds)].filter((modelId) => !legendIds.includes(modelId)).sort((a, b) => a.localeCompare(b))];
 }
 /** #rrggbb of the color made from the ID (the picker's value before one is chosen). */
 function idColorHex(modelId) {
@@ -464,14 +482,19 @@ function meterCell(character, axis, state, maxToday = 0, maxCalls = 0) {
     return cell;
 }
 
-function renderLegend(state) {
+/** The legend's models, by ID: those of the records shown that have a Character (T225: out of renderLegend, for inkOrder too). */
+function legendModelIds(state) {
     const records = [...state.telemetry.active, ...state.telemetry.recent];
     // v0.8.15.125: in "Tokens today", the models of today's tokens too (their colours are in the meters).
     const todayModels = sortOrder === "tokens" ? (state.characters ?? []).flatMap((character) => Object.values(character.axesDay ?? {}).flatMap((day) => day.models.map((item) => item.modelId))) : [];
-    const modelIds = [...new Set([...records
+    return [...new Set([...records
         .filter((record) => record.characterId !== null)
         .map((record) => record.modelId), ...todayModels])]
         .sort((a, b) => a.localeCompare(b));
+}
+function renderLegend(state) {
+    const modelIds = legendModelIds(state);
+    inkOrder = inkOrderOf(state, modelIds); // T225
     legend.replaceChildren();
     if (modelIds.length === 0) {
         const empty = document.createElement("span");
@@ -978,7 +1001,7 @@ if (sortToggle) {
     sortToggle.addEventListener("change", () => {
         sortOrder = sortToggle.checked ? "recent" : "tokens";
         saveSortOrder(sortOrder);
-        if (lastState) { renderLegend(lastState); renderGrid(lastState); }
+        if (lastState) { renderLegend(lastState); renderGrid(lastState); renderTimings(lastState); } // T225: the shades follow the legend
     });
 }
 
@@ -989,11 +1012,19 @@ const colorsPanel = document.getElementById("model-colors-panel");
 const colorsList = document.getElementById("model-colors-list");
 const colorsError = document.getElementById("model-colors-error");
 function knownModelIds(state) {
-    const ids = new Set(Object.keys(chosenColors));
-    for (const model of state?.models ?? []) ids.add(model.id);
-    for (const record of [...(state?.telemetry?.active ?? []), ...(state?.telemetry?.recent ?? [])]) ids.add(record.modelId);
-    for (const character of state?.characters ?? []) for (const day of Object.values(character.axesDay ?? {})) for (const item of day.models ?? []) ids.add(item.modelId);
-    return [...ids].filter(Boolean).sort((a, b) => modelMetadata(state ?? {}, a).label.localeCompare(modelMetadata(state ?? {}, b).label) || a.localeCompare(b));
+    const ids = new Set([...Object.keys(chosenColors), ...answeredModelIds(state ?? {})]);
+    return [...ids].filter(Boolean).sort(byModelLabel(state ?? {}));
+}
+/** The models the answer names: its list of models, the records shown and today's tokens of each Character (T54: out of knownModelIds). */
+function answeredModelIds(state) {
+    const listed = (state.models ?? []).map((model) => model.id);
+    const recorded = [...(state.telemetry?.active ?? []), ...(state.telemetry?.recent ?? [])].map((record) => record.modelId);
+    const today = (state.characters ?? []).flatMap((character) => Object.values(character.axesDay ?? {}).flatMap((day) => (day.models ?? []).map((item) => item.modelId)));
+    return [...listed, ...recorded, ...today];
+}
+/** The order of [Model colors]: by the models' names, then by ID (T54: out of knownModelIds). */
+function byModelLabel(state) {
+    return (a, b) => modelMetadata(state, a).label.localeCompare(modelMetadata(state, b).label) || a.localeCompare(b);
 }
 // v0.8.19.232 (how a chosen color was settled could not be told: the browser's color window has no OK, and the color was kept only
 // when that window closed): the color is shown and kept as it is picked (COLOR_KEEP_DELAY_MS after the last move); the list is drawn
@@ -1033,7 +1064,7 @@ function colorRow(modelId) {
     row.title = `${meta.label} | ${meta.provider} | ${modelId}`;
     const swatch = document.createElement("span");
     swatch.className = "legend-swatch";
-    swatch.style.setProperty("--model-color", modelColor(modelId));
+    swatch.style.setProperty("--model-color", pickedColor(modelId)); // T225: the color it chooses, in the 90s too
     const name = document.createElement("span");
     name.className = "model-color-name";
     name.textContent = meta.label;
@@ -1256,7 +1287,7 @@ function timingRow(rows, label, part, totalMs, call) {
     const track = document.createElement("span");
     track.className = "timing-track";
     const bar = document.createElement("span");
-    bar.className = part.failed || (call && part.status !== "completed") ? "timing-bar is-failed" : "timing-bar";
+    bar.className = `timing-bar${call ? " is-call" : ""}${part.failed || (call && part.status !== "completed") ? " is-failed" : ""}`; // T225: is-call
     bar.style.setProperty("--bar-start", String(totalMs > 0 ? part.startMs / totalMs : 0));
     bar.style.setProperty("--bar-width", String(totalMs > 0 ? part.durationMs / totalMs : 0));
     if (call) bar.style.setProperty("--bar-color", modelColor(call.modelId));
@@ -1303,7 +1334,7 @@ function renderTimings(state) {
     const timings = state.replyTimings;
     if (!timings?.length) return; // none yet: "No reply timed yet." stays
     const names = new Map(state.characters.map((character) => [character.id, character.name]));
-    const key = JSON.stringify([timings.map((timing) => timing.timingId), [...names], chosenColors]);
+    const key = JSON.stringify([timings.map((timing) => timing.timingId), [...names], chosenColors, inkOrder]);
     if (key === drawnTimings) return;
     drawnTimings = key;
     if (!seenTimings.has(timings[0].timingId)) openTimings.add(timings[0].timingId);

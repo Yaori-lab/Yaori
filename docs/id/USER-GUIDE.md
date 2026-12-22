@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.11.1.2 (Windows, Linux).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.20.3 (Windows, Linux).
 
 Yaori (nama sementara), sebelumnya AkaneChat, adalah sistem chat tempat setiap Karakter berjalan sebagai proses yang berdiri sendiri,
 dan bercakap-cakap dengan USER maupun Karakter lain sambil tetap memegang memori dan kepribadiannya sendiri.

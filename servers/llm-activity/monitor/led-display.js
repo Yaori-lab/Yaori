@@ -23,7 +23,9 @@ const LED_GLOW = '<defs><filter id="led-display-glow" x="-20%" y="-20%" width="1
  * word in upper case. v0.8.23.24: in three rows (LAMP_PLACES: Connecting, Connected, Disconnected down the left column, Stopping at
  * the bottom right; the clock stands over the top right, style.css), slimmer, and lit as the picture: a lit plate brighter at its
  * middle than at its edges (LAMP_DEFS: a radial gradient by its color), its word glowing; an unlit plate a brownish black, darker
- * below. v0.8.23.48 (T176): every plate under a clear cover (lampGlass), its word glowing only a little. Which color a state's lamp lights is said here only (LAMP_COLORS: the plate's gradient and the class lamp-color-<color>,
+ * below. v0.8.23.48 (T176): every plate under a clear cover (lampGlass), its word glowing only a little. T225: a lit word shines faintly
+ * white as well, under its own color's glow, both in lamp-word-glow (the white's strength by the class lamp-word-shine, style.css; a CSS
+ * filter on the word would replace this filter, not add to it). Which color a state's lamp lights is said here only (LAMP_COLORS: the plate's gradient and the class lamp-color-<color>,
  * by which style.css colors the word); style.css gives every color (the gradients' stops by class).
  */
 const LAMP = { width: 62, height: 11.5, gap: 1.5, radius: 1.2, fontSize: 6.4, rim: 0.8, glint: 0.35 };
@@ -36,7 +38,8 @@ const LAMP_DEFS = `<defs>${["red", "amber", "green"].map((color) => `<radialGrad
     + `<linearGradient id="lamp-rim" x1="0" y1="0" x2="0" y2="1">${lampStops("rim", [["0", "top"], ["1", "bottom"]])}</linearGradient>`
     + `<linearGradient id="lamp-glint" x1="0" y1="0" x2="0" y2="1">${lampStops("glint", [["0", "top"], ["1", "bottom"]])}</linearGradient>`
     + `<linearGradient id="lamp-glass" x1="0" y1="0" x2="0" y2="1">${lampStops("glass", [["0", "top"], ["0.5", "bottom"]])}</linearGradient>`
-    + '<filter id="lamp-word-glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="0.45" result="blur"/><feComponentTransfer in="blur" result="halo"><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    + '<filter id="lamp-word-glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur in="SourceAlpha" stdDeviation="0.6" result="shape"/><feFlood class="lamp-word-shine"/><feComposite in2="shape" operator="in" result="shine"/>'
+    + '<feGaussianBlur in="SourceGraphic" stdDeviation="0.45" result="blur"/><feComponentTransfer in="blur" result="halo"><feFuncA type="linear" slope="0.55"/></feComponentTransfer><feMerge><feMergeNode in="shine"/><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 /** The clear cover over a plate (v0.8.23.48, T176, as the picture): its frame's edge catching the light, brighter at the top
  * (lamp-rim), a thin reflection just inside it (lamp-glint), and a faint sheen over the upper half (lamp-glass). */
 function lampGlass(x, y) {

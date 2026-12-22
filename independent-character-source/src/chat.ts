@@ -47,7 +47,7 @@ import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type 
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
 import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
-import { fromTierMark, noteTier, previousTier, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
+import { fromTierMark, noteTier, previousTier, replyWriters, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
 import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
 import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
@@ -1646,9 +1646,13 @@ function opensLinks(run: ReplyRun): boolean {
  * 0.9.7 (T212): the reports of Yaori's errors, offered where it was told of them (notice-files.ts) when it speaks with an AI
  * service's model (issue-report.ts offersIssueReports); the same text while that holds, after the image rules.
  */
-/** 0.9.7 (T212): the providers of every model that may write the reply: the AI model's route, the Aux model's (tiers), the deliberation writer's. */
+/**
+ * 0.9.7 (T212): the providers of every model that may write the reply: the AI model's route, the Aux model's, the deliberation
+ * writer's (reply-tier.ts replyWriters; 0.9.12.8, T224: with the Aux model that writes everyday talk after Speech Intent).
+ */
 function replyWriterProviders(run: ReplyRun): Array<string | undefined> {
-    return [run.character.model, ...(run.tierAux ? [run.tierAux] : []), deliberationWriter(run)].flatMap((model) => {
+    const writers = replyWriters<CharacterDefinition["model"]>({ main: run.character.model, tierAux: run.tierAux, intentTier: run.trace?.tier, chatAux: () => auxModelOf(run), deliberationWriter: deliberationWriter(run) });
+    return writers.flatMap((model) => {
         const route = replyRoute(model);
         return route.length ? route.map((config) => config.provider) : [undefined];
     });
@@ -2447,6 +2451,7 @@ async function lookBeforePosting(run: ReplyRun, made: Awaited<ReturnType<typeof 
         console.warn(`[Image] ${character.name}: the utterance could not be written again after looking at its picture(s); it is said as first written`);
         return made.text;
     }
+    wroteWith(run, character.model);
     console.log(`[Image] ${character.name}: looked at ${seen.length} picture(s) before posting${made.failures.length ? ` (${made.failures.length} could not be made)` : ""}; the utterance was written again`);
     return cleaned;
 }
@@ -2470,6 +2475,7 @@ async function rewriteAfterImageFailures(run: ReplyRun, text: string, failures: 
         console.warn(`[Image] ${character.name}: the utterance could not be written again after a picture failed; it is said without the picture`);
         return text;
     }
+    wroteWith(run, character.model);
     console.log(`[Image] ${character.name}: ${failures.length} picture(s) could not be made; the utterance was written again knowing it`);
     return cleaned;
 }
@@ -2481,8 +2487,17 @@ function addArchiveFooter(run: ReplyRun): void {
         run.assistantText += archiveFooter;
         if (!isPacedSpeech(run.pacing)) run.onEvent({ type: "delta", speakerId: character.id, text: archiveFooter });
     }
-    const wrote = run.writtenBy ?? character.model; // T131: the model that wrote the reply (the Aux model, the AI model, the deliberation model)
-    run.generationModelId = wrote instanceof ConfiguredFallbackModel ? (wrote.lastUsedModelId ?? wrote.id) : wrote.id;
+    wroteWith(run, run.writtenBy ?? character.model); // T131: the model that wrote the reply (the Aux model, the AI model, the deliberation model)
+}
+
+/**
+ * The model that wrote the text to be posted, and its id as the reply records it (the one that answered, when it fell back).
+ * 0.9.12.8 (T224, the audit's A1071-01): a rewrite (after its pictures, or as the conversation moved on while it was typed) is
+ * written by the AI model: the reply records that model once its text is the one posted (not when the first text stays).
+ */
+function wroteWith(run: ReplyRun, model: CharacterDefinition["model"]): void {
+    run.writtenBy = model;
+    run.generationModelId = model instanceof ConfiguredFallbackModel ? (model.lastUsedModelId ?? model.id) : model.id;
 }
 
 /** A reply typed at a person's pace: what it shows, what it has typed, and what it decided on reading the chat meanwhile. */
@@ -2641,6 +2656,7 @@ async function applyReconsideration(run: ReplyRun, typing: ReplyTyping, { decisi
     if (decision.action === "revise" || decision.action === "rewrite") {
         run.assistantText = await retypeAsWritten(run, typing); // T124: typed as it is written
         await placeIssueReports(run); // 0.9.7 (T212): a report written in the rewrite is placed too (the draft's already are: R27)
+        wroteWith(run, run.character.model); // 0.9.12.8 (T224): the rewrite is what is posted (not when the draft is sent at once, hurried)
     }
     return true;
 }

@@ -161,6 +161,16 @@ function perceptionKey(characterId: string, chatId: string, perception: Percepti
     const situation = perception.situation ? [perception.situation.activity, perception.situation.role, perception.situation.partner].map((part) => situationKey(part ?? "")) : [];
     return [characterId, chatId, topicKey(perception.topic), ...situation].join("\u0000");
 }
+/**
+ * 0.9.12.8 (T224, the audit's A1071-02): every model that may write a reply, in one place: the AI model, the Aux model that may
+ * write (the one that chooses the weight; else, when Speech Intent chose everyday talk, the one that writes it: `chatAux`, asked
+ * only then) and the deliberation writer.
+ */
+export function replyWriters<M>(input: { main: M; tierAux: M | null; intentTier: IntentTier | undefined; chatAux: () => M | null; deliberationWriter: M }): M[] {
+    const aux = input.tierAux ?? (input.intentTier === "chat" ? input.chatAux() : null);
+    return [input.main, ...(aux ? [aux] : []), input.deliberationWriter];
+}
+
 /** It chose a weight with this perception (none: it named no perception, nothing is kept). */
 export function noteTier(characterId: string, chatId: string, perception: Perception | null, tier: ReplyTier): void {
     if (perception) chosen.set(perceptionKey(characterId, chatId, perception), tier);

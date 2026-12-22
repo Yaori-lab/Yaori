@@ -27,29 +27,36 @@
     /* v0.8.23.23.1 (T133): the light mode's annunciator. v0.8.23.24 (as the picture): an unlit
        plate a brownish black, lighter at the top, its word faintly readable; a lit plate brighter at its middle (core) than
        around it (mid) and at its edges (edge), its word a pale tint of its color, glowing. v0.8.23.48 (T176): each plate under a clear cover, its
-       frame's edge brighter at the top (rim), a thin reflection inside it (glint), a faint sheen on its upper half (glass); a lit
-       plate and its word's glow subdued */
-    --viz-lamp-rim-top: #5C4838;
-    --viz-lamp-rim-bottom: #2E251D;
-    --viz-lamp-glint-top: rgba(255, 240, 220, 0.24);
-    --viz-lamp-glint-bottom: rgba(255, 240, 220, 0.06);
-    --viz-lamp-glass-top: rgba(255, 255, 255, 0.10);
-    --viz-lamp-glass-bottom: rgba(255, 255, 255, 0);
-    --viz-lamp-off-top: #1D1A17;
-    --viz-lamp-off-bottom: #0F0D0B;
-    --viz-lamp-off-text: #332C26;
-    --viz-lamp-red-core: #A63B23;
+       frame's edge brighter at the top (rim), a thin reflection inside it (glint), a faint sheen on its upper half (glass); T225: the cover
+       clear again (a brighter rim, reflection and sheen) and a lit plate bright at its middle (until then subdued) */
+    --viz-lamp-rim-top: #A08A72;
+    --viz-lamp-rim-bottom: #3A2F26;
+    --viz-lamp-glint-top: rgba(255, 244, 228, 0.42);
+    --viz-lamp-glint-bottom: rgba(255, 244, 228, 0.10);
+    --viz-lamp-glass-top: rgba(255, 255, 255, 0.16);
+    --viz-lamp-glass-bottom: rgba(255, 255, 255, 0.02);
+    --viz-lamp-off-top: #24201C;
+    --viz-lamp-off-bottom: #141210;
+    --viz-lamp-off-text: #4A4038;
+    --viz-lamp-red-core: #D8603E;
     --viz-lamp-red-mid: #78200F;
     --viz-lamp-red-edge: #380C04;
     --viz-lamp-red-text: #F9C2AC;
-    --viz-lamp-amber-core: #A2661A;
+    --viz-lamp-amber-core: #E0A040;
     --viz-lamp-amber-mid: #71430A;
     --viz-lamp-amber-edge: #301B03;
     --viz-lamp-amber-text: #FFE0A2;
-    --viz-lamp-green-core: #2E7E32;
+    --viz-lamp-green-core: #4FB050;
     --viz-lamp-green-mid: #16501A;
     --viz-lamp-green-edge: #072209;
     --viz-lamp-green-text: #D2FBC4;
+    /* T225 (the cover clear again, as the picture: brighter rim, reflection and sheen, a lit plate brighter at its middle): a lit
+       lamp's light spreads a little around its plate in its color (halo), and its word shines faintly white */
+    --viz-lamp-red-halo: rgba(255, 90, 50, 0.55);
+    --viz-lamp-amber-halo: rgba(255, 170, 50, 0.55);
+    --viz-lamp-green-halo: rgba(90, 230, 90, 0.5);
+    --viz-lamp-word-shine: rgba(255, 255, 255, 0.7);
+    --viz-lamp-halo: rgba(0, 0, 0, 0); /* the lit lamp's, set by its color below (the rules of #connection-text by the lamp's color) */
     /* v0.8.19.193: the [POWER] key below the lamp: black in the dark mode, silver in the light mode (its face from top to
        bottom, its edge, its letters, the light on its upper edge); its shadow (until 0.8.19.192 two colors here were the
        POWER icon's unlit lamp) */
@@ -108,40 +115,46 @@
 }
 /* T135 (four era tastes; taste.js gives the 80s the dark colors of ui-theme.css, the others the light ones): the 70s and the 80s take
    the palette above (until T135 the light and the dark mode's). The 90s, a CD boombox's monochrome LCD: black (its unlit segments a
-   faint shadow of it) on grey-green, in a dark frame, on the boombox's silver plastic. */
+   faint shadow of it) on grey, in a dark frame, on the boombox's silver plastic. */
 :root[data-taste="90s"] {
-    --viz-lcd-bg: #A3AD8A;
-    --viz-lcd-ink: #141A10;
-    --viz-lcd-label: #39432F;
-    --viz-lcd-frame: #4B5242;
-    --viz-lcd-shade: rgba(20, 26, 16, 0.22);
+    --viz-lcd-bg: #B3B6AE;
+    --viz-lcd-ink: #15171A;
+    --viz-lcd-label: #3D4044;
+    --viz-lcd-frame: #4A4C4F;
+    --viz-lcd-shade: rgba(21, 23, 26, 0.22);
     --viz-body-top: #DCDCD7;
     --viz-body-bottom: #B5B6B0;
     --viz-page-glow: rgba(255, 255, 255, 0.45);
-    --viz-panel-border: #4B5242;
-    --viz-panel-bg: #A3AD8A;
-    --viz-grid-line: rgba(20, 26, 16, 0.2);
-    --viz-axis-bg: #9AA482;
-    --viz-character-bg: #A3AD8A;
-    --viz-divider: rgba(20, 26, 16, 0.3);
+    --viz-panel-border: #4A4C4F;
+    --viz-panel-bg: #B3B6AE;
+    --viz-grid-line: rgba(21, 23, 26, 0.2);
+    --viz-axis-bg: #A8ABA3;
+    --viz-character-bg: #B3B6AE;
+    --viz-divider: rgba(21, 23, 26, 0.3);
     --viz-meter-cell-glow: rgba(0, 0, 0, 0);
     --viz-meter-cell-fade: rgba(0, 0, 0, 0);
-    --viz-meter-border: rgba(20, 26, 16, 0.3);
-    --viz-meter-bg: #9CA683;
-    --viz-meter-shadow: rgba(20, 26, 16, 0.12);
-    --viz-segment-off: rgba(20, 26, 16, 0.08);
-    --viz-clock-lit: #141A10;
-    --viz-clock-unlit: rgba(20, 26, 16, 0.08);
-    --viz-clock-bg: #A3AD8A;
-    --viz-meter-active-border: #141A10;
-    --viz-active: #141A10;
+    --viz-meter-border: rgba(21, 23, 26, 0.3);
+    --viz-meter-bg: #A9ACA4;
+    --viz-meter-shadow: rgba(21, 23, 26, 0.12);
+    --viz-segment-off: rgba(21, 23, 26, 0.08);
+    --viz-clock-lit: #15171A;
+    --viz-clock-unlit: rgba(21, 23, 26, 0.08);
+    --viz-clock-bg: #B3B6AE;
+    --viz-meter-active-border: #15171A;
+    --viz-active: #15171A;
     --viz-active-glow: rgba(0, 0, 0, 0);
-    --viz-route-border-base: #141A10;
-    --viz-route-bg-base: #A3AD8A;
-    --viz-route-index-base: #141A10;
-    --viz-route-text: #141A10;
-    --viz-route-index-text: #A3AD8A;
+    --viz-route-border-base: #15171A;
+    --viz-route-bg-base: #B3B6AE;
+    --viz-route-index-base: #15171A;
+    --viz-route-text: #15171A;
+    --viz-route-index-text: #EEF0EA; /* 0.9.20.1: lighter than the LCD, to be read on the lightest of the four shades too */
     --viz-radius-segment: 0;
+    /* T225: the models in four shades of the LCD's black, darkest first (app.js modelColor: in the other tastes these are not set and
+       each model keeps its color) */
+    --viz-model-ink-1: #141518;
+    --viz-model-ink-2: #3A3D41;
+    --viz-model-ink-3: #5A5D61;
+    --viz-model-ink-4: #76797D;
 }
 /* T135: the millennium, an early-2000s flip phone's color screen in coarse pixels of 256 colors: white panels in blue frames with a
    hard shadow, blue title bands with white words, the meters' blocks in the models' colors on navy, each lit at its top left. */
@@ -161,6 +174,11 @@
     --viz-phone-hover: #CCE6FF;
     --viz-phone-block-light: rgba(255, 255, 255, 0.5);
     --viz-phone-block-dark: rgba(0, 0, 0, 0.4);
+    /* T225: Reply timing's line light blue-grey in a pale blue edge (until then the panel's navy frame, under which the bars could
+       not be told apart), its steps a middle blue; the AI calls are blocks in the models' colors */
+    --viz-phone-track: #E8EEF8;
+    --viz-phone-track-edge: #99B3E0;
+    --viz-phone-step: #6F8FCF;
     --viz-page-glow: rgba(255, 255, 255, 0);
     --viz-panel-border: #003399;
     --viz-panel-bg: #FFFFFF;
@@ -443,6 +461,12 @@ h1 {
 #connection-text .lamp-color-red text { fill: var(--viz-lamp-red-text); } /* v0.8.23.24.1: by the color led-display.js lit (LAMP_COLORS) */
 #connection-text .lamp-color-amber text { fill: var(--viz-lamp-amber-text); }
 #connection-text .lamp-color-green text { fill: var(--viz-lamp-green-text); }
+/* T225: a lit lamp's light around its plate in its color, and its word's faint white shine */
+#connection-text .lamp-on { filter: drop-shadow(0 0 1.6px var(--viz-lamp-halo)) drop-shadow(0 0 3px var(--viz-lamp-halo)); }
+#connection-text .lamp-color-red { --viz-lamp-halo: var(--viz-lamp-red-halo); }
+#connection-text .lamp-color-amber { --viz-lamp-halo: var(--viz-lamp-amber-halo); }
+#connection-text .lamp-color-green { --viz-lamp-halo: var(--viz-lamp-green-halo); }
+#connection-text .lamp-word-shine { flood-color: var(--viz-lamp-word-shine); } /* in the lit word's own filter (led-display.js lamp-word-glow), under its color's glow */
 
 /* v0.8.19.182: the row order switch above Monthly usage, its month and [Download CSV] */
 .header-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -926,8 +950,8 @@ html, body { height: 100%; overflow: hidden; }
 .timing-tokens { font-variant-numeric: tabular-nums; color: var(--color-status); white-space: nowrap; }
 
 /* T135: the 90s taste. The page the boombox's silver plastic; every panel (data-surface="dark") its LCD: the words, the buttons and the
-   lines in its black; the meters bars of black segments (monochrome: the models' colors stay in the legend and the chips' names); the
-   connection's dots and the clock its segments, without the glow of a lit display. */
+   lines in its black; the meters bars of black segments, each model in one of four shades of the black (T225: --viz-model-ink-*, given
+   by app.js modelColor; the legend's swatches, the chips' indexes and Reply timing's calls too, its steps black); the connection's dots and the clock its segments, without the glow of a lit display. */
 :root[data-taste="90s"] body { background: linear-gradient(180deg, var(--viz-body-top), var(--viz-body-bottom)); }
 :root[data-taste="90s"] [data-surface="dark"] {
     color-scheme: light;
@@ -942,11 +966,12 @@ html, body { height: 100%; overflow: hidden; }
 :root[data-taste="90s"] :is(.legend-panel, .model-colors-panel, .equalizer-panel, .timing-panel) { border: 2px solid var(--viz-lcd-frame); box-shadow: inset 0 2px 6px var(--viz-lcd-shade); }
 :root[data-taste="90s"] .meter { box-shadow: none; }
 :root[data-taste="90s"] .meter-segment { opacity: 1; transition: none; }
-:root[data-taste="90s"] .meter-segment.on { background: var(--viz-lcd-ink); box-shadow: none; }
+:root[data-taste="90s"] .meter-segment.on { box-shadow: none; }
+:root[data-taste="90s"] .legend-swatch { box-shadow: none; }
 :root[data-taste="90s"] .route-chip { border-color: var(--viz-lcd-ink); background: var(--viz-lcd-bg); box-shadow: none; }
-:root[data-taste="90s"] .route-index { background: var(--viz-lcd-ink); }
+:root[data-taste="90s"] .route-index { background: var(--route-color); }
 :root[data-taste="90s"] .timing-track { background: var(--viz-segment-off); }
-:root[data-taste="90s"] .timing-bar { background: var(--viz-lcd-ink); }
+:root[data-taste="90s"] .timing-bar { background: var(--bar-color, var(--viz-lcd-ink)); }
 :root[data-taste="90s"] .meter-cell.active::after { box-shadow: none; }
 :root[data-taste="90s"] .led-panel { border: 2px solid var(--viz-lcd-frame); box-shadow: inset 0 2px 4px var(--viz-lcd-shade); }
 :root[data-taste="90s"] :is(#connection-text, #updated-at) .seg-on { filter: none; }
@@ -974,6 +999,9 @@ html, body { height: 100%; overflow: hidden; }
 :root[data-taste="millennium"] .meter-segment { opacity: 1; transition: none; }
 :root[data-taste="millennium"] .meter-segment.on { box-shadow: inset 1px 1px 0 var(--viz-phone-block-light), inset -1px -1px 0 var(--viz-phone-block-dark); }
 :root[data-taste="millennium"] .legend-swatch { box-shadow: none; }
+:root[data-taste="millennium"] .timing-track { background: var(--viz-phone-track); box-shadow: inset 0 0 0 1px var(--viz-phone-track-edge); }
+:root[data-taste="millennium"] .timing-bar { background: var(--bar-color, var(--viz-phone-step)); }
+:root[data-taste="millennium"] .timing-bar.is-call { box-shadow: inset 1px 1px 0 var(--viz-phone-block-light), inset -1px -1px 0 var(--viz-phone-block-dark); }
 :root[data-taste="millennium"] .route-chip.status-active { box-shadow: none; }
 :root[data-taste="millennium"] .meter-cell.active::after { border-radius: 0; box-shadow: none; }
 :root[data-taste="millennium"] .led-panel { grid-template-rows: none; grid-template-columns: auto auto; justify-content: space-between; gap: 14px; height: 26px; padding: 0 6px; border: 2px solid var(--viz-phone-frame); background: linear-gradient(180deg, var(--viz-phone-band-top) 0 50%, var(--viz-phone-band-bottom) 50% 100%); }

@@ -1,4 +1,5 @@
 import type { CharacterType, CognitionOverrides } from "./cognition.ts";
+import type { PersonaCard } from "./persona.ts";
 import { copyFileSync, readFileSync, renameSync } from "node:fs";
 import { writeFileDurableSync } from "./durable-file.ts";
 
@@ -55,6 +56,8 @@ export type CharacterCardYaoriConfig = {
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Read whole into its description; never changed by the Character itself. */
     values?: string[];
+    /** T132: the other personas of the Character (persona.ts: each its id, name, description and, when it has them, its own topics, AI model and voices). Absent: only the card's own. */
+    personas?: PersonaCard[];
     /**
      * v0.8.13.59: the USER this Character belongs to for now — part of its own profile, like its
      * name, birth date and picture (the original is here, in its card; Akane Chat only keeps what the Character declares
@@ -403,13 +406,27 @@ export function updateCharacterCardInPng(filePath: string, update: CharacterCard
     return loadCharacterCardFromPng(filePath);
 }
 
+/**
+ * The one rule of an ID of a Character's mind (R13): the Character's ID (config.ts) and a persona's (persona.ts). Here, as the card's
+ * module, because Character provisioning runs before config.ts can be imported.
+ */
+export function validateId(id: string, label: string): void {
+    if (!/^[A-Za-z0-9_-]{1,64}$/u.test(id)) {
+        throw new Error(`${label} ID must be 1-64 characters of letters, digits, '_' or '-'.`);
+    }
+    if (id === "user") throw new Error(`${label} ID cannot be the reserved word user.`);
+}
+
+/** The one rule of a name (R13; the caller trims it): the Character's, its card's, a persona's and a provisioning request's: 1-80 characters. */
+export function validateName(name: string, label: string): void {
+    if (!name || name.length > 80) throw new Error(`${label} name must be 1-80 characters.`);
+}
+
 /** v0.8.22.109 (R24): what an update may not be: an empty description, a name that is not 1-80 characters. */
 function checkCardUpdate(update: CharacterCardUpdate): void {
     // v0.8.22.109 (T87; CLAUDE.md "no limit on sizes"): the card's texts have no limit on their length (each was at most 200,000 characters)
     if (update.description !== undefined && !update.description.trim()) throw new Error("Character card description must not be empty.");
-    if (update.name !== undefined && (!update.name.trim() || update.name.trim().length > 80)) {
-        throw new Error("Character card name must be 1-80 characters.");
-    }
+    if (update.name !== undefined) validateName(update.name.trim(), "Character card");
 }
 
 /** v0.8.22.109 (R24): the card's chunks it has (ccv3, chara), each with the update applied (a V1 flat card in the V2 shape). */

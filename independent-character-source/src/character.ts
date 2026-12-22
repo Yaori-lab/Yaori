@@ -32,6 +32,7 @@ import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
 import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
+import { personaInFront, settingsOfUnit } from "./persona.ts"; // T132
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -314,22 +315,35 @@ function characterTypeContext(character: CharacterDefinition): string {
         case "unspecified": return `# Sex / identity\n- ${character.name} is human. ${character.name}'s sex/identity is not specified in the settings; follow the Character Card when it describes it, and otherwise do not assume or state one.`;
         case "diverse": return `# Sex / identity\n- ${character.name}'s configured sex/identity is Gender Diverse (🌈). Do not arbitrarily force it into only male or female. If the Character Card specifies gender identity, forms of address, or body details, prefer those descriptions.`;
         case "ai": return `# Being type\n- ${character.name} is an AI. Preserve the personality, role, and manner of speech in the Character Card while recognizing AI as a basic setting.`;
-        case "synthetic": {
-            // v0.8.15.169: a Synthetic that was a Prosthetic body (syntheticSince) carries that person's history.
-            if (character.config.syntheticSince) {
-                const priorSex = character.config.preCyberizationSex === "male" ? "male" : character.config.preCyberizationSex === "female" ? "female" : character.config.preCyberizationSex === "diverse" ? "Gender Diverse (🌈)" : null;
-                const prior = priorSex ? ` Sex before cyberization: ${priorSex}. This describes the origin of personality/cognition and does not imply reproductive capability in the current body.` : "";
-                return `# Being type\n- ${character.name} is Synthetic (an android body) since ${character.config.syntheticSince.slice(0, 10)}, and was a Prosthetic before: a biological-person-origin personality/cognition that continued through cyberization${character.config.cyberization ? ` (${character.config.cyberization.at.slice(0, 10)})` : ""} and now lives in a synthetic body.${prior}\n- Body sensation and gender identity follow the Character Card.`;
-            }
-            return `# Being type\n- ${character.name} is Synthetic: an artificial-origin body with artificial-origin personality/cognition. Body sensation and gender identity follow the Character Card.`;
-        }
-        case "prosthetic": {
-            const priorSex = character.config.preCyberizationSex === "male" ? "male" : character.config.preCyberizationSex === "female" ? "female" : character.config.preCyberizationSex === "diverse" ? "Gender Diverse (🌈)" : null;
-            const prior = priorSex ? `\n- Sex before cyberization: ${priorSex}. This describes the origin of personality/cognition and does not imply reproductive capability in the current artificial body.` : "";
-            return `# Being type\n- ${character.name} is Prosthetic: a biological-person-origin personality/cognition continuing through cyberization in an artificial body.${prior}\n- If the Character Card specifies appearance, gender identity, or body details, prefer those descriptions.`;
-        }
+        case "synthetic": return syntheticTypeContext(character);
+        case "prosthetic": return prostheticTypeContext(character);
         default: return "";
     }
+}
+
+/** The sex before cyberization as the prompt names it (a Prosthetic body, or a Synthetic that was one); null when there is none. */
+function preCyberizationSexName(config: CharacterConfig): string | null {
+    switch (config.preCyberizationSex) {
+        case "male": return "male";
+        case "female": return "female";
+        case "diverse": return "Gender Diverse (🌈)";
+        default: return null;
+    }
+}
+
+/** A Synthetic; v0.8.15.169: one that was a Prosthetic body (syntheticSince) carries that person's history. */
+function syntheticTypeContext(character: CharacterDefinition): string {
+    const { syntheticSince, cyberization } = character.config;
+    if (!syntheticSince) return `# Being type\n- ${character.name} is Synthetic: an artificial-origin body with artificial-origin personality/cognition. Body sensation and gender identity follow the Character Card.`;
+    const priorSex = preCyberizationSexName(character.config);
+    const prior = priorSex ? ` Sex before cyberization: ${priorSex}. This describes the origin of personality/cognition and does not imply reproductive capability in the current body.` : "";
+    return `# Being type\n- ${character.name} is Synthetic (an android body) since ${syntheticSince.slice(0, 10)}, and was a Prosthetic before: a biological-person-origin personality/cognition that continued through cyberization${cyberization ? ` (${cyberization.at.slice(0, 10)})` : ""} and now lives in a synthetic body.${prior}\n- Body sensation and gender identity follow the Character Card.`;
+}
+
+function prostheticTypeContext(character: CharacterDefinition): string {
+    const priorSex = preCyberizationSexName(character.config);
+    const prior = priorSex ? `\n- Sex before cyberization: ${priorSex}. This describes the origin of personality/cognition and does not imply reproductive capability in the current artificial body.` : "";
+    return `# Being type\n- ${character.name} is Prosthetic: a biological-person-origin personality/cognition continuing through cyberization in an artificial body.${prior}\n- If the Character Card specifies appearance, gender identity, or body details, prefer those descriptions.`;
 }
 
 export function getUser(userId: UserId | undefined): UserProfile | undefined {
@@ -882,7 +896,8 @@ export function reloadCharacters(): void {
     const next: Record<CharacterId, CharacterDefinition> = {};
     // v0.8.15.26: an Independent Character process holds only its own Character: config.ts reads only its own card
     // (data/characters/<own Character ID>.png). Any other PNG there is a startup error naming it (server.ts, B28).
-    for (const config of getCharacterConfigs()) next[config.id] = makeCharacter(config);
+    // T132: made from the unit of its mind in front (persona.ts): its AI model and the voices of its inner meeting are the unit's.
+    for (const config of getCharacterConfigs()) next[config.id] = makeCharacter(settingsOfUnit(config, personaInFront(config)));
     for (const key of Object.keys(CHARACTERS)) delete CHARACTERS[key];
     Object.assign(CHARACTERS, next);
 }

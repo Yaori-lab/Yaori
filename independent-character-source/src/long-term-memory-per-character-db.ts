@@ -315,7 +315,7 @@ function userEditedIdentity(before: AcquiredIdentityRecord, edit: { action: "edi
     return { statement, confidence, centrality, status };
 }
 /** v0.8.22.84: the statements that record a batch's memories (prepared once a batch). */
-type MemoryInsertStatements = { memory: StatementSync; source: StatementSync; relation: StatementSync; supersede: StatementSync };
+type MemoryInsertStatements = { memory: StatementSync; source: StatementSync; relation: StatementSync; supersede: StatementSync; inheritContradictions: StatementSync };
 
 class CharacterEpisodicMemoryDatabase {
     readonly characterId: string;
@@ -672,8 +672,8 @@ class CharacterEpisodicMemoryDatabase {
 
     /**
      * v0.8.13.7: the USER edited or deleted messages of the Character's Complete Memory (chat-edits.ts). The memories made
-     * from the batches that held them are no longer its memories (status 'deleted'; what they had superseded is active
-     * again), the batches' raw transcripts follow the edit, and the batches are extracted again from the edited record
+     * from the batches that held them are no longer its memories (status 'deleted'; what they had superseded is the earlier view
+     * of the memory that stays, or active again: undoMemoriesOfEdit), the batches' raw transcripts follow the edit, and the batches are extracted again from the edited record
      * (an import run over their remaining messages). Its saved Active Context is dropped (it is rebuilt).
      */
     invalidateEditedMessages(input: MessagesEdit): { memories: number; reextract: number } {
@@ -731,13 +731,51 @@ class CharacterEpisodicMemoryDatabase {
         return { memories, reextract: ids.filter((id) => !input.deletedIds.has(id) && input.remembered.has(id)) };
     }
 
-    /** v0.8.22.92 (R24): the memories of the edited batches undone (deleted; what they had superseded active again), and the saved Active Context dropped. */
+    /**
+     * v0.8.22.92 (R24): the memories of the edited batches undone (deleted), and the saved Active Context dropped. What an undone
+     * memory had superseded is active again only when no newer view of it stays. 0.9.12.8 (T223, the audit's A112-01): when the
+     * undone memory had itself been replaced by a memory that stays, what it had superseded is that memory's earlier view (A -> B -> C
+     * with B undone: A stays C's earlier view, never current beside C).
+     */
     private undoMemoriesOfEdit(invalidated: ReadonlySet<string>, now: string): void {
+        const read = this.db.prepare("SELECT status,superseded_by_id FROM episodic_memories WHERE id=?");
+        const heirs = new Map([...invalidated].map((id) => [id, this.viewAfterUndone(id, invalidated, read)]));
         const markDeleted = this.db.prepare("UPDATE episodic_memories SET status='deleted',updated_at=? WHERE id=?");
         for (const id of invalidated) markDeleted.run(now, id);
         const restore = this.db.prepare("UPDATE episodic_memories SET status='active',superseded_by_id=NULL,superseded_reason=NULL,updated_at=? WHERE superseded_by_id=? AND status='superseded'");
-        for (const id of invalidated) restore.run(now, id);
+        const passOn = this.db.prepare("UPDATE episodic_memories SET superseded_by_id=?,updated_at=? WHERE superseded_by_id=? AND status='superseded'");
+        for (const [id, heir] of heirs) if (heir) passOn.run(heir, now, id); else restore.run(now, id);
         if (this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='active_context_latest'").get()) this.db.exec("DELETE FROM active_context_latest");
+    }
+
+    /**
+     * 0.9.12.8 (T223): the memory that replaced this one and stays (the first in its chain of replacements not undone), or null when
+     * it was not replaced (it is not superseded) or every memory after it is undone. The chain is followed to the current memory at
+     * its end. R10: a chain that names no memory, a memory not there, one deleted before (not undone now), or comes back to itself is
+     * an error of stored data (the database and the memory), never a memory to make current again or to hang an earlier view on.
+     */
+    private viewAfterUndone(id: string, undone: ReadonlySet<string>, read: StatementSync): string | null {
+        const seen = new Set<string>([id]);
+        let heir: string | null = null;
+        for (let at = id; ;) {
+            const by = this.replacementInChain(at, undone, read);
+            if (!by) return heir;
+            if (seen.has(by)) throw new StoredDataError(this.dbPath, `episodic_memories ${at}: its replacements come back to ${by}`);
+            seen.add(by);
+            if (!undone.has(by)) heir ??= by;
+            at = by;
+        }
+    }
+
+    /** 0.9.12.8 (T223, R10): the memory that replaced this one in a chain (null: it is current), read as viewAfterUndone says. */
+    private replacementInChain(at: string, undone: ReadonlySet<string>, read: StatementSync): string | null {
+        const row = read.get(at) as { status?: unknown; superseded_by_id?: unknown } | undefined;
+        if (!row) throw new StoredDataError(this.dbPath, `episodic_memories ${at} is not there (a memory replaced by it names it)`);
+        if (row.status === "deleted" && !undone.has(at)) throw new StoredDataError(this.dbPath, `episodic_memories ${at} replaces a memory but was deleted before`);
+        if (row.status !== "superseded") return null;
+        const by = row.superseded_by_id;
+        if (typeof by !== "string" || !by) throw new StoredDataError(this.dbPath, `episodic_memories ${at} is superseded by no memory`);
+        return by;
     }
 
     runMessageScope(runId: string): Map<string, Set<string>> {
@@ -1172,6 +1210,10 @@ class CharacterEpisodicMemoryDatabase {
             ) VALUES(?,?,?,?,?,?,?,?, 'active',?,?,?,?,?,?,NULL,NULL)`),
             source: this.db.prepare("INSERT INTO episodic_memory_sources(memory_id,message_id,ordinal) VALUES(?,?,?)"),
             relation: this.db.prepare("INSERT OR IGNORE INTO episodic_memory_relations(source_memory_id,target_memory_id,relation_type,source_run_id,created_at) VALUES(?,?,?,?,?)"),
+            inheritContradictions: this.db.prepare(`INSERT OR IGNORE INTO episodic_memory_relations(source_memory_id,target_memory_id,relation_type,source_run_id,created_at)
+                SELECT ?1, other.id, 'contradicts', ?3, ?4 FROM episodic_memory_relations r
+                JOIN episodic_memories other ON other.id=CASE WHEN r.source_memory_id=?2 THEN r.target_memory_id ELSE r.source_memory_id END
+                WHERE r.relation_type='contradicts' AND (r.source_memory_id=?2 OR r.target_memory_id=?2) AND other.status='active' AND other.id!=?1`),
             supersede: this.db.prepare("UPDATE episodic_memories SET status='superseded',superseded_by_id=?,superseded_reason=?,updated_at=? WHERE id=? AND status='active'"),
         };
         let created = 0;
@@ -1194,7 +1236,12 @@ class CharacterEpisodicMemoryDatabase {
             clamp01(memory.importance), clamp01(memory.confidence), input.completedAt, input.completedAt, input.runId, input.batchKey, memory.extractionModel, key);
         memory.sourceMessageIds.forEach((messageId, ordinal) => statements.source.run(memoryId, messageId, ordinal));
         const idOf = (role: CorrectionRole): string => role === "new" ? memoryId : target!.id;
-        if (step.replaced) statements.supersede.run(idOf(step.replaced.by), step.replaced.kind, input.completedAt, idOf(step.replaced.memory));
+        if (step.replaced) {
+            statements.supersede.run(idOf(step.replaced.by), step.replaced.kind, input.completedAt, idOf(step.replaced.memory));
+            // 0.9.12.8 (T223, the audit's A112-03): a contradiction the replaced memory stood in is not settled by its replacement:
+            // the memory that is current now stands in it (with every memory it was with that is still current)
+            statements.inheritContradictions.run(idOf(step.replaced.by), idOf(step.replaced.memory), input.runId, input.completedAt);
+        }
         if (step.relation) statements.relation.run(idOf(step.relation.source), idOf(step.relation.target), step.relation.type, input.runId, input.completedAt);
         return 1;
     }

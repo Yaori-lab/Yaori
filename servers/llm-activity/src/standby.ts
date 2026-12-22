@@ -52,15 +52,28 @@ export function startScripts(root: string, platform: NodeJS.Platform = process.p
     ];
 }
 
-/** Windows: the script in a hidden console (as Akane Chat starts a screen); Linux: under /bin/sh in its own session. */
-function launch(dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): void {
+/** One start step (a script started); the promise is settled once the standby may end without ending the step with it. */
+export type StartStep = (dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) => Promise<void> | void;
+/**
+ * Windows: the script in a hidden console (as Akane Chat starts a screen); Linux: under /bin/sh in its own session.
+ * T221 (the POWER icon started nothing after everything had stopped): on Windows Node.js ends a child that is not detached
+ * together with its parent, and the standby ends at once after its start (main): the short PowerShell step that starts the
+ * script is waited for until it has ended (or could not be started), as the Launcher waits for its own (launchHiddenOnWindows);
+ * the script it started runs on. Linux: the script runs on in its own session (detached): nothing to wait for.
+ */
+export function launch(dir: string, script: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform, spawnFn: typeof spawn = spawn): Promise<void> {
     const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
     const command = `Start-Process -FilePath $env:ComSpec -ArgumentList '/d','/s','/c',${quote(script)} -WorkingDirectory ${quote(dir)} -WindowStyle Hidden`;
     const child = platform === "win32"
-        ? spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")], { cwd: dir, stdio: "ignore", windowsHide: true, env })
-        : spawn("/bin/sh", [script], { cwd: dir, stdio: "ignore", detached: true, env });
-    child.once("error", (error) => console.error(`[AI Model Activity standby] ${path.join(dir, script)} could not be started: ${error.message}`));
+        ? spawnFn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")], { cwd: dir, stdio: "ignore", windowsHide: true, env })
+        : spawnFn("/bin/sh", [script], { cwd: dir, stdio: "ignore", detached: true, env });
+    const done = new Promise<void>((resolve) => {
+        child.once("error", (error) => { console.error(`[AI Model Activity standby] ${path.join(dir, script)} could not be started: ${error.message}`); resolve(); });
+        child.once("exit", () => resolve());
+    });
+    if (platform === "win32") return done;
     child.unref();
+    return Promise.resolve();
 }
 
 /**
@@ -68,9 +81,9 @@ function launch(dir: string, script: string, env: NodeJS.ProcessEnv, platform: N
  * of its own does (the chat, or Settings at the first run; on Windows the starting window until it is up); AI Model
  * Activity (its screen is the one asking) and Heaven's Door open no new tab.
  */
-export function startEverything(root = ROOT, platform: NodeJS.Platform = process.platform, run = launch): number {
+export async function startEverything(root = ROOT, platform: NodeJS.Platform = process.platform, run: StartStep = launch): Promise<number> {
     const scripts = startScripts(root, platform).filter((item) => existsSync(path.join(item.dir, item.script)));
-    for (const item of scripts) run(item.dir, item.script, startEnv(item.dir === root), platform);
+    await Promise.all(scripts.map((item) => run(item.dir, item.script, startEnv(item.dir === root), platform))); // T221: every step done
     return scripts.length;
 }
 /** v0.8.19.191: a script's environment: a hidden console; a new tab only for start-all (`opens`). */
@@ -160,14 +173,24 @@ function listen(server: Server, host: string, port: number, tries = LISTEN_TRIES
     server.listen(port, host);
 }
 
+/** The standby's server as its start and quit use it (standbyActions). */
+export type Closable = Pick<Server, "close" | "closeAllConnections">;
+/**
+ * What the standby's start and quit do: its port is freed at once (the screen's polling keeps its connection open, so those are
+ * closed too), then it ends; T221: a start ends it only once everything was started (startEverything: its steps done).
+ */
+export function standbyActions(server: () => Closable, exit: (code: number) => void, start: () => Promise<unknown> = startEverything): StandbyActions {
+    const end = (then: () => void) => { server().close(() => then()); server().closeAllConnections(); };
+    return {
+        start: () => end(() => { void start().then(() => exit(0), () => exit(1)); }),
+        quit: () => end(() => exit(0)),
+    };
+}
+
 function main(): void {
     const { llmActivity, ports } = llmActivitySettings();
-    // the port is freed at once: the screen's polling keeps its connection open, so those are closed too
-    const end = (then: () => void) => { server.close(then); server.closeAllConnections(); };
-    const server = createStandbyServer(ports.llmActivity, {
-        start: () => end(() => { startEverything(); process.exit(0); }),
-        quit: () => end(() => process.exit(0)),
-    }, standbyStopping(leftSince(process.argv))); // v0.8.19.191: left by stop-all, which goes on with the local servers
+    const server: Server = createStandbyServer(ports.llmActivity, standbyActions(() => server, (code) => process.exit(code)),
+        standbyStopping(leftSince(process.argv))); // v0.8.19.191: left by stop-all, which goes on with the local servers
     // v0.8.22.17 (R10): started. Akane Chat's settings, read for each page, are said in the log when they cannot be read (stored-file.ts)
     sayStoredDataErrors((message) => console.error(`[AI Model Activity standby] ${message}`));
     listen(server, listenHost(llmActivity.host), ports.llmActivity); // T192: every address while the LAN addresses are served (monitor-files.ts)

@@ -1101,6 +1101,8 @@ function toCardConfig(currentCard: CharacterCardYaoriConfig, character: Characte
         // rebuilt this config without it, so every save in Heaven's Door erased the producer. Kept as it is.
         ...(currentCard.producer ? { producer: structuredClone(currentCard.producer) } : {}),
         ...(currentCard.lineage ? { lineage: structuredClone(currentCard.lineage) } : {}),
+        // T132: the personas are the Character's (it checks them); an edit here keeps them as written, whatever they are (R27).
+        ...(currentCard.personas !== undefined ? { personas: structuredClone(currentCard.personas) } : {}),
         ...cardBodyConfig(currentCard, character),
     };
 }

@@ -76,8 +76,13 @@ export function decodeRagVectors(file: Buffer): Stored | null {
     let header: Header;
     try { header = JSON.parse(file.subarray(4, 4 + headLength).toString("utf8")) as Header; } catch { return null; }
     if (header?.version !== 1 || typeof header.text !== "string" || !Array.isArray(header.bytes)) return null;
+    const rows = rowsAfter(file, header, 4 + headLength);
+    return rows ? { slot: { provider: header.provider, model: header.model, requestedDimensions: header.requestedDimensions }, text: header.text, rows } : null;
+}
+/** 0.9.12.8 (T54): the rows after the header, as its byte counts say, that end where the file ends; null when they do not. */
+function rowsAfter(file: Buffer, header: Header, start: number): Stored["rows"] | null {
     const rows: Stored["rows"] = [];
-    let at = 4 + headLength;
+    let at = start;
     for (const [index, bytes] of header.bytes.entries()) {
         if (!Number.isInteger(bytes) || bytes < 0 || at + bytes > file.byteLength) return null;
         const row = decodeRow(new Uint8Array(file.subarray(at, at + bytes)), header.tokens?.[index]);
@@ -85,7 +90,7 @@ export function decodeRagVectors(file: Buffer): Stored | null {
         rows.push(row);
         at += bytes;
     }
-    return at === file.byteLength ? { slot: { provider: header.provider, model: header.model, requestedDimensions: header.requestedDimensions }, text: header.text, rows } : null;
+    return at === file.byteLength ? rows : null;
 }
 /** One row: a sparse model's (its token count is given) or an Embedding model's vector. */
 function decodeRow(bytes: Uint8Array, tokens: number | undefined): Omit<Row, "key"> | null {

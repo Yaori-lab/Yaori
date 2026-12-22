@@ -47,15 +47,16 @@ export function normalizeDoi(raw: string | null | undefined): string | null {
     if (!start) return null;
     // "<" and ">" belong to a SICI DOI ("…<1661::AID-XYZ968>3.0.CO;2-2"), where a digit follows them.
     let doi = /^(?:[^\s"'<>{}\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]|[<>](?=\d))+/u.exec(text.slice(start.index))?.[0] ?? "";
-    for (;;) {
-        const trimmed = doi.replace(/[.,;:]+$/u, "");
-        const open = (trimmed.match(/\(/gu) ?? []).length, close = (trimmed.match(/\)/gu) ?? []).length;
-        const openB = (trimmed.match(/\[/gu) ?? []).length, closeB = (trimmed.match(/\]/gu) ?? []).length;
-        const next = trimmed.endsWith(")") && close > open ? trimmed.slice(0, -1) : trimmed.endsWith("]") && closeB > openB ? trimmed.slice(0, -1) : trimmed;
-        if (next === doi) break;
-        doi = next;
-    }
+    for (let next = withoutEndPunctuation(doi); next !== doi; next = withoutEndPunctuation(doi)) doi = next;
     return /^10\.\d{4,9}\/.+/u.test(doi) ? doi.toLowerCase() : null;
+}
+/** A DOI without the sentence punctuation at its end: trailing ".,;:" and one unbalanced closing parenthesis or bracket. */
+function withoutEndPunctuation(doi: string): string {
+    const trimmed = doi.replace(/[.,;:]+$/u, "");
+    const count = (pattern: RegExp): number => (trimmed.match(pattern) ?? []).length;
+    if (trimmed.endsWith(")") && count(/\)/gu) > count(/\(/gu)) return trimmed.slice(0, -1);
+    if (trimmed.endsWith("]") && count(/\]/gu) > count(/\[/gu)) return trimmed.slice(0, -1);
+    return trimmed;
 }
 function normalizeIsbn(raw: string): string | null {
     const digits = raw.replace(/[^0-9Xx]/gu, "").toUpperCase();

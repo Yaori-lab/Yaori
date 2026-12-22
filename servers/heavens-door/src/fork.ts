@@ -146,6 +146,18 @@ export function forkId(sourceId: string, taken: ReadonlySet<string>): string {
     }
 }
 
+/**
+ * T132: the fork's ID: free among the Characters here, and none of the ids of the personas its card lists (the fork's card keeps
+ * them as they are, and a persona with the Character's own ID stops its start: persona.ts). The Character's start is the one check
+ * of the list (a list of a wrong shape is copied as it is and stops the fork's start as it stops the source's).
+ */
+function newForkId(source: ForkSource, root: string, chatTakenIds: readonly string[]): string {
+    const taken = idsInUse(root, chatTakenIds);
+    const personas = source.yaoriConfig.personas;
+    if (Array.isArray(personas)) for (const persona of personas) if (typeof persona?.id === "string") taken.add(persona.id.toLowerCase());
+    return forkId(source.characterId, taken);
+}
+
 function portsInUse(root: string, chatPorts: readonly number[], reserved: readonly number[]): Set<number> {
     const ports = new Set<number>([...reserved, ...chatPorts]);
     if (!existsSync(root)) return ports;
@@ -176,7 +188,7 @@ export async function forkInfo(source: ForkSource, deps: ForkDeps): Promise<Fork
     if (!forkAllowed(source)) return { allowed: false, reason: "humanForkDisabled", sourceName: source.name };
     const chat = await deps.chat.prepare(source.characterId);
     if (!chat) return { allowed: false, reason: "chatNotRunning", sourceName: source.name };
-    return { allowed: true, sourceName: source.name, newId: forkId(source.characterId, idsInUse(deps.root, chat.takenIds)), activeUser: chat.activeUser, producer: chat.producer, consent: chat.consent };
+    return { allowed: true, sourceName: source.name, newId: newForkId(source, deps.root, chat.takenIds), activeUser: chat.activeUser, producer: chat.producer, consent: chat.consent };
 }
 
 /** Rewrites the copied folder as the fork. Exported for tests. */
@@ -241,40 +253,70 @@ export function makeForkFolder(dir: string, source: ForkSource, fork: { id: stri
     writeFileSync(path.join(dir, "character-provision.json"), `${JSON.stringify({ schemaVersion: 1, id: fork.id, name: fork.name, ...(source.birthDate ? { birthDate: source.birthDate } : {}), sex }, null, 2)}\n`);
 }
 
+/** What a fork answers: the new Character, whether Akane Chat started it, and whose it is. */
+type ForkResult = { id: string; name: string; port: number; started: boolean; startError?: string; producer: { id: string; name: string } };
 let busy = false;
-export async function forkCharacter(source: ForkSource, rawName: unknown, deps: ForkDeps): Promise<{ id: string; name: string; port: number; started: boolean; startError?: string; producer: { id: string; name: string } }> {
-    const name = typeof rawName === "string" ? rawName.trim() : "";
-    if (!name || name.length > 80) throw new ForkError(400, "nameInvalid", "Name must be 1-80 characters.");
-    if (!forkAllowed(source)) throw new ForkError(403, "humanForkDisabled", "Forking a Human-type Character is turned off (config/features.json humanFork).");
+/**
+ * v0.9.16.6.2 (R24: forkCharacter was 19; split by what each step decides): the name and whether it may be forked, Akane Chat's
+ * answer, the free port, then the copy placed and registered. The order and the errors are the same.
+ */
+export async function forkCharacter(source: ForkSource, rawName: unknown, deps: ForkDeps): Promise<ForkResult> {
+    const name = forkName(source, rawName);
     if (busy) throw new ForkError(409, "busy", "Another fork is in progress.");
     busy = true;
     try {
-        await settleUnsettled(deps.root, (unsettledId) => deps.chat.registered(unsettledId)); // v0.8.19.202: an earlier fork or creation Akane Chat did not answer about
-        const chat = await deps.chat.prepare(source.characterId);
-        if (!chat) throw new ForkError(409, "chatNotRunning", "Akane Chat is not running.");
-        if (chat.consent !== "notRequired" && chat.consent !== "approved") throw new ForkError(409, "consentRequired", `The producer ${chat.producer?.name ?? ""} has not agreed to this fork.`);
-        const id = forkId(source.characterId, idsInUse(deps.root, chat.takenIds));
-        const taken = portsInUse(deps.root, chat.takenPorts, deps.reservedPorts);
-        let port = FIRST_CHARACTER_PORT;
-        while (taken.has(port) || await deps.isPortOpen(port)) { port += 1; if (port > 65535) throw new ForkError(409, "noPort", "No free port for the fork."); }
-        const staging = path.join(deps.root, `.forking-${id}-${randomBytes(4).toString("hex")}`);
-        const target = path.join(deps.root, id);
-        let placed = false;
-        try {
-            cpSync(source.directory, staging, { recursive: true, filter: (from: string) => copiedIntoFork(path.relative(source.directory, from)) });
-            makeForkFolder(staging, source, { id, name, port, token: randomBytes(32).toString("hex"), forkedAt: (deps.now?.() ?? new Date()).toISOString(), producer: chat.activeUser });
-            syncTreeSync(staging); // v0.8.13.8.4: whole on the disk before it becomes a Character (a power cut)
-            renameSync(staging, target);
-            placed = true;
-            const registered = await registerReliably(deps, id, source.characterId);
-            return { id, name, port, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), producer: chat.activeUser };
-        } catch (error) {
-            rmSync(staging, { recursive: true, force: true });
-            // v0.8.19.202: a fork whose registration is not known keeps its folder, marked (unsettled-registration.ts)
-            if (placed) undoPlaced(target, registrationUnknown(error));
-            throw error;
-        }
+        const chat = await preparedChat(source, deps);
+        const id = newForkId(source, deps.root, chat.takenIds);
+        const port = await freeForkPort(deps, chat);
+        return await placedFork(source, deps, chat, { id, name, port });
     } finally { busy = false; }
+}
+
+/** The fork's name (1-80 characters), of a Character that may be forked. */
+function forkName(source: ForkSource, rawName: unknown): string {
+    const name = typeof rawName === "string" ? rawName.trim() : "";
+    if (!name || name.length > 80) throw new ForkError(400, "nameInvalid", "Name must be 1-80 characters.");
+    if (!forkAllowed(source)) throw new ForkError(403, "humanForkDisabled", "Forking a Human-type Character is turned off (config/features.json humanFork).");
+    return name;
+}
+
+/** Akane Chat's answer for the fork: it runs, and the producer agreed (or need not). */
+async function preparedChat(source: ForkSource, deps: ForkDeps): Promise<ChatForkInfo> {
+    await settleUnsettled(deps.root, (unsettledId) => deps.chat.registered(unsettledId)); // v0.8.19.202: an earlier fork or creation Akane Chat did not answer about
+    const chat = await deps.chat.prepare(source.characterId);
+    if (!chat) throw new ForkError(409, "chatNotRunning", "Akane Chat is not running.");
+    if (chat.consent !== "notRequired" && chat.consent !== "approved") throw new ForkError(409, "consentRequired", `The producer ${chat.producer?.name ?? ""} has not agreed to this fork.`);
+    return chat;
+}
+
+/** The fork's port: the first from FIRST_CHARACTER_PORT that nothing here holds and nothing listens on. */
+async function freeForkPort(deps: ForkDeps, chat: ChatForkInfo): Promise<number> {
+    const taken = portsInUse(deps.root, chat.takenPorts, deps.reservedPorts);
+    let port = FIRST_CHARACTER_PORT;
+    while (taken.has(port) || await deps.isPortOpen(port)) { port += 1; if (port > 65535) throw new ForkError(409, "noPort", "No free port for the fork."); }
+    return port;
+}
+
+/** The copy made the fork, placed under its ID and registered; a copy that fails is removed (or kept, marked, when its registration is not known). */
+async function placedFork(source: ForkSource, deps: ForkDeps, chat: ChatForkInfo, fork: { id: string; name: string; port: number }): Promise<ForkResult> {
+    const { id, name, port } = fork;
+    const staging = path.join(deps.root, `.forking-${id}-${randomBytes(4).toString("hex")}`);
+    const target = path.join(deps.root, id);
+    let placed = false;
+    try {
+        cpSync(source.directory, staging, { recursive: true, filter: (from: string) => copiedIntoFork(path.relative(source.directory, from)) });
+        makeForkFolder(staging, source, { id, name, port, token: randomBytes(32).toString("hex"), forkedAt: (deps.now?.() ?? new Date()).toISOString(), producer: chat.activeUser });
+        syncTreeSync(staging); // v0.8.13.8.4: whole on the disk before it becomes a Character (a power cut)
+        renameSync(staging, target);
+        placed = true;
+        const registered = await registerReliably(deps, id, source.characterId);
+        return { id, name, port, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), producer: chat.activeUser };
+    } catch (error) {
+        rmSync(staging, { recursive: true, force: true });
+        // v0.8.19.202: a fork whose registration is not known keeps its folder, marked (unsettled-registration.ts)
+        if (placed) undoPlaced(target, registrationUnknown(error));
+        throw error;
+    }
 }
 
 /** Akane Chat did not answer and could not be asked: whether it kept the registration is not known. */

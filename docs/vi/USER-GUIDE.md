@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.11.1.2 (Windows, Linux).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.20.3 (Windows, Linux).
 
 Yaori (tên tạm), tên cũ AkaneChat, là hệ thống trò chuyện trong đó mỗi nhân vật chạy như một tiến trình độc lập,
 tự giữ ký ức và nhân cách của riêng mình trong khi trò chuyện với USER và với các nhân vật khác.

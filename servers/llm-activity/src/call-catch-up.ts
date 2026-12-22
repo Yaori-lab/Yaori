@@ -33,13 +33,21 @@ type CaughtCall = { characterId: string; purpose: string; provider: string; mode
 
 const text = (value: unknown, max = 200): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= max;
 const tokens = (value: unknown): boolean => value === null || (Number.isSafeInteger(value) && Number(value) >= 0);
+// T54 (0.9.19.3, validCall 14 in units of meaning): whose call it is and what it was, and how it ended
+/** The call's Character, and its purpose, provider, model and request (each a text). */
+function namedCall(call: Record<string, unknown>, characterId: string): boolean {
+    return call.characterId === characterId && text(call.purpose) && text(call.provider) && text(call.modelId) && text(call.requestId);
+}
+/** Ended (completedAt, a time) no later than `latest`, with its tokens and a final status. */
+function finishedCall(call: Record<string, unknown>, latest: number): boolean {
+    const ended = typeof call.completedAt === "string" ? Date.parse(call.completedAt) : Number.NaN;
+    return Number.isFinite(ended) && ended <= latest && tokens(call.inputTokens) && tokens(call.outputTokens)
+        && (call.status === "completed" || call.status === "failed");
+}
 function validCall(value: unknown, characterId: string, latest: number): value is CaughtCall {
     if (!value || typeof value !== "object") return false;
     const call = value as Record<string, unknown>;
-    const ended = typeof call.completedAt === "string" ? Date.parse(call.completedAt) : Number.NaN;
-    return call.characterId === characterId && text(call.purpose) && text(call.provider) && text(call.modelId) && text(call.requestId)
-        && Number.isFinite(ended) && ended <= latest && tokens(call.inputTokens) && tokens(call.outputTokens)
-        && (call.status === "completed" || call.status === "failed");
+    return namedCall(call, characterId) && finishedCall(call, latest);
 }
 function recordOf(call: CaughtCall): LlmCallRecord {
     const completedAt = Date.parse(call.completedAt);
