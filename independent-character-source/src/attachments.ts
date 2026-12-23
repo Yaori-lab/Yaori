@@ -146,7 +146,8 @@ export function normalizeExtractedText(text: string): string {
     return normalized;
 }
 
-function decodeTextBuffer(buffer: Buffer): string {
+/** The text of a buffer that starts with a byte order mark (UTF-8, UTF-16 LE or BE); undefined without one. */
+function decodeMarkedText(buffer: Buffer): string | undefined {
     if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
         return buffer.subarray(3).toString("utf8");
     }
@@ -161,6 +162,11 @@ function decodeTextBuffer(buffer: Buffer): string {
         }
         return new TextDecoder("utf-16le").decode(swapped);
     }
+    return undefined;
+}
+
+/** The text of a buffer without a byte order mark: UTF-8, else Shift-JIS. */
+function decodeUnmarkedText(buffer: Buffer): string {
     try {
         return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
     } catch {
@@ -170,6 +176,10 @@ function decodeTextBuffer(buffer: Buffer): string {
             throw new Error("Text attachment must be UTF-8, UTF-16, or Shift-JIS.");
         }
     }
+}
+
+export function decodeTextBuffer(buffer: Buffer): string {
+    return decodeMarkedText(buffer) ?? decodeUnmarkedText(buffer);
 }
 
 type ZipEntry = {

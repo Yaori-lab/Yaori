@@ -16,6 +16,7 @@ import { replaceFileDurableSync } from "./durable-file.ts";
 import { requiredStoredJson, storedJson, storedShape } from "./stored-file.ts";
 import { isLanguageCode, productUiLanguages, userUiLanguages, type UiLanguage } from "./ui-languages.ts";
 import { startedProcessEnv } from "./console-windows.ts";
+import { placeholdersMatch, placeholdersOf } from "../public/i18n-core.js";
 
 /** The folders (from the installation's root) of the word bundles the screens read; each has en.json. */
 export const TRANSLATED_BUNDLES = [
@@ -71,18 +72,6 @@ const wordsShape = (value: unknown): Words => {
 /** The file of a bundle in the user's folder of a language. */
 function userBundleFileOf(root: string, code: string, bundle: string): string {
     return path.join(uiLanguagesDir(root), code, ...bundle.split("/"), `${code}.json`);
-}
-
-/** The placeholders of a word ({name}, {count} ...), in order. */
-function placeholdersOf(text: string): string[] {
-    return [...text.matchAll(/\{[^{}\s]*\}/gu)].map((match) => match[0]).sort();
-}
-
-/** Whether a translation has exactly the English word's placeholders. */
-export function placeholdersMatch(english: string, translated: string): boolean {
-    const wanted = placeholdersOf(english);
-    const given = placeholdersOf(translated);
-    return wanted.length === given.length && wanted.every((item, index) => item === given[index]);
 }
 
 /** One bundle of a translation: the words it has now for the language, and the English words it is still missing. */

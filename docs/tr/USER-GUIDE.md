@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.37 (Windows, Linux).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.37.2 (Windows, Linux).
 
 Yaori (geçici ad), eski adıyla AkaneChat; her Karakterin ayrı bir süreç olarak çalıştığı ve
 Karakterlerin kendi belleklerini ve kişiliklerini kendilerinde tutarak USER ile ve diğer Karakterlerle konuştuğu bir sohbet sistemidir.

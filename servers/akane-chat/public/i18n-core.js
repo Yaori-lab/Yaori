@@ -1,6 +1,7 @@
 // Shared UI i18n core (Akane Chat, Heaven's Door, Gold Experience and Crazy Diamond ship identical copies).
 // - i18n/locales.json is the single list of UI locales; the language picker is generated from it.
-// - Missing keys fall back to the registry's fallback locale (English), then to the key itself.
+// - Missing keys fall back to the registry's fallback locale (English), then to the key itself; so does a plain word whose
+//   placeholders ({count} ...) are not the English word's.
 // - Plural entries are objects keyed by Intl.PluralRules categories (zero/one/two/few/many/other),
 //   selected with the numeric `count` value.
 // - createI18n({ own }): the folder of the locales' own bundles ("/i18n" unless given; v0.8.19.1: a second page of one
@@ -97,6 +98,27 @@ function isPluralEntry(value) {
         && Object.keys(value).length > 0 && Object.keys(value).every((key) => PLURAL_CATEGORIES.has(key));
 }
 
+/** The placeholders of a word ({name}, {count} ...), sorted. */
+export function placeholdersOf(text) {
+    return [...text.matchAll(/\{[^{}\s]*\}/gu)].map((match) => match[0]).sort();
+}
+
+/** Whether a translation has exactly the English word's placeholders (the pages, and Akane Chat's [Translate the rest]). */
+export function placeholdersMatch(english, translated) {
+    const wanted = placeholdersOf(english);
+    const given = placeholdersOf(translated);
+    return wanted.length === given.length && wanted.every((item, index) => item === given[index]);
+}
+
+/**
+ * T251: a plain word of the language shown, left out where its placeholders are not the English word's (one translated before
+ * the English word changed them): that word stays English, as Akane Chat counts it for [Translate the rest].
+ */
+function ownWord(own, english) {
+    if (typeof own !== "string" || typeof english !== "string") return own;
+    return placeholdersMatch(english, own) ? own : undefined;
+}
+
 function mergeInto(target, source) {
     for (const [key, value] of Object.entries(source ?? {})) {
         const current = target[key];
@@ -135,7 +157,7 @@ export function createI18n(options = {}) {
     }
 
     function t(key, values = {}) {
-        let value = pick(pathValue(selected, key), values);
+        let value = pick(ownWord(pathValue(selected, key), pathValue(fallback, key)), values);
         if (typeof value !== "string") value = pick(pathValue(fallback, key), values);
         if (typeof value !== "string") value = key;
         return value.replace(/\{([A-Za-z0-9_]+)\}/gu, (_match, name) => Object.hasOwn(values, name) ? String(values[name]) : `{${name}}`);
