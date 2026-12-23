@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.37.3 (Windows, Linux).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.37.4 (Windows, Linux).
 
 Yaori (working title), formerly AkaneChat, is a chat system in which each Character runs as its own process and
 keeps its own memories and personality while talking with the USER and with other Characters.
@@ -686,7 +686,7 @@ A lorebook (SillyTavern's World Info) holds the settings of a world in entries; 
 
 - **The chat's lorebook** ([Edit the lorebook] under the "Lorebook" line of the chat's [🌐]): the settings of that chat's world. Every Character in the chat gets the same one, and none takes it into another chat. [+ Add entry] makes an entry: its name, keywords (separated by commas), text, priority, On and Always include; then [Save]. [Read a file] reads a SillyTavern World Info file (JSON) or the lorebook of a Character Card and adds its entries after the others (they stay once saved). Until the lorebook is read, [+ Add entry], [Read a file] and [Save] cannot be pressed. Any member of the chat can change it. When it was changed elsewhere at the same time, close it and open it again before changing it.
 - **A Character's lorebook**: add it as a .json to the Character's RAG in Heaven's Door ([RAG (documents)](#rag-documents)). It works in every chat the Character is in. A Character created from a Character Card that carries a lorebook (SillyTavern's character_book) gets it in its RAG when it first starts.
-- **How entries are given**: each time a Character speaks, it looks for the entries' keywords in the latest four messages (without case, and full-width and half-width alike) and is given the whole text of those entries and of those set to "Always include", the higher priority first. The lorebooks take at most a quarter of what is given to the Character's AI model; what does not fit is left out from the lowest priority (the Character's lorebook first). {{char}}, {{user}} and the like in the text become the names, as in the Character Card.
+- **How entries are given**: each time a Character speaks, it looks for the entries' keywords in the latest four messages (without case, and full-width and half-width alike) and is given the text of those entries and of those set to "Always include", the higher priority first; priorities are compared among the entries of one file (the chat's lorebook, and each .json of the Character's lorebook, is one file). The lorebooks take at most a quarter of what is given to the Character's AI model, and less when much else is given. What does not fit is left out from the end: the Character's lorebook first (from the last file in the RAG list), then the chat's, and within a file from the lowest priority. A long entry that still does not fit is given as the beginning that fits, with a note that it goes on (the saved text stays as it is). {{char}}, {{user}} and the like in the text become the names, as in the Character Card.
 - **Not available** (SillyTavern has them): secondary keywords, regular-expression keywords, entries set off by other entries, entries that stay or wait for a while, position and depth, probability, groups.
 
 ### Fork

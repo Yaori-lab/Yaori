@@ -286,7 +286,7 @@ class SimpleZip {
  * - every other tag becomes what `onTag` gives for its inside (the text between "<" and ">").
  * Each "<" and ">" is looked at a bounded number of times, so the time is linear in the length.
  */
-function walkMarkup(markup: string, onTag: (inner: string) => string, blocks: readonly string[] = []): string {
+export function walkMarkup(markup: string, onTag: (inner: string) => string, blocks: readonly string[] = []): string {
     // ASCII letters only, so every index is the same as in `markup` (toLowerCase can change the length).
     const lower = blocks.length ? markup.replace(/[A-Z]+/gu, (letters) => letters.toLowerCase()) : "";
     const noEnd = new Set<string>(); // a block whose end does not follow any more (searching again could only fail)
@@ -300,20 +300,27 @@ function walkMarkup(markup: string, onTag: (inner: string) => string, blocks: re
         if (close === open + 1) { parts.push(markup.slice(at, open + 1)); at = open + 1; continue; } // "<>" is text
         parts.push(markup.slice(at, open));
         const inner = markup.slice(open + 1, close);
-        let skipTo = -1;
-        for (const name of blocks) {
-            if (noEnd.has(name) || inner.length < name.length || inner.slice(0, name.length).toLowerCase() !== name || /\w/u.test(inner.charAt(name.length))) continue;
-            const end = blockEnd(lower, name, close + 1);
-            if (end < 0) { noEnd.add(name); break; }
-            skipTo = end;
-            break;
-        }
+        const skipTo = skippedBlockEnd(inner, blocks, noEnd, lower, close + 1);
         if (skipTo >= 0) { at = skipTo; continue; }
         parts.push(onTag(inner));
         at = close + 1;
     }
     parts.push(markup.slice(at));
     return parts.join("");
+}
+
+/**
+ * Where the text goes on after a tag that opens one of `blocks` (its inner text `inner`, the tag ending before `from`): after
+ * the block's end, or -1 (not such a tag, or its end does not follow: then the name goes into `noEnd`).
+ */
+function skippedBlockEnd(inner: string, blocks: readonly string[], noEnd: Set<string>, lower: string, from: number): number {
+    for (const name of blocks) {
+        if (noEnd.has(name) || inner.length < name.length || inner.slice(0, name.length).toLowerCase() !== name || /\w/u.test(inner.charAt(name.length))) continue;
+        const end = blockEnd(lower, name, from);
+        if (end < 0) noEnd.add(name);
+        return end;
+    }
+    return -1;
 }
 
 /** The index after "</name" + spaces + ">" from `from` on, or -1. */

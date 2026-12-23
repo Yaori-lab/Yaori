@@ -3,13 +3,15 @@ import { selectLorebookEntries, type LorebookEntry } from "./lorebook-entries.ts
 
 /**
  * v0.8.19.238: lorebooks (SillyTavern's World Info). An entry has words (keys) and a text; when one of its words is in the
- * newest messages of the conversation, its text is given to the reply whole, whatever else is recalled. A "constant" entry
+ * newest messages of the conversation, its text is given to the reply, whatever else is recalled. A "constant" entry
  * is given every time. Two lorebooks reach a reply:
  * - the chat's own (Akane Chat keeps it with the chat; every Character in the chat gets the same; chat-lorebook-client.ts);
  * - the Character's: a RAG document of mode "keyword" (rag.ts), e.g. the lorebook a SillyTavern card carries (character_book),
  *   placed there when the Character is created from the card (character-provisioning.ts). It is used in every chat.
- * The entries are given as data about the world of the conversation (prompt-trust.ts), in their order of priority, so that
- * the budget takes out the least important first (prompt-fit.ts).
+ * The entries are given as data about the world of the conversation (prompt-trust.ts), each lorebook in its own block in its
+ * order of priority (priorities are compared within one lorebook, a file). What does not fit the budget is taken out from the
+ * last block (the Character's last file first, the chat's last) and in a block from the least important; an entry that does
+ * not fit even then is given as its beginning that fits and a note that it goes on (prompt-fit.ts; T253).
  */
 export type LorebookSource = { label: string; entries: readonly LorebookEntry[] };
 
