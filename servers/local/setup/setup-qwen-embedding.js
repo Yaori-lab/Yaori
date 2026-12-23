@@ -49,6 +49,15 @@ const SYSTEMD_DROP_IN = '/etc/systemd/system/ollama.service.d/akanechat-lan.conf
 // v0.8.15.152: the other settings of Ollama this setup keeps (--keep-loaded; setup-local-llm's context length).
 const SETTINGS_DROP_IN = '/etc/systemd/system/ollama.service.d/akanechat-settings.conf';
 
+/** --yes, --lan and --keep-loaded (also /y, /lan, /keep-loaded): set in `options`; false for any other argument. */
+function takeSwitch(options, arg) {
+    if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
+    else if (arg === '--lan' || arg === '/lan') options.lan = true;
+    else if (arg === '--keep-loaded' || arg === '/keep-loaded') options.keepLoaded = true;
+    else return false;
+    return true;
+}
+
 /**
  * The size, --lan, --keep-loaded, --installer and --yes the window gives (ui-backend.js); an unknown argument is an error.
  * v0.8.19.208 (the commands are gone): no --help, --check, --host, --context (the context length is the profile's).
@@ -64,10 +73,8 @@ function parseArgs(argv, profile = EMBEDDING_PROFILE) {
     for (let index = 0; index < argv.length; index++) {
         const arg = argv[index];
         const size = profile.sizeOf(arg);
-        if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
-        else if (arg === '--lan' || arg === '/lan') options.lan = true;
-        else if (arg === '--keep-loaded' || arg === '/keep-loaded') options.keepLoaded = true;
-        else if (arg === '--installer' || arg === '/installer') { options.installer = value(index, '--installer', 'C:\\Users\\YourName\\Downloads\\OllamaSetup.exe'); index++; } // v0.8.15.153
+        if (takeSwitch(options, arg)) continue;
+        if (arg === '--installer' || arg === '/installer') { options.installer = value(index, '--installer', 'C:\\Users\\YourName\\Downloads\\OllamaSetup.exe'); index++; } // v0.8.15.153
         else if (SIZES.includes(size)) {
             if (options.size && options.size !== size) throw new Error('Give only one size: ' + SIZES.join(', '));
             options.size = size;

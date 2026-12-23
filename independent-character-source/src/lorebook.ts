@@ -10,8 +10,10 @@ import { selectLorebookEntries, type LorebookEntry } from "./lorebook-entries.ts
  *   placed there when the Character is created from the card (character-provisioning.ts). It is used in every chat.
  * The entries are given as data about the world of the conversation (prompt-trust.ts), each lorebook in its own block in its
  * order of priority (priorities are compared within one lorebook, a file). What does not fit the budget is taken out from the
- * last block (the Character's last file first, the chat's last) and in a block from the least important; an entry that does
- * not fit even then is given as its beginning that fits and a note that it goes on (prompt-fit.ts; T253).
+ * last block (the Character's last file first, the chat's last) and in a block from the least important (prompt-fit.ts; T253).
+ * T254: an entry that does not fit even alone is, whatever its priority, set aside: the others are fitted first, then it is given
+ * as its beginning that fits in what is left and a note that it goes on, or not at all (a long entry of high priority can go
+ * while a short one of low priority stays).
  */
 export type LorebookSource = { label: string; entries: readonly LorebookEntry[] };
 
