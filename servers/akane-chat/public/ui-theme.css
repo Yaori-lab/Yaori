@@ -94,6 +94,7 @@
     /* 2. Colors: conversation */
     --color-bubble-bg: #f4f5f6;
     --color-bubble-own-bg: #cddff1;
+    --color-bubble-own-note: #5b6169;
     --color-dialogue: #1c4f86;
     --color-parenthetical: #565c64;
     --color-code-bg: rgba(0, 0, 0, 0.06);
@@ -192,6 +193,7 @@
     /* 2. Colors: conversation */
     --color-bubble-bg: #20242a;
     --color-bubble-own-bg: #29445d;
+    --color-bubble-own-note: #b3bac3;
     --color-dialogue: #c9e6ff;
     --color-parenthetical: #cfd5dc;
     --color-code-bg: rgba(255, 255, 255, 0.06);
@@ -204,7 +206,8 @@
 
 /* T241 (light, dark or the system's): with the system's choice, the system's contrast (ui-theme.js: data-contrast on <html>,
    prefers-contrast). "more": darker words and lines in the light mode, brighter in the dark; "less": softer, the words still
-   4.5:1 on the page. Only the words and the lines change; the surfaces, the accent and the lamps stay. A forced high contrast
+   4.5:1 on the page (and the small words on the user's own bubble, --color-bubble-own-note, 4.5:1 on that bubble). Only the words
+   and the lines change; the surfaces, the accent and the lamps stay. A forced high contrast
    (forced-colors) is the browser's own. Both modes name the same variables in both contrasts. */
 :root[data-contrast="more"] {
     --color-text: #111316;
@@ -218,6 +221,7 @@
     --color-input-border: #5e646b;
     --color-button-border: #5e646b;
     --color-focus: #3a3f46;
+    --color-bubble-own-note: #2f3338;
 }
 :root[data-theme="dark"][data-contrast="more"] {
     --color-text: #ffffff;
@@ -231,6 +235,7 @@
     --color-input-border: #77808a;
     --color-button-border: #8a939e;
     --color-focus: #9aa2ad;
+    --color-bubble-own-note: #c4c9cf;
 }
 :root[data-contrast="less"] {
     --color-text: #44484e;
@@ -244,6 +249,7 @@
     --color-input-border: #c3c7cc;
     --color-button-border: #c3c7cc;
     --color-focus: #9aa0a8;
+    --color-bubble-own-note: #5c626a;
 }
 :root[data-theme="dark"][data-contrast="less"] {
     --color-text: #c9cbce;
@@ -257,4 +263,5 @@
     --color-input-border: #30353c;
     --color-button-border: #4a515a;
     --color-focus: #555b64;
+    --color-bubble-own-note: #aeb6bf;
 }

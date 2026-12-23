@@ -139,6 +139,8 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .issue-report-open[hidden] { display: none; }
 .message-image img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); cursor: zoom-in; background: var(--color-panel-bg); }
 .message-image figcaption { font-size: 12px; color: var(--color-status); margin-top: 3px; overflow-wrap: anywhere; }
+/* T252: the name under a picture on the user's own (blue) bubble: words for that bubble, 4.5:1 in every mode and contrast */
+.message-row.user .message-image figcaption { color: var(--color-bubble-own-note); }
 .image-dialog { border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); padding: 16px; max-width: 96vw; max-height: 96vh; cursor: zoom-out; }
 .image-dialog::backdrop { background: var(--color-backdrop); }
 /* v0.8.19.77 (the chat shows a preview; clicked, the picture at full size): its own pixels, scrolled when larger than the window */

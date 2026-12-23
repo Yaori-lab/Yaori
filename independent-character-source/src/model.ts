@@ -292,10 +292,10 @@ function looksLikeTruncatedProse(text: string): boolean {
 }
 
 
-const SSE_DONE = Symbol("sse-done");
+export const SSE_DONE = Symbol("sse-done");
 type ParsedSsePayload = unknown | typeof SSE_DONE;
 
-function parseJsonSequence(text: string): unknown[] {
+export function parseJsonSequence(text: string): unknown[] {
     const values: unknown[] = [];
     let index = 0;
 
@@ -346,7 +346,26 @@ function jsonValueEnd(text: string, start: number): number {
     throw new SyntaxError("Incomplete SSE JSON payload");
 }
 
-function parseSsePayloads(rawEvent: string): ParsedSsePayload[] {
+/** The data lines of one SSE event read each as its own record ([DONE] or JSON); undefined when one is neither, or none is there. */
+function separateSsePayloads(dataLines: readonly string[]): ParsedSsePayload[] | undefined {
+    const separate: ParsedSsePayload[] = [];
+    for (const line of dataLines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed === "[DONE]") {
+            separate.push(SSE_DONE);
+            continue;
+        }
+        try {
+            separate.push(JSON.parse(trimmed) as unknown);
+        } catch {
+            return undefined;
+        }
+    }
+    return separate.length > 0 ? separate : undefined;
+}
+
+export function parseSsePayloads(rawEvent: string): ParsedSsePayload[] {
     const dataLines = rawEvent
         .split("\n")
         .filter((line) => line.startsWith("data:"))
@@ -363,25 +382,8 @@ function parseSsePayloads(rawEvent: string): ParsedSsePayload[] {
     } catch (joinedError) {
         // A provider/proxy may coalesce multiple complete data records into one SSE event.
         // Keep valid multi-line JSON behavior first, then recover separate/concatenated JSON.
-        if (dataLines.length > 1) {
-            const separate: ParsedSsePayload[] = [];
-            let allSeparate = true;
-            for (const line of dataLines) {
-                const trimmed = line.trim();
-                if (!trimmed) continue;
-                if (trimmed === "[DONE]") {
-                    separate.push(SSE_DONE);
-                    continue;
-                }
-                try {
-                    separate.push(JSON.parse(trimmed) as unknown);
-                } catch {
-                    allSeparate = false;
-                    break;
-                }
-            }
-            if (allSeparate && separate.length > 0) return separate;
-        }
+        const separate = dataLines.length > 1 ? separateSsePayloads(dataLines) : undefined;
+        if (separate) return separate;
 
         try {
             const sequence = parseJsonSequence(data);
