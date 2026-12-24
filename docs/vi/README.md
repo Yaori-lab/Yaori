@@ -8,7 +8,11 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 ## Cần có
 
 - Windows hoặc Linux
-- Node.js (https://nodejs.org/): khuyến nghị 26.13 LTS trở lên (từ 22.18 trở lên có lẽ vẫn chạy được)
+- Dung lượng trống trên SSD:
+  - Bản thân Yaori: khoảng 30 MB.
+  - Node.js mà Yaori chạy trên đó: nếu máy này không có (hoặc có bản cũ), `start-all` sẽ đề nghị tải vào thư mục này (`servers/local/node`) và chạy bằng nó (hiện giấy phép và hỏi trước): khoảng 120 MB trên Windows, 240 MB trên Linux (khoảng 160 MB / 300 MB trong lúc giải nén).
+  - Chỗ cho các cuộc trò chuyện, ký ức và hình ảnh; tăng dần khi dùng.
+  - LLM cục bộ hoặc mô hình cục bộ khác: để an toàn, khoảng gấp ba kích thước trọng số (khi chuẩn bị, tệp tải về và tệp tạo từ nó cùng nằm trên đĩa).
 - Khóa API, hoặc môi trường LLM cục bộ (VRAM từ 10 GB trở lên)
 
 ## Bắt đầu
@@ -23,6 +27,8 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
    ※ Bạn cũng có thể chuyển sang từ SillyTavern hoặc RisuAI.
 
 3. Vài giây sau, Lễ tân và Quản gia sẽ xuất hiện và hướng dẫn cách dùng.
+
+4. Nếu bạn đã dựng mạng LAN trong nhà, có thể cho phép truy cập từ điện thoại hoặc máy tính bảng trong phần cài đặt.
 
 ## Giấy phép
 

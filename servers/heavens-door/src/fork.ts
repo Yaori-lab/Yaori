@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { folderIds, folderPorts } from "./character-folder.ts";
-import { requiredStoredJson, storedText } from "./stored-file.ts";
+import { requiredStoredJson, storedText, StoredDataError } from "./stored-file.ts";
 import { storedCyberizationFile, storedPubertyFile } from "./body-records.ts";
 import { storedModelsFile } from "./stored-models.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -11,6 +11,8 @@ import { characterType, cognitionFamily } from "./cognition.ts";
 import { syncTreeSync } from "./durable-file.ts";
 import { settleUnsettled, undoPlaced } from "./unsettled-registration.ts"; // v0.8.19.202
 import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
+import { forkActiveContexts } from "./active-context-owner.ts"; // the 0.9.56.2 audit's A562-01
+import { hasTable } from "./interest-topic-names.ts";
 
 /**
  * v0.8.13.6: forking a Character in Heaven's Door.
@@ -217,18 +219,7 @@ export function makeForkFolder(dir: string, source: ForkSource, fork: { id: stri
     const oldDb = path.join(memory, `${oldId}.sqlite`), newDb = path.join(memory, `${fork.id}.sqlite`);
     if (existsSync(oldDb)) {
         for (const suffix of ["", "-wal", "-shm"]) if (existsSync(`${oldDb}${suffix}`)) renameSync(`${oldDb}${suffix}`, `${newDb}${suffix}`);
-        const db = new DatabaseSync(newDb);
-        try {
-            db.exec("PRAGMA busy_timeout=5000;");
-            const has = (table: string) => Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
-            for (const table of ["episodic_meta", "acquired_identity_meta"]) {
-                if (has(table)) db.prepare(`UPDATE ${table} SET value=? WHERE key='character_id'`).run(fork.id);
-            }
-            // The source's own pacing state; the fork starts its own.
-            if (has("speech_traffic_state")) db.exec("DELETE FROM speech_traffic_state");
-            // The saved Active Context is adopted by the fork through its lineage (active-context-persistence.ts).
-            db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
-        } finally { db.close(); }
+        forkMemoryDb(newDb, source, fork.id);
     }
     // Its own body records (keyed by its ID).
     const puberty = path.join(dir, "data", "puberty", `${oldId}.json`);
@@ -251,6 +242,32 @@ export function makeForkFolder(dir: string, source: ForkSource, fork: { id: stri
     // v0.8.15.26: the one check of the type (cognition.ts); a value that is not a type is refused here too.
     const sex = characterType(source.yaoriConfig.sex, `Character ${oldId} card (it cannot be forked)`);
     writeFileSync(path.join(dir, "character-provision.json"), `${JSON.stringify({ schemaVersion: 1, id: fork.id, name: fork.name, ...(source.birthDate ? { birthDate: source.birthDate } : {}), sex }, null, 2)}\n`);
+}
+
+/**
+ * The fork's memory database (copied from the source's and renamed) made the fork's: whose its memories are (the meta rows of the
+ * long-term memory and of the Acquired Identity), its saved Active Context (the 0.9.56.2 audit's A562-01: the row now and every set
+ * put away, whether the source ever loaded them or not: active-context-owner.ts), and no pacing state of the source's. Each row of
+ * whose it is must be the source's own; one of another Character (also of the one the source was forked from) stops the fork.
+ */
+function forkMemoryDb(file: string, source: ForkSource, forkId: string): void {
+    const db = new DatabaseSync(file);
+    try {
+        db.exec("PRAGMA busy_timeout=5000;");
+        for (const table of ["episodic_meta", "acquired_identity_meta"]) if (hasTable(db, table)) forkMetaOwner(db, file, table, source.characterId, forkId);
+        // The source's own pacing state; the fork starts its own.
+        if (hasTable(db, "speech_traffic_state")) db.exec("DELETE FROM speech_traffic_state");
+        forkActiveContexts(db, file, source.characterId, forkId);
+        db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    } finally { db.close(); }
+}
+
+/** A meta row of whose the memories are (key character_id), the source's, as the fork's; a row of another Character stops the fork. */
+function forkMetaOwner(db: DatabaseSync, file: string, table: string, sourceId: string, forkId: string): void {
+    const row = db.prepare(`SELECT value FROM ${table} WHERE key='character_id'`).get() as { value: unknown } | undefined;
+    if (!row) return;
+    if (row.value !== sourceId) throw new StoredDataError(`${file} (${table} character_id)`, `it is not ${sourceId}'s but ${String(row.value)}'s`);
+    db.prepare(`UPDATE ${table} SET value=? WHERE key='character_id'`).run(forkId);
 }
 
 /** What a fork answers: the new Character, whether Akane Chat started it, and whose it is. */

@@ -45,15 +45,21 @@ function urlKind(locator: string | null | undefined): ResearchPageKind | null {
 /** The kind of a fetched page (content known), or from its address only (content null: search / bibliographic / unknown). */
 export function classifyPageKind(locator: string | null | undefined, title: string | null | undefined, content: string | null | undefined): ResearchPageKind {
     const text = content == null ? null : String(content).normalize("NFKC");
-    if (text !== null) {
-        const head = `${String(title ?? "")}\n${text.slice(0, 6_000)}`;
-        if (text.trim().length < 8_000 && ACCESS_CHECK_TEXT.test(head)) return "access-check";
-        if (!text.trim()) return "access-check";
-    }
+    if (text !== null && accessCheckPage(title, text)) return "access-check";
     const byUrl = urlKind(locator);
     if (byUrl) return byUrl;
     if (text === null) return "unknown";
-    const url = String(locator ?? "");
+    return textKind(String(locator ?? ""), text);
+}
+
+/** 0.9.58.1 (T54, R24: classifyPageKind was 17; split by what each part decides): a fetched page that is only an access check (a short page that says so, or an empty one). */
+function accessCheckPage(title: string | null | undefined, text: string): boolean {
+    const head = `${String(title ?? "")}\n${text.slice(0, 6_000)}`;
+    return (text.trim().length < 8_000 && ACCESS_CHECK_TEXT.test(head)) || !text.trim();
+}
+
+/** 0.9.58.1 (T54): the kind of a page's text, by its address, its headings and its length: full text, an abstract, or another page. */
+function textKind(url: string, text: string): ResearchPageKind {
     const headings = new Set([...text.matchAll(SECTION_HEADINGS)].map((match) => match[1].toLowerCase())).size;
     if (FULL_TEXT_URL.test(url) && text.length >= 4_000) return "full-text";
     if (text.length >= 12_000 && headings >= 2) return "full-text";

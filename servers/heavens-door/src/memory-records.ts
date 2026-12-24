@@ -6,6 +6,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { writeFileDurableSync } from "./durable-file.ts";
 import { pageOf as page } from "./pages.ts"; // 0.9.55.6 (R13): the one paging of Heaven's Door's lists
+import { hasTable } from "./interest-topic-names.ts"; // R13: the one check whether a Character's database has a table
 
 /**
  * v0.8.13.8: viewing a Character's Long-term Memory, and viewing / directly editing its Semantic Knowledge (Semantic knowledge) and
@@ -36,7 +37,6 @@ function openDb(directory: string, characterId: string): DatabaseSync | null {
     db.exec("PRAGMA busy_timeout=2000;");
     return db;
 }
-function hasTable(db: DatabaseSync, name: string): boolean { return Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name)); }
 /**
  * The edits waiting for the Character's next start. No file yet: none. v0.8.19.1 (a static analysis given as a
  * reference; reproduced on 0.8.19.0): a file that is there but cannot be read, is not JSON, is of another schema version or

@@ -2,8 +2,11 @@
 # Yaori (Linux): puts Node.js inside the Yaori folder when start-all finds none it can run on (or the one inside is
 # older than node-runtime.txt says). With the user's consent at the console, the official file of node-runtime.txt is
 # downloaded from nodejs.org, checked against the SHA-256 written there, and unpacked into servers/local/node/v<version>/;
-# the other versions there are removed then. Nothing is put there on a refusal, without a console to answer, or when the
+# the other versions there are kept until Yaori started on it (start-all, A58-01). Nothing is put there on a refusal, without a console to answer, or when the
 # file is not the one written there. Same as node-install.cmd on Windows. Exit code 0: the Node.js is in place.
+# T266: sh node-install.sh pc|inside <the version in use>: a Node.js Yaori can run on is there already (this PC's, older than
+# node-version.js recommends, or the one inside, older than node-runtime.txt); it is asked about first, and on a refusal or
+# without a console start-all goes on with it.
 cd "$(dirname "$0")" || exit 1
 YAORI_ROOT=..
 . ./node.sh
@@ -28,7 +31,16 @@ if [ -z "$entry" ]; then
     exit 1
 fi
 
-echo "Yaori runs on Node.js. It can download Node.js $version into this Yaori folder (servers/local/node):"
+in_use=${2:-}
+case "${1:-}" in
+    pc) manual="Yaori goes on with Node.js $in_use. Please update it (https://nodejs.org/), or answer y here next time."
+        echo "The Node.js of this PC ($in_use) is older than Yaori recommends: older versions have known vulnerabilities." ;;
+    inside) manual="Yaori goes on with Node.js $in_use inside this folder."
+        echo "The Node.js inside this Yaori folder ($in_use) is older than this Yaori's ($version)." ;;
+esac
+# with a Node.js to go on with, nothing is asked where no one can answer
+if [ -n "$in_use" ] && { ! [ -t 0 ] || [ -n "${YAORI_HIDDEN_CONSOLE:-}" ]; }; then exit 1; fi
+echo "Yaori runs on Node.js. It can download Node.js $version into this Yaori folder (servers/local/node) and run on it:"
 echo "    from: $url"
 echo "    license: https://github.com/nodejs/node/blob/v$version/LICENSE"
 if ! [ -t 0 ] || [ -n "${YAORI_HIDDEN_CONSOLE:-}" ]; then
@@ -66,8 +78,5 @@ tar -xzf "$work/$file" -C "$work" && [ -x "$work/node-v$version-$system/bin/node
     { rm -rf "$work"; echo "ERROR: $file could not be unpacked. $manual" >&2; exit 1; }
 rm -rf "$place/v$version" && mv "$work/node-v$version-$system" "$place/v$version" || { rm -rf "$work"; exit 1; }
 rm -rf "$work"
-for other in "$place"/v*; do
-    [ "$other" = "$place/v$version" ] || rm -rf "$other"
-done
 echo "Node.js $version is in $place/v$version."
 exit 0

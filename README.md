@@ -8,8 +8,11 @@ Each Character thinks and acts on its own.
 ## Requirements
 
 - Windows or Linux
-- Node.js (https://nodejs.org/): 26.13 LTS or later recommended (22.18 or later will probably work)
-  - Without it, `start-all` offers to download Node.js into this folder (`servers/local/node`) and runs on it (it shows the license and asks first).
+- Free space on the SSD:
+  - Yaori itself: about 30 MB.
+  - Node.js, which Yaori runs on: if this PC has none (or an old one), `start-all` offers to download it into this folder (`servers/local/node`) and run on it (it shows the license and asks first): about 120 MB on Windows, 240 MB on Linux (about 160 MB / 300 MB while it is being unpacked).
+  - Room for chats, memories and pictures, which grow as you use it.
+  - A local LLM or other local model: about three times the size of its weights, to be safe (while it is set up, the download and the file made from it are on the disk at once).
 - An API key, or a local LLM environment (10 GB of VRAM or more)
 
 ## Getting started
@@ -26,6 +29,8 @@ Each Character thinks and acts on its own.
    ※ You can also move over from SillyTavern or RisuAI.
 
 3. A few seconds later the Concierge and the Butler appear. Both know how to use it, so ask them and they will show you.
+
+4. If you have a home LAN set up, you can allow access from your phone or tablet in the settings.
 
 ## License
 

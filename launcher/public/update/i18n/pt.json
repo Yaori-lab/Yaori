@@ -34,5 +34,17 @@
         "update": "A atualização falhou. A versão anterior foi restaurada e permanece parada. Verifique o registro e inicie-o com o start-all da pasta que você estava usando.",
         "start": "A atualização foi concluída, mas não foi possível iniciar o Yaori. Inicie-o com o start-all da pasta que você estava usando.",
         "other": "Erro inesperado."
+    },
+    "node": {
+        "title": "Atualizar o Node.js",
+        "fromTo": "Node.js v{from} → v{to} (na pasta do Yaori)",
+        "done": "O Yaori agora roda no Node.js v{to}.",
+        "errors": {
+            "nodeSystem": "Não há Node.js para baixar para este PC (node-runtime.txt). Nada foi alterado.",
+            "nodeDownload": "Não foi possível baixar o Node.js, ou o arquivo não era o indicado (SHA-256). Verifique a rede e tente de novo. Nada foi alterado.",
+            "nodeUnpack": "Não foi possível descompactar o Node.js baixado. Nada foi alterado.",
+            "nodeStart": "O Yaori não pôde iniciar com o novo Node.js, então foi reiniciado com o Node.js anterior. O novo foi removido; o anterior foi mantido.",
+            "nodeStartBack": "O Yaori não pôde iniciar com o novo Node.js nem de novo com o anterior. O Node.js anterior foi mantido: inicie o Yaori com o start-all."
+        }
     }
 }

@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} non è ancora stato consegnato a {characters}",
     "modelHadAlready": "{characters} aveva già {label}, quindi è stato lasciato com'era.",
     "modelGone": "{characters} è stato eliminato, quindi {label} non è stato consegnato.",
-    "handAgain": "Consegna di nuovo"
+    "handAgain": "Consegna di nuovo",
+    "nodeInside": "Yaori funziona con il Node.js v{running} nella cartella di Yaori.",
+    "nodePc": "Yaori funziona con il Node.js v{running} di questo PC.",
+    "nodeNewer": "Si può aggiornare a v{version}, la versione con cui Yaori è stato provato.",
+    "nodeNewerPc": "v{version}, la versione con cui Yaori è stato provato, può essere messa nella cartella di Yaori per farlo funzionare con essa (il Node.js di questo PC non cambia).",
+    "nodeNoDownload": "Non c'è un Node.js da scaricare per questo PC.",
+    "nodeUpdate": "Aggiorna Node.js",
+    "nodeSwitch": "Mettilo nella cartella di Yaori e passa a quello",
+    "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo il pulsante accetti la licenza di Node.js:"
   },
   "shutdown": {
     "title": "Esci",

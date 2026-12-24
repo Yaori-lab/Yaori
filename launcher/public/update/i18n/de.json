@@ -34,5 +34,17 @@
     "update": "Das Update ist fehlgeschlagen. Die vorherige Version wurde wiederhergestellt und bleibt beendet. Prüfen Sie das Protokoll und starten Sie dann mit start-all im bisher verwendeten Ordner.",
     "start": "Das Update ist abgeschlossen, aber Yaori konnte nicht gestartet werden. Starten Sie es mit start-all im bisher verwendeten Ordner.",
     "other": "Ein unerwarteter Fehler."
+  },
+  "node": {
+    "title": "Node.js aktualisieren",
+    "fromTo": "Node.js v{from} → v{to} (im Yaori-Ordner)",
+    "done": "Yaori läuft jetzt mit Node.js v{to}.",
+    "errors": {
+      "nodeSystem": "Für diesen PC gibt es kein Node.js zum Herunterladen (node-runtime.txt). Nichts wurde geändert.",
+      "nodeDownload": "Node.js konnte nicht heruntergeladen werden, oder die Datei war nicht die angegebene (SHA-256). Prüfen Sie das Netzwerk und versuchen Sie es erneut. Nichts wurde geändert.",
+      "nodeUnpack": "Das heruntergeladene Node.js konnte nicht entpackt werden. Nichts wurde geändert.",
+      "nodeStart": "Yaori konnte mit dem neuen Node.js nicht gestartet werden und wurde daher mit dem vorherigen Node.js neu gestartet. Das neue wurde entfernt, das vorherige bleibt erhalten.",
+      "nodeStartBack": "Yaori konnte weder mit dem neuen noch erneut mit dem vorherigen Node.js gestartet werden. Das vorherige Node.js bleibt erhalten: Starten Sie Yaori mit start-all."
+    }
   }
 }

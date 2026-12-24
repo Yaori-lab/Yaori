@@ -7,7 +7,10 @@ rem         YAORI_NODE_PLACE, the folder it puts Node.js in (servers\local\node,
 rem The order: NODE_EXE when it is set already (also the one start-all passes to what it starts), the Node.js inside the
 rem folder (servers\local\node\v<version>\: the version of node-runtime.txt first; start-all puts it there when this PC has
 rem none), the node.exe of PATH, Program Files, LocalAppData. Same as node.sh on Linux.
+rem     call "<the Yaori folder>\launcher\node.cmd" tidy       T266: removes the other versions in servers\local\node (start-all,
+rem         once Yaori started on the version of node-runtime.txt: A58-01, not before, so a Node.js that does not start loses none)
 if "%~1"=="missing" goto missing
+if "%~1"=="tidy" goto tidy
 if "%~1"=="version" goto version
 if defined NODE_EXE exit /b 0
 call :version
@@ -27,6 +30,11 @@ set "YAORI_NODE_VERSION="
 for /f "usebackq tokens=2" %%V in (`findstr /b /c:"version " "%~dp0node-runtime.txt"`) do set "YAORI_NODE_VERSION=%%V"
 for %%P in ("%~dp0..\servers\local\node") do set "YAORI_NODE_PLACE=%%~fP"
 set "YAORI_NODE_PINNED=%YAORI_NODE_PLACE%\v%YAORI_NODE_VERSION%\node.exe"
+exit /b 0
+
+:tidy
+call :version
+for /d %%D in ("%YAORI_NODE_PLACE%\v*") do if /i not "%%~nxD"=="v%YAORI_NODE_VERSION%" rd /s /q "%%~fD" 2>nul
 exit /b 0
 
 :missing

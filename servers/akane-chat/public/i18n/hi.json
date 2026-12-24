@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} अभी {characters} को नहीं दिया गया है",
     "modelHadAlready": "{characters} के पास {label} पहले से था, इसलिए उसे बदला नहीं गया।",
     "modelGone": "{characters} हटा दिया गया है, इसलिए {label} नहीं दिया गया।",
-    "handAgain": "फिर से दें"
+    "handAgain": "फिर से दें",
+    "nodeInside": "Yaori, Yaori फ़ोल्डर के Node.js v{running} पर चल रहा है।",
+    "nodePc": "Yaori इस PC के Node.js v{running} पर चल रहा है।",
+    "nodeNewer": "इसे v{version} पर अपडेट किया जा सकता है, जिस संस्करण पर Yaori को परखा गया है।",
+    "nodeNewerPc": "Yaori को परखा गया संस्करण v{version} Yaori फ़ोल्डर में रखकर Yaori को उस पर चलाया जा सकता है (इस PC का Node.js नहीं बदलता)।",
+    "nodeNoDownload": "इस PC के लिए डाउनलोड करने को कोई Node.js नहीं है।",
+    "nodeUpdate": "Node.js अपडेट करें",
+    "nodeSwitch": "Yaori फ़ोल्डर में रखकर बदलें",
+    "nodeLicense": "nodejs.org की आधिकारिक फ़ाइल डाउनलोड करके जाँची जाती है (SHA-256)। बटन दबाने का अर्थ है कि आप Node.js के लाइसेंस से सहमत हैं:"
   },
   "shutdown": {
     "title": "बंद करें",

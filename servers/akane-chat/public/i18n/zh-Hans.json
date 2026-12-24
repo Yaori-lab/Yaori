@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} 尚未交给以下角色：{characters}",
     "modelHadAlready": "{characters} 已经有 {label}，因此未作更改。",
     "modelGone": "{characters} 已被删除，因此未交付 {label}。",
-    "handAgain": "再次交付"
+    "handAgain": "再次交付",
+    "nodeInside": "Yaori 正在使用 Yaori 文件夹中的 Node.js v{running} 运行。",
+    "nodePc": "Yaori 正在使用此电脑的 Node.js v{running} 运行。",
+    "nodeNewer": "可以更新到 Yaori 测试过的 v{version}。",
+    "nodeNewerPc": "可以将 Yaori 测试过的 v{version} 放入 Yaori 文件夹并用它运行（不更改此电脑的 Node.js）。",
+    "nodeNoDownload": "没有适用于此电脑的 Node.js 可下载。",
+    "nodeUpdate": "更新 Node.js",
+    "nodeSwitch": "放入 Yaori 文件夹并切换",
+    "nodeLicense": "将下载 nodejs.org 的官方文件并用 SHA-256 校验。按下按钮即表示同意 Node.js 的许可证："
   },
   "shutdown": {
     "title": "退出",

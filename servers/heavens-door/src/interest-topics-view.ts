@@ -14,6 +14,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { hasTable, memoryFile, openMap } from "./concept-map-view.ts";
 import { storedNamingsIn, topicKey, topicName, type TopicNaming } from "./interest-topic-names.ts";
 import { StoredDataError, storedJsonOf, storedProblem, storedShape } from "./stored-file.ts";
+import { ACTIVE_CONTEXT_TABLE } from "./active-context-owner.ts"; // the table's name, written once
 
 export type ShownTopic = { topic: string; now: number; items: number; texts: Array<{ text: string; now: boolean }>; unread: number; namedAt: string };
 type Selection = { key: string; text: string; topic?: string };
@@ -26,11 +27,11 @@ const savedSelections = storedShape<{ result: { selections: Selection[] } }>({ r
 
 /** The interests of the Active Context the Character last saved (none when it saved none). */
 function selectionsNow(db: DatabaseSync, file: string): Selection[] {
-    if (!hasTable(db, "active_context_latest")) return [];
-    const row = db.prepare("SELECT payload FROM active_context_latest WHERE singleton = 1").get() as { payload: unknown } | undefined;
+    if (!hasTable(db, ACTIVE_CONTEXT_TABLE)) return [];
+    const row = db.prepare(`SELECT payload FROM ${ACTIVE_CONTEXT_TABLE} WHERE singleton = 1`).get() as { payload: unknown } | undefined;
     if (!row) return [];
-    if (typeof row.payload !== "string") throw new StoredDataError(`${file} (active_context_latest)`, "the payload is not a text");
-    return storedJsonOf(row.payload, `${file} (active_context_latest)`, savedSelections).result.selections;
+    if (typeof row.payload !== "string") throw new StoredDataError(`${file} (${ACTIVE_CONTEXT_TABLE})`, "the payload is not a text");
+    return storedJsonOf(row.payload, `${file} (${ACTIVE_CONTEXT_TABLE})`, savedSelections).result.selections;
 }
 
 /** The texts of the Character's active long-term memories among these interests' keys ("long:<id>"), by key (one no longer there or no longer active has none; a text that is no text is an error naming the row). */
@@ -70,7 +71,7 @@ function shownTopic(items: ReadonlyArray<{ key: string; topic: string; namedAt: 
 /** When an interest now with a topic was named: its row of the names (the Character writes both in one transaction); none is an error naming the row. */
 function namedAtOf(savedAt: ReadonlyMap<string, string>, key: string, file: string): string {
     const namedAt = savedAt.get(key);
-    if (namedAt === undefined) throw new StoredDataError(`${file} (active_context_latest ${key})`, "a topic with no row of interest_topic_names");
+    if (namedAt === undefined) throw new StoredDataError(`${file} (${ACTIVE_CONTEXT_TABLE} ${key})`, "a topic with no row of interest_topic_names");
     return namedAt;
 }
 

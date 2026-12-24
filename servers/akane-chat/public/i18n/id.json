@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} belum diberikan ke {characters}",
     "modelHadAlready": "{characters} sudah memiliki {label}, jadi dibiarkan seperti semula.",
     "modelGone": "{characters} telah dihapus, jadi {label} tidak diberikan.",
-    "handAgain": "Berikan lagi"
+    "handAgain": "Berikan lagi",
+    "nodeInside": "Yaori berjalan dengan Node.js v{running} di folder Yaori.",
+    "nodePc": "Yaori berjalan dengan Node.js v{running} milik PC ini.",
+    "nodeNewer": "Bisa diperbarui ke v{version}, versi yang dipakai menguji Yaori.",
+    "nodeNewerPc": "v{version}, versi yang dipakai menguji Yaori, bisa ditaruh di folder Yaori dan Yaori dijalankan dengannya (Node.js PC ini tidak diubah).",
+    "nodeNoDownload": "Tidak ada Node.js untuk diunduh bagi PC ini.",
+    "nodeUpdate": "Perbarui Node.js",
+    "nodeSwitch": "Taruh di folder Yaori dan beralih",
+    "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan tombol, Anda menyetujui lisensi Node.js:"
   },
   "shutdown": {
     "title": "Keluar",

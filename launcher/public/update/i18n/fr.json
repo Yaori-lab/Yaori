@@ -34,5 +34,17 @@
     "update": "La mise à jour a échoué. La version précédente a été rétablie et reste arrêtée. Consultez le journal, puis démarrez-la avec start-all dans le dossier que vous utilisiez jusqu'ici.",
     "start": "La mise à jour est terminée, mais Yaori n'a pas pu démarrer. Démarrez-le avec start-all dans le dossier que vous utilisiez jusqu'ici.",
     "other": "Erreur inattendue."
+  },
+  "node": {
+    "title": "Mise à jour de Node.js",
+    "fromTo": "Node.js v{from} → v{to} (dans le dossier de Yaori)",
+    "done": "Yaori fonctionne maintenant avec Node.js v{to}.",
+    "errors": {
+      "nodeSystem": "Aucun Node.js à télécharger pour ce PC (node-runtime.txt). Rien n'a été modifié.",
+      "nodeDownload": "Node.js n'a pas pu être téléchargé, ou le fichier n'était pas celui indiqué (SHA-256). Vérifiez le réseau et réessayez. Rien n'a été modifié.",
+      "nodeUnpack": "Le Node.js téléchargé n'a pas pu être décompressé. Rien n'a été modifié.",
+      "nodeStart": "Yaori n'a pas pu démarrer avec le nouveau Node.js ; il a donc été redémarré avec le Node.js précédent. Le nouveau a été supprimé, le précédent est conservé.",
+      "nodeStartBack": "Yaori n'a pu démarrer ni avec le nouveau Node.js, ni à nouveau avec le précédent. Le Node.js précédent est conservé : lancez Yaori avec start-all."
+    }
   }
 }

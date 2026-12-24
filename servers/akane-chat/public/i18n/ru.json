@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} ещё не передана: {characters}",
     "modelHadAlready": "У {characters} уже была {label}, поэтому ничего не изменено.",
     "modelGone": "{characters} удалён(а), поэтому {label} не передана.",
-    "handAgain": "Передать снова"
+    "handAgain": "Передать снова",
+    "nodeInside": "Yaori работает на Node.js v{running} из папки Yaori.",
+    "nodePc": "Yaori работает на Node.js v{running} этого ПК.",
+    "nodeNewer": "Его можно обновить до v{version} — версии, на которой проверен Yaori.",
+    "nodeNewerPc": "v{version}, версию, на которой проверен Yaori, можно поместить в папку Yaori и запускать Yaori на ней (Node.js этого ПК не меняется).",
+    "nodeNoDownload": "Для этого ПК нет Node.js для скачивания.",
+    "nodeUpdate": "Обновить Node.js",
+    "nodeSwitch": "Поместить в папку Yaori и переключиться",
+    "nodeLicense": "Скачивается официальный файл с nodejs.org и проверяется (SHA-256). Нажимая кнопку, вы принимаете лицензию Node.js:"
   },
   "shutdown": {
     "title": "Выход",

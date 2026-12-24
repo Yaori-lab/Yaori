@@ -41,6 +41,7 @@ function clock(ms) {
 
 /** The versions line: from and to (the update icon), or the folder updated (the first-run page's button). */
 export function versionsText(status, translate = t) {
+    if (status.mode === "node") return translate("node.fromTo", { from: status.fromVersion ?? "", to: status.toVersion ?? "" }); // T266
     if (status.mode === "target") return translate("target", { target: status.target ?? "", to: status.toVersion ?? "" });
     return status.toVersion ? translate("fromTo", { from: status.fromVersion ?? "", to: status.toVersion }) : "";
 }
@@ -50,7 +51,7 @@ export function resultOf(status, translate = t) {
 }
 function doneResult(status, translate) {
     if (status.upToDate) return { ok: true, title: translate("upToDate", { version: status.fromVersion ?? "" }), text: "", link: status.backUrl ? [status.backUrl, translate("back")] : null };
-    return { ok: true, title: translate("done", { to: status.toVersion ?? "" }), text: translate(status.appReady ? "moving" : "notAnswering"), link: status.appUrl ? [status.appUrl, translate("openChat")] : null,
+    return { ok: true, title: translate(status.mode === "node" ? "node.done" : "done", { to: status.toVersion ?? "" }), text: translate(status.appReady ? "moving" : "notAnswering"), link: status.appUrl ? [status.appUrl, translate("openChat")] : null,
         detail: sourceDetail(status, translate) };
 }
 /** v0.8.19.226: where the version came from, when not GitHub (the ZIP of the Downloads folder). */
@@ -62,8 +63,10 @@ function lookedIn(status) { return { folder: status.downloadsFolder ?? "" }; }
 /** A failure: its cause, the detail and the log; the way back only while nothing was stopped. */
 function failedResult(status, translate) {
     const code = status.error?.code ?? "other";
-    const text = translate(`errors.${code}`, lookedIn(status));
-    return { ok: false, title: translate("failed"), text: text === `errors.${code}` ? translate("errors.other") : text,
+    // T266: the Node.js update's own failures (nodeSystem, nodeDownload, nodeUnpack, nodeStart, nodeStartBack) are under node.errors
+    const key = code.startsWith("node") ? `node.errors.${code}` : `errors.${code}`;
+    const text = translate(key, lookedIn(status));
+    return { ok: false, title: translate("failed"), text: text === key ? translate("errors.other") : text,
         detail: [status.error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n"),
         link: !status.stopped && status.backUrl ? [status.backUrl, translate("back")] : null };
 }
@@ -97,6 +100,7 @@ function downloaded(status) {
     return status.stage === "downloading" && progress.totalBytes > 0 ? Math.min(1, progress.bytes / progress.totalBytes) : 0;
 }
 function show(status) {
+    if (status.mode === "node") { document.querySelector("h1").textContent = t("node.title"); document.title = t("node.title"); } // T266
     $("versions").textContent = versionsText(status);
     $("stage").textContent = status.stage === "finished" ? "" : t(`stages.${status.stage}`); // the result says it
     const progress = status.progress ?? {};

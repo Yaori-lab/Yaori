@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} は、次のキャラにまだ渡せていません：{characters}",
     "modelHadAlready": "{characters} にはもう {label} が入っていたので、変えていません。",
     "modelGone": "{characters} は削除されているので、{label} を渡していません。",
-    "handAgain": "もう一度渡す"
+    "handAgain": "もう一度渡す",
+    "nodeInside": "Yaori のフォルダの Node.js v{running} で動いています。",
+    "nodePc": "この PC の Node.js v{running} で動いています。",
+    "nodeNewer": "Yaori が試した v{version} に更新できます。",
+    "nodeNewerPc": "Yaori が試した v{version} を Yaori のフォルダに入れて、そちらで動かせます（この PC の Node.js は変えません）。",
+    "nodeNoDownload": "この PC 用の Node.js はダウンロードできません。",
+    "nodeUpdate": "Node.js を更新",
+    "nodeSwitch": "Yaori のフォルダに入れて切り替える",
+    "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。ボタンを押すと、Node.js のライセンスに同意したことになります："
   },
   "shutdown": {
     "title": "終了",

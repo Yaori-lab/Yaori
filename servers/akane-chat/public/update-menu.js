@@ -40,6 +40,18 @@ export function handOverText(answer, label, t, locale, again = false) {
 export function unhandedText(model, t, locale) {
     return t("update.modelUnhanded", { label: model.label, characters: namesOf(model.characters.map(withReason), locale) });
 }
+/**
+ * T266: the window's Node.js (GET /api/admin/update/node): its line, and its button (null: none) — [Update Node.js] for an older one
+ * inside the Yaori folder, [Put it in the Yaori folder and switch] for an older one of this PC (whose Node.js is not changed).
+ */
+export function nodeView(node, t) {
+    if (!node) return null;
+    const where = node.inside ? "update.nodeInside" : "update.nodePc";
+    const text = t(where, { running: node.running, version: node.version });
+    if (node.current || !node.older) return { text, button: null }; // older: the server compares the versions (update.ts)
+    if (!node.installed && !node.download) return { text: `${text} ${t("update.nodeNoDownload")}`, button: null };
+    return { text: `${text} ${t(node.inside ? "update.nodeNewer" : "update.nodeNewerPc", { version: node.version })}`, button: t(node.inside ? "update.nodeUpdate" : "update.nodeSwitch") };
+}
 /** A newer version: from GitHub, or (v0.8.19.226) a ZIP of the Downloads folder. */
 function availableText(state, t) {
     return t(state.from === "downloads" ? "update.availableDownloads" : "update.available", { latest: state.latest, current: state.current, file: state.file });
@@ -59,6 +71,17 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     // T191: `done` shows a result (an AI model added), not an error
     const message = (text, done = false) => { $("#update-dialog-message").textContent = text || ""; $("#update-dialog-message").hidden = !text; $("#update-dialog-message").classList.toggle("error", !done); };
     let catalog = null; // T191: GET /api/admin/model-catalog
+    let node = null; // T266: GET /api/admin/update/node
+    function renderNode() {
+        const view = nodeView(node, t);
+        $("#update-node").hidden = !view;
+        if (!view) return;
+        $("#update-node-text").textContent = view.text;
+        $("#update-node-run").hidden = !view.button;
+        $("#update-node-run").textContent = view.button ?? "";
+        $("#update-node-license").hidden = !view.button;
+        $("#update-node-license-link").href = $("#update-node-license-link").textContent = node.license;
+    }
     function renderModels() {
         const list = $("#update-models-list"), note = catalogNote(catalog, t);
         const line = (text, label, act) => {
@@ -92,6 +115,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     function render() {
         $("#update-badge").hidden = !state?.available && !catalog?.offered?.length && !catalog?.unhanded?.length;
         renderModels();
+        renderNode();
         $("#update-dialog-text").textContent = updateText(state, t);
         $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: new Date(state.checkedAt).toLocaleString(locale()) }) : "";
         $("#update-run").disabled = !state?.available;
@@ -99,6 +123,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     async function refresh() {
         try { state = await request("/api/admin/update"); } catch { /* the mark stays as it was */ }
         try { catalog = await request("/api/admin/model-catalog"); } catch { /* the list stays as it was */ }
+        try { ({ node } = await request("/api/admin/update/node")); } catch { /* the Node.js line stays as it was */ }
         render();
     }
     async function checkAgain() {
@@ -108,19 +133,21 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-check").disabled = false;
         render();
     }
-    async function run() {
-        message(""); $("#update-run").disabled = true; $("#update-check").disabled = true;
+    // T266: `nodeToo` is [Update Node.js] / [Put it in the Yaori folder and switch]: the Launcher's update of the Node.js
+    async function run(nodeToo = false) {
+        message(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-run").disabled = true;
         $("#update-dialog-text").textContent = t("update.starting");
         try {
-            const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href }) });
+            const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeToo ? { node: true } : {}) }) });
             window.location.assign(url);
-        } catch (error) { message(error.message); $("#update-check").disabled = false; render(); }
+        } catch (error) { message(error.message); $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); }
     }
     // v0.8.19.232: opening the window checks now (GitHub, else the Downloads folder), as [Check again] does: a ZIP downloaded since
     // the last check (at the start or at 5:00) was not found until [Check again]
     $("#update-open").addEventListener("click", () => { closeMenu(); render(); dialog.showModal(); void checkAgain(); });
     $("#update-check").addEventListener("click", () => { void checkAgain(); });
     $("#update-run").addEventListener("click", () => { void run(); });
+    $("#update-node-run").addEventListener("click", () => { void run(true); });
     void refresh();
     setInterval(() => { void refresh(); }, MARK_EVERY_MS);
     return { refresh };

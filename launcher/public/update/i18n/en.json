@@ -34,5 +34,17 @@
         "update": "The update failed. The previous version was put back and is left stopped. Check the log, then start it with start-all in the folder you have been using.",
         "start": "The update is done, but Yaori could not be started. Start it with start-all in the folder you have been using.",
         "other": "An unexpected error."
+    },
+    "node": {
+        "title": "Updating Node.js",
+        "fromTo": "Node.js v{from} → v{to} (inside the Yaori folder)",
+        "done": "Yaori now runs on Node.js v{to}.",
+        "errors": {
+            "nodeSystem": "There is no Node.js for this PC to download (node-runtime.txt). Nothing was changed.",
+            "nodeDownload": "Node.js could not be downloaded, or the file was not the one written down (SHA-256). Check the network and try again. Nothing was changed.",
+            "nodeUnpack": "The downloaded Node.js could not be unpacked. Nothing was changed.",
+            "nodeStart": "Yaori could not be started on the new Node.js, so it was started again on the Node.js it ran on before. The new one was removed; the one before is kept.",
+            "nodeStartBack": "Yaori could not be started on the new Node.js, nor again on the one before. The Node.js before is kept: start Yaori with start-all."
+        }
     }
 }

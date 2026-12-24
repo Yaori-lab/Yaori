@@ -34,5 +34,17 @@
         "update": "업데이트에 실패했습니다. 원래 버전으로 되돌리고 중지된 상태로 두었습니다. 기록을 확인한 뒤 지금까지 사용하던 폴더의 start-all로 시작하세요.",
         "start": "업데이트는 끝났지만 시작하지 못했습니다. 지금까지 사용하던 폴더의 start-all로 시작하세요.",
         "other": "예기치 않은 오류입니다."
+    },
+    "node": {
+        "title": "Node.js 업데이트",
+        "fromTo": "Node.js v{from} → v{to} (Yaori 폴더 안)",
+        "done": "이제 Yaori가 Node.js v{to}로 동작합니다.",
+        "errors": {
+            "nodeSystem": "이 PC용으로 내려받을 Node.js가 node-runtime.txt에 없습니다. 아무것도 바꾸지 않았습니다.",
+            "nodeDownload": "Node.js를 내려받지 못했거나 파일이 적힌 것(SHA-256)과 달랐습니다. 네트워크를 확인하고 다시 해 보세요. 아무것도 바꾸지 않았습니다.",
+            "nodeUnpack": "내려받은 Node.js를 풀지 못했습니다. 아무것도 바꾸지 않았습니다.",
+            "nodeStart": "새 Node.js로는 Yaori를 시작할 수 없어서 이전 Node.js로 다시 시작했습니다. 넣은 Node.js는 지우고 이전 Node.js는 남겨 두었습니다.",
+            "nodeStartBack": "새 Node.js로도, 이전 Node.js로도 Yaori를 시작할 수 없었습니다. 이전 Node.js는 남겨 두었습니다. start-all로 시작하세요."
+        }
     }
 }

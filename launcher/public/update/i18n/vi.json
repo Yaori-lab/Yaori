@@ -34,5 +34,17 @@
         "update": "Cập nhật thất bại. Đã khôi phục phiên bản cũ và để ở trạng thái dừng. Hãy xem nhật ký, rồi khởi động bằng start-all trong thư mục bạn vẫn dùng.",
         "start": "Đã cập nhật xong nhưng không khởi động được. Hãy khởi động bằng start-all trong thư mục bạn vẫn dùng.",
         "other": "Lỗi không lường trước."
+    },
+    "node": {
+        "title": "Cập nhật Node.js",
+        "fromTo": "Node.js v{from} → v{to} (trong thư mục Yaori)",
+        "done": "Yaori giờ chạy bằng Node.js v{to}.",
+        "errors": {
+            "nodeSystem": "Không có Node.js để tải cho máy này (node-runtime.txt). Chưa thay đổi gì.",
+            "nodeDownload": "Không tải được Node.js, hoặc tệp không đúng tệp đã ghi (SHA-256). Hãy kiểm tra mạng rồi thử lại. Chưa thay đổi gì.",
+            "nodeUnpack": "Không giải nén được Node.js đã tải. Chưa thay đổi gì.",
+            "nodeStart": "Không khởi động được Yaori bằng Node.js mới nên đã khởi động lại bằng Node.js trước đó. Bản mới đã bị xoá; bản trước được giữ lại.",
+            "nodeStartBack": "Không khởi động được Yaori bằng Node.js mới, cũng không khởi động lại được bằng bản trước. Node.js trước đó vẫn được giữ: hãy khởi động Yaori bằng start-all."
+        }
     }
 }

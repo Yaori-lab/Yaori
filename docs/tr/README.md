@@ -8,7 +8,11 @@ Her karakter kendi başına düşünür ve davranır.
 ## Gerekenler
 
 - Windows veya Linux
-- Node.js (https://nodejs.org/): 26.13 LTS veya üstü önerilir (22.18 veya üstüyle muhtemelen çalışır)
+- SSD'de boş alan:
+  - Yaori'nin kendisi: yaklaşık 30 MB.
+  - Yaori'nin çalıştığı Node.js: Bu bilgisayarda yoksa (ya da eskiyse) `start-all`, onu bu klasöre (`servers/local/node`) indirip onunla çalışmayı önerir (önce lisansı gösterip sorar): Windows'ta yaklaşık 120 MB, Linux'ta 240 MB (açılırken yaklaşık 160 MB / 300 MB).
+  - Sohbetler, anılar ve resimler için yer; kullandıkça büyür.
+  - Yerel bir LLM ya da başka bir yerel model: güvenli olması için ağırlıklarının yaklaşık üç katı (kurulurken indirilen dosya ve ondan yapılan dosya aynı anda diskte durur).
 - Bir API anahtarı veya yerel bir LLM ortamı (10 GB veya daha fazla VRAM)
 
 ## Başlarken
@@ -23,6 +27,8 @@ Her karakter kendi başına düşünür ve davranır.
    ※ SillyTavern veya RisuAI'dan da taşınabilirsiniz.
 
 3. Birkaç saniye sonra konsiyerj ve kâhya gelir ve nasıl kullanılacağını anlatır.
+
+4. Evde bir LAN kurduysanız, ayarlardan telefon veya tabletten erişime izin verebilirsiniz.
 
 ## Lisans
 

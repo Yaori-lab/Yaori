@@ -34,5 +34,17 @@
         "update": "Pembaruan gagal. Versi sebelumnya sudah dikembalikan dan dibiarkan dalam keadaan berhenti. Periksa log, lalu jalankan dengan start-all di folder yang selama ini dipakai.",
         "start": "Pembaruan selesai, tetapi Yaori tidak bisa dijalankan. Jalankan dengan start-all di folder yang selama ini dipakai.",
         "other": "Terjadi galat yang tidak terduga."
+    },
+    "node": {
+        "title": "Memperbarui Node.js",
+        "fromTo": "Node.js v{from} → v{to} (di folder Yaori)",
+        "done": "Yaori kini berjalan dengan Node.js v{to}.",
+        "errors": {
+            "nodeSystem": "Tidak ada Node.js untuk diunduh bagi PC ini (node-runtime.txt). Tidak ada yang diubah.",
+            "nodeDownload": "Node.js tidak bisa diunduh, atau berkasnya bukan yang tertulis (SHA-256). Periksa jaringan dan coba lagi. Tidak ada yang diubah.",
+            "nodeUnpack": "Node.js yang diunduh tidak bisa diekstrak. Tidak ada yang diubah.",
+            "nodeStart": "Yaori tidak bisa dijalankan dengan Node.js baru, jadi dijalankan ulang dengan Node.js sebelumnya. Yang baru dihapus; yang sebelumnya disimpan.",
+            "nodeStartBack": "Yaori tidak bisa dijalankan dengan Node.js baru, maupun lagi dengan yang sebelumnya. Node.js sebelumnya disimpan: jalankan Yaori dengan start-all."
+        }
     }
 }

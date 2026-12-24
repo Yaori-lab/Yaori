@@ -8,7 +8,11 @@ Cada personaje piensa y actúa por sí mismo.
 ## Requisitos
 
 - Windows o Linux
-- Node.js (https://nodejs.org/): se recomienda 26.13 LTS o posterior (con 22.18 o posterior probablemente funciona)
+- Espacio libre en el SSD:
+  - Yaori: unos 30 MB.
+  - Node.js, con el que funciona Yaori: si este PC no lo tiene (o tiene uno antiguo), `start-all` ofrece descargarlo en esta carpeta (`servers/local/node`) y funcionar con él (antes muestra la licencia y pregunta): unos 120 MB en Windows, 240 MB en Linux (unos 160 MB / 300 MB mientras se descomprime).
+  - Espacio para chats, recuerdos e imágenes, que crece con el uso.
+  - Un LLM local u otro modelo local: por seguridad, unas tres veces el tamaño de sus pesos (al prepararlo, la descarga y el archivo creado a partir de ella están a la vez en el disco).
 - Una clave de API, o un entorno de LLM local (10 GB de VRAM o más)
 
 ## Primeros pasos
@@ -23,6 +27,8 @@ Cada personaje piensa y actúa por sí mismo.
    ※ También puede migrar desde SillyTavern o RisuAI.
 
 3. A los pocos segundos aparecen la Conserje y el Mayordomo y le enseñan a usarlo.
+
+4. Si tiene una LAN doméstica, puede permitir en la configuración el acceso desde el móvil o la tableta.
 
 ## Licencia
 

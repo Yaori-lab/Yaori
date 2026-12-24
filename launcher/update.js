@@ -12,6 +12,10 @@
  * installation, replaces its programs and rolls them back on a failure: the installation then stays stopped), and the installation
  * is started (start-all). The screen moves to the chat when it answers. --back <url>: where the screen's link goes when the
  * update stopped before anything was stopped. The state: launcher/data/update-latest.json (its `url` is the screen's).
+ * T266: --node <version> (YAORI_UPDATE_NODE=<version>: the Node.js running, from the update window's [Update Node.js]): the Node.js of node-runtime.txt is put inside this
+ * folder (servers/local/node/v<version>/: the official file downloaded, checked against its SHA-256 and unpacked) unless it is
+ * there and answers that version (A58-01), this installation is stopped and started again on it; the other versions there are
+ * removed once its chat answers, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM). The PC's Node.js is not touched.
  * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
  * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
  */
@@ -22,6 +26,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const { serveStatusPage, shownFields, pageTheme } = require('./status-page.js');
+const nodeRuntime = require('./node-runtime.js'); // T266: the Node.js of node-runtime.txt, and where it goes
 
 const RELEASES_API = 'https://api.github.com/repos/Yaori-lab/Yaori/releases/latest';
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not Yaori-development-package-v<version>.zip)
@@ -161,16 +166,92 @@ async function releaseFor(run, deps) {
     const zip = await newerZip(run, deps);
     return zip ? unpackZip(run, zip.file, zip.version, deps) : null;
 }
+/** A step's program (options: runNode's; a stage of the screen unless it is null), logged; its result. */
+async function ran(run, stage, args, options) {
+    if (stage) run.state.status.stage = stage;
+    const result = await (run.deps.runNode || runNode)(args, { cwd: run.ownRoot, ...options });
+    run.logLines.push(`== ${stage || args.join(' ')} (exit ${result.code})`, result.output.trimEnd());
+    return result;
+}
 /** A step's program; an UpdateFailure of `code` when it did not end well. */
 async function step(run, stage, code, args, env) {
-    run.state.status.stage = stage;
-    const result = await (run.deps.runNode || runNode)(args, { cwd: run.ownRoot, env });
-    run.logLines.push(`== ${stage} (exit ${result.code})`, result.output.trimEnd());
+    const result = await ran(run, stage, args, { env });
     if (result.code !== 0) throw new UpdateFailure(code, errorOf(result.output));
+}
+/** T266: this installation's launcher.js run on a node program (NODE_EXE: the services start on it too; no browser opened). */
+function launcherOn(run, stage, node, args) {
+    return ran(run, stage, [path.join(run.ownRoot, 'launcher', 'launcher.js'), ...args], { command: node, env: { NODE_EXE: node, YAORI_NO_BROWSER: '1' } });
+}
+/** T266: the Node.js of node-runtime.txt downloaded, checked and unpacked into servers/local/node/v<version>/ (its node program). */
+async function putNodeInside(run, state) {
+    const { status, progress } = run.state;
+    if (!state.download) throw new UpdateFailure('nodeSystem', `node-runtime.txt has no Node.js for this PC (${nodeRuntime.systemOf()}).`);
+    const place = nodeRuntime.insideDir(run.ownRoot), work = path.join(place, `.download-v${state.version}`), archive = path.join(work, state.download.file);
+    fs.rmSync(work, { recursive: true, force: true });
+    fs.mkdirSync(work, { recursive: true });
+    status.stage = 'downloading';
+    try {
+        await (run.deps.download || downloadHelpers(run).downloadFile)(state.download.url, archive, { sha256: state.download.sha256, onProgress: (received, total) => { progress.bytes = received; if (total) progress.totalBytes = total; } });
+    } catch (error) { fs.rmSync(work, { recursive: true, force: true }); throw new UpdateFailure('nodeDownload', error instanceof Error ? error.message : String(error)); }
+    status.stage = 'unpacking';
+    // Windows: its own tar.exe (bsdtar, which unpacks the ZIP), as node-install.cmd, not another tar on the PATH
+    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+    const unpacked = await (run.deps.runNode || runNode)(['-xf', archive, '-C', work], { command: tar });
+    const node = nodeRuntime.nodeOf(run.ownRoot, state.version);
+    const from = path.join(work, state.download.folder);
+    if (unpacked.code !== 0 || !fs.existsSync(path.join(from, path.relative(path.join(place, `v${state.version}`), node)))) {
+        fs.rmSync(work, { recursive: true, force: true });
+        throw new UpdateFailure('nodeUnpack', unpacked.code !== 0 ? errorOf(unpacked.output) : `${state.download.file} has no ${state.download.folder}.`);
+    }
+    fs.rmSync(path.join(place, `v${state.version}`), { recursive: true, force: true });
+    fs.renameSync(from, path.join(place, `v${state.version}`));
+    fs.rmSync(work, { recursive: true, force: true });
+    return node;
+}
+/** A58-01: whether a node program answers the version expected (`--version`): a folder whose node is another is not used. */
+async function runsAs(run, node, version) {
+    if (!fs.existsSync(node)) return false;
+    const answer = await (run.deps.runNode || runNode)(['--version'], { command: node });
+    run.logLines.push(`== ${node} --version (exit ${answer.code}): ${answer.output.trim()}`);
+    return answer.code === 0 && answer.output.trim() === `v${version}`;
+}
+/** A58-01: Yaori started again on the Node.js it ran on before (the new one's folder removed, the old ones kept); whether it started. */
+async function startedBack(run, state) {
+    await launcherOn(run, null, run.nodeFrom, ['--shutdown']);
+    try { fs.rmSync(path.join(nodeRuntime.insideDir(run.ownRoot), `v${state.version}`), { recursive: true, force: true }); } catch (error) { run.logLines.push(`== v${state.version} not removed: ${error.message}`); }
+    return (await launcherOn(run, null, run.nodeFrom, [])).code === 0;
+}
+/**
+ * T266: --node: the Node.js of node-runtime.txt inside the folder (put there unless a node answering that version is), the
+ * installation started again on it. A58-01: the other versions inside are removed only once Yaori started on it and the chat
+ * answers; else Yaori starts again on the Node.js it ran on (nodeStart; nodeStartBack when that fails too).
+ */
+async function nodeUpdate(run) {
+    const { status } = run.state;
+    const state = run.nodeState;
+    let node = nodeRuntime.nodeOf(run.ownRoot, state.version);
+    if (!(await runsAs(run, node, state.version))) {
+        node = await putNodeInside(run, state);
+        if (!(await runsAs(run, node, state.version))) throw new UpdateFailure('nodeUnpack', `${node} does not answer v${state.version}.`);
+    }
+    status.stopped = true;
+    await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
+    const started = await launcherOn(run, 'starting', node, []);
+    status.stage = 'waiting-app';
+    status.appUrl = chatUrl(run.target);
+    status.appReady = started.code === 0 && await answers(status.appUrl, run.deps);
+    if (!status.appReady) {
+        const detail = started.code !== 0 ? errorOf(started.output) : `the chat did not answer on Node.js v${state.version}`;
+        throw new UpdateFailure((await startedBack(run, state)) ? 'nodeStart' : 'nodeStartBack', detail);
+    }
+    for (const other of fs.readdirSync(nodeRuntime.insideDir(run.ownRoot))) {
+        if (/^v\d/u.test(other) && other !== `v${state.version}`) { try { fs.rmSync(path.join(nodeRuntime.insideDir(run.ownRoot), other), { recursive: true, force: true }); } catch { /* still in use (Windows: the node.exe this update runs on): start-all removes it once Yaori started on this version (node.cmd tidy, node.sh remove_other_nodes) */ } }
+    }
 }
 /** The update itself: the release found, checked, this folder stopped (--target), the installation updated and started. */
 async function update(run) {
     const { status } = run.state;
+    if (run.node) return nodeUpdate(run);
     const releaseRoot = await releaseFor(run, run.deps);
     if (!releaseRoot) { status.upToDate = true; return; }
     const deployJs = path.join(releaseRoot, 'deploy', 'deploy.js');
@@ -236,18 +317,20 @@ function pageFiles(root) {
     return files;
 }
 /** --download, --target <folder>, --back <url>; without arguments, from YAORI_UPDATE_DOWNLOAD=1, YAORI_UPDATE_TARGET, YAORI_UPDATE_BACK. */
+/** The arguments followed by a value, and the option each sets (T266: --node <the version running>). */
+const VALUED_ARGS = { '--node': 'node', '--target': 'target', '--back': 'back' };
 function parseUpdateArgs(argv, env = process.env) {
-    if (!argv.length) return checkedArgs({ download: env.YAORI_UPDATE_DOWNLOAD === '1', target: env.YAORI_UPDATE_TARGET || null, back: env.YAORI_UPDATE_BACK || null });
-    const options = { download: false, target: null, back: null };
+    if (!argv.length) return checkedArgs({ download: env.YAORI_UPDATE_DOWNLOAD === '1', node: env.YAORI_UPDATE_NODE || null, target: env.YAORI_UPDATE_TARGET || null, back: env.YAORI_UPDATE_BACK || null });
+    const options = { download: false, node: null, target: null, back: null };
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--download') options.download = true;
-        else if (argv[i] === '--target') options.target = argv[++i] ?? null;
-        else if (argv[i] === '--back') options.back = argv[++i] ?? null;
+        else if (VALUED_ARGS[argv[i]]) options[VALUED_ARGS[argv[i]]] = argv[++i] ?? null;
     }
     return checkedArgs(options);
 }
 function checkedArgs(options) {
-    if (options.download === Boolean(options.target)) throw new Error('Give either --download or --target <folder>.');
+    if ([options.download, Boolean(options.node), Boolean(options.target)].filter(Boolean).length !== 1) throw new Error('Give one of --download, --node <version> or --target <folder>.');
+    if (options.node && !/^\d+\.\d+\.\d+$/u.test(options.node)) throw new Error(`--node takes the version of the Node.js running (not ${options.node}).`);
     return options;
 }
 /** What the screen shows (public/update/page.js): not its own address. */
@@ -256,13 +339,22 @@ function updateRun(options) {
     const baseDir = options.baseDir || __dirname;
     const ownRoot = path.resolve(baseDir, '..');
     const args = parseUpdateArgs(options.argv ?? process.argv.slice(2));
-    const target = args.download ? ownRoot : path.resolve(args.target);
+    const own = args.download || args.node; // T266: --node is this installation's own Node.js
+    const target = own ? ownRoot : path.resolve(args.target);
     const progress = { bytes: 0, totalBytes: 0 };
-    const status = { state: 'running', stage: 'starting-page', mode: args.download ? 'download' : 'target', fromVersion: args.download ? launcher.VERSION : null, toVersion: args.download ? null : launcher.VERSION, target, startedAt: new Date().toISOString(), backUrl: args.back };
+    const nodeState = args.node ? nodeRuntime.nodeState(ownRoot) : null; // T266: node-runtime.txt read once for the whole update
+    const status = { state: 'running', stage: 'starting-page', ...modeOf(args, nodeState), target, startedAt: new Date().toISOString(), backUrl: args.back };
     const look = pageLook(target);
     const state = { status, progress, look, seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress }, look }) };
     const logLines = [`[${status.startedAt}] Yaori Launcher v${launcher.VERSION} update (${status.mode}) of ${target}`];
-    return { baseDir, ownRoot, target, download: args.download, deps: options.deps || {}, state, logLines };
+    // A58-01: the Node.js Yaori ran on before (Akane Chat's, YAORI_UPDATE_NODE_FROM), to start on again when the new one fails
+    const nodeFrom = process.env.YAORI_UPDATE_NODE_FROM || process.execPath;
+    return { baseDir, ownRoot, target, download: args.download, node: args.node, nodeState, nodeFrom, deps: options.deps || {}, state, logLines };
+}
+/** The screen's mode and versions: the latest release (from this one), this folder's release into another, or (T266) the Node.js. */
+function modeOf(args, nodeState) {
+    if (args.node) return { mode: 'node', fromVersion: args.node, toVersion: nodeState.version };
+    return args.download ? { mode: 'download', fromVersion: launcher.VERSION, toVersion: null } : { mode: 'target', fromVersion: null, toVersion: launcher.VERSION };
 }
 function finish(run, error) {
     const { status } = run.state;

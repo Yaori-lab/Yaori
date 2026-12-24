@@ -510,6 +510,17 @@ export function newChatId(taken: (id: string) => boolean, now = new Date()): str
         if (!WINDOWS_RESERVED_ID.test(id) && !taken(id.toLowerCase())) return id;
     }
 }
+/** The invitees of a chat a Character creates (T54: out of createGroupByCharacter): given, unique, not the creator, known and acquainted. */
+function groupInvitees(input: { creatorId: string; inviteeIds: unknown; isCharacter: (id: string) => boolean }): string[] {
+    if (!Array.isArray(input.inviteeIds) || input.inviteeIds.length === 0) throw new ChatCreateError("no_invitees", "Nobody is invited.");
+    const inviteeIds = input.inviteeIds.map(String);
+    if (new Set(inviteeIds).size !== inviteeIds.length || inviteeIds.includes(input.creatorId)) throw new ChatCreateError("invalid_invitee", "Invitees must be unique and must not include the creator.");
+    const unknown = inviteeIds.filter((id) => !usersFile.users.some((user) => user.id === id) && !input.isCharacter(id));
+    if (unknown.length) throw new ChatCreateError("invalid_invitee", `Unknown invitee: ${unknown.join(", ")}.`);
+    const strangers = inviteeIds.filter((id) => !haveSharedChat(input.creatorId, id));
+    if (strangers.length) throw new ChatCreateError("not_acquainted", `Never in a chat together: ${strangers.join(", ")}.`);
+    return inviteeIds;
+}
 /**
  * A Character creates a chat (chat.create.request): a new group whose creator and first member is the Character, with an
  * invitation (and its message) to everyone it names. Every invitee must exist and must have shared a chat with it.
@@ -523,13 +534,7 @@ export function createGroupByCharacter(input: { requestId: unknown; creatorId: s
     if (!title || title.length > 120 || /[\u0000-\u001f\u007f]/u.test(title)) throw new ChatCreateError("invalid_title", "The chat title is invalid (1-120 characters).");
     let message: string | undefined;
     try { message = invitationMessage(input.message); } catch (error) { throw new ChatCreateError("invalid_request", (error as Error).message); }
-    if (!Array.isArray(input.inviteeIds) || input.inviteeIds.length === 0) throw new ChatCreateError("no_invitees", "Nobody is invited.");
-    const inviteeIds = input.inviteeIds.map(String);
-    if (new Set(inviteeIds).size !== inviteeIds.length || inviteeIds.includes(input.creatorId)) throw new ChatCreateError("invalid_invitee", "Invitees must be unique and must not include the creator.");
-    const unknown = inviteeIds.filter((id) => !usersFile.users.some((user) => user.id === id) && !input.isCharacter(id));
-    if (unknown.length) throw new ChatCreateError("invalid_invitee", `Unknown invitee: ${unknown.join(", ")}.`);
-    const strangers = inviteeIds.filter((id) => !haveSharedChat(input.creatorId, id));
-    if (strangers.length) throw new ChatCreateError("not_acquainted", `Never in a chat together: ${strangers.join(", ")}.`);
+    const inviteeIds = groupInvitees(input);
     const taken = takenIds();
     const now = new Date().toISOString();
     const group: GroupConfig = { id: newChatId((id) => taken.has(id)), title, members: [input.creatorId], userIds: [], creatorId: input.creatorId, creationRequestId: input.requestId,

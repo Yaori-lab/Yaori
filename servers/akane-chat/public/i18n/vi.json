@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} chưa được giao cho {characters}",
     "modelHadAlready": "{characters} đã có {label} nên không thay đổi.",
     "modelGone": "{characters} đã bị xóa nên {label} không được giao.",
-    "handAgain": "Giao lại"
+    "handAgain": "Giao lại",
+    "nodeInside": "Yaori đang chạy bằng Node.js v{running} trong thư mục Yaori.",
+    "nodePc": "Yaori đang chạy bằng Node.js v{running} của máy này.",
+    "nodeNewer": "Có thể cập nhật lên v{version}, bản Yaori đã được thử.",
+    "nodeNewerPc": "Có thể đặt v{version}, bản Yaori đã được thử, vào thư mục Yaori và chạy Yaori bằng nó (Node.js của máy này không bị thay đổi).",
+    "nodeNoDownload": "Không có Node.js để tải cho máy này.",
+    "nodeUpdate": "Cập nhật Node.js",
+    "nodeSwitch": "Đặt vào thư mục Yaori và chuyển sang",
+    "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn nút nghĩa là bạn đồng ý với giấy phép của Node.js:"
   },
   "shutdown": {
     "title": "Thoát",

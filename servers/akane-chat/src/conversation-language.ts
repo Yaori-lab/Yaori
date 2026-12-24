@@ -258,6 +258,20 @@ function applyAutoDetection(record: StoredChatLanguage, detected: ConversationLa
     return true;
 }
 
+/** The users' words of these chat.jsonl lines, in order (T54: out of recentUserTexts, which reads the tail of the file). */
+function userTextsOf(lines: string[]): string[] {
+    const values: string[] = [];
+    for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+            const item = JSON.parse(line) as { speakerId?: unknown; userId?: unknown; content?: unknown };
+            if (typeof item.userId !== "string") continue; // v0.8.15.19 (B1): a USER message has a userId
+            if (typeof item.content === "string" && item.content.trim()) values.push(item.content);
+        } catch { /* Ignore incomplete/corrupt tail lines here; storage diagnostics handle the authoritative file. */ }
+    }
+    return values;
+}
+
 function recentUserTexts(chatId: ChatId): string[] {
     let fd: number | undefined;
     try {
@@ -270,16 +284,7 @@ function recentUserTexts(chatId: ChatId): string[] {
         readSync(fd, buffer, 0, length, start);
         const lines = buffer.toString("utf8").split("\n");
         if (start > 0) lines.shift();
-        const values: string[] = [];
-        for (const line of lines) {
-            if (!line.trim()) continue;
-            try {
-                const item = JSON.parse(line) as { speakerId?: unknown; userId?: unknown; content?: unknown };
-                if (typeof item.userId !== "string") continue; // v0.8.15.19 (B1): a USER message has a userId
-                if (typeof item.content === "string" && item.content.trim()) values.push(item.content);
-            } catch { /* Ignore incomplete/corrupt tail lines here; storage diagnostics handle the authoritative file. */ }
-        }
-        return values.slice(-8);
+        return userTextsOf(lines).slice(-8);
     } catch (error) {
         if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return [];
         console.warn(`[ConversationLanguage] history bootstrap failed for ${chatId}: ${error instanceof Error ? error.message : String(error)}`);

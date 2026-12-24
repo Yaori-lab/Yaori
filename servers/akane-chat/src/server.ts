@@ -42,7 +42,7 @@ import { FileDialogError, pickFile } from "./file-dialog.ts"; // v0.8.18.7: [Bro
 import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.112: [Settings] of the backup folder (D4C's, the same file)
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
-import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, nodeRuntimeState, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { ModelCatalogError, createModelCatalogCheck, waitingHere } from "./model-catalog.ts"; // T191; A541-01: waitingHere
 import { scheduleChangeAllowed, scheduleOperation } from "./schedule-request.ts"; // T191 (R24/T54: scheduleRequest by its parts)
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
@@ -1058,8 +1058,9 @@ async function pickedUpdateFolder(req: IncomingMessage): Promise<Record<string, 
     return chosen ? { folder: chosen } : { cancelled: true };
 }
 async function startedUpdate(req: IncomingMessage): Promise<Record<string, unknown>> {
-    const body = await readJsonBody(req) as { target?: unknown; back?: unknown };
+    const body = await readJsonBody(req) as { target?: unknown; node?: unknown; back?: unknown };
     const back = typeof body.back === "string" && /^https?:\/\//u.test(body.back) ? body.back : `http://127.0.0.1:${PORT}/`;
+    if (body.node === true) return { url: await startUpdate(INSTALL_ROOT, { node: true, back }) }; // T266: [Update Node.js]
     if (body.target === undefined) return { url: await startUpdate(INSTALL_ROOT, { back }) };
     const problem = updateTargetProblem(INSTALL_ROOT, body.target);
     if (problem) throw problem;
@@ -1071,6 +1072,7 @@ const UPDATE_ANSWERS: ReadonlyArray<{ method: string; path: string; answer: (req
     { method: "GET", path: "/api/admin/update/candidates", answer: async () => ({ candidates: updateCandidates(INSTALL_ROOT) }) },
     { method: "POST", path: "/api/admin/update/folder", answer: pickedUpdateFolder },
     { method: "POST", path: "/api/admin/update/run", answer: startedUpdate },
+    { method: "GET", path: "/api/admin/update/node", answer: async () => ({ node: nodeRuntimeState(INSTALL_ROOT) }) }, // T266
     { method: "GET", path: "/api/admin/model-catalog", answer: async () => modelCatalog.state() }, // T191
     { method: "POST", path: "/api/admin/model-catalog/check", answer: async () => modelCatalog.check() },
     { method: "POST", path: "/api/admin/model-catalog/add", answer: addedCatalogModel },
@@ -1081,7 +1083,7 @@ async function answerUpdate(req: IncomingMessage, res: ServerResponse, answer: (
     try { json(res, 200, await answer(req)); }
     catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError || error instanceof ModelCatalogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code } : {}) }); }
 }
-/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run (T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
+/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run (T266: GET /api/admin/update/node; T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
 async function requestsForUpdate(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     const answer = UPDATE_ANSWERS.find((route) => route.method === req.method && route.path === pathname)?.answer;
     if (answer) { await answerUpdate(req, res, answer); return true; }

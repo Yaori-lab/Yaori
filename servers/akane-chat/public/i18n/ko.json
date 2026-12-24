@@ -144,7 +144,15 @@
     "modelUnhanded": "{label}은(는) 아직 다음 캐릭터에게 전달되지 않았습니다: {characters}",
     "modelHadAlready": "{characters}에게는 이미 {label}이(가) 있어 바꾸지 않았습니다.",
     "modelGone": "{characters}은(는) 삭제되어 {label}을(를) 전달하지 않았습니다.",
-    "handAgain": "다시 전달"
+    "handAgain": "다시 전달",
+    "nodeInside": "Yaori 폴더의 Node.js v{running}로 동작하고 있습니다.",
+    "nodePc": "이 PC의 Node.js v{running}로 동작하고 있습니다.",
+    "nodeNewer": "Yaori를 시험한 v{version}로 업데이트할 수 있습니다.",
+    "nodeNewerPc": "Yaori를 시험한 v{version}를 Yaori 폴더에 넣고 그것으로 동작시킬 수 있습니다(이 PC의 Node.js는 바꾸지 않습니다).",
+    "nodeNoDownload": "이 PC용으로 내려받을 Node.js가 없습니다.",
+    "nodeUpdate": "Node.js 업데이트",
+    "nodeSwitch": "Yaori 폴더에 넣고 전환",
+    "nodeLicense": "nodejs.org의 공식 파일을 내려받아 SHA-256으로 확인해 넣습니다. 버튼을 누르면 Node.js 라이선스에 동의한 것이 됩니다:"
   },
   "shutdown": {
     "title": "종료",

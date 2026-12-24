@@ -34,5 +34,17 @@
         "update": "更新失败。已恢复到原来的版本，并保持停止状态。请查看日志后，在一直使用的文件夹中用 start-all 启动。",
         "start": "更新已完成，但无法启动。请在一直使用的文件夹中用 start-all 启动。",
         "other": "发生意外错误。"
+    },
+    "node": {
+        "title": "更新 Node.js",
+        "fromTo": "Node.js v{from} → v{to}（Yaori 文件夹中）",
+        "done": "Yaori 现在使用 Node.js v{to} 运行。",
+        "errors": {
+            "nodeSystem": "node-runtime.txt 中没有适用于此电脑的 Node.js。未做任何更改。",
+            "nodeDownload": "无法下载 Node.js，或文件与记录的不一致（SHA-256）。请检查网络后重试。未做任何更改。",
+            "nodeUnpack": "无法解压下载的 Node.js。未做任何更改。",
+            "nodeStart": "无法用新的 Node.js 启动 Yaori，因此已用之前的 Node.js 重新启动。新放入的 Node.js 已删除，之前的 Node.js 保留。",
+            "nodeStartBack": "用新的 Node.js 和之前的 Node.js 都无法启动 Yaori。之前的 Node.js 已保留，请用 start-all 启动。"
+        }
     }
 }

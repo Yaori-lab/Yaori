@@ -427,6 +427,86 @@ export function gestaltPerPerson(root, releaseRoot) {
 }
 
 /**
+ * 0.9.58.1 (the GPT audit of 0.9.56.2, A562-01; R11, R10): from this version Heaven's Door makes a fork's saved Active Context (the
+ * row of its interests now, active_context_latest, and every set put away, interest_view_sets) its own when it makes the fork, and a
+ * Character takes up only rows of its own (before, a fork took up those of the one it was forked from when it first loaded them, and
+ * Heaven's Door copied them as they were). A fork made by an earlier version that never loaded its interests (it never started, or
+ * its interests are off) still holds rows of the one it was forked from, or, forked again before, of a Character further up its line
+ * (O → P → C, none of them ever loaded). Each installed fork (its card's lineage.forkedFrom) gets every such row as its own: whose
+ * it is (its ID and its research snapshot's owner) and nothing else (its identityKey, activation, clocks, items, identities and view
+ * stay), one transaction a database. Its line is the one it was forked from and, through the installed Characters' cards, the one
+ * that one was forked from, and so on. A row that cannot be read, or of a Character not of its line, stops the update naming the
+ * database and the row, and nothing is written. Planned while such a row is there, so a second run plans nothing.
+ * R13: a card is read by the release's stored-card.ts and a row by the release's active-context-owner.ts (keptActiveContexts, the
+ * entry of a kept row, and rowOwnedBy, the one rule of a row made someone's: the files the Character and Heaven's Door use), in a child
+ * Node.js, as gestaltPerPerson runs the release's partner-standings.ts.
+ */
+export const FORK_OWNERS_IN = '0.9.58.1';
+const VIEW_SETS_TABLE = 'interest_view_sets';
+const KEY_COLUMNS = Object.freeze({ [ACTIVE_CONTEXT_TABLE]: 'singleton', [VIEW_SETS_TABLE]: 'view_id' });
+/**
+ * Run in a child Node.js with the release's stored-card.ts and active-context-owner.ts (their URLs the arguments) and the installed
+ * Characters ([{ id, card, db }], db null without a memory database) as JSON on stdin: writes [[db, [[table, key, payload], ...]], ...]
+ * for each fork with rows of its line (each payload the row as the fork's); an error is written as one line on stderr.
+ */
+const FORK_ROWS = `try {
+const { storedCharacterCard } = await import(process.argv[1]);
+const { keptActiveContexts, rowOwnedBy, ACTIVE_CONTEXT_TABLE, VIEW_SETS } = await import(process.argv[2]);
+const { StoredDataError } = await import(new URL('./stored-file.ts', process.argv[2]).href);
+const { DatabaseSync } = await import('node:sqlite');
+let text = ''; for await (const chunk of process.stdin) text += chunk;
+const characters = JSON.parse(text);
+const cards = new Map(characters.map(({ id, card }) => [id, card])), parents = new Map();
+/** The one an installed Character was forked from (its card's lineage), read once; null when it is no fork or not installed. */
+const parentOf = (id) => {
+  if (!cards.has(id)) return null;
+  if (!parents.has(id)) { const from = storedCharacterCard(cards.get(id))?.yaoriConfig?.lineage?.forkedFrom; parents.set(id, typeof from === 'string' && from ? from : null); }
+  return parents.get(id);
+};
+const out = [];
+for (const { id, db: file } of characters) {
+  if (!file) continue;
+  const line = [];
+  for (let at = parentOf(id); at && at !== id && !line.includes(at); at = parentOf(at)) line.push(at);
+  if (!line.length) continue;
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout=5000;');
+    const { latest, sets } = keptActiveContexts(db, file), rows = [];
+    for (const [table, kept] of [[ACTIVE_CONTEXT_TABLE, latest], [VIEW_SETS, sets]]) for (const { key, row } of kept) {
+      if (row.characterId === id) continue;
+      if (!line.includes(row.characterId)) throw new StoredDataError(file + ' (' + table + ' ' + String(key) + ')', 'it is not ' + id + "'s nor of the line it was forked from (" + line.join(', ') + ") but " + row.characterId + "'s");
+      rows.push([table, key, JSON.stringify(rowOwnedBy(row, id))]);
+    }
+    if (rows.length) out.push([file, rows]);
+  } finally { db.close(); }
+}
+process.stdout.write(JSON.stringify(out));
+} catch (error) { process.stderr.write('\\n' + String(error?.message ?? error).replace(/\\s+/gu, ' ')); process.exit(1); }`;
+/** Every installed Character: { id, card, db } (its card data/characters/<id>.png; db its memory database, or null). */
+function installedCharacters(root) {
+  return characterProgramDirs(root).flatMap((dir) => {
+    const localFile = path.join(dir, 'character-local.json');
+    if (!isFile(localFile)) return []; // IC-Source: no Character
+    const id = readJsonSoft(localFile)?.characterId;
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/u.test(id)) throw new Error(`The Character's ID cannot be read: ${localFile}`);
+    const db = path.join(dir, 'data', 'memory', `${id}.sqlite`);
+    return [{ id, card: path.join(dir, 'data', 'characters', `${id}.png`), db: isFile(db) ? db : null }];
+  });
+}
+export function forkOwners(root, releaseRoot) {
+  const characters = installedCharacters(root);
+  if (!characters.some((character) => character.db)) return [];
+  const src = path.join(characterSourceDir(releaseRoot), 'src');
+  const rules = ['stored-card.ts', 'active-context-owner.ts'].map((name) => path.join(src, name));
+  for (const rule of rules) if (!existsSync(rule)) throw new Error(`The release has no ${rule} (how a card and a saved Active Context are read); nothing was changed`);
+  const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', FORK_ROWS, ...rules.map((rule) => pathToFileURL(rule).href)],
+    { input: JSON.stringify(characters), encoding: 'utf8', windowsHide: true, maxBuffer: Infinity });
+  if (run.status !== 0) throw new Error(`${(run.error?.message ?? run.stderr).trim().split('\n').pop()} (the saved interests of the forks were not made theirs; nothing was changed)`);
+  return JSON.parse(run.stdout).map(([file, rows]) => ({ text: `make the ${rows.length} saved Active Context row(s) of the line it was forked from the fork's own in ${file} (A562-01)`, forkOwners: [file, rows] }));
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
  * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
@@ -437,6 +517,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: TOPIC_NAMES_IN, plan: keptTopicNames }),
   Object.freeze({ version: PORTS_MOVED_IN, plan: productPorts }),
   Object.freeze({ version: GESTALT_PER_PERSON_IN, plan: gestaltPerPerson }),
+  Object.freeze({ version: FORK_OWNERS_IN, plan: forkOwners }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -553,6 +634,23 @@ const STEP_ACTIONS = Object.freeze({
       try {
         const key = db.prepare('UPDATE gestalt_views SET signature=?, data_json=? WHERE id=?');
         for (const [id, signature, data] of keys) key.run(signature, data, id);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+    } finally { db.close(); }
+  },
+  // 0.9.58.1 (A562-01): the saved Active Context rows of a fork's line as its own (forkOwners), in one transaction, kept first as above
+  forkOwners: ([file, rows], backup) => {
+    if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);
+    const db = sqliteDatabase(file);
+    try {
+      db.exec('PRAGMA busy_timeout=5000;');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        for (const [table, key, payload] of rows) {
+          const column = KEY_COLUMNS[table];
+          if (!column) throw new Error(`Unknown table of a saved Active Context: ${table} (${file})`);
+          db.prepare(`UPDATE ${table} SET payload=? WHERE ${column}=?`).run(payload, key);
+        }
         db.exec('COMMIT');
       } catch (error) { db.exec('ROLLBACK'); throw error; }
     } finally { db.close(); }

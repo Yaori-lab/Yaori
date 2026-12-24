@@ -144,7 +144,15 @@
     "modelUnhanded": "{label} wurde noch nicht an {characters} übergeben",
     "modelHadAlready": "{characters} hatte {label} bereits; es blieb unverändert.",
     "modelGone": "{characters} wurde gelöscht; {label} wurde nicht übergeben.",
-    "handAgain": "Erneut übergeben"
+    "handAgain": "Erneut übergeben",
+    "nodeInside": "Yaori läuft mit Node.js v{running} im Yaori-Ordner.",
+    "nodePc": "Yaori läuft mit Node.js v{running} dieses PCs.",
+    "nodeNewer": "Es kann auf v{version} aktualisiert werden, die Version, mit der Yaori getestet wurde.",
+    "nodeNewerPc": "v{version}, die Version, mit der Yaori getestet wurde, kann in den Yaori-Ordner gelegt und Yaori damit ausgeführt werden (das Node.js dieses PCs bleibt unverändert).",
+    "nodeNoDownload": "Für diesen PC gibt es kein Node.js zum Herunterladen.",
+    "nodeUpdate": "Node.js aktualisieren",
+    "nodeSwitch": "In den Yaori-Ordner legen und wechseln",
+    "nodeLicense": "Die offizielle Datei von nodejs.org wird heruntergeladen und geprüft (SHA-256). Mit dem Klick stimmen Sie der Node.js-Lizenz zu:"
   },
   "shutdown": {
     "title": "Beenden",

@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
-import { storedColumn, storedValueColumn } from "./stored-column.ts";
+import { storedColumn } from "./stored-column.ts";
 import { resolveCognitionProfile, resolveResearchThreshold, type CognitionSource } from "./cognition.ts";
 import { persistenceFromTrace, validTrace, type ActiveContextActivationStoreLike, type ActiveContextActivationTrace } from "./active-context-state.ts";
 import { interestProfileContext, interestProfileHash, validStoredResearchInterest, withResearchInterestContext } from "./research-interest-state.ts";
@@ -14,9 +14,10 @@ import type { ActiveContextResult } from "./long-term-memory-recall.ts";
 import { hasTable, storedNamingsIn, TOPIC_TABLE, topicName, type TopicNaming } from "./interest-topic-names.ts";
 import { MAX_STORED_QUERY_VECTORS, validStoredQueryVector, type StoredQueryVector } from "./query-embedding-cache.ts";
 import { ACQUIRED_IDENTITY_CONTEXT_LIMIT, type IdentityView } from "./acquired-identity.ts";
+import { ACTIVE_CONTEXT_TABLE as TABLE, VIEW_SETS, ownRow } from "./active-context-owner.ts";
 
 export type PersistentAttentionCharacter = {
-    id: string; config: CognitionSource & { lineage?: { forkedFrom: string } | null };
+    id: string; config: CognitionSource;
     semanticInterpretationContext?: string; interestProfileContext?: string;
 };
 export type StoredActiveContext = {
@@ -41,15 +42,13 @@ export type StoredActiveContext = {
      */
     newView?: true;
 };
-const TABLE = "active_context_latest";
 /**
  * 0.9.56 (T47, the gestalt switch): the sets of interests the Character put away, one for each view it left (the row of its
  * Active Context as it was, with `view` that view and `savedAt` the time it was put away), in the same database. A row is
  * written when the Character leaves that view (again: replaced) and deleted when it comes back to it (its set is its Active
- * Context again), with the Active Context, in the same transaction. Its name is written here once
- * (exported for the edit of the memories that clears it: long-term-memory-per-character-db.ts).
+ * Context again), with the Active Context, in the same transaction. Its name (VIEW_SETS) and whose a row is are in
+ * active-context-owner.ts (the same file in Heaven's Door: a fork makes the rows its own when it is made).
  */
-export const VIEW_SETS = "interest_view_sets";
 const VIEW_SETS_SQL = `CREATE TABLE IF NOT EXISTS ${VIEW_SETS} (view_id TEXT PRIMARY KEY, payload TEXT NOT NULL);`;
 /**
  * T47: the topic names the Character gave its interests, in the same database: one row each time an interest is given a name
@@ -221,19 +220,6 @@ function storedSetIn(db: DatabaseSync, characterId: string, view: string): Store
 }
 
 /**
- * The 0.9.56 audit's A56-02: every set put away in the Character's database, by its view (each row read as storedSetIn reads it:
- * one that cannot be read is the error of stored data that says the table and the view).
- */
-function storedSetsIn(db: DatabaseSync, characterId: string, file: string): Array<[string, StoredActiveContext]> {
-    if (!hasTable(db, VIEW_SETS)) return [];
-    const rows = db.prepare(`SELECT view_id FROM ${VIEW_SETS} ORDER BY view_id`).all() as Array<{ view_id?: unknown }>;
-    return rows.map((row) => {
-        const view = storedValueColumn<string>(row.view_id, "string", file, `${VIEW_SETS}.view_id of ${characterId}`);
-        return [view, storedSetIn(db, characterId, view)!];
-    });
-}
-
-/**
  * 0.9.56 (T47): what a record saved again keeps of the one before: its view, the identities it had in front in it, and whether the
  * view is new (its interests there not made yet: only madeInView ends it, not a save of the same interests again).
  */
@@ -274,18 +260,6 @@ function writeSets(db: DatabaseSync, sets: ReadonlyMap<string, StoredActiveConte
     }
 }
 
-/**
- * A kept Active Context (or a set put away) as the Character's own: whose it is (its ID, the identity it is of, its research
- * snapshot's owner); nothing else changes (its activation, clocks, items, identities and view stay).
- */
-function ownedBy(parsed: StoredActiveContext, character: PersistentAttentionCharacter): StoredActiveContext {
-    const owned = structuredClone(parsed);
-    owned.characterId = character.id;
-    owned.identityKey = interestProfileHash(interestProfileContext(character));
-    owned.result.researchSnapshot!.characterId = character.id;
-    return owned;
-}
-
 export class SqliteActiveContextStore implements ActiveContextActivationStoreLike {
     private readonly rootDir?: string;
     private readonly cache = new Map<string, StoredActiveContext>();
@@ -311,13 +285,11 @@ export class SqliteActiveContextStore implements ActiveContextActivationStoreLik
         // Repeated card reload never replaces the current in-memory state with older disk state.
         const cached = this.cache.get(character.id);
         if (cached) return structuredClone(cached);
-        const forkedFrom = character.config.lineage?.forkedFrom;
-        const { state, namings, inherited } = this.readStored(character.id, (db) => ({ state: storedStateIn(db, character.id), namings: storedNamingsIn(db, character.id),
-            inherited: forkedFrom ? storedSetsIn(db, character.id, semanticKnowledgeDbPath(character.id, this.rootDir)).filter(([, set]) => set.characterId === forkedFrom) : [] }), { state: null, namings: [], inherited: [] });
+        const { state, namings } = this.readStored(character.id, (db) => ({ state: storedStateIn(db, character.id), namings: storedNamingsIn(db, character.id) }), { state: null, namings: [] });
         if (!this.topics.has(character.id)) this.topics.set(character.id, topicsByKey(namings));
         if (!state) return null;
         // 0.9.9.1.3 (T220, R11): reading at the start writes nothing
-        return this.adopt(state, character, now, inherited);
+        return this.restored(state, character, now);
     }
 
     /** What `read` reads from the Character's database (opened to be read only); `none` when there is no database. */
@@ -361,46 +333,32 @@ export class SqliteActiveContextStore implements ActiveContextActivationStoreLik
     }
 
     /**
-     * A kept Active Context (or, 0.9.56, a set put away) as the Character it is of (or the one forked from it) takes it up; none
-     * when its profile or identity is no longer the Character's.
+     * A kept Active Context (or, 0.9.56, a set put away) as the Character takes it up; none when its profile or identity is no longer
+     * the Character's. The 0.9.56.2 audit's A562-01: only a row of its own is taken up; one of any other Character (also of the one it
+     * was forked from) is an owner mismatch (active-context-owner.ts): a fork's rows are its own since it was made (Heaven's Door's
+     * fork makes them so: forkActiveContexts), and nothing is made its own when it is read.
      */
     private takenUp(parsed: StoredActiveContext, character: PersistentAttentionCharacter, now: Date): StoredActiveContext | null {
-        const inherited = parsed.characterId !== character.id;
-        if (inherited && character.config.lineage?.forkedFrom !== parsed.characterId) throw new Error("Persisted Active Context owner mismatch.");
+        ownRow(parsed.characterId, character.id);
         if (parsed.profileKey !== researchProfileKey(character.config)) return null;
-        if (!inherited && parsed.identityKey !== interestProfileHash(interestProfileContext(character))) return null;
-        const adopted = ownedBy(parsed, character);
-        adopted.result = preparePersistedAttention(character.id, adopted.result, character.config, now);
-        return adopted;
+        if (parsed.identityKey !== interestProfileHash(interestProfileContext(character))) return null;
+        const taken = structuredClone(parsed);
+        taken.result = preparePersistedAttention(character.id, taken.result, character.config, now);
+        return taken;
     }
 
-    /**
-     * A kept Active Context taken up by the Character it is of (or by the one forked from it); none when its profile or identity is no
-     * longer the Character's. The 0.9.56 audit's A56-02: the sets put away that are still those of the one it was forked from
-     * (`inherited`, read with it) become its own too, as they are (only whose they are), written with it: a fork of it finds them
-     * its parent's, and turns back to a view its parent never came back to. They are taken up only after the row now is (an owner
-     * mismatch of it stops the start before any of them waits to be written).
-     */
-    private adopt(parsed: StoredActiveContext, character: PersistentAttentionCharacter, now: Date, inherited: ReadonlyArray<[string, StoredActiveContext]>): StoredActiveContext | null {
-        const adopted = this.takenUp(parsed, character, now);
-        if (inherited.length) {
-            const sets = this.pendingSets.get(character.id) ?? new Map<string, StoredActiveContext | null>();
-            for (const [view, set] of inherited) if (!sets.has(view)) sets.set(view, ownedBy(set, character));
-            this.pendingSets.set(character.id, sets);
-        }
-        if (!adopted) { if (inherited.length) this.write(character.id); return null; }
-        const forked = parsed.characterId !== character.id;
+    /** The kept Active Context restored at the start (takenUp), kept in memory; none when it is no longer the Character's. */
+    private restored(parsed: StoredActiveContext, character: PersistentAttentionCharacter, now: Date): StoredActiveContext | null {
+        const taken = this.takenUp(parsed, character, now);
+        if (!taken) return null;
         // Restore does NOT refresh savedAt/lastActivatedAt or write merely because of a read.
-        this.cache.set(character.id, adopted);
-        // A forked row is adopted by the child once; subsequent forks must see the
-        // immediate owner's ID rather than an ancestral ID. No activation clock changes.
+        this.cache.set(character.id, taken);
         const reboundFloor = parsed.result.researchSnapshot!.items.some((item, index) =>
-            item.trace.retentionFloor !== adopted.result.researchSnapshot!.items[index]?.trace.retentionFloor);
+            item.trace.retentionFloor !== taken.result.researchSnapshot!.items[index]?.trace.retentionFloor);
         // A changed configured floor is an accepted state update, not a read-time
         // activation. Persist it so later settings/restarts cannot revive an old floor.
-        if (forked || reboundFloor) this.dirty.add(character.id);
-        if (forked || reboundFloor || inherited.length) this.write(character.id);
-        return structuredClone(adopted);
+        if (reboundFloor) { this.dirty.add(character.id); this.write(character.id); }
+        return structuredClone(taken);
     }
 
     saveSnapshot(character: PersistentAttentionCharacter, result: ActiveContextResult, chatId: string, now = new Date()): ActiveContextResult {

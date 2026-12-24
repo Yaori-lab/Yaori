@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
@@ -187,9 +188,13 @@ function refuseWhileRunning(installRoot: string, now: number): void {
     if (before?.state === "running" && now - Date.parse(before.startedAt) < RUNNING_FOR_AT_MOST_MS) throw new UpdateError(409, "An update is already running.", "running");
 }
 /** What the update does, for update.cmd / update.sh: that folder from this one, or the latest release downloaded into this one. */
-function updateEnv(how: { target?: string; back: string }): Record<string, string> {
+function updateEnv(how: UpdateHow): Record<string, string> {
+    // T266: the Node.js running (A58-01: and its program, to start Yaori on again when the new one fails)
+    if (how.node) return { YAORI_UPDATE_NODE: process.versions.node, YAORI_UPDATE_NODE_FROM: process.execPath, YAORI_UPDATE_BACK: how.back };
     return how.target ? { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back } : { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_BACK: how.back };
 }
+/** What the update does: the latest release (nothing given), this release into the folder `target`, or (T266) the Node.js. */
+type UpdateHow = { target?: string; node?: boolean; back: string };
 /** The address of the screen of the update started at `since`, once its record has one; an UpdateError when none comes in time. */
 async function screenOf(installRoot: string, since: number, deps: StartDeps): Promise<string> {
     const now = deps.now ?? Date.now;
@@ -204,11 +209,23 @@ async function screenOf(installRoot: string, since: number, deps: StartDeps): Pr
  * Starts the Launcher's update (`target`: that folder from this one; none: the latest release downloaded into this one) and
  * waits for its screen; its address. Refused while one runs.
  */
-export async function startUpdate(installRoot: string, how: { target?: string; back: string }, deps: StartDeps = {}): Promise<string> {
+export async function startUpdate(installRoot: string, how: UpdateHow, deps: StartDeps = {}): Promise<string> {
     const since = (deps.now ?? Date.now)();
     refuseWhileRunning(installRoot, since);
     const launcherDir = path.join(installRoot, "launcher");
     if (!existsSync(path.join(launcherDir, "update.js"))) throw new UpdateError(409, `The Launcher's update was not found: ${launcherDir}`);
     (deps.run ?? runLauncherUpdate)(launcherDir, updateEnv(how));
     return screenOf(installRoot, since, deps);
+}
+
+/** T266: the update window's Node.js (launcher/node-runtime.js): the one running and the one node-runtime.txt names. */
+export type NodeRuntimeState = { running: string; inside: boolean; version: string; installed: boolean; current: boolean; older: boolean; download: { url: string } | null; license: string };
+/** T266: the Node.js of the update window; null when this installation's Launcher has no node-runtime.js (nothing shown then). */
+export function nodeRuntimeState(installRoot: string): NodeRuntimeState | null {
+    const file = path.join(installRoot, "launcher", "node-runtime.js");
+    if (!existsSync(file)) return null;
+    const runtime = createRequire(import.meta.url)(file) as { nodeState: (root: string) => Omit<NodeRuntimeState, "older"> };
+    const { running, inside, version, installed, current, download, license } = runtime.nodeState(installRoot);
+    // older: the Node.js running is before the one named (compareVersions: 26.9 before 26.15), so the window offers it
+    return { running, inside, version, installed, current, older: compareVersions(running, version) < 0, download: download && { url: download.url }, license };
 }

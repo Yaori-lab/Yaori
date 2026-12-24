@@ -34,5 +34,17 @@
         "update": "更新に失敗しました。元の版に戻し、止めたままにしています。記録を確かめてから、今まで使っていたフォルダの start-all で起動してください。",
         "start": "更新は済みましたが、起動できませんでした。今まで使っていたフォルダの start-all で起動してください。",
         "other": "予期しないエラーです。"
+    },
+    "node": {
+        "title": "Node.js の更新",
+        "fromTo": "Node.js v{from} → v{to}（Yaori のフォルダの中）",
+        "done": "Node.js v{to} で動くようにしました。",
+        "errors": {
+            "nodeSystem": "この PC 用の Node.js が node-runtime.txt にありません。何も変えていません。",
+            "nodeDownload": "Node.js をダウンロードできないか、ファイルが書かれたもの（SHA-256）と違いました。ネットワークを確かめてやり直してください。何も変えていません。",
+            "nodeUnpack": "ダウンロードした Node.js を展開できませんでした。何も変えていません。",
+            "nodeStart": "新しい Node.js では Yaori を起動できなかったので、前の Node.js で起動し直しました。入れた Node.js は消し、前の Node.js は残しています。",
+            "nodeStartBack": "新しい Node.js でも、前の Node.js でも Yaori を起動できませんでした。前の Node.js は残しています。start-all で起動してください。"
+        }
     }
 }

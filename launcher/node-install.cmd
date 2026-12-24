@@ -2,9 +2,13 @@
 rem Yaori (Windows): puts Node.js inside the Yaori folder when start-all finds none it can run on (or the one inside is older
 rem than node-runtime.txt says). With the user's consent at the console, the official file of node-runtime.txt is downloaded
 rem from nodejs.org with Windows' own curl.exe, checked against the SHA-256 written there (certutil), and unpacked with
-rem Windows' own tar.exe into servers\local\node\v<version>\; the other versions there are removed then. Nothing is put there
+rem Windows' own tar.exe into servers\local\node\v<version>\; the other versions there are kept until Yaori started on it
+rem (start-all, A58-01). Nothing is put there
 rem on a refusal, without a console to answer, or when the file is not the one written there. Same as node-install.sh on
 rem Linux. Exit code 0: the Node.js is in place.
+rem T266: node-install.cmd pc|inside <the version in use>: a Node.js Yaori can run on is there already (this PC's, older than
+rem node-version.js recommends, or the one inside, older than node-runtime.txt); it is asked about first, and on a refusal or
+rem without a console start-all goes on with it.
 setlocal EnableExtensions
 cd /d "%~dp0"
 call node.cmd version
@@ -25,7 +29,18 @@ if not defined FILE (
 )
 set "URL=https://nodejs.org/dist/v%VERSION%/%FILE%"
 
-echo Yaori runs on Node.js. It can download Node.js %VERSION% into this Yaori folder: servers\local\node
+set "IN_USE=%~2"
+if /i "%~1"=="pc" (
+    set "MANUAL=Yaori goes on with Node.js %IN_USE%. Please update it from https://nodejs.org/, or answer y here next time."
+    echo The Node.js of this PC ^(%IN_USE%^) is older than Yaori recommends: older versions have known vulnerabilities.
+)
+if /i "%~1"=="inside" (
+    set "MANUAL=Yaori goes on with Node.js %IN_USE% inside this folder."
+    echo The Node.js inside this Yaori folder ^(%IN_USE%^) is older than this Yaori's ^(%VERSION%^).
+)
+rem with a Node.js to go on with, nothing is asked where no one can answer
+if defined IN_USE if defined YAORI_HIDDEN_CONSOLE exit /b 1
+echo Yaori runs on Node.js. It can download Node.js %VERSION% into this Yaori folder and run on it: servers\local\node
 echo     from: %URL%
 echo     license: https://github.com/nodejs/node/blob/v%VERSION%/LICENSE
 if defined YAORI_HIDDEN_CONSOLE (
@@ -66,7 +81,6 @@ if not exist "%WORK%\node-v%VERSION%-%SYSTEM%\node.exe" goto unpack_failed
 if exist "%PLACE%\v%VERSION%" rd /s /q "%PLACE%\v%VERSION%"
 move "%WORK%\node-v%VERSION%-%SYSTEM%" "%PLACE%\v%VERSION%" >nul || goto unpack_failed
 rd /s /q "%WORK%"
-for /d %%D in ("%PLACE%\v*") do if /i not "%%~nxD"=="v%VERSION%" rd /s /q "%%~fD" 2>nul
 echo Node.js %VERSION% is in servers\local\node\v%VERSION%.
 exit /b 0
 

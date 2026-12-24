@@ -26,7 +26,7 @@ import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts
 import { requiredColumn, storedAnyJson, storedStrings, storedTimeColumn } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { hasTable } from "./interest-topic-names.ts";
-import { VIEW_SETS } from "./active-context-persistence.ts";
+import { VIEW_SETS } from "./active-context-owner.ts";
 import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, StoredMessage } from "./types.ts";
 
