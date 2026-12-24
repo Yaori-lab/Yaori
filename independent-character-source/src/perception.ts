@@ -7,10 +7,13 @@
  * they were, after them. Nothing is deleted, lowered or rewritten: only the order of what is in front changes.
  * The perception (the topic in front and the situation it was named in) is the handle later work keeps things by (T131: the
  * weight of a reply chosen with a perception).
+ * 0.9.56 (T47, the third part): when its way of seeing the scene itself changes (one view clearly has the mix of its last reply:
+ * clearlyWonView), its whole set of interests is put away on the side of the view before and the set of the new view comes to the
+ * front (cognition-lanes.ts turnToPerceivedView, active-context-persistence.ts turnTo).
  */
 import { topicKey } from "./interest-topic-names.ts";
 import { DATA_BLOCK_TAG, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
-import type { SituationKind } from "./gestalt-db.ts";
+import type { SituationKind, ViewMix } from "./gestalt-db.ts";
 
 // 0.9.45: a topic name and its key are in interest-topic-names.ts (the same file in Heaven's Door, which shows them)
 export { TOPIC_NAME_CHARS, topicKey, topicName } from "./interest-topic-names.ts";
@@ -83,4 +86,13 @@ export function withTopicFirst(content: string | null, topic: string | null | un
     const blocks = found.map((match) => match[0]);
     const reordered = [blocks[at]!, ...blocks.filter((_, index) => index !== at)];
     return content.slice(0, start) + reordered.join("\n\n") + content.slice(end);
+}
+
+/**
+ * 0.9.56 (T47, the gestalt switch): the view that clearly has the Character's way of seeing in a mix (the views mixed into a
+ * reply, gestalt.ts mixOf): one with more than half of it, so that no other view, the one it was in included, has as much; null
+ * when no view has (a mix between views does not switch, and a view at the border does not go back and forth).
+ */
+export function clearlyWonView(mix: ViewMix | null): string | null {
+    return mix?.views.find((view) => view.share > 0.5)?.id ?? null;
 }

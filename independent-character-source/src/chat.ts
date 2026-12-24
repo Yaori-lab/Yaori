@@ -76,7 +76,7 @@ import { appendMessage, detectUserIdentityAmbiguity, recentConversationMessages,
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { attachmentPromptContext, historicalAttachmentPromptContext, historicalAttachmentsAskedFor, resolveHistoricalAttachments, type AttachmentRef, type HistoricalAttachmentChoice, type LoadedAttachment } from "./attachments.ts";
 import { logChatProcessEvent } from "./chat-process-log.ts";
-import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentityText, type IdentityFront } from "./acquired-identity.ts";
+import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentities, type IdentityFront, type IdentityView } from "./acquired-identity.ts";
 import { notePerception, perceptionOf, topicKey, topicNamesOf, withTopicFirst, type Perception } from "./perception.ts"; // T47
 import { getDetailedLogsEnabled } from "./config.ts";
 import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type MemoryRead, type NoticedWhileSpeaking } from "./cognition-lanes.ts"; // T132 (A512-01): MemoryRead
@@ -535,6 +535,8 @@ class ReplyRun {
     cognition!: ReturnType<typeof characterCognitionCapabilities>;
     sections: SpeechSections = emptySpeechSections();
     acquiredIdentityContext: string | null = null;
+    /** 0.9.56 (T47): the view its interests were of when the contextual identities were chosen, and the ids chosen (linked once the reply is used: markRecallUsed). */
+    identitiesOfView: IdentityView | null = null;
     cardInstructions: CardInstructions = { systemPrompt: null, postHistoryInstructions: null };
     messages: ModelMessage[] = [];
     ragAlways: ReturnType<typeof ragAlwaysBlock> | null = null;
@@ -1811,8 +1813,8 @@ function mixViews(run: ReplyRun): void {
 
 /**
  * T47 (Q23-A, the gestalt switch): the topic in front of the Character is the one it said now, else the one it said last in this
- * chat; the self-recognitions that belong to that topic come first among the contextual Acquired Identity (read once for the
- * reply). Its Active Context gives that topic's interests first (unifiedRecallForReply). What it said becomes its perception of
+ * chat; among the contextual Acquired Identity (read once for the reply), 0.9.56 those it had in front in the view its interests
+ * are of now come first (they turn with that view's interests), then those that belong to that topic. Its Active Context gives that topic's interests first (unifiedRecallForReply). What it said becomes its perception of
  * the chat when the reply uses it (markRecallUsed: a trial reply keeps none).
  */
 function frontPerception(run: ReplyRun): void {
@@ -1821,7 +1823,10 @@ function frontPerception(run: ReplyRun): void {
     const records = acquiredIdentitiesInUse(character.id);
     if (!records) return;
     const conversation = run.recentHistory.slice(-8).map((message) => `${message.speakerName ?? message.speakerId}: ${message.content}`).join("\n");
-    run.acquiredIdentityContext = contextualIdentityText(records, conversation, identityFront(run));
+    const view = run.cognitionLanes ? run.cognitionLanes.identityView(character.id, run.memory) : null; // 0.9.56: those of its view first (A56-01: none of a separate memory's)
+    const chosen = contextualIdentities(records, conversation, identityFront(run), view);
+    run.acquiredIdentityContext = chosen.text;
+    run.identitiesOfView = view ? { view: view.view, ids: chosen.selected.map((identity) => identity.id) } : null;
     if (run.acquiredIdentityContext) run.contextSections.push(run.acquiredIdentityContext);
 }
 
@@ -2050,6 +2055,8 @@ function replySnapshot(run: ReplyRun): CognitionPromptSnapshot | undefined {
 /** What was recalled for this chat up to now has been used by an utterance (v0.8.19.107: its own step; a trial reply marks nothing). */
 function markRecallUsed(run: ReplyRun): void {
     run.cognitionLanes?.markGenerationCutoff(run.character.id, run.chatId, run.cognitionSnapshot?.sequence ?? 0);
+    // 0.9.56 (T47): the contextual identities it gave are those it had in front in its view (they turn with the view's interests)
+    if (run.identitiesOfView) run.cognitionLanes?.linkIdentities(run.character.id, run.identitiesOfView.view, run.identitiesOfView.ids, run.memory);
     if (!run.perceivedNow) return;
     notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
     personaAfterPerception(run.character.id, run.perceivedNow.topic); // 0.9.42.1.2 (T132): its card's condition, from its next utterance

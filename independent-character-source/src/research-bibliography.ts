@@ -52,21 +52,29 @@ function crossref(item: Record<string, unknown>): BibliographicRecord {
         readAt: [...(doi ? [`https://doi.org/${doi}`] : []), ...links].filter((url, index, all) => all.indexOf(url) === index).slice(0, 4),
     };
 }
-function openAlex(item: Record<string, unknown>): BibliographicRecord {
+/** An OpenAlex work's identifiers: its DOI, and the PubMed and PubMed Central numbers its ids carry. */
+function openAlexIds(item: Record<string, unknown>): { doi?: string; pmid?: string; pmcid?: string } {
     const ids = (item.ids ?? {}) as Record<string, unknown>;
     const pmid = str(ids.pmid)?.match(/(\d+)\/?$/u)?.[1];
     const pmcid = str(ids.pmcid)?.match(/(PMC\d+)/iu)?.[1]?.toUpperCase();
     const doi = normalizeDoi(str(item.doi) ?? str(ids.doi));
+    return { ...(doi ? { doi } : {}), ...(pmid ? { pmid } : {}), ...(pmcid ? { pmcid } : {}) };
+}
+/** Where an OpenAlex work can be read: its best open copy, its open-access link, its PubMed Central page (4 at most, no repeats). */
+function openAlexReadAt(item: Record<string, unknown>, pmcid: string | undefined): string[] {
     const oa = (item.open_access ?? {}) as Record<string, unknown>;
     const best = (item.best_oa_location ?? {}) as Record<string, unknown>;
+    return [str(best.landing_page_url), str(oa.oa_url), ...(pmcid ? [`https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`] : [])]
+        .filter((url): url is string => Boolean(url)).filter((url, index, all) => all.indexOf(url) === index).slice(0, 4);
+}
+function openAlex(item: Record<string, unknown>): BibliographicRecord {
+    const identifiers = openAlexIds(item);
     const source = ((item.primary_location ?? {}) as Record<string, unknown>).source as Record<string, unknown> | undefined;
     return {
         service: "openalex", title: str(item.title) ?? str(item.display_name), year: num(item.publication_year),
         authors: list(item.authorships).map((entry) => str(((entry as Record<string, unknown>).author as Record<string, unknown> | undefined)?.display_name) ?? "").filter(Boolean).slice(0, 12),
         venue: str(source?.display_name), publisher: str(source?.host_organization_name), type: str(item.type), edition: null,
-        identifiers: { ...(doi ? { doi } : {}), ...(pmid ? { pmid } : {}), ...(pmcid ? { pmcid } : {}) }, isbn: [],
-        readAt: [str(best.landing_page_url), str(oa.oa_url), ...(pmcid ? [`https://pmc.ncbi.nlm.nih.gov/articles/${pmcid}/`] : [])]
-            .filter((url): url is string => Boolean(url)).filter((url, index, all) => all.indexOf(url) === index).slice(0, 4),
+        identifiers, isbn: [], readAt: openAlexReadAt(item, identifiers.pmcid),
     };
 }
 

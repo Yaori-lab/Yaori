@@ -808,14 +808,29 @@ class SeedRun {
             .filter((entry) => entry.claim && entry.revision && entry.claim.createdAt >= startedAt && !["retracted", "superseded"].includes(entry.claim.status))
             .map((entry) => ({ claimId: entry.claim!.id, claimText: entry.revision!.claimText, status: entry.claim!.status }));
     }
-    /** Preserve fetched text without starting extraction (the frontier is revisited next time); the run ends as paused. */
+    /**
+     * Preserve fetched text without starting extraction (the frontier is revisited next time); the run ends as paused.
+     * T54 (R24, lane 0.9.56.1): its sources settled (settlePausedSources) and the run's record finished (finishPausedRun) are each
+     * their own role; what it does is as before (18 in one function until then).
+     */
     pauseRun(nextModelCallAt?: string): AutonomousResearchResult | null {
-        const { runId, seed, db } = this;
+        const { runId, seed } = this;
         if (!runId || !seed) return null;
         // Completed ingestion is already durable and is reused rather than rewritten.
         if (!this.research) for (let index = 0; index < this.prepared.length; index++) this.keepPrepared(runId, seed, index);
-        // v0.8.11.5: keep real progress. Only never-fetched rows become the pending frontier; fetched rows keep
-        // their Source and size so the continuation resumes from stored text instead of re-fetching them.
+        this.settlePausedSources(runId);
+        const paused = this.finishPausedRun(runId);
+        return { characterId: this.characterId, status: "partial", run: paused, seed,
+            research: this.research, revalidation: this.revalidation, interpretations: this.interpretations, interestFeedback: this.interestFeedback, haltFurtherTopics: true, stopReason: "scheduled-research-paused",
+            newEffectiveClaims: this.newEffectiveClaims(), ingestionProgress: this.ingestionProgress,
+            ...(nextModelCallAt ? { nextModelCallAt } : {}) };
+    }
+    /**
+     * v0.8.11.5: keep real progress. Only never-fetched rows become the pending frontier; fetched rows keep their Source and size so
+     * the continuation resumes from stored text instead of re-fetching them.
+     */
+    private settlePausedSources(runId: string): void {
+        const { db } = this;
         for (const row of db.autonomousResearchSources(runId)) {
             if (row.status === "planned") {
                 db.updateAutonomousResearchSource(runId, row.presentationOrder, { status: "skipped", error: "reference-frontier-pending" });
@@ -825,14 +840,13 @@ class SeedRun {
                 else if (progress?.status === "failed") db.updateAutonomousResearchSource(runId, row.presentationOrder, { status: "failed", error: progress.error });
             }
         }
-        const paused = db.finalizeAutonomousResearchRun(runId, { status: "partial", providerCallsUsed: this.callsUsed(),
+    }
+    /** The paused run's record finished as partial, with what it used and made so far. */
+    private finishPausedRun(runId: string): ReturnType<SemanticKnowledgeDatabase["finalizeAutonomousResearchRun"]> {
+        return this.db.finalizeAutonomousResearchRun(runId, { status: "partial", providerCallsUsed: this.callsUsed(),
             fetchedSourceCount: this.prepared.length, researchTaskId: this.research?.taskId ?? null,
             revalidationRunId: this.revalidation?.runId ?? null, resultClaimCount: this.research?.claimIds.length ?? 0,
             stopReason: "scheduled-research-paused" });
-        return { characterId: this.characterId, status: "partial", run: paused, seed,
-            research: this.research, revalidation: this.revalidation, interpretations: this.interpretations, interestFeedback: this.interestFeedback, haltFurtherTopics: true, stopReason: "scheduled-research-paused",
-            newEffectiveClaims: this.newEffectiveClaims(), ingestionProgress: this.ingestionProgress,
-            ...(nextModelCallAt ? { nextModelCallAt } : {}) };
     }
     /** A fetched Source of a paused run kept with its Evidence (a save that fails is queued for a retry). */
     keepPrepared(runId: string, seed: AutonomousResearchSeed, index: number): void {

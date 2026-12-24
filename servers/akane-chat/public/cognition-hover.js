@@ -53,16 +53,12 @@ export function installCognitionHover({ root, t, isActive = () => true, document
         node.textContent = String(value); return node;
     };
     const number = (value) => Number(value).toFixed(3);
-    function render(data) {
-        const previousScroll = panel.querySelector(".cognition-hover-list")?.scrollTop ?? 0;
-        const heading = textNode("strong", tr("title", { name: data.characterName }), "cognition-hover-title");
-        const threshold = textNode("div", tr("threshold", { value: number(data.attention.threshold), count: data.attention.items.length }), "cognition-hover-threshold");
-        const state = textNode("div", tr("stateLine", { state: tr(`states.${data.research.state}`) }), "cognition-hover-state");
-        if (data.research.executing) state.classList.add("is-running");
-        const detail = data.research.mode ? tr(`modes.${data.research.mode}`) : tr(`reasons.${data.research.reason}`);
-        const reason = textNode("div", detail, "cognition-hover-detail");
+    // 0.9.56 (T54, R24: render was 18): the list of interests, the list of Acquired Identity and the time the status was taken,
+    // each its own step; render puts them in the panel. The same panel.
+    /** The interests in the Active Context, by activation as the Character reports them (research candidates marked). */
+    function attentionList(attention) {
         const list = doc.createElement("ol"); list.className = "cognition-hover-list";
-        for (const item of data.attention.items) {
+        for (const item of attention.items) {
             const row = doc.createElement("li");
             if (item.researchCandidate) row.classList.add("cognition-candidate");
             const score = textNode("span", number(item.activation), "cognition-hover-score");
@@ -71,9 +67,11 @@ export function installCognitionHover({ root, t, isActive = () => true, document
             if (item.researchCandidate) row.appendChild(textNode("span", tr("candidate"), "cognition-hover-badge"));
             list.appendChild(row);
         }
-        if (!data.attention.items.length) list.appendChild(textNode("li", tr(data.attention.enabled ? "empty" : "inactive"), "cognition-hover-empty"));
-        // v0.8.10.9.1: Acquired Identity (self-understanding formed through experience), core items first.
-        const identityTitle = textNode("div", tr("identityTitle"), "cognition-hover-section");
+        if (!attention.items.length) list.appendChild(textNode("li", tr(attention.enabled ? "empty" : "inactive"), "cognition-hover-empty"));
+        return list;
+    }
+    /** v0.8.10.9.1: Acquired Identity (self-understanding formed through experience), core items first; up to 64 well-formed items. */
+    function identityList(data) {
         const identities = doc.createElement("ul"); identities.className = "cognition-hover-identities";
         const identityItems = Array.isArray(data.acquiredIdentity?.items) ? data.acquiredIdentity.items
             .filter((item) => typeof item?.statement === "string" && Number.isFinite(item.confidence) && Number.isFinite(item.centrality) && Number.isFinite(item.stability)).slice(0, 64) : [];
@@ -85,13 +83,28 @@ export function installCognitionHover({ root, t, isActive = () => true, document
             identities.appendChild(row);
         }
         if (!identityItems.length) identities.appendChild(textNode("li", tr("identityEmpty"), "cognition-hover-empty"));
-        const attentionTitle = textNode("div", tr("attentionTitle"), "cognition-hover-section");
-        let sampled = data.asOf;
-        try { sampled = new Intl.DateTimeFormat(doc.documentElement?.lang || undefined, {
-            timeZone: data.research.timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+        return identities;
+    }
+    /** When the status was taken, in the Character's research time zone (the exact ISO instant when it cannot be shown so). */
+    function sampledTime(asOf, timeZone) {
+        try { return new Intl.DateTimeFormat(doc.documentElement?.lang || undefined, {
+            timeZone, year: "numeric", month: "2-digit", day: "2-digit",
             hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-        }).format(new Date(data.asOf)) + ` ${data.research.timeZone}`; } catch { /* Keep the exact ISO instant. */ }
-        const stamp = textNode("div", tr("sampled", { time: sampled }), "cognition-hover-stamp");
+        }).format(new Date(asOf)) + ` ${timeZone}`; } catch { return asOf; }
+    }
+    function render(data) {
+        const previousScroll = panel.querySelector(".cognition-hover-list")?.scrollTop ?? 0;
+        const heading = textNode("strong", tr("title", { name: data.characterName }), "cognition-hover-title");
+        const threshold = textNode("div", tr("threshold", { value: number(data.attention.threshold), count: data.attention.items.length }), "cognition-hover-threshold");
+        const state = textNode("div", tr("stateLine", { state: tr(`states.${data.research.state}`) }), "cognition-hover-state");
+        if (data.research.executing) state.classList.add("is-running");
+        const detail = data.research.mode ? tr(`modes.${data.research.mode}`) : tr(`reasons.${data.research.reason}`);
+        const reason = textNode("div", detail, "cognition-hover-detail");
+        const list = attentionList(data.attention);
+        const identityTitle = textNode("div", tr("identityTitle"), "cognition-hover-section");
+        const identities = identityList(data);
+        const attentionTitle = textNode("div", tr("attentionTitle"), "cognition-hover-section");
+        const stamp = textNode("div", tr("sampled", { time: sampledTime(data.asOf, data.research.timeZone) }), "cognition-hover-stamp");
         const note = textNode("div", tr("readOnly"), "cognition-hover-note");
         // All supplied text is textContent, never model-controlled HTML/Markdown.
         panel.replaceChildren(heading, identityTitle, identities, attentionTitle, threshold, state, reason, list, stamp, note);

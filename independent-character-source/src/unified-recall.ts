@@ -470,19 +470,23 @@ export function withOriginalsGiven(fitted: UnifiedRecallResult, givenIds: Readon
     });
 }
 
-/** The items of a fitted result, each kept as it is, given as `kept` answers, or left out (null); in their order, nothing new selected. */
+/**
+ * The items of a fitted result, each kept as it is, given as `kept` answers, or left out (null); in their order, nothing new selected.
+ * The audit of 0.9.55.7 (A557-02: withoutLongMemories after withOriginalsGiven drew the items again from the candidates as they were
+ * fitted, and the summary whose original conversation Complete Memory gives came back without its mark): an item `kept` gives
+ * otherwise stays so in the result's candidates, so that what is done after it (another memory left out) starts from it.
+ */
 function reRendered(fitted: UnifiedRecallResult, kept: (candidate: UnifiedRecallCandidate) => UnifiedRecallCandidate | null): UnifiedRecallResult {
     const chosen = new Set([
         ...fitted.longMemories.map((memory) => `long:${memory.id}`),
         ...fitted.semanticKnowledge.claims.map((claim) => `semantic:${claim.claimId}`),
     ]);
-    const selected = fitted.candidates.filter((candidate) => chosen.has(candidate.key)).flatMap((candidate) => {
-        const one = kept(candidate);
-        return one ? [one] : [];
-    }).sort(rankOrder);
+    const given = new Map(fitted.candidates.filter((candidate) => chosen.has(candidate.key)).map((candidate) => [candidate.key, kept(candidate)] as const));
+    const candidates = fitted.candidates.map((candidate) => given.get(candidate.key) ?? candidate);
+    const selected = [...given.values()].flatMap((one) => one ? [one] : []).sort(rankOrder);
     const left = new Set(selected.map((candidate) => candidate.key));
     const longMemories = fitted.longMemories.filter((memory) => left.has(`long:${memory.id}`));
-    if (selected.length === 0) return { ...fitted, content: null, selectedCandidateCount: 0, estimatedTokens: 0, longMemories };
+    if (selected.length === 0) return { ...fitted, content: null, selectedCandidateCount: 0, estimatedTokens: 0, candidates, longMemories };
     const content = `${unifiedHeader()}\n\n${recordsBlock("unified-recall", selected.map((candidate) => formatCandidate(candidate, fitted.characterId)))}`;
-    return { ...fitted, content, selectedCandidateCount: selected.length, estimatedTokens: estimateInputTokens(content), longMemories };
+    return { ...fitted, content, selectedCandidateCount: selected.length, estimatedTokens: estimateInputTokens(content), candidates, longMemories };
 }

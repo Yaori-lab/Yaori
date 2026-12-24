@@ -107,6 +107,12 @@ function viewSignature(db: DatabaseSync, file: string, viewId: string): string |
     return row ? columnText(row.signature, `${file} (gestalt_views ${viewId})`, "signature") : null;
 }
 
+/** The keys of every view kept (partner-standings.ts countedKeyOf: a view set apart by the update holds the replies judged up to its bound; each no text: an error naming the database and the view). */
+function viewKeys(db: DatabaseSync, file: string): string[] {
+    return (db.prepare("SELECT id, signature FROM gestalt_views").all() as Array<{ id: string; signature: unknown }>)
+        .map((row) => columnText(row.signature, `${file} (gestalt_views ${row.id})`, "signature"));
+}
+
 /** A column of a row of the Character's database that it keeps as a text; anything else (a BLOB, a number) is an error naming the database and the row (R10). */
 function columnText(value: unknown, where: string, column: string): string {
     if (typeof value !== "string") throw new StoredDataError(where, `"${column}" is not a text`);
@@ -152,7 +158,8 @@ function forView<T>(directory: string, characterId: string, viewId: string, read
 
 /**
  * 0.9.55.6: the replies that made a view, the newest first: the situations judged of its kind (0.9.55.7, A556-01: those counted into
- * its key, as the Character counts them: partner-standings.ts countedInto; a view of a standing, the replies to its person only)
+ * its key, as the Character counts them: partner-standings.ts countedInto; a view of a standing, the replies to its person only;
+ * the audit of 0.9.55.7, A557-01: not those judged up to the bound of a view of its kind the update set apart, which hold them)
  * that its nights have counted (judged up to gestalt_meta views_through), each with its words and the message before them in its
  * chat's record (the reply's trace is gone once its night judged it). Null: no such view.
  */
@@ -161,7 +168,8 @@ export function viewGrounds(directory: string, characterId: string, viewId: stri
         const through = viewsThrough(db, file);
         if (through === undefined || !hasTable(db, "recall_situations")) return pageOf([], page);
         const rows = db.prepare("SELECT reply_id, data_json FROM recall_situations WHERE judged_at <= ? ORDER BY uttered_at DESC, reply_id DESC").all(through) as Array<{ reply_id: string; data_json: string }>;
-        const made = rows.map((row) => storedJsonOf(row.data_json, `${file} (recall_situations ${row.reply_id})`, STORED_SITUATION)).filter((situation) => countedInto(signature, situation));
+        const keys = viewKeys(db, file);
+        const made = rows.map((row) => storedJsonOf(row.data_json, `${file} (recall_situations ${row.reply_id})`, STORED_SITUATION)).filter((situation) => countedInto(signature, situation, keys));
         const shown = pageOf(made, page), words = wordsOf(directory, shown.items);
         return { ...shown, items: shown.items.map((one) => ({ replyId: one.replyId, chatId: one.chatId, utteredAt: one.utteredAt,
             place: one.place ?? "", topic: one.topic ?? "", inner: one.inner ?? "", ...recordedOf(words.get(one.replyId)) })) };

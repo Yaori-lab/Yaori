@@ -39,12 +39,27 @@ export const viewSignatureOf = (situation: { activity?: string; role?: string; p
 export const setApartSignatureOf = (situation: { activity?: string; role?: string; partner?: string }, countedThrough: string): string =>
     `${signatureOf(situation)} | *${countedThrough}`;
 
-/** 0.9.55.7 (A556-01): whether a judged situation was counted into the view with this key (Heaven's Door's grounds of a view). */
-export function countedInto(signature: string, situation: { activity?: string; role?: string; partner?: string; partnerId: string | null; judgedAt: string }): boolean {
-    if (viewSignatureOf(situation) === signature) return true;
-    const apart = setApartSignatureOf(situation, "");
-    return situationKey(situation.partner) !== "" && signature.startsWith(apart) && situation.judgedAt <= signature.slice(apart.length);
+/**
+ * The key of the view a judged situation was counted into, among the keys of the views kept (`keys`: every view's, gestalt_views
+ * signature). 0.9.55.7 (A556-01) and the audit of 0.9.55.7 (A557-01: after the update set apart a view formed with two people, a view
+ * of the same kind formed afterwards with one of them showed, as its grounds, the replies counted into the view set apart): a
+ * situation of a standing judged up to how far a view of its kind set apart had counted (" | *<views_through>") was counted into
+ * that view, whoever it answered; one judged after it, into the view of the one it answered (viewSignatureOf), as the Character's
+ * nights count it (gestalt.ts: only the situations judged after views_through). The Character binds an expectation to a view and
+ * Heaven's Door traces a view's grounds by it (this same file in both).
+ */
+export function countedKeyOf(situation: { activity?: string; role?: string; partner?: string; partnerId: string | null; judgedAt: string }, keys: readonly string[]): string {
+    if (situationKey(situation.partner) !== "") {
+        const apart = setApartSignatureOf(situation, "");
+        const kept = keys.find((key) => key.startsWith(apart) && situation.judgedAt <= key.slice(apart.length));
+        if (kept !== undefined) return kept;
+    }
+    return viewSignatureOf(situation);
 }
+
+/** 0.9.55.7 (A556-01, A557-01): whether a judged situation was counted into the view with this key (Heaven's Door's grounds of a view; `keys`: countedKeyOf). */
+export const countedInto = (signature: string, situation: { activity?: string; role?: string; partner?: string; partnerId: string | null; judgedAt: string }, keys: readonly string[]): boolean =>
+    countedKeyOf(situation, keys) === signature;
 
 /** The part of a memory database this reads with (node:sqlite's DatabaseSync). */
 type StandingsSource = { prepare(sql: string): { all(...values: string[]): unknown[] } };

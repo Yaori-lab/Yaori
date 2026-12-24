@@ -302,6 +302,16 @@ function memoriesOn(map: ConceptMapDatabase, reached: ReadonlyMap<string, Reach>
         return heardIn ? { id, level: reach.level, heardIn } : { id, level: reach.level };
     }).sort((a, b) => b.level - a.level || a.id.localeCompare(b.id));
 }
+/**
+ * 0.9.56 (T47, the gestalt switch): the long-term memories hanging on these points of the Character's map (the points that make
+ * a view it has come into for the first time), each once, in the order of the points; none in a process that keeps no map. What
+ * cannot be read is thrown (R10: never "none").
+ */
+export function memoriesOnPoints(characterId: string, pointIds: readonly string[]): string[] {
+    if (!maps || !pointIds.length) return [];
+    return [...new Set(maps.map(characterId).itemsOn(pointIds, "episodic").map((item) => item.itemId))];
+}
+
 /** A long-term memory the association reached: how much of the start reached it, and where the link it came by was made. */
 export type AssociatedMemory = { id: string; level: number; heardIn?: { chatId: string; messageId: string; at: string } };
 

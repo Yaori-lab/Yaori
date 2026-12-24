@@ -316,6 +316,11 @@ type ActiveContextInput = {
     persistActivation?: boolean;
     /** Retrieval without active attention, used when memory is enabled but attention is OFF. */
     memoryOnly?: boolean;
+    /**
+     * T47 (0.9.56, the gestalt switch): the long-term memories on the points of the map that make the view the Character has just
+     * come into for the first time (cognition-lanes.ts turnToPerceivedView): taken back and weighed as those of the topic in front.
+     */
+    viewMemoryIds?: readonly string[];
     /** Suppress per-character ActiveContext diagnostic logging for internal previews. */
     logSelection?: boolean;
     /** Selector preview explicitly uses the same local lexical fallback when vector search is unavailable. */
@@ -486,26 +491,32 @@ function inFrontTopic(input: ActiveContextInput, key: string): boolean {
     return Boolean(front) && topicKey(input.knownTopics?.get(key)) === front;
 }
 
+/** T47: whether a candidate is of what is in front of the Character: the topic in front, or (0.9.56) the view it has just come into for the first time. */
+function inFront(input: ActiveContextInput, key: string): boolean {
+    return inFrontTopic(input, key) || (key.startsWith("long:") && Boolean(input.viewMemoryIds?.includes(key.slice("long:".length))));
+}
+
 /**
  * T47: the LongMemory items the Character put under the topic in front of it in this chat (also those that left its Active
- * Context), by their ids: they are taken back as candidates even when the search did not find them (none to retrieval
- * without attention).
+ * Context), and (0.9.56) those on the points of the view it has just come into for the first time, by their ids: they are taken
+ * back as candidates even when the search did not find them (none to retrieval without attention).
  */
 function frontTopicLongIds(input: ActiveContextInput): string[] {
-    if (input.memoryOnly || !input.knownTopics) return [];
-    return [...input.knownTopics.keys()].filter((key) => key.startsWith("long:") && inFrontTopic(input, key)).map((key) => key.slice("long:".length));
+    if (input.memoryOnly) return [];
+    const ofTopic = input.knownTopics ? [...input.knownTopics.keys()].filter((key) => key.startsWith("long:") && inFrontTopic(input, key)).map((key) => key.slice("long:".length)) : [];
+    return input.viewMemoryIds ? [...ofTopic, ...input.viewMemoryIds] : ofTopic;
 }
 
 /**
  * T47: the candidates the Character's model weighs, `size` of them at most: the `activeChunks` most active first, then the
- * candidates of the topic in front of it (also those below the activation floor), the most active first, in every place the
- * most active left (the GPT audit of 0.9.45, A45-02: they had `size` - `activeChunks` places at most, none with 18 slots even when
- * one candidate was active enough), then the other active ones. When the most active fill the `activeChunks`, the topic in front
- * has `size` - `activeChunks` places.
+ * candidates of the topic in front of it and (0.9.56) of the view it has just come into for the first time (also those below
+ * the activation floor), the most active first, in every place the most active left (the GPT audit of 0.9.45, A45-02: they had
+ * `size` - `activeChunks` places at most, none with 18 slots even when one candidate was active enough), then the other active
+ * ones. When the most active fill the `activeChunks`, what is in front has `size` - `activeChunks` places.
  */
 function shortlistWithFrontTopic(input: ActiveContextInput, scored: readonly ScoredCandidate[], eligible: readonly ScoredCandidate[], activeChunks: number, size: number): ScoredCandidate[] {
     const first = eligible.slice(0, activeChunks), taken = new Set(first.map((candidate) => candidate.key));
-    const front = [...scored].sort(byActivation).filter((candidate) => !taken.has(candidate.key) && inFrontTopic(input, candidate.key)).slice(0, Math.max(0, size - first.length));
+    const front = [...scored].sort(byActivation).filter((candidate) => !taken.has(candidate.key) && inFront(input, candidate.key)).slice(0, Math.max(0, size - first.length));
     for (const candidate of front) taken.add(candidate.key);
     return [...first, ...front, ...eligible.filter((candidate) => !taken.has(candidate.key))].slice(0, size);
 }

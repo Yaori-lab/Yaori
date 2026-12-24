@@ -25,6 +25,8 @@ import type {
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { requiredColumn, storedAnyJson, storedStrings, storedTimeColumn } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
+import { hasTable } from "./interest-topic-names.ts";
+import { VIEW_SETS } from "./active-context-persistence.ts";
 import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, StoredMessage } from "./types.ts";
 
@@ -368,9 +370,8 @@ class CharacterEpisodicMemoryDatabase {
     /** Long-term memory already in the store is this version's. */
     private assertMemoryVersion(): void {
         // v0.8.15.40: long-term memory of another version is not converted here (EPISODIC_MEMORY_SCHEMA_VERSION).
-        const hasTable = (name: string) => Boolean(this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name));
-        if (hasTable("episodic_memories")) {
-            const stored = hasTable("episodic_meta")
+        if (hasTable(this.db, "episodic_memories")) {
+            const stored = hasTable(this.db, "episodic_meta")
                 ? (this.db.prepare("SELECT value FROM episodic_meta WHERE key='schema_version'").get() as { value?: unknown } | undefined)?.value
                 : undefined;
             if (String(stored ?? "missing") !== String(EPISODIC_MEMORY_SCHEMA_VERSION)) {
@@ -742,7 +743,7 @@ class CharacterEpisodicMemoryDatabase {
     }
 
     /**
-     * v0.8.22.92 (R24): the memories of the edited batches undone (deleted), and the saved Active Context dropped. What an undone
+     * v0.8.22.92 (R24): the memories of the edited batches undone (deleted), and the saved Active Context dropped (0.9.56: with the sets put away by view). What an undone
      * memory had superseded is active again only when no newer view of it stays. 0.9.12.8 (T223, the audit's A112-01): when the
      * undone memory had itself been replaced by a memory that stays, what it had superseded is that memory's earlier view (A -> B -> C
      * with B undone: A stays C's earlier view, never current beside C).
@@ -755,7 +756,9 @@ class CharacterEpisodicMemoryDatabase {
         const restore = this.db.prepare("UPDATE episodic_memories SET status='active',superseded_by_id=NULL,superseded_reason=NULL,updated_at=? WHERE superseded_by_id=? AND status='superseded'");
         const passOn = this.db.prepare("UPDATE episodic_memories SET superseded_by_id=?,updated_at=? WHERE superseded_by_id=? AND status='superseded'");
         for (const [id, heir] of heirs) if (heir) passOn.run(heir, now, id); else restore.run(now, id);
-        if (this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='active_context_latest'").get()) this.db.exec("DELETE FROM active_context_latest");
+        if (hasTable(this.db, "active_context_latest")) this.db.exec("DELETE FROM active_context_latest");
+        // 0.9.56 (T47): and the sets of interests put away by view (they may hold an undone memory, as the Active Context)
+        if (hasTable(this.db, VIEW_SETS)) this.db.exec(`DELETE FROM ${VIEW_SETS}`);
     }
 
     /**

@@ -24,10 +24,10 @@ import { randomUUID } from "node:crypto";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
 import { SETTLING_PER_NIGHT, storedSituation, strengthGain, type RecallSituation } from "./recall-firing-db.ts";
 import { nightsBetween } from "./days.ts";
-import { requiredColumn } from "./stored-column.ts";
+import { requiredColumn, storedValueColumn } from "./stored-column.ts";
 import { storedOneOf, storedOrNull, storedShape } from "./stored-file.ts";
 import { EXPECTATION_ROW, SITUATION_KIND } from "./gestalt-rows.ts";
-import { partnerStandings, signatureOf, situationKey, viewSignatureOf, type PartnerStanding } from "./partner-standings.ts";
+import { countedKeyOf, partnerStandings, signatureOf, situationKey, viewSignatureOf, type PartnerStanding } from "./partner-standings.ts";
 
 /** A view's point: its id, its name, in how many of the situation's replies it took part. */
 export type ViewPoint = { id: string; name: string; replies: number };
@@ -79,7 +79,7 @@ export type ExpectationState = "to-check" | "to-strengthen" | "to-revisit" | "do
 export type KnownPartner = { name: string; standings: PartnerStanding[] };
 
 // v0.8.21.1: how a situation is compared and how a person's standings are counted are in partner-standings.ts (the same file in Heaven's Door).
-export { signatureOf, situationKey, viewSignatureOf };
+export { countedKeyOf, signatureOf, situationKey, viewSignatureOf };
 export type { PartnerStanding };
 
 export class GestaltDatabase {
@@ -211,6 +211,15 @@ export class GestaltDatabase {
         return (this.db.prepare("SELECT id, data_json FROM gestalt_views ORDER BY updated_at DESC, id").all() as Array<{ id: string; data_json: string }>).map(storedView);
     }
 
+    /**
+     * The keys of every view kept (partner-standings.ts countedKeyOf), read once for a night's look at its expectations (R16).
+     * Each is read through the one entry for a stored column (R10): one that is no text is the error naming the database and the view.
+     */
+    keys(): string[] {
+        return (this.db.prepare("SELECT id, signature FROM gestalt_views").all() as Array<{ id: unknown; signature: unknown }>)
+            .map((row) => storedValueColumn<string>(row.signature, "string", this.file, `gestalt_views.signature of ${String(row.id)}`));
+    }
+
     view(signature: string): GestaltView | null {
         const row = this.db.prepare("SELECT id, data_json FROM gestalt_views WHERE signature = ?").get(signature) as { id: string; data_json: string } | undefined;
         return row ? storedView(row) : null;
@@ -219,6 +228,9 @@ export class GestaltDatabase {
     /**
      * The view of a situation after one more reply in it: its points counted, its strength gained (made when there is none).
      * 0.9.55.7 (A556-01): a situation that tells the partner's standing is counted into the view of the one it answered (viewSignatureOf).
+     * This is the key countedKeyOf gives it because the nights count only the situations judged after views_through (gestalt.ts
+     * countReplies), and the update sets a view apart with the views_through of that time (" | *<views_through>"): no situation
+     * counted here was judged up to a bound of a view set apart, and none is counted into such a view (it takes no more replies).
      */
     addReply(situation: RecallSituation, points: ReadonlyArray<{ id: string; name: string }>, at: string): GestaltView {
         const signature = viewSignatureOf(situation);
@@ -238,8 +250,10 @@ export class GestaltDatabase {
             ON CONFLICT(signature) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at`).run(view.id, view.signature, JSON.stringify(view), at);
     }
 
+    /** A value kept under `key` (null: none kept); one that is no text is the error naming the database and the key (R10). */
     meta(key: string): string | null {
-        return (this.db.prepare("SELECT value FROM gestalt_meta WHERE key = ?").get(key) as { value?: string } | undefined)?.value ?? null;
+        const row = this.db.prepare("SELECT value FROM gestalt_meta WHERE key = ?").get(key) as { value: unknown } | undefined;
+        return row ? storedValueColumn<string>(row.value, "string", this.file, `gestalt_meta.value of ${key}`) : null;
     }
 
     setMeta(key: string, value: string): void {

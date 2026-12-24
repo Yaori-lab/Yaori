@@ -85,21 +85,46 @@ function lexicalOverlap(a: string, b: string): number {
 
 /** T47: the topic in front of the Character now (perception.ts) and the texts of its interests under it. */
 export type IdentityFront = { topic: string; texts: readonly string[] };
+/**
+ * 0.9.56 (T47, the gestalt switch): the view the Character's interests are of now and the contextual identities it had in front
+ * while it was in that view (their ids, in their order; active-context-persistence.ts keeps them with that view's set of interests).
+ */
+export type IdentityView = { view: string; ids: readonly string[] };
 
 /**
- * The contextual identities (at most 3, not the core ones): T47 (Q23-A) first those that belong to the topic in front of the
- * Character now (related to its name and its interests' texts), then those related to the conversation. When the topic in front
- * changes, the self-recognitions of the new one come to the front together; none is changed (only which are given).
+ * The contextual identities (at most 3, not the core ones): 0.9.56 (T47, Q23-A) first those the Character had in front while it
+ * was in the view it is in now (so they come to the front together with that view's interests, and come back when it comes back to
+ * that view); then, filling the places left (all of them in a view it has none of yet: the first time), T47 those that belong to the
+ * topic in front of it now (related to its name and its interests' texts), then those related to the conversation. None is changed
+ * (only which are given).
  */
 export function selectContextualAcquiredIdentities(
     records: readonly AcquiredIdentityRecord[],
     queryText: string,
     excludeIds: ReadonlySet<string> = new Set(),
     front?: IdentityFront | null,
+    view?: IdentityView | null,
 ): AcquiredIdentityRecord[] {
-    const ofFront = front ? relatedIdentities(records, [front.topic, ...front.texts].join("\n"), excludeIds) : [];
-    const taken = new Set([...excludeIds, ...ofFront.map((identity) => identity.id)]);
-    return [...ofFront, ...relatedIdentities(records, queryText, taken)].slice(0, ACQUIRED_IDENTITY_CONTEXT_LIMIT);
+    const ofView = view ? identitiesOfView(records, view.ids, excludeIds) : [];
+    const notView = new Set([...excludeIds, ...ofView.map((identity) => identity.id)]);
+    const ofFront = front ? relatedIdentities(records, [front.topic, ...front.texts].join("\n"), notView) : [];
+    const taken = new Set([...notView, ...ofFront.map((identity) => identity.id)]);
+    return [...ofView, ...ofFront, ...relatedIdentities(records, queryText, taken)].slice(0, ACQUIRED_IDENTITY_CONTEXT_LIMIT);
+}
+
+/** Whether an identity can be given as a contextual one (by its status, confidence and centrality as they are now). */
+function contextualCandidate(identity: AcquiredIdentityRecord, excludeIds: ReadonlySet<string>): boolean {
+    return !excludeIds.has(identity.id) && identity.status !== "retired" && identity.status !== "superseded"
+        && identity.confidence >= 0.45 && identity.centrality >= 0.30;
+}
+
+/**
+ * 0.9.56 (T47): the identities the Character had in front in its view now, in their order, that can still be given (one retired,
+ * superseded, become core or no longer confident and central enough is left out, as by the overlap of words).
+ */
+function identitiesOfView(records: readonly AcquiredIdentityRecord[], ids: readonly string[], excludeIds: ReadonlySet<string>): AcquiredIdentityRecord[] {
+    const byId = new Map(records.map((identity) => [identity.id, identity]));
+    return ids.map((id) => byId.get(id)).filter((identity): identity is AcquiredIdentityRecord => Boolean(identity) && contextualCandidate(identity!, excludeIds));
 }
 
 /** The identities related to a text (by the overlap of their words), the most related first (at most 3). */
@@ -107,13 +132,13 @@ function relatedIdentities(records: readonly AcquiredIdentityRecord[], text: str
     const query = text.trim();
     if (!query) return [];
     return records
-        .filter((identity) => !excludeIds.has(identity.id) && identity.status !== "retired" && identity.status !== "superseded")
+        .filter((identity) => contextualCandidate(identity, excludeIds))
         .map((identity) => {
             const related = lexicalOverlap(query, identity.statement);
             const score = related * 0.62 + identity.confidence * 0.20 + identity.centrality * 0.18;
             return { identity, related, score };
         })
-        .filter(({ identity, related }) => related >= 0.12 && identity.confidence >= 0.45 && identity.centrality >= 0.30)
+        .filter(({ related }) => related >= 0.12)
         .sort((a, b) => b.score - a.score || b.identity.updatedAt.localeCompare(a.identity.updatedAt))
         .slice(0, ACQUIRED_IDENTITY_CONTEXT_LIMIT)
         .map(({ identity }) => identity);
@@ -152,12 +177,26 @@ export function acquiredIdentitiesInUse(characterId: string, rootDir = DEFAULT_S
 
 /** The contextual identities as the prompt gives them (T47: those of the topic in front first); null when none is related. */
 export function contextualIdentityText(records: readonly AcquiredIdentityRecord[], queryText: string, front?: IdentityFront | null): string | null {
+    return contextualIdentities(records, queryText, front).text;
+}
+
+/**
+ * The contextual identities chosen for a reply (0.9.56, T47: those of the view it is in now first) and the prompt's section of
+ * them (null when none is chosen).
+ */
+export function contextualIdentities(records: readonly AcquiredIdentityRecord[], queryText: string, front?: IdentityFront | null, view?: IdentityView | null): { selected: AcquiredIdentityRecord[]; text: string | null } {
     const core = selectCoreAcquiredIdentities(records);
-    const selected = selectContextualAcquiredIdentities(records, queryText, new Set(core.map((identity) => identity.id)), front);
-    if (selected.length === 0) return null;
+    const selected = selectContextualAcquiredIdentities(records, queryText, new Set(core.map((identity) => identity.id)), front, view);
+    const ofView = view ? selected.filter((identity) => view.ids.includes(identity.id)).length : 0;
+    return { selected, text: selected.length ? contextualSection(selected, front, ofView) : null };
+}
+
+/** The prompt's section of the contextual identities chosen, `ofView` of them (the first ones) those of the view it is in now. */
+function contextualSection(selected: readonly AcquiredIdentityRecord[], front: IdentityFront | null | undefined, ofView: number): string {
     return `# Acquired Identity: contextually relevant\n` +
         `- These are experience-derived self-understandings relevant to the current context but not part of the always-injected core set.\n` +
-        (front ? `- The topic in front of your mind now: ${promptField(front.topic, 60)}. Those that belong to it come first.\n` : "") +
+        (ofView ? `- The first ${ofView} of them are those you held in front when you last saw a scene the way you see this one.\n` : "") +
+        (front ? `- The topic in front of your mind now: ${promptField(front.topic, 60)}. Those that belong to it come ${ofView ? "next" : "first"}.\n` : "") +
         `- Character Card / Core Personality remains higher priority. Candidate or challenged items are not absolute truths; use them with appropriate uncertainty.\n` +
         selected.map((identity) => `- ${promptField(identity.statement, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.22.83: whole (until then 1,200 characters)
 }

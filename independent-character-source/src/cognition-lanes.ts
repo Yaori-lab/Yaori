@@ -1,7 +1,7 @@
 import { recallWordingForChat } from "./recall-language.ts";
 import type { ActionCompletion } from "./action-completion.ts";
 import { randomUUID } from "node:crypto";
-import { SqliteActiveContextStore, preparePersistedAttention, projectPersistedAttention } from "./active-context-persistence.ts";
+import { SqliteActiveContextStore, noInterests, preparePersistedAttention, projectPersistedAttention } from "./active-context-persistence.ts";
 import { persistenceFromTrace } from "./active-context-state.ts";
 import { interestProfileContext, interestProfileHash, interestProposalTrace, sameActivationTrace, validStoredResearchInterest, withResearchInterestContext, type ResearchInterestProposal, type ResearchInterestApplication } from "./research-interest-state.ts";
 import { RecentResearchMemory, planRecentResearchReferences, composeRecentResearchMemory, semanticCandidatesForUnifiedRecall, type RecentResearchRequest } from "./recent-research-context.ts";
@@ -38,7 +38,10 @@ import { isUserMessage, recentConversationMessages, storedMessageContentForModel
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { CHATS } from "./chats.ts";
 import { liveConversationActiveContext } from "./live-active-context.ts";
-import { perceptionOf } from "./perception.ts";
+import { clearlyWonView, perceptionOf } from "./perception.ts";
+import { gestaltStores, viewPoints } from "./gestalt.ts"; // 0.9.56 (T47)
+import { memoriesOnPoints } from "./concept-map.ts"; // 0.9.56 (T47)
+import type { IdentityView } from "./acquired-identity.ts"; // 0.9.56 (T47)
 import { detailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import type { CharacterConfig } from "./config.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
@@ -354,6 +357,28 @@ function frontMemory(characterId: CharacterId): string | undefined {
 }
 
 /**
+ * Whether an Active Context made from what was read at `interestEpoch` from `memory` is of what is no longer the Character's: its
+ * interests were changed meanwhile, or (T132, A48-01) another persona unit's memory is in front now. It is made again then.
+ */
+function madeFromBefore(state: CharacterLaneState, characterId: CharacterId, interestEpoch: number, memory: string | undefined): boolean {
+    return interestEpoch !== state.interestEpoch || memory !== frontMemory(characterId);
+}
+
+/**
+ * 0.9.56 (R13: one place for its shape): the lane's Active Context of a result it did not make by the recall (no interests, or the
+ * set of the view the Character turned to), of the Character's profile now.
+ */
+function heldSnapshot(character: CharacterDefinition, sequence: number, chatId: ChatId, completedAtMs: number, result: ActiveContextResult): ActiveSnapshot {
+    return { researchProfileKey: researchProfileKey(character.config), identityKey: interestProfileHash(interestProfileContext(character)),
+        sequence, chatId, completedAtMs, result };
+}
+
+/** 0.9.56 (T47): the request with the memories of a view the Character has come into for the first time (none: as it was). */
+function withViewMemories<Request extends object>(request: Request, viewMemoryIds: readonly string[]): Request & { viewMemoryIds?: readonly string[] } {
+    return viewMemoryIds.length ? { ...request, viewMemoryIds } : request;
+}
+
+/**
  * T132 (A48-01; the 0.9.51.2 audit's A512-01): the memory a reading is for: a reply's, the one of the persona unit that began it
  * (chat.ts ReplyRun.memory), though another is in front now; else the memory in front now.
  */
@@ -534,11 +559,9 @@ export class CognitionLaneCoordinator {
     private persistEmptyContext(characterId: string, state: CharacterLaneState, now = new Date()): void {
         const character = CHARACTERS[characterId];
         if (!character || character.config.sex === "ai" || !this.persistence) return;
-        const result: ActiveContextResult = { content: null, activeChunks: resolveCognitionProfile(character.config).activeChunks,
-            focusChunks: 0, episodicChunks: 0, recentChunks: 0, longChunks: 0, candidateCount: 0, recallSource: "none", selections: [] };
-        state.activeSnapshot = { researchProfileKey: researchProfileKey(character.config),
-            identityKey: interestProfileHash(interestProfileContext(character)), sequence: state.nextSequence,
-            chatId: "", completedAtMs: now.getTime(), result };
+        // 0.9.56 (R13): the one empty Active Context of the store, held as the lane holds one it did not make (heldSnapshot). Its
+        // empty research snapshot is the one the save gave it before (preparePersistedAttention sets snapshot.result): nothing changes.
+        state.activeSnapshot = heldSnapshot(character, state.nextSequence, "", now.getTime(), noInterests(character, now));
         this.persistActiveContext(characterId, state, now);
     }
 
@@ -556,6 +579,23 @@ export class CognitionLaneCoordinator {
             console.error(`[ActiveContextSave] ${characterId}: ${error instanceof Error ? error.message : String(error)}`);
             return false;
         }
+    }
+
+    /**
+     * 0.9.56 (T47): the view the Character's interests now are of, with the contextual identities it had in front in it (persistence
+     * identityView). None for a reading of a separate persona's memory (the 0.9.56 audit's A56-01: the view and its identities are
+     * the card's own, as its saved interests are: T132, A48-01).
+     */
+    identityView(characterId: string, read: MemoryRead = { memory: frontMemory(characterId as CharacterId) }): IdentityView | null {
+        return read.memory === undefined ? this.persistence?.identityView(characterId) ?? null : null;
+    }
+
+    /**
+     * 0.9.56 (T47): the contextual identities a reply the Character used gave in `view` are those it had in front there (persistence
+     * linkIdentities). Not those of a reply begun with a separate persona's memory (A56-01: the card's store is not changed by it).
+     */
+    linkIdentities(characterId: string, view: string, ids: readonly string[], read: MemoryRead): void {
+        if (read.memory === undefined) this.persistence?.linkIdentities(characterId, view, ids);
     }
 
     /** T47: the Character's interests now (its Active Context: none when it has none yet), each with the topic it put it under. */
@@ -1039,6 +1079,59 @@ export class CognitionLaneCoordinator {
         })();
     }
 
+    /**
+     * One reading of the long-term memory for a chat's stimulus (the long lane; R24, from startLongLane): its candidates and the
+     * memory-only Active Context of them, kept for the chat; one completed after the reply's cutoff is kept as a late recall and
+     * wakes Speech Intent. A failure goes to the lane (the previous snapshot stays).
+     */
+    private async recallLongMemory(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition, live: StoredMessage[]): Promise<void> {
+        const recall = this.recall!;
+        const excludeMessageIds = new Set(live.map((message) => message.id));
+        const preparedQuery = await recall.prepareTurn(stimulus.history, stimulus.recallPurpose, characterId);
+        const retrieved = await recall.retrieveLongMemoryCandidates({
+            characterId,
+            preparedQuery,
+            excludeMessageIds,
+            includeLongTermMemory: true,
+            memoryOnly: true,
+        });
+        const result = await recall.buildActiveContext({
+            characterId,
+            chatId: stimulus.chatId,
+            history: live,
+            preparedQuery,
+            recentCandidates: [],
+            excludeMessageIds,
+            includeLongTermMemory: true,
+            memoryOnly: true,
+            persistActivation: false,
+            logSelection: false,
+            domainWeighting: false,
+            retrievedLongMemory: retrieved,
+        });
+        const completedAtMs = Date.now();
+        rememberSnapshot(state.longSnapshots, stimulus.chatId, {
+            sequence: stimulus.sequence,
+            chatId: stimulus.chatId,
+            completedAtMs,
+            preparedQuery,
+            retrieved,
+            result,
+        });
+        const cutoff = state.generationCutoffByChat.get(stimulus.chatId);
+        if (result.content && cutoff && cutoff.sequence >= stimulus.sequence && completedAtMs > cutoff.atMs) {
+            rememberSnapshot(state.lateRecallByChat, stimulus.chatId, { // v0.8.15.74: bounded like the snapshots
+                sequence: stimulus.sequence,
+                chatId: stimulus.chatId,
+                completedAtMs,
+                result,
+            });
+            console.log(`[CognitionLane] ${character.name}: LongMemory completed after speech cutoff; retained as follow-up motive; waking Speech Intent.`);
+            this.wakeSpeechIntent({ characterId, chatId: stimulus.chatId, history: stimulus.history, speechWakeReason: "late-recall" });
+        }
+        this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
+    }
+
     private startLongLane(characterId: CharacterId, state: CharacterLaneState): void {
         if (state.longLane.running || !this.recall) return;
         state.longLane.running = true;
@@ -1051,51 +1144,8 @@ export class CognitionLaneCoordinator {
                     if (!character || !characterCognitionCapabilities(character.config).longTermMemory || !this.recall?.enabled()) continue;
                     const profile = resolveCognitionProfile(character.config);
                     const live = recentConversationMessages(stimulus.history, profile.liveMessages);
-                    const excludeMessageIds = new Set(live.map((message) => message.id));
                     try {
-                        const preparedQuery = await this.recall.prepareTurn(stimulus.history, stimulus.recallPurpose, characterId);
-                        const retrieved = await this.recall.retrieveLongMemoryCandidates({
-                            characterId,
-                            preparedQuery,
-                            excludeMessageIds,
-                            includeLongTermMemory: true,
-                            memoryOnly: true,
-                        });
-                        const result = await this.recall.buildActiveContext({
-                            characterId,
-                            chatId: stimulus.chatId,
-                            history: live,
-                            preparedQuery,
-                            recentCandidates: [],
-                            excludeMessageIds,
-                            includeLongTermMemory: true,
-                            memoryOnly: true,
-                            persistActivation: false,
-                            logSelection: false,
-                            domainWeighting: false,
-                            retrievedLongMemory: retrieved,
-                        });
-                        const completedAtMs = Date.now();
-                        rememberSnapshot(state.longSnapshots, stimulus.chatId, {
-                            sequence: stimulus.sequence,
-                            chatId: stimulus.chatId,
-                            completedAtMs,
-                            preparedQuery,
-                            retrieved,
-                            result,
-                        });
-                        const cutoff = state.generationCutoffByChat.get(stimulus.chatId);
-                        if (result.content && cutoff && cutoff.sequence >= stimulus.sequence && completedAtMs > cutoff.atMs) {
-                            rememberSnapshot(state.lateRecallByChat, stimulus.chatId, { // v0.8.15.74: bounded like the snapshots
-                                sequence: stimulus.sequence,
-                                chatId: stimulus.chatId,
-                                completedAtMs,
-                                result,
-                            });
-                            console.log(`[CognitionLane] ${character.name}: LongMemory completed after speech cutoff; retained as follow-up motive; waking Speech Intent.`);
-                            this.wakeSpeechIntent({ characterId, chatId: stimulus.chatId, history: stimulus.history, speechWakeReason: "late-recall" });
-                        }
-                        this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
+                        await this.recallLongMemory(characterId, state, stimulus, character, live);
                     } catch (error) {
                         console.warn(`[CognitionLane] ${character.name} LongMemory failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
                     }
@@ -1133,12 +1183,14 @@ export class CognitionLaneCoordinator {
         const character = CHARACTERS[characterId];
         if (!character) return;
         if (resolveCognitionProfile(character.config).activeChunks === 0) return;
+        const viewMemoryIds = this.viewTurnedOrNone(characterId, state, stimulus, character);
+        if (!viewMemoryIds) return;
         const sources = this.activeContextSources(characterId, state, stimulus, character);
         if (!sources) return;
         const interestEpoch = state.interestEpoch, memory = frontMemory(characterId); // T132 (A48-01): the memory its sources are of
         try {
-            const result = await this.recall!.buildActiveContext(this.activeContextRequest(characterId, state, stimulus, character, sources));
-            if (interestEpoch !== state.interestEpoch || memory !== frontMemory(characterId)) {
+            const result = await this.recall!.buildActiveContext(withViewMemories(this.activeContextRequest(characterId, state, stimulus, character, sources), viewMemoryIds));
+            if (madeFromBefore(state, characterId, interestEpoch, memory)) {
                 if (!this.shuttingDown) enqueueLatest(state.activeLane, state.latestByChat.get(stimulus.chatId) ?? stimulus);
                 return;
             }
@@ -1147,6 +1199,67 @@ export class CognitionLaneCoordinator {
         } catch (error) {
             console.warn(`[CognitionLane] ${character.name} Active Context failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
         }
+    }
+
+    /**
+     * 0.9.56 (T47): the view turned to before the Active Context is made (readPerceivedView, then turnToPerceivedView), and the
+     * long-term memories to be candidates while the Character's view is new (memoriesOfNewView: each time until one made is kept, so
+     * one made and let go does not lose them, R26); null when what it reads cannot be read (R10: an error in the log, and no Active
+     * Context is made for this message; the one before stays, nothing is turned). Nothing is written here (the turn is written with
+     * the Active Context made again: turnTo). The 0.9.56 audit's A56-01: nothing is read or turned while a separate persona's memory
+     * is in front (the view, the sets and the memories of a new view are the card's own, as its saved interests are: T132, A48-01).
+     */
+    private viewTurnedOrNone(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition): string[] | null {
+        if (frontMemory(characterId) !== undefined) return [];
+        try {
+            const won = this.readPerceivedView(characterId, stimulus, character);
+            if (won) this.turnToPerceivedView(characterId, state, stimulus, character, won);
+            return this.memoriesOfNewView(characterId);
+        } catch (error) {
+            console.error(`[GestaltSwitch] ${character.name}: its view or its sets of interests by view cannot be read; its Active Context is not made for this message: ${error instanceof Error ? error.message : String(error)}`);
+            return null;
+        }
+    }
+
+    /**
+     * 0.9.56 (T47, Q23-A: the gestalt switch). The view the Character was in when it last spoke in this chat (the mix kept with that
+     * utterance: gestalt.ts recordViewMix), when one view clearly has it (perception.ts clearlyWonView) and its interests now are of
+     * another view. Only read; null when nothing is to be turned: it keeps no Active Context or no views, is an AI, has not spoken in
+     * the chat with a mix, or no view clearly has it, or the one that has it is the view of its interests now. What it said with a
+     * separate persona's memory (its record's personaId) does not count (A56-01: it does not turn the card's interests).
+     */
+    private readPerceivedView(characterId: CharacterId, stimulus: CognitionStimulus, character: CharacterDefinition): string | null {
+        const views = gestaltStores(), persistence = this.persistence;
+        if (!views || !persistence || character.config.sex === "ai") return null;
+        const memories = recordMemories(characterId);
+        const spoken = [...stimulus.history].reverse().find((message) => message.speakerId === characterId && memories.of(message.personaId) === undefined);
+        const won = spoken ? clearlyWonView(views.views(characterId).mixOf(spoken.id)) : null;
+        return won && won !== persistence.viewOf(characterId) ? won : null;
+    }
+
+    /**
+     * 0.9.56 (T47, R26): the long-term memories on the points of its map that make the view the Character is in for the first time,
+     * while its interests there are not made yet (active-context-persistence.ts newViewOf); none otherwise (a view it has been in, or
+     * no views kept).
+     */
+    private memoriesOfNewView(characterId: CharacterId): string[] {
+        const view = this.persistence?.newViewOf(characterId), views = gestaltStores();
+        const found = view && views ? views.views(characterId).views().find((one) => one.id === view) : undefined;
+        return found ? memoriesOnPoints(characterId, viewPoints(found).map((point) => point.id)) : [];
+    }
+
+    /**
+     * 0.9.56 (T47): turns the Character's interests to the view read (readPerceivedView): they are put away on the side of the view
+     * before as they are, and the set of the new view comes to the front at once, in the store and in the lane together (the one it
+     * put away there, as active as it was then; active-context-persistence.ts turnTo). The carry-over of the scene before goes with
+     * the set put away (the live attention carries from the Active Context now). No model is called.
+     */
+    private turnToPerceivedView(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition, won: string): void {
+        const turned = this.persistence?.turnTo(character, won);
+        if (!turned) return;
+        state.activeSnapshot = heldSnapshot(character, stimulus.sequence, stimulus.chatId, Date.now(), turned.result);
+        this.refreshRecentResearch(characterId, state);
+        console.log(`[GestaltSwitch] ${character.name}: from view ${turned.from} to ${won} (${turned.back ? `${turned.result.selections.length} interests of it are back` : "a view it is in for the first time"})`);
     }
 
     /**
@@ -1244,6 +1357,7 @@ export class CognitionLaneCoordinator {
     ): void {
         // Validation happens before replacing a completed state.
         if (this.persistence) preparePersistedAttention(characterId, result, character.config);
+        if (memory === undefined) this.persistence?.madeInView(characterId); // 0.9.56 (R26): made in its view (saved with it below)
         state.activeSnapshot = {
             identityKey: interestProfileHash(interestProfileContext(character)),
             researchProfileKey: researchProfileKey(character.config),
