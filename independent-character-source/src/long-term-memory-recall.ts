@@ -23,7 +23,7 @@ import { recallWordingForChat, type RecallWording } from "./recall-language.ts";
 import { associatedMemoryIds, associationSteps } from "./concept-map.ts"; // v0.8.19.233
 import { promptRecord, promptRecordHeader, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { earlierViewKey, earlierViewsFor, withEarlierViewsBelow } from "./memory-correction.ts"; // T35
-import { topicBlocks } from "./perception.ts";
+import { topicBlocks, topicKey } from "./perception.ts";
 
 const RECALL_QUERY_MESSAGES = 6;
 export const RECALL_QUERY_MAX_CHARS = EMBEDDING_INPUT_MAX_CHARS; // v0.8.22.83 (R13): the one length
@@ -454,16 +454,47 @@ function scoredCandidate(candidate: ActiveCandidate, context: ScoringContext): S
     };
 }
 
+/** The order of candidates by activation: the most active first (then the stronger stimulus, the newer, the key). */
+function byActivation(a: ScoredCandidate, b: ScoredCandidate): number {
+    return b.activation - a.activation ||
+        b.stimulus - a.stimulus ||
+        new Date(b.occurredAt ?? 0).getTime() - new Date(a.occurredAt ?? 0).getTime() ||
+        a.key.localeCompare(b.key);
+}
+
 /** The candidates active enough, the most active first. */
 function eligibleByActivation(scored: readonly ScoredCandidate[]): ScoredCandidate[] {
-    return scored
-        .filter((candidate) => candidate.activation >= MIN_ACTIVE_ACTIVATION)
-        .sort((a, b) =>
-            b.activation - a.activation ||
-            b.stimulus - a.stimulus ||
-            new Date(b.occurredAt ?? 0).getTime() - new Date(a.occurredAt ?? 0).getTime() ||
-            a.key.localeCompare(b.key),
-        );
+    return scored.filter((candidate) => candidate.activation >= MIN_ACTIVE_ACTIVATION).sort(byActivation);
+}
+
+/** T47: whether the Character put an interest (by its key) under the topic in front of it in this chat (never without one). */
+function inFrontTopic(input: ActiveContextInput, key: string): boolean {
+    const front = topicKey(input.frontTopic);
+    return Boolean(front) && topicKey(input.knownTopics?.get(key)) === front;
+}
+
+/**
+ * T47: the LongMemory items the Character put under the topic in front of it in this chat (also those that left its Active
+ * Context), by their ids: they are taken back as candidates even when the search did not find them (none to retrieval
+ * without attention).
+ */
+function frontTopicLongIds(input: ActiveContextInput): string[] {
+    if (input.memoryOnly || !input.knownTopics) return [];
+    return [...input.knownTopics.keys()].filter((key) => key.startsWith("long:") && inFrontTopic(input, key)).map((key) => key.slice("long:".length));
+}
+
+/**
+ * T47: the candidates the Character's model weighs, `size` of them at most: the `activeChunks` most active first, then the
+ * candidates of the topic in front of it (also those below the activation floor), the most active first, in every place the
+ * most active left (the GPT audit of 0.9.45, A45-02: they had `size` - `activeChunks` places at most, none with 18 slots even when
+ * one candidate was active enough), then the other active ones. When the most active fill the `activeChunks`, the topic in front
+ * has `size` - `activeChunks` places.
+ */
+function shortlistWithFrontTopic(input: ActiveContextInput, scored: readonly ScoredCandidate[], eligible: readonly ScoredCandidate[], activeChunks: number, size: number): ScoredCandidate[] {
+    const first = eligible.slice(0, activeChunks), taken = new Set(first.map((candidate) => candidate.key));
+    const front = [...scored].sort(byActivation).filter((candidate) => !taken.has(candidate.key) && inFrontTopic(input, candidate.key)).slice(0, Math.max(0, size - first.length));
+    for (const candidate of front) taken.add(candidate.key);
+    return [...first, ...front, ...eligible.filter((candidate) => !taken.has(candidate.key))].slice(0, size);
 }
 
 /** The slots by activation, the pinned carry-over topics (three at most) first. */
@@ -474,6 +505,16 @@ function pinnedFirst(eligible: readonly ScoredCandidate[], pinnedKeys: ReadonlyS
     const taken = new Set(pinned.map((candidate) => candidate.key));
     return [...pinned, ...eligible.filter((candidate) => !taken.has(candidate.key))
         .slice(0, Math.max(0, activeChunks - pinned.length))];
+}
+
+/**
+ * T47: how many of the shortlist the Character's model selects: as many as there are slots (`activeChunks`), those active enough
+ * at least and every candidate at most. The candidates of the topic in front below the activation floor are its to take or to
+ * leave (R09): before T47 every candidate was active enough, and the two are the same.
+ */
+function selectionCounts(shortlist: readonly ScoredCandidate[], activeChunks: number): { fewest: number; most: number } {
+    const activeEnough = shortlist.filter((candidate) => candidate.activation >= MIN_ACTIVE_ACTIVATION).length;
+    return { fewest: Math.min(activeChunks, activeEnough), most: Math.min(activeChunks, shortlist.length) };
 }
 
 /** The model's weights met with the candidates they name, the heaviest first. */
@@ -918,14 +959,13 @@ export class LongTermMemoryRecall {
      * A LongMemory item that was genuinely active in the previous turn remains eligible
      * for up to three hours even if the new query is unrelated. This is what makes
      * persistence different from simply rerunning semantic search every turn.
+     * T47: so are the ones the Character put under the topic in front of it (`frontTopicIds`).
      */
-    private withTracedLongMemories(characterId: CharacterId, longMemories: LongTermMemorySearchResult[], traces: ActivationTraces, excludeIds: ReadonlySet<string>): LongTermMemorySearchResult[] {
-        if (!this.database || traces.size === 0) return longMemories;
-        const tracedLongIds = [...traces.keys()]
-            .filter((key) => key.startsWith("long:"))
-            .map((key) => key.slice("long:".length));
+    private withTracedLongMemories(characterId: CharacterId, longMemories: LongTermMemorySearchResult[], traces: ActivationTraces, excludeIds: ReadonlySet<string>, frontTopicIds: readonly string[]): LongTermMemorySearchResult[] {
+        const takenBackIds = new Set([...[...traces.keys()].filter((key) => key.startsWith("long:")).map((key) => key.slice("long:".length)), ...frontTopicIds]);
+        if (!this.database || takenBackIds.size === 0) return longMemories;
         const already = new Set(longMemories.map((memory) => memory.id));
-        const missing = tracedLongIds.filter((id) => !already.has(id));
+        const missing = [...takenBackIds].filter((id) => !already.has(id));
         if (missing.length === 0) return longMemories;
         for (const searchCharacterId of longMemorySearchCharacterIds(characterId)) {
             for (const memory of this.database.activeMemoriesByIds(searchCharacterId, missing)) {
@@ -942,16 +982,17 @@ export class LongTermMemoryRecall {
      * v0.8.15.16: an Active Context of 1-18 is weighed by the Character's model, 19-64 keeps the
      * deterministic ranking (CPU), and 0 calls no model (activeContextLlmEnabled), whatever the type.
      * The candidates the model is given (18 at most, the largest Active Context it weighs), or null when it is not asked.
+     * T47: with the candidates of the topic in front of the Character after the most active ones (shortlistWithFrontTopic).
      */
-    private weighingShortlist(input: ActiveContextInput, characterConfig: Parameters<typeof activeContextLlmEnabled>[0], eligible: readonly ScoredCandidate[], activeChunks: number): ScoredCandidate[] | null {
-        const hasExternalAttention = Boolean(input.externalAttentionContext?.trim());
-        if (input.memoryOnly || input.domainWeighting === false || !activeContextLlmEnabled(characterConfig) ||
-            !this.domainWeighter || !(eligible.length > 0 || hasExternalAttention)) return null;
-        return eligible.slice(0, Math.min(18, Math.max(activeChunks, activeChunks * 2)));
+    private weighingShortlist(input: ActiveContextInput, characterConfig: Parameters<typeof activeContextLlmEnabled>[0], scored: readonly ScoredCandidate[], eligible: readonly ScoredCandidate[], activeChunks: number): ScoredCandidate[] | null {
+        if (input.memoryOnly || input.domainWeighting === false || !activeContextLlmEnabled(characterConfig) || !this.domainWeighter) return null;
+        const shortlist = shortlistWithFrontTopic(input, scored, eligible, activeChunks, Math.min(18, Math.max(activeChunks, activeChunks * 2)));
+        return shortlist.length > 0 || Boolean(input.externalAttentionContext?.trim()) ? shortlist : null;
     }
 
-    /** The selection as the Character's model weighs it; the activation ranking (`ranked`) when it does not answer for every slot. */
+    /** The selection as the Character's model weighs it; the activation ranking (`ranked`) when it does not answer as many as it was asked (selectionCounts). */
     private async weighedSelection(input: ActiveContextInput, shortlist: readonly ScoredCandidate[], ranked: ScoredCandidate[], activeChunks: number): Promise<{ selected: ScoredCandidate[]; domainWeighting: ActiveContextDomainWeighting | null }> {
+        const { fewest, most } = selectionCounts(shortlist, activeChunks);
         try {
             const domainWeighting = await this.domainWeighter!.weigh({
                 characterId: input.characterId,
@@ -968,14 +1009,15 @@ export class LongTermMemoryRecall {
                     ...(input.knownTopics?.get(candidate.key) ? { topic: input.knownTopics.get(candidate.key) } : {}),
                 })),
                 frontTopic: input.frontTopic,
-                targetCount: Math.min(activeChunks, shortlist.length),
+                targetCount: most,
+                fewestCount: fewest,
                 externalAttentionContext: input.externalAttentionContext,
                 semanticKnowledgeContext: input.semanticKnowledgeContext,
                 characterContext: input.characterContext,
             });
             if (!domainWeighting) return { selected: ranked, domainWeighting: null };
             const weighted = weightedCandidates(domainWeighting, shortlist);
-            if (weighted.length !== Math.min(activeChunks, shortlist.length)) return { selected: ranked, domainWeighting: null };
+            if (weighted.length < fewest || weighted.length > most) return { selected: ranked, domainWeighting: null };
             return { selected: weighted, domainWeighting };
         } catch (error) {
             console.warn(`[ActiveContext] domain weighting failed for ${CHARACTERS[input.characterId]?.name ?? input.characterId}; using activation ranking: ${error instanceof Error ? error.message : String(error)}`);
@@ -1000,7 +1042,7 @@ export class LongTermMemoryRecall {
         const eligible = eligibleByActivation(scored);
         const ranked = pinnedFirst(eligible, input.pinnedCandidateKeys, activeChunks);
 
-        const shortlist = this.weighingShortlist(input, characterConfig, eligible, activeChunks);
+        const shortlist = this.weighingShortlist(input, characterConfig, scored, eligible, activeChunks);
         const { selected, domainWeighting } = shortlist ? await this.weighedSelection(input, shortlist, ranked, activeChunks) : { selected: ranked, domainWeighting: null };
 
         const updates = reactivatedTraces(input, selected, now);
@@ -1032,7 +1074,7 @@ export class LongTermMemoryRecall {
             preferLocalFallback: input.preferLocalFallback,
         });
         const recallSource: RecallSource = includeLong ? retrievedLongMemory.recallSource : "none";
-        const longMemories = includeLong ? this.withTracedLongMemories(input.characterId, [...retrievedLongMemory.memories], traces, excludeIds) : [];
+        const longMemories = includeLong ? this.withTracedLongMemories(input.characterId, [...retrievedLongMemory.memories], traces, excludeIds, frontTopicLongIds(input)) : [];
 
         const recent = (input.recentCandidates ?? []).map((candidate) => recentCandidateOf(candidate));
         const long = longCandidatesOf(longMemories, new Set(recent.flatMap((candidate) => candidate.sourceMessageIds)));

@@ -9,6 +9,7 @@ Each Character thinks and acts on its own.
 
 - Windows or Linux
 - Node.js (https://nodejs.org/): 26.13 LTS or later recommended (22.18 or later will probably work)
+  - Without it, `start-all` offers to download Node.js into this folder (`servers/local/node`) and runs on it (it shows the license and asks first).
 - An API key, or a local LLM environment (10 GB of VRAM or more)
 
 ## Getting started

@@ -168,6 +168,18 @@ async function state(resolved, deps = {}) {
     return { running: healthy || alive.length > 0, healthy, pids: alive };
 }
 
+/**
+ * T258: the folders a command of the entry names as its own to write in, which the program wants there before it starts
+ * (llama-server's --cache-disk: an argument error otherwise). The folder is kept out of the backup (launcher/backup.js
+ * PROMPT_CACHE), so after a restore it is made again here, at every start (start-all, the setup, a restart alike); only a
+ * folder under the server's own folder, none elsewhere.
+ */
+const MADE_FOLDER_FLAGS = ['--cache-disk'];
+function madeFolders(resolved, step) {
+    const named = step.args.filter((arg, index) => MADE_FOLDER_FLAGS.includes(step.args[index - 1])).map((arg) => path.resolve(resolved.dir, arg));
+    return named.filter((folder) => { const inside = path.relative(resolved.dir, folder); return inside !== '' && !inside.startsWith('..') && !path.isAbsolute(inside); });
+}
+
 /** Starts every command of the entry, detached and hidden; records the processes. Returns the pids. */
 function startEntry(resolved, { spawnFn = childProcess.spawn, run = childProcess.spawnSync, platform = process.platform, env = process.env, log = () => {} } = {}) {
     fs.mkdirSync(resolved.dir, { recursive: true });
@@ -182,6 +194,7 @@ function startEntry(resolved, { spawnFn = childProcess.spawn, run = childProcess
 /** One command of the entry started, detached and hidden (v0.8.19.163: out of startEntry, for restartSteps too): its pid, or null. */
 function spawnStep(resolved, step, { spawnFn = childProcess.spawn, run = childProcess.spawnSync, platform = process.platform, env = process.env, log = () => {} } = {}) {
     const failed = (message) => log('ERROR ' + resolved.label + ': ' + step.command + ' could not be started: ' + message);
+    for (const folder of madeFolders(resolved, step)) fs.mkdirSync(folder, { recursive: true });
     return startHidden(step.command, step.args, { cwd: resolved.dir, env: { ...env, ...step.env }, platform, spawnFn, run, failed });
 }
 
@@ -344,4 +357,4 @@ async function waitStopped(resolved, { fetchImpl, sleep, timeoutMs, intervalMs, 
     while (readPids(resolved).some(alive) && Date.now() < grace) await sleep(intervalMs);
 }
 
-module.exports = { startHidden, hiddenStartPowerShell, windowsArg, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, removeLaunchEntry, resolveEntry, fillTokens, readPids, isPidAlive, isHealthy, state, startEntry, spawnStep, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };
+module.exports = { madeFolders, startHidden, hiddenStartPowerShell, windowsArg, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, removeLaunchEntry, resolveEntry, fillTokens, readPids, isPidAlive, isHealthy, state, startEntry, spawnStep, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };

@@ -6,7 +6,7 @@
     "timeZone": "Asia/Tokyo"
   },
   "ports": {
-    "heavensDoor": 8030
+    "heavensDoor": 8012
   },
   "paths": {
     "independentCharacters": "../../independent-characters"

@@ -14,7 +14,7 @@ import type { LongTermMemorySearchResult } from "./long-term-memory-vector-searc
 import type { DeliberateRecallCueResult } from "./deliberate-recall.ts";
 import type { SituationKind } from "./gestalt-db.ts";
 import type { ModelImageInput } from "./model.ts";
-import { characterCognitionCapabilities, CHARACTERS, type CharacterCognitionCapabilities, type CharacterDefinition } from "./character.ts";
+import { characterCognitionCapabilities, CHARACTERS, recordMemories, type CharacterCognitionCapabilities, type CharacterDefinition } from "./character.ts"; // T132 (A48-01): recordMemories
 import { resolveCognitionProfile, resolveResearchThreshold, semanticKnowledgeEnabled } from "./cognition.ts";
 import { researchProfileKey, researchTopicText, type ResearchActiveContextSnapshot } from "./research-active-context.ts";
 import {
@@ -62,6 +62,8 @@ type CognitionStimulus = {
 type RecentSnapshot = {
     sequence: number;
     chatId: ChatId;
+    /** T132 (the 0.9.48 audit's A48-01): the memory it was read from (character.ts recordMemories front; undefined: the card's own). */
+    memory: string | undefined;
     completedAtMs: number;
     activeSource: RecentActiveContextSource | null;
     context: RecentEpisodicMemoryContext | null;
@@ -89,6 +91,8 @@ type ActiveSnapshot = {
     researchProfileKey?: string;
     identityKey?: string;
     restored?: boolean;
+    /** T132 (A48-01): the memory its sources were read from, kept in memory only (a restored one: the card's own, as after a start). */
+    memory?: string;
     sequence: number;
     chatId: ChatId;
     completedAtMs: number;
@@ -286,14 +290,19 @@ export function nextSpeechIntentChat(pending: ReadonlyMap<ChatId, Pick<Cognition
     characterName: string | undefined, nowMs = Date.now()): ChatId | null {
     let best: { chatId: ChatId; rank: number; queuedAtMs: number } | null = null;
     for (const [chatId, stimulus] of pending) {
-        const queuedAtMs = stimulus.queuedAtMs ?? nowMs;
-        const last = stimulus.history.at(-1);
-        const addressed = Boolean(last && (last.userId || (characterName && last.speakerId !== undefined
-            && last.content?.includes(characterName))));
-        const rank = nowMs - queuedAtMs >= SPEECH_INTENT_MAX_WAIT_MS ? 2 : addressed ? 1 : 0;
+        const { rank, queuedAtMs } = speechIntentRank(stimulus, characterName, nowMs);
         if (!best || rank > best.rank || (rank === best.rank && queuedAtMs < best.queuedAtMs)) best = { chatId, rank, queuedAtMs };
     }
     return best?.chatId ?? null;
+}
+
+/** v0.8.13.55 (R24: from nextSpeechIntentChat): a waiting chat's place: 2 waiting too long, 1 its last word from a USER or naming the Character, else 0; and since when it waits. */
+function speechIntentRank(stimulus: Pick<CognitionStimulus, "history" | "queuedAtMs">, characterName: string | undefined, nowMs: number): { rank: number; queuedAtMs: number } {
+    const queuedAtMs = stimulus.queuedAtMs ?? nowMs;
+    const last = stimulus.history.at(-1);
+    const addressed = Boolean(last && (last.userId || (characterName && last.speakerId !== undefined
+        && last.content?.includes(characterName))));
+    return { rank: nowMs - queuedAtMs >= SPEECH_INTENT_MAX_WAIT_MS ? 2 : addressed ? 1 : 0, queuedAtMs };
 }
 
 /** 0.9.18 (from searchSemanticRecall, R13): what a search of its research memory may take of its input budget. */
@@ -334,6 +343,29 @@ function mergedLooked(before: NoticedWhileSpeaking["looked"], now: NoticedWhileS
     if (!added.length) return before;
     return { section: [before.section, now.section].filter(Boolean).join("\n\n") || null,
         images: [...before.images, ...now.images.filter((image) => !seen.has(image.filename))], names: [...before.names, ...added] };
+}
+
+/**
+ * T132 (the 0.9.48 audit's A48-01): the memory of the persona unit in front of a loaded Character now (undefined: the card's own, or a
+ * Character not loaded). A snapshot read from another memory is not given to it: the persona that changed reads its own.
+ */
+function frontMemory(characterId: CharacterId): string | undefined {
+    return CHARACTERS[characterId] ? recordMemories(characterId).front : undefined;
+}
+
+/**
+ * T132 (A48-01; the 0.9.51.2 audit's A512-01): the memory a reading is for: a reply's, the one of the persona unit that began it
+ * (chat.ts ReplyRun.memory), though another is in front now; else the memory in front now.
+ */
+export type MemoryRead = { memory: string | undefined };
+/** T132 (A48-01): the chat's Recent Episodic snapshot when it was read from the memory in front now (else none: not given, still to read). */
+function recentOfFront(state: CharacterLaneState, characterId: CharacterId, chatId: ChatId): RecentSnapshot | undefined {
+    return recentOfMemory(state, chatId, { memory: frontMemory(characterId) });
+}
+/** T132 (A512-01): the chat's Recent Episodic snapshot when it was read from `read`'s memory (else none: not given). */
+function recentOfMemory(state: CharacterLaneState, chatId: ChatId, read: MemoryRead): RecentSnapshot | undefined {
+    const snapshot = state.recentSnapshots.get(chatId);
+    return snapshot && snapshot.memory === read.memory ? snapshot : undefined;
 }
 
 function rememberSnapshot<T>(map: Map<ChatId, T>, chatId: ChatId, value: T): void {
@@ -513,6 +545,9 @@ export class CognitionLaneCoordinator {
     private persistActiveContext(characterId: string, state: CharacterLaneState, now = new Date()): boolean {
         const character = CHARACTERS[characterId], snapshot = state.activeSnapshot;
         if (!this.persistence || !character || character.config.sex === "ai" || !snapshot?.result) return true;
+        // T132 (A48-01): one made from a separate persona's memory stays in memory only; the saved one, restored at a start (the card in
+        // front), is the card's own
+        if (snapshot.memory !== undefined) return true;
         try {
             snapshot.result = preparePersistedAttention(characterId, snapshot.result, character.config, now);
             this.persistence.saveSnapshot(character, snapshot.result, snapshot.chatId, now);
@@ -540,10 +575,11 @@ export class CognitionLaneCoordinator {
     }
 
     /** Pure projection shared with speech; no I/O, activation or work scheduling. */
-    private currentActiveResult(characterId: string): ActiveContextResult | null {
+    private currentActiveResult(characterId: string, read: MemoryRead = { memory: frontMemory(characterId as CharacterId) }): ActiveContextResult | null {
         const snapshot = this.states.get(characterId)?.activeSnapshot, character = CHARACTERS[characterId];
         if (!snapshot?.result || !character || character.config.sex === "ai"
             || resolveCognitionProfile(character.config).activeChunks === 0) return null;
+        if (snapshot.memory !== read.memory) return null; // T132 (A48-01, A512-01): made from another memory than the one read for
         if (this.persistence && (snapshot.researchProfileKey !== researchProfileKey(character.config)
             || snapshot.identityKey !== interestProfileHash(interestProfileContext(character)))) return null;
         return this.persistence ? projectPersistedAttention(snapshot.result, character.config) : snapshot.result;
@@ -781,15 +817,16 @@ export class CognitionLaneCoordinator {
         }
     }
 
-    promptSnapshot(characterId: CharacterId, chatId: ChatId): CognitionPromptSnapshot {
+    /** `read` (T132, A512-01): the memory it is for (a reply: the one of the persona that began it); not given, the memory in front now. */
+    promptSnapshot(characterId: CharacterId, chatId: ChatId, read: MemoryRead = { memory: frontMemory(characterId) }): CognitionPromptSnapshot {
         const state = this.states.get(characterId);
         if (!state) return emptyPromptSnapshot();
-        const recent = state.recentSnapshots.get(chatId);
+        const recent = recentOfMemory(state, chatId, read); // T132 (A48-01, A512-01)
         const long = state.longSnapshots.get(chatId);
         const semantic = this.semanticSnapshot(characterId, state, chatId);
         const composed = this.composedRecentResearch(characterId, state, recent, semantic);
         const unified = snapshotUnifiedRecall(characterId, long, semantic, composed.research);
-        const active = this.currentActiveResult(characterId);
+        const active = this.currentActiveResult(characterId, read);
         const activeContext = active?.content ?? null;
         return {
             sequence: state.latestByChat.get(chatId)?.sequence ?? 0,
@@ -948,6 +985,19 @@ export class CognitionLaneCoordinator {
         return state;
     }
 
+    /**
+     * T132 (the 0.9.48 audit's A48-01): keeps a Recent Episodic reading as the chat's snapshot, unless another persona's memory came to
+     * the front while it was read: then it is not kept over that one's and the chat is read again (false).
+     */
+    private keptRecent(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, snapshot: RecentSnapshot): boolean {
+        if (frontMemory(characterId) !== snapshot.memory) {
+            if (!this.shuttingDown) enqueueLatest(state.recentLane, state.latestByChat.get(stimulus.chatId) ?? stimulus);
+            return false;
+        }
+        rememberSnapshot(state.recentSnapshots, stimulus.chatId, snapshot);
+        return true;
+    }
+
     private startRecentLane(characterId: CharacterId, state: CharacterLaneState): void {
         if (state.recentLane.running) return;
         state.recentLane.running = true;
@@ -964,18 +1014,13 @@ export class CognitionLaneCoordinator {
                     if (!profile.episodicMemory) continue;
                     const live = recentConversationMessages(stimulus.history, profile.liveMessages);
                     const knowledgeCue = semanticRecallCue(this.semanticSnapshot(characterId, state, stimulus.chatId)?.result);
+                    const memory = frontMemory(characterId); // T132 (A48-01): the memory this reading is of
                     try {
                         const [activeSource, context] = await Promise.all([
                             loadRecentEpisodicMemoryForActiveContext(characterId, stimulus.chatId, live, knowledgeCue),
                             loadRecentEpisodicMemoryContext(characterId, stimulus.chatId, live, knowledgeCue),
                         ]);
-                        rememberSnapshot(state.recentSnapshots, stimulus.chatId, {
-                            sequence: stimulus.sequence,
-                            chatId: stimulus.chatId,
-                            completedAtMs: Date.now(),
-                            activeSource,
-                            context,
-                        });
+                        if (!this.keptRecent(characterId, state, stimulus, { sequence: stimulus.sequence, chatId: stimulus.chatId, memory, completedAtMs: Date.now(), activeSource, context })) continue;
                         // Compression itself already runs in the background. The lane merely kicks it
                         // after its read snapshot so generation is never made to wait for summarization.
                         scheduleRecentEpisodicMemoryConsolidation(characterId, stimulus.chatId);
@@ -1090,15 +1135,15 @@ export class CognitionLaneCoordinator {
         if (resolveCognitionProfile(character.config).activeChunks === 0) return;
         const sources = this.activeContextSources(characterId, state, stimulus, character);
         if (!sources) return;
-        const interestEpoch = state.interestEpoch;
+        const interestEpoch = state.interestEpoch, memory = frontMemory(characterId); // T132 (A48-01): the memory its sources are of
         try {
             const result = await this.recall!.buildActiveContext(this.activeContextRequest(characterId, state, stimulus, character, sources));
-            if (interestEpoch !== state.interestEpoch) {
+            if (interestEpoch !== state.interestEpoch || memory !== frontMemory(characterId)) {
                 if (!this.shuttingDown) enqueueLatest(state.activeLane, state.latestByChat.get(stimulus.chatId) ?? stimulus);
                 return;
             }
             if (this.persistence && this.activeResultOutdated(characterId, state, stimulus, character)) return;
-            this.keepActiveResult(characterId, state, stimulus, character, result, sources.cognition.episodicMemory);
+            this.keepActiveResult(characterId, state, stimulus, character, result, sources.cognition.episodicMemory, memory);
         } catch (error) {
             console.warn(`[CognitionLane] ${character.name} Active Context failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -1113,7 +1158,7 @@ export class CognitionLaneCoordinator {
         const profile = resolveCognitionProfile(character.config);
         const cognition = characterCognitionCapabilities(character.config);
         const live = recentConversationMessages(stimulus.history, profile.liveMessages);
-        const recent = state.recentSnapshots.get(stimulus.chatId)?.activeSource ?? null;
+        const recent = recentOfFront(state, characterId, stimulus.chatId)?.activeSource ?? null; // T132 (A48-01)
         const long = state.longSnapshots.get(stimulus.chatId);
         const liveOnly = cognition.episodicMemory ? null : this.liveAttention(characterId, stimulus, live);
         const excludeMessageIds = new Set(live.map((message) => message.id));
@@ -1122,7 +1167,7 @@ export class CognitionLaneCoordinator {
         const retrievedLongMemory: RetrievedLongMemory = cognition.longTermMemory && long
             ? long.retrieved
             : { memories: [], recallSource: "none" };
-        if (this.restoredWaitsForLanes(state, stimulus.chatId, cognition, Boolean(long))) return null;
+        if (this.restoredWaitsForLanes(characterId, state, stimulus.chatId, cognition, Boolean(long))) return null;
         const recentCandidates = liveOnly ? liveOnly.candidates : (recent?.candidates ?? []);
         return { cognition, live, liveOnly, recentCandidates, excludeMessageIds, preparedQuery, retrievedLongMemory };
     }
@@ -1139,9 +1184,9 @@ export class CognitionLaneCoordinator {
     }
 
     /** Keep restored topics until the ordinary source lanes have completed once. No blank/cold intermediate result is allowed to erase durable passion. */
-    private restoredWaitsForLanes(state: CharacterLaneState, chatId: ChatId, cognition: CharacterCognitionCapabilities, longCompleted: boolean): boolean {
+    private restoredWaitsForLanes(characterId: CharacterId, state: CharacterLaneState, chatId: ChatId, cognition: CharacterCognitionCapabilities, longCompleted: boolean): boolean {
         if (!state.activeSnapshot?.restored) return false;
-        if (cognition.episodicMemory && !state.recentSnapshots.has(chatId)) return true;
+        if (cognition.episodicMemory && !recentOfFront(state, characterId, chatId)) return true; // T132 (A48-01): the memory in front read once
         return cognition.longTermMemory && Boolean(this.recall?.enabled()) && !longCompleted;
     }
 
@@ -1195,6 +1240,7 @@ export class CognitionLaneCoordinator {
         character: CharacterDefinition,
         result: Awaited<ReturnType<LongTermMemoryRecall["buildActiveContext"]>>,
         episodicMemory: boolean,
+        memory: string | undefined,
     ): void {
         // Validation happens before replacing a completed state.
         if (this.persistence) preparePersistedAttention(characterId, result, character.config);
@@ -1203,6 +1249,7 @@ export class CognitionLaneCoordinator {
             researchProfileKey: researchProfileKey(character.config),
             sequence: stimulus.sequence,
             chatId: stimulus.chatId,
+            ...(memory === undefined ? {} : { memory }), // T132 (A48-01)
             completedAtMs: Date.now(),
             result,
         };

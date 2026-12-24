@@ -3,15 +3,10 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 rem v0.8.15.8: Node.js is looked for the same way as by every other start.cmd (before, only "node" on PATH).
-if defined NODE_EXE goto node_found
-where node.exe >nul 2>nul
-if not errorlevel 1 set "NODE_EXE=node.exe"
-if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
-if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
-
-:node_found
-if not defined NODE_EXE (
-    echo ERROR: Node.js was not found.
+set "YAORI_ROOT=%~dp0..\.."
+call "%YAORI_ROOT%\launcher\node.cmd"
+if errorlevel 1 (
+    call "%YAORI_ROOT%\launcher\node.cmd" missing
     if not defined YAORI_HIDDEN_CONSOLE pause
     exit /b 1
 )

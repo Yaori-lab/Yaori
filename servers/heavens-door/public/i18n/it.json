@@ -206,6 +206,16 @@
       "before": "la situazione valutata in precedenza"
     }
   },
+  "interestTopics": {
+    "open": "Vedi argomenti",
+    "title": "Argomenti degli interessi di {name}",
+    "hint": "I nomi di argomento che il personaggio ha dato ai suoi interessi, raggruppandoli da sé (solo da vedere). Prima gli argomenti con interessi attuali, poi gli altri dall'ultimo nominato. In un argomento, prima gli interessi attuali.",
+    "counts": "{now} negli interessi attuali / {items} inseriti",
+    "notNow": "non negli interessi attuali",
+    "unread": "Altri {count} non si possono leggere ora (argomenti di una conversazione o ricordi che non ci sono più).",
+    "unnamed": "Senza nome di argomento",
+    "none": "Ancora nessun argomento (compaiono qui quando il personaggio dà un nome agli argomenti dei suoi interessi)."
+  },
   "records": {
     "title": {
       "long": "Memoria a lungo termine — {name}",

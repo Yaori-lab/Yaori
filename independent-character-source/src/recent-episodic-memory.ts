@@ -8,7 +8,7 @@ export type { RecentEpisodeBatch, RecentEpisodeSummary } from "./recent-episodic
 import type { RecentEpisodeSummary } from "./recent-episodic-state.ts";
 import { resolveCharacterApiKey } from "./api-keys.ts";
 import { CHATS } from "./chats.ts";
-import { CHARACTERS, loadedCharacterConfig } from "./character.ts";
+import { CHARACTERS, loadedCharacterConfig, recordMemories } from "./character.ts"; // T132: recordMemories
 import {
     characterHasGroupHistory,
     characterWasGroupMemberAt,
@@ -99,6 +99,8 @@ export type RecentMemoryEntry = StoredMessage & {
     sourceChatId: ChatId;
     sourceChatTitle: string;
     sourceChatKind: "individual" | "group";
+    /** T132: the separate memory the message is of (character.ts recordMemories; absent: the card's own). */
+    memory?: string;
 };
 
 export type RecentEpisodicMemoryContext = {
@@ -173,6 +175,10 @@ function experiencedByCharacter(chat: ExperiencedChat, characterId: CharacterId,
     return !peerId || peerId === characterId || charactersSharePreForkIdentityAt(characterId, peerId, message.timestamp);
 }
 
+/**
+ * T132 (memory shared or separate): every entry says the memory it is of (`memory`), so each memory's messages are summarized by
+ * themselves (planRecentEpisodeBatch) and the unit in front reads its own memory's alone (recentEpisodicInputs). None is left out.
+ */
 async function loadEligibleEntries(
     characterId: CharacterId,
     currentChatId: ChatId,
@@ -181,6 +187,7 @@ async function loadEligibleEntries(
 ): Promise<RecentMemoryEntry[]> {
     const cutoff = nowMs - RECENT_EPISODIC_MEMORY_HOURS * 60 * 60 * 1000;
     const entries: RecentMemoryEntry[] = [];
+    const memories = recordMemories(characterId);
 
     for (const chat of participatingChats(characterId)) {
         const messages = await recentChatMessages(chat, characterId, cutoff);
@@ -189,16 +196,17 @@ async function loadEligibleEntries(
             const time = timestampMillis(message.timestamp);
             if (!time || time < cutoff || inLiveWindow(chat, message, time, live)) continue;
             if (!experiencedByCharacter(chat, characterId, message)) continue;
-            entries.push({
-                ...message,
-                sourceChatId: chat.id,
-                sourceChatTitle: chat.title,
-                sourceChatKind: chat.kind,
-            });
+            entries.push(entryOf(message, chat.id, chat.title, chat.kind, memories.of));
         }
     }
 
     return entries.sort((a, b) => timestampMillis(a.timestamp) - timestampMillis(b.timestamp) || a.id.localeCompare(b.id));
+}
+
+/** A chat's message as a forming-memory entry, with the memory it is of (T132: `of`, character.ts recordMemories). */
+function entryOf(message: StoredMessage, chatId: ChatId, chatTitle: string, chatKind: "individual" | "group", of: (personaId: string | undefined) => string | undefined): RecentMemoryEntry {
+    const memory = of(message.personaId);
+    return { ...message, sourceChatId: chatId, sourceChatTitle: chatTitle, sourceChatKind: chatKind, ...(memory ? { memory } : {}) };
 }
 
 function activeBatchesForCharacter(
@@ -211,6 +219,15 @@ function activeBatchesForCharacter(
     return recentEpisodeStore.snapshot(characterId, nowMs).filter((batch) =>
         batch.characterId === characterId && chatIds.has(batch.chatId) && timestampMillis(batch.occurredAtEnd) >= cutoff,
     );
+}
+
+/**
+ * T132 (memory shared or separate): whether a batch of episodes is of the memory `front` (character.ts recordMemories: the unit in
+ * front's), by the persona it names. Every batch the unit in front reads, in the window, beyond it or older (earlier-episodes.ts), is
+ * one of its own memory: an episode cites the messages of one memory alone (planRecentEpisodeBatch, nightEpisodes).
+ */
+export function batchOfMemory(of: (personaId: string | undefined) => string | undefined, front: string | undefined): (batch: RecentEpisodeBatch) => boolean {
+    return (batch) => of(batch.personaId) === front;
 }
 
 function coveredMessageIds(batches: readonly RecentEpisodeBatch[]): Set<string> {
@@ -440,16 +457,18 @@ async function recentEpisodicInputs(
     currentChatId: ChatId,
     currentLiveHistory?: readonly StoredMessage[],
     semanticKnowledgeCue?: string | null,
-): Promise<{ activeBatches: RecentEpisodeBatch[]; queryText: string; pending: RecentMemoryEntry[] } | null> {
+): Promise<{ activeBatches: RecentEpisodeBatch[]; ofFront: (batch: RecentEpisodeBatch) => boolean; queryText: string; pending: RecentMemoryEntry[] } | null> {
     const profile = resolveCognitionProfile(loadedCharacterConfig(characterId));
     if (!profile.episodicMemory) return null;
     const liveHistory = currentLiveHistory ?? liveConversation(characterId, profile, await recentMessages(currentChatId));
     const liveMessageIds = new Set(liveHistory.map((message) => message.id));
-    const activeBatches = activeBatchesForCharacter(characterId);
+    const memories = recordMemories(characterId);
+    const ofFront = batchOfMemory(memories.of, memories.front); // T132: the memory of the unit in front alone
+    const entries = (await loadEligibleEntries(characterId, currentChatId, liveMessageIds)).filter((entry) => entry.memory === memories.front);
+    const activeBatches = activeBatchesForCharacter(characterId).filter(ofFront);
     const covered = coveredMessageIds(activeBatches);
-    const entries = await loadEligibleEntries(characterId, currentChatId, liveMessageIds);
     const queryText = [recentRecallQuery(liveHistory), semanticKnowledgeCue?.slice(0, 1200)].filter(Boolean).join("\n");
-    return { activeBatches, queryText, pending: trimPendingEntries(entries.filter((entry) => !covered.has(entry.id)), queryText) };
+    return { activeBatches, ofFront, queryText, pending: trimPendingEntries(entries.filter((entry) => !covered.has(entry.id)), queryText) };
 }
 
 /**
@@ -535,7 +554,7 @@ export async function loadRecentEpisodicMemoryContext(
     if (!inputs) return null;
     const { pending } = inputs;
     // v0.8.22.98 (T57): the episodes older than the window, by the topic (as the long-term memories: earlier-episodes.ts)
-    const earlier = await earlierEpisodeBatches(characterId, inputs.queryText, new Set(inputs.activeBatches.map((batch) => batch.key)));
+    const earlier = (await earlierEpisodeBatches(characterId, inputs.queryText, new Set(inputs.activeBatches.map((batch) => batch.key)))).filter(inputs.ofFront); // T132
     const selectedBatches = selectEpisodeBatchesForContext(inputs.activeBatches, inputs.queryText, earlier);
 
     if (selectedBatches.length === 0 && pending.length === 0) return null;
@@ -584,6 +603,8 @@ export type PlannedRecentEpisodeBatch = {
     chatTitle: string;
     chatKind: "individual" | "group";
     messages: RecentMemoryEntry[];
+    /** T132: the separate memory of all its messages (absent: the card's own). */
+    personaId?: string;
 };
 
 /**
@@ -603,7 +624,7 @@ function episodeCallOf(characterId: CharacterId): EpisodeCall {
     };
 }
 
-type EpisodeChat = Pick<PlannedRecentEpisodeBatch, "chatId" | "chatTitle" | "chatKind">;
+type EpisodeChat = Pick<PlannedRecentEpisodeBatch, "chatId" | "chatTitle" | "chatKind" | "personaId">;
 
 /**
  * v0.8.22.92 (T66, Q35-A: what belongs together is decided by the episodes; R15): the next part of a chat's waiting messages (in
@@ -625,6 +646,22 @@ function nextChatBatch(characterId: CharacterId, chat: EpisodeChat, waiting: rea
     return batchOf([...taken]);
 }
 
+/** T132: the chat and memory of an entry, as its episodes say them. */
+function episodeChatOf(entry: RecentMemoryEntry): EpisodeChat {
+    return { chatId: entry.sourceChatId, chatTitle: entry.sourceChatTitle, chatKind: entry.sourceChatKind, ...(entry.memory ? { personaId: entry.memory } : {}) };
+}
+
+/** T132: the entries of each chat and memory (`memory`), in their order. */
+function byChatAndMemory(entries: readonly RecentMemoryEntry[]): Map<string, RecentMemoryEntry[]> {
+    const groups = new Map<string, RecentMemoryEntry[]>();
+    for (const entry of entries) {
+        const key = `${entry.sourceChatId}\n${entry.memory ?? ""}`;
+        const group = groups.get(key);
+        if (group) group.push(entry); else groups.set(key, [entry]);
+    }
+    return groups;
+}
+
 /**
  * The next batch to summarize: of the chat whose waiting messages call for it (RECENT_EPISODE_MIN_MESSAGES, or two after a quiet
  * while), the current chat first, then the oldest. v0.8.22.92 (T66): all of a chat's waiting messages that fit (nextChatBatch).
@@ -637,19 +674,12 @@ export function planRecentEpisodeBatch(
     nowMs: number,
     call: EpisodeCall,
 ): PlannedRecentEpisodeBatch | null {
-    const byChat = new Map<ChatId, RecentMemoryEntry[]>();
-    for (const entry of pendingEntries) {
-        const list = byChat.get(entry.sourceChatId) ?? [];
-        list.push(entry);
-        byChat.set(entry.sourceChatId, list);
-    }
-
     const candidates: PlannedRecentEpisodeBatch[] = [];
-    for (const [chatId, entries] of byChat) {
+    for (const entries of byChatAndMemory(pendingEntries).values()) { // T132: a chat's messages of each memory by themselves (R27: every memory's)
         const sorted = [...entries].sort((a, b) => timestampMillis(a.timestamp) - timestampMillis(b.timestamp) || a.id.localeCompare(b.id));
         const quiet = nowMs - timestampMillis(sorted.at(-1)!.timestamp) >= RECENT_EPISODE_QUIET_MS;
         if (sorted.length < RECENT_EPISODE_MIN_MESSAGES && !(quiet && sorted.length >= 2)) continue;
-        const batch = nextChatBatch(characterId, { chatId, chatTitle: sorted[0]!.sourceChatTitle, chatKind: sorted[0]!.sourceChatKind }, sorted, suppressedKeys, call);
+        const batch = nextChatBatch(characterId, episodeChatOf(sorted[0]!), sorted, suppressedKeys, call);
         if (batch) candidates.push(batch);
     }
 
@@ -802,6 +832,7 @@ function groundedRecentBatch(run: RecentSummaryRun, routeIndex: number, result: 
         episodes,
         extractionModel: result.modelId,
         createdAt: new Date().toISOString(),
+        ...(batch.personaId ? { personaId: batch.personaId } : {}), // T132
     };
 }
 
@@ -949,7 +980,7 @@ async function nextRecentEpisodeBatch(characterId: CharacterId, currentChatId: C
     const liveIds = new Set(live.map((message) => message.id));
     const active = activeBatchesForCharacter(characterId);
     const covered = coveredMessageIds(active);
-    const entries = await loadEligibleEntries(characterId, currentChatId, liveIds);
+    const entries = await loadEligibleEntries(characterId, currentChatId, liveIds); // T132: of every memory, each by itself
     const pending = entries.filter((entry) => !covered.has(entry.id));
     return planRecentEpisodeBatch(characterId, currentChatId, pending, policySuppressedBatchKeys, Date.now(), episodeCallOf(characterId));
 }
@@ -1007,20 +1038,30 @@ export async function nightEpisodes(characterId: CharacterId, chats: readonly Ni
     const kept = recentEpisodeStore.keptSince(characterId, from).filter((batch) => batch.characterId === characterId);
     const covered = coveredMessageIds(kept);
     const call = episodeCallOf(characterId);
+    const memories = recordMemories(characterId); // T132: a chat's messages of each memory are made episodes by themselves (R27: every memory's)
     for (const chat of chats) {
-        let waiting = chat.messages.filter((message) => !covered.has(message.id))
-            .map((message): RecentMemoryEntry => ({ ...message, sourceChatId: chat.chatId, sourceChatTitle: chat.chatTitle, sourceChatKind: chat.chatKind }));
-        while (waiting.length) {
-            if (shouldStop()) return kept;
-            const plan = nextChatBatch(characterId, chat, waiting, policySuppressedBatchKeys, call);
-            if (!plan) break;
-            const formed = await formNightEpisode(characterId, plan);
-            if (formed) kept.push(formed);
-            // a refused part is tried again by its half (nextChatBatch); a formed one, one message, or one failing otherwise is done with
-            if (formed || !policySuppressedBatchKeys.has(plan.key)) { const done = new Set(plan.messages.map((message) => message.id)); waiting = waiting.filter((message) => !done.has(message.id)); }
+        const waiting = chat.messages.filter((message) => !covered.has(message.id))
+            .map((message) => entryOf(message, chat.chatId, chat.chatTitle, chat.chatKind, memories.of));
+        for (const ofMemory of byChatAndMemory(waiting).values()) {
+            if (!await formNightEpisodesOf(characterId, episodeChatOf(ofMemory[0]!), ofMemory, call, kept, shouldStop)) return kept;
         }
     }
     return kept;
+}
+
+/** The night's episodes of one chat's waiting messages of one memory, put in `kept`; false: the run is to stop. */
+async function formNightEpisodesOf(characterId: CharacterId, chat: EpisodeChat, messages: readonly RecentMemoryEntry[], call: EpisodeCall, kept: RecentEpisodeBatch[], shouldStop: () => boolean): Promise<boolean> {
+    let waiting = [...messages];
+    while (waiting.length) {
+        if (shouldStop()) return false;
+        const plan = nextChatBatch(characterId, chat, waiting, policySuppressedBatchKeys, call);
+        if (!plan) break;
+        const formed = await formNightEpisode(characterId, plan);
+        if (formed) kept.push(formed);
+        // a refused part is tried again by its half (nextChatBatch); a formed one, one message, or one failing otherwise is done with
+        if (formed || !policySuppressedBatchKeys.has(plan.key)) { const done = new Set(plan.messages.map((message) => message.id)); waiting = waiting.filter((message) => !done.has(message.id)); }
+    }
+    return true;
 }
 
 /** One part of a chat made an episode for the night (kept for good); null when it is one message, refused, or failed. */

@@ -206,6 +206,16 @@
       "before": "la situación que juzgó antes"
     }
   },
+  "interestTopics": {
+    "open": "Ver temas",
+    "title": "Temas de los intereses de {name}",
+    "hint": "Los nombres de tema que el personaje dio a sus intereses, agrupándolos por sí mismo (solo para ver). Primero los temas con intereses actuales; los demás, del último nombrado al primero. Dentro de un tema, primero los intereses actuales.",
+    "counts": "{now} en los intereses actuales / {items} incluidos",
+    "notNow": "no está en los intereses actuales",
+    "unread": "{count} más no se pueden leer ahora (temas de una conversación o recuerdos que ya no existen).",
+    "unnamed": "Sin nombre de tema",
+    "none": "Aún no hay temas (aparecen aquí cuando el personaje pone nombre a los temas de sus intereses)."
+  },
   "records": {
     "title": {
       "long": "Memoria a largo plazo — {name}",

@@ -231,14 +231,27 @@ export async function runDeliberateOpen(input: {
 }): Promise<OpenOutcome> {
     const log = input.log ?? ((line: string) => console.log(line));
     if (!input.candidates.length || input.signal?.aborted) return { failed: false, opened: [] };
-    let chosen: LinkCandidate[];
+    const chosen = await chosenLinks(input, log);
+    if (!chosen) return { failed: true, opened: [] };
+    const opened = await openChosen(input, chosen, log);
+    if (!chosen.length) log(`[DeliberateOpen] ${input.name}: opens none (of ${input.candidates.length} link${input.candidates.length === 1 ? "" : "s"})`);
+    return { failed: false, opened };
+}
+type DeliberateOpenInput = Parameters<typeof runDeliberateOpen>[0];
+
+/** 0.9.52 (T54, R24: runDeliberateOpen, 19, by its parts): the links the Character's decision chose (null: the decision failed, said). */
+async function chosenLinks(input: DeliberateOpenInput, log: (line: string) => void): Promise<LinkCandidate[] | null> {
     try {
-        chosen = parseOpenChoices(await (input.call ?? auxModelDeliberateOpenCallFor(null))({ characterId: input.characterId, chatId: input.chatId, ...deliberateOpenPrompt(input), signal: input.signal }), input.candidates);
+        return parseOpenChoices(await (input.call ?? auxModelDeliberateOpenCallFor(null))({ characterId: input.characterId, chatId: input.chatId, ...deliberateOpenPrompt(input), signal: input.signal }), input.candidates);
     } catch (error) {
         if (input.signal?.aborted) throw error;
         log(`[DeliberateOpen] ${input.name}: the decision failed; the speech goes on without opening links: ${error instanceof Error ? error.message : String(error)}`);
-        return { failed: true, opened: [] };
+        return null;
     }
+}
+
+/** 0.9.52 (T54): each chosen link opened in its order, a picture said unseen when no AI model of its route sees images. */
+async function openChosen(input: DeliberateOpenInput, chosen: readonly LinkCandidate[], log: (line: string) => void): Promise<OpenedLink[]> {
     const opened: OpenedLink[] = [];
     for (const item of chosen) {
         const link = await openLink(input.characterId, item.url, input.deps ?? givenDeps ?? defaultDeps, input.signal);
@@ -246,8 +259,7 @@ export async function runDeliberateOpen(input: {
         opened.push(shown);
         log(`[DeliberateOpen] ${input.name}: ${promptField(item.url, 200)} ${shown.error ? `could not be opened: ${shown.error}` : `opened (${shown.kind}${shown.text ? `, ${Array.from(shown.text).length} characters` : ""})`}`);
     }
-    if (!chosen.length) log(`[DeliberateOpen] ${input.name}: opens none (of ${input.candidates.length} link${input.candidates.length === 1 ? "" : "s"})`);
-    return { failed: false, opened };
+    return opened;
 }
 
 function openedLine(link: OpenedLink, limit: number): string {

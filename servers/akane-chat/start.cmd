@@ -2,25 +2,15 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-if defined NODE_EXE goto node_found
-where node.exe >nul 2>nul
-if not errorlevel 1 set "NODE_EXE=node.exe"
-if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
-if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
-
-:node_found
-if exist "%~dp0config\independent-character-secrets.cmd" call "%~dp0config\independent-character-secrets.cmd"
-
-if not defined NODE_EXE (
-    echo ERROR: Node.js was not found.
-    echo.
-    echo You may set NODE_EXE before calling start.cmd, for example:
-    echo     set "NODE_EXE=C:\full\path\to\node.exe"
-    echo     call start.cmd
-    echo.
+set "YAORI_ROOT=%~dp0..\.."
+call "%YAORI_ROOT%\launcher\node.cmd"
+if errorlevel 1 (
+    call "%YAORI_ROOT%\launcher\node.cmd" missing
     if not defined YAORI_HIDDEN_CONSOLE pause
     exit /b 1
 )
+
+if exist "%~dp0config\independent-character-secrets.cmd" call "%~dp0config\independent-character-secrets.cmd"
 
 set "AKANE_CHAT_URL="
 for /f "delims=" %%U in ('call "%NODE_EXE%" "src\print-chat-url.ts"') do set "AKANE_CHAT_URL=%%U"

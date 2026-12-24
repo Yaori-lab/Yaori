@@ -201,7 +201,10 @@
     "noAddress": "本機未連上任何區域網路（沒有家用網路的位址），因此聊天只在本機使用。",
     "firewallOpened": "已為 Yaori 將 Windows 防火牆僅對區域網路開放。",
     "firewallFailed": "無法開放防火牆：{detail}",
-    "firewallOther": "如果本機有防火牆，請允許來自區域網路的 TCP 連接埠 {ports}。"
+    "firewallOther": "如果本機有防火牆，請允許來自區域網路的 TCP 連接埠 {ports}。",
+    "publicNetwork": "Windows 將這台電腦的網路（{names}）視為「公用」，因此其他裝置無法連線。如果是家裡等可信任的網路，請在 Windows 設定 → 網路和網際網路中將此網路改為「私人」。如果是咖啡廳、車站、飯店等真正的公共網路，請不要改為私人，也不要透過區域網路使用 Yaori（同一網路中的任何人都能使用你的聊天）。",
+    "blocked": "Windows 防火牆正在封鎖這台電腦上的 Node.js（TCP {ports}：關閉 Windows 的「要允許存取嗎？」詢問時產生的規則）。請重新啟動 Yaori：它會要求系統管理員核准，並只從這些規則中移除這些連接埠。",
+    "unchecked": "無法檢查 Windows 的網路與防火牆（PowerShell 未執行或花了太久時間）。如果其他裝置無法連線，請重新開啟此畫面再檢查一次，或在 Windows 的「設定」→「網路和網際網路」中查看此網路是否為「私人」。"
   },
   "recentErrors": {
     "title": "最近的錯誤",

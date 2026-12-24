@@ -115,70 +115,86 @@ function metadataEvidenceReference(metadata: Record<string, unknown> | null | un
     return value && typeof value === "object" ? value as EvidenceSourceReference : null;
 }
 
-export function recordPreparedResearchEvidence(input: {
+type PreparedEvidenceInput = {
     db: SemanticKnowledgeDatabase;
     rootDir: string;
     characterId: string;
     sourceId: string;
     source: PreparedResearchSource;
     sourceSafety: ReturnType<typeof assessResearchSourceSafety>;
-}): KnowledgeEvidenceRecord {
+};
+type EvidencePreservation = "record_only" | "local_snapshot" | "local_original";
+/** Where a new Evidence's information is kept, or (a Web page captured again) the Evidence that is kept instead of a new one. */
+type EvidencePlace = { reference: EvidenceSourceReference; preservation: EvidencePreservation } | { kept: KnowledgeEvidenceRecord };
+
+export function recordPreparedResearchEvidence(input: PreparedEvidenceInput): KnowledgeEvidenceRecord {
     const capturedAt = new Date(input.source.capturedAt ?? new Date().toISOString()).toISOString();
     const acquisitionBasis = metadataString(input.source.metadata, "acquisitionBasis") as EvidenceAcquisitionBasis | null;
     const reportRelation = metadataString(input.source.metadata, "reportRelation") as EvidenceReportRelation | null;
-    let reference: EvidenceSourceReference;
-    let preservation: "record_only" | "local_snapshot" | "local_original" = "record_only";
-    if (input.source.sourceType === "web") {
-        const archivedUrl = validateOptionalArchivedUrl(metadataString(input.source.metadata, "archivedUrl"));
-        const hash = createHash("sha256").update(input.source.content.replace(/\r\n?/gu, "\n").trim(), "utf8").digest("hex");
-        const existing = input.db.findWebEvidence(input.sourceId, hash, acquisitionBasis ?? "external_source", reportRelation ?? "not_applicable");
-        if (existing) {
-            const previous = parseEvidenceSourceReference(existing.sourceReferenceJson);
-            if (previous.kind === "web") {
-                // N06: a recapture is reference-only. Keep the original snapshot and body,
-                // including a fork's parent-relative path. No filesystem write or recopy.
-                if (!archivedUrl) return existing;
-                const archives = [...(previous.archivedReferences ?? [])];
-                if (previous.archivedUrl && !archives.some((item) => item.url === previous.archivedUrl))
-                    archives.push({ url: previous.archivedUrl, capturedAt: previous.capturedAt });
-                if (!archives.some((item) => item.url === archivedUrl)) archives.push({ url: archivedUrl, capturedAt });
-                const next = { ...previous, archivedUrl, preferredReference: archivedUrl, archivedReferences: archives };
-                const json = evidenceSourceReferenceJson(next);
-                return json === existing.sourceReferenceJson ? existing : input.db.updateWebEvidenceReference(existing.id, json);
-            }
-        }
-        reference = preserveWebEvidence({
-            rootDir: input.rootDir,
-            characterId: input.characterId,
-            sourceId: input.sourceId,
-            originalUrl: input.source.locator,
-            archivedUrl: metadataString(input.source.metadata, "archivedUrl"),
-            capturedAt,
-            content: input.source.content,
-        });
-        preservation = "local_snapshot";
-    } else if (input.source.sourceType === "attachment") {
-        const supplied = metadataEvidenceReference(input.source.metadata);
-        if (!supplied || supplied.kind !== "attachment") throw new Error("Attachment Evidence requires its stored-file reference.");
-        const attachment = supplied as AttachmentEvidenceReference;
-        reference = {
-            ...attachment,
-            localPath: normalizeDataRelativePath(attachment.localPath, "attachment localPath"),
-            extractedTextPath: normalizeDataRelativePath(attachment.extractedTextPath, "attachment extractedTextPath"),
-        };
-        preservation = "local_original";
-    } else {
-        reference = metadataEvidenceReference(input.source.metadata) ?? { kind: "other", locator: input.source.locator };
-    }
+    const place = input.source.sourceType === "web" ? webEvidencePlace(input, capturedAt, acquisitionBasis ?? "external_source", reportRelation ?? "not_applicable")
+        : input.source.sourceType === "attachment" ? attachmentEvidencePlace(input)
+        : { reference: metadataEvidenceReference(input.source.metadata) ?? { kind: "other", locator: input.source.locator }, preservation: "record_only" as const };
+    if ("kept" in place) return place.kept;
     return input.db.createEvidence({
         sourceId: input.sourceId,
         information: input.source.content,
         acquisitionBasis: acquisitionBasis ?? "external_source",
         reportRelation: reportRelation ?? "not_applicable",
-        preservation,
-        sourceReferenceJson: evidenceSourceReferenceJson(reference),
+        preservation: place.preservation,
+        sourceReferenceJson: evidenceSourceReferenceJson(place.reference),
         safetyState: safetyStateFromSourceSafety(input.sourceSafety),
     });
+}
+
+/** 0.9.48 (T54, R24: recordPreparedResearchEvidence, 19, by its parts): a Web page: the Evidence already kept for the same text, or its snapshot kept now. */
+function webEvidencePlace(input: PreparedEvidenceInput, capturedAt: string, acquisitionBasis: EvidenceAcquisitionBasis, reportRelation: EvidenceReportRelation): EvidencePlace {
+    const archivedUrl = validateOptionalArchivedUrl(metadataString(input.source.metadata, "archivedUrl"));
+    const hash = createHash("sha256").update(input.source.content.replace(/\r\n?/gu, "\n").trim(), "utf8").digest("hex");
+    const existing = input.db.findWebEvidence(input.sourceId, hash, acquisitionBasis, reportRelation);
+    const kept = existing ? recapturedWebEvidence(input.db, existing, archivedUrl, capturedAt) : null;
+    if (kept) return { kept };
+    const reference = preserveWebEvidence({
+        rootDir: input.rootDir,
+        characterId: input.characterId,
+        sourceId: input.sourceId,
+        originalUrl: input.source.locator,
+        archivedUrl: metadataString(input.source.metadata, "archivedUrl"),
+        capturedAt,
+        content: input.source.content,
+    });
+    return { reference, preservation: "local_snapshot" };
+}
+
+/**
+ * 0.9.48 (T54): the same Web text captured again. N06: a recapture is reference-only. Keep the original snapshot and body,
+ * including a fork's parent-relative path. No filesystem write or recopy. Null: the kept Evidence is not a Web one (a new one is made).
+ */
+function recapturedWebEvidence(db: SemanticKnowledgeDatabase, existing: KnowledgeEvidenceRecord, archivedUrl: string | null, capturedAt: string): KnowledgeEvidenceRecord | null {
+    const previous = parseEvidenceSourceReference(existing.sourceReferenceJson);
+    if (previous.kind !== "web") return null;
+    if (!archivedUrl) return existing;
+    const archives = [...(previous.archivedReferences ?? [])];
+    if (previous.archivedUrl && !archives.some((item) => item.url === previous.archivedUrl))
+        archives.push({ url: previous.archivedUrl, capturedAt: previous.capturedAt });
+    if (!archives.some((item) => item.url === archivedUrl)) archives.push({ url: archivedUrl, capturedAt });
+    const next = { ...previous, archivedUrl, preferredReference: archivedUrl, archivedReferences: archives };
+    const json = evidenceSourceReferenceJson(next);
+    return json === existing.sourceReferenceJson ? existing : db.updateWebEvidenceReference(existing.id, json);
+}
+
+/** 0.9.48 (T54): an attachment: its stored file and extracted text, as the reference it was given (none: an error). */
+function attachmentEvidencePlace(input: PreparedEvidenceInput): EvidencePlace {
+    const supplied = metadataEvidenceReference(input.source.metadata);
+    if (!supplied || supplied.kind !== "attachment") throw new Error("Attachment Evidence requires its stored-file reference.");
+    const attachment = supplied as AttachmentEvidenceReference;
+    return {
+        reference: {
+            ...attachment,
+            localPath: normalizeDataRelativePath(attachment.localPath, "attachment localPath"),
+            extractedTextPath: normalizeDataRelativePath(attachment.extractedTextPath, "attachment extractedTextPath"),
+        },
+        preservation: "local_original",
+    };
 }
 
 export type ResearchIngestionProgress = {

@@ -6,7 +6,7 @@
   },
   "ports": {
     "akaneChat": 8010,
-    "llmActivity": 8020
+    "llmActivity": 8011
   },
   "llmActivity": {
     "host": "127.0.0.1",

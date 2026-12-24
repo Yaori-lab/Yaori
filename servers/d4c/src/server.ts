@@ -39,13 +39,13 @@ function ownLocale(): { read(): string; save(locale: string): string; codes(): s
 }
 
 /**
- * D4C :8044 — migration from SillyTavern to Yaori (an independent subsystem started on demand from Akane Chat's menu,
+ * D4C :8013 — migration from SillyTavern to Yaori (an independent subsystem started on demand from Akane Chat's menu,
  * like Heaven's Door, Crazy Diamond and Gold Experience). It only READS the SillyTavern folder and writes to Yaori only
  * through Yaori's own paths: Gold Experience creates the Characters; Akane Chat's admin API takes the USERs, groups,
  * API keys and the imported chat history. Each Character then takes the imported history into its complete memory
  * (direct chat archive) through its normal chat sync. Its own data: data/ (ledger, plan, job).
  */
-const VERSION = "0.9.37.5";
+const VERSION = "0.9.55.5";
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(thisDir, "../public");
 const dataDir = path.resolve("data");

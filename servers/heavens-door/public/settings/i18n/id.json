@@ -201,7 +201,10 @@
     "noAddress": "PC ini tidak berada di LAN mana pun (tidak punya alamat jaringan rumah), jadi obrolan hanya digunakan di PC ini.",
     "firewallOpened": "Firewall Windows telah dibuka untuk jaringan lokal bagi Yaori.",
     "firewallFailed": "Firewall tidak dapat dibuka: {detail}",
-    "firewallOther": "Jika PC ini memiliki firewall, izinkan port TCP {ports} dari LAN."
+    "firewallOther": "Jika PC ini memiliki firewall, izinkan port TCP {ports} dari LAN.",
+    "publicNetwork": "Windows menganggap jaringan PC ini ({names}) sebagai “Publik”, sehingga perangkat lain tidak bisa terhubung. Di jaringan tepercaya seperti di rumah, ubah jaringan ini menjadi “Pribadi” di Pengaturan Windows → Jaringan & internet. Di jaringan yang benar-benar publik (kafe, stasiun, hotel), jangan ubah menjadi Pribadi dan jangan gunakan Yaori dari LAN: siapa pun di jaringan itu bisa memakai chat Anda.",
+    "blocked": "Firewall Windows memblokir Node.js di PC ini (TCP {ports}: aturan yang dibuat Windows saat pertanyaannya “Izinkan akses?” ditutup). Mulai ulang Yaori: Yaori meminta persetujuan administrator dan hanya mengeluarkan port ini dari aturan tersebut.",
+    "unchecked": "Jaringan dan firewall Windows tidak dapat diperiksa (PowerShell tidak berjalan atau terlalu lama). Jika perangkat lain tidak dapat terhubung, buka layar ini lagi untuk memeriksa ulang, atau lihat di Pengaturan Windows → Jaringan & internet apakah jaringan ini \"Pribadi\"."
   },
   "recentErrors": {
     "title": "Galat terbaru",

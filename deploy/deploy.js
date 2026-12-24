@@ -5,7 +5,7 @@ import {
   renameSync, rmSync, rmdirSync, statSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 // v0.8.16.0: where the parts of a deployment are (the servers under servers/, the Characters at the top); the same file as the Launcher's.
 import { SERVER_DIRS, serverDir, charactersDir, characterSourceDir, launcherDir, docsDir } from './install-layout.cjs';
 // v0.8.17.0: the migration of an installation (migration.js) is a part of the update: planned with the check, done first by
@@ -14,7 +14,7 @@ import { SERVER_DIRS, serverDir, charactersDir, characterSourceDir, launcherDir,
 // T123 (Y52-01): the migration's writes are kept in its backup, which is put back with the programs when the update fails.
 import {
   planMigration, migrateInstallation, migrationLines, migrationBackupDir, openMigrationBackup, restoreMigrationBackup,
-  removeMigrationBackup, recoverMigrationBackups, writeFileWhole,
+  removeMigrationBackup, recoverMigrationBackups, writeFileWhole, readEnvValues,
 } from './migration.js';
 // v0.8.20.18 (R10): what is stored is read through the one entry (the same file as the Launcher's): "none" is only a file that is
 // not there; one that cannot be read, is not JSON or has another shape is an error naming it.
@@ -26,7 +26,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.37.5';
+export const TOOL_VERSION = '0.9.55.5';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -52,6 +52,8 @@ const MANAGED_ROOT_FILES = new Set([
   'update.js', 'update.cmd', 'update.sh',
   // The Node.js version check of the launcher (start-all and update run it).
   'node-version.js',
+  // T255: the one lookup of Node.js every script uses, and what start-all downloads when there is none (servers/local/node, never touched here).
+  'node.sh', 'node.cmd', 'node-install.sh', 'node-install.cmd', 'node-runtime.txt',
   // The one HTTP server of the passing screens of the Launcher (backup.js and update.js use it).
   'status-page.js',
   // v0.8.16.0: where the parts of a deployment are (the Launcher's copy; Deploy's own is install-layout.cjs).
@@ -94,7 +96,7 @@ function assertRequiredConfig(type, entries, sourceLabel) {
 // A model the release also ships keeps its installed values and every installed key, also keys the release does not
 // define (e.g. temperature) and values whose JSON type differs; only keys new in the release are added. Models whose
 // id is new in the release are added. The rest of models.json and the other files follow the rules above.
-// Not kept: the fields that follow the makers' catalogs (RELEASE_CATALOG_FIELDS: pricing, selectable) are the release's.
+// Not kept: the fields that follow the makers' catalogs (RELEASE_CATALOG_FIELDS: pricing, selectable, capabilities) are the release's.
 const MERGED_CONFIG_ENTRIES = new Set(['config/settings.json', 'config/models.json', 'config/features.json']);
 // v0.8.15.158 (an update lost the local LLM Embedding settings): the Embedding models
 // ("embeddingModels") too. Merged as settings until v0.8.15.157, a key the release does not ship was removed: the server
@@ -144,9 +146,10 @@ function mergeIdList(release, installed, at, changes, keepInstalled) {
  * fields: model-capabilities.ts EDITABLE_MODEL_FIELDS): an update gives them the release's value, also taking one away the release
  * leaves out (an entry without `selectable` can be chosen; one without `pricing` has no price known).
  * - pricing (v0.8.19.189: GPT-5.6 Sol's price went from the pull-downs; an update never brought the newer price);
- * - selectable (v0.8.23.34: Fugu Max v1.0, which a release made selectable, stayed not selectable in an installed models.json).
+ * - selectable (v0.8.23.34: Fugu Max v1.0, which a release made selectable, stayed not selectable in an installed models.json);
+ * - capabilities (T191: what a model takes, when its entry states it: model-capabilities.ts DeclaredCapabilities).
  */
-const RELEASE_CATALOG_FIELDS = ['pricing', 'selectable'];
+const RELEASE_CATALOG_FIELDS = ['pricing', 'selectable', 'capabilities'];
 function withReleaseCatalog(release, merged, at, changes) {
   const result = { ...merged };
   for (const key of RELEASE_CATALOG_FIELDS) {
@@ -198,9 +201,27 @@ function configMergePlan(source, target, entries, label) {
     const release = readSettingsObject(path.join(source, entry), `${label} source`, entry);
     const installed = readSettingsObject(installedFile, label, entry);
     const { merged, changes } = mergeSettings(release, installed, '', undefined, USER_KEPT_ID_LISTS[entry]);
-    plans[entry] = { merged, content: `${JSON.stringify(merged, null, 2)}\n`, ...changes };
+    const content = `${JSON.stringify(merged, null, 2)}\n`;
+    if (entry === 'config/models.json') checkMergedModels(source, content, label);
+    plans[entry] = { merged, content, ...changes };
   }
   return plans;
+}
+/**
+ * A50-01 (the audit of 0.9.50: a release that narrows what a model takes, its `capabilities`, kept the user's stored value, say
+ * effort high, beside the new list, and the update wrote a models.json its programs refuse at their start): the merged models.json
+ * goes through the start check of the release's own program (its src/models-file.ts validateModels, the one the program runs),
+ * before anything is written. One it refuses stops the update with the check's words (the model, the field and what it takes):
+ * the user changes that setting in [Detailed settings] and updates again. Nothing is dropped or changed for the user here.
+ */
+function checkMergedModels(source, content, label) {
+  const check = path.join(source, 'src', 'models-file.ts');
+  if (!existsSync(check)) return; // a module whose models.json its program does not check this way
+  const script = `import { validateModels } from ${JSON.stringify(pathToFileURL(check).href)}; let text = ""; for await (const chunk of process.stdin) text += chunk; validateModels(JSON.parse(text));`;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { input: content, encoding: 'utf8' });
+  if (run.status === 0) return;
+  const reason = (run.stderr.split('\n').find((line) => /^\w*Error: /u.test(line)) ?? run.stderr.trim().split('\n').pop() ?? '').replace(/^\w*Error: /u, '');
+  fail(`${label} config/models.json after this update would not pass its start check (${reason}); nothing was changed. Change that setting of the AI model in [Detailed settings] to one this version takes, then update again.`);
 }
 // v0.8.16.0: each module's folder (`dirOf`) comes from install-layout.cjs: the servers under servers/, the Launcher at the
 // top. `targetName` stays the module's name (the type in the plan and the key of REQUIRED_CONFIG).
@@ -342,15 +363,6 @@ function deployableEntries(source) {
 }
 
 const IC_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/u;
-function readEnvValues(text) {
-  const values = {};
-  for (const line of text.split(/\r?\n/u)) {
-    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/u.exec(line);
-    if (!match || line.trimStart().startsWith('#')) continue;
-    values[match[1]] = match[2].replace(/^(['"])(.*)\1$/u, '$2');
-  }
-  return values;
-}
 /**
  * Identity check for a deployed IC. .env is the IC's own runtime identity (instance ID, Character ID, port, token)
  * and character-local.json mirrors it for Heaven's Door and deploy; deploy never creates or edits either.
@@ -936,11 +948,25 @@ function updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fs
  * and the migration's backup for the next run), then the migration put back (T123: the old programs never keep data of the new
  * shape), then the staging and the journal removed.
  */
-function undoFailedUpdate(e, root, current, run, fsOps) {
+function undoFailedUpdate(e, root, current, run, fsOps, restartOld) {
   if (run.stopped) undoStoppedUpdate(e, root, current, run.staged, run.journalFile, run.journal, fsOps);
   putMigrationBack(root, run.backup, e);
   cleanup(run.staged);
   if (existsSync(run.journalFile)) rmSync(run.journalFile);
+  if (!run.stopped) restartOld(e);
+}
+/**
+ * A50-01: an update whose programs' plan fails after its migration (say, the merged models.json would not pass the start check)
+ * has changed no program: with the migration put back the installation is as it was, so the Yaori the migration's stop found
+ * running is started again by its own Launcher (only a failure after the programs were stopped leaves it stopped).
+ */
+function restartAfterMigrationUndone(root, lifecycle, migrated) {
+  return (e) => {
+    if (!migrated.migration.steps.length || !wasRunning(migrated.stop)) return;
+    try { lifecycle.start(root); } catch (startError) {
+      fail(`${e.message} The migration was put back, but Yaori could not be started again: ${startError.message}`);
+    }
+  };
 }
 /** The update. `options.migration` (tests): `steps` in place of the release's migration steps (migration.js MIGRATION_STEPS). */
 export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: (root, from) => launcherCommand(root, 'stop', from), start: (root) => launcherCommand(root, 'start') }, { releaseRoot = DEFAULT_RELEASE_ROOT, migration: migrationOptions, fsOps = FS_OPS } = {}) {
@@ -961,7 +987,7 @@ export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: 
     journal: { schemaVersion: 1, id, root, state: 'prepared', steps: [], ...(migrated.migration.steps.length ? { migrationBackup: backup.dir } : {}) } };
   let done;
   try { done = updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fsOps); } catch (e) {
-    undoFailedUpdate(e, root, current, run, fsOps);
+    undoFailedUpdate(e, root, current, run, fsOps, restartAfterMigrationUndone(root, lifecycle, migrated));
     throw e;
   }
   // Post-commit cleanup is retryable; do not undo committed code if cleanup alone fails.

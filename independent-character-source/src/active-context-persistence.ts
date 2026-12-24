@@ -11,8 +11,7 @@ import { persistenceFromTrace, validTrace, type ActiveContextActivationStoreLike
 import { interestProfileContext, interestProfileHash, validStoredResearchInterest, withResearchInterestContext } from "./research-interest-state.ts";
 import { researchProfileKey, researchTopicText } from "./research-active-context.ts";
 import type { ActiveContextResult } from "./long-term-memory-recall.ts";
-import { topicName } from "./perception.ts";
-import { StoredDataError } from "./stored-file.ts";
+import { hasTable, storedNamingsIn, TOPIC_TABLE, topicName, type TopicNaming } from "./interest-topic-names.ts";
 import { MAX_STORED_QUERY_VECTORS, validStoredQueryVector, type StoredQueryVector } from "./query-embedding-cache.ts";
 
 export type PersistentAttentionCharacter = {
@@ -33,13 +32,11 @@ const TABLE = "active_context_latest";
  * T47: the topic names the Character gave its interests, in the same database: one row each time an interest is given a name
  * it did not have (the first one, or another one). A row is never changed or deleted, so a name stays after its interest has
  * left the Active Context, and the interest is under that name again when it comes back. An interest's topic is the name of
- * its last row; the interests whose topics have the same key (perception.ts topicKey) are one topic.
+ * its last row; the interests whose topics have the same key (interest-topic-names.ts topicKey) are one topic. The rows are
+ * read in interest-topic-names.ts (the same file in Heaven's Door).
  */
-const TOPIC_TABLE = "interest_topic_names";
 const TOPIC_TABLE_SQL = `CREATE TABLE IF NOT EXISTS interest_topic_names (
     seq INTEGER PRIMARY KEY, item_key TEXT NOT NULL, topic TEXT NOT NULL, named_at TEXT NOT NULL);`;
-/** T47: a name the Character gave one of its interests, and when. */
-export type TopicNaming = { itemKey: string; topic: string; namedAt: string };
 
 /** Recalculate visible scores from original clocks, never from a prior rounded score. */
 export function projectPersistedAttention(result: ActiveContextResult, config: CognitionSource, now = new Date()): ActiveContextResult {
@@ -144,16 +141,6 @@ function validSelections(selections: StoredActiveContext["result"]["selections"]
     return true;
 }
 
-/** T47: a row of the topic names as it is kept (the reason is thrown: an error of stored data that names the row). */
-function keptTopicNaming(row: Record<string, unknown>, characterId: string): TopicNaming {
-    const where = `${TOPIC_TABLE} row ${String(row.seq)} of ${characterId}`;
-    if (!Number.isSafeInteger(row.seq)) throw new StoredDataError(where, "no row number");
-    if (typeof row.item_key !== "string" || !row.item_key) throw new StoredDataError(where, "no interest key");
-    if (typeof row.topic !== "string" || topicName(row.topic) !== row.topic) throw new StoredDataError(where, "not a topic name");
-    if (typeof row.named_at !== "string" || !Number.isFinite(Date.parse(row.named_at))) throw new StoredDataError(where, "not a time");
-    return { itemKey: row.item_key, topic: row.topic, namedAt: row.named_at };
-}
-
 /** T47: the topic of each interest the Character named (the name of its last row), by its key. */
 function topicsByKey(namings: readonly TopicNaming[]): Map<string, string> {
     return new Map(namings.map((naming) => [naming.itemKey, naming.topic]));
@@ -176,21 +163,9 @@ function vectorsOfTopics(vectors: readonly StoredQueryVector[] | undefined, resu
  * than one is kept is an error of stored data that says the table and the column; nothing is written over it.
  */
 function storedStateIn(db: DatabaseSync, characterId: string): StoredActiveContext | null {
-    if (!tableIn(db, TABLE)) return null;
+    if (!hasTable(db, TABLE)) return null;
     const row = db.prepare(`SELECT payload FROM ${TABLE} WHERE singleton=1`).get() as { payload?: unknown } | undefined;
     return storedColumn(row?.payload, `${TABLE}.payload of ${characterId}`, storedActiveContext);
-}
-
-/** T47: the topic names kept in the Character's database, in the order they were given (none when there is no table); a row of another shape is an error. */
-function storedNamingsIn(db: DatabaseSync, characterId: string): TopicNaming[] {
-    if (!tableIn(db, TOPIC_TABLE)) return [];
-    const rows = db.prepare(`SELECT seq,item_key,topic,named_at FROM ${TOPIC_TABLE} ORDER BY seq`).all() as Array<Record<string, unknown>>;
-    return rows.map((row) => keptTopicNaming(row, characterId));
-}
-
-/** Whether the database has the table. */
-function tableIn(db: DatabaseSync, table: string): boolean {
-    return Boolean(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
 }
 
 /** T47: the names added, one row each, in the order they were given. */

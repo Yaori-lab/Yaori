@@ -3,7 +3,7 @@ import type { ActionCompletion } from "./action-completion.ts";
 import type { ScheduleReminder } from "./schedule-reminders.ts";
 import type { ScheduleOutcome, SchedulePlan, ScheduleView } from "./chat-schedule-runtime.ts";
 import { rankResearchActiveTopics } from "./research-active-context.ts";
-import { CHARACTERS, effectiveModelId } from "./character.ts";
+import { CHARACTERS, effectiveModelId, personaChosen, personasToBring } from "./character.ts";
 import { CHATS } from "./chats.ts";
 import { isVenueChatId } from "./venues/venue-ids.ts";
 import { getModelConfig } from "./config.ts";
@@ -464,7 +464,7 @@ export class Speech {
         const isGroup = CHATS[chatId]?.kind !== "individual";
         return { id: randomUUID(), characterId, action: "speak", targetChatId: chatId,
             targetMessageId: stimulus.history.at(-1)?.id, topic: "",
-            direct: { schedule, cyberization: cyberization?.chatId === chatId ? cyberization : null, ...this.chatsOffered(characterId),
+            direct: { schedule, cyberization: cyberization?.chatId === chatId ? cyberization : null, ...this.chatsOffered(characterId), personas: personasToBring(characterId, chatId), // 0.9.42.1.2 (T132)
                 group: isGroup ? { title: chatTitle(chatId), otherChats: await this.otherWaitingChats(characterId, chatId) } : null } };
     }
     /** v0.8.22.94 (T54): the people and chats a reply may start a chat with (none when starting a chat is not offered). */
@@ -502,14 +502,7 @@ export class Speech {
     private async doWhatTheReplyAsked(characterId: string, chatId: string, decision: SpeechIntentDecision, outcome: SpeechGenerationOutcome): Promise<void> {
         const actions = outcome.actions!;
         const scheduleOutcome = await this.sendScheduleChange(characterId, chatId, actions.schedulePlan);
-        if (actions.requestCyberization) {
-            try { await this.hooks.requestCyberization?.(characterId, chatId); }
-            catch (error) { console.error(`[Cyberization] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
-        }
-        if (actions.createChat) {
-            try { await this.hooks.createChat?.(characterId, actions.createChat); }
-            catch (error) { console.error(`[ChatCreate] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
-        }
+        await this.othersTheReplyAsked(characterId, chatId, actions);
         // v0.8.15.24 (not only the utterance, what was done besides it too): what it did with the
         // reply, and the outcome of the calendar request when it was sent, is remembered right after the reply.
         const deeds = directReplyDeeds({ schedulePlan: actions.schedulePlan, scheduleOutcome, schedule: decision.direct!.schedule?.document ?? null,
@@ -523,6 +516,21 @@ export class Speech {
         if (!outcome.reply) { console.error(`[SpeechRestraint] ${characterId}: what its 1:1 reply did could not be remembered: the reply was not reported as stored`); return; }
         await recordActed({ chatId, reply: outcome.reply, deeds })
             .catch((error: unknown) => console.error(`[SpeechRestraint] ${characterId}: what its 1:1 reply did could not be remembered: ${String(error)}`));
+    }
+    /**
+     * 0.9.42.1.2 (R24: doWhatTheReplyAsked, 14): after the calendar change, in its order: the persona it brings to the front (T132,
+     * from its next utterance on), the hospital request, the new chat.
+     */
+    private async othersTheReplyAsked(characterId: string, chatId: string, actions: DirectReplyActions): Promise<void> {
+        if (actions.bringToFront) personaChosen(characterId, actions.bringToFront, chatId);
+        if (actions.requestCyberization) {
+            try { await this.hooks.requestCyberization?.(characterId, chatId); }
+            catch (error) { console.error(`[Cyberization] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
+        }
+        if (actions.createChat) {
+            try { await this.hooks.createChat?.(characterId, actions.createChat); }
+            catch (error) { console.error(`[ChatCreate] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
+        }
     }
     /** v0.8.22.94 (T54): the calendar change its reply asked for, sent (undefined: none asked). */
     private async sendScheduleChange(characterId: string, chatId: string, plan: NonNullable<SpeechGenerationOutcome["actions"]>["schedulePlan"]): Promise<ScheduleOutcome | undefined> {

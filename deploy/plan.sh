@@ -10,13 +10,10 @@ if [ "$#" -gt 1 ]; then
     exit 2
 fi
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
-if [ -z "${NODE_EXE:-}" ]; then
-    NODE_EXE=$(command -v node 2>/dev/null || true)
-fi
-if [ -z "$NODE_EXE" ]; then
-    echo "ERROR: Node.js was not found. Install Node.js, or set NODE_EXE to its full path." >&2
-    exit 1
-fi
-export NODE_EXE
+YAORI_ROOT=$here/..
+. "$YAORI_ROOT/launcher/node.sh"
+# A fresh release has no Node.js inside it: the one inside the folder being updated comes before the release's own lookup.
+[ -n "${NODE_EXE:-}" ] || NODE_EXE=$(YAORI_ROOT=$1; portable_node 2>/dev/null) || NODE_EXE=
+need_node || exit 1
 "$NODE_EXE" "$here/deploy.js" --dry-run "$1"
 exit $?

@@ -42,6 +42,29 @@ export type ModelParameterCapabilities = {
 };
 
 /**
+ * T191 (a new model brought without a new release: its values come with its entry): the capabilities a model entry of models.json
+ * states itself (its "capabilities"). They are used in place of this release's tables for that model: the screens offer them, and
+ * the startup check and the requests hold to them (model-parameters.ts). models-file.ts declaredCapabilitiesOf reads them.
+ */
+export type DeclaredCapabilities = Pick<ModelParameterCapabilities, "reasoningEnabled" | "efforts" | "effortsWhenDisabled" | "effortsWhenEnabled" | "temperature" | "verbosity">;
+/**
+ * T191: the settings besides reasoning.effort that each AI service's request sends (model.ts), so that an entry states only what is
+ * sent: Anthropic thinking on or off, Sakana Namazu's thinking switch, Meta's temperature. A local LLM and a router's model have
+ * rules of their own (SERVED_CAPABILITIES) and state none.
+ */
+export const DECLARABLE_SETTINGS: Partial<Record<ApiKeyProvider, { reasoningEnabled: boolean; temperature: boolean; verbosity: boolean }>> = {
+    anthropic: { reasoningEnabled: true, temperature: false, verbosity: false },
+    sakana: { reasoningEnabled: true, temperature: false, verbosity: false },
+    meta: { reasoningEnabled: false, temperature: true, verbosity: false },
+    openai: { reasoningEnabled: false, temperature: false, verbosity: false },
+    google: { reasoningEnabled: false, temperature: false, verbosity: false },
+    xai: { reasoningEnabled: false, temperature: false, verbosity: false },
+    mistral: { reasoningEnabled: false, temperature: false, verbosity: false },
+    deepseek: { reasoningEnabled: false, temperature: false, verbosity: false },
+    moonshot: { reasoningEnabled: false, temperature: false, verbosity: false },
+};
+
+/**
  * The fields of a model entry a screen edits (the rest — id, label, provider, apiModel, apiKeyEnv, selectable … — it does not).
  * v0.8.18.11: imageModel (the image model of the AI model's set; until 0.8.18.10 the card's) is saved with them.
  * v0.8.18.12: imageFallback (the image models tried in turn when the image model fails) too.
@@ -60,7 +83,11 @@ export const MODEL_FIELD_LIMITS = {
     temperature: { min: 0, max: 2, absent: null },
 } as const;
 
-const ALL: readonly CapabilityEffort[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+/** Every value reasoning.effort may take in models.json (models-file.ts reads it against this list; T191: the one list, R13). */
+export const CAPABILITY_EFFORTS: readonly CapabilityEffort[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+/** Every value verbosity may take (model-parameters.ts, models-file.ts; T191: the one list, R13). */
+export const CAPABILITY_VERBOSITIES: readonly CapabilityVerbosity[] = ["low", "medium", "high"];
+const ALL = CAPABILITY_EFFORTS;
 const LOW_TO_MAX: readonly CapabilityEffort[] = ["low", "medium", "high", "xhigh", "max"];
 const LOW_TO_HIGH: readonly CapabilityEffort[] = ["low", "medium", "high"];
 /** v0.8.19.147: Claude Opus 4.6 and Sonnet 4.6 take max but not xhigh (xhigh came with Opus 4.7). */
@@ -125,7 +152,7 @@ function anthropicCapabilities(apiModel: string): ModelParameterCapabilities {
 function openAiCapabilities(apiModel: string): ModelParameterCapabilities {
     // model-router.ts: OpenAIModel gets reasoning, temperature and verbosity; openAIRequestControls sends enabled and
     // temperature for gpt-6-sol only (temperature only with effort none), verbosity for gpt-6-sol only.
-    if (apiModel === "gpt-6-sol") return cap({ reasoningEnabled: [true, false], efforts: ["none", ...LOW_TO_MAX], effortsWhenDisabled: ["none"], effortsWhenEnabled: LOW_TO_MAX, temperature: true, temperatureOnlyWithoutReasoning: true, verbosity: ["low", "medium", "high"] });
+    if (apiModel === "gpt-6-sol") return cap({ reasoningEnabled: [true, false], efforts: ["none", ...LOW_TO_MAX], effortsWhenDisabled: ["none"], effortsWhenEnabled: LOW_TO_MAX, temperature: true, temperatureOnlyWithoutReasoning: true, verbosity: CAPABILITY_VERBOSITIES });
     if (apiModel === "gpt-6.1-sol") return cap({ reasoningEnabled: [true], efforts: LOW_TO_MAX });
     // v0.8.15.102 (the shipped values were questioned as incomplete): the ranges of the models this release ships, from OpenAI's model pages
     // (developers.openai.com/api/docs/models/<model>, 2026-10-31). Only reasoning.effort is sent for them.
@@ -170,7 +197,7 @@ function moonshotCapabilities(apiModel: string): ModelParameterCapabilities {
 /** The Meta models (and a provider of none of the families above). */
 function metaCapabilities(apiModel: string): ModelParameterCapabilities {
     // meta: MetaModel gets temperature and reasoning.effort; with web search (Responses) "none" is refused, "max" only
-    // for muse-spark-1.3 and muse-wonder-1.0 (model.ts), so those are not offered where they would fail.
+    // for muse-spark-1.3 and muse-wonder-1.0 (model.ts; T191: or a model whose entry states max), so those are not offered where they would fail.
     if (apiModel === "muse-wonder-1.0" || apiModel === "muse-ember-1.0") return cap({ reasoningEnabled: [], efforts: ["minimal", ...LOW_TO_MAX] }); // v0.8.19.40: Muse Ember as Wonder (dev.meta.ai choose-a-model)
     // v0.8.15.102: dev.meta.ai reasoning ("none" not supported by Muse Spark; "max" only muse-spark-1.3 and muse-wonder-1.0)
     // and chat-completions (Muse Spark: temperature 0 to 2) pages.
@@ -185,8 +212,9 @@ const PROVIDER_CAPABILITIES: Partial<Record<ApiKeyProvider, (apiModel: string) =
     deepseek: deepSeekCapabilities, // T172
     moonshot: moonshotCapabilities, // T173
 };
-/** What a screen may offer for the model with this provider and apiModel. */
-export function modelParameterCapabilities(provider: ApiKeyProvider, apiModel: string): ModelParameterCapabilities {
+/** What a screen may offer for the model with this provider and apiModel (T191: the entry's own capabilities when it states them). */
+export function modelParameterCapabilities(provider: ApiKeyProvider, apiModel: string, declared?: DeclaredCapabilities): ModelParameterCapabilities {
+    if (declared) return { ...declared, checked: true };
     const ofProvider = PROVIDER_CAPABILITIES[provider];
     if (ofProvider) return ofProvider(apiModel);
     const served = SERVED_CAPABILITIES[provider];
@@ -195,7 +223,7 @@ export function modelParameterCapabilities(provider: ApiKeyProvider, apiModel: s
 }
 
 /** The efforts a screen offers with this reasoning.enabled (undefined: left out). */
-export function effortsFor(capabilities: ModelParameterCapabilities, enabled: boolean | undefined): readonly CapabilityEffort[] {
+export function effortsFor(capabilities: Pick<ModelParameterCapabilities, "efforts" | "effortsWhenDisabled" | "effortsWhenEnabled">, enabled: boolean | undefined): readonly CapabilityEffort[] {
     if (enabled === false) return capabilities.effortsWhenDisabled ?? capabilities.efforts;
     if (enabled === true) return capabilities.effortsWhenEnabled ?? capabilities.efforts;
     return capabilities.efforts;

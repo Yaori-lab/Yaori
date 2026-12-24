@@ -41,6 +41,32 @@ async function openDatabase(file: string): Promise<Lock> {
     } finally { process.emitWarning = emit; }
 }
 
+/**
+ * Who holds the lock (v0.8.13.34: the Launcher reads it to know which process to ask to stop), written as a whole (T54: out of
+ * tryInstanceLock). A record that cannot be written is said, and the lock is held all the same.
+ */
+function writeHolder(directory: string, app: string): void {
+    try {
+        const record = path.join(directory, "holder.json"), temporary = `${record}.${process.pid}.tmp`;
+        // On the disk before it takes the record's name (fsync), so a power cut never leaves an empty record.
+        const fd = openSync(temporary, "w");
+        try { writeSync(fd, `${JSON.stringify({ pid: process.pid, app, since: new Date().toISOString() })}\n`, null, "utf8"); fsyncSync(fd); } finally { closeSync(fd); }
+        renameSync(temporary, record);
+    } catch (error) { console.warn(`[Startup] ${path.join(directory, "holder.json")} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
+}
+
+/**
+ * T54 (out of tryInstanceLock): after the lock could not be taken: false while another process holds it; true when the lock file
+ * SQLite reports as damaged was removed to be made again (once; nothing is ever written to it); any other error is thrown.
+ */
+function madeAgain(error: unknown, attempt: number, file: string): boolean {
+    const code = errcode(error);
+    if (code === SQLITE_BUSY || code === SQLITE_LOCKED) return false;
+    if (attempt > 0 || (code !== SQLITE_CORRUPT && code !== SQLITE_NOTADB)) throw error;
+    for (const suffix of ["", "-journal"]) rmSync(`${file}${suffix}`, { force: true });
+    return true;
+}
+
 /** Takes the lock, or returns false while another process holds it. */
 export async function tryInstanceLock(root = process.cwd(), waitMs = ACQUIRE_WAIT_MS, app = ""): Promise<boolean> {
     if (held) return true;
@@ -54,22 +80,11 @@ export async function tryInstanceLock(root = process.cwd(), waitMs = ACQUIRE_WAI
             db.exec("PRAGMA journal_mode=OFF;"); // nothing is written
             db.exec("BEGIN EXCLUSIVE;");
             held = db;
-            // Who holds it (v0.8.13.34: the Launcher reads it to know which process to ask to stop). Written as a whole.
-            try {
-                const record = path.join(directory, "holder.json"), temporary = `${record}.${process.pid}.tmp`;
-                // On the disk before it takes the record's name (fsync), so a power cut never leaves an empty record.
-                const fd = openSync(temporary, "w");
-                try { writeSync(fd, `${JSON.stringify({ pid: process.pid, app, since: new Date().toISOString() })}\n`, null, "utf8"); fsyncSync(fd); } finally { closeSync(fd); }
-                renameSync(temporary, record);
-            } catch (error) { console.warn(`[Startup] ${path.join(directory, "holder.json")} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
+            writeHolder(directory, app);
             return true;
         } catch (error) {
             try { db.close(); } catch { /* holds nothing */ }
-            const code = errcode(error);
-            if (code === SQLITE_BUSY || code === SQLITE_LOCKED) return false;
-            // A lock file SQLite reports as damaged is made again (once); nothing is ever written to it.
-            if (attempt > 0 || (code !== SQLITE_CORRUPT && code !== SQLITE_NOTADB)) throw error;
-            for (const suffix of ["", "-journal"]) rmSync(`${file}${suffix}`, { force: true });
+            if (!madeAgain(error, attempt, file)) return false;
         }
     }
 }

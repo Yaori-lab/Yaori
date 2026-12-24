@@ -206,6 +206,16 @@
       "before": "situasi yang dinilai sebelumnya"
     }
   },
+  "interestTopics": {
+    "open": "Lihat topik",
+    "title": "Topik minat {name}",
+    "hint": "Nama topik yang diberikan karakter untuk minatnya, dikelompokkan sendiri olehnya (hanya untuk dilihat). Topik dengan minat saat ini lebih dulu, yang lain dari yang terakhir dinamai. Di dalam topik, minat saat ini lebih dulu.",
+    "counts": "{now} di minat saat ini / {items} dimasukkan",
+    "notNow": "tidak ada di minat saat ini",
+    "unread": "{count} lainnya tidak bisa dibaca sekarang (topik dari percakapan, atau ingatan yang sudah tidak ada).",
+    "unnamed": "Tanpa nama topik",
+    "none": "Belum ada topik (akan muncul di sini saat karakter menamai topik minatnya)."
+  },
   "records": {
     "title": {
       "long": "Memori jangka panjang — {name}",

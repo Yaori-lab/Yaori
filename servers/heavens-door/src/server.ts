@@ -47,6 +47,7 @@ import { ChatIndexError } from "./chat-index.ts";
 import { editIdentity, editKnowledge, listIdentities, listKnowledge, listLongMemories, MemoryRecordsError, addKnowledge, addIdentity } from "./memory-records.ts";
 import { conceptDetail, conceptMapView, storedAnswer } from "./concept-map-view.ts"; // v0.8.19.235, v0.8.21.1
 import { gestaltView } from "./gestalt-view.ts"; // v0.8.21.1
+import { interestTopicsView } from "./interest-topics-view.ts"; // 0.9.45 (T47)
 import { characterLogFolders, characterRagSetting, forkSource, independentCharactersRoot } from "./character-store.ts";
 import { createMemorySettle, MemorySettleError } from "./memory-settle.ts"; // T169
 import { recentErrors } from "./recent-errors.ts"; // v0.8.22.1
@@ -77,7 +78,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.37.5";
+const VERSION = "0.9.55.5";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -727,16 +728,22 @@ async function routeMemorySettle(req: IncomingMessage, res: ServerResponse): Pro
     return true;
 }
 // v0.8.19.235 (stage 4 of the redesign: 17A): the Character's map of concepts, only to look at, while it is a book in this edit session.
+/**
+ * 0.9.45 (R13: the one way of routeConceptMap, routeGestalt and routeInterestTopics): a window's look at what a Character's memory
+ * database holds: only by GET, while it is a book in this edit session; a stored row of another shape is an error in the log too
+ * (storedAnswer, v0.8.21.1).
+ */
+function answerBookView(req: IncomingMessage, res: ServerResponse, id: string, read: (directory: string) => unknown): void {
+    if (req.method !== "GET") { json(res, 405, { error: "Method not allowed" }); return; }
+    requireEditSession(req, id);
+    const answer = storedAnswer(id, () => read(processTargetFor(id).directory));
+    json(res, answer.status, answer.body);
+}
 async function routeConceptMap(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const match = /^\/api\/admin\/characters\/([^/?]+)\/concept-map(?:\/([^/?]+))?$/u.exec(requestPath(req));
     if (!match) return false;
     const parts = decodedParts(res, match[1]!, match[2]);
-    if (!parts) return true;
-    if (req.method !== "GET") { json(res, 405, { error: "Method not allowed" }); return true; }
-    requireEditSession(req, parts.id);
-    const directory = processTargetFor(parts.id).directory;
-    const answer = storedAnswer(parts.id, () => parts.part === undefined ? conceptMapView(directory, parts.id) : conceptDetail(directory, parts.id, parts.part!)); // v0.8.21.1: a stored row of another shape is an error in the log too
-    json(res, answer.status, answer.body);
+    if (parts) answerBookView(req, res, parts.id, (directory) => parts.part === undefined ? conceptMapView(directory, parts.id) : conceptDetail(directory, parts.id, parts.part!));
     return true;
 }
 // v0.8.21.1 (stage 5 of the redesign: 17A): the Character's views and the mixes of its replies, only to look at, while it is a book in this edit session.
@@ -744,11 +751,15 @@ async function routeGestalt(req: IncomingMessage, res: ServerResponse): Promise<
     const match = /^\/api\/admin\/characters\/([^/?]+)\/gestalt$/u.exec(requestPath(req));
     if (!match) return false;
     const parts = decodedParts(res, match[1]!, undefined);
-    if (!parts) return true;
-    if (req.method !== "GET") { json(res, 405, { error: "Method not allowed" }); return true; }
-    requireEditSession(req, parts.id);
-    const answer = storedAnswer(parts.id, () => gestaltView(processTargetFor(parts.id).directory, parts.id));
-    json(res, answer.status, answer.body);
+    if (parts) answerBookView(req, res, parts.id, (directory) => gestaltView(directory, parts.id));
+    return true;
+}
+// 0.9.45 (T47): the topics the Character gave its interests, only to look at, while it is a book in this edit session.
+async function routeInterestTopics(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    const match = /^\/api\/admin\/characters\/([^/?]+)\/interest-topics$/u.exec(requestPath(req));
+    if (!match) return false;
+    const parts = decodedParts(res, match[1]!, undefined);
+    if (parts) answerBookView(req, res, parts.id, (directory) => interestTopicsView(directory, parts.id));
     return true;
 }
 async function memoryRecordsRequest(req: IncomingMessage, res: ServerResponse, id: string, kind: "long" | "knowledge" | "identity", recordId: string | undefined, directory: string): Promise<void> {
@@ -1249,7 +1260,7 @@ function routeApiNotFound(req: IncomingMessage, res: ServerResponse): boolean {
 const HD_ROUTES: readonly HdRoute[] = [
     routeHealth,
     (req, res) => migrationGuard.refuse(req, res), // v0.8.15.47: no change from a screen while D4C migrates
-    routeConfig, routeStopStyle, routeJurisdiction, routeBookWake, routeRevive, routeCompleteMemory, routeMemoryRecords, routeMemorySettle, routeConceptMap, routeGestalt, routeRag, routeFork, routeCharacter,
+    routeConfig, routeStopStyle, routeJurisdiction, routeBookWake, routeRevive, routeCompleteMemory, routeMemoryRecords, routeMemorySettle, routeConceptMap, routeGestalt, routeInterestTopics, routeRag, routeFork, routeCharacter,
     (req, res) => creationRoutes.handle(req, res, requestPath(req)), // v0.8.19.1: the adding of Characters (creation-routes.ts; the page /create/). "+ Create" opens that page.
     routeRecentErrors, routeChatProxy, routeUiHints, routeUiTheme, routeUiLocaleAuto, routeLocalSetup, routeUiLocale, routeShutdown, routeCharacterModels, routeCreateRefused,
     routeEditSession, routeImage, routeIcon, routeCardExport, routeCardBudget, routeModelDetails, routeCustomModels, routeEmbedding,

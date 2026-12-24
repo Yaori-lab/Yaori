@@ -22,6 +22,8 @@ export type ReplyTimingCall = {
     status: string;
     inputTokens: number | null;
     outputTokens: number | null;
+    /** T73: of inputTokens, the tokens the server did not read again (llama-server's prompt cache); null: not told. */
+    reusedInputTokens: number | null;
 };
 
 export type ReplyTiming = {
@@ -183,14 +185,14 @@ export function noteCallStarted(callId: string, purpose: string, modelId: string
 
 
 /** The call ended (it may end outside the wake's async context, so it is found by its ID; none once the wake ended). */
-export function noteCallFinished(callId: string, result: { durationMs: number; status: string; inputTokens: number | null; outputTokens: number | null }): void {
+export function noteCallFinished(callId: string, result: { durationMs: number; status: string; inputTokens: number | null; outputTokens: number | null; reusedInputTokens: number | null }): void {
     const state = callOwners.get(callId);
     if (!state) return;
     callOwners.delete(callId);
     const open = state.openCalls.get(callId);
     if (!open || state.ended) return;
     state.openCalls.delete(callId);
-    state.timing.calls.push({ ...open, durationMs: Math.round(result.durationMs), status: result.status, inputTokens: result.inputTokens, outputTokens: result.outputTokens });
+    state.timing.calls.push({ ...open, durationMs: Math.round(result.durationMs), status: result.status, inputTokens: result.inputTokens, outputTokens: result.outputTokens, reusedInputTokens: result.reusedInputTokens });
 }
 
 /** One line for the console: the total and the longest steps and calls. */

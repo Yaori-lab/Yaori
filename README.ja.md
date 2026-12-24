@@ -9,6 +9,7 @@
 
 - Windows または Linux
 - Node.js(https://nodejs.org/): 26.13 LTS 以上を推奨（22.18 以上なら、たぶん動きます）
+  - 入っていなければ、`start-all` が Node.js をこのフォルダの中（`servers/local/node`）にダウンロードしてそれで動くかを聞きます（先にライセンスを示します）。
 - APIキー または ローカル LLM環境（VRAM 10GB以上）
 
 ## はじめかた

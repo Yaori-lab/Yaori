@@ -2,7 +2,7 @@
 // and model-capabilities.ts are copied byte for byte into the components that edit models.json. v0.8.22.72: it reads the one
 // check of a stored object's fields from stored-file.ts (the same in every component).
 import { assertKnownFields } from "./stored-file.ts"; // v0.8.22.72: the one check of a stored object's fields
-import type { ApiKeyProvider } from "./model-capabilities.ts";
+import { CAPABILITY_EFFORTS, CAPABILITY_VERBOSITIES, DECLARABLE_SETTINGS, type ApiKeyProvider, type CapabilityEffort, type CapabilityVerbosity, type DeclaredCapabilities } from "./model-capabilities.ts";
 import { validateModelGenerationParameters } from "./model-parameters.ts";
 
 /**
@@ -79,8 +79,8 @@ function assertVersionOne(value: unknown, location: string): void {
     if (value !== 1) throw new Error(`${location}: version must be 1.`);
 }
 
-export type ReasoningEffort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-export type ModelVerbosity = "low" | "medium" | "high";
+export type ReasoningEffort = CapabilityEffort; // T191 (R13): the one list of values, model-capabilities.ts
+export type ModelVerbosity = CapabilityVerbosity; // T191 (R13)
 export type ModelReasoningConfig = {
     /** Provider/model-specific reasoning switch. Omit when the model does not expose a true on/off control. */
     enabled?: boolean;
@@ -125,6 +125,11 @@ export type ModelConfig = {
     reasoning?: ModelReasoningConfig;
     /** Optional GPT 6 Sol response detail; absent preserves the provider default. */
     verbosity?: ModelVerbosity;
+    /**
+     * T191: the model's own capabilities (DeclaredCapabilities), for a model brought without a release of its own: the screens
+     * offer them and the check holds to them, in place of this release's tables. Absent: this release's tables.
+     */
+    capabilities?: DeclaredCapabilities;
     /** Maximum time with no HTTP/SSE data; reset whenever data arrives. */
     idleTimeoutSeconds?: number;
     /**
@@ -488,6 +493,7 @@ export const MODEL_FIELDS = {
     imageFallback: true, // v0.8.18.12
     pricing: true, // v0.8.19.50
     visionLimits: true, // v0.8.19.52
+    capabilities: true, // T191
 } satisfies Record<keyof ModelConfig, true>;
 /** v0.8.15.170: the providers whose requests carry images (model.ts). v0.8.22.79: Sakana and Meta too (every provider now). */
 export const VISION_PROVIDERS: readonly ApiKeyProvider[] = ["anthropic", "openai", "google", "xai", "sakana", "meta", "mistral", "deepseek", "moonshot", "local", "router"]; // v0.8.19.219: router; T171: Mistral (Chat Completions image_url)
@@ -513,7 +519,10 @@ type ModelCheck = { ids: Set<string>; embeddingIds: Set<string>; imageModels: Re
 const MODEL_PROVIDERS = ["anthropic", "google", "sakana", "openai", "meta", "xai", "mistral", "deepseek", "moonshot", "local", "router"] as const; // v0.8.19.219: router; T171: Mistral
 const API_KEY_ENV = /^[A-Z][A-Z0-9_]{1,79}$/u;
 
-/** The model's ID (once in the file), name, provider, API model, its aux model's ID, and the environment name of its key (modelKeyEnv). */
+/**
+ * The model's ID (once in the file), name, provider, API model, its aux model's ID, and the environment name of its key (modelKeyEnv).
+ * T191 (R24: 16, by its parts): the ID, then what names the model (modelNaming), in the order checked before.
+ */
 function modelIdentity(raw: RawModel, index: number, ids: Set<string>) {
     const id = String(raw?.id ?? "").trim();
     assertKnownFields(raw, MODEL_FIELDS, `config/models.json: model ${id || `#${index + 1}`}`);
@@ -525,6 +534,11 @@ function modelIdentity(raw: RawModel, index: number, ids: Set<string>) {
     validateModelId(id);
     if (ids.has(id)) throw new Error(`models.json contains a duplicate ID: ${id}`);
     ids.add(id);
+    modelNaming(id, label, provider, apiModel, auxModel, defaultCharacterModel);
+    return { id, label, provider, apiModel, auxModel, defaultCharacterModel, apiKeyEnv: modelKeyEnv(raw, id) };
+}
+/** T191 (R24): the model's name, provider, API model, aux model's ID and defaultCharacterModel as written; a mistake throws. */
+function modelNaming(id: string, label: string, provider: RawModel["provider"], apiModel: string, auxModel: string, defaultCharacterModel: unknown): void {
     if (!label || label.length > 120) throw new Error(`Model ${id}: label is invalid.`);
     if (!MODEL_PROVIDERS.includes(provider)) throw new Error(`Model ${id}: provider is invalid.`);
     if (!apiModel || apiModel.length > 160) throw new Error(`Model ${id}: apiModel is invalid.`);
@@ -533,7 +547,6 @@ function modelIdentity(raw: RawModel, index: number, ids: Set<string>) {
     if (defaultCharacterModel !== undefined && typeof defaultCharacterModel !== "boolean") {
         throw new Error(`Model ${id}: defaultCharacterModel is invalid.`);
     }
-    return { id, label, provider, apiModel, auxModel, defaultCharacterModel, apiKeyEnv: modelKeyEnv(raw, id) };
 }
 
 /** The environment name of the model's API key; v0.8.15.152: optional for a local LLM too (LOCAL_LLM_API_KEY when left out). */
@@ -575,16 +588,61 @@ function modelFallback(raw: RawModel, id: string): string[] {
     return raw.fallback.map((value) => String(value).trim()).filter(Boolean);
 }
 
+const DECLARED_CAPABILITY_FIELDS = { reasoningEnabled: true, efforts: true, effortsWhenDisabled: true, effortsWhenEnabled: true, temperature: true, verbosity: true } satisfies Record<keyof DeclaredCapabilities, true>;
+/** T191: a list of the entry's capabilities: an array of different values, each one of `allowed`. */
+function capabilityList<T>(value: unknown, allowed: readonly T[], where: string): T[] {
+    if (!Array.isArray(value) || value.some((item) => !allowed.includes(item as T)) || new Set(value).size !== value.length) {
+        throw new Error(`${where} must be an array of different values of: ${allowed.join(", ")}.`);
+    }
+    return value as T[];
+}
+/** T191: efforts allowed only with reasoning.enabled false or true (absent: the same as efforts), some of efforts. */
+function effortsWhen(value: unknown, efforts: readonly CapabilityEffort[], where: string): CapabilityEffort[] | undefined {
+    return value === undefined ? undefined : capabilityList(value, efforts, where);
+}
+/**
+ * T191: the model's own capabilities (ModelConfig.capabilities) as written: every field but effortsWhen… is written; a setting the
+ * provider's request does not send (DECLARABLE_SETTINGS) is refused, and so is any for a local LLM or a router's model. A mistake throws.
+ */
+export function declaredCapabilitiesOf(raw: unknown, id: string, provider: ApiKeyProvider): DeclaredCapabilities | undefined {
+    if (raw === undefined) return undefined;
+    const where = `Model ${id}: capabilities`;
+    const sends = DECLARABLE_SETTINGS[provider];
+    if (!sends) throw new Error(`${where} are not for provider ${provider} (its rules are this release's own).`);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${where} must be an object.`);
+    assertKnownFields(raw, DECLARED_CAPABILITY_FIELDS, `config/models.json: model ${id} capabilities`);
+    const value = raw as Record<string, unknown>;
+    const efforts = capabilityList(value.efforts, CAPABILITY_EFFORTS, `${where}.efforts`);
+    return {
+        reasoningEnabled: capabilityList(value.reasoningEnabled, sends.reasoningEnabled ? [true, false] : [], `${where}.reasoningEnabled`),
+        efforts,
+        ...optionalEfforts(value, efforts, where),
+        temperature: capabilityFlag(value.temperature, sends.temperature, `${where}.temperature`),
+        verbosity: capabilityList(value.verbosity, sends.verbosity ? CAPABILITY_VERBOSITIES : [], `${where}.verbosity`),
+    };
+}
+/** T191: effortsWhenDisabled and effortsWhenEnabled, those written. */
+function optionalEfforts(value: Record<string, unknown>, efforts: readonly CapabilityEffort[], where: string): Pick<DeclaredCapabilities, "effortsWhenDisabled" | "effortsWhenEnabled"> {
+    const disabled = effortsWhen(value.effortsWhenDisabled, efforts, `${where}.effortsWhenDisabled`);
+    const enabled = effortsWhen(value.effortsWhenEnabled, efforts, `${where}.effortsWhenEnabled`);
+    return { ...(disabled ? { effortsWhenDisabled: disabled } : {}), ...(enabled ? { effortsWhenEnabled: enabled } : {}) };
+}
+/** T191: temperature, true or false; true only for a provider whose request sends it. */
+function capabilityFlag(value: unknown, sent: boolean, where: string): boolean {
+    if (typeof value !== "boolean") throw new Error(`${where} must be true or false.`);
+    if (value && !sent) throw new Error(`${where} cannot be true: this provider's request does not send temperature.`);
+    return value;
+}
+
 /** The reasoning: enabled and effort, each optional (neither given: no reasoning block). */
 function modelReasoning(raw: RawModel, id: string): ModelReasoningConfig | undefined {
     const reasoningRaw = raw.reasoning;
     if (reasoningRaw === undefined) return undefined;
-    const effortValues: ReasoningEffort[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
     assertKnownFields(reasoningRaw, MODEL_REASONING_FIELDS, `config/models.json: model ${id} reasoning`);
     const enabled = reasoningRaw.enabled;
     if (enabled !== undefined && typeof enabled !== "boolean") throw new Error(`Model ${id}: reasoning.enabled is invalid.`);
     const effort = reasoningRaw.effort;
-    if (effort !== undefined && !effortValues.includes(effort)) throw new Error(`Model ${id}: reasoning.effort is invalid.`);
+    if (effort !== undefined && !CAPABILITY_EFFORTS.includes(effort)) throw new Error(`Model ${id}: reasoning.effort is invalid.`);
     const reasoning = { ...(enabled === undefined ? {} : { enabled }), ...(effort === undefined ? {} : { effort }) };
     return Object.keys(reasoning).length === 0 ? undefined : reasoning;
 }
@@ -615,13 +673,14 @@ function modelLimits(raw: RawModel, id: string, provider: RawModel["provider"], 
     }
     const reasoning = modelReasoning(raw, id);
     const verbosity = raw.verbosity;
-    validateModelGenerationParameters({ provider, apiModel, reasoning, temperature, verbosity });
+    const capabilities = declaredCapabilitiesOf(raw.capabilities, id, provider); // T191
+    validateModelGenerationParameters({ provider, apiModel, reasoning, temperature, verbosity, capabilities });
     // v0.8.19.64: not set 900 s (was 180), up to the timers' 2147483 s (was 1800)
     const idleTimeoutSeconds = raw.idleTimeoutSeconds === undefined ? 900 : Number(raw.idleTimeoutSeconds);
     if (!Number.isSafeInteger(idleTimeoutSeconds) || idleTimeoutSeconds < 1) {
         throw new Error(`Model ${id}: idleTimeoutSeconds must be a whole number of seconds, 1 or more.`);
     }
-    return { maxTokens, temperature, reasoning, verbosity, idleTimeoutSeconds, contextWindowTokens: contextWindowOf(raw, id, maxTokens) };
+    return { maxTokens, temperature, reasoning, verbosity, capabilities, idleTimeoutSeconds, contextWindowTokens: contextWindowOf(raw, id, maxTokens) };
 }
 /**
  * v0.8.22.94 (R24: modelLimits, 19, by its parts): the model's context, when it states one; one its answer fills (with
@@ -729,6 +788,7 @@ function modelOwnSettings(raw: RawModel, m: ModelParts): Partial<ModelConfig> {
         ...(m.temperature === undefined ? {} : { temperature: m.temperature }),
         ...(m.reasoning ? { reasoning: m.reasoning } : {}),
         ...(m.verbosity === undefined ? {} : { verbosity: m.verbosity }),
+        ...(m.capabilities === undefined ? {} : { capabilities: m.capabilities }), // T191
         ...(m.embedding === undefined ? {} : { embedding: m.embedding }),
         ...(m.baseUrl === undefined ? {} : { baseUrl: m.baseUrl }),
         ...(m.searchUrl === undefined ? {} : { searchUrl: m.searchUrl }),

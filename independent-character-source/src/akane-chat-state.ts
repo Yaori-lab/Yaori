@@ -109,6 +109,23 @@ function validateChat(snapshot: IndependentCharacterChatSnapshot, instanceId: st
 const MAX_RECENT_EVENTS = 4096;
 
 /** What Akane Chat said about this connection, in memory only. */
+/**
+ * The chat a chat.sync payload defines (from applyChatSync, T54): its id, title, kind and participant ids; an error when any of them
+ * is missing or of another form (a participant id that is not a non-empty text included).
+ */
+function syncedChat(payload: Record<string, unknown>): Pick<KnownChat, "id" | "title" | "kind" | "participantIds"> {
+    const id = typeof payload.id === "string" ? payload.id : "";
+    const title = typeof payload.title === "string" ? payload.title : "";
+    const kind = payload.kind === "individual" || payload.kind === "group" ? payload.kind : null;
+    const participantIds = Array.isArray(payload.participantIds)
+        ? payload.participantIds.filter((value): value is string => typeof value === "string" && Boolean(value))
+        : [];
+    if (!id || !title || !kind || participantIds.length !== (Array.isArray(payload.participantIds) ? payload.participantIds.length : -1)) {
+        throw new Error("chat.sync payload is invalid.");
+    }
+    return { id, title, kind, participantIds };
+}
+
 export class AkaneChatState {
     private readonly instanceId: string;
     private readonly chats = new Map<string, KnownChat>();
@@ -158,15 +175,7 @@ export class AkaneChatState {
 
     /** chat.sync: the chat's definition now (active: whether this Character takes part in it). */
     applyChatSync(payload: Record<string, unknown>): { active: boolean } {
-        const id = typeof payload.id === "string" ? payload.id : "";
-        const title = typeof payload.title === "string" ? payload.title : "";
-        const kind = payload.kind === "individual" || payload.kind === "group" ? payload.kind : null;
-        const participantIds = Array.isArray(payload.participantIds)
-            ? payload.participantIds.filter((value): value is string => typeof value === "string" && Boolean(value))
-            : [];
-        if (!id || !title || !kind || participantIds.length !== (Array.isArray(payload.participantIds) ? payload.participantIds.length : -1)) {
-            throw new Error("chat.sync payload is invalid.");
-        }
+        const { id, title, kind, participantIds } = syncedChat(payload);
         const active = participantIds.includes(this.instanceId);
         const previous = this.chats.get(id);
         const participants = sanitizeParticipants(payload.participants);

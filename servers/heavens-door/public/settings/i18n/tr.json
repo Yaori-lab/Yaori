@@ -201,7 +201,10 @@
     "noAddress": "Bu PC hiçbir LAN'da değil (bir ev ağı adresi yok), bu yüzden sohbet yalnızca bu PC'de kullanılır.",
     "firewallOpened": "Windows güvenlik duvarı Yaori için yerel ağa açıldı.",
     "firewallFailed": "Güvenlik duvarı açılamadı: {detail}",
-    "firewallOther": "Bu PC'de bir güvenlik duvarı varsa LAN'dan TCP {ports} bağlantı noktalarına izin verin."
+    "firewallOther": "Bu PC'de bir güvenlik duvarı varsa LAN'dan TCP {ports} bağlantı noktalarına izin verin.",
+    "publicNetwork": "Windows bu bilgisayarın ağını ({names}) “Ortak” sayıyor, bu yüzden diğer cihazlar ona bağlanamaz. Ev gibi güvendiğiniz bir ağdaysanız Windows Ayarları → Ağ ve İnternet bölümünden bu ağı “Özel” yapın. Kafe, istasyon, otel gibi gerçekten ortak bir ağdaysanız Özel yapmayın ve Yaori’yi LAN’dan kullanmayın: o ağdaki herkes sohbetinizi kullanabilir.",
+    "blocked": "Windows Güvenlik Duvarı bu bilgisayardaki Node.js’i engelliyor (TCP {ports}: Windows’un “Erişime izin verilsin mi?” sorusu kapatıldığında oluşturduğu kurallar). Yaori’yi yeniden başlatın: bir yönetici onayı ister ve bu kurallardan yalnızca bu bağlantı noktalarını çıkarır.",
+    "unchecked": "Windows'un ağı ve güvenlik duvarı denetlenemedi (PowerShell çalışmadı ya da çok uzun sürdü). Diğer cihazlar bağlanamıyorsa yeniden denetlemek için bu ekranı tekrar açın veya Windows Ayarlar → Ağ ve İnternet'te bu ağın \"Özel\" olup olmadığına bakın."
   },
   "recentErrors": {
     "title": "Son hatalar",

@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.37.5
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.55.5
 
 ## 0. はじめに：設定は画面で
 
@@ -26,7 +26,7 @@
 - 項目は厳密に検査されます。知らない項目名や範囲外の値があると、そのキャラは起動しません（エラーは `console.txt` と「直近のエラー」に出ます）。
 - 更新ツール（deploy）は、インストール済みの値と自分で追加したモデルを残したまま新しい版の `models.json` と合わせます。
   - `models` の一覧: 新しい版にもあるモデルは、あなたの値と、あなたがそのモデルに足した項目（例: `temperature`）をそのまま残し、新しい版にだけある項目を足します。何も消さず、置き換えません。自分で追加したモデルは残ります。新しい版で増えたモデルは足されます（AI のモデルは頻繁に新しく出るため、新しい版には新しいモデルを入れた `models.json` が入ります）。
-  - `models` の一覧以外（`disabledProviders`・埋め込みなど）: 新しい版に無い項目は消え、新しい項目が足されます。合わせた後の修復と、出荷時の値の変更の書き換えは行いません。新しい版で使えなくなったプロバイダ・項目・モデルが残っていれば、キャラの起動時にエラーになるので、`models.json` を直してください。
+  - `models` の一覧以外（`disabledProviders`・埋め込みなど）: 新しい版に無い項目は消え、新しい項目が足されます。合わせた後の修復と、出荷時の値の変更の書き換えは行いません。新しい版で使えなくなったプロバイダ・項目・モデルが残っていれば、更新はプログラムを入れ替える前に止まり、理由を表示します（何も変えません）。`models.json` を直してから、もう一度更新してください。
 
 ### 1.1 画面での編集
 
@@ -137,6 +137,7 @@ router
 | `searchUrl` | local だけ・任意 | Web 検索の SearXNG の URL（→ 7.15） | なし（APIキー「Brave Search」があればそれで検索。無ければ検索しない） |
 | `imageModel` | 任意 | `imageModels` の `id`（このAIモデルのセットの画像モデル。同梱の OpenAI・Google・xAI のAIモデルには自社の先頭を `auxModel` の次に書く） | 同じ `provider` の `imageModels` の先頭（local なら先頭のローカルの画像サーバ。無ければ絵を描かない） |
 | `pricing` | 任意 | 選択欄に出す料金（下の「pricing」）。無ければ料金は出さない |
+| `capabilities` | 任意 | そのモデルが受け取る設定（思考の段階・思考の切り替え・`temperature`・`verbosity`）。書くと、製品の表の代わりにこの値を使う（→ 7.19） | なし（製品の表） |
 | `imageFallback` | 任意 | `imageModels` の `id` の配列（画像モデルで描けなかったとき、上から順に試す画像モデル。同じ `id` は 1 回だけ。空の配列はフォールバックなし。APIキーの無いクラウドのもの・URL の無いローカルのものは飛ばす。ローカルの画像サーバを消すと、その `id` はこの配列から外れる） | 既定の順：ローカルの画像サーバ全部（`imageModels` の順）→ OpenAI・Google・xAI・Meta のそれぞれ `imageModels` の先頭（最新） |
 | `custom` | 任意 | `true`（それ以外は不可）。［詳細設定］で名前を変えて保存したカスタムのAIモデル。`label` はほかのAIモデルと重ならない。［削除］で消せる | なし |
 
@@ -507,6 +508,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 - 画像を読めます（`vision: true`）。Web 検索は、キャラに Brave Search のAPIキーがあるときだけ、ローカル LLM と同じ道具（`web_search`）で行います。
 - 出荷時は `kimi-k3.1-pro`（Aux は自分）の 1 つで、`maxTokens` 16384、`contextWindowTokens` 1048576。
 
+### 7.19 モデルの項目が書く設定の範囲（`capabilities`）
+
+- 製品の表（7.1〜7.18）に無い新しいモデルのために、そのモデルの項目の `capabilities` に、受け取る設定を書けます。書いたモデルは、製品の表の代わりにこの値で［詳細設定］の選択肢を出し、起動の確かめと送る要求もこの値で確かめます（外の値はエラー）。
+- 書き方：`{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`。4 つとも書きます。`effortsWhenDisabled`・`effortsWhenEnabled`（`efforts` の一部）は任意で、思考を切った・入れたときの段階です。
+- 書けるのは、その会社の要求が送る設定だけです：`reasoningEnabled` は `anthropic`・`sakana`、`temperature: true` は `meta`、`verbosity` はどの会社も空（`[]`）。`efforts` はどの会社も書けます。`local` と `router` には書けません（エラー）。
+- 形の違う `capabilities`（知らない項目・知らない段階・同じ値の重なり・書けない設定）は起動のエラーです。
+- 更新（update）は、製品が出すモデルの `capabilities` を製品のものにします（製品の項目に無ければ消す。`pricing` と同じ）。あなたが足したモデルの `capabilities` はそのままです。
+
 ## 8. `verbosity`
 
 ```json
@@ -758,6 +767,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

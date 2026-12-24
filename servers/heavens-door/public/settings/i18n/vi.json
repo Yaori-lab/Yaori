@@ -201,7 +201,10 @@
     "noAddress": "PC này không ở trong mạng LAN nào (không có địa chỉ của mạng gia đình), nên trò chuyện chỉ dùng trên PC này.",
     "firewallOpened": "Tường lửa Windows đã mở cho mạng cục bộ dành cho Yaori.",
     "firewallFailed": "Không thể mở tường lửa: {detail}",
-    "firewallOther": "Nếu PC này có tường lửa, hãy cho phép các cổng TCP {ports} từ mạng LAN."
+    "firewallOther": "Nếu PC này có tường lửa, hãy cho phép các cổng TCP {ports} từ mạng LAN.",
+    "publicNetwork": "Windows coi mạng của máy tính này ({names}) là “Công cộng”, nên các thiết bị khác không kết nối được. Nếu là mạng đáng tin cậy như ở nhà, hãy đặt mạng này thành “Riêng tư” trong Cài đặt Windows → Mạng & Internet. Nếu thật sự là mạng công cộng (quán cà phê, nhà ga, khách sạn), đừng đặt thành Riêng tư và đừng dùng Yaori qua LAN: bất kỳ ai trong mạng đó cũng có thể dùng cuộc trò chuyện của bạn.",
+    "blocked": "Tường lửa Windows đang chặn Node.js trên máy tính này (TCP {ports}: các quy tắc Windows tạo khi câu hỏi “Cho phép truy cập?” bị đóng). Hãy khởi động lại Yaori: nó sẽ xin phê duyệt của quản trị viên và chỉ gỡ các cổng này khỏi các quy tắc đó.",
+    "unchecked": "Không kiểm tra được mạng và tường lửa của Windows (PowerShell không chạy hoặc chạy quá lâu). Nếu thiết bị khác không kết nối được, hãy mở lại màn hình này để kiểm tra lại, hoặc xem trong Cài đặt Windows → Mạng & Internet xem mạng này có phải là \"Riêng tư\" không."
   },
   "recentErrors": {
     "title": "Lỗi gần đây",

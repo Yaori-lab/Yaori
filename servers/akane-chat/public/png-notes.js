@@ -15,6 +15,31 @@ async function inflate(bytes) {
     return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/**
+ * T191 (R24/T54: pngNotes, 17, by its parts, with chunkNote): the text of an iTXt chunk (`data`, its keyword ending at `zero`), inflated when it
+ * is compressed; null when the chunk has no end of its translated keyword.
+ */
+export async function itxtText(data, zero, utf8) {
+    const compressed = data[zero + 1] === 1;
+    const language = data.indexOf(0, zero + 3);
+    const translated = language < 0 ? -1 : data.indexOf(0, language + 1);
+    if (translated < 0) return null;
+    const body = data.subarray(translated + 1);
+    return utf8.decode(compressed ? await inflate(body) : body);
+}
+
+/** T191 (R24/T54): [keyword, text] of a tEXt or iTXt chunk (`type`, its `data`); null for another chunk, one too long, one without a keyword, or a damaged note. */
+export async function chunkNote(type, data, latin1, utf8) {
+    if ((type !== "tEXt" && type !== "iTXt") || data.length > MAX_NOTE_BYTES) return null;
+    const zero = data.indexOf(0);
+    if (zero <= 0) return null;
+    const keyword = latin1.decode(data.subarray(0, zero));
+    try {
+        const text = type === "tEXt" ? latin1.decode(data.subarray(zero + 1)) : await itxtText(data, zero, utf8);
+        return text === null ? null : [keyword, text];
+    } catch { return null; /* a damaged note is not read */ }
+}
+
 /** keyword -> text of a PNG's tEXt and iTXt chunks (before the image data); {} for anything that is not a PNG. */
 export async function pngNotes(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -28,21 +53,8 @@ export async function pngNotes(buffer) {
         const data = bytes.subarray(offset + 8, offset + 8 + length);
         if (data.length !== length || type === "IDAT" || type === "IEND") break;
         offset += 12 + length;
-        if ((type !== "tEXt" && type !== "iTXt") || length > MAX_NOTE_BYTES) continue;
-        const zero = data.indexOf(0);
-        if (zero <= 0) continue;
-        const keyword = latin1.decode(data.subarray(0, zero));
-        try {
-            if (type === "tEXt") notes[keyword] = latin1.decode(data.subarray(zero + 1));
-            else {
-                const compressed = data[zero + 1] === 1;
-                const language = data.indexOf(0, zero + 3);
-                const translated = language < 0 ? -1 : data.indexOf(0, language + 1);
-                if (translated < 0) continue;
-                const body = data.subarray(translated + 1);
-                notes[keyword] = utf8.decode(compressed ? await inflate(body) : body);
-            }
-        } catch { /* a damaged note is not read */ }
+        const note = await chunkNote(type, data, latin1, utf8);
+        if (note) notes[note[0]] = note[1];
     }
     return notes;
 }

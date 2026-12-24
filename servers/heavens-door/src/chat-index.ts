@@ -250,13 +250,15 @@ function messageEntry(item: RecordItem, id: string): LineEntry {
 }
 /**
  * v0.8.22.33 (R10, R13): the shape of a line of a chat's record, for the one entry (stored-file.ts): a JSON object that is a
- * message (a string `id`) or a record (a string `record`). The one place that says so: the index (lineEntry), the Character's
+ * message (a string `id`) or a record (a string `record`), whose `personaId` (T132), when there, is a non-empty string. The one place that says so: the index (lineEntry), the Character's
  * readers (record-line.ts) and Heaven's Door's editing of the record (complete-memory.ts) read a line with it, so that a line
  * one of them takes is a line the others take.
  */
 export function storedRecordLine(value: unknown): Record<string, unknown> {
     const item = storedObject(value);
     if (typeof item.record !== "string" && typeof item.id !== "string") throw new Error("neither a message (a string id) nor a record (a string record)");
+    // T132 (R10): whose memory the line is (persona.ts memoryOf) is a name of a persona unit, never anything else.
+    if (item.personaId !== undefined && !(typeof item.personaId === "string" && item.personaId.length > 0)) throw new Error("personaId is not a name of a persona unit (a non-empty string)");
     return item;
 }
 

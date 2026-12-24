@@ -17,13 +17,14 @@
  * utterance; serious, its main model; deliberate, the inner council and its deliberation model. The scenes each weight fits are
  * written once (TIER_SCENES) for both.
  * The perception of the chat (T47 perception.ts: the topic in front and the situation) and the weight it chose with that
- * perception before are given with the choices; what it chose is kept in memory by perception (not a record).
+ * perception before are given with the choices; what it chose is kept in memory by perception (not a record). 0.9.52: Speech
+ * Intent too reads them, for each chat it may choose (intentSeenSection), and what it chose is kept for the chat it speaks in.
  */
 import { ELSEWHERE_MARKER, SILENT_MARKER } from "./direct-reply.ts";
 import { DELIBERATE_MARKER, deliberationWith } from "./deliberation.ts"; // T49: deliberationWith
 import { ownReason } from "./own-reason.ts";
 import { situationKey } from "./partner-standings.ts";
-import { topicKey, type Perception } from "./perception.ts";
+import { perceptionOf, topicKey, type Perception } from "./perception.ts"; // 0.9.52: perceptionOf
 import { promptField, promptJson } from "./prompt-trust.ts";
 
 export const SERIOUS_MARKER = "[[serious]]";
@@ -67,9 +68,25 @@ export function tierChoiceSection(name: string, offer: TierOffer): string {
 /** Its perception of the chat now, and the weight it chose with that perception before (null: it named no perception yet). */
 function perceptionLine(perception: Perception | null, previous: ReplyTier | null): string | null {
     if (!perception) return null;
+    return `How you see this conversation now: ${seenText(perception)}.${lastChosen(previous)}`;
+}
+/** A perception as the choices say it: its topic, and its situation when it named one. */
+function seenText(perception: Perception): string {
     const situation = perception.situation ? [perception.situation.activity, perception.situation.role, perception.situation.partner].filter((part) => typeof part === "string" && part.trim() !== "").map((part) => promptField(part, 120)).join(" / ") : "";
-    const seen = `How you see this conversation now: the topic "${promptField(perception.topic, 120)}"${situation ? ` (${situation})` : ""}.`;
-    return previous ? `${seen} With this view, the last time you chose: ${TIER_NAMES[previous]}.` : seen;
+    return `the topic "${promptField(perception.topic, 120)}"${situation ? ` (${situation})` : ""}`;
+}
+const lastChosen = (previous: ReplyTier | null): string => previous ? ` With this view, the last time you chose: ${TIER_NAMES[previous]}.` : "";
+
+/**
+ * T131 (0.9.52): what Speech Intent reads after its choices of weight: each of the chats it may choose in which it named its perception
+ * (T47), that perception and the weight it chose with it before, said as the 1:1 choices say them (null: none of them has one).
+ */
+export function intentSeenSection(characterId: string, chatIds: readonly string[]): string | null {
+    const lines = chatIds.flatMap((chatId) => {
+        const perception = perceptionOf(characterId, chatId);
+        return perception ? [`- chat ${promptJson(chatId)}: ${seenText(perception)}.${lastChosen(previousTier(characterId, chatId, perception))}`] : [];
+    });
+    return lines.length ? ["How you see these chats now:", ...lines].join("\n") : null;
 }
 const TIER_NAMES: Record<ReplyTier, string> = { silent: "to say nothing", chat: "everyday talk", serious: "to answer with care", deliberate: "to think it over first" };
 

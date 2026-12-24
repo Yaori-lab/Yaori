@@ -201,7 +201,10 @@
     "noAddress": "이 PC는 LAN에 연결되어 있지 않아(홈 네트워크 주소가 없음) 이 PC에서만 채팅을 사용합니다.",
     "firewallOpened": "Yaori를 위해 Windows 방화벽을 로컬 네트워크에만 열었습니다.",
     "firewallFailed": "방화벽을 열 수 없었습니다: {detail}",
-    "firewallOther": "이 PC에 방화벽이 있으면 LAN에서 TCP 포트 {ports}로의 연결을 허용하세요."
+    "firewallOther": "이 PC에 방화벽이 있으면 LAN에서 TCP 포트 {ports}로의 연결을 허용하세요.",
+    "publicNetwork": "Windows가 이 PC의 네트워크({names})를 '공용'으로 보고 있어 다른 기기에서 연결할 수 없습니다. 집처럼 신뢰할 수 있는 네트워크라면 Windows 설정 → 네트워크 및 인터넷에서 이 네트워크를 '개인'으로 바꾸세요. 카페·역·호텔처럼 정말 공용 네트워크라면 개인으로 바꾸지 말고 LAN에서 Yaori를 사용하지 마세요(같은 네트워크의 누구나 채팅을 사용할 수 있게 됩니다).",
+    "blocked": "Windows 방화벽이 이 PC의 Node.js를 차단하고 있습니다(TCP {ports}: Windows의 '액세스를 허용하시겠습니까?' 질문을 닫으면 만들어지는 규칙). Yaori를 다시 시작하면 관리자 승인을 요청하고 이 포트만 규칙에서 뺍니다.",
+    "unchecked": "Windows의 네트워크와 방화벽 상태를 확인하지 못했습니다(PowerShell이 실행되지 않았거나 너무 오래 걸렸습니다). 다른 기기에서 연결되지 않으면 이 화면을 다시 열어 다시 확인하거나, Windows 설정 → 네트워크 및 인터넷에서 이 네트워크가 '개인'인지 확인하세요."
   },
   "recentErrors": {
     "title": "최근 오류",

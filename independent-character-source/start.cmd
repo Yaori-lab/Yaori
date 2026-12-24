@@ -2,22 +2,11 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-if defined NODE_EXE goto node_found
-
-where node.exe >nul 2>nul
-if not errorlevel 1 set "NODE_EXE=node.exe"
-
-if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
-if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
-
-:node_found
-if not defined NODE_EXE (
-    echo ERROR: Node.js was not found.
-    echo.
-    echo You may set NODE_EXE before calling start.cmd, for example:
-    echo     set "NODE_EXE=C:\full\path\to\node.exe"
-    echo     call start.cmd
-    echo.
+set "YAORI_ROOT=%~dp0..\.."
+if not exist "%YAORI_ROOT%\launcher\node.cmd" set "YAORI_ROOT=%~dp0.."
+call "%YAORI_ROOT%\launcher\node.cmd"
+if errorlevel 1 (
+    call "%YAORI_ROOT%\launcher\node.cmd" missing
     if not defined YAORI_HIDDEN_CONSOLE pause
     exit /b 1
 )

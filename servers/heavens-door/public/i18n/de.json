@@ -206,6 +206,16 @@
       "before": "die zuvor beurteilte Situation"
     }
   },
+  "interestTopics": {
+    "open": "Themen ansehen",
+    "title": "Themen der Interessen von {name}",
+    "hint": "Die Themennamen, die die Figur ihren Interessen gegeben hat, indem sie sie selbst gruppiert hat (nur zum Ansehen). Themen mit aktuellen Interessen stehen zuerst, die anderen nach dem zuletzt vergebenen Namen. Innerhalb eines Themas stehen die aktuellen Interessen zuerst.",
+    "counts": "{now} in den aktuellen Interessen / {items} zugeordnet",
+    "notNow": "nicht in den aktuellen Interessen",
+    "unread": "{count} weitere können jetzt nicht gelesen werden (Themen eines Gesprächs oder nicht mehr vorhandene Erinnerungen).",
+    "unnamed": "Kein Themenname",
+    "none": "Noch keine Themen (sie erscheinen hier, wenn die Figur die Themen ihrer Interessen benennt)."
+  },
   "records": {
     "title": {
       "long": "Langzeitgedächtnis — {name}",

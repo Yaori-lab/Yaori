@@ -535,14 +535,24 @@ export function jpegDimensions(data: Buffer): { width: number; height: number } 
         if (data[offset] !== 0xff) { offset++; continue; }
         const marker = data[offset + 1];
         if (marker === 0xff) { offset++; continue; }
-        if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { offset += 2; continue; }
+        if (standaloneMarker(marker)) { offset += 2; continue; }
         if (marker === 0xd9 || marker === 0xda) break;
         const length = data.readUInt16BE(offset + 2);
-        if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+        if (frameHeaderMarker(marker)) {
             if (offset + 9 > data.length) break;
             return { height: data.readUInt16BE(offset + 5), width: data.readUInt16BE(offset + 7) };
         }
         offset += 2 + length;
     }
     throw new Error("JPEG: no frame header (SOF) was found.");
+}
+
+/** A marker with no length after it (SOI, TEM, RST0-7): jpegDimensions steps over its two bytes. Split from it (T54, R24). */
+function standaloneMarker(marker: number): boolean {
+    return marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7);
+}
+
+/** A frame header whose size jpegDimensions reads (SOF0, SOF1, SOF2). Split from it (T54, R24). */
+function frameHeaderMarker(marker: number): boolean {
+    return marker === 0xc0 || marker === 0xc1 || marker === 0xc2;
 }

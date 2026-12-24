@@ -1,7 +1,7 @@
 import { reminderContext, type ScheduleReminder } from "./schedule-reminders.ts";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
 import { consultTitle, deliberationVoices } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking; T49: deliberationVoices
-import { intentTierLine, intentTierOf, type IntentTier } from "./reply-tier.ts"; // v0.9.10 (T131)
+import { intentSeenSection, intentTierLine, intentTierOf, type IntentTier } from "./reply-tier.ts"; // v0.9.10 (T131); 0.9.52: intentSeenSection
 import type { ActionCompletion } from "./action-completion.ts";
 import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
 import { getUiTimeZone } from "./config.ts";
@@ -458,7 +458,9 @@ function lateRecallCueOf(lateRecall: boolean | undefined): string | null {
 function speechIntentPromptBase(input: SpeechIntentInput, character: SpeechIntentCharacter, candidates: readonly ChatDefinition[]): SpeechIntentPromptBase {
     const profile = resolveCognitionProfile(character.config);
     const cyberizationChoice = input.cyberizationRequest && candidates.some((chat) => chat.id === input.cyberizationRequest!.chatId) ? input.cyberizationRequest : null;
-    const controls = speechIntentControls(character);
+    // T131 (0.9.52): after its choices of weight, how it sees each chat it may choose and what it chose with that view before
+    const seen = intentSeenSection(character.id, candidates.map((chat) => chat.id));
+    const controls = seen ? `${speechIntentControls(character)}\n${seen}` : speechIntentControls(character);
     const snapshot = input.snapshot;
     const cognitionParts = [snapshot.activeContext, snapshot.recentEpisodicMemory, snapshot.longMemory,
         profile.family === "ai" ? null : snapshot.semanticKnowledge?.content, noticedWhileSpeakingPart(snapshot.noticedWhileSpeaking)];

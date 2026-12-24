@@ -56,8 +56,20 @@ export function installMessageCorrection({ t, bar, text, cancelButton, input, ch
             bubble.replaceWith(details); details.append(summary, bubble);
         }
     };
+    /**
+     * 0.9 (T265): an earlier page drawn above the rows. Its messages corrected by a message drawn below are folded too (the rows
+     * say what they correct: data-corrects); [Edit] goes into it only when no message of the USER is drawn below it.
+     */
+    const showEarlier = (container, messages, userId) => {
+        const drawnCorrections = [...container.querySelectorAll(".message-row[data-corrects]")].map((row) => ({ corrects: row.dataset.corrects }));
+        fold(container, [...messages, ...drawnCorrections]);
+        const earlier = new Set(messages.map((message) => message.id));
+        const ownBelow = [...container.querySelectorAll(".message-row[data-user-id]")].some((row) => row.dataset.userId === userId && !earlier.has(row.dataset.messageId));
+        if (!ownBelow) offer(container, messages, userId, false);
+    };
     return {
         show(container, messages, userId, whole) { fold(container, messages); offer(container, messages, userId, whole); },
+        showEarlier,
         current: () => correcting,
         cancel,
     };

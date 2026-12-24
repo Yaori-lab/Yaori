@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.37.5
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.55.5
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -26,7 +26,7 @@ Tài liệu này mô tả những gì có thể đặt trong `config\models.json
 - Tệp được kiểm tra nghiêm ngặt. Một trường không xác định hoặc một giá trị ngoài phạm vi sẽ khiến nhân vật đó không khởi động được (lỗi có trong `console.txt` và trong “Lỗi gần đây”).
 - Công cụ cập nhật (deploy) hợp nhất `models.json` của bản phát hành, đồng thời giữ các giá trị đã cài và các mô hình bạn đã thêm.
   - Danh sách `models`: với mô hình mà bản phát hành cũng có, các giá trị của bạn và các khóa bạn đã thêm vào mô hình đó (ví dụ `temperature`) được giữ nguyên, chỉ các khóa mới trong bản phát hành được thêm vào; không có gì bị xóa hay thay thế. Các mô hình bạn thêm được giữ lại. Các mô hình mới trong bản phát hành được thêm vào (mô hình AI mới ra mắt thường xuyên, nên mỗi bản phát hành đều kèm một `models.json` có các mô hình mới).
-  - Mọi thứ ngoài danh sách `models` (`disabledProviders`, các mô hình Embedding, v.v.): các khóa mà bản phát hành không còn có sẽ bị xóa, các khóa mới được thêm vào. Sau khi hợp nhất không có bước sửa chữa nào và các giá trị kèm sẵn đã thay đổi cũng không được ghi lại. Nếu còn sót nhà cung cấp, trường hoặc mô hình mà bản phát hành không còn hỗ trợ, nhân vật sẽ báo lỗi khi khởi động; khi đó hãy sửa `models.json`.
+  - Mọi thứ ngoài danh sách `models` (`disabledProviders`, các mô hình Embedding, v.v.): các khóa mà bản phát hành không còn có sẽ bị xóa, các khóa mới được thêm vào. Sau khi hợp nhất không có bước sửa chữa nào và các giá trị kèm sẵn đã thay đổi cũng không được ghi lại. Nếu còn sót nhà cung cấp, trường hoặc mô hình mà bản phát hành không còn hỗ trợ, bản cập nhật sẽ dừng trước khi thay chương trình và hiển thị lý do (không thay đổi gì); hãy sửa `models.json` rồi cập nhật lại.
 
 ### 1.1 Chỉnh sửa trên màn hình
 
@@ -137,6 +137,7 @@ Chỉ chấp nhận 25 trường sau. Mọi trường khác (kể cả `thinking
 | `searchUrl` | chỉ local, không | URL SearXNG cho tìm kiếm Web (→ 7.15) | không có (nếu có khóa API “Brave Search” thì tìm bằng nó, nếu không thì không tìm) |
 | `imageModel` | không | một `id` của `imageModels` (mô hình hình ảnh trong bộ của mô hình AI này; các mô hình AI OpenAI, Google và xAI kèm sẵn ghi mô hình đầu tiên của hãng mình bên cạnh `auxModel`) | mô hình đầu tiên trong `imageModels` có cùng `provider` (local: máy chủ hình ảnh cục bộ đầu tiên; không có: không vẽ) |
 | `pricing` | không | giá hiển thị trong các danh sách thả xuống (“pricing” bên dưới). Không ghi thì không hiển thị giá |
+| `capabilities` | không | những gì mô hình nhận (mức suy luận, bật hay tắt suy luận, `temperature`, `verbosity`); nếu có ghi thì dùng thay cho bảng riêng của sản phẩm (→ 7.19) | không có (bảng của sản phẩm) |
 | `imageFallback` | không | mảng các `id` của `imageModels` (các mô hình hình ảnh được thử từ trên xuống khi mô hình hình ảnh không vẽ được; mỗi `id` một lần; mảng rỗng là không có dự phòng; mô hình đám mây thiếu khóa API và mô hình cục bộ thiếu URL bị bỏ qua; máy chủ hình ảnh cục bộ đã gỡ bỏ sẽ rời khỏi mảng) | thứ tự mặc định: mọi máy chủ hình ảnh cục bộ (theo thứ tự trong `imageModels`), rồi mô hình đầu tiên (mới nhất) của OpenAI, Google, xAI và Meta trong `imageModels` |
 | `custom` | không | `true` (không giá trị nào khác). Mô hình AI tùy chỉnh được lưu dưới tên khác trong Cài đặt chi tiết; `label` của nó không trùng với mô hình AI khác; có thể xóa | không có |
 
@@ -501,6 +502,14 @@ Không có trường `thinkingLevel` (đó là lỗi). Hãy dùng `reasoning.eff
 - Đọc được hình ảnh (`vision: true`). Tìm kiếm web chỉ khi nhân vật có khóa API Brave Search, bằng cùng công cụ (`web_search`) như LLM cục bộ.
 - Kèm theo một mô hình: `kimi-k3.1-pro` (Aux là chính nó), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Những gì mục của mô hình khai báo là nhận được (`capabilities`)
+
+- Với một mô hình mới mà các bảng của sản phẩm (7.1 đến 7.18) không nêu tên, mục của nó có thể khai báo trong `capabilities` những gì nó nhận. Với mô hình đã khai báo, Chi tiết đưa ra các giá trị này thay cho bảng của sản phẩm, và việc kiểm tra khi khởi động cũng như các yêu cầu đều tuân theo chúng (giá trị ngoài chúng là lỗi).
+- Viết như sau: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Ghi cả bốn. `effortsWhenDisabled` và `effortsWhenEnabled` (một phần của `efforts`) là tùy chọn: các mức khi tắt hoặc bật suy luận.
+- Chỉ khai báo được những gì yêu cầu của nhà cung cấp gửi đi: `reasoningEnabled` cho `anthropic` và `sakana`, `temperature: true` cho `meta`; `verbosity` để trống (`[]`) với mọi nhà cung cấp. `efforts` khai báo được cho mọi nhà cung cấp. `local` và `router` không nhận gì (lỗi).
+- `capabilities` có dạng khác (trường hoặc mức không biết, giá trị ghi hai lần, thiết lập không khai báo được) là lỗi khi khởi động.
+- Bản cập nhật đặt `capabilities` của mô hình đi kèm sản phẩm thành của sản phẩm (gỡ bỏ khi mục của sản phẩm không có, như `pricing`). Mô hình bạn tự thêm giữ nguyên của nó.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

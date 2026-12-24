@@ -1,6 +1,6 @@
 # Manuale di configurazione di `models.json`
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat v0.9.37.5
+Si applica a: Yaori (nome provvisorio), già AkaneChat v0.9.55.5
 
 ## 0. Prima di iniziare: usare le schermate
 
@@ -26,7 +26,7 @@ Questo documento descrive che cosa si può impostare in `config\models.json`, qu
 - Il file viene controllato in modo rigoroso. Un campo sconosciuto o un valore fuori intervallo impedisce l'avvio di quel personaggio (l'errore compare in `console.txt` e in «Errori recenti»).
 - Lo strumento di aggiornamento (deploy) unisce il `models.json` della release mantenendo i valori installati e i modelli che hai aggiunto.
   - L'elenco `models`: per un modello che anche la release include, i tuoi valori e le chiavi che hai aggiunto a quel modello (per esempio `temperature`) restano come sono, e vengono aggiunte solo le chiavi nuove della release; nulla viene rimosso o sostituito. I modelli che hai aggiunto restano. I modelli nuovi della release vengono aggiunti (nuovi modelli IA escono spesso, quindi ogni release include un `models.json` con i nuovi modelli).
-  - Tutto tranne l'elenco `models` (`disabledProviders`, gli embedding e così via): le chiavi che la release non ha più vengono rimosse, quelle nuove vengono aggiunte. Dopo l'unione non c'è alcuna riparazione né riscrittura dei valori inclusi che sono cambiati. Se restano fornitori, campi o modelli che la release non supporta più, il personaggio segnala un errore all'avvio; in quel caso correggi `models.json`.
+  - Tutto tranne l'elenco `models` (`disabledProviders`, gli embedding e così via): le chiavi che la release non ha più vengono rimosse, quelle nuove vengono aggiunte. Dopo l'unione non c'è alcuna riparazione né riscrittura dei valori inclusi che sono cambiati. Se restano fornitori, campi o modelli che la release non supporta più, l'aggiornamento si ferma prima di sostituire i programmi e mostra il motivo (non cambia nulla); correggi `models.json`, poi aggiorna di nuovo.
 
 ### 1.1 Modificare da una schermata
 
@@ -137,6 +137,7 @@ Sono accettati solo questi 25 campi. Qualsiasi altro campo (compreso `thinkingLe
 | `searchUrl` | solo local, no | l'URL di SearXNG per la ricerca web (→ 7.15) | nessuno (con la chiave API «Brave Search» cerca con quella, altrimenti nessuna ricerca) |
 | `imageModel` | no | un `id` di `imageModels` (il modello di immagini del set di questo modello IA; i modelli IA OpenAI, Google e xAI inclusi indicano il primo del proprio produttore, accanto ad `auxModel`) | il primo di `imageModels` con lo stesso `provider` (local: il primo server di immagini locale; nessuno: non disegna) |
 | `pricing` | no | il prezzo mostrato nei menu a discesa («pricing» più sotto). Senza di esso non viene mostrato alcun prezzo |
+| `capabilities` | no | ciò che il modello accetta (livelli di ragionamento, ragionamento attivo o no, `temperature`, `verbosity`); se scritto, sostituisce la tabella propria del prodotto (→ 7.19) | nessuno (la tabella del prodotto) |
 | `imageFallback` | no | un array di `id` di `imageModels` (i modelli di immagini provati dall'alto quando il modello di immagini non riesce a disegnare; ogni `id` una sola volta; un array vuoto significa nessun fallback; uno cloud senza la sua chiave API, uno locale senza il suo URL, viene saltato; un server di immagini locale rimosso esce dall'array) | l'ordine predefinito: tutti i server di immagini locali (nell'ordine di `imageModels`), poi il primo (il più recente) di `imageModels` di OpenAI, Google, xAI e Meta |
 | `custom` | no | `true` (nient'altro). Un modello IA personalizzato salvato con un altro nome nelle [Impostazioni avanzate]; la sua `label` non è quella di un altro modello IA; può essere eliminato | nessuno |
 
@@ -501,6 +502,14 @@ Non esiste il campo `thinkingLevel` (è un errore). Usa `reasoning.effort`.
 - Legge le immagini (`vision: true`). Ricerca web solo quando il personaggio ha una chiave API di Brave Search, con lo stesso strumento (`web_search`) di un LLM locale.
 - Ne è fornito uno: `kimi-k3.1-pro` (il proprio modello Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Ciò che la voce di un modello dichiara di accettare (`capabilities`)
+
+- Per un nuovo modello che le tabelle del prodotto (da 7.1 a 7.18) non nominano, la sua voce può dichiarare in `capabilities` ciò che accetta. Per un modello che le dichiara, i Dettagli offrono questi valori al posto della tabella del prodotto, e il controllo all’avvio e le richieste vi si attengono (un valore al di fuori è un errore).
+- Si scrive come `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Si scrivono tutti e quattro. `effortsWhenDisabled` e `effortsWhenEnabled` (parte di `efforts`) sono facoltativi: i livelli con il ragionamento disattivato o attivato.
+- Si può dichiarare solo ciò che la richiesta del fornitore invia: `reasoningEnabled` per `anthropic` e `sakana`, `temperature: true` per `meta`; `verbosity` è vuoto (`[]`) per ogni fornitore. `efforts` si può dichiarare per tutti. `local` e `router` non ne accettano (un errore).
+- Delle `capabilities` di forma diversa (un campo o un livello sconosciuto, un valore scritto due volte, un’impostazione che non si può dichiarare) sono un errore all’avvio.
+- Un aggiornamento dà a un modello fornito dal prodotto le `capabilities` del prodotto (rimosse se la voce del prodotto non ne ha, come `pricing`). Un modello che hai aggiunto mantiene le sue.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

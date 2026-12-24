@@ -549,11 +549,16 @@ export function geminiImageData(json: Record<string, unknown>): string | null {
     let found: string | null = null;
     for (const step of steps ?? []) {
         if (step.type !== "model_output" || !Array.isArray(step.content)) continue;
-        for (const block of step.content) if (block.type === "image" && typeof block.data === "string" && block.data) found = block.data;
+        found = lastImageData(step.content) ?? found;
     }
     if (found) return found;
     const outputs = json.outputs as Array<{ type?: string; data?: unknown }> | undefined; // an answer that lists blocks at the top
-    for (const block of outputs ?? []) if (block.type === "image" && typeof block.data === "string" && block.data) found = block.data;
+    return outputs ? lastImageData(outputs) : null;
+}
+/** T54 (out of geminiImageData, R24): the data of the last image block of `blocks` that has any (null: none has). */
+function lastImageData(blocks: ReadonlyArray<{ type?: string; data?: unknown }>): string | null {
+    let found: string | null = null;
+    for (const block of blocks) if (block.type === "image" && typeof block.data === "string" && block.data) found = block.data;
     return found;
 }
 

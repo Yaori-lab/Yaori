@@ -3,7 +3,7 @@
 const ENGLISH = {
     "timing.note": "From the message that woke the Character to the end of its reply. Bars on one time line; AI model calls in the model's color.",
     "timing.empty": "No reply timed yet.", "timing.total": "Total {value}", "timing.call": "AI: {purpose} ({model})", "timing.bar": "{label}: {seconds} (from {start})",
-    "timing.tokens": "IN {input} / OUT {output}", "timing.calls": "{count} AI calls · IN {input} / OUT {output}", "timing.oneCall": "1 AI call · IN {input} / OUT {output}", // T122
+    "timing.tokens": "IN {input} / OUT {output}", "timing.tokensReused": "IN {input} (reused {reused}) / OUT {output}", "timing.calls": "{count} AI calls · IN {input} / OUT {output}", "timing.oneCall": "1 AI call · IN {input} / OUT {output}", // T122
     "grid.idle": "Idle", "grid.latestRoute": "{name} {axis}: latest model route", "legend.empty": "No active models",
     "grid.character": "Character", "grid.unit": "Token/day", "grid.tokensDay": "Tokens / Day {value}", "grid.callsDay": "Calls / Day {value}", "grid.callsDayTitle": "{value} calls today; their servers reported no tokens (a local server often reports none)",
     "grid.exactTokensDay": "Exact Tokens / Day {value}", "grid.input": "Input", "grid.output": "Output", "grid.total": "Total",
@@ -1278,10 +1278,11 @@ let drawnTimings = "";
 let timingBars = [];
 for (const [id, key] of [["timing-note", "timing.note"], ["timing-empty", "timing.empty"]]) { const element = document.getElementById(id); if (element) element.textContent = t(key); }
 function seconds(ms) { return `${(ms / 1000).toFixed(1)} s`; }
-/** A call's tokens; "—" for a number its AI service did not report. */
+/** A call's tokens; "—" for a number its AI service did not report. T73: and, when the server told it, the input it did not read again. */
 function tokensText(call) {
     const count = (value) => (value === null ? "—" : exactTokenText(value));
-    return t("timing.tokens", { input: count(call.inputTokens), output: count(call.outputTokens) });
+    const values = { input: count(call.inputTokens), output: count(call.outputTokens) };
+    return call.reusedInputTokens === null ? t("timing.tokens", values) : t("timing.tokensReused", { ...values, reused: count(call.reusedInputTokens) });
 }
 /** The reply's AI calls and their tokens together, for its row: "—" when no call reported the number, the reported sum
  * followed by " + —" when some calls did not (an unreported number is not counted as 0). */

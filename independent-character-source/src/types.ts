@@ -34,6 +34,8 @@ export type StoredMessage = {
     speechIntentId?: string;
     /** models.json model.id that actually generated this AI utterance after fallback resolution. */
     modelId?: string;
+    /** T132: the persona in front of the Character's mind when it made this record (absent: its card's own; persona.ts memoryOf). */
+    personaId?: string;
     /** Imported from another chat app (D4C): history the Character remembers, never a turn it answers on reconnect. */
     historyImport?: true;
     /** v0.8.23.65 (T193): a USER's message that corrects the same USER's previous message (its ID), as Akane Chat tells it. */

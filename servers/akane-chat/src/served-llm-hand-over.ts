@@ -20,7 +20,7 @@ import { requiredStoredObject } from "./stored-object.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { PENDING_CUSTOM_MODELS_FILE, mergedCustomModels, parsePendingCustomModels, pendingCustomModelsText, withCustomModels } from "./custom-models.ts";
 import type { RawModels } from "./model-entry.ts";
-import type { CustomModelCharacter, CustomModelHandOver } from "./custom-model-files.ts";
+import { characterKey, type CustomModelCharacter, type CustomModelHandOver } from "./custom-model-files.ts"; // A541-01: characterKey
 
 type Entry = Record<string, unknown>;
 const readRaw = (file: string): RawModels => requiredStoredObject<RawModels>(file); // v0.8.20.13 (R10): the one entry
@@ -62,7 +62,8 @@ export function entriesFor(view: RawModels, entries: readonly Entry[]): Entry[] 
 /** The request written for each Character that lacks something of `entries`; a Character that could not be given it is named. */
 export function handServedLlms(characters: readonly CustomModelCharacter[], entries: readonly Entry[]): CustomModelHandOver {
     const result: CustomModelHandOver = { handed: [], skipped: [] };
-    for (const { name, dir } of characters) {
+    for (const character of characters) {
+        const { name, dir } = character;
         try {
             const ownPath = path.join(dir, "config", "models.json");
             if (!existsSync(ownPath)) throw new Error("its config/models.json was not found");
@@ -79,7 +80,7 @@ export function handServedLlms(characters: readonly CustomModelCharacter[], entr
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             console.error(`[ERROR] [LocalLLM] the local LLMs could not be handed to ${name}: ${reason}`);
-            result.skipped.push({ name, reason });
+            result.skipped.push({ name, key: characterKey(character), reason }); // A541-01: with the Character's key
         }
     }
     return result;

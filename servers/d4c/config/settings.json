@@ -6,7 +6,7 @@
     "timeZone": "Asia/Tokyo"
   },
   "ports": {
-    "d4c": 8044
+    "d4c": 8013
   },
   "paths": {
     "akaneChat": "../akane-chat",

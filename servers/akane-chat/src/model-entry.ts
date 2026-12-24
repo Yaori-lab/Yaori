@@ -7,7 +7,7 @@
  * model-capabilities.ts, model-parameters.ts and models-file.ts.
  */
 import { EDITABLE_MODEL_FIELDS, MODEL_FIELD_LIMITS, modelParameterCapabilities, type ApiKeyProvider, type EditableModelField, type ModelParameterCapabilities } from "./model-capabilities.ts";
-import { defaultImageFallback, inPullDownOrder, validateModels, VISION_PROVIDERS, type ModelsFile } from "./models-file.ts";
+import { declaredCapabilitiesOf, defaultImageFallback, inPullDownOrder, validateModels, VISION_PROVIDERS, type ModelsFile } from "./models-file.ts";
 
 export const PENDING_MODEL_ENTRY_FILE = "character-pending-model-entry.json";
 /**
@@ -71,7 +71,7 @@ export function detailsOf(raw: RawModels, modelId: string): ModelDetails {
     const list = inPullDownOrder(raw.models ?? []).filter((item) => typeof item.id === "string").map((item) => ({ id: item.id as string, label: typeof item.label === "string" ? item.label : item.id as string, provider: item.provider, apiKeyEnv: item.apiKeyEnv, ...(item.pricing ? { pricing: item.pricing } : {}) }));
     return {
         model: modelId, label: typeof entry.label === "string" ? entry.label : modelId, provider, apiModel, fields,
-        capabilities: modelParameterCapabilities(provider, apiModel), limits: MODEL_FIELD_LIMITS,
+        capabilities: modelParameterCapabilities(provider, apiModel, declaredCapabilitiesOf(entry.capabilities, modelId, provider)), limits: MODEL_FIELD_LIMITS, // T191
         auxChoices: list.filter((item) => item.provider === provider),
         fallbackChoices: list,
         custom: entry.custom === true,

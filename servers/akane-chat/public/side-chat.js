@@ -8,6 +8,11 @@ import { renderMessageHtml } from "./message-format.js";
 
 export const LONG_PRESS_MS = 500;
 export const SHEET_MESSAGES = 30; // the 1:1 chat's last messages in the sheet
+/**
+ * 0.9 (T265): Enter (without Shift) sends, but not the Enter that ends a conversion of the input method: Safari ends the composition
+ * before its keydown (isComposing false), so its key code 229 is looked at too. The chat's field and the sheet's.
+ */
+export function sendsOnEnter(event) { return event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229; }
 const MOVE_TOLERANCE_PX = 10; // a finger moving more than this is a scroll, not a press
 
 export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, activeUserId, unreadOf, markRead, openFullChat,
@@ -57,7 +62,7 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
         const id = characterId, expected = ++generation, chat = individualChat(id), member = access(chat);
         if (!chat) return;
         let answer;
-        try { answer = await request(`/api/chats/${encodeURIComponent(id)}/messages`); }
+        try { answer = await request(`/api/chats/${encodeURIComponent(id)}/messages?last=${SHEET_MESSAGES}`); } // 0.9 (T265): only what is shown
         catch (error) { if (expected === generation) showNote(t("sideChat.failed", { message: error.message })); return; }
         if (expected !== generation) return;
         draw(answer, member);
@@ -162,7 +167,7 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
     doc.addEventListener("keydown", keyed);
     doc.addEventListener("pointerdown", outside, true);
     form.addEventListener("submit", (event) => { void submit(event); });
-    input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
+    input.addEventListener("keydown", (event) => { if (sendsOnEnter(event)) { event.preventDefault(); form.requestSubmit(); } });
     part(".side-chat-close").addEventListener("click", close);
     part(".side-chat-open-full").addEventListener("click", () => { const id = characterId; close(); if (id) openFullChat(id); });
     win.addEventListener("akane-chat-updated", (event) => { if (characterId && event.detail?.chatId === characterId) void load(); });

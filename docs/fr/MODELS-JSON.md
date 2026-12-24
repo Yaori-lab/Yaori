@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.37.5
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.55.5
 
 ## 0. Avant de commencer : utilisez les écrans
 
@@ -26,7 +26,7 @@ Ce document décrit ce que l'on peut définir dans `config\models.json`, quelles
 - Le fichier est vérifié strictement. Un champ inconnu ou une valeur hors plage empêche ce personnage de démarrer (l'erreur figure dans `console.txt` et dans « Erreurs récentes »).
 - L'outil de mise à jour (deploy) fusionne le `models.json` de la version en conservant vos valeurs installées et les modèles que vous avez ajoutés.
   - La liste `models` : pour un modèle que la version fournit aussi, vos valeurs et les clés que vous avez ajoutées à ce modèle (par exemple `temperature`) sont conservées telles quelles, et seules les clés nouvelles de la version sont ajoutées ; rien n'est supprimé ni remplacé. Les modèles que vous avez ajoutés sont conservés. Les modèles nouveaux de la version sont ajoutés (de nouveaux modèles d'IA apparaissent souvent ; chaque version fournit donc un `models.json` avec les nouveaux modèles).
-  - Tout ce qui n'est pas la liste `models` (`disabledProviders`, les embeddings, etc.) : les clés que la version n'a plus sont supprimées, les nouvelles sont ajoutées. Il n'y a ni réparation après la fusion ni réécriture des valeurs fournies qui ont changé. S'il reste des fournisseurs, des champs ou des modèles que la version ne prend plus en charge, le personnage signale une erreur au démarrage ; corrigez alors `models.json`.
+  - Tout ce qui n'est pas la liste `models` (`disabledProviders`, les embeddings, etc.) : les clés que la version n'a plus sont supprimées, les nouvelles sont ajoutées. Il n'y a ni réparation après la fusion ni réécriture des valeurs fournies qui ont changé. S'il reste des fournisseurs, des champs ou des modèles que la version ne prend plus en charge, la mise à jour s'arrête avant de remplacer les programmes et affiche la cause (rien n'est modifié) ; corrigez `models.json`, puis relancez la mise à jour.
 
 ### 1.1 Modifier depuis un écran
 
@@ -137,6 +137,7 @@ Seuls ces 25 champs sont acceptés. Tout autre champ (y compris `thinkingLevel`)
 | `searchUrl` | local uniquement, non | l'URL de SearXNG pour la recherche Web (→ 7.15) | aucun (avec la clé API « Brave Search », il cherche avec elle ; sinon pas de recherche) |
 | `imageModel` | non | un `id` de `imageModels` (le modèle d'image de l'ensemble de ce modèle d'IA ; les modèles d'IA OpenAI, Google et xAI fournis nomment le premier de leur éditeur, à côté de `auxModel`) | le premier de `imageModels` ayant le même `provider` (local : le premier serveur d'images local ; aucun : il ne dessine pas) |
 | `pricing` | non | le prix affiché dans les listes déroulantes (« pricing » ci-dessous). Sans lui, aucun prix n'est affiché |
+| `capabilities` | non | ce que le modèle accepte (niveaux de réflexion, réflexion activée ou non, `temperature`, `verbosity`) ; s’il est écrit, il remplace la table propre du produit (→ 7.19) | aucun (la table du produit) |
 | `imageFallback` | non | un tableau d'`id` de `imageModels` (les modèles d'image essayés de haut en bas quand le modèle d'image ne peut pas dessiner ; chaque `id` une seule fois ; un tableau vide signifie aucun repli ; un modèle cloud sans sa clé API, un modèle local sans son URL, est ignoré ; un serveur d'images local supprimé sort du tableau) | l'ordre par défaut : tous les serveurs d'images locaux (dans l'ordre de `imageModels`), puis le premier (le plus récent) de `imageModels` d'OpenAI, Google, xAI et Meta |
 | `custom` | non | `true` (rien d'autre). Un modèle d'IA personnalisé enregistré sous un autre nom dans les Paramètres détaillés ; son `label` n'est pas celui d'un autre modèle d'IA ; il peut être supprimé | aucun |
 
@@ -501,6 +502,14 @@ Il n'existe pas de champ `thinkingLevel` (c'est une erreur). Utilisez `reasoning
 - Il lit les images (`vision: true`). Recherche web seulement si le personnage a une clé API Brave Search, avec le même outil (`web_search`) qu'un LLM local.
 - Un seul est fourni : `kimi-k3.1-pro` (son propre modèle Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Ce que l’entrée d’un modèle déclare accepter (`capabilities`)
+
+- Pour un nouveau modèle que les tables du produit (7.1 à 7.18) ne nomment pas, son entrée peut déclarer dans `capabilities` ce qu’il accepte. Pour un modèle qui les déclare, les Détails proposent ces valeurs à la place de la table du produit, et la vérification au démarrage et les requêtes s’y tiennent (une valeur hors de celles-ci est une erreur).
+- Écrit ainsi : `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Les quatre sont écrits. `effortsWhenDisabled` et `effortsWhenEnabled` (une partie de `efforts`) sont facultatifs : les niveaux avec la réflexion désactivée ou activée.
+- Seul ce que la requête du fournisseur envoie peut être déclaré : `reasoningEnabled` pour `anthropic` et `sakana`, `temperature: true` pour `meta` ; `verbosity` est vide (`[]`) pour tous les fournisseurs. `efforts` peut être déclaré pour tous. `local` et `router` n’en acceptent aucun (une erreur).
+- Des `capabilities` d’une autre forme (un champ ou un niveau inconnu, une valeur écrite deux fois, un réglage qui ne peut pas être déclaré) sont une erreur au démarrage.
+- Une mise à jour donne à un modèle fourni par le produit les `capabilities` du produit (retirées si l’entrée du produit n’en a pas, comme `pricing`). Un modèle que vous avez ajouté garde les siennes.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

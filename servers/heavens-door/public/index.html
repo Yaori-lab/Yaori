@@ -165,6 +165,7 @@
                     <div id="character-active-chunks-field" class="field-block">
                         <div class="memory-title-row">
                             <span class="checkbox-label always-on-label"><input id="character-active-chunks-always" type="checkbox" checked disabled><label for="character-active-chunks" data-i18n="character.activeChunks"></label></span>
+                            <button id="character-interest-topics-view" type="button" class="ghost-button memory-edit-button" data-i18n="interestTopics.open"></button><!-- 0.9.45 (T47): the topics of the interests, only to look at -->
                         </div>
                         <p id="character-active-chunks-note" class="form-note" data-i18n="character.cognitionHint"></p>
                         <input id="character-active-chunks" type="number" min="0" max="64" value="7" aria-describedby="character-active-chunks-note">
@@ -550,6 +551,21 @@
         <div id="gestalt-focus" class="gestalt-focus" aria-live="polite" hidden></div>
         <div class="dialog-actions">
             <button type="button" class="small-button primary" data-gestalt-close data-i18n="memory.close"></button>
+        </div>
+    </div>
+</dialog>
+<!-- 0.9.45 (T47): the topics the Character gave its interests, only to look at -->
+<dialog id="interest-topics-dialog" class="editor-dialog wide-dialog">
+    <div class="editor-form">
+        <div class="dialog-head">
+            <h2 id="interest-topics-title"></h2>
+            <button type="button" class="dialog-close-x" data-interest-topics-close data-i18n-title="memory.close" data-i18n-aria-label="memory.close">×</button>
+        </div>
+        <p class="form-note" data-i18n="interestTopics.hint"></p>
+        <p id="interest-topics-message" class="form-note" hidden></p>
+        <div id="interest-topics-list" class="memory-list" aria-live="polite"></div>
+        <div class="dialog-actions">
+            <button type="button" class="small-button primary" data-interest-topics-close data-i18n="memory.close"></button>
         </div>
     </div>
 </dialog>

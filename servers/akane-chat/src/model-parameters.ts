@@ -1,4 +1,5 @@
 import type { ModelReasoningConfig, ModelVerbosity, ReasoningEffort } from './models-file.ts';
+import { CAPABILITY_VERBOSITIES, effortsFor, type DeclaredCapabilities } from './model-capabilities.ts';
 
 /** Pure request validation, not configuration migration or a catalogue writer. */
 export type ModelGenerationParameters = {
@@ -7,6 +8,8 @@ export type ModelGenerationParameters = {
     reasoning?: ModelReasoningConfig;
     temperature?: number;
     verbosity?: ModelVerbosity;
+    /** T191: the capabilities the model's entry states (models.json "capabilities"); the model is held to them, not to the tables below. */
+    capabilities?: DeclaredCapabilities;
 };
 
 export class ModelParameterError extends Error {
@@ -119,7 +122,7 @@ function checkGemini(c: ParameterCheck): void {
 function checkVerbosity(c: ParameterCheck): void {
     const verbosity = c.config.verbosity;
     if (verbosity === undefined) return;
-    if (!['low', 'medium', 'high'].includes(verbosity)) c.fail('verbosity must be low, medium or high.');
+    if (!CAPABILITY_VERBOSITIES.includes(verbosity)) c.fail('verbosity must be low, medium or high.');
     const gpt6Sol = c.config.provider === 'openai' && c.config.apiModel === 'gpt-6-sol';
     if (!gpt6Sol) c.fail('verbosity is implemented only for gpt-6-sol in this release.');
 }
@@ -249,9 +252,22 @@ const FAMILIES_AFTER_VERBOSITY: readonly ModelFamily[] = [
     { when: (provider, apiModel) => provider === 'moonshot' && apiModel === 'kimi-k3.1-pro', check: checkKimi }, // T173
 ];
 
+/** T191: a model whose entry states its capabilities: each value given is one of them (leaving a value out is always allowed). */
+function checkDeclared(c: ParameterCheck, declared: DeclaredCapabilities): void {
+    const { reasoning, temperature, verbosity } = c.config;
+    const enabled = reasoning?.enabled;
+    if (enabled !== undefined && !declared.reasoningEnabled.includes(enabled)) c.fail(`reasoning.enabled ${enabled} is not in the entry's capabilities.reasoningEnabled.`);
+    const efforts = effortsFor(declared, enabled);
+    if (reasoning?.effort !== undefined && !efforts.includes(reasoning.effort)) c.fail(efforts.length ? `reasoning.effort must be one of: ${efforts.join(', ')} (the entry's capabilities).` : "reasoning.effort must be omitted (the entry's capabilities have no efforts).");
+    if (temperature !== undefined && !declared.temperature) c.fail("temperature must be omitted (the entry's capabilities have no temperature).");
+    temperatureFromZeroToTwo(c);
+    if (verbosity !== undefined && !declared.verbosity.includes(verbosity)) c.fail("verbosity must be omitted or one of the entry's capabilities.verbosity.");
+}
+
 export function validateModelGenerationParameters(config: ModelGenerationParameters): void {
     const { provider, apiModel } = config;
     const c: ParameterCheck = { config, fail: (detail: string): never => { throw new ModelParameterError(apiModel, detail); } };
+    if (config.capabilities) { checkDeclared(c, config.capabilities); return; } // T191
     const first = FAMILIES_FIRST.find((family) => family.when(provider, apiModel));
     if (first) { first.check(c); return; }
     checkVerbosity(c);

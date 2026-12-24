@@ -87,8 +87,9 @@ function lanTarget(lan, interfaces, what, logError) {
  * opened every port of the program and to every address. Only the rules that cover TCP `port` are found (protocol TCP or
  * any, local port any or a list or range with it), and a TCP rule for every port keeps blocking every other port: its
  * local ports become all but `port` (1-<port-1> and <port+1>-65535). On `port` our rule then decides (the local subnet
- * only). A rule for any protocol, or one for some ports, is left as it is: "check" still finds it and the setup says to
- * look at it in "Windows Defender Firewall with Advanced Security".
+ * only). A rule for any protocol, or one whose local ports name a keyword (RPC ...), is left as it is: "check" still finds it
+ * and the setup says to look at it in "Windows Defender Firewall with Advanced Security". T263: a rule of ports and ranges
+ * (one narrowed for another port before) has `port` taken out of the item that covers it (PORTS_LEFT).
  * v0.8.15.164 (SA158-01 / SEC158-01 still open in the reviews of v0.8.15.163.1): taking the port out of a block rule
  * takes it out for every address the rule covered, so an allow rule that lets more than the local subnet reach that port
  * (one an administrator made, for the program or for any program) would then let them in. "wide" lists such allow rules
@@ -96,6 +97,16 @@ function lanTarget(lan, interfaces, what, logError) {
  * program, with a remote address other than LocalSubnet; not our own rule `ownRule`); with any, the block rules are left
  * as they are and the setup stops, naming them ("narrow" checks again and changes nothing then).
  */
+/**
+ * T263: a block rule's local ports without $port, as "narrow" sets them: each item (Any = 1-65535, a range, a port) is kept when it
+ * does not cover $port, else split around it (1-8009 and 8011-65535 for 8010). A rule narrowed for one port of Yaori's LAN is a
+ * list of ranges, and the next port is taken out of those ranges too (it was left, so only the first port was ever opened).
+ */
+const PORTS_LEFT = "foreach ($item in @($filter.LocalPort)) { $text = [string]$item; " +
+    "if ($text -eq 'Any') { $low = 1; $high = 65535 } elseif ($text -match '^(\\d+)-(\\d+)$') { $low = [int]$Matches[1]; $high = [int]$Matches[2] } else { $low = [int]$text; $high = $low }; " +
+    "if ($port -lt $low -or $port -gt $high) { $text } else { " +
+    "if ($low -lt $port) { if ($low -eq $port - 1) { [string]$low } else { [string]$low + '-' + ($port - 1) } }; " +
+    "if ($high -gt $port) { if ($high -eq $port + 1) { [string]$high } else { [string]($port + 1) + '-' + $high } } } }";
 function blockedProgramsScript(programs, mode, port, ownRule = '') {
     const tcpPort = Math.floor(Number(port));
     if (!(tcpPort >= 1 && tcpPort <= 65535)) throw new Error('blockedProgramsScript: a TCP port is needed');
@@ -120,9 +131,20 @@ function blockedProgramsScript(programs, mode, port, ownRule = '') {
     if (mode === 'wide') return find + wide + '$wide | ForEach-Object { $_.DisplayName + " (" + [string]$_.Profile + ", " + ((@(($_ | Get-NetFirewallAddressFilter).RemoteAddress) | ForEach-Object { [string]$_ }) -join " ") + ")" }; exit 0';
     if (mode === 'list') return find + '$rules | ForEach-Object { $_.DisplayName + " (" + [string]$_.Profile + ")" }; exit 0';
     if (mode === 'check') return find + 'if ($rules.Count) { exit 1 } else { exit 0 }';
-    const others = [tcpPort > 1 ? '1-' + (tcpPort - 1) : null, tcpPort < 65535 ? (tcpPort + 1) + '-65535' : null].filter(Boolean).map((range) => "'" + range + "'").join(',');
-    return find + wide + 'if ($wide.Count) { exit 2 }; ' + "$rules | Where-Object { $filter = $_ | Get-NetFirewallPortFilter; [string]$filter.Protocol -eq 'TCP' -and @($filter.LocalPort) -contains 'Any' } | " +
-        'ForEach-Object { $_ | Get-NetFirewallPortFilter | Set-NetFirewallPortFilter -LocalPort @(' + others + ') }';
+    return find + wide + 'if ($wide.Count) { exit 2 }; ' + "$rules | Where-Object { $filter = $_ | Get-NetFirewallPortFilter; [string]$filter.Protocol -eq 'TCP' -and " +
+        "@(@($filter.LocalPort) | Where-Object { [string]$_ -notmatch '^(Any|\\d+|\\d+-\\d+)$' }).Count -eq 0 } | " +
+        'ForEach-Object { $filter = $_ | Get-NetFirewallPortFilter; $left = @(' + PORTS_LEFT + '); if ($left.Count) { $filter | Set-NetFirewallPortFilter -LocalPort $left } }';
+}
+/**
+ * T263: the PowerShell that prints the adapters (Ethernet, Wi-Fi ...) whose network Windows calls "Public" among those of `addresses` (this PC's LAN
+ * addresses), one a line: the firewall rule of --lan and of [Use from other devices on the LAN] is for private and domain
+ * networks only, so nothing on a public one reaches this PC.
+ */
+function publicNetworksScript(addresses) {
+    const listed = addresses.filter((address) => /^\d+\.\d+\.\d+\.\d+$/u.test(address)).map((address) => "'" + address + "'").join(',');
+    return '$addresses = @(' + listed + '); @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $addresses -contains [string]$_.IPAddress } | ' +
+        'ForEach-Object { Get-NetConnectionProfile -InterfaceIndex $_.InterfaceIndex -ErrorAction SilentlyContinue } | ' +
+        "Where-Object { [string]$_.NetworkCategory -eq 'Public' } | ForEach-Object { [string]$_.InterfaceAlias }) | Select-Object -Unique; exit 0";
 }
 /** A PowerShell command line for a script (as -EncodedCommand: no quoting of names and paths with spaces). */
 function encodedPowerShell(script) {
@@ -136,8 +158,8 @@ function encodedPowerShell(script) {
  * v0.8.15.157: on Windows, first the rules that block the server's `programs` (blockedProgramsScript), when there are any
  * (`capture` lists them; it is runCapture).
  */
-function firewallPlan({ platform = process.platform, port, networks = [], ruleName, run = runQuiet, programs = [], capture = runCapture } = {}) {
-    if (platform === 'win32') return windowsFirewallPlan({ port, ruleName, run, programs, capture });
+function firewallPlan({ platform = process.platform, port, networks = [], ruleName, run = runQuiet, programs = [], capture = runCapture, ifRuleMissing = false } = {}) {
+    if (platform === 'win32') return windowsFirewallPlan({ port, ruleName, run, programs, capture, ifRuleMissing });
     if (platform === 'darwin') return { steps: [], notes: [] };
     return linuxFirewallPlan({ port, networks, run });
 }
@@ -145,12 +167,17 @@ function firewallPlan({ platform = process.platform, port, networks = [], ruleNa
 /**
  * The Windows steps of firewallPlan: the step for the rules that block the server's `programs` (blockedProgramsSteps), then
  * the allow rule `ruleName` for the local subnet unless it is there, and the notes on private networks and on the check.
+ * T256 (0.9.49): `ifRuleMissing` (Akane Chat at a start serving the LAN): only the steps still needed, without the notes.
+ * T263: that is the allow rule when it is not there, and also the block rules' step when Windows made them after the allow rule
+ * (its question comes when the server first listens on the LAN, after the rule was added): no step when neither is needed.
  */
-function windowsFirewallPlan({ port, ruleName, run, programs, capture }) {
+function windowsFirewallPlan({ port, ruleName, run, programs, capture, ifRuleMissing }) {
+    const ruleThere = run('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=' + ruleName]).ok;
     const steps = blockedProgramsSteps({ port, ruleName, programs, capture });
+    if (ruleThere && ifRuleMissing) return { steps, notes: [] };
     const notes = [];
     const rule = 'advfirewall firewall add rule name=' + ruleName + ' dir=in action=allow protocol=TCP localport=' + port + ' profile=private,domain remoteip=localsubnet';
-    if (!run('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=' + ruleName]).ok) {
+    if (!ruleThere) {
         steps.push({ text: 'open TCP ' + port + ' in the Windows firewall to the local subnet only (Windows asks for an administrator)', command: 'powershell.exe',
             args: ['-NoProfile', '-NonInteractive', '-Command', "Start-Process -FilePath netsh -ArgumentList '" + rule + "' -Verb RunAs -Wait -WindowStyle Hidden"],
             verify: { command: 'netsh', args: ['advfirewall', 'firewall', 'show', 'rule', 'name=' + ruleName] } });
@@ -183,7 +210,7 @@ function blockedProgramsSteps({ port, ruleName, programs, capture }) {
         steps.push({ text: 'take TCP ' + port + ' out of the Windows firewall rules that block ' + names + ' (' + [...new Set(blocked)].join(', ') + '): only those Windows made when its question "allow access?" was cancelled or closed, on private and domain networks; they keep blocking every other port, and rules for public networks and rules made otherwise stay (Windows asks for an administrator)',
             command: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', 'Start-Process -FilePath powershell.exe -ArgumentList ' + narrow + ' -Verb RunAs -Wait -WindowStyle Hidden'],
             verify: { command: 'powershell.exe', args: encodedPowerShell(blockedProgramsScript(programs, 'check', port)) },
-            failure: 'The Windows firewall rules that block ' + names + ' still block TCP ' + port + ' (the administrator\'s approval may have been refused, or a rule is for any protocol or for some ports only, which this setup leaves as it is). Run this again, or look at them in "Windows Defender Firewall with Advanced Security" (Inbound Rules: ' + [...new Set(blocked)].join(', ') + ').' });
+            failure: 'The Windows firewall rules that block ' + names + ' still block TCP ' + port + ' (the administrator\'s approval may have been refused, or a rule is for any protocol or names a keyword port, which this setup leaves as it is). Run this again, or look at them in "Windows Defender Firewall with Advanced Security" (Inbound Rules: ' + [...new Set(blocked)].join(', ') + ').' });
     }
     return steps;
 }
@@ -423,4 +450,4 @@ function embeddingVector(vector, length = null) {
         && vector.every((value) => typeof value === 'number' && Number.isFinite(value)) && vector.some((value) => value !== 0);
 }
 
-module.exports = { OLLAMA_PORT, embeddingVector, checkFromAkaneChat, stepRun, stepError, ruleRefused, firewallOpened, answersHealth, launchTools, consoleLines, writeWithFolder, onPath, programTools, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, lanTarget, blockedProgramsScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };
+module.exports = { OLLAMA_PORT, embeddingVector, checkFromAkaneChat, stepRun, stepError, ruleRefused, firewallOpened, answersHealth, launchTools, consoleLines, writeWithFolder, onPath, programTools, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, lanTarget, blockedProgramsScript, publicNetworksScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };

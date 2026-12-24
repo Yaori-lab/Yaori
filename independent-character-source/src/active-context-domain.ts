@@ -45,6 +45,8 @@ export interface ActiveContextDomainWeighterLike {
         currentContext: string;
         candidates: readonly ActiveContextDomainCandidate[];
         targetCount: number;
+        /** T47: the fewest the model selects (targetCount when not given): fewer when some candidates are its to take or to leave. */
+        fewestCount?: number;
         externalAttentionContext?: string | null;
         semanticKnowledgeContext?: string | null;
         characterContext?: string | null;
@@ -139,11 +141,13 @@ export function parseActiveContextDomainWeighting(
     candidates: readonly ActiveContextDomainCandidate[],
     targetCount: number,
     hasExternalContext = false,
+    fewestCount = targetCount,
 ): ActiveContextDomainWeighting | null {
     const parsed = parseJsonObject(raw);
     if (!parsed || !Array.isArray(parsed.selected)) return null;
     const items = selectedWeightedItems(parsed.selected, candidates);
-    if (items.length !== Math.min(targetCount, candidates.length)) return null;
+    const most = Math.min(targetCount, candidates.length);
+    if (items.length > most || items.length < Math.min(fewestCount, most)) return null;
 
     let external: ActiveContextExternalWeight | undefined;
     if (hasExternalContext) {
@@ -209,10 +213,25 @@ function weighingSources(input: { externalAttentionContext?: string | null; sema
     return { external, knowledge };
 }
 
-/** T47: the topic the Character last said is in front of it, as the model is given it (nothing when it named none). */
+/**
+ * T47: the topic the Character last said is in front of it, as the model is given it (nothing when it named none), and how the
+ * candidates it put under that topic come among the candidates (long-term-memory-recall.ts shortlistWithFrontTopic: after the most
+ * active ones, in the places they leave, even when their activation is low; none when the most active fill them. The GPT audit of
+ * 0.9.45, A45-02): a fact, not what to choose (R09).
+ */
 function frontTopicLine(frontTopic: string | null | undefined): string {
     const front = topicName(frontTopic);
-    return front ? `\n\nTOPIC IN FRONT NOW (what this character last said is in front of its mind in this situation):\n${promptJson(front)}` : "";
+    return front ? `\n\nTOPIC IN FRONT NOW (what this character last said is in front of its mind in this situation; after the most active candidates, the candidates it put under this topic before take the places left, even when their activation is low):\n${promptJson(front)}` : "";
+}
+
+/**
+ * How many candidates the model selects. T47: a range when some candidates (those of the topic in front below the activation
+ * floor, long-term-memory-recall.ts selectionCounts) are the character's to take or to leave: a fact and its options (R09).
+ */
+function selectionCountLine(fewest: number, most: number): string {
+    return fewest < most
+        ? `Select from ${fewest} to ${most} candidate items that should occupy this character's Active Context now: up to ${most - fewest} of the places can hold candidates whose activation is low, or stay empty.`
+        : `Select exactly ${most} candidate items that should occupy this character's Active Context now.`;
 }
 
 export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeighterLike {
@@ -222,6 +241,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         currentContext: string;
         candidates: readonly ActiveContextDomainCandidate[];
         targetCount: number;
+        fewestCount?: number;
         externalAttentionContext?: string | null;
         semanticKnowledgeContext?: string | null;
         characterContext?: string | null;
@@ -231,6 +251,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         const hasExternalContext = Boolean(input.externalAttentionContext?.trim());
         if (!character || input.targetCount < 0 || (input.candidates.length === 0 && !hasExternalContext)) return null;
         const targetCount = Math.min(input.targetCount, input.candidates.length);
+        const fewestCount = Math.min(input.fewestCount ?? targetCount, targetCount);
         // Active Context Domain is auxiliary internal cognition. Resolve the Character Model's
         // one-level auxModel and then use that AuxModel entry's own fallback chain. This internal path
         // never becomes speech, so any provider policy refusal advances to the next model; public speech stays terminal.
@@ -251,7 +272,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
             "You are Akane Chat's internal Active Context attention balancer. You do not write dialogue.",
             external || knowledge ? promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en") : promptTrustBoundary(1, "en"),
             "Completed learned reference may explain relevance of existing candidate memories. It is not a new experience, not a candidate key, and not current attachment material. Preserve tentative/held/contradicted status; never invent memory evidence from knowledge.",
-            `Select exactly ${targetCount} candidate items that should occupy this character's Active Context now.`,
+            selectionCountLine(fewestCount, targetCount),
             "Activation is strong evidence but not the only factor. Preserve psychologically plausible concentration and source provenance.",
             "attentionWeight is a raw psychological occupancy score. Use any positive finite scale; relative magnitude matters, not the absolute scale. Akane Chat will normalize all returned scores by their total.",
             "Do not pre-normalize or cap attentionWeight to 0..1. For example, scores 2 and 1 intentionally mean a 2:1 occupancy ratio and will become about 0.667 and 0.333 after normalization.",
@@ -279,6 +300,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
             input.candidates,
             targetCount,
             hasExternalContext,
+            fewestCount,
         );
     }
 }

@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.37.5（Windows、Linux）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.55.5（Windows、Linux）。
 
 Yaori（暂定名），旧称 AkaneChat，是一个聊天系统：每个角色作为各自独立的进程运行，
 在自己保有自己的记忆和人格的同时，与 USER 以及其他角色对话。
@@ -12,10 +12,12 @@ Yaori（暂定名），旧称 AkaneChat，是一个聊天系统：每个角色�
 | 组件 | 默认端口 | 作用 |
 |---|---:|---|
 | Akane Chat | 8010 | 聊天界面。点击齿轮打开“设置”（Heaven's Door 的设置页面） |
-| AI Model Activity | 8020 | 显示各角色的 AI 模型使用情况（每行显示角色的名称，下方为其 ID）。用左上角（标题旁边）的开关，可以把行的排列在“Most recent”（按最近使用 AI 的先后。默认）和“Tokens today”（按今天的 token 数从多到少）之间切换（每个浏览器分别记住）。今天的 token 数即使重新启动 AI Model Activity，也仍是当天的累计。AI 的调用按角色和月份记录在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期时间、角色 ID、AI 模型、用途、输入和输出的 token 数。保存 12 个月）中；在右上角的“Monthly usage”中选择月份并点击“Download CSV”，即可得到该月所有角色的调用，格式为每次调用一行的 CSV。列为 `dateTime`（精确到秒的日期时间，日本时间）、`characterId`（角色 ID）、`axis`（界面上的列名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（输入、输出和合计的 token 数）以及 `paygCostUsd`（假如该调用按量计费时的大致费用，美元；不是实际收费金额）。AI 服务没有报告 token 数的调用，token 数为空；价格未知的模型，`paygCostUsd` 为空（空不一定是 0）。日和月从日本时间 4:00 开始，与“Tokens today”相同。可以用电子表格软件进行汇总 |
-| Heaven's Door | 8030 | 用于确认角色状态、编辑记忆等的维护界面。也用于创建新角色（添加角色。`/create/`） |
-| 从其他系统迁移 | 8044 | 把在 SillyTavern、RisuAI 中使用的数据迁移到 Yaori（文件夹名为 `d4c`） |
-| 角色 | 8050～ | 角色本人。每个角色一个进程。默认不显示控制台（在 Windows 上可以用 `launcher\config\settings.json` 的 `consoleWindows` 显示。在 Linux 上总是在后台运行） |
+| AI Model Activity | 8011 | 显示各角色的 AI 模型使用情况（每行显示角色的名称，下方为其 ID）。用左上角（标题旁边）的开关，可以把行的排列在“Most recent”（按最近使用 AI 的先后。默认）和“Tokens today”（按今天的 token 数从多到少）之间切换（每个浏览器分别记住）。今天的 token 数即使重新启动 AI Model Activity，也仍是当天的累计。AI 的调用按角色和月份记录在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期时间、角色 ID、AI 模型、用途、输入和输出的 token 数。保存 12 个月）中；在右上角的“Monthly usage”中选择月份并点击“Download CSV”，即可得到该月所有角色的调用，格式为每次调用一行的 CSV。列为 `dateTime`（精确到秒的日期时间，日本时间）、`characterId`（角色 ID）、`axis`（界面上的列名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（输入、输出和合计的 token 数）以及 `paygCostUsd`（假如该调用按量计费时的大致费用，美元；不是实际收费金额）。AI 服务没有报告 token 数的调用，token 数为空；价格未知的模型，`paygCostUsd` 为空（空不一定是 0）。日和月从日本时间 4:00 开始，与“Tokens today”相同。可以用电子表格软件进行汇总 |
+| Heaven's Door | 8012 | 用于确认角色状态、编辑记忆等的维护界面。也用于创建新角色（添加角色。`/create/`） |
+| 从其他系统迁移 | 8013 | 把在 SillyTavern、RisuAI 中使用的数据迁移到 Yaori（文件夹名为 `d4c`） |
+| 角色 | 8021～8079 | 角色本人。每个角色一个进程。默认不显示控制台（在 Windows 上可以用 `launcher\config\settings.json` 的 `consoleWindows` 显示。在 Linux 上总是在后台运行） |
+
+更新 AI Model Activity、Heaven's Door、D4C 端口仍为以前默认值（8020、8030、8044）的安装时，会改为上表中的号码。若要改成的号码已被其他角色、画面或其他程序使用（只在局域网地址上使用也算），该画面保持现在的端口（AI Model Activity 保持 8020 时，角色发送记录的目标也保持 8020）。这样保留的端口和你自己设定的号码，以后的更新也不会更改。
 
 文件夹结构：
 
@@ -58,6 +60,7 @@ Akane Chat 不会改写角色的记忆或人格。
 
 - Windows 10 / 11 或 Linux
 - [Node.js](https://nodejs.org/)：26.13 或更高（推荐 26.x 的最新 LTS。更旧的 Node.js 存在已发现的漏洞。即使较旧，只要是 22.18 或更高，也可以在显示警告后运行）
+  - 如果未安装（或早于 22.18），首次启动时 `start-all` 会询问是否从 nodejs.org 将 Yaori 指定版本的 Node.js 下载到 Yaori 文件夹（`servers/local/node`）中：显示许可证，仅在您同意时下载，校验文件的 SHA-256，此后就用该 Node.js 运行。更新指定了更新的版本时，也会同样询问。
 - 要使用的 AI 服务的 API 密钥（OpenAI、Anthropic、Google Gemini、Sakana 等。至少一个）。只使用本地 LLM 时，用其服务器代替 API 密钥（[默认 AI 模型](#默认-ai-模型)中的“准备本地服务器”）
 
 ---
@@ -275,7 +278,7 @@ Embedding 模型（在 AI 模型［高级设置］的“▶ Embedding 模型”�
 - **在多块 GPU 上运行同一模型以分散负载**：在有 2 块以上 GPU 的 PC 上，在发言 AI 的“此 PC”中选择模型和使用的 GPU 后，如果所选模型中最大的所需显存（VRAM），所选 GPU 中至少有 2 块各自单独就能满足，就会自动进行负载分散（没有勾选项。不是把 GPU 显存加起来决定的，因此大小不同的 GPU 组合有时不会使用）。负载分散时，每块 GPU 运行一个 Ollama，前面再放一个分配器（11434）。分配器会把请求转给当时空闲的 GPU，优先处理发言类请求，并尽量让一个回复中搜索的往返使用同一块 GPU。它与 OpenAI 兼容，因此其他应用也能用同样的 URL 使用。在 Windows 上，会让 Ollama 的应用不在登录时启动。每块 GPU 的 Ollama 和分配器不放在启动项中，而是与其他本地服务器一样，由 Yaori 的 `start-all`／`stop-all` 启动和停止（见上面的“本地服务器的准备”。更新 Ollama 后，请再进行一次安装设置）。之后选择所选模型的 AI 模型（默认为“Qwen3.5 9B (local)”。Gemma 4 12B 则为“Gemma 4 12B (local)”），在［高级设置］中填入 `http://<该 PC 的地址>:11434/v1`，并在其中 Aux 模型（“Qwen3.5 9B (local, aux)”等）的［高级设置］中也填入同样的 URL。更换模型时，在同一台 PC 上再进行一次安装设置就会覆盖（之前的模型会留在 Ollama 中，不需要的话可以用 `ollama rm gemma4:12b` 删除）。
 - **本地 LLM 的网页搜索**：使用 SearXNG。在运行 SearXNG 的 PC 上，在上面的界面中勾选“网页搜索（SearXNG）”并进行安装设置，就会在 Docker（Windows、macOS 上为 Docker Desktop）中运行 SearXNG，确认后显示 URL（`http://<该 PC 的地址>:8888`）。把这个 URL 填入本地 LLM［高级设置］的“网页搜索的 SearXNG 的 URL”。角色的网页搜索为 ON 时，模型会在需要时搜索，回答后会附上出处。SearXNG 不随附，而是直接运行官方的 Docker 镜像。Docker Desktop 在大型组织（员工 250 人以上或年销售额 1,000 万美元以上）中使用需要付费合同。Docker Desktop 无法在早于 Windows 10 22H2、Windows 11 23H2 的 Windows（Windows 10 的旧版本或 LTSC 版本等）上运行，这种情况下请在运行 Yaori 的 PC 等其他 PC 上准备（界面会这样提示）。
 - **用 Brave Search 进行网页搜索**：如果什么都不想安装就进行网页搜索，可以获取 Brave 的 Brave Search API 密钥，在该本地 LLM［高级设置］中“Brave Search 的 API 密钥”的［设置］中填入（也可以在“API 密钥／本地 LLM 设置”中用“Local LLM”的［已设置］打开的窗口的发言 AI 部分填入。不会出现在下拉菜单中）。［高级设置］中“网页搜索的 SearXNG 的 URL”为空的本地 LLM，会用这个密钥搜索（有 URL 时使用 SearXNG）。搜索的词语会发送给 Brave。费用和免费使用次数取决于 Brave 的套餐。
-- **把模型保留在内存中**：Ollama 在 5 分钟不被使用后会卸载模型。用“添加本地 AI 模型”安装时，会始终保留在内存中（保留 `OLLAMA_KEEP_ALIVE=-1` 并重新启动 Ollama）。在［高级设置］的“▶ 安装到此 PC”中，只有勾选“始终将模型保留在内存中”时才会这样做。在 1 块 GPU 上运行随附发言模型的 llama-server，会一直载入该模型，直到请求其他模型为止。
+- **把模型保留在内存中**：Ollama 在 5 分钟不被使用后会卸载模型。用“添加本地 AI 模型”安装时，会始终保留在内存中（保留 `OLLAMA_KEEP_ALIVE=-1` 并重新启动 Ollama）。在［高级设置］的“▶ 安装到此 PC”中，只有勾选“始终将模型保留在内存中”时才会这样做。在 1 块 GPU 上运行随附发言模型的 llama-server，会一直载入该模型，直到请求其他模型为止。当 llama-server 支持这种缓存时（其 `--help` 中有 `--cache-disk`；没有的则不带缓存启动），会把读过的提示词（角色卡等）保留在 PC 的内存（最多 8 GB）和 `servers\local\speech-llm\prompt-cache`（上限约 8 GB，先删除最旧的）中。因此在其他角色或后台处理之后，以及重新启动之后，可能不必重读开头相同的部分，更快开始回答（能否使用由 llama-server 决定：同一模型、开头有足够长度一致时）。强制关闭 PC 等情况下，只在内存中的缓存不会保留。用以前版本设置的服务器，重新设置后才会使用。该文件夹中按原样保存着读过的提示词。它是可以重新生成的副本，因此备份不会复制它（恢复后，启动时会重新创建空文件夹）。
 - 角色的发言被拒绝时，角色会在自己的记忆中留下“克制了不合时宜的发言”（不会出现在聊天中）。即使重启，也不会重做对那条发言的回复（自己决定沉默的发言也一样）。
 - 模型用普通的文字拒绝时（如“我无法回答”），无法判别为拒绝，因此会直接作为发言显示。
 
@@ -300,7 +303,7 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
 - “添加角色”和“从其他系统迁移”右上角的 × 按钮只退出该界面（不确认）。如果正在操作，会先完成再退出，从 Akane Chat 打开的标签页会自动关闭。再次使用时，从 Akane Chat 打开就会启动。
 - **AI Model Activity 也可以显示在聊天界面中。** 在“设置”中“默认 AI 模型”之后的“AI Model Activity”里，可以在“启动”的左侧选择“在聊天界面内显示”（默认）或“在新标签页中显示”（按浏览器记住）。选择“在聊天界面内显示”后点击“启动”，会关闭设置的标签页返回聊天，并显示在聊天界面中。在聊天界面内时，窗口为横向时显示在聊天的右侧，为纵向时显示在下方，窗口形状改变时会当场切换。中间的分界线可以拖动（或选中后用方向键）移动，大小会被记住。此时右上角的 × 只会关闭该栏，让聊天恢复全屏。“在新标签页中显示”时的 × 也只会关闭标签页。无论哪种方式，AI Model Activity 都会继续运行并统计，用 `stop-all.cmd` 或菜单电源按钮的“全部退出”停止。打开状态下重新加载，会再次显示。以“在页面内显示”打开的状态下退出时，下次打开 Akane Chat 时 AI Model Activity 会自动启动并照原样显示（“在新标签页中显示”由于浏览器的限制，无法自动打开）。在多显示器环境中想放到另一个屏幕上时，请选择“在新标签页中显示”。
 - **AI Model Activity 的 POWER 图标**：右上角的 × 和连接指示灯是一个 POWER 图标。符号的颜色表示连接状态（黑色（浅色模式下为灰色）：未连接，红色：正在连接，绿色：已连接）。红色或绿色时点击，可以选择与菜单电源按钮相同的“全部退出”“只退出聊天”。黑色（灰色）时点击，会启动 AI Model Activity 和设置（Heaven's Door）（Akane Chat 未运行时，请执行 `start-all.cmd`）。要关闭聊天界面内的 AI Model Activity，请再次点击菜单中的［AI Model Activity］。连接的文字和时钟显示在一个黑色的显示屏上（深色模式下为点阵显示，正在连接时文字会滚动）。
-- **How long a reply took (Reply timing)**: under the meters of AI Model Activity, each reply of a Character is listed with its number of AI calls, their IN and OUT tokens together ("—" or " + —" marks calls whose AI service did not report the number) and its total seconds, newest first. Click a row (the newest is open already) to see its steps from the message to the end of the reply (waiting for its turn, Speech Intent, RAG search, recall, speech, typing, publishing and so on) and the AI model calls inside them (purpose, model, IN and OUT tokens), as bars on a time line with their seconds. Waiting for its turn names what it waited behind (an earlier reply, a late recall and so on) and the chat. Looking at attachments runs alongside the other preparation, and only the time spent waiting for it shows as "Waiting for the attachments". Use it to see where the time goes. The same is in the Character's console as one `[ReplyTiming]` line.
+- **How long a reply took (Reply timing)**: under the meters of AI Model Activity, each reply of a Character is listed with its number of AI calls, their IN and OUT tokens together ("—" or " + —" marks calls whose AI service did not report the number; a call in which any round did not report it counts as not reported) and its total seconds, newest first. Click a row (the newest is open already) to see its steps from the message to the end of the reply (waiting for its turn, Speech Intent, RAG search, recall, speech, typing, publishing and so on) and the AI model calls inside them (purpose, model, IN and OUT tokens), as bars on a time line with their seconds. Waiting for its turn names what it waited behind (an earlier reply, a late recall and so on) and the chat. Looking at attachments runs alongside the other preparation, and only the time spent waiting for it shows as "Waiting for the attachments". Use it to see where the time goes. The steps and seconds are also in the Character's console as one `[ReplyTiming]` line (the tokens not read again are not shown there).服务器告知时，本地 LLM（llama-server）的调用还会像 `IN 12,345 (reused 11,800) / OUT 120` 这样显示 IN 中未重新读取的令牌数（调用中有一轮未告知时不显示）。这是令牌的数量，不是速度本身：比较调整提示词顺序前后时，请在同一对话中把 IN、这个数字和各阶段的秒数放在一起看。
 - 启动和停止的结果记录在 `launcher\data\log\launcher-latest.log` 中。
 - **在 Linux 上**，所有程序都不带窗口，在后台运行（控制台为各文件夹的 `data/log/console.txt`）。只有在有图形界面的环境中才会自动打开浏览器。没有打开时，请自行打开 `http://127.0.0.1:8010/` 这个地址。电源按钮的“全部退出”、角色和其他界面的启动、Heaven's Door 的“化为书本”“唤醒”、封禁账号和复活，都可以像在 Windows 上一样使用。“从其他系统迁移”的文件夹选择，如果桌面上有 zenity 或 kdialog 就使用其对话框，没有则输入文件夹的路径。
 - **控制台的日志**：所有系统（Akane Chat、各角色、AI Model Activity、Heaven's Door、“添加角色”、“从其他系统迁移”、启动器）都用同样的方式记录到各自文件夹的 `data\log\console.txt` 中（每行带有日期时间。错误带 `[ERROR]`，警告带 `[WARN]`）。启动中途停止时（文件不存在、设置有误等）的错误也会记录。之前 3 次的日志会以 `console1.txt` 等名称保留。
@@ -339,7 +342,7 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
   - 显示“Akane Chat 没有响应，无法确认是否已注册”时，角色的文件夹会被保留。请确认 Akane Chat 正在运行，然后查看角色列表。如果列表中没有，下次添加或分叉角色时，残留的文件夹会被清理。
 - 在“编辑”中，可以用同一位置的［读取角色卡］读取角色卡。会填入名字和简介，点击［保存］后还会写入角色卡的性格、开场白和图像（性别·种类、出生日期和其他设置不变）。AI 模型的［高级设置］也在［编辑］中（菜单的［编辑］也如此）。
 - 在这里没有填写的设置会使用默认值。创建后，可以在角色的［编辑］或 Heaven's Door 的编辑界面中更改。
-- 负责创建的是在后台运行的 Heaven's Door 的“添加角色”（是 Heaven's Door 的一部分。包含全部项目的界面为 `http://127.0.0.1:8030/create/`）。Heaven's Door 在需要时会自动启动，如果没有打开它的界面，完成后会停止。
+- 负责创建的是在后台运行的 Heaven's Door 的“添加角色”（是 Heaven's Door 的一部分。包含全部项目的界面为 `http://127.0.0.1:8012/create/`）。Heaven's Door 在需要时会自动启动，如果没有打开它的界面，完成后会停止。
 
 点击 Akane Chat 菜单（☰）中“角色（AI）”的［＋添加］，或“设置”→“角色”的［＋添加］，会显示“为新角色注入生命”，并打开带有全部项目的“添加角色”界面（Heaven's Door 没有运行时会先启动它）。Heaven's Door 的角色列表中没有创建角色的按钮。下面是这个界面的说明。
 
@@ -389,7 +392,7 @@ AI 模型的说明（选择栏上方）：
 | 18 | 认知结构（Cognitive structure / Gestalt） | 从经验中形成看法，了解自己的立场和角色定位。框中没有对应的行 |
 | 19 | 脑内会议（Deliberation） | 需要慎重思考时，在心中召集商量对象开会 |
 
-- **Active Context 的话题与随场景切换**：角色自己按话题整理兴趣，并为每个话题取一个简短的名字（怎么命名、怎么整理由角色决定）。回复前判断“现在发生了什么”时，角色也会说出在这个场景中心里最靠前的话题。场景改变、另一个话题来到前面时，这个话题的兴趣和与之相关的获得自我认知（按语境选择的部分）会一起来到前面。其他话题的兴趣不会消失，留在后面；回到之前的场景时会恢复原样。核心的获得自我认知不随场景改变。
+- **Active Context 的话题与随场景切换**：角色自己按话题整理兴趣，并为每个话题取一个简短的名字（怎么命名、怎么整理由角色决定）。回复前判断“现在发生了什么”时，角色也会说出在这个场景中心里最靠前的话题。场景改变、另一个话题来到前面时，这个话题的兴趣和与之相关的获得自我认知（按语境选择的部分）会一起来到前面。其他话题的兴趣不会消失，留在后面；回到之前的场景时会恢复原样。核心的获得自我认知不随场景改变。角色归入当前话题的记忆，无论有多少，即使已离开兴趣，也会全部回到候选中。用角色的 Aux 模型评估兴趣时（1〜18 条，Recent Episodic Memory 开启），交给 Aux 模型的候选最多为兴趣条数的 2 倍（最多 18 条）：激活度高的候选先进入，最多到兴趣条数，剩下的位置由当前话题的记忆填入，激活度低的也包括在内，所以角色也可以选择它们（是否选择由角色决定）。激活度高的候选与兴趣条数一样多时，当前话题的记忆最多只能进入候选上限减去兴趣条数的数量（兴趣为 18 条时不能进入）。在 Heaven's Door 中，“认知·记忆”里 Active Context 旁的［查看话题］可按话题查看当前兴趣中的项数、归入的项目数及项目的文字（仅查看）。
 - **预想与重新看待场景**：在回复之前判断“现在发生了什么”时，角色也可以说出它认为接下来会发生的事（对方会如何理解、接下来会发生什么）。说不说由角色自己决定。说出的预想会在任何人做出反应之前与回复一起保留。夜里（3:00），角色自己将每个预想与之后的发言对照，判断是“如预想”“不同”还是“还不清楚”。看的只是那次回复之后紧接着的最多 10 条发言（自己的下一条发言也计算在内；之后的谈话视为另一个场景）。还没有其他人（USER 或其他角色）回应的预想不看，等到下一个夜里（自己的下一条发言不算对预想的反应）。“还不清楚”的预想会在发言又增加了的夜里再看一次，过了 10 条仍不清楚时，就保持“还不清楚”。不同的预想会连同当时对事物的看法一起交还给角色，由角色自己决定是改变对该场景的看法还是保持原样。预想无论准不准都不会被删除。
 - **自主研究**由勾选了“自主研究”的角色进行。种类为 AI 的角色无法勾选。研究记忆即使不勾选也可以查看和编辑。
 - 自主研究的开始阈值、间隔、时间（Synthetic 则为可以不受时间段限制进行研究的说明），只在勾选“自主研究”期间显示。取消勾选而隐藏期间，填入的值也会保留。
@@ -450,7 +453,7 @@ SillyTavern、RisuAI 的卡，这些项目保持新角色的初始值。读取�
 点击［添加］后，会自动进行以下操作。
 
 1. “添加角色”复制 IC-Source，创建 `independent-characters\<角色ID>\`。
-2. 分配空闲的端口（从 8050 起依次）和该角色专用的认证令牌。API 密钥只使用在菜单中保存的 API 密钥（在菜单中删除的 API 密钥不会继承）。
+2. 分配空闲的端口（从 8021 到 8079 依次）和该角色专用的认证令牌。API 密钥只使用在菜单中保存的 API 密钥（在菜单中删除的 API 密钥不会继承）。
 3. Akane Chat 注册并启动角色（Akane Chat 需要处于启动状态。未启动时什么都不会创建）。角色首次启动时，会根据填写的内容**自己**创建角色卡。
 4. 连接后，角色会出现在管理界面，以及创建时所选 USER（该角色的制作人）的对话列表中。
 
@@ -476,7 +479,7 @@ SillyTavern、RisuAI 的卡，这些项目保持新角色的初始值。读取�
 
 ### 从 SillyTavern 迁移
 
-在 SillyTavern 中使用过的角色、人设、群组、聊天记录和 API 密钥，可以用“从其他系统迁移”（`http://127.0.0.1:8044/`）迁移到 Yaori。
+在 SillyTavern 中使用过的角色、人设、群组、聊天记录和 API 密钥，可以用“从其他系统迁移”（`http://127.0.0.1:8013/`）迁移到 Yaori。
 **SillyTavern 自带的角色“Seraphina”及其世界观设定（Lorebook）因版权原因不会迁移（已从迁移范围中排除，其聊天也不会迁移）。** 界面的开头也会用红字显示。是否排除由卡的文件名（`default_Seraphina.png`）决定。您自己创建的角色，即使显示名相同，只要文件名不同就可以迁移（这个文件名的卡，即使是您自己创建的也会被排除）。
 从菜单（☰）中“从 SillyTavern／RisuAI 搬家”的［选择 API 密钥和角色进行搬家］打开（未启动时会启动。搬家成功一次后，或角色达到 5 个以上后，改在“设置”的同一栏）。上方的“迁移来源：”最初为“从 SillyTavern 迁移（β 版）”。**在尚未填入 API 密钥的最初状态下也能使用**（可以把 SillyTavern 的 API 密钥直接带过来）。
 
@@ -726,6 +729,7 @@ SillyTavern 卡片的 `system_prompt` / `post_history_instructions`，只有在 
 更新有 2 种途径。
 
 - **菜单中的更新图标**（设置的右侧）：点击后会当场确认最新版本，并显示当前版本和最新版本。点击［更新］后，会从 GitHub 的 Releases 下载最新版本（GitHub 提供 ZIP 的 SHA-256 时用它验证下载的文件，不提供时不验证），解压到此文件夹中，更新此文件夹并重新启动。进度显示在更新界面的进度条上（为整个更新的进度），完成后返回聊天。下载的内容在完成后删除。最新版本会在启动时以及运行期间每天 5:00 向 GitHub 查询确认，有新版本时图标上会出现红色的“!”。用［重新确认］可以立即确认。无法连接到 GitHub 时（包括无法下载时），如果用户默认的下载文件夹中最新的 `Yaori-v<版本>.zip` 比当前版本新，就用它进行更新（ZIP 会原样保留）。如果用浏览器等把新版本的 ZIP 放在下载文件夹中，点击图标时就会找到它（标记会在启动时和 5:00 的确认时出现）。下载文件夹中的 ZIP 不经 SHA-256 验证就会使用。请从 GitHub 的官方 Releases 获取 ZIP，并在放进去之前确认它与 Releases 上显示的 SHA-256 一致。
+- **新的 AI 模型**：Yaori Lab 在 Yaori 的版本之外，另行公开可用 AI 模型的目录。启动时和每天 5:00（与检查最新版本同时）检查该目录；有尚未加入的 AI 模型时，更新窗口的“新的 AI 模型”会显示其名称、服务商和价格，图标上会出现红色“!”。只有按下［添加］的模型才会加入，之后所有角色都可以将其选作 AI 模型（视为你添加的模型；默认 AI 模型和备用模型不会改变）。当前设置无法加入的模型（例如缺少其 Aux 模型）会连同原因显示在列表下方。按下［添加］后，如有无法交给的角色，会显示其名称和原因。这些角色会以“尚未交给”留在列表中，请先解决原因，再按［再次交付］（已停止的角色会在下次启动时加入）。［再次交付］也会交给在此期间改名的角色；已经有该模型的角色保持原样（包括你改过的设置），在此期间被删除的角色会列出名字。打开窗口后目录中该模型有变化，或同一模型已经加入时，不会加入任何内容，会说明这一点并重新检查列表。请查看重新显示的内容后，再按一次［添加］。
 - **解压新版本的 ZIP 并点击［更新 Yaori］**：这是用于无法联网的 PC，或当前版本无法启动时的途径。将新版本的 ZIP 解压到**另一个位置**（推荐放在一直在用的文件夹旁边），用其中的 `start-all` 启动后，会作为没有角色的新环境启动，初始设置界面中会出现“从旧版本更新时”。选择一直在用的文件夹（从旁边的文件夹中找到的、输入的，或用［浏览…］选择的），点击［更新 Yaori］后，会确认能否更新，没有问题就直接停止新版本的文件夹，更新一直在用的文件夹并启动。更新完成后，新版本的文件夹可以删除。
 - 两种途径都会先确认能否更新（不做任何更改），有问题时就在那里停止并给出原因。更新会停止一直在用的 Yaori，只替换程序，然后启动。停止并重新启动的对象，也包括此 PC 的 `start-all` 启动的本地服务器（本地 LLM、图像服务器、Embedding 服务器），因此更新完成后，它们也会以新版本运行。更新完成后，不需要自己用 `stop-all`、`start-all` 重新启动（用命令更新时，以及中途失败时，请按下面的项目操作）。在其他 PC 上运行的本地服务器，不会因此 PC 的更新而改变。请也更新那台 PC 的 Yaori。
 - 更新中途失败时，该怎么做取决于停在哪里。更新界面会显示原因和日志（`launcher\data\log\update-latest.log`）。
@@ -745,6 +749,7 @@ SillyTavern 卡片的 `system_prompt` / `post_history_instructions`，只有在 
 
 - 你为模型添加的设置（例：`temperature`）和更改过的值会原样保留。只在新版本中有的项目会被追加。
 - 你添加的模型会原样保留。
+- AI 模型的设置（你添加的模型或你修改的值）不符合新版本的规定时（例如新版本不接受的值），更新会在替换程序之前停止，并显示该模型和原因（不做任何更改，原本运行的 Yaori 保持运行）。请在该模型的［高级设置］中修正后再更新。
 - 新版本中新增的模型会被追加到列表中（AI 模型经常推出新的，因此新版本中会包含加入了新模型的 `models.json`）。
 
 ---
@@ -753,6 +758,7 @@ SillyTavern 卡片的 `system_prompt` / `post_history_instructions`，只有在 
 
 - **对话列表**：列出所选 USER 作为成员的聊天（单独聊天和群聊）（[USER 与聊天的成员](#user-与聊天的成员)）。同一文件夹的聊天合为 1 行（[对话列表的文件夹](#对话列表的文件夹)）。发给所选 USER 的群组邀请显示在列表的最前面（[群组](#群组)）。
 - **发送**：Enter 发送，Shift+Enter 换行。用 📎 可以添加附件（文本、docx、epub、PDF、PNG。PDF 用能读取 PDF 的 AI 模型读取）。用 📎 旁边的 🎨 可以让图像模型画一张要附加的图（[默认 AI 模型](#默认-ai-模型)中的“画一张图附加到聊天（🎨）”）。一次发送可以新选择 1 个文件（修改自己的发言时，修改前发言的附件会保留，还可以再加 1 个）。空（0 字节）的文件，或类型（MIME）名称超过 160 个字符的文件，无法附加（会显示原因）。附加并保存的文件大小没有上限。但 AI 模型读取的 PDF，Claude 最多 20 MiB，GPT 和 Gemini 最多 50 MiB，超过 50 MiB 的 PDF 任何模型都不读取。非常长的文本，会从开头读取角色的 AI 模型一次能读取的部分，并告知角色后面还有内容（文件会完整保留）。发送前再次选择时，会替换之前选择的文件。要交给多个文件时，请分开发送（与 RAG 资料的上限无关）。
+- **之前的消息与输入时的 Enter**：打开聊天时显示最新的 20 条消息；滚动到最上方，会每次再显示之前的 20 条。用于确认输入法（日语等）转换的 Enter 不会发送。开始发送后，要发送的消息会离开输入框，发送期间写下的内容会作为下一条消息保留。未能发送时，要发送的消息会回到输入框（如果期间写了内容，就放在它前面）。无法确定是否已发送时（连接中断），会查看聊天记录；如果记录中没有，就放回输入框并提示。只会放回发送时那个聊天的输入框；正在打开其他聊天时，会在你以同一 USER 再次打开那个聊天时放回。
 - **没有正文也没有附件时的［发言］**：在与普通角色的聊天中，输入栏保持空白时点击［发言］，不会留下 USER 的空发言，而是促使角色说话（是否回复由角色决定）。
 - **编辑上一条消息**：你在聊天中最新的一条消息上会出现［编辑］（角色已经回复时也会出现）。点击后，该消息会放入输入框，上方显示“正在编辑你的上一条消息”和［取消］。发送后，编辑后的消息作为新消息添加，之前的消息折叠在“编辑前的消息”下（展开即可阅读）。编辑后的消息标有“已编辑”。之前消息的附件会保留。按［取消］或 Esc 回到普通输入。之前的消息不会被删除，角色会被告知新消息是对同一人上一条消息的更正（如何看待由角色自己决定）。
 - **PNG 图像**：PNG 附件会作为图像显示在聊天窗口中（缩小显示。点击显示原尺寸，再次点击或按 Esc 关闭）。
@@ -889,11 +895,12 @@ USER 的删除（“设置”→“用户／人设”。用与菜单相同的下
 
 同一家庭网络（Wi-Fi 或有线局域网）中的手机、平板和其他电脑，可以在浏览器中使用聊天（例如在浴室或厨房里说话时）。
 
-1. 在设置页面的“从局域网中的其他设备使用”中，开启“从本机所在局域网（家庭网络）中的手机和平板使用聊天”。在 Windows 上，为了让防火墙仅向局域网开放，会请求管理员批准。
+1. 在设置页面的“从局域网中的其他设备使用”中，开启“从本机所在局域网（家庭网络）中的手机和平板使用聊天”。在 Windows 上，为了让防火墙仅向局域网开放，会请求管理员批准。开启期间，每次启动都会检查规则，只有某个端口没有规则时（例如端口改变后）才会再次请求批准。 Windows 在某个端口上阻止 Node.js 时，也会再次请求。
 2. 退出 Yaori 后重新启动（此设置从下次启动起生效）。
 3. 在手机或平板的浏览器中打开设置页面同一栏中显示的地址（形如 `http://192.168.0.20:8010/`）。
 
 - 不要求密钥或密码。局域网中的任何人都能使用，因此请只在可信的网络中开启。
+- 其他设备无法连接时，在 Windows 上，设置页面的同一栏会显示原因。Windows 将此电脑的网络视为“公用”时，其他设备无法连接。如果是家里等可信的网络，请在 Windows 设置 → 网络和 Internet 中改为“专用”。如果是咖啡馆、车站、酒店等真正的公共网络，请不要改为专用，也不要通过局域网使用 Yaori（同一网络中的任何人都能使用你的聊天）。如果因为关闭了 Windows 的“允许访问吗？”而阻止了 Node.js，请重新启动 Yaori：它会请求管理员批准，并只从阻止中移除 Yaori 的端口。启动时拒绝了管理员批准，也会在那里显示。因 PowerShell 未运行等原因无法检查时，也会这样显示；重新打开设置页面会再次检查。
 - 从其他设备可以使用聊天画面以及在其上打开的设置、角色编辑和 AI Model Activity。从 SillyTavern 等迁移请在本机进行。
 - 在其他设备的浏览器中，[复制] 可能无法写入剪贴板。这时文字会被选中，请用设备的菜单复制。
 - 关闭后，从下次启动起只在本机使用。本机未连接任何局域网（没有家庭网络的地址）时，即使开启也只在本机使用（设置页面会这样显示）。
@@ -943,7 +950,7 @@ Português、Русский、Türkçe、Tiếng Việt、简体中文、繁體�
 - ［立即备份］：停止聊天、角色、Heaven's Door 和 D4C，把整个 Yaori 文件夹复制到 `<文件夹>\Yaori-backup-<日期-时间>`，完成后重新启动。设置页面的标签页会切换到备份界面，显示进度条、已复制的大小和经过的时间。记忆较大时会花些时间。完成后用［返回设置］返回。
 - 定期自动备份：选择每天、每周（星期几）、每月（日期。该月没有的日期为月末）以及时间。到了那个时间如果 Akane Chat 正在运行，就会同样进行备份，并在浏览器中打开备份界面。名称为 `Yaori-autobackup-<日期-时间>`。比“保留份数”（默认 7）更旧的定期自动备份会被删除。立即备份不会被删除。被删除的只有此安装的、已复制完成的定期自动备份。没有复制完成标记的（因强制结束等在中途停止的），以及无法读取属于哪个安装的，不计入份数，也不会删除（不需要时请手动删除）。与其他安装共用同一个保存位置时，想保留的旧备份，移到另外的保存位置会更稳妥。
 - 停止时：界面上会显示原因（保存位置的驱动器空间不足、找不到保存位置（外接驱动器已断开）、没有权限、有其他程序正在使用等）。空间不足时，不停止任何程序，只发出通知。复制到一半的文件夹会被删除。结果也会显示在设置页面的“备份”一行中。
-- 不复制的内容：`node_modules`（可以通过更新重新安装）等。本地服务器设置时下载的文件默认也不复制：绘图模型和 stable-diffusion.cpp 的程序、BGE-M3 的 Python 环境和模型缓存、产品内部的 Ollama 的模型和程序、llama.cpp 的程序、图像 Embedding（Qwen3-VL-Embedding）的模型、分段下载后合并的本地 LLM 文件、只用 1 块 GPU 时 llama-server 运行的发言模型（因为体积大，而且有些根据许可证不能再分发。设置和 API 密钥在平常的备份中也包含）。要包含它们时，请在设置页面勾选“同时备份本地 AI 模型”（阅读警告后点击［OK］）。从不包含它们的备份恢复时，请重新设置本地服务器。
+- 不复制的内容：`node_modules`（可以通过更新重新安装）等。本地服务器设置时下载的文件默认也不复制：绘图模型和 stable-diffusion.cpp 的程序、BGE-M3 的 Python 环境和模型缓存、产品内部的 Ollama 的模型和程序、llama.cpp 的程序、图像 Embedding（Qwen3-VL-Embedding）的模型、分段下载后合并的本地 LLM 文件、只用 1 块 GPU 时 llama-server 运行的发言模型（因为体积大，而且有些根据许可证不能再分发。设置和 API 密钥在平常的备份中也包含）。要包含它们时，请在设置页面勾选“同时备份本地 AI 模型”（阅读警告后点击［OK］）。从不包含它们的备份恢复时，请重新设置本地服务器。`start-all` 下载的 Node.js（`servers/local/node`）默认也不复制（勾选“同时备份本地 AI 模型”时会复制；从不包含它的备份恢复时，`start-all` 会询问是否重新下载）。
 - 定期自动备份时间的默认值为 04:00（长期记忆的夜间整理从 3:00 开始）。
 - 恢复时：把备份文件夹（`Yaori-backup-…`）复制到某处，用其中的 `start-all` 启动。要恢复到原来的位置时，先用 `stop-all` 停止 Yaori，再替换原来的文件夹。
 - **请不要把备份交给他人**（其中也包含 API 密钥和令牌）。此外，勾选了“同时备份本地 AI 模型”的备份中，还包含本地服务器（本地 LLM、本地 Embedding、本地绘图模型）的程序和模型。可能会违反它们的许可证，因此请不要再分发。
@@ -965,7 +972,7 @@ Português、Русский、Türkçe、Tiếng Việt、简体中文、繁體�
 | 启动或停止不顺利 | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat 的界面打不开 | `servers\akane-chat\data\log\console.txt`、端口 8010 是否被其他软件占用 |
 | 更新时显示“无法更新。” | 更新工具复制到剪贴板的日志路径（`launcher\data\log\update-latest.log`）。下面的句子会说明是什么都没有改变、已经恢复，还是更新已完成只是启动失败（[8. 更新](#8-更新)） |
-| 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语发出警告，并询问是否继续。比 22.18 旧则无法运行，因此会停止）。在 Linux 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node` |
+| 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语发出警告，并询问是否继续。比 22.18 旧则无法运行，因此会询问下面的下载）。在 Linux 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。也可以在控制台中运行 `start-all` 并回答 `y`，将 Node.js 下载到 Yaori 文件夹中。 |
 
 ---
 

@@ -201,7 +201,10 @@
     "noAddress": "Ce PC n'est sur aucun réseau local (il n'a pas d'adresse de réseau domestique), le chat n'est donc utilisé que sur ce PC.",
     "firewallOpened": "Le pare-feu Windows est ouvert au réseau local pour Yaori.",
     "firewallFailed": "Le pare-feu n'a pas pu être ouvert : {detail}",
-    "firewallOther": "Si ce PC a un pare-feu, autorisez les ports TCP {ports} depuis le réseau local."
+    "firewallOther": "Si ce PC a un pare-feu, autorisez les ports TCP {ports} depuis le réseau local.",
+    "publicNetwork": "Windows considère le réseau de ce PC ({names}) comme « Public » : les autres appareils ne peuvent pas s’y connecter. Sur un réseau de confiance, comme chez vous, passez ce réseau en « Privé » dans Paramètres Windows → Réseau et Internet. Sur un réseau vraiment public (café, gare, hôtel), ne le passez pas en Privé et n’utilisez pas Yaori depuis le LAN : n’importe qui sur ce réseau pourrait utiliser votre chat.",
+    "blocked": "Le pare-feu Windows bloque Node.js sur ce PC (TCP {ports} : règles que Windows crée quand sa question « Autoriser l’accès ? » est fermée). Redémarrez Yaori : il demande l’accord d’un administrateur et retire seulement ces ports de ces règles.",
+    "unchecked": "Impossible de vérifier le réseau et le pare-feu de Windows (PowerShell ne s’est pas lancé ou a mis trop de temps). Si d’autres appareils ne peuvent pas se connecter, rouvrez cet écran pour vérifier à nouveau, ou regardez dans Paramètres Windows → Réseau et Internet si ce réseau est « Privé »."
   },
   "recentErrors": {
     "title": "Erreurs récentes",

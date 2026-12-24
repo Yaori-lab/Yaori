@@ -208,6 +208,16 @@
       "before": "the situation judged before"
     }
   },
+  "interestTopics": {
+    "open": "See topics",
+    "title": "Topics of {name}'s interests",
+    "hint": "The topic names the Character gave its interests, grouping them itself (only to look at). The topics with interests now come first, the others the one named last first. Within a topic, the interests now come first.",
+    "counts": "{now} in the interests now / {items} put under it",
+    "notNow": "not in the interests now",
+    "unread": "{count} more cannot be read now (topics of a conversation, or memories that are no longer there).",
+    "unnamed": "No topic name",
+    "none": "No topics yet (they appear here when the Character names the topics of its interests)."
+  },
   "records": {
     "title": {
       "long": "Long-term Memory — {name}",

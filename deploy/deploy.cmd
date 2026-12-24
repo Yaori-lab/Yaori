@@ -9,6 +9,13 @@ if not "%~2"=="" (
     exit /b 2
 )
 cd /d "%~dp0"
-if not defined NODE_EXE set "NODE_EXE=node.exe"
+set "YAORI_ROOT=%~dp0.."
+rem A fresh release has no Node.js inside it: the lookup of the folder being updated comes before the release's own.
+if not defined NODE_EXE if exist "%~1\launcher\node.cmd" call "%~1\launcher\node.cmd"
+call "%YAORI_ROOT%\launcher\node.cmd"
+if errorlevel 1 (
+    call "%YAORI_ROOT%\launcher\node.cmd" missing
+    exit /b 1
+)
 "%NODE_EXE%" "%~dp0deploy.js" "%~1"
 exit /b %errorlevel%

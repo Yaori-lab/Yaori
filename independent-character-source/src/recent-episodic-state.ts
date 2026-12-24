@@ -24,6 +24,8 @@ export type RecentEpisodeBatch = {
     episodes: RecentEpisodeSummary[];
     extractionModel: string | null;
     createdAt: string;
+    /** T132: the persona whose separate memory these episodes are (absent: the card's own; persona.ts memoryOf resolves it when read). */
+    personaId?: string;
 };
 
 /**
@@ -64,15 +66,26 @@ function episodeHit(batch: RecentEpisodeBatch, index: number): EpisodeHit {
         importance: episode.importance, confidence: null, hasUnresolvedConflict: false,
     };
 }
+const strings = (list: unknown): boolean => Array.isArray(list) && list.every((item) => typeof item === "string");
+/** The chat a kept batch is of, as save writes it. */
+function validBatchChat(b: RecentEpisodeBatch, characterId: CharacterId): boolean {
+    return typeof b.key === "string" && b.key.length > 0 && b.characterId === characterId
+        && typeof b.chatId === "string" && typeof b.chatTitle === "string" && (b.chatKind === "individual" || b.chatKind === "group");
+}
+/** The episodes of a kept batch, and the messages they are of. */
+function validBatchEpisodes(b: RecentEpisodeBatch): boolean {
+    return strings(b.sourceMessageIds) && Array.isArray(b.episodes) && b.episodes.every((episode) => Boolean(episode)
+        && typeof episode.summary === "string" && strings(episode.sourceMessageIds) && Number.isFinite(episode.importance));
+}
+/** When a kept batch happened and was made, by which model, and (T132) the persona whose separate memory it is (absent: the card's). */
+function validBatchMaking(b: RecentEpisodeBatch): boolean {
+    return Number.isFinite(Date.parse(b.occurredAtStart)) && Number.isFinite(Date.parse(b.occurredAtEnd))
+        && (b.extractionModel === null || typeof b.extractionModel === "string") && Number.isFinite(Date.parse(b.createdAt))
+        && (b.personaId === undefined || (typeof b.personaId === "string" && b.personaId.length > 0));
+}
 function validBatch(value: unknown, characterId: CharacterId): value is RecentEpisodeBatch {
     const b = value as RecentEpisodeBatch | undefined;
-    const strings = (list: unknown) => Array.isArray(list) && list.every((item) => typeof item === "string");
-    return Boolean(b) && typeof b!.key === "string" && b!.key.length > 0 && b!.characterId === characterId
-        && typeof b!.chatId === "string" && typeof b!.chatTitle === "string" && (b!.chatKind === "individual" || b!.chatKind === "group")
-        && Number.isFinite(Date.parse(b!.occurredAtStart)) && Number.isFinite(Date.parse(b!.occurredAtEnd))
-        && strings(b!.sourceMessageIds) && Array.isArray(b!.episodes) && b!.episodes.every((episode) => Boolean(episode)
-            && typeof episode.summary === "string" && strings(episode.sourceMessageIds) && Number.isFinite(episode.importance))
-        && (b!.extractionModel === null || typeof b!.extractionModel === "string") && Number.isFinite(Date.parse(b!.createdAt));
+    return Boolean(b) && validBatchChat(b!, characterId) && validBatchEpisodes(b!) && validBatchMaking(b!);
 }
 
 /**

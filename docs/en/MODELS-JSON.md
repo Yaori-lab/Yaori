@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.37.5
+Applies to: Yaori (working title), formerly AkaneChat v0.9.55.5
 
 ## 0. Before you start: use the screens
 
@@ -26,7 +26,7 @@ This document describes what can be set in `config\models.json`, which values Ya
 - The file is checked strictly. An unknown field or a value out of range keeps that Character from starting (the error is in `console.txt` and in "Recent errors").
 - The update tool (deploy) merges the release's `models.json` while keeping your installed values and the models you added.
   - The `models` list: for a model the release also ships, your values and the keys you added to that model (for example `temperature`) are kept as they are, and only keys new in the release are added; nothing is removed or replaced. Models you added are kept. Models new in the release are added (new AI models appear often, so each release ships a `models.json` with the new models).
-  - Everything except the `models` list (`disabledProviders`, the embeddings and so on): keys the release no longer has are removed, new keys are added. There is no repair after the merge and no rewriting of changed shipped values. If providers, fields or models the release no longer supports remain, the Character reports an error at startup; fix `models.json` then.
+  - Everything except the `models` list (`disabledProviders`, the embeddings and so on): keys the release no longer has are removed, new keys are added. There is no repair after the merge and no rewriting of changed shipped values. If providers, fields or models the release no longer supports remain, the update stops before the programs are replaced and shows the reason (nothing is changed); fix `models.json`, then update again.
 
 ### 1.1 Editing on a screen
 
@@ -137,6 +137,7 @@ Only these 25 fields are accepted. Any other field (including `thinkingLevel`) i
 | `searchUrl` | local only, no | the SearXNG URL for Web search (→ 7.15) | none (with the API key "Brave Search" it searches with that, else no search) |
 | `imageModel` | no | an `id` of `imageModels` (the image model of this AI model's set; the shipped OpenAI, Google and xAI AI models name their maker's first, next to `auxModel`) | the first of `imageModels` with the same `provider` (local: the first local image server; none: it does not draw) |
 | `pricing` | no | the price shown in the pull-downs ("pricing" below). Without it no price is shown |
+| `capabilities` | no | what the model takes (thinking levels, thinking on or off, `temperature`, `verbosity`); written, it is used in place of the product's own table (→ 7.19) | none (the product's own table) |
 | `imageFallback` | no | an array of `id`s of `imageModels` (the image models tried from the top when the image model cannot draw; each `id` once; an empty array is no fallback; a cloud one without its API key, a local one without its URL, is passed over; a local image server removed leaves the array) | the default order: every local image server (in the order of `imageModels`), then the first (newest) of `imageModels` of OpenAI, Google, xAI and Meta |
 | `custom` | no | `true` (nothing else). A custom AI model saved under another name in Details; its `label` is not another AI model's; it can be deleted | none |
 
@@ -507,6 +508,14 @@ There is no field `thinkingLevel` (it is an error). Use `reasoning.effort`.
 - It reads images (`vision: true`). Web search only when the Character has a Brave Search API key, with the same tool (`web_search`) as a local LLM.
 - One is shipped: `kimi-k3.1-pro` (its own Aux model), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 What a model's entry states it takes (`capabilities`)
+
+- For a new model the product's tables (7.1 to 7.18) do not name, its entry can state in `capabilities` what it takes. For a model that states them, Details offers these values in place of the product's table, and the startup check and the requests are held to them (a value outside them is an error).
+- Written as `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. All four are written. `effortsWhenDisabled` and `effortsWhenEnabled` (some of `efforts`) are optional: the levels with thinking off or on.
+- Only what the provider's request sends can be stated: `reasoningEnabled` for `anthropic` and `sakana`, `temperature: true` for `meta`; `verbosity` is empty (`[]`) for every provider. `efforts` can be stated for every provider. `local` and `router` take none (an error).
+- `capabilities` of another shape (an unknown field or level, a value written twice, a setting that cannot be stated) is a startup error.
+- An update gives a model the product ships the product's `capabilities` (taken away when the product's entry has none, as `pricing`). A model you added keeps its own.
+
 ## 8. `verbosity`
 
 ```json
@@ -758,6 +767,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

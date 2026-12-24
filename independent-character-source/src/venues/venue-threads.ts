@@ -96,23 +96,34 @@ export class VenueThreadBook {
         const generation = this.closings;
         for (const chatId of await listStoredChatIds()) {
             if (this.closings !== generation) break; // v0.8.15.125 (ML124-01): closed while loading — nothing more is read
-            if (!this.isVenueChat(chatId) || this.isTimelineChat(chatId)) continue; // v0.8.15.99: the timeline is not a thread
-            const last = await latestStoredMessage(chatId);
-            if (!last) continue;
-            const atMs = Date.parse(last.timestamp);
-            if (!Number.isFinite(atMs)) continue;
-            if (!newest || atMs > newest.atMs) newest = { id: last.id, chatId, atMs };
-            const thread: Thread = { chatId, rootId: chatId.slice(this.prefix.length), title: this.titleFromRecord(chatId), newestAtMs: atMs, speakers: new Map() };
-            if (this.isCurrent(thread)) {
-                for (const speaker of await storedSpeakers(chatId)) if (speaker.speakerId !== this.options.characterId) thread.speakers.set(speaker.speakerId, speaker.speakerName ?? speaker.speakerId);
-                // v0.8.15.125 (ML124-01 of the memory review of v0.8.15.124): closed ([Disconnect]) during the reads above —
-                // the thread does not come back into the shared CHATS after closeAll() emptied it.
-                if (this.closings !== generation) break;
-                this.threads.set(chatId, thread);
-                CHATS[chatId] = this.definition(thread);
-            }
+            const stored = await this.storedThread(chatId);
+            if (!stored) continue;
+            const { thread, lastId } = stored;
+            if (!newest || thread.newestAtMs > newest.atMs) newest = { id: lastId, chatId, atMs: thread.newestAtMs };
+            if (!this.isCurrent(thread)) continue;
+            await this.addStoredSpeakers(thread);
+            // v0.8.15.125 (ML124-01 of the memory review of v0.8.15.124): closed ([Disconnect]) during the reads above —
+            // the thread does not come back into the shared CHATS after closeAll() emptied it.
+            if (this.closings !== generation) break;
+            this.threads.set(chatId, thread);
+            CHATS[chatId] = this.definition(thread);
         }
         return { threads: this.threads.size, current: this.projection().length, newest };
+    }
+
+    /** 0.9.45.1 (T54, from load): a venue thread in the record, by its last message (null: not a thread, or no message with a time). */
+    private async storedThread(chatId: ChatId): Promise<{ thread: Thread; lastId: string } | null> {
+        if (!this.isVenueChat(chatId) || this.isTimelineChat(chatId)) return null; // v0.8.15.99: the timeline is not a thread
+        const last = await latestStoredMessage(chatId);
+        if (!last) return null;
+        const atMs = Date.parse(last.timestamp);
+        if (!Number.isFinite(atMs)) return null;
+        return { lastId: last.id, thread: { chatId, rootId: chatId.slice(this.prefix.length), title: this.titleFromRecord(chatId), newestAtMs: atMs, speakers: new Map() } };
+    }
+
+    /** 0.9.45.1 (T54, from load): the people who spoke in a current thread, from its record (not the Character itself). */
+    private async addStoredSpeakers(thread: Thread): Promise<void> {
+        for (const speaker of await storedSpeakers(thread.chatId)) if (speaker.speakerId !== this.options.characterId) thread.speakers.set(speaker.speakerId, speaker.speakerName ?? speaker.speakerId);
     }
 
     private titleFromRecord(chatId: ChatId): string {

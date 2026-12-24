@@ -9,7 +9,8 @@ import { characterIdOf, nonEmptyString, nonNegativeNumber, nullableNonNegativeIn
 export const REPLY_TIMINGS_SHOWN = 30;
 
 export type ReplyTimingStep = { name: string; startMs: number; durationMs: number; failed?: true };
-export type ReplyTimingCall = { purpose: string; modelId: string; startMs: number; durationMs: number; status: string; inputTokens: number | null; outputTokens: number | null };
+/** T73: `reusedInputTokens`, of the input, the tokens the server did not read again (llama-server's prompt cache); null: not told. */
+export type ReplyTimingCall = { purpose: string; modelId: string; startMs: number; durationMs: number; status: string; inputTokens: number | null; outputTokens: number | null; reusedInputTokens: number | null };
 export type ReplyTiming = {
     timingId: string; characterId: string; chatId: string; spokeIn: string | null; messageId: string | null;
     startedAt: string; finishedAt: string; totalMs: number; steps: ReplyTimingStep[]; calls: ReplyTimingCall[];
@@ -29,9 +30,16 @@ function stepOf(item: Record<string, unknown>): ReplyTimingStep {
         ...(item.failed === true ? { failed: true as const } : {}) };
 }
 function callOf(item: Record<string, unknown>): ReplyTimingCall {
+    const call = callFieldsOf(item);
+    // audit A553-01: the reused part of the input is never more than the input (nor told without it)
+    if (call.reusedInputTokens !== null && (call.inputTokens === null || call.reusedInputTokens > call.inputTokens)) throw new Error("calls[].reusedInputTokens must not be more than calls[].inputTokens");
+    return call;
+}
+function callFieldsOf(item: Record<string, unknown>): ReplyTimingCall {
     return { purpose: nonEmptyString(item.purpose, "calls[].purpose"), modelId: nonEmptyString(item.modelId, "calls[].modelId"), startMs: nonNegativeNumber(item.startMs, "calls[].startMs"),
         durationMs: nonNegativeNumber(item.durationMs, "calls[].durationMs"), status: nonEmptyString(item.status, "calls[].status"),
-        inputTokens: nullableNonNegativeInteger(item.inputTokens, "calls[].inputTokens"), outputTokens: nullableNonNegativeInteger(item.outputTokens, "calls[].outputTokens") };
+        inputTokens: nullableNonNegativeInteger(item.inputTokens, "calls[].inputTokens"), outputTokens: nullableNonNegativeInteger(item.outputTokens, "calls[].outputTokens"),
+        reusedInputTokens: nullableNonNegativeInteger(item.reusedInputTokens, "calls[].reusedInputTokens") };
 }
 
 /** The timing a Character sent, checked field by field with the checks of /api/telemetry (a request that is not one is refused with 400). */

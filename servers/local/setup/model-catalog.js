@@ -664,6 +664,15 @@ function civitaiPublished(base, spec, { model, version, file }) {
 }
 
 /**
+ * T54 (split from civitaiSignedUrl in T269): the message when CivitAI asks for a key, or did not accept the one given
+ * (401/403, or sent on to its login page), otherwise null.
+ */
+function civitaiKeyRefusal(status, next, civitaiKey) {
+    if (status !== 401 && status !== 403 && !(next && /\/login\b/u.test(next.pathname))) return null;
+    return civitaiKey ? 'CivitAI did not accept the CivitAI API key (HTTP ' + status + '); check it, or ' + CIVITAI_KEY_NEEDED.charAt(0).toLowerCase() + CIVITAI_KEY_NEEDED.slice(1) : CIVITAI_KEY_NEEDED;
+}
+
+/**
  * v0.8.19.116: the address CivitAI sends a download on to (signed; it needs no key), asked with the key in the
  * Authorization header only. A login page or 401/403 means the key is needed (or not accepted).
  */
@@ -672,7 +681,8 @@ async function civitaiSignedUrl(url, { fetchImpl, civitaiKey = '' }) {
     try { await response.body?.cancel(); } catch { /* nothing to read */ }
     const location = response.headers.get('location');
     const next = location ? new URL(location, url) : null;
-    if (response.status === 401 || response.status === 403 || (next && /\/login\b/u.test(next.pathname))) throw new Error(civitaiKey ? 'CivitAI did not accept the CivitAI API key (HTTP ' + response.status + '); check it, or ' + CIVITAI_KEY_NEEDED.charAt(0).toLowerCase() + CIVITAI_KEY_NEEDED.slice(1) : CIVITAI_KEY_NEEDED);
+    const refused = civitaiKeyRefusal(response.status, next, civitaiKey);
+    if (refused) throw new Error(refused);
     if (response.status >= 300 && response.status < 400 && next) return next.href;
     throw new Error(url + ' answered HTTP ' + response.status + ' instead of sending the download on' + (civitaiKey ? '' : '. ' + CIVITAI_KEY_NEEDED));
 }

@@ -8,27 +8,15 @@
  * The perception (the topic in front and the situation it was named in) is the handle later work keeps things by (T131: the
  * weight of a reply chosen with a perception).
  */
-import { situationKey } from "./partner-standings.ts";
+import { topicKey } from "./interest-topic-names.ts";
 import { DATA_BLOCK_TAG, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import type { SituationKind } from "./gestalt-db.ts";
 
-/** A topic name is a label of a few words (as a view's name): longer is cut. */
-export const TOPIC_NAME_CHARS = 60;
+// 0.9.45: a topic name and its key are in interest-topic-names.ts (the same file in Heaven's Door, which shows them)
+export { TOPIC_NAME_CHARS, topicKey, topicName } from "./interest-topic-names.ts";
 
 /** The Character's perception of a chat: the topic in front of its mind and the situation it named it in, and when. */
 export type Perception = { topic: string; situation: SituationKind | null; seenAt: string };
-
-/** How two topic names are compared (the same words, ignoring case, width and spacing). */
-export function topicKey(topic: string | null | undefined): string {
-    return situationKey(topic ?? "");
-}
-
-/** A topic name as the Character gave it: trimmed, on one line, a few words; null when there is none. */
-export function topicName(value: unknown): string | null {
-    if (typeof value !== "string") return null;
-    const name = value.replace(/\s+/gu, " ").trim();
-    return name ? Array.from(name).slice(0, TOPIC_NAME_CHARS).join("") : null;
-}
 
 /** The perceptions now, by Character and chat (in memory: what is in front, not a record). */
 const perceptions = new Map<string, Perception>();

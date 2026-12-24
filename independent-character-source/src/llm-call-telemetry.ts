@@ -303,10 +303,15 @@ export function beginLlmCallTelemetry(
     }
 }
 
+/** A count of tokens a provider reported, as a whole number from 0 (null: none reported). model.ts reports the counts with it too. */
+export function tokenCountOrNull(value: number | null | undefined): number | null {
+    return Number.isFinite(value) ? Math.max(0, Math.trunc(value!)) : null;
+}
+
 export function finishLlmCallTelemetry(
     callId: string | null,
     status: Exclude<LlmCallStatus, "active">,
-    usage: { inputTokens: number | null; outputTokens: number | null },
+    usage: { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null },
 ): void {
     if (!callId) return;
     try {
@@ -318,10 +323,12 @@ export function finishLlmCallTelemetry(
             completedAt: Date.now(),
             duration: started === undefined ? 0 : Math.max(0, performance.now() - started),
             status,
-            inputTokens: Number.isFinite(usage.inputTokens) ? Math.max(0, Math.trunc(usage.inputTokens!)) : null,
-            outputTokens: Number.isFinite(usage.outputTokens) ? Math.max(0, Math.trunc(usage.outputTokens!)) : null,
+            inputTokens: tokenCountOrNull(usage.inputTokens),
+            outputTokens: tokenCountOrNull(usage.outputTokens),
         };
-        noteCallFinished(callId, { durationMs: event.duration, status, inputTokens: event.inputTokens, outputTokens: event.outputTokens });
+        // T73: of the input, what the server did not read again, for the wake's timing only (reply-timing.ts)
+        const reusedInputTokens = tokenCountOrNull(usage.reusedInputTokens);
+        noteCallFinished(callId, { durationMs: event.duration, status, inputTokens: event.inputTokens, outputTokens: event.outputTokens, reusedInputTokens });
         publish(event);
     } catch {
         // Best-effort only.

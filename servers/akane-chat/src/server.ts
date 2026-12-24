@@ -43,6 +43,8 @@ import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.1
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
 import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { ModelCatalogError, createModelCatalogCheck, waitingHere } from "./model-catalog.ts"; // T191; A541-01: waitingHere
+import { scheduleChangeAllowed, scheduleOperation } from "./schedule-request.ts"; // T191 (R24/T54: scheduleRequest by its parts)
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
 import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages the user adds
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
@@ -53,7 +55,7 @@ import { noAnswerReason, serviceSaid, sparseServerLoading } from "./service-said
 import { apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
 import { characterDir, firstDefaultModel, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
 import { cardBudget } from "./card-budget.ts";
-import { addCustomModels, changeCustomModels, createCustomModel, deleteCustomModel, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
+import { addCustomModels, changeCustomModels, createCustomModel, deleteCustomModel, handCustomModels, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
 import { customModelUsers, ROUTER_EMBEDDING_PROVIDER, ROUTER_IMAGE_PROVIDER } from "./custom-models.ts"; // v0.8.19.219; v0.8.22.45: the router's Embedding models
 import { isRouterModelId, type KeptModel, type ModelUse, ofRouter, ROUTER_PROVIDER, type RouterAt, routerChange, type RouterChange, routerEnvOf, routerEmbeddingChange, routerEmbeddingsOf, routerEmbeddingsUnchanged, routerEntriesUnchanged, routerImageChange, routerImagesOf, routerImagesUnchanged, type RouterImageInfo, routerModelsOf, routerUrlOf, type RouterEmbeddingInfo, type RouterModelInfo } from "./router-models.ts"; // v0.8.19.219; v0.8.19.222 routerEntriesUnchanged
 import { freeRouterSlot, isRouterSlot, routerKeyOfModel, routerNumber, routerSlotOfEnv } from "./router-slots.ts"; // v0.8.22.61: several routers
@@ -74,7 +76,7 @@ import { forkConsents } from "./fork-consents.ts";
 import { folderSummary, followUpChatTitle } from "./chat-folders.ts";
 import { removeLeftoverTempFiles } from "./durable-file.ts";
 import { browserHostName, isOwnOrigin, lanSources, listenHost, refuseForeignHost, servedLanHosts } from "./loopback-host.ts";
-import { lanAddressesOfThisPc, openLanFirewall, startLanAccess } from "./lan-access.ts"; // T192
+import { lanAddressesOfThisPc, lanNetworkCheck, openLanFirewall, openMissingLanRules, startLanAccess } from "./lan-access.ts"; // T192
 import { createScreenPresence, screenSeenLately } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
 import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps, type CreationResult } from "./concierge.ts";
@@ -96,7 +98,7 @@ const PORT = getChatPort();
 const CHAT_URL = `http://${CHAT_HOST}:${PORT}/`;
 // T192: [Use from other devices on the LAN] as it was when Akane Chat started (lan-access.ts); before the headers that name the LAN addresses
 const LAN_AT_START = getLanAccess();
-startLanAccess(LAN_AT_START, () => lanAddressesOfThisPc(installRootFrom()), consoleVisible);
+const LAN_SERVED_AT_START = startLanAccess(LAN_AT_START, () => lanAddressesOfThisPc(installRootFrom()), consoleVisible);
 const VERSION = AKANE_CHAT_VERSION;
 /**
  * T189 (audit 0.8.23.52 MA-03, MA-04): Akane Chat's calls in AI Model Activity for one operation (a save of a key or of the router,
@@ -972,18 +974,35 @@ async function answerBackup(req: IncomingMessage, res: ServerResponse, answer: (
  * T192: [Use from other devices on the LAN] (lan-access.ts): GET { enabled (as saved), enabledAtStart, served (the LAN addresses
  * served since this start: none when off or when this PC has none), port }; PUT { enabled }: saved, used from the next start; turned on, on Windows the firewall is
  * opened to the local subnet for Akane Chat's, Heaven's Door's and AI Model Activity's ports ({ firewall: { opened, failures, ports } }).
+ * T263: GET also tells what stops the other devices on this PC's side while the LAN is served (publicNetworks, blocked:
+ * lan-access.ts lanNetworkCheck; unchecked when a look failed), and the firewall's failures of this start (firewall) until it is opened.
  */
-function lanAccessState(): Record<string, unknown> { return { enabled: getLanAccess(), enabledAtStart: LAN_AT_START, served: servedLanHosts(), port: PORT }; }
+/** `blockedPorts`: the ports whose block rules are looked at (none: the firewall's steps just looked at them, R16). */
+async function lanAccessState(blockedPorts: readonly number[] = lanPorts()): Promise<Record<string, unknown>> {
+    return { enabled: getLanAccess(), enabledAtStart: LAN_AT_START, served: servedLanHosts(), port: PORT, ...(await lanNetworkCheck(INSTALL_ROOT, servedLanHosts(), blockedPorts)) };
+}
 const LAN_SCREENS: ReadonlyArray<[ServerName, string]> = [["heavens-door", "heavensDoor"], ["llm-activity", "llmActivity"]];
+/** The ports the LAN is given: Akane Chat's, and Heaven's Door's and AI Model Activity's where they are installed. */
+function lanPorts(): number[] {
+    return [PORT, ...LAN_SCREENS.filter(([dir]) => fileExists(path.join(serverDir(INSTALL_ROOT, dir), "start.cmd"))).map(([dir, key]) => siblingPort(dir, key))];
+}
 async function savedLanAccess(req: IncomingMessage): Promise<Record<string, unknown>> {
     const body = await readJsonBody(req) as { enabled?: unknown };
     const enabled = setLanAccess(body.enabled);
     console.log(`[LAN] Use from other devices on the LAN is ${enabled ? "on" : "off"} from the next start.`);
     if (!enabled) return lanAccessState();
-    const ports = [PORT, ...LAN_SCREENS.filter(([dir]) => fileExists(path.join(serverDir(INSTALL_ROOT, dir), "start.cmd"))).map(([dir, key]) => siblingPort(dir, key))];
-    const firewall = await openLanFirewall(INSTALL_ROOT, ports);
+    const firewall = await openLanFirewall(INSTALL_ROOT, lanPorts());
     for (const failure of firewall.failures) console.error(`[ERROR] [LAN] ${failure}`);
-    return { ...lanAccessState(), firewall };
+    return { ...(await lanAccessState([])), firewall }; // T263: the steps just looked at the block rules (R16)
+}
+/** T256: at a start that serves the LAN, the firewall rules of ports that have none are opened (lan-access.ts openMissingLanRules). */
+async function lanRulesAtStart(): Promise<void> {
+    try {
+        const firewall = await openMissingLanRules(INSTALL_ROOT, lanPorts());
+        if (!firewall) return; // not Windows, or every rule there and nothing blocking
+        console.log(`[LAN] The Windows firewall needed steps for TCP ${firewall.ports.join(", ")} (a rule missing, or blocked by Windows' rules for this Node): ${firewall.opened ? "opened to the local subnet" : "not opened"}.`);
+        for (const failure of firewall.failures) console.error(`[ERROR] [LAN] ${failure}`);
+    } catch (error) { console.error(`[ERROR] [LAN] The Windows firewall rules could not be checked: ${error instanceof Error ? error.message : String(error)}`); }
 }
 /** v0.8.19.112: answers GET, PUT /api/admin/backup, POST /api/admin/backup/folder, POST /api/admin/backup/run. */
 async function requestsForBackup(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
@@ -994,7 +1013,7 @@ async function requestsForBackup(req: IncomingMessage, res: ServerResponse, path
 
 /** T192: the answer of requestsForLanAccess (GET: the state; PUT: { enabled }, saved). */
 async function answerLanAccess(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    if (req.method === "GET") { json(res, 200, lanAccessState()); return; }
+    if (req.method === "GET") { json(res, 200, await lanAccessState()); return; }
     if (!mutationAllowed(req, res)) return;
     try { json(res, 200, await savedLanAccess(req)); }
     catch (error) { json(res, 400, { error: error instanceof Error ? error.message : String(error) }); }
@@ -1011,6 +1030,28 @@ async function requestsForLanAccess(req: IncomingMessage, res: ServerResponse, p
  * that folder from this one; without: the latest release downloaded into this one). `back`: the page to go back to.
  */
 const updateCheck = createUpdateCheck({ current: VERSION });
+/** T191: the model catalog Yaori Lab publishes (model-catalog.ts), checked with the update; [Add] of the update window. */
+const modelCatalog = createModelCatalogCheck({ sourceDir: sourceDirIfThere, characters: customModelCharacters });
+async function addedCatalogModel(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const body = await readJsonBody(req) as { id?: unknown; digest?: unknown };
+    const entry = modelCatalog.entryToAdd(body.id, body.digest);
+    const added = addCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), entries: [entry], refuse: modelCatalog.refuseIfThere(entry) });
+    console.log(`[Model] ${String(entry.label)} (${String(entry.id)}) added from the model catalog.`);
+    modelCatalog.handed(entry, added);
+    return { ...added, catalog: modelCatalog.state() };
+}
+/**
+ * A51-01: [Hand again]: the added AI model handed to the Characters that have not got it yet, found by their instanceId (A541-01: not
+ * by the name); `gone`: those no longer here (named, nothing handed). One that has it already by now is left as it is (`had`).
+ */
+async function handedCatalogModel(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const body = await readJsonBody(req) as { id?: unknown };
+    const waiting = modelCatalog.unhandedOf(body.id);
+    const { found, gone } = waitingHere(waiting, customModelCharacters());
+    const handed = handCustomModels({ sourceDir: sourceDirIfThere()!, characters: found, ids: [waiting.id] });
+    modelCatalog.handed({ id: waiting.id, label: waiting.label }, handed);
+    return { ...handed, gone, catalog: modelCatalog.state() };
+}
 async function pickedUpdateFolder(req: IncomingMessage): Promise<Record<string, unknown>> {
     const body = await readJsonBody(req) as { title?: unknown };
     const chosen = await pickFolder({ title: typeof body.title === "string" ? body.title : "Yaori", initial: path.dirname(INSTALL_ROOT), newFolder: false });
@@ -1030,13 +1071,17 @@ const UPDATE_ANSWERS: ReadonlyArray<{ method: string; path: string; answer: (req
     { method: "GET", path: "/api/admin/update/candidates", answer: async () => ({ candidates: updateCandidates(INSTALL_ROOT) }) },
     { method: "POST", path: "/api/admin/update/folder", answer: pickedUpdateFolder },
     { method: "POST", path: "/api/admin/update/run", answer: startedUpdate },
+    { method: "GET", path: "/api/admin/model-catalog", answer: async () => modelCatalog.state() }, // T191
+    { method: "POST", path: "/api/admin/model-catalog/check", answer: async () => modelCatalog.check() },
+    { method: "POST", path: "/api/admin/model-catalog/add", answer: addedCatalogModel },
+    { method: "POST", path: "/api/admin/model-catalog/hand", answer: handedCatalogModel }, // A51-01
 ];
 async function answerUpdate(req: IncomingMessage, res: ServerResponse, answer: (req: IncomingMessage) => Promise<Record<string, unknown>>): Promise<void> {
     if (req.method !== "GET" && !mutationAllowed(req, res)) return;
     try { json(res, 200, await answer(req)); }
-    catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code } : {}) }); }
+    catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError || error instanceof ModelCatalogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code } : {}) }); }
 }
-/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run. */
+/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run (T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
 async function requestsForUpdate(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     const answer = UPDATE_ANSWERS.find((route) => route.method === req.method && route.path === pathname)?.answer;
     if (answer) { await answerUpdate(req, res, answer); return true; }
@@ -1406,7 +1451,7 @@ async function pickLocalFileRoute(req: IncomingMessage, res: ServerResponse): Pr
 /** v0.8.19.161: the Characters a custom AI model is handed to (their folders; the AI model a running one reports, Akane Chat reads no card). */
 function customModelCharacters(): CustomModelCharacter[] {
     return independentCharacterInterface.publicSummary().instances
-        .map((item) => ({ name: item.characterName || item.instanceId, dir: characterDir(INSTALL_ROOT, item.instanceId), model: independentCharacterInterface.participantDisplay(item.instanceId).model?.id }))
+        .map((item) => ({ name: item.characterName || item.instanceId, dir: characterDir(INSTALL_ROOT, item.instanceId), model: independentCharacterInterface.participantDisplay(item.instanceId).model?.id, instanceId: item.instanceId }))
         .filter((item) => item.dir && fileExists(item.dir));
 }
 /**
@@ -2726,6 +2771,34 @@ async function postAdminDefaultModelEmbeddingCheck(req: IncomingMessage, res: Se
     return false;
 }
 
+/** A Character's line of the answer to "Set for all Characters", and how a failure is told (logged, with its reason). */
+type ModelResultBase = { instanceId: string; name: string };
+type ModelResult = ModelResultBase & { result: string; error?: string };
+/**
+ * 0.9 (T54, R24: the map callback of postAdminDefaultModelApplyAll, 19, by its two ways): a Character not connected gets the model as a
+ * request it applies itself on its next start (in its folder).
+ */
+function pendingModelResult(base: ModelResultBase, model: string, failed: (base: ModelResultBase, error: string) => ModelResult): ModelResult {
+    const dir = characterDir(INSTALL_ROOT, base.instanceId);
+    if (!dir || !fileExists(dir)) return failed(base, "The Character's folder was not found.");
+    try { writePendingModel(dir, model); return { ...base, result: "pending" }; }
+    catch (error) { return failed(base, error instanceof Error ? error.message : String(error)); }
+}
+/** 0.9 (T54): a running Character changes its own model now, through its own settings path (as the editor does). */
+async function savedModelResult(base: ModelResultBase, model: string, failed: (base: ModelResultBase, error: string) => ModelResult): Promise<ModelResult> {
+    try {
+        const current = await independentCharacterInterface.manageCharacter(base.instanceId, { method: "GET", subpath: "character" });
+        const loaded = JSON.parse(current.body.toString("utf8") || "{}") as { character?: Record<string, unknown>; error?: { message?: string } };
+        if (current.status >= 400 || !loaded.character) return failed(base, String(loaded.error?.message ?? `HTTP ${current.status}`));
+        if (loaded.character.model === model) return { ...base, result: "unchanged" };
+        const { lineage: _lineage, ...character } = loaded.character;
+        const saved = await independentCharacterInterface.manageCharacter(base.instanceId, { method: "PUT", subpath: "character", body: Buffer.from(JSON.stringify({ ...character, model })), contentType: "application/json" });
+        if (saved.status >= 400) { const payload = JSON.parse(saved.body.toString("utf8") || "{}") as { error?: { message?: string } }; return failed(base, String(payload.error?.message ?? `HTTP ${saved.status}`)); }
+        return { ...base, result: "now" };
+    } catch (error) {
+        return failed(base, error instanceof Error ? error.message : String(error));
+    }
+}
 /** v0.8.19.83: answers POST /api/admin/default-model/apply-all. */
 async function postAdminDefaultModelApplyAll(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // v0.8.13.27: "Set for all Characters": a running Character changes its own model now (its own settings path, as the
@@ -2777,24 +2850,7 @@ async function postAdminDefaultModelApplyAll(req: IncomingMessage, res: ServerRe
         };
         const modelResults = await Promise.all(independentCharacterInterface.publicSummary().instances.map(async (item) => {
             const base = { instanceId: item.instanceId, name: item.characterName || item.instanceId };
-            if (!item.connected) {
-                const dir = characterDir(INSTALL_ROOT, item.instanceId);
-                if (!dir || !fileExists(dir)) return failed(base, "The Character's folder was not found.");
-                try { writePendingModel(dir, model); return { ...base, result: "pending" }; }
-                catch (error) { return failed(base, error instanceof Error ? error.message : String(error)); }
-            }
-            try {
-                const current = await independentCharacterInterface.manageCharacter(item.instanceId, { method: "GET", subpath: "character" });
-                const loaded = JSON.parse(current.body.toString("utf8") || "{}") as { character?: Record<string, unknown>; error?: { message?: string } };
-                if (current.status >= 400 || !loaded.character) return failed(base, String(loaded.error?.message ?? `HTTP ${current.status}`));
-                if (loaded.character.model === model) return { ...base, result: "unchanged" };
-                const { lineage: _lineage, ...character } = loaded.character;
-                const saved = await independentCharacterInterface.manageCharacter(item.instanceId, { method: "PUT", subpath: "character", body: Buffer.from(JSON.stringify({ ...character, model })), contentType: "application/json" });
-                if (saved.status >= 400) { const payload = JSON.parse(saved.body.toString("utf8") || "{}") as { error?: { message?: string } }; return failed(base, String(payload.error?.message ?? `HTTP ${saved.status}`)); }
-                return { ...base, result: "now" };
-            } catch (error) {
-                return failed(base, error instanceof Error ? error.message : String(error));
-            }
+            return item.connected ? await savedModelResult(base, model, failed) : pendingModelResult(base, model, failed);
         }));
         const results = modelResults.map((item) => ({ ...item, ...settingsFor(item.instanceId) }));
         json(res, 200, { model, characters: results }); return true;
@@ -2920,19 +2976,20 @@ async function requestsForChatTimeZone(req: IncomingMessage, res: ServerResponse
         reloadChats(true); const chatId = decodePathPart(timeZoneMatch[1]); if (!chatId || !isChatId(chatId)) { json(res, 404, { error: "Chat not found" }); return true; }
         if (!memberAllowed(res, chatId)) return true;
         if (req.method === "GET") { json(res, 200, { ...chatTimeZoneState(chatId), timeZones: supportedTimeZones() }); return true; }
-        if (req.method === "PUT") {
-            if (!mutationAllowed(req, res)) return true;
-            const body = await readJsonBody(req) as { scope?: unknown; timeZone?: unknown };
-            const timeZone = typeof body.timeZone === "string" ? body.timeZone.trim() : "";
-            if ((body.scope !== "all" && body.scope !== "chat") || !isTimeZoneSetting(timeZone)) { json(res, 400, { error: "scope must be \"all\" or \"chat\", with a time zone (\"local\" or an IANA zone)." }); return true; }
-            if (body.scope === "all") setUiTimeZone(timeZone);
-            const state = setChatTimeZone(chatId, body.scope, timeZone);
-            console.log(`[TimeZone] ${body.scope === "all" ? "all chats" : `chat ${chatId}`}: ${timeZone}`);
-            json(res, 200, { ...state, timeZones: supportedTimeZones() }); return true;
-        }
+        if (req.method === "PUT") { if (mutationAllowed(req, res)) await savedChatTimeZone(req, res, chatId); return true; }
         json(res, 405, { error: "Method not allowed" }); return true;
     }
     return false;
+}
+/** PUT /api/chats/{id}/time-zone (requestsForChatTimeZone; R24, T54: split from it by its role): { scope, timeZone } checked and saved. */
+async function savedChatTimeZone(req: IncomingMessage, res: ServerResponse, chatId: string): Promise<void> {
+    const body = await readJsonBody(req) as { scope?: unknown; timeZone?: unknown };
+    const timeZone = typeof body.timeZone === "string" ? body.timeZone.trim() : "";
+    if ((body.scope !== "all" && body.scope !== "chat") || !isTimeZoneSetting(timeZone)) { json(res, 400, { error: "scope must be \"all\" or \"chat\", with a time zone (\"local\" or an IANA zone)." }); return; }
+    if (body.scope === "all") setUiTimeZone(timeZone);
+    const state = setChatTimeZone(chatId, body.scope, timeZone);
+    console.log(`[TimeZone] ${body.scope === "all" ? "all chats" : `chat ${chatId}`}: ${timeZone}`);
+    json(res, 200, { ...state, timeZones: supportedTimeZones() });
 }
 
 /** v0.8.19.83: answers GET, POST /api/chats/{id}/schedule-reminders[/received]. */
@@ -2954,10 +3011,10 @@ async function requestsForScheduleReminders(req: IncomingMessage, res: ServerRes
 async function scheduleRequest(req: IncomingMessage, res: ServerResponse, chatId: string, entryId: string | null | undefined): Promise<void> {
     if (req.method === "GET" && !entryId) { json(res, 200, { ...(await chatSchedules.list(chatId)), timeZone: chatTimeZone(chatId) }); return; } // v0.8.18.0: the chat's
     if (!mutationAllowed(req, res)) return;
-    if (!(req.method === "POST" && !entryId || (req.method === "PUT" || req.method === "DELETE") && entryId)) { json(res, 405, { error: "Method not allowed" }); return; }
+    if (!scheduleChangeAllowed(req.method, entryId)) { json(res, 405, { error: "Method not allowed" }); return; } // T191 (T54): schedule-request.ts
     const raw = await readJsonBody(req); if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ScheduleError("Expected an object.");
     const { expectedRevision, ...fields } = raw as Record<string, unknown>; const user = getActiveUserProfile();
-    const operation = { ...fields, op: req.method === "POST" ? "create" : req.method === "PUT" ? "update" : "delete", ...(entryId ? { id: entryId } : {}) };
+    const operation = scheduleOperation(req.method, fields, entryId);
     const doc = await chatSchedules.change(chatId, expectedRevision, [operation], { kind: "user", id: user.id, name: user.name });
     void independentCharacterInterface.broadcastScheduleChanged(chatId);
     json(res, req.method === "POST" ? 201 : 200, { ...doc, timeZone: chatTimeZone(chatId) });
@@ -3234,11 +3291,29 @@ async function readMessages(req: IncomingMessage, res: ServerResponse, chatId: s
     // v0.8.15.114 (E110-02 of the review of v0.8.15.110): the screen says how many messages it has drawn and
     // the last one's ID (known, lastId); when they are still the record's first ones, only what follows is sent
     // (from the record's index). Otherwise (or without them) the whole chat, and the screen draws it again.
-    const params = new URL(req.url, CHAT_URL).searchParams; const known = params.get("known");
-    if (known === null) { json(res, 200, await loadMessages(chatId)); return; }
+    // 0.9 (T265): with last=N, the newest N instead of the whole chat; with before=I&limit=N, the N before the record's index I (the
+    // screen draws the newest page and reads the earlier ones when scrolled up).
+    const params = new URL(req.url, CHAT_URL).searchParams; const known = params.get("known"), last = pageSize(params.get("last")), before = params.get("before");
+    if (before !== null) { readEarlierMessages(res, chatId, Number(before), pageSize(params.get("limit"))); return; }
+    if (params.get("last") !== null && last === null) { json(res, 400, { error: "last must be a whole number from 1 to 200." }); return; }
+    if (known === null && last === null) { json(res, 200, await loadMessages(chatId)); return; }
     const count = Number(known), lastId = params.get("lastId") ?? "", history = storedHistory(chatId);
-    if (Number.isSafeInteger(count) && count > 0 && count <= history.total && history.idAt(count - 1) === lastId) { json(res, 200, { from: count, total: history.total, messages: history.page(count, history.total) }); return; }
+    if (known !== null && Number.isSafeInteger(count) && count > 0 && count <= history.total && history.idAt(count - 1) === lastId) { json(res, 200, { from: count, total: history.total, messages: history.page(count, history.total) }); return; }
+    if (last !== null) { const from = Math.max(0, history.total - last); json(res, 200, { from, total: history.total, newest: true, messages: history.page(from, history.total) }); return; }
     const messages = await loadMessages(chatId); json(res, 200, { from: 0, total: messages.length, messages }); return;
+}
+/** 0.9 (T265): a page's size asked for (last, limit): a whole number from 1 to MAX_PAGE_MESSAGES, else none (null). */
+const MAX_PAGE_MESSAGES = 200;
+function pageSize(value: string | null): number | null {
+    const size = Number(value);
+    return value !== null && Number.isSafeInteger(size) && size >= 1 && size <= MAX_PAGE_MESSAGES ? size : null;
+}
+/** 0.9 (T265): the messages before the record's index `before` (at most `limit`); 400 when either is not a page that can be read. */
+function readEarlierMessages(res: ServerResponse, chatId: string, before: number, limit: number | null): void {
+    const history = storedHistory(chatId);
+    if (!Number.isSafeInteger(before) || before < 0 || before > history.total || limit === null) { json(res, 400, { error: "before and limit must name a page of the chat." }); return; }
+    const from = Math.max(0, before - limit);
+    json(res, 200, { from, total: history.total, messages: history.page(from, before) });
 }
 
 /** An empty message: a "Speak" prompt to every participating Character (503 when there are some and none accepted it). */
@@ -3518,9 +3593,11 @@ server.listen(PORT, listenHost(CHAT_HOST), async () => { // T192: every address 
     await independentCharacterInterface.start();
     // v0.8.19.112: the backup at the time set in Settings (backup.ts; the minute started is kept in data/backup-slot.txt)
     updateCheck.schedule(); // v0.8.19.225: the latest release asked for now and every day at 5:00 (the update icon's mark)
+    modelCatalog.schedule(); // T191: the model catalog, at the same times (the update icon's mark, the update window's new AI models)
     installBackupSchedule({ slotFile: path.resolve(moduleDir, "..", "data", "backup-slot.txt"), settings: getBackupSettings, start: () => startBackup(INSTALL_ROOT, getBackupSettings(), undefined, undefined, true) }); // v0.8.19.114: marked as scheduled
     consoleVisible(`[UI] Akane Chat ${VERSION} listening on ${CHAT_URL}`);
     openStartPage(); // v0.8.19.168: the start script's page, now that everything above has started
+    if (LAN_SERVED_AT_START.length) void lanRulesAtStart(); // T256
     consoleVisible(`[UI] mode=shared-space / Independent Character protocol=yaori-independent-character/1 / configured=${independentCharacterInterface.independentCharacterStatus().length}`);
     detailedDiagnostic("Config", "detailed logs enabled");
     consoleVisible(`[Config] settings=${configPaths().settings}`); consoleVisible(`[Config] users=${configPaths().users}`); consoleVisible(`[Config] groups=${configPaths().groups}`); consoleVisible(`[Config] independentCharacters=${configPaths().independentCharacters}`);

@@ -201,7 +201,10 @@
     "noAddress": "Dieser PC ist in keinem LAN (er hat keine Adresse eines Heimnetzes), daher wird der Chat nur auf diesem PC verwendet.",
     "firewallOpened": "Die Windows-Firewall ist für Yaori zum lokalen Netz hin geöffnet.",
     "firewallFailed": "Die Firewall konnte nicht geöffnet werden: {detail}",
-    "firewallOther": "Falls dieser PC eine Firewall hat, erlauben Sie die TCP-Ports {ports} aus dem LAN."
+    "firewallOther": "Falls dieser PC eine Firewall hat, erlauben Sie die TCP-Ports {ports} aus dem LAN.",
+    "publicNetwork": "Windows stuft das Netzwerk dieses PCs ({names}) als „Öffentlich“ ein, daher können andere Geräte ihn nicht erreichen. In einem vertrauenswürdigen Netzwerk wie zu Hause stellen Sie dieses Netzwerk in den Windows-Einstellungen → Netzwerk und Internet auf „Privat“. In einem wirklich öffentlichen Netzwerk (Café, Bahnhof, Hotel) stellen Sie es nicht auf Privat und nutzen Yaori nicht über das LAN: Jeder in diesem Netzwerk könnte Ihren Chat benutzen.",
+    "blocked": "Die Windows-Firewall blockiert Node.js auf diesem PC (TCP {ports}: Regeln, die Windows anlegt, wenn seine Frage „Zugriff zulassen?“ geschlossen wird). Starten Sie Yaori erneut: Es fragt nach der Zustimmung eines Administrators und nimmt nur diese Ports aus den Regeln heraus.",
+    "unchecked": "Netzwerk und Firewall von Windows konnten nicht geprüft werden (PowerShell lief nicht oder brauchte zu lange). Wenn andere Geräte keine Verbindung bekommen, öffnen Sie diese Seite erneut, um noch einmal zu prüfen, oder sehen Sie in den Windows-Einstellungen → Netzwerk und Internet nach, ob dieses Netzwerk „Privat“ ist."
   },
   "recentErrors": {
     "title": "Letzte Fehler",

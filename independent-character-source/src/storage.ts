@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import type { AttachmentRef, CharacterId, ChatId, SpeakerId, StoredMessage, UserId } from "./types.ts";
 import { getUiTimeZone, knownUserIdentities } from "./config.ts";
 import { formatPromptTimestamp, formatZonedTimestampFromIso } from "./time-zone.ts";
-import { CHARACTERS, currentInputParticipant, getUser, userDisplayName } from "./character.ts";
+import { CHARACTERS, currentInputParticipant, getUser, recordedPersonaOf, userDisplayName } from "./character.ts"; // T132: recordedPersonaOf
 import { parseRecordLine, wholeRecordLine } from "./record-line.ts"; // v0.8.22.32
 import { storedText } from "./stored-file.ts";
 import { promptField, promptRecord, promptTrustBoundary, recordsBlock } from "./prompt-trust.ts";
@@ -409,6 +409,8 @@ export type AppendMessageOptions = {
     selectorRunId?: string;
     speechIntentId?: string;
     modelId?: string;
+    /** T132: the persona whose record it is (named, even as undefined: that one; not named: the persona in front, recordedPersonaOf). */
+    personaId?: string;
 };
 
 /** Who a stored message is from: the speaker id written to the record and the USER fields copied into it. */
@@ -483,6 +485,7 @@ function messageTraceFields(options: AppendMessageOptions): Partial<StoredMessag
         ...(options.selectorRunId ? { selectorRunId: options.selectorRunId } : {}),
         ...(options.speechIntentId ? { speechIntentId: options.speechIntentId } : {}),
         ...(options.modelId ? { modelId: options.modelId } : {}),
+        ...(options.personaId ? { personaId: options.personaId } : {}),
     };
 }
 
@@ -518,7 +521,9 @@ export async function appendMessage(
 ): Promise<StoredMessage> {
     await ensureDataDir();
     const speaker = resolveMessageSpeaker(speakerId, options);
-    const message = buildStoredMessage(chatId, speaker, content, timestamp, options);
+    // T132: its own utterance is recorded with the persona in front (a USER's message: nothing). Options that name `personaId`, even as
+    // undefined (the card's own), say whose it is: the persona that wrote it (A48-02 of the 0.9.48 audit), not the one in front now
+    const message = buildStoredMessage(chatId, speaker, content, timestamp, { ...recordedPersonaOf(speaker.storedSpeakerId), ...options });
     await appendJsonlRecord(chatId, JSON.stringify(message));
     notifyConversationActivity(timestamp);
     return message;
@@ -560,7 +565,9 @@ export async function rememberCanonicalMessage(
     await ensureDataDir();
     let existing: StoredMessage | undefined;
     let matchedLocalUtterance = false;
-    const appended = await appendJsonlRecord(message.chatId, JSON.stringify(message), async () => {
+    // T132: what it read is recorded with the persona in front then (its memory: persona.ts memoryOf)
+    const record: StoredMessage = { ...message, ...recordedPersonaOf(localCharacterId) };
+    const appended = await appendJsonlRecord(message.chatId, JSON.stringify(record), async () => {
         if (!existsSync(chatFile(message.chatId))) return false; // the first line of a new chat
         // v0.8.13.7: a message the USER edited or deleted in the Character's memory (Heaven's Door) stays as remembered;
         // Akane Chat's unchanged copy never brings it back or replaces it.
@@ -583,7 +590,7 @@ export async function rememberCanonicalMessage(
         return false;
     });
     if (appended) notifyConversationActivity(message.timestamp);
-    return { message: existing ?? message, appended, matchedLocalUtterance };
+    return { message: existing ?? record, appended, matchedLocalUtterance };
 }
 
 export function storedMessageContentForModel(message: StoredMessage): string {

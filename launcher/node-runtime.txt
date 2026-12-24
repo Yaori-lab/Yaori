@@ -1,0 +1,9 @@
+# The Node.js that start-all downloads into servers/local/node when this PC has none (or one too old to run Yaori):
+# its version, and for each system the official file of https://nodejs.org/dist/v<version>/ and its SHA-256 there
+# (SHASUMS256.txt of that version). A line: <system> <file> <SHA-256>. A system without a line (a Linux on musl
+# libc is linux-<arch>-musl) gets no download, and start-all says how to install Node.js instead.
+version 26.15.1
+win-x64 node-v26.15.1-win-x64.zip d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e
+win-arm64 node-v26.15.1-win-arm64.zip 41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a
+linux-x64 node-v26.15.1-linux-x64.tar.gz 1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd
+linux-arm64 node-v26.15.1-linux-arm64.tar.gz 445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5

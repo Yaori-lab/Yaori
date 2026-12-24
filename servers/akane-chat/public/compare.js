@@ -244,6 +244,13 @@ function clearAll() {
 /** v0.8.19.153: the image models the Character can call (none when the answer has no list). */
 function imageModelsOf(options) { return Array.isArray(options.imageModels) ? options.imageModels : []; }
 
+/** 0.9 (T54): the USER of the chat screen and its own chat with the Character; null when either is not there. */
+async function userChat(info) {
+    const user = (info.users ?? []).find((item) => item.id === info.activeUserId);
+    const chat = (await request("/api/chats")).find((item) => item.kind === "individual" && (item.participantIds ?? []).includes(characterId));
+    return user && chat ? { user, chat } : null;
+}
+
 /** The Character, the USER's chat with it, and the AI models it can use; null (and why, said on the page) when it cannot be compared. */
 async function loadCharacter() {
     const info = await request("/api/info");
@@ -255,9 +262,9 @@ async function loadCharacter() {
     document.title = t("compare.title", { name });
     // a Character that sleeps is not woken here; v0.8.19.150: the page waits until it is awake
     if (!instance.connected) { showStatus(t("compare.sleeping", { name })); await untilAwake(); showStatus(""); }
-    const user = (info.users ?? []).find((item) => item.id === info.activeUserId);
-    const chat = (await request("/api/chats")).find((item) => item.kind === "individual" && (item.participantIds ?? []).includes(characterId));
-    if (!user || !chat) { showStatus(t("compare.noChat", { name })); return null; }
+    const found = await userChat(info);
+    if (!found) { showStatus(t("compare.noChat", { name })); return null; }
+    const { user, chat } = found;
     const options = await request(`/api/admin/characters/${encodeURIComponent(characterId)}/models`);
     state.models = (options.models ?? []).filter((model) => model.registered !== false);
     state.imageModels = imageModelsOf(options); // v0.8.19.153

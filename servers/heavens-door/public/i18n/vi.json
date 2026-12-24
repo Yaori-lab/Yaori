@@ -206,6 +206,16 @@
       "before": "tình huống đã đánh giá trước đó"
     }
   },
+  "interestTopics": {
+    "open": "Xem chủ đề",
+    "title": "Chủ đề trong mối quan tâm của {name}",
+    "hint": "Tên chủ đề mà nhân vật tự nhóm và đặt cho các mối quan tâm của mình (chỉ để xem). Chủ đề có mối quan tâm hiện tại đứng trước, các chủ đề khác theo tên đặt gần nhất trước. Trong một chủ đề, mối quan tâm hiện tại đứng trước.",
+    "counts": "{now} trong mối quan tâm hiện tại / {items} đã xếp vào",
+    "notNow": "không còn trong mối quan tâm hiện tại",
+    "unread": "Còn {count} mục không đọc được nội dung lúc này (chủ đề của một cuộc trò chuyện, hoặc ký ức không còn nữa).",
+    "unnamed": "Không có tên chủ đề",
+    "none": "Chưa có chủ đề (sẽ hiện ở đây khi nhân vật đặt tên chủ đề cho mối quan tâm của mình)."
+  },
   "records": {
     "title": {
       "long": "Ký ức dài hạn — {name}",

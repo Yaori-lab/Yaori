@@ -95,6 +95,10 @@ function fields(value: Record<string, unknown>, defaultZone: string, now: number
         const common = commonFields({ ...value, kind: "once" }, defaultZone);
         return { kind: "once", ...common, scheduledAt: new Date(wallTimeInstant(common.date, common.time, common.timeZone)!).toISOString() };
     }
+    return repeatingFields(value, defaultZone, now);
+}
+/** 0.9 (T54): a repeating entry's fields, with the next occurrence from `now`. */
+function repeatingFields(value: Record<string, unknown>, defaultZone: string, now: number): EntryFields {
     if (value.recurrence === undefined || value.recurrence === null) throw new ScheduleError("A repeating entry needs a recurrence.");
     const common = commonFields({ ...value, kind: "recurring" }, defaultZone), recurrence = recurrenceOf(value.recurrence);
     if (recurrence.until !== undefined && recurrence.until < common.date) throw new ScheduleError("recurrence.until is before the start date.");

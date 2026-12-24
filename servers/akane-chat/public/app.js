@@ -22,7 +22,7 @@ import { installLlmPane } from "./llm-pane.js";
 import { pngNotes, imageRequestOf } from "./png-notes.js"; // v0.8.19.8
 // v0.8.19.23 (the window goes): image-chat.js ([Talk with the image model]) is gone; an image partner is a chat.
 import { installCognitionHover } from "./cognition-hover.js";
-import { installSideChat } from "./side-chat.js"; // v0.8.19.237
+import { installSideChat, sendsOnEnter } from "./side-chat.js"; // v0.8.19.237
 import { installIconSelect } from "./icon-select.js";
 import { correctionMark, installMessageCorrection, keptAttachmentIds, messageBody } from "./message-correction.js"; // v0.8.23.65 (T193)
 
@@ -437,7 +437,11 @@ function scrollToBottom(force = false) {
     if (!force && !followLatestMessage) return;
     const container = $("#messages"); container.scrollTop = container.scrollHeight; followLatestMessage = true;
 }
-$("#messages").addEventListener("scroll", () => { followLatestMessage = isNearMessageBottom(); }, { passive: true });
+$("#messages").addEventListener("scroll", (event) => {
+    followLatestMessage = isNearMessageBottom();
+    if (event.currentTarget.scrollTop < OLDER_AT_PX) void drawOlderMessages(); // 0.9 (T265)
+}, { passive: true });
+const OLDER_AT_PX = 200;
 function isRegisteredCharacter(instanceId) { return (info?.independentCharacters?.instances ?? []).some((item) => item.instanceId === instanceId); }
 // v0.8.11.3: the Active Context hover is the Character's own setting (default OFF, set in Heaven's Door). Akane Chat
 // only follows what the Character reports in /info: the avatar gets the hover only while it says ON.
@@ -501,6 +505,8 @@ function createMessageRow(message) {
     const row = document.createElement("article"); row.className = `message-row${user ? " user" : ""}`;
     if (message.id) row.dataset.messageId = message.id;
     if (message.generationId) row.dataset.generationId = message.generationId;
+    if (user) row.dataset.userId = message.userId; // 0.9 (T265): an earlier page drawn later finds the USER's and the corrections below it
+    if (message.corrects) row.dataset.corrects = message.corrects;
     const avatar = messageAvatar(message, user);
     const content = document.createElement("div"); content.className = "message-content";
     const meta = document.createElement("div"); meta.className = "message-meta"; meta.textContent = `${message.speakerName || message.speakerId} ·${formatTime(message.timestamp, currentChat?.timeZone)}`;
@@ -532,7 +538,11 @@ const streamingRows = new Map();
 // v0.8.15.114 (E110-02 of the review of v0.8.15.110): what is drawn — the chat, how many messages and the last
 // one's ID. A new message is fetched and drawn alone (appendMessages) instead of the whole chat again; the record is only
 // ever appended to, and the server sends the whole chat when what is drawn no longer matches it.
+// 0.9 (T265): only the newest PAGE_MESSAGES are drawn when a chat is shown (from: the record's index of the first drawn, count: of
+// the one after the last); the earlier ones are read in pages of the same size when the list is scrolled to its top (drawOlderMessages).
+// Every row drawn was laid out again at each key typed, so a long chat made typing slow.
 let shownChat = null;
+const PAGE_MESSAGES = 20;
 /**
  * v0.8.22.57: the generation IDs of the committed messages drawn (renderMessages, appendMessages, clearMessages keep it). A
  * piece of speech still being typed whose generation is among them is not drawn: it came after its message. Until 0.8.22.56
@@ -551,16 +561,49 @@ function noteDrawn(messages) {
     for (const message of messages) drawnMessageIds.add(message.id);
     return committed;
 }
-function renderMessages(messages) {
-    shownChat = currentChat ? { chatId: currentChat.id, count: messages.length, lastId: messages.at(-1)?.id ?? "" } : null;
+function renderMessages(messages, from = 0) {
+    shownChat = currentChat ? { chatId: currentChat.id, from, count: from + messages.length, lastId: messages.at(-1)?.id ?? "" } : null;
     const container = $("#messages"); const follow = followLatestMessage, scroll = container.scrollTop;
     committedGenerations = new Set(); drawnMessageIds = new Set(); const committed = noteDrawn(messages);
     for (const [speakerId, row] of streamingRows) if (committed.has(row.dataset.generationId)) streamingRows.delete(speakerId);
     container.replaceChildren(...messages.map(createMessageRow), ...streamingRows.values());
-    if (currentChat?.imagePartner) container.prepend(partnerNotice());
+    if (currentChat?.imagePartner && from === 0) container.prepend(partnerNotice());
     if (!container.children.length) { const empty = document.createElement("div"); empty.className = "empty-chat"; empty.textContent = t("talk.empty"); container.append(empty); }
     corrections.show(container, messages, info?.activeUserId, true); // v0.8.23.65 (T193)
     keepPlace(container, follow, scroll);
+    fillMessagesView();
+}
+/**
+ * 0.9 (T265): the page of messages before the first drawn, read when the list is scrolled to its top (or does not fill it yet), drawn
+ * above the rows without moving what is in view. One reading at a time; what comes after the chat or what is drawn changed is not drawn.
+ */
+let olderReading = null;
+/** What is drawn, when an earlier page is there to read now (none is being read, and the chat drawn is the one shown); else null. */
+function olderPageWanted() {
+    const known = shownChat;
+    return !olderReading && currentChat && known?.chatId === currentChat.id && known.from > 0 ? known : null;
+}
+async function drawOlderMessages() {
+    const known = olderPageWanted();
+    if (!known) return;
+    olderReading = request(`/api/chats/${encodeURIComponent(known.chatId)}/messages?before=${known.from}&limit=${PAGE_MESSAGES}`);
+    let answer;
+    try { answer = await olderReading; } catch (error) { console.error(error); return; } finally { olderReading = null; }
+    if (shownChat !== known || !Array.isArray(answer?.messages) || answer.from + answer.messages.length !== known.from) return;
+    const container = $("#messages"), below = container.scrollHeight - container.scrollTop;
+    noteDrawn(answer.messages);
+    container.prepend(...answer.messages.map(createMessageRow));
+    if (currentChat?.imagePartner && answer.from === 0) container.prepend(partnerNotice());
+    corrections.showEarlier(container, answer.messages, info?.activeUserId); // v0.8.23.65 (T193)
+    if (known.chatId === currentChat?.id) markCurrentCharacterSpeechRead(); // 0.9 (A53-02 of the GPT audit of 0.9.53): an unread speech now drawn
+    known.from = answer.from; // the same record (what follows, read meanwhile, is still added)
+    container.scrollTop = container.scrollHeight - below;
+    fillMessagesView();
+}
+/** 0.9 (T265): while the rows drawn do not fill the list (no scrolling to its top is possible), the earlier page is read. */
+function fillMessagesView() {
+    const container = $("#messages");
+    if (shownChat?.from > 0 && container.clientHeight > 0 && container.scrollHeight <= container.clientHeight) void drawOlderMessages(); // not while hidden (no height)
 }
 /** v0.8.19.62: an image partner's chat begins with what it is (drawing only; the USER's words are the prompt). (v0.8.22.57: out of renderMessages.) */
 function partnerNotice() {
@@ -585,7 +628,7 @@ function appendMessages(messages) {
     const rows = messages.map(createMessageRow); const firstStreaming = streamingRows.values().next().value;
     if (firstStreaming && firstStreaming.parentNode === container) for (const row of rows) container.insertBefore(row, firstStreaming); else container.append(...rows);
     corrections.show(container, messages, info?.activeUserId, false); // v0.8.23.65 (T193)
-    shownChat = { chatId: shownChat.chatId, count: shownChat.count + messages.length, lastId: messages.at(-1).id };
+    shownChat.count += messages.length; shownChat.lastId = messages.at(-1).id; // 0.9 (T265): the same record (an earlier page read meanwhile is still drawn)
     keepPlace(container, follow, scroll);
 }
 /** v0.8.15.114: the open chat drawn again in full (what the rows show changed: the time zone, an icon, the USER). */
@@ -593,7 +636,7 @@ function redrawCurrentChat() { shownChat = null; return refreshCurrentChat(); }
 /** v0.8.15.116 (SA115-01 of the review of v0.8.15.115): the rows are emptied and what is drawn is forgotten in one
  * place. Emptying the rows alone kept shownChat, so opening the same chat again asked only for what followed and the
  * earlier messages stayed missing. */
-function clearMessages() { shownChat = null; streamingRows.clear(); committedGenerations = new Set(); drawnMessageIds = new Set(); $("#messages").replaceChildren(); corrections.cancel(); }
+function clearMessages() { shownChat = null; olderReading = null; streamingRows.clear(); committedGenerations = new Set(); drawnMessageIds = new Set(); $("#messages").replaceChildren(); corrections.cancel(); }
 // v0.8.10.9: live speech (chat-stream). Only the plain text is shown, through the same safe renderer as messages.
 // v0.8.22.57: split by role (it was of complexity 30): a piece taken back or begun again (settledStream), the row of the
 // speech (streamRow), a failure (showStreamFailure), the text that came (tookStreamText), and its drawing (drawStreamText).
@@ -674,15 +717,15 @@ function refreshCurrentChat() {
 }
 async function loadCurrentChat(chatId) {
     const known = shownChat?.chatId === chatId && shownChat.count > 0 ? shownChat : null;
-    const url = `/api/chats/${encodeURIComponent(chatId)}/messages` + (known ? `?known=${known.count}&lastId=${encodeURIComponent(known.lastId)}` : "");
+    // 0.9 (T265): what follows what is drawn, or else the newest page (last)
+    const url = `/api/chats/${encodeURIComponent(chatId)}/messages?last=${PAGE_MESSAGES}` + (known ? `&known=${known.count}&lastId=${encodeURIComponent(known.lastId)}` : "");
     const answer = await request(url);
     // v0.8.15.33: messages fetched for a chat are drawn only while that chat is still shown. After a switch they are not
     // drawn into the other chat; they stay in their own chat's record and are shown when it is opened again.
     if (currentChat?.id !== chatId) return;
-    if (Array.isArray(answer)) renderMessages(answer);
+    if (answer.newest) renderMessages(answer.messages, answer.from); // 0.9 (T265): the newest page (what is drawn no longer matched)
     // v0.8.15.114: only what follows, while what is drawn is still what was asked from (a full redraw meanwhile asks again).
     else if (known && answer.from === known.count && shownChat === known) appendMessages(answer.messages);
-    else if (answer.from === 0) renderMessages(answer.messages);
     else { shownChat = null; return loadCurrentChat(chatId); }
     markCurrentCharacterSpeechRead();
 }
@@ -700,7 +743,7 @@ async function openChat(id) {
     clearMessages(); followLatestMessage = true;
     $("#partner-references").hidden = true; $("#partner-reference-list").replaceChildren(); void refreshPartnerReferences(); // v0.8.19.23
     window.dispatchEvent(new CustomEvent("yaori-current-chat-changed", { detail: { chatId: id } })); await refreshCurrentChat(); await refreshCyberizationBar(); await refreshForkConsentBar(); await restoreSpeechPresentations(id);
-    scrollToBottom(true);
+    scrollToBottom(true); restoreHeldText(); // 0.9 (A551-02)
 }
 
 // v0.8.13.2: a Character's own wish to be cyberized: in its 1:1 chat its producer is asked whether to agree and go with it to the surgery (YES / NO).
@@ -959,6 +1002,7 @@ async function switchActiveUser(event) {
     catch (e) { if (previous) select.value = previous; alert(e.message); }
     finally { for (const other of [$("#user-select"), $("#chat-user-select")]) other.disabled = false; }
     await refreshInfo(); await refreshChats(); if (currentChat) await redrawCurrentChat();
+    restoreHeldText(); // 0.9 (A551-02)
 }
 $("#user-select").addEventListener("change", switchActiveUser);
 $("#chat-user-select").addEventListener("change", switchActiveUser);
@@ -1118,26 +1162,87 @@ $("#draw-use").addEventListener("click", () => {
 $("#attachment-input").addEventListener("change", (event) => selectAttachment(event.target.files?.[0] || null));
 $("#attachment-remove").addEventListener("click", clearAttachment);
 $("#composer").addEventListener("submit", async (event) => {
-    event.preventDefault(); if (!currentChat || sending) return; const input = $("#input"), text = input.value.trim();
-    const controls = [$("#send"), input, $("#attach"), $("#attachment-remove"), $("#chat-user-select")];
+    event.preventDefault(); if (!currentChat || sending) return; const input = $("#input"), written = takeComposerText(input), text = written.trim();
+    // 0.9 (T265): the field stays usable while the message is on its way (disabled, a phone closed its keyboard, and focus() afterwards
+    // did not open it again). 0.9 (A53-01 of the GPT audit of 0.9.53): what is being sent leaves the field, so what is written meanwhile
+    // is the next message and the end of the sending never cuts it
+    const controls = [$("#send"), $("#attach"), $("#attachment-remove"), $("#chat-user-select")];
     sending = true; for (const control of controls) control.disabled = true;
     // v0.8.15.33: the chat is fixed when sending starts; switching chats while the file uploads does not change it.
+    // 0.9 (A551-02 of the GPT audit of 0.9.55.1): and so are the USER and the place a text not sent goes back to
     const chatId = currentChat.id;
+    const sender = { userId: info?.activeUserId, before: shownChat?.chatId === chatId ? shownChat.lastId : undefined, text };
+    const key = composerKey(chatId, sender.userId);
     try {
         const attachment = pendingAttachment ? await uploadAttachment(pendingAttachment, chatId) : null;
         const correcting = corrections.current(); // v0.8.23.65 (T193): it keeps the attachments of the message it corrects
         const attachmentIds = [...keptAttachmentIds(correcting), ...(attachment ? [attachment.id] : [])];
-        await request(`/api/chats/${encodeURIComponent(chatId)}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(messageBody(text, attachmentIds, correcting)) });
-        input.value = ""; resizeInput(); clearAttachment(); corrections.cancel(); followLatestMessage = true;
-        // v0.8.15.89 (inefficiency finding 4 of the review of v0.8.15.74): the server announces the message
-        // (chat-updated) and that event refreshes the list and the open chat; refreshing here as well did it twice. Only
-        // without an open event stream (none, or reconnecting) is it done here.
-        if (eventSource?.readyState !== EventSource.OPEN) { await refreshCurrentChat(); await refreshChats(); }
-    } catch (e) { alert(e.message); } finally { sending = false; for (const control of controls) control.disabled = false; updateComposerState(); input.focus(); }
+        const notSent = await postedMessage(chatId, messageBody(text, attachmentIds, correcting), sender);
+        if (notSent) throw notSent;
+        clearAttachment(); corrections.cancel(); followLatestMessage = true;
+        await refreshAfterSending();
+    } catch (e) { restoreUnsentText(input, written, key); alert(e.message); } finally { sending = false; for (const control of controls) control.disabled = false; updateComposerState(); input.focus(); }
 });
+/**
+ * 0.9 (A551-01 of the GPT audit of 0.9.55.1): null when the message is in the chat's record: the server answered the POST, or no
+ * answer came (the connection failed) and the newest messages show it (the USER's same text after the last one drawn when sending
+ * started). Otherwise the error: the server's refusal (nothing written), or that it is not known whether it was sent.
+ */
+async function postedMessage(chatId, body, sender) {
+    try { await request(`/api/chats/${encodeURIComponent(chatId)}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return null; }
+    catch (error) {
+        if (!(error instanceof TypeError)) return error; // the server answered
+        return (await foundInRecord(chatId, sender)) ? null : new Error(t("chat.sendUnknown"));
+    }
+}
+/** 0.9 (A551-01): whether the newest messages of the chat have the USER's text after `before` (false when that cannot be told). */
+async function foundInRecord(chatId, { userId, before, text }) {
+    if (before === undefined) return false;
+    try {
+        const messages = (await request(`/api/chats/${encodeURIComponent(chatId)}/messages?last=${PAGE_MESSAGES}`)).messages ?? [];
+        const from = messages.findIndex((message) => message.id === before);
+        return from >= 0 && messages.slice(from + 1).some((message) => message.userId === userId && String(message.content ?? "").trim() === text);
+    } catch (error) { console.error(error); return false; }
+}
+/**
+ * v0.8.15.89 (inefficiency finding 4 of the review of v0.8.15.74): the server announces the message (chat-updated) and that event
+ * refreshes the list and the open chat; refreshing here as well did it twice. Only without an open event stream (none, or reconnecting)
+ * is it done here. 0.9 (A551-01): the message is sent; a refresh that fails is not a message not sent (the next event draws it).
+ */
+async function refreshAfterSending() {
+    if (eventSource?.readyState === EventSource.OPEN) return;
+    try { await refreshCurrentChat(); await refreshChats(); } catch (error) { console.error(error); }
+}
+/** 0.9 (A53-01 of the GPT audit of 0.9.53): the text to send is taken out of the field when the sending starts. */
+function takeComposerText(input) { const written = input.value; input.value = ""; resizeInput(); return written; }
+/** 0.9 (A551-02): the chat and the USER a field's text belongs to; the field's own while that chat is on the screen, else null. */
+const composerKey = (chatId, userId) => `${chatId} ${userId ?? ""}`;
+function currentComposerKey() { return currentChat && $("#chat-screen").classList.contains("active") ? composerKey(currentChat.id, info?.activeUserId) : null; }
+/** 0.9 (A551-02): texts not sent, kept for their chat and USER while another chat (or USER, or screen) is shown. */
+const heldUnsent = new Map();
+/**
+ * 0.9 (A53-01): a message that was not sent comes back to the field to be sent again: alone when the field is empty, otherwise before
+ * what was written meanwhile (kept too). Not while a conversion is open (it would be broken): when it ends. 0.9 (A551-02): only into
+ * the field of the chat and USER it was sent from (`key`, looked at when it comes back); otherwise kept until that chat is shown.
+ */
+function restoreUnsentText(input, written, key) {
+    if (!written.trim()) return;
+    if (composingInput) { input.addEventListener("compositionend", () => setTimeout(() => restoreUnsentText(input, written, key)), { once: true }); return; }
+    if (currentComposerKey() !== key) { heldUnsent.set(key, heldUnsent.has(key) ? `${heldUnsent.get(key)}\n${written}` : written); return; }
+    input.value = input.value.trim() ? `${written}\n${input.value}` : written; resizeInput(); updateSendButtonLabel();
+}
+/** 0.9 (A551-02): a chat shown (opened, or its USER changed): a text of its own not sent comes back to the field. */
+function restoreHeldText() {
+    const key = currentComposerKey(), text = key === null ? undefined : heldUnsent.get(key);
+    if (text === undefined) return;
+    heldUnsent.delete(key); restoreUnsentText($("#input"), text, key);
+}
+let composingInput = false;
+$("#input").addEventListener("compositionstart", () => { composingInput = true; });
+$("#input").addEventListener("compositionend", () => { composingInput = false; });
 $("#input").addEventListener("input", () => { resizeInput(); updateSendButtonLabel(); });
 $("#input").addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("#composer").requestSubmit(); }
+    if (sendsOnEnter(event)) { event.preventDefault(); $("#composer").requestSubmit(); } // 0.9 (T265): not the Enter that ends a conversion
 });
 
 

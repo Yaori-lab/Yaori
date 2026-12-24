@@ -42,12 +42,18 @@ export type DirectReplyChoices = {
     selfIds: readonly string[];
     /** v0.8.15.168: a group chat (null: the 1:1 chat). `otherChats`: the Character's other waiting chats it may choose instead (empty: not offered). */
     group?: { title: string; otherChats: readonly OtherWaitingChat[] } | null;
+    /** 0.9.42.1.2 (T132): the personas of its mind it may bring to the front itself (persona.ts unitsToBring; absent or empty: not offered). */
+    personas?: readonly PersonaToBring[];
 };
+/** 0.9.42.1.2 (T132): a persona it may bring to the front: its id and name, and who it is (null: itself as its card is). */
+export type PersonaToBring = { id: string; name: string; description: string | null };
 export type OtherWaitingChat = { id: string; title: string; recent: string };
 export type DirectReplyActions = {
     schedulePlan?: SchedulePlan;
     requestCyberization?: true;
     createChat?: NonNullable<SpeechIntentDecision["createChat"]>;
+    /** 0.9.42.1.2 (T132): the persona it brings to the front (one it was offered), from its next utterance on. */
+    bringToFront?: string;
 };
 export type DirectReply = { silent: { reason: string | null } | null; utterance: string; actions: DirectReplyActions; problems: string[];
     /** v0.8.15.168: it chose to speak in another of its chats instead (nothing is said here; it is asked there next). */
@@ -75,6 +81,15 @@ export function directReplyContext(name: string, chatId: string, choices: Direct
             ...group.otherChats.map((chat) => `## Chat ${chat.id}: ${chat.title}
 ${chat.recent}`));
     }
+    const actions = actionChoices(chatId, choices, now);
+    if (actions.length) {
+        lines.push("", "Actions you may take with your utterance (none is expected; each action line goes on its own line after the utterance and is never shown; an action is taken only together with an utterance):", ...actions);
+    }
+    return lines.join("\n");
+}
+
+/** 0.9.42.1.2 (R24: directReplyContext, 15): the actions it may take with its utterance, each with its rule (none: an empty list). */
+function actionChoices(chatId: string, choices: DirectReplyChoices, now: Date): string[] {
     const actions: string[] = [];
     if (choices.schedule) {
         actions.push([
@@ -104,10 +119,22 @@ ${chat.recent}`));
             choices.pendingChats.length ? "Chats being set up right now (reference data): " + promptJson(choices.pendingChats) : "",
         ].filter(Boolean).join("\n"));
     }
-    if (actions.length) {
-        lines.push("", "Actions you may take with your utterance (none is expected; each action line goes on its own line after the utterance and is never shown; an action is taken only together with an utterance):", ...actions);
-    }
-    return lines.join("\n");
+    const personas = personasLine(choices.personas);
+    if (personas) actions.push(personas);
+    return actions;
+}
+
+/**
+ * 0.9.42.1.2 (T132, R09: a fact and a choice, nothing asks for it): the other personas of its mind, and how it brings one to the front
+ * itself (null: none offered).
+ */
+function personasLine(personas: readonly PersonaToBring[] | undefined): string | null {
+    if (!personas?.length) return null;
+    return [
+        "Your mind has other personas besides the one in front now (listed only because they exist; nothing here asks you to change). You may bring one of them to the front yourself; it is in front from your next utterance on.",
+        `To do so add: ${ACTION_MARKER} {"bringToFront":"exact listed id"}`,
+        "Personas (reference data; description null: yourself as your card is): " + promptJson(personas.map((persona) => ({ id: persona.id, name: persona.name, description: persona.description }))),
+    ].join("\n");
 }
 
 /**
@@ -175,6 +202,13 @@ function takeAction(value: Record<string, unknown>, at: ActionAt): void {
         else at.problems.push("the hospital request is not available");
     }
     if (value.createChat !== undefined) createChatAction(value.createChat, at);
+    if (value.bringToFront !== undefined) bringAction(value.bringToFront, at);
+}
+
+/** 0.9.42.1.2 (T132): a persona brought to the front in an action line: only one it was offered. */
+function bringAction(written: unknown, { choices, actions, problems }: ActionAt): void {
+    if (typeof written === "string" && choices.personas?.some((persona) => persona.id === written)) actions.bringToFront = written;
+    else problems.push(`no such persona to bring to the front: ${typeof written === "string" ? written.slice(0, 64) : "(not an id)"}`);
 }
 
 /** A change of the shared calendar asked in an action line. */

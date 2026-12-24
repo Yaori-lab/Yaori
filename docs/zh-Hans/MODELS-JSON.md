@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.37.5
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.55.5
 
 ## 0. 开始之前：请使用界面
 
@@ -26,7 +26,7 @@
 - 文件会被严格检查。未知的字段或超出范围的值会使该角色无法启动（错误记录在 `console.txt` 和“最近的错误”中）。
 - 更新工具（deploy）会合并发行版的 `models.json`，同时保留已安装的值和您添加的模型。
   - `models` 列表：对于发行版也附带的模型，您的值以及您给该模型添加的键（例如 `temperature`）保持原样，只添加发行版中新增的键；不会删除或替换任何内容。您添加的模型会保留。发行版中新增的模型会被添加（新的 AI 模型经常出现，因此每个发行版都会附带包含新模型的 `models.json`）。
-  - `models` 列表以外的部分（`disabledProviders`、Embedding 等）：发行版中已没有的键会被删除，新的键会被添加。合并后不做修复，也不改写已更改的附带值。如果残留了发行版已不支持的服务商、字段或模型，角色会在启动时报告错误；届时请修正 `models.json`。
+  - `models` 列表以外的部分（`disabledProviders`、Embedding 等）：发行版中已没有的键会被删除，新的键会被添加。合并后不做修复，也不改写已更改的附带值。如果残留了发行版已不支持的服务商、字段或模型，更新会在替换程序之前停止并显示原因（不做任何更改）；请修正 `models.json` 后再更新。
 
 ### 1.1 在界面上编辑
 
@@ -137,6 +137,7 @@ router
 | `searchUrl` | 仅 local，否 | 用于网页搜索的 SearXNG 的 URL（→ 7.15） | 无（有 API 密钥“Brave Search”时用它搜索，否则不搜索） |
 | `imageModel` | 否 | `imageModels` 的某个 `id`（此 AI 模型这一套中的图像模型；附带的 OpenAI、Google 和 xAI 的 AI 模型在 `auxModel` 旁写明了本公司的第一个） | `imageModels` 中 `provider` 相同的第一个（local：第一个本地图像服务器；没有时：不绘图） |
 | `pricing` | 否 | 在下拉菜单中显示的价格（见下文“pricing”）。没有时不显示价格 |
+| `capabilities` | 否 | 模型接受的设置（思考级别、思考开或关、`temperature`、`verbosity`）；写了就用它代替产品自己的表（→ 7.19） | 无（产品的表） |
 | `imageFallback` | 否 | `imageModels` 的 `id` 数组（图像模型无法绘制时从上到下尝试的图像模型；每个 `id` 一次；空数组表示无备用；没有 API 密钥的云端模型、没有 URL 的本地模型会被跳过；删除的本地图像服务器会从数组中移除） | 默认顺序：所有本地图像服务器（按 `imageModels` 的顺序），然后是 OpenAI、Google、xAI 和 Meta 各自在 `imageModels` 中的第一个（最新的） |
 | `custom` | 否 | `true`（不能是其他值）。在高级设置中以其他名称保存的自定义 AI 模型；其 `label` 不与其他 AI 模型重复；可以删除 | 无 |
 
@@ -501,6 +502,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 - 可读取图像（`vision: true`）。仅当角色有 Brave Search 的 API 密钥时，用与本地 LLM 相同的工具（`web_search`）进行网页搜索。
 - 附带一个：`kimi-k3.1-pro`（Aux 为自身），`maxTokens` 16384，`contextWindowTokens` 1048576。
 
+### 7.19 模型条目声明的可接受设置（`capabilities`）
+
+- 对于产品的表（7.1～7.18）没有列出的新模型，可以在该模型条目的 `capabilities` 中写出它接受的设置。写了的模型，“详细设置”用这些值代替产品的表提供选项，启动检查和发送的请求也按这些值检查（超出的值为错误）。
+- 写法：`{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`。四项都要写。`effortsWhenDisabled`、`effortsWhenEnabled`（`efforts` 的一部分）可选，是关闭或开启思考时的级别。
+- 只能写该公司请求会发送的设置：`reasoningEnabled` 用于 `anthropic`、`sakana`，`temperature: true` 用于 `meta`；`verbosity` 对所有公司都为空（`[]`）。`efforts` 所有公司都可写。`local` 和 `router` 不能写（错误）。
+- 形式不对的 `capabilities`（未知字段、未知级别、重复的值、不能写的设置）是启动错误。
+- 更新（update）会把产品附带模型的 `capabilities` 设为产品的值（产品条目没有则删除，与 `pricing` 相同）。您添加的模型保留自己的 `capabilities`。
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

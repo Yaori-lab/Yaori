@@ -2,15 +2,10 @@
 # Independent Character (Linux). Same as start.cmd on Windows; the launcher (start-all.sh) runs it with /bin/sh.
 cd "$(dirname "$0")" || exit 1
 
-if [ -z "${NODE_EXE:-}" ]; then
-    NODE_EXE=$(command -v node 2>/dev/null || true)
-fi
-if [ -z "$NODE_EXE" ]; then
-    echo "ERROR: Node.js was not found." >&2
-    echo "Install Node.js, or set NODE_EXE to its full path before calling start.sh, for example:" >&2
-    echo "    NODE_EXE=/usr/local/bin/node ./start.sh" >&2
-    exit 1
-fi
+YAORI_ROOT=../..
+[ -f "$YAORI_ROOT/launcher/node.sh" ] || YAORI_ROOT=.. # the template itself (independent-character-source)
+. "$YAORI_ROOT/launcher/node.sh"
+need_node || exit 1
 
 # API keys are entered from Akane Chat's menu (API keys); this folder's .env is written when the Character is created.
 if [ ! -f ".env" ]; then

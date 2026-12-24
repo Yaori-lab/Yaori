@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.37.5';
+const VERSION = '0.9.55.5';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -813,6 +813,20 @@ function run(options = {}) {
     };
 }
 
+/** The PID of `holder` when it is the recorded Character process of `item`, else null (with a note or an error why). */
+function characterTargetPid(item, holder, errors, notes) {
+    const pid = holder.pid ? ` pid=${holder.pid}` : '';
+    // Heaven's Door's editor holds a stopped Character's folder (Heaven's Door stops in the stage before).
+    if (holder.role === 'heavens-door') { notes.push(`HELD ${item.kind} ${item.name} by Heaven's Door${pid} (the Character is not running)`); return null; }
+    if (holder.role !== 'runtime' || !holder.pid) { errors.push(`${item.name}: its folder is held, but not by a recorded Character process (${holder.role ?? 'unknown'}${pid})`); return null; }
+    return holder.pid;
+}
+/** The PID of `holder` when its record names the app expected for `item` (a screen), else null (with an error why). */
+function screenTargetPid(item, holder, errors) {
+    if (holder.app === EXPECTED_APPS[item.kind] && holder.pid) return holder.pid;
+    errors.push(`${item.name}: its lock is held, but the record does not name it (app=${holder.app ?? 'unknown'}${holder.pid ? ` pid=${holder.pid}` : ''})`);
+    return null;
+}
 /**
  * v0.8.13.34: which process to ask to stop, without netstat. Each program holds its lock from its first moment until it
  * ends and records who it is (a Character: ownership/<PID> with role "runtime"; a screen: data/instance/holder.json with
@@ -832,17 +846,7 @@ function captureShutdownTargets(plan, options = {}) {
             return { ...item, pid: null };
         }
         if (!holder) return { ...item, pid: null };
-        if (item.kind === 'independentCharacter') {
-            // Heaven's Door's editor holds a stopped Character's folder (Heaven's Door stops in the stage before).
-            if (holder.role === 'heavens-door') { notes.push(`HELD ${item.kind} ${item.name} by Heaven's Door${holder.pid ? ` pid=${holder.pid}` : ''} (the Character is not running)`); return { ...item, pid: null }; }
-            if (holder.role !== 'runtime' || !holder.pid) { errors.push(`${item.name}: its folder is held, but not by a recorded Character process (${holder.role ?? 'unknown'}${holder.pid ? ` pid=${holder.pid}` : ''})`); return { ...item, pid: null }; }
-            return { ...item, pid: holder.pid };
-        }
-        if (holder.app !== EXPECTED_APPS[item.kind] || !holder.pid) {
-            errors.push(`${item.name}: its lock is held, but the record does not name it (app=${holder.app ?? 'unknown'}${holder.pid ? ` pid=${holder.pid}` : ''})`);
-            return { ...item, pid: null };
-        }
-        return { ...item, pid: holder.pid };
+        return { ...item, pid: item.kind === 'independentCharacter' ? characterTargetPid(item, holder, errors, notes) : screenTargetPid(item, holder, errors) };
     });
     const byEndpoint = new Map(items.map((item) => [`${item.host}:${item.port}`, item]));
     const stages = plan.stages.map((stage) => ({
@@ -959,17 +963,7 @@ async function shutdownStage(stage, config, logLines, options = {}) {
     }
 
     logLines.push(`STAGE ${stage.label}: begin`);
-    let alreadyStopped = 0;
-    const active = [];
-    for (const item of stage.items) {
-        if (item.pid === null) {
-            alreadyStopped += 1;
-            logLines.push(`ALREADY_STOPPED ${item.kind} ${item.name} endpoint=${item.host}:${item.port}`);
-        } else {
-            active.push(item);
-        }
-    }
-
+    const { active, alreadyStopped } = runningItems(stage.items, logLines);
     const requestFn = options.postShutdownFn || requestShutdown;
     const requestResults = await Promise.all(active.map(async (item) => ({
         item,
@@ -981,34 +975,61 @@ async function shutdownStage(stage, config, logLines, options = {}) {
     const waitCandidates = [];
     let failures = 0;
     for (const { item, response } of requestResults) {
-        if (response.reachable) {
-            logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} status=${response.statusCode}`);
-        } else {
-            logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} network=${response.error?.code ?? 'ERROR'}`);
-        }
-
-        if (responseCanMeanShutdownStarted(response)) {
-            waitCandidates.push(item);
-            continue;
-        }
-        if (response.statusCode === 409 && /"not_target"/u.test(response.body)) {
-            // Another process answers on this port: it is not asked to stop.
-            failures += 1;
-            logLines.push(`ERROR ${item.kind} ${item.name}: another process answers on ${item.host}:${item.port}, not pid=${item.pid}; nothing was stopped there`);
-            continue;
-        }
-
-        const endedFn = options.waitForExitFn || waitForExit;
-        if (await endedFn(item, { timeoutMs: 1, pollIntervalMs: 1, lockHolderFn: options.lockHolderFn, sleepFn: options.sleepFn })) {
-            logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid} before acknowledgement`);
-            continue;
-        }
-        failures += 1;
-        logLines.push(`ERROR ${item.kind} ${item.name}: shutdown endpoint rejected request with status ${response.statusCode}`);
+        const answer = await shutdownAnswer(item, response, logLines, options);
+        if (answer === 'wait') waitCandidates.push(item);
+        else if (answer === 'failed') failures += 1;
     }
 
+    const waited = await waitForStopped(waitCandidates, config, logLines, options);
+    failures += waited.failures;
+    const ok = failures === 0;
+    logLines.push(`STAGE ${stage.label}: ${ok ? 'complete' : 'failed'} stopped=${waited.stopped} alreadyStopped=${alreadyStopped} failures=${failures}`);
+    return { ok, stopped: waited.stopped, alreadyStopped, failures };
+}
+
+/** T54 (out of shutdownStage): the items of a stage still running (a pid), and those already stopped, each of them logged. */
+function runningItems(items, logLines) {
+    let alreadyStopped = 0;
+    const active = [];
+    for (const item of items) {
+        if (item.pid === null) {
+            alreadyStopped += 1;
+            logLines.push(`ALREADY_STOPPED ${item.kind} ${item.name} endpoint=${item.host}:${item.port}`);
+        } else {
+            active.push(item);
+        }
+    }
+    return { active, alreadyStopped };
+}
+
+/** T54 (out of shutdownStage): what the answer to an item's shutdown request means, logged: 'wait' (it is stopping), 'stopped' (it ended before acknowledging), 'failed'. */
+async function shutdownAnswer(item, response, logLines, options) {
+    if (response.reachable) {
+        logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} status=${response.statusCode}`);
+    } else {
+        logLines.push(`POST ${item.kind} ${item.name} endpoint=${item.host}:${item.port} pid=${item.pid} network=${response.error?.code ?? 'ERROR'}`);
+    }
+
+    if (responseCanMeanShutdownStarted(response)) return 'wait';
+    if (response.statusCode === 409 && /"not_target"/u.test(response.body)) {
+        // Another process answers on this port: it is not asked to stop.
+        logLines.push(`ERROR ${item.kind} ${item.name}: another process answers on ${item.host}:${item.port}, not pid=${item.pid}; nothing was stopped there`);
+        return 'failed';
+    }
+
+    const endedFn = options.waitForExitFn || waitForExit;
+    if (await endedFn(item, { timeoutMs: 1, pollIntervalMs: 1, lockHolderFn: options.lockHolderFn, sleepFn: options.sleepFn })) {
+        logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid} before acknowledgement`);
+        return 'stopped';
+    }
+    logLines.push(`ERROR ${item.kind} ${item.name}: shutdown endpoint rejected request with status ${response.statusCode}`);
+    return 'failed';
+}
+
+/** T54 (out of shutdownStage): the items asked to stop, waited for together, each end logged: { stopped, failures }. */
+async function waitForStopped(items, config, logLines, options) {
     const waitFn = options.waitForExitFn || waitForExit;
-    const waitResults = await Promise.all(waitCandidates.map(async (item) => ({
+    const waitResults = await Promise.all(items.map(async (item) => ({
         item,
         exited: await waitFn(item, {
             timeoutMs: config.shutdown.timeoutMs,
@@ -1019,6 +1040,7 @@ async function shutdownStage(stage, config, logLines, options = {}) {
     })));
 
     let stopped = 0;
+    let failures = 0;
     for (const { item, exited } of waitResults) {
         if (exited) {
             stopped += 1;
@@ -1028,10 +1050,7 @@ async function shutdownStage(stage, config, logLines, options = {}) {
             logLines.push(`ERROR ${item.kind} ${item.name}: pid=${item.pid} did not exit within ${config.shutdown.timeoutMs}ms`);
         }
     }
-
-    const ok = failures === 0;
-    logLines.push(`STAGE ${stage.label}: ${ok ? 'complete' : 'failed'} stopped=${stopped} alreadyStopped=${alreadyStopped} failures=${failures}`);
-    return { ok, stopped, alreadyStopped, failures };
+    return { stopped, failures };
 }
 
 /** Writes and prints the shutdown log of a run that stopped before asking anything to stop. */

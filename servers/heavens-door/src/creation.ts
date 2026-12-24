@@ -18,6 +18,7 @@ import { creationImageServers } from "./creation-image.ts"; // v0.8.15.176
 import { PENDING_IMAGE_MODELS_FILE, pendingImageModelsText, type ImageModelsChange } from "./image-server-choice.ts";
 import { PENDING_EMBEDDING_FILE, pendingEmbeddingText, type PendingEmbedding } from "./embedding-choice.ts";
 import { PENDING_MODEL_ENTRY_FILE, pendingEntriesText, withPendingEntries, type PendingModelEntry } from "./model-entry.ts";
+import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
 
 /**
  * Gold Experience gives life to new Characters (v0.8.10.17; this was Akane Chat's "Add Character" up to 0.8.10.17).
@@ -49,7 +50,6 @@ const conflict = (message: string, problems: Problem[] = []) => new CreationErro
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
 /** Names Windows reserves for devices (any case): a folder with such a name cannot be opened, so a Character could never start. */
 export const WINDOWS_RESERVED_ID = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/iu;
-export const FIRST_CHARACTER_PORT = 8050;
 const IC_PACKAGE = "yaori-independent-character";
 const PRE_CYBERIZATION = new Set(["male", "female", "diverse"]);
 // Never copied from the template into a new Character. Nothing of data/ is copied (v0.8.19.168: its README is gone), so private data
@@ -211,16 +211,18 @@ export function venueEnvValues(raw: unknown): VenueValues {
     if (raw === undefined || raw === null) return {};
     if (!Array.isArray(raw) || raw.length > 4) throw invalid("venues must be a list of the places to join.");
     const values: VenueValues = {};
-    for (const item of raw) {
-        if (!item || typeof item !== "object" || Array.isArray(item)) throw invalid("Each venue must be an object.");
-        const venue = item as Record<string, unknown>;
-        try {
-            venueKindOf(String(venue.kind ?? ""));
-            if (venue.connect !== undefined && typeof venue.connect !== "boolean") throw new VenueSettingsError(400, "invalid_connect", "connect must be true or false.");
-            Object.assign(values, venueValuesOf(venueConfigOf({}, venue), venue.connect === true));
-        } catch (error) { if (error instanceof VenueSettingsError) throw invalid(`venues: ${error.message}`); throw error; }
-    }
+    for (const item of raw) Object.assign(values, oneVenueEnvValues(item));
     return values;
+}
+/** One venue of the request, checked as the Character checks it, as its .env values (T54: the part of venueEnvValues for one). */
+function oneVenueEnvValues(item: unknown): VenueValues {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw invalid("Each venue must be an object.");
+    const venue = item as Record<string, unknown>;
+    try {
+        venueKindOf(String(venue.kind ?? ""));
+        if (venue.connect !== undefined && typeof venue.connect !== "boolean") throw new VenueSettingsError(400, "invalid_connect", "connect must be true or false.");
+        return venueValuesOf(venueConfigOf({}, venue), venue.connect === true);
+    } catch (error) { if (error instanceof VenueSettingsError) throw invalid(`venues: ${error.message}`); throw error; }
 }
 /** v0.8.18.10: a value written as the Character writes its own .env (own-env.ts envLine): quoted, \ and " escaped. */
 function quotedEnvValue(value: string): string { return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`; }
@@ -485,11 +487,10 @@ async function producerOf(deps: CreationDeps, producerUserId: string | undefined
     return { id: producerUser.id, name: producerUser.name };
 }
 
-/** The first port from FIRST_CHARACTER_PORT that no Character has and nothing listens on. */
+/** T256: the first port of the Characters' range (character-ports.ts) that no Character has, none is reserved and nothing listens on. */
 async function freePort(deps: CreationDeps): Promise<number> {
-    const taken = usedPorts(deps.paths);
-    let port = FIRST_CHARACTER_PORT;
-    while (taken.has(port) || await deps.isPortOpen(port)) { port += 1; if (port > 65535) throw conflict("No free port for a new Character."); }
+    const port = await firstFreeCharacterPort(usedPorts(deps.paths), deps.isPortOpen);
+    if (port === null) throw conflict("No free port for a new Character.");
     return port;
 }
 

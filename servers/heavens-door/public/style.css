@@ -1224,6 +1224,10 @@ body:has(> .server-notice:not([hidden])) .app-shell { padding-top: 36px; }
 .concept-map-detail h3 { margin: 0 0 8px; font-size: 15px; }
 .concept-map-line { margin: 2px 0; color: var(--color-label); font-size: 12px; }
 .concept-map-standing { margin: 2px 0; font-size: 12px; } /* v0.8.21.1: what a person has been in each situation */
+/* 0.9.45 (T47): the topics of the interests (interest-topics.js): a topic with interests now has the accent border; an interest not now is quieter */
+.memory-item.interest-topic-now { border-color: var(--color-accent-border); }
+.memory-item-text.interest-not-now { color: var(--color-label); }
+.interest-not-now-label { display: inline-block; margin-inline-end: 6px; padding: 0 5px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-tiny); font-size: 10px; }
 /* v0.8.21.1: the views of each kind of situation (a table) and the mixes of the replies (a bar of shares; a view keeps its colour) */
 .gestalt-body { display: grid; gap: 8px; }
 .gestalt-body h3 { margin: 4px 0 0; font-size: 14px; }

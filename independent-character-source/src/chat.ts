@@ -30,6 +30,9 @@ import {
     type CardInstructions,
     type CharacterDefinition,
     speakingModelOf, // T131
+    personaAfterPerception, personaForChat, // 0.9.42.1.2 (T132)
+    recordedPersonaOf, // 0.9.48 audit A48-02
+    replyMemoryOf, // 0.9.51.2 audit A512-01
 } from "./character.ts";
 import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
 import { changeOwnConsultVoices, characterImageChain, OwnVoicesSwitchedOff, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
@@ -76,7 +79,7 @@ import { logChatProcessEvent } from "./chat-process-log.ts";
 import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentityText, type IdentityFront } from "./acquired-identity.ts";
 import { notePerception, perceptionOf, topicKey, topicNamesOf, withTopicFirst, type Perception } from "./perception.ts"; // T47
 import { getDetailedLogsEnabled } from "./config.ts";
-import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type NoticedWhileSpeaking } from "./cognition-lanes.ts";
+import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type MemoryRead, type NoticedWhileSpeaking } from "./cognition-lanes.ts"; // T132 (A512-01): MemoryRead
 import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallNote, RECALLED_BEFORE_SPEAKING, RECALLED_WHILE_SPEAKING, type DeliberateRecallCall, type DeliberateRecallCueResult } from "./deliberate-recall.ts";
 import type { CharacterId, ChatDefinition, ChatId, ModelMessage, StoredMessage, StreamEvent } from "./types.ts";
 import { isSelfSpeech, selfSpeechGapLeft } from "./speech-traffic.ts";
@@ -634,6 +637,16 @@ class ReplyRun {
     writtenById: string | null = null;
     made: Awaited<ReturnType<typeof makeImages>> | null = null;
     generationModelId = "";
+    /**
+     * T132 (the 0.9.48 audit's A48-02): the persona unit in front when it began, whose definition (`character`) writes this utterance and
+     * whose memory it is recorded in (storeUtterance), though a card's condition or its own choice puts another in front before it is stored.
+     */
+    readonly persona: { personaId?: string };
+    /**
+     * T132 (the 0.9.51.2 audit's A512-01): the memory of that persona (character.ts replyMemoryOf): what this reply reads of its Recent
+     * Episodic Memory and Active Context (promptSnapshot), and what is held there (recentEpisodicHeldIds), is of it alone.
+     */
+    readonly memory: MemoryRead;
     constructor(input: {
         chatId: ChatId; chat: ChatDefinition; character: CharacterDefinition; onEvent: (event: StreamEvent) => void; signal: AbortSignal | undefined;
         cognitionLanes: CognitionLaneCoordinator | undefined; identityAmbiguity: UserIdentityAmbiguity | null; turnAttachmentContext: string | null;
@@ -648,6 +661,8 @@ class ReplyRun {
         this.look = input.look ?? null;
         this.learnedClaimIds = input.learnedClaimIds;
         this.speakingModel = input.character.model;
+        this.persona = recordedPersonaOf(input.character.id);
+        this.memory = { memory: replyMemoryOf(input.character.id, this.persona) };
     }
     /** v0.8.15.8: every section has its named place (speech-sections.ts); these first ones are the durable ones. */
     get contextSections(): string[] { return this.sections.durable; }
@@ -684,6 +699,7 @@ async function generateCharacterReply(
     /** 0.9.18 (T217, G1): the Claims its own research just added, when that woke its Speech Intent. */
     learnedClaimIds?: readonly string[],
 ): Promise<boolean> {
+    personaForChat(characterId, chatId); // 0.9.42.1.2 (T132): a persona it brought itself in another chat goes back, unless it stays
     const character = CHARACTERS[characterId];
     if (!character) throw new Error(`Character ${characterId} is not configured.`);
     if (!independentCharacterIo) throw new Error(`Character ${characterId}: an utterance needs the Akane Chat transport (there is no local chat).`);
@@ -1210,6 +1226,8 @@ function offeredVoices(run: ReplyRun): ConsultVoice[] | null {
 function hidesControlLines(run: ReplyRun): boolean { return Boolean(run.directReply || run.deliberation || run.offeredDeliberation); }
 /** What Speech Intent chose with its decision to speak: deliberate, and v0.9.10 the weight (reply-tier.ts intentTierOf). */
 function intentTrace(decision: SpeechIntentDecision): Pick<ReplyTrace, "deliberate" | "tier"> {
+    // T131 (0.9.52): what it chose is kept with its perception of the chat it speaks in, as a direct reply's choice is (chooseTier)
+    if (decision.tier && decision.targetChatId) noteTier(decision.characterId, decision.targetChatId, perceptionOf(decision.characterId, decision.targetChatId), decision.tier);
     if (decision.tierProblem) console.log(`[ReplyTier] ${CHARACTERS[decision.characterId]?.name ?? decision.characterId}: Speech Intent chose no weight (${decision.tierProblem}); the AI model writes`);
     return { ...(decision.deliberate ? { deliberate: decision.deliberate } : {}), ...(decision.tier ? { tier: decision.tier } : {}) };
 }
@@ -1825,7 +1843,7 @@ function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituatio
         history: run.recentHistory.length ? run.recentHistory : run.history,
         inMind: [
             ...run.keywordMemories.map((memory) => memory.memoryText),
-            ...(cognitionLanes?.promptSnapshot(character.id, chatId).unifiedRecall?.candidates ?? []).map((candidate) => candidate.text),
+            ...(cognitionLanes?.promptSnapshot(character.id, chatId, run.memory).unifiedRecall?.candidates ?? []).map((candidate) => candidate.text),
         ],
         situations: knownSituationsOf(character.id), // v0.8.20.3
         partner: () => knownPartnerOf(character.id, answeredMessage(run)), // v0.8.21.1: what the one answered has been before
@@ -1858,7 +1876,7 @@ async function findCueHits(run: ReplyRun): Promise<void> {
         try {
             // v0.8.19.37 (no gap between the layers, a little overlap): what is in the prompt now is not looked at
             // again: the messages shown, and those Recent Episodic Memory gives (except its oldest batch). No time limit.
-            const heldByRecent = run.cognitionLanes?.promptSnapshot(character.id, chatId).recentEpisodicHeldIds ?? [];
+            const heldByRecent = run.cognitionLanes?.promptSnapshot(character.id, chatId, run.memory).recentEpisodicHeldIds ?? []; // T132 (A512-01): of its memory
             run.cueHits = await run.archiveRetriever!.recallCueHits({ characterId: character.id, currentChatId: chatId, currentHistory: run.history,
                 cues: wordCues.map((result) => ({ text: result.cue, ...(result.when ? { when: result.when } : {}), ...(result.which ? { which: result.which } : {}) })), excludeMessageIds: run.recentIds, // v0.8.19.42: which
                 heldMessageIds: new Set(heldByRecent) });
@@ -2007,14 +2025,16 @@ function takeCognition(run: ReplyRun): CognitionPromptSnapshot | undefined {
 
 /** The cognition this reply takes (T47: its Active Context with the interests of the topic in front of it first, the others after them as they were). */
 function replySnapshot(run: ReplyRun): CognitionPromptSnapshot | undefined {
-    const taken = run.cognitionLanes?.promptSnapshot(run.character.id, run.chatId);
+    const taken = run.cognitionLanes?.promptSnapshot(run.character.id, run.chatId, run.memory); // T132 (A512-01): of the memory it began with
     return taken ? { ...taken, activeContext: withTopicFirst(taken.activeContext, run.topicNow) } : taken;
 }
 
 /** What was recalled for this chat up to now has been used by an utterance (v0.8.19.107: its own step; a trial reply marks nothing). */
 function markRecallUsed(run: ReplyRun): void {
     run.cognitionLanes?.markGenerationCutoff(run.character.id, run.chatId, run.cognitionSnapshot?.sequence ?? 0);
-    if (run.perceivedNow) notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
+    if (!run.perceivedNow) return;
+    notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
+    personaAfterPerception(run.character.id, run.perceivedNow.topic); // 0.9.42.1.2 (T132): its card's condition, from its next utterance
 }
 
 async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResult): Promise<void> {
@@ -2897,6 +2917,7 @@ async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnTy
         selectorRunId: trace?.selectorRunId,
         modelId: run.generationModelId,
         speechIntentId: trace?.speechIntentId,
+        personaId: run.persona.personaId, // T132 (A48-02): the persona that wrote it (undefined: the card's own), not the one in front now
         ...utteranceFiles(run), // 0.9.7 (T212): with its reports
     });
     if (run.directReply) run.directReply.uttered = { id: stored.id, timestamp: stored.timestamp };

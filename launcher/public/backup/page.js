@@ -60,23 +60,34 @@ export function causeText(error, translate = t) {
     const text = translate(key, values);
     return text === key ? translate("errors.other", values) : text;
 }
+/** T54 (out of showProgress): the bar's value (of 1000) and the percent shown, from the bytes copied; null while preparing and stopping (a moving bar). */
+export function progressShown(status) {
+    if (!["copying", "finished", "pruning", "restarting"].includes(status.stage)) return null;
+    const progress = status.progress ?? {};
+    const fraction = progress.totalBytes > 0 ? Math.min(1, progress.bytes / progress.totalBytes) : (status.stage === "finished" && status.state === "done" ? 1 : 0);
+    return { value: Math.round(fraction * 1000), percent: `${Math.floor(fraction * 100)}%` };
+}
 function showProgress(status) {
     const progress = status.progress ?? {};
-    const copying = status.stage === "copying" || status.stage === "finished";
-    const fraction = progress.totalBytes > 0 ? Math.min(1, progress.bytes / progress.totalBytes) : (status.stage === "finished" && status.state === "done" ? 1 : 0);
-    if (copying || status.stage === "pruning" || status.stage === "restarting") $("bar").value = Math.round(fraction * 1000);
+    const shown = progressShown(status);
+    if (shown) $("bar").value = shown.value;
     else $("bar").removeAttribute("value"); // moving bar while preparing and stopping
-    $("percent").textContent = copying || status.stage === "pruning" || status.stage === "restarting" ? `${Math.floor(fraction * 100)}%` : "";
+    $("percent").textContent = shown ? shown.percent : "";
     $("amount").textContent = progress.totalFiles ? t("amount", { bytes: size(progress.bytes), total: size(progress.totalBytes), files: count(progress.files), totalFiles: count(progress.totalFiles) }) : "";
     $("current").textContent = status.stage === "copying" ? progress.current ?? "" : "";
     $("current").hidden = status.stage === "finished";
+}
+/** T54 (out of showEnd): the result's sentence: where the copy went and how many old ones went, or why it failed and whether the part copied went. */
+export function resultText(status, translate = t) {
+    if (status.state !== "done") return causeText(status.error, translate) + (status.error?.removedPartial ? ` ${translate("removedPartial")}` : "");
+    return translate("savedTo", { path: status.copy ?? "" }) + (status.removedOld?.length ? ` ${translate("removedOld", { count: status.removedOld.length })}` : "");
 }
 function showEnd(status) {
     const ok = status.state === "done";
     $("result").hidden = false;
     $("result").classList.toggle("error", !ok);
     $("result-title").textContent = ok ? t("done") : t("failed");
-    $("result-text").textContent = ok ? t("savedTo", { path: status.copy ?? "" }) + (status.removedOld?.length ? ` ${t("removedOld", { count: status.removedOld.length })}` : "") : causeText(status.error) + (status.error?.removedPartial ? ` ${t("removedPartial")}` : "");
+    $("result-text").textContent = resultText(status);
     $("result-detail").textContent = ok ? "" : status.error?.detail ?? "";
     $("restart").hidden = status.restarted !== false;
     $("restart").textContent = status.restarted === false ? t("restartFailed", { names: (status.restartFailed ?? []).join(", ") }) : "";

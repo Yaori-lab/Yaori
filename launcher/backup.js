@@ -43,10 +43,11 @@ const RESTARTED_KINDS = ['akaneChat', 'independentCharacter', 'heavensDoor']; //
  * v0.8.19.174: Ollama's models and program too (inside the product since 0.8.19.168: servers/local/ollama).
  * T209 (A92-02): and llama.cpp's programs (servers/local/llama-cpp), the picture Embedding's model files (vl-embedding/models) and
  * a local LLM's parts joined before Ollama takes it (llm-files).
+ * T255: and the Node.js start-all downloads (servers/local/node).
  * T73: and the speech models llama-server runs on one GPU (speech-llm/models; its presets models.ini are copied).
  */
 const LOCAL_DOWNLOADS = Object.freeze(['servers/local/image-server/models', 'servers/local/image-server/sd', 'servers/local/bge-m3-sparse/venv', 'servers/local/bge-m3-sparse/hf-cache', 'servers/local/ollama/models', 'servers/local/ollama/program',
-    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files', 'servers/local/speech-llm/models']);
+    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files', 'servers/local/speech-llm/models', 'servers/local/node']);
 const PAGE_DIR = path.join(__dirname, 'public', 'backup');
 const AUTO_PREFIX = 'Yaori-autobackup-';
 /**
@@ -59,6 +60,8 @@ const AUTO_PREFIX = 'Yaori-autobackup-';
  */
 const ORIGIN_FILE = '.akanechat-backup-origin.json';
 const LEFT_OUT = new Set(['node_modules', '.git', ORIGIN_FILE]); // never copied (a restored copy's ORIGIN_FILE is not this backup's)
+/** T73: the prompts llama-server put aside for the speech AI (servers/local/setup/speech-llm-server.js PROMPT_CACHE): a copy made again by reading (R10), never copied. */
+const PROMPT_CACHE = 'servers/local/speech-llm/prompt-cache';
 const PAGE_WAIT_MS = 30_000; // at once: the Settings tab moves to the screen before Heaven's Door stops
 const LINGER_MS = 10 * 60_000; // the screen's server after the end, when no screen has seen it
 
@@ -133,7 +136,7 @@ function takes(installRoot, source) {
     const name = path.basename(source);
     if (LEFT_OUT.has(name) || name.startsWith('.yaori-deploy-')) return false;
     const relative = path.relative(installRoot, source).split(path.sep).join('/');
-    return !(relative === 'launcher/data/log' || relative.startsWith('launcher/data/backup-latest.json'));
+    return !(relative === 'launcher/data/log' || relative.startsWith('launcher/data/backup-latest.json') || relative === PROMPT_CACHE);
 }
 
 /** v0.8.19.117: the folders (relative, "/") a backup leaves out: the local servers' downloads unless they are chosen. */

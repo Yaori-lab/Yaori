@@ -151,16 +151,17 @@ const SERVED_MODELS: Partial<Record<ModelConfig["provider"], (config: ModelConfi
 };
 function providerModel(config: ModelConfig, maxTokensOverride?: number): LLMModel {
     const maxTokens = maxTokensOverride ?? config.maxTokens ?? 8192;
-    if (config.provider === "anthropic") return new AnthropicModel(config.apiModel, maxTokens, config.reasoning);
-    if (config.provider === "openai") return new OpenAIModel(config.apiModel, maxTokens, config.reasoning, config.temperature, config.verbosity);
-    if (config.provider === "xai") return new XAIModel(config.apiModel, maxTokens, config.reasoning);
-    if (config.provider === "meta") return new MetaModel(config.apiModel, maxTokens, config.temperature, config.reasoning);
-    if (config.provider === "sakana") return new SakanaFuguModel(config.apiModel, maxTokens, config.reasoning);
+    // T191: a model whose entry states its capabilities is held to them (model-parameters.ts)
+    if (config.provider === "anthropic") return new AnthropicModel(config.apiModel, maxTokens, config.reasoning, config.capabilities);
+    if (config.provider === "openai") return new OpenAIModel(config.apiModel, maxTokens, config.reasoning, config.temperature, config.verbosity, config.capabilities);
+    if (config.provider === "xai") return new XAIModel(config.apiModel, maxTokens, config.reasoning, config.capabilities);
+    if (config.provider === "meta") return new MetaModel(config.apiModel, maxTokens, config.temperature, config.reasoning, config.capabilities);
+    if (config.provider === "sakana") return new SakanaFuguModel(config.apiModel, maxTokens, config.reasoning, config.capabilities);
     const served = SERVED_MODELS[config.provider]; // v0.8.19.219: a local LLM or a router's model
     if (served) return served(config, maxTokens);
-    if (CHAT_SERVICES[config.provider]) return new ChatServiceModel(config.provider, config.apiModel, maxTokens, { searchKey: () => webSearchApiKey(ownCharacterId()), reasoning: config.reasoning, contextWindowTokens: config.contextWindowTokens }); // T171; T210: the context a search's results are fitted to
+    if (CHAT_SERVICES[config.provider]) return new ChatServiceModel(config.provider, config.apiModel, maxTokens, { searchKey: () => webSearchApiKey(ownCharacterId()), reasoning: config.reasoning, capabilities: config.capabilities, contextWindowTokens: config.contextWindowTokens }); // T171; T210: the context a search's results are fitted to
     // v0.8.15.45: the level is validated per model (model-parameters.ts); no level means the API's default, not "medium".
-    validateModelGenerationParameters({ provider: "google", apiModel: config.apiModel, reasoning: config.reasoning, temperature: config.temperature });
+    validateModelGenerationParameters({ provider: "google", apiModel: config.apiModel, reasoning: config.reasoning, temperature: config.temperature, capabilities: config.capabilities });
     const geminiEffort = config.reasoning?.effort as "minimal" | "low" | "medium" | "high" | "xhigh" | undefined; // v0.8.19.40: xhigh (Hydrogen)
     return new GeminiModel(config.apiModel, maxTokens, geminiEffort, [], undefined);
 }

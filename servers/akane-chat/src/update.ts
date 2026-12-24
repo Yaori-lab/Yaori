@@ -103,7 +103,6 @@ export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateC
         const newer = Boolean(zip && compareVersions(zip.version, state.current) > 0);
         Object.assign(state, { available: newer, latest: newer ? zip!.version : null, from: newer ? "downloads" : null, file: newer ? zip!.file : null });
     };
-    let running: Promise<UpdateCheckState> | null = null;
     const run = async (): Promise<UpdateCheckState> => {
         try {
             state.latest = await latestVersion(deps.fetchImpl);
@@ -115,15 +114,25 @@ export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateC
         state.checkedAt = now().toISOString();
         return { ...state };
     };
-    const check = (): Promise<UpdateCheckState> => (running ??= run().finally(() => { running = null; }));
-    // a timer's error ends the program (console-log.ts): nothing of the schedule throws out of it (check() keeps its error)
-    const tick = () => { if (checkDue(state.checkedAt, now())) void check(); };
+    // check() keeps its error in the state: nothing of the schedule throws out of it
+    const { check, schedule } = dailyCheck(run, () => state.checkedAt, now, () => {});
+    return { state: () => ({ ...state }), check, schedule };
+}
+/**
+ * T191 (the model catalog is checked at the same times: model-catalog.ts): a check run one at a time, and its schedule (at the
+ * start, then each day at 5:00, looked at every `everyMs`). A timer's error ends the program (console-log.ts): a failed check
+ * of the schedule goes to `failed`, never out of the timer.
+ */
+export function dailyCheck<T>(run: () => Promise<T>, checkedAt: () => string | null, now: () => Date, failed: (error: unknown) => void): { check: () => Promise<T>; schedule: (everyMs?: number) => void } {
+    let running: Promise<T> | null = null;
+    const check = (): Promise<T> => (running ??= run().finally(() => { running = null; }));
+    const tick = () => { if (checkDue(checkedAt(), now())) check().catch(failed); };
     const schedule = (everyMs = 60_000) => {
         const timer = setInterval(tick, everyMs);
         (timer as { unref?: () => void }).unref?.();
         tick();
     };
-    return { state: () => ({ ...state }), check, schedule };
+    return { check, schedule };
 }
 
 /** Whether a folder holds an installation (its Launcher and its Characters' folder). */

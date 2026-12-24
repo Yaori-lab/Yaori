@@ -15,6 +15,7 @@ import { NEW_CHARACTER_COGNITION, linkMemorySwitches, installAutoBox, setResearc
 import { installConceptMap } from "./concept-map.js"; // v0.8.19.235: the Character's map of concepts (only to look at)
 import { installMemorySettle } from "./memory-settle.js"; // T169: [Settle memories]
 import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Character's views and the mixes of its replies (only to look at)
+import { installInterestTopics } from "./interest-topics.js"; // 0.9.45 (T47): the topics of its interests (only to look at)
 import { readSillyTavernCard, valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
 
 // v0.8.10.18.1: number fields stay within their range (clamped, never an error).
@@ -1692,6 +1693,9 @@ installConceptMap({ button: document.querySelector("#records-concept-map"), dial
     characterId: () => document.querySelector("#character-original-id").value, load: (url) => apiJson(url, { cache: "no-store", headers: editSessionHeaders() }), t, element });
 installGestaltView({ button: document.querySelector("#records-gestalt"), dialog: document.querySelector("#gestalt-dialog"), // v0.8.21.1
     characterId: () => document.querySelector("#character-original-id").value, load: (url) => apiJson(url, { cache: "no-store", headers: editSessionHeaders() }), t, element, time: memoryTime });
+installInterestTopics({ button: document.querySelector("#character-interest-topics-view"), dialog: document.querySelector("#interest-topics-dialog"), // 0.9.45 (T47)
+    characterId: () => document.querySelector("#character-original-id").value, name: () => document.querySelector("#character-name").value || document.querySelector("#character-original-id").value,
+    load: (url) => apiJson(url, { cache: "no-store", headers: editSessionHeaders() }), t, element });
 document.querySelector("#character-knowledge-edit").addEventListener("click", () => openRecords("knowledge"));
 document.querySelector("#character-identity-edit").addEventListener("click", () => openRecords("identity"));
 let recordsSearchTimer = 0;

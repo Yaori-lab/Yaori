@@ -15,7 +15,7 @@
 // Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { OLLAMA_PORT, consoleLines, lanTarget, firewallPlan, firewallOpened, answersHealth, runQuiet, runShown, checkFromAkaneChat } = require('./local-server-setup.js');
+const { OLLAMA_PORT, consoleLines, lanTarget, firewallPlan, firewallOpened, answersHealth, runQuiet, runShown, runCapture, checkFromAkaneChat } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const llamaServer = require('./llama-server-setup.js'); // T73 (R13): what the llama-server setups do alike
@@ -29,6 +29,19 @@ const DEFAULT_PORT = 8096;
 const FIREWALL_RULE = 'YaoriSpeechLlm';
 /** The models the router keeps loaded at once: one GPU holds one shipped speech model (the next one asked replaces it). */
 const MODELS_LOADED = 1;
+/**
+ * T73 (a Character's state kept aside and brought back): llama-server keeps what it has read of the prompts itself. When another
+ * Character's speech or a background call takes the slot, the prompt read before is put aside in this PC's memory (CACHE_RAM_MIB),
+ * and what no longer fits there in the folder PROMPT_CACHE (CACHE_DISK_MIB, the oldest removed first), which outlasts a restart; a
+ * request that begins as one put aside has that part brought back instead of read again. The server does it for every Character
+ * process alike, so no process has to know which state the slot holds. The files hold the prompts as they were read; they are a
+ * copy made again by reading (R10): the backup never copies the folder (launcher/backup.js takes). Only a llama-server whose
+ * --help names CACHE_FLAG is started with them (the option is new in llama.cpp; another release starts as before, said).
+ */
+const PROMPT_CACHE = 'prompt-cache';
+const CACHE_RAM_MIB = 8192;
+const CACHE_DISK_MIB = 8192;
+const CACHE_FLAG = '--cache-disk';
 
 /**
  * T73 (R13; the review of 0.9.22 found this rule decided in six places): the one place that decides which server a local LLM's
@@ -78,16 +91,28 @@ function presetText(sizes, models, { localDir = LOCAL_DIR, exists = fs.existsSyn
     }
     return lines.join('\n');
 }
-/** llama-server's start as a router: the presets, the context of a Character's prompt, every layer on the GPU, one request at a time. */
-function serverArgs(context, bind, port) {
+/** llama-server's start as a router: the presets, the context of a Character's prompt, every layer on the GPU, one request at a time (`cached`: with the prompt cache, cacheArgs). */
+function serverArgs(context, bind, port, cached = false) {
     return ['--models-preset', '${local}/' + SERVER_FOLDER + '/' + PRESET_FILE, '--models-max', String(MODELS_LOADED), '--host', bind, '--port', String(port),
-        '-c', String(context), '-ngl', '999', '-np', '1'];
+        '-c', String(context), '-ngl', '999', '-np', '1', ...(cached ? cacheArgs() : [])];
+}
+/** T73: the prompt cache in this PC's memory and in the folder PROMPT_CACHE (the models of the router share it). */
+function cacheArgs() {
+    return ['--cache-ram', String(CACHE_RAM_MIB), CACHE_FLAG, '${local}/' + SERVER_FOLDER + '/' + PROMPT_CACHE, '--cache-disk-max-size', String(CACHE_DISK_MIB)];
+}
+/** T73: whether the llama-server `program` has the prompt cache on the disk (its --help names CACHE_FLAG); said either way. */
+function hasPromptCache(program, io) {
+    const help = (io.capture || runCapture)(program, ['--help']);
+    const has = typeof help === 'string' && help.includes(CACHE_FLAG);
+    io.log(has ? 'llama-server keeps the prompts it has read in memory and in ' + path.join(io.localDir, SERVER_FOLDER, PROMPT_CACHE) + ' (up to ' + CACHE_DISK_MIB + ' MiB), also after a restart'
+        : 'This llama-server has no ' + CACHE_FLAG + ': it starts without the prompt cache on the disk');
+    return has;
 }
 /** The launch.json entry: start-all starts llama-server in its folder, asks /health, stop-all ends it. */
-function launchEntry(program, context, bind, port, localDir = LOCAL_DIR) {
+function launchEntry(program, context, bind, port, localDir = LOCAL_DIR, cached = false) {
     return {
         label: 'Speech AI (llama-server)', dir: SERVER_FOLDER,
-        start: [{ command: llamaServer.underLocal(program, localDir), args: serverArgs(context, bind, port), env: {} }],
+        start: [{ command: llamaServer.underLocal(program, localDir), args: serverArgs(context, bind, port, cached), env: {} }],
         health: 'http://127.0.0.1:' + port + '/health',
         stop: { kind: 'process' },
     };
@@ -109,8 +134,9 @@ function commandsIo(deps) {
 /** The size's files placed: the launch.json entry and the presets written with it (of every size whose files are here), for llama-server-setup.js launchedServer. */
 async function placedServer(program, size, kit, target, io) {
     await llamaServer.placeModel(filesOf(kit.models[size]), modelDir(size, io.localDir), io); // its two files in its folder
+    const cached = hasPromptCache(program, io); // its folder is made at every start (launcher/local-launch.js madeFolders)
     return {
-        entry: launchEntry(program, kit.context, target.bind, io.port, io.localDir),
+        entry: launchEntry(program, kit.context, target.bind, io.port, io.localDir, cached),
         files: [[path.join(io.localDir, SERVER_FOLDER, PRESET_FILE), presetText(kit.sizes, kit.models, { localDir: io.localDir, exists: io.exists })]],
     };
 }
@@ -177,4 +203,4 @@ async function main(options, deps, kit) {
     return 0;
 }
 
-module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, PRESET_FILE, DEFAULT_PORT, OLLAMA_PORT, FIREWALL_RULE, MODELS_LOADED, serverOf, licensesOf, filesOf, modelDir, modelPath, presetText, serverArgs, launchEntry, main };
+module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, PRESET_FILE, DEFAULT_PORT, OLLAMA_PORT, FIREWALL_RULE, MODELS_LOADED, PROMPT_CACHE, CACHE_RAM_MIB, CACHE_DISK_MIB, serverOf, licensesOf, filesOf, modelDir, modelPath, presetText, serverArgs, cacheArgs, launchEntry, main };

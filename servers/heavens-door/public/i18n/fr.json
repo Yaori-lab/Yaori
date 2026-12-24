@@ -206,6 +206,16 @@
       "before": "la situation jugée auparavant"
     }
   },
+  "interestTopics": {
+    "open": "Voir les sujets",
+    "title": "Sujets des intérêts de {name}",
+    "hint": "Les noms de sujet que le personnage a donnés à ses intérêts en les regroupant lui-même (consultation seule). Les sujets avec des intérêts actuels d'abord, les autres du dernier nommé au premier. Dans un sujet, les intérêts actuels d'abord.",
+    "counts": "{now} dans les intérêts actuels / {items} classés",
+    "notNow": "pas dans les intérêts actuels",
+    "unread": "{count} autres ne peuvent pas être lus maintenant (sujets d'une conversation ou souvenirs qui n'existent plus).",
+    "unnamed": "Sans nom de sujet",
+    "none": "Pas encore de sujets (ils apparaissent ici quand le personnage nomme les sujets de ses intérêts)."
+  },
   "records": {
     "title": {
       "long": "Mémoire à long terme — {name}",

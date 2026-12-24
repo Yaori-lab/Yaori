@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.37.5
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.55.5
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -26,7 +26,7 @@
 - 파일은 엄격하게 검사됩니다. 알 수 없는 필드나 범위를 벗어난 값이 있으면 그 캐릭터는 시작하지 않습니다(오류는 `console.txt`와 "최근 오류"에 나옵니다).
 - 업데이트 도구(deploy)는 설치된 값과 사용자가 추가한 모델을 유지하면서 릴리스의 `models.json`을 병합합니다.
   - `models` 목록: 릴리스에도 들어 있는 모델은 사용자의 값과 사용자가 그 모델에 추가한 키(예: `temperature`)를 그대로 두고, 릴리스에서 새로 생긴 키만 추가합니다. 아무것도 지우거나 바꾸지 않습니다. 사용자가 추가한 모델은 유지됩니다. 릴리스에서 새로 생긴 모델은 추가됩니다(새 AI 모델은 자주 나오므로, 릴리스마다 새 모델이 들어간 `models.json`을 함께 제공합니다).
-  - `models` 목록 이외의 모든 것(`disabledProviders`, Embedding 등): 릴리스에 더 이상 없는 키는 지우고, 새 키는 추가합니다. 병합 뒤의 복구나, 바뀐 동봉 값의 재작성은 없습니다. 릴리스가 더 이상 지원하지 않는 프로바이더·필드·모델이 남아 있으면 캐릭터가 시작할 때 오류를 보고하므로, 그때 `models.json`을 고치세요.
+  - `models` 목록 이외의 모든 것(`disabledProviders`, Embedding 등): 릴리스에 더 이상 없는 키는 지우고, 새 키는 추가합니다. 병합 뒤의 복구나, 바뀐 동봉 값의 재작성은 없습니다. 릴리스가 더 이상 지원하지 않는 프로바이더·필드·모델이 남아 있으면 업데이트는 프로그램을 바꾸기 전에 멈추고 이유를 표시합니다(아무것도 바꾸지 않습니다). `models.json`을 고친 뒤 다시 업데이트하세요.
 
 ### 1.1 화면에서 편집하기
 
@@ -137,6 +137,7 @@ router
 | `searchUrl` | local만, 아니요 | 웹 검색용 SearXNG의 URL(→ 7.15) | 없음("Brave Search" API 키가 있으면 그것으로 검색, 없으면 검색하지 않음) |
 | `imageModel` | 아니요 | `imageModels`의 `id`(이 AI 모델 세트의 이미지 모델. 동봉된 OpenAI·Google·xAI AI 모델은 `auxModel` 옆에 자기 회사의 첫 번째 모델을 적어 둡니다) | `provider`가 같은 `imageModels`의 첫 번째(local: 첫 번째 로컬 이미지 서버. 없으면 그리지 않음) |
 | `pricing` | 아니요 | 드롭다운에 표시하는 요금(아래 "pricing"). 없으면 요금을 표시하지 않음 |
+| `capabilities` | 아니요 | 모델이 받는 설정(사고 단계, 사고 켜기·끄기, `temperature`, `verbosity`). 쓰면 제품 자체의 표 대신 이 값을 사용(→ 7.19) | 없음(제품의 표) |
 | `imageFallback` | 아니요 | `imageModels`의 `id` 배열(이미지 모델로 그리지 못했을 때 위에서부터 시도하는 이미지 모델. 각 `id`는 한 번씩. 빈 배열은 폴백 없음. API 키가 없는 클라우드 모델, URL이 없는 로컬 모델은 건너뜀. 제거한 로컬 이미지 서버는 배열에서 빠짐) | 기본 순서: 모든 로컬 이미지 서버(`imageModels`의 순서대로), 그다음 OpenAI·Google·xAI·Meta의 `imageModels` 중 첫 번째(최신) |
 | `custom` | 아니요 | `true`(그 밖의 값은 없음). [고급 설정]에서 다른 이름으로 저장한 사용자 지정 AI 모델. `label`은 다른 AI 모델과 겹치지 않음. 삭제할 수 있음 | 없음 |
 
@@ -501,6 +502,14 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 - 이미지를 읽습니다(`vision: true`). 웹 검색은 캐릭터에게 Brave Search API 키가 있을 때만, 로컬 LLM과 같은 도구(`web_search`)로 합니다.
 - 동봉은 `kimi-k3.1-pro`(Aux는 자기 자신) 1개이며, `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 모델 항목이 받는다고 적는 설정(`capabilities`)
+
+- 제품의 표(7.1~7.18)에 없는 새 모델을 위해, 그 모델 항목의 `capabilities`에 받는 설정을 쓸 수 있습니다. 쓴 모델은 제품의 표 대신 이 값으로 [상세 설정]의 선택지를 내고, 시작할 때의 확인과 보내는 요청도 이 값으로 확인합니다(밖의 값은 오류).
+- 쓰는 법: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. 네 가지 모두 씁니다. `effortsWhenDisabled`·`effortsWhenEnabled`(`efforts`의 일부)는 선택이며, 사고를 껐을 때·켰을 때의 단계입니다.
+- 쓸 수 있는 것은 그 회사의 요청이 보내는 설정뿐입니다: `reasoningEnabled`는 `anthropic`·`sakana`, `temperature: true`는 `meta`, `verbosity`는 모든 회사에서 빈 값(`[]`). `efforts`는 모든 회사에서 쓸 수 있습니다. `local`과 `router`에는 쓸 수 없습니다(오류).
+- 형태가 다른 `capabilities`(모르는 항목·모르는 단계·같은 값의 중복·쓸 수 없는 설정)는 시작 오류입니다.
+- 업데이트는 제품이 내는 모델의 `capabilities`를 제품의 것으로 합니다(제품의 항목에 없으면 지움. `pricing`과 같음). 직접 추가한 모델의 `capabilities`는 그대로입니다.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

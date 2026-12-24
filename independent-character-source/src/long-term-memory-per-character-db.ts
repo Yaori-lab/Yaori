@@ -64,6 +64,8 @@ function embeddingTable(slot: { provider: string }): "episodic_memory_embeddings
     return slot.provider === "sparse" ? "episodic_memory_sparse" : "episodic_memory_embeddings";
 }
 const EXACT_DUPLICATE_GUARD_MS = 48 * 60 * 60 * 1000;
+/** How many memory ids one statement of activeMemoriesByIds reads (the ids beyond are read by the next ones: A45-01). */
+const IDS_PER_READ = 128;
 /**
  * v0.8.22.92 (T76, R13: the one rule): a batch of episodic_batches every model refused, to be tried again: policy_blocked, or one
  * whose try again stopped before it was kept refused (an error on a completed batch).
@@ -974,9 +976,19 @@ class CharacterEpisodicMemoryDatabase {
         return row ? { id: String(row.id), occurredAt: row.occurred_at == null ? null : String(row.occurred_at), current: Number(row.depth) === 0 } : null;
     }
 
+    /**
+     * The active memories among `memoryIds` (all of them: the GPT audit of 0.9.45, A45-01: they were cut at 128, and the memories of
+     * the topic in front after the traced ones were never read). They are read IDS_PER_READ at a time, the size of one statement.
+     */
     activeMemoriesByIds(memoryIds: readonly string[]): ActiveMemoryLookup[] {
-        const ids = [...new Set(memoryIds.filter(Boolean))].slice(0, 128);
-        if (ids.length === 0) return [];
+        const ids = [...new Set(memoryIds)]; // an empty id is no memory's: it finds nothing
+        const found: ActiveMemoryLookup[] = [];
+        for (let start = 0; start < ids.length; start += IDS_PER_READ) found.push(...this.activeMemoriesAmong(ids.slice(start, start + IDS_PER_READ)));
+        return found;
+    }
+
+    /** The active memories among `ids` (IDS_PER_READ at most), in one statement. */
+    private activeMemoriesAmong(ids: readonly string[]): ActiveMemoryLookup[] {
         const placeholders = ids.map(() => "?").join(",");
         const rows = this.db.prepare(`SELECT m.id,m.memory_text,m.occurred_at,m.source_chat_id,m.source_message_start_id,m.source_message_end_id,
             m.importance,m.confidence,EXISTS(SELECT 1 FROM episodic_memory_relations r JOIN episodic_memories other ON other.id=CASE WHEN r.source_memory_id=m.id THEN r.target_memory_id ELSE r.source_memory_id END

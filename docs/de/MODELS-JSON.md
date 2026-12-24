@@ -1,6 +1,6 @@
 # Handbuch zur Konfiguration von `models.json`
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.37.5
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.55.5
 
 ## 0. Vorab: die Bildschirme verwenden
 
@@ -26,7 +26,7 @@ Dieses Dokument beschreibt, was in `config\models.json` festgelegt werden kann, 
 - Die Datei wird streng geprüft. Ein unbekanntes Feld oder ein Wert außerhalb des Bereichs verhindert den Start dieses Charakters (der Fehler steht in `console.txt` und unter „Letzte Fehler“).
 - Das Aktualisierungswerkzeug (deploy) führt die `models.json` der Version zusammen und behält dabei Ihre installierten Werte und die von Ihnen hinzugefügten Modelle.
   - Die Liste `models`: Bei einem Modell, das auch die Version mitliefert, bleiben Ihre Werte und die Schlüssel, die Sie diesem Modell hinzugefügt haben (zum Beispiel `temperature`), unverändert; nur Schlüssel, die in der Version neu sind, werden ergänzt; nichts wird entfernt oder ersetzt. Von Ihnen hinzugefügte Modelle bleiben erhalten. Modelle, die in der Version neu sind, werden hinzugefügt (neue KI-Modelle erscheinen häufig, daher liefert jede Version eine `models.json` mit den neuen Modellen).
-  - Alles außer der Liste `models` (`disabledProviders`, die Embeddings usw.): Schlüssel, die die Version nicht mehr hat, werden entfernt, neue Schlüssel werden hinzugefügt. Nach dem Zusammenführen gibt es keine Reparatur und kein Umschreiben geänderter mitgelieferter Werte. Bleiben Anbieter, Felder oder Modelle übrig, die die Version nicht mehr unterstützt, meldet der Charakter beim Start einen Fehler; korrigieren Sie dann `models.json`.
+  - Alles außer der Liste `models` (`disabledProviders`, die Embeddings usw.): Schlüssel, die die Version nicht mehr hat, werden entfernt, neue Schlüssel werden hinzugefügt. Nach dem Zusammenführen gibt es keine Reparatur und kein Umschreiben geänderter mitgelieferter Werte. Bleiben Anbieter, Felder oder Modelle übrig, die die Version nicht mehr unterstützt, stoppt die Aktualisierung, bevor die Programme ersetzt werden, und zeigt den Grund (nichts wird geändert); korrigieren Sie `models.json` und aktualisieren Sie dann erneut.
 
 ### 1.1 Bearbeiten auf einem Bildschirm
 
@@ -137,6 +137,7 @@ Nur diese 25 Felder werden akzeptiert. Jedes andere Feld (einschließlich `think
 | `searchUrl` | nur local, nein | die SearXNG-URL für die Websuche (→ 7.15) | keiner (mit dem API-Schlüssel „Brave Search“ wird damit gesucht, sonst keine Suche) |
 | `imageModel` | nein | eine `id` aus `imageModels` (das Bildmodell des Satzes dieses KI-Modells; die mitgelieferten KI-Modelle von OpenAI, Google und xAI nennen neben `auxModel` das erste ihres Herstellers) | das erste aus `imageModels` mit demselben `provider` (local: der erste lokale Bildserver; keiner: es zeichnet nicht) |
 | `pricing` | nein | der in den Auswahlmenüs angezeigte Preis („pricing“ unten). Ohne ihn wird kein Preis angezeigt |
+| `capabilities` | nein | was das Modell annimmt (Denkstufen, Denken an oder aus, `temperature`, `verbosity`); wenn angegeben, wird es statt der eigenen Tabelle des Produkts verwendet (→ 7.19) | keine (die Tabelle des Produkts) |
 | `imageFallback` | nein | ein Array von `id`s aus `imageModels` (die Bildmodelle, die von oben nach unten versucht werden, wenn das Bildmodell nicht zeichnen kann; jede `id` einmal; ein leeres Array bedeutet kein Fallback; ein Cloud-Modell ohne API-Schlüssel und ein lokales ohne URL werden übergangen; ein entfernter lokaler Bildserver verlässt das Array) | die Standardreihenfolge: alle lokalen Bildserver (in der Reihenfolge von `imageModels`), dann das erste (neueste) aus `imageModels` von OpenAI, Google, xAI und Meta |
 | `custom` | nein | `true` (sonst nichts). Ein benutzerdefiniertes KI-Modell, in den Erweiterten Einstellungen unter einem anderen Namen gespeichert; sein `label` gehört keinem anderen KI-Modell; es kann gelöscht werden | keiner |
 
@@ -501,6 +502,14 @@ Es gibt kein Feld `thinkingLevel` (es ist ein Fehler). Verwenden Sie `reasoning.
 - Es liest Bilder (`vision: true`). Websuche nur, wenn der Charakter einen Brave-Search-API-Schlüssel hat, mit demselben Werkzeug (`web_search`) wie ein lokales LLM.
 - Eines wird mitgeliefert: `kimi-k3.1-pro` (sein eigenes Aux-Modell), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Was der Eintrag eines Modells als annehmbar angibt (`capabilities`)
+
+- Für ein neues Modell, das die Tabellen des Produkts (7.1 bis 7.18) nicht nennen, kann sein Eintrag in `capabilities` angeben, was es annimmt. Für ein solches Modell bieten die Details diese Werte statt der Tabelle des Produkts an, und die Startprüfung und die Anfragen halten sich an sie (ein Wert außerhalb ist ein Fehler).
+- Geschrieben als `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Alle vier werden geschrieben. `effortsWhenDisabled` und `effortsWhenEnabled` (ein Teil von `efforts`) sind optional: die Stufen bei ausgeschaltetem oder eingeschaltetem Denken.
+- Angeben lässt sich nur, was die Anfrage des Anbieters sendet: `reasoningEnabled` für `anthropic` und `sakana`, `temperature: true` für `meta`; `verbosity` ist bei jedem Anbieter leer (`[]`). `efforts` lässt sich für jeden Anbieter angeben. `local` und `router` nehmen keine an (ein Fehler).
+- `capabilities` in anderer Form (ein unbekanntes Feld oder eine unbekannte Stufe, ein doppelt geschriebener Wert, eine Einstellung, die sich nicht angeben lässt) ist ein Startfehler.
+- Ein Update gibt einem mitgelieferten Modell die `capabilities` des Produkts (entfernt, wenn der Eintrag des Produkts keine hat, wie bei `pricing`). Ein von Ihnen hinzugefügtes Modell behält seine eigenen.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

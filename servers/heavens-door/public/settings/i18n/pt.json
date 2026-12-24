@@ -201,7 +201,10 @@
     "noAddress": "Este PC não está em nenhuma LAN (não tem endereço de uma rede doméstica), por isso o chat é usado apenas neste PC.",
     "firewallOpened": "O firewall do Windows está aberto à rede local para o Yaori.",
     "firewallFailed": "Não foi possível abrir o firewall: {detail}",
-    "firewallOther": "Se este PC tiver um firewall, permita as portas TCP {ports} a partir da LAN."
+    "firewallOther": "Se este PC tiver um firewall, permita as portas TCP {ports} a partir da LAN.",
+    "publicNetwork": "O Windows considera «Pública» a rede deste PC ({names}), por isso outros dispositivos não conseguem acessá-lo. Em uma rede confiável, como a de casa, mude esta rede para «Privada» em Configurações do Windows → Rede e Internet. Em uma rede realmente pública (café, estação, hotel), não a torne Privada nem use o Yaori pela LAN: qualquer pessoa nessa rede poderia usar o seu chat.",
+    "blocked": "O firewall do Windows bloqueia o Node.js neste PC (TCP {ports}: regras que o Windows cria quando a pergunta «Permitir acesso?» é fechada). Inicie o Yaori de novo: ele pede a aprovação de um administrador e retira só estas portas dessas regras.",
+    "unchecked": "Não foi possível verificar a rede e o firewall do Windows (o PowerShell não foi executado ou demorou demais). Se outros dispositivos não conseguirem se conectar, abra esta tela de novo para verificar outra vez, ou veja em Configurações do Windows → Rede e Internet se esta rede está como \"Privada\"."
   },
   "recentErrors": {
     "title": "Erros recentes",

@@ -62,7 +62,10 @@ function readAnswer() {
     } catch { return null; }
 }
 
-if (require.main === module) {
+if (require.main === module && process.argv[2] === '--runnable') {
+    // T255: start-all asks only whether Yaori can run on this Node.js at all (exit code 0) before it offers to download one.
+    process.exitCode = runnable(`v${process.versions.node}`) ? 0 : 1;
+} else if (require.main === module) {
     const version = `v${process.versions.node}`;
     let result;
     if (!usable(version) && runnable(version) && hasConsole()) {

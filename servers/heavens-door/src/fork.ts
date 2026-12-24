@@ -10,6 +10,7 @@ import { updateCharacterYaoriConfigInPng, type CharacterCardYaoriConfig } from "
 import { characterType, cognitionFamily } from "./cognition.ts";
 import { syncTreeSync } from "./durable-file.ts";
 import { settleUnsettled, undoPlaced } from "./unsettled-registration.ts"; // v0.8.19.202
+import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
 
 /**
  * v0.8.13.6: forking a Character in Heaven's Door.
@@ -36,7 +37,6 @@ export class ForkError extends Error {
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
 /** Names Windows reserves for devices (same rule as Gold Experience). */
 export const WINDOWS_RESERVED_ID = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/iu;
-export const FIRST_CHARACTER_PORT = 8050;
 
 /** Never copied into the fork: the source's in-flight state, process locks and logs. */
 const EXCLUDED = [
@@ -289,11 +289,10 @@ async function preparedChat(source: ForkSource, deps: ForkDeps): Promise<ChatFor
     return chat;
 }
 
-/** The fork's port: the first from FIRST_CHARACTER_PORT that nothing here holds and nothing listens on. */
+/** T256: the fork's port, the first of the Characters' range (character-ports.ts) that nothing here holds and nothing listens on. */
 async function freeForkPort(deps: ForkDeps, chat: ChatForkInfo): Promise<number> {
-    const taken = portsInUse(deps.root, chat.takenPorts, deps.reservedPorts);
-    let port = FIRST_CHARACTER_PORT;
-    while (taken.has(port) || await deps.isPortOpen(port)) { port += 1; if (port > 65535) throw new ForkError(409, "noPort", "No free port for the fork."); }
+    const port = await firstFreeCharacterPort(portsInUse(deps.root, chat.takenPorts, deps.reservedPorts), deps.isPortOpen);
+    if (port === null) throw new ForkError(409, "noPort", "No free port for the fork.");
     return port;
 }
 

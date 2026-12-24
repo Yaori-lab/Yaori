@@ -80,6 +80,11 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 /* v0.8.19.225: the update icon (the same size as Settings and power), its mark the chat list's red "!" */
 .update-icon { width: 30px; height: 30px; display: block; object-fit: contain; }
 .update-menu-action { position: relative; overflow: visible; }
+/* T191: the update window's new AI models (update-menu.js): one line each, its [Add] at the end */
+.update-models h3 { margin: 12px 0 4px; font-size: 1rem; }
+.update-models-list { list-style: none; margin: 0; padding: 0; }
+.update-models-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+#update-models-refused, #update-dialog-message { white-space: pre-line; }
 #shutdown-open { margin-inline-start: auto; } /* Settings and update at the left, power at the right (the row spreads its two ends) */
 .talk-list { min-height: 0; padding: 8px 0 32px; overflow: auto; }
 .talk-item { width: 100%; min-height: 74px; border: 0; border-bottom: 1px solid var(--color-divider); background: transparent; color: inherit; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }

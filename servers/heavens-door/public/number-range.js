@@ -12,6 +12,16 @@ export function roundToStep(value, step, base = 0) {
     return Number(rounded.toFixed(Math.min(20, Math.max(decimals(step), decimals(base)))));
 }
 
+/** A value within min / max put on the field's step (counted from min; whole numbers when the step is empty or unreadable), kept within them. */
+function onStep(value, stepText, min, max) {
+    const parsed = stepText === "" ? 1 : Number(stepText), step = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+    const base = Number.isFinite(min) ? min : 0;
+    const rounded = roundToStep(value, step, base);
+    if (rounded > max) return roundToStep(rounded - step, step, base);
+    if (rounded < min) return roundToStep(rounded + step, step, base);
+    return rounded;
+}
+
 /** Keeps one number field within its min / max, on its step (whole numbers when it has none; not rounded for step="any"). */
 export function clampNumberInput(input, fallback = input.dataset.lastValue ?? "") {
     const raw = input.value.trim();
@@ -21,13 +31,7 @@ export function clampNumberInput(input, fallback = input.dataset.lastValue ?? ""
     const min = input.min === "" ? -Infinity : Number(input.min);
     const max = input.max === "" ? Infinity : Number(input.max);
     value = Math.min(max, Math.max(min, value));
-    if (input.step !== "any") {
-        const parsed = input.step === "" ? 1 : Number(input.step), step = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-        const base = Number.isFinite(min) ? min : 0;
-        value = roundToStep(value, step, base);
-        if (value > max) value = roundToStep(value - step, step, base);
-        if (value < min) value = roundToStep(value + step, step, base);
-    }
+    if (input.step !== "any") value = onStep(value, input.step, min, max);
     input.value = String(value);
     input.dataset.lastValue = input.value;
 }

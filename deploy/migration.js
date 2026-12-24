@@ -14,7 +14,9 @@
 // (.yaori-migration-backup-<id>/, with its journal written before each write). A migration that fails, or an update that fails after
 // it, puts every file back; the update removes the backup when it is committed; a run cut off leaves it, and the next run puts it
 // back (or, the update's journal saying committed, removes it).
-// A new step: { version, plan: (root, releaseRoot) => steps }, added to MIGRATION_STEPS, with its test in deploy/test.
+// A new step: { version, plan: (root, releaseRoot, options) => steps } (options: planMigration's, given to every plan; a step that
+// needs none leaves it), added to MIGRATION_STEPS, with its test in deploy/test.
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -242,14 +244,105 @@ export function keptTopicNames(root) {
 }
 
 /**
+ * T256 (0.9.49): the product's screens are Akane Chat 8010, AI Model Activity 8011, Heaven's Door 8012 and D4C 8013 (they were
+ * 8010, 8020, 8030 and 8044), and a new Character gets a port from 8021 to 8079. The update keeps an installed port, so a port
+ * that is still the one shipped before is moved to the new one; a port the user set is kept. A new port that another program of
+ * the product or a Character already has, or that another program uses (T264, T269: the GPT audit of 0.9.49.1 A491-01: the
+ * update ran after the product stopped, so whatever answers there is not the product, and the screen moved there could not
+ * start), is not taken: that program keeps its port. IC-Source's and every Character's
+ * ports.llmActivity (where they send AI Model Activity their records) of 8020 follows AI Model Activity when it is on 8011.
+ * A Character keeps its own port. Every config/settings.json is read through the stored-file entrance (one that cannot be read,
+ * or whose ports are no object of whole numbers, stops the update: R10); one that is not there is nothing to change.
+ */
+export const PORTS_MOVED_IN = '0.9.49';
+const MOVED_PORTS = Object.freeze([
+  Object.freeze({ dir: SERVER_DIRS.llmActivity, key: 'llmActivity', from: 8020, to: 8011 }),
+  Object.freeze({ dir: SERVER_DIRS.heavensDoor, key: 'heavensDoor', from: 8030, to: 8012 }),
+  Object.freeze({ dir: SERVER_DIRS.d4c, key: 'd4c', from: 8044, to: 8013 }),
+]);
+const settingsWithPorts = storedShape({ ports: { '*': 'whole' } });
+// T264, T269 (the GPT audits of 0.9.49.1 A491-01 and 0.9.51.1 A491-01-R1): a port is in use when a connection to it on 127.0.0.1
+// is taken (as Heaven's Door looks at a Character's port: character-process.ts isLoopbackPortOpen, 800 ms), or when this PC does
+// not let a server listen on it on every address (0.0.0.0: a screen serving the LAN listens there, loopback-host.ts listenHost) and
+// on 127.0.0.1, alone (exclusive). A program on another address only (a LAN address, 127.0.0.2) is seen by the second. A look that
+// fails or does not end in 5 s counts as in use: the port is not taken on a guess. A plan is not async, so a child Node.js looks.
+const IN_USE = `const net=require('net');const port=Number(process.argv[1]);
+const connects=()=>new Promise((done)=>{const s=net.connect({host:'127.0.0.1',port});s.setTimeout(800,()=>{s.destroy();done(false);});s.once('connect',()=>{s.destroy();done(true);});s.once('error',()=>done(false));});
+const listens=(host)=>new Promise((done)=>{const s=net.createServer();s.once('error',()=>done(false));s.listen({port,host,exclusive:true},()=>s.close(()=>done(true)));});
+(async()=>{const free=!(await connects())&&(await listens('0.0.0.0'))&&(await listens('127.0.0.1'));process.exit(free?3:4);})();`;
+/** Whether `port` of this PC is in use (another program listens on it, on any address), or cannot be told. */
+export function portInUse(port) {
+  return spawnSync(process.execPath, ['-e', IN_USE, String(port)], { windowsHide: true, timeout: 5_000 }).status !== 3;
+}
+/** A program's config/settings.json ({ file, settings }), or null when it has none. */
+function portSettings(dir) {
+  const file = path.join(dir, 'config', 'settings.json');
+  const settings = storedJson(file, settingsWithPorts);
+  return settings === null ? null : { file, settings };
+}
+const portStep = (file, settings, text) => ({ text: `${text} in ${file} (T256)`, write: [file, `${JSON.stringify(settings, null, 2)}\n`] });
+/** The values of an .env's text by name (the last line of a name wins; quotes around a value are taken off). Deploy's one reading of an .env (deploy.js, T256). */
+export function readEnvValues(text) {
+  const values = {};
+  for (const line of text.split(/\r?\n/u)) {
+    const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/u.exec(line);
+    if (!match || line.trimStart().startsWith('#')) continue;
+    values[match[1]] = match[2].replace(/^(['"])(.*)\1$/u, '$2');
+  }
+  return values;
+}
+const characterLocalPort = storedShape({ port: 'whole' });
+/**
+ * A Character's own ports: the port of its character-local.json and YAORI_CHARACTER_PORT of its .env, as Heaven's Door reads them
+ * (character-folder.ts folderPorts). R10: a character-local.json without a whole port, or a YAORI_CHARACTER_PORT that is no whole
+ * number, stops the update naming the file; IC-Source has no character-local.json, and an .env without the line, or with it empty (.env.example's
+ * "YAORI_CHARACTER_PORT=", copied when an API key is saved), gives no port.
+ */
+function characterOwnPorts(dir) {
+  const localFile = path.join(dir, 'character-local.json');
+  const local = storedJson(localFile, characterLocalPort);
+  const envFile = path.join(dir, '.env');
+  const env = storedText(envFile);
+  const value = env === null ? undefined : readEnvValues(env).YAORI_CHARACTER_PORT || undefined;
+  if (value !== undefined && !/^\d+$/u.test(value)) throw new Error(`Stored data cannot be read ("YAORI_CHARACTER_PORT" is not a whole number): ${envFile}`);
+  return [...(local ? [local.port] : []), ...(value !== undefined ? [Number(value)] : [])];
+}
+/** `inUse(port)`: whether another program uses that port (portInUse; a test gives its own). */
+export function productPorts(root, _releaseRoot, { portInUse: inUse = portInUse } = {}) {
+  const chat = portSettings(serverDir(root, SERVER_DIRS.akaneChat));
+  const moved = MOVED_PORTS.map((entry) => ({ ...entry, at: portSettings(serverDir(root, entry.dir)) }));
+  const characters = characterProgramDirs(root);
+  const characterPorts = new Set(characters.flatMap(characterOwnPorts));
+  const productPort = (at, key) => at?.settings.ports[key];
+  const steps = [];
+  for (const entry of moved) {
+    if (productPort(entry.at, entry.key) !== entry.from) continue;
+    const others = [productPort(chat, 'akaneChat'), ...moved.filter((other) => other !== entry).map((other) => productPort(other.at, other.key))];
+    if (characterPorts.has(entry.to) || others.includes(entry.to) || inUse(entry.to)) continue;
+    entry.at.settings.ports[entry.key] = entry.to;
+    steps.push(portStep(entry.at.file, entry.at.settings, `${entry.key}'s port ${entry.from} → ${entry.to}`));
+  }
+  const activity = moved.find((entry) => entry.key === 'llmActivity');
+  if (productPort(activity.at, 'llmActivity') !== activity.to) return steps;
+  for (const dir of characters) {
+    const at = portSettings(dir);
+    if (productPort(at, 'llmActivity') !== activity.from) continue;
+    at.settings.ports.llmActivity = activity.to;
+    steps.push(portStep(at.file, at.settings, `AI Model Activity's port ${activity.from} → ${activity.to}`));
+  }
+  return steps;
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
- * installation to; `plan(root, releaseRoot)` answers the steps while its condition holds. yaoriNames is of 0.8.23.69: its part for
+ * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
  */
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
   Object.freeze({ version: TOPIC_NAMES_IN, plan: keptTopicNames }),
+  Object.freeze({ version: PORTS_MOVED_IN, plan: productPorts }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -280,7 +373,7 @@ export function dueMigrationSteps(root, releaseRoot, { steps = MIGRATION_STEPS }
  * installed Yaori. Every entry is planned on the files as they are now (the check's report).
  */
 export function planMigration(root, releaseRoot, options = {}) {
-  return { steps: dueMigrationSteps(root, releaseRoot, options).flatMap(({ plan }) => plan(root, releaseRoot)), warnings: [] };
+  return { steps: dueMigrationSteps(root, releaseRoot, options).flatMap(({ plan }) => plan(root, releaseRoot, options)), warnings: [] };
 }
 
 /** A file written whole: `fill` writes a temporary file beside it, which is synced and renamed over it (never half a file). */
@@ -389,10 +482,10 @@ export function applyMigration(plan, { log = () => {}, phase, backup } = {}) {
  * Every entry in order, each planned on the files as the entries before it left them, and its steps of `phase` done. Answers the
  * steps done and how many were planned.
  */
-function runPhase(root, releaseRoot, due, phase, backup) {
+function runPhase(root, releaseRoot, due, phase, backup, options) {
   const run = { done: [], planned: 0 };
   for (const { plan } of due) {
-    const steps = plan(root, releaseRoot);
+    const steps = plan(root, releaseRoot, options);
     run.planned += steps.length;
     run.done.push(...applyMigration({ steps }, { phase, backup }));
   }
@@ -405,10 +498,10 @@ function runPhase(root, releaseRoot, due, phase, backup) {
  */
 export function migrateInstallation(root, releaseRoot, options, { backup, stop }) {
   const due = dueMigrationSteps(root, releaseRoot, options);
-  const before = runPhase(root, releaseRoot, due, 'beforeStop', backup);
+  const before = runPhase(root, releaseRoot, due, 'beforeStop', backup, options);
   if (!before.planned) return { steps: [], stop: null };
   const stopped = stop();
-  return { steps: [...before.done, ...runPhase(root, releaseRoot, due, 'afterStop', backup).done], stop: stopped };
+  return { steps: [...before.done, ...runPhase(root, releaseRoot, due, 'afterStop', backup, options).done], stop: stopped };
 }
 
 /** The lines of a plan or a report (its steps as objects or, in the public plan, as their texts): what the migration does (or did) and the notes for afterwards. */

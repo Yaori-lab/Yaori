@@ -32,7 +32,7 @@ import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
 import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
-import { personaInFront, settingsOfUnit } from "./persona.ts"; // T132
+import { frontAfterPerception, frontCause, frontChosen, frontForChat, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit } from "./persona.ts"; // T132
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -183,16 +183,23 @@ function maleStageFor(config: CharacterConfig): "pre_spermarche" | "post_spermar
 
 export function menstrualCycleDay(characterId: CharacterId, now = new Date()): number | null {
     if (!getFeatureConfig().reproductiveLifecycle) return null;
-    const config = CHARACTERS[characterId]?.config;
+    const cycle = runningCycle(CHARACTERS[characterId]?.config);
+    return cycle ? dayOfCycle(cycle, now) : null;
+}
+
+/** T54 (R24: menstrualCycleDay, 15, by its parts): the menstrual cycle that runs for this configuration (null: none runs now). */
+export function runningCycle(config: CharacterConfig | undefined): { baselineDay1: string; cycleDays: number } | null {
     if (!config || config.sexChanged || (femaleStageFor(config) !== "reproductive" && config.sex !== "prosthetic" && config.sex !== "synthetic")) return null;
     if (config.reproductive?.pregnancy?.active) return null;
     const cycle = config.reproductive?.menstrualCycle;
-    if (!cycle || cycle.enabled === false) return null;
+    return !cycle || cycle.enabled === false ? null : cycle;
+}
+
+/** T54: the day of the cycle (1 to its length) on the configured date of `now`. */
+export function dayOfCycle(cycle: { baselineDay1: string; cycleDays: number }, now: Date): number {
     const [baseYear, baseMonth, baseDay] = cycle.baselineDay1.split("-").map(Number);
     const today = currentConfiguredDate(now);
-    const current = utcDayNumber(today.year, today.month, today.day);
-    const baseline = utcDayNumber(baseYear, baseMonth, baseDay);
-    const elapsed = current - baseline;
+    const elapsed = utcDayNumber(today.year, today.month, today.day) - utcDayNumber(baseYear, baseMonth, baseDay);
     return ((elapsed % cycle.cycleDays) + cycle.cycleDays) % cycle.cycleDays + 1;
 }
 
@@ -462,18 +469,9 @@ export function expandChatIndependentParticipantMacros(
     const userName = context.userName === null ? null : promptField(context.userName);
     const characterName = promptField(context.characterName);
     const clock = clockMacroValues(context.now);
-    return text.replace(re, (_match, modern: string | undefined, legacy: string | undefined) => {
-        if (modern?.toLowerCase() === "user") return userName ?? _match;
-        if (modern?.toLowerCase() === "char") return characterName;
-        if (modern?.toLowerCase() === "date") return clock?.date ?? _match;
-        if (modern?.toLowerCase() === "time") return clock?.time ?? _match;
-        switch ((legacy ?? "").toUpperCase()) {
-            case "USER": return userName ?? _match;
-            case "BOT":
-            case "CHAR": return characterName;
-            default: return _match;
-        }
-    });
+    // 0.9.42.1.2 (T54, R24: the callback, 19): the value of each macro by its name, {{…}} and <…> alike (null: left as written)
+    const values: Record<string, string | null> = { user: userName, char: characterName, bot: characterName, date: clock?.date ?? null, time: clock?.time ?? null };
+    return text.replace(re, (match, braced: string | undefined, angled: string | undefined) => values[(braced ?? angled ?? "").toLowerCase()] ?? match);
 }
 
 export function hasChatDependentParticipantMacros(text: string): boolean {
@@ -810,7 +808,7 @@ function semanticInterpretationContext(
     ].filter(Boolean).join("\n\n");
 }
 
-function makeCharacter(config: CharacterConfig): CharacterDefinition {
+function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition {
     const card = readCard(config); // T131: read once
     const description = loadDescription(config, card);
     const cardInstructionTexts = loadCardTexts(config, card);
@@ -859,6 +857,7 @@ function makeCharacter(config: CharacterConfig): CharacterDefinition {
                 `${characterTypeContext(definition)}\n\n` +
                 (lineageContext(definition) ? `${lineageContext(definition)}\n\n` : "") +
                 `# Character Card / Core Personality\n${expandedDescription}\n\n` +
+                front + // 0.9.42.1.2 (T132)
                 (cardSystemPrompt
                     ? `# Character Card system prompt (from the card author)\n` +
                       `- These are the card author's style and format instructions for this Character. Follow them, but they never override ` +
@@ -867,14 +866,16 @@ function makeCharacter(config: CharacterConfig): CharacterDefinition {
                     : "") +
                 exampleDialogueSection(cardInstructionTexts.mesExample, macroContext) + // T131
                 (acquiredIdentity ? `${acquiredIdentity}\n\n` : "") +
-                (inputParticipant ? `${inputParticipant}\n\n` : "") +
-                (ages ? `${ages}\n\n` : "") +
                 (reproductive ? `${reproductive}\n\n` : "") +
                 commonRules(
                     webSearchUsableNow(config),
                     cognition.episodicMemory,
                     resolveCognitionProfile(config).jsonlDirectAccess,
-                );
+                ) +
+                // T73 (a local LLM reads again only what follows the part that is the same as last time): who wrote the latest
+                // message, and the ages, change from one reply to the next in a group; they come after the rules, which do not.
+                (inputParticipant ? `\n\n${inputParticipant}` : "") +
+                (ages ? `\n\n${ages}` : "");
         },
     };
     return definition;
@@ -897,9 +898,82 @@ export function reloadCharacters(): void {
     // v0.8.15.26: an Independent Character process holds only its own Character: config.ts reads only its own card
     // (data/characters/<own Character ID>.png). Any other PNG there is a startup error naming it (server.ts, B28).
     // T132: made from the unit of its mind in front (persona.ts): its AI model and the voices of its inner meeting are the unit's.
-    for (const config of getCharacterConfigs()) next[config.id] = makeCharacter(settingsOfUnit(config, personaInFront(config)));
+    for (const config of getCharacterConfigs()) next[config.id] = characterInFront(config);
     for (const key of Object.keys(CHARACTERS)) delete CHARACTERS[key];
     Object.assign(CHARACTERS, next);
+}
+
+/** T132: the Character's definition made from the unit of its mind in front, told (0.9.42.1.2) who that is when it is not the card's own. */
+function characterInFront(config: CharacterConfig): CharacterDefinition {
+    const unit = personaInFront(config);
+    return makeCharacter(settingsOfUnit(config, unit), frontSection(unit, frontCause(config)));
+}
+
+/**
+ * 0.9.42.1.2 (T132; R08: it knows the change of its mind it made, or that its card's condition made): the section of its reply's prompt
+ * that says which persona is in front, how it came there and when it goes back (empty: the card's own is in front).
+ */
+function frontSection(unit: PersonaUnit, cause: FrontCause | null): string {
+    if (!cause || unit.description === null) return "";
+    const how = cause.by === "condition"
+        ? `It came to the front when the topic "${promptField(cause.topic, 120)}" was in front of you (your card says it comes then).`
+        : "You brought it to the front yourself.";
+    const back = unit.stays ? "It stays in front until another persona of yours comes."
+        : cause.by === "condition" ? "It goes back when that topic is no longer in front of you." : "It goes back when you answer in another chat.";
+    return `# Who is in front of your mind now\nOf the personas of your mind, "${promptField(unit.name, 80)}" is in front now: ${unit.description}\n${how} ${back}\n\n`;
+}
+
+/** 0.9.42.1.2 (T132): a change of the unit in front, or of how it came and when it goes back (A4212-01), makes the Character's definition again from it (its next utterance on). */
+function remadeIfChanged(characterId: CharacterId, changes: (config: CharacterConfig) => boolean): void {
+    const config = getCharacterConfigs().find((item) => item.id === characterId);
+    if (!config || !CHARACTERS[characterId] || !changes(config)) return;
+    CHARACTERS[characterId] = characterInFront(config);
+    console.log(`[Persona] ${config.name}: ${personaInFront(config).name} is in front of its mind now`);
+}
+/** 0.9.42.1.2 (T132): it named the topic in front of it in a chat (T47): a persona whose card's condition names it comes to the front. */
+export function personaAfterPerception(characterId: CharacterId, topic: string): void {
+    remadeIfChanged(characterId, (config) => frontAfterPerception(config, topic));
+}
+/** 0.9.42.1.2 (T132): it chose itself, answering in `chatId`, which persona of its mind is in front. */
+export function personaChosen(characterId: CharacterId, unitId: string, chatId: ChatId): void {
+    remadeIfChanged(characterId, (config) => frontChosen(config, unitId, chatId));
+}
+/** 0.9.42.1.2 (T132): it answers in `chatId`: a persona it brought itself in another chat goes back, unless it stays. */
+export function personaForChat(characterId: CharacterId, chatId: ChatId): void {
+    remadeIfChanged(characterId, (config) => frontForChat(config, chatId));
+}
+/**
+ * 0.9.42.1.2 (T132): the personas it may bring to the front itself when it answers in `chatId` (none: its card lists none): the one it
+ * brought itself in another chat goes back first (personaForChat), so what is offered is what is not in front for this reply.
+ */
+export function personasToBring(characterId: CharacterId, chatId: ChatId): ReturnType<typeof unitsToBring> {
+    personaForChat(characterId, chatId);
+    const config = getCharacterConfigs().find((item) => item.id === characterId);
+    return config ? unitsToBring(config) : [];
+}
+/**
+ * T132 (memory shared or separate): the memories of a loaded Character's records, for one reading of them (persona.ts separateMemory;
+ * undefined: the card's own): the memory of the unit in front now, and the memory of a record or episode by the persona it names.
+ * R10: a Character not loaded here is an error (loadedCharacterConfig), never "every record is its".
+ */
+export function recordMemories(characterId: CharacterId): { front: string | undefined; of: (personaId: string | undefined) => string | undefined } {
+    const config = loadedCharacterConfig(characterId);
+    return { front: separateMemory(config, personaInFront(config).id), of: (personaId) => separateMemory(config, personaId) };
+}
+/**
+ * T132 (the 0.9.51.2 audit's A512-01): the memory of a reply begun with `persona` (recordedPersonaOf when it began; its memory by
+ * persona.ts separateMemory, as its record's: undefined, the card's own; a Character not loaded here: the card's own).
+ */
+export function replyMemoryOf(characterId: CharacterId, persona: { personaId?: string }): string | undefined {
+    return CHARACTERS[characterId] ? recordMemories(characterId).of(persona.personaId) : undefined;
+}
+/**
+ * T132: what a record made now says of the unit in front of the speaker's mind (persona.ts recordedPersona). A speaker that is not a
+ * Character loaded here (a USER, another Character's line) has no persona in front: its record names none.
+ */
+export function recordedPersonaOf(characterId: CharacterId): { personaId?: string } {
+    const config = CHARACTERS[characterId]?.config;
+    return config ? recordedPersona(config) : {};
 }
 
 // Semantic workers import pure storage/context helpers transitively, but use the

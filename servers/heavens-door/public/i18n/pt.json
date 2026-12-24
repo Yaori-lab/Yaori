@@ -206,6 +206,16 @@
       "before": "a situação avaliada antes"
     }
   },
+  "interestTopics": {
+    "open": "Ver tópicos",
+    "title": "Tópicos dos interesses de {name}",
+    "hint": "Os nomes de tópico que o personagem deu aos seus interesses, agrupando-os por conta própria (apenas para ver). Primeiro os tópicos com interesses atuais; os outros, do último nomeado ao primeiro. Dentro de um tópico, primeiro os interesses atuais.",
+    "counts": "{now} nos interesses atuais / {items} incluídos",
+    "notNow": "não está nos interesses atuais",
+    "unread": "Mais {count} não podem ser lidos agora (tópicos de uma conversa ou memórias que já não existem).",
+    "unnamed": "Sem nome de tópico",
+    "none": "Ainda não há tópicos (aparecem aqui quando o personagem dá nome aos tópicos dos seus interesses)."
+  },
   "records": {
     "title": {
       "long": "Memória de longo prazo — {name}",

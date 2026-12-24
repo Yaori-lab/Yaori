@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { partnerStandings, type PartnerStanding } from "./partner-standings.ts";
+import { hasTable } from "./interest-topic-names.ts";
 import { StoredDataError } from "./stored-file.ts";
 
 const MAX_POINTS = 120;
@@ -43,7 +44,8 @@ export function openMap(directory: string, characterId: string): DatabaseSync | 
     db.exec("PRAGMA busy_timeout=2000;");
     return db;
 }
-export const hasTable = (db: DatabaseSync, name: string): boolean => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name));
+/** Whether the database has the table: the one check, in the file the Character shares (interest-topic-names.ts, R13). */
+export { hasTable };
 /** The map's tables are there (made by the Character's first night with a map). */
 const hasMap = (db: DatabaseSync | null): db is DatabaseSync => Boolean(db && hasTable(db, "concepts") && hasTable(db, "concept_lines") && hasTable(db, "concept_items"));
 

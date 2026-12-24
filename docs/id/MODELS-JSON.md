@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.37.5
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.55.5
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -26,7 +26,7 @@ Dokumen ini menjelaskan apa yang bisa diatur di `config\models.json`, nilai mana
 - Berkas diperiksa dengan ketat. Field yang tidak dikenal atau nilai di luar rentang membuat Karakter itu tidak bisa mulai (galatnya ada di `console.txt` dan di "Galat terbaru").
 - Alat pembaruan (deploy) menggabungkan `models.json` rilis sambil mempertahankan nilai yang sudah terpasang dan model yang Anda tambahkan.
   - Daftar `models`: untuk model yang juga dibawa rilis, nilai Anda dan kunci yang Anda tambahkan ke model itu (misalnya `temperature`) dipertahankan apa adanya, dan hanya kunci yang baru di rilis yang ditambahkan; tidak ada yang dihapus atau diganti. Model yang Anda tambahkan dipertahankan. Model yang baru di rilis ditambahkan (model AI baru sering muncul, jadi setiap rilis membawa `models.json` berisi model-model baru).
-  - Semua selain daftar `models` (`disabledProviders`, Embedding, dan sebagainya): kunci yang tidak lagi ada di rilis dihapus, kunci baru ditambahkan. Tidak ada perbaikan setelah penggabungan dan tidak ada penulisan ulang nilai bawaan yang berubah. Bila masih tersisa penyedia, field, atau model yang tidak lagi didukung rilis, Karakter melaporkan galat saat mulai; perbaiki `models.json` saat itu.
+  - Semua selain daftar `models` (`disabledProviders`, Embedding, dan sebagainya): kunci yang tidak lagi ada di rilis dihapus, kunci baru ditambahkan. Tidak ada perbaikan setelah penggabungan dan tidak ada penulisan ulang nilai bawaan yang berubah. Bila masih tersisa penyedia, field, atau model yang tidak lagi didukung rilis, pembaruan berhenti sebelum program diganti dan menampilkan alasannya (tidak ada yang diubah); perbaiki `models.json`, lalu perbarui lagi.
 
 ### 1.1 Mengedit di layar
 
@@ -137,6 +137,7 @@ Hanya 25 field ini yang diterima. Field lain apa pun (termasuk `thinkingLevel`) 
 | `searchUrl` | hanya local, tidak | URL SearXNG untuk pencarian web (→ 7.15) | tidak ada (dengan kunci API "Brave Search", pencarian memakainya; bila tidak, tanpa pencarian) |
 | `imageModel` | tidak | sebuah `id` dari `imageModels` (model gambar dalam set model AI ini; model AI OpenAI, Google, dan xAI bawaan menyebut yang pertama dari pembuatnya, di sebelah `auxModel`) | yang pertama di `imageModels` dengan `provider` yang sama (local: server gambar lokal pertama; tidak ada: tidak menggambar) |
 | `pricing` | tidak | harga yang ditampilkan di menu tarik-turun ("pricing" di bawah). Tanpanya tidak ada harga yang ditampilkan |
+| `capabilities` | tidak | apa yang diterima model (tingkat penalaran, penalaran aktif atau tidak, `temperature`, `verbosity`); jika ditulis, dipakai sebagai ganti tabel milik produk (→ 7.19) | tidak ada (tabel produk) |
 | `imageFallback` | tidak | array `id` dari `imageModels` (model gambar yang dicoba dari atas bila model gambar tidak bisa menggambar; setiap `id` sekali; array kosong berarti tanpa fallback; model cloud tanpa kunci API dan model lokal tanpa URL dilewati; server gambar lokal yang dihapus keluar dari array) | urutan bawaan: setiap server gambar lokal (sesuai urutan `imageModels`), lalu yang pertama (terbaru) di `imageModels` dari OpenAI, Google, xAI, dan Meta |
 | `custom` | tidak | `true` (tidak ada nilai lain). Model AI kustom yang disimpan dengan nama lain di Pengaturan lanjutan; `label`-nya bukan milik model AI lain; bisa dihapus | tidak ada |
 
@@ -501,6 +502,14 @@ Tidak ada field `thinkingLevel` (itu galat). Gunakan `reasoning.effort`.
 - Dapat membaca gambar (`vision: true`). Pencarian web hanya bila karakter punya kunci API Brave Search, dengan alat yang sama (`web_search`) seperti LLM lokal.
 - Satu disertakan: `kimi-k3.1-pro` (model Aux-nya sendiri), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Apa yang dinyatakan entri model dapat diterimanya (`capabilities`)
+
+- Untuk model baru yang tidak disebut tabel produk (7.1 sampai 7.18), entrinya dapat menyatakan di `capabilities` apa yang diterimanya. Untuk model yang menyatakannya, Detail menawarkan nilai-nilai ini sebagai ganti tabel produk, dan pemeriksaan saat mulai serta permintaan berpegang padanya (nilai di luar itu adalah galat).
+- Ditulis sebagai `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Keempatnya ditulis. `effortsWhenDisabled` dan `effortsWhenEnabled` (sebagian dari `efforts`) opsional: tingkat saat penalaran mati atau hidup.
+- Hanya yang dikirim permintaan penyedia yang dapat dinyatakan: `reasoningEnabled` untuk `anthropic` dan `sakana`, `temperature: true` untuk `meta`; `verbosity` kosong (`[]`) untuk setiap penyedia. `efforts` dapat dinyatakan untuk semua. `local` dan `router` tidak menerima apa pun (galat).
+- `capabilities` dengan bentuk lain (bidang atau tingkat yang tidak dikenal, nilai yang ditulis dua kali, pengaturan yang tidak dapat dinyatakan) adalah galat saat mulai.
+- Pembaruan memberi model bawaan produk `capabilities` milik produk (dihapus bila entri produk tidak memilikinya, seperti `pricing`). Model yang Anda tambahkan tetap memakai miliknya sendiri.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

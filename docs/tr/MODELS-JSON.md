@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.37.5
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.55.5
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -26,7 +26,7 @@ Bu belge `config\models.json` dosyasında nelerin ayarlanabileceğini, Yaori'nin
 - Dosya sıkı biçimde denetlenir. Bilinmeyen bir alan ya da aralık dışı bir değer o Karakterin başlamasını engeller (hata `console.txt` dosyasında ve “Son hatalar” bölümünde görünür).
 - Güncelleme aracı (deploy), kurulu değerlerinizi ve eklediğiniz modelleri koruyarak sürümün `models.json` dosyasını birleştirir.
   - `models` listesi: sürümün de getirdiği bir modelde sizin değerleriniz ve o modele eklediğiniz anahtarlar (örneğin `temperature`) olduğu gibi korunur, yalnızca sürümde yeni olan anahtarlar eklenir; hiçbir şey silinmez ya da değiştirilmez. Eklediğiniz modeller korunur. Sürümde yeni olan modeller eklenir (yeni AI modelleri sık çıktığından her sürüm yeni modelleri içeren bir `models.json` getirir).
-  - `models` listesi dışındaki her şey (`disabledProviders`, Embedding modelleri vb.): sürümde artık bulunmayan anahtarlar silinir, yeni anahtarlar eklenir. Birleştirmeden sonra onarım yapılmaz ve değişen hazır değerler yeniden yazılmaz. Sürümün artık desteklemediği sağlayıcılar, alanlar ya da modeller kalırsa Karakter başlarken hata bildirir; o zaman `models.json` dosyasını düzeltin.
+  - `models` listesi dışındaki her şey (`disabledProviders`, Embedding modelleri vb.): sürümde artık bulunmayan anahtarlar silinir, yeni anahtarlar eklenir. Birleştirmeden sonra onarım yapılmaz ve değişen hazır değerler yeniden yazılmaz. Sürümün artık desteklemediği sağlayıcılar, alanlar ya da modeller kalırsa güncelleme programlar değiştirilmeden önce durur ve nedeni gösterir (hiçbir şey değişmez); `models.json` dosyasını düzeltin, sonra yeniden güncelleyin.
 
 ### 1.1 Ekranda düzenleme
 
@@ -137,6 +137,7 @@ Yalnızca şu 25 alan kabul edilir. Başka herhangi bir alan (`thinkingLevel` da
 | `searchUrl` | yalnızca local, hayır | Web araması için SearXNG URL'si (→ 7.15) | yok (“Brave Search” API anahtarı varsa onunla aranır, yoksa arama yapılmaz) |
 | `imageModel` | hayır | `imageModels` içindeki bir `id` (bu AI modelinin takımındaki resim modeli; hazır OpenAI, Google ve xAI AI modelleri `auxModel` alanının yanında kendi üreticilerinin ilk modelini belirtir) | `imageModels` içinde aynı `provider` değerine sahip ilk model (local: ilk yerel resim sunucusu; yoksa: çizmez) |
 | `pricing` | hayır | açılır listelerde gösterilen ücret (aşağıdaki “pricing”). Yazılmazsa ücret gösterilmez |
+| `capabilities` | hayır | modelin aldığı ayarlar (düşünme düzeyleri, düşünme açık ya da kapalı, `temperature`, `verbosity`); yazılırsa ürünün kendi tablosu yerine kullanılır (→ 7.19) | yok (ürünün tablosu) |
 | `imageFallback` | hayır | `imageModels` içindeki `id` dizisi (resim modeli çizemediğinde baştan itibaren denenen resim modelleri; her `id` bir kez; boş dizi yedek yok demektir; API anahtarı olmayan bulut modeli ve URL'si olmayan yerel model atlanır; kaldırılan yerel resim sunucusu diziden çıkar) | varsayılan sıra: tüm yerel resim sunucuları (`imageModels` sırasıyla), ardından OpenAI, Google, xAI ve Meta'nın `imageModels` içindeki ilk (en yeni) modeli |
 | `custom` | hayır | `true` (başka değer olmaz). Gelişmiş ayarlarda başka bir adla kaydedilen özel AI modeli; `label` değeri başka bir AI modelininkiyle aynı olmaz; silinebilir | yok |
 
@@ -501,6 +502,14 @@ Bunların dışındaki her değer (`none`, `xhigh`, `max` ya da desteklenmediği
 - Görüntü okur (`vision: true`). Web araması yalnızca karakterin Brave Search API anahtarı varsa, yerel LLM ile aynı araçla (`web_search`) yapılır.
 - Bir tane gelir: `kimi-k3.1-pro` (Aux kendisi), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
+### 7.19 Bir modelin girdisinin aldığını bildirdiği ayarlar (`capabilities`)
+
+- Ürünün tablolarının (7.1–7.18) adını vermediği yeni bir model için, girdisi `capabilities` içinde ne aldığını bildirebilir. Bildiren bir modelde Ayrıntılar ürünün tablosu yerine bu değerleri sunar; başlangıç denetimi ve istekler de bunlara bağlı kalır (dışındaki bir değer hatadır).
+- Şöyle yazılır: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Dördü de yazılır. `effortsWhenDisabled` ve `effortsWhenEnabled` (`efforts` içinden) isteğe bağlıdır: düşünme kapalı ya da açıkken düzeyler.
+- Yalnızca sağlayıcının isteğinin gönderdiği bildirilebilir: `reasoningEnabled` `anthropic` ve `sakana` için, `temperature: true` `meta` için; `verbosity` her sağlayıcı için boştur (`[]`). `efforts` her sağlayıcı için bildirilebilir. `local` ve `router` hiçbirini almaz (hata).
+- Başka biçimde `capabilities` (bilinmeyen bir alan ya da düzey, iki kez yazılmış bir değer, bildirilemeyen bir ayar) bir başlangıç hatasıdır.
+- Güncelleme, ürünle gelen bir modele ürünün `capabilities` değerini verir (ürünün girdisinde yoksa kaldırır, `pricing` gibi). Sizin eklediğiniz bir model kendininkini korur.
+
 ## 8. `verbosity`
 
 ```json
@@ -752,6 +761,7 @@ MODEL
   reasoning.enabled: true | false, provider/model dependent
   reasoning.effort: none | minimal | low | medium | high | xhigh | max, provider/model dependent
   verbosity: low | medium | high, gpt-6-sol only
+  capabilities: { reasoningEnabled[], efforts[], effortsWhenDisabled?, effortsWhenEnabled?, temperature, verbosity[] } (7.19; not local or router)
   embedding: ids of embeddingModels (absent: the default; []: none)
 ```
 

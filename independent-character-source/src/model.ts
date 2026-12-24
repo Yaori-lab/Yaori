@@ -6,8 +6,9 @@ import { characterSlot, forgetSlots, knownSlots, noteServerAnswer } from "./loca
 import { openAIRequestControls, validateModelGenerationParameters } from "./model-parameters.ts";
 import type { ModelMessage } from "./types.ts";
 import type { ModelReasoningConfig, ModelVerbosity } from "./config.ts";
+import type { DeclaredCapabilities } from "./model-capabilities.ts"; // T191
 import { getConfiguredTimeZone } from "./time-zone.ts";
-import { llmCallPriority, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
+import { llmCallPriority, tokenCountOrNull, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
 import type { LlmLanguageContext } from "./llm-language.ts";
 import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
 import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
@@ -16,7 +17,11 @@ import { beginningOf, itemsForCall, promptRoom, type CallOfItems } from "./promp
 
 export type ApiKeyProvider = "anthropic" | "google" | "sakana" | "openai" | "meta" | "xai" | "mistral" | "deepseek" | "moonshot" | "local" | "router"; // v0.8.15.152: "local", a local LLM; v0.8.19.219: "router", an OpenAI-compatible router; T171: "mistral", T172: "deepseek", T173: "moonshot", AI services of CHAT_SERVICES
 
-export type StreamTokenUsage = { inputTokens: number | null; outputTokens: number | null };
+/**
+ * T73: `reusedInputTokens`, of the input, the tokens the server did not read again (the same beginning as a prompt it had read:
+ * llama-server's prompt cache). Only a local LLM's answer says it (its usage's prompt_tokens_details.cached_tokens); absent: not told.
+ */
+export type StreamTokenUsage = { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null };
 
 export type ModelDocumentInput = {
     mimeType: "application/pdf";
@@ -111,12 +116,13 @@ export type StreamTextOptions = {
     }) => void;
 };
 
-function reportTokenUsage(options: StreamTextOptions, inputTokens: number | undefined, outputTokens: number | undefined): void {
+function reportTokenUsage(options: StreamTextOptions, inputTokens: number | undefined, outputTokens: number | undefined, reusedInputTokens?: number): void {
     if (!options.onUsage) return;
     try {
         options.onUsage({
-            inputTokens: Number.isFinite(inputTokens) ? Math.max(0, Math.trunc(inputTokens!)) : null,
-            outputTokens: Number.isFinite(outputTokens) ? Math.max(0, Math.trunc(outputTokens!)) : null,
+            inputTokens: tokenCountOrNull(inputTokens),
+            outputTokens: tokenCountOrNull(outputTokens),
+            ...(reusedInputTokens === undefined ? {} : { reusedInputTokens: tokenCountOrNull(reusedInputTokens) }),
         });
     } catch {
         // Observability callbacks must never change provider success/failure behavior.
@@ -653,16 +659,21 @@ function parseAnthropicSseEvent(
         // [DONE] is not the Messages API's message_stop + stop_reason contract.
         if (payload === SSE_DONE) continue;
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) invalid('event');
-        const event = payload as AnthropicStreamEvent;
-        if (event.type === 'error') {
-            throw new Error(`Anthropic API stream error (${event.error?.type ?? 'unknown'}): ${event.error?.message ?? 'unknown error'}`);
-        }
-        if (event.type === 'ping') continue;
-        if (state.completed) invalid('event_after_message_stop');
-        const usage = event.message?.usage ?? event.usage;
-        if (usage) state.usage = { ...state.usage, ...usage };
-        ANTHROPIC_EVENTS.get(event.type ?? '')?.(event, context);
+        applyAnthropicEvent(payload as AnthropicStreamEvent, context);
     }
+}
+
+/** T54 (from parseAnthropicSseEvent, 18): one event of the Messages API: an error ends the call, a ping is nothing, the rest go into the round. */
+function applyAnthropicEvent(event: AnthropicStreamEvent, context: AnthropicEventContext): void {
+    const { state, invalid } = context;
+    if (event.type === 'error') {
+        throw new Error(`Anthropic API stream error (${event.error?.type ?? 'unknown'}): ${event.error?.message ?? 'unknown error'}`);
+    }
+    if (event.type === 'ping') return;
+    if (state.completed) invalid('event_after_message_stop');
+    const usage = event.message?.usage ?? event.usage;
+    if (usage) state.usage = { ...state.usage, ...usage };
+    ANTHROPIC_EVENTS.get(event.type ?? '')?.(event, context);
 }
 
 /** Hard limits must not restart an identical expensive server-tool loop. */
@@ -903,16 +914,19 @@ class AnthropicExchange {
 
 export class AnthropicModel extends LLMModel {
     readonly reasoning?: ModelReasoningConfig;
+    /** T191: the capabilities the model's entry states (model-parameters.ts holds the reasoning to them). */
+    readonly capabilities?: DeclaredCapabilities;
 
-    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, capabilities?: DeclaredCapabilities) {
         super('anthropic', id, maxTokens);
-        validateModelGenerationParameters({ provider: 'anthropic', apiModel: id, reasoning });
+        validateModelGenerationParameters({ provider: 'anthropic', apiModel: id, reasoning, capabilities });
         this.reasoning = reasoning;
+        this.capabilities = capabilities;
     }
 
     /** One turn: a request, and another while the turn is paused (a server tool still running), up to the limit. */
     override async streamText(options: StreamTextOptions): Promise<string> {
-        validateModelGenerationParameters({ provider: 'anthropic', apiModel: this.id, reasoning: this.reasoning });
+        validateModelGenerationParameters({ provider: 'anthropic', apiModel: this.id, reasoning: this.reasoning, capabilities: this.capabilities });
         const conversation = anthropicMessages(options);
         const baseBody = anthropicBaseBody(this.id, this.reasoning, options);
         const turn = new AnthropicTurn(this);
@@ -1108,9 +1122,9 @@ export function forgetSakanaOutput(conversationKey: string | undefined): void {
 export class SakanaFuguModel extends LLMModel {
     readonly reasoning?: ModelReasoningConfig;
 
-    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, capabilities?: DeclaredCapabilities) {
         super("sakana", id, maxTokens);
-        validateModelGenerationParameters({ provider: "sakana", apiModel: id, reasoning });
+        validateModelGenerationParameters({ provider: "sakana", apiModel: id, reasoning, capabilities }); // T191
         this.reasoning = reasoning;
     }
 
@@ -1358,13 +1372,16 @@ export class OpenAIModel extends LLMModel {
     readonly reasoning?: ModelReasoningConfig;
     readonly temperature?: number;
     readonly verbosity?: ModelVerbosity;
+    /** T191: the capabilities the model's entry states (model-parameters.ts holds each request to them). */
+    readonly capabilities?: DeclaredCapabilities;
 
-    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, temperature?: number, verbosity?: ModelVerbosity) {
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, temperature?: number, verbosity?: ModelVerbosity, capabilities?: DeclaredCapabilities) {
         super("openai", id, maxTokens);
-        validateModelGenerationParameters({ provider: "openai", apiModel: id, reasoning, temperature, verbosity });
+        validateModelGenerationParameters({ provider: "openai", apiModel: id, reasoning, temperature, verbosity, capabilities });
         this.reasoning = reasoning;
         this.temperature = temperature;
         this.verbosity = verbosity;
+        this.capabilities = capabilities;
     }
 
     /** v0.8.19.123: OpenAI refused the reasoning summary for this model; it is not asked again. */
@@ -1447,7 +1464,7 @@ export class OpenAIModel extends LLMModel {
             stream: true,
             store: false,
             max_output_tokens: this.maxTokens,
-            ...withOpenAIReasoningSummary(openAIRequestControls({ apiModel: this.id, reasoning: this.reasoning, temperature: this.temperature, verbosity: this.verbosity }), askSummary),
+            ...withOpenAIReasoningSummary(openAIRequestControls({ apiModel: this.id, reasoning: this.reasoning, temperature: this.temperature, verbosity: this.verbosity, capabilities: this.capabilities }), askSummary),
         };
     }
 
@@ -1530,9 +1547,9 @@ function parseXAIResponsesSseEvent(
 export class XAIModel extends LLMModel {
     readonly reasoning?: ModelReasoningConfig;
 
-    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig) {
+    constructor(id: string, maxTokens: number, reasoning?: ModelReasoningConfig, capabilities?: DeclaredCapabilities) {
         super("xai", id, maxTokens);
-        validateModelGenerationParameters({ provider: "xai", apiModel: id, reasoning });
+        validateModelGenerationParameters({ provider: "xai", apiModel: id, reasoning, capabilities }); // T191
         this.reasoning = reasoning;
     }
 
@@ -1753,7 +1770,14 @@ function citationTitle(title: unknown, url: URL): string {
     return shown || url.hostname;
 }
 
-class MetaResponsesText {
+/** T54 (out of the messages' state): what an event's item says of its message (its type, role and phase), over what was known. */
+function itemInto(state: MetaResponseMessageState, item: NonNullable<MetaResponsesEvent["item"]>): void {
+    if (item.type !== undefined) state.type = item.type;
+    if (item.role !== undefined) state.role = item.role;
+    if (item.phase !== undefined) state.phase = item.phase;
+}
+
+export class MetaResponsesText { // exported for its test (T54: state split)
     readonly modelId: string;
     readonly options: StreamTextOptions;
     text = '';
@@ -1773,17 +1797,24 @@ class MetaResponsesText {
     state(event: MetaResponsesEvent): MetaResponseMessageState {
         const id = event.item_id ?? event.item?.id;
         const index = event.output_index;
-        let state = (id ? this.byId.get(id) : undefined) ??
-            (index !== undefined ? this.byIndex.get(index) : undefined);
-        if (!state && !id && index === undefined) state = this.byIndex.get(0);
-        state ??= { type: 'message', role: 'assistant', parts: new Map() };
+        const state = this.known(id, index) ?? { type: 'message', role: 'assistant', parts: new Map() };
+        this.remember(state, id, index);
+        if (event.item) itemInto(state, event.item);
+        return state;
+    }
+
+    /** T54 (out of state): the message an event's item id or output index names; with neither, the one at index 0. */
+    private known(id: string | undefined, index: number | undefined): MetaResponseMessageState | undefined {
+        if (id && this.byId.has(id)) return this.byId.get(id);
+        if (index !== undefined) return this.byIndex.get(index);
+        return id ? undefined : this.byIndex.get(0);
+    }
+
+    /** T54 (out of state): the message kept under its item id and output index (with neither, at index 0). */
+    private remember(state: MetaResponseMessageState, id: string | undefined, index: number | undefined): void {
         if (id) this.byId.set(id, state);
         if (index !== undefined) this.byIndex.set(index, state);
         else if (!id) this.byIndex.set(0, state);
-        if (event.item?.type !== undefined) state.type = event.item.type;
-        if (event.item?.role !== undefined) state.role = event.item.role;
-        if (event.item?.phase !== undefined) state.phase = event.item.phase;
-        return state;
     }
 
     visible(state: MetaResponseMessageState): boolean {
@@ -1957,11 +1988,14 @@ class MetaResponsesText {
 export class MetaModel extends LLMModel {
     readonly temperature?: number;
     readonly reasoning?: ModelReasoningConfig;
+    /** T191: the capabilities the model's entry states (they decide which reasoning.effort a web search request may send). */
+    readonly capabilities?: DeclaredCapabilities;
 
-    constructor(id: string, maxTokens: number, temperature?: number, reasoning?: ModelReasoningConfig) {
+    constructor(id: string, maxTokens: number, temperature?: number, reasoning?: ModelReasoningConfig, capabilities?: DeclaredCapabilities) {
         super("meta", id, maxTokens);
         this.temperature = temperature;
         this.reasoning = reasoning;
+        this.capabilities = capabilities;
     }
 
     override async streamText(options: StreamTextOptions): Promise<string> {
@@ -2154,14 +2188,16 @@ export class MetaModel extends LLMModel {
         // Do not copy 1.3-only effort values into 1.2 or Contributor requests.
         // Existing Chat Completions behavior and stored model settings are untouched.
         if (this.reasoning?.effort === 'none' ||
-            (this.reasoning?.effort === 'max' && this.id !== 'muse-spark-1.3' && this.id !== 'muse-wonder-1.0' && this.id !== 'muse-ember-1.0')) { // v0.8.19.40: Ember takes max
+            (this.reasoning?.effort === 'max' && (this.capabilities ? !this.capabilities.efforts.includes('max') // T191: the entry's capabilities decide
+                : this.id !== 'muse-spark-1.3' && this.id !== 'muse-wonder-1.0' && this.id !== 'muse-ember-1.0'))) { // v0.8.19.40: Ember takes max
             throw new Error(`Meta ${this.id}: unsupported reasoning.effort=${this.reasoning.effort}; max requires muse-spark-1.3, muse-wonder-1.0 or muse-ember-1.0 and none is unsupported.`);
         }
     }
 
 }
 
-type LocalUsage = { prompt_tokens?: number; completion_tokens?: number };
+/** T73: prompt_tokens_details.cached_tokens, of the prompt, the tokens llama-server did not read again (its prompt cache). */
+type LocalUsage = { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
 type LocalToolCallDelta = { index?: number; id?: string; type?: string; function?: { name?: string; arguments?: string } };
 type LocalStreamChunk = {
     choices?: Array<{
@@ -2259,12 +2295,12 @@ export class LocalModel extends LLMModel {
     /** T210 (R15): the entry's contextWindowTokens (none: counted as every input budget counts it), which a search's results are fitted to. */
     readonly contextWindowTokens?: number;
 
-    constructor(id: string, maxTokens: number, baseUrl: string, options: { searchUrl?: string; searchKey?: () => string | null; temperature?: number; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; calibrationId?: string; provider?: ApiKeyProvider; contextWindowTokens?: number } = {}) {
+    constructor(id: string, maxTokens: number, baseUrl: string, options: { searchUrl?: string; searchKey?: () => string | null; temperature?: number; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; calibrationId?: string; provider?: ApiKeyProvider; contextWindowTokens?: number; capabilities?: DeclaredCapabilities } = {}) {
         const provider = options.provider ?? (new.target as typeof LocalModel).SERVED_PROVIDER; // v0.8.19.219; T171: an AI service of CHAT_SERVICES says its own
         super(provider, id, maxTokens);
         this.calibrationId = options.calibrationId;
         this.contextWindowTokens = options.contextWindowTokens; // T210
-        validateModelGenerationParameters({ provider, apiModel: id, reasoning: options.reasoning, temperature: options.temperature });
+        validateModelGenerationParameters({ provider, apiModel: id, reasoning: options.reasoning, temperature: options.temperature, capabilities: options.capabilities }); // T191
         this.baseUrl = baseUrl.replace(/\/+$/u, "");
         this.searchUrl = options.searchUrl;
         this.searchKey = options.searchKey;
@@ -2460,7 +2496,7 @@ export class LocalModel extends LLMModel {
         let searches = 0;
         let invalidCalls = 0;
         let full = false; // T210 (R15): no more search results fit in the model's context
-        const usage: LocalUsageTotals = { seen: false, input: 0, output: 0 };
+        const usage: LocalUsageTotals = { seen: false, input: 0, output: 0, reused: null, reusedUnsaid: false, partial: false };
         const routing = { ...this.routingFields(options), ...this.cacheFields(options) }; // v0.8.15.160; v0.8.19.219: routingFields; T73: cacheFields
         const diagnostic: LocalCallDiagnostic = { requestBody: "", rawResponse: "" };
         try {
@@ -2551,7 +2587,7 @@ export class LocalModel extends LLMModel {
      * v0.8.23.4.3 (T54): from streamText.
      */
     private async readRound(reader: ReadableStreamDefaultReader<Uint8Array>, diagnostic: LocalCallDiagnostic, usage: LocalUsageTotals, options: StreamTextOptions): Promise<LocalRound> {
-        const round: LocalRound = { text: "", reasoning: "", done: false, input: null, calls: new Map() }; // v0.8.19.122: reasoning
+        const round: LocalRound = { text: "", reasoning: "", done: false, input: null, counted: false, calls: new Map() }; // v0.8.19.122: reasoning
         const label = `${this.serverName} ${this.id}`;
         try {
             await readSseEvents(reader, { provider: this.provider, modelId: this.id, received: () => round.text.length, onActivity: options.onActivity },
@@ -2559,6 +2595,7 @@ export class LocalModel extends LLMModel {
         } finally {
             await releaseStream(reader);
         }
+        if (!round.counted) usage.partial = true; // audit A553-01: a round without its counts leaves the answer's totals unknown
         // Some servers end the stream without [DONE]; a finish reason is the end of the answer too.
         if (!round.done && !round.finishReason) throw new IncompleteStreamError(this.provider, this.id, round.text.length);
         return round;
@@ -2581,16 +2618,30 @@ export class LocalModel extends LLMModel {
      */
     private reportAnswer(text: string, answer: { searches: number; sources: number; usage: LocalUsageTotals }, options: StreamTextOptions): void {
         const { usage } = answer;
+        const known = usage.seen && !usage.partial; // audit A553-01: the totals only when every round told its counts
         console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${text.length} searches=${answer.searches} sources=${answer.sources}` +
-            (usage.seen ? ` input=${usage.input} output=${usage.output}` : ""));
-        reportTokenUsage(options, usage.seen ? usage.input : undefined, usage.seen ? usage.output : undefined);
+            (known ? ` input=${usage.input}${reusedTotal(usage) === null ? "" : ` reused=${reusedTotal(usage)}`} output=${usage.output}` : ""));
+        // T73: what the server did not read again is told for a local LLM only (llama-server; a router or an AI service of the
+        // same API that says it is not read: this measures the local speech)
+        reportTokenUsage(options, known ? usage.input : undefined, known ? usage.output : undefined, this.provider === "local" ? reusedTotal(usage) ?? undefined : undefined);
     }
 }
 
 /** v0.8.23.4.3 (T54): what one round of a local stream delivered (from streamText). */
-type LocalRound = { text: string; reasoning: string; finishReason?: string; done: boolean; input: number | null; calls: Map<number, LocalToolCall> };
+/** audit A553-01: `counted`, the round's usage told both its input and its output tokens. */
+type LocalRound = { text: string; reasoning: string; finishReason?: string; done: boolean; input: number | null; counted: boolean; calls: Map<number, LocalToolCall> };
 /** v0.8.23.4.3 (T54): the token counts of all the rounds of one answer (from streamText). */
-type LocalUsageTotals = { seen: boolean; input: number; output: number };
+/**
+ * T73: `reused`, the rounds' tokens the server did not read again (null while no round said it); `reusedUnsaid`, a round's usage
+ * did not say it, or said a number that is not 0..its input, or said no input (audit A55-01: such a round counted as 0 made the sum look complete);
+ * `partial`, a round told no usage, or not both its input and output tokens (audit A553-01: the other rounds' sums looked like the whole).
+ */
+type LocalUsageTotals = { seen: boolean; input: number; output: number; reused: number | null; reusedUnsaid: boolean; partial: boolean };
+
+/** The reused tokens of the whole answer: only when every round told its counts and a usable number (else null: not reported). */
+function reusedTotal(usage: LocalUsageTotals): number | null {
+    return usage.reusedUnsaid || usage.partial ? null : usage.reused;
+}
 /** v0.8.23.4.3 (T54): what a failed local call reports: the last request's body, and the answer's status, headers and raw text. */
 type LocalCallDiagnostic = { requestBody: string; rawResponse: string; status?: number; statusText?: string; headers?: Record<string, string> };
 
@@ -2635,6 +2686,12 @@ function addLocalUsage(chunkUsage: LocalUsage, round: LocalRound, usage: LocalUs
     usage.input += chunkUsage.prompt_tokens ?? 0;
     if (typeof chunkUsage.prompt_tokens === "number") round.input = (round.input ?? 0) + chunkUsage.prompt_tokens;
     usage.output += chunkUsage.completion_tokens ?? 0;
+    if (isTokenCount(chunkUsage.prompt_tokens) && isTokenCount(chunkUsage.completion_tokens)) round.counted = true;
+    else usage.partial = true;
+    const reused = chunkUsage.prompt_tokens_details?.cached_tokens;
+    const input = chunkUsage.prompt_tokens;
+    if (isTokenCount(reused) && typeof input === "number" && reused <= input) usage.reused = (usage.reused ?? 0) + reused;
+    else usage.reusedUnsaid = true;
 }
 
 /**
@@ -2686,7 +2743,7 @@ export class ChatServiceModel extends RouterModel {
     protected override readonly serverName: string;
     protected override readonly passesReasoningBack = true; // T172
 
-    constructor(provider: ApiKeyProvider, id: string, maxTokens: number, options: { searchKey?: () => string | null; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; contextWindowTokens?: number } = {}) {
+    constructor(provider: ApiKeyProvider, id: string, maxTokens: number, options: { searchKey?: () => string | null; reasoning?: ModelReasoningConfig; fetchImpl?: typeof fetch; contextWindowTokens?: number; capabilities?: DeclaredCapabilities } = {}) {
         const service = CHAT_SERVICES[provider];
         if (!service) throw new Error(`Provider ${provider} is not an AI service answering as Chat Completions.`);
         super(id, maxTokens, service.baseUrl, { ...options, provider });
@@ -2760,15 +2817,26 @@ function parseGeminiSseEvent(
         if (event.usageMetadata) onUsage(event.usageMetadata);
         if (event.promptFeedback) onPromptFeedback(event.promptFeedback);
 
-        const candidate = event.candidates?.[0];
-        if (candidate?.finishReason) onFinish(candidate.finishReason, candidate.finishMessage);
-        if (candidate?.groundingMetadata) onGrounding(candidate.groundingMetadata);
+        applyGeminiCandidate(event.candidates?.[0], onText, onFinish, onGrounding);
+    }
+}
 
-        const parts = candidate?.content?.parts ?? [];
-        for (const part of parts) {
-            if (part.thought) continue;
-            if (part.text) onText(part.text);
-        }
+/**
+ * Role: the first candidate of a Gemini stream event: its finish, its grounding, then the text of its parts that are not thoughts.
+ * T73 (0.9.55.3, T54: R24's split of each version): from parseGeminiSseEvent (18).
+ */
+function applyGeminiCandidate(
+    candidate: NonNullable<GeminiStreamEvent["candidates"]>[number] | undefined,
+    onText: (text: string) => void,
+    onFinish: (reason: string, message?: string) => void,
+    onGrounding: (metadata: GeminiGroundingMetadata) => void,
+): void {
+    if (candidate?.finishReason) onFinish(candidate.finishReason, candidate.finishMessage);
+    if (candidate?.groundingMetadata) onGrounding(candidate.groundingMetadata);
+    const parts = candidate?.content?.parts ?? [];
+    for (const part of parts) {
+        if (part.thought) continue;
+        if (part.text) onText(part.text);
     }
 }
 
