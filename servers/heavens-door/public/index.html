@@ -310,6 +310,8 @@
                         <label for="character-web-search-limit" data-i18n="character.webSearchLimit"></label>
                         <p id="character-web-search-limit-note" class="form-note" data-i18n="character.webSearchLimitHint"></p>
                         <input id="character-web-search-limit" type="number" step="1" aria-describedby="character-web-search-limit-note">
+                        <!-- T261: the card's number, kept for a save while the field is not shown; a form field of this fold, so the [Auto] check on opening (auto-mark.js atInitial) puts it back with the others. -->
+                        <input id="character-web-search-limit-card" type="hidden">
                     </div>
                     <!-- v0.8.19.115 (a deliberative path; the AI models it consults chosen per Character): consult-models.js.
                          v0.8.19.122: in Cognition / Memory (it was under the AI model), with whether its inner talk is shown under its

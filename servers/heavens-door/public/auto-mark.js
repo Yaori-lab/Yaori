@@ -85,12 +85,16 @@ export function associationDepthPayload(root, message) {
 function webSearchLimitShown(root, model) {
     return root.querySelector("#character-web-search").checked && model?.webSearchLimitDefault !== undefined;
 }
-/** T210: the card's number as it was given to the form (kept while the field is not shown), per field. */
-const cardWebSearchLimits = new WeakMap();
+/**
+ * T210: the card's number as it was given to the form, kept while the field is not shown. T261: in a hidden form field of the fold
+ * (#character-web-search-limit-card), so that what the fold's [Auto] check resets on opening (atInitial) is put back with it.
+ */
+function cardLimitField(root) { return root.querySelector("#character-web-search-limit-card"); }
+function keepCardLimit(root, limit) { cardLimitField(root).value = limit === undefined ? "" : String(limit); }
 /** T210: the card's number, else the model's default (empty for a model that takes none). */
 export function fillWebSearchLimit(root, cognition, model) {
     const field = root.querySelector("#character-web-search-limit");
-    cardWebSearchLimits.set(field, cognition?.webSearchLimit);
+    keepCardLimit(root, cognition?.webSearchLimit);
     field.value = String(cognition?.webSearchLimit ?? model?.webSearchLimitDefault ?? "");
 }
 /** T210: shows or hides the field for the model and the Web search switch now, with the model's range; shown empty (the model changed), it has the model's default. */
@@ -107,8 +111,8 @@ export function showWebSearchLimit(root, model) {
  */
 export function webSearchLimitPayload(root, model, message) {
     if (!webSearchLimitShown(root, model)) {
-        const kept = cardWebSearchLimits.get(root.querySelector("#character-web-search-limit"));
-        return kept === undefined ? {} : { webSearchLimit: kept };
+        const kept = cardLimitField(root).value;
+        return kept === "" ? {} : { webSearchLimit: Number(kept) };
     }
     const text = root.querySelector("#character-web-search-limit").value, value = Number(text);
     if (!text.trim() || !Number.isInteger(value) || value < model.webSearchLimitMin || value > model.webSearchLimitMax) throw new Error(message);
@@ -120,7 +124,7 @@ export function webSearchLimitPayload(root, model, message) {
  */
 export function keepSavedWebSearchLimit(root, cognition) {
     if (!cognition) return;
-    cardWebSearchLimits.set(root.querySelector("#character-web-search-limit"), cognition.webSearchLimit);
+    keepCardLimit(root, cognition.webSearchLimit);
 }
 /**
  * The [Autonomous research] check box of a form: disabled for an AI, as before; while research is unavailable, unchecked and

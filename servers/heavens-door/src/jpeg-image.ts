@@ -300,36 +300,46 @@ function findNextMarker(data: Buffer, from: number): number {
     return data.length;
 }
 
+/**
+ * T54 (from buildComponentData): the separable float IDCT of one dequantized block. The rows go into tmp[0..63], then the columns
+ * give the block's 8-bit samples (rounded, clamped to 0-255) in tmp[64..127], row by row.
+ */
+function inverseTransformBlock(block: Float32Array, cos: Float32Array, tmp: Float32Array): void {
+    // rows: tmp[y][x] = sum_u cos[x][u] * block[y][u]  (block index = v*8+u in natural order: row v, column u)
+    for (let v = 0; v < 8; v++) {
+        for (let x = 0; x < 8; x++) {
+            let s = 0;
+            for (let u = 0; u < 8; u++) s += cos[x * 8 + u] * block[v * 8 + u];
+            tmp[v * 8 + x] = s / 2;
+        }
+    }
+    // columns
+    for (let x = 0; x < 8; x++) {
+        for (let y = 0; y < 8; y++) {
+            let s = 0;
+            for (let v = 0; v < 8; v++) s += cos[y * 8 + v] * tmp[v * 8 + x];
+            const sample = s / 2 + 128;
+            tmp[64 + y * 8 + x] = sample < 0 ? 0 : sample > 255 ? 255 : Math.round(sample);
+        }
+    }
+}
+
 /** Dequantizes and inverse-transforms every block of a component into 8-bit samples (a separable float IDCT). */
 function buildComponentData(c: Component, quantization: Uint16Array): Uint8ClampedArray {
     const blocksPerLine = c.blocksPerLineForMcu, blocksPerColumn = c.blocksPerColumnForMcu;
     const lineWidth = blocksPerLine * 8;
     const output = new Uint8ClampedArray(lineWidth * blocksPerColumn * 8);
     const block = new Float32Array(64);
-    const tmp = new Float32Array(64);
+    const tmp = new Float32Array(128); // T54: 0-63 the rows' sums, 64-127 the block's samples
     const cos = new Float32Array(64);
     for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) cos[x * 8 + u] = (u === 0 ? Math.SQRT1_2 : 1) * Math.cos(((2 * x + 1) * u * Math.PI) / 16);
     for (let blockRow = 0; blockRow < blocksPerColumn; blockRow++) {
         for (let blockCol = 0; blockCol < blocksPerLine; blockCol++) {
             const offset = 64 * (blocksPerLine * blockRow + blockCol);
             for (let i = 0; i < 64; i++) block[i] = c.blockData[offset + i] * quantization[i];
-            // rows: tmp[y][x] = sum_u cos[x][u] * block[y][u]  (block index = v*8+u in natural order: row v, column u)
-            for (let v = 0; v < 8; v++) {
-                for (let x = 0; x < 8; x++) {
-                    let s = 0;
-                    for (let u = 0; u < 8; u++) s += cos[x * 8 + u] * block[v * 8 + u];
-                    tmp[v * 8 + x] = s / 2;
-                }
-            }
-            // columns
-            for (let x = 0; x < 8; x++) {
-                for (let y = 0; y < 8; y++) {
-                    let s = 0;
-                    for (let v = 0; v < 8; v++) s += cos[y * 8 + v] * tmp[v * 8 + x];
-                    const sample = s / 2 + 128;
-                    output[(blockRow * 8 + y) * lineWidth + blockCol * 8 + x] = sample < 0 ? 0 : sample > 255 ? 255 : Math.round(sample);
-                }
-            }
+            inverseTransformBlock(block, cos, tmp);
+            // columns of tmp are the block's samples: written at the block's place in the component
+            for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) output[(blockRow * 8 + y) * lineWidth + blockCol * 8 + x] = tmp[64 + y * 8 + x];
         }
     }
     return output;

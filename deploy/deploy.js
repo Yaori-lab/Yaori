@@ -26,7 +26,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.56.2';
+export const TOOL_VERSION = '0.9.57';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -88,7 +88,8 @@ function assertRequiredConfig(type, entries, sourceLabel) {
 // active USER, detailedLogs, ports, disabledProviders, embedding backends, model parameters, features...).
 // On redeploy the installed values are kept; only keys new in the release are added. Keys the release no
 // longer defines are removed, because every subsystem rejects unknown keys at startup.
-// A value whose JSON type changed in the release takes the release value (the old one would fail validation).
+// A value whose JSON type changed in the release takes the release value (the old one would fail validation). null is no type:
+// a value that may be left unchosen (features.json jurisdictionModel: null is Automatic) keeps the installed value either way.
 // Arrays of objects identified by "id" (models.json "models") are merged entry by entry: entries in both are
 // merged as above and follow release order, release-only entries are added, and installed-only entries are
 // user additions (AI models change faster than product releases) and are kept unchanged after them.
@@ -185,7 +186,7 @@ function mergeSettings(release, installed, prefix = '', changes = { added: [], r
 function mergeSettingValue(r, i, at, changes, userKeptIdLists) {
   if (jsonKind(r) === 'object' && jsonKind(i) === 'object') return mergeSettings(r, i, at, changes, userKeptIdLists).merged;
   if (isIdList(r) && isIdList(i)) return mergeIdList(r, i, at, changes, userKeptIdLists.has(at));
-  if (jsonKind(r) === jsonKind(i)) return i;
+  if (jsonKind(r) === jsonKind(i) || r === null || i === null) return i;
   changes.replaced.push(at);
   return r;
 }
