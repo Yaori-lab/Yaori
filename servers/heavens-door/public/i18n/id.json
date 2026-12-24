@@ -199,11 +199,31 @@
       "name": "Dalam satu kata",
       "description": "Penjelasan",
       "strength": "Kekuatan",
-      "points": "Yang terlintas bersamaan"
+      "points": "Yang terlintas bersamaan",
+      "grounds": "Dasar"
     },
     "from": {
       "now": "situasi yang disebut saat itu",
       "before": "situasi yang dinilai sebelumnya"
+    },
+    "trace": {
+      "open": "Telusuri dasarnya",
+      "title": "Dasar:",
+      "groundsTitle": "Balasan yang membentuk cara memandang ini (terbaru dulu)",
+      "expectationsTitle": "Perkiraan yang dikaitkan dengannya (terbaru dulu)",
+      "noGrounds": "Belum ada balasan yang dihitung ke dalam cara memandang ini.",
+      "noExpectations": "Belum ada perkiraan yang dikaitkan (perkiraan yang tepat dan yang meleset dikaitkan di sini saat pencocokan malam).",
+      "older": "Lebih lama",
+      "shown": "{shown} dari {total}",
+      "place": "Tempat",
+      "topic": "Topik",
+      "notInRecord": "(balasan ini sudah tidak ada di catatan)",
+      "inner": "Dalam hati",
+      "expected": "Perkiraan",
+      "happened": "Yang terjadi",
+      "held": "Tepat (mendukung cara memandang ini)",
+      "otherwise": "Meleset (cara memandang ini ditinjau ulang)",
+      "when": "Dicocokkan {checked} · dikaitkan {brought}"
     }
   },
   "interestTopics": {

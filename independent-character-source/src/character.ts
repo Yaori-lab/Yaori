@@ -33,6 +33,7 @@ import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
 import { frontAfterPerception, frontCause, frontChosen, frontForChat, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit } from "./persona.ts"; // T132
+import { DAY_MS } from "./days.ts";
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -151,7 +152,7 @@ function cardInstructionText(text: string, context: ParticipantMacroContext): st
 }
 
 function utcDayNumber(year: number, month: number, day: number): number {
-    return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+    return Math.floor(Date.UTC(year, month - 1, day) / DAY_MS);
 }
 
 function femaleStageFor(config: CharacterConfig): "pre_menarche" | "reproductive" | "post_menopause" | undefined {

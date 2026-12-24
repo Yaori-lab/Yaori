@@ -15,12 +15,19 @@
  * Use (T205, 0.9.2): when the current memory is recalled, what the Character had understood before it (its earlier views, the
  * newest first) is given with it, marked as earlier. The earlier views are never recalled alone, so recall uses the newer
  * understanding, and the Character can still tell what it had thought before and when that changed.
+ * Verifying what was expected on it (T35 part 3, joined to T27): under each earlier view come the expectations the Character said
+ * in the replies that view took part in (its recall_firings, in the recalling Character's own store: gestalt_expectations), as its
+ * night looked at them: each that went otherwise, with what happened instead, the newest first, and how many held. So after a
+ * correction the Character can still see what it expected while it held the earlier view and how that turned out, beside what it
+ * understands now. Nothing is changed or removed by it (R27); one not looked at yet, or not clear yet, is not given.
  */
+import type { Expectation } from "./gestalt-db.ts";
 import type { MemoryReconciliationType } from "./long-term-memory-db.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
 import { promptRecord, type PromptRecord } from "./prompt-trust.ts";
 import { formatPromptTimestampLocal } from "./storage.ts";
-import { StoredDataError } from "./stored-file.ts";
+import { StoredDataError, storedTime } from "./stored-file.ts";
+import { storedTimeColumn } from "./stored-column.ts";
 
 /** How a memory was replaced: as the extractor's relation (the only two values its writer stores in superseded_reason). */
 export const EARLIER_VIEW_KINDS = ["update", "correction"] as const;
@@ -69,9 +76,9 @@ const CONTRADICTS: CorrectionStep = { recorded: true, replaced: null, relation: 
 /** R10: a stored time compared; null is an unknown time (no order), anything else unreadable is an error of stored data. */
 function timeOf(value: string | null, where: string): number | null {
     if (value === null) return null;
-    const time = Date.parse(value);
-    if (!Number.isFinite(time)) throw new StoredDataError(where, `occurred_at ${JSON.stringify(value)} is not a time`);
-    return time;
+    const problem = storedTime(value, `occurred_at ${JSON.stringify(value)}`); // 0.9.55.6 (R13): the one rule of a time as it is written
+    if (problem) throw new StoredDataError(where, problem);
+    return Date.parse(value);
 }
 
 /** Whether what the new memory says happened before what the target says (false when either time is unknown). */
@@ -110,6 +117,16 @@ export type EarlierView = {
     kind: EarlierViewKind;
     /** When the memory that replaced it happened (the newer understanding came then). */
     until: string | null;
+    /** T35 part 3: what came of what was expected in the replies it took part in (only when something was looked at). */
+    expected?: ExpectedOnView;
+};
+
+/** T35 part 3 (T27): what came of the expectations said in the replies an earlier view took part in, as the night looked at them. */
+export type ExpectedOnView = {
+    /** Those that went otherwise, the newest first: when the reply was, what was expected, what happened instead. */
+    otherwise: Array<{ at: string; expected: string; happened: string }>;
+    /** How many went as expected. */
+    held: number;
 };
 
 /** A row of the chain query (CharacterEpisodicMemoryDatabase.earlierViews). */
@@ -142,7 +159,7 @@ export function earlierViewsOfRows(rows: readonly EarlierViewRow[], file: string
         const id = String(row.id);
         const view: EarlierView = {
             id, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: storedTimeColumn(row.occurred_at, file, `episodic_memories.occurred_at of ${id}`), // 0.9.55.6 (R10, R13)
             kind: storedKind(row.superseded_reason, `${file} episodic_memories ${id}`),
             until: row.until == null ? null : String(row.until),
         };
@@ -160,11 +177,44 @@ let reader: EarlierViewReader | null = null;
 /** Set once at start (server.ts initializeLongTermMemory), as the other readers of the store. */
 export function setEarlierViewReader(read: EarlierViewReader | null): void { reader = read; }
 
+/**
+ * T35 part 3: reads the expectations said in the recalling Character's replies that each memory took part in, by memory id (its own
+ * store: the replies are its own; null when it keeps no views). Set once at start (server.ts), as the reader of the earlier views.
+ */
+export type ExpectationsOfMemoriesReader = (characterId: string, memoryIds: readonly string[]) => Map<string, Expectation[]> | null;
+let expectationsReader: ExpectationsOfMemoriesReader | null = null;
+export function setExpectationsOfMemoriesReader(read: ExpectationsOfMemoriesReader | null): void { expectationsReader = read; }
+
+/** What is given of an earlier view's expectations: those that went otherwise (the newest first) and how many held; null when neither. */
+export function expectedOnView(expectations: readonly Expectation[]): ExpectedOnView | null {
+    const otherwise = expectations.filter((one) => one.outcome?.verdict === "otherwise")
+        .sort((a, b) => b.utteredAt.localeCompare(a.utteredAt) || a.replyId.localeCompare(b.replyId))
+        .map((one) => ({ at: one.utteredAt, expected: one.expect, happened: one.outcome!.happened }));
+    const held = expectations.filter((one) => one.outcome?.verdict === "held").length;
+    return otherwise.length || held ? { otherwise, held } : null;
+}
+
+/** The earlier views found, each with what came of what the recalling Character expected on it (read once for all of them). */
+function withExpectedOnViews(found: Map<string, EarlierView[]>, recallingId: string): Map<string, EarlierView[]> {
+    const ids = [...new Set([...found.values()].flat().map((view) => view.id))];
+    const expectations = expectationsReader && ids.length ? expectationsReader(recallingId, ids) : null;
+    if (!expectations?.size) return found;
+    const given = new Map<string, EarlierView[]>();
+    for (const [key, views] of found) given.set(key, views.map((view) => {
+        const expected = expectedOnView(expectations.get(view.id) ?? []);
+        return expected ? { ...view, expected } : view;
+    }));
+    return given;
+}
+
 /** The key of a memory among those of several Characters (a memory of the lineage before a Fork is in its own Character's store). */
 export const earlierViewKey = (characterId: string, memoryId: string): string => `${characterId}\n${memoryId}`;
 
-/** The earlier views of the memories (each: whose memory and its id), by earlierViewKey; looked up once per Character. */
-export function earlierViewsFor(memories: ReadonlyArray<{ characterId: string; id: string }>): Map<string, EarlierView[]> {
+/**
+ * The earlier views of the memories (each: whose memory and its id), by earlierViewKey; looked up once per Character. Each comes
+ * with what the recalling Character (`recallingId`) expected on it (T35 part 3), from its own store, also for a memory of its lineage.
+ */
+export function earlierViewsFor(memories: ReadonlyArray<{ characterId: string; id: string }>, recallingId: string): Map<string, EarlierView[]> {
     const found = new Map<string, EarlierView[]>();
     if (!reader || memories.length === 0) return found;
     const byCharacter = new Map<string, string[]>();
@@ -176,22 +226,25 @@ export function earlierViewsFor(memories: ReadonlyArray<{ characterId: string; i
         const views = reader(characterId, ids);
         if (views) for (const [id, list] of views) found.set(earlierViewKey(characterId, id), list);
     }
-    return found;
+    return withExpectedOnViews(found, recallingId);
 }
 
-/** The recalled memories, each with its earlier views when it has any. */
-export function withEarlierViews<T extends LongTermMemorySearchResult>(memories: readonly T[]): T[] {
-    const found = earlierViewsFor(memories);
+/** The recalled memories, each with its earlier views when it has any (`recallingId`: the Character recalling them). */
+export function withEarlierViews<T extends LongTermMemorySearchResult>(memories: readonly T[], recallingId: string): T[] {
+    const found = earlierViewsFor(memories, recallingId);
     return memories.map((memory) => {
         const views = found.get(earlierViewKey(memory.characterId, memory.id));
         return views?.length ? { ...memory, earlierViews: views } : memory;
     });
 }
 
-/** A memory's record with the records of its earlier views right under it, the newest first (the record alone when it has none). */
+/**
+ * A memory's record with the records of its earlier views right under it, the newest first, each followed by what went otherwise of
+ * what was expected on it (the record alone when it has none).
+ */
 export function withEarlierViewsBelow(record: PromptRecord, earlierViews: readonly EarlierView[] | undefined): PromptRecord {
     if (!earlierViews?.length) return record;
-    return [record, ...earlierViews.map(earlierViewRecord)].join("\n") as PromptRecord;
+    return [record, ...earlierViews.flatMap((view) => [earlierViewRecord(view), ...(view.expected?.otherwise ?? []).map(otherwiseRecord)])].join("\n") as PromptRecord;
 }
 
 /** The record of one earlier view. */
@@ -201,5 +254,15 @@ function earlierViewRecord(view: EarlierView): PromptRecord {
         "EARLIER-VIEW", "your understanding before the EPISODIC item above replaced it", view.kind === "correction" ? "corrected: it had been mistaken or misunderstood" : "updated: things changed",
         `held=${view.occurredAt ? formatPromptTimestampLocal(view.occurredAt) : "unknown time"}`,
         `until=${view.until ? formatPromptTimestampLocal(view.until) : "unknown time"}`,
+        // T35 part 3: how many of the expectations said on it went as expected (a fact: R09)
+        ...(view.expected?.held ? [`expectations-that-held=${view.expected.held}`] : []),
     ], view.memoryText);
+}
+
+/** T35 part 3: one expectation said on the earlier view above that went otherwise, with what happened instead. */
+function otherwiseRecord(one: ExpectedOnView["otherwise"][number]): PromptRecord {
+    return promptRecord([
+        "EXPECTED-ON-EARLIER-VIEW", "what you expected in a reply the EARLIER-VIEW above took part in", "it went otherwise",
+        `at=${formatPromptTimestampLocal(one.at)}`,
+    ], `expected: ${one.expected}\nhappened instead: ${one.happened}`);
 }

@@ -155,7 +155,7 @@
     "exportHint": "이 캐릭터의 캐릭터 카드 전체(이미지·프로필 등의 본문·Yaori 설정)를 PNG로 내보냅니다. SillyTavern에서도 불러올 수 있습니다. 저장하지 않은 변경은 포함되지 않습니다.",
     "exportHintNew": "지금 입력한 내용(이름·프로필·성별·유형·생년월일·AI 모델·이미지)으로 캐릭터 카드를 PNG로 내보냅니다. 불러온 캐릭터 카드의 다른 내용도 포함합니다. SillyTavern에서도 불러올 수 있습니다.",
     "consultModels": "머릿속 회의(Deliberation)",
-    "memoryDecayHint": "아직 구현되지 않았습니다(지금은 아무것도 하지 않습니다).",
+    "memoryDecayHint": "설정은 없습니다. 유형이 Human·Prosthetic인 캐릭터는 대화에서 저절로 떠오르는 장기 기억의 순위가 떠올리지 않은 날수만큼 옅어집니다(하루마다 × 0.99, 약 69일에 절반). 기억은 지워지지 않으며, 캐릭터가 스스로 떠올리려 하면 전과 같이 찾아집니다. Synthetic과 AI는 옅어지지 않습니다.",
     "memoryDecay": "기억 감쇠(Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "아직 구현되지 않았습니다(지금은 아무것도 하지 않습니다).",
     "proceduralMemory": "절차 기억(Procedural memory)",

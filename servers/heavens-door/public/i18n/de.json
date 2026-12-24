@@ -199,11 +199,31 @@
       "name": "Kurz gesagt",
       "description": "Beschreibung",
       "strength": "Stärke",
-      "points": "Was dabei mit in den Sinn kommt"
+      "points": "Was dabei mit in den Sinn kommt",
+      "grounds": "Grundlagen"
     },
     "from": {
       "now": "die damals genannte Situation",
       "before": "die zuvor beurteilte Situation"
+    },
+    "trace": {
+      "open": "Grundlagen verfolgen",
+      "title": "Grundlagen:",
+      "groundsTitle": "Antworten, die diese Sichtweise geformt haben (neueste zuerst)",
+      "expectationsTitle": "Erwartungen, die mit ihr verbunden wurden (neueste zuerst)",
+      "noGrounds": "Noch keine Antwort wurde zu dieser Sichtweise gezählt.",
+      "noExpectations": "Noch keine Erwartung wurde mit ihr verbunden (eingetroffene und anders gekommene Erwartungen werden beim nächtlichen Abgleich hier verbunden).",
+      "older": "Älter",
+      "shown": "{shown} von {total}",
+      "place": "Ort",
+      "topic": "Thema",
+      "notInRecord": "(diese Antwort steht nicht mehr im Verlauf)",
+      "inner": "Innerlich",
+      "expected": "Erwartet",
+      "happened": "Was geschah",
+      "held": "Eingetroffen (hat diese Sichtweise bestätigt)",
+      "otherwise": "Anders gekommen (diese Sichtweise wurde überdacht)",
+      "when": "Abgeglichen {checked} · verbunden {brought}"
     }
   },
   "interestTopics": {

@@ -12,7 +12,7 @@ import { buildCognitionConversationContext, cognitionInputBudget, estimateInputT
 import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
 import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type RecallCueHit } from "./direct-chat-archive.ts";
 import { shownClaims, semanticArchiveFooter } from "./semantic-knowledge-context.ts";
-import { fitUnifiedRecallResult, withCorrectionHistory, withoutLongMemories, withPinnedClaims, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
+import { fitUnifiedRecallResult, withCorrectionHistory, withOriginalsGiven, withoutLongMemories, withPinnedClaims, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
 import type { SemanticKnowledgeRecallClaim, SemanticKnowledgeRecallResult } from "./semantic-knowledge-recall.ts";
 import { randomUUID } from "node:crypto";
@@ -88,7 +88,7 @@ import { dataBlock, promptField, promptText } from "./prompt-trust.ts";
 import { isVenueChatId } from "./venues/venue-ids.ts";
 import { recallTraceOf, recordRecallTrace } from "./recall-firing.ts"; // v0.8.19.230
 import { noticingValues } from "./concept-map.ts"; // v0.8.19.234
-import { knownPartnerOf, knownSituationsOf, recordExpectation, recordViewMix, seeingSituation, viewMixFor, viewMixNote } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1, T27
+import { answeredPersonOf, knownPartnerOf, knownSituationsOf, recordExpectation, recordViewMix, seeingSituation, viewMixFor, viewMixNote, type AnsweredPerson } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1, T27
 import type { SituationKind, ViewMix } from "./gestalt-db.ts";
 
 /**
@@ -573,6 +573,8 @@ class ReplyRun {
     /** T27: what it said it expects to come next (with the situation), kept with the reply. */
     expectNow: string | null = null;
     viewMix: ViewMix | null = null;
+    /** T27 (0.9.55.6): the one this reply answers, with what they have been before, or the error of reading it; read once (answeredPerson), undefined until then. */
+    answered: AnsweredRead | undefined = undefined;
     wordCues: Awaited<ReturnType<typeof runDeliberateRecall>>["results"] = [];
     cueHits: RecallCueHit[] = [];
     deliberateNoteAt = -1;
@@ -1800,7 +1802,7 @@ async function useRecalled(run: ReplyRun, recalled: NoticedWhileSpeaking["recall
  * by what it said is going on now, else by the situation last judged in this chat. The largest are given to the speech with their shares.
  */
 function mixViews(run: ReplyRun): void {
-    run.viewMix = viewMixFor(run.character.id, run.chatId, run.situationNow);
+    run.viewMix = viewMixFor(run.character.id, run.chatId, run.situationNow, () => answeredPerson(run));
     const note = viewMixNote(run.viewMix);
     if (!note) return;
     run.contextSections.push(note);
@@ -1831,8 +1833,24 @@ function identityFront(run: ReplyRun): IdentityFront | null {
 }
 
 /** v0.8.21.1: the message a reply answers (the one that set it off), if it is in the conversation read. Also the recall trace's. */
-function answeredMessage(run: ReplyRun): StoredMessage | undefined {
+function answeredMessage(run: Pick<ReplyRun, "history" | "triggerMessageId">): StoredMessage | undefined {
     return run.history.find((message) => message.id === run.triggerMessageId);
+}
+
+/** T27 (0.9.55.6): what reading the one a reply answers gave: them (null: none), or the error it ended with. */
+type AnsweredRead = { person: AnsweredPerson | null } | { error: unknown };
+
+/**
+ * T27 (0.9.55.6): the one a reply answers and what they have been before, read once for the reply, a failure too: the deliberate
+ * recall and the mix of views use the same person, or the same error (R16; R10: the recall fails with it, the mix is left out), and
+ * broken situations are read and logged once, not once for each.
+ */
+export function answeredPerson(run: Pick<ReplyRun, "character" | "history" | "triggerMessageId" | "answered">): AnsweredPerson | null {
+    if (run.answered === undefined) {
+        try { run.answered = { person: answeredPersonOf(run.character.id, answeredMessage(run)) }; } catch (error) { run.answered = { error }; }
+    }
+    if ("error" in run.answered) throw run.answered.error;
+    return run.answered.person;
 }
 
 function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituation: (situation: SituationKind | null, topic: string | null, expect: string | null) => void): Parameters<typeof runDeliberateRecall>[0] {
@@ -1846,7 +1864,7 @@ function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituatio
             ...(cognitionLanes?.promptSnapshot(character.id, chatId, run.memory).unifiedRecall?.candidates ?? []).map((candidate) => candidate.text),
         ],
         situations: knownSituationsOf(character.id), // v0.8.20.3
-        partner: () => knownPartnerOf(character.id, answeredMessage(run)), // v0.8.21.1: what the one answered has been before
+        partner: () => knownPartnerOf(answeredPerson(run)), // v0.8.21.1: what the one answered has been before (T27 0.9.55.6: read once for the reply)
         topics: topicNamesOf(cognitionLanes ? cognitionLanes.activeInterests(character.id) : []), // T47: the options for the topic in front
         completeMemory: run.completeMemoryOn,
         // v0.8.19.234: and the value it noticed; v0.8.20.3: and what is going on now
@@ -2047,9 +2065,10 @@ async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResul
     run.unifiedBeforeRemoval = unified;
     if (run.archiveFollowsLongMemory) {
         // The recalled long-term memories whose original messages are found and fit are given as those messages
-        // (Complete Memory) and leave Unified Recall; the others stay there as their Long-term Memory text.
+        // (Complete Memory) and leave Unified Recall; the others stay there as their Long-term Memory text. 0.9.55.7 (A556-02): only
+        // their text leaves: one with earlier views stays with them and what was expected on them (withOriginalsGiven).
         const sources = await giveLongMemorySources(run, unified.longMemories);
-        if (sources) { run.givenAsOriginals = new Set(sources.given); unified = withoutLongMemories(unified, run.givenAsOriginals); }
+        if (sources) { run.givenAsOriginals = new Set(sources.given); unified = withOriginalsGiven(unified, run.givenAsOriginals); }
     }
     // v0.8.15.36: a long-term memory Active Context already shows is not given twice.
     unified = withoutLongMemories(unified, run.shownByActiveContext);
@@ -2200,7 +2219,8 @@ function fitReplyLayers(run: ReplyRun, leftForLayers: number, recent: ReturnType
 
 /**
  * v0.8.19.1 (memories are not recalled): a long-term memory left Unified Recall above because its original
- * conversation is in Complete Memory, or because Active Context shows it. When the budget then took records out of that layer
+ * conversation is in Complete Memory (from 0.9.55.7 only its summary's text leaves when it has earlier views: withOriginalsGiven),
+ * or because Active Context shows it. When the budget then took records out of that layer
  * (or left it out), the memory would reach the model nowhere: it stays in Unified Recall, and the layers are fitted once more
  * (until v0.8.19.0 nothing put it back).
  */
@@ -2217,7 +2237,9 @@ function putBackLostLongMemories(run: ReplyRun, fittedNow: FittedReplyLayers, fi
     const activeTexts = run.cognitionSnapshot?.activeLongMemoryTexts ?? {};
     const activeGone = new Set([...shownByActiveContext].filter((id) => { const text = activeTexts[id]; return !text || !activeShownText.includes(promptText(text)); }));
     if (!originalsGone.size && !activeGone.size) return fittedNow;
-    const kept = withoutLongMemories(unifiedBeforeRemoval, new Set([...[...givenAsOriginals].filter((id) => !originalsGone.has(id)), ...[...shownByActiveContext].filter((id) => !activeGone.has(id))]));
+    // 0.9.55.7 (A556-02): those whose originals are still there are given as above (with their earlier views when they have any)
+    const originalsKept = withOriginalsGiven(unifiedBeforeRemoval, new Set([...givenAsOriginals].filter((id) => !originalsGone.has(id))));
+    const kept = withoutLongMemories(originalsKept, new Set([...shownByActiveContext].filter((id) => !activeGone.has(id))));
     console.log(`[UnifiedRecall] ${run.character.name}: ${[originalsGone.size ? "Complete Memory" : "", activeGone.size ? "Active Context" : ""].filter(Boolean).join(" and ")} did not fit whole; the long-term memories given there stay in Unified Recall (episodic=${kept.longMemories.length})`);
     return fitLayers(kept.content);
 }

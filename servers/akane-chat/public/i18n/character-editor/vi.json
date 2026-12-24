@@ -155,7 +155,7 @@
     "exportHint": "Xuất toàn bộ thẻ nhân vật của nhân vật này (ảnh, hồ sơ và các nội dung khác, cài đặt của Yaori) thành tệp PNG. SillyTavern cũng đọc được. Các thay đổi chưa lưu không được đưa vào.",
     "exportHintNew": "Xuất thẻ nhân vật thành tệp PNG theo nội dung đang nhập (tên, hồ sơ, giới tính, loại, ngày sinh, mô hình AI, ảnh), kèm các nội dung khác của thẻ nhân vật đã đọc vào. SillyTavern cũng đọc được.",
     "consultModels": "Hội nghị trong đầu (Deliberation)",
-    "memoryDecayHint": "Chưa được xây dựng (hiện chưa làm gì).",
+    "memoryDecayHint": "Không có thiết lập. Với nhân vật Human hoặc Prosthetic, thứ tự mà ký ức dài hạn tự hiện lên sẽ phai dần theo số ngày không được nhớ lại (× 0,99 mỗi ngày, khoảng một nửa sau 69 ngày). Không ký ức nào bị xóa: khi nhân vật cố nhớ, ký ức vẫn được tìm thấy như trước. Synthetic và AI không phai.",
     "memoryDecay": "Suy giảm ký ức (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Chưa được xây dựng (hiện chưa làm gì).",
     "proceduralMemory": "Ký ức thủ tục (Procedural memory)",

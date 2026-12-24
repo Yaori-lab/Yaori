@@ -3,6 +3,7 @@ import { performance } from "node:perf_hooks";
 import { isMainThread, parentPort } from "node:worker_threads";
 import type { ApiKeyProvider } from "./model.ts";
 import { noteCallFinished, noteCallStarted } from "./reply-timing.ts";
+import { DAY_MS } from "./days.ts";
 
 export const LLM_CALL_PURPOSES = [
     "speech",
@@ -118,7 +119,6 @@ export type LlmCallDailyTokenSnapshot = {
 
 const ACTIVE_CAPACITY = 1024;
 const RECENT_CAPACITY = 5000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAILY_TOKEN_BOUNDARY_MS = 4 * 60 * 60 * 1000;
 let fallbackIdSequence = 0;

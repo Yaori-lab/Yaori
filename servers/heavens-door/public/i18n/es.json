@@ -199,11 +199,31 @@
       "name": "En pocas palabras",
       "description": "Descripción",
       "strength": "Fuerza",
-      "points": "Lo que viene a la mente a la vez"
+      "points": "Lo que viene a la mente a la vez",
+      "grounds": "Fundamentos"
     },
     "from": {
       "now": "la situación que dijo en ese momento",
       "before": "la situación que juzgó antes"
+    },
+    "trace": {
+      "open": "Rastrear los fundamentos",
+      "title": "Fundamentos:",
+      "groundsTitle": "Respuestas que formaron esta forma de ver (las más recientes primero)",
+      "expectationsTitle": "Expectativas vinculadas a ella (las más recientes primero)",
+      "noGrounds": "Aún no se ha contado ninguna respuesta en esta forma de ver.",
+      "noExpectations": "Aún no se ha vinculado ninguna expectativa (las que se cumplieron y las que no se vinculan aquí en la revisión nocturna).",
+      "older": "Más antiguos",
+      "shown": "{shown} de {total}",
+      "place": "Lugar",
+      "topic": "Tema",
+      "notInRecord": "(esta respuesta ya no está en el registro)",
+      "inner": "En su interior",
+      "expected": "Lo esperado",
+      "happened": "Lo que pasó",
+      "held": "Se cumplió (confirmó esta forma de ver)",
+      "otherwise": "Fue de otro modo (esta forma de ver se revisó)",
+      "when": "Revisado {checked} · vinculado {brought}"
     }
   },
   "interestTopics": {

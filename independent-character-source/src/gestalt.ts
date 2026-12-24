@@ -15,13 +15,18 @@
  * view it was in, when that view is named or described again (it may see the situation differently now, or keep how it saw it).
  * T27 (0.9.11): one that held strengthens the views it was in, before the views are named (expectation.ts strengthenHeld); one not
  * clear yet is held back; no outcome lowers a view or removes one.
+ * T27 (0.9.55.6): how it sees its relation with someone is kept apart per person: a view that tells the partner's standing is mixed
+ * into a reply only when it was formed with the one answered (what happened with one person is not mixed into how it sees another).
+ * 0.9.55.7 (the audit of 0.9.55.6, A556-01): it is counted apart per person too (gestalt-db.ts addReply, partner-standings.ts
+ * viewSignatureOf): two people of the same standing in the same activity and role have a view each, and one's is never the other's.
  */
 import { CHARACTERS } from "./character.ts";
 import { auxModelDeliberateRecallCall, type DeliberateRecallCall } from "./deliberate-recall.ts";
 import { dataBlock, promptField, promptJson } from "./prompt-trust.ts";
-import { situationKey } from "./gestalt-db.ts";
-import type { GestaltDatabase, GestaltStores, GestaltView, KnownPartner, KnownSituations, MixedView, SituationKind, ViewMix, ViewPoint } from "./gestalt-db.ts";
+import { situationKey, viewSignatureOf } from "./gestalt-db.ts";
+import type { GestaltDatabase, GestaltStores, GestaltView, KnownPartner, KnownSituations, MixedView, PartnerStanding, SituationKind, ViewMix, ViewPoint } from "./gestalt-db.ts";
 import { judgeBudget, type RecallJudgeCall } from "./recall-firing.ts";
+import type { RecallSituation } from "./recall-firing-db.ts";
 import { itemsForCall } from "./prompt-fit.ts";
 import { topicName } from "./perception.ts";
 import { checkExpectations, markRevisited, otherwiseByView, strengthenHeld, turnedOutOtherwise } from "./expectation.ts";
@@ -178,20 +183,27 @@ export function addSituationWords(known: KnownSituations | null, situations: rea
 
 /** v0.8.21.1: a person's standings given with the question of the situation: those of the most replies (what one prompt holds beside the conversation). */
 const STANDINGS_GIVEN = 10;
+/** T27 (0.9.55.6): the one a reply answers, with what they have been to the Character in every situation judged with them so far (the most replies first). */
+export type AnsweredPerson = { id: string; name: string; standings: PartnerStanding[] };
 /**
- * v0.8.21.1: what the one about to be answered has been to the Character in the situations it judged before (the most replies first).
- * Null when it keeps no views, nobody is answered, or no situation with them has been judged. Judged situations that cannot be
- * read are not "none" (R10): an error in the log, and thrown, so that the deliberate recall that asks for this fails with it.
+ * v0.8.21.1, T27 (0.9.55.6): the one about to be answered and what they have been to the Character in the situations it judged
+ * before, read once for a reply: the deliberate recall is given some of it (knownPartnerOf), and the views mixed into the reply are
+ * those formed with them (viewMixFor). Null when it keeps no views or nobody is answered. Judged situations that cannot be read are
+ * not "none" (R10): an error in the log, and thrown, so that the deliberate recall that asks for this fails with it.
  */
-export function knownPartnerOf(characterId: string, answered: { speakerId: string; speakerName?: string } | undefined): KnownPartner | null {
+export function answeredPersonOf(characterId: string, answered: { speakerId: string; speakerName?: string } | undefined): AnsweredPerson | null {
     if (!stores || !answered?.speakerId) return null;
     try {
-        const standings = stores.views(characterId).standingsOf(answered.speakerId).slice(0, STANDINGS_GIVEN);
-        return standings.length ? { name: answered.speakerName ?? answered.speakerId, standings } : null;
+        return { id: answered.speakerId, name: answered.speakerName ?? answered.speakerId, standings: stores.views(characterId).standingsOf(answered.speakerId) };
     } catch (error) {
         console.error(`[Gestalt] ${CHARACTERS[characterId]?.name ?? characterId}: the situations judged with the one about to be answered cannot be read: ${error instanceof Error ? error.message : String(error)}`);
         throw error;
     }
+}
+
+/** v0.8.21.1: what the deliberate recall is given of the one about to be answered: their standings of the most replies; null when none has been judged with them. */
+export function knownPartnerOf(person: AnsweredPerson | null): KnownPartner | null {
+    return person?.standings.length ? { name: person.name, standings: person.standings.slice(0, STANDINGS_GIVEN) } : null;
 }
 
 /** The words used before, as the nightly judgement is given them (nothing when there are none). */
@@ -258,20 +270,44 @@ export function mixOf(views: readonly GestaltView[], situation: SituationKind): 
 }
 
 /**
- * The views mixed into a reply about to be made: by the situation the Character saw now, else by the one last judged in that chat.
- * Null when it keeps no views, no situation is known, or no named view fits. A failure is logged and gives none (the reply goes on).
+ * T27 (0.9.55.6): whether a view may colour a reply to this person (null: nobody is answered). A view that tells no partner's
+ * standing is of the situation alone, for anyone; one that tells it is how the Character sees its relation with someone, and is
+ * mixed only into a reply to the one it was formed with. 0.9.55.7 (A556-01): that is its key: only the replies to that person were
+ * counted into it (viewSignatureOf); until then a view of the same kind formed with two people was mixed for both.
  */
-export function viewMixFor(characterId: string, chatId: string, now: SituationKind | null): ViewMix | null {
+export function formedWith(view: Pick<GestaltView, "signature" | "activity" | "role" | "partner">, person: AnsweredPerson | null): boolean {
+    if (!situationKey(view.partner)) return true;
+    return person !== null && view.signature === viewSignatureOf({ ...view, partnerId: person.id });
+}
+
+/**
+ * The situation a reply's views are mixed by: what the Character saw now, else the one last judged in that chat; that one's
+ * standing only when it was judged of a reply to the same person (T27, 0.9.55.6: in a group, the last may have answered another).
+ */
+function mixedBy(now: SituationKind | null, before: RecallSituation | null, person: AnsweredPerson | null): SituationKind | null {
+    if (now) return now;
+    if (!before) return null;
+    const sameOne = person !== null && before.partnerId === person.id;
+    return { activity: before.activity, role: before.role, ...(sameOne ? { partner: before.partner } : {}) };
+}
+
+/**
+ * The views mixed into a reply about to be made: by the situation the Character saw now, else by the one last judged in that chat;
+ * T27 (0.9.55.6): of the views that tell a partner's standing, only those formed with the one answered (`answered`: read once for
+ * the reply, answeredPersonOf). Null when it keeps no views, no situation is known, or no named view fits. A failure (what is kept
+ * cannot be read) is an error in the log and gives none (the reply goes on).
+ */
+export function viewMixFor(characterId: string, chatId: string, now: SituationKind | null, answered: () => AnsweredPerson | null): ViewMix | null {
     if (!stores) return null;
     try {
         const store = stores.views(characterId);
-        const before = now ? null : store.lastSituationOf(chatId);
-        const situation: SituationKind | null = now ?? (before ? { activity: before.activity, role: before.role, partner: before.partner } : null);
+        const person = answered();
+        const situation = mixedBy(now, now ? null : store.lastSituationOf(chatId), person);
         if (!situation) return null;
-        const views = mixOf(store.views(), situation);
+        const views = mixOf(store.views().filter((view) => formedWith(view, person)), situation);
         return views.length ? { situation, from: now ? "now" : "before", views } : null;
     } catch (error) {
-        console.warn(`[Gestalt] ${CHARACTERS[characterId]?.name ?? characterId}: its views were not mixed: ${error instanceof Error ? error.message : String(error)}`);
+        console.error(`[Gestalt] ${CHARACTERS[characterId]?.name ?? characterId}: its views were not mixed: ${error instanceof Error ? error.message : String(error)}`);
         return null;
     }
 }

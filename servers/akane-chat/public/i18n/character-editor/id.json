@@ -155,7 +155,7 @@
     "exportHint": "Mengekspor seluruh kartu Karakter ini (gambar, profil dan teks lainnya, pengaturan Yaori) sebagai PNG. SillyTavern juga bisa membacanya. Perubahan yang belum disimpan tidak disertakan.",
     "exportHintNew": "Mengekspor kartu Karakter sebagai PNG dari isian saat ini (nama, profil, jenis kelamin, jenis, tanggal lahir, model AI, gambar), beserta isi lain dari kartu Karakter yang dimuat. SillyTavern juga bisa membacanya.",
     "consultModels": "Musyawarah batin (Deliberation)",
-    "memoryDecayHint": "Belum diimplementasikan (saat ini tidak melakukan apa pun).",
+    "memoryDecayHint": "Tidak ada pengaturan. Untuk karakter Human atau Prosthetic, urutan memori jangka panjang yang muncul dengan sendirinya memudar seiring hari-hari tanpa diingat (× 0,99 per hari, sekitar separuh dalam 69 hari). Tidak ada memori yang dihapus: saat karakter mencoba mengingat, memori itu ditemukan seperti sebelumnya. Synthetic dan AI tidak memudar.",
     "memoryDecay": "Peluruhan memori (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Belum diimplementasikan (saat ini tidak melakukan apa pun).",
     "proceduralMemory": "Memori prosedural (Procedural memory)",

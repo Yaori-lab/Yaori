@@ -11,15 +11,21 @@
  *   of inconvenience for the Character (against how it sees itself, its values, what it believes; painful; embarrassing), and a
  *   memory is recalled less readily by 1 − Π(1 − setting × degree) (the Character's settings, cognition.ts). The Character is not
  *   told; Heaven's Door shows the degrees.
+ * - T35 (part 2, 0.9.55.6): with time, only the order in which memories come to mind by themselves
+ *   fades, and only a Human's and a Prosthetic's (a Synthetic's does not). A memory's place there is × 0.99 for each day since it
+ *   was last renewed: when what it holds happened, or, if later, when it last took part in a reply (memoryFadings). What the
+ *   Character searches for itself (Deliberate Recall, the keyword recall, the memories pinned first) does not fade, and nothing
+ *   is removed or left out (R27).
  */
 import { CHARACTERS, getCharacterApiKey } from "./character.ts";
-import { resolveRecallAvoidance, type RecallAvoidanceKey } from "./cognition.ts";
+import { cognitionFamily, resolveRecallAvoidance, type RecallAvoidanceKey } from "./cognition.ts";
+import { DAY_MS } from "./days.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
 import { dataBlock, promptJson } from "./prompt-trust.ts";
 import { beginningOf, itemsForCall } from "./prompt-fit.ts";
 import { routeInputBudget } from "./cognition-context.ts";
-import { INCONVENIENCE_KINDS, type InconvenienceKind, type MemoryInconvenience, type RecallSituation, type RecallFiring, type RecallFiringStores, type RecallHow, type RecallTrace, type TracedMemory } from "./recall-firing-db.ts";
+import { INCONVENIENCE_KINDS, SETTLING_PER_NIGHT, type InconvenienceKind, type MemoryInconvenience, type RecallSituation, type RecallFiring, type RecallFiringStores, type RecallHow, type RecallTrace, type TracedMemory } from "./recall-firing-db.ts";
 import type { StoredMessage } from "./types.ts";
 import { reflectConcepts } from "./concept-map.ts";
 import { addSituationWords, knownSituationsOf, reflectViews, usedWordsBlock } from "./gestalt.ts";
@@ -113,26 +119,89 @@ export function recallSuppression(settings: Readonly<Record<RecallAvoidanceKey, 
     return 1 - kept;
 }
 
+/** T35: a memory as its fading is told: its ID and when what it holds happened (null: not known). */
+export type FadingMemory = { id: string; occurredAt: string | null };
+
+/** T35: the Character's kind as its cognition tells it (cognition.ts cognitionFamily), null for a Character not configured. */
+export type FadingFamily = ReturnType<typeof cognitionFamily> | null;
+
+/** T35: the kind of a Character for its fading, where no cognition profile is at hand (Unified Recall): the same cognitionFamily of its config. */
+export function fadingFamilyOf(characterId: string): FadingFamily {
+    const config = CHARACTERS[characterId]?.config;
+    return config ? cognitionFamily(config.sex) : null;
+}
+
+/** T35: whether a Character's automatic recall fades with time: a Human's and a Prosthetic's (not a Synthetic's, an AI's, nor one not configured). */
+function fadesWithTime(family: FadingFamily): boolean {
+    return family === "human" || family === "prosthetic";
+}
+
 /**
- * How readily the Character recalls each of these memories: (1 + its strength) × (1 − how much harder it is to recall). A memory
- * never fired and not rated yet is not in the map (1).
+ * T35: when a memory was last renewed: the later of when what it holds happened and when the recalling Character last had it take
+ * part in a reply (NaN: neither is known). Both are times as they were read at their database's one entry, which throws a value
+ * that is not a time with the database and the row (R10, R13: long-term-memory-per-character-db.ts occurredAtOf and
+ * recall-firing-db.ts strengths(), through stored-column.ts storedValueColumn).
  */
-export function memoryRecallWeights(characterId: string, memoryIds: readonly string[]): ReadonlyMap<string, number> {
-    if (!stores || !memoryIds.length) return new Map();
-    try {
-        const store = stores.store(characterId);
-        const strengths = store.strengths(memoryIds), degrees = store.inconvenience(memoryIds);
-        const settings = degrees.size ? resolveRecallAvoidance(CHARACTERS[characterId]?.config) : null; // the settings only when a memory is rated
-        const weights = new Map<string, number>();
-        for (const id of new Set([...strengths.keys(), ...degrees.keys()])) {
-            const rated = degrees.get(id);
-            weights.set(id, (1 + (strengths.get(id) ?? 0)) * (1 - (rated && settings ? recallSuppression(settings, rated) : 0)));
-        }
-        return weights;
-    } catch (error) {
-        console.warn(`[RecallFiring] ${CHARACTERS[characterId]?.name ?? characterId}: the strengths were not read: ${error instanceof Error ? error.message : String(error)}`);
-        return new Map();
+function renewedAtMs(memory: FadingMemory, lastFiredAt: string | undefined): number {
+    const occurred = memory.occurredAt === null ? NaN : Date.parse(memory.occurredAt);
+    const fired = lastFiredAt === undefined ? NaN : Date.parse(lastFiredAt);
+    return Number.isNaN(occurred) ? fired : Number.isNaN(fired) ? occurred : Math.max(occurred, fired);
+}
+
+/** T35: how much of its place a memory renewed at that time keeps now: × SETTLING_PER_NIGHT (0.99) a day (1 when the time is not known, or not past). */
+export function fadingSince(renewedMs: number, nowMs: number): number {
+    return Number.isFinite(renewedMs) ? SETTLING_PER_NIGHT ** (Math.max(0, nowMs - renewedMs) / DAY_MS) : 1;
+}
+
+/** T35: the fadings of these memories for a Character of this kind (those that keep their whole place are not in the map). */
+function fadingsOf(family: FadingFamily, memories: readonly FadingMemory[], lastFired: ReadonlyMap<string, { lastFiredAt: string }>, nowMs: number): Map<string, number> {
+    const fadings = new Map<string, number>();
+    if (!fadesWithTime(family)) return fadings;
+    for (const memory of memories) {
+        const fading = fadingSince(renewedAtMs(memory, lastFired.get(memory.id)?.lastFiredAt), nowMs);
+        if (fading < 1) fadings.set(memory.id, fading);
     }
+    return fadings;
+}
+
+/**
+ * T35: how much each of these memories' places in the automatic recall has faded for the Character of this kind (Active Context:
+ * long-term-memory-recall.ts gives the family of its cognition profile), the memories that keep their whole place not in the map.
+ * When a memory was last renewed is read from the recalling Character's own firings, also for a memory shared from before a fork.
+ * A time that cannot be read is an error of its database's entry, with the database and the row (R10): never an order without fading.
+ */
+export function memoryFadings(characterId: string, family: FadingFamily, memories: readonly FadingMemory[], nowMs: number): ReadonlyMap<string, number> {
+    if (!memories.length || !fadesWithTime(family)) return new Map();
+    return fadingsOf(family, memories, stores ? stores.store(characterId).strengths(memories.map((memory) => memory.id)) : new Map(), nowMs);
+}
+
+/**
+ * How readily the Character recalls each of these memories: (1 + its strength) × (1 − how much harder it is to recall) × how much
+ * of its place is left with time (T35: memoryFadings). A memory never fired, not rated yet and not faded is not in the map (1).
+ * 0.9.55.6 (R10): what cannot be read is thrown (before, the strengths that were not read were logged and left out).
+ */
+export function memoryRecallWeights(characterId: string, memories: readonly FadingMemory[], nowMs: number): ReadonlyMap<string, number> {
+    return memories.length ? recallWeightsOf(characterId, memories, nowMs) : new Map();
+}
+
+/** T35 (from memoryRecallWeights, R24): the weights from the strengths, the degrees and the fadings, each read once. */
+function recallWeightsOf(characterId: string, memories: readonly FadingMemory[], nowMs: number): Map<string, number> {
+    const store = stores?.store(characterId);
+    const ids = memories.map((memory) => memory.id);
+    const strengths = store?.strengths(ids) ?? new Map<string, { strength: number; lastFiredAt: string }>();
+    const degrees = store?.inconvenience(ids) ?? new Map<string, MemoryInconvenience>();
+    const fadings = fadingsOf(fadingFamilyOf(characterId), memories, strengths, nowMs);
+    const settings = degrees.size ? resolveRecallAvoidance(CHARACTERS[characterId]?.config) : null; // the settings only when a memory is rated
+    const weights = new Map<string, number>();
+    for (const id of new Set([...strengths.keys(), ...degrees.keys(), ...fadings.keys()])) {
+        weights.set(id, (1 + (strengths.get(id)?.strength ?? 0)) * readilyKept(degrees.get(id), settings) * (fadings.get(id) ?? 1));
+    }
+    return weights;
+}
+
+/** How much of its readiness an inconvenient memory keeps: 1 − how much harder it is to recall (1 when it is not rated). */
+function readilyKept(rated: MemoryInconvenience | undefined, settings: Readonly<Record<RecallAvoidanceKey, number>> | null): number {
+    return 1 - (rated && settings ? recallSuppression(settings, rated) : 0);
 }
 
 /**

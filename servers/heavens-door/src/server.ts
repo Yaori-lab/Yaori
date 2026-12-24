@@ -46,7 +46,7 @@ import { addCompleteMemory, CompleteMemoryError, deleteCompleteMemory, editCompl
 import { ChatIndexError } from "./chat-index.ts";
 import { editIdentity, editKnowledge, listIdentities, listKnowledge, listLongMemories, MemoryRecordsError, addKnowledge, addIdentity } from "./memory-records.ts";
 import { conceptDetail, conceptMapView, storedAnswer } from "./concept-map-view.ts"; // v0.8.19.235, v0.8.21.1
-import { gestaltView } from "./gestalt-view.ts"; // v0.8.21.1
+import { gestaltView, viewExpectations, viewGrounds } from "./gestalt-view.ts"; // v0.8.21.1, 0.9.55.6 (T27)
 import { interestTopicsView } from "./interest-topics-view.ts"; // 0.9.45 (T47)
 import { characterLogFolders, characterRagSetting, forkSource, independentCharactersRoot } from "./character-store.ts";
 import { createMemorySettle, MemorySettleError } from "./memory-settle.ts"; // T169
@@ -78,7 +78,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.55.5";
+const VERSION = "0.9.55.7";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -643,10 +643,16 @@ async function routeCompleteMemory(req: IncomingMessage, res: ServerResponse): P
         await completeMemoryRequest(req, res, id, messageId, processTargetFor(id).directory);
     } catch (error) {
         if (error instanceof CompleteMemoryError) { json(res, error.status, { error: error.message, code: error.code }); return true; }
-        // v0.8.15.48: a record without a usable index (not migrated, or rewritten behind the index) is reported, not served.
-        if (error instanceof ChatIndexError) { console.error(`[ERROR] [CompleteMemory] character=${id}: ${error.message}`); json(res, 409, { error: error.message, code: error.code }); return true; }
+        if (refusedForItsIndex(res, id, error)) return true;
         throw error;
     }
+    return true;
+}
+/** v0.8.15.48: a record without a usable index (not migrated, or rewritten behind the index) is reported (an error in the log, 409), not served; 0.9.55.6: a view's grounds read the records too. */
+function refusedForItsIndex(res: ServerResponse, id: string, error: unknown): boolean {
+    if (!(error instanceof ChatIndexError)) return false;
+    console.error(`[ERROR] [CompleteMemory] character=${id}: ${error.message}`);
+    json(res, 409, { error: error.message, code: error.code });
     return true;
 }
 async function completeMemoryRequest(req: IncomingMessage, res: ServerResponse, id: string, messageId: string | undefined, directory: string): Promise<void> {
@@ -737,7 +743,8 @@ function answerBookView(req: IncomingMessage, res: ServerResponse, id: string, r
     if (req.method !== "GET") { json(res, 405, { error: "Method not allowed" }); return; }
     requireEditSession(req, id);
     const answer = storedAnswer(id, () => read(processTargetFor(id).directory));
-    json(res, answer.status, answer.body);
+    if (answer.body === null) json(res, 404, { error: "There is no such view." }); // 0.9.55.6: null, no such view (gestalt-view.ts)
+    else json(res, answer.status, answer.body);
 }
 async function routeConceptMap(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const match = /^\/api\/admin\/characters\/([^/?]+)\/concept-map(?:\/([^/?]+))?$/u.exec(requestPath(req));
@@ -747,11 +754,17 @@ async function routeConceptMap(req: IncomingMessage, res: ServerResponse): Promi
     return true;
 }
 // v0.8.21.1 (stage 5 of the redesign: 17A): the Character's views and the mixes of its replies, only to look at, while it is a book in this edit session.
+// 0.9.55.6 (T27): /gestalt/<view>/grounds and /gestalt/<view>/expectations (?page=, 0 the newest): the replies that made one view and the expectations brought back to it.
+const GESTALT_LISTS = { grounds: viewGrounds, expectations: viewExpectations } as const;
 async function routeGestalt(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-    const match = /^\/api\/admin\/characters\/([^/?]+)\/gestalt$/u.exec(requestPath(req));
+    const match = /^\/api\/admin\/characters\/([^/?]+)\/gestalt(?:\/([^/?]+)\/(grounds|expectations))?$/u.exec(requestPath(req));
     if (!match) return false;
-    const parts = decodedParts(res, match[1]!, undefined);
-    if (parts) answerBookView(req, res, parts.id, (directory) => gestaltView(directory, parts.id));
+    const parts = decodedParts(res, match[1]!, match[2]);
+    if (!parts) return true;
+    const page = Number(searchParamsOf(req).get("page"));
+    try {
+        answerBookView(req, res, parts.id, (directory) => parts.part === undefined ? gestaltView(directory, parts.id) : GESTALT_LISTS[match[3] as keyof typeof GESTALT_LISTS](directory, parts.id, parts.part, page));
+    } catch (error) { if (!refusedForItsIndex(res, parts.id, error)) throw error; } // a view's grounds read the chats' records through their index
     return true;
 }
 // 0.9.45 (T47): the topics the Character gave its interests, only to look at, while it is a book in this edit session.
@@ -1173,27 +1186,37 @@ async function routeEmbeddingCheck(req: IncomingMessage, res: ServerResponse): P
 // on its next start). The check asks the server itself from here (image-server-choice.ts; nothing is written).
 // v0.8.18.10: [Social networks and boards] (character-venues.ts): read, and set as the request the Character applies on
 // its next start (an edit session). [Check connection] is not offered here (it needs the Character running).
-async function routeVenues(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+// 0.9.55.6 (T54, R24: routeVenues was 17): the road read (venueRoad) and the request answered here (venueAnswer), as before.
+type VenueRoad = { characterId: string; name: "venues" | "venues/kind" | "venues/kind/connect" | "venues/kind/check"; kind: string };
+/** The venue road of a request: the list (GET .../venues), a venue's settings (PUT .../venues/<kind>), its connection or its try (POST .../connect, .../check); null: none of them. */
+function venueRoad(req: IncomingMessage): VenueRoad | null {
     const venuesId = decodeRouteId(req.url, "/venues");
+    if (venuesId && req.method === "GET") return { characterId: venuesId, name: "venues", kind: "" };
     // v0.8.19.3: a running Character keeps its venues itself (and is the only one that can try them: /check).
     const venueMatch = /^\/api\/admin\/characters\/([^/?]+)\/venues\/([a-z]+)(\/connect|\/check)?$/u.exec((req.url ?? "").split("?", 1)[0] ?? "");
-    if (!((venuesId && req.method === "GET") || (venueMatch && (venueMatch[3] ? req.method === "POST" : req.method === "PUT")))) return false;
-    const characterId = venuesId ?? decodeURIComponent(venueMatch![1]!);
-    if (!venuesId && !mutationAllowed(req, res)) return true;
-    const name = venuesId ? "venues" : venueMatch![3] === "/connect" ? "venues/kind/connect" : venueMatch![3] === "/check" ? "venues/kind/check" : "venues/kind";
-    await sideRequest(req, res, characterId, name, name !== "venues" && name !== "venues/kind/check", async () => {
-        try {
-            if (venuesId) { json(res, 200, readCharacterVenues(characterId)); return; }
-            if (name === "venues/kind/check") { json(res, 409, { error: "The settings of a venue are tried by the Character; start it first.", code: "not_running" }); return; }
-            const body = await readJsonBody(req) as Record<string, unknown>;
-            const saved = venueMatch![3] ? connectCharacterVenue(characterId, venueMatch![2]!, body.connect) : saveCharacterVenue(characterId, venueMatch![2]!, body);
-            console.log(`[Venues] the venue settings of ${characterId} were saved; the Character applies them to its .env on its next start.`);
-            json(res, 200, saved);
-        } catch (error) {
-            if (!(error instanceof VenueSettingsError)) throw error;
-            json(res, error.status, { error: error.message, code: error.code });
-        }
-    }, venueMatch?.[2] ?? "");
+    if (!venueMatch || req.method !== (venueMatch[3] ? "POST" : "PUT")) return null;
+    const name = venueMatch[3] === "/connect" ? "venues/kind/connect" : venueMatch[3] === "/check" ? "venues/kind/check" : "venues/kind";
+    return { characterId: decodeURIComponent(venueMatch[1]!), name, kind: venueMatch[2]! };
+}
+/** What Heaven's Door answers on a venue road while the Character is not running (sideRequest): the list, a save, or that only the Character tries a venue. */
+async function venueAnswer(req: IncomingMessage, res: ServerResponse, { characterId, name, kind }: VenueRoad): Promise<void> {
+    try {
+        if (name === "venues") { json(res, 200, readCharacterVenues(characterId)); return; }
+        if (name === "venues/kind/check") { json(res, 409, { error: "The settings of a venue are tried by the Character; start it first.", code: "not_running" }); return; }
+        const body = await readJsonBody(req) as Record<string, unknown>;
+        const saved = name === "venues/kind/connect" ? connectCharacterVenue(characterId, kind, body.connect) : saveCharacterVenue(characterId, kind, body);
+        console.log(`[Venues] the venue settings of ${characterId} were saved; the Character applies them to its .env on its next start.`);
+        json(res, 200, saved);
+    } catch (error) {
+        if (!(error instanceof VenueSettingsError)) throw error;
+        json(res, error.status, { error: error.message, code: error.code });
+    }
+}
+async function routeVenues(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    const road = venueRoad(req);
+    if (!road) return false;
+    if (road.name !== "venues" && !mutationAllowed(req, res)) return true;
+    await sideRequest(req, res, road.characterId, road.name, road.name !== "venues" && road.name !== "venues/kind/check", () => venueAnswer(req, res, road), road.kind);
     return true;
 }
 async function routeImageModels(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

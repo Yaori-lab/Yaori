@@ -23,7 +23,7 @@ import type {
     RawMemoryEpisodeInsert,
 } from "./long-term-memory-db.ts";
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
-import { requiredColumn, storedAnyJson, storedStrings } from "./stored-column.ts";
+import { requiredColumn, storedAnyJson, storedStrings, storedTimeColumn } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, StoredMessage } from "./types.ts";
@@ -276,11 +276,19 @@ function rankKeywordRows(rows: readonly MemoryRow[], counts: ReadonlyMap<string,
     return chosen;
 }
 
+/**
+ * 0.9.55.6 (R10, R13): when what a memory holds happened, as its row says (null: not known), read at the one entry of the
+ * database (stored-column.ts storedTimeColumn): a value that is not a time is an error naming the database and the row.
+ */
+function occurredAtOf(row: { id?: unknown; occurred_at?: unknown }, file: string): string | null {
+    return storedTimeColumn(row.occurred_at, file, `episodic_memories.occurred_at of ${String(row.id)}`);
+}
+
 /** v0.8.23.54 (R24/T54): a keyword candidate as the caller receives it (lexicalScore relative to the best). */
-function keywordCandidate(characterId: string, row: MemoryRow, lexicalScore: number): LexicalMemoryCandidate {
+function keywordCandidate(characterId: string, row: MemoryRow, lexicalScore: number, file: string): LexicalMemoryCandidate {
     return {
         id: String(row.id), characterId, memoryText: String(row.memory_text),
-        occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+        occurredAt: occurredAtOf(row, file),
         sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id),
         sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
         sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id),
@@ -828,12 +836,9 @@ class CharacterEpisodicMemoryDatabase {
         // v0.8.22.81 (R10): the end it was consolidated through bounds the Short-term Memory (sleep-boundary.ts): a value that is
         // not a time is the error of stored data, not "no boundary"
         const at = row.last_consolidated_at;
-        if (at !== null && (typeof at !== "string" || !Number.isFinite(Date.parse(at)))) {
-            throw new StoredDataError(`episodic_consolidation_state.last_consolidated_at of ${this.characterId}`, "not a time");
-        }
         return {
             characterId: this.characterId,
-            lastConsolidatedAt: typeof at === "string" ? at : null,
+            lastConsolidatedAt: storedTimeColumn(at, this.dbPath, `episodic_consolidation_state.last_consolidated_at of ${this.characterId}`),
             lastRunId: row.last_run_id == null ? null : String(row.last_run_id),
             updatedAt: String(row.updated_at),
         };
@@ -973,7 +978,7 @@ class CharacterEpisodicMemoryDatabase {
             )
             SELECT forward.id, forward.depth, m.occurred_at FROM forward JOIN episodic_memories m ON m.id = forward.id WHERE forward.status='active' LIMIT 1`)
             .get(memoryId) as { id: unknown; depth: unknown; occurred_at: unknown } | undefined;
-        return row ? { id: String(row.id), occurredAt: row.occurred_at == null ? null : String(row.occurred_at), current: Number(row.depth) === 0 } : null;
+        return row ? { id: String(row.id), occurredAt: occurredAtOf(row, this.dbPath), current: Number(row.depth) === 0 } : null;
     }
 
     /**
@@ -996,7 +1001,7 @@ class CharacterEpisodicMemoryDatabase {
             FROM episodic_memories m WHERE m.status='active' AND m.id IN (${placeholders})`).all(...ids) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id),
             sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
             sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id),
@@ -1015,7 +1020,7 @@ class CharacterEpisodicMemoryDatabase {
     private activeMemoryByKey(memoryKey: string): { id: string; memoryText: string; occurredAt: string | null } | null {
         const row = this.db.prepare("SELECT id,memory_text,occurred_at FROM episodic_memories WHERE status='active' AND memory_key=? ORDER BY created_at ASC,id ASC LIMIT 1")
             .get(memoryKey) as { id?: unknown; memory_text?: unknown; occurred_at?: unknown } | undefined;
-        return row?.id ? { id: String(row.id), memoryText: String(row.memory_text ?? ""), occurredAt: row.occurred_at == null ? null : String(row.occurred_at) } : null;
+        return row?.id ? { id: String(row.id), memoryText: String(row.memory_text ?? ""), occurredAt: occurredAtOf(row, this.dbPath) } : null;
     }
     private isNearTimeExactDuplicate(existing: { occurredAt: string | null }, incomingOccurredAt: string): boolean {
         if (!existing.occurredAt) return true;
@@ -1270,7 +1275,7 @@ class CharacterEpisodicMemoryDatabase {
             WHERE r.relation_type='contradicts' AND (r.source_memory_id=m.id OR r.target_memory_id=m.id) AND other.status='active') AS has_unresolved_conflict,
             m.extraction_model,m.created_at FROM episodic_memories m WHERE m.status='active' ORDER BY m.occurred_at DESC,m.created_at DESC LIMIT ?`).all(safeLimit) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
-            id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text), occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text), occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id), sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
             sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id), importance: row.importance == null ? null : Number(row.importance),
             confidence: row.confidence == null ? null : Number(row.confidence), hasUnresolvedConflict: Number(row.has_unresolved_conflict ?? 0) === 1,
@@ -1284,7 +1289,7 @@ class CharacterEpisodicMemoryDatabase {
             FROM episodic_memories ORDER BY occurred_at DESC,created_at DESC LIMIT ?`).all(safeLimit) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: occurredAtOf(row, this.dbPath),
             importance: row.importance == null ? null : Number(row.importance),
             confidence: row.confidence == null ? null : Number(row.confidence), status: String(row.status),
             supersededById: row.superseded_by_id == null ? null : String(row.superseded_by_id),
@@ -1357,7 +1362,7 @@ class CharacterEpisodicMemoryDatabase {
 
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id),
             sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
             sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id),
@@ -1408,7 +1413,7 @@ class CharacterEpisodicMemoryDatabase {
             LIMIT ?`).all(...list.map(like), safeLimit) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id),
             sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
             sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id),
@@ -1430,7 +1435,7 @@ class CharacterEpisodicMemoryDatabase {
         const chosen = rankKeywordRows(found.rows, found.counts, total, safeLimit);
         if (chosen.length === 0) return [];
         const best = chosen[0]!.score;
-        return chosen.map(({ row, score }) => keywordCandidate(this.characterId, row, score / best));
+        return chosen.map(({ row, score }) => keywordCandidate(this.characterId, row, score / best, this.dbPath));
     }
 
     /** v0.8.23.54 (R24/T54): the rare words by the trigram index and the memories holding the rarest 48 of them; null when the index cannot be read. */
@@ -1520,7 +1525,7 @@ class CharacterEpisodicMemoryDatabase {
             ORDER BY m.occurred_at DESC,m.created_at DESC`).all(...embeddingKey(slot)) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
-            occurredAt: row.occurred_at == null ? null : String(row.occurred_at),
+            occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id),
             sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
             sourceMessageEndId: row.source_message_end_id == null ? null : String(row.source_message_end_id),

@@ -1,4 +1,4 @@
-import { StoredDataError, storedJsonOf } from "./stored-file.ts";
+import { StoredDataError, storedJsonOf, storedOrNull, storedPartProblem, storedTime, type StoredPart } from "./stored-file.ts";
 
 /**
  * v0.8.22.34 (R10): a column of one of the Character's databases that holds JSON, read through the one entry (stored-file.ts
@@ -11,6 +11,22 @@ export function storedColumn<T>(held: unknown, where: string, shape: (value: unk
     if (held === null || held === undefined) return null;
     if (typeof held !== "string") throw new StoredDataError(where, "not text");
     return storedJsonOf(held, where, shape);
+}
+
+/**
+ * 0.9.55.6 (R10, R13): a column of one of the Character's databases that holds a plain value (a number, a time), checked with
+ * the one description of the part (stored-file.ts StoredPart: "number", storedTime, storedOrNull(...)). A value that is not that
+ * is an error of stored data naming the database (`file`) and the row (`where`: the table, the column and the row).
+ */
+export function storedValueColumn<T>(held: unknown, part: StoredPart, file: string, where: string): T {
+    const problem = storedPartProblem(held, part, where);
+    if (problem) throw new StoredDataError(file, problem);
+    return held as T;
+}
+
+/** 0.9.55.6 (R10, R13): a time column that may be NULL (an unknown time): its text, or null; anything else is the error naming `file` and `where`. */
+export function storedTimeColumn(held: unknown, file: string, where: string): string | null {
+    return storedValueColumn<string | null>(held ?? null, storedOrNull(storedTime), file, where);
 }
 
 /** A column that its table never leaves NULL: nothing there is an error too. */

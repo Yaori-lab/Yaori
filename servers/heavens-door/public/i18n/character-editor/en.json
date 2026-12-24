@@ -155,7 +155,7 @@
     "exportHint": "Exports this Character's whole card (picture, profile and other texts, Yaori settings) as a PNG. SillyTavern can read it too. Unsaved changes are not included.",
     "exportHintNew": "Writes a Character Card PNG of what the form holds now (name, profile, type, birth date, AI model, picture), with the other contents of a Character Card read in. SillyTavern can read it too.",
     "consultModels": "Deliberation",
-    "memoryDecayHint": "Not built yet (it does nothing now).",
+    "memoryDecayHint": "No setting. For a Human or Prosthetic Character, the order in which long-term memories come to mind by themselves fades with the days they go unrecalled (× 0.99 a day, about half in 69 days). No memory is removed: when the Character tries to remember, it is found as before. A Synthetic or AI does not fade.",
     "memoryDecay": "Memory decay / Unintentional forgetting",
     "proceduralMemoryHint": "Not built yet (it does nothing now).",
     "proceduralMemory": "Procedural memory",

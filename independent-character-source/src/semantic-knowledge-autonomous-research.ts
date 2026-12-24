@@ -48,6 +48,7 @@ import { promptTrustBoundaryForSource, externalMaterial } from "./prompt-trust.t
 import { canonicalReferenceUrl, extractExplicitReferences, REFERENCE_TRACE_VERSION,
     type ReferenceExtraction, type SourceReferenceTrace } from "./research-source-provenance.ts";
 import { sourceMetadata } from "./source-metadata.ts";
+import { DAY_MS } from "./days.ts";
 
 // Initial search stays at three; explicitly cited upstream documents share this per-run fetch cap.
 export const AUTONOMOUS_REFERENCE_FETCH_LIMIT = MAX_RESEARCH_TASK_SOURCES;
@@ -678,7 +679,7 @@ function preparedPageKind(source: PreparedResearchSource): ResearchPageKind {
 export type ConversationReader = (now: Date) => Promise<Array<{ timestamp: string; speaker: string; text: string }>>;
 const readOwnRecentConversations: ConversationReader = async (now) => {
     const storage = await import("./storage.ts");
-    const since = now.getTime() - 14 * 86_400_000;
+    const since = now.getTime() - 14 * DAY_MS;
     const lines: Array<{ timestamp: string; speaker: string; text: string }> = [];
     for (const chatId of await storage.listStoredChatIds()) {
         // v0.8.15.50: the 14 days by the index, not the record whole.
@@ -692,8 +693,8 @@ const readOwnRecentConversations: ConversationReader = async (now) => {
 
 /** v0.8.13.39: the knowledge the Character may choose to check this time (verificationCandidateClaimIds order). */
 export function scheduledVerificationCandidates(db: SemanticKnowledgeDatabase, now: Date, limit = 8): ResearchChoiceClaim[] {
-    const checkedBefore = new Date(now.getTime() - VERIFICATION_RETRY_DAYS * 86_400_000).toISOString();
-    const attemptedBefore = new Date(now.getTime() - VERIFICATION_ATTEMPT_RETRY_DAYS * 86_400_000).toISOString();
+    const checkedBefore = new Date(now.getTime() - VERIFICATION_RETRY_DAYS * DAY_MS).toISOString();
+    const attemptedBefore = new Date(now.getTime() - VERIFICATION_ATTEMPT_RETRY_DAYS * DAY_MS).toISOString();
     const result: ResearchChoiceClaim[] = [];
     for (const claimId of db.verificationCandidateClaimIds(checkedBefore, limit, attemptedBefore)) {
         const claim = db.claim(claimId), revision = db.currentRevision(claimId);

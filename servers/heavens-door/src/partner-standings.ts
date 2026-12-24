@@ -20,6 +20,32 @@ export const situationKey = (text: string | undefined): string => (text ?? "").n
 export const signatureOf = (situation: { activity?: string; role?: string; partner?: string }): string =>
     [situation.activity, situation.role, situation.partner].map(situationKey).join(" | ");
 
+/**
+ * 0.9.55.7 (the audit of 0.9.55.6, A556-01: two people of the same standing in the same activity and role made one view, and what was
+ * formed with one was given in a reply to the other): the key of the view a judged situation is counted into. A situation that tells
+ * the partner's standing is how the Character sees its relation with someone: its view is that person's (the kind and " | @" with
+ * whom the reply answered); one that tells no standing is of the situation alone, for anyone (the kind alone). The Character counts,
+ * mixes and binds expectations by it, and Heaven's Door traces a view's grounds by it (this same file in both).
+ */
+export const viewSignatureOf = (situation: { activity?: string; role?: string; partner?: string; partnerId: string | null }): string =>
+    situationKey(situation.partner) ? `${signatureOf(situation)} | @${situation.partnerId ?? ""}` : signatureOf(situation);
+
+/**
+ * 0.9.55.7 (A556-01): the key the update gives a view of a standing that a version before had formed with more than one person (or
+ * with nobody it can tell): the kind, and " | *" with how far its nights had counted then (the last judged_at it counted). Such a view
+ * is kept as it is (R27); no reply is counted into it any more and it is mixed into no reply (no one's key is this). Deploy keys
+ * such views, and the views it gives to one person, by this file of the release (gestaltPerPerson).
+ */
+export const setApartSignatureOf = (situation: { activity?: string; role?: string; partner?: string }, countedThrough: string): string =>
+    `${signatureOf(situation)} | *${countedThrough}`;
+
+/** 0.9.55.7 (A556-01): whether a judged situation was counted into the view with this key (Heaven's Door's grounds of a view). */
+export function countedInto(signature: string, situation: { activity?: string; role?: string; partner?: string; partnerId: string | null; judgedAt: string }): boolean {
+    if (viewSignatureOf(situation) === signature) return true;
+    const apart = setApartSignatureOf(situation, "");
+    return situationKey(situation.partner) !== "" && signature.startsWith(apart) && situation.judgedAt <= signature.slice(apart.length);
+}
+
 /** The part of a memory database this reads with (node:sqlite's DatabaseSync). */
 type StandingsSource = { prepare(sql: string): { all(...values: string[]): unknown[] } };
 

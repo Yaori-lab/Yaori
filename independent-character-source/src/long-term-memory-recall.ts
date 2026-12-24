@@ -2,7 +2,7 @@ import { RECALL_SIMILARITY_FLOOR, withinRecallFloor } from "./recall-floor.ts";
 import { cachedSparseRanking, embedSparseQueries, rankStoredByKey, sparseKeyFloor, sparseKeyScope, sparseKeysOf, sparseRankingKey, sparseSlot, type SparseKey, type SparseQuery } from "./sparse-embedding.ts";
 import { EMBEDDING_INPUT_MAX_CHARS, type EmbeddingClient } from "./embedding-client.ts";
 import { researchCoversStimulus, interestProposalTrace, validStoredResearchInterest, withResearchInterestContext, type ResearchCausality, type ResearchInterestProposal } from "./research-interest-state.ts";
-import { activeContextLlmEnabled, resolveCognitionProfile, resolveResearchThreshold } from "./cognition.ts";
+import { activeContextLlmEnabled, resolveCognitionProfile, resolveResearchThreshold, type EffectiveCognition } from "./cognition.ts";
 import {
     type ActiveContextDomainWeighterLike,
     type ActiveContextDomainWeighting,
@@ -21,6 +21,7 @@ import { formatPromptTimestampLocal, storedSpeakerName } from "./storage.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 import { recallWordingForChat, type RecallWording } from "./recall-language.ts";
 import { associatedMemoryIds, associationSteps } from "./concept-map.ts"; // v0.8.19.233
+import { memoryFadings } from "./recall-firing.ts"; // T35
 import { promptRecord, promptRecordHeader, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { earlierViewKey, earlierViewsFor, withEarlierViewsBelow } from "./memory-correction.ts"; // T35
 import { topicBlocks, topicKey } from "./perception.ts";
@@ -138,7 +139,8 @@ type RecentCandidate = {
 
 type ActiveCandidate = LongCandidate | RecentCandidate;
 
-type ScoredCandidate = ActiveCandidate & ActiveContextSelection;
+/** T35 (0.9.55.6): `fading`, how much of its place in the order a long-term memory keeps with time (left out when it keeps the whole; not kept with the selection). */
+type ScoredCandidate = ActiveCandidate & ActiveContextSelection & { fading?: number };
 
 function clamp01(value: number | null | undefined, fallback = 0.5): number {
     if (value == null || !Number.isFinite(value)) return fallback;
@@ -339,7 +341,7 @@ type ActiveContextInput = {
 // v0.8.19.205: buildActiveContext in its steps (the candidates, their scores, the choice, the weighing, what is written of it).
 type ActivationTraces = Map<string, ActiveContextActivationTrace>;
 type DomainWeightedItem = ActiveContextDomainWeighting["items"][number];
-type ScoringContext = { input: ActiveContextInput; traces: ActivationTraces; nowMs: number; consolidatedThroughMs: number };
+type ScoringContext = { input: ActiveContextInput; traces: ActivationTraces; nowMs: number; consolidatedThroughMs: number; fadings: ReadonlyMap<string, number> };
 type ChosenActiveContext = {
     input: ActiveContextInput; activeChunks: number; selected: ScoredCandidate[]; domainWeighting: ActiveContextDomainWeighting | null;
     now: Date; traces: ActivationTraces; consolidatedThroughMs: number; candidateCount: number; recallSource: RecallSource;
@@ -443,8 +445,10 @@ function scoredCandidate(candidate: ActiveCandidate, context: ScoringContext): S
         : researchCoversStimulus(trace, context.input.causality, context.input.history)
             ? 0 : stimulus(candidate.relevance, candidate.importance);
     const activation = Math.max(currentStimulus, persistence);
+    const fading = candidate.layer === "long" ? context.fadings.get(candidate.id) : undefined; // T35
     return {
         ...candidate,
+        ...(fading === undefined ? {} : { fading }),
         relevance: candidate.relevance,
         importance: candidate.importance,
         persistence,
@@ -454,9 +458,18 @@ function scoredCandidate(candidate: ActiveCandidate, context: ScoringContext): S
     };
 }
 
-/** The order of candidates by activation: the most active first (then the stronger stimulus, the newer, the key). */
+/** T35 (0.9.55.6): a candidate's place in the order: its activation, faded with time for a long-term memory. */
+function placed(candidate: ScoredCandidate): number {
+    return candidate.activation * (candidate.fading ?? 1);
+}
+
+/**
+ * The order of candidates by activation: the most active first (then the stronger stimulus, the newer, the key). T35 (0.9.55.6): a
+ * long-term memory's place in that order fades with time (activation × fading); whether it is active enough is told by its
+ * activation as it is (only the order fades: R27).
+ */
 function byActivation(a: ScoredCandidate, b: ScoredCandidate): number {
-    return b.activation - a.activation ||
+    return placed(b) - placed(a) ||
         b.stimulus - a.stimulus ||
         new Date(b.occurredAt ?? 0).getTime() - new Date(a.occurredAt ?? 0).getTime() ||
         a.key.localeCompare(b.key);
@@ -628,13 +641,14 @@ function researchSnapshotOf(chosen: ChosenActiveContext): ResearchActiveContextS
     };
 }
 
-/** The diagnostic line of one selection. */
-function selectionLogText(item: ActiveContextSelection): string {
+/** The diagnostic line of one selection (T35: with how much of its place it keeps, when it has faded). */
+function selectionLogText(item: ActiveContextSelection, fading: number | undefined): string {
     return `${item.layer}:${item.key.slice(item.layer.length + 1, item.layer.length + 13)} ` +
         `rel=${item.relevance.toFixed(2)} imp=${item.importance.toFixed(2)} ` +
         `persist=${item.persistence.toFixed(2)} act=${item.activation.toFixed(2)}${item.reactivated ? "*" : ""}` +
         (item.attentionWeight !== undefined ? ` share=${item.attentionWeight.toFixed(2)}` : "") +
-        (item.topic ? ` topic=${JSON.stringify(item.topic)}` : ""); // T47
+        (item.topic ? ` topic=${JSON.stringify(item.topic)}` : "") + // T47
+        (fading !== undefined ? ` fade=${fading.toFixed(2)}` : ""); // T35
 }
 
 /** The diagnostic line of what was selected (T47: from selectedActiveContext, by its parts). */
@@ -642,7 +656,7 @@ function logSelections(chosen: ChosenActiveContext, characterName: string, selec
     const { selected, activeChunks, domainWeighting } = chosen;
     console.log(
         `[ActiveContext] ${characterName}: ${selected.length}/${activeChunks} selected; ` +
-        selections.map(selectionLogText).join(" | ") +
+        selections.map((item, index) => selectionLogText(item, selected[index]?.fading)).join(" | ") +
         (domainWeighting?.external ? ` | external share=${domainWeighting.external.attentionWeight.toFixed(2)}` : ""),
     );
 }
@@ -653,7 +667,7 @@ function selectedActiveContext(chosen: ChosenActiveContext): ActiveContextResult
     const characterName = CHARACTERS[input.characterId]?.name ?? input.characterId;
     const weightedByKey = new Map(domainWeighting?.items.map((item) => [item.key, item]) ?? []);
     // T35: the selected long-term memories' earlier views, read once (memory-correction.ts)
-    const earlier = earlierViewsFor(selected.flatMap((candidate) => candidate.layer === "long" ? [{ characterId: candidate.ownerCharacterId, id: candidate.id }] : []));
+    const earlier = earlierViewsFor(selected.flatMap((candidate) => candidate.layer === "long" ? [{ characterId: candidate.ownerCharacterId, id: candidate.id }] : []), input.characterId);
     const chunks = selected.map((candidate) => ({ topic: topicOf(input, candidate.key, weightedByKey.get(candidate.key)),
         record: withEarlierViewsBelow(activeContextRecord(candidate, input.characterId, weightedByKey.get(candidate.key)),
             candidate.layer === "long" ? earlier.get(earlierViewKey(candidate.ownerCharacterId, candidate.id)) : undefined) }));
@@ -1038,7 +1052,7 @@ export class LongTermMemoryRecall {
         if (activeChunks === 0) return emptyActiveContext(activeChunks);
 
         const now = input.now ?? new Date();
-        const { traces, scored, recallSource, consolidatedThroughMs } = await this.scoredCandidates(input, profile.longTermMemory, now);
+        const { traces, scored, recallSource, consolidatedThroughMs } = await this.scoredCandidates(input, profile, now);
         const eligible = eligibleByActivation(scored);
         const ranked = pinnedFirst(eligible, input.pinnedCandidateKeys, activeChunks);
 
@@ -1056,11 +1070,11 @@ export class LongTermMemoryRecall {
      * The candidates for attention (from buildActiveContext, by its parts): the Recent Episodes and live-derived topics given, and
      * the LongMemory items (retrieved here unless given; with the ones active before), each scored with its activation traces.
      */
-    private async scoredCandidates(input: ActiveContextInput, longTermMemory: boolean, now: Date): Promise<{
+    private async scoredCandidates(input: ActiveContextInput, profile: Pick<EffectiveCognition, "longTermMemory" | "family">, now: Date): Promise<{
         traces: ActivationTraces; scored: ScoredCandidate[]; recallSource: RecallSource; consolidatedThroughMs: number;
     }> {
         const excludeIds = input.excludeMessageIds ?? new Set<string>();
-        const includeLong = input.includeLongTermMemory !== false && longTermMemory;
+        const includeLong = input.includeLongTermMemory !== false && profile.longTermMemory;
         const traces: ActivationTraces = this.activationStore && !input.memoryOnly
             ? await this.activationStore.loadCharacter(input.characterId)
             : new Map<string, ActiveContextActivationTrace>();
@@ -1079,7 +1093,8 @@ export class LongTermMemoryRecall {
         const recent = (input.recentCandidates ?? []).map((candidate) => recentCandidateOf(candidate));
         const long = longCandidatesOf(longMemories, new Set(recent.flatMap((candidate) => candidate.sourceMessageIds)));
         const consolidatedThroughMs = this.consolidatedThroughMs(input.characterId);
-        const scoring: ScoringContext = { input, traces, nowMs: now.getTime(), consolidatedThroughMs };
+        const fadings = memoryFadings(input.characterId, profile.family, long, now.getTime()); // T35: the order fades with time (the kind: this profile's)
+        const scoring: ScoringContext = { input, traces, nowMs: now.getTime(), consolidatedThroughMs, fadings };
         const scored = [...recent, ...long].map((candidate) => scoredCandidate(candidate, scoring));
         return { traces, scored, recallSource, consolidatedThroughMs };
     }

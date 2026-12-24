@@ -155,7 +155,7 @@
     "exportHint": "Exporta como PNG toda la tarjeta de este personaje (la imagen, el perfil y demás textos, y la configuración de Yaori). También se puede cargar en SillyTavern. No incluye los cambios sin guardar.",
     "exportHintNew": "Exporta como PNG una tarjeta de personaje con lo que hay escrito ahora en el formulario (nombre, perfil, sexo, tipo, fecha de nacimiento, modelo de IA, imagen), incluido el resto del contenido de la tarjeta de personaje cargada. También se puede cargar en SillyTavern.",
     "consultModels": "Deliberación interna (Deliberation)",
-    "memoryDecayHint": "Todavía no está implementado (por ahora no hace nada).",
+    "memoryDecayHint": "Sin ajuste. En un personaje Human o Prosthetic, el orden en que los recuerdos a largo plazo vienen a la mente por sí solos se desvanece con los días sin recordarlos (× 0,99 al día, más o menos la mitad en 69 días). No se borra ningún recuerdo: cuando el personaje intenta recordar, lo encuentra como antes. Synthetic y AI no se desvanecen.",
     "memoryDecay": "Decaimiento de la memoria (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Todavía no está implementado (por ahora no hace nada).",
     "proceduralMemory": "Memoria procedimental (Procedural memory)",

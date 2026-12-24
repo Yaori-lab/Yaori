@@ -5,6 +5,9 @@
 // the list, so that the change from reply to reply is seen). Nothing here changes anything.
 // Two shapes, by a switch (the list's shape by default): the table and the bars above, or the views as cards at the left and the mixes
 // as a chart over time at the right (the oldest reply at the left), the chosen view's colour strong and what it is below the chart.
+// 0.9.55.6 (T27): in both shapes, [Trace the grounds] of a view shows the replies that made it and the expectations brought back to it
+// (held: they bore it out, a view strengthened by them once a night; otherwise: it was looked at again with them), each the newest first, a page at a time ([Older] adds the
+// next below). A view chosen again, or the window opened again, starts at the newest.
 const SVG = "http://www.w3.org/2000/svg";
 const COLOURS = 6;
 
@@ -48,18 +51,92 @@ function viewPoints(view, t) {
     return view.points.map((point) => `${point.name} ×${point.replies}`).join(", ") + (view.morePoints ? ` ${t("gestalt.morePoints", { count: view.morePoints })}` : "");
 }
 
-function viewsTable(views, colours, { t, element }) {
-    const table = element("table", "gestalt-table"), head = element("tr");
-    for (const key of ["situation", "name", "description", "strength", "points"]) head.append(element("th", "", t(`gestalt.column.${key}`)));
+function viewsTable(views, colours, tools) {
+    const { t, element } = tools, table = element("table", "gestalt-table"), head = element("tr"), trace = element("div", "gestalt-trace-box");
+    for (const key of ["situation", "name", "description", "strength", "points", "grounds"]) head.append(element("th", "", t(`gestalt.column.${key}`)));
     table.append(head);
     for (const view of views) {
-        const row = element("tr"), name = element("td");
-        viewTitle(name, view, colours, { t, element });
+        const row = element("tr"), name = element("td"), open = traceButton(tools);
+        viewTitle(name, view, colours, tools);
+        open.addEventListener("click", () => {
+            for (const other of table.querySelectorAll("button[aria-pressed]")) other.setAttribute("aria-pressed", String(other === open));
+            showTrace(trace, view, colours, tools);
+        });
+        const button = element("td");
+        button.append(open);
         row.append(element("td", "", situationText(view)), name, element("td", "", view.description ?? ""),
-            element("td", "gestalt-number", `${view.strength.toFixed(2)} (${t("gestalt.replies", { count: view.replies })})`), element("td", "", viewPoints(view, t)));
+            element("td", "gestalt-number", `${view.strength.toFixed(2)} (${t("gestalt.replies", { count: view.replies })})`), element("td", "", viewPoints(view, t)), button);
         table.append(row);
     }
-    return table;
+    const box = element("div", "gestalt-body");
+    box.append(table, trace);
+    return box;
+}
+
+/** 0.9.55.6: the button that traces a view's grounds. */
+function traceButton({ t, element }) {
+    const button = element("button", "small-button", t("gestalt.trace.open"));
+    button.type = "button"; button.setAttribute("aria-pressed", "false");
+    return button;
+}
+
+/** 0.9.55.6: a reply that made the view: when, where, the topic, the message before it in its chat, what the Character said (or that it is no longer in the record) and what was within it. */
+function groundItem(ground, { t, element, time }) {
+    const item = element("div", "memory-item"), head = element("div", "memory-item-head");
+    const told = [["place", ground.place], ["topic", ground.topic]].filter(([, text]) => text).map(([key, text]) => `${t(`gestalt.trace.${key}`)}: ${text}`);
+    head.append(element("span", "", time(ground.utteredAt)), element("span", "", told.join(" · ")));
+    item.append(head);
+    if (ground.before) item.append(element("p", "memory-item-text gestalt-before", `${ground.before.speaker}: ${ground.before.text}`));
+    item.append(ground.reply ? element("p", "memory-item-text", `${ground.reply.speaker}: ${ground.reply.text}`) : element("p", "form-note", t("gestalt.trace.notInRecord")));
+    if (ground.inner) item.append(element("p", "memory-item-text gestalt-inner", `${t("gestalt.trace.inner")}: ${ground.inner}`));
+    return item;
+}
+
+/** 0.9.55.6: an expectation brought back to the view: how it went, what was expected, what happened instead, when it was looked at and brought back. */
+function expectationItem(expectation, { t, element, time }) {
+    const item = element("div", `memory-item gestalt-${expectation.verdict}`), head = element("div", "memory-item-head");
+    head.append(element("span", "", time(expectation.utteredAt)), element("span", "gestalt-verdict", t(`gestalt.trace.${expectation.verdict}`)));
+    item.append(head, element("p", "memory-item-text", `${t("gestalt.trace.expected")}: ${expectation.expect}`));
+    if (expectation.verdict === "otherwise") item.append(element("p", "memory-item-text", `${t("gestalt.trace.happened")}: ${expectation.happened}`));
+    item.append(element("p", "memory-item-recall", t("gestalt.trace.when", { checked: time(expectation.checkedAt), brought: time(expectation.broughtAt) })));
+    return item;
+}
+
+/**
+ * 0.9.55.6: one of a view's two lists, a page at a time from `url` (?page=, 0 the newest): what is shown of all, and [Older] to add
+ * the next page below while there is one. A failed read says so in the list.
+ */
+function tracedList(box, url, item, empty, tools) {
+    const { t, element, load } = tools, list = element("div", "memory-list gestalt-trace-list"), foot = element("div", "memory-pager");
+    const count = element("span", "form-note"), older = element("button", "ghost-button", t("gestalt.trace.older"));
+    older.type = "button"; foot.append(count, older); box.append(list, foot);
+    let page = -1;
+    const more = async () => {
+        older.disabled = true;
+        try {
+            const got = await load(`${url}?page=${page + 1}`);
+            page = got.page;
+            if (!got.total) list.replaceChildren(element("p", "form-note", t(empty)));
+            else list.append(...got.items.map((one) => item(one, tools)));
+            count.textContent = t("gestalt.trace.shown", { shown: list.querySelectorAll(".memory-item").length, total: got.total });
+            older.hidden = page >= got.pages - 1; older.disabled = false;
+        } catch (error) { list.append(element("p", "form-note", t("conceptMap.failed", { message: error.message }))); older.hidden = true; }
+    };
+    older.addEventListener("click", () => void more());
+    return more();
+}
+
+/** 0.9.55.6: a view's grounds and expectations in `box` (in place of what was there), each from its newest. */
+function showTrace(box, view, colours, tools) {
+    const { t, element } = tools, title = element("h4"), url = `${tools.viewUrl}/${encodeURIComponent(view.id)}`;
+    title.append(t("gestalt.trace.title"), " ");
+    viewTitle(title, view, colours, tools);
+    const grounds = element("section", "gestalt-trace"), expectations = element("section", "gestalt-trace");
+    grounds.append(element("h5", "", t("gestalt.trace.groundsTitle")));
+    expectations.append(element("h5", "", t("gestalt.trace.expectationsTitle")));
+    box.replaceChildren(title, element("p", "form-note", situationText(view)), grounds, expectations);
+    return Promise.all([tracedList(grounds, `${url}/grounds`, groundItem, "gestalt.trace.noGrounds", tools),
+        tracedList(expectations, `${url}/expectations`, expectationItem, "gestalt.trace.noExpectations", tools)]);
 }
 
 function mixItem(mix, colours, { t, element, time }) {
@@ -113,12 +190,16 @@ function viewCard(view, colours, chosen, choose, { t, element }) {
     return card;
 }
 
-function chosenView(view, colours, { t, element }) {
+function chosenView(view, colours, tools) {
+    const { t, element } = tools;
     const box = element("div", "gestalt-chosen"), title = element("h4");
     viewTitle(title, view, colours, { t, element });
     box.append(title, element("p", "gestalt-card-line", `${situationText(view)} · ${t("gestalt.column.strength")} ${view.strength.toFixed(2)} (${t("gestalt.replies", { count: view.replies })})`));
     if (view.description) box.append(element("p", "", view.description));
     box.append(element("p", "gestalt-card-line", `${t("gestalt.column.points")}: ${viewPoints(view, t)}`));
+    const open = traceButton({ t, element }), trace = element("div", "gestalt-trace-box");
+    open.addEventListener("click", () => { open.setAttribute("aria-pressed", "true"); void showTrace(trace, view, colours, tools); });
+    box.append(open, trace);
     return box;
 }
 
@@ -159,8 +240,8 @@ export function installGestaltView({ button, dialog, characterId, load, t, eleme
         viewsBox.replaceChildren(); mixesBox.replaceChildren(); focus.replaceChildren(); message.hidden = true;
         reset(); dialog.showModal();
         try {
-            const { views, mixes } = await load(`/api/admin/characters/${encodeURIComponent(characterId())}/gestalt`);
-            const colours = viewColours(views, mixes), tools = { t, element, time };
+            const viewUrl = `/api/admin/characters/${encodeURIComponent(characterId())}/gestalt`, { views, mixes } = await load(viewUrl);
+            const colours = viewColours(views, mixes), tools = { t, element, time, load, viewUrl };
             viewsBox.append(views.length ? viewsTable(views, colours, tools) : element("p", "form-note", t("gestalt.noViews")));
             if (mixes.length) mixesBox.append(...mixes.map((mix) => mixItem(mix, colours, tools)));
             else mixesBox.append(element("p", "form-note", t("gestalt.noMixes")));

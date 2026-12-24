@@ -15,14 +15,19 @@
  * otherwise (with what happened) or is not clear yet, and when a way of seeing was looked at again with it. Never removed.
  * T27 (0.9.11): one that held strengthens the views it was in (expectation.ts strengthenHeld); `revisited` says when it was brought
  * back to its views and which (held: they were strengthened; otherwise: they were looked at again with it).
+ * 0.9.55.7 (the audit of 0.9.55.6, A556-01): a view's signature is the kind of its situation, and, when the situation tells the
+ * partner's standing, the one the replies answered (partner-standings.ts viewSignatureOf): how it sees its relation with one person
+ * is counted from the replies to that person only.
  */
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
-import { storedSituation, strengthGain, type RecallSituation } from "./recall-firing-db.ts";
+import { SETTLING_PER_NIGHT, storedSituation, strengthGain, type RecallSituation } from "./recall-firing-db.ts";
+import { nightsBetween } from "./days.ts";
 import { requiredColumn } from "./stored-column.ts";
 import { storedOneOf, storedOrNull, storedShape } from "./stored-file.ts";
-import { partnerStandings, signatureOf, situationKey, type PartnerStanding } from "./partner-standings.ts";
+import { EXPECTATION_ROW, SITUATION_KIND } from "./gestalt-rows.ts";
+import { partnerStandings, signatureOf, situationKey, viewSignatureOf, type PartnerStanding } from "./partner-standings.ts";
 
 /** A view's point: its id, its name, in how many of the situation's replies it took part. */
 export type ViewPoint = { id: string; name: string; replies: number };
@@ -53,16 +58,11 @@ const STORED_VIEW = storedShape<GestaltView>({
     name: storedOrNull("string"), description: storedOrNull("string"), namedPoints: ["string"],
 });
 const STORED_MIX = storedShape<ViewMix>({
-    situation: { "activity?": "string", "role?": "string", "partner?": "string" }, from: storedOneOf("now", "before"),
+    situation: SITUATION_KIND, from: storedOneOf("now", "before"),
     views: [{ id: "string", name: "string", description: "string", share: "number" }],
 });
 /** T27: an expectation as addExpectation and saveExpectation write it. */
-const STORED_EXPECTATION = storedShape<Expectation>({
-    replyId: "string", chatId: "string", utteredAt: "string", expect: "string",
-    situation: storedOrNull({ "activity?": "string", "role?": "string", "partner?": "string" }),
-    outcome: storedOrNull({ verdict: storedOneOf("held", "otherwise", "unclear"), happened: "string", followed: "number", checkedAt: "string" }),
-    revisited: storedOrNull({ at: "string", views: ["string"] }),
-});
+const STORED_EXPECTATION = storedShape<Expectation>(EXPECTATION_ROW); // 0.9.55.6 (R13): the one shape, the same file as Heaven's Door's (gestalt-rows.ts)
 const storedView = (row: { id: string; data_json: unknown }): GestaltView => requiredColumn(row.data_json, `gestalt_views.data_json of ${row.id}`, STORED_VIEW);
 
 /** T27: how what came after a reply stood to what the Character expected: as expected, otherwise (what happened instead), or not clear yet. */
@@ -79,7 +79,7 @@ export type ExpectationState = "to-check" | "to-strengthen" | "to-revisit" | "do
 export type KnownPartner = { name: string; standings: PartnerStanding[] };
 
 // v0.8.21.1: how a situation is compared and how a person's standings are counted are in partner-standings.ts (the same file in Heaven's Door).
-export { signatureOf, situationKey };
+export { signatureOf, situationKey, viewSignatureOf };
 export type { PartnerStanding };
 
 export class GestaltDatabase {
@@ -181,6 +181,24 @@ export class GestaltDatabase {
         return row ? requiredColumn(row.data_json, `gestalt_expectations.data_json of ${replyId}`, STORED_EXPECTATION) : null;
     }
 
+    /**
+     * T35 part 3 (memory-correction.ts withExpectedOnViews): the expectations said in the replies each of these long-term memories
+     * took part in (recall_firings: the replies whose recall it was in, as its night judged them), by memory id; a memory without
+     * one is not in it. Each read at the entry of the column (R10: one of another shape is an error that names the row).
+     */
+    expectationsOfMemories(memoryIds: readonly string[]): Map<string, Expectation[]> {
+        const found = new Map<string, Expectation[]>();
+        if (memoryIds.length === 0 || !this.hasTable("recall_firings")) return found;
+        const rows = this.db.prepare(`SELECT DISTINCT f.memory_id, e.reply_id, e.data_json FROM recall_firings f JOIN gestalt_expectations e ON e.reply_id = f.reply_id
+            WHERE f.memory_kind = 'episodic' AND f.memory_id IN (${memoryIds.map(() => "?").join(",")}) ORDER BY e.uttered_at, e.reply_id`).all(...memoryIds) as Array<{ memory_id: string; reply_id: string; data_json: string }>;
+        for (const row of rows) {
+            const expectation = requiredColumn(row.data_json, `${this.file} gestalt_expectations.data_json of ${row.reply_id}`, STORED_EXPECTATION);
+            const list = found.get(row.memory_id);
+            if (list) list.push(expectation); else found.set(row.memory_id, [expectation]);
+        }
+        return found;
+    }
+
     /** The points of the map that what took part in a reply hangs on, with their names. */
     pointsOfReply(replyId: string): Array<{ id: string; name: string }> {
         if (!this.hasTable("recall_firings") || !this.hasTable("concept_items")) return [];
@@ -198,9 +216,12 @@ export class GestaltDatabase {
         return row ? storedView(row) : null;
     }
 
-    /** The view of a situation after one more reply in it: its points counted, its strength gained (made when there is none). */
+    /**
+     * The view of a situation after one more reply in it: its points counted, its strength gained (made when there is none).
+     * 0.9.55.7 (A556-01): a situation that tells the partner's standing is counted into the view of the one it answered (viewSignatureOf).
+     */
     addReply(situation: RecallSituation, points: ReadonlyArray<{ id: string; name: string }>, at: string): GestaltView {
-        const signature = signatureOf(situation);
+        const signature = viewSignatureOf(situation);
         const before = this.view(signature) ?? { id: randomUUID(), signature, activity: situation.activity ?? "", role: situation.role ?? "", partner: situation.partner ?? "",
             points: [], replies: 0, strength: 0, lastReplyAt: "", name: null, description: null, namedPoints: [] };
         const counted = new Map(before.points.map((point) => [point.id, { ...point }] as const));
@@ -225,11 +246,11 @@ export class GestaltDatabase {
         this.db.prepare("INSERT OR REPLACE INTO gestalt_meta (key, value) VALUES (?, ?)").run(key, value);
     }
 
-    /** The night's settling of the views: × 0.99 for each night since the last settled (once a night). */
+    /** The night's settling of the views: × SETTLING_PER_NIGHT (0.99: recall-firing-db.ts) for each night since the last settled (once a night). */
     settleNight(night: string, at: string): number {
         const last = this.meta("settled_night");
-        const nights = last ? Math.max(0, Math.round((Date.parse(`${night}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000)) : 1;
-        if (nights > 0) for (const view of this.views()) this.save({ ...view, strength: view.strength * 0.99 ** nights }, at);
+        const nights = last ? nightsBetween(last, night) : 1;
+        if (nights > 0) for (const view of this.views()) this.save({ ...view, strength: view.strength * SETTLING_PER_NIGHT ** nights }, at);
         if (!last || nights > 0) this.setMeta("settled_night", night);
         return nights;
     }

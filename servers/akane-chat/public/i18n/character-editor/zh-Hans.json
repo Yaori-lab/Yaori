@@ -155,7 +155,7 @@
     "exportHint": "将此角色的整张角色卡（图像、简介等正文、Yaori 的设置）导出为 PNG。SillyTavern 也能读取。不包含未保存的更改。",
     "exportHintNew": "用当前输入的内容（名字、简介、性别、种类、出生日期、AI 模型、图像）将角色卡导出为 PNG。也包含已读取的角色卡的其他内容。SillyTavern 也能读取。",
     "consultModels": "脑内会议（Deliberation）",
-    "memoryDecayHint": "尚未实现（目前不起任何作用）。",
+    "memoryDecayHint": "没有设置。类型为 Human・Prosthetic 的角色，从对话中自动浮现的长期记忆的顺位，会随未被想起的天数而变淡（每天 × 0.99，约 69 天减半）。记忆不会被删除，角色主动去回想时，仍和以前一样能找到。Synthetic 和 AI 不会变淡。",
     "memoryDecay": "记忆衰减（Memory decay / Unintentional forgetting）",
     "proceduralMemoryHint": "尚未实现（目前不起任何作用）。",
     "proceduralMemory": "程序性记忆（Procedural memory）",

@@ -201,11 +201,31 @@
       "name": "In a word",
       "description": "Description",
       "strength": "Strength",
-      "points": "What comes to mind together"
+      "points": "What comes to mind together",
+      "grounds": "Grounds"
     },
     "from": {
       "now": "the situation it said then",
       "before": "the situation judged before"
+    },
+    "trace": {
+      "open": "Trace the grounds",
+      "title": "Grounds:",
+      "groundsTitle": "Replies that made this way of seeing (newest first)",
+      "expectationsTitle": "Expectations brought back to it (newest first)",
+      "noGrounds": "No reply has been counted into this way of seeing yet.",
+      "noExpectations": "No expectation has been brought back to it yet (those that held and those that went otherwise are brought here by the night's look).",
+      "older": "Older",
+      "shown": "{shown} of {total}",
+      "place": "Place",
+      "topic": "Topic",
+      "notInRecord": "(this reply is no longer in the record)",
+      "inner": "Within",
+      "expected": "Expected",
+      "happened": "What happened",
+      "held": "Held (it bore out this way of seeing)",
+      "otherwise": "Went otherwise (this way of seeing was looked at again)",
+      "when": "Looked at {checked} · brought back {brought}"
     }
   },
   "interestTopics": {

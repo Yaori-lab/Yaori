@@ -63,7 +63,7 @@ import { characterUsableImageModels,
 } from "./config.ts";
 import { appendChatRecord, appendMessage, checkStoredChatIndexes, closeStoredChatIndexes, forgetRecentWindow, listStoredChatIds, loadMessages, recentMessages, rememberCanonicalMessage, storedSpeakers } from "./storage.ts";
 import { setConsolidatedThrough } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
-import { setEarlierViewReader } from "./memory-correction.ts"; // T35
+import { setEarlierViewReader, setExpectationsOfMemoriesReader } from "./memory-correction.ts"; // T35
 import { beginRecentEpisodicMemoryShutdown, forgetRecentEpisodesOfChat, setLongMemoryExtractedThrough, waitForRecentEpisodicMemoryIdle } from "./recent-episodic-memory.ts";
 import { readRagDocuments, whenPdfReadingDamaged } from "./rag.ts";
 import { ragVectorIndex } from "./rag-vectors.ts";
@@ -525,7 +525,9 @@ async function initializeLongTermMemory(): Promise<void> {
         // and the memories that took part are strengthened (recall-firing.ts).
         setRecallFiringStores(new RecallFiringStores());
         setConceptMapStores(new ConceptMapStores()); // v0.8.19.233: the map of concepts, made at 3:00 and followed in the recall
-        setGestaltStores(new GestaltStores()); // v0.8.19.239: the views of each kind of situation, made at 3:00
+        const gestalt = new GestaltStores();
+        setGestaltStores(gestalt); // v0.8.19.239: the views of each kind of situation, made at 3:00
+        setExpectationsOfMemoriesReader((characterId, memoryIds) => gestalt.views(characterId).expectationsOfMemories(memoryIds)); // T35 part 3: what was expected on an earlier view
         longMemoryScheduler.onConsolidated((_run, dueDate) => judgeRecallNight({ characterIds: Object.keys(CHARACTERS), night: dueDate }));
         // v0.8.22.98 (T57): the episodes older than the window are found by topic, as the long-term memories (earlier-episodes.ts); their vectors are made after the night's consolidation
         setEarlierEpisodeSearch(new SqliteRecentEpisodes(), longMemoryEmbeddingClient, additionalEmbeddingClients);

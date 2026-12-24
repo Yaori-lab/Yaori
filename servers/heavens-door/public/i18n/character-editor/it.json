@@ -155,7 +155,7 @@
     "exportHint": "Esporta come PNG l'intera scheda personaggio di questo personaggio (immagine, profilo e altri testi, impostazioni di Yaori). Può essere letta anche da SillyTavern. Le modifiche non salvate non sono incluse.",
     "exportHintNew": "Esporta come PNG una scheda personaggio con ciò che stai inserendo ora (nome, profilo, sesso, tipo, data di nascita, modello IA, immagine), insieme agli altri contenuti della scheda personaggio letta. Può essere letta anche da SillyTavern.",
     "consultModels": "Consiglio interiore (Deliberation)",
-    "memoryDecayHint": "Non ancora implementato (per ora non fa nulla).",
+    "memoryDecayHint": "Nessuna impostazione. Per un personaggio Human o Prosthetic, l'ordine in cui i ricordi a lungo termine tornano in mente da soli sbiadisce con i giorni in cui non vengono ricordati (× 0,99 al giorno, circa la metà in 69 giorni). Nessun ricordo viene rimosso: quando il personaggio cerca di ricordare, lo trova come prima. Synthetic e AI non sbiadiscono.",
     "memoryDecay": "Decadimento della memoria (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Non ancora implementato (per ora non fa nulla).",
     "proceduralMemory": "Memoria procedurale (Procedural memory)",

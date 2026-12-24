@@ -106,6 +106,32 @@ export function installCognitionHover({ root, t, isActive = () => true, document
             && data.attention.items.every(item => typeof item.text === "string" && Number.isFinite(item.activation))
             && ["ineligible", "off", "idle", "queued", "running", "pausing", "finishing"].includes(data.research?.state);
     }
+    // 0.9.55.7 (T54, R24: refresh was 19): what Akane Chat says of the Character, whether the panel still shows the one asked
+    // for, what it shows when the answer is not there, and when it asks again, each its own step; the same behaviour.
+    /** The Character's status as Akane Chat answers it (an error when it does not answer with 2xx). */
+    async function statusOf(id, signal) {
+        const response = await fetcher(`/api/cognition/status?characterId=${encodeURIComponent(id)}`, {
+            method: "GET", cache: "no-store", credentials: "same-origin", signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+    }
+    /** Whether the panel still shows the avatar this refresh was for. */
+    function stillShown(expected) {
+        return expected === generation && Boolean(anchor) && !doc.hidden && isActive();
+    }
+    /** The panel says the status is not there (for the avatar this refresh was for only). */
+    function showUnavailable(expected) {
+        if (expected !== generation || !anchor) return;
+        panel.replaceChildren(textNode("div", tr("unavailable"), "cognition-hover-empty"));
+        panel.setAttribute("aria-busy", "false"); position();
+    }
+    /** The next refresh, while the panel shows the same avatar. */
+    function refreshAgain(expected) {
+        if (expected === generation && anchor && !panel.hidden) {
+            refreshTimer = win.setTimeout(() => { refreshTimer = null; void refresh(expected); }, refreshMs);
+        }
+    }
     async function refresh(expected) {
         if (expected !== generation) return;
         if (!anchor || !anchor.isConnected || !isActive() || doc.hidden) { hide(); return; }
@@ -113,25 +139,16 @@ export function installCognitionHover({ root, t, isActive = () => true, document
         const controller = new AbortController(); request = controller;
         const timeout = win.setTimeout(() => controller.abort(), 10000);
         try {
-            const response = await fetcher(`/api/cognition/status?characterId=${encodeURIComponent(id)}`, {
-                method: "GET", cache: "no-store", credentials: "same-origin", signal: controller.signal,
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const data = await response.json();
-            if (expected !== generation || !anchor || doc.hidden || !isActive()) return;
+            const data = await statusOf(id, controller.signal);
+            if (!stillShown(expected)) return;
             if (!valid(data, id)) throw new Error("Invalid diagnostic response");
             render(data);
         } catch {
-            if (expected === generation && anchor) {
-                panel.replaceChildren(textNode("div", tr("unavailable"), "cognition-hover-empty"));
-                panel.setAttribute("aria-busy", "false"); position();
-            }
+            showUnavailable(expected);
         } finally {
             win.clearTimeout(timeout);
             if (request === controller) request = null;
-            if (expected === generation && anchor && !panel.hidden) {
-                refreshTimer = win.setTimeout(() => { refreshTimer = null; void refresh(expected); }, refreshMs);
-            }
+            refreshAgain(expected);
         }
     }
     function show(element, immediate = false) {

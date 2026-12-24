@@ -199,11 +199,31 @@
       "name": "一句话概括",
       "description": "说明",
       "strength": "强度",
-      "points": "一起浮现在脑海的事物"
+      "points": "一起浮现在脑海的事物",
+      "grounds": "依据"
     },
     "from": {
       "now": "当时所说的场景",
       "before": "之前判断的场景"
+    },
+    "trace": {
+      "open": "追溯依据",
+      "title": "依据：",
+      "groundsTitle": "形成这种看待方式的回复（由新到旧）",
+      "expectationsTitle": "与这种看待方式关联的预想（由新到旧）",
+      "noGrounds": "还没有计入这种看待方式的回复。",
+      "noExpectations": "还没有与之关联的预想（夜间对照中说中的预想和落空的预想会关联到这里）。",
+      "older": "更早",
+      "shown": "共 {total} 条，显示 {shown} 条",
+      "place": "地点",
+      "topic": "话题",
+      "notInRecord": "（这条回复已不在记录中）",
+      "inner": "内心",
+      "expected": "预想",
+      "happened": "实际发生的事",
+      "held": "说中了（印证了这种看待方式）",
+      "otherwise": "落空了（借此重新审视了这种看待方式）",
+      "when": "对照 {checked} · 关联 {brought}"
     }
   },
   "interestTopics": {

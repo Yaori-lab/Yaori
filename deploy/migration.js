@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
 import { storedJson, storedJsonOf, storedObject, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
 
@@ -334,6 +335,98 @@ export function productPorts(root, _releaseRoot, { portInUse: inUse = portInUse 
 }
 
 /**
+ * 0.9.55.7 (the GPT audit of 0.9.55.6, A556-01; R11, R27): from this version a Character counts how it sees its relation with someone
+ * per person (its partner-standings.ts viewSignatureOf): a view of a situation that tells the partner's standing is keyed by the kind
+ * of the situation (what is going on, its role, the standing, each compared as below) and " | @" with whom the replies answered; one
+ * that tells no standing keeps the kind alone. A view of a standing that an earlier version kept (keyed by the kind alone) gets its
+ * key here, from the replies its nights counted into it (recall_situations of that kind judged up to gestalt_meta views_through):
+ * all to one person (or all to nobody), that person's key; to more than one, or none found, the key of a view formed before views were
+ * kept apart, " | *" with views_through (the Character mixes it into no reply and counts no reply into it; Heaven's Door shows the
+ * replies judged up to then as its grounds). Only the key changes (the column signature and data_json's signature, one transaction
+ * a database); its points, strength, name and description, and the expectations, mixes and situations, stay as they are. Planned
+ * while such a view is there, so a second run plans nothing. A row that cannot be read (JSON of another shape, a column that is not
+ * a text) stops the update naming the database and the row (R10), as it would stop the Character.
+ * R13 (the review of 0.9.55.7): the rule of a key (how the kind of a situation is compared and written, a person's key, a set-apart
+ * key) is only in the release's partner-standings.ts, the file the Character and Heaven's Door use; this reads the rows and runs that
+ * file once a database in a child Node.js (as deploy.js checks a merged models.json by the release's own models-file.ts).
+ */
+export const GESTALT_PER_PERSON_IN = '0.9.55.7';
+const keptView = storedShape({ signature: 'string', activity: 'string', role: 'string', partner: 'string' });
+const judgedKind = storedShape({ 'activity?': 'string', 'role?': 'string', 'partner?': 'string' });
+/** A column the Character keeps as a text (null too where `nullable`); anything else stops the update naming the database and the row (R10). */
+function textColumn(value, where, nullable = false) {
+  if (typeof value === 'string' || (nullable && value === null)) return value;
+  throw new Error(`Stored data cannot be read (not a text): ${where}`);
+}
+/** gestalt_meta views_through of a database that keeps views ('' before its first night counted any; undefined: no gestalt_meta). */
+function viewsThrough(db, file) {
+  if (!tableIn(db, 'gestalt_meta')) return undefined;
+  const row = db.prepare("SELECT value FROM gestalt_meta WHERE key='views_through'").get();
+  return row ? textColumn(row.value, `gestalt_meta views_through of ${file}`) : '';
+}
+/** The views a database keeps: { id, signature, data } each. */
+function keptViews(db, file) {
+  return db.prepare('SELECT id, signature, data_json FROM gestalt_views ORDER BY id').all().map((row) => {
+    const where = `gestalt_views.data_json of ${String(row.id)} in ${file}`;
+    const signature = textColumn(row.signature, `gestalt_views.signature of ${String(row.id)} in ${file}`);
+    return { id: row.id, signature, data: storedJsonOf(textColumn(row.data_json, where), where, keptView) };
+  });
+}
+/** The situations judged up to `through`: { partnerId, activity, role, partner } each (partnerId null: the reply answered nobody). */
+function judgedThrough(db, file, through) {
+  if (!tableIn(db, 'recall_situations')) return [];
+  return db.prepare('SELECT reply_id, partner_id, data_json FROM recall_situations WHERE judged_at <= ?').all(through).map((row) => {
+    const where = `recall_situations ${String(row.reply_id)} of ${file}`;
+    const { activity, role, partner } = storedJsonOf(textColumn(row.data_json, where), where, judgedKind);
+    return { partnerId: textColumn(row.partner_id, `${where} (partner_id)`, true), activity, role, partner };
+  });
+}
+/**
+ * Run in a child Node.js with the release's partner-standings.ts (its URL the argument) and { views, judged, through } as JSON on
+ * stdin: a view of a standing keyed by the kind alone gets the key of the one person its counted replies answered, or else the
+ * set-apart key; writes [[id, signature], ...] (the other views are not in it).
+ */
+const VIEW_KEYS = `const { situationKey, signatureOf, viewSignatureOf, setApartSignatureOf } = await import(process.argv[1]);
+let text = ''; for await (const chunk of process.stdin) text += chunk;
+const { views, judged, through } = JSON.parse(text);
+const partners = new Map();
+for (const situation of judged) partners.set(signatureOf(situation), (partners.get(signatureOf(situation)) ?? new Set()).add(situation.partnerId));
+const keyed = views.filter(({ signature, data }) => situationKey(data.partner) !== '' && signature === signatureOf(data));
+process.stdout.write(JSON.stringify(keyed.map(({ id, data }) => {
+  const counted = partners.get(signatureOf(data)); // undefined: no counted reply found
+  return [id, counted?.size === 1 ? viewSignatureOf({ ...data, partnerId: [...counted][0] }) : setApartSignatureOf(data, through)];
+})));`;
+/** The new keys by the release's partner-standings.ts (VIEW_KEYS); a release without it, or a run that fails, stops the update. */
+function releaseViewKeys(releaseRoot, file, input) {
+  const rule = path.join(characterSourceDir(releaseRoot), 'src', 'partner-standings.ts');
+  if (!existsSync(rule)) throw new Error(`The release has no ${rule} (the rule of a view's key); nothing was changed: ${file}`);
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', VIEW_KEYS, pathToFileURL(rule).href], { input: JSON.stringify(input), encoding: 'utf8', windowsHide: true, maxBuffer: Infinity });
+  if (run.status !== 0) throw new Error(`The keys of the views could not be made by the release's partner-standings.ts (${(run.error?.message ?? run.stderr).trim().split('\n').pop()}); nothing was changed: ${file}`);
+  return JSON.parse(run.stdout);
+}
+/** The new key of each view of a standing kept by the kind alone in a database: [id, signature, data_json] each. */
+function personKeys(file, releaseRoot) {
+  const db = sqliteDatabase(file, { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout=5000;');
+    if (!tableIn(db, 'gestalt_views')) return [];
+    const views = keptViews(db, file);
+    if (!views.length) return [];
+    const through = viewsThrough(db, file);
+    const keys = releaseViewKeys(releaseRoot, file, { views, judged: judgedThrough(db, file, through ?? ''), through: through ?? '' });
+    if (keys.length && through === undefined) throw new Error(`Stored data cannot be read (there is no gestalt_meta beside gestalt_views): ${file}`);
+    const dataOf = new Map(views.map(({ id, data }) => [id, data]));
+    return keys.map(([id, signature]) => [id, signature, JSON.stringify({ ...dataOf.get(id), signature })]);
+  } finally { db.close(); }
+}
+export function gestaltPerPerson(root, releaseRoot) {
+  return memoryDatabases(root).flatMap((file) => {
+    const keys = personKeys(file, releaseRoot);
+    return keys.length ? [{ text: `key the ${keys.length} view(s) of a partner's standing by the person they were formed with in ${file} (A556-01)`, gestaltKeys: [file, keys] }] : [];
+  });
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
  * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
@@ -343,6 +436,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
   Object.freeze({ version: TOPIC_NAMES_IN, plan: keptTopicNames }),
   Object.freeze({ version: PORTS_MOVED_IN, plan: productPorts }),
+  Object.freeze({ version: GESTALT_PER_PERSON_IN, plan: gestaltPerPerson }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -449,6 +543,20 @@ export function recoverMigrationBackups(root, committedDir = null) {
 // file as it was is kept first (a database with the files SQLite keeps beside it: put back together, or removed when not there).
 const STEP_ACTIONS = Object.freeze({
   write: ([file, content], backup) => { if (backup) keepOriginal(backup, file); writeFileWhole(file, content); },
+  // 0.9.55.7 (A556-01): the keys of a Character's views (gestaltPerPerson), in one transaction, each database kept first as above
+  gestaltKeys: ([file, keys], backup) => {
+    if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);
+    const db = sqliteDatabase(file);
+    try {
+      db.exec('PRAGMA busy_timeout=5000;');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const key = db.prepare('UPDATE gestalt_views SET signature=?, data_json=? WHERE id=?');
+        for (const [id, signature, data] of keys) key.run(signature, data, id);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
+    } finally { db.close(); }
+  },
   sqlite: ([file, rows], backup) => {
     if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);
     const db = sqliteDatabase(file);

@@ -220,35 +220,45 @@ export async function catchUpChatHistory(
     rememberedIds: readonly string[],
     remember: (messages: readonly Record<string, unknown>[]) => Promise<number>,
 ): Promise<number> {
-    let page: IndependentCharacterHistoryPage | null = null;
-    if (rememberedIds.length) {
-        let from = 0;
-        for (const upTo of CATCH_UP_STAGES) {
-            const afterIds = rememberedIds.slice(from, upTo);
-            from = upTo;
-            if (!afterIds.length) break;
-            try { page = await read({ afterIds }); break; }
-            catch (error) { if ((error as { status?: number }).status !== 409) throw error; }
-        }
-        if (!page) throw new ChatUnreadableError(chatId, Math.min(rememberedIds.length, CATCH_UP_STAGES.at(-1)!));
-    } else {
-        page = await read(null);
-    }
+    let page = await firstPageAfter(chatId, read, rememberedIds);
     let appended = 0;
     for (;;) {
-        if (!Array.isArray(page.messages)) throw new Error("History page messages must be an array.");
-        if (typeof page.hasMore !== "boolean") throw new Error("History page hasMore is invalid.");
-        for (const message of page.messages) {
-            validateCanonicalAttachments(message);
-            if (typeof message.id !== "string" || !message.id.trim()) throw new Error("Canonical message is missing id.");
-            if (message.chatId !== chatId) throw new Error(`Canonical message ${message.id} has mismatched chatId.`);
-        }
+        checkHistoryPage(chatId, page);
         if (page.messages.length) appended += await remember(page.messages);
         if (!page.hasMore) return appended;
         const previous = page.nextCursor;
         if (!previous) throw new Error(`History cursor for ${chatId} did not advance while hasMore=true.`);
         page = await read({ cursor: previous });
         if (page.hasMore && page.nextCursor === previous) throw new Error(`History cursor for ${chatId} did not advance while hasMore=true.`);
+    }
+}
+
+/**
+ * 0.9.55.6 (T54, from catchUpChatHistory): the first page of what was said after the latest message the Character remembers
+ * that the board still has, looked for in stages (3, then 10, then 50: a 409 is "not there", any other failure is thrown); none
+ * of them there: ChatUnreadableError. A chat it remembers nothing of is read from its start.
+ */
+async function firstPageAfter(chatId: string, read: (after: HistoryReadFrom) => Promise<IndependentCharacterHistoryPage>, rememberedIds: readonly string[]): Promise<IndependentCharacterHistoryPage> {
+    if (!rememberedIds.length) return read(null);
+    let from = 0;
+    for (const upTo of CATCH_UP_STAGES) {
+        const afterIds = rememberedIds.slice(from, upTo);
+        from = upTo;
+        if (!afterIds.length) break;
+        try { return await read({ afterIds }); }
+        catch (error) { if ((error as { status?: number }).status !== 409) throw error; }
+    }
+    throw new ChatUnreadableError(chatId, Math.min(rememberedIds.length, CATCH_UP_STAGES.at(-1)!));
+}
+
+/** 0.9.55.6 (T54, from catchUpChatHistory): a page of the chat's history as the board gives it, each message looked at, before any is remembered. */
+function checkHistoryPage(chatId: string, page: IndependentCharacterHistoryPage): void {
+    if (!Array.isArray(page.messages)) throw new Error("History page messages must be an array.");
+    if (typeof page.hasMore !== "boolean") throw new Error("History page hasMore is invalid.");
+    for (const message of page.messages) {
+        validateCanonicalAttachments(message);
+        if (typeof message.id !== "string" || !message.id.trim()) throw new Error("Canonical message is missing id.");
+        if (message.chatId !== chatId) throw new Error(`Canonical message ${message.id} has mismatched chatId.`);
     }
 }
 

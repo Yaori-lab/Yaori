@@ -28,6 +28,8 @@ export type UnifiedRecallLongCandidate = {
     memory: LongTermMemorySearchResult;
     /** v0.8.19.1 Keyword Recall: holds a rare word of the message being answered; given before every other candidate. */
     pinned?: true;
+    /** 0.9.55.7 (A556-02): its original conversation is given in Complete Memory: its record says so in place of its text, above its earlier views (withOriginalsGiven). */
+    originalGiven?: true;
 };
 
 export type UnifiedRecallSemanticCandidate = {
@@ -80,6 +82,8 @@ function longMemoryRankScore(memory: LongTermMemorySearchResult): number {
  * v0.8.19.230 (stage 3a: S2A): the fused order is that of each memory's fused score × (1 + its strength):
  * a memory that has taken part in the Character's replies more, and more spaced out, comes earlier (recall-firing-db.ts).
  * v0.8.19.231 (stage 3b): and × (1 − how much harder an inconvenient memory is to recall) (recall-firing.ts memoryRecallWeights).
+ * T35 (0.9.55.6): and × how much of its place is left with time (a Human's and a Prosthetic's: × 0.99 a day since it was last renewed).
+ * Only this order fades: the memories pinned first (what the Character tried to remember, the keyword recall) keep their places.
  */
 function fusedRankScores(memories: readonly LongTermMemorySearchResult[], weights: ReadonlyMap<string, number>): Map<string, number> | null {
     if (memories.length === 0 || memories.some((memory) => memory.rrfScore == null)) return null;
@@ -134,7 +138,9 @@ function formatLongCandidate(candidate: UnifiedRecallLongCandidate, targetCharac
         ...(inherited ? [`pre-fork-origin=${sourceName}`] : []), ...(memory.hasUnresolvedConflict ? ["unresolved-conflict"] : []),
         // v0.8.22.98 (T34, Q41-A): a memory the association brought, with the chat where its link was made (where it was heard of together)
         ...(memory.linkedIn ? [`linked-in=${CHATS[memory.linkedIn.chatId]?.title ?? memory.linkedIn.chatId} ${formatPromptTimestampLocal(memory.linkedIn.at)}`] : []),
-    ], memory.memoryText);
+        // 0.9.55.7 (A556-02): the original conversation stands for its text (a fact of where it is: R09)
+        ...(candidate.originalGiven ? ["original-conversation-in-complete-memory"] : []),
+    ], candidate.originalGiven ? "" : memory.memoryText);
     // T35: what it had understood before this memory replaced it, right under it (memory-correction.ts)
     return withEarlierViewsBelow(record, memory.earlierViews);
 }
@@ -148,6 +154,9 @@ function formatCandidate(candidate: UnifiedRecallCandidate, targetCharacterId: C
         ? formatLongCandidate(candidate, targetCharacterId)
         : formatSemanticCandidate(candidate);
 }
+
+/** What an item's block costs of the budget (its record as given). */
+const costOf = (candidate: UnifiedRecallCandidate, characterId: CharacterId): number => estimateInputTokens(formatCandidate(candidate, characterId));
 
 function emptyUnified(input: {
     characterId: CharacterId;
@@ -179,6 +188,8 @@ export function rankUnifiedRecall(input: {
     queryText?: string | null;
     longMemories?: readonly LongTermMemorySearchResult[];
     semanticKnowledge?: SemanticKnowledgeRecallResult | null;
+    /** T35: the time the memories' fading is reckoned at (now when not given). */
+    now?: Date;
 }): UnifiedRecallResult {
     const raw = unifiedCandidates(input);
     const candidates = deduplicatedCandidates(raw);
@@ -205,10 +216,11 @@ function unifiedCandidates(input: {
     characterId: CharacterId;
     longMemories?: readonly LongTermMemorySearchResult[];
     semanticKnowledge?: SemanticKnowledgeRecallResult | null;
+    now?: Date;
 }): UnifiedRecallCandidate[] {
     const raw: UnifiedRecallCandidate[] = [];
     const longMemories = input.longMemories ?? [];
-    const fused = fusedRankScores(longMemories, memoryRecallWeights(input.characterId, longMemories.map((memory) => memory.id)));
+    const fused = fusedRankScores(longMemories, memoryRecallWeights(input.characterId, longMemories, (input.now ?? new Date()).getTime()));
     for (const memory of longMemories) {
         raw.push({
             key: `long:${memory.id}`,
@@ -296,7 +308,7 @@ export function withPinnedClaims(result: UnifiedRecallResult | null, characterId
 export function withCorrectionHistory(result: UnifiedRecallResult): UnifiedRecallResult {
     const longs = result.candidates.flatMap((candidate) => candidate.source === "long-memory" ? [candidate.memory] : []);
     if (longs.length === 0) return result;
-    const withViews = new Map(withEarlierViews(longs).map((memory) => [`${memory.characterId}\n${memory.id}`, memory] as const));
+    const withViews = new Map(withEarlierViews(longs, result.characterId).map((memory) => [`${memory.characterId}\n${memory.id}`, memory] as const));
     const candidates = result.candidates.map((candidate) => candidate.source === "long-memory"
         ? { ...candidate, memory: withViews.get(`${candidate.memory.characterId}\n${candidate.memory.id}`) ?? candidate.memory }
         : candidate);
@@ -336,8 +348,7 @@ function recallSelection(characterId: CharacterId, header: string, maxTokens: nu
     const trySelect = (candidate: UnifiedRecallCandidate): boolean => {
         if (selected.length >= itemLimit || attemptedKeys.has(candidate.key)) return false;
         attemptedKeys.add(candidate.key);
-        const block = formatCandidate(candidate, characterId);
-        const cost = estimateInputTokens(block) + 4;
+        const cost = costOf(candidate, characterId) + 4;
         if (used + cost > maxTokens) return false;
         selected.push(candidate);
         selectedBySource[candidate.source] += 1;
@@ -431,17 +442,46 @@ export function fitUnifiedRecallResult(
 }
 
 /**
- * v0.8.15.35: a fitted result without the long-term memories whose original conversation Complete Memory gives instead
- * (direct-chat-archive.ts longMemorySources). The remaining items keep their order; nothing new is selected.
+ * v0.8.15.36: a fitted result without the long-term memories that Active Context shows. The remaining items keep their order;
+ * nothing new is selected. From v0.8.15.35 to 0.9.55.6 it also took out whole the memories whose original conversation Complete
+ * Memory gives (direct-chat-archive.ts longMemorySources), their earlier views with them; from 0.9.55.7 those go through
+ * withOriginalsGiven (below).
  */
 export function withoutLongMemories(fitted: UnifiedRecallResult, removedIds: ReadonlySet<string>): UnifiedRecallResult {
     if (removedIds.size === 0 || !fitted.content) return fitted;
-    const kept = new Set([
-        ...fitted.longMemories.filter((memory) => !removedIds.has(memory.id)).map((memory) => `long:${memory.id}`),
+    return reRendered(fitted, (candidate) => (candidate.source === "long-memory" && removedIds.has(candidate.memory.id) ? null : candidate));
+}
+
+/**
+ * 0.9.55.7 (the audit of 0.9.55.6, A556-02: a memory given as its original conversation left Unified Recall whole, and what the
+ * Character had understood before it, with what came of what it expected then, reached the model nowhere): of the long-term memories
+ * whose original conversation Complete Memory gives, only the text of the summary is replaced. One with earlier views stays, its
+ * record saying that its original conversation is in Complete Memory in place of its text, with its earlier views and what was
+ * expected on them below it as before; one without leaves. A summary shorter than that mark stays as it is (the result never grows
+ * past the budget it was fitted to).
+ */
+export function withOriginalsGiven(fitted: UnifiedRecallResult, givenIds: ReadonlySet<string>): UnifiedRecallResult {
+    if (givenIds.size === 0 || !fitted.content) return fitted;
+    return reRendered(fitted, (candidate) => {
+        if (candidate.source !== "long-memory" || !givenIds.has(candidate.memory.id)) return candidate;
+        if (!candidate.memory.earlierViews?.length) return null;
+        const marked: UnifiedRecallLongCandidate = { ...candidate, originalGiven: true };
+        return costOf(marked, fitted.characterId) <= costOf(candidate, fitted.characterId) ? marked : candidate;
+    });
+}
+
+/** The items of a fitted result, each kept as it is, given as `kept` answers, or left out (null); in their order, nothing new selected. */
+function reRendered(fitted: UnifiedRecallResult, kept: (candidate: UnifiedRecallCandidate) => UnifiedRecallCandidate | null): UnifiedRecallResult {
+    const chosen = new Set([
+        ...fitted.longMemories.map((memory) => `long:${memory.id}`),
         ...fitted.semanticKnowledge.claims.map((claim) => `semantic:${claim.claimId}`),
     ]);
-    const selected = fitted.candidates.filter((candidate) => kept.has(candidate.key)).sort(rankOrder);
-    const longMemories = fitted.longMemories.filter((memory) => !removedIds.has(memory.id));
+    const selected = fitted.candidates.filter((candidate) => chosen.has(candidate.key)).flatMap((candidate) => {
+        const one = kept(candidate);
+        return one ? [one] : [];
+    }).sort(rankOrder);
+    const left = new Set(selected.map((candidate) => candidate.key));
+    const longMemories = fitted.longMemories.filter((memory) => left.has(`long:${memory.id}`));
     if (selected.length === 0) return { ...fitted, content: null, selectedCandidateCount: 0, estimatedTokens: 0, longMemories };
     const content = `${unifiedHeader()}\n\n${recordsBlock("unified-recall", selected.map((candidate) => formatCandidate(candidate, fitted.characterId)))}`;
     return { ...fitted, content, selectedCandidateCount: selected.length, estimatedTokens: estimateInputTokens(content), longMemories };

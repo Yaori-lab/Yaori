@@ -199,11 +199,31 @@
       "name": "한마디로",
       "description": "설명",
       "strength": "강도",
-      "points": "함께 떠오르는 것"
+      "points": "함께 떠오르는 것",
+      "grounds": "근거"
     },
     "from": {
       "now": "그때 말한 상황",
       "before": "전에 판단한 상황"
+    },
+    "trace": {
+      "open": "근거 따라가기",
+      "title": "근거:",
+      "groundsTitle": "이 보는 방식을 만든 답변 (최신순)",
+      "expectationsTitle": "이 보는 방식에 연결된 예상 (최신순)",
+      "noGrounds": "아직 이 보는 방식에 셈해진 답변이 없습니다.",
+      "noExpectations": "아직 연결된 예상이 없습니다 (밤의 대조에서 맞은 예상과 빗나간 예상이 여기에 연결됩니다).",
+      "older": "더 이전",
+      "shown": "전체 {total}건 중 {shown}건",
+      "place": "장소",
+      "topic": "화제",
+      "notInRecord": "(이 답변은 더 이상 기록에 없습니다)",
+      "inner": "속마음",
+      "expected": "예상",
+      "happened": "일어난 일",
+      "held": "맞았다 (이 보는 방식을 뒷받침했다)",
+      "otherwise": "빗나갔다 (이 보는 방식으로 다시 살폈다)",
+      "when": "대조 {checked} · 연결 {brought}"
     }
   },
   "interestTopics": {

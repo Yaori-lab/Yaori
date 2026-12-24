@@ -201,11 +201,31 @@
       "name": "一言で言うと",
       "description": "説明",
       "strength": "強さ",
-      "points": "一緒に思い浮かぶもの"
+      "points": "一緒に思い浮かぶもの",
+      "grounds": "根拠"
     },
     "from": {
       "now": "そのとき言った場面",
       "before": "前に判断した場面"
+    },
+    "trace": {
+      "open": "根拠を辿る",
+      "title": "根拠：",
+      "groundsTitle": "この捉え方を形づくった返事（新しい順）",
+      "expectationsTitle": "この捉え方に結ばれた予想（新しい順）",
+      "noGrounds": "まだ、この捉え方に数えられた返事がありません。",
+      "noExpectations": "まだ、この捉え方に結ばれた予想がありません（夜の照らし合わせで当たった予想と外れた予想が、ここに結ばれます）。",
+      "older": "もっと前",
+      "shown": "全 {total} 件中 {shown} 件",
+      "place": "場所",
+      "topic": "話題",
+      "notInRecord": "（この返事はもう記録にありません）",
+      "inner": "心の内",
+      "expected": "予想",
+      "happened": "起きたこと",
+      "held": "当たった（この捉え方を裏づけた）",
+      "otherwise": "外れた（この捉え方で見直した）",
+      "when": "照らし合わせ {checked} · 結ばれた {brought}"
     }
   },
   "interestTopics": {

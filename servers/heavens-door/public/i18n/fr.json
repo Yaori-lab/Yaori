@@ -199,11 +199,31 @@
       "name": "En un mot",
       "description": "Description",
       "strength": "Force",
-      "points": "Ce qui vient à l'esprit en même temps"
+      "points": "Ce qui vient à l'esprit en même temps",
+      "grounds": "Fondements"
     },
     "from": {
       "now": "la situation indiquée à ce moment-là",
       "before": "la situation jugée auparavant"
+    },
+    "trace": {
+      "open": "Retracer les fondements",
+      "title": "Fondements :",
+      "groundsTitle": "Réponses qui ont formé cette manière de voir (les plus récentes d'abord)",
+      "expectationsTitle": "Attentes qui lui ont été rattachées (les plus récentes d'abord)",
+      "noGrounds": "Aucune réponse n'a encore été comptée dans cette manière de voir.",
+      "noExpectations": "Aucune attente ne lui a encore été rattachée (celles qui se sont réalisées et celles qui ont tourné autrement y sont rattachées lors de la revue de la nuit).",
+      "older": "Plus anciens",
+      "shown": "{shown} sur {total}",
+      "place": "Lieu",
+      "topic": "Sujet",
+      "notInRecord": "(cette réponse n'est plus dans l'historique)",
+      "inner": "Intérieur",
+      "expected": "Attendu",
+      "happened": "Ce qui s'est passé",
+      "held": "Réalisée (a confirmé cette manière de voir)",
+      "otherwise": "Autrement (cette manière de voir a été revue)",
+      "when": "Confrontée {checked} · rattachée {brought}"
     }
   },
   "interestTopics": {

@@ -199,11 +199,31 @@
       "name": "Nói ngắn gọn",
       "description": "Giải thích",
       "strength": "Độ mạnh",
-      "points": "Những điều cùng hiện lên"
+      "points": "Những điều cùng hiện lên",
+      "grounds": "Căn cứ"
     },
     "from": {
       "now": "tình huống đã nói lúc đó",
       "before": "tình huống đã đánh giá trước đó"
+    },
+    "trace": {
+      "open": "Lần theo căn cứ",
+      "title": "Căn cứ:",
+      "groundsTitle": "Các câu trả lời đã tạo nên cách nhìn này (mới nhất trước)",
+      "expectationsTitle": "Các dự đoán được gắn với cách nhìn này (mới nhất trước)",
+      "noGrounds": "Chưa có câu trả lời nào được tính vào cách nhìn này.",
+      "noExpectations": "Chưa có dự đoán nào được gắn vào (các dự đoán đúng và sai được gắn vào đây trong lần đối chiếu ban đêm).",
+      "older": "Cũ hơn",
+      "shown": "{shown} / {total}",
+      "place": "Nơi chốn",
+      "topic": "Chủ đề",
+      "notInRecord": "(câu trả lời này không còn trong bản ghi)",
+      "inner": "Trong lòng",
+      "expected": "Dự đoán",
+      "happened": "Điều đã xảy ra",
+      "held": "Đúng (đã xác nhận cách nhìn này)",
+      "otherwise": "Khác đi (cách nhìn này đã được xem lại)",
+      "when": "Đối chiếu {checked} · gắn vào {brought}"
     }
   },
   "interestTopics": {

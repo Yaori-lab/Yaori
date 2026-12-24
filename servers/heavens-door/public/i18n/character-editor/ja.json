@@ -155,7 +155,7 @@
     "exportHint": "このキャラのキャラカード全体（画像・プロフィールなどの本文・Yaori の設定）を PNG として書き出します。SillyTavern でも読み込めます。保存していない変更は含まれません。",
     "exportHintNew": "いま入力している内容（名前・プロフィール・性別・種別・生年月日・AIモデル・画像）で、キャラカードを PNG として書き出します。読み込んだキャラカードのほかの内容も含みます。SillyTavern でも読み込めます。",
     "consultModels": "脳内会議（Deliberation）",
-    "memoryDecayHint": "未実装です（今は何もしません）。",
+    "memoryDecayHint": "設定はありません。種類が Human・Prosthetic のキャラは、会話から自動で浮かぶ長期記憶の順位が、思い出さずにいた日数で薄れます（1 日ごとに × 0.99、約 69 日で半分）。記憶は消えず、キャラが自分で思い出そうとすれば前と同じように見つかります。Synthetic と AI は薄れません。",
     "memoryDecay": "記憶減衰（Memory decay / Unintentional forgetting）",
     "proceduralMemoryHint": "未実装です（今は何もしません）。",
     "proceduralMemory": "手続記憶（Procedural memory）",

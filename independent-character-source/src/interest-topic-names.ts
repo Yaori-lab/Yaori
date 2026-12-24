@@ -10,7 +10,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { situationKey } from "./partner-standings.ts";
-import { StoredDataError } from "./stored-file.ts";
+import { StoredDataError, storedTime } from "./stored-file.ts";
 
 /** A topic name is a label of a few words (as a view's name): longer is cut. */
 export const TOPIC_NAME_CHARS = 60;
@@ -39,8 +39,9 @@ function keptTopicNaming(row: Record<string, unknown>, characterId: string): Top
     if (!Number.isSafeInteger(row.seq)) throw new StoredDataError(where, "no row number");
     if (typeof row.item_key !== "string" || !row.item_key) throw new StoredDataError(where, "no interest key");
     if (typeof row.topic !== "string" || topicName(row.topic) !== row.topic) throw new StoredDataError(where, "not a topic name");
-    if (typeof row.named_at !== "string" || !Number.isFinite(Date.parse(row.named_at))) throw new StoredDataError(where, "not a time");
-    return { itemKey: row.item_key, topic: row.topic, namedAt: row.named_at };
+    const notTime = storedTime(row.named_at, ""); // 0.9.55.6 (R13): a time as it is written, by the one rule
+    if (notTime) throw new StoredDataError(where, notTime);
+    return { itemKey: row.item_key, topic: row.topic, namedAt: row.named_at as string };
 }
 
 /** Whether a Character's database has the table (the one check of the Character's and Heaven's Door's readers of its tables, R13: this file is in both). */

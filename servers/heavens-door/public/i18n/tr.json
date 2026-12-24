@@ -199,11 +199,31 @@
       "name": "Tek sözcükle",
       "description": "Açıklama",
       "strength": "Güç",
-      "points": "Birlikte akla gelenler"
+      "points": "Birlikte akla gelenler",
+      "grounds": "Dayanaklar"
     },
     "from": {
       "now": "o sırada söylediği durum",
       "before": "daha önce değerlendirdiği durum"
+    },
+    "trace": {
+      "open": "Dayanakları izle",
+      "title": "Dayanaklar:",
+      "groundsTitle": "Bu algılama biçimini oluşturan yanıtlar (en yeniler önce)",
+      "expectationsTitle": "Ona bağlanan beklentiler (en yeniler önce)",
+      "noGrounds": "Bu algılama biçimine henüz hiçbir yanıt sayılmadı.",
+      "noExpectations": "Ona henüz hiçbir beklenti bağlanmadı (tutan ve başka türlü gelişen beklentiler gece karşılaştırmasında buraya bağlanır).",
+      "older": "Daha eski",
+      "shown": "{total} içinden {shown}",
+      "place": "Yer",
+      "topic": "Konu",
+      "notInRecord": "(bu yanıt artık kayıtta yok)",
+      "inner": "İçinde",
+      "expected": "Beklenen",
+      "happened": "Ne oldu",
+      "held": "Tuttu (bu algılama biçimini doğruladı)",
+      "otherwise": "Başka türlü gelişti (bu algılama biçimi yeniden gözden geçirildi)",
+      "when": "Karşılaştırıldı {checked} · bağlandı {brought}"
     }
   },
   "interestTopics": {

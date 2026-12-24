@@ -14,7 +14,8 @@ import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
-import { strengthGain } from "./recall-firing-db.ts";
+import { SETTLING_PER_NIGHT, strengthGain } from "./recall-firing-db.ts";
+import { nightsBetween } from "./days.ts";
 
 export const CONCEPT_KINDS = ["thing", "person", "value"] as const;
 export type ConceptKind = typeof CONCEPT_KINDS[number];
@@ -212,11 +213,11 @@ export class ConceptMapDatabase {
         return row ? { a: row.a, b: row.b, weight: row.weight, lastFiredAt: row.last_fired_at, firedCount: row.fired_count } : null;
     }
 
-    /** The night's settling of the lines: × 0.99 for each night since the last settled (once a night). How many nights it settled. */
+    /** The night's settling of the lines: × SETTLING_PER_NIGHT (0.99: recall-firing-db.ts) for each night since the last settled (once a night). How many nights it settled. */
     settleNight(night: string): number {
         const last = this.meta("settled_night");
-        const nights = last ? Math.max(0, Math.round((Date.parse(`${night}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000)) : 1;
-        if (nights > 0) this.db.prepare("UPDATE concept_lines SET weight = weight * ?").run(0.99 ** nights);
+        const nights = last ? nightsBetween(last, night) : 1;
+        if (nights > 0) this.db.prepare("UPDATE concept_lines SET weight = weight * ?").run(SETTLING_PER_NIGHT ** nights);
         if (!last || nights > 0) this.setMeta("settled_night", night);
         return nights;
     }

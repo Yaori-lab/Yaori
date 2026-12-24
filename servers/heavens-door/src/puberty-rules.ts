@@ -33,6 +33,16 @@ export function normalizePubertyTime(value: unknown, field: string): string | un
 const PAST_MENARCHE = ["reproductive", "post_menopause"];
 const PAST_SPERMARCHE = ["post_spermarche"];
 
+/** Whether a body is past menarche: a female side (female or diverse) at reproductive or post_menopause (T54: from validatedPubertyRecords). */
+function pastMenarche(sex: string | undefined, femaleStage: string | undefined): boolean {
+    return (sex === "female" || sex === "diverse") && PAST_MENARCHE.includes(femaleStage ?? "");
+}
+
+/** Whether a body is past spermarche: a male side (male or diverse) at post_spermarche (T54: from validatedPubertyRecords). */
+function pastSpermarche(sex: string | undefined, maleStage: string | undefined): boolean {
+    return (sex === "male" || sex === "diverse") && PAST_SPERMARCHE.includes(maleStage ?? "");
+}
+
 /**
  * Validates the records against the body: menarcheAt only with a female side (female or diverse) that is reproductive or
  * post_menopause, spermarcheAt only with a male side (male or diverse) that is post_spermarche. A record together with an
@@ -41,10 +51,10 @@ const PAST_SPERMARCHE = ["post_spermarche"];
 export function validatedPubertyRecords(sex: string | undefined, femaleStage: string | undefined, maleStage: string | undefined, source: { menarcheAt?: unknown; spermarcheAt?: unknown } | undefined): PubertyRecords {
     const menarcheAt = normalizePubertyTime(source?.menarcheAt, "menarcheAt");
     const spermarcheAt = normalizePubertyTime(source?.spermarcheAt, "spermarcheAt");
-    if (menarcheAt && !((sex === "female" || sex === "diverse") && PAST_MENARCHE.includes(femaleStage ?? ""))) {
+    if (menarcheAt && !pastMenarche(sex, femaleStage)) {
         throw new Error("reproductive.menarcheAt requires a female stage past menarche (reproductive or post_menopause).");
     }
-    if (spermarcheAt && !((sex === "male" || sex === "diverse") && PAST_SPERMARCHE.includes(maleStage ?? ""))) {
+    if (spermarcheAt && !pastSpermarche(sex, maleStage)) {
         throw new Error("reproductive.spermarcheAt requires the male stage post_spermarche.");
     }
     return { ...(menarcheAt ? { menarcheAt } : {}), ...(spermarcheAt ? { spermarcheAt } : {}) };

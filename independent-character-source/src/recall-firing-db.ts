@@ -15,8 +15,10 @@
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
-import { requiredColumn, storedStrings } from "./stored-column.ts";
-import { storedOneOf, storedOrNull, storedShape } from "./stored-file.ts";
+import { requiredColumn, storedStrings, storedValueColumn } from "./stored-column.ts";
+import { storedOneOf, storedOrNull, storedShape, storedTime } from "./stored-file.ts";
+import { SITUATION_ROW } from "./gestalt-rows.ts";
+import { nightsBetween } from "./days.ts";
 
 export type RecalledMemoryKind = "episodic" | "semantic";
 export type RecallHow = "used" | "partner" | "deliberate";
@@ -57,10 +59,7 @@ const STORED_TRACE = storedShape<RecallTrace>({
     memories: [{ id: "string", kind: storedOneOf("episodic", "semantic"), text: "string" }],
     deliberate: [{ cue: "string", memoryIds: ["string"] }], present: ["string"],
 });
-const STORED_SITUATION = storedShape<RecallSituation>({
-    replyId: "string", chatId: "string", utteredAt: "string", partnerId: storedOrNull("string"), present: ["string"],
-    "activity?": "string", "role?": "string", "partner?": "string", "place?": "string", "topic?": "string", "inner?": "string", judgedAt: "string",
-});
+const STORED_SITUATION = storedShape<RecallSituation>(SITUATION_ROW); // 0.9.55.6 (R13): the one shape, the same file as Heaven's Door's (gestalt-rows.ts)
 /** A situation read from its row (recall_situations.data_json). */
 export function storedSituation(row: { reply_id: string; data_json: unknown }): RecallSituation {
     return requiredColumn(row.data_json, `recall_situations.data_json of ${row.reply_id}`, STORED_SITUATION);
@@ -97,17 +96,20 @@ export function strengthGain(strength: number, lastFiredAt: string | null, fired
     return (1 - strength) * 0.2 * spacing;
 }
 
-/** The nights from one 3:00 date (YYYY-MM-DD) to another (0 when the same or earlier). */
-function nightsBetween(from: string, to: string): number {
-    return Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000));
-}
+/**
+ * 0.9.55.6 (R13): how much of its strength what strengthens with use keeps each night (settleNight here, the lines of the concept
+ * map and the views of gestalt), and how much of its place in the automatic recall a memory keeps each day (T35: recall-firing.ts).
+ */
+export const SETTLING_PER_NIGHT = 0.99;
 
 export class RecallFiringDatabase {
     private readonly db: DatabaseSync;
+    private readonly dbPath: string;
 
     constructor(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR) {
         new SemanticKnowledgeDatabase(characterId, rootDir).close(); // the Character's memory database, made when it is not there yet
-        this.db = new DatabaseSync(semanticKnowledgeDbPath(characterId, rootDir));
+        this.dbPath = semanticKnowledgeDbPath(characterId, rootDir);
+        this.db = new DatabaseSync(this.dbPath);
         this.db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
         this.db.exec(`
             CREATE TABLE IF NOT EXISTS recall_traces (
@@ -218,13 +220,20 @@ export class RecallFiringDatabase {
         return row ? { memoryId: row.memory_id, kind: row.memory_kind, strength: row.strength, lastFiredAt: row.last_fired_at, firedCount: row.fired_count } : null;
     }
 
-    /** The strengths of these memories (those never fired are not in the map). */
-    strengths(memoryIds: readonly string[]): Map<string, number> {
-        const found = new Map<string, number>();
-        const read = this.db.prepare("SELECT strength FROM memory_strength WHERE memory_id = ?");
+    /**
+     * The strengths of these memories and when each last took part (T35: its fading; recall-firing.ts). Those never fired are not in
+     * the map. A row whose strength is not a number or whose last_fired_at is not a time is an error that names the database and the row (R10).
+     */
+    strengths(memoryIds: readonly string[]): Map<string, { strength: number; lastFiredAt: string }> {
+        const found = new Map<string, { strength: number; lastFiredAt: string }>();
+        const read = this.db.prepare("SELECT strength, last_fired_at FROM memory_strength WHERE memory_id = ?");
         for (const id of new Set(memoryIds)) {
-            const row = read.get(id) as { strength: number } | undefined;
-            if (row) found.set(id, row.strength);
+            const row = read.get(id) as { strength: unknown; last_fired_at: unknown } | undefined;
+            if (!row) continue;
+            found.set(id, {
+                strength: storedValueColumn<number>(row.strength, "number", this.dbPath, `memory_strength.strength of ${id}`),
+                lastFiredAt: storedValueColumn<string>(row.last_fired_at, storedTime, this.dbPath, `memory_strength.last_fired_at of ${id}`),
+            });
         }
         return found;
     }
@@ -239,11 +248,11 @@ export class RecallFiringDatabase {
         }));
     }
 
-    /** The night's settling: every strength × 0.99 for each night since the last settled (once a night). How many nights it settled. */
+    /** The night's settling: every strength × SETTLING_PER_NIGHT (0.99) for each night since the last settled (once a night). How many nights it settled. */
     settleNight(night: string): number {
         const last = (this.db.prepare("SELECT value FROM recall_meta WHERE key = 'settled_night'").get() as { value?: string } | undefined)?.value;
         const nights = last ? nightsBetween(last, night) : 1;
-        if (nights > 0) this.db.prepare("UPDATE memory_strength SET strength = strength * ?").run(0.99 ** nights);
+        if (nights > 0) this.db.prepare("UPDATE memory_strength SET strength = strength * ?").run(SETTLING_PER_NIGHT ** nights);
         if (!last || nights > 0) this.db.prepare("INSERT OR REPLACE INTO recall_meta (key, value) VALUES ('settled_night', ?)").run(night);
         return nights;
     }

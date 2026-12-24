@@ -155,7 +155,7 @@
     "exportHint": "Exportiert die gesamte Charakterkarte dieses Charakters (Bild, Profil und weitere Texte, Yaori-Einstellungen) als PNG. SillyTavern kann sie ebenfalls lesen. Nicht gespeicherte Änderungen sind nicht enthalten.",
     "exportHintNew": "Schreibt eine Charakterkarte als PNG mit dem, was gerade eingegeben ist (Name, Profil, Geschlecht, Typ, Geburtsdatum, KI-Modell, Bild), samt den übrigen Inhalten einer eingelesenen Charakterkarte. SillyTavern kann sie ebenfalls lesen.",
     "consultModels": "Innere Beratung (Deliberation)",
-    "memoryDecayHint": "Noch nicht umgesetzt (derzeit ohne Wirkung).",
+    "memoryDecayHint": "Keine Einstellung. Bei einem Charakter vom Typ Human oder Prosthetic verblasst die Reihenfolge, in der Langzeiterinnerungen von selbst in den Sinn kommen, mit den Tagen, an denen sie nicht erinnert werden (× 0,99 pro Tag, etwa die Hälfte nach 69 Tagen). Keine Erinnerung wird entfernt: Versucht der Charakter, sich zu erinnern, wird sie wie zuvor gefunden. Synthetic und AI verblassen nicht.",
     "memoryDecay": "Gedächtnisverfall (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Noch nicht umgesetzt (derzeit ohne Wirkung).",
     "proceduralMemory": "Prozedurales Gedächtnis (Procedural memory)",

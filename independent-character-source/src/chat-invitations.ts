@@ -8,6 +8,7 @@ import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
 import { sanitizeParticipants, type ChatParticipantInfo } from "./akane-chat-state.ts";
 import type { PendingChat } from "./speech-intent.ts";
 import { saveStoreState } from "./store-state.ts";
+import { DAY_MS } from "./days.ts";
 
 /**
  * Invitations to group chats, decided by the Character itself. Akane Chat delivers chat.invitation; the Character
@@ -271,7 +272,7 @@ function invitedPending(input: PendingChatsInput, member: IsMember): PendingChat
     });
 }
 function createdPending(input: PendingChatsInput, member: IsMember, names: ReadonlyMap<string, string>): PendingChat[] {
-    const since = input.now - input.days * 86_400_000;
+    const since = input.now - input.days * DAY_MS;
     return input.created.flatMap((created): PendingChat[] => {
         if (created.rejected || Date.parse(created.requestedAt) < since) return [];
         if (!created.inviteeIds.some((id) => !created.chatId || !member(created.chatId, id))) return [];

@@ -19,9 +19,10 @@ import { CHARACTERS } from "./character.ts";
 import { dataBlock, promptJson } from "./prompt-trust.ts";
 import { beginningOf, itemsForCall } from "./prompt-fit.ts";
 import { messageAndFollowing, messagesBetween } from "./storage.ts";
-import { signatureOf } from "./gestalt-db.ts";
+import { situationKey, viewSignatureOf } from "./gestalt-db.ts";
 import { strengthGain } from "./recall-firing-db.ts";
-import type { Expectation, ExpectationOutcome, ExpectationState, GestaltDatabase, GestaltView } from "./gestalt-db.ts";
+import type { Expectation, ExpectationOutcome, ExpectationState, GestaltDatabase, GestaltView, SituationKind } from "./gestalt-db.ts";
+import type { RecallSituation } from "./recall-firing-db.ts";
 import type { StoredMessage } from "./types.ts";
 
 /** The question asked with the situation before a reply (deliberate-recall.ts): what the Character expects to come next, if anything. */
@@ -145,15 +146,25 @@ export async function checkExpectations(characterId: string, store: GestaltDatab
  * The views an expectation was in: those mixed into its reply, else the view of the situation it saw, else of the one its night
  * judged. 0.9.11.1.2 (T222, the audit's A111-02): the first of those situations whose view is there (a situation it saw whose view
  * is not there yet does not hide the view of the one its night judged).
+ * 0.9.55.7 (A556-01): each found by its key (viewSignatureOf): a situation that tells a standing, by the one its reply answered.
  */
 function viewsOf(store: GestaltDatabase, expectation: Expectation): string[] {
     const mixed = store.mixOf(expectation.replyId);
     if (mixed?.views.length) return mixed.views.map((view) => view.id);
-    const seen = expectation.situation ? store.view(signatureOf(expectation.situation)) : null;
-    if (seen) return [seen.id];
     const judged = store.situationOfReply(expectation.replyId);
-    const view = judged ? store.view(signatureOf(judged)) : null;
+    const seen = expectation.situation ? seenView(store, expectation.situation, judged) : null;
+    if (seen) return [seen.id];
+    const view = judged ? store.view(viewSignatureOf(judged)) : null;
     return view ? [view.id] : [];
+}
+
+/**
+ * 0.9.55.7 (A556-01): the view of the situation the Character saw when it replied. One that tells a standing is of the one the reply
+ * answered, as its night judged it (an expectation keeps no one's id); before that night it has none yet (the expectation waits).
+ */
+function seenView(store: GestaltDatabase, situation: SituationKind, judged: RecallSituation | null): GestaltView | null {
+    if (situationKey(situation.partner) && !judged) return null;
+    return store.view(viewSignatureOf({ ...situation, partnerId: judged ? judged.partnerId : null }));
 }
 
 /** 0.9.11.1.2 (T222, the audit's A111-03): the views an expectation was brought back to so far (none: an empty list). */

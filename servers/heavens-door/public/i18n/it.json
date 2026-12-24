@@ -199,11 +199,31 @@
       "name": "In una parola",
       "description": "Descrizione",
       "strength": "Forza",
-      "points": "Cosa viene in mente insieme"
+      "points": "Cosa viene in mente insieme",
+      "grounds": "Fondamenti"
     },
     "from": {
       "now": "la situazione indicata allora",
       "before": "la situazione valutata in precedenza"
+    },
+    "trace": {
+      "open": "Ripercorri i fondamenti",
+      "title": "Fondamenti:",
+      "groundsTitle": "Risposte che hanno formato questo modo di vedere (dalle più recenti)",
+      "expectationsTitle": "Aspettative collegate a esso (dalle più recenti)",
+      "noGrounds": "Nessuna risposta è ancora stata contata in questo modo di vedere.",
+      "noExpectations": "Nessuna aspettativa è ancora stata collegata (quelle avverate e quelle andate diversamente vengono collegate qui nel confronto notturno).",
+      "older": "Più vecchi",
+      "shown": "{shown} di {total}",
+      "place": "Luogo",
+      "topic": "Argomento",
+      "notInRecord": "(questa risposta non è più nella cronologia)",
+      "inner": "Dentro di sé",
+      "expected": "Previsto",
+      "happened": "Cosa è successo",
+      "held": "Avverata (ha confermato questo modo di vedere)",
+      "otherwise": "Andata diversamente (questo modo di vedere è stato riconsiderato)",
+      "when": "Confrontata {checked} · collegata {brought}"
     }
   },
   "interestTopics": {

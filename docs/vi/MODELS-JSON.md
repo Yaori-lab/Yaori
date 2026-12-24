@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.55.5
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.55.7
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 

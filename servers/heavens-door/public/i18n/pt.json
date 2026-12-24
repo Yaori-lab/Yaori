@@ -199,11 +199,31 @@
       "name": "Em poucas palavras",
       "description": "Descrição",
       "strength": "Intensidade",
-      "points": "O que vem à mente junto"
+      "points": "O que vem à mente junto",
+      "grounds": "Fundamentos"
     },
     "from": {
       "now": "a situação dita naquele momento",
       "before": "a situação avaliada antes"
+    },
+    "trace": {
+      "open": "Rastrear os fundamentos",
+      "title": "Fundamentos:",
+      "groundsTitle": "Respostas que formaram esta forma de ver (mais recentes primeiro)",
+      "expectationsTitle": "Expectativas ligadas a ela (mais recentes primeiro)",
+      "noGrounds": "Nenhuma resposta foi contada nesta forma de ver ainda.",
+      "noExpectations": "Nenhuma expectativa foi ligada a ela ainda (as que se confirmaram e as que foram diferentes são ligadas aqui na revisão da noite).",
+      "older": "Mais antigas",
+      "shown": "{shown} de {total}",
+      "place": "Lugar",
+      "topic": "Tema",
+      "notInRecord": "(esta resposta já não está no registo)",
+      "inner": "Por dentro",
+      "expected": "Esperado",
+      "happened": "O que aconteceu",
+      "held": "Confirmou-se (apoiou esta forma de ver)",
+      "otherwise": "Foi diferente (esta forma de ver foi revista)",
+      "when": "Comparada {checked} · ligada {brought}"
     }
   },
   "interestTopics": {

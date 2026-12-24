@@ -5,6 +5,7 @@ import { storedMemoryEdits, type IdentityEdit, type KnowledgeEdit, type MemoryEd
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { writeFileDurableSync } from "./durable-file.ts";
+import { pageOf as page } from "./pages.ts"; // 0.9.55.6 (R13): the one paging of Heaven's Door's lists
 
 /**
  * v0.8.13.8: viewing a Character's Long-term Memory, and viewing / directly editing its Semantic Knowledge (Semantic knowledge) and
@@ -19,7 +20,6 @@ export class MemoryRecordsError extends Error {
     readonly code: string;
     constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
 }
-export const PAGE_SIZE = 50;
 const RECORD_ID = /^[A-Za-z0-9._:-]{1,200}$/u;
 /** v0.8.13.10: what the USER adds waits under a placeholder id ("new-...") until the Character adds it (memory-edits.ts). */
 const USER_SOURCE_TITLE = "USER (Heaven's Door)";
@@ -54,11 +54,6 @@ function writeEdits(directory: string, edits: EditsFile): void {
     const temp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
     try { writeFileDurableSync(temp, `${JSON.stringify(edits, null, 2)}\n`, "utf8"); renameSync(temp, file); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
-}
-function page<T>(all: T[], rawPage: unknown): { total: number; page: number; pages: number; items: T[] } {
-    const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
-    const current = Math.min(Math.max(0, Math.floor(Number(rawPage) || 0)), pages - 1);
-    return { total: all.length, page: current, pages, items: all.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE) };
 }
 const matches = (query: string, ...texts: Array<string | null | undefined>) => !query || texts.some((text) => (text ?? "").toLowerCase().includes(query));
 

@@ -1288,6 +1288,17 @@ body:has(> .server-notice:not([hidden])) .app-shell { padding-top: 36px; }
 .gestalt-chosen { margin-top: 10px; padding: 8px 12px; font-size: 13px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); background: var(--color-panel-bg); }
 .gestalt-chosen h4 { margin: 0 0 4px; font-size: 14px; }
 .gestalt-chosen p { margin: 4px 0; }
+/* 0.9.55.6 (T27): a view's grounds and the expectations brought back to it ([Trace the grounds]) */
+.gestalt-trace-box:empty { display: none; }
+.gestalt-trace-box { display: grid; gap: 8px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
+.gestalt-trace-box h4 { margin: 0; font-size: 14px; }
+.gestalt-trace { display: grid; gap: 6px; }
+.gestalt-trace h5 { margin: 4px 0 0; font-size: 13px; }
+.gestalt-trace-list { max-height: 40vh; }
+.gestalt-before { color: var(--color-label); }
+.gestalt-otherwise { border-style: dashed; }
+.gestalt-verdict { font-weight: 600; }
+.gestalt-table td:last-child { white-space: nowrap; }
 .shape-second .concept-map-body { grid-template-columns: minmax(160px, 200px) minmax(0, 3fr) minmax(220px, 2fr); }
 .concept-map-list { display: grid; gap: 4px; max-height: 640px; overflow: auto; font-size: 12px; }
 .concept-map-list[hidden] { display: none; }

@@ -1,12 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
-import { storedJsonOf, storedText } from "./stored-file.ts";
+import { storedJsonOf, storedShape, storedText } from "./stored-file.ts";
 import path from "node:path";
 import { isTornJsonlLine, writeFileDurableSync } from "./durable-file.ts";
 import {
     catchUpChatIndex, closeChatIndex, hasChatIndexFile, storedRecordLine, indexedChatIds, indexedLastMessageBySpeaker, indexedLineCount, indexedLines, indexedLinesByRowid,
-    indexedMessagesBySpeakerNames, indexedSpeakerNames, indexedTail, readIndexedLines, rebuildAllChatIndexes, rebuildChatIndex, searchLines, type IndexedLine,
+    indexedMessageById, indexedMessagesBySpeakerNames, indexedNeighbours, indexedSpeakerNames, indexedTail, readIndexedLines, rebuildAllChatIndexes, rebuildChatIndex, searchLines, type IndexedLine,
 } from "./chat-index.ts";
+import { PAGE_SIZE, pageAt } from "./pages.ts"; // 0.9.55.6 (R13): the one paging of Heaven's Door's lists
 
 /**
  * v0.8.13.7: editing a Character's Complete Memory (Complete memory) in Heaven's Door, while it is a book (the edit session holds
@@ -36,7 +37,6 @@ export class CompleteMemoryError extends Error {
     constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
 }
 export const MESSAGE_ID = /^[A-Za-z0-9._:-]{1,200}$/u;
-export const PAGE_SIZE = 50;
 
 type StoredLine = { raw: string; message: Record<string, unknown> | null; record: Record<string, unknown> | null };
 type EditEntry = {
@@ -191,8 +191,7 @@ type MemoryPage = { total: number; page: number; pages: number; pageLines: Index
 const EMPTY_PAGE = (): MemoryPage => ({ total: 0, page: 0, pages: 1, pageLines: [] });
 /** Which page is shown of `total` lines (page 0 = the newest), and the range [start, end) of its lines in record order. */
 function pageRange(total: number, requested: number | undefined): { page: number; pages: number; start: number; end: number } {
-    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    const page = Math.min(Math.max(0, Math.floor(requested ?? 0)), pages - 1);
+    const { page, pages } = pageAt(total, requested);
     const end = total - page * PAGE_SIZE;
     return { page, pages, start: Math.max(0, end - PAGE_SIZE), end };
 }
@@ -234,10 +233,17 @@ function unspokenEntry(record: Record<string, unknown> & { id: string; at: strin
     return { id: `unspoken:${record.id}`, speakerId: context.characterId, speakerName: context.ownName, timestamp: record.at, content: reason ?? "",
         own: true, edited: false, editable: false, unspoken: { decision: record.decision === "withdrawn" || record.decision === "refused" ? record.decision : "decided", reason, after }, ...elsewhere };
 }
+/**
+ * 0.9.55.6 (R13): who said a message, as every list here shows it: its speaker's name as written then, or its speaker's ID when it
+ * names none (or an empty one). The one rule of the complete memory, the speakers of an added message and a view's grounds.
+ */
+function speakerOf(message: { speakerName?: unknown; speakerId?: unknown }): string {
+    return typeof message.speakerName === "string" && message.speakerName !== "" ? message.speakerName : String(message.speakerId ?? "");
+}
 /** A message as the screen shows it (editable only in the 1:1 chat). */
 function messageEntry(message: Record<string, unknown>, line: IndexedLine, context: ShownContext, elsewhere: { chatId?: string }): MemoryMessage {
     const content = typeof message.content === "string" ? message.content : "";
-    const speakerName = typeof message.speakerName === "string" ? message.speakerName : String(message.speakerId ?? "");
+    const speakerName = speakerOf(message);
     const attachments = Array.isArray(message.attachments) ? message.attachments.map((item) => String((item as { name?: unknown })?.name ?? "")).filter(Boolean) : [];
     const ownChat = line.chatId === context.chatId;
     return {
@@ -292,15 +298,46 @@ export function listCompleteMemory(directory: string, characterId: string, optio
     });
 }
 
+/** 0.9.55.6 (T27): a message's words as its record keeps them, and who said them. */
+export type RecordedWords = { speaker: string; text: string };
+/** 0.9.55.6 (R10): who said a message (speakerOf) and its words, as Akane Chat writes them (speakerId and content always). */
+const MESSAGE_WORDS = storedShape<{ speakerId: string; speakerName?: string; content: string }>({ speakerId: "string", "speakerName?": "string", content: "string" });
+
+/**
+ * 0.9.55.6 (T27, the replies that made a view): messages of one chat (any chat the Character remembers) by their IDs, each with
+ * the message just before it in the record (what it answered), as the record holds them, read at their places by the index. A
+ * message not in the record (deleted in Heaven's Door, or no record of that chat) is not in the answer; a message line whose
+ * speakerId or content is not text (or whose speakerName is there and is not text) is an error that names the record and the message.
+ */
+export function messagesWithTheOneBefore(directory: string, chatId: string, ids: readonly string[]): Map<string, { before: RecordedWords | null; message: RecordedWords }> {
+    const found = new Map<string, { before: RecordedWords | null; message: RecordedWords }>();
+    if (!ids.length || !existsSync(chatFile(directory, chatId))) return found;
+    const dir = chatDir(directory), file = chatFile(directory, chatId);
+    const wordsOf = (line: IndexedLine, raw: string): RecordedWords => {
+        const words = storedJsonOf(raw, `${file} (message ${line.id})`, MESSAGE_WORDS);
+        return { speaker: speakerOf(words), text: words.content };
+    };
+    return withIndexClosed(directory, chatId, () => {
+        catchUpChatIndex(dir, chatId);
+        for (const id of ids) {
+            const line = indexedMessageById(dir, chatId, id);
+            if (!line) continue;
+            const before = indexedNeighbours(dir, chatId, line.rowid, 1, ["message"]).before[0];
+            const [own, previous] = readIndexedLines(dir, chatId, before ? [line, before] : [line]);
+            found.set(id, { message: wordsOf(line, own!), before: before ? wordsOf(before, previous!) : null });
+        }
+        return found;
+    });
+}
+
 /** v0.8.13.10: who an added message can be from: the Character itself and the USER of its 1:1 chat (as they appear there). */
 function speakersOf(directory: string, characterId: string, characterName?: string): Array<{ kind: "own" | "user"; name: string }> {
     const dir = chatDir(directory);
     const exists = existsSync(chatFile(directory, characterId));
     const own = exists ? indexedLastMessageBySpeaker(dir, characterId, { is: characterId }) : undefined;
     const user = exists ? indexedLastMessageBySpeaker(dir, characterId, { isNot: [characterId, "system"] }) : undefined;
-    const name = (m: IndexedLine) => m.speakerName ? m.speakerName : String(m.speakerId ?? "");
     // The Character itself can always be chosen (by its card's name when it has not spoken in this chat yet).
-    return [{ kind: "own" as const, name: own ? name(own) : characterName ?? characterId }, ...(user ? [{ kind: "user" as const, name: name(user) }] : [])];
+    return [{ kind: "own" as const, name: own ? speakerOf(own) : characterName ?? characterId }, ...(user ? [{ kind: "user" as const, name: speakerOf(user) }] : [])];
 }
 
 /** Changes one message of the draft (replaced by `apply`'s result, or removed when it returns null); returns the original. */

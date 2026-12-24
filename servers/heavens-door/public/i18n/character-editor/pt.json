@@ -155,7 +155,7 @@
     "exportHint": "Exporta como PNG o cartão de personagem inteiro deste personagem (imagem, textos como o perfil, configurações do Yaori). O SillyTavern também consegue lê-lo. Alterações não salvas não são incluídas.",
     "exportHintNew": "Exporta como PNG um cartão de personagem com o que está no formulário agora (nome, perfil, sexo, tipo, data de nascimento, modelo de IA, imagem), incluindo o restante do conteúdo do cartão de personagem carregado. O SillyTavern também consegue lê-lo.",
     "consultModels": "Deliberação interna (Deliberation)",
-    "memoryDecayHint": "Ainda não implementado (no momento não faz nada).",
+    "memoryDecayHint": "Sem configuração. Para um personagem Human ou Prosthetic, a ordem em que as memórias de longo prazo vêm à mente por si mesmas se apaga com os dias em que não são lembradas (× 0,99 por dia, cerca de metade em 69 dias). Nenhuma memória é removida: quando o personagem tenta lembrar, ela é encontrada como antes. Synthetic e AI não se apagam.",
     "memoryDecay": "Decaimento da memória (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Ainda não implementado (no momento não faz nada).",
     "proceduralMemory": "Memória procedural (Procedural memory)",

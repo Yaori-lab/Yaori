@@ -155,7 +155,7 @@
     "exportHint": "Bu Karakterin karakter kartının tamamını (resim, profil gibi metinler, Yaori ayarları) PNG olarak dışa aktarır. SillyTavern da okuyabilir. Kaydedilmemiş değişiklikler dahil edilmez.",
     "exportHintNew": "Şu anda girilmiş içerikle (ad, profil, cinsiyet, tür, doğum tarihi, AI modeli, resim) karakter kartını PNG olarak dışa aktarır. Okunan karakter kartının diğer içerikleri de dahil edilir. SillyTavern da okuyabilir.",
     "consultModels": "İç müzakere (Deliberation)",
-    "memoryDecayHint": "Henüz yapılmadı (şu anda hiçbir şey yapmaz).",
+    "memoryDecayHint": "Ayar yok. Human veya Prosthetic türündeki bir karakterde, uzun süreli anıların kendiliğinden akla gelme sırası, hatırlanmadan geçen günlerle solar (günde × 0,99, 69 günde yaklaşık yarısı). Hiçbir anı silinmez: karakter hatırlamaya çalıştığında anı eskisi gibi bulunur. Synthetic ve AI solmaz.",
     "memoryDecay": "Bellek zayıflaması (Memory decay / Unintentional forgetting)",
     "proceduralMemoryHint": "Henüz yapılmadı (şu anda hiçbir şey yapmaz).",
     "proceduralMemory": "İşlemsel bellek (Procedural memory)",

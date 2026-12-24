@@ -199,11 +199,31 @@
       "name": "一句話概括",
       "description": "說明",
       "strength": "強度",
-      "points": "一起浮現的事物"
+      "points": "一起浮現的事物",
+      "grounds": "依據"
     },
     "from": {
       "now": "當時所說的場面",
       "before": "先前判斷的場面"
+    },
+    "trace": {
+      "open": "追溯依據",
+      "title": "依據：",
+      "groundsTitle": "形成這種看待方式的回覆（由新到舊）",
+      "expectationsTitle": "與這種看待方式關聯的預想（由新到舊）",
+      "noGrounds": "還沒有計入這種看待方式的回覆。",
+      "noExpectations": "還沒有與之關聯的預想（夜間對照中說中的預想和落空的預想會關聯到這裡）。",
+      "older": "更早",
+      "shown": "共 {total} 筆，顯示 {shown} 筆",
+      "place": "地點",
+      "topic": "話題",
+      "notInRecord": "（這則回覆已不在紀錄中）",
+      "inner": "內心",
+      "expected": "預想",
+      "happened": "實際發生的事",
+      "held": "說中了（印證了這種看待方式）",
+      "otherwise": "落空了（藉此重新審視了這種看待方式）",
+      "when": "對照 {checked} · 關聯 {brought}"
     }
   },
   "interestTopics": {
