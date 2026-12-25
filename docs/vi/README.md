@@ -1,5 +1,7 @@
 # Yaori (tên tạm), AkaneChat (tên cũ)
 
+🌐 [yaori.ai](https://yaori.ai/vi/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 Tạo những nhân vật có ký ức liên tục và không quên, rồi giao lưu với họ.
@@ -8,11 +10,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 ## Cần có
 
 - Windows hoặc Linux
-- Dung lượng trống trên SSD:
-  - Bản thân Yaori: khoảng 30 MB.
-  - Node.js mà Yaori chạy trên đó: nếu máy này không có (hoặc có bản cũ), `start-all` sẽ đề nghị tải vào thư mục này (`servers/local/node`) và chạy bằng nó (hiện giấy phép và hỏi trước): khoảng 120 MB trên Windows, 240 MB trên Linux (khoảng 160 MB / 300 MB trong lúc giải nén).
-  - Chỗ cho các cuộc trò chuyện, ký ức và hình ảnh; tăng dần khi dùng.
-  - LLM cục bộ hoặc mô hình cục bộ khác: để an toàn, khoảng gấp ba kích thước trọng số (khi chuẩn bị, tệp tải về và tệp tạo từ nó cùng nằm trên đĩa).
+- SSD: trống tối thiểu 1 GB; khi cài mô hình AI cục bộ, cần trống gấp 3 lần dung lượng trọng số của nó
 - Khóa API, hoặc môi trường LLM cục bộ (VRAM từ 10 GB trở lên)
 
 ## Bắt đầu

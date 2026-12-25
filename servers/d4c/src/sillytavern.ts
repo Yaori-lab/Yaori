@@ -299,15 +299,27 @@ export function personasFromSettings(settings: unknown): Array<{ name: string; a
     const result: Array<{ name: string; avatarFile?: string; profile?: string }> = [];
     const seen = new Set<string>();
     for (const [avatar, raw] of Object.entries(personas)) {
-        let name = typeof raw === "string" ? cleanName(raw) : raw && typeof raw === "object" && !Array.isArray(raw) ? cleanName((raw as Record<string, unknown>).name ?? (raw as Record<string, unknown>).display_name) : "";
-        if (!name) name = safeBase(avatar);
+        const name = personaName(avatar, raw);
         if (!name || seen.has(name.toLowerCase())) continue;
         seen.add(name.toLowerCase());
-        const profile = profileText(descriptions[avatar]) ?? profileText(descriptions[name]) ?? (raw && typeof raw === "object" ? profileText(raw) : undefined);
-        const avatarFile = path.basename(avatar) === avatar && avatar.trim() ? avatar : undefined;
+        const profile = personaProfile(descriptions, avatar, name, raw);
+        const avatarFile = personaAvatarFile(avatar);
         result.push({ name, ...(avatarFile ? { avatarFile } : {}), ...(profile ? { profile } : {}) });
     }
     return result;
+}
+/** T54 (R24, personasFromSettings 18): a persona's name: its own (a text, or name / display_name of an object), else its avatar file's base name. */
+function personaName(avatar: string, raw: unknown): string {
+    const own = typeof raw === "string" ? cleanName(raw) : raw && typeof raw === "object" && !Array.isArray(raw) ? cleanName((raw as Record<string, unknown>).name ?? (raw as Record<string, unknown>).display_name) : "";
+    return own || safeBase(avatar);
+}
+/** T54: a persona's profile: its description by avatar, else by name, else the persona object's own text. */
+function personaProfile(descriptions: Record<string, unknown>, avatar: string, name: string, raw: unknown): string | undefined {
+    return profileText(descriptions[avatar]) ?? profileText(descriptions[name]) ?? (raw && typeof raw === "object" ? profileText(raw) : undefined);
+}
+/** T54: the avatar's file name when it is a bare, non-empty file name (no folder), else none. */
+function personaAvatarFile(avatar: string): string | undefined {
+    return path.basename(avatar) === avatar && avatar.trim() ? avatar : undefined;
 }
 async function personaAvatar(scope: Scope, avatarFile: string | undefined, name: string): Promise<string | undefined> {
     const candidates = [...(avatarFile ? [avatarFile] : []), `${name}.png`];

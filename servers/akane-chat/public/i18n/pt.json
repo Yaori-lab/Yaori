@@ -131,6 +131,9 @@
     "run": "Atualizar",
     "checking": "Verificando…",
     "starting": "Iniciando a atualização…",
+    "onThePc": "Atualizando no PC. Quando reiniciar, esta tela será recarregada.",
+    "failedOnPc": "A atualização no PC falhou. Veja a tela do PC ou o registro ({log}).",
+    "silentOnPc": "O Yaori não responde há mais de 10 minutos. Veja a tela do PC. [Fechar] fecha esta janela; esta tela será recarregada quando o Yaori responder.",
     "modelsTitle": "Novos modelos de IA",
     "modelsNote": "Modelos de IA do catálogo da Yaori Lab que ainda não estão aqui. [Adicionar] torna um deles selecionável como modelo de IA de um personagem. O modelo de IA padrão e os de reserva não mudam.",
     "addModel": "Adicionar",
@@ -585,11 +588,17 @@
     "none": "Nenhum"
   },
   "issueReport": {
-    "heading": "Relatório de erros do Yaori (Issue do GitHub)",
+    "heading": "Publicação no GitHub do Yaori (novo Issue)",
     "loading": "Carregando o relatório…",
     "note": "O GitHub do Yaori é público. O que era pessoal foi removido, mas leia o relatório antes de abri-lo. O botão entrega este título e este texto ao GitHub, e a página de um novo Issue abre com eles já escritos (com a chave do erro, o Yaori primeiro pergunta ao GitHub se há um Issue do mesmo erro). Eles só ficam públicos quando você envia o Issue no GitHub.",
     "open": "Abrir como Issue do GitHub",
-    "failed": "Não foi possível ler o relatório: {error}"
+    "failed": "Não foi possível ler o relatório: {error}",
+    "commentHeading": "Publicação no GitHub do Yaori (comentário)",
+    "commentNote": "O GitHub do Yaori é público. O que é pessoal foi retirado, mas leia o comentário primeiro. O GitHub não consegue abrir uma página com o comentário já escrito: copie o texto, abra a página, cole-o na caixa de comentário e envie-o lá pela sua própria conta. Só fica público quando você o envia.",
+    "openComment": "Abrir a página no GitHub",
+    "copy": "Copiar o texto",
+    "copied": "Copiado.",
+    "selected": "O texto está selecionado: copie-o pelo menu do seu dispositivo."
   },
   "deliberation": {
     "title": "Diálogo interior",

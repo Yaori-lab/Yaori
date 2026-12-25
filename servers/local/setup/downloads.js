@@ -11,6 +11,10 @@
 // of 256 MB or more in four Range segments at once (one connection was still half the browser's speed). Without curl,
 // Node's fetch is used with IPv4 first (dns.setDefaultResultOrder) and a watchdog: no data for 60 s cuts the connection
 // and continues from the bytes on disk (until 175 it waited for ever). Progress carries the speed and the time left.
+//
+// T274 (an update's ZIP was not downloaded on a PC whose browser and plain curl got it; the reason was not kept): when curl fails,
+// the download goes on with Node's fetch from the bytes on disk, and both failures are said; the checked file that cannot get its
+// name at once (a program such as an antivirus holding the new file: EPERM, EBUSY or EACCES) is tried again after a moment.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -27,6 +31,9 @@ const SEGMENT_MIN_BYTES = 256 * 1024 * 1024;
 const SEGMENTS = 4;
 const DEFAULT_STALL_MS = 60000;
 const DEFAULT_RETRIES = 5;
+const RENAME_RETRIES = 5;
+const RENAME_WAIT_MS = 1000;
+const HELD_CODES = ['EPERM', 'EBUSY', 'EACCES'];
 
 /** GET a JSON document (GitHub's or Hugging Face's API); an Error names the URL and the HTTP status. */
 /** v0.8.19.162: fetch, its failure said with its cause and the address ("fetch failed" alone said nothing). */
@@ -341,8 +348,8 @@ function checkDownloaded(url, part, result, { expectedSize, sha256, fsImpl }) {
  * Downloads `url` to `dest` (through `dest + '.part'`, resuming what an earlier run left). The size (when `expectedSize`
  * is known) and the SHA-256 (when `sha256` is known) are checked before the file gets its name; a mismatch removes it
  * and is an Error. `onProgress(received, total, { bytesPerSecond })` is called as data arrives. With the OS's curl
- * (`curl`: its command, null for none, undefined to look) the download is curl's — see downloadWithCurl — else fetch's.
- * Resolves to { bytes, sha256, resumed, method, segments }.
+ * (`curl`: its command, null for none, undefined to look) the download is curl's — see downloadWithCurl — else fetch's;
+ * when curl fails, fetch's (transferBy). Resolves to { bytes, sha256, resumed, method, segments, curlFailed, renameRetries }.
  */
 async function downloadFile(url, dest, options = {}) {
     const transfer = transferSettings(options);
@@ -350,12 +357,39 @@ async function downloadFile(url, dest, options = {}) {
     const part = dest + '.part';
     const method = downloadMethod(options);
     const settings = { ...transfer, ...method };
-    const result = method.command
-        ? await downloadWithCurl(method.command, url, dest, settings)
-        : await downloadWithFetch(url, dest, settings);
+    const { result, curlFailed } = await transferBy(method, url, dest, settings);
     checkDownloaded(url, part, result, { expectedSize: transfer.expectedSize, sha256: options.sha256, fsImpl: transfer.fsImpl });
-    transfer.fsImpl.renameSync(part, dest);
-    return { bytes: result.received, sha256: result.hash, resumed: result.resumed, method: method.command ? 'curl' : 'fetch', segments: method.command ? segmentCount(transfer.expectedSize, method.segments) : 1 };
+    const renameRetries = await renameWhenFree(part, dest, transfer);
+    const byCurl = Boolean(method.command) && !curlFailed;
+    return { bytes: result.received, sha256: result.hash, resumed: result.resumed, method: byCurl ? 'curl' : 'fetch', segments: byCurl ? segmentCount(transfer.expectedSize, method.segments) : 1, curlFailed, renameRetries };
+}
+
+/**
+ * T274: the transfer: curl's when there is curl, and when curl fails (its TLS, its connection, its arguments), Node's fetch from the
+ * bytes on disk; without curl, fetch's. Resolves to { result, curlFailed } (curl's error when fetch did it in curl's place); when
+ * both fail, the Error says both.
+ */
+async function transferBy(method, url, dest, settings) {
+    if (!method.command) return { result: await downloadWithFetch(url, dest, settings), curlFailed: null };
+    try { return { result: await downloadWithCurl(method.command, url, dest, settings), curlFailed: null }; }
+    catch (curlError) {
+        try { return { result: await downloadWithFetch(url, dest, settings), curlFailed: curlError.message }; }
+        catch (fetchError) { throw new Error(curlError.message + ' Then with Node\'s fetch: ' + fetchError.message, { cause: fetchError }); }
+    }
+}
+
+/**
+ * T274: the checked `part` gets its name. A file held by another program for a moment (an antivirus reading the new file: EPERM,
+ * EBUSY or EACCES on Windows) is tried again after RENAME_WAIT_MS, up to RENAME_RETRIES times. Resolves to the times it waited.
+ */
+async function renameWhenFree(part, dest, { fsImpl, sleep }) {
+    for (let attempt = 0; ; attempt++) {
+        try { fsImpl.renameSync(part, dest); return attempt; }
+        catch (error) {
+            if (!HELD_CODES.includes(error && error.code) || attempt >= RENAME_RETRIES) throw error;
+            await sleep(RENAME_WAIT_MS);
+        }
+    }
 }
 
 /**

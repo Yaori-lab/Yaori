@@ -507,6 +507,29 @@ export function forkOwners(root, releaseRoot) {
 }
 
 /**
+ * T278 (0.9.59.2): a Character asks Akane Chat to change the calendar with the operations of one change together (the payload of
+ * schedule.change.request: operations, a list). A request still waiting in a Character's runtime outbox from before (operation:
+ * one) is that list of one; Akane Chat refuses the old form, and the change would be lost.
+ */
+export const SCHEDULE_OPERATIONS_IN = '0.9.59.2';
+/** The waiting event as this release sends it: a schedule.change.request with one operation made a list of one; any other as it is. */
+function withScheduleOperations(event) {
+  const payload = event?.envelope?.payload;
+  if (event?.envelope?.type !== 'schedule.change.request' || !payload || typeof payload !== 'object' || !Object.hasOwn(payload, 'operation') || Object.hasOwn(payload, 'operations')) return event;
+  const { operation, ...rest } = payload;
+  return { ...event, envelope: { ...event.envelope, payload: { ...rest, operations: [operation] } } };
+}
+export function scheduleOperations(root) {
+  return outboxFiles(root).filter(isFile).flatMap((file) => {
+    const state = storedJson(file, storedObject);
+    if (!Array.isArray(state.durable) || state.durable.some((event) => !event || typeof event !== 'object' || Array.isArray(event))) throw new Error(`${file}: durable is not a list of events (the Character's runtime outbox); nothing was changed`);
+    const durable = state.durable.map(withScheduleOperations);
+    const changed = durable.filter((event, i) => event !== state.durable[i]).length;
+    return changed ? [{ text: `the ${changed} waiting calendar change request(s) of ${file}: their operation as a list of one (T278)`, write: [file, `${JSON.stringify({ ...state, durable }, null, 2)}\n`] }] : [];
+  });
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
  * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
@@ -518,6 +541,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: PORTS_MOVED_IN, plan: productPorts }),
   Object.freeze({ version: GESTALT_PER_PERSON_IN, plan: gestaltPerPerson }),
   Object.freeze({ version: FORK_OWNERS_IN, plan: forkOwners }),
+  Object.freeze({ version: SCHEDULE_OPERATIONS_IN, plan: scheduleOperations }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

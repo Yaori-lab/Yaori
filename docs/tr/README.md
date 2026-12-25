@@ -1,5 +1,7 @@
 # Yaori (geçici ad), AkaneChat (eski ad)
 
+🌐 [yaori.ai](https://yaori.ai/tr/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 Belleği kesintisiz süren ve unutmayan Karakterler oluşturun ve onlarla etkileşim kurun.
@@ -8,11 +10,7 @@ Her karakter kendi başına düşünür ve davranır.
 ## Gerekenler
 
 - Windows veya Linux
-- SSD'de boş alan:
-  - Yaori'nin kendisi: yaklaşık 30 MB.
-  - Yaori'nin çalıştığı Node.js: Bu bilgisayarda yoksa (ya da eskiyse) `start-all`, onu bu klasöre (`servers/local/node`) indirip onunla çalışmayı önerir (önce lisansı gösterip sorar): Windows'ta yaklaşık 120 MB, Linux'ta 240 MB (açılırken yaklaşık 160 MB / 300 MB).
-  - Sohbetler, anılar ve resimler için yer; kullandıkça büyür.
-  - Yerel bir LLM ya da başka bir yerel model: güvenli olması için ağırlıklarının yaklaşık üç katı (kurulurken indirilen dosya ve ondan yapılan dosya aynı anda diskte durur).
+- SSD: en az 1 GB boş alan; yerel bir yapay zekâ modeli kurarken ağırlıklarının üç katı boş alan
 - Bir API anahtarı veya yerel bir LLM ortamı (10 GB veya daha fazla VRAM)
 
 ## Başlarken

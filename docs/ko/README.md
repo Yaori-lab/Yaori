@@ -1,5 +1,7 @@
 # Yaori(가칭), AkaneChat(옛 이름)
 
+🌐 [yaori.ai](https://yaori.ai/ko/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 기억이 이어지고 잊지 않는 캐릭터를 만들어 교류합니다.
@@ -8,11 +10,7 @@
 ## 필요한 것
 
 - Windows 또는 Linux
-- SSD 여유 공간:
-  - Yaori 본체: 약 30 MB.
-  - Yaori가 동작하는 Node.js: PC에 없거나 오래된 경우, `start-all`이 이 폴더 안(`servers/local/node`)에 내려받아 그것으로 동작할지 묻습니다(먼저 라이선스를 보여 줍니다). Windows는 약 120 MB, Linux는 약 240 MB(압축을 푸는 동안은 약 160 MB／300 MB).
-  - 대화·기억·이미지 분. 쓸수록 늘어납니다.
-  - 로컬 LLM 등 로컬 모델: 안전하게 가중치 크기의 약 3배(준비하는 동안 내려받은 파일과 그것으로 만든 파일이 동시에 디스크에 있습니다).
+- SSD: 최소 1GB의 여유 공간, 로컬 AI 모델을 설치할 때는 가중치의 3배 여유 공간
 - API 키 또는 로컬 LLM 환경(VRAM 10GB 이상)
 
 ## 시작하기

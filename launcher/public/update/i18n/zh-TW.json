@@ -23,6 +23,9 @@
     "notAnswering": "聊天尚未回應。請稍候再按［開啟聊天］，或用目前使用的資料夾中的 start-all 啟動。",
     "failed": "無法更新。",
     "log": "記錄：{path}",
+    "copy": "複製",
+    "copied": "已複製。",
+    "copySelected": "已選取：按 Ctrl+C 複製。",
     "openChat": "開啟聊天",
     "back": "返回",
     "errors": {

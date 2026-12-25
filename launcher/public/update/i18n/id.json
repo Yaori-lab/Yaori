@@ -23,6 +23,9 @@
     "notAnswering": "Chat belum merespons. Tunggu sebentar lalu tekan [Buka chat], atau jalankan dengan start-all di folder yang selama ini dipakai.",
     "failed": "Pembaruan tidak bisa dilakukan.",
     "log": "Log: {path}",
+    "copy": "Salin",
+    "copied": "Disalin.",
+    "copySelected": "Dipilih: tekan Ctrl+C untuk menyalin.",
     "openChat": "Buka chat",
     "back": "Kembali",
     "errors": {

@@ -648,8 +648,8 @@ select:focus, input:focus { border-color: var(--color-focus); }
 .dialog-actions > .dialog-action-start { margin-inline-end: auto; } /* v0.8.19.156: [Change image] at the bottom left of the Character editor */
 
 @media (max-width: 640px) {
-    .dialog-title-row { align-items: flex-start; }
-    .character-dialog-actions-top { flex-wrap: wrap; }
+    .dialog-title-row { align-items: flex-start; flex-wrap: wrap; } /* T275: [Cancel] [Save] go under the title on a phone, never past the right edge */
+    .character-dialog-actions-top { flex-wrap: wrap; margin-inline-start: auto; }
     .list-header { align-items: flex-start; }
     .header-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
     .form-grid { grid-template-columns: 1fr; }

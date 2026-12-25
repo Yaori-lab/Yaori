@@ -131,6 +131,9 @@
     "run": "Mettre à jour",
     "checking": "Vérification…",
     "starting": "Lancement de la mise à jour…",
+    "onThePc": "Mise à jour en cours sur le PC. Une fois Yaori redémarré, cet écran se recharge.",
+    "failedOnPc": "La mise à jour sur le PC a échoué. Regardez l’écran du PC ou le journal ({log}).",
+    "silentOnPc": "Yaori ne répond plus depuis plus de 10 minutes. Regardez l’écran du PC. [Fermer] ferme cette fenêtre ; cet écran se recharge quand Yaori répond.",
     "modelsTitle": "Nouveaux modèles d'IA",
     "modelsNote": "Modèles d'IA du catalogue de Yaori Lab qui ne sont pas encore ici. [Ajouter] permet de le choisir comme modèle d'IA d'un personnage. Le modèle d'IA par défaut et les modèles de secours ne changent pas.",
     "addModel": "Ajouter",
@@ -585,11 +588,17 @@
     "none": "Aucun"
   },
   "issueReport": {
-    "heading": "Rapport des erreurs de Yaori (Issue GitHub)",
+    "heading": "Publication sur le GitHub de Yaori (nouvelle Issue)",
     "loading": "Chargement du rapport…",
     "note": "Le GitHub de Yaori est public. Les éléments personnels ont été retirés, mais lisez le rapport avant de l'ouvrir. Le bouton transmet ce titre et ce texte à GitHub, et sa page d'un nouvel Issue s'ouvre avec eux déjà écrits (avec la clé de l'erreur, Yaori demande d'abord à GitHub s'il existe un Issue de la même erreur). Ils ne deviennent publics que lorsque vous envoyez l'Issue sur GitHub.",
     "open": "Ouvrir comme Issue GitHub",
-    "failed": "Impossible de lire le rapport : {error}"
+    "failed": "Impossible de lire le rapport : {error}",
+    "commentHeading": "Publication sur le GitHub de Yaori (commentaire)",
+    "commentNote": "Le GitHub de Yaori est public. Les éléments personnels ont été retirés, mais lisez d'abord le commentaire. GitHub ne peut pas ouvrir une page avec un commentaire déjà écrit : copiez le texte, ouvrez la page, collez-le dans la zone de commentaire et envoyez-le depuis votre propre compte. Il ne devient public que lorsque vous l'envoyez.",
+    "openComment": "Ouvrir la page sur GitHub",
+    "copy": "Copier le texte",
+    "copied": "Copié.",
+    "selected": "Le texte est sélectionné : copiez-le avec le menu de votre appareil."
   },
   "deliberation": {
     "title": "Échanges intérieurs",

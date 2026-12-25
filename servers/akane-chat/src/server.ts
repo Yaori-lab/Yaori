@@ -42,7 +42,7 @@ import { FileDialogError, pickFile } from "./file-dialog.ts"; // v0.8.18.7: [Bro
 import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.112: [Settings] of the backup folder (D4C's, the same file)
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
-import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, nodeRuntimeState, startUpdate, updateCandidates, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, nodeRuntimeState, startUpdate, updateCandidates, updateRun, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { ModelCatalogError, createModelCatalogCheck, waitingHere } from "./model-catalog.ts"; // T191; A541-01: waitingHere
 import { scheduleChangeAllowed, scheduleOperation } from "./schedule-request.ts"; // T191 (R24/T54: scheduleRequest by its parts)
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
@@ -1073,6 +1073,7 @@ const UPDATE_ANSWERS: ReadonlyArray<{ method: string; path: string; answer: (req
     { method: "POST", path: "/api/admin/update/folder", answer: pickedUpdateFolder },
     { method: "POST", path: "/api/admin/update/run", answer: startedUpdate },
     { method: "GET", path: "/api/admin/update/node", answer: async () => ({ node: nodeRuntimeState(INSTALL_ROOT) }) }, // T266
+    { method: "GET", path: "/api/admin/update/run", answer: async () => ({ run: updateRun(INSTALL_ROOT) }) }, // T275: followed from a phone or a tablet
     { method: "GET", path: "/api/admin/model-catalog", answer: async () => modelCatalog.state() }, // T191
     { method: "POST", path: "/api/admin/model-catalog/check", answer: async () => modelCatalog.check() },
     { method: "POST", path: "/api/admin/model-catalog/add", answer: addedCatalogModel },
@@ -1083,7 +1084,7 @@ async function answerUpdate(req: IncomingMessage, res: ServerResponse, answer: (
     try { json(res, 200, await answer(req)); }
     catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError || error instanceof ModelCatalogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code } : {}) }); }
 }
-/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run (T266: GET /api/admin/update/node; T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
+/** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run, GET /api/admin/update/run (T275) (T266: GET /api/admin/update/node; T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
 async function requestsForUpdate(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     const answer = UPDATE_ANSWERS.find((route) => route.method === req.method && route.path === pathname)?.answer;
     if (answer) { await answerUpdate(req, res, answer); return true; }
@@ -1161,12 +1162,13 @@ async function getIssueReport(req: IncomingMessage, res: ServerResponse, pathnam
 }
 /** v0.8.19.83: answers GET /api/attachments/{id}. */
 async function getAttachment(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    // v0.8.15.170: the chat shows a PNG attachment as a picture; the browser fetches it here.
+    // v0.8.15.170: the chat shows a PNG attachment as a picture; the browser fetches it here. T277: any other kind is a download
+    // (its name in the chat is a link): bytes the browser does not read as a page or a script, whatever kind its sender named.
     const attachmentGet = /^\/api\/attachments\/([0-9a-f-]{36})$/u.exec(pathname);
     if (attachmentGet && req.method === "GET") {
         const loaded = await loadAttachmentBinary(attachmentGet[1]!);
-        if (!(IMAGE_ATTACHMENT_EXTENSIONS as readonly string[]).includes(path.extname(loaded.ref.name).toLowerCase())) { json(res, 404, { error: "Only image attachments are served.", code: "not_an_image" }); return true; }
-        res.writeHead(200, { "content-type": "image/png", "content-length": String(loaded.bytes.length), "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(loaded.ref.name)}` });
+        const picture = (IMAGE_ATTACHMENT_EXTENSIONS as readonly string[]).includes(path.extname(loaded.ref.name).toLowerCase());
+        res.writeHead(200, { "content-type": picture ? "image/png" : "application/octet-stream", "content-length": String(loaded.bytes.length), "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "content-disposition": `${picture ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(loaded.ref.name)}` });
         res.end(loaded.bytes); return true;
     }
     return false;

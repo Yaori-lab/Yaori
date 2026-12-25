@@ -131,6 +131,9 @@
     "run": "Perbarui",
     "checking": "Memeriksa…",
     "starting": "Memulai pembaruan…",
+    "onThePc": "Sedang memperbarui di PC. Setelah dimulai ulang, layar ini akan dimuat ulang.",
+    "failedOnPc": "Pembaruan di PC gagal. Periksa layar PC atau log ({log}).",
+    "silentOnPc": "Yaori tidak menjawab lebih dari 10 menit. Periksa layar PC. [Tutup] menutup jendela ini; layar ini dimuat ulang saat Yaori menjawab.",
     "modelsTitle": "Model AI baru",
     "modelsNote": "Model AI di katalog Yaori Lab yang belum ada di sini. [Tambah] membuatnya bisa dipilih sebagai model AI karakter. Model AI bawaan dan model cadangan tidak berubah.",
     "addModel": "Tambah",
@@ -581,11 +584,17 @@
     "none": "Tidak ada"
   },
   "issueReport": {
-    "heading": "Laporan kesalahan Yaori (Issue GitHub)",
+    "heading": "Kiriman ke GitHub Yaori (Issue baru)",
     "loading": "Memuat laporan…",
     "note": "GitHub Yaori bersifat publik. Hal pribadi sudah dihapus, tetapi baca laporan sebelum membukanya. Tombol ini memberikan judul dan teks ini ke GitHub, lalu halaman Issue baru GitHub terbuka dengan isinya sudah tertulis (bila galat punya kunci, Yaori lebih dulu menanyakan ke GitHub apakah sudah ada Issue untuk galat yang sama). Isinya baru menjadi publik saat Anda mengirim Issue di GitHub.",
     "open": "Buka sebagai Issue GitHub",
-    "failed": "Laporan tidak dapat dibaca: {error}"
+    "failed": "Laporan tidak dapat dibaca: {error}",
+    "commentHeading": "Kiriman ke GitHub Yaori (komentar)",
+    "commentNote": "GitHub Yaori bersifat publik. Hal pribadi sudah dihapus, tetapi baca komentarnya lebih dulu. GitHub tidak dapat membuka halaman dengan komentar yang sudah terisi: salin teksnya, buka halamannya, tempelkan di kotak komentar, lalu kirim dari akun Anda sendiri. Komentar baru menjadi publik saat Anda mengirimnya.",
+    "openComment": "Buka halaman di GitHub",
+    "copy": "Salin teks",
+    "copied": "Tersalin.",
+    "selected": "Teks sudah dipilih: salin dengan menu perangkat Anda."
   },
   "deliberation": {
     "title": "Percakapan batin",

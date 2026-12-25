@@ -4,19 +4,8 @@ const $ = (id) => document.getElementById(id);
 let words = {};
 const started = Date.now();
 
-/** The languages this page has words in (public/update/i18n). */
-const PAGE_LANGUAGES = ["en", "ja"];
-/** The page's language: the UI language (with "Auto", the first of this browser's languages the page has), else English. */
-function pageLocale(look) {
-    const tags = look && look.auto ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : [(look && look.locale) || "en"];
-    for (const tag of tags) {
-        const base = String(tag ?? "").toLowerCase().split("-")[0];
-        if (PAGE_LANGUAGES.includes(base)) return base;
-    }
-    return "en";
-}
 async function loadWords(look) {
-    const locale = pageLocale(look);
+    const locale = (await import("/screen-language.js")).screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     const english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;
@@ -70,8 +59,21 @@ function failedResult(status, translate) {
         detail: [status.error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n"),
         link: !status.stopped && status.backUrl ? [status.backUrl, translate("back")] : null };
 }
+/** T274: what [Copy] puts on the clipboard: the result's title, its text and the detail (the cause and the log's place). */
+export function copyText(end) {
+    return [end.title, end.text, end.detail].filter(Boolean).join("\n");
+}
+/**
+ * T274: [Copy]: the clipboard; where the browser refuses, the result is selected for the user's own copy (Ctrl+C). The rule is
+ * Heaven's Door's recent-errors.js copyOrSelect (its one place; served beside this file by update.js).
+ */
+async function copyResult(end) {
+    const { copyOrSelect } = await import("/recent-errors.js");
+    $("copy").textContent = t(await copyOrSelect(copyText(end), $("result"), { selectOnRefusal: true }) === "copied" ? "copied" : "copySelected");
+}
 function showEnd(status) {
     const end = resultOf(status);
+    $("copy").onclick = () => { void copyResult(end); };
     $("result").hidden = false;
     $("result").classList.toggle("error", !end.ok);
     $("result-title").textContent = end.title;

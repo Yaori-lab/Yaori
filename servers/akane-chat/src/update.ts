@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
 import { storedJson, storedObject, storedOneOf, storedShape, storedStringAt, storedTime } from "./stored-file.ts";
+import { PUBLIC_REPOSITORY } from "./yaori-github.ts";
 
 /**
  * v0.8.19.225 (in place of update.cmd / update.sh, an update icon right of Settings in the menu and [Update Yaori] on
@@ -18,8 +19,8 @@ import { storedJson, storedObject, storedOneOf, storedShape, storedStringAt, sto
  * v0.8.19.226: when GitHub cannot be reached, the newest Yaori-v<version>.zip of the user's Downloads folder is the update (the
  * check marks the icon for it, and the Launcher's update unpacks it from there).
  */
-/** Yaori's public repository on GitHub (its releases; 0.9.7, T212: its Issues, where the USER may send a report of Yaori's errors). */
-export const PUBLIC_REPOSITORY = "Yaori-lab/Yaori";
+/** Yaori's public repository on GitHub (its releases; 0.9.7, T212: its Issues; T53: the only repository a Character writes on): yaori-github.ts. */
+export { PUBLIC_REPOSITORY };
 export const RELEASES_API = `https://api.github.com/repos/${PUBLIC_REPOSITORY}/releases/latest`;
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)
 const CHECK_HOUR = 5; // every day at 5:00 while it runs
@@ -167,13 +168,24 @@ export function updateTargetProblem(installRoot: string, folder: unknown): Updat
     return null;
 }
 
-type UpdateRecord = { state: "running" | "done" | "failed"; startedAt: string; url?: string };
-/** v0.8.22.6 (R10): the Launcher's record as Akane Chat reads it: its state, when it began (a time) and its page's address when there is one. */
-const storedUpdateRecord = storedShape<UpdateRecord>({ state: storedOneOf("running", "done", "failed"), startedAt: storedTime, "url?": "string" });
+type UpdateRecord = { state: "running" | "done" | "failed"; startedAt: string; url?: string; stopped?: boolean; logFile?: string };
+/**
+ * v0.8.22.6 (R10): the Launcher's record as Akane Chat reads it: its state, when it began (a time) and its page's address when there is one.
+ * T275: whether it has stopped the installation, and its log, for a phone or a tablet that cannot open the update's screen (updateRun).
+ */
+const storedUpdateRecord = storedShape<UpdateRecord>({ state: storedOneOf("running", "done", "failed"), startedAt: storedTime, "url?": "string", "stopped?": "boolean", "logFile?": "string" });
 /** The record of the Launcher's last update (null: none yet). v0.8.20.8: one that cannot be read is an error (it was "none yet", and an update could start beside a running one). */
 function readRecord(installRoot: string): UpdateRecord | null {
     try { return storedJson(path.join(installRoot, "launcher", "data", "update-latest.json"), storedUpdateRecord); }
     catch (error) { throw new UpdateError(500, (error as Error).message); } // the entry throws its own error, which names the file
+}
+/**
+ * T275: the last update as a phone or a tablet on the LAN follows it (the update's screen is the Launcher's, on this PC only): its state,
+ * when it began, whether it has stopped the installation and its log (null: none yet).
+ */
+export function updateRun(installRoot: string): { state: UpdateRecord["state"]; startedAt: string; stopped: boolean; logFile: string | null } | null {
+    const record = readRecord(installRoot);
+    return record ? { state: record.state, startedAt: record.startedAt, stopped: record.stopped === true, logFile: record.logFile ?? null } : null;
 }
 /** Runs the Launcher's update.cmd (Windows: hidden) / update.sh in a process of its own: it stops this program. */
 function runLauncherUpdate(launcherDir: string, env: Record<string, string>, platform: NodeJS.Platform = process.platform): void {

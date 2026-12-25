@@ -4,6 +4,9 @@
  * The same letters in every language. The same rule as models-file.ts localModelLabel (the servers); a test compares them.
  * The same file in Akane Chat and Heaven's Door.
  */
+/** This PC's own names (an address of a URL or of a page, without its brackets). T275: the one rule of the screens (app-window.js, local-servers.js). */
+export function isThisPcHost(host) { return host === "127.0.0.1" || host === "localhost" || host === "::1"; }
+
 export function localModelLabel(label, baseUrl) {
     const url = typeof baseUrl === "string" ? baseUrl.trim() : "";
     let host = "";

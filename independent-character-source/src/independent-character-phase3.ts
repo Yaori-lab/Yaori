@@ -317,10 +317,11 @@ export class IndependentCharacterPhase3Outbox {
     }
 
 
-    async publishScheduleChangeRequest(chatId: string, expectedRevision: number, operation: Record<string, unknown>): Promise<{ sequence: number; eventId: string }> {
+    /** T278: the operations of one change (Akane Chat applies them together, all or none). */
+    async publishScheduleChangeRequest(chatId: string, expectedRevision: number, operations: ReadonlyArray<Record<string, unknown>>): Promise<{ sequence: number; eventId: string }> {
         if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error("schedule.change.request expectedRevision must be a non-negative safe integer.");
-        if (!operation || typeof operation !== "object" || Array.isArray(operation)) throw new Error("schedule.change.request operation must be an object.");
-        const result = await this.emit("schedule.change.request", { expectedRevision, operation: structuredClone(operation) }, { chatId, durable: true });
+        if (!Array.isArray(operations) || !operations.length || operations.some((op) => !op || typeof op !== "object" || Array.isArray(op))) throw new Error("schedule.change.request operations must be a non-empty list of objects.");
+        const result = await this.emit("schedule.change.request", { expectedRevision, operations: structuredClone(operations) }, { chatId, durable: true });
         return { sequence: result.sequence, eventId: result.envelope.eventId };
     }
 

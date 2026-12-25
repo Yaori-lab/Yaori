@@ -270,7 +270,7 @@ async function init() {
     void installUpdateBox({ t, request }).load(); // v0.8.19.225
     people = installPeople({ t, request, level: () => mode ?? "simple", showMessage });
     imagePartners = installImagePartners({ t, request, showMessage }); void imagePartners.reload(); // v0.8.19.19
-    installLlmActivity({ t, request, backToChat: leaveSettings }); // v0.8.19.26 (v0.8.19.214: leaveSettings)
+    installLlmActivity({ t, request, backToChat: leaveSettings, app: params.get("app") === "1" }); // v0.8.19.26 (v0.8.19.214: leaveSettings; T275: app)
     // v0.8.19.13 (the default AI model's pull-down showed nothing): its list is read at the start too (0.8.19.6 to 0.8.19.12 read
     // it only when the UI language or a local server changed), and again after a key or a local LLM is saved or removed (request below)
     await Promise.all([apiKeys.refresh(), defaultModel.refresh(), people.reload().catch((error) => showMessage(error.message, true))]);

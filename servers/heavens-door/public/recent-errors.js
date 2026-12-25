@@ -65,11 +65,21 @@ export function installRecentErrors({ t, request }) {
     $("#recent-errors-reload").addEventListener("click", () => { void load(); });
     $("#recent-errors-copy").addEventListener("click", async () => {
         if (!last) return;
-        try { await navigator.clipboard.writeText(asText(last)); status.textContent = t("recentErrors.copied"); }
-        catch (error) {
-            // T192: a page opened from another device of the LAN (plain http) has no clipboard: the list is selected, to copy with the device's menu
-            if (!navigator.clipboard) { window.getSelection()?.selectAllChildren(list); status.textContent = t("recentErrors.selected"); return; }
-            status.textContent = t("recentErrors.failed", { message: error.message });
-        }
+        try { status.textContent = t(`recentErrors.${await copyOrSelect(asText(last), list)}`); }
+        catch (error) { status.textContent = t("recentErrors.failed", { message: error.message }); }
     });
+}
+
+/**
+ * Text to the clipboard. T192: a page opened from another device of the LAN (plain http) has no clipboard: the element is
+ * selected, to copy with the device's menu. A clipboard that refuses throws, unless selectOnRefusal (then the element is selected too).
+ * The answer: "copied" or "selected". The one copy of this rule (T53: issue-report.js uses it too).
+ */
+export async function copyOrSelect(text, element, { selectOnRefusal = false } = {}) {
+    if (navigator.clipboard) {
+        try { await navigator.clipboard.writeText(text); return "copied"; }
+        catch (error) { if (!selectOnRefusal) throw error; }
+    }
+    window.getSelection()?.selectAllChildren(element);
+    return "selected";
 }

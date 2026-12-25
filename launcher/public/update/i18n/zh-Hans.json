@@ -23,6 +23,9 @@
     "notAnswering": "聊天尚未响应。请稍等片刻后点击［打开聊天］，或在一直使用的文件夹中用 start-all 启动。",
     "failed": "无法更新。",
     "log": "日志：{path}",
+    "copy": "复制",
+    "copied": "已复制。",
+    "copySelected": "已选中：按 Ctrl+C 复制。",
     "openChat": "打开聊天",
     "back": "返回",
     "errors": {

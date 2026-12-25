@@ -4,6 +4,8 @@
  * ("Restore") from the Characters section.
  * A tab is opened at the click (so the browser does not block it) and moves to the screen once it answers.
  */
+import { isAppWindow } from "./app-window.js"; // T275
+
 async function requestJson(url, options = {}) {
     const response = await fetch(url, options);
     const body = await response.json().catch(() => ({}));
@@ -205,7 +207,9 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
             if (!ok) return;
             const mode = document.querySelector("#llm-activity-mode");
             const chosen = type === "yaori-settings-open-llm-activity" ? "inline" : event.data.mode === "tab" ? "tab" : "inline";
-            if (mode && mode.value !== chosen) { mode.value = chosen; mode.dispatchEvent(new Event("change")); }
+            // T275: [Start] in the app on an iPhone or iPad shows it here without changing the PC's choice of a separate tab
+            const keepsChoice = type === "yaori-settings-open-llm-activity" && isAppWindow();
+            if (mode && mode.value !== chosen && !keepsChoice) { mode.value = chosen; mode.dispatchEvent(new Event("change")); }
             // T239: [Start] in Settings loads it again (in the pane too), showing the taste chosen there
             if (type === "yaori-settings-open-llm-activity") void open("llmActivity", { name: "AI Model Activity", into: pane?.showAgain ?? null });
         });

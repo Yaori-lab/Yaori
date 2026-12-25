@@ -23,7 +23,7 @@ import { CyberizationRequestError, cyberizationRequests } from "./cyberization-r
 import { writeFileDurable } from "./durable-file.ts";
 import { requestCharacter } from "./management-request.ts"; // v0.8.19.179
 import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.180: the outbox stream stays open (Node's fetch ends one that is silent for 300 s)
-import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, scrubForPublic, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212)
+import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, keptPost, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212), T53
 import { installRootFrom } from "./install-layout.ts";
 import os from "node:os";
 import { readBody } from "./request-body.ts"; // v0.8.23.3.1 (T102): the one reader (the public avatar's 14,000,000 bytes are judged after it, by storeIndependentCharacterPublicAvatar)
@@ -445,6 +445,10 @@ function applyReportedInfo(status: IndependentCharacterStatus, info: Independent
     delete status.lastError;
 }
 
+/** What the chat header shows for a Character (connected, name, model, the Active Context hover, the inner talk: v0.8.19.122). */
+function headerKey(status: IndependentCharacterStatus): string {
+    return JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true]);
+}
 export class IndependentCharacterInterfaceManager {
     private readonly serverInstanceId = randomUUID();
     private readonly hooks: IndependentCharacterHooks;
@@ -604,14 +608,26 @@ export class IndependentCharacterInterfaceManager {
             try { this.hooks.onProducerDeclared?.(entry.instanceId); } catch { /* display only */ }
         }
     }
-    /** Tell the browser when what the chat header shows for a Character changed (checked on every probe). */
+    /**
+     * Tell the browser when what the chat header shows for a Character changed, and the other Characters of its chats when
+     * its name or birth date did (checked on every probe). T278 (R24/T54: 18, by its parts): noticeHeader, noticeIdentity.
+     */
     private noticeDisplayStatus(instanceId: string, status: IndependentCharacterStatus): void {
-        const key = JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true]); // v0.8.19.122: showInnerTalk
+        this.noticeHeader(instanceId, status);
+        this.noticeIdentity(instanceId, status);
+    }
+    /** The browser is told when what the chat header shows for a Character changed (not on the first probe). */
+    private noticeHeader(instanceId: string, status: IndependentCharacterStatus): void {
+        const key = headerKey(status);
         const previous = this.displayKeys.get(instanceId);
         this.displayKeys.set(instanceId, key);
         if (previous !== undefined && previous !== key) { try { this.hooks.onDisplayStatusChanged?.(instanceId); } catch { /* display only */ } }
-        // The other Characters of its chats know it by its name and birth date in the participants list: a new one is
-        // sent to them (also when the birth date first becomes known after Akane Chat started).
+    }
+    /**
+     * The other Characters of its chats know it by its name and birth date in the participants list: a new one is sent to
+     * them (also when the birth date first becomes known after Akane Chat started).
+     */
+    private noticeIdentity(instanceId: string, status: IndependentCharacterStatus): void {
         const name = status.characterName?.trim(), identity = JSON.stringify([name ?? "", status.birthDate ?? ""]);
         const known = this.participantNames.get(instanceId);
         if (name && known !== identity && (known !== undefined || status.birthDate)) {
@@ -940,19 +956,23 @@ export class IndependentCharacterInterfaceManager {
         try {
             if (!this.activeParticipant(chatId, entry.instanceId)) throw new ScheduleError("Editor is not a current chat participant.", 403);
             const expectedRevision = p.expectedRevision;
-            const operation = object(p.operation, "schedule operation");
-            await chatSchedules.change(chatId, expectedRevision, [operation], { kind: "character", id: entry.instanceId, name: this.statusFor(entry).characterName ?? entry.instanceId });
+            // T278: every operation of one change, applied together (all or none: chat-schedule.ts change).
+            await chatSchedules.change(chatId, expectedRevision, p.operations, { kind: "character", id: entry.instanceId, name: this.statusFor(entry).characterName ?? entry.instanceId });
             await this.markProcessed(entry.instanceId, envelope);
             const delivered = await this.broadcastScheduleChanged(chatId);
             if (!delivered.get(entry.instanceId)) throw new Error("Canonical schedule result could not be delivered to the originating Independent Character.");
         } catch (error) {
             if (await this.alreadyProcessed(entry.instanceId, envelope.eventId)) throw error;
             if (error instanceof ScheduleError && error.status >= 500) throw error;
-            const current = await chatSchedules.list(chatId).catch(() => ({ revision: 0 }));
-            const reason = error instanceof ScheduleError && error.status === 409 ? "revision_conflict" : error instanceof ScheduleError && error.status === 403 ? "not_participant" : "invalid_request";
-            const rejected = await this.sendEvent(entry.instanceId, "schedule.change.rejected", { reason, currentRevision: current.revision }, { chatId, correlationId: envelope.eventId });
-            if (!rejected) throw new Error("schedule.change.rejected could not be delivered to the originating Independent Character.");
+            await this.rejectScheduleChange(entry, envelope, chatId, error);
         }
+    }
+    /** T278 (R24: processScheduleChange, 14, by its parts): the refusal of a change, with the calendar's revision now, to the Character that asked. */
+    private async rejectScheduleChange(entry: IndependentCharacterFileEntry, envelope: IndependentCharacterEventEnvelope, chatId: string, error: unknown): Promise<void> {
+        const current = await chatSchedules.list(chatId).catch(() => ({ revision: 0 }));
+        const reason = error instanceof ScheduleError && error.status === 409 ? "revision_conflict" : error instanceof ScheduleError && error.status === 403 ? "not_participant" : "invalid_request";
+        const rejected = await this.sendEvent(entry.instanceId, "schedule.change.rejected", { reason, currentRevision: current.revision }, { chatId, correlationId: envelope.eventId });
+        if (!rejected) throw new Error("schedule.change.rejected could not be delivered to the originating Independent Character.");
     }
     private async sendEventDetailed(instanceId: string, type: string, payload: Record<string, unknown>, options: { chatId?: string; turnId?: string; correlationId?: string; eventId?: string } = {}): Promise<EventDeliveryResult> {
         const entry = this.entries.find((item) => item.instanceId === instanceId);
@@ -1285,13 +1305,16 @@ export class IndependentCharacterInterfaceManager {
         if (bytes.length < 8 || !bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) { json(res, 400, errorBody("not_png", "The file is not a PNG.", false)); return true; }
         json(res, 201, await storeAttachment(name, "image/png", bytes, found.chatId)); return true;
     }
-    /** 0.9.7 (T212): a report of Yaori's errors (UTF-8 text), kept as public-report.ts leaves it. */
+    /** 0.9.7 (T212): a report of Yaori's errors (UTF-8 text), kept as public-report.ts leaves it; T53: or a Character's post to Yaori's GitHub. */
     private async placeIssueReport(req: IncomingMessage, res: ServerResponse, chatId: string): Promise<boolean> {
         const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
         let report: string;
         try { report = text.decode(await readBody(req)); } catch { json(res, 400, errorBody("not_utf8", "A report must be UTF-8 text.", false)); return true; }
         if (!report.trim()) { json(res, 400, errorBody("empty_report", "A report must not be empty.", false)); return true; }
-        const kept = scrubForPublic(report, await publicReportFacts(chatId, this.registeredNames()));
+        let kept: string; // T53: a comment on a page that is not of Yaori's public repository is refused (public-report.ts keptPost)
+        const facts = await publicReportFacts(chatId, this.registeredNames());
+        try { kept = keptPost(report, facts); }
+        catch (error) { json(res, 400, errorBody("not_yaori_github", error instanceof Error ? error.message : String(error), false)); return true; }
         json(res, 201, await storeAttachment(ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, Buffer.from(kept, "utf8"), chatId)); return true;
     }
     /** The names and IDs of every registered Character, as yaori-errors.txt may name them (not only this chat's). */

@@ -23,6 +23,9 @@
   "notAnswering": "Sohbet henüz yanıt vermiyor. Biraz bekleyip [Sohbeti aç] düğmesine basın ya da şimdiye kadar kullandığınız klasördeki start-all ile başlatın.",
   "failed": "Güncelleme yapılamadı.",
   "log": "Kayıt: {path}",
+  "copy": "Kopyala",
+  "copied": "Kopyalandı.",
+  "copySelected": "Seçildi: kopyalamak için Ctrl+C'ye basın.",
   "openChat": "Sohbeti aç",
   "back": "Geri",
   "errors": {

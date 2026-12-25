@@ -23,6 +23,9 @@
   "notAnswering": "Der Chat antwortet noch nicht. Warten Sie kurz und klicken Sie auf [Chat öffnen], oder starten Sie ihn mit start-all im bisher verwendeten Ordner.",
   "failed": "Das Update konnte nicht durchgeführt werden.",
   "log": "Protokoll: {path}",
+  "copy": "Kopieren",
+  "copied": "Kopiert.",
+  "copySelected": "Markiert: zum Kopieren Strg+C drücken.",
   "openChat": "Chat öffnen",
   "back": "Zurück",
   "errors": {

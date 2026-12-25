@@ -131,6 +131,9 @@
     "run": "Update",
     "checking": "Checking…",
     "starting": "Starting the update…",
+    "onThePc": "Updating on the PC. When it has started again, this screen reloads.",
+    "failedOnPc": "The update on the PC failed. Look at the PC's screen or the log ({log}).",
+    "silentOnPc": "Yaori has not answered for more than 10 minutes. Look at the PC's screen. [Close] closes this window; this screen reloads when Yaori answers.",
     "modelsTitle": "New AI models",
     "modelsNote": "AI models in Yaori Lab's catalog that are not here yet. [Add] makes one selectable as a Character's AI model. The default AI model and the fallbacks do not change.",
     "addModel": "Add",
@@ -584,11 +587,17 @@
     "none": "None"
   },
   "issueReport": {
-    "heading": "Report of Yaori's errors (GitHub Issue)",
+    "heading": "Post to Yaori's GitHub (new Issue)",
     "loading": "Loading the report…",
     "note": "Yaori's GitHub is public. Personal things were taken out, but read the report before you open it. The button gives GitHub this title and text, and its page of a new Issue opens with them written in (with the error's key, Yaori first asks GitHub for an Issue of the same error). They become public only when you send the Issue on GitHub.",
     "open": "Open as a GitHub Issue",
-    "failed": "The report could not be read: {error}"
+    "failed": "The report could not be read: {error}",
+    "commentHeading": "Post to Yaori's GitHub (comment)",
+    "commentNote": "Yaori's GitHub is public. Personal things were taken out, but read the comment first. GitHub cannot open a page with a comment written in: copy the text, open the page, paste it into the comment box and send it there from your own account. It becomes public only when you send it.",
+    "openComment": "Open the page on GitHub",
+    "copy": "Copy the text",
+    "copied": "Copied.",
+    "selected": "The text is selected: copy it with your device's menu."
   },
   "deliberation": {
     "title": "Inner talk",

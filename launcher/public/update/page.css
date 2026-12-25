@@ -13,6 +13,7 @@ body { margin: 0; background: var(--color-page-bg); color: var(--color-text); fo
 .update-result p { margin: .3rem 0; overflow-wrap: anywhere; }
 .update-result-title { font-weight: 700; }
 .update-detail { font-family: var(--font-mono); font-size: .85rem; }
+.update-copy-button { padding: .3rem .9rem; border-radius: var(--radius-control); border: 1px solid var(--color-panel-border); background: var(--color-panel-bg); color: var(--color-text); cursor: pointer; font: inherit; }
 .update-go { display: inline-block; padding: .45rem 1.1rem; border-radius: var(--radius-control); border: 1px solid var(--color-accent-border); background: var(--color-accent-bg); color: var(--color-accent-text); text-decoration: none; }
 .update-go:hover { background: var(--color-accent-hover); }
 [hidden] { display: none !important; }

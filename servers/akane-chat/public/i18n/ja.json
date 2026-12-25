@@ -131,6 +131,9 @@
     "run": "更新する",
     "checking": "確かめています…",
     "starting": "更新を始めています…",
+    "onThePc": "PC で更新しています。終わって起動し直すと、この画面が開き直します。",
+    "failedOnPc": "PC での更新が失敗しました。PC の画面か、記録（{log}）を確かめてください。",
+    "silentOnPc": "Yaori から 10 分以上答えがありません。PC の画面を確かめてください。［閉じる］でこの窓を閉じられます。Yaori が答えると、この画面が開き直します。",
     "modelsTitle": "新しい AIモデル",
     "modelsNote": "Yaori Lab の目録にあって、ここにまだ無い AIモデルです。［追加］すると、キャラの AIモデルとして選べるようになります。既定の AIモデルとフォールバックは変わりません。",
     "addModel": "追加",
@@ -575,11 +578,17 @@
     "none": "なし"
   },
   "issueReport": {
-    "heading": "Yaori のエラーの報告（GitHub の Issue）",
+    "heading": "Yaori の GitHub への投稿（新しい Issue）",
     "loading": "報告を読み込んでいます…",
     "note": "Yaori の GitHub は公開されています。個人的なことは取り除いてありますが、開く前に中身を読んでください。ボタンを押すと、この題と本文が GitHub に渡り、それを書き込んだ新しい Issue のページが開きます（エラーの鍵があれば、先に同じエラーの Issue を GitHub で探します）。公開されるのは、GitHub であなたが送ったときだけです。",
     "open": "GitHub で Issue を開く",
-    "failed": "報告を読めませんでした：{error}"
+    "failed": "報告を読めませんでした：{error}",
+    "commentHeading": "Yaori の GitHub への投稿（コメント）",
+    "commentNote": "Yaori の GitHub は公開されています。個人的なことは取り除いてありますが、先に中身を読んでください。GitHub はコメントを書き込んだ状態でページを開けないので、本文をコピーしてページを開き、コメントの欄に貼り付けて、あなたのアカウントで送ってください。公開されるのは、あなたが送ったときだけです。",
+    "openComment": "GitHub でページを開く",
+    "copy": "本文をコピー",
+    "copied": "コピーしました。",
+    "selected": "本文を選びました。端末のメニューでコピーしてください。"
   },
   "deliberation": {
     "title": "心の中のやり取り",

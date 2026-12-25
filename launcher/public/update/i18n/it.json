@@ -23,6 +23,9 @@
     "notAnswering": "La chat non risponde ancora. Attendi qualche istante e premi [Apri la chat], oppure avviala con start-all nella cartella che usavi finora.",
     "failed": "Impossibile completare l'aggiornamento.",
     "log": "Registro: {path}",
+    "copy": "Copia",
+    "copied": "Copiato.",
+    "copySelected": "Selezionato: premi Ctrl+C per copiare.",
     "openChat": "Apri la chat",
     "back": "Indietro",
     "errors": {

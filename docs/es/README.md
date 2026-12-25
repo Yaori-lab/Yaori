@@ -1,5 +1,7 @@
 # Yaori (nombre provisional), antes AkaneChat
 
+🌐 [yaori.ai](https://yaori.ai/es/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 Cree personajes cuya memoria continúa y que no olvidan, y relaciónese con ellos.
@@ -8,11 +10,7 @@ Cada personaje piensa y actúa por sí mismo.
 ## Requisitos
 
 - Windows o Linux
-- Espacio libre en el SSD:
-  - Yaori: unos 30 MB.
-  - Node.js, con el que funciona Yaori: si este PC no lo tiene (o tiene uno antiguo), `start-all` ofrece descargarlo en esta carpeta (`servers/local/node`) y funcionar con él (antes muestra la licencia y pregunta): unos 120 MB en Windows, 240 MB en Linux (unos 160 MB / 300 MB mientras se descomprime).
-  - Espacio para chats, recuerdos e imágenes, que crece con el uso.
-  - Un LLM local u otro modelo local: por seguridad, unas tres veces el tamaño de sus pesos (al prepararlo, la descarga y el archivo creado a partir de ella están a la vez en el disco).
+- SSD: al menos 1 GB libre; al instalar un modelo de IA local, el triple del tamaño de sus pesos libre
 - Una clave de API, o un entorno de LLM local (10 GB de VRAM o más)
 
 ## Primeros pasos

@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 
@@ -55,4 +56,14 @@ function shownFields(status, names) {
 /** T241: the mode the update's and the backup's pages show: Akane Chat's choice (ui.theme: light, dark or the system's), the system's
  *  when it has none of the three. */
 function pageTheme(theme) { return ['light', 'dark', 'system'].includes(theme) ? theme : 'system'; }
-module.exports = { pageTheme, isLoopbackHost, serveStatusPage, shownFields };
+/**
+ * T274 (the screens had the words of the 16 languages, but each page kept its own list of two, English and Japanese, so every other
+ * UI language was shown in English): what a screen needs to choose its language: { locale, auto, languages }: Akane Chat's UI
+ * language (Auto: the one Akane Chat chose for the browser, ui.autoLocale), whether it is Auto, and the languages of the screen's
+ * words (the files of its i18n folder). The page chooses with the other screens' rule (public/screen-language.js).
+ */
+function pageLanguage(ui, i18nDir) {
+    const languages = fs.readdirSync(i18nDir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length));
+    return { locale: (ui.locale === 'auto' ? ui.autoLocale : ui.locale) || 'en', auto: ui.locale === 'auto', languages };
+}
+module.exports = { pageLanguage, pageTheme, isLoopbackHost, serveStatusPage, shownFields };

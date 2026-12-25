@@ -23,6 +23,9 @@
     "notAnswering": "Cuộc trò chuyện chưa phản hồi. Hãy chờ một lát rồi nhấn [Mở cuộc trò chuyện], hoặc khởi động bằng start-all trong thư mục bạn vẫn dùng.",
     "failed": "Không cập nhật được.",
     "log": "Nhật ký: {path}",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép.",
+    "copySelected": "Đã chọn: nhấn Ctrl+C để sao chép.",
     "openChat": "Mở cuộc trò chuyện",
     "back": "Quay lại",
     "errors": {

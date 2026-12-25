@@ -31,7 +31,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
-const { serveStatusPage, shownFields, pageTheme } = require('./status-page.js');
+const { serveStatusPage, shownFields, pageTheme, pageLanguage } = require('./status-page.js');
 
 const EARLY_STAGES = ['d4c', 'heavensDoor', 'independentCharacters']; // stopped together, as stop-all does
 const LATE_STAGE = 'akaneChat';
@@ -345,8 +345,7 @@ function pageLook(config) {
     // that failure, so it is shown in English, in the system's mode.
     try {
         const ui = chatSettings(config).ui; // settings without it are not read by Akane Chat either: the page is shown as when they cannot be read
-        const locale = ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en');
-        return { locale, auto: ui.locale === 'auto', theme: pageTheme(ui.theme) }; // v0.8.19.117: auto
+        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n')), theme: pageTheme(ui.theme) }; // T274: one of the page's 16
     } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 function settingsUrl(config) {
@@ -356,7 +355,8 @@ function settingsUrl(config) {
 /** 0. The screen: its files and the shared theme files of Heaven's Door (the state and the mode: status-page.js). */
 function pageFile(pathname, config) {
     if (pathname === '/' || pathname === '/index.html') return path.join(PAGE_DIR, 'index.html');
-    if (pathname === '/ui-theme.css' || pathname === '/ui-theme.js') return path.join(config.paths.heavensDoor, 'public', pathname.slice(1));
+    if (['/ui-theme.css', '/ui-theme.js', '/i18n-core.js'].includes(pathname)) return path.join(config.paths.heavensDoor, 'public', pathname.slice(1));
+    if (pathname === '/screen-language.js') return path.join(__dirname, 'public', 'screen-language.js'); // T274: the language with Auto
     const match = /^\/((?:i18n\/)?[a-z0-9-]+\.(?:js|css|json))$/iu.exec(pathname);
     return match ? path.join(PAGE_DIR, match[1]) : null;
 }

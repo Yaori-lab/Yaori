@@ -31,6 +31,7 @@
 // AI models without their own show it, as a cloud AI's key dialog sets its company's.
 import { agreedToTerms, imageCatalogForGpus } from "./image-server-editor.js"; // v0.8.19.207: for every GPU typed (until 0.8.19.206 imageCatalogFor, one GPU); T195: agreedToTerms, the one question before a setup
 import { loadUserIcons, userIconButton } from "./user-icons.js";
+import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
 import { canAddPick, candidateGroups, candidateRows, keptChoices } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 
@@ -432,26 +433,27 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         current = answer;
         showCurrent(choose);
     }
-    const thisPcHost = (host) => host === "127.0.0.1" || host === "localhost" || host === "::1";
     /** v0.8.19.64: each part's "Current settings"; `choose`: a server PC's part chosen with its address (when nothing is chosen yet). */
     function showCurrent(choose) {
-        for (const kind of ["llm", "embedding", "image"]) {
-            const entry = controls.parts[kind], part = current?.[kind] ?? null;
-            entry.now.replaceChildren(el("span", "local-servers-field-title", t("localCurrent.title")));
-            entry.now.hidden = !current;
-            if (!current) continue;
-            if (!part) { entry.now.append(el("p", "form-note", t("localCurrent.none"))); continue; }
-            const urls = [...new Set(part.servers.map((server) => server.baseUrl))];
-            const lines = [t("localCurrent.server", { url: urls.join(", ") })];
-            if (kind === "llm" && part.searchUrl) lines.push(t("localCurrent.search", { url: part.searchUrl }));
-            lines.push(t("localCurrent.models", { models: part.servers.map((server) => server.label).join(", ") })); // v0.8.19.208: an image model without its time-out (set and seen in its details, as the others')
-            for (const line of lines) entry.now.append(el("p", "form-note local-servers-current-line", line));
-            entry.now.append(hint(t("localCurrent.hint")));
-            if (choose && !entry.thisPc.checked && !entry.remotePc.checked && part.host && !thisPcHost(part.host)) { entry.remotePc.checked = true; entry.address.value = part.host; }
-        }
+        for (const kind of ["llm", "embedding", "image"]) showPartCurrent(kind, choose);
         applyCurrentChoices();
         showCandidates(); // v0.8.19.161: the languages are known now
         update();
+    }
+    /** One part's "Current settings" (and its server PC chosen, see showCurrent). T54 (R24): split from showCurrent (14) */
+    function showPartCurrent(kind, choose) {
+        const entry = controls.parts[kind], part = current?.[kind] ?? null;
+        entry.now.replaceChildren(el("span", "local-servers-field-title", t("localCurrent.title")));
+        entry.now.hidden = !current;
+        if (!current) return;
+        if (!part) { entry.now.append(el("p", "form-note", t("localCurrent.none"))); return; }
+        const urls = [...new Set(part.servers.map((server) => server.baseUrl))];
+        const lines = [t("localCurrent.server", { url: urls.join(", ") })];
+        if (kind === "llm" && part.searchUrl) lines.push(t("localCurrent.search", { url: part.searchUrl }));
+        lines.push(t("localCurrent.models", { models: part.servers.map((server) => server.label).join(", ") })); // v0.8.19.208: an image model without its time-out (set and seen in its details, as the others')
+        for (const line of lines) entry.now.append(el("p", "form-note local-servers-current-line", line));
+        entry.now.append(hint(t("localCurrent.hint")));
+        if (choose && !entry.thisPc.checked && !entry.remotePc.checked && part.host && !isThisPcHost(part.host)) { entry.remotePc.checked = true; entry.address.value = part.host; }
     }
     /** v0.8.19.64: this PC's choices as set now (its Web search), once what this PC has is known (v0.8.19.162: no model chosen at first). */
     function applyCurrentChoices() {

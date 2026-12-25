@@ -131,6 +131,9 @@
     "run": "Actualizar",
     "checking": "Comprobando…",
     "starting": "Iniciando la actualización…",
+    "onThePc": "Actualizando en el PC. Cuando se haya reiniciado, esta pantalla se volverá a cargar.",
+    "failedOnPc": "La actualización en el PC falló. Revise la pantalla del PC o el registro ({log}).",
+    "silentOnPc": "Yaori no responde desde hace más de 10 minutos. Revise la pantalla del PC. [Cerrar] cierra esta ventana; esta pantalla se volverá a cargar cuando Yaori responda.",
     "modelsTitle": "Nuevos modelos de IA",
     "modelsNote": "Modelos de IA del catálogo de Yaori Lab que aún no están aquí. [Añadir] permite elegirlo como modelo de IA de un personaje. El modelo de IA predeterminado y los de respaldo no cambian.",
     "addModel": "Añadir",
@@ -585,11 +588,17 @@
     "none": "Ninguno"
   },
   "issueReport": {
-    "heading": "Informe de errores de Yaori (Issue de GitHub)",
+    "heading": "Publicación en el GitHub de Yaori (nuevo Issue)",
     "loading": "Cargando el informe…",
     "note": "El GitHub de Yaori es público. Se quitó lo personal, pero lee el informe antes de abrirlo. El botón entrega este título y este texto a GitHub, y se abre su página de un Issue nuevo con ellos ya escritos (con la clave del error, Yaori primero pregunta a GitHub si hay un Issue del mismo error). Solo se hacen públicos cuando envías el Issue en GitHub.",
     "open": "Abrir como Issue de GitHub",
-    "failed": "No se pudo leer el informe: {error}"
+    "failed": "No se pudo leer el informe: {error}",
+    "commentHeading": "Publicación en el GitHub de Yaori (comentario)",
+    "commentNote": "El GitHub de Yaori es público. Se quitó lo personal, pero lee primero el comentario. GitHub no puede abrir una página con un comentario ya escrito: copia el texto, abre la página, pégalo en el cuadro de comentario y envíalo allí desde tu propia cuenta. Solo se hace público cuando lo envías.",
+    "openComment": "Abrir la página en GitHub",
+    "copy": "Copiar el texto",
+    "copied": "Copiado.",
+    "selected": "El texto está seleccionado: cópialo con el menú de tu dispositivo."
   },
   "deliberation": {
     "title": "Diálogo interior",

@@ -41,7 +41,7 @@ import { characterFaceReference } from "./character-face.ts"; // v0.8.19.73
 import { characterFaceSize, faceUseSentence, learnFaceUse } from "./face-use.ts"; // v0.8.20.2
 import { IMAGE_EDITED_KEY, IMAGE_PROMPT_KEY, imageRequestTexts, MAX_REFERENCE_IMAGES, referenceImage, type ImageRequestOverride, type ReferenceImage } from "./image-generation.ts";
 import { stripPngMetadata } from "./character-card.ts"; // T159: an image of the chat goes to the image model without its notes
-import { ISSUE_CLOSE, ISSUE_OPEN, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportFileText, issueReportPromptLines, offersIssueReports, splitIssueReports, utteranceWithReports, type IssueReport } from "./issue-report.ts"; // 0.9.7 (T212)
+import { githubPostPromptLines, ISSUE_CLOSE, ISSUE_OPEN, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportFileText, issueReportPromptLines, offersGithubPosts, offersIssueReports, postsToPlace, splitIssueReports, utteranceWithReports, type IssueReport } from "./issue-report.ts"; // 0.9.7 (T212), T53
 import { noticeFilesOf } from "./notice-files.ts"; // 0.9.7 (T212): whether it was told of Yaori's errors in this chat
 import { generateImage } from "./image-call.ts"; // v0.8.22.50: the Character's calls say a refusal (4xx) in the log
 import { resolveCharacterApiKey } from "./api-keys.ts";
@@ -599,6 +599,8 @@ class ReplyRun {
     makesImages = false;
     /** 0.9.7 (T212): it is told it can write reports of Yaori's errors (issue-report.ts), and the files of those it wrote. */
     writesIssues = false;
+    /** T53: it is told it can write on Yaori's GitHub (issue-report.ts offersGithubPosts): new Issues and comments, each with the Synthetic's line. */
+    writesGithub = false;
     issueFiles: AttachmentRef[] = [];
     issueReports: IssueReport[] = [];
     /** v0.8.19.107: the recall decision's call (the comparison of AI models: another AI model's); unset, the Character's own. */
@@ -1714,11 +1716,15 @@ function replyWriterProviders(run: ReplyRun): Array<string | undefined> {
     });
 }
 function issueRulesFor(run: ReplyRun): string | null {
-    run.writesIssues = offersIssueReports({
+    const reportsErrors = offersIssueReports({
         placesFiles: Boolean(run.io.uploadAttachment), comparing: run.comparing, venueChat: isVenueChatId(run.chatId),
         noticeFileNames: noticeFilesOf(run.chatId).map((item) => item.ref.name), providers: replyWriterProviders(run),
     });
-    return run.writesIssues ? issueReportPromptLines().join("\n") : null;
+    // T53: a Character that may write on a service not for Japan (a Synthetic) may write on Yaori's GitHub, in the same block
+    run.writesGithub = offersGithubPosts({ placesFiles: Boolean(run.io.uploadAttachment), comparing: run.comparing, venueChat: isVenueChatId(run.chatId), characterType: run.character.config.sex });
+    run.writesIssues = reportsErrors || run.writesGithub;
+    const lines = [...(reportsErrors ? issueReportPromptLines() : []), ...(run.writesGithub ? githubPostPromptLines() : [])];
+    return lines.length ? lines.join("\n") : null;
 }
 function linkRulesFor(run: ReplyRun): string | null {
     return opensLinks(run) ? deliberateOpenRules() : null;
@@ -2516,19 +2522,20 @@ async function makeReplyImages(run: ReplyRun): Promise<void> {
 function withoutIssueBlocks(run: ReplyRun, text: string): string { return run.writesIssues ? splitIssueReports(text).text : text; }
 /**
  * 0.9.7 (T212): the reports it wrote leave the utterance and are placed in Akane Chat as files of the message (issue-report.ts).
- * A report that could not be placed stays in the utterance as its words (nothing it wrote is lost: R27).
+ * A report that could not be placed stays in the utterance as its words (nothing it wrote is lost: R27). T53: which are placed,
+ * and as what (a comment only from a Character that writes on Yaori's GitHub; its posts with the Synthetic's line): postsToPlace.
  */
 async function placeIssueReports(run: ReplyRun): Promise<void> {
     if (!run.writesIssues) return;
     const { text, reports } = splitIssueReports(run.assistantText);
     if (!reports.length) return;
-    const unplaced: string[] = [];
-    for (const report of reports) {
-        const fileText = issueReportFileText(report);
+    const { place, keep } = postsToPlace(reports, run.writesGithub); // T53
+    const unplaced = [...keep];
+    for (const { report, fileText } of place) {
         try { run.issueFiles.push(await run.io.uploadAttachment!(run.chatId, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, Buffer.from(fileText, "utf8"))); run.issueReports.push(report); }
         catch (error) {
             console.error(`[Issue report] ${run.character.name}: the report could not be placed; it stays in the utterance: ${error instanceof Error ? error.message : String(error)}`);
-            unplaced.push(fileText.trim());
+            unplaced.push(issueReportFileText(report).trim());
         }
     }
     run.assistantText = (text ? [text, ...unplaced] : unplaced).join("\n\n");

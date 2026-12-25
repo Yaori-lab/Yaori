@@ -1,4 +1,4 @@
-import { parseScheduleOperations, SCHEDULE_REQUEST_MAX_OPERATIONS } from "./chat-schedule.ts";
+import { parseScheduleOperations } from "./chat-schedule.ts";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
 import { SCHEDULE_DIRECT_REPLY_RULES, SCHEDULE_REQUEST_RULE, scheduleNowLine, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
 import type { CyberizationRequestChoice, KnownPerson, PendingChat, SpeechIntentDecision } from "./speech-intent.ts";
@@ -215,9 +215,7 @@ function bringAction(written: unknown, { choices, actions, problems }: ActionAt)
 function scheduleAction(written: unknown, { chatId, choices, actions, problems }: ActionAt): void {
     if (!choices.schedule) { problems.push("no shared calendar to change"); return; }
     try {
-        const operations = parseScheduleOperations(written);
-        if (operations.length > SCHEDULE_REQUEST_MAX_OPERATIONS) throw new Error(`Akane Chat takes ${SCHEDULE_REQUEST_MAX_OPERATIONS} operation per request`);
-        actions.schedulePlan = { chatId, expectedRevision: choices.schedule.document.revision, operations };
+        actions.schedulePlan = { chatId, expectedRevision: choices.schedule.document.revision, operations: parseScheduleOperations(written) };
     } catch (error) { problems.push(`calendar change not usable: ${error instanceof Error ? error.message : String(error)}`); }
 }
 

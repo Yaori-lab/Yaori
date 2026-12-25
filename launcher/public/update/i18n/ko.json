@@ -23,6 +23,9 @@
     "notAnswering": "채팅이 아직 응답하지 않습니다. 잠시 기다린 뒤 [채팅 열기]를 누르거나, 지금까지 사용하던 폴더의 start-all로 시작하세요.",
     "failed": "업데이트하지 못했습니다.",
     "log": "기록: {path}",
+    "copy": "복사",
+    "copied": "복사했습니다.",
+    "copySelected": "선택했습니다. Ctrl+C로 복사하세요.",
     "openChat": "채팅 열기",
     "back": "돌아가기",
     "errors": {

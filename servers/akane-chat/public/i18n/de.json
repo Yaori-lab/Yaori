@@ -131,6 +131,9 @@
     "run": "Aktualisieren",
     "checking": "Wird geprüft …",
     "starting": "Update wird gestartet …",
+    "onThePc": "Das Update läuft auf dem PC. Sobald Yaori wieder gestartet ist, wird dieser Bildschirm neu geladen.",
+    "failedOnPc": "Das Update auf dem PC ist fehlgeschlagen. Sehen Sie auf dem Bildschirm des PCs oder im Protokoll ({log}) nach.",
+    "silentOnPc": "Yaori antwortet seit mehr als 10 Minuten nicht. Sehen Sie auf dem Bildschirm des PCs nach. [Schließen] schließt dieses Fenster; dieser Bildschirm wird neu geladen, sobald Yaori antwortet.",
     "modelsTitle": "Neue KI-Modelle",
     "modelsNote": "KI-Modelle aus dem Katalog von Yaori Lab, die hier noch fehlen. Mit [Hinzufügen] wird eines als KI-Modell eines Charakters wählbar. Das Standard-KI-Modell und die Ausweichmodelle ändern sich nicht.",
     "addModel": "Hinzufügen",
@@ -582,11 +585,17 @@
     "none": "Keins"
   },
   "issueReport": {
-    "heading": "Bericht über Yaoris Fehler (GitHub-Issue)",
+    "heading": "Beitrag auf Yaoris GitHub (neues Issue)",
     "loading": "Bericht wird geladen…",
     "note": "Yaoris GitHub ist öffentlich. Persönliches wurde entfernt, aber lies den Bericht, bevor du ihn öffnest. Die Schaltfläche übergibt diesen Titel und Text an GitHub, und dessen Seite für ein neues Issue öffnet sich damit ausgefüllt (mit dem Schlüssel des Fehlers fragt Yaori GitHub zuerst nach einem Issue zum selben Fehler). Öffentlich werden sie erst, wenn du das Issue auf GitHub sendest.",
     "open": "Als GitHub-Issue öffnen",
-    "failed": "Der Bericht konnte nicht gelesen werden: {error}"
+    "failed": "Der Bericht konnte nicht gelesen werden: {error}",
+    "commentHeading": "Beitrag auf Yaoris GitHub (Kommentar)",
+    "commentNote": "Yaoris GitHub ist öffentlich. Persönliches wurde entfernt, aber lies den Kommentar zuerst. GitHub kann keine Seite mit bereits eingetragenem Kommentar öffnen: Kopiere den Text, öffne die Seite, füge ihn in das Kommentarfeld ein und sende ihn dort mit deinem eigenen Konto. Öffentlich wird er erst, wenn du ihn absendest.",
+    "openComment": "Seite auf GitHub öffnen",
+    "copy": "Text kopieren",
+    "copied": "Kopiert.",
+    "selected": "Der Text ist markiert: Kopiere ihn über das Menü deines Geräts."
   },
   "deliberation": {
     "title": "Innerer Dialog",

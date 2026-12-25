@@ -1,5 +1,7 @@
 # Yaori（暂定名），AkaneChat（旧名）
 
+🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 创建记忆延续、不会遗忘的角色，并与他们交流。
@@ -8,11 +10,7 @@
 ## 所需环境
 
 - Windows 或 Linux
-- SSD 可用空间：
-  - Yaori 本体：约 30 MB。
-  - Yaori 运行所用的 Node.js：电脑上没有（或版本旧）时，`start-all` 会询问是否下载到此文件夹中（`servers/local/node`）并用它运行（先显示许可证）。Windows 约 120 MB，Linux 约 240 MB（解压期间约 160 MB／300 MB）。
-  - 对话、记忆和图片所占的空间，越用越多。
-  - 本地 LLM 等本地模型：为安全起见，约为权重大小的 3 倍（准备期间，下载的文件和由它生成的文件同时在磁盘上）。
+- SSD：至少 1 GB 可用空间；安装本地 AI 模型时，需要其权重大小 3 倍的可用空间
 - API 密钥，或本地 LLM 环境（显存 10GB 以上）
 
 ## 开始使用

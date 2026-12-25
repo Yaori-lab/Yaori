@@ -18,6 +18,9 @@
  * removed once its chat answers, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM). The PC's Node.js is not touched.
  * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
  * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
+ * T274 (a download failed and the reason was gone: update-latest.log is written again by every update): each update's log is also
+ * kept under its own name, update-<start time>.log, which the screen names; the log says what downloaded the ZIP (curl and its
+ * version, or Node's fetch), from where, and on a failure the bytes received of the size expected and the stage it stopped in.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -25,7 +28,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
-const { serveStatusPage, shownFields, pageTheme } = require('./status-page.js');
+const { serveStatusPage, shownFields, pageTheme, pageLanguage } = require('./status-page.js');
 const nodeRuntime = require('./node-runtime.js'); // T266: the Node.js of node-runtime.txt, and where it goes
 
 const RELEASES_API = 'https://api.github.com/repos/Yaori-lab/Yaori/releases/latest';
@@ -117,10 +120,31 @@ async function downloadZip(run, release, deps) {
     const zip = path.join(run.baseDir, 'data', 'update', release.name);
     status.stage = 'downloading';
     Object.assign(progress, { bytes: 0, totalBytes: release.size || 0 });
+    run.logLines.push(`Download: ${release.url} (${release.size ?? '?'} bytes, SHA-256 ${release.sha256 ?? 'not published'}) with ${(deps.downloader || downloaderOf)(run)}`);
     try {
-        await (deps.download || downloadHelpers(run).downloadFile)(release.url, zip, { expectedSize: release.size, sha256: release.sha256, onProgress: (received, total) => { progress.bytes = received; if (total) progress.totalBytes = total; } });
-    } catch (error) { throw new UpdateFailure('download', error instanceof Error ? error.message : String(error)); }
+        const got = await (deps.download || downloadHelpers(run).downloadFile)(release.url, zip, { expectedSize: release.size, sha256: release.sha256, onProgress: (received, total) => { progress.bytes = received; if (total) progress.totalBytes = total; } });
+        run.logLines.push(downloadedLine(got));
+    } catch (error) {
+        run.logLines.push(`Download failed after ${progress.bytes} of ${release.size ?? '?'} bytes`);
+        throw new UpdateFailure('download', error instanceof Error ? error.message : String(error));
+    }
     return zip;
+}
+/** T274: the log's line of a download that went through: by what, curl's failure when fetch did it in its place, waits for its name. */
+function downloadedLine(got) {
+    let line = `Downloaded ${got?.bytes ?? '?'} bytes with ${got?.method ?? '?'}`;
+    if (got?.curlFailed) line += `; after curl failed: ${got.curlFailed}`;
+    if (got?.renameRetries) line += `; named after ${got.renameRetries} waits for a program holding the file`;
+    return line;
+}
+/** T274: what downloads the ZIP, for the log: the OS's curl with the first line of its --version, else Node's fetch. */
+function downloaderOf(run) {
+    try {
+        const curl = downloadHelpers(run).findCurl(process.platform);
+        if (!curl) return `Node.js ${process.version} fetch`;
+        const shown = spawnSync(curl, ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 10_000 });
+        return String(shown.stdout ?? '').split(/\r?\n/u)[0].trim() || `${curl} (no version said)`;
+    } catch (error) { return `not known (${error instanceof Error ? error.message : String(error)})`; }
 }
 /** The setups' downloads (curl, resume, SHA-256, the OS's unzip). */
 function downloadHelpers(run) { return require(path.join(run.ownRoot, 'servers', 'local', 'setup', 'downloads.js')); }
@@ -300,7 +324,7 @@ function pageLook(root) {
     // this page is what shows that failure, so it is shown in English, in the system's mode.
     try {
         const ui = storedFile.requiredStoredObject(path.join(root, 'servers', 'akane-chat', 'config', 'settings.json')).ui;
-        return { locale: ui.locale === 'auto' ? (ui.autoLocale || 'en') : (ui.locale || 'en'), auto: ui.locale === 'auto', theme: pageTheme(ui.theme) };
+        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n')), theme: pageTheme(ui.theme) };
     } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 /**
@@ -312,7 +336,8 @@ function pageFiles(root) {
     const add = (name, file) => { try { files.set(name, fs.readFileSync(file)); } catch { /* not served */ } };
     for (const name of ['index.html', 'page.js', 'page.css']) add(`/${name}`, path.join(PAGE_DIR, name));
     for (const name of fs.readdirSync(path.join(PAGE_DIR, 'i18n'))) add(`/i18n/${name}`, path.join(PAGE_DIR, 'i18n', name));
-    for (const name of ['ui-theme.css', 'ui-theme.js']) add(`/${name}`, path.join(root, 'servers', 'heavens-door', 'public', name));
+    for (const name of ['ui-theme.css', 'ui-theme.js', 'i18n-core.js', 'recent-errors.js']) add(`/${name}`, path.join(root, 'servers', 'heavens-door', 'public', name));
+    add('/screen-language.js', path.join(__dirname, 'public', 'screen-language.js')); // T274: the language with Auto
     files.set('/', files.get('/index.html'));
     return files;
 }
@@ -361,16 +386,21 @@ function finish(run, error) {
     if (error) {
         status.state = 'failed';
         status.error = error instanceof UpdateFailure ? { code: error.code, detail: error.message } : { code: 'other', detail: error instanceof Error ? error.message : String(error) };
-        run.logLines.push(`ERROR ${status.error.code}: ${status.error.detail}`);
+        run.logLines.push(`ERROR ${status.error.code} (stage ${status.stage}): ${status.error.detail}`);
     } else status.state = 'done';
     if (run.download) fs.rmSync(path.join(run.baseDir, 'data', 'update'), { recursive: true, force: true });
-    status.logFile = path.join(run.baseDir, 'data', 'log', 'update-latest.log');
+    const logDir = path.join(run.baseDir, 'data', 'log');
+    status.logFile = path.join(logDir, runLogName(status.startedAt));
     status.stage = 'finished';
     status.finishedAt = new Date().toISOString();
     writeJson(statusPath(run.baseDir), status);
-    fs.mkdirSync(path.join(run.baseDir, 'data', 'log'), { recursive: true });
-    fs.writeFileSync(path.join(run.baseDir, 'data', 'log', 'update-latest.log'), `${run.logLines.join('\n')}\n`, 'utf8');
+    fs.mkdirSync(logDir, { recursive: true });
+    const log = `${run.logLines.join('\n')}\n`;
+    fs.writeFileSync(status.logFile, log, 'utf8'); // T274: this update's own, not written again by the next one
+    fs.writeFileSync(path.join(logDir, 'update-latest.log'), log, 'utf8');
 }
+/** T274: the name of an update's own log, from its start time (its ':' and '.' as '-', which a Windows file name allows). */
+function runLogName(startedAt) { return `update-${String(startedAt).replace(/[:.]/gu, '-')}.log`; }
 
 async function runUpdate(options = {}) {
     const run = updateRun(options);
@@ -395,4 +425,4 @@ if (require.main === module) {
         .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
 }
 
-module.exports = { chatUrl, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };
+module.exports = { runLogName, chatUrl, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };

@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Akane Chat</title>
+  <!-- T275: added to the home screen of an iPhone or iPad (Safari's "Add to Home Screen"), the chat opens as an app of its own, full screen (app-window.js) -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Yaori">
+  <link rel="apple-touch-icon" href="/icons/app-180.png">
   <link rel="stylesheet" href="/ui-theme.css">
   <script src="/ui-theme.js"></script><!-- v0.8.19.110: the light or dark mode before the page is drawn -->
   <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
@@ -133,9 +138,10 @@
 
 <!-- v0.8.15.170: a PNG attachment at full size. v0.8.19.8: a picture an image model made shows the prompt given to it
      under the picture (a portrait screen) or beside it (a landscape one), to be selected and copied (app.js openImage). -->
-<dialog id="image-dialog" class="image-dialog" aria-label="Picture" data-i18n-aria-label="chat.imageDialog"><div class="image-dialog-body"><figure><img id="image-dialog-img" alt=""><figcaption id="image-dialog-name"></figcaption></figure>
+<!-- T276: [✖] at its top right closes the picture; [Close] beside [Copy] closes the prompt, so a phone shows the picture alone (image-dialog.js). -->
+<dialog id="image-dialog" class="image-dialog" aria-label="Picture" data-i18n-aria-label="chat.imageDialog"><div class="image-dialog-bar"><button id="image-dialog-close" type="button" class="image-dialog-close" data-i18n-aria-label="imageChat.close" data-i18n-title="imageChat.close">✖</button></div><div class="image-dialog-body"><figure><img id="image-dialog-img" alt=""><figcaption id="image-dialog-name"></figcaption></figure>
   <aside id="image-dialog-prompt" class="image-prompt" hidden>
-    <div class="image-prompt-title"><h3 data-i18n="imageChat.promptTitle"></h3><button id="image-prompt-copy" type="button" class="small-button" data-i18n="imageChat.copy"></button></div>
+    <div class="image-prompt-title"><h3 data-i18n="imageChat.promptTitle"></h3><span class="image-prompt-actions"><button id="image-prompt-copy" type="button" class="small-button" data-i18n="imageChat.copy"></button><button id="image-prompt-close" type="button" class="small-button" data-i18n="imageChat.close"></button></span></div>
     <p id="image-prompt-edited" class="form-note" data-i18n="imageChat.edited" hidden></p>
     <textarea id="image-prompt-text" readonly rows="8"></textarea>
     <div id="image-prompt-revised-block" hidden><h4 data-i18n="imageChat.revised"></h4><textarea id="image-prompt-revised" readonly rows="4"></textarea></div>

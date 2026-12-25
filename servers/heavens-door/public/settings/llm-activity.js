@@ -19,7 +19,7 @@ export const READY_EVERY_MS = 2000;
 const read = () => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } };
 const write = (value) => { try { localStorage.setItem(MODE_KEY, value); } catch { /* not kept */ } };
 
-export function installLlmActivity({ t, request, backToChat }) {
+export function installLlmActivity({ t, request, backToChat, app = false }) {
     const $ = (selector) => document.querySelector(selector);
     const mode = $("#llm-activity-mode"), taste = $("#llm-activity-taste"), button = $("#llm-activity-open"), result = $("#llm-activity-message");
     const report = (text, error = false) => { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };
@@ -27,16 +27,20 @@ export function installLlmActivity({ t, request, backToChat }) {
     const framingChat = () => (window.parent !== window ? window.parent : null);
     const openingChat = () => { try { return window.opener && !window.opener.closed ? window.opener : null; } catch { return null; } };
     const chatPage = () => framingChat() ?? openingChat();
-    /** T135: where it is shown, as the switch says: on, a separate tab ("tab"); off, inside the chat page ("inline"). */
-    const place = () => (mode.checked ? "tab" : "inline");
+    // T275: over the chat in the app on an iPhone or iPad (`app`: ?app=1, the chat's app-window.js), which has no tabs
+    const inApp = app && framingChat() !== null;
+    /** T135: the switch's choice: on, a separate tab ("tab"); off, inside the chat page ("inline"). Kept for every screen. */
+    const chosen = () => (mode.checked ? "tab" : "inline");
+    /** Where [Start] shows it: as the switch says; T275: in the app, always inside the chat page. */
+    const place = () => (inApp ? "inline" : chosen());
     mode.checked = read() === "tab";
     // v0.8.19.125 (reset by an update): Akane Chat keeps the choice (config/settings.json); the browser's copy is shown until it answers
     void request("/api/ui/llm-activity-mode").then((saved) => { if (saved?.mode === "inline" || saved?.mode === "tab") { mode.checked = saved.mode === "tab"; write(saved.mode); } }).catch(() => { /* the browser's copy stays */ });
     mode.addEventListener("change", () => {
-        write(place());
-        void request("/api/ui/llm-activity-mode", { method: "PUT", body: JSON.stringify({ mode: place() }) }).catch(() => { /* kept in the browser only */ });
+        write(chosen());
+        void request("/api/ui/llm-activity-mode", { method: "PUT", body: JSON.stringify({ mode: chosen() }) }).catch(() => { /* kept in the browser only */ });
         // Akane Chat keeps its own choice too (its pane is closed for "a separate tab", and not opened again after a reload)
-        chatPage()?.postMessage({ type: "yaori-settings-llm-activity-mode", mode: place() }, "*");
+        chatPage()?.postMessage({ type: "yaori-settings-llm-activity-mode", mode: chosen() }, "*");
     });
     // T135: the taste Akane Chat keeps is shown (the pull-down is disabled until it answers: nothing else is known); a choice is kept there
     taste.disabled = true;

@@ -46,7 +46,7 @@ import { researchTopicText, selectResearchActiveTopics, type ResearchActiveConte
 import { promptTrustBoundaryForSource, externalMaterial } from "./prompt-trust.ts";
 
 import { canonicalReferenceUrl, extractExplicitReferences, REFERENCE_TRACE_VERSION,
-    type ReferenceExtraction, type SourceReferenceTrace } from "./research-source-provenance.ts";
+    type ExplicitReference, type ReferenceExtraction, type SourceReferenceTrace } from "./research-source-provenance.ts";
 import { sourceMetadata } from "./source-metadata.ts";
 import { DAY_MS } from "./days.ts";
 
@@ -1115,18 +1115,20 @@ class SeedRun {
         // while keeping the /abs/ landing page itself as bibliographic Evidence.
         const fullTextSource = autonomousDocumentFullTextSource(finalUrl);
         if (fullTextSource) this.enqueue(runId, canonicalReferenceUrl(fullTextSource.url) ?? fullTextSource.url, fullTextSource.title, planned.depth, [...planned.ancestors, finalUrl]);
-        for (const reference of this.verifyOnly ? [] : extracted.references) {
-            const target = canonicalReferenceUrl(reference.url, finalUrl);
-            if (!target) continue;
-            const cycle = target === finalUrl || planned.ancestors.includes(target);
-            trace.references.push({ ...reference, url: target, status: cycle ? "cycle" : "pending", ...(cycle ? { resolvedUrl: target } : {}) });
-            if (cycle) { this.traceIncomplete = true; continue; }
-            if (this.queued.has(target) || this.fetchedByUrl.has(target)) continue;
-            // Preserve up to 128 explicit frontier URLs; no breadth/depth-one primary-source claim.
-            if (this.queue.length >= MAX_SEED_QUEUE) { trace.truncated = true; this.traceIncomplete = true; continue; }
-            this.enqueue(runId, target, reference.evidence.slice(0, 500) || null, planned.depth + 1, [...planned.ancestors, finalUrl]);
-        }
+        for (const reference of this.verifyOnly ? [] : extracted.references) this.traceReference(runId, planned, finalUrl, reference, trace);
         return trace;
+    }
+    /** One explicit reference of a page put in its trace, and queued when it is new (R24/T54: followReferences, 18, by its parts). */
+    traceReference(runId: string, planned: PlannedSource, finalUrl: string, reference: ExplicitReference, trace: SourceReferenceTrace): void {
+        const target = canonicalReferenceUrl(reference.url, finalUrl);
+        if (!target) return;
+        const cycle = target === finalUrl || planned.ancestors.includes(target);
+        trace.references.push({ ...reference, url: target, status: cycle ? "cycle" : "pending", ...(cycle ? { resolvedUrl: target } : {}) });
+        if (cycle) { this.traceIncomplete = true; return; }
+        if (this.queued.has(target) || this.fetchedByUrl.has(target)) return;
+        // Preserve up to 128 explicit frontier URLs; no breadth/depth-one primary-source claim.
+        if (this.queue.length >= MAX_SEED_QUEUE) { trace.truncated = true; this.traceIncomplete = true; return; }
+        this.enqueue(runId, target, reference.evidence.slice(0, 500) || null, planned.depth + 1, [...planned.ancestors, finalUrl]);
     }
     /** A fetch that failed: a PDF form of the document queued instead when there is one, else the failure kept. */
     fetchFailed(runId: string, order: number, planned: PlannedSource, normalized: string, error: unknown): void {

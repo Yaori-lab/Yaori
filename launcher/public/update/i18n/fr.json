@@ -23,6 +23,9 @@
   "notAnswering": "La discussion ne répond pas encore. Patientez un peu puis cliquez sur [Ouvrir la discussion], ou démarrez-la avec start-all dans le dossier que vous utilisiez jusqu'ici.",
   "failed": "La mise à jour a échoué.",
   "log": "Journal : {path}",
+  "copy": "Copier",
+  "copied": "Copié.",
+  "copySelected": "Sélectionné : appuyez sur Ctrl+C pour copier.",
   "openChat": "Ouvrir la discussion",
   "back": "Retour",
   "errors": {

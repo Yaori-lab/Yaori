@@ -4,31 +4,8 @@ const $ = (id) => document.getElementById(id);
 let words = {}, english = {};
 const started = Date.now();
 
-/** v0.8.19.222: the languages this page has words in (public/backup/i18n). */
-const PAGE_LANGUAGES = ["en", "ja"];
-/**
- * v0.8.19.117 (with the UI language "Auto" the page said English in <html lang>); v0.8.19.222 (multilingual review of 0.8.19.221,
- * UI-01: a language the page has no words in was still written in <html lang> over English words): the page's language is one it
- * has words in. "Auto" is the first of this browser's languages (navigator.languages) that the page has, as the other screens
- * choose; a UI language the page does not have is shown in English, and <html lang> says so.
- */
-function pageLocale(look) {
-    return pageLanguageOf(look && look.auto ? browserLanguages() : [(look && look.locale) || "en"]);
-}
-/** This browser's languages, the one it likes best first. */
-function browserLanguages() {
-    return Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language];
-}
-/** The first of these language tags that the page has words in (by its base language); English when none. */
-function pageLanguageOf(tags) {
-    for (const tag of tags) {
-        const base = String(tag ?? "").toLowerCase().split("-")[0];
-        if (PAGE_LANGUAGES.includes(base)) return base;
-    }
-    return "en";
-}
 async function loadWords(look) {
-    const locale = pageLocale(look);
+    const locale = (await import("/screen-language.js")).screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;

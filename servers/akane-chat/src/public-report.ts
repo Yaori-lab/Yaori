@@ -11,9 +11,13 @@
  * 0.9.7.3 (T218, the audit's A97-01): the chat window shows the title and the text exactly as GitHub's page of a new Issue gets
  * them (issueText: with the key, Yaori's version, and the note where a long report is cut), since the button sends them to GitHub
  * as that page's address; they are public only when the USER sends the Issue there. Yaori posts nothing itself.
+ * T53 (Characters may write on Yaori's public GitHub, and only there): the same file is also a Character's post
+ * there, a new Issue or a comment; a comment's heading is the page it goes to, kept only when it is a page of Yaori's public
+ * repository (yaori-github.ts, the one rule the Character reads too): a post to any other page is refused, never kept or opened.
  */
 import { withoutCredentials } from "./credential-text.ts";
 import { KEY_CHARS } from "./error-notices.ts";
+import { namesGithubPage, yaoriThreadUrl } from "./yaori-github.ts";
 
 export const ISSUE_REPORT_FILE = "yaori-issue-report.md";
 export const ISSUE_REPORT_MIME = "text/markdown";
@@ -85,7 +89,8 @@ function withoutUserWords(text: string, userTexts: readonly string[]): string {
 export const MAX_ISSUE_URL = 8000;
 const CUT_NOTE = "\n\n(The report was cut here: it is longer than a link to GitHub can carry.)";
 const KEY = new RegExp(`\\b[0-9a-f]{${KEY_CHARS}}\\b`, "u");
-export type IssueReportText = { title: string; body: string };
+/** A post: a new Issue (title and text), or (T53) a comment (`replyTo`: the page of Yaori's public repository; the title is empty). */
+export type IssueReportText = { title: string; body: string; replyTo?: string };
 
 /**
  * A report as kept: its first line (without the heading's #) is the title, the rest the report. Akane Chat kept only UTF-8 text
@@ -93,11 +98,32 @@ export type IssueReportText = { title: string; body: string };
  */
 export function readIssueReport(bytes: Uint8Array): IssueReportText {
     let text: string;
-    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { throw new Error("A kept report of Yaori's errors cannot be read: it is not UTF-8 text."); }
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { throw new Error("A kept post to Yaori's GitHub cannot be read: it is not UTF-8 text."); }
+    return reportOf(text, "A kept post to Yaori's GitHub cannot be read");
+}
+/**
+ * The post a text holds. T53: a heading that names a page of GitHub is a comment on it, when it is a page of Yaori's public
+ * repository; any other page is an error (`problem` says whose), never a title and never opened.
+ */
+function reportOf(text: string, problem: string): IssueReportText {
     const lines = text.replace(/\r\n?/gu, "\n").split("\n");
     const first = lines.findIndex((line) => line.trim() !== "");
-    if (first < 0) throw new Error("A kept report of Yaori's errors cannot be read: it is empty.");
-    return { title: lines[first]!.trim().replace(/^#+\s*/u, ""), body: lines.slice(first + 1).join("\n").trim() };
+    if (first < 0) throw new Error(`${problem}: it is empty.`);
+    const title = lines[first]!.trim().replace(/^#+\s*/u, ""), body = lines.slice(first + 1).join("\n").trim();
+    if (!namesGithubPage(title)) return { title, body };
+    const replyTo = yaoriThreadUrl(title);
+    if (!replyTo) throw new Error(`${problem}: it is a comment on ${title}, not on an Issue, a Discussion or a pull request of Yaori's public repository (the only one a Character writes on).`);
+    if (!body) throw new Error(`${problem}: its comment on ${replyTo} has no text.`);
+    return { title: "", body, replyTo };
+}
+/**
+ * What is kept of a post a Character placed (independent-character-interface.ts placeIssueReport): the text with what is personal
+ * taken out (scrubForPublic); a comment's page is checked first and kept as yaori-github.ts writes it (a name taken out is never
+ * looked for in it). A post to a page that is not of Yaori's public repository is an error: it is not kept.
+ */
+export function keptPost(text: string, facts: PublicReportFacts): string {
+    const report = reportOf(text, "A Character's post to GitHub is refused");
+    return report.replyTo ? `# ${report.replyTo}\n\n${scrubForPublic(report.body, facts)}\n` : scrubForPublic(text, facts);
 }
 /** The error's key a report carries (error-notices.ts writes it for each error: `Key: <KEY_CHARS characters>`), or "". */
 export function issueKeyOf(report: IssueReportText): string { return (`${report.title}\n${report.body}`.match(KEY) ?? [""])[0]!; }
@@ -108,9 +134,10 @@ const pageOf = (repository: string, text: IssueReportText): string => `https://g
  * end; a report too long for the page's address is cut, and says so. The chat window shows these (A97-01), the page gets these.
  */
 export function issueText(repository: string, report: IssueReportText, version: string): IssueReportText {
+    const footer = `\n\n---\nYaori ${version} (written by a Character of Yaori; the user read it before sending it)`;
+    if (report.replyTo) return { title: "", body: `${report.body}${footer}`, replyTo: report.replyTo }; // T53: copied onto the page, not sent in an address
     const key = issueKeyOf(report);
     const title = key && !report.title.includes(key) ? `${report.title} [yaori-error ${key}]` : report.title;
-    const footer = `\n\n---\nYaori ${version} (written by its Concierge or Butler; the user read it before sending it)`;
     if (pageOf(repository, { title, body: `${report.body}${footer}` }).length <= MAX_ISSUE_URL) return { title, body: `${report.body}${footer}` };
     let chars = Array.from(report.body);
     while (chars.length && pageOf(repository, { title, body: `${chars.join("")}${CUT_NOTE}${footer}` }).length > MAX_ISSUE_URL) chars = chars.slice(0, Math.floor(chars.length * 0.9));
@@ -139,7 +166,8 @@ function sameErrorIssue(item: unknown, key: string): boolean {
     const issue = item as { title?: unknown; html_url?: unknown } | null;
     return typeof issue?.title === "string" && issue.title.includes(key) && typeof issue.html_url === "string" && issue.html_url.startsWith(`https://github.com/`);
 }
-/** What [Open as a GitHub Issue] opens: the Issue of the same error already there, else the page of a new one. */
+/** What [Open as a GitHub Issue] opens: the Issue of the same error already there, else the page of a new one; T53: a comment's page. */
 export async function issueReportLink(repository: string, report: IssueReportText, version: string, fetchImpl?: SearchFetch): Promise<string> {
+    if (report.replyTo) return report.replyTo;
     return (await existingIssueUrl(repository, report, fetchImpl)) ?? newIssueUrl(repository, report, version);
 }

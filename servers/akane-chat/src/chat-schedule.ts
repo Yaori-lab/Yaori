@@ -124,8 +124,9 @@ function storedRecurringFields(e: Record<string, unknown>): EntryFields {
     return { kind: "recurring", ...common, recurrence, nextDate: e.nextDate, scheduledAt: new Date(at).toISOString(), ...(e.previousDate !== undefined ? { previousDate: e.previousDate } : {}) };
 }
 const ENTRY_FIELDS = ["op", "id", "date", "time", "timeZone", "summary", "kind", "recurrence"];
+/** T278: the operations of one change, applied together (all or none); as many as the calendar holds entries (a list of events the person gave is one change). */
 export function parseScheduleOperations(value: unknown): ScheduleOperation[] {
-    if (!Array.isArray(value) || value.length < 1 || value.length > 8) throw new ScheduleError("Use between one and eight schedule operations.");
+    if (!Array.isArray(value) || value.length < 1 || value.length > MAX_SCHEDULE_ENTRIES) throw new ScheduleError(`Use between one and ${MAX_SCHEDULE_ENTRIES} schedule operations.`);
     return value.map((raw) => {
         const v = object(raw);
         checkOperationTarget(v);

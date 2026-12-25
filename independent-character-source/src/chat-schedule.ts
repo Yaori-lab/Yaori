@@ -73,10 +73,12 @@ function recurringFields(value: Record<string, unknown>, date: string, time: str
     if (value.previousDate !== undefined && (typeof value.previousDate !== "string" || !isOccurrence(recurrence, date, value.previousDate) || value.previousDate >= value.nextDate)) throw new ScheduleError("Invalid schedule entry.", 503);
     return { kind: "recurring", date, time, timeZone: zone, scheduledAt: new Date(at).toISOString(), summary, recurrence, nextDate: value.nextDate, ...(value.previousDate !== undefined ? { previousDate: value.previousDate } : {}) };
 }
-/** v0.8.15.8: how many operations one request to a calendar kept by Akane Chat may carry (see SCHEDULE_REQUEST_RULE). */
-export const SCHEDULE_REQUEST_MAX_OPERATIONS = 1;
+/**
+ * T278: the operations of one change, applied together (all or none). As many as the calendar holds entries
+ * (MAX_SCHEDULE_ENTRIES): a list of events the person gave (written as a list or in a file they attached) is one change.
+ */
 export function parseScheduleOperations(value: unknown): ScheduleOperation[] {
-    if (!Array.isArray(value) || value.length < 1 || value.length > 8) throw new ScheduleError("Use between one and eight schedule operations.");
+    if (!Array.isArray(value) || value.length < 1 || value.length > MAX_SCHEDULE_ENTRIES) throw new ScheduleError(`Use between one and ${MAX_SCHEDULE_ENTRIES} schedule operations.`);
     return value.map((raw) => {
         const v = object(raw);
         checkOperationTarget(v);

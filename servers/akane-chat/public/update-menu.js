@@ -3,8 +3,61 @@
 // its window: the version here and the latest one, [Check again], [Update] (the Launcher's update: it downloads the latest
 // version, updates this folder and starts it again, on a screen of its own, to which this tab moves). T191: the mark also while
 // Yaori Lab's model catalog has an AI model this installation has not, and the window lists those with [Add] (model-catalog.ts).
+import { isThisPc } from "./app-window.js"; // T275
 import { modelChoiceColumns } from "./model-price.js"; // T191: an offered AI model's price, as the pull-downs show it
 const MARK_EVERY_MS = 10 * 60_000; // the mark follows the check of 5:00 while the page stays open
+/** T275: how often a phone or a tablet asks how the update on the PC goes. */
+export const BACK_EVERY_MS = 3000;
+/** T275: how long Yaori may not answer before the phone or the tablet says to look at the PC (an update takes a few minutes). */
+export const SILENT_AT_MOST_MS = 10 * 60_000;
+
+/**
+ * T275: the update's record as Akane Chat answers it (GET /api/admin/update/run): { run }; { error } when Akane Chat answers that it
+ * cannot read the record (R10: said, not taken for silence); null while Yaori does not answer.
+ */
+async function askUpdateRun(fetchFn) {
+    let response;
+    try { response = await fetchFn("/api/admin/update/run", { cache: "no-store" }); } catch { return null; }
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { run: body.run ?? null } : { error: body.error || `HTTP ${response.status}` };
+}
+/**
+ * T275: what an answer of the update's record means for the page that started the update: "reload", "failed" or "" (asked again).
+ * `seen`: the start of this page's update (the first record answered: it was written before the update was answered) and whether
+ * Yaori has stopped answering since.
+ */
+function updateAnswerMeans(run, seen) {
+    if (seen.stopped) return "reload"; // Yaori answers again: the new version (or the old one started again)
+    seen.begun ??= run.startedAt;
+    if (run.startedAt !== seen.begun) return ""; // another update's record
+    if (run.state === "failed") return "failed";
+    return run.state === "done" ? "reload" : ""; // done while it answers: its restart came between two questions
+}
+/**
+ * T275: the update's own screen is the Launcher's, on this PC only (127.0.0.1). A phone or a tablet on the LAN (and the app on its home
+ * screen, which has no Back) stays on this page and asks Akane Chat for the update's record (GET /api/admin/update/run) every few
+ * seconds: once Yaori has stopped answering and answers again, the page is loaded again; the update failed while Yaori still answers,
+ * `failed(logFile)`; the record not read (Akane Chat's error), `unreadable(message)`; Yaori not answering for SILENT_AT_MOST_MS, `silent()`
+ * (once; it goes on asking, and loads the page when Yaori is back).
+ */
+export async function followUpdateElsewhere({ failed, unreadable, silent, fetchFn = fetch, now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }), reload = () => window.location.reload() }) {
+    const seen = { begun: null, stopped: false };
+    let lastAnswer = now(), told = false;
+    for (;;) {
+        await wait(BACK_EVERY_MS);
+        const answer = await askUpdateRun(fetchFn);
+        if (answer === null) {
+            seen.stopped = true;
+            if (!told && now() - lastAnswer >= SILENT_AT_MOST_MS) { told = true; silent(); }
+            continue;
+        }
+        if (answer.error) { unreadable(answer.error); return; }
+        lastAnswer = now();
+        const means = answer.run ? updateAnswerMeans(answer.run, seen) : ""; // no record yet: asked again
+        if (means === "reload") { reload(); return; }
+        if (means === "failed") { failed(answer.run.logFile); return; }
+    }
+}
 
 /** T191: an offered AI model's line, in the AI model pull-downs' form (model-price.js modelChoiceColumns: the price now, a flat rate's monthly range, a contract), with its service after the name. */
 export function catalogModelText(model, t) {
@@ -68,6 +121,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     const $ = (selector) => document.querySelector(selector);
     const dialog = $("#update-dialog");
     let state = null;
+    let updatingOnPc = ""; // T275: started from a phone or a tablet: what the window says (the update on the PC), until the page is loaded again
     // T191: `done` shows a result (an AI model added), not an error
     const message = (text, done = false) => { $("#update-dialog-message").textContent = text || ""; $("#update-dialog-message").hidden = !text; $("#update-dialog-message").classList.toggle("error", !done); };
     let catalog = null; // T191: GET /api/admin/model-catalog
@@ -116,9 +170,9 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-badge").hidden = !state?.available && !catalog?.offered?.length && !catalog?.unhanded?.length;
         renderModels();
         renderNode();
-        $("#update-dialog-text").textContent = updateText(state, t);
+        $("#update-dialog-text").textContent = updatingOnPc || updateText(state, t);
         $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: new Date(state.checkedAt).toLocaleString(locale()) }) : "";
-        $("#update-run").disabled = !state?.available;
+        $("#update-run").disabled = Boolean(updatingOnPc) || !state?.available;
     }
     async function refresh() {
         try { state = await request("/api/admin/update"); } catch { /* the mark stays as it was */ }
@@ -139,7 +193,14 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-dialog-text").textContent = t("update.starting");
         try {
             const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeToo ? { node: true } : {}) }) });
-            window.location.assign(url);
+            if (isThisPc()) { window.location.assign(url); return; }
+            updatingOnPc = t("update.onThePc"); render(); // T275
+            const again = () => { $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); };
+            await followUpdateElsewhere({
+                failed: (logFile) => { updatingOnPc = ""; message(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
+                unreadable: (error) => { updatingOnPc = ""; message(error); again(); },
+                silent: () => { updatingOnPc = t("update.silentOnPc"); render(); },
+            });
         } catch (error) { message(error.message); $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); }
     }
     // v0.8.19.232: opening the window checks now (GitHub, else the Downloads folder), as [Check again] does: a ZIP downloaded since

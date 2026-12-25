@@ -131,6 +131,9 @@
     "run": "更新",
     "checking": "正在確認…",
     "starting": "正在開始更新…",
+    "onThePc": "正在電腦上更新。重新啟動後，此畫面會重新載入。",
+    "failedOnPc": "電腦上的更新失敗了。請查看電腦的畫面或記錄（{log}）。",
+    "silentOnPc": "Yaori 已超過 10 分鐘沒有回應。請查看電腦的畫面。按 [關閉] 可以關閉此視窗；Yaori 回應後，此畫面會重新載入。",
     "modelsTitle": "新的 AI 模型",
     "modelsNote": "Yaori Lab 目錄中有、這裡還沒有的 AI 模型。按下［新增］後，即可選為角色的 AI 模型。預設 AI 模型與備援模型不會改變。",
     "addModel": "新增",
@@ -581,11 +584,17 @@
     "none": "無"
   },
   "issueReport": {
-    "heading": "Yaori 錯誤報告（GitHub Issue）",
+    "heading": "發到 Yaori 的 GitHub（新 Issue）",
     "loading": "正在載入報告…",
     "note": "Yaori 的 GitHub 是公開的。個人資訊已移除，但請在開啟前閱讀內容。按下按鈕後，這個標題與內文會交給 GitHub，並開啟已填入它們的新 Issue 頁面（如果有錯誤的鍵，會先在 GitHub 上尋找同一錯誤的 Issue）。只有在你於 GitHub 上送出時，它們才會公開。",
     "open": "在 GitHub 上開啟 Issue",
-    "failed": "無法讀取報告：{error}"
+    "failed": "無法讀取報告：{error}",
+    "commentHeading": "發到 Yaori 的 GitHub（留言）",
+    "commentNote": "Yaori 的 GitHub 是公開的。個人資訊已經去除，但請先讀一遍內容。GitHub 無法開啟已填好留言的頁面：請複製內文，開啟頁面，貼到留言欄，用你自己的帳號送出。只有你送出時才會公開。",
+    "openComment": "在 GitHub 上開啟頁面",
+    "copy": "複製內文",
+    "copied": "已複製。",
+    "selected": "已選取內文，請用裝置的選單複製。"
   },
   "deliberation": {
     "title": "內心的交流",

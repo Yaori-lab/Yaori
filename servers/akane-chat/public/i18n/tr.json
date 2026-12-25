@@ -131,6 +131,9 @@
     "run": "Güncelle",
     "checking": "Denetleniyor…",
     "starting": "Güncelleme başlatılıyor…",
+    "onThePc": "PC'de güncelleniyor. Yeniden başladığında bu ekran yeniden yüklenecek.",
+    "failedOnPc": "PC’deki güncelleme başarısız oldu. PC’nin ekranına veya kayda ({log}) bakın.",
+    "silentOnPc": "Yaori 10 dakikadan uzun süredir yanıt vermiyor. PC’nin ekranına bakın. [Kapat] bu pencereyi kapatır; Yaori yanıt verdiğinde bu ekran yeniden yüklenir.",
     "modelsTitle": "Yeni yapay zekâ modelleri",
     "modelsNote": "Yaori Lab kataloğunda olup burada henüz bulunmayan yapay zekâ modelleri. [Ekle] ile bir karakterin yapay zekâ modeli olarak seçilebilir. Varsayılan yapay zekâ modeli ve yedek modeller değişmez.",
     "addModel": "Ekle",
@@ -582,11 +585,17 @@
     "none": "Yok"
   },
   "issueReport": {
-    "heading": "Yaori hata raporu (GitHub Issue)",
+    "heading": "Yaori'nin GitHub'ına gönderi (yeni Issue)",
     "loading": "Rapor yükleniyor…",
     "note": "Yaori'nin GitHub'ı herkese açıktır. Kişisel bilgiler çıkarıldı, ancak açmadan önce raporu okuyun. Düğme bu başlığı ve metni GitHub'a verir ve GitHub'ın yeni Issue sayfası bunlar yazılmış olarak açılır (hatanın anahtarı varsa Yaori önce GitHub'a aynı hatanın Issue'su olup olmadığını sorar). Bunlar yalnızca Issue'yu GitHub'da gönderdiğinizde herkese açık olur.",
     "open": "GitHub Issue olarak aç",
-    "failed": "Rapor okunamadı: {error}"
+    "failed": "Rapor okunamadı: {error}",
+    "commentHeading": "Yaori'nin GitHub'ına gönderi (yorum)",
+    "commentNote": "Yaori'nin GitHub'ı herkese açıktır. Kişisel şeyler çıkarıldı, ama önce yorumu okuyun. GitHub yorumu yazılı olarak bir sayfa açamaz: metni kopyalayın, sayfayı açın, yorum kutusuna yapıştırın ve orada kendi hesabınızla gönderin. Ancak siz gönderdiğinizde herkese açık olur.",
+    "openComment": "Sayfayı GitHub'da aç",
+    "copy": "Metni kopyala",
+    "copied": "Kopyalandı.",
+    "selected": "Metin seçildi: cihazınızın menüsüyle kopyalayın."
   },
   "deliberation": {
     "title": "İç konuşma",

@@ -23,6 +23,9 @@
     "notAnswering": "The chat does not answer yet. Wait a little and press [Open the chat], or start it with start-all in the folder you have been using.",
     "failed": "The update could not be done.",
     "log": "Log: {path}",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copySelected": "Selected: press Ctrl+C to copy.",
     "openChat": "Open the chat",
     "back": "Back",
     "errors": {

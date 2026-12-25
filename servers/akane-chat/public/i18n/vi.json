@@ -131,6 +131,9 @@
     "run": "Cập nhật",
     "checking": "Đang kiểm tra…",
     "starting": "Đang bắt đầu cập nhật…",
+    "onThePc": "Đang cập nhật trên PC. Khi khởi động lại xong, màn hình này sẽ tải lại.",
+    "failedOnPc": "Cập nhật trên PC đã thất bại. Hãy xem màn hình của PC hoặc nhật ký ({log}).",
+    "silentOnPc": "Yaori đã không phản hồi hơn 10 phút. Hãy xem màn hình của PC. [Đóng] đóng cửa sổ này; màn hình này sẽ tải lại khi Yaori phản hồi.",
     "modelsTitle": "Mô hình AI mới",
     "modelsNote": "Các mô hình AI có trong danh mục của Yaori Lab nhưng chưa có ở đây. Nhấn [Thêm] để có thể chọn làm mô hình AI của nhân vật. Mô hình AI mặc định và các mô hình dự phòng không thay đổi.",
     "addModel": "Thêm",
@@ -582,11 +585,17 @@
     "none": "Không có"
   },
   "issueReport": {
-    "heading": "Báo cáo lỗi của Yaori (GitHub Issue)",
+    "heading": "Bài đăng lên GitHub của Yaori (Issue mới)",
     "loading": "Đang tải báo cáo…",
     "note": "GitHub của Yaori là công khai. Thông tin cá nhân đã được loại bỏ, nhưng hãy đọc báo cáo trước khi mở. Nút này đưa tiêu đề và nội dung này cho GitHub, và trang Issue mới của GitHub sẽ mở với chúng đã được điền sẵn (nếu lỗi có khóa, Yaori trước tiên hỏi GitHub xem đã có Issue của cùng lỗi chưa). Chúng chỉ trở nên công khai khi bạn gửi Issue trên GitHub.",
     "open": "Mở dưới dạng GitHub Issue",
-    "failed": "Không thể đọc báo cáo: {error}"
+    "failed": "Không thể đọc báo cáo: {error}",
+    "commentHeading": "Bài đăng lên GitHub của Yaori (bình luận)",
+    "commentNote": "GitHub của Yaori là công khai. Những điều riêng tư đã được bỏ đi, nhưng hãy đọc bình luận trước. GitHub không thể mở một trang với bình luận đã điền sẵn: hãy sao chép nội dung, mở trang, dán vào ô bình luận và gửi từ tài khoản của chính bạn. Bình luận chỉ trở nên công khai khi bạn gửi.",
+    "openComment": "Mở trang trên GitHub",
+    "copy": "Sao chép nội dung",
+    "copied": "Đã sao chép.",
+    "selected": "Đã chọn nội dung: hãy sao chép bằng menu của thiết bị."
   },
   "deliberation": {
     "title": "Đối thoại nội tâm",

@@ -4,7 +4,7 @@ import type { ScheduleOutcome, SchedulePlan, ScheduleView } from "./chat-schedul
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
 import type { IndependentCharacterEventEnvelope } from "./independent-character-phase2.ts";
 import type { IndependentCharacterPhase3Outbox } from "./independent-character-phase3.ts";
-import { ChatScheduleStore, SCHEDULE_REQUEST_MAX_OPERATIONS, type ScheduleDocument, type ScheduleEntry } from "./chat-schedule.ts";
+import { ChatScheduleStore, type ScheduleDocument, type ScheduleEntry } from "./chat-schedule.ts";
 import { reminderForEntry, ScheduleReminderStore, type ReminderDocument, type ScheduleReminder } from "./schedule-reminders.ts";
 import { isValidTimeZone } from "./time-zone.ts";
 import { getUiTimeZone } from "./config.ts";
@@ -271,7 +271,6 @@ export class IndependentCharacterPhase6Controller {
     async requestScheduleChange(characterId: string, plan: SchedulePlan): Promise<ScheduleOutcome> {
         try {
             if (characterId !== this.characterId || !this.chatActive(plan.chatId)) throw new Error("Character no longer belongs to this canonical chat.");
-            if (plan.operations.length !== SCHEDULE_REQUEST_MAX_OPERATIONS) throw new Error("Canonical schedule requests support exactly one operation per request.");
             const current = await this.scheduleForChat(plan.chatId);
             if (!current) throw new Error("Canonical schedule is unavailable.");
             if (current.document.revision !== plan.expectedRevision) throw new ScheduleChangeNotSent("Canonical schedule revision changed before the request was sent.");
@@ -279,7 +278,7 @@ export class IndependentCharacterPhase6Controller {
                 const latest = await this.lastCanonicalMessageId(plan.chatId);
                 if (latest !== plan.sourceMessageId) throw new ScheduleChangeNotSent("Conversation changed; this proposed edit was not requested.");
             }
-            const published = await this.outbox.publishScheduleChangeRequest(plan.chatId, plan.expectedRevision, plan.operations[0] as unknown as Record<string, unknown>);
+            const published = await this.outbox.publishScheduleChangeRequest(plan.chatId, plan.expectedRevision, plan.operations as unknown as Array<Record<string, unknown>>);
             return { chatId: plan.chatId, ok: false, pending: true, requestEventId: published.eventId };
         } catch (error) {
             if (error instanceof ScheduleChangeNotSent) console.log(`[Schedule] ${characterId}: change not sent: ${error.message}`);

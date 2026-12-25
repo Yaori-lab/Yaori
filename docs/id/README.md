@@ -1,5 +1,7 @@
 # Yaori (nama sementara), AkaneChat (nama lama)
 
+🌐 [yaori.ai](https://yaori.ai/id/)
+
 [日本語](../ja/README.md) / [English](../en/README.md)
 
 Buat karakter yang ingatannya berlanjut dan tidak lupa, lalu berinteraksilah dengan mereka.
@@ -8,11 +10,7 @@ Setiap karakter berpikir dan bertindak sendiri.
 ## Yang dibutuhkan
 
 - Windows atau Linux
-- Ruang kosong di SSD:
-  - Yaori sendiri: sekitar 30 MB.
-  - Node.js tempat Yaori berjalan: jika PC ini tidak memilikinya (atau versinya lama), `start-all` menawarkan untuk mengunduhnya ke folder ini (`servers/local/node`) dan berjalan dengannya (menampilkan lisensi dan bertanya dulu): sekitar 120 MB di Windows, 240 MB di Linux (sekitar 160 MB / 300 MB selama diekstrak).
-  - Ruang untuk obrolan, ingatan, dan gambar, yang bertambah seiring pemakaian.
-  - LLM lokal atau model lokal lain: agar aman, sekitar tiga kali ukuran bobotnya (saat disiapkan, unduhan dan berkas yang dibuat darinya ada di disk bersamaan).
+- SSD: minimal 1 GB ruang kosong; saat memasang model AI lokal, ruang kosong tiga kali ukuran bobotnya
 - Kunci API, atau lingkungan LLM lokal (VRAM 10 GB atau lebih)
 
 ## Cara memulai

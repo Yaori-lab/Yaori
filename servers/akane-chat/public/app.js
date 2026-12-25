@@ -1,6 +1,7 @@
 import { renderMessageHtml } from "./message-format.js";
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
 import { isIssueReport, issueReportCard } from "./issue-report.js"; // 0.9.7 (T212)
+import { attachmentShown, messageFileLink } from "./message-file.js"; // T277
 import { installChatSchedule } from "./chat-schedule.js";
 import { installChatLorebook } from "./chat-lorebook.js"; // v0.8.19.238
 import { installScheduleReminders } from "./schedule-reminders.js";
@@ -19,7 +20,9 @@ import { installApiKeys, needsApiKeySetup } from "./api-keys.js";
 import { installServices } from "./services.js";
 import { installUpdateMenu } from "./update-menu.js"; // v0.8.19.225
 import { installLlmPane } from "./llm-pane.js";
+import { isAppWindow } from "./app-window.js"; // T275
 import { pngNotes, imageRequestOf } from "./png-notes.js"; // v0.8.19.8
+import { installImageDialog } from "./image-dialog.js"; // T276
 // v0.8.19.23 (the window goes): image-chat.js ([Talk with the image model]) is gone; an image partner is a chat.
 import { installCognitionHover } from "./cognition-hover.js";
 import { installSideChat, sendsOnEnter } from "./side-chat.js"; // v0.8.19.237
@@ -492,10 +495,12 @@ function appendMessageAttachments(bubble, message, user) {
     if (!message.attachments?.length) return;
     const attachments = document.createElement("div"); attachments.className = "message-attachments";
     for (const item of message.attachments) {
-        // v0.8.15.170: a PNG is shown as a picture (smaller; clicking opens it at full size); other kinds by name.
-        const served = /^[0-9a-f-]{36}$/u.test(item.id); // an attachment Akane Chat keeps (and serves by its ID)
-        if (/\.png$/iu.test(item.name) && served) attachments.append(messageImageFigure(item));
-        else if (!user && served && isIssueReport(item, info?.issueReportFile)) attachments.append(issueReportCard(t, { attachmentId: item.id })); // 0.9.7 (T212): a Character's
+        // v0.8.15.170: a PNG is shown as a picture (smaller; clicking opens it at full size); 0.9.7 (T212): a Character's report of
+        // Yaori's errors as its card; T277: another kind kept here by its name, which downloads it (message-file.js)
+        const shown = attachmentShown(item, { user, isReport: (ref) => isIssueReport(ref, info?.issueReportFile) });
+        if (shown === "picture") attachments.append(messageImageFigure(item));
+        else if (shown === "report") attachments.append(issueReportCard(t, { attachmentId: item.id }));
+        else if (shown === "file") attachments.append(messageFileLink(document, item));
         else { const tag = document.createElement("span"); tag.textContent = `📎 ${item.name}`; attachments.append(tag); }
     }
     bubble.append(attachments);
@@ -1308,8 +1313,10 @@ async function init() {
 }
 void init().catch((error) => { console.error(error); $("#split-status").textContent = String(error?.message || error); });
 
+/** T275: Settings opened in the app on an iPhone or iPad says so (?app=1): its [Start] of AI Model Activity shows it in the chat page. */
+const APP_QUERY = "&app=1";
 /**
- * v0.8.19.6: the simple Settings (Heaven's Door's /settings/) in this tab, while no API key and no local LLM is set; its
+ * v0.8.19.6: the simple Settings (Heaven's Door's /settings/) in this tab (T275: over the chat in the app on an iPhone or iPad), while no API key and no local LLM is set; its
  * [Chats] comes back here. When Heaven's Door does not start, the menu's first-run state (api-keys.js checkSetup).
  */
 let firstRunOpening = false;
@@ -1317,11 +1324,20 @@ async function openFirstRunSettings() {
     if (firstRunOpening) return;
     firstRunOpening = true;
     let failed = false;
+    // T275: the app on an iPhone or iPad cannot come back from another page (no Back of Safari): there Settings is drawn over the chat
+    const over = isAppWindow();
     try {
-        await services.open("heavensDoor", { name: "Heaven's Door", path: "settings/", query: "level=detailed&setup=1", quiet: true,
-            into: (url) => { window.location.replace(url); }, show: (text, error) => { if (error) failed = true; } });
+        await services.open("heavensDoor", { name: "Heaven's Door", path: "settings/", query: `level=detailed&setup=1${over ? `&overlay=1${APP_QUERY}` : ""}`, quiet: true,
+            into: over ? (url) => openScreenFrame(url, afterFirstRunScreen, { waiting: t("tools.waiting"), close: t("common.close") }) : (url) => { window.location.replace(url); },
+            show: (text, error) => { if (error) failed = true; } });
     } catch { failed = true; }
     if (failed) { firstRunOpening = false; await apiKeys.checkSetup(); }
+}
+/** T275: the first Settings drawn over the chat was closed: what it changed is read again, and it opens again while nothing is set (as the page coming back did). */
+function afterFirstRunScreen(answer) {
+    afterSettingsScreen(answer);
+    firstRunOpening = false;
+    void apiKeys.refresh().then((status) => (needsApiKeySetup(status) ? openFirstRunSettings() : undefined));
 }
 /** v0.8.19.6: Settings (API keys, AI models, UI language, the migration, recent errors) is Heaven's Door's page. */
 function openSettingsPage() {
@@ -1335,7 +1351,7 @@ function openSettingsPage() {
  */
 function openSettingsScreen(extra) {
     showPopupWaiting(t("tools.waiting"));
-    void services.open("heavensDoor", { name: t("manage.settingsPageTitle"), path: "settings/", query: `level=detailed&overlay=1${extra}`, show: popupStartMessage, quiet: true,
+    void services.open("heavensDoor", { name: t("manage.settingsPageTitle"), path: "settings/", query: `level=detailed&overlay=1${isAppWindow() ? APP_QUERY : ""}${extra}`, show: popupStartMessage, quiet: true,
         into: (url) => openScreenFrame(url, afterSettingsScreen, { waiting: t("tools.waiting"), close: t("common.close") }) });
 }
 /** v0.8.19.214: after the Settings page: what it changed is read again here (the UI language, API keys, Characters, groups, the screens' lamps). */
@@ -1419,7 +1435,7 @@ function openImage(src, name, bytes = null) {
         } catch { /* the picture is shown without it */ }
     })();
 }
-$("#image-dialog")?.addEventListener("click", (event) => { if (!event.target.closest?.("#image-dialog-prompt")) $("#image-dialog").close(); });
+installImageDialog($("#image-dialog"));
 $("#image-prompt-copy")?.addEventListener("click", async () => {
     const text = $("#image-prompt-text").value;
     try { await navigator.clipboard.writeText(text); }
