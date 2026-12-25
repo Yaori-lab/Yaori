@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { CHATS, reloadChats } from "./chats.ts";
 import { recordDeclaredProducer, registeredCharacterProducers } from "./producer-users.ts";
-import { answerInvitation, ChatCreateError, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
+import { answerInvitation, ChatCreateError, type GroupConfig, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
 import { chatTimeZone } from "./chat-time-zone.ts"; // v0.8.18.0: each chat's time zone
 import { chatSchedules } from "./chat-schedule-runtime.ts";
 import { chatLorebooks } from "./chat-lorebook-runtime.ts";
@@ -942,14 +942,18 @@ export class IndependentCharacterInterfaceManager {
             const chat = CHATS[group.id]; if (!chat) continue;
             for (const invitation of group.invitations) {
                 if (invitation.state !== "pending" || invitation.deliveredAt || !this.entries.some((item) => item.instanceId === invitation.inviteeId)) continue;
-                const inviterName = getUserProfile(invitation.inviterId)?.name ?? this.characterNameFor(invitation.inviterId) ?? invitation.inviterId;
-                const payload = { chatId: group.id, title: group.title, inviter: { id: invitation.inviterId, name: inviterName }, participants: await this.participantsOf(chat),
-                    invitedAt: invitation.invitedAt, ...(invitation.message ? { message: invitation.message } : {}) };
-                const result = await this.sendEventDetailed(invitation.inviteeId, "chat.invitation", payload, { chatId: group.id, eventId: invitationDeliveryEventId(invitation.inviteeId, group.id, invitation.invitedAt) });
-                if (result.ok) markInvitationDelivered(group.id, invitation.inviteeId, invitation.invitedAt);
-                else detailedDiagnostic("IndependentCharacterIF", `invitation delivery pending / character=${invitation.inviteeId} / chat=${group.id} / ${result.error ?? "unknown error"}`);
+                await this.deliverInvitation(group, chat, invitation);
             }
         }
+    }
+    /** One pending invitation sent to the invited Character's inbox; marked delivered once it is accepted (T54: out of deliverPendingInvitations). */
+    private async deliverInvitation(group: GroupConfig, chat: (typeof CHATS)[string], invitation: GroupConfig["invitations"][number]): Promise<void> {
+        const inviterName = getUserProfile(invitation.inviterId)?.name ?? this.characterNameFor(invitation.inviterId) ?? invitation.inviterId;
+        const payload = { chatId: group.id, title: group.title, inviter: { id: invitation.inviterId, name: inviterName }, participants: await this.participantsOf(chat),
+            invitedAt: invitation.invitedAt, ...(invitation.message ? { message: invitation.message } : {}) };
+        const result = await this.sendEventDetailed(invitation.inviteeId, "chat.invitation", payload, { chatId: group.id, eventId: invitationDeliveryEventId(invitation.inviteeId, group.id, invitation.invitedAt) });
+        if (result.ok) markInvitationDelivered(group.id, invitation.inviteeId, invitation.invitedAt);
+        else detailedDiagnostic("IndependentCharacterIF", `invitation delivery pending / character=${invitation.inviteeId} / chat=${group.id} / ${result.error ?? "unknown error"}`);
     }
     private async processScheduleChange(entry: IndependentCharacterFileEntry, envelope: IndependentCharacterEventEnvelope): Promise<void> {
         const chatId = envelope.chatId ?? "", p = object(envelope.payload, "schedule.change.request payload");

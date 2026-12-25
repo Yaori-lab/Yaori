@@ -274,8 +274,7 @@ export class SemanticKnowledgeWorkers implements AsyncSemanticRecall {
             const result = await (write ? this.writer : this.reader).request<SemanticHttpResponse>("http", request, signal, observation?.started);
             observation?.finishing();
             await this.applyInterestResults(request, result);
-            skippedResearch = request.url === "/api/semantic-knowledge/autonomous-research"
-                && (result.body as { status?: string } | null)?.status === "skipped";
+            skippedResearch = skippedRun(request, result);
             return result;
         } catch (error) {
             // v0.8.15.149 (E148-01): refused before anything was opened for writing: nothing to announce or re-embed.
@@ -283,14 +282,17 @@ export class SemanticKnowledgeWorkers implements AsyncSemanticRecall {
             throw error;
         } finally {
             observation?.close();
-            const body = request.body as { characterId?: unknown } | null;
             // A read-only R10 gate must not schedule a fresh cognition stimulus through invalidation.
-            if (write && !skippedResearch && !unchanged && typeof body?.characterId === "string") {
-                const characterId = body.characterId.trim();
-                this.changeListener?.(characterId);
-                this.queueEmbedding(characterId);
-            }
+            if (write && !skippedResearch && !unchanged) this.announceWrite(request);
         }
+    }
+    /** T54 (R24, from http): a write's Character told of the change and its Embeddings queued (a request naming no Character: none). */
+    private announceWrite(request: SemanticHttpRequest): void {
+        const body = request.body as { characterId?: unknown } | null;
+        if (typeof body?.characterId !== "string") return;
+        const characterId = body.characterId.trim();
+        this.changeListener?.(characterId);
+        this.queueEmbedding(characterId);
     }
     async scheduledResearch(request: SemanticHttpRequest, control: ScheduledResearchControl, signal?: AbortSignal): Promise<SemanticHttpResponse> {
         const observation = this.observeResearch(request, "scheduled", control);
@@ -318,4 +320,9 @@ export class SemanticKnowledgeWorkers implements AsyncSemanticRecall {
     }
     async waitForIdle(): Promise<void> { await Promise.all([this.reader.waitForIdle(), this.writer.waitForIdle()]); }
     async close(): Promise<void> { this.beginShutdown(); await Promise.all([this.reader.close(), this.writer.close()]); }
+}
+
+/** T54 (R24, from SemanticKnowledgeWorkers.http): an autonomous research request the worker skipped (nothing was written). */
+function skippedRun(request: SemanticHttpRequest, result: SemanticHttpResponse): boolean {
+    return request.url === "/api/semantic-knowledge/autonomous-research" && (result.body as { status?: string } | null)?.status === "skipped";
 }

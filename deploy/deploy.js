@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import {
   cpSync, existsSync, lstatSync, mkdirSync, readdirSync, openSync, closeSync,
   renameSync, rmSync, rmdirSync, statSync, writeFileSync,
@@ -26,7 +27,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.62';
+export const TOOL_VERSION = '0.9.63';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -557,19 +558,30 @@ function launcherArgs(root, action, from) {
  * The launcher stops and starts Yaori on Windows, Linux and macOS (T267). T196: `from` is the folder whose Launcher does it: the installation's
  * own (the start, and the stop before the migration), or the release's, which then works on the installation (--base).
  */
-function launcherCommand(root, action, from = root) {
+function launcherCommand(root, action, from = root, screens = []) {
   if (!['win32', 'linux', 'darwin'].includes(process.platform)) fail('Deploy runtime shutdown/start is supported on Windows, Linux and macOS; dry-run works on other OSes.');
   const args = launcherArgs(root, action, from);
   const opts = { cwd: path.dirname(args[0]), encoding: 'utf8', windowsHide: true,
     // The launcher waits up to 30 minutes for programs still thinking (a long model call) to stop.
-    timeout: 2_100_000, maxBuffer: 8 * 1024 * 1024 };
+    timeout: 2_100_000, maxBuffer: 8 * 1024 * 1024,
+    ...startAgainEnv(screens) };
   const result = spawnSync(process.execPath, args, opts);
   if (result.error || result.status !== 0) {
     const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.trim();
     fail(`Launcher ${action} failed: ${result.error?.message ?? `exit ${result.status}`}\n${output}`);
   }
-  return action === 'stop' ? { wasRunning: /TARGET\s+[^\r\n]*pid=(?!not-listening)\d+/u.test(result.stdout ?? '') } : undefined;
+  if (action !== 'stop') return undefined;
+  const found = releaseLauncher().stopFoundRunning(result.stdout ?? '');
+  return { wasRunning: found.running, screens: found.screens };
 }
+/** T287: a start here follows the update's stop: the screens that stop found running (AI Model Activity, Heaven's Door, D4C) start too (none: nothing is added). */
+function startAgainEnv(screens) { return screens.length ? { env: { ...process.env, YAORI_START_AGAIN: screens.join(',') } } : {}; }
+/**
+ * T287: the Launcher of this release, which reads a stop's output (stopFoundRunning: whether anything ran, and the screens among it). The stop before
+ * the migration is the installation's own (older) Launcher's; its TARGET lines are read the same, so the screens it found running
+ * start again after the update too.
+ */
+function releaseLauncher() { return createRequire(import.meta.url)(path.join(launcherDir(DEFAULT_RELEASE_ROOT), 'launcher.js')); }
 
 // Files Deploy writes into a Character's data/ (only a Concierge's or Butler's guide documents), while the system is
 // stopped, inside the journal: every file it replaces is moved into the deploy backup first, so a rollback puts it back.
@@ -862,6 +874,8 @@ function putMigrationBack(root, backup, e) {
 }
 /** Whether any of these stops found the installation running (it is started again at the end then). */
 const wasRunning = (...stops) => stops.some((stop) => Boolean(stop?.wasRunning));
+/** T287: the screens any of these stops found running (the start after the update starts them again). */
+const screensAgain = (...stops) => [...new Set(stops.filter((stop) => stop?.screens).flatMap((stop) => stop.screens))]; // a stop that did not run has none
 /**
  * v0.8.20.18 (R10): what the update will read of the Concierges (Akane Chat's records of them, their RAG indexes) is read at the
  * check too: a file that cannot be read stops the check, before anything is stopped. Nothing is kept of it here (the update
@@ -943,7 +957,7 @@ function updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fs
   swapPrograms(staged, journalFile, journal, fsOps);
   journal.state = 'applied';
   writeAtomicJson(journalFile, journal);
-  if (restart) lifecycle.start(root);
+  if (restart) lifecycle.start(root, screensAgain(stopResult, migrated.stop));
   journal.state = 'committed';
   writeAtomicJson(journalFile, journal);
   return { report, restart };
@@ -968,13 +982,15 @@ function undoFailedUpdate(e, root, current, run, fsOps, restartOld) {
 function restartAfterMigrationUndone(root, lifecycle, migrated) {
   return (e) => {
     if (!migrated.migration.steps.length || !wasRunning(migrated.stop)) return;
-    try { lifecycle.start(root); } catch (startError) {
+    // T287: not given the screens: the Launcher is the installation's own (older) one, which does not read YAORI_START_AGAIN and would
+    // hand it on to the programs it starts (Akane Chat gives it to the next update's start-all). The version before is back, as it ran.
+    try { lifecycle.start(root, []); } catch (startError) {
       fail(`${e.message} The migration was put back, but Yaori could not be started again: ${startError.message}`);
     }
   };
 }
 /** The update. `options.migration` (tests): `steps` in place of the release's migration steps (migration.js MIGRATION_STEPS). */
-export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: (root, from) => launcherCommand(root, 'stop', from), start: (root) => launcherCommand(root, 'start') }, { releaseRoot = DEFAULT_RELEASE_ROOT, migration: migrationOptions, fsOps = FS_OPS } = {}) {
+export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: (root, from) => launcherCommand(root, 'stop', from), start: (root, screens) => launcherCommand(root, 'start', root, screens) }, { releaseRoot = DEFAULT_RELEASE_ROOT, migration: migrationOptions, fsOps = FS_OPS } = {}) {
   const { root, dryRun } = parseArgs(argv);
   if (dryRun) return planDeployment(argv, { releaseRoot, migration: migrationOptions });
   // T196: past the migration the installation is in this release's form, which the release's Launcher reads (the installed one

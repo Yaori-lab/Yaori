@@ -155,14 +155,17 @@ export function parseDirectReply(text: string, characterId: string, chatId: stri
     const marked = markedReply(text.trim(), choices);
     if (marked) return marked;
     const kept: string[] = [], actions: DirectReplyActions = {}, problems: string[] = [], schedule: unknown[] = [];
+    let unreadable = 0;
     for (const line of text.split("\n")) {
         const at = line.indexOf(ACTION_MARKER);
         if (at < 0 || line.slice(0, at).trim()) { kept.push(line); continue; }
         const value = actionValue(line.slice(at + ACTION_MARKER.length));
-        if (!value) { problems.push("unreadable action line"); continue; }
+        if (!value) { problems.push("unreadable action line"); unreadable++; continue; }
         takeAction(value, { characterId, chatId, choices, actions, problems, schedule });
     }
-    if (schedule.length) scheduleAction(schedule, { characterId, chatId, choices, actions, problems, schedule });
+    const at = { characterId, chatId, choices, actions, problems, schedule };
+    if (unreadable && choices.schedule) refuseSchedule(at); // A60-07
+    else if (schedule.length) scheduleAction(schedule, at);
     const utterance = kept.join("\n").trim();
     // Saying nothing at all is not speaking: it is a silence without a stated reason (nothing is done either).
     if (!utterance) return { silent: { reason: null }, utterance: "", actions: {}, problems };
@@ -224,6 +227,16 @@ function scheduleAction(written: readonly unknown[], { chatId, choices, actions,
         const each = written.map((value) => { if (!Array.isArray(value) || !value.length) throw new Error("scheduleOperations must be a list of operations"); return value as unknown[]; });
         actions.schedulePlan = { chatId, expectedRevision: choices.schedule.document.revision, operations: parseScheduleOperations(each.flat()) };
     } catch (error) { problems.push(`calendar change not usable: ${error instanceof Error ? error.message : String(error)}`); }
+}
+
+/**
+ * The 0.9.60 audit's A60-07: an action line that cannot be read may have been a part of the calendar change, so with a shared calendar
+ * offered no part of the change is asked for (all or none, as scheduleAction; before, the readable lines were kept and the change was
+ * made in part without a word). The other actions of the readable lines (a new chat, the hospital, a persona to the front) are each
+ * whole in their own line and stay as written.
+ */
+function refuseSchedule({ problems }: ActionAt): void {
+    problems.push("calendar change not usable: an action line could not be read, so no part of the change is made");
 }
 
 /** A new chat asked in an action line. */

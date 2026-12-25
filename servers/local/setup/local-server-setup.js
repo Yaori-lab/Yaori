@@ -433,6 +433,7 @@ function launchTools(deps, { localDir, launchKey, logError, node }) {
         startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node }), { log: logError })),
         writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, launchKey, entry)),
         readLaunch: deps.readLaunchFile || (() => launch.readLaunchFile(localDir)),
+        removeLaunch: deps.removeLaunchEntry || (() => launch.removeLaunchEntry(localDir, launchKey)), // A60-04: a first setup that failed
     };
 }
 

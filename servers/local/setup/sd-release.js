@@ -45,12 +45,21 @@ function assetPattern(platform, arch, backend) {
 }
 
 /**
+ * Why no file is chosen. A61-03 (the audit of 0.9.61): on macOS it is Yaori's download that takes the Apple silicon (Metal) build
+ * only; whether the releases' macOS build also runs elsewhere (an Intel Mac, the CPU) is not known here, so that is not said.
+ */
+function noBuildText(platform, arch, backend) {
+    if (platform === 'darwin') return 'Yaori downloads stable-diffusion.cpp for a Mac with Apple silicon and the backend metal only (this Mac: ' + arch + ', backend ' + backend + '). Build or get the program yourself and give it with --sd (not tested by Yaori).';
+    return 'the releases of stable-diffusion.cpp have no ' + backend + ' build for ' + platform + ' ' + arch + ' (' + RELEASES_PAGE + '). Build it yourself or give the program with --sd.';
+}
+
+/**
  * The files to download for this PC and backend: the program's ZIP, and the CUDA runtime's beside it on Windows with CUDA.
  * An Error names the release and the backend when none fits (CUDA on Linux is not published as a ZIP, for example).
  */
 function chooseAssets(release, { platform, arch, backend }) {
     const pattern = assetPattern(platform, arch, backend);
-    if (!pattern) throw new Error('the releases of stable-diffusion.cpp have no ' + backend + ' build for ' + platform + ' ' + arch + ' (' + RELEASES_PAGE + '). Build it yourself or give the program with --sd.');
+    if (!pattern) throw new Error(noBuildText(platform, arch, backend));
     const main = release.assets.filter((a) => pattern.test(a.name));
     if (!main.length) throw new Error('release ' + release.tag + ' has no file for ' + backend + ' on ' + platform + ' ' + arch + ' (' + RELEASES_PAGE + '). Give the program with --sd.');
     if (main.length > 1) throw new Error('release ' + release.tag + ' has several files for ' + backend + ' on ' + platform + ': ' + main.map((a) => a.name).join(', ') + '. Download one yourself and give the program with --sd.');

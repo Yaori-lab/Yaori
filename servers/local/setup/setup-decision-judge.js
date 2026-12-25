@@ -9,9 +9,11 @@
 // servers/local/decision-judge/models, llama.cpp into servers/local/llama-cpp. The server is written into launch.json (start-all
 // starts it, stop-all stops it; nothing starts with the PC), started at DEFAULT_PORT, and POST /v1/systemone is asked one question.
 // A Character whose AI model is a local LLM asks it at the host of that model's URL and this port (the Character's tier-judge.ts).
-// With --lan it listens on every address. Its arguments (ui-backend.js): [--lan] --yes. Plain JavaScript, English console text only.
+// With --lan it listens on every address, the firewall opened to the LAN only and the server asked at the LAN address, as the speech
+// AI's (the 0.9.60 audit's A60-05: llama-server-setup.js openedToLan; before, only 127.0.0.1 was asked). It has no password: said before.
+// Its arguments (ui-backend.js): [--lan] --yes. Plain JavaScript, English console text only.
 const path = require('node:path');
-const { consoleLines, runQuiet } = require('./local-server-setup.js');
+const { consoleLines, lanTarget, runQuiet, runShown } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const launch = require('./local-launch.js');
@@ -23,6 +25,8 @@ const LOCAL_DIR = path.resolve(__dirname, '..');
 /** The server's folder under servers/local (its model, its log, its pids) and its key in launch.json. */
 const SERVER_FOLDER = 'decision-judge';
 const LAUNCH_KEY = 'decision-judge';
+/** Its rule of the Windows firewall with --lan (the LAN only, this port, llama-server). */
+const FIREWALL_RULE = 'YaoriDecisionJudge';
 /** Its port (the Character's tier-judge.ts LOCAL_JUDGE_PORT says the same; a test compares them). */
 const DEFAULT_PORT = 8097;
 /** The tokens of one question (-c, -b and -ub: a decision model reads its whole prompt in one batch): the conversation a Character sends (at most 4000) and its question. */
@@ -52,17 +56,17 @@ function parseArgs(argv) {
     return options;
 }
 
-/** llama-server's start: the model, every layer on the GPU, one question at a time, this PC only (or the LAN). */
-function serverArgs(file, port, lan) {
-    return ['-m', file, '--alias', MODEL.id, '--host', lan ? '0.0.0.0' : '127.0.0.1', '--port', String(port),
+/** llama-server's start: the model, every layer on the GPU, one question at a time, at `bind` (this PC only, or the LAN: lanTarget). */
+function serverArgs(file, port, bind) {
+    return ['-m', file, '--alias', MODEL.id, '--host', bind, '--port', String(port),
         '-ngl', '999', '-c', String(CONTEXT_TOKENS), '-b', String(CONTEXT_TOKENS), '-ub', String(CONTEXT_TOKENS), '-np', '1'];
 }
 /** The launch.json entry: start-all starts llama-server with the model, asks /health (it answers once the model is loaded), stop-all ends it. */
-function launchEntry(program, file, port, lan, localDir = LOCAL_DIR) {
+function launchEntry(program, file, port, bind, localDir = LOCAL_DIR) {
     const at = (name) => underLocal(name, localDir);
     return {
         label: 'Decision model server (' + MODEL.label + ', llama-server)', dir: SERVER_FOLDER,
-        start: [{ command: at(program), args: serverArgs(at(file), port, lan), env: {} }],
+        start: [{ command: at(program), args: serverArgs(at(file), port, bind), env: {} }],
         health: 'http://127.0.0.1:' + port + '/health',
         stop: { kind: 'process' },
     };
@@ -80,8 +84,12 @@ async function checkServer(base, fetchImpl = fetch) {
     if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + text.slice(0, 300));
     let answer;
     try { answer = JSON.parse(text); } catch { throw new Error('the answer is not JSON: ' + text.slice(0, 200)); }
-    const choice = answer && answer.answers && answer.answers.check && answer.answers.check.choice;
+    const check = answer && answer.answers && answer.answers.check;
+    const choice = check && check.choice;
     if (choice !== 'chat' && choice !== 'serious') throw new Error('the answer has no choice of the question: ' + text.slice(0, 200));
+    // A60-04: works only as the Character reads it (tier-judge.ts judgedAnswer: the chosen one's probability, a number from 0 to 1)
+    const share = check.probabilities && check.probabilities[choice];
+    if (typeof share !== 'number' || !(share >= 0 && share <= 1)) throw new Error('the answer has no probability of its choice: ' + text.slice(0, 200));
     return { choice, ms: Date.now() - started };
 }
 
@@ -92,7 +100,7 @@ function ioOf(deps) {
     const platform = deps.platform || process.platform;
     return {
         localDir, log, logError, platform, arch: deps.arch || process.arch,
-        port: deps.port || DEFAULT_PORT,
+        port: deps.port || DEFAULT_PORT, shown: deps.runShown || runShown, capture: deps.capture, interfaces: deps.interfaces,
         gpus: deps.gpus || (() => gpuDetect.systemGpus()),
         ...llamaServer.serverTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, quiet: deps.quiet || runQuiet, platform }),
     };
@@ -122,12 +130,15 @@ async function main(argv, deps = {}) {
         io.logError('ERROR: No GPU was found on this PC. ' + MODEL.label + ' on the CPU alone takes seconds for each answer, too long before a reply; the Characters\' Aux models choose how they answer instead.');
         return 1;
     }
+    const target = lanTarget(options.lan, io.interfaces, 'the decision model server', io.logError); // --lan (R13: local-server-setup.js)
+    if (!target) return 1;
     io.log('Setting up ' + MODEL.label + ' (the judge of how a Character answers; a download of ' + MODEL.download + ', ' + MODEL.memory + ') on llama.cpp\'s llama-server.');
+    if (target.lan.length) io.log('  - for the LAN: the firewall opened to the LAN only (' + target.networks.join(', ') + '). It has no password: every PC of the LAN can use it.');
     for (const license of licensesOf()) io.log('  - ' + license.name + ': ' + license.terms + '  ' + license.url);
     const rest = '; nothing else was changed';
-    const started = await llamaServer.launchedServer(async (program) => ({ entry: launchEntry(program, await placedFile(io), io.port, options.lan, io.localDir), files: [] }), rest, io);
+    const started = await llamaServer.launchedServer(async (program) => ({ entry: launchEntry(program, await placedFile(io), io.port, target.bind, io.localDir), files: [] }), rest, io);
     if (!started) return 1;
-    const code = await checkStarted('http://127.0.0.1:' + io.port, io);
+    const code = (await checkStarted('http://127.0.0.1:' + io.port, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
     await llamaServer.settled(started, code === 0, rest, io);
     if (code === 0) io.log('start-all starts it from now on, stop-all stops it (' + launch.LAUNCH_FILE + ' "' + LAUNCH_KEY + '").');
     return code;
@@ -136,7 +147,7 @@ async function main(argv, deps = {}) {
 /** Where its model file is once set up (the window's check of the disk counts nothing for one already here). */
 function modelPath(localDir = LOCAL_DIR) { return path.join(localDir, SERVER_FOLDER, 'models', MODEL.file.saveAs); }
 
-module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, DEFAULT_PORT, CONTEXT_TOKENS, MODEL, licensesOf, parseArgs, serverArgs, launchEntry, checkServer, modelPath, main };
+module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, FIREWALL_RULE, DEFAULT_PORT, CONTEXT_TOKENS, MODEL, licensesOf, parseArgs, serverArgs, launchEntry, checkServer, modelPath, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

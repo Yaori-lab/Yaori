@@ -310,10 +310,14 @@ export class Speech {
     private async decideAndAct(stimulus: SpeechStimulus, state: SpeechTraffic, given: Omit<SpeechIntentGiven, "knownPeople">,
         revisions: Map<string, string | undefined>): Promise<void> {
         const knownPeople = this.hooks.createChat && this.hooks.knownPeople ? this.hooks.knownPeople(stimulus.characterId) : null;
-        const scheduleFiles = await this.scheduleFilesOf(stimulus, given.externalSchedule);
-        // T278 (R02): the files fetched for this decision are kept only until it has acted (its reply takes them: R16)
-        try { await this.decideWithFiles(stimulus, state, { ...given, knownPeople, scheduleFiles }, revisions); }
-        finally { if (scheduleFiles) this.hooks.newestFilesDone?.(stimulus.characterId, stimulus.chatId); }
+        // T278 (R02): the files fetched for this decision are kept only until it has acted (its reply takes them: R16). The 0.9.60
+        // audit's A60-06: let go whenever they were asked for, also when none could be read (before, a fetch that failed once was kept,
+        // and the next decision was given nothing again without asking Akane Chat)
+        const asked = Boolean(given.externalSchedule && this.hooks.newestFiles);
+        try {
+            const scheduleFiles = await this.scheduleFilesOf(stimulus, given.externalSchedule);
+            await this.decideWithFiles(stimulus, state, { ...given, knownPeople, scheduleFiles }, revisions);
+        } finally { if (asked) this.hooks.newestFilesDone?.(stimulus.characterId, stimulus.chatId); }
     }
     /** T278 (from decideAndAct): the decision, given the files when there are some, and what it does */
     private async decideWithFiles(stimulus: SpeechStimulus, state: SpeechTraffic, given: SpeechIntentGiven, revisions: Map<string, string | undefined>): Promise<void> {

@@ -559,6 +559,19 @@ function sameLocalUtterance(existing: StoredMessage, incoming: StoredMessage, lo
  * is linked to the already stored local utterance by generation/trace identity rather
  * than appended as a second "I said this" record.
  */
+/**
+ * T132: what it read is recorded with the persona in front then (its memory: persona.ts memoryOf). The 0.9.60 audit's A60-03: the
+ * personaId a message of another speaker carries on the board is that speaker's own persona, an ID only unique in that speaker's
+ * card, so it is not kept as this Character's (it read another Character's "alt" as its own "alt" before). Its own message keeps the
+ * persona that wrote it when the message names it (Akane Chat's copy names none: then the persona in front, as before). Lines
+ * remembered before stay as they are (R11, R27).
+ */
+function heardRecord(message: StoredMessage, localCharacterId: CharacterId): StoredMessage {
+    if (message.speakerId === localCharacterId) return message.personaId ? message : { ...message, ...recordedPersonaOf(localCharacterId) };
+    const { personaId: _speakers, ...heard } = message;
+    return { ...heard, ...recordedPersonaOf(localCharacterId) };
+}
+
 export async function rememberCanonicalMessage(
     message: StoredMessage,
     localCharacterId: CharacterId,
@@ -566,8 +579,7 @@ export async function rememberCanonicalMessage(
     await ensureDataDir();
     let existing: StoredMessage | undefined;
     let matchedLocalUtterance = false;
-    // T132: what it read is recorded with the persona in front then (its memory: persona.ts memoryOf)
-    const record: StoredMessage = { ...message, ...recordedPersonaOf(localCharacterId) };
+    const record = heardRecord(message, localCharacterId);
     const appended = await appendJsonlRecord(message.chatId, JSON.stringify(record), async () => {
         if (!existsSync(chatFile(message.chatId))) return false; // the first line of a new chat
         // v0.8.13.7: a message the USER edited or deleted in the Character's memory (Heaven's Door) stays as remembered;

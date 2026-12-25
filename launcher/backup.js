@@ -72,10 +72,7 @@ class BackupFailure extends Error {
 
 function statusPath(baseDir) { return path.join(baseDir, 'data', 'backup-latest.json'); }
 function writeStatus(baseDir, status) {
-    const file = statusPath(baseDir);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(status, null, 2)}\n`, 'utf8');
-    fs.renameSync(`${file}.tmp`, file);
+    launcher.writeJsonWhole(statusPath(baseDir), status); // T287 (R13): the Launcher's one way of writing a JSON file whole
 }
 function writeLog(baseDir, lines) {
     const dir = path.join(baseDir, 'data', 'log');

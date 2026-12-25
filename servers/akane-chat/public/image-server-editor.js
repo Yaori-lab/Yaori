@@ -247,13 +247,15 @@ const localEntryOf = (item) => ({ ...(item.id ? { id: item.id } : {}), label: it
  * v0.8.17.6 (when an image model is installed, the models offered are narrowed by the GPU chosen): the catalogue's
  * models that fit the chosen GPU's memory (minVramMiB, the files and drawing together). The CPU, or a GPU this PC's detection
  * does not list (its memory unknown), offers them all. The same rule as servers/local's setup (ui-backend.js imageCatalogFor).
+ * A61-02: the GPU's budgetMiB (the setup's gpusForWindow: a Mac's share of its unified memory) when it is known, else its own memory.
  */
 export function imageCatalogFor(catalog, gpus, backend, device) {
     const list = Array.isArray(catalog) ? catalog : [];
     if (backend === "cpu") return list;
     const gpu = (Array.isArray(gpus) ? gpus : []).find((item) => item && item.index === device);
-    if (!gpu || !Number.isFinite(gpu.memoryMiB)) return list;
-    return list.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= gpu.memoryMiB);
+    const memory = gpu && (Number.isFinite(gpu.budgetMiB) ? gpu.budgetMiB : gpu.memoryMiB);
+    if (!Number.isFinite(memory)) return list;
+    return list.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= memory);
 }
 /** v0.8.19.207 (some of the GPUs only, typed as the command's --device vulkan:0,2 took them): the GPU numbers typed ("0", or several: "0,2"); [] when what is typed is not that. */
 export function gpuNumbersOf(text) {

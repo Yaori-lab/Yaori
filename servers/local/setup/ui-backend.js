@@ -99,6 +99,18 @@ function gpuMemoryFor(gpus, memory) {
 }
 
 /**
+ * A61-02 (the audit of 0.9.61: an 8 GB Mac was offered every image model, a 12 GB one first): the memory a model may take on one
+ * GPU (MiB), or null when it is not known: its own memory, else on a Mac (Apple silicon) the GPU's share of the unified memory
+ * (memoryOf's "unified"), the same budget the speech models are offered by (gpuMemoryFor).
+ */
+function gpuBudgetMiB(gpu, memory) {
+    if (Number.isFinite(gpu.memoryMiB)) return gpu.memoryMiB;
+    return memory && memory.kind === 'unified' && gpu.vendor === 'apple' ? memory.budgetMiB : null;
+}
+/** A61-02: the GPUs as the window and Yaori's screens get them: each with budgetMiB (gpuBudgetMiB), which narrows the image models. */
+function gpusForWindow(gpus, memory) { return gpus.map((gpu) => ({ ...gpu, budgetMiB: gpuBudgetMiB(gpu, memory) })); }
+
+/**
  * What to offer first, from the GPUs (memory in MiB): the speech model that fits one GPU, every GPU of 10 GB or more sharing
  * one model (v0.8.15.160, --multi-gpu; until 159 two GPUs for speech and Aux), and the Qwen3-Embedding size. Only a
  * starting point: every choice can be changed in the window.
@@ -156,14 +168,16 @@ function catalogFileArgs(modelSource, model) {
 /**
  * v0.8.17.6 (the image models offered are narrowed by the GPU chosen): the catalogue's models that fit the chosen
  * GPU's memory (minVramMiB). The CPU, or a GPU the detection does not list (its memory unknown), offers them all. The window
- * and Yaori's screens (image-server-editor.js) apply the same rule.
+ * and Yaori's screens (image-server-editor.js) apply the same rule. A61-02: the GPU's budgetMiB (gpusForWindow: a Mac's share of
+ * its unified memory) when it is known, else its own memory.
  */
 function imageCatalogFor(list, gpus, backendName, device) {
     const entries = Array.isArray(list) ? list : [];
     if (backendName === 'cpu') return entries;
     const gpu = (Array.isArray(gpus) ? gpus : []).find((item) => item && item.index === device);
-    if (!gpu || !Number.isFinite(gpu.memoryMiB)) return entries;
-    return entries.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= gpu.memoryMiB);
+    const memory = gpu && (Number.isFinite(gpu.budgetMiB) ? gpu.budgetMiB : gpu.memoryMiB);
+    if (!Number.isFinite(memory)) return entries;
+    return entries.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= memory);
 }
 
 /**
@@ -308,6 +322,7 @@ function pcFacts(deps = {}) {
  */
 function withProduct(facts, deps = {}) {
     return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: imageBackendsOn(facts.platform), imageCatalog: imageCatalog(), recommended: recommend(facts.gpus, facts.memory),
+        gpus: gpusForWindow(facts.gpus, facts.memory), // A61-02: each GPU with the memory a model may take on it (budgetMiB)
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
@@ -989,7 +1004,7 @@ function termsAnswer(choices, strings) {
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);

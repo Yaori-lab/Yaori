@@ -15,7 +15,7 @@
 // Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { OLLAMA_PORT, consoleLines, lanTarget, firewallPlan, firewallOpened, answersHealth, runQuiet, runShown, runCapture, checkFromAkaneChat } = require('./local-server-setup.js');
+const { OLLAMA_PORT, consoleLines, lanTarget, runQuiet, runShown, runCapture } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const llamaServer = require('./llama-server-setup.js'); // T73 (R13): what the llama-server setups do alike
@@ -140,11 +140,6 @@ async function placedServer(program, size, kit, target, io) {
         files: [[path.join(io.localDir, SERVER_FOLDER, PRESET_FILE), presetText(kit.sizes, kit.models, { localDir: io.localDir, exists: io.exists })]],
     };
 }
-/** The firewall opened to the LAN only, for llama-server (null when it went through, else 1, said: firewallOpened). */
-function openFirewall(target, program, io) {
-    const firewall = firewallPlan({ platform: io.platform, port: io.port, networks: target.networks, ruleName: FIREWALL_RULE, run: io.quiet, programs: [program], capture: io.capture });
-    return firewallOpened(firewall, io.port, io) ? null : 1;
-}
 /** The server answering, and a chat answer from the model (its first answer loads it); 0, or 1 with why. */
 async function checkStarted(model, base, kit, io) {
     if (!(await llamaServer.serverAnswers(base, 'answer', io))) return 1;
@@ -157,16 +152,6 @@ async function checkStarted(model, base, kit, io) {
         io.logError('ERROR: The check of ' + base + '/v1/chat/completions failed: ' + error.message);
         return 1;
     }
-}
-/** The server's answer from the LAN address too (with --lan); 0, or 1 with why. */
-async function checkOnLan(target, io) {
-    if (!target.lan.length) return 0;
-    const lanBase = 'http://' + target.lan[0].address + ':' + io.port;
-    if (!(await answersHealth(lanBase, io.fetchImpl))) { io.logError('ERROR: llama-server does not answer on ' + lanBase + '.'); return 1; }
-    io.log('Works on the LAN: ' + lanBase);
-    io.log('On the PC that runs Yaori:');
-    io.log(checkFromAkaneChat(target.lan[0].address));
-    return 0;
 }
 /** What the setup will do, told before anything is changed. */
 function tellPlan(model, options, target, licenses, io) {
@@ -196,7 +181,7 @@ async function main(options, deps, kit) {
     if (!options.yes) { io.logError('Nothing was changed: run it again with --yes to go on.'); return 1; }
     const started = await llamaServer.launchedServer((program) => placedServer(program, options.size, kit, target, io), '', io);
     if (!started) return 1;
-    const code = (await checkStarted(model, 'http://127.0.0.1:' + io.port, kit, io)) || (target.lan.length ? (openFirewall(target, started.program, io) ?? (await checkOnLan(target, io))) : 0);
+    const code = (await checkStarted(model, 'http://127.0.0.1:' + io.port, kit, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
     await llamaServer.settled(started, code === 0, '', io);
     if (code !== 0) return code;
     for (const line of doneLines(model, 'http://' + (target.lan.length ? target.lan[0].address : '127.0.0.1') + ':' + io.port)) io.log(line);

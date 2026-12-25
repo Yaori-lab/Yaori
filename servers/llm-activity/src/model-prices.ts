@@ -7,7 +7,7 @@
  * - the price of the period the call finished in, so a promotion counts as it was;
  * - a model of a flat rate (subscriptionUsdPerMonth, Sakana's) is priced as its pay-as-you-go twin (the same maker and name),
  *   since the column assumes pay-as-you-go;
- * - tokens unknown, a model or a price unknown (a local model, an image model priced per picture): empty.
+ * - tokens unknown (of a side priced above 0: A60-08), a model or a price unknown (a local model, an image model priced per picture): empty.
  * The file is read when a CSV is asked for (a price changed by an update counts at once); no file gives no prices, and a file
  * that cannot be read is that request's error (v0.8.20.17, R10; it gave no prices). IC-Source is where the layout has it (install-layout: a server's folder is servers/<name>, two levels below the
  * root; IC-Source is <root>/independent-character-source). Only read; nothing here is billed.
@@ -59,10 +59,19 @@ export function priceBookOf(file: PricedModels): PriceBook {
     return (modelId, completedAt, inputTokens, outputTokens) => {
         if (inputTokens === null && outputTokens === null) return null;
         const price = priceAt(byId.get(modelId) ?? [], completedAt);
-        if (!price) return null;
+        if (!price || unknownPaid(inputTokens, price.input) || unknownPaid(outputTokens, price.output)) return null;
         const cost = ((inputTokens ?? 0) * price.input + (outputTokens ?? 0) * price.output) / 1_000_000;
         return Math.round(cost * 1e8) / 1e8;
     };
+}
+
+/**
+ * The 0.9.60 audit's A60-08: tokens not known of a side that is paid for (its price above 0): the cost is not known (empty), not that
+ * side counted as 0 (a decision model that gave no usage was shown as costing nothing). A side not known that costs nothing (a
+ * decision call's output, priced or not) leaves the cost of the other.
+ */
+function unknownPaid(tokens: number | null, price: number): boolean {
+    return tokens === null && price > 0;
 }
 
 /** The price book of IC-Source's models.json now (none when there is no such file). */

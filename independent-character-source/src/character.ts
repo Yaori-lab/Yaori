@@ -972,8 +972,11 @@ function frontBack(cause: FrontCause): string {
 /** 0.9.42.1.2 (T132): a change of the unit in front, or of how it came and when it goes back (A4212-01), makes the Character's definition again from it (its next utterance on). */
 function remadeIfChanged(characterId: CharacterId, changes: (config: CharacterConfig) => boolean): void {
     const config = getCharacterConfigs().find((item) => item.id === characterId);
-    if (!config || !CHARACTERS[characterId] || !changes(config)) return;
+    if (!config || !CHARACTERS[characterId]) return;
+    const memory = frontMemoryOf(characterId);
+    if (!changes(config)) return;
     CHARACTERS[characterId] = characterInFront(config);
+    if (frontMemoryOf(characterId) !== memory) frontTurns.set(characterId, frontTurnOf(characterId) + 1);
     console.log(`[Persona] ${config.name}: ${personaInFront(config).name} is in front of its mind now`);
 }
 /** 0.9.42.1.2 (T132): it named the topic in front of it in a chat (T47): a persona whose card's condition names it comes to the front. */
@@ -1040,6 +1043,15 @@ export function frontReadsOf(characterId: CharacterId): Array<string | undefined
 export function frontMemoryOf(characterId: CharacterId): string | undefined {
     return CHARACTERS[characterId] ? recordMemories(characterId).front : undefined;
 }
+/**
+ * T132 (the 0.9.60.2 audit's A60-01-R): how many times the memory in front of a Character changed in this process (only goes up). A
+ * reading begun at one count and completed at another is of what is no longer in front, even when the memory in front is the same one
+ * again (A, then B, then A while one reading ran: what it read partly came from B's memory). The cognition lanes read it again then.
+ */
+export function frontTurnOf(characterId: CharacterId): number {
+    return frontTurns.get(characterId) ?? 0;
+}
+const frontTurns = new Map<CharacterId, number>();
 /** T132 (R27): the memories of their own a loaded Character's card lists now (persona.ts liveMemories; not loaded here: null, not known). */
 export function liveMemoriesOf(characterId: CharacterId): string[] | null {
     return CHARACTERS[characterId] ? liveMemories(loadedCharacterConfig(characterId)) : null;

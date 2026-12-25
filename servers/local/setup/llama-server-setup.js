@@ -6,7 +6,7 @@
 // writes for it (kept aside while the new ones are tried); the server's /health is waited for. Each setup gives its own files, its launch.json entry and its check. Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { answersHealth, launchTools, programTools, waitUntil, writeWithFolder } = require('./local-server-setup.js');
+const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, waitUntil, writeWithFolder } = require('./local-server-setup.js');
 const launch = require('./local-launch.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
@@ -64,6 +64,7 @@ const ASIDE = '.earlier';
  * into launch.json and started.
  */
 async function startServer(entry, earlier, files, io, kept = []) {
+    kept.written = true; // the 0.9.60 audit's A60-04: from here a first setup that fails has something to take back (withdrawFirst)
     if (earlier) {
         await io.stopEntry(earlier);
         for (const [file] of files) {
@@ -71,6 +72,8 @@ async function startServer(entry, earlier, files, io, kept = []) {
             if (aside) io.moveFile(file, aside);
             kept.push([file, aside]);
         }
+    } else {
+        for (const [file] of files) if (!io.exists(file)) kept.push([file, null]); // a first setup's new files (withdrawFirst)
     }
     for (const [file, content] of files) io.writeFile(file, content);
     io.writeLaunch(entry);
@@ -111,13 +114,30 @@ async function launchedServer(prepare, rest, io) {
     } catch (error) {
         io.logError('ERROR: ' + error.message);
         if (entry && earlier) await restoreEarlier(entry, earlier, rest, io, kept);
+        else if (entry && kept.written) await withdrawFirst(entry, io, kept);
         return null;
+    }
+}
+/**
+ * The 0.9.60 audit's A60-04: a first setup (no earlier entry) whose server did not work: the server it started stopped, the files it
+ * wrote removed and its entry taken out of launch.json, so start-all does not start a server that did not work (before, they were left,
+ * and the next start-all started it again). The model it downloaded stays (a next setup does not download it again).
+ */
+async function withdrawFirst(entry, io, kept = []) {
+    try {
+        await io.stopEntry(entry);
+        for (const [file, aside] of kept) if (!aside) io.removeFile(file);
+        io.removeLaunch();
+        io.logError('The server that did not work (' + entry.label + ') is stopped and taken out of ' + launch.LAUNCH_FILE + ' (start-all does not start it); its downloaded model stays.');
+    } catch (error) {
+        io.logError('ERROR: the server that did not work could not be taken back: ' + error.message);
     }
 }
 /** A started server checked (`works`): the earlier server's files kept aside removed, or, when it does not work, the earlier server and its files put back (restoreEarlier). */
 async function settled(started, works, rest, io) {
     if (works) { for (const [, aside] of started.kept) if (aside) io.removeFile(aside); return; }
     if (started.earlier) await restoreEarlier(started.entry, started.earlier, rest, io, started.kept);
+    else await withdrawFirst(started.entry, io, started.kept);
 }
 /** The server at `base` answering /health within the setup's wait (`waiting`: what it waits for, said); false when it does not (said). */
 async function serverAnswers(base, waiting, io) {
@@ -127,4 +147,21 @@ async function serverAnswers(base, waiting, io) {
     return false;
 }
 
-module.exports = { ASIDE, underLocal, serverTools, serverProgram, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, settled, serverAnswers };
+/**
+ * A server set up with --lan (`target`: local-server-setup.js lanTarget) opened to the LAN and reached there: the firewall opened to
+ * the LAN only for llama-server (`ruleName`), then its /health asked at the LAN address. 0, or 1 with why. Without --lan, 0.
+ * The 0.9.60 audit's A60-05: the speech AI's steps (speech-llm-server.js), now every llama-server setup's (the decision model's too).
+ */
+async function openedToLan(target, program, ruleName, io) {
+    if (!target.lan.length) return 0;
+    const firewall = firewallPlan({ platform: io.platform, port: io.port, networks: target.networks, ruleName, run: io.quiet, programs: [program], capture: io.capture });
+    if (!firewallOpened(firewall, io.port, io)) return 1;
+    const lanBase = 'http://' + target.lan[0].address + ':' + io.port;
+    if (!(await answersHealth(lanBase, io.fetchImpl))) { io.logError('ERROR: llama-server does not answer on ' + lanBase + '.'); return 1; }
+    io.log('Works on the LAN: ' + lanBase);
+    io.log('On the PC that runs Yaori:');
+    io.log(checkFromAkaneChat(target.lan[0].address));
+    return 0;
+}
+
+module.exports = { ASIDE, underLocal, serverTools, serverProgram, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, settled, serverAnswers, openedToLan };

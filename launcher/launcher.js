@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.62';
+const VERSION = '0.9.63';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -79,12 +79,12 @@ const SETTINGS_FIELDS = ['schemaVersion', 'paths', 'entrypoint', 'autoStart', 'c
 const CONSOLE_WINDOW_FIELDS = ['characters', 'screens'];
 const CONSOLE_WINDOW_VALUES = ['hidden', 'visible'];
 // v0.8.10.3: Akane Chat and the Characters always start; the other screens start only when wanted
-// (from Akane Chat's menu), unless autoStart turns them on here.
+// (from Akane Chat's menu), unless autoStart turns them on here; T287: and after an update when they ran before it.
 // v0.8.18.0: Crazy Diamond is gone (taken into Akane Chat): no autoStart and no path of it (the update's merge drops them).
 const AUTO_START_FIELDS = ['llmActivity', 'heavensDoor'];
 // v0.8.19.1: Gold Experience (v0.8.10.17 to v0.8.19.0; it created the Characters) is a part of Heaven's Door: no path of it (the
 // update's merge drops it). A creation in progress finishes or rolls back when Heaven's Door stops.
-// D4C (the SillyTavern migration) likewise is only started from Akane Chat's menu; its path is needed to stop it.
+// D4C (the copy from SillyTavern) is started from Akane Chat's menu, and by the Launcher only after an update when it ran before it (T287); its path is needed to stop it.
 const PATH_FIELDS = ['llmActivity', 'akaneChat', 'independentCharacters', 'heavensDoor', 'd4c'];
 const SHUTDOWN_FIELDS = ['timeoutMs', 'pollIntervalMs', 'requestTimeoutMs'];
 
@@ -304,6 +304,7 @@ function buildLaunchPlan(config, platform = process.platform) {
     }
 
     if (config.autoStart.heavensDoor) items.push(makeModuleItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, entrypoint));
+    if (config.autoStart.d4c) items.push(makeModuleItem('d4c', 'D4C', config.paths.d4c, entrypoint)); // T287: only started again after an update
 
     for (const item of items) {
         if (item.available === false) {
@@ -740,7 +741,46 @@ async function stopLocalServers(options = {}) {
 function launchPlanFor(options, read) {
     const baseDir = options.baseDir || __dirname;
     const config = read.config = loadConfig(baseDir, options.configPath || null); // read.config: the settings, when it is the registration that stops the plan
-    return { baseDir, config, plan: buildLaunchPlan(config, options.platform || process.platform) };
+    return { baseDir, config, plan: buildLaunchPlan(withScreensAgain(config, options.startAgain), options.platform || process.platform) };
+}
+/**
+ * T287 (after an update only the chat and the Characters came back: the start after it is start-all, which starts the other screens
+ * only when autoStart says so): the one that stopped Yaori for an update (Deploy, update.js when it changes the Node.js) reads the
+ * screens that were running from the stop's TARGET lines (stopFoundRunning; every Launcher's stop has written them, so an older
+ * Launcher's stop is read the same) and names them to the start after it (YAORI_START_AGAIN=llmActivity,heavensDoor,d4c), which
+ * starts them as autoStart starts its own. start-all without it starts what autoStart names, as before.
+ */
+const SCREENS_STARTED_AGAIN = ['llmActivity', 'heavensDoor', 'd4c'];
+const TARGET_LINE_RE = /^TARGET (\S+) .* pid=(\d+)\s*$/gmu; // checkShutdownTargets: a target found running has its pid, else pid=not-listening
+/** What a stop's output says was running: whether anything was (Deploy starts Yaori again then), and the screens among it, in SCREENS_STARTED_AGAIN's order. */
+function stopFoundRunning(output) {
+    const running = new Set([...String(output).matchAll(TARGET_LINE_RE)].map((match) => match[1]));
+    return { running: running.size > 0, screens: SCREENS_STARTED_AGAIN.filter((kind) => running.has(kind)) };
+}
+/**
+ * The screens a start is asked to start again (YAORI_START_AGAIN); a name that is not one of them is an error. It is asked of this
+ * start only, so it is taken out of the environment the programs started inherit (else Akane Chat would hand it to the update.js of
+ * the next update, whose start-all after Deploy's start would start the screens of this update again).
+ */
+function startAgainAsked(env = process.env) {
+    const screens = env.YAORI_START_AGAIN ? env.YAORI_START_AGAIN.split(',') : []; // unset or empty: none
+    delete env.YAORI_START_AGAIN;
+    const unknown = screens.filter((screen) => !SCREENS_STARTED_AGAIN.includes(screen));
+    if (unknown.length) throw new Error(`YAORI_START_AGAIN names what is not a screen started again: ${unknown.join(', ')}`);
+    return { startAgain: screens };
+}
+/** The settings with these screens started as autoStart starts its own. */
+function withScreensAgain(config, screens) {
+    if (!screens) return config; // a start not given YAORI_START_AGAIN (a dry run, a test)
+    const autoStart = { ...config.autoStart };
+    for (const screen of screens) autoStart[screen] = true;
+    return { ...config, autoStart };
+}
+/** T287 (R13): a JSON file of the Launcher written whole (its folder made, a temporary file renamed over it); backup.js and update.js write their state with it. */
+function writeJsonWhole(file, value) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    fs.renameSync(`${file}.tmp`, file);
 }
 /** The program that holds an item's lock, or null; a lock that could not be asked is a warning (started as before: the program itself refuses a second start). */
 function holderOrNull(item, options, logLines) {
@@ -1239,7 +1279,7 @@ async function main() {
             return;
         }
 
-        const result = await launchAll({ ...options, baseDir: options.baseDir || __dirname });
+        const result = await launchAll({ ...options, ...startAgainAsked(), baseDir: options.baseDir || __dirname }); // T287: startAgainAsked
         process.exitCode = result.exitCode;
     } catch (error) {
         console.error(error instanceof Error ? error.stack || error.message : String(error));
@@ -1262,6 +1302,7 @@ module.exports = {
     enumerateIndependentCharacters,
     bannedCharacterIds,
     alwaysOnCharacterIds, screenlessAsked, shutdownPlanFor, // v0.8.19.158
+    startAgainAsked, stopFoundRunning, writeJsonWhole, // T287
     buildLaunchPlan,
     launchEntrypoint,
     servicePort, // v0.8.19.114: the backup's screen links back to Heaven's Door's Settings page

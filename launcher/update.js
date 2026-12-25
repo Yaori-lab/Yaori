@@ -202,10 +202,15 @@ async function ran(run, stage, args, options) {
 async function step(run, stage, code, args, env) {
     const result = await ran(run, stage, args, { env });
     if (result.code !== 0) throw new UpdateFailure(code, errorOf(result.output));
+    return result;
 }
-/** T266: this installation's launcher.js run on a node program (NODE_EXE: the services start on it too; no browser opened). */
+/**
+ * T266: this installation's launcher.js run on a node program (NODE_EXE: the services start on it too; no browser opened).
+ * T287: its starts follow this update's stop, so the screens that stop found running (run.screensAgain) start again too
+ * (YAORI_START_AGAIN; a stop does not read it).
+ */
 function launcherOn(run, stage, node, args) {
-    return ran(run, stage, [path.join(run.ownRoot, 'launcher', 'launcher.js'), ...args], { command: node, env: { NODE_EXE: node, YAORI_NO_BROWSER: '1' } });
+    return ran(run, stage, [path.join(run.ownRoot, 'launcher', 'launcher.js'), ...args], { command: node, env: { NODE_EXE: node, YAORI_NO_BROWSER: '1', YAORI_START_AGAIN: run.screensAgain.join(',') } });
 }
 /** T266: the Node.js of node-runtime.txt downloaded, checked and unpacked into servers/local/node/v<version>/ (its node program). */
 async function putNodeInside(run, state) {
@@ -270,7 +275,8 @@ async function nodeUpdate(run) {
         if (!(await runsAs(run, node, state.version))) throw new UpdateFailure('nodeUnpack', `${node} does not answer v${state.version}.`);
     }
     status.stopped = true;
-    await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
+    const stopped = await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
+    run.screensAgain = launcher.stopFoundRunning(stopped.output).screens; // T287: kept for the start on the Node.js before, too
     const started = await launcherOn(run, 'starting', node, []);
     status.stage = 'waiting-app';
     status.appUrl = chatUrl(run.target);
@@ -327,11 +333,6 @@ function settled(root, deps) { return answers(chatUrl(root), deps, ON_PINNED); }
 function sleep(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
 async function waitFor(test, ms, every = 200) {
     for (const until = Date.now() + ms; Date.now() < until && !test();) await sleep(every);
-}
-function writeJson(file, value) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-    fs.renameSync(`${file}.tmp`, file);
 }
 function statusPath(baseDir) { return path.join(baseDir, 'data', 'update-latest.json'); }
 
@@ -414,7 +415,7 @@ function finish(run, error) {
     // R14: the state names a log only when one was written (Akane Chat reads `logFile` as a text or none)
     const logFile = writtenLog(run, logDir, runLogName(status.startedAt));
     if (logFile) status.logFile = logFile; else delete status.logFile;
-    writeJson(statusPath(run.baseDir), status);
+    launcher.writeJsonWhole(statusPath(run.baseDir), status);
 }
 /** A592-06 (T274): a step of the clean-up; its failure is a line of the log, not the update's end. */
 function cleanUp(run, step, what) {
@@ -440,7 +441,7 @@ async function runUpdate(options = {}) {
     const files = options.noPage ? null : pageFiles(run.ownRoot);
     const server = files ? await serveStatusPage(state, (pathname) => files.get(pathname)) : null;
     if (server) state.status.url = `http://127.0.0.1:${server.address().port}/`;
-    writeJson(statusPath(run.baseDir), state.status);
+    launcher.writeJsonWhole(statusPath(run.baseDir), state.status);
     if (server && !options.noWaitForPage) await waitFor(() => state.seen, PAGE_WAIT_MS);
     let failure = null;
     try { await update(run); } catch (error) { failure = error; }
