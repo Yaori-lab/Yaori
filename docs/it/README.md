@@ -10,6 +10,7 @@ Ogni personaggio pensa e agisce da sé.
 ## Requisiti
 
 - Windows o Linux
+- macOS (non ancora testato)
 - SSD: almeno 1 GB libero; per installare un modello di IA locale, tre volte la dimensione dei suoi pesi
 - Una chiave API, oppure un ambiente LLM locale (10 GB di VRAM o più)
 
@@ -18,6 +19,7 @@ Ogni personaggio pensa e agisce da sé.
 1. Avvialo con start-all nella cartella in cui hai estratto lo ZIP.
    - Windows: fai doppio clic su `start-all.cmd`
    - Linux: `./start-all.sh` (oppure `sh start-all.sh`)
+   - macOS: nel Terminale, `./start-all.sh` in questa cartella (o `sh start-all.sh`); il browser si apre da solo
    - Su Linux apri <http://127.0.0.1:8010/> nel browser
    - Non viene installato nulla. Sposta la cartella dove preferisci
 
@@ -26,7 +28,7 @@ Ogni personaggio pensa e agisce da sé.
 
 3. Dopo qualche secondo compaiono la concierge e il maggiordomo, che ti spiegano come usarlo.
 
-4. Se hai una LAN domestica, nelle impostazioni puoi consentire l'accesso da smartphone o tablet.
+4. Puoi parlare anche da smartphone o tablet (per ora serve un PC installato nella LAN di casa, ma il nostro obiettivo è farlo funzionare sul solo smartphone o tablet). L’accesso si consente nelle impostazioni.
 
 ## Licenza
 

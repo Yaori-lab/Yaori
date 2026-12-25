@@ -10,6 +10,7 @@ Chaque personnage pense et agit par lui-même.
 ## Prérequis
 
 - Windows ou Linux
+- macOS (pas encore testé)
 - SSD : au moins 1 Go libre ; pour installer un modèle d'IA local, trois fois la taille de ses poids en espace libre
 - Une clé API, ou un environnement de LLM local (10 Go de VRAM ou plus)
 
@@ -18,6 +19,7 @@ Chaque personnage pense et agit par lui-même.
 1. Lancez-le avec start-all dans le dossier où vous avez décompressé le ZIP.
    - Windows : double-cliquez sur `start-all.cmd`
    - Linux : `./start-all.sh` (ou `sh start-all.sh`)
+   - macOS : dans le Terminal, `./start-all.sh` dans ce dossier (ou `sh start-all.sh`) ; le navigateur s'ouvre tout seul
    - Sous Linux, ouvrez <http://127.0.0.1:8010/> dans le navigateur
    - Rien n'est installé. Déplacez le dossier où vous voulez
 
@@ -26,7 +28,7 @@ Chaque personnage pense et agit par lui-même.
 
 3. Après quelques secondes, la concierge et le majordome apparaissent et vous expliquent comment l'utiliser.
 
-4. Si vous avez un réseau local domestique, vous pouvez autoriser dans les réglages l'accès depuis un smartphone ou une tablette.
+4. Vous pouvez aussi parler depuis un smartphone ou une tablette (pour l’instant, il faut un PC installé sur le réseau local de la maison, mais nous visons un fonctionnement sur le smartphone ou la tablette seuls). L’accès s’autorise dans les réglages.
 
 ## Licence
 

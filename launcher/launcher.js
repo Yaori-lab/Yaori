@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.60.2';
+const VERSION = '0.9.61';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -481,7 +481,7 @@ function reportStartError(child, item) {
     if (typeof child.once === 'function') child.once('error', (error) => { console.error(`ERROR ${item.kind} ${item.name}: could not be started: ${error.message}`); process.exitCode = 1; });
 }
 /**
- * v0.8.13.61 (Linux): no console windows. The component's start.sh runs under /bin/sh (so a lost executable bit
+ * v0.8.13.61 (Linux; T267: macOS too): no console windows. The component's start.sh runs under /bin/sh (so a lost executable bit
  * does not matter) in its own session (detached), not tied to the launcher; its output is in its data/log/console.txt.
  */
 function launchOnLinux(item, env, options) {
@@ -1213,7 +1213,7 @@ function showStartingWindowFor(options) {
     return (options.showStartingWindow || starting.showStartingWindow)();
 }
 
-const SUPPORTED_PLATFORMS = ['win32', 'linux'];
+const SUPPORTED_PLATFORMS = ['win32', 'linux', 'darwin'];
 
 async function main() {
     let options;
@@ -1225,9 +1225,9 @@ async function main() {
         return;
     }
 
-    // v0.8.13.61: Windows and Linux.
+    // v0.8.13.61: Windows and Linux; T267: macOS too (started as on Linux).
     if (!options.dryRun && !SUPPORTED_PLATFORMS.includes(process.platform)) {
-        console.error('Yaori Launcher live launch/shutdown mode supports Windows and Linux only. Use --dry-run for validation.');
+        console.error('Yaori Launcher live launch/shutdown mode supports Windows, Linux and macOS only. Use --dry-run for validation.');
         process.exitCode = 2;
         return;
     }

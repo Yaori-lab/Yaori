@@ -1031,7 +1031,8 @@ async function requestsForLanAccess(req: IncomingMessage, res: ServerResponse, p
  */
 const updateCheck = createUpdateCheck({ current: VERSION });
 /** T191: the model catalog Yaori Lab publishes (model-catalog.ts), checked with the update; [Add] of the update window. */
-const modelCatalog = createModelCatalogCheck({ sourceDir: sourceDirIfThere, characters: customModelCharacters });
+const modelCatalog = createModelCatalogCheck({ sourceDir: sourceDirIfThere, characters: customModelCharacters,
+    retire: (retire, source) => { changeCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), add: [], remove: [], retire, source }); } });
 async function addedCatalogModel(req: IncomingMessage): Promise<Record<string, unknown>> {
     const body = await readJsonBody(req) as { id?: unknown; digest?: unknown };
     const entry = modelCatalog.entryToAdd(body.id, body.digest);

@@ -556,7 +556,7 @@
     "modelPath": "Modelin konumu ya da URL'si (eldeki dosya ya da URL kullanılırken)",
     "acceptLicense": "Modelin lisansını kabul ediyorum (indirirken)",
     "backend": "Arka uç",
-    "backendHint": "vulkan her GPU'da, cuda NVIDIA'da, rocm AMD'de çalışır; cpu GPU olmadan çalışır.",
+    "backendHint": "vulkan her GPU'da, cuda NVIDIA'da, rocm AMD'de, metal Mac'te (Apple silicon) çalışır; cpu GPU olmadan çalışır.",
     "device": "GPU numarası",
     "deviceHint": "O arka ucun saydığı numara (0'dan başlar). GPU'ların yalnızca bir kısmını kullanmak için “Tüm GPU'ları kullan” işaretini kaldırıp numaraları virgülle ayırarak girin (ör. 0,2).",
     "imageSize": "Resim boyutu",

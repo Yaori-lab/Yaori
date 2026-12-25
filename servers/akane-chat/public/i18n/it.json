@@ -155,7 +155,9 @@
     "nodeNoDownload": "Non c'è un Node.js da scaricare per questo PC.",
     "nodeUpdate": "Aggiorna Node.js",
     "nodeSwitch": "Mettilo nella cartella di Yaori e passa a quello",
-    "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo il pulsante accetti la licenza di Node.js:"
+    "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo il pulsante accetti la licenza di Node.js:",
+    "modelRetired": "{label} non è più offerto. Non si può più scegliere e {successor} ne prende il posto tra i modelli di riserva. Personaggi che lo usano: {characters} (il loro modello di IA non è stato cambiato; scegline un altro).",
+    "modelRetiredNone": "{label} non è più offerto. Non si può più scegliere ed è stato tolto dai modelli di riserva. Personaggi che lo usano: {characters} (il loro modello di IA non è stato cambiato; scegline un altro)."
   },
   "shutdown": {
     "title": "Esci",

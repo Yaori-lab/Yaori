@@ -227,8 +227,10 @@ function setupModelName(options) {
 function parseDevices(text) {
     const value = String(text).trim().toLowerCase();
     if (value === 'cpu') return { backend: 'cpu', indexes: [0] };
+    // T267: a Mac has one GPU, number 0: "all" (the window's "use every GPU", checked at first) is that GPU; metal:1 is refused
+    if (value === 'metal:0' || value === 'metal:all') return { backend: 'metal', indexes: [0] };
     const match = /^(vulkan|cuda|rocm):(all|\d{1,2}(?:\s*,\s*\d{1,2})*)$/u.exec(value);
-    if (!match) throw new Error('--device must be vulkan:N, cuda:N, rocm:N (N = the GPU number of that backend; several: vulkan:0,1; every GPU: vulkan:all) or cpu; got ' + text);
+    if (!match) throw new Error('--device must be vulkan:N, cuda:N, rocm:N, metal:0 (N = the GPU number of that backend; several: vulkan:0,1; every GPU: vulkan:all) or cpu; got ' + text);
     if (match[2] === 'all') return { backend: match[1], indexes: null };
     const indexes = match[2].split(',').map((item) => Number(item.trim()));
     if (new Set(indexes).size !== indexes.length) throw new Error('--device names a GPU twice: ' + text);
@@ -242,8 +244,9 @@ function firstDevice(devices) { return { backend: devices.backend, index: device
 function parseDevice(text) {
     const value = String(text).trim().toLowerCase();
     if (value === 'cpu') return { backend: 'cpu', index: 0 };
+    if (value === 'metal:0') return { backend: 'metal', index: 0 }; // T267: a Mac's one GPU
     const match = /^(vulkan|cuda|rocm):(\d{1,2})$/u.exec(value);
-    if (!match) throw new Error('--device must be vulkan:N, cuda:N, rocm:N (N = the GPU number of that backend) or cpu; got ' + text);
+    if (!match) throw new Error('--device must be vulkan:N, cuda:N, rocm:N, metal:0 (N = the GPU number of that backend) or cpu; got ' + text);
     return { backend: match[1], index: Number(match[2]) };
 }
 
@@ -352,10 +355,15 @@ function readExisting(file, readFile) {
 function chooseDevices(devices, probe, notes = []) {
     const mode = probe.mode;
     if (devices.backend === 'cpu') return [{ backend: 'cpu', index: 0, mode }];
+    if (devices.backend === 'metal') return [{ backend: 'metal', index: 0, mode: 'env' }]; // T267: a Mac's one GPU, used by the Metal build by itself
     if (!probe.devices) {
         if (!devices.indexes) throw new Error('this build of the program has no --list-devices, so "' + devices.backend + ':all" cannot be told: give the GPU numbers (e.g. ' + devices.backend + ':0,1)');
         return devices.indexes.map((index) => ({ backend: devices.backend, index, mode }));
     }
+    return listedDevices(devices, probe, notes, mode);
+}
+/** chooseDevices with a program that lists its GPUs (T267: split from chooseDevices; the same steps). */
+function listedDevices(devices, probe, notes, mode) {
     const listed = imageServer.parseDeviceList(probe.devices.map((item) => item.name + '\t' + item.description).join('\n')).filter((item) => item.backend === devices.backend && item.index >= 0);
     const seen = probe.devices.map((item) => item.name + (item.description ? ' (' + item.description + ')' : '')).join(', ') || 'nothing';
     if (!listed.length) throw new Error('the program sees no ' + devices.backend + ' GPU. It sees: ' + seen + '.');
@@ -377,7 +385,8 @@ function gpuText(device) { return imageServer.deviceName(device) + (device.gpu ?
  * the backend's environment variable (mode "env"). Returns { mode, devices: [{ name, description }] | null }.
  */
 function probeDevices(sd, helpOutput, device, runOutputImpl) {
-    if (!/--list-devices/u.test(helpOutput)) return { mode: 'env', devices: null };
+    // T267: a Mac's GPU is not chosen by --backend (the Metal build uses it by itself), so it is not looked up in the list
+    if (!/--list-devices/u.test(helpOutput) || device.backend === 'metal') return { mode: 'env', devices: null };
     const listed = runOutputImpl(sd, ['--list-devices'], { timeout: 60000 });
     // v0.8.19.5: read as the image server reads it (the program writes "Vulkan0", "CPU": 0.8.19.4 read only "vulkan0<TAB>")
     const devices = imageServer.parseDeviceList(listed.output).map((item) => ({ name: item.name, description: item.description }));
@@ -434,11 +443,15 @@ async function checkGeneration(base, modelName, { size = TEST_SIZE, steps = TEST
     });
     const text = await response.text();
     if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + text.slice(0, 400));
+    return { ms: Date.now() - started, bytes: pictureBytes(text) };
+}
+/** The size of the picture in checkGeneration's answer (T267, T54: split from checkGeneration), or an Error saying what is wrong. */
+function pictureBytes(text) {
     let body;
     try { body = JSON.parse(text); } catch { throw new Error('the answer is not JSON: ' + text.slice(0, 300)); }
     const b64 = body && Array.isArray(body.data) && body.data[0] && body.data[0].b64_json;
     if (typeof b64 !== 'string' || !b64) throw new Error('the answer has no picture: ' + text.slice(0, 300));
-    return { ms: Date.now() - started, bytes: Buffer.from(b64, 'base64').length };
+    return Buffer.from(b64, 'base64').length;
 }
 
 /** The models.json entry and what to do on the screen. */
@@ -469,7 +482,7 @@ async function main(argv, deps = {}) {
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
     // v0.8.19.4: --remove-model, --try-device (the image server of this PC)
     if (options.removeModel !== null || options.tryDevice !== null) return serverAction(options, { log: io.log, logError: io.logError, fetchImpl: io.fetchImpl, sleep: io.sleep, localDir: io.localDir, readFile: deps.readFile, writeFile: io.writeFile, startEntry: io.startEntry, stopServer: deps.stopServer || stopServer, waitMs: io.waitMs });
-    if (io.platform !== 'win32' && io.platform !== 'linux') { io.logError('ERROR: setup-local-image runs on Windows and Linux (where start-all starts the server).'); return 1; }
+    if (!['win32', 'linux', 'darwin'].includes(io.platform)) { io.logError('ERROR: setup-local-image runs on Windows, Linux and macOS (where start-all starts the server).'); return 1; } // T267: macOS too
     const setup = { options, files: serverFiles(io.localDir), resolved: {}, devices: null, existing: null, lan: [], networks: [], bind: '127.0.0.1', lanBase: null };
     for (const step of [findProgram, checkModelFile, probeProgram, chooseImageDevices, downloadModel, lanOf]) {
         const code = await step(setup, io, deps);
@@ -777,7 +790,7 @@ async function removeModel(options, io, local) {
     return 0;
 }
 
-module.exports = { checkModelSource, contentFilterOf, parseDevices, firstDevice, readExisting, chooseDevices, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { checkModelSource, contentFilterOf, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

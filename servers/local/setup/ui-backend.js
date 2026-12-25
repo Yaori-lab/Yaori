@@ -89,13 +89,23 @@ function format(text, values = {}) {
 }
 
 /**
+ * T267: the memory (MiB) the largest GPU can give a model: its own memory, or on a Mac (Apple silicon, whose GPU has no memory
+ * of its own) the share of the unified memory the GPU may take (llm-catalog.js memoryOf: kind "unified"), so that a Mac with
+ * much memory is offered the larger models.
+ */
+function gpuMemoryFor(gpus, memory) {
+    const own = gpus.reduce((most, gpu) => Math.max(most, Number.isFinite(gpu.memoryMiB) ? gpu.memoryMiB : 0), 0);
+    return memory && memory.kind === 'unified' ? Math.max(own, memory.budgetMiB) : own;
+}
+
+/**
  * What to offer first, from the GPUs (memory in MiB): the speech model that fits one GPU, every GPU of 10 GB or more sharing
  * one model (v0.8.15.160, --multi-gpu; until 159 two GPUs for speech and Aux), and the Qwen3-Embedding size. Only a
  * starting point: every choice can be changed in the window.
  */
-function recommend(gpus) {
+function recommend(gpus, memory) {
     const big = (gpu) => gpu.memoryMiB >= 10 * 1024;
-    const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB), 0);
+    const largest = gpuMemoryFor(gpus, memory);
     const pair = gpus.filter(big);
     const llmSize = largest >= 22 * 1024 ? '35b-a3b' : largest >= 18 * 1024 ? '27b' : largest >= 10 * 1024 ? '9b' : null; // v0.8.17.6: Qwen3.5 9B (was gemma4-12b)
     const multiGpu = pair.length >= 2 && largest < 22 * 1024;
@@ -110,7 +120,7 @@ function recommend(gpus) {
         sparseCpu: !gpus.some(isNvidia),
         // v0.8.15.172: the image server's backend: CUDA for a NVIDIA GPU, else Vulkan (AMD, Intel and others; v0.8.19.195: by the
         // GPU's maker, until 0.8.19.194 by whether nvidia-smi answered); the GPU number is that backend's own. Only a starting point.
-        imageBackend: gpus.some(isNvidia) ? 'cuda' : 'vulkan',
+        imageBackend: imageBackendFor(gpus), // T267: a Mac's GPU: its Metal build
         imageDevice: 0,
         imageSize: image.DEFAULT_SIZE,
     };
@@ -214,6 +224,13 @@ function memoryHere(deps, platform, gpus) {
 }
 
 const isNvidia = (gpu) => gpu.vendor === 'nvidia';
+/** The image server's backends the window offers on this OS: metal only on macOS (a Mac's GPU; T267), the others elsewhere. */
+function imageBackendsOn(platform) { return IMAGE_BACKENDS.filter((name) => (name === 'metal') === (platform === 'darwin') || name === 'cpu'); }
+/** The image server's backend to offer first: CUDA for a NVIDIA GPU, Metal for a Mac's (Apple silicon; T267), else Vulkan (any maker's). */
+function imageBackendFor(gpus) {
+    if (gpus.some(isNvidia)) return 'cuda';
+    return gpus.some((gpu) => gpu.vendor === 'apple') ? 'metal' : 'vulkan';
+}
 
 /**
  * v0.8.19.199 (looking at this PC took minutes at each opening of the window): the diagnosis of this PC is kept in
@@ -290,7 +307,7 @@ function pcFacts(deps = {}) {
  * saying the lists and the version of the product that made it, and the image server's settings of that day).
  */
 function withProduct(facts, deps = {}) {
-    return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: [...IMAGE_BACKENDS], imageCatalog: imageCatalog(), recommended: recommend(facts.gpus),
+    return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: imageBackendsOn(facts.platform), imageCatalog: imageCatalog(), recommended: recommend(facts.gpus, facts.memory),
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
@@ -972,7 +989,7 @@ function termsAnswer(choices, strings) {
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);

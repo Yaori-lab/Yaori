@@ -155,7 +155,9 @@
     "nodeNoDownload": "이 PC용으로 내려받을 Node.js가 없습니다.",
     "nodeUpdate": "Node.js 업데이트",
     "nodeSwitch": "Yaori 폴더에 넣고 전환",
-    "nodeLicense": "nodejs.org의 공식 파일을 내려받아 SHA-256으로 확인해 넣습니다. 버튼을 누르면 Node.js 라이선스에 동의한 것이 됩니다:"
+    "nodeLicense": "nodejs.org의 공식 파일을 내려받아 SHA-256으로 확인해 넣습니다. 버튼을 누르면 Node.js 라이선스에 동의한 것이 됩니다:",
+    "modelRetired": "{label}의 제공이 종료되었습니다. 선택할 수 없게 하고 대체 모델을 {successor}(으)로 바꿨습니다. 사용 중인 캐릭터: {characters} (캐릭터의 AI 모델은 바꾸지 않았습니다. 다시 선택하세요)",
+    "modelRetiredNone": "{label}의 제공이 종료되었습니다. 선택할 수 없게 하고 대체 모델에서 뺐습니다. 사용 중인 캐릭터: {characters} (캐릭터의 AI 모델은 바꾸지 않았습니다. 다시 선택하세요)"
   },
   "shutdown": {
     "title": "종료",

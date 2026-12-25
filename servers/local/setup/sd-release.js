@@ -3,7 +3,8 @@
 // releases. GitHub's API says what the latest release holds; one of its files is chosen by this PC's OS and the backend the
 // user picked (the names are the release workflow's: `sd-<tag>-bin-win-<build>-x64.zip` on Windows, with the CUDA runtime
 // in `cudart-sd-bin-win-cu12-x64.zip` beside the CUDA build; `sd-<tag>-bin-Linux-Ubuntu-<ver>-<arch>[-vulkan|-rocm-<ver>].zip`
-// on Linux). When no file fits, that is said (no other build is taken instead). Plain JavaScript, English console text only.
+// on Linux; `sd-<tag>-bin-Darwin-macOS-<ver>-arm64.zip` on macOS (Apple silicon, its Metal build: backend "metal"; T267)).
+// When no file fits, that is said (no other build is taken instead). Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
 const { fetchJson, downloadFile, zipExtractor, findFile, formatBytes, progressLogger } = require('./downloads.js');
@@ -12,7 +13,9 @@ const REPO = 'leejet/stable-diffusion.cpp';
 const RELEASES_API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
 const RELEASES_PAGE = 'https://github.com/' + REPO + '/releases';
 // v0.8.15.177: sd-server first (the image server runs it; setup-local-image takes sd-server from the folder of what is found anyway)
-const PROGRAM_NAMES = Object.freeze({ win32: ['sd-server.exe', 'sd-cli.exe', 'sd.exe'], linux: ['sd-server', 'sd-cli', 'sd'] });
+// T267: macOS names its programs as Linux does (one list for both)
+const UNIX_PROGRAM_NAMES = Object.freeze(['sd-server', 'sd-cli', 'sd']);
+const PROGRAM_NAMES = Object.freeze({ win32: ['sd-server.exe', 'sd-cli.exe', 'sd.exe'], linux: UNIX_PROGRAM_NAMES, darwin: UNIX_PROGRAM_NAMES });
 
 /** The latest release: { tag, publishedAt, assets: [{ name, size, url }] }. */
 async function latestRelease({ fetchImpl = fetch } = {}) {
@@ -36,6 +39,8 @@ function assetPattern(platform, arch, backend) {
         if (tail === null || tail === undefined) return null;
         return new RegExp('^sd-.+-bin-Linux-Ubuntu-[0-9.]+-' + cpu + tail + '\\.zip$', 'u');
     }
+    // T267: macOS publishes one build, for Apple silicon, with Metal
+    if (platform === 'darwin') return arch === 'arm64' && backend === 'metal' ? /^sd-.+-bin-Darwin-macOS-[0-9.]+-arm64\.zip$/u : null;
     return null;
 }
 

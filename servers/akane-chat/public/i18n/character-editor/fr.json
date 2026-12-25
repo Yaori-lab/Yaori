@@ -557,7 +557,7 @@
     "modelPath": "Emplacement ou URL du modèle (pour un fichier ou une URL)",
     "acceptLicense": "J'accepte la licence du modèle (en cas de téléchargement)",
     "backend": "Backend",
-    "backendHint": "vulkan fonctionne avec tout GPU, cuda avec NVIDIA, rocm avec AMD, cpu sans GPU.",
+    "backendHint": "vulkan fonctionne avec tout GPU, cuda avec NVIDIA, rocm avec AMD, metal sur un Mac (Apple silicon), cpu sans GPU.",
     "device": "Numéro de GPU",
     "deviceHint": "Le numéro tel que ce backend le compte (à partir de 0). Pour n'utiliser que certains GPU, décochez « Utiliser tous les GPU » et saisissez les numéros séparés par des virgules (par ex. 0,2).",
     "imageSize": "Taille de l'image",

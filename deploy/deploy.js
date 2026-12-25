@@ -26,7 +26,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.60.2';
+export const TOOL_VERSION = '0.9.61';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -554,11 +554,11 @@ function launcherArgs(root, action, from) {
   return [path.join(launcherDir(from), 'launcher.js'), ...(action === 'stop' ? ['--shutdown'] : []), ...base];
 }
 /**
- * The launcher stops and starts Yaori on Windows and Linux. T196: `from` is the folder whose Launcher does it: the installation's
+ * The launcher stops and starts Yaori on Windows, Linux and macOS (T267). T196: `from` is the folder whose Launcher does it: the installation's
  * own (the start, and the stop before the migration), or the release's, which then works on the installation (--base).
  */
 function launcherCommand(root, action, from = root) {
-  if (process.platform !== 'win32' && process.platform !== 'linux') fail('Deploy runtime shutdown/start is supported on Windows and Linux; dry-run works on other OSes.');
+  if (!['win32', 'linux', 'darwin'].includes(process.platform)) fail('Deploy runtime shutdown/start is supported on Windows, Linux and macOS; dry-run works on other OSes.');
   const args = launcherArgs(root, action, from);
   const opts = { cwd: path.dirname(args[0]), encoding: 'utf8', windowsHide: true,
     // The launcher waits up to 30 minutes for programs still thinking (a long model call) to stop.

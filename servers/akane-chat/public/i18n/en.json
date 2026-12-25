@@ -155,7 +155,9 @@
     "nodeNoDownload": "There is no Node.js to download for this PC.",
     "nodeUpdate": "Update Node.js",
     "nodeSwitch": "Put it in the Yaori folder and switch",
-    "nodeLicense": "The official file of nodejs.org is downloaded and checked (SHA-256). Pressing the button means you agree to the Node.js license:"
+    "nodeLicense": "The official file of nodejs.org is downloaded and checked (SHA-256). Pressing the button means you agree to the Node.js license:",
+    "modelRetired": "{label} is no longer served. It can no longer be chosen, and {successor} takes its place in the fallbacks. Characters using it: {characters} (their AI model was not changed; choose another).",
+    "modelRetiredNone": "{label} is no longer served. It can no longer be chosen and was taken out of the fallbacks. Characters using it: {characters} (their AI model was not changed; choose another)."
   },
   "shutdown": {
     "title": "Quit",

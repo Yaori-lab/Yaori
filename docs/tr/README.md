@@ -10,6 +10,7 @@ Her karakter kendi başına düşünür ve davranır.
 ## Gerekenler
 
 - Windows veya Linux
+- macOS (henüz test edilmedi)
 - SSD: en az 1 GB boş alan; yerel bir yapay zekâ modeli kurarken ağırlıklarının üç katı boş alan
 - Bir API anahtarı veya yerel bir LLM ortamı (10 GB veya daha fazla VRAM)
 
@@ -18,6 +19,7 @@ Her karakter kendi başına düşünür ve davranır.
 1. ZIP'i açtığınız klasördeki start-all ile başlatın.
    - Windows: `start-all.cmd` dosyasına çift tıklayın
    - Linux: `./start-all.sh` (veya `sh start-all.sh`)
+   - macOS: Terminal'de bu klasörde `./start-all.sh` (veya `sh start-all.sh`); tarayıcı kendiliğinden açılır
    - Linux'ta tarayıcıda <http://127.0.0.1:8010/> adresini açın
    - Hiçbir şey kurulmaz. Klasörü istediğiniz yere taşıyın
 
@@ -26,7 +28,7 @@ Her karakter kendi başına düşünür ve davranır.
 
 3. Birkaç saniye sonra konsiyerj ve kâhya gelir ve nasıl kullanılacağını anlatır.
 
-4. Evde bir LAN kurduysanız, ayarlardan telefon veya tabletten erişime izin verebilirsiniz.
+4. Telefondan veya tabletten de konuşabilirsiniz (şimdilik evdeki LAN’a kurulu bir PC gerekiyor, ama yalnızca telefon veya tabletle çalışmasını hedefliyoruz). Erişime ayarlardan izin verebilirsiniz.
 
 ## Lisans
 

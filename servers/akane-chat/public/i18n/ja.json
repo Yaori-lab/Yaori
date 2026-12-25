@@ -155,7 +155,9 @@
     "nodeNoDownload": "この PC 用の Node.js はダウンロードできません。",
     "nodeUpdate": "Node.js を更新",
     "nodeSwitch": "Yaori のフォルダに入れて切り替える",
-    "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。ボタンを押すと、Node.js のライセンスに同意したことになります："
+    "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。ボタンを押すと、Node.js のライセンスに同意したことになります：",
+    "modelRetired": "{label} は提供が終わりました。選べないようにし、予備は {successor} にしました。使っているキャラ：{characters}（キャラのAIモデルは変えていません。選び直してください）",
+    "modelRetiredNone": "{label} は提供が終わりました。選べないようにし、予備から外しました。使っているキャラ：{characters}（キャラのAIモデルは変えていません。選び直してください）"
   },
   "shutdown": {
     "title": "終了",

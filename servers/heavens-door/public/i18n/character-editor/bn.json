@@ -556,7 +556,7 @@
     "modelPath": "মডেলের অবস্থান বা URL (হাতের কাছের ফাইল বা URL হলে)",
     "acceptLicense": "মডেলের লাইসেন্সে সম্মতি দিচ্ছি (ডাউনলোডের সময়)",
     "backend": "ব্যাকএন্ড",
-    "backendHint": "vulkan যেকোনো GPU-তে, cuda NVIDIA-তে, rocm AMD-তে, cpu GPU ছাড়া।",
+    "backendHint": "vulkan যেকোনো GPU-তে, cuda NVIDIA-তে, rocm AMD-তে, metal Mac-এ (Apple silicon), cpu GPU ছাড়া।",
     "device": "GPU-র নম্বর",
     "deviceHint": "সেই ব্যাকএন্ড যেভাবে গোনে সেই নম্বর (0 থেকে)। কিছু GPU-ই শুধু ব্যবহার করতে চাইলে “সব GPU ব্যবহার করুন”-এর টিক তুলে দিয়ে নম্বরগুলো কমা দিয়ে আলাদা করে লিখুন (যেমন 0,2)।",
     "imageSize": "ছবির আকার",

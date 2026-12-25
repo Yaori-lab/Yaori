@@ -14,7 +14,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { requiredStoredJson, storedJson, storedObject, storedStringAt } from "./stored-file.ts";
-import { PENDING_CUSTOM_MODELS_FILE, customLabelOf, customModelOf, customModelReferences, mergedCustomModels, newCustomModelId, parsePendingCustomModels, pendingCustomModelsText, withCustomModels, type CustomModelsChange, type EmbeddingModelsChange } from "./custom-models.ts";
+import { PENDING_CUSTOM_MODELS_FILE, customLabelOf, customModelOf, customModelReferences, mergedCustomModels, newCustomModelId, parsePendingCustomModels, pendingCustomModelsText, withCustomModels, type CustomModelsChange, type EmbeddingModelsChange, type RetiredModel } from "./custom-models.ts";
 import { ModelDetailsError, detailsOf, type ModelDetails, type RawModels } from "./model-entry.ts";
 import { storedModelsFile } from "./stored-models.ts";
 import { storedFeatures } from "./features-file.ts"; // v0.8.23.21 (T130)
@@ -173,19 +173,19 @@ const models = (raw: RawModels): Array<Record<string, unknown>> => raw.models as
  * IC-Source's models.json (which must take the change) and by one request to every Character, as [Save] under another name and
  * [Remove] do. The caller leaves out an AI model in use (deleteCustomModel's reasons).
  */
-export function changeCustomModels(options: { sourceDir: string; characters: readonly CustomModelCharacter[]; add: ReadonlyArray<Record<string, unknown>>; remove: readonly string[]; embedding?: EmbeddingModelsChange; image?: EmbeddingModelsChange }): CustomModelHandOver {
+export function changeCustomModels(options: { sourceDir: string; characters: readonly CustomModelCharacter[]; add: ReadonlyArray<Record<string, unknown>>; remove: readonly string[]; embedding?: EmbeddingModelsChange; image?: EmbeddingModelsChange; retire?: readonly RetiredModel[]; source?: RawModels }): CustomModelHandOver {
     const file = sourceModelsPath(options.sourceDir);
     if (!existsSync(file)) throw new ModelDetailsError(500, "IC-Source's config/models.json was not found.");
     // v0.8.22.45: with the router's Embedding models checked in the same window (`embedding`; left out when none changes)
-    const change: CustomModelsChange = { add: options.add.map((entry) => ({ ...structuredClone(entry), custom: true })), remove: [...options.remove], ...changedPart("embedding", options.embedding), ...changedPart("image", options.image) /* v0.8.22.48: the router's image models */ };
+    const change: CustomModelsChange = { add: options.add.map((entry) => ({ ...structuredClone(entry), custom: true })), remove: [...options.remove], ...changedPart("embedding", options.embedding), ...changedPart("image", options.image) /* v0.8.22.48: the router's image models */, ...(options.retire?.length ? { retire: options.retire.map((item) => ({ ...item })) } : {}) /* T191 */ };
     if (changesNothing(change)) return { handed: [], skipped: [] };
-    const next = withCustomModels(readRaw(file), change);
+    const next = withCustomModels(options.source ?? readRaw(file), change); // `source`: the file as the caller has just read it (T191)
     replaceFileDurableSync(file, `${JSON.stringify(next, null, 2)}\n`, "utf8");
-    console.log(`[Model] IC-Source's models.json: ${change.add.length} AI models written, ${change.remove.length} removed.`);
+    console.log(`[Model] IC-Source's models.json: ${change.add.length} AI models written, ${change.remove.length} removed${change.retire ? `, ${change.retire.length} retired` : ""}.`);
     return handOver(options.characters, change);
 }
 
-const changesNothing = (change: CustomModelsChange): boolean => !change.add.length && !change.remove.length && !hasRouterPart(change);
+const changesNothing = (change: CustomModelsChange): boolean => !change.add.length && !change.remove.length && !hasRouterPart(change) && !change.retire;
 const hasRouterPart = (change: CustomModelsChange): boolean => Boolean(change.embedding || change.image);
 /** v0.8.22.45, v0.8.22.48: a change of one of the router's lists (its Embedding models, its image models) as a part of a request; no part when it changes nothing. */
 function changedPart(part: "embedding" | "image", change: EmbeddingModelsChange | undefined): Partial<Record<"embedding" | "image", EmbeddingModelsChange>> {

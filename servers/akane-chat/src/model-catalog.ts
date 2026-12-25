@@ -6,11 +6,14 @@
  * here changes a default or a fallback: an added model has no fallback, and no default mark (defaultCharacterModel) is kept.
  * An AI model the user's models.json cannot take as it is (its Aux model is missing there, a capability this version does not
  * know) is listed apart with the reason, never dropped without a word. A catalog that cannot be read keeps the last list
- * and says why.
+ * and says why. An AI model the catalog marks retired (its service no longer serves it: `retired`, with its successor) is no
+ * longer chosen in IC-Source's models.json and every Character's, and its successor takes its place in the fallbacks
+ * (custom-models.ts withRetired); the entry stays, and a Character's own AI model is never changed: the window names the
+ * Characters that use it, for the user to choose another.
  */
 import { createHash } from "node:crypto";
 import { storedModelsOf } from "./stored-object.ts";
-import { withCustomModels } from "./custom-models.ts";
+import { retiredModelsOf, withCustomModels, type RetiredModel } from "./custom-models.ts";
 import { characterKey, charactersWithout, type CustomModelCharacter, type CustomModelHandOver } from "./custom-model-files.ts";
 import type { RawModels } from "./model-entry.ts";
 import { PUBLIC_REPOSITORY, dailyCheck } from "./update.ts";
@@ -37,7 +40,10 @@ export type RefusedModel = { id: string; label: string; reason: string };
  */
 export type WaitingCharacter = { key: string; name: string; reason?: string };
 export type UnhandedModel = { id: string; label: string; characters: WaitingCharacter[] };
-export type ModelCatalogState = { checkedAt: string | null; error: string | null; offered: OfferedModel[]; refused: RefusedModel[]; unhanded: UnhandedModel[] };
+/** A retired AI model IC-Source has that Characters still use, as the window names it. */
+export type RetiredNote = { id: string; label: string; successor?: string; successorLabel?: string; characters: string[] };
+export type ModelCatalogState = { checkedAt: string | null; error: string | null; offered: OfferedModel[]; refused: RefusedModel[]; retired: RetiredNote[]; unhanded: UnhandedModel[] };
+type Catalog = { models: CatalogEntry[]; retired: RetiredModel[] };
 
 /** The catalog's AI models (an error for a file that is not one: no `models` list, an entry without a string id). */
 export function catalogModels(value: unknown): CatalogEntry[] {
@@ -47,6 +53,46 @@ export function catalogModels(value: unknown): CatalogEntry[] {
         if (!item || typeof item !== "object" || typeof (item as CatalogEntry).id !== "string") throw new ModelCatalogError(502, "The model catalog has an AI model without an id.");
     }
     return list as CatalogEntry[];
+}
+
+/** The catalog's retired AI models (none when it has no `retired` list; an error for an item without a string id or with a successor that is no id). */
+export function catalogRetired(value: unknown): RetiredModel[] {
+    const list = (value as { retired?: unknown } | null)?.retired;
+    if (list === undefined) return [];
+    const retired = retiredModelsOf(list); // the same check as the request the Characters read (custom-models.ts)
+    if (!retired) throw new ModelCatalogError(502, "The model catalog's retired list is not a list of AI models (id, successor).");
+    return retired;
+}
+
+/** The retired AI models `source` has that are still chosen or still in a fallback: the change still to make. */
+export function retiringModels(source: RawModels, retired: readonly RetiredModel[]): RetiredModel[] {
+    const list = modelList(source);
+    return retired.filter((item) => list.some((entry) => (entry.id === item.id && entry.selectable !== false)
+        || (Array.isArray(entry.fallback) && entry.fallback.includes(item.id))));
+}
+
+/** A retired AI model IC-Source has, as the window names it (its successor only when IC-Source has it). */
+export type RetiredHere = Omit<RetiredNote, "characters">;
+/** The retired AI models `source` has, with their labels. */
+export function retiredHere(source: RawModels, retired: readonly RetiredModel[]): RetiredHere[] {
+    const list = modelList(source);
+    const labelOf = (id: string): string | undefined => { const label = list.find((entry) => entry.id === id)?.label; return typeof label === "string" ? label : undefined; };
+    return retired.flatMap((item) => {
+        if (!list.some((entry) => entry.id === item.id)) return [];
+        const successorLabel = item.successor === undefined ? undefined : labelOf(item.successor);
+        return [{ id: item.id, label: labelOf(item.id) ?? item.id, ...(successorLabel === undefined ? {} : { successor: item.successor, successorLabel }) }];
+    });
+}
+/** Of `here`, the ones a Character uses (its `model`, as the screen's server knows it now), with the Characters' names. */
+export function retiredUsers(here: readonly RetiredHere[], characters: readonly CustomModelCharacter[]): RetiredNote[] {
+    return here.flatMap((item) => {
+        const users = characters.filter((character) => character.model === item.id).map((character) => character.name);
+        return users.length ? [{ ...item, characters: users }] : [];
+    });
+}
+/** The retired AI models `source` has that a Character uses (its `model`), with the Characters' names. */
+export function retiredNotes(source: RawModels, retired: readonly RetiredModel[], characters: readonly CustomModelCharacter[]): RetiredNote[] {
+    return retiredUsers(retiredHere(source, retired), characters);
 }
 
 /** The entry of models.json an offered AI model becomes: the catalog's fields and no fallback (addCustomModels makes it the user's). */
@@ -116,14 +162,15 @@ export function sourceModels(sourceDir: string): RawModels {
 }
 
 /** The catalog read from Yaori Lab (an error with the reason when it cannot be). */
-export async function fetchCatalog(fetchImpl: typeof fetch = fetch): Promise<CatalogEntry[]> {
+export async function fetchCatalog(fetchImpl: typeof fetch = fetch): Promise<Catalog> {
     const res = await fetchImpl(CATALOG_URL, { headers: { Accept: "application/json", "User-Agent": "Yaori-model-catalog" }, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) throw new ModelCatalogError(502, `The model catalog could not be read (HTTP ${res.status}).`);
-    return catalogModels(await res.json());
+    const value: unknown = await res.json();
+    return { models: catalogModels(value), retired: catalogRetired(value) };
 }
 
-/** `characters`: the Characters as the screen's server knows them (A51-01: who has an added AI model). */
-type CatalogCheckDeps = { sourceDir: () => string | null; characters?: () => CustomModelCharacter[]; fetchImpl?: typeof fetch; now?: () => Date };
+/** `characters`: the Characters as the screen's server knows them (A51-01: who has an added AI model); `retire`: the change of retired AI models written (custom-model-files.ts changeCustomModels). */
+type CatalogCheckDeps = { sourceDir: () => string | null; characters?: () => CustomModelCharacter[]; retire?: (retire: RetiredModel[], source: RawModels) => void; fetchImpl?: typeof fetch; now?: () => Date };
 /**
  * The catalog's check: its state, a check now, the schedule (at the start, then each day at 5:00: update.ts dailyCheck), and
  * [Add]. A catalog that cannot be fetched is the state's error (the last lists stay); IC-Source's models.json that cannot be
@@ -131,16 +178,22 @@ type CatalogCheckDeps = { sourceDir: () => string | null; characters?: () => Cus
  */
 export function createModelCatalogCheck(deps: CatalogCheckDeps) {
     const now = deps.now ?? (() => new Date());
-    const state: ModelCatalogState = { checkedAt: null, error: null, offered: [], refused: [], unhanded: [] };
-    let catalog: CatalogEntry[] = [];
-    /** The lists against IC-Source's models.json as it is now. */
+    const state: ModelCatalogState = { checkedAt: null, error: null, offered: [], refused: [], retired: [], unhanded: [] };
+    let catalog: Catalog = { models: [], retired: [] };
+    /** The retired AI models IC-Source has (the last comparison): who uses one is read anew for each answer (a Character connected since is named). */
+    let here: RetiredHere[] = [];
+    const characters = (): CustomModelCharacter[] => (deps.characters ? deps.characters() : []);
+    /** The lists against IC-Source's models.json as it is now (read once: the change of the retired AI models is written from it), and the retired AI models it still offers no longer offered. */
     const compare = (): void => {
         const dir = deps.sourceDir();
-        if (dir === null) { Object.assign(state, { offered: [], refused: [], unhanded: [] }); return; }
+        if (dir === null) { Object.assign(state, { offered: [], refused: [], unhanded: [] }); here = []; return; }
         const source = sourceModels(dir);
-        Object.assign(state, offeredModels(source, catalog), { unhanded: unhandedModels(source, catalog, deps.characters ? deps.characters() : []) });
+        here = retiredHere(source, catalog.retired);
+        Object.assign(state, offeredModels(source, catalog.models), { unhanded: unhandedModels(source, catalog.models, characters()) });
+        const retiring = retiringModels(source, catalog.retired);
+        if (retiring.length && deps.retire) deps.retire(retiring, source); // IC-Source's models.json as read here (R16: not read again)
     };
-    const snapshot = (): ModelCatalogState => structuredClone(state);
+    const snapshot = (): ModelCatalogState => structuredClone({ ...state, retired: retiredUsers(here, characters()) });
     const run = async (): Promise<ModelCatalogState> => {
         try {
             catalog = await fetchCatalog(deps.fetchImpl);
@@ -161,7 +214,7 @@ export function createModelCatalogCheck(deps: CatalogCheckDeps) {
      */
     const entryToAdd = (id: unknown, digest: unknown): CatalogEntry => {
         if (deps.sourceDir() === null) throw new ModelCatalogError(500, "This installation has no IC-Source.");
-        const model = catalog.find((item) => item.id === id);
+        const model = catalog.models.find((item) => item.id === id);
         if (!model) throw new ModelCatalogError(404, `The model catalog has no AI model ${String(id)}.`);
         if (!state.offered.some((item) => item.id === id)) throw new ModelCatalogError(409, `IC-Source's models.json has ${String(model.label ?? id)} already.`);
         if (entryDigest(model) !== digest) throw new ModelCatalogError(409, `${String(model.label ?? id)} changed in the model catalog since it was shown; look at it again before adding it.`);

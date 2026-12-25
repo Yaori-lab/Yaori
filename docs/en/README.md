@@ -10,6 +10,7 @@ Each Character thinks and acts on its own.
 ## Requirements
 
 - Windows or Linux
+- macOS (not yet tested)
 - SSD: at least 1 GB free; when you install a local AI model, free space of three times its weights
 - An API key, or a local LLM environment (10 GB of VRAM or more)
 
@@ -18,6 +19,7 @@ Each Character thinks and acts on its own.
 1. Start it with start-all in the folder where you unpacked the ZIP.
    - Windows: double-click `start-all.cmd`
    - Linux: `./start-all.sh` (or `sh start-all.sh`)
+   - macOS: in Terminal, `./start-all.sh` in this folder (or `sh start-all.sh`); the browser opens by itself
    - On Linux, open <http://127.0.0.1:8010/> in your browser
    - Nothing is installed. Move the folder wherever you like
 
@@ -26,7 +28,7 @@ Each Character thinks and acts on its own.
 
 3. After a few seconds the Concierge and the Butler appear and show you how to use it.
 
-4. If you have a home LAN set up, you can allow access from your phone or tablet in the settings.
+4. You can also talk from your phone or tablet (for now this needs a PC set up on your home LAN, but we aim to make it work on a phone or tablet alone). You can allow access in the settings.
 
 ## License
 

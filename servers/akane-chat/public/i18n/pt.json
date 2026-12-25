@@ -155,7 +155,9 @@
     "nodeNoDownload": "Não há Node.js para baixar para este PC.",
     "nodeUpdate": "Atualizar o Node.js",
     "nodeSwitch": "Colocar na pasta do Yaori e trocar",
-    "nodeLicense": "O arquivo oficial do nodejs.org é baixado e verificado (SHA-256). Ao apertar o botão, você aceita a licença do Node.js:"
+    "nodeLicense": "O arquivo oficial do nodejs.org é baixado e verificado (SHA-256). Ao apertar o botão, você aceita a licença do Node.js:",
+    "modelRetired": "{label} não é mais oferecido. Não pode mais ser escolhido e {successor} ocupa o lugar dele nas reservas. Personagens que o usam: {characters} (o modelo de IA deles não foi alterado; escolha outro).",
+    "modelRetiredNone": "{label} não é mais oferecido. Não pode mais ser escolhido e foi retirado das reservas. Personagens que o usam: {characters} (o modelo de IA deles não foi alterado; escolha outro)."
   },
   "shutdown": {
     "title": "Sair",

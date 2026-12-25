@@ -55,6 +55,7 @@ import { fittedPicture } from "./character-picture.ts"; // v0.8.19.73
 import { embeddingApiKey, resolveCharacterApiKey } from "./api-keys.ts";
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withCustomModels } from "./custom-models.ts"; // v0.8.18.11
+import { withParticipation } from "./group-participation.ts"; // T191 (R24/T54)
 import { StoredDataError, assertKnownFields, storedJson, storedOneOf, storedProblem, storedShape, storedText } from "./stored-file.ts"; // v0.8.22.29, v0.8.22.30, v0.8.22.39
 import { PENDING_IMAGE_MODELS_FILE, imageModelsChangeOf, imageModelsView, parsePendingImageModels, withImageModelsChange, type ImageModelsView, type PendingImageModels } from "./image-server-choice.ts"; // v0.8.15.174
 import { changeLabel, embeddingChangeOf, embeddingConfigOf, embeddingConfigsOf, embeddingSummaryFor, embeddingView, mergedPendingEmbedding, parsePendingEmbedding, pendingEmbeddingText, pendingView, withPendingEmbedding, PENDING_EMBEDDING_FILE, type EmbeddingView, type PendingEmbedding } from "./embedding-choice.ts";
@@ -1933,14 +1934,7 @@ export function recordGroupParticipation(groupId: string, title: string, charact
     if (!/^[A-Za-z0-9_-]{1,80}$/u.test(groupId) || !characterId) return false;
     const at = options.at ?? new Date().toISOString();
     const entry = membershipFile.groups[groupId] ?? { title: title || groupId, members: {} };
-    let changed = !membershipFile.groups[groupId];
-    if (title && entry.title !== title) { entry.title = title; changed = true; }
-    const intervals = entry.members[characterId] ?? [];
-    const open = intervals.find((interval) => !interval.to);
-    if (participating && !open) { intervals.push({ from: at }); changed = true; }
-    else if (!participating && open) { open.to = at; changed = true; }
-    if (!changed) return false;
-    if (intervals.length) entry.members[characterId] = intervals;
+    if (!withParticipation(entry, title, characterId, participating, at, !membershipFile.groups[groupId])) return false; // T191 (T54): group-participation.ts
     if (!Object.keys(entry.members).length && !membershipFile.groups[groupId]) return false;
     membershipFile.groups[groupId] = entry;
     atomicWrite(MEMBERSHIP_PATH, membershipFile);

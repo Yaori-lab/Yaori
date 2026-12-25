@@ -155,7 +155,9 @@
     "nodeNoDownload": "Tidak ada Node.js untuk diunduh bagi PC ini.",
     "nodeUpdate": "Perbarui Node.js",
     "nodeSwitch": "Taruh di folder Yaori dan beralih",
-    "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan tombol, Anda menyetujui lisensi Node.js:"
+    "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan tombol, Anda menyetujui lisensi Node.js:",
+    "modelRetired": "{label} tidak lagi disediakan. Model ini tidak bisa dipilih lagi dan {successor} menggantikannya sebagai cadangan. Karakter yang memakainya: {characters} (model AI mereka tidak diubah; pilih yang lain).",
+    "modelRetiredNone": "{label} tidak lagi disediakan. Model ini tidak bisa dipilih lagi dan dikeluarkan dari cadangan. Karakter yang memakainya: {characters} (model AI mereka tidak diubah; pilih yang lain)."
   },
   "shutdown": {
     "title": "Keluar",

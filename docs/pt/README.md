@@ -10,6 +10,7 @@ Cada personagem pensa e age por conta própria.
 ## Requisitos
 
 - Windows ou Linux
+- macOS (ainda não testado)
 - SSD: pelo menos 1 GB livre; ao instalar um modelo de IA local, o triplo do tamanho dos seus pesos livre
 - Uma chave de API ou um ambiente de LLM local (10 GB de VRAM ou mais)
 
@@ -18,6 +19,7 @@ Cada personagem pensa e age por conta própria.
 1. Inicie com o start-all da pasta onde você descompactou o ZIP.
    - Windows: clique duas vezes em `start-all.cmd`
    - Linux: `./start-all.sh` (ou `sh start-all.sh`)
+   - macOS: no Terminal, `./start-all.sh` nesta pasta (ou `sh start-all.sh`); o navegador abre sozinho
    - No Linux, abra <http://127.0.0.1:8010/> no navegador
    - Nada é instalado. Mova a pasta para onde quiser
 
@@ -26,7 +28,7 @@ Cada personagem pensa e age por conta própria.
 
 3. Depois de alguns segundos, a Concierge e o Mordomo aparecem e ensinam a usar.
 
-4. Se você tem uma rede doméstica (LAN), pode permitir nas configurações o acesso pelo celular ou tablet.
+4. Você também pode conversar pelo celular ou tablet (por enquanto é preciso um PC instalado na LAN de casa, mas o nosso objetivo é que funcione só no celular ou tablet). O acesso pode ser permitido nas configurações.
 
 ## Licença
 

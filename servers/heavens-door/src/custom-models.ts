@@ -20,7 +20,9 @@ export const PENDING_CUSTOM_MODELS_SCHEMA = 1;
  */
 export type RouterEntriesChange = { add: Array<Record<string, unknown>>; remove: string[] };
 export type EmbeddingModelsChange = RouterEntriesChange;
-export type CustomModelsChange = { add: Array<Record<string, unknown>>; remove: string[]; embedding?: RouterEntriesChange; image?: RouterEntriesChange };
+/** T191: an AI model its service no longer serves (the model catalog's mark) and the one that takes its place in the fallbacks, if any. */
+export type RetiredModel = { id: string; successor?: string };
+export type CustomModelsChange = { add: Array<Record<string, unknown>>; remove: string[]; embedding?: RouterEntriesChange; image?: RouterEntriesChange; retire?: RetiredModel[] };
 /** The provider of the router's Embedding models, the ones this request may add and remove (models-file.ts EmbeddingModelEntry). */
 export const ROUTER_EMBEDDING_PROVIDER = "router";
 /** v0.8.22.48: the provider of the router's image models (models-file.ts ImageModelEntry). */
@@ -99,7 +101,31 @@ export function withCustomModels(raw: RawModels, change: CustomModelsChange): Ra
         list = list.filter((item) => item.id !== id);
     }
     for (const entry of change.add) list = withEntry(list, entry);
+    list = withRetiredModels(list, change.retire);
     return checked({ ...raw, models: list, ...Object.assign({}, ...ROUTER_LISTS.map((of) => routerListWith(raw, of, change[of.part]))) });
+}
+/** T191: `list` with each retired AI model of `retire` applied (withRetired); the list as it is when there is none (Heaven's Door shows a stopped Character's waiting request so too). */
+export function withRetiredModels(list: readonly Entry[], retire: readonly RetiredModel[] | undefined): Entry[] {
+    if (!retire) return [...list];
+    let next = [...list];
+    for (const retired of retire) next = withRetired(next, retired);
+    return next;
+}
+/**
+ * T191: `list` with a retired AI model no longer chosen (selectable false; the entry stays: a Character that uses it keeps it, and
+ * its records name it) and, in every fallback, its successor in its place (left out where the successor is not in the list, is
+ * the entry itself or is in that fallback already). A model the list has not is nothing to change.
+ */
+function withRetired(list: readonly Entry[], retired: RetiredModel): Entry[] {
+    if (!list.some((item) => item.id === retired.id)) return [...list];
+    const successor = retired.successor !== undefined && list.some((item) => item.id === retired.successor) ? retired.successor : undefined;
+    return list.map((item) => {
+        const next = item.id === retired.id ? { ...structuredClone(item), selectable: false } : structuredClone(item);
+        if (!Array.isArray(next.fallback) || !next.fallback.includes(retired.id)) return next;
+        const keep = successor !== undefined && successor !== next.id && !next.fallback.includes(successor);
+        next.fallback = next.fallback.flatMap((id: unknown) => (id !== retired.id ? [id] : keep ? [successor] : []));
+        return next;
+    });
 }
 /** One list with `entry` in the place of the entry of its id, or after the others. */
 function withEntry(list: readonly Entry[], entry: Entry): Entry[] {
@@ -155,7 +181,24 @@ export function parsePendingCustomModels(value: unknown): CustomModelsChange {
         return structuredClone(item) as Entry;
     });
     const remove = request.remove.map((id) => { if (typeof id !== "string" || !id) throw new ModelDetailsError(400, `${PENDING_CUSTOM_MODELS_FILE}: remove holds a value that is not an id.`); return id; });
-    return { add, remove, ...Object.assign({}, ...ROUTER_LISTS.map((of) => routerPartOfRequest(request as Record<string, unknown>, of))) };
+    return { add, remove, ...Object.assign({}, ...ROUTER_LISTS.map((of) => routerPartOfRequest(request as Record<string, unknown>, of))), ...retiredOfRequest((request as Record<string, unknown>).retire) };
+}
+/** T191: the retired AI models a request carries (none when it has no such part). */
+function retiredOfRequest(value: unknown): { retire?: RetiredModel[] } {
+    if (value === undefined) return {};
+    const retire = retiredModelsOf(value);
+    if (!retire) throw new ModelDetailsError(400, `${PENDING_CUSTOM_MODELS_FILE}: retire is not a list of retired AI models (id, successor).`);
+    return { retire };
+}
+/**
+ * T191: a list of retired AI models (`[{ id, successor? }]`, each a name that is not empty) as the model catalog and a request carry
+ * it, with only those fields; null when it is not one (the one check of both: model-catalog.ts catalogRetired, the request).
+ */
+export function retiredModelsOf(value: unknown): RetiredModel[] | null {
+    const named = (text: unknown): boolean => typeof text === "string" && text !== "";
+    const isRetired = (item: unknown): boolean => isEntryObject(item) && named((item as Entry).id) && ((item as Entry).successor === undefined || named((item as Entry).successor));
+    if (!Array.isArray(value) || !value.every(isRetired)) return null;
+    return value.map((item: RetiredModel) => (item.successor === undefined ? { id: item.id } : { id: item.id, successor: item.successor }));
 }
 /** v0.8.22.45, v0.8.22.48: the change of one of the router's lists a request carries (none when it has no such part). */
 function routerPartOfRequest(request: Record<string, unknown>, of: RouterList): Partial<Record<RouterList["part"], RouterEntriesChange>> {
@@ -170,7 +213,14 @@ function routerPartOfRequest(request: Record<string, unknown>, of: RouterList): 
 
 /** A request with `next` after `waiting`: an id added and then removed (or the other way round) keeps the later one only. */
 export function mergedCustomModels(waiting: CustomModelsChange | null, next: CustomModelsChange): CustomModelsChange {
-    return { ...laterOnes(waiting, next), ...Object.assign({}, ...ROUTER_LISTS.map((of) => mergedRouterPart(waiting, next, of.part))) };
+    return { ...laterOnes(waiting, next), ...Object.assign({}, ...ROUTER_LISTS.map((of) => mergedRouterPart(waiting, next, of.part))), ...mergedRetired(waiting?.retire, next.retire) };
+}
+/** T191: the retired AI models of both requests; of an id in both, the later one's successor. */
+function mergedRetired(before: readonly RetiredModel[] | undefined, after: readonly RetiredModel[] | undefined): { retire?: RetiredModel[] } {
+    if (!after) return before ? { retire: before.map((item) => ({ ...item })) } : {};
+    const later = new Set(after.map((item) => item.id));
+    const kept = before ? before.filter((item) => !later.has(item.id)) : [];
+    return { retire: [...kept, ...after].map((item) => ({ ...item })) };
 }
 /** One list of entries to add and of ids to remove, `after` following `before`: of an id in both, the later one. */
 function laterOnes(before: RouterEntriesChange | null | undefined, after: RouterEntriesChange): RouterEntriesChange {
@@ -189,5 +239,5 @@ function mergedRouterPart(waiting: CustomModelsChange | null, next: CustomModels
 }
 
 export function pendingCustomModelsText(change: CustomModelsChange): string {
-    return `${JSON.stringify({ schemaVersion: PENDING_CUSTOM_MODELS_SCHEMA, add: change.add, remove: change.remove, embedding: change.embedding, image: change.image }, null, 2)}\n`; // v0.8.22.45: embedding; v0.8.22.48: image (each left out when there is none)
+    return `${JSON.stringify({ schemaVersion: PENDING_CUSTOM_MODELS_SCHEMA, add: change.add, remove: change.remove, embedding: change.embedding, image: change.image, retire: change.retire }, null, 2)}\n`; // v0.8.22.45: embedding; v0.8.22.48: image; T191: retire (each left out when there is none)
 }

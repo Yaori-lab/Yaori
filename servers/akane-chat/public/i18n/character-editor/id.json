@@ -556,7 +556,7 @@
     "modelPath": "Path model atau URL (bila memakai berkas atau URL)",
     "acceptLicense": "Saya menyetujui lisensi model (saat mengunduh)",
     "backend": "Backend",
-    "backendHint": "vulkan untuk GPU apa pun, cuda untuk NVIDIA, rocm untuk AMD, cpu tanpa GPU.",
+    "backendHint": "vulkan untuk GPU apa pun, cuda untuk NVIDIA, rocm untuk AMD, metal untuk Mac (Apple silicon), cpu tanpa GPU.",
     "device": "Nomor GPU",
     "deviceHint": "Nomor sesuai hitungan backend itu (mulai dari 0). Untuk memakai sebagian GPU saja, hapus centang \"Pakai semua GPU\" lalu masukkan nomornya dipisahkan koma (mis. 0,2).",
     "imageSize": "Ukuran gambar",

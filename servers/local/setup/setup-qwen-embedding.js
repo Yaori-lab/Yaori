@@ -123,17 +123,20 @@ function moveModelsSteps(env, platform) {
 /** ollama on PATH, else where the Windows installer and the macOS app put it. */
 function findOllama({ platform = process.platform, env = process.env, run = runQuiet, exists = fs.existsSync } = {}) {
     if (run('ollama', ['--version']).ok) return 'ollama';
-    const candidates = platform === 'win32'
+    for (const candidate of ollamaPlaces(platform, env)) {
+        if (candidate && exists(candidate) && run(candidate, ['--version']).ok) return candidate;
+    }
+    return null;
+}
+/** T54 (R24, out of findOllama): where the Windows installer, the macOS app and Homebrew, or a Linux install put ollama. */
+function ollamaPlaces(platform, env) {
+    return platform === 'win32'
         ? [path.win32.join(place.ollamaProgramDir(LOCAL_DIR), 'ollama.exe'), // v0.8.19.168: the product's own first
             env.LOCALAPPDATA && path.win32.join(env.LOCALAPPDATA, 'Programs', 'Ollama', 'ollama.exe'),
             env.ProgramFiles && path.win32.join(env.ProgramFiles, 'Ollama', 'ollama.exe')]
         : platform === 'darwin'
             ? ['/usr/local/bin/ollama', '/opt/homebrew/bin/ollama', '/Applications/Ollama.app/Contents/Resources/ollama']
             : ['/usr/local/bin/ollama', '/usr/bin/ollama'];
-    for (const candidate of candidates) {
-        if (candidate && exists(candidate) && run(candidate, ['--version']).ok) return candidate;
-    }
-    return null;
 }
 
 /**

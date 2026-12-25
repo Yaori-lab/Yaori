@@ -2,7 +2,8 @@
 // red "!" of the chat list) while a newer version is published (Akane Chat asks GitHub when it starts and every day at 5:00), and
 // its window: the version here and the latest one, [Check again], [Update] (the Launcher's update: it downloads the latest
 // version, updates this folder and starts it again, on a screen of its own, to which this tab moves). T191: the mark also while
-// Yaori Lab's model catalog has an AI model this installation has not, and the window lists those with [Add] (model-catalog.ts).
+// Yaori Lab's model catalog has an AI model this installation has not, and the window lists those with [Add] (model-catalog.ts),
+// and while a Character uses an AI model the catalog marks retired (the window names them).
 import { isThisPc } from "./app-window.js"; // T275
 import { modelChoiceColumns } from "./model-price.js"; // T191: an offered AI model's price, as the pull-downs show it
 const MARK_EVERY_MS = 10 * 60_000; // the mark follows the check of 5:00 while the page stays open
@@ -88,14 +89,18 @@ export function catalogModelText(model, t) {
     const [name, ...price] = modelChoiceColumns(model, (key, values) => t(`characterEditor.${key}`, values));
     return `${name} - ${model.provider}${price.join("")}`;
 }
-/** T191: the model catalog's note under its list: why the AI models apart cannot be added, or why the catalog was not read. */
-export function catalogNote(catalog, t) {
-    const lines = (catalog?.refused ?? []).map((model) => t("update.modelRefused", { label: model.label, reason: model.reason }));
+/** Whether the model catalog asks something of the user: an AI model to add, Characters to hand one to again, or Characters on a retired one (the mark shows). */
+export const catalogAsks = (catalog) => ["offered", "unhanded", "retired"].some((list) => catalog?.[list]?.length > 0);
+/** Names in a sentence of the reader's language ("A, B and C"). */
+const namesOf = (list, locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(list);
+/** T191: the model catalog's note under its list: the retired AI models Characters still use, why the AI models apart cannot be added, or why the catalog was not read. */
+export function catalogNote(catalog, t, locale) {
+    const lines = (catalog?.retired ?? []).map((model) => t(model.successorLabel ? "update.modelRetired" : "update.modelRetiredNone",
+        { label: model.label, successor: model.successorLabel, characters: namesOf(model.characters, locale) }));
+    lines.push(...(catalog?.refused ?? []).map((model) => t("update.modelRefused", { label: model.label, reason: model.reason })));
     if (catalog?.error) lines.push(t("update.modelsUnknown", { error: catalog.error }));
     return lines.join("\n");
 }
-/** A51-01: names in a sentence of the reader's language ("A, B and C"). */
-const namesOf = (list, locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(list);
 /** A51-01: a Character's name with the reason it has not got the AI model, when one is known. */
 const withReason = (item) => (item.reason ? `${item.name} (${item.reason})` : item.name);
 /**
@@ -161,7 +166,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-node-license-link").href = $("#update-node-license-link").textContent = node.license;
     }
     function renderModels() {
-        const list = $("#update-models-list"), note = catalogNote(catalog, t);
+        const list = $("#update-models-list"), note = catalogNote(catalog, t, locale());
         const line = (text, label, act) => {
             const item = document.createElement("li"), name = document.createElement("span"), button = document.createElement("button");
             name.textContent = text;
@@ -191,7 +196,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         render();
     }
     function render() {
-        $("#update-badge").hidden = !state?.available && !catalog?.offered?.length && !catalog?.unhanded?.length;
+        $("#update-badge").hidden = !state?.available && !catalogAsks(catalog);
         renderModels();
         renderNode();
         $("#update-dialog-text").textContent = updatingOnPc || updateText(state, t);

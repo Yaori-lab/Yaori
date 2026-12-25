@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.60.2（Windows、Linux）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.61（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 
@@ -17,7 +17,7 @@ Yaori（暂定名），旧称 AkaneChat，是一个聊天系统：每个角色�
 | AI Model Activity | 8011 | 显示各角色的 AI 模型使用情况（每行显示角色的名称，下方为其 ID）。用左上角（标题旁边）的开关，可以把行的排列在“Most recent”（按最近使用 AI 的先后。默认）和“Tokens today”（按今天的 token 数从多到少）之间切换（每个浏览器分别记住）。今天的 token 数即使重新启动 AI Model Activity，也仍是当天的累计。AI 的调用按角色和月份记录在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期时间、角色 ID、AI 模型、用途、输入和输出的 token 数。保存 12 个月）中；在右上角的“Monthly usage”中选择月份并点击“Download CSV”，即可得到该月所有角色的调用，格式为每次调用一行的 CSV。列为 `dateTime`（精确到秒的日期时间，日本时间）、`characterId`（角色 ID）、`axis`（界面上的列名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（输入、输出和合计的 token 数）以及 `paygCostUsd`（假如该调用按量计费时的大致费用，美元；不是实际收费金额）。AI 服务没有报告 token 数的调用，token 数为空；价格未知的模型，`paygCostUsd` 为空（空不一定是 0）。日和月从日本时间 4:00 开始，与“Tokens today”相同。可以用电子表格软件进行汇总 |
 | Heaven's Door | 8012 | 用于确认角色状态、编辑记忆等的维护界面。也用于创建新角色（添加角色。`/create/`） |
 | 从其他系统复制 | 8013 | 把在 SillyTavern、RisuAI 中使用的数据复制到 Yaori（文件夹名为 `d4c`） |
-| 角色 | 8021～8079 | 角色本人。每个角色一个进程。默认不显示控制台（在 Windows 上可以用 `launcher\config\settings.json` 的 `consoleWindows` 显示。在 Linux 上总是在后台运行） |
+| 角色 | 8021～8079 | 角色本人。每个角色一个进程。默认不显示控制台（在 Windows 上可以用 `launcher\config\settings.json` 的 `consoleWindows` 显示。在 Linux / macOS 上总是在后台运行） |
 
 更新 AI Model Activity、Heaven's Door、D4C 端口仍为以前默认值（8020、8030、8044）的安装时，会改为上表中的号码。若要改成的号码已被其他角色、画面或其他程序使用（只在局域网地址上使用也算），该画面保持现在的端口（AI Model Activity 保持 8020 时，角色发送记录的目标也保持 8020）。这样保留的端口和你自己设定的号码，以后的更新也不会更改。
 
@@ -25,7 +25,7 @@ Yaori（暂定名），旧称 AkaneChat，是一个聊天系统：每个角色�
 
 ```text
 Yaori\
-├─ start-all.cmd / .sh      启动全部（Windows / Linux）
+├─ start-all.cmd / .sh      启动全部（Windows / Linux / macOS）
 ├─ stop-all.cmd / .sh       安全地停止全部
 ├─ LICENSE                  许可证（Yaori（暂定名）许可证 0.8·草案。英文和日文）
 ├─ servers\                 服务器
@@ -61,6 +61,7 @@ Akane Chat 不会改写角色的记忆或人格。
 ## 2. 所需环境
 
 - Windows 10 / 11 或 Linux
+- macOS（尚未验证）
 - [Node.js](https://nodejs.org/)：26.13 或更高（推荐 26.x 的最新 LTS。更旧的 Node.js 存在已发现的漏洞。即使较旧，只要是 22.18 或更高，也可以在显示警告后运行）
   - 如果未安装（或早于 22.18），首次启动时 `start-all` 会询问是否从 nodejs.org 将 Yaori 指定版本的 Node.js 下载到 Yaori 文件夹（`servers/local/node`）中：显示许可证，仅在您同意时下载，校验文件的 SHA-256，此后就用该 Node.js 运行。更新指定了更新的版本时，也会同样询问。Node.js 比 26.13 旧（22.18 以上）时，会建议更新，并让你选择：把新版本下载到 Yaori 文件夹中并用它运行，或继续使用 PC 上的 Node.js。
 - 要使用的 AI 服务的 API 密钥（OpenAI、Anthropic、Google Gemini、Sakana 等。至少一个）。只使用本地 LLM 时，用其服务器代替 API 密钥（[默认 AI 模型](#默认-ai-模型)中的“准备本地服务器”）
@@ -70,7 +71,7 @@ Akane Chat 不会改写角色的记忆或人格。
 ## 3. 初次使用
 
 1. 把发布的 ZIP 解压到任意位置（例：`C:\Yaori`）。
-2. 双击 `start-all.cmd`（在 Linux 上为 `./start-all.sh`。如果执行权限丢失了，则用 `sh start-all.sh`）。
+2. 双击 `start-all.cmd`（在 Linux / macOS 上为 `./start-all.sh`。如果执行权限丢失了，则用 `sh start-all.sh`）。
    Akane Chat 和角色启动，浏览器中会打开 Akane Chat 的界面（`http://127.0.0.1:8010/`）。
    在 Linux 上浏览器没有自动打开时（没有屏幕的环境、没有 `xdg-open` 的环境），请在启动它的电脑的浏览器中打开 `http://127.0.0.1:8010/` 这个地址。更改了端口时，使用 `servers\akane-chat\config\settings.json` 中的值。
 3. **首先，从 SillyTavern 或 RisuAI 复制，或设置 API 密钥（或本地 LLM）。**
@@ -264,7 +265,7 @@ Embedding 模型（在 AI 模型［高级设置］的“▶ Embedding 模型”�
 - Embedding 模型按 AI 模型决定（与 Aux 模型相同）。角色使用自己 AI 模型的 Embedding 模型，在备用模型回答期间也不更换。未选择时使用默认值：同一公司的 1536 维模型（ChatGPT 为 OpenAI 的 `text-embedding-3-small`，Gemini 为 Google 的 1536 维模型。OpenAI 兼容路由器的 AI 模型，为在路由器窗口中保存的 1536 维 Embedding 模型）；没有时使用已登录的本地 LLM；仍没有时使用已登录 API 密钥的公司的模型（OpenAI → Google）。Claude 等没有 Embedding 模型的公司的 AI 模型，会使用本地 LLM 或有 API 密钥的公司的模型。全都没有期间，只靠文字搜索来回忆，保存 API 密钥后立即使用。
 - 也可以自己选择。打开角色“编辑”中 AI 模型［高级设置］最下方的“▶ Embedding 模型”，取消勾选“使用默认”，再勾选要使用的模型。取消勾选后，会显示列表中的全部（OpenAI 3-small·3-large、Gemini 1536·3072、Qwen3-Embedding 0.6B·4B·8B、BGE-M3 sparse、Qwen3-VL-Embedding 2B·8B；名字见“[附带的 AI 模型与本地 LLM 候选](#附带的-ai-模型与本地-llm-候选)”）。在各行右侧的［高级设置］中进行该模型的设置：列表中的 Qwen 填入服务器的 URL（到 `/v1` 为止）即完成登录，可以勾选。也可以填入维数（仅在模型可选时。留空则按模型原样）。其他本地 LLM（OpenAI 兼容的服务器，如 Ollama、LM Studio 等）可以用列表下方的［添加本地 Embedding］，填入模型名、URL、维数、密钥的环境变量名（可选）来添加（数量不限。添加的项目可以用［高级设置］中的［删除］删除）。一个都不勾选则不使用。用［确认连接］可以当场测试（对勾选的项目逐一测试：是否可用、维数、不可用时的原因）。从角色下次启动起使用，并用新模型依次重建记忆（需要时间，使用 API 时还会产生费用）。用之前的模型生成的部分会保留，因此改回原来的模型就不会重建。勾选的模型无论情况如何都会使用，取消勾选的则不使用。
 - **本地服务器的准备**：Qwen3-Embedding、BGE-M3 sparse、图片 Embedding（Qwen3-VL-Embedding）、用于发言的本地 LLM（除 Qwen3.5、Gemma 4 等例子外，[候选](#附带的-ai-模型与本地-llm-候选)中的任何一个都可以）、网页搜索用的 SearXNG 和图像服务器，要在运行服务器的 PC 上解压并启动 Yaori，打开设置页面的“添加本地 AI 模型”来安装（安装界面就是这个，以及 AI 模型［高级设置］中的“▶ 安装到此 PC”（见下））。检查和安装的对象，是显示该界面的 Yaori 所运行的 PC（无论从哪台 PC 的浏览器打开都一样）。界面会检查并显示该 PC 的 GPU、Ollama、Docker 和局域网地址，因此请勾选要运行的内容（Embedding 的大小、发言模型和使用的 GPU）和设置（“供局域网内的其他 PC 使用。”、Ollama 安装程序的位置），然后点击“安装设置”。它会安装缺少的东西（llama.cpp、Ollama、Python、PyTorch、Docker Desktop 等），下载模型，并确认每一项是否能回应。由于要下载几 GB 的数据，会花一些时间，中途还会要求管理员批准。完成后窗口会显示服务器的 URL，并立即设置到此 PC 的 Yaori 中（没有需要复制填入的 URL；其他 PC 的服务器用那台 PC 的地址登录：见下面的“本地服务器／其他 PC”和［确认连接］）。安装了 Docker Desktop 时，或 Docker 没有回应时，请打开 Docker Desktop，完成首次启动的同意（Accept）以及 WSL 2、重新启动等要求，等显示“Engine running”后，再点击一次“安装设置”。“安装设置的输出”中会显示 Docker 说了什么以及该做什么（重新登录、`wsl --update`、在 BIOS 中开启虚拟化等）。屏幕较小的 PC，请调整窗口大小或滚动后点击“安装设置”。勾选“供局域网内的其他 PC 使用。”时，如果 Windows 之前的“是否允许访问”被（用取消等方式）拒绝后一直保留，存在阻止 Ollama、llama-server 或 Docker Desktop 的规则，就会请求管理员批准，只把该服务器的端口从那条规则中排除（其他端口仍保持阻止。如果其他规则也允许该端口向局域网以外开放，则不做任何更改而停止，并显示那条规则的名称。因为 Windows 不会再次弹出这个询问）。在此 PC 上的确认不经过防火墙，因此请也从运行 Yaori 的 PC 上确认（在那台 PC 的“添加本地 AI 模型”中，选择该栏的“本地服务器／其他 PC”，填入服务器 PC 的地址，点击［确认连接］）。对于没有显示器的（只通过 SSH 使用的）服务器 PC，从手边的 PC 用 `ssh -L <端口>:127.0.0.1:<端口> <服务器>` 连接（`<端口>` 是该服务器上 Yaori 的端口。手边这一侧也用相同的编号），在手边的浏览器中打开 `http://127.0.0.1:<端口>`，就能使用该服务器上 Yaori 的界面。服务器不会自动启动（Yaori 是便携版，因此不会在 `%LOCALAPPDATA%` 或启动项中放置任何东西）：该 PC 的 `start-all.cmd` 会把准备好的服务器（写在 `servers\local\launch.json` 中的）与 Yaori 一起启动，`stop-all.cmd` 会停止它们。在其他 PC 上运行服务器时，也在那台 PC 上执行 `start-all.cmd`。SearXNG 的前提是 Docker（Windows 上为 Docker Desktop）正在运行。各服务器的设置、记录和模型都在 `servers\local\` 中（`image-server\`、`llm-balancer\`、`bge-m3-sparse\`、`searxng\`、`speech-llm\`、`vl-embedding\`、`decision-judge\`），可以连同 Yaori 的文件夹一起移动。角色回答方式的判定器（NVIDIA Nemotron 3.5 Decision）也可以在同一窗口的“角色回答方式的判定器”中安装（需要 GPU）。
-- **图像服务器的多个模型与 GPU**：每台 PC 只有一个图像服务器，安装过的模型都会保留。再安装一个模型会添加到列表中（同名则替换），角色会用在图像模型中选择的模型来画图。在窗口的图像生成中勾选“使用所有 GPU”，会让每个 GPU 各画一张，并行绘制。有已加载该模型的 GPU 时就在那里画，没有时就把该模型加载到空闲的 GPU 上（不会更换正在绘图的 GPU 的模型。加载所需时间取决于模型的大小）。用［检测 GPU］可以知道 stable-diffusion.cpp 统计的 GPU 编号和名称（可能与任务管理器的编号不同）。安装设置时的试画会按 GPU 进行，在画之前点名该 GPU，因此可以在任务管理器中确认是哪块 GPU 在工作。GPU 也会按名称记住，即使 PC 重启后编号发生变化，也会用同一块 GPU 画图（找不到时不画，并报错）。已安装的模型和正在使用的 GPU，显示在“添加本地 AI 模型”中“图像生成”的［详情］里。用模型那一行的［移除］可以将其从图像服务器中移除（文件会保留。最后一个无法移除。移除后，要从 Yaori 的图像模型列表中去掉，请在 AI 模型的［高级设置］中移除）。GPU 那一行的［试画］会点名该 GPU 画一张小图。只使用部分 GPU 时，请取消勾选“使用所有 GPU”，并在“GPU 编号”中填入以逗号分隔的编号（例：0,2）。
+- **图像服务器的多个模型与 GPU**：每台 PC 只有一个图像服务器，安装过的模型都会保留。再安装一个模型会添加到列表中（同名则替换），角色会用在图像模型中选择的模型来画图。在窗口的图像生成中勾选“使用所有 GPU”，会让每个 GPU 各画一张，并行绘制。有已加载该模型的 GPU 时就在那里画，没有时就把该模型加载到空闲的 GPU 上（不会更换正在绘图的 GPU 的模型。加载所需时间取决于模型的大小）。用［检测 GPU］可以知道 stable-diffusion.cpp 统计的 GPU 编号和名称（可能与任务管理器的编号不同）。安装设置时的试画会按 GPU 进行，在画之前点名该 GPU，因此可以在任务管理器中确认是哪块 GPU 在工作。GPU 也会按名称记住，即使 PC 重启后编号发生变化，也会用同一块 GPU 画图（找不到时不画，并报错）。已安装的模型和正在使用的 GPU，显示在“添加本地 AI 模型”中“图像生成”的［详情］里。用模型那一行的［移除］可以将其从图像服务器中移除（文件会保留。最后一个无法移除。移除后，要从 Yaori 的图像模型列表中去掉，请在 AI 模型的［高级设置］中移除）。GPU 那一行的［试画］会点名该 GPU 画一张小图。只使用部分 GPU 时，请取消勾选“使用所有 GPU”，并在“GPU 编号”中填入以逗号分隔的编号（例：0,2）。在 Mac（Apple 芯片）上，图像服务器会装入带 Metal 的 stable-diffusion.cpp 版本，并用 Mac 的 GPU 绘制（只有一个 GPU，因此不选 GPU 编号）。
   - “使用所有 GPU”默认就是选中的。只有想使用部分 GPU 时才需要选择 GPU。第 2 块及以后的 GPU，只在同时有请求时才加载模型。集成 GPU（与 PC 共享内存的 GPU）在有其他 GPU 时会从“全部”中排除。无法加载模型的 GPU，在其他 GPU 能画的期间，5 分钟内不分配该模型。如果有两块同型号的 GPU，程序看到的是相同的名称而无法区分，因此保持“使用所有 GPU”最为稳妥。
 - **Krea 2 Turbo and its content filter**: in image generation of "Add local AI model" you can choose Krea 2 Turbo (photographs and pictures; about 18.2 GB, 16 GB of VRAM or more). It needs no API key. Krea 2's license has whoever uses it filter what it makes, so installing this model also installs a checker (Qwen3-VL 4B with llama.cpp's llama-server; about 0.8 GB more is downloaded), and the image server checks the prompt before drawing and the picture after. Only the three things the license and Krea's safety guide name as unlawful are stopped: sexual content involving a minor, sexual content without consent, and sexual content of a real, identifiable person. Sexual content of fictional adults is not stopped. What is stopped is not drawn or not sent; the Character is told why and tries the next model of its image fallback. The checker runs on the CPU, not the GPU, so checking takes time for every picture. When the checker cannot start or does not answer, no unchecked picture is sent: the picture fails. Commercial use is allowed only under US$1M of yearly revenue (the license).
 - **在［高级设置］中安装（“安装到此 PC”）**：即使不打开上面的窗口，只要打开 AI 模型［高级设置］中本地项目栏（Embedding 模型列表中本地 LLM 的［高级设置］、本地图像服务器的［高级设置］、本地 LLM 的 URL 和搜索的 URL 的下方）里的“▶ 安装到此 PC”，显示该界面的程序（Akane Chat、Heaven's Door、添加角色）就会检查并显示自己所在 PC 上的东西（GPU、Ollama、Docker、局域网）（即使从其他 PC 打开浏览器，检查和安装的对象也是那个程序所在的 PC）。勾选与上面窗口相同的选项（模型为该行的模型；发言模型为大小以及是否保留在内存中；图像为后端、GPU、尺寸和许可证的同意；搜索为“供其他 PC 上的 Yaori 使用（向局域网开放）”）后点击［安装到此 PC］，就会运行同样的安装设置，进度会当场显示。完成后 URL 会填入该行的 URL 栏，请点击［确认连接］再点击［保存］。记录保存在 `servers\local\logs\` 中（与上面的窗口相同）。一个程序同时只能运行一项。安装之前，会出现一个确认框，列出要安装的内容（llama.cpp、Ollama、模型等）以及各自的条款或许可证的名称和 URL（上面的窗口也一样）。只有按 [OK] 同意后才会安装；取消则什么都不安装。
@@ -276,7 +277,7 @@ Embedding 模型（在 AI 模型［高级设置］的“▶ Embedding 模型”�
 - 列表中的“Qwen3-VL-Embedding 2B”和“8B”把文字和贴在聊天中的图片放进同一个空间，不用任何 AI 服务，角色也能凭图片里的内容想起它。它们运行在 llama.cpp 的 llama-server 上（Ollama 不生成图片的向量）。要使用，在该窗口的“Embedding”中勾选“图片 Embedding（Qwen3-VL-Embedding）”，选择大小并安装（llama.cpp 和模型：2B 约 2.7 GB，8B 约 9.2 GB；开始前需同意它们的许可证；服务器由 `start-all` 启动）。它只在本机监听（`http://127.0.0.1:8095/v1`），安装结束时列表中那一行会填入这个 URL；然后勾选它。
   - **GPU 版与 CPU 版**：如果公开的发行版中有面向此 PC 操作系统的 GPU 版（可在任何厂商 GPU 上运行的 Vulkan 版；macOS 上为带 Metal 的版本），llama.cpp 就安装它，没有则安装 CPU 版（CPU 版在 CPU 上运行）。安装了哪一个会写在安装设置的日志中。安装了 GPU 版，与它能在那台 PC 的 GPU 上运行是两回事：安装设置最后的确认（那台 PC 的服务器为一个词和一张小图生成向量）可以知道它能否运行。没有通过时，安装设置失败；更改了大小时，会恢复之前的服务器。
   - **确认过的范围**：产品的测试使用假的服务器代替真的服务器。在真实 GPU 和模型上的运行（各厂商 GPU 上的运行、速度、回想的精度）没有确认过。
-- **用本地 LLM 生成角色的发言**：AI 模型列表中有“Qwen3.5 35B-A3B (local)”“Qwen3.5 27B (local)”（不需要 API 密钥）。这里以带有附带设置的 Qwen3.5 和 Gemma 4 为例，但[本地 LLM 候选](#附带的-ai-模型与本地-llm-候选)中能安装的候选，任何一个都可以用同样的方法安装，并成为“名字 (local)”的 AI 模型（无法安装的候选只会出现在列表中，不能选择）。(1) 在运行 LLM 的 PC 上，在上面界面中勾选“发言 AI（本地 LLM）”，选择模型并进行安装设置（35B-A3B 约 22.9 GB，需要约 24 GB 的 GPU 显存；27B 约 17.7 GB，需要约 20 GB；Qwen3.5 9B约 6.6 GB，需要约 9 GB；Gemma 4 12B 约 7.3 GB，需要约 9 GB。对话长度（上下文长度）设为 32768）。只用 1 块 GPU 时，模型在 llama.cpp 的 llama-server（可在任何厂商的 GPU 上运行的 Vulkan 版；macOS 为带 Metal 的版本）上以该模型的 GGUF（含读取图片的部分）运行，安装的所有发言模型都由 1 个服务器（端口 8096）负责。多个 GPU 的负载分配（见下）和候选列表中不是随附模型的候选，在 Ollama 上运行。(2) 在角色的“编辑”或 Akane Chat 设置的默认 AI 模型中选择“Qwen3.5 … (local)（未设置 URL）”等，在［高级设置］的“服务器的 URL”中填入界面上显示的 URL（`http://<该 PC 的地址>:8096/v1`）并保存。从角色下次启动起使用。没有 URL 期间，该角色用默认 AI 模型交谈。本地 LLM 无法使用时，会切换到其他模型（有 API 密钥的）作为备用。不想转到云端时，请在［高级设置］中删除备用模型。思考处理从一开始就是 OFF（为了快速回答）。本地 LLM 一次能读取的长度（32,768 token）比云端模型短，因此交给 LLM 的内容会按以下顺序尽量放入：①角色卡、规则、习得自我认同、正在交谈的对象、最新的发言（总是全部放入），②当前的对话（从新到旧），③当前的关注（Active Context），④情景记忆，⑤长期记忆，⑥完全记忆，⑦研究的知识，⑧RAG 的搜索结果。放不下的记忆会逐条整条去掉，不会中途截断，也不会因为错误而停止发言。估算会按本地 LLM 实际统计的 token 数逐步校准。被去掉的内容显示在该角色文件夹的 `data\log\console.txt` 中 `[InputBudget]` 的行里。只有①就放不下时，只用最新的发言来交谈，该行会显示是什么太大。角色卡对该 AI 模型太大时，编辑角色时会显示“此 AI 模型（…）的上限约为 … 字”（[角色卡的大小](#角色卡的大小)）。长期记忆的整理也会拆分成本地 LLM 能读取的大小进行。本地 LLM 的服务器一次只回答一个请求，因此会优先进行是否发言的判断（Speech Intent）和发言，当时正在运行的后台处理（兴趣关注、记忆的整理等）会暂停，稍后再重做。兴趣关注无论使用哪个 AI 模型，都是每条发言一次，在读完记忆之后生成。人类角色的回复会在完成后按“打字速度”（默认每字 0.1 秒）逐字打出来显示，因此回复越长花的时间越多（设为 0 则一次显示）。
+- **用本地 LLM 生成角色的发言**：AI 模型列表中有“Qwen3.5 35B-A3B (local)”“Qwen3.5 27B (local)”（不需要 API 密钥）。这里以带有附带设置的 Qwen3.5 和 Gemma 4 为例，但[本地 LLM 候选](#附带的-ai-模型与本地-llm-候选)中能安装的候选，任何一个都可以用同样的方法安装，并成为“名字 (local)”的 AI 模型（无法安装的候选只会出现在列表中，不能选择）。(1) 在运行 LLM 的 PC 上，在上面界面中勾选“发言 AI（本地 LLM）”，选择模型并进行安装设置（35B-A3B 约 22.9 GB，需要约 24 GB 的 GPU 显存；27B 约 17.7 GB，需要约 20 GB；Qwen3.5 9B约 6.6 GB，需要约 9 GB；Gemma 4 12B 约 7.3 GB，需要约 9 GB。对话长度（上下文长度）设为 32768）。只用 1 块 GPU 时，模型在 llama.cpp 的 llama-server（可在任何厂商的 GPU 上运行的 Vulkan 版；macOS 为带 Metal 的版本）上以该模型的 GGUF（含读取图片的部分）运行，安装的所有发言模型都由 1 个服务器（端口 8096）负责。多个 GPU 的负载分配（见下）和候选列表中不是随附模型的候选，在 Ollama 上运行。(2) 在角色的“编辑”或 Akane Chat 设置的默认 AI 模型中选择“Qwen3.5 … (local)（未设置 URL）”等，在［高级设置］的“服务器的 URL”中填入界面上显示的 URL（`http://<该 PC 的地址>:8096/v1`）并保存。从角色下次启动起使用。没有 URL 期间，该角色用默认 AI 模型交谈。本地 LLM 无法使用时，会切换到其他模型（有 API 密钥的）作为备用。不想转到云端时，请在［高级设置］中删除备用模型。思考处理从一开始就是 OFF（为了快速回答）。本地 LLM 一次能读取的长度（32,768 token）比云端模型短，因此交给 LLM 的内容会按以下顺序尽量放入：①角色卡、规则、习得自我认同、正在交谈的对象、最新的发言（总是全部放入），②当前的对话（从新到旧），③当前的关注（Active Context），④情景记忆，⑤长期记忆，⑥完全记忆，⑦研究的知识，⑧RAG 的搜索结果。放不下的记忆会逐条整条去掉，不会中途截断，也不会因为错误而停止发言。估算会按本地 LLM 实际统计的 token 数逐步校准。被去掉的内容显示在该角色文件夹的 `data\log\console.txt` 中 `[InputBudget]` 的行里。只有①就放不下时，只用最新的发言来交谈，该行会显示是什么太大。角色卡对该 AI 模型太大时，编辑角色时会显示“此 AI 模型（…）的上限约为 … 字”（[角色卡的大小](#角色卡的大小)）。长期记忆的整理也会拆分成本地 LLM 能读取的大小进行。本地 LLM 的服务器一次只回答一个请求，因此会优先进行是否发言的判断（Speech Intent）和发言，当时正在运行的后台处理（兴趣关注、记忆的整理等）会暂停，稍后再重做。兴趣关注无论使用哪个 AI 模型，都是每条发言一次，在读完记忆之后生成。人类角色的回复会在完成后按“打字速度”（默认每字 0.1 秒）逐字打出来显示，因此回复越长花的时间越多（设为 0 则一次显示）。在 Mac（Apple 芯片）上，最先推荐的模型取决于统一内存的大小（GPU 可使用其中约四分之三），内存多的 Mac 会被推荐更大的模型。
 - **在多块 GPU 上运行同一模型以分散负载**：在有 2 块以上 GPU 的 PC 上，在发言 AI 的“此 PC”中选择模型和使用的 GPU 后，如果所选模型中最大的所需显存（VRAM），所选 GPU 中至少有 2 块各自单独就能满足，就会自动进行负载分散（没有勾选项。不是把 GPU 显存加起来决定的，因此大小不同的 GPU 组合有时不会使用）。负载分散时，每块 GPU 运行一个 Ollama，前面再放一个分配器（11434）。分配器会把请求转给当时空闲的 GPU，优先处理发言类请求，并尽量让一个回复中搜索的往返使用同一块 GPU。它与 OpenAI 兼容，因此其他应用也能用同样的 URL 使用。在 Windows 上，会让 Ollama 的应用不在登录时启动。每块 GPU 的 Ollama 和分配器不放在启动项中，而是与其他本地服务器一样，由 Yaori 的 `start-all`／`stop-all` 启动和停止（见上面的“本地服务器的准备”。更新 Ollama 后，请再进行一次安装设置）。之后选择所选模型的 AI 模型（默认为“Qwen3.5 9B (local)”。Gemma 4 12B 则为“Gemma 4 12B (local)”），在［高级设置］中填入 `http://<该 PC 的地址>:11434/v1`，并在其中 Aux 模型（“Qwen3.5 9B (local, aux)”等）的［高级设置］中也填入同样的 URL。更换模型时，在同一台 PC 上再进行一次安装设置就会覆盖（之前的模型会留在 Ollama 中，不需要的话可以用 `ollama rm gemma4:12b` 删除）。
 - **本地 LLM 的网页搜索**：使用 SearXNG。在运行 SearXNG 的 PC 上，在上面的界面中勾选“网页搜索（SearXNG）”并进行安装设置，就会在 Docker（Windows、macOS 上为 Docker Desktop）中运行 SearXNG，确认后显示 URL（`http://<该 PC 的地址>:8888`）。把这个 URL 填入本地 LLM［高级设置］的“网页搜索的 SearXNG 的 URL”。角色的网页搜索为 ON 时，模型会在需要时搜索，回答后会附上出处。SearXNG 不随附，而是直接运行官方的 Docker 镜像。Docker Desktop 在大型组织（员工 250 人以上或年销售额 1,000 万美元以上）中使用需要付费合同。Docker Desktop 无法在早于 Windows 10 22H2、Windows 11 23H2 的 Windows（Windows 10 的旧版本或 LTSC 版本等）上运行，这种情况下请在运行 Yaori 的 PC 等其他 PC 上准备（界面会这样提示）。
 - **用 Brave Search 进行网页搜索**：如果什么都不想安装就进行网页搜索，可以获取 Brave 的 Brave Search API 密钥，在该本地 LLM［高级设置］中“Brave Search 的 API 密钥”的［设置］中填入（也可以在“API 密钥／本地 LLM 设置”中用“Local LLM”的［已设置］打开的窗口的发言 AI 部分填入。不会出现在下拉菜单中）。［高级设置］中“网页搜索的 SearXNG 的 URL”为空的本地 LLM，会用这个密钥搜索（有 URL 时使用 SearXNG）。搜索的词语会发送给 Brave。费用和免费使用次数取决于 Brave 的套餐。
@@ -292,9 +293,9 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
 
 | 操作 | 方法 |
 |---|---|
-| 启动 | `start-all.cmd`（Linux 为 `./start-all.sh`）（Akane Chat 和角色） |
+| 启动 | `start-all.cmd`（Linux / macOS 为 `./start-all.sh`）（Akane Chat 和角色） |
 | 打开其他界面 | “设置”中“AI Model Activity”的“启动”，菜单（☰）中“从 SillyTavern／RisuAI 复制”的［选择 API 密钥和角色进行复制］（未启动时会启动。复制成功一次后，或角色达到 5 个以上后，改在“设置”的同一栏）。“设置”中“角色”的［Heaven's Door］。菜单和“设置”中的［＋添加］会叠加在聊天界面上方打开 |
-| 全部停止 | `stop-all.cmd`（Linux 为 `./stop-all.sh`）（同时请求“从其他系统复制”“添加角色”、Heaven's Door、角色、Akane Chat、AI Model Activity 停止，并行等待各自的结束处理最长 30 分钟，然后按 Akane Chat → AI Model Activity 的顺序停止） |
+| 全部停止 | `stop-all.cmd`（Linux / macOS 为 `./stop-all.sh`）（同时请求“从其他系统复制”“添加角色”、Heaven's Door、角色、Akane Chat、AI Model Activity 停止，并行等待各自的结束处理最长 30 分钟，然后按 Akane Chat → AI Model Activity 的顺序停止） |
 | 只停止或唤醒一个角色 | Heaven's Door 角色列表中的“化为书本”（停止）和“唤醒”（启动） |
 
 - 停止请尽量使用 `stop-all.cmd`。它会等角色的记忆写入完成后再停止。
@@ -308,6 +309,7 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
 - **How long a reply took (Reply timing)**: under the meters of AI Model Activity, each reply of a Character is listed with its number of AI calls, their IN and OUT tokens together ("—" or " + —" marks calls whose AI service did not report the number; a call in which any round did not report it counts as not reported) and its total seconds, newest first. Click a row (the newest is open already) to see its steps from the message to the end of the reply (waiting for its turn, Speech Intent, RAG search, recall, speech, typing, publishing and so on) and the AI model calls inside them (purpose, model, IN and OUT tokens), as bars on a time line with their seconds. Waiting for its turn names what it waited behind (an earlier reply, a late recall and so on) and the chat. Looking at attachments runs alongside the other preparation, and only the time spent waiting for it shows as "Waiting for the attachments". Use it to see where the time goes. The steps and seconds are also in the Character's console as one `[ReplyTiming]` line (the tokens not read again are not shown there).服务器告知时，本地 LLM（llama-server）的调用还会像 `IN 12,345 (reused 11,800) / OUT 120` 这样显示 IN 中未重新读取的令牌数（调用中有一轮未告知时不显示）。这是令牌的数量，不是速度本身：比较调整提示词顺序前后时，请在同一对话中把 IN、这个数字和各阶段的秒数放在一起看。
 - 启动和停止的结果记录在 `launcher\data\log\launcher-latest.log` 中。
 - **在 Linux 上**，所有程序都不带窗口，在后台运行（控制台为各文件夹的 `data/log/console.txt`）。只有在有图形界面的环境中才会自动打开浏览器。没有打开时，请自行打开 `http://127.0.0.1:8010/` 这个地址。电源按钮的“全部退出”、角色和其他界面的启动、Heaven's Door 的“化为书本”“唤醒”、封禁账号和复活，都可以像在 Windows 上一样使用。“从其他系统复制”的文件夹选择，如果桌面上有 zenity 或 kdialog 就使用其对话框，没有则输入文件夹的路径。
+- **在 macOS 上**与 Linux 相同，所有程序都在后台运行，没有窗口（控制台在各文件夹的 `data/log/console.txt`），但浏览器会自动打开，选择文件夹和文件的窗口是 Mac 自带的。
 - **控制台的日志**：所有系统（Akane Chat、各角色、AI Model Activity、Heaven's Door、“添加角色”、“从其他系统复制”、启动器）都用同样的方式记录到各自文件夹的 `data\log\console.txt` 中（每行带有日期时间。错误带 `[ERROR]`，警告带 `[WARN]`）。启动中途停止时（文件不存在、设置有误等）的错误也会记录。之前 3 次的日志会以 `console1.txt` 等名称保留。
 - 显示中的控制台窗口在因错误结束时不会关闭，而是停住（按任意键关闭）。
 - 启动器（`start-all.cmd`）不会再次启动已经在运行的程序（`launcher-latest.log` 中为 `RUNNING ... (not started again)`）。是否在运行，是通过各程序从启动后到退出为止一直持有的锁（角色为 `ownership\lock.sqlite`，Akane Chat、AI Model Activity、Heaven's Door、D4C 为 `data\instance\lock.sqlite`）来确认的，因此启动中途的程序也视为正在运行，而即使有别的应用使用同一端口，也不会被视为正在运行。在 Heaven's Door 中打开了编辑界面的角色不会启动，并作为错误记录。即便如此仍被重复启动时，第二个会在 `console.txt` 中留下“已经启动”的警告并立即结束，不影响正在运行的那个。停止（`stop-all.cmd`、“全部退出”）也是根据这个锁中记录的进程号和应用名来确定对象的，因此不会停止使用同一端口的其他应用。启动器启动和停止时的错误，也会显示在设置的“最近的错误”中。
@@ -489,7 +491,7 @@ SillyTavern、RisuAI 的卡，这些项目保持新角色的初始值。读取�
 
 “从其他系统复制”只**读取** SillyTavern 的文件，不做任何更改。Yaori 中已有的角色、USER、群组和聊天也**不会更改**（只有用 SillyTavern 的卡合并的角色的卡例外。见下文）。只会添加缺少的内容。
 
-1. **“选择 SillyTavern 的文件夹”**：点击蓝色的按钮会打开文件夹选择（Windows 的文件夹选择。Linux 上为 zenity 或 kdialog 的对话框）。选择 SillyTavern 的安装文件夹（`config.yaml` 所在的文件夹）后，会立即读取（无法使用文件夹选择时，会显示输入栏，填入文件夹后点击“读取”）。`config.yaml` 的 `dataRoot`（默认为 `data`）下按用户分开的数据，以及旧版本 `public\` 的形式，都可以读取。读取之前请先退出 SillyTavern（读取之后 SillyTavern 的文件如有变化，复制不会开始；如果正在进行则会停止）。
+1. **“选择 SillyTavern 的文件夹”**：点击蓝色的按钮会打开文件夹选择（Windows 的文件夹选择。Linux 上为 zenity 或 kdialog 的对话框）。在 macOS 上是 Mac 自带的文件夹选择窗口。选择 SillyTavern 的安装文件夹（`config.yaml` 所在的文件夹）后，会立即读取（无法使用文件夹选择时，会显示输入栏，填入文件夹后点击“读取”）。`config.yaml` 的 `dataRoot`（默认为 `data`）下按用户分开的数据，以及旧版本 `public\` 的形式，都可以读取。读取之前请先退出 SillyTavern（读取之后 SillyTavern 的文件如有变化，复制不会开始；如果正在进行则会停止）。
 2. **确认并选择复制的内容**：
    - 画面上方会显示以下提示：“**勾选的聊天会被纳入参与过的角色的记忆。不想纳入记忆的聊天，请取消勾选。请不要删除原来的聊天文件。**”不复制的聊天，只要在聊天记录列表中取消勾选即可。请不要删除 SillyTavern 或 RisuAI 的文件（复制只读取原文件，从不更改，因此取消勾选的聊天和复制了的聊天都会照样留在原处）。
    - 角色、人设、聊天（按聊天文件）以**全部选中的状态**显示（“复制”的勾选。每一栏都有“全选”“全部取消”）。取消勾选的不会复制。需要填写出生日期或种类等的，只有选中的项目。取消勾选的项目，之后再次读取并选择时，就会在那时复制。
@@ -743,7 +745,7 @@ SillyTavern 卡片的 `system_prompt` / `post_history_instructions`，只有在 
 更新有 2 种途径。
 
 - **菜单中的更新图标**（设置的右侧）：点击后会当场确认最新版本，并显示当前版本和最新版本。点击［更新］后，会从 GitHub 的 Releases（<https://github.com/Yaori-lab/Yaori/releases>） 下载最新版本（GitHub 提供 ZIP 的 SHA-256 时用它验证下载的文件，不提供时不验证），解压到此文件夹中，更新此文件夹并重新启动。进度显示在更新界面的进度条上（为整个更新的进度），完成后返回聊天。下载的内容在完成后删除。最新版本会在启动时以及运行期间每天 5:00 向 GitHub 查询确认，有新版本时图标上会出现红色的“!”。用［重新确认］可以立即确认。无法连接到 GitHub 时（包括无法下载时），如果用户默认的下载文件夹中最新的 `Yaori-v<版本>.zip` 比当前版本新，就用它进行更新（ZIP 会原样保留）。如果用浏览器等把新版本的 ZIP 放在下载文件夹中，点击图标时就会找到它（标记会在启动时和 5:00 的确认时出现）。下载文件夹中的 ZIP 不经 SHA-256 验证就会使用。请从 GitHub 的官方 Releases 获取 ZIP，并在放进去之前确认它与 Releases 上显示的 SHA-256 一致。
-- **新的 AI 模型**：Yaori Lab 在 Yaori 的版本之外，另行公开可用 AI 模型的目录。启动时和每天 5:00（与检查最新版本同时）检查该目录；有尚未加入的 AI 模型时，更新窗口的“新的 AI 模型”会显示其名称、服务商和价格，图标上会出现红色“!”。只有按下［添加］的模型才会加入，之后所有角色都可以将其选作 AI 模型（视为你添加的模型；默认 AI 模型和备用模型不会改变）。当前设置无法加入的模型（例如缺少其 Aux 模型）会连同原因显示在列表下方。按下［添加］后，如有无法交给的角色，会显示其名称和原因。这些角色会以“尚未交给”留在列表中，请先解决原因，再按［再次交付］（已停止的角色会在下次启动时加入）。［再次交付］也会交给在此期间改名的角色；已经有该模型的角色保持原样（包括你改过的设置），在此期间被删除的角色会列出名字。打开窗口后目录中该模型有变化，或同一模型已经加入时，不会加入任何内容，会说明这一点并重新检查列表。请查看重新显示的内容后，再按一次［添加］。
+- **新的 AI 模型**：Yaori Lab 在 Yaori 的版本之外，另行公开可用 AI 模型的目录。启动时和每天 5:00（与检查最新版本同时）检查该目录；有尚未加入的 AI 模型时，更新窗口的“新的 AI 模型”会显示其名称、服务商和价格，图标上会出现红色“!”。只有按下［添加］的模型才会加入，之后所有角色都可以将其选作 AI 模型（视为你添加的模型；默认 AI 模型和备用模型不会改变）。当前设置无法加入的模型（例如缺少其 Aux 模型）会连同原因显示在列表下方。按下［添加］后，如有无法交给的角色，会显示其名称和原因。这些角色会以“尚未交给”留在列表中，请先解决原因，再按［再次交付］（已停止的角色会在下次启动时加入）。［再次交付］也会交给在此期间改名的角色；已经有该模型的角色保持原样（包括你改过的设置），在此期间被删除的角色会列出名字。打开窗口后目录中该模型有变化，或同一模型已经加入时，不会加入任何内容，会说明这一点并重新检查列表。请查看重新显示的内容后，再按一次［添加］。 目录中标明已停止提供的 AI 模型将无法再选择，在备用模型中改为替代模型（条目保留）。角色正在使用的 AI 模型不会更改，更新窗口会列出使用它的角色，请重新选择。已停止的角色会在启动并连接后列出名字。
 - **Node.js**：更新窗口的“Node.js”显示 Yaori 正在使用的 Node.js 版本，以及它是 Yaori 文件夹中的还是此电脑的。若比 Yaori 测试过的版本（`launcher/node-runtime.txt`）旧，Yaori 文件夹中的会显示［更新 Node.js］，此电脑的会显示［放入 Yaori 文件夹并切换］。按下后会下载 nodejs.org 的官方文件并校验 SHA-256，放入 `servers/local/node`，再用该 Node.js 重新启动 Yaori（按下按钮即表示同意按钮上方显示的 Node.js 许可证）。不更改此电脑的 Node.js。Yaori 在新版本上运行起来后，Yaori 文件夹中的旧版本会被删除。如果用新版本无法启动，会用之前的 Node.js 重新启动 Yaori，并保留之前的版本。
 - **解压新版本的 ZIP 并点击［更新 Yaori］**：这是用于无法联网的 PC，或当前版本无法启动时的途径。将新版本的 ZIP 解压到**另一个位置**（推荐放在一直在用的文件夹旁边），用其中的 `start-all` 启动后，会作为没有角色的新环境启动，初始设置界面中会出现“从旧版本更新时”。选择一直在用的文件夹（从旁边的文件夹中找到的、输入的，或用［浏览…］选择的），点击［更新 Yaori］后，会确认能否更新，没有问题就直接停止新版本的文件夹，更新一直在用的文件夹并启动。更新完成后，新版本的文件夹可以删除。
 - 两种途径都会先确认能否更新（不做任何更改），有问题时就在那里停止并给出原因。更新会停止一直在用的 Yaori，只替换程序，然后启动。停止并重新启动的对象，也包括此 PC 的 `start-all` 启动的本地服务器（本地 LLM、图像服务器、Embedding 服务器），因此更新完成后，它们也会以新版本运行。更新完成后，不需要自己用 `stop-all`、`start-all` 重新启动（用命令更新时，以及中途失败时，请按下面的项目操作）。在其他 PC 上运行的本地服务器，不会因此 PC 的更新而改变。请也更新那台 PC 的 Yaori。
@@ -751,8 +753,8 @@ SillyTavern 卡片的 `system_prompt` / `post_history_instructions`，只有在 
   - **停在检查阶段，或停止此文件夹中的 Yaori 时**（“更新检查发现了问题。未做任何更改。”或“无法停止此文件夹中的 Yaori。未进行任何更新。”）：什么都没有改变。请排除显示的原因后再更新。
   - **替换时失败**（“更新失败。已恢复到原来的版本，并保持停止状态。…”）：恢复原文件，并保持停止状态（为了不启动未经确认的程序）。请在日志中确认已经恢复，然后在一直使用的文件夹中用 `start-all` 启动。
   - **恢复本身失败**（画面上显示与上面相同的文字，但其下方的详细内容和日志中有“Rollback was incomplete. Transaction journal has been retained”，以及未能恢复的文件夹和原因）：保持停止状态。那里列出的文件夹中的程序没有完全恢复到原来的版本（可能缺少原来的版本的部分文件，也可能混有新版本的文件；尚未放回的原来的版本的文件保留在该文件夹的 `.yaori-deploy-backup-<id>` 中）。其他程序已恢复到原来的版本。如果进行过迁移，迁移改写的文件也尚未恢复。请不要在这种状态下用 `start-all` 启动（未完全恢复的程序不一定能正常运行）。更新的记录（`deploy\data\active-transaction.json`）会保留在一直使用的文件夹中。请不要删除它和 `.yaori-deploy-backup-<id>`。排除原因（正在使用的文件等）后再更新（Yaori 处于停止状态，因此请将新版本的 ZIP 解压到另一个位置并点击［更新 Yaori］，或用下面的命令更新）。更新会先恢复上一次的更新再进行（接着进行中途停止的恢复，并从副本放回迁移改写的文件）。
-  - **替换后无法启动**（“更新已完成，但无法启动。…”）：已经是新版本（不做恢复；只有替换后的清理失败时也一样）。请在一直使用的文件夹中用 `start-all` 启动。无法启动时，请查看 `launcher\data\log\launcher-latest.log` 和各程序的控制台（Windows 上是各程序的窗口，Linux 上是各文件夹中的 `data/log/console.txt`）。完成的更新所做的事记录在 `deploy\data\deploy-latest.json` 中。
-- 用命令更新时，使用新版本的 `deploy\deploy.cmd "<一直在用的文件夹>"`（Linux 为 `deploy/deploy.sh`），只确认时使用 `deploy\plan.cmd`（`plan.sh`）。用命令更新时，只有在更新前 Yaori 正在运行的情况下，才会在完成后重新启动（本地服务器也会以新版本运行）。更新前已停止时会保持停止（输出中显示 `Restarted: no (system was already stopped)`），用 `start-all` 启动后就会以新版本运行。
+  - **替换后无法启动**（“更新已完成，但无法启动。…”）：已经是新版本（不做恢复；只有替换后的清理失败时也一样）。请在一直使用的文件夹中用 `start-all` 启动。无法启动时，请查看 `launcher\data\log\launcher-latest.log` 和各程序的控制台（Windows 上是各程序的窗口，Linux / macOS 上是各文件夹中的 `data/log/console.txt`）。完成的更新所做的事记录在 `deploy\data\deploy-latest.json` 中。
+- 用命令更新时，使用新版本的 `deploy\deploy.cmd "<一直在用的文件夹>"`（Linux / macOS 为 `deploy/deploy.sh`），只确认时使用 `deploy\plan.cmd`（`plan.sh`）。用命令更新时，只有在更新前 Yaori 正在运行的情况下，才会在完成后重新启动（本地服务器也会以新版本运行）。更新前已停止时会保持停止（输出中显示 `Restarted: no (system was already stopped)`），用 `start-all` 启动后就会以新版本运行。
 - 安装位置最上层的 `start-all`、`stop-all`、README、LICENSE、`docs` 也会被替换为新版本的文件。各程序的 `start.cmd`／`start.sh` 也会更新。未安装的程序不会被安装（跳过）。
 - **迁移**：已安装版本之后的某个版本改变了已安装的数据或设置的形式时，确认会列出所需的迁移步骤（不做任何更改），更新会先按版本顺序进行这些迁移，再进行通常的更新。迁移会改写文件的写法（如项目和设置的名称），使新版本能够读取。迁移改写的每个文件，都会先在安装位置保留一份改写前的副本；迁移或其后的更新失败时，就从副本放回。中途停下时，下次更新会先放回再继续。
 
@@ -912,7 +914,7 @@ USER 的删除（“设置”→“用户／人设”。用与菜单相同的下
 
 ### 从手机或平板使用（局域网）
 
-同一家庭网络（Wi-Fi 或有线局域网）中的手机、平板和其他电脑，可以在浏览器中使用聊天（例如在浴室或厨房里说话时）。
+也可以用手机或平板聊天（目前需要一台放在家庭局域网中的电脑，我们的目标是只用手机或平板就能实现）。同一家庭网络（Wi-Fi 或有线局域网）中的手机、平板和其他电脑，可以在浏览器中使用聊天（例如在浴室或厨房里说话时）。
 
 1. 在设置页面的“从局域网中的其他设备使用”中，开启“从本机所在局域网（家庭网络）中的手机和平板使用聊天”。在 Windows 上，为了让防火墙仅向局域网开放，会请求管理员批准。开启期间，每次启动都会检查规则，只有某个端口没有规则时（例如端口改变后）才会再次请求批准。 Windows 在某个端口上阻止 Node.js 时，也会再次请求。
 2. 退出 Yaori 后重新启动（此设置从下次启动起生效）。
@@ -927,7 +929,7 @@ USER 的删除（“设置”→“用户／人设”。用与菜单相同的下
 
 #### 在 iPhone・iPad 上像应用一样使用
 
-家里有局域网（Wi-Fi）的话，就能从 iPhone・iPad 的主屏幕像应用一样使用 Yaori。请让电脑保持开机。
+可以从 iPhone・iPad 的主屏幕像应用一样使用 Yaori（目前需要一台放在家庭局域网中的电脑，我们的目标是只用手机或平板就能实现）。请让电脑保持开机。
 
 1. 用 Safari 打开上面第 3 步的地址。
 2. 点按共享按钮（方框中伸出向上箭头的按钮），选择“添加到主屏幕”。
@@ -1003,7 +1005,7 @@ Português、Русский、Türkçe、Tiếng Việt、简体中文、繁體�
 | 启动或停止不顺利 | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat 的界面打不开 | `servers\akane-chat\data\log\console.txt`、端口 8010 是否被其他软件占用 |
 | 更新时显示“无法更新。” | 更新界面上 [复制] 复制的原因和日志路径（`launcher\data\log\update-<开始时间>.log`，每次更新都会保留；最后一次也写在 `update-latest.log`）。下面的句子会说明是什么都没有改变、已经恢复，还是更新已完成只是启动失败（[8. 更新](#8-更新)） |
-| 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语建议更新，并询问是把新版本下载到 Yaori 文件夹中并用它运行，还是继续使用现有的 Node.js。比 22.18 旧则无法运行，因此只询问下面的下载）。在 Linux 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。也可以在控制台中运行 `start-all` 并回答 `y`，将 Node.js 下载到 Yaori 文件夹中。 |
+| 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语建议更新，并询问是把新版本下载到 Yaori 文件夹中并用它运行，还是继续使用现有的 Node.js。比 22.18 旧则无法运行，因此只询问下面的下载）。在 Linux / macOS 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。也可以在控制台中运行 `start-all` 并回答 `y`，将 Node.js 下载到 Yaori 文件夹中。 |
 
 ---
 

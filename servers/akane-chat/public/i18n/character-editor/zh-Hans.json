@@ -556,7 +556,7 @@
     "modelPath": "模型的位置或 URL（使用本地文件或 URL 时）",
     "acceptLicense": "同意模型的许可证（下载时）",
     "backend": "后端",
-    "backendHint": "vulkan 适用于任何 GPU，cuda 适用于 NVIDIA，rocm 适用于 AMD，cpu 适用于没有 GPU 的情况。",
+    "backendHint": "vulkan 适用于任何 GPU，cuda 适用于 NVIDIA，rocm 适用于 AMD，metal 适用于 Mac（Apple 芯片），cpu 适用于没有 GPU 的情况。",
     "device": "GPU 编号",
     "deviceHint": "该后端统计的编号（从 0 开始）。只使用部分 GPU 时，请取消勾选“使用所有 GPU”，并输入以逗号分隔的编号（例：0,2）。",
     "imageSize": "图像尺寸",

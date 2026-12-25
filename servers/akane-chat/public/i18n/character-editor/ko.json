@@ -556,7 +556,7 @@
     "modelPath": "모델 위치 또는 URL(가지고 있는 파일·URL일 때)",
     "acceptLicense": "모델의 라이선스에 동의(다운로드할 때)",
     "backend": "백엔드",
-    "backendHint": "vulkan은 모든 GPU, cuda는 NVIDIA, rocm은 AMD, cpu는 GPU 없음.",
+    "backendHint": "vulkan은 모든 GPU, cuda는 NVIDIA, rocm은 AMD, metal은 Mac(Apple 실리콘), cpu는 GPU 없음.",
     "device": "GPU 번호",
     "deviceHint": "그 백엔드가 세는 번호(0부터). 일부 GPU만 사용할 때는 \"모든 GPU 사용\"의 체크를 해제하고 번호를 쉼표로 구분해 입력합니다(예: 0,2).",
     "imageSize": "그림 크기",

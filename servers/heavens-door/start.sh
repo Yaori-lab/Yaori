@@ -14,6 +14,8 @@ open_browser() {
     [ -z "${YAORI_NO_BROWSER:-}" ] || return 0
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
         xdg-open "$1" >/dev/null 2>&1 &
+    elif [ "$(uname -s)" = Darwin ]; then # T267: macOS opens it with open (no DISPLAY there)
+        open "$1" >/dev/null 2>&1 &
     else
         echo "Open $1 in your browser."
     fi

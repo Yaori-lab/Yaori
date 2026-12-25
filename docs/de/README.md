@@ -10,6 +10,7 @@ Jeder Charakter denkt und handelt selbstständig.
 ## Voraussetzungen
 
 - Windows oder Linux
+- macOS (noch nicht getestet)
 - SSD: mindestens 1 GB frei; wenn Sie ein lokales KI-Modell installieren, das Dreifache der Größe seiner Gewichte frei
 - Ein API-Schlüssel oder eine lokale LLM-Umgebung (10 GB VRAM oder mehr)
 
@@ -18,6 +19,7 @@ Jeder Charakter denkt und handelt selbstständig.
 1. Starten Sie mit start-all im Ordner, in den Sie das ZIP entpackt haben.
    - Windows: Doppelklick auf `start-all.cmd`
    - Linux: `./start-all.sh` (oder `sh start-all.sh`)
+   - macOS: im Terminal in diesem Ordner `./start-all.sh` (oder `sh start-all.sh`); der Browser öffnet sich von selbst
    - Unter Linux öffnen Sie <http://127.0.0.1:8010/> im Browser
    - Es wird nichts installiert. Verschieben Sie den Ordner, wohin Sie möchten
 
@@ -26,7 +28,7 @@ Jeder Charakter denkt und handelt selbstständig.
 
 3. Nach ein paar Sekunden erscheinen der Concierge und der Butler und zeigen Ihnen, wie alles funktioniert.
 
-4. Wenn Sie ein Heimnetz (LAN) eingerichtet haben, können Sie in den Einstellungen den Zugriff von Smartphone oder Tablet erlauben.
+4. Sie können auch vom Smartphone oder Tablet aus sprechen (derzeit ist dafür ein PC im heimischen LAN nötig, unser Ziel ist aber, dass es allein auf dem Smartphone oder Tablet funktioniert). Den Zugriff erlauben Sie in den Einstellungen.
 
 ## Lizenz
 

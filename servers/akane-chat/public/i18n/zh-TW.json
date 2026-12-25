@@ -155,7 +155,9 @@
     "nodeNoDownload": "沒有適用於這台電腦的 Node.js 可下載。",
     "nodeUpdate": "更新 Node.js",
     "nodeSwitch": "放入 Yaori 資料夾並切換",
-    "nodeLicense": "將下載 nodejs.org 的官方檔案並以 SHA-256 確認。按下按鈕即表示同意 Node.js 的授權條款："
+    "nodeLicense": "將下載 nodejs.org 的官方檔案並以 SHA-256 確認。按下按鈕即表示同意 Node.js 的授權條款：",
+    "modelRetired": "{label} 已停止提供。已設為無法選擇，備援模型改為 {successor}。正在使用的角色：{characters}（角色的 AI 模型未變更，請重新選擇）",
+    "modelRetiredNone": "{label} 已停止提供。已設為無法選擇，並從備援模型中移除。正在使用的角色：{characters}（角色的 AI 模型未變更，請重新選擇）"
   },
   "shutdown": {
     "title": "結束",

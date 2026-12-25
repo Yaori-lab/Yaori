@@ -10,6 +10,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 ## Cần có
 
 - Windows hoặc Linux
+- macOS (chưa kiểm tra)
 - SSD: trống tối thiểu 1 GB; khi cài mô hình AI cục bộ, cần trống gấp 3 lần dung lượng trọng số của nó
 - Khóa API, hoặc môi trường LLM cục bộ (VRAM từ 10 GB trở lên)
 
@@ -18,6 +19,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 1. Khởi động bằng start-all trong thư mục đã giải nén ZIP.
    - Windows: nhấp đúp vào `start-all.cmd`
    - Linux: `./start-all.sh` (hoặc `sh start-all.sh`)
+   - macOS: trong Terminal, `./start-all.sh` trong thư mục này (hoặc `sh start-all.sh`); trình duyệt tự mở
    - Trên Linux, mở <http://127.0.0.1:8010/> bằng trình duyệt
    - Không cần cài đặt. Hãy chuyển thư mục đến nơi bạn thích
 
@@ -26,7 +28,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 
 3. Vài giây sau, Lễ tân và Quản gia sẽ xuất hiện và hướng dẫn cách dùng.
 
-4. Nếu bạn đã dựng mạng LAN trong nhà, có thể cho phép truy cập từ điện thoại hoặc máy tính bảng trong phần cài đặt.
+4. Bạn cũng có thể trò chuyện từ điện thoại hoặc máy tính bảng (hiện tại cần một PC đặt trong mạng LAN của gia đình, nhưng chúng tôi đang hướng tới việc chạy chỉ với điện thoại hoặc máy tính bảng). Có thể cho phép truy cập trong phần cài đặt.
 
 ## Giấy phép
 

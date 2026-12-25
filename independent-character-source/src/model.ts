@@ -986,17 +986,33 @@ type SakanaResponsesUsage = {
 };
 
 export function sakanaUsageForTelemetry(usage?: SakanaResponsesUsage): { inputTokens?: number; outputTokens?: number; cachedTokens: number } {
-    const input = usage?.input_tokens;
-    const output = usage?.output_tokens;
-    const orchestrationInput = usage?.input_tokens_details?.orchestration_input_tokens ?? 0;
-    const orchestrationOutput = usage?.output_tokens_details?.orchestration_output_tokens ?? 0;
-    const cached = (usage?.input_tokens_details?.cached_tokens ?? 0)
-        + (usage?.input_tokens_details?.orchestration_input_cached_tokens ?? 0);
+    const inputTokens = sakanaInputTokens(usage);
+    const outputTokens = sakanaOutputTokens(usage);
     return {
-        ...(input === undefined ? {} : { inputTokens: input + orchestrationInput }),
-        ...(output === undefined ? {} : { outputTokens: output + orchestrationOutput }),
-        cachedTokens: cached,
+        ...(inputTokens === undefined ? {} : { inputTokens }),
+        ...(outputTokens === undefined ? {} : { outputTokens }),
+        cachedTokens: sakanaCachedTokens(usage),
     };
+}
+
+// The tokens read: the model's own input plus the orchestration's input; undefined when the answer gave no input count.
+function sakanaInputTokens(usage?: SakanaResponsesUsage): number | undefined {
+    const input = usage?.input_tokens;
+    if (input === undefined) return undefined;
+    return input + (usage?.input_tokens_details?.orchestration_input_tokens ?? 0);
+}
+
+// The tokens written: the model's own output plus the orchestration's output; undefined when the answer gave no output count.
+function sakanaOutputTokens(usage?: SakanaResponsesUsage): number | undefined {
+    const output = usage?.output_tokens;
+    if (output === undefined) return undefined;
+    return output + (usage?.output_tokens_details?.orchestration_output_tokens ?? 0);
+}
+
+// The input tokens read from the cache, the model's and the orchestration's together.
+function sakanaCachedTokens(usage?: SakanaResponsesUsage): number {
+    return (usage?.input_tokens_details?.cached_tokens ?? 0)
+        + (usage?.input_tokens_details?.orchestration_input_cached_tokens ?? 0);
 }
 
 type SakanaResponsesStreamEvent = {

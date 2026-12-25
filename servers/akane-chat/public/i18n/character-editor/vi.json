@@ -556,7 +556,7 @@
     "modelPath": "Vị trí mô hình hoặc URL (khi dùng tệp có sẵn hoặc URL)",
     "acceptLicense": "Đồng ý với giấy phép của mô hình (khi tải xuống)",
     "backend": "Backend",
-    "backendHint": "vulkan chạy trên mọi GPU, cuda cho NVIDIA, rocm cho AMD, cpu khi không có GPU.",
+    "backendHint": "vulkan chạy trên mọi GPU, cuda cho NVIDIA, rocm cho AMD, metal cho Mac (Apple silicon), cpu khi không có GPU.",
     "device": "Số hiệu GPU",
     "deviceHint": "Số hiệu do backend đó đếm (từ 0). Khi chỉ dùng một số GPU, hãy bỏ đánh dấu “Dùng mọi GPU” và nhập các số hiệu, phân cách bằng dấu phẩy (ví dụ: 0,2).",
     "imageSize": "Kích thước tranh",

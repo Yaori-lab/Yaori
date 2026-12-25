@@ -553,7 +553,7 @@
     "modelPath": "モデルの場所か URL（手元のファイル・URL のとき）",
     "acceptLicense": "モデルのライセンスに同意する（ダウンロードするとき）",
     "backend": "バックエンド",
-    "backendHint": "vulkan はどの GPU でも、cuda は NVIDIA、rocm は AMD、cpu は GPU 無し。",
+    "backendHint": "vulkan はどの GPU でも、cuda は NVIDIA、rocm は AMD、metal は Mac（Apple シリコン）、cpu は GPU 無し。",
     "device": "GPU の番号",
     "deviceHint": "そのバックエンドが数える番号（0 から）。一部の GPU だけを使うときは、「すべての GPU を使う」のチェックを外し、番号をカンマで区切って入れます（例：0,2）。",
     "imageSize": "絵の大きさ",

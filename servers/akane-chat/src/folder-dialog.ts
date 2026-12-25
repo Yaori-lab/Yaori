@@ -89,14 +89,62 @@ async function pickLinuxFolder(options: { title: string; initial?: string; env?:
     });
 }
 
+/**
+ * T267: macOS's own dialog (AppleScript's choose folder / choose file, run by osascript, which every Mac has). The kind, the
+ * title, the starting folder and the file types are osascript's arguments, never inside the script. osascript comes to the
+ * front first, so the dialog opens over the browser. A cancel (AppleScript's error -128) prints nothing: null. Shared by the
+ * file dialog (file-dialog.ts).
+ */
+const MAC_SCRIPT: readonly string[] = [
+    "on run argv",
+    "set {kindName, promptText, startPath} to {item 1 of argv, item 2 of argv, item 3 of argv}",
+    "set fileTypes to {}",
+    "if (count of argv) > 3 then set fileTypes to items 4 thru -1 of argv",
+    "if startPath is \"\" then set startPath to POSIX path of (path to home folder)",
+    "activate",
+    "try",
+    "if kindName is \"folder\" then",
+    "set chosen to choose folder with prompt promptText default location (POSIX file startPath)",
+    "else if fileTypes is {} then",
+    "set chosen to choose file with prompt promptText default location (POSIX file startPath)",
+    "else",
+    "set chosen to choose file with prompt promptText default location (POSIX file startPath) of type fileTypes",
+    "end if",
+    "on error number -128",
+    "return \"\"",
+    "end try",
+    "return POSIX path of chosen",
+    "end run",
+];
+export async function pickOnMac(options: { kind: "folder" | "file"; title: string; initial?: string; types: string[]; env?: NodeJS.ProcessEnv; spawnFn?: SpawnLike; fail: (status: number, message: string) => Error }): Promise<string | null> {
+    const initial = (options.initial ?? "").slice(0, 1000);
+    const start = initial && existsSync(initial) ? initial : "";
+    const args = [...MAC_SCRIPT.flatMap((line) => ["-e", line]), options.kind, options.title.slice(0, 200), start, ...options.types];
+    return await new Promise<string | null>((resolve, reject) => {
+        const child = (options.spawnFn ?? spawn)("osascript", args, { env: options.env ?? process.env });
+        let out = "", err = "";
+        child.stdout?.on("data", (chunk: Buffer) => { out += chunk.toString("utf8"); });
+        child.stderr?.on("data", (chunk: Buffer) => { err += chunk.toString("utf8"); });
+        child.on("error", (error) => reject(options.fail(500, `The ${options.kind} dialog could not be shown: ${error.message}`)));
+        child.on("close", (code) => {
+            if (code !== 0) { reject(options.fail(500, `The ${options.kind} dialog could not be shown: ${err.trim().slice(0, 300) || `exit ${code}`}`)); return; }
+            const chosen = out.trim();
+            resolve(chosen ? (chosen.length > 1 ? chosen.replace(/\/$/u, "") : chosen) : null);
+        });
+    });
+}
+
 let open = false;
 export async function pickFolder(options: { title: string; initial?: string; newFolder?: boolean; platform?: string; env?: NodeJS.ProcessEnv; exists?: (command: string) => boolean; spawnFn?: SpawnLike }): Promise<string | null> {
     const platform = options.platform ?? process.platform;
-    if (platform !== "win32" && platform !== "linux") throw new FolderDialogError(501, "Choosing a folder with a dialog is supported on Windows and Linux. Enter the folder path instead.");
+    if (platform !== "win32" && platform !== "linux" && platform !== "darwin") throw new FolderDialogError(501, "Choosing a folder with a dialog is supported on Windows, Linux and macOS. Enter the folder path instead.");
     if (open) throw new FolderDialogError(409, "The folder dialog is already open.");
-    if (platform === "linux") {
+    if (platform !== "win32") {
         open = true;
-        try { return await pickLinuxFolder(options); } finally { open = false; }
+        try {
+            if (platform === "darwin") return await pickOnMac({ kind: "folder", title: options.title, initial: options.initial, types: [], env: options.env, spawnFn: options.spawnFn, fail: (status, message) => new FolderDialogError(status, message) });
+            return await pickLinuxFolder(options);
+        } finally { open = false; }
     }
     open = true;
     try {

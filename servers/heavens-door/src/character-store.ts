@@ -26,7 +26,7 @@ import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } fro
 import { embeddingSummaryFor, type EmbeddingUsable } from "./embedding-choice.ts";
 import { inPullDownOrder, localModelLabel, shownModelLabel, validateImageModels, validateModels, type ModelPricing, type ModelsFile } from "./models-file.ts";
 import { PENDING_IMAGE_MODELS_FILE, parsePendingImageModels, imageEntriesWithChange } from "./image-server-choice.ts"; // v0.8.18.8; v0.8.19.14 imageEntriesWithChange
-import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels } from "./custom-models.ts"; // v0.8.18.11
+import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withRetiredModels } from "./custom-models.ts"; // v0.8.18.11 (T191: withRetiredModels)
 import { serviceSettings } from "./service-settings.ts";
 import { requiredStoredJson, storedJson, storedObject, storedText } from "./stored-file.ts";
 import { storedModelsFile } from "./stored-models.ts";
@@ -398,6 +398,7 @@ function modelsFile(record: IndependentCharacterRecord): ModelsFile {
     if (change) {
         const added = new Set(change.add.map((entry) => entry.id));
         raw.models = [...raw.models.filter((model) => !change.remove.includes(model.id) && !added.has(model.id)), ...change.add as unknown as ModelsFile["models"]];
+        raw.models = withRetiredModels(raw.models as unknown as Array<Record<string, unknown>>, change.retire) as unknown as ModelsFile["models"]; // T191: retired ones unselectable, successors in the fallbacks
     }
     const disabledProviders = Array.isArray(raw.disabledProviders) ? raw.disabledProviders.filter((item) => PROVIDERS.has(item)) : [];
     const models = raw.models.map((model) => checkedModelEntry(model, record.instanceId)); // T132 (T54): split out

@@ -155,7 +155,9 @@
     "nodeNoDownload": "Bu bilgisayar için indirilecek Node.js yok.",
     "nodeUpdate": "Node.js'i güncelle",
     "nodeSwitch": "Yaori klasörüne koy ve geç",
-    "nodeLicense": "nodejs.org'un resmî dosyası indirilip doğrulanır (SHA-256). Düğmeye basarak Node.js lisansını kabul etmiş olursunuz:"
+    "nodeLicense": "nodejs.org'un resmî dosyası indirilip doğrulanır (SHA-256). Düğmeye basarak Node.js lisansını kabul etmiş olursunuz:",
+    "modelRetired": "{label} artık sunulmuyor. Artık seçilemez ve yedeklerde yerini {successor} aldı. Onu kullanan karakterler: {characters} (yapay zekâ modelleri değiştirilmedi; başka birini seçin).",
+    "modelRetiredNone": "{label} artık sunulmuyor. Artık seçilemez ve yedeklerden çıkarıldı. Onu kullanan karakterler: {characters} (yapay zekâ modelleri değiştirilmedi; başka birini seçin)."
   },
   "shutdown": {
     "title": "Çıkış",

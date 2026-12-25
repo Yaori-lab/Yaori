@@ -1,5 +1,5 @@
 #!/bin/sh
-# Yaori (Linux): puts Node.js inside the Yaori folder when start-all finds none it can run on (or the one inside is
+# Yaori (Linux, macOS): puts Node.js inside the Yaori folder when start-all finds none it can run on (or the one inside is
 # older than node-runtime.txt says). With the user's consent at the console, the official file of node-runtime.txt is
 # downloaded from nodejs.org, checked against the SHA-256 written there, and unpacked into servers/local/node/v<version>/;
 # the other versions there are kept until Yaori started on it (start-all, A58-01). Nothing is put there on a refusal, without a console to answer, or when the
@@ -67,7 +67,8 @@ else
     false
 fi || { rm -rf "$work"; echo "ERROR: $url could not be downloaded. $manual" >&2; exit 1; }
 
-got=$(sha256sum "$work/$file" | cut -d' ' -f1)
+# macOS has shasum (Perl) and not always sha256sum
+if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$work/$file" | cut -d' ' -f1); else got=$(shasum -a 256 "$work/$file" | cut -d' ' -f1); fi
 if [ "$got" != "$sha256" ]; then
     rm -rf "$work"
     echo "ERROR: the SHA-256 of $file is $got, not $sha256 (node-runtime.txt). It was removed. $manual" >&2

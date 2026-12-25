@@ -155,7 +155,9 @@
     "nodeNoDownload": "Không có Node.js để tải cho máy này.",
     "nodeUpdate": "Cập nhật Node.js",
     "nodeSwitch": "Đặt vào thư mục Yaori và chuyển sang",
-    "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn nút nghĩa là bạn đồng ý với giấy phép của Node.js:"
+    "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn nút nghĩa là bạn đồng ý với giấy phép của Node.js:",
+    "modelRetired": "{label} không còn được cung cấp. Mô hình này không thể chọn nữa và {successor} thay thế nó trong các mô hình dự phòng. Nhân vật đang dùng: {characters} (mô hình AI của họ không bị thay đổi; hãy chọn mô hình khác).",
+    "modelRetiredNone": "{label} không còn được cung cấp. Mô hình này không thể chọn nữa và đã được bỏ khỏi các mô hình dự phòng. Nhân vật đang dùng: {characters} (mô hình AI của họ không bị thay đổi; hãy chọn mô hình khác)."
   },
   "shutdown": {
     "title": "Thoát",

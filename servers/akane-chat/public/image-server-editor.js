@@ -696,7 +696,7 @@ function imageSetupControls({ t, apiJson, setupUrl, found, advice, body, control
     controls.sd = input(found.imageProgram ?? "", "C:\\sd\\sd-server.exe"); body.append(field("localSetup.programPath", controls.sd));
     // v0.8.17.6 (the image models offered are narrowed by the GPU chosen): the backend and the GPU first, then the
     // models of the catalogue that fit that GPU's memory (imageCatalogFor), offered again whenever the GPU changes
-    const backends = Array.isArray(found.imageBackends) ? found.imageBackends : ["vulkan", "cuda", "rocm", "cpu"];
+    const backends = Array.isArray(found.imageBackends) ? found.imageBackends : ["vulkan", "cuda", "rocm", "metal", "cpu"]; // T267: metal = a Mac's GPU
     controls.backend = selectOf(backends.map((name) => [name, name]), advice.imageBackend && backends.includes(advice.imageBackend) ? advice.imageBackend : backends[0]);
     body.append(field("localSetup.backend", controls.backend, "localSetup.backendHint"));
     controls.device = input(String(advice.imageDevice ?? 0), "0,2"); controls.device.inputMode = "numeric"; /* v0.8.19.207: one number or several ("0,2") */ body.append(field("localSetup.device", controls.device, "localSetup.deviceHint"));

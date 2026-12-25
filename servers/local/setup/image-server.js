@@ -32,7 +32,8 @@
 //   "sdServerPort": <the port sd-server listens on, on this PC only (127.0.0.1)>,
 //   "modelArgs": ["-m", "<model file>"]  (or the arguments a model needs, e.g. "--diffusion-model", "--vae", "--clip_l", "--t5xxl"),
 //   "modelName": "<the model id the clients send (models.json "model")>",
-//   "device": { "backend": "vulkan" | "cuda" | "rocm" | "cpu", "index": <GPU number of that backend>, "mode": "env" | "arg" },
+//   "device": { "backend": "vulkan" | "cuda" | "rocm" | "metal" | "cpu", "index": <GPU number of that backend>, "mode": "env" | "arg" },
+//       T267: "metal" is a Mac's GPU (Apple silicon, one GPU): mode "env" and index 0, the program's Metal build uses it by itself.
 //       mode "arg" (v0.8.15.173): the program takes `--backend <backend><index>` (stable-diffusion.cpp builds with --list-devices); "env"
 //       (172's way): the backend's environment variable names the GPU.
 //   "defaults": { "size": "WxH", "steps": <integer> },
@@ -64,7 +65,7 @@ const net = require('node:net');
 const { Readable } = require('node:stream'); // v0.8.19.17: httpFetch
 const { ContentFilter } = require('./content-filter.js'); // T157: the checker of a model whose license has its user filter what it makes (Krea 2)
 
-const BACKENDS = Object.freeze(['vulkan', 'cuda', 'rocm', 'cpu']);
+const BACKENDS = Object.freeze(['vulkan', 'cuda', 'rocm', 'metal', 'cpu']);
 const MAX_N = 4;
 const MAX_QUEUE = 16;
 const MIN_SIDE = 64;
@@ -205,12 +206,19 @@ function readDevices(c, port) {
     if (!Array.isArray(c.devices) || c.devices.length < 1 || c.devices.length > MAX_DEVICES) throw new Error('devices must be a list of 1 to ' + MAX_DEVICES + ' GPUs');
     const devices = c.devices.map((d, at) => readDevice(d, 'devices[' + at + ']'));
     if (devices.some((d) => d.backend !== devices[0].backend || d.mode !== devices[0].mode)) throw new Error('devices: every GPU must have the same backend and mode (one program runs them all)');
-    if (devices[0].backend === 'cpu' && devices.length > 1) throw new Error('devices: the CPU is one device');
+    checkOneDevice(devices);
     const indexes = devices.map((d) => d.index);
     if (indexes.some((index, at) => indexes.indexOf(index) !== at)) throw new Error('devices: a GPU is given twice');
     if (c.sdServerPort + devices.length - 1 > 65535) throw new Error('sdServerPort: the ports of every GPU (sdServerPort + 0 .. ' + (devices.length - 1) + ') must be port numbers');
     if (port > c.sdServerPort && port < c.sdServerPort + devices.length) throw new Error('listen.port must not be one of the GPUs\' ports (sdServerPort + 0 .. ' + (devices.length - 1) + ')');
     return devices;
+}
+
+/** The backends of one device: the CPU, and a Mac's GPU (T267: metal is index 0 in mode "env"; the Metal build uses it by itself). */
+function checkOneDevice(devices) {
+    const first = devices[0];
+    if (first.backend === 'cpu' && devices.length > 1) throw new Error('devices: the CPU is one device');
+    if (first.backend === 'metal' && (devices.length > 1 || first.index !== 0 || first.mode !== 'env')) throw new Error('devices: a Mac\'s GPU (metal) is one device: index 0, mode "env"');
 }
 
 /** T157: the content filter's port (llama-server): the first after the drawing GPUs' ports (sdServerPort + 0 .. MAX_DEVICES − 1). */
