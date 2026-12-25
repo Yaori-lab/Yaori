@@ -47,6 +47,7 @@
             "nodeDownload": "Node.js를 내려받지 못했거나 파일이 적힌 것(SHA-256)과 달랐습니다. 네트워크를 확인하고 다시 해 보세요. 아무것도 바꾸지 않았습니다.",
             "nodeUnpack": "내려받은 Node.js를 풀지 못했습니다. 아무것도 바꾸지 않았습니다.",
             "nodeStart": "새 Node.js로는 Yaori를 시작할 수 없어서 이전 Node.js로 다시 시작했습니다. 넣은 Node.js는 지우고 이전 Node.js는 남겨 두었습니다.",
+            "nodeStartWaiting": "새 Node.js로는 Yaori를 시작할 수 없어 이전 Node.js로 다시 시작했지만, 채팅이 아직 응답하지 않습니다. 이전 Node.js는 남겨 두었습니다. 잠시 기다린 뒤 [채팅 열기]를 누르거나 start-all로 시작하세요.",
             "nodeStartBack": "새 Node.js로도, 이전 Node.js로도 Yaori를 시작할 수 없었습니다. 이전 Node.js는 남겨 두었습니다. start-all로 시작하세요."
         }
     }

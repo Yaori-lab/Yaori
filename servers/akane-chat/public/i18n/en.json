@@ -67,7 +67,7 @@
     "modeDetailed": "Detailed",
     "settingsPageTitle": "Settings",
     "settingsPageOpen": "Open Settings",
-    "settingsPageNote": "The API keys and local LLMs, the default AI model, the UI language, moving from SillyTavern / RisuAI and the recent errors are on the Settings page (a new tab)."
+    "settingsPageNote": "The API keys and local LLMs, the default AI model, the UI language, copying from SillyTavern / RisuAI and the recent errors are on the Settings page (a new tab)."
   },
   "user": {
     "addTitle": "Add a user / persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "Delete {name}?\nConversation logs are not deleted."
   },
   "migration": {
-    "blocked": "Not available during the migration. Nothing can be changed in this screen until the migration from SillyTavern (D4C) has finished or stopped."
+    "blocked": "Not available during the copy. Nothing can be changed in this screen until the copy from SillyTavern and others (D4C) has finished or stopped."
   },
   "update": {
     "title": "Update Yaori",
@@ -420,7 +420,7 @@
     "waiting": "Starting…",
     "failed": "Could not open {name}: {message}",
     "timeout": "{name} did not start. Check its window, or start it with its start.cmd.",
-    "d4c": "Migrate from another system",
+    "d4c": "Copy from another system",
     "addCharacter": "Add character",
     "llmInline": "Show on this page",
     "llmTab": "Open in a separate tab",
@@ -480,12 +480,12 @@
     "userHeader": "User / persona",
     "characterHeader": "Character (AI)",
     "open": "Open",
-    "migrationHeader": "Move from SillyTavern / RisuAI",
+    "migrationHeader": "Copy from SillyTavern / RisuAI",
     "comingSoon": "Coming soon",
     "noCharacters": "No characters yet",
     "groupHeader": "Group chats",
     "noGroups": "No group chats yet",
-    "migrate": "Choose API keys and Characters to move",
+    "migrate": "Choose API keys and Characters to copy",
     "compare": "Compare AI models",
     "toolsHeader": "Tools"
   },

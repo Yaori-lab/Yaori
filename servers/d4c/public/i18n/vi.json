@@ -6,35 +6,35 @@
     "birthDate": "Ngày sinh"
   },
   "app": {
-    "name": "Chuyển từ hệ thống khác",
-    "intro": "Chuyển nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của SillyTavern sang Yaori. Các tệp của SillyTavern chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc di chuyển chỉ thêm những gì còn thiếu.",
-    "leftOut": "Nhân vật Seraphina có sẵn trong SillyTavern và thiết lập thế giới (Lorebook) của cô ấy không thuộc đối tượng di chuyển vì lý do bản quyền (các cuộc trò chuyện của cô ấy cũng không được chuyển).",
+    "name": "Sao chép từ hệ thống khác",
+    "intro": "Sao chép nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của SillyTavern vào Yaori. Các tệp của SillyTavern chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc sao chép chỉ thêm những gì còn thiếu.",
+    "leftOut": "Nhân vật Seraphina có sẵn trong SillyTavern và thiết lập thế giới (Lorebook) của cô ấy không thuộc đối tượng sao chép vì lý do bản quyền (các cuộc trò chuyện của cô ấy cũng không được sao chép).",
     "chatNotRunning": "Akane Chat chưa khởi động. Hãy khởi động Akane Chat rồi mở lại trang này."
   },
   "source": {
     "title": "1. Thư mục SillyTavern",
     "path": "Thư mục cài đặt SillyTavern",
     "placeholder": "ví dụ: C:\\SillyTavern",
-    "hint": "Chỉ định thư mục có config.yaml. Để chắc chắn, hãy thoát SillyTavern trước khi đọc (nếu tệp của SillyTavern thay đổi sau khi đọc, việc di chuyển sẽ dừng).",
+    "hint": "Chỉ định thư mục có config.yaml. Để chắc chắn, hãy thoát SillyTavern trước khi đọc (nếu tệp của SillyTavern thay đổi sau khi đọc, việc sao chép sẽ dừng).",
     "scan": "Đọc",
     "scanning": "Đang đọc thư mục SillyTavern…",
     "chooseFolder": "Chọn thư mục SillyTavern",
     "chooseFolderTitle": "Hãy chọn thư mục cài đặt SillyTavern (thư mục có config.yaml)",
-    "kind": "Chuyển từ:",
-    "kindSillyTavern": "Chuyển từ SillyTavern (bản beta)",
-    "kindRisuAI": "Chuyển từ RisuAI (bản alpha)"
+    "kind": "Sao chép từ:",
+    "kindSillyTavern": "Sao chép từ SillyTavern (bản beta)",
+    "kindRisuAI": "Sao chép từ RisuAI (bản alpha)"
   },
   "preview": {
-    "title": "2. Nội dung di chuyển",
+    "title": "2. Nội dung sao chép",
     "summary": "Nhân vật: {characters} · persona: {users} · nhóm: {groups} · tin nhắn: {messages}",
     "memoryWarning": "Các cuộc trò chuyện được đánh dấu sẽ được đưa vào ký ức của những nhân vật đã tham gia. Hãy bỏ dấu ở cuộc trò chuyện nào bạn không muốn đưa vào ký ức của họ. Đừng xóa các tệp trò chuyện gốc.",
-    "onlyAdds": "Mỗi tệp trò chuyện của SillyTavern trở thành một trò chuyện nhóm riêng trong Yaori (tên tệp là tiêu đề; các tệp không được nối lại, kể cả các nhánh). Trò chuyện riêng của nhân vật đã chuyển bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã chuyển bắt đầu với cài đặt giống nhân vật mới tạo (ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT), nên việc giữ ký ức không tốn phí AI.",
+    "onlyAdds": "Mỗi tệp trò chuyện của SillyTavern trở thành một trò chuyện nhóm riêng trong Yaori (tên tệp là tiêu đề; các tệp không được nối lại, kể cả các nhánh). Trò chuyện riêng của nhân vật đã sao chép bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã sao chép bắt đầu với cài đặt giống nhân vật mới tạo (ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT), nên việc giữ ký ức không tốn phí AI.",
     "characters": "Nhân vật",
-    "charactersHint": "Tất cả đều đã được chọn. Ngày sinh của nhân vật được chọn sẽ tự động điền nếu thẻ nhân vật có ghi; nếu không có thì hãy nhập. Hãy chọn loại cho từng nhân vật. Nhân vật không được chọn sẽ không được chuyển và không cần nhập gì. Ở “Nhân vật của Yaori”, có thể hợp nhất vào một nhân vật đã có của Yaori thay vì tạo mới. Nếu Yaori có nhân vật cùng tên, nhân vật đó (giữ nguyên thẻ nhân vật của Yaori) đã được chọn sẵn.",
-    "include": "Chuyển",
+    "charactersHint": "Tất cả đều đã được chọn. Ngày sinh của nhân vật được chọn sẽ tự động điền nếu thẻ nhân vật có ghi; nếu không có thì hãy nhập. Hãy chọn loại cho từng nhân vật. Nhân vật không được chọn sẽ không được sao chép và không cần nhập gì. Ở “Nhân vật của Yaori”, có thể hợp nhất vào một nhân vật đã có của Yaori thay vì tạo mới. Nếu Yaori có nhân vật cùng tên, nhân vật đó (giữ nguyên thẻ nhân vật của Yaori) đã được chọn sẵn.",
+    "include": "Sao chép",
     "chats": "Trò chuyện",
     "users": "Persona → USER",
-    "usersHint": "Tất cả đều đã được chọn. Với mỗi persona được chọn (và mỗi tên USER xuất hiện trong các cuộc trò chuyện), hãy tạo USER mới hoặc gán cho USER đã có. Persona không được chọn sẽ không được chuyển, và các cuộc trò chuyện có persona đó nói cũng không được chuyển.",
+    "usersHint": "Tất cả đều đã được chọn. Với mỗi persona được chọn (và mỗi tên USER xuất hiện trong các cuộc trò chuyện), hãy tạo USER mới hoặc gán cho USER đã có. Persona không được chọn sẽ không được sao chép, và các cuộc trò chuyện có persona đó nói cũng không được sao chép.",
     "persona": "Persona",
     "yaoriUser": "USER của Yaori",
     "sex": "Giới tính",
@@ -50,8 +50,8 @@
     "noApiKeys": "Không tìm thấy khóa API nào.",
     "notImportedTitle": "Những gì không được đưa vào",
     "notImported": "Tin nhắn ẩn: {hidden} · swipe không được chọn: {swipes} · suy luận (reasoning): {reasoning} · ảnh và tệp đính kèm khác: {attachments} · metadata của trò chuyện: {metadata} · tin nhắn không có nội dung: {empty}",
-    "commit": "Di chuyển",
-    "migrated": "Đã chuyển ({name})",
+    "commit": "Sao chép",
+    "migrated": "Đã sao chép ({name})",
     "nameCollision": "Đã có nhân vật cùng tên",
     "birthFrom": {
       "yaori": "Từ cài đặt Yaori của thẻ nhân vật",
@@ -69,21 +69,21 @@
     "hasProfile": "Có hồ sơ",
     "missingMember": "{name} (không có thẻ nhân vật)",
     "slotHasKey": "Đã có khóa API được đặt",
-    "keyImported": "Đã chuyển",
+    "keyImported": "Đã sao chép",
     "importKey": "Đưa vào",
     "keepKey": "Giữ khóa API hiện tại",
     "skipKey": "Không đưa vào",
     "selectAll": "Chọn tất cả",
     "clearAll": "Bỏ chọn tất cả",
     "chatsTitle": "Lịch sử trò chuyện",
-    "chatsHint": "Danh sách theo từng tệp trò chuyện của SillyTavern. Mỗi tệp trở thành một trò chuyện nhóm. Một cuộc trò chuyện chỉ có thể được chuyển khi nhân vật của nó (với trò chuyện của nhóm: ít nhất một thành viên) và mọi persona nói trong đó đều thuộc đối tượng di chuyển. Trò chuyện của nhóm chỉ được chuyển với các thành viên đã chọn; lời nói của các thành viên khác không được đưa vào (kể cả khi di chuyển sau này). Thành viên USER là USER của các persona nói trong đó; nếu không có thì là nhà sản xuất của nhân vật (với trò chuyện của nhóm: USER đang chọn trong Akane Chat).",
+    "chatsHint": "Danh sách theo từng tệp trò chuyện của SillyTavern. Mỗi tệp trở thành một trò chuyện nhóm. Một cuộc trò chuyện chỉ có thể được sao chép khi nhân vật của nó (với trò chuyện của nhóm: ít nhất một thành viên) và mọi persona nói trong đó đều thuộc đối tượng sao chép. Trò chuyện của nhóm chỉ được sao chép với các thành viên đã chọn; lời nói của các thành viên khác không được đưa vào (kể cả khi sao chép sau này). Thành viên USER là USER của các persona nói trong đó; nếu không có thì là nhà sản xuất của nhân vật (với trò chuyện của nhóm: USER đang chọn trong Akane Chat).",
     "chatStatus": "Ghi chú",
     "noChatsAtAll": "Không có trò chuyện nào.",
     "chatKind": {
       "character": "Nhân vật",
       "group": "Nhóm"
     },
-    "chatMigrated": "Đã chuyển",
+    "chatMigrated": "Đã sao chép",
     "chatWithout": "Trừ {names} (lời nói của họ không được đưa vào)",
     "producer": "Nhà sản xuất: {user}",
     "producerActive": "Nhà sản xuất: USER đang chọn trong Akane Chat",
@@ -99,8 +99,8 @@
     "mergeSillyTavernCard": "{name} đã có (thẻ nhân vật của SillyTavern)",
     "mergeYaoriNote": "Hợp nhất: không tạo gì cả; các cuộc trò chuyện thuộc về nhân vật này. Thẻ nhân vật của Yaori giữ nguyên.",
     "mergeSillyTavernNote": "Hợp nhất: nội dung và ảnh của thẻ nhân vật được thay bằng của thẻ nhân vật SillyTavern. ID, ngày sinh, loại, mô hình AI, cài đặt ký ức, nhà sản xuất và các cài đặt khác của Yaori giữ nguyên.",
-    "groupsHint": "Nhóm bị bỏ đánh dấu sẽ không chuyển bất kỳ tệp trò chuyện nào của nhóm đó.",
-    "cardBudgetOver": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự. Thẻ nhân vật này (tính cách và mô tả) khoảng {chars} ký tự nên không vừa. Sau khi di chuyển, hãy rút xuống khoảng {recommended} ký tự trở xuống.",
+    "groupsHint": "Nhóm bị bỏ đánh dấu sẽ không sao chép bất kỳ tệp trò chuyện nào của nhóm đó.",
+    "cardBudgetOver": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự. Thẻ nhân vật này (tính cách và mô tả) khoảng {chars} ký tự nên không vừa. Sau khi sao chép, hãy rút xuống khoảng {recommended} ký tự trở xuống.",
     "cardBudgetLarge": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự, khuyến nghị khoảng {recommended} ký tự trở xuống. Thẻ nhân vật này (tính cách và mô tả) khoảng {chars} ký tự, nên phần dành cho hội thoại và ký ức sẽ ít đi."
   },
   "character": {
@@ -137,13 +137,13 @@
     "cardUnreadable": "Có tệp PNG không đọc được như thẻ nhân vật: {file}",
     "birthDateAmbiguous": "Thẻ nhân vật của {name} ghi nhiều ngày sinh. Hãy chọn ngày sinh.",
     "chatUnassigned": "Không đưa vào vì không biết là trò chuyện của nhân vật nào: {file}",
-    "chatLeftOut": "Không đưa vào vì là trò chuyện của nhân vật không thuộc đối tượng di chuyển (Seraphina, có sẵn trong SillyTavern): {file}",
+    "chatLeftOut": "Không đưa vào vì là trò chuyện của nhân vật không thuộc đối tượng sao chép (Seraphina, có sẵn trong SillyTavern): {file}",
     "groupUnreadable": "Không đọc được định nghĩa nhóm: {file}",
     "groupMemberMissing": "Nhóm “{group}”: thành viên {member} không có thẻ nhân vật.",
-    "groupMemberLeftOut": "Nhóm “{group}”: thành viên {member} là nhân vật không thuộc đối tượng di chuyển (Seraphina, có sẵn trong SillyTavern). Lời nói của cô ấy không được đưa vào.",
+    "groupMemberLeftOut": "Nhóm “{group}”: thành viên {member} là nhân vật không thuộc đối tượng sao chép (Seraphina, có sẵn trong SillyTavern). Lời nói của cô ấy không được đưa vào.",
     "groupChatOrphan": "Trò chuyện nhóm không thuộc nhóm nào sẽ không được đưa vào: {file}",
     "noCharacters": "Không tìm thấy thẻ nhân vật nào.",
-    "characterLeftOut": "{name} ({file}) là nhân vật có sẵn trong SillyTavern nên không thuộc đối tượng di chuyển.",
+    "characterLeftOut": "{name} ({file}) là nhân vật có sẵn trong SillyTavern nên không thuộc đối tượng sao chép.",
     "idInvalid": "{name}: không thể dùng ID “{id}” (chữ cái và chữ số nửa độ rộng, -, _; tối đa 64 ký tự).",
     "idInUse": "{name}: ID “{id}” đã được dùng.",
     "birthDateRequired": "{name}: hãy nhập ngày sinh.",
@@ -155,48 +155,48 @@
     "chatNotRunning": "Akane Chat chưa khởi động.",
     "geNotRunning": "Không khởi động được “Thêm nhân vật”. Hãy mở từ menu của Akane Chat rồi thực hiện lại.",
     "versionMismatch": "“Thêm nhân vật” ({ge}) và IC-Source ({source}) khác phiên bản. Hãy cập nhật bằng Deploy trước.",
-    "maintenanceRunning": "{name} đang chạy. Không thể bảo trì trong khi di chuyển, hãy đóng lại rồi thực hiện.",
+    "maintenanceRunning": "{name} đang chạy. Không thể bảo trì trong khi sao chép, hãy đóng lại rồi thực hiện.",
     "sourceChanged": "Tệp của SillyTavern đã thay đổi sau khi đọc ({file}). Hãy đọc lại.",
     "apiKeyMissing": "Không tìm thấy khóa API {name} trong SillyTavern. Hãy đọc lại.",
-    "chatInUse": "Trò chuyện “{name}” có tin nhắn không phải từ việc di chuyển nên không thể đưa lịch sử vào.",
+    "chatInUse": "Trò chuyện “{name}” có tin nhắn không phải từ việc sao chép nên không thể đưa lịch sử vào.",
     "historyMismatch": "Trò chuyện “{name}” có tin nhắn đã đưa vào không phải từ cuộc trò chuyện SillyTavern này.",
     "yaoriRefused": "Yaori đã không chấp nhận ({item}): {message}",
-    "busy": "Đang thực hiện di chuyển hoặc đọc.",
-    "planExpired": "Nội dung di chuyển đã cũ. Hãy đọc lại.",
-    "nothingToResume": "Không có việc di chuyển nào để tiếp tục.",
+    "busy": "Đang thực hiện sao chép hoặc đọc.",
+    "planExpired": "Nội dung sao chép đã cũ. Hãy đọc lại.",
+    "nothingToResume": "Không có việc sao chép nào để tiếp tục.",
     "neighbourSettings": "Không đọc được tệp cài đặt của chương trình khác của Yaori: {message}",
     "unexpected": "Lỗi không lường trước: {message}",
-    "chatCharacterNotSelected": "Không chuyển: nhân vật chưa được chọn.",
-    "chatNoMemberSelected": "Không chuyển: chưa chọn thành viên nào của nhóm.",
-    "chatPersonaNotSelected": "Không chuyển: persona chưa được chọn: {names}",
+    "chatCharacterNotSelected": "Không sao chép: nhân vật chưa được chọn.",
+    "chatNoMemberSelected": "Không sao chép: chưa chọn thành viên nào của nhóm.",
+    "chatPersonaNotSelected": "Không sao chép: persona chưa được chọn: {names}",
     "idReserved": "{name}: ID “{id}” là tên Windows dành riêng (CON, PRN, AUX, NUL, COM0–9, LPT0–9) nên không dùng được.",
-    "chatEmpty": "Tệp trò chuyện không có tin nhắn để đưa vào sẽ không được chuyển: {file}",
+    "chatEmpty": "Tệp trò chuyện không có tin nhắn để đưa vào sẽ không được sao chép: {file}",
     "mergeTargetRequired": "{name}: hãy chọn nhân vật Yaori để hợp nhất vào.",
     "mergeNeedsRunning": "{name}: hãy khởi động {target} trước (chính nhân vật sẽ ghi thẻ nhân vật SillyTavern vào thẻ nhân vật của mình).",
     "mergeCardTwice": "{name}: {target} chỉ có thể nhận một thẻ nhân vật SillyTavern.",
-    "chatGroupNotSelected": "Không chuyển: nhóm chưa được chọn.",
+    "chatGroupNotSelected": "Không sao chép: nhóm chưa được chọn.",
     "notRisuAI": "Thư mục này không có dữ liệu ứng dụng RisuAI (thư mục database), cũng không có bản sao lưu RisuAI (.bin): {path}",
     "risuEncrypted": "Bản sao lưu RisuAI đã được mã hóa (tạo bằng tài khoản RisuAI bản Web) nên không đọc được: {path}",
     "risuUnreadable": "Không đọc được dữ liệu RisuAI (định dạng không biết, hoặc đã hỏng).",
     "risuNotBackup": "Không đọc được như một bản sao lưu RisuAI.",
     "risuSeveralBackups": "Có {count} bản sao lưu RisuAI. Đã đọc bản mới nhất, {file}.",
     "risuPictureNotPng": "Ảnh của {name} không phải PNG nên đã dùng ảnh trơn (có thể đổi sau bằng “Sửa”).",
-    "risuBlockMissing": "Thiếu một phần dữ liệu RisuAI ({name}). Không thể chuyển nhân vật đó.",
-    "risuColdMissing": "Không tìm thấy dữ liệu của {name} trong kho lưu trữ lạnh của RisuAI. Chỉ chuyển tên và ảnh.",
+    "risuBlockMissing": "Thiếu một phần dữ liệu RisuAI ({name}). Không thể sao chép nhân vật đó.",
+    "risuColdMissing": "Không tìm thấy dữ liệu của {name} trong kho lưu trữ lạnh của RisuAI. Chỉ sao chép tên và ảnh.",
     "apiKeyRefused": "Akane Chat đã không lưu khóa API {item}: {why}"
   },
   "job": {
-    "title": "3. Di chuyển",
+    "title": "3. Sao chép",
     "resume": "Tiếp tục",
     "current": "{step}: {item}",
-    "source": "Chuyển từ: {path}",
-    "failedHint": "Những gì đã chuyển đến giờ vẫn được giữ. Hãy khắc phục nguyên nhân rồi nhấn “Tiếp tục” để di chuyển tiếp từ chỗ đã dừng.",
+    "source": "Sao chép từ: {path}",
+    "failedHint": "Những gì đã sao chép đến giờ vẫn được giữ. Hãy khắc phục nguyên nhân rồi nhấn “Tiếp tục” để sao chép tiếp từ chỗ đã dừng.",
     "state": {
       "running": "Đang chạy",
       "done": "Hoàn tất",
       "failed": "Đã dừng (lỗi)",
       "stopped": "Đã gián đoạn",
-      "interrupted": "Đã gián đoạn (“Chuyển từ hệ thống khác” đã thoát)"
+      "interrupted": "Đã gián đoạn (“Sao chép từ hệ thống khác” đã thoát)"
     },
     "step": {
       "preconditions": "Kiểm tra",
@@ -228,22 +228,22 @@
     }
   },
   "report": {
-    "done": "Đã di chuyển xong. Mỗi nhân vật sẽ đưa các cuộc trò chuyện đã nhập vào ký ức của mình trong khi chạy.",
+    "done": "Đã sao chép xong. Mỗi nhân vật sẽ đưa các cuộc trò chuyện đã nhập vào ký ức của mình trong khi chạy.",
     "created": "Đã tạo — USER: {users} · nhân vật: {characters} · nhóm: {groups} · khóa API: {apiKeys}",
-    "skipped": "Bỏ qua vì đã chuyển — USER: {users} · nhân vật: {characters} · nhóm: {groups} · trò chuyện: {chats} · khóa API: {apiKeys}",
+    "skipped": "Bỏ qua vì đã sao chép — USER: {users} · nhân vật: {characters} · nhóm: {groups} · trò chuyện: {chats} · khóa API: {apiKeys}",
     "chat": "{title}: đã đưa vào {imported} (đã có từ trước: {already} · lời nói của người ngoài nhóm: {notMembers})",
     "notStarted": "Nhân vật chưa chạy sẽ đưa các cuộc trò chuyện vào ký ức khi được khởi động bằng Launcher (start-all) hoặc start.cmd của từng nhân vật.",
-    "userImageNotMigrated": "{name} ({id}) đã có trong Yaori nhưng không thể chuyển ảnh. Hãy chạy lại quá trình chuyển để chỉ gửi lại ảnh (USER không bị tạo lại).",
-    "goldExperienceStopped": "Đã dừng “Thêm nhân vật” vốn được khởi động cho lần di chuyển này.",
+    "userImageNotMigrated": "{name} ({id}) đã có trong Yaori nhưng không thể sao chép ảnh. Hãy chạy lại quá trình sao chép để chỉ gửi lại ảnh (USER không bị tạo lại).",
+    "goldExperienceStopped": "Đã dừng “Thêm nhân vật” vốn được khởi động cho lần sao chép này.",
     "mergedYaoriCard": "{name}: đã hợp nhất vào {id} (giữ thẻ nhân vật của Yaori)",
     "noUser": "Đã bỏ qua, không đưa vào {count} tin nhắn của các persona không có USER trong Akane Chat.",
     "mergedSillyTavernCard": "{name}: đã hợp nhất vào {id} (thay bằng thẻ nhân vật SillyTavern)"
   },
   "shutdown": {
     "button": "Thoát",
-    "progressTitle": "Đang thoát “Chuyển từ hệ thống khác”…",
-    "progressMessage": "Nếu đang di chuyển, sẽ hoàn tất mục đang ghi rồi mới thoát (có thể tiếp tục sau).",
-    "doneTitle": "Đã thoát “Chuyển từ hệ thống khác”.",
+    "progressTitle": "Đang thoát “Sao chép từ hệ thống khác”…",
+    "progressMessage": "Nếu đang sao chép, sẽ hoàn tất mục đang ghi rồi mới thoát (có thể tiếp tục sau).",
+    "doneTitle": "Đã thoát “Sao chép từ hệ thống khác”.",
     "doneMessage": "Hãy đóng tab này.",
     "failed": "Không thoát được: {message}"
   },
@@ -257,22 +257,22 @@
   },
   "risuai": {
     "app": {
-      "name": "Chuyển từ RisuAI (bản alpha)",
-      "intro": "Chuyển nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của RisuAI sang Yaori (bản alpha; chưa kiểm tra với dữ liệu RisuAI thực tế). Dữ liệu RisuAI chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc di chuyển chỉ thêm những gì còn thiếu."
+      "name": "Sao chép từ RisuAI (bản alpha)",
+      "intro": "Sao chép nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của RisuAI vào Yaori (bản alpha; chưa kiểm tra với dữ liệu RisuAI thực tế). Dữ liệu RisuAI chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc sao chép chỉ thêm những gì còn thiếu."
     },
     "source": {
       "title": "1. Thư mục RisuAI",
       "path": "Thư mục dữ liệu RisuAI, hoặc thư mục có bản sao lưu (.bin)",
       "placeholder": "ví dụ: C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
-      "hint": "Chỉ định thư mục dữ liệu của RisuAI bản desktop (thư mục chứa thư mục database), hoặc thư mục có tệp .bin đã lưu bằng “Sao lưu” của RisuAI. Để chắc chắn, hãy thoát RisuAI trước khi đọc (nếu dữ liệu RisuAI thay đổi sau khi đọc, việc di chuyển sẽ dừng).",
+      "hint": "Chỉ định thư mục dữ liệu của RisuAI bản desktop (thư mục chứa thư mục database), hoặc thư mục có tệp .bin đã lưu bằng “Sao lưu” của RisuAI. Để chắc chắn, hãy thoát RisuAI trước khi đọc (nếu dữ liệu RisuAI thay đổi sau khi đọc, việc sao chép sẽ dừng).",
       "scanning": "Đang đọc dữ liệu RisuAI…",
       "chooseFolder": "Chọn thư mục RisuAI",
       "chooseFolderTitle": "Hãy chọn thư mục dữ liệu RisuAI, hoặc thư mục có bản sao lưu (.bin)"
     },
     "preview": {
-      "onlyAdds": "Mỗi cuộc trò chuyện của RisuAI trở thành một trò chuyện nhóm riêng trong Yaori (tên cuộc trò chuyện là tiêu đề). Lời chào đầu tiên (tin nhắn đầu tiên của thẻ nhân vật) cũng được chuyển thành lời nói đầu tiên của cuộc trò chuyện. Trò chuyện riêng của nhân vật đã chuyển bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã chuyển bắt đầu với cài đặt giống nhân vật mới tạo (ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT), nên việc giữ ký ức không tốn phí AI.",
+      "onlyAdds": "Mỗi cuộc trò chuyện của RisuAI trở thành một trò chuyện nhóm riêng trong Yaori (tên cuộc trò chuyện là tiêu đề). Lời chào đầu tiên (tin nhắn đầu tiên của thẻ nhân vật) cũng được sao chép làm lời nói đầu tiên của cuộc trò chuyện. Trò chuyện riêng của nhân vật đã sao chép bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã sao chép bắt đầu với cài đặt giống nhân vật mới tạo (ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT), nên việc giữ ký ức không tốn phí AI.",
       "apiKeysHint": "Khóa API của RisuAI (OpenAI, Anthropic, Google) được lưu giống cách của “Khóa API” trong menu (cho các nhân vật sẽ tạo sau này và vào .env của mọi nhân vật). Khóa API không hiện trên màn hình.",
-      "chatsHint": "Danh sách theo từng cuộc trò chuyện của RisuAI. Mỗi cuộc trò chuyện trở thành một trò chuyện nhóm. Một cuộc trò chuyện chỉ có thể được chuyển khi nhân vật của nó (với trò chuyện của nhóm: ít nhất một thành viên) và mọi persona nói trong đó đều thuộc đối tượng di chuyển. Trò chuyện của nhóm chỉ được chuyển với các thành viên đã chọn; lời nói của các thành viên khác không được đưa vào (kể cả khi di chuyển sau này). Thành viên USER là USER của các persona nói trong đó; nếu không có thì là nhà sản xuất của nhân vật (với trò chuyện của nhóm: USER đang chọn trong Akane Chat).",
+      "chatsHint": "Danh sách theo từng cuộc trò chuyện của RisuAI. Mỗi cuộc trò chuyện trở thành một trò chuyện nhóm. Một cuộc trò chuyện chỉ có thể được sao chép khi nhân vật của nó (với trò chuyện của nhóm: ít nhất một thành viên) và mọi persona nói trong đó đều thuộc đối tượng sao chép. Trò chuyện của nhóm chỉ được sao chép với các thành viên đã chọn; lời nói của các thành viên khác không được đưa vào (kể cả khi sao chép sau này). Thành viên USER là USER của các persona nói trong đó; nếu không có thì là nhà sản xuất của nhân vật (với trò chuyện của nhóm: USER đang chọn trong Akane Chat).",
       "mergeSillyTavernCard": "{name} đã có (nội dung nhân vật RisuAI)",
       "mergeSillyTavernNote": "Hợp nhất: nội dung và ảnh của thẻ nhân vật được thay bằng của nhân vật RisuAI. ID, ngày sinh, loại, mô hình AI, cài đặt ký ức, nhà sản xuất và các cài đặt khác của Yaori giữ nguyên."
     },
@@ -289,15 +289,15 @@
     },
     "job": {
       "state": {
-        "interrupted": "Đã gián đoạn (“Chuyển từ RisuAI” đã thoát)"
+        "interrupted": "Đã gián đoạn (“Sao chép từ RisuAI” đã thoát)"
       }
     },
     "report": {
       "mergedSillyTavernCard": "{name}: đã hợp nhất vào {id} (thay bằng nội dung nhân vật RisuAI)"
     },
     "shutdown": {
-      "progressTitle": "Đang thoát “Chuyển từ RisuAI”…",
-      "doneTitle": "Đã thoát “Chuyển từ RisuAI”."
+      "progressTitle": "Đang thoát “Sao chép từ RisuAI”…",
+      "doneTitle": "Đã thoát “Sao chép từ RisuAI”."
     }
   }
 }

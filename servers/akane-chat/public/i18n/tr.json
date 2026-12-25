@@ -67,7 +67,7 @@
     "modeDetailed": "Ayrıntılı",
     "settingsPageTitle": "Ayarlar",
     "settingsPageOpen": "Ayarları aç",
-    "settingsPageNote": "API anahtarları / yerel LLM ayarları, varsayılan AI modeli, arayüz dili, SillyTavern / RisuAI'dan taşınma ve son hatalar Ayarlar sayfasında (yeni sekme) bulunur."
+    "settingsPageNote": "API anahtarları / yerel LLM ayarları, varsayılan AI modeli, arayüz dili, SillyTavern / RisuAI'dan kopyalama ve son hatalar Ayarlar sayfasında (yeni sekme) bulunur."
   },
   "user": {
     "addTitle": "Kullanıcı / persona ekle",
@@ -116,7 +116,7 @@
     "deleteGroup": "{name} silinsin mi?\nKonuşma kayıtlarının kendisi silinmez."
   },
   "migration": {
-    "blocked": "Taşıma sırasında işlem yapılamaz. SillyTavern'dan taşıma (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
+    "blocked": "Kopyalama sırasında işlem yapılamaz. SillyTavern ve diğerlerinden kopyalama (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
   },
   "update": {
     "title": "Yaori'yi güncelle",
@@ -418,7 +418,7 @@
     "waiting": "Başlatılıyor…",
     "failed": "{name} açılamadı: {message}",
     "timeout": "{name} başlamadı. Penceresini denetleyin ya da start.cmd ile başlatın.",
-    "d4c": "Başka bir sistemden taşı",
+    "d4c": "Başka bir sistemden kopyala",
     "addCharacter": "Karakter ekle",
     "llmInline": "Bu sayfada göster",
     "llmTab": "Ayrı sekmede göster",
@@ -478,12 +478,12 @@
     "userHeader": "Kullanıcı / persona",
     "characterHeader": "Karakter (AI)",
     "open": "Başlat",
-    "migrationHeader": "SillyTavern / RisuAI'dan taşınma",
+    "migrationHeader": "SillyTavern / RisuAI'dan kopyalama",
     "comingSoon": "Hazırlanıyor",
     "noCharacters": "Hiç Karakter yok",
     "groupHeader": "Grup sohbetleri",
     "noGroups": "Grup sohbeti yok",
-    "migrate": "API anahtarlarını ve Karakterleri seçerek taşın",
+    "migrate": "API anahtarlarını ve Karakterleri seçerek kopyalayın",
     "compare": "AI modellerini karşılaştır",
     "toolsHeader": "Araçlar"
   },

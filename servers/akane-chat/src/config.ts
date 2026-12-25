@@ -611,15 +611,23 @@ export function deleteGroup(groupId: string): void {
     try { removeChatIndexFile(indexFileOfRecord(log)); if (existsSync(log)) unlinkSync(log); rmSync(path.join(LOREBOOK_DIR, `${id}.json`), { force: true }); }
     catch (error) { console.error(`[Config] group ${id} was deleted but its chat log could not be deleted: ${error instanceof Error ? error.message : String(error)}`); }
 }
+/** The ID a USER is saved under (T54: out of upsertUser): not another one for an existing USER, nor a group's, a taken or a reserved one. */
+function refuseUserId(id: string, existing: boolean, originalId?: string): void {
+    if (originalId && originalId !== id) throw new Error("Existing USER IDs cannot be changed.");
+    if (groupsFile.groups.some((group) => group.id === id)) throw new Error(`USER ID ${id} conflicts with a group ID.`);
+    if (!existing && usersFile.users.some((user) => user.id === id)) throw new Error(`USER ${id} already exists.`);
+    if (!existing) refuseReservedId(id, "USER");
+}
+/** v0.8.19.48: the birth date, sex and profile of an existing USER kept when the request leaves them out (T54: out of upsertUser). */
+function keptFields(input: UserProfile, existing: UserProfile): UserProfile {
+    return { ...input, ...(input.birthDate === undefined ? { birthDate: existing.birthDate } : {}), ...(input.sex === undefined ? { sex: existing.sex } : {}), ...(input.profile === undefined ? { profile: existing.profile } : {}) };
+}
 export function upsertUser(input: UserProfile, originalId?: string): UserProfile {
     if (!originalId && !(typeof input.id === "string" && input.id.trim())) input = { ...input, id: newUserId() };
     const existing = originalId ? usersFile.users.find((item) => item.id === originalId) : undefined;
     // v0.8.19.48: a birth date left out of the request is kept (an empty one removes it), as the sex and the profile
-    const merged = validateUser(existing ? { ...input, ...(input.birthDate === undefined ? { birthDate: existing.birthDate } : {}), ...(input.sex === undefined ? { sex: existing.sex } : {}), ...(input.profile === undefined ? { profile: existing.profile } : {}) } : input);
-    if (originalId && originalId !== merged.id) throw new Error("Existing USER IDs cannot be changed.");
-    if (groupsFile.groups.some((group) => group.id === merged.id)) throw new Error(`USER ID ${merged.id} conflicts with a group ID.`);
-    if (!existing && usersFile.users.some((user) => user.id === merged.id)) throw new Error(`USER ${merged.id} already exists.`);
-    if (!existing) refuseReservedId(merged.id, "USER");
+    const merged = validateUser(existing ? keptFields(input, existing) : input);
+    refuseUserId(merged.id, existing !== undefined, originalId);
     const filePath = userCardPath(merged.id);
     if (!existsSync(filePath)) initializeUserCardFromPng(DEFAULT_USER_IMAGE, filePath, toUserCard(merged)); else updateUserCardInPng(filePath, toUserCard(merged));
     usersFile.users = loadUsersFromCards(); syncPublicUserImage(merged.id);

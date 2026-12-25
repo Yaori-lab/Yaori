@@ -10,6 +10,7 @@
  * This replaces the rule of DECISION-LOG v0.8.15.59 ("Synthetic only where the service forces a bot API").
  */
 import { cognitionFamily } from "../cognition.ts";
+import { SYNTHETIC_NOTICES } from "./synthetic-notices.ts";
 
 export type VenueWriteFamily = ReturnType<typeof cognitionFamily> | "unknown";
 export type VenueWriteAccess = { allowed: true; family: VenueWriteFamily } | { allowed: false; family: VenueWriteFamily; reason: string };
@@ -29,10 +30,10 @@ export function venueWriteAccess(sex: string | undefined, domesticJapan: boolean
 
 /**
  * The default line a Synthetic's notes carry: Japanese on a service for Japan, else English (by the venue's mark, not by a screen's
- * language). v0.8.22.102 (T84, R13): the one place of the two lines; Heaven's Door's form shows them from here (venue-values.ts
- * defaultSyntheticNotices; until 0.8.22.101 they were written again in its words, venues.syntheticNoticeDefaultJa and ...En).
+ * language). v0.8.22.102 (T84, R13): the one place of the two lines is synthetic-notices.ts (A592-04: shared with Akane Chat);
+ * Heaven's Door's form shows them from here (venue-values.ts defaultSyntheticNotices).
  */
-export const SYNTHETIC_NOTICES = Object.freeze({ japan: "（この投稿は Synthetic〈AI〉によるものです）", other: "[Posted by a Synthetic (AI) character]" });
+export { SYNTHETIC_NOTICES };
 export function defaultSyntheticNotice(domesticJapan: boolean): string {
     return domesticJapan ? SYNTHETIC_NOTICES.japan : SYNTHETIC_NOTICES.other;
 }

@@ -22,7 +22,7 @@ Setiap karakter berpikir dan bertindak sendiri.
    - Tidak ada yang diinstal. Pindahkan foldernya ke mana saja Anda suka
 
 2. Ikuti petunjuk untuk memasukkan kunci API, atau siapkan LLM lokal.
-   ※ Anda juga bisa pindah dari SillyTavern atau RisuAI.
+   ※ Anda juga bisa menyalin Karakter dan lainnya dari SillyTavern atau RisuAI.
 
 3. Beberapa detik kemudian Concierge dan Kepala Pelayan muncul dan mengajari cara memakainya.
 
@@ -30,4 +30,4 @@ Setiap karakter berpikir dan bertindak sendiri.
 
 ## Lisensi
 
-Lisensi Yaori (nama sementara) 0.8 (draf). Lisensi yang kode sumbernya dibuka, khusus untuk penggunaan nonkomersial, dan memuat ketentuan copyleft. Penggunaan komersial memerlukan kontrak tersendiri. Lihat [LICENSE](../../LICENSE). Lisensi ini masih draf yang sedang dipertimbangkan dan nanti akan diganti dengan versi final.
+Lisensi Yaori (nama sementara) 0.8 (draf). Lisensi yang kode sumbernya dibuka, khusus untuk penggunaan nonkomersial, dan memuat ketentuan copyleft. Penggunaan komersial memerlukan kontrak tersendiri. Lihat [LICENSE](../../LICENSE). Lisensi ini masih draf yang sedang dipertimbangkan dan nanti akan diganti dengan versi final. Pemberi lisensi: [Yaori Lab](https://yaori-lab.com/).

@@ -65,7 +65,7 @@
     "not_target": "Questa richiesta di arresto era destinata a un altro programma."
   },
   "migration": {
-    "blocked": "Non disponibile durante la migrazione. In questa schermata non si può modificare nulla finché la migrazione da SillyTavern (D4C) non è terminata o interrotta."
+    "blocked": "Non disponibile durante la copia. In questa schermata non si può modificare nulla finché la copia da SillyTavern e altri (D4C) non è terminata o interrotta."
   },
   "shutdown": {
     "button": "Esci",

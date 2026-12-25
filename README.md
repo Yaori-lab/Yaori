@@ -24,7 +24,7 @@ Each Character thinks and acts on its own.
    - If you move it into a shared folder, note that your API keys and your Characters' information and memories are shared too.
 
 2. Follow the guidance to enter an API key, or set up a local LLM.
-   ※ You can also move over from SillyTavern or RisuAI.
+   ※ You can also copy Characters and more from SillyTavern or RisuAI.
 
 3. A few seconds later the Concierge and the Butler appear. Both know how to use it, so ask them and they will show you.
 
@@ -32,4 +32,4 @@ Each Character thinks and acts on its own.
 
 ## License
 
-Yaori (working title) License 0.8 (draft). A source-available license for noncommercial use only, with copyleft terms. For commercial use there is a separate version, which requires a separate agreement (what is distributed to the public cannot be used commercially). See [LICENSE](LICENSE). This license is a draft under consideration and will be replaced by a final version later.
+Yaori (working title) License 0.8 (draft). A source-available license for noncommercial use only, with copyleft terms. For commercial use there is a separate version, which requires a separate agreement (what is distributed to the public cannot be used commercially). See [LICENSE](LICENSE). This license is a draft under consideration and will be replaced by a final version later. Licensor: [Yaori Lab](https://yaori-lab.com/).

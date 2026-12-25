@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
 import type { AcquiredIdentityRecord } from "./long-term-memory-db.ts";
+import { identityOfMemorySql } from "./long-term-memory-db.ts"; // T132
 import { promptField } from "./prompt-trust.ts";
 
 export const ACQUIRED_IDENTITY_CORE_LIMIT = 5;
@@ -27,7 +28,17 @@ function rowToIdentity(characterId: string, row: Record<string, unknown>): Acqui
     };
 }
 
-export function loadAcquiredIdentities(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR): AcquiredIdentityRecord[] {
+/**
+ * T132: the memory whose identities a Character's prompts read (the persona unit in front's: character.ts frontMemoryOf, set by it;
+ * undefined: the card's own). A list of every identity (Heaven's Door's) passes `null`.
+ */
+let identityMemory: (characterId: string) => string | undefined = () => undefined;
+let liveMemory: (characterId: string) => readonly string[] | null = () => null;
+export function readIdentitiesOf(memoryOf: (characterId: string) => string | undefined, liveOf: (characterId: string) => readonly string[] | null): void {
+    identityMemory = memoryOf; liveMemory = liveOf;
+}
+
+export function loadAcquiredIdentities(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR, memory: string | undefined | null = identityMemory(characterId)): AcquiredIdentityRecord[] {
     const dbPath = semanticKnowledgeDbPath(characterId, rootDir);
     if (!existsSync(dbPath)) return [];
     let db: DatabaseSync | null = null;
@@ -35,7 +46,7 @@ export function loadAcquiredIdentities(characterId: string, rootDir = DEFAULT_SE
         db = new DatabaseSync(dbPath, { readOnly: true });
         const found = db.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='acquired_identities'").get() as { found?: unknown } | undefined;
         if (!found?.found) return [];
-        const rows = db.prepare("SELECT * FROM acquired_identities WHERE status IN ('candidate','active','challenged') ORDER BY centrality DESC,confidence DESC,updated_at DESC").all() as Array<Record<string, unknown>>;
+        const rows = db.prepare(`SELECT * FROM acquired_identities WHERE status IN ('candidate','active','challenged') AND ${ofMemory(memory, liveMemory(characterId))} ORDER BY centrality DESC,confidence DESC,updated_at DESC`).all() as Array<Record<string, unknown>>;
         return rows.map((row) => rowToIdentity(characterId, row));
     } catch (error) {
         // v0.8.15.19 (no silent empty): a database that cannot be read is reported; the prompt goes on without identities.
@@ -45,6 +56,14 @@ export function loadAcquiredIdentities(characterId: string, rootDir = DEFAULT_SE
     } finally {
         db?.close();
     }
+}
+
+/**
+ * T132: the identities of `memory` (null: all). acquired_identity_memories is made with acquired_identities (ensureSchema): a database
+ * that has the one without the other is not this version's shape and is an error (R10), reported as one that cannot be read.
+ */
+function ofMemory(memory: string | undefined | null, live: readonly string[] | null): string {
+    return memory === null ? "1" : identityOfMemorySql("acquired_identities", memory, live);
 }
 
 function coreScore(identity: AcquiredIdentityRecord): number {

@@ -220,8 +220,8 @@ function recordEntry(item: RecordItem, kind: string): LineEntry {
     const str = (key: string): string | null => textAt(item, key);
     const id = str("id") ?? str("localId");
     // A decision not to speak, or what a reply did (speech-restraint.ts), is searched by what it holds in words: its
-    // reason, the words it followed, its triggers and deeds (every text in the record except its identity). The fixed
-    // wording the Character puts around them when it remembers them is not indexed.
+    // reason, the words it followed, its triggers and deeds (every text in the record except its identity, and T132: the persona that
+    // decided, as a message's personaId is not searched). The fixed wording the Character puts around them when it remembers them is not indexed.
     const texts: string[] = [];
     if (kind === "unspoken" || kind === "acted") {
         const collect = (value: unknown): void => {
@@ -229,7 +229,7 @@ function recordEntry(item: RecordItem, kind: string): LineEntry {
             else if (Array.isArray(value)) value.forEach(collect);
             else if (value && typeof value === "object") Object.values(value as Record<string, unknown>).forEach(collect);
         };
-        for (const [key, value] of Object.entries(item)) if (!["record", "id", "chatId", "at", "decision", "messageId"].includes(key)) collect(value);
+        for (const [key, value] of Object.entries(item)) if (!["record", "id", "chatId", "at", "decision", "messageId", "personaId"].includes(key)) collect(value);
     }
     const searchText = texts.length ? compactSearchText(texts.join("\n")) : null;
     return { line: { kind, id, speakerId: null, speakerName: null, userId: null, generationId: null, turnId: null, processingStartedAt: null, timestamp: indexTime(str("at") ?? str("editedAt")) }, searchText };

@@ -362,6 +362,8 @@ export async function decideSpeechIntent(input: {
     /** The chat's calendar as Akane Chat keeps it (null: none); a change is only ever a request to Akane Chat. */
     scheduleDocument: ScheduleView | null;
     scheduleTimeZone?: string;
+    /** T278 (A592-02): the files of the newest USER message of the trigger chat, by their text (given with the calendar only). */
+    scheduleFiles?: string;
     signal?: AbortSignal;
     lateRecall?: boolean;
     actionCompletion?: ActionCompletion;
@@ -471,10 +473,23 @@ function speechIntentPromptBase(input: SpeechIntentInput, character: SpeechInten
     return { profile, cyberizationChoice, controls, cognitionParts, cognition, catalog, lateRecallCue };
 }
 
-/** (from decideSpeechIntent) the calendar's rules, its present time and its content (no calendar: null). */
-function scheduleInputOf(schedule: ScheduleView | null, timeZone: string | undefined): string | null {
+/** (from decideSpeechIntent) the calendar's rules, its present time, its content and the newest files (T278) (no calendar: null). */
+function scheduleInputOf(schedule: ScheduleView | null, timeZone: string | undefined, files: string | null): string | null {
     return schedule ? [SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE,
-        scheduleNowLine(new Date(), timeZone ?? getUiTimeZone()), scheduleContext(schedule)].join("\n\n") : null;
+        scheduleNowLine(new Date(), timeZone ?? getUiTimeZone()), scheduleContext(schedule), files].filter(Boolean).join("\n\n") : null;
+}
+
+/**
+ * T278 (A592-02 of the 0.9.59.2 audit): the files attached to the newest USER message of the trigger chat, by their text, as the
+ * reply is given them (a list of events to add may be written only there). Given whole when they take at most half of the input
+ * budget (R15: the rest keeps room for the memory layers and the conversation); else a note says they were not given here.
+ */
+function scheduleFilesInput(files: string | undefined, budget: number): string | null {
+    if (!files) return null;
+    const tokens = estimateInputTokens(files);
+    // The files are raw external material: TRUST L1-L3 apply to them (the rest of this prompt says L1 only).
+    if (tokens <= Math.floor(budget / 2)) return `${promptTrustBoundary(3, "en")}\n(These apply to every attachment block below.)\n${files}`;
+    return `# Attachments supplied for this turn\n- The newest message has attached files of about ${tokens} tokens, more than this decision can be given (${Math.floor(budget / 2)}); their contents are not given here, so no event can be taken from them in this decision.`;
 }
 
 /** (from decideSpeechIntent) the schedule reminders of the trigger chat, when it is one of the candidates. */
@@ -510,7 +525,7 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     const { controls, cognitionParts, catalog, lateRecallCue, cyberizationChoice } = base;
     let cognition = base.cognition;
     const schedule = input.scheduleDocument;
-    const scheduleInput = scheduleInputOf(schedule, input.scheduleTimeZone);
+    const scheduleInput = scheduleInputOf(schedule, input.scheduleTimeZone, scheduleFilesInput(input.scheduleFiles, cognitionInputBudget(model)));
     const reminders = triggerRemindersOf(input.scheduleReminders, input.triggerChatId, candidates);
     const perChatIdentity = perChatIdentityOf(character, candidates);
     let cue = actionCompletionCue;

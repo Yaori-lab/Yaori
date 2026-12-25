@@ -67,7 +67,7 @@
     "modeDetailed": "Detallada",
     "settingsPageTitle": "Configuración",
     "settingsPageOpen": "Abrir la configuración",
-    "settingsPageNote": "Las claves de API / configuración del LLM local, el modelo de IA predeterminado, el idioma de la interfaz, la mudanza desde SillyTavern / RisuAI y los errores recientes están en la página de configuración (una pestaña nueva)."
+    "settingsPageNote": "Las claves de API / configuración del LLM local, el modelo de IA predeterminado, el idioma de la interfaz, la copia desde SillyTavern / RisuAI y los errores recientes están en la página de configuración (una pestaña nueva)."
   },
   "user": {
     "addTitle": "Añadir usuario / persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "¿Eliminar {name}?\nLos registros de conversación no se eliminan."
   },
   "migration": {
-    "blocked": "No disponible durante la migración. No se puede cambiar nada en esta pantalla hasta que la migración desde SillyTavern (D4C) termine o se detenga."
+    "blocked": "No disponible durante la copia. No se puede cambiar nada en esta pantalla hasta que la copia desde SillyTavern y otros (D4C) termine o se detenga."
   },
   "update": {
     "title": "Actualizar Yaori",
@@ -421,7 +421,7 @@
     "waiting": "Iniciando…",
     "failed": "No se pudo abrir {name}: {message}",
     "timeout": "{name} no se inició. Revise su ventana o inícielo con su start.cmd.",
-    "d4c": "Migrar desde otro sistema",
+    "d4c": "Copiar desde otro sistema",
     "addCharacter": "Añadir personaje",
     "llmInline": "Mostrar en esta página",
     "llmTab": "Abrir en otra pestaña",
@@ -481,12 +481,12 @@
     "userHeader": "Usuario / persona",
     "characterHeader": "Personaje (AI)",
     "open": "Iniciar",
-    "migrationHeader": "Mudarse desde SillyTavern / RisuAI",
+    "migrationHeader": "Copiar desde SillyTavern / RisuAI",
     "comingSoon": "Próximamente",
     "noCharacters": "No hay personajes",
     "groupHeader": "Chats de grupo",
     "noGroups": "No hay chats de grupo",
-    "migrate": "Elegir claves de API y personajes para la mudanza",
+    "migrate": "Elegir claves de API y personajes para copiar",
     "compare": "Comparar modelos de IA",
     "toolsHeader": "Herramientas"
   },

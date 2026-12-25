@@ -6,35 +6,35 @@
     "birthDate": "出生日期"
   },
   "app": {
-    "name": "从其他系统迁移",
-    "intro": "将 SillyTavern 的角色、人设、群组、聊天记录和 API 密钥迁移到 Yaori。SillyTavern 的文件只会被读取，不会被更改。Yaori 中已有的数据也不会更改，只会添加缺少的内容。",
-    "leftOut": "SillyTavern 自带的角色“Seraphina”及其世界观设定（Lorebook）因版权原因不在迁移范围内（其聊天也不会迁移）。",
+    "name": "从其他系统复制",
+    "intro": "将 SillyTavern 的角色、人设、群组、聊天记录和 API 密钥复制到 Yaori。SillyTavern 的文件只会被读取，不会被更改。Yaori 中已有的数据也不会更改，只会添加缺少的内容。",
+    "leftOut": "SillyTavern 自带的角色“Seraphina”及其世界观设定（Lorebook）因版权原因不在复制范围内（其聊天也不会复制）。",
     "chatNotRunning": "Akane Chat 未启动。请先启动 Akane Chat，再重新打开此页面。"
   },
   "source": {
     "title": "1. SillyTavern 的文件夹",
     "path": "SillyTavern 的安装文件夹",
     "placeholder": "例：C:\\SillyTavern",
-    "hint": "请指定 config.yaml 所在的文件夹。读取前先退出 SillyTavern 更稳妥（读取后 SillyTavern 的文件如有变化，迁移会停止）。",
+    "hint": "请指定 config.yaml 所在的文件夹。读取前先退出 SillyTavern 更稳妥（读取后 SillyTavern 的文件如有变化，复制会停止）。",
     "scan": "读取",
     "scanning": "正在读取 SillyTavern 的文件夹…",
     "chooseFolder": "选择 SillyTavern 的文件夹",
     "chooseFolderTitle": "请选择 SillyTavern 的安装文件夹（config.yaml 所在的文件夹）",
-    "kind": "迁移来源：",
-    "kindSillyTavern": "从 SillyTavern 迁移（β 版）",
-    "kindRisuAI": "从 RisuAI 迁移（α 版）"
+    "kind": "复制来源：",
+    "kindSillyTavern": "从 SillyTavern 复制（β 版）",
+    "kindRisuAI": "从 RisuAI 复制（α 版）"
   },
   "preview": {
-    "title": "2. 迁移内容",
+    "title": "2. 复制内容",
     "summary": "角色 {characters}·人设 {users}·群组 {groups}·消息 {messages}",
     "memoryWarning": "勾选的聊天会被纳入参与过的角色的记忆。不想纳入记忆的聊天，请取消勾选。请不要删除原来的聊天文件。",
-    "onlyAdds": "SillyTavern 的每个聊天文件都会成为 Yaori 中的一个群聊（以文件名为标题。包括分支在内，文件不会合并）。迁移的角色的单独聊天从空白开始。制作人是在该角色的聊天中发言最多的人设所对应的 USER（数量相同时取首次发言较早者；没有时为在 Akane Chat 中选择的 USER）。迁移的角色以与新建角色相同的设置开始（情景记忆和长期记忆关闭，完全记忆开启），保持记忆不会产生 AI 费用。",
+    "onlyAdds": "SillyTavern 的每个聊天文件都会成为 Yaori 中的一个群聊（以文件名为标题。包括分支在内，文件不会合并）。复制的角色的单独聊天从空白开始。制作人是在该角色的聊天中发言最多的人设所对应的 USER（数量相同时取首次发言较早者；没有时为在 Akane Chat 中选择的 USER）。复制的角色以与新建角色相同的设置开始（情景记忆和长期记忆关闭，完全记忆开启），保持记忆不会产生 AI 费用。",
     "characters": "角色",
-    "charactersHint": "已全部选中。所选角色的出生日期如果写在角色卡中，会自动填入。没有时请选择，种类也请选择。未选中的角色不会迁移，也无需填写。在“Yaori 的角色”中，可以合并到 Yaori 现有的角色，而不新建角色。如果 Yaori 中有同名角色，会预先选中该角色（保留 Yaori 的角色卡）。",
-    "include": "迁移",
+    "charactersHint": "已全部选中。所选角色的出生日期如果写在角色卡中，会自动填入。没有时请选择，种类也请选择。未选中的角色不会复制，也无需填写。在“Yaori 的角色”中，可以合并到 Yaori 现有的角色，而不新建角色。如果 Yaori 中有同名角色，会预先选中该角色（保留 Yaori 的角色卡）。",
+    "include": "复制",
     "chats": "聊天",
     "users": "人设 → USER",
-    "usersHint": "已全部选中。对每个所选的人设（以及聊天中出现的 USER 名），新建 USER 或分配给现有的 USER。未选中的人设不会迁移，该人设发言的聊天也不会迁移。",
+    "usersHint": "已全部选中。对每个所选的人设（以及聊天中出现的 USER 名），新建 USER 或分配给现有的 USER。未选中的人设不会复制，该人设发言的聊天也不会复制。",
     "persona": "人设",
     "yaoriUser": "Yaori 的 USER",
     "sex": "性别",
@@ -50,8 +50,8 @@
     "noApiKeys": "未找到 API 密钥。",
     "notImportedTitle": "不导入的内容",
     "notImported": "隐藏的消息 {hidden}·未选中的 swipe {swipes}·推理（reasoning）{reasoning}·图像等附件 {attachments}·聊天的元数据 {metadata}·没有正文的消息 {empty}",
-    "commit": "开始迁移",
-    "migrated": "已迁移（{name}）",
+    "commit": "开始复制",
+    "migrated": "已复制（{name}）",
     "nameCollision": "已有同名角色",
     "birthFrom": {
       "yaori": "来自角色卡的 Yaori 设置",
@@ -69,21 +69,21 @@
     "hasProfile": "有简介",
     "missingMember": "{name}（无角色卡）",
     "slotHasKey": "已设置 API 密钥",
-    "keyImported": "已迁移",
+    "keyImported": "已复制",
     "importKey": "导入",
     "keepKey": "保留当前的 API 密钥",
     "skipKey": "不导入",
     "selectAll": "全选",
     "clearAll": "全部取消",
     "chatsTitle": "聊天记录",
-    "chatsHint": "按 SillyTavern 的聊天文件逐个列出。每个文件成为一个群聊。只有当该角色（群组的聊天则为至少一名成员）以及在该聊天中发言的所有人设都在迁移范围内时，聊天才能迁移。群组的聊天只与所选成员一起迁移，其他成员的发言不会导入（之后再迁移也不会导入）。USER 成员是发言人设所对应的 USER。没有时为该角色的制作人（群组的聊天则为在 Akane Chat 中选择的 USER）。",
+    "chatsHint": "按 SillyTavern 的聊天文件逐个列出。每个文件成为一个群聊。只有当该角色（群组的聊天则为至少一名成员）以及在该聊天中发言的所有人设都在复制范围内时，聊天才能复制。群组的聊天只与所选成员一起复制，其他成员的发言不会导入（之后再复制也不会导入）。USER 成员是发言人设所对应的 USER。没有时为该角色的制作人（群组的聊天则为在 Akane Chat 中选择的 USER）。",
     "chatStatus": "备注",
     "noChatsAtAll": "没有聊天。",
     "chatKind": {
       "character": "角色",
       "group": "群组"
     },
-    "chatMigrated": "已迁移",
+    "chatMigrated": "已复制",
     "chatWithout": "不含 {names}（不导入其发言）",
     "producer": "制作人：{user}",
     "producerActive": "制作人：在 Akane Chat 中选择的 USER",
@@ -99,8 +99,8 @@
     "mergeSillyTavernCard": "现有的 {name}（SillyTavern 的角色卡）",
     "mergeYaoriNote": "合并：不新建任何内容，聊天归此角色所有。Yaori 的角色卡保持不变。",
     "mergeSillyTavernNote": "合并：将角色卡的正文和图像替换为 SillyTavern 角色卡的内容。ID、出生日期、种类、AI 模型、记忆设置、制作人等 Yaori 的设置保持不变。",
-    "groupsHint": "取消勾选的群组，其所有聊天文件都不会迁移。",
-    "cardBudgetOver": "此 AI 模型（{model}）的上限约为 {limit} 字。此角色卡（性格和说明）约 {chars} 字，放不下。迁移后，请缩减到约 {recommended} 字以下。",
+    "groupsHint": "取消勾选的群组，其所有聊天文件都不会复制。",
+    "cardBudgetOver": "此 AI 模型（{model}）的上限约为 {limit} 字。此角色卡（性格和说明）约 {chars} 字，放不下。复制后，请缩减到约 {recommended} 字以下。",
     "cardBudgetLarge": "此 AI 模型（{model}）的上限约为 {limit} 字，建议约 {recommended} 字以下。此角色卡（性格和说明）约 {chars} 字，因此可用于对话和记忆的部分会变少。"
   },
   "character": {
@@ -137,13 +137,13 @@
     "cardUnreadable": "有无法作为角色卡读取的 PNG：{file}",
     "birthDateAmbiguous": "{name} 的角色卡中写有多个出生日期。请选择出生日期。",
     "chatUnassigned": "无法确定是哪个角色的聊天，因此不导入：{file}",
-    "chatLeftOut": "这是不在迁移范围内的角色（SillyTavern 自带的 Seraphina）的聊天，因此不导入：{file}",
+    "chatLeftOut": "这是不在复制范围内的角色（SillyTavern 自带的 Seraphina）的聊天，因此不导入：{file}",
     "groupUnreadable": "无法读取群组的定义：{file}",
     "groupMemberMissing": "群组“{group}”的成员 {member} 没有角色卡。",
-    "groupMemberLeftOut": "群组“{group}”的成员 {member} 是不在迁移范围内的角色（SillyTavern 自带的 Seraphina）。其发言不会导入。",
+    "groupMemberLeftOut": "群组“{group}”的成员 {member} 是不在复制范围内的角色（SillyTavern 自带的 Seraphina）。其发言不会导入。",
     "groupChatOrphan": "不属于任何群组的群聊不会导入：{file}",
     "noCharacters": "找不到角色卡。",
-    "characterLeftOut": "{name}（{file}）是 SillyTavern 自带的角色，因此已排除在迁移范围之外。",
+    "characterLeftOut": "{name}（{file}）是 SillyTavern 自带的角色，因此已排除在复制范围之外。",
     "idInvalid": "{name}：无法使用 ID“{id}”（半角英文字母、数字、- 和 _，最多 64 个字符）。",
     "idInUse": "{name}：ID“{id}”已被使用。",
     "birthDateRequired": "{name}：请输入出生日期。",
@@ -155,48 +155,48 @@
     "chatNotRunning": "Akane Chat 未启动。",
     "geNotRunning": "无法启动“添加角色”。请从 Akane Chat 的菜单打开后，再执行一次。",
     "versionMismatch": "“添加角色”（{ge}）与 IC-Source（{source}）的版本不同。请先用 Deploy 更新。",
-    "maintenanceRunning": "{name} 已启动。迁移期间无法进行维护，请关闭后再执行。",
+    "maintenanceRunning": "{name} 已启动。复制期间无法进行维护，请关闭后再执行。",
     "sourceChanged": "读取后 SillyTavern 的文件发生了变化（{file}）。请重新读取。",
     "apiKeyMissing": "在 SillyTavern 中找不到 API 密钥 {name}。请重新读取。",
-    "chatInUse": "“{name}”的聊天中有迁移以外的消息，因此无法导入记录。",
+    "chatInUse": "“{name}”的聊天中有复制以外的消息，因此无法导入记录。",
     "historyMismatch": "“{name}”的聊天中有不属于此 SillyTavern 聊天的已导入消息。",
     "yaoriRefused": "Yaori 未接受（{item}）：{message}",
-    "busy": "正在执行迁移或读取。",
-    "planExpired": "迁移内容已过时。请重新读取。",
-    "nothingToResume": "没有可以继续的迁移。",
+    "busy": "正在执行复制或读取。",
+    "planExpired": "复制内容已过时。请重新读取。",
+    "nothingToResume": "没有可以继续的复制。",
     "neighbourSettings": "无法读取 Yaori 其他程序的设置文件：{message}",
     "unexpected": "意外错误：{message}",
-    "chatCharacterNotSelected": "不迁移：未选择角色。",
-    "chatNoMemberSelected": "不迁移：群组的成员一个都没有选择。",
-    "chatPersonaNotSelected": "不迁移：未选择的人设：{names}",
+    "chatCharacterNotSelected": "不复制：未选择角色。",
+    "chatNoMemberSelected": "不复制：群组的成员一个都没有选择。",
+    "chatPersonaNotSelected": "不复制：未选择的人设：{names}",
     "idReserved": "{name}：ID“{id}”是 Windows 保留的名称（CON、PRN、AUX、NUL、COM0〜9、LPT0〜9），无法使用。",
-    "chatEmpty": "没有可导入消息的聊天文件不会迁移：{file}",
+    "chatEmpty": "没有可导入消息的聊天文件不会复制：{file}",
     "mergeTargetRequired": "{name}：请选择要合并到的 Yaori 角色。",
     "mergeNeedsRunning": "{name}：请先启动 {target}（SillyTavern 的角色卡由角色写入自己的角色卡）。",
     "mergeCardTwice": "{name}：{target} 只能导入一张 SillyTavern 的角色卡。",
-    "chatGroupNotSelected": "不迁移：未选择群组。",
+    "chatGroupNotSelected": "不复制：未选择群组。",
     "notRisuAI": "此文件夹中既没有 RisuAI 应用的数据（database 文件夹），也没有 RisuAI 的备份（.bin）：{path}",
     "risuEncrypted": "RisuAI 的备份已加密（用网页版 RisuAI 的账号创建），无法读取：{path}",
     "risuUnreadable": "无法读取 RisuAI 的数据（格式未知或已损坏）。",
     "risuNotBackup": "无法作为 RisuAI 的备份读取。",
     "risuSeveralBackups": "有 {count} 个 RisuAI 的备份。已读取最新的 {file}。",
     "risuPictureNotPng": "{name} 的图像不是 PNG，因此使用了纯色图像（之后可在“编辑”中更改）。",
-    "risuBlockMissing": "找不到 RisuAI 数据的一部分（{name}）。该角色无法迁移。",
-    "risuColdMissing": "在 RisuAI 的冷存储中找不到 {name} 的数据。只迁移名字和图像。",
+    "risuBlockMissing": "找不到 RisuAI 数据的一部分（{name}）。该角色无法复制。",
+    "risuColdMissing": "在 RisuAI 的冷存储中找不到 {name} 的数据。只复制名字和图像。",
     "apiKeyRefused": "Akane Chat 未保存 API 密钥 {item}：{why}"
   },
   "job": {
-    "title": "3. 迁移",
+    "title": "3. 复制",
     "resume": "继续",
     "current": "{step}：{item}",
-    "source": "迁移来源：{path}",
-    "failedHint": "到目前为止已迁移的内容会保留。修正原因后点击“继续”，将从中断处继续迁移。",
+    "source": "复制来源：{path}",
+    "failedHint": "到目前为止已复制的内容会保留。修正原因后点击“继续”，将从中断处继续复制。",
     "state": {
       "running": "执行中",
       "done": "完成",
       "failed": "已停止（错误）",
       "stopped": "已中断",
-      "interrupted": "已中断（“从其他系统迁移”已退出）"
+      "interrupted": "已中断（“从其他系统复制”已退出）"
     },
     "step": {
       "preconditions": "确认",
@@ -228,22 +228,22 @@
     }
   },
   "report": {
-    "done": "迁移已完成。各角色会在运行时把导入的聊天纳入自己的记忆。",
+    "done": "复制已完成。各角色会在运行时把导入的聊天纳入自己的记忆。",
     "created": "创建：USER {users}·角色 {characters}·群组 {groups}·API 密钥 {apiKeys}",
-    "skipped": "已迁移而跳过：USER {users}·角色 {characters}·群组 {groups}·聊天 {chats}·API 密钥 {apiKeys}",
+    "skipped": "已复制而跳过：USER {users}·角色 {characters}·群组 {groups}·聊天 {chats}·API 密钥 {apiKeys}",
     "chat": "{title}：导入 {imported} 条（已导入 {already}·非成员的发言 {notMembers}）",
     "notStarted": "未启动的角色在用 Launcher（start-all）或各角色的 start.cmd 启动后，会把聊天纳入记忆。",
-    "userImageNotMigrated": "{name}（{id}）已迁移到 Yaori，但其图片未能迁移。再次运行迁移即可只重新发送图片（不会重复创建 USER）。",
-    "goldExperienceStopped": "已停止为此次迁移而启动的“添加角色”。",
+    "userImageNotMigrated": "{name}（{id}）已复制到 Yaori，但其图片未能复制。再次运行复制即可只重新发送图片（不会重复创建 USER）。",
+    "goldExperienceStopped": "已停止为此次复制而启动的“添加角色”。",
     "mergedYaoriCard": "{name}：已合并到 {id}（保留 Yaori 的角色卡）",
     "noUser": "Akane Chat 中没有对应 USER 的人设的 {count} 条发言未导入，已跳过。",
     "mergedSillyTavernCard": "{name}：已合并到 {id}（替换为 SillyTavern 的角色卡）"
   },
   "shutdown": {
     "button": "退出",
-    "progressTitle": "正在退出“从其他系统迁移”…",
-    "progressMessage": "如果正在迁移，会在写完当前这一条后退出（之后可以继续）。",
-    "doneTitle": "已退出“从其他系统迁移”。",
+    "progressTitle": "正在退出“从其他系统复制”…",
+    "progressMessage": "如果正在复制，会在写完当前这一条后退出（之后可以继续）。",
+    "doneTitle": "已退出“从其他系统复制”。",
     "doneMessage": "请关闭此标签页。",
     "failed": "无法退出：{message}"
   },
@@ -257,22 +257,22 @@
   },
   "risuai": {
     "app": {
-      "name": "从 RisuAI 迁移（α 版）",
-      "intro": "将 RisuAI 的角色、人设、群组、聊天记录和 API 密钥迁移到 Yaori（α 版，尚未用实际的 RisuAI 数据验证）。RisuAI 的数据只会被读取，不会被更改。Yaori 中已有的数据也不会更改，只会添加缺少的内容。"
+      "name": "从 RisuAI 复制（α 版）",
+      "intro": "将 RisuAI 的角色、人设、群组、聊天记录和 API 密钥复制到 Yaori（α 版，尚未用实际的 RisuAI 数据验证）。RisuAI 的数据只会被读取，不会被更改。Yaori 中已有的数据也不会更改，只会添加缺少的内容。"
     },
     "source": {
       "title": "1. RisuAI 的文件夹",
       "path": "RisuAI 的数据文件夹，或备份（.bin）所在的文件夹",
       "placeholder": "例：C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
-      "hint": "请指定桌面版 RisuAI 的数据文件夹（database 文件夹所在的文件夹），或用 RisuAI 的“备份”保存的 .bin 文件所在的文件夹。读取前先退出 RisuAI 更稳妥（读取后 RisuAI 的数据如有变化，迁移会停止）。",
+      "hint": "请指定桌面版 RisuAI 的数据文件夹（database 文件夹所在的文件夹），或用 RisuAI 的“备份”保存的 .bin 文件所在的文件夹。读取前先退出 RisuAI 更稳妥（读取后 RisuAI 的数据如有变化，复制会停止）。",
       "scanning": "正在读取 RisuAI 的数据…",
       "chooseFolder": "选择 RisuAI 的文件夹",
       "chooseFolderTitle": "请选择 RisuAI 的数据文件夹，或备份（.bin）所在的文件夹"
     },
     "preview": {
-      "onlyAdds": "RisuAI 的每个聊天都会成为 Yaori 中的一个群聊（以聊天名称为标题）。开场白（角色卡的第一条消息）也会作为聊天的第一条发言迁移。迁移的角色的单独聊天从空白开始。制作人是在该角色的聊天中发言最多的人设所对应的 USER（数量相同时取首次发言较早者；没有时为在 Akane Chat 中选择的 USER）。迁移的角色以与新建角色相同的设置开始（情景记忆和长期记忆关闭，完全记忆开启），保持记忆不会产生 AI 费用。",
+      "onlyAdds": "RisuAI 的每个聊天都会成为 Yaori 中的一个群聊（以聊天名称为标题）。开场白（角色卡的第一条消息）也会作为聊天的第一条发言复制。复制的角色的单独聊天从空白开始。制作人是在该角色的聊天中发言最多的人设所对应的 USER（数量相同时取首次发言较早者；没有时为在 Akane Chat 中选择的 USER）。复制的角色以与新建角色相同的设置开始（情景记忆和长期记忆关闭，完全记忆开启），保持记忆不会产生 AI 费用。",
       "apiKeysHint": "以与菜单中“API 密钥”相同的方式保存 RisuAI 的 API 密钥（OpenAI、Anthropic、Google）（保存给今后创建的角色以及所有角色的 .env）。API 密钥不会显示在界面上。",
-      "chatsHint": "按 RisuAI 的聊天逐个列出。每个聊天成为一个群聊。只有当该角色（群组的聊天则为至少一名成员）以及在该聊天中发言的所有人设都在迁移范围内时，聊天才能迁移。群组的聊天只与所选成员一起迁移，其他成员的发言不会导入（之后再迁移也不会导入）。USER 成员是发言人设所对应的 USER。没有时为该角色的制作人（群组的聊天则为在 Akane Chat 中选择的 USER）。",
+      "chatsHint": "按 RisuAI 的聊天逐个列出。每个聊天成为一个群聊。只有当该角色（群组的聊天则为至少一名成员）以及在该聊天中发言的所有人设都在复制范围内时，聊天才能复制。群组的聊天只与所选成员一起复制，其他成员的发言不会导入（之后再复制也不会导入）。USER 成员是发言人设所对应的 USER。没有时为该角色的制作人（群组的聊天则为在 Akane Chat 中选择的 USER）。",
       "mergeSillyTavernCard": "现有的 {name}（RisuAI 角色的内容）",
       "mergeSillyTavernNote": "合并：将角色卡的正文和图像替换为 RisuAI 角色的内容。ID、出生日期、种类、AI 模型、记忆设置、制作人等 Yaori 的设置保持不变。"
     },
@@ -289,15 +289,15 @@
     },
     "job": {
       "state": {
-        "interrupted": "已中断（“从 RisuAI 迁移”已退出）"
+        "interrupted": "已中断（“从 RisuAI 复制”已退出）"
       }
     },
     "report": {
       "mergedSillyTavernCard": "{name}：已合并到 {id}（替换为 RisuAI 角色的内容）"
     },
     "shutdown": {
-      "progressTitle": "正在退出“从 RisuAI 迁移”…",
-      "doneTitle": "已退出“从 RisuAI 迁移”。"
+      "progressTitle": "正在退出“从 RisuAI 复制”…",
+      "doneTitle": "已退出“从 RisuAI 复制”。"
     }
   }
 }

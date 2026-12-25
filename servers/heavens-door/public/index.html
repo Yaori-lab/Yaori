@@ -396,6 +396,14 @@
                     <p id="character-card-values-note" class="form-note" data-i18n="character.valuesHint"></p>
                     <textarea id="character-card-values" rows="4" spellcheck="false" aria-describedby="character-card-values-note"></textarea>
                 </div>
+                <!-- T132: the personas of the card (the full level only, style.css), in their window -->
+                <div id="character-personas-field" class="field-block">
+                    <div class="memory-title-row">
+                        <span data-i18n="personas.label"></span>
+                        <button id="character-personas-edit" type="button" class="ghost-button persona-edit-button" data-i18n="personas.open"></button>
+                    </div>
+                    <p class="form-note" data-i18n="personas.hint"></p>
+                </div>
                 <div id="character-card-first-mes-field" class="field-block">
                     <label for="character-card-first-mes" data-i18n="character.firstMesLabel"></label>
                     <p id="character-card-first-mes-note" class="form-note" data-i18n="character.firstMesHint"></p>
@@ -553,6 +561,23 @@
         <div id="gestalt-focus" class="gestalt-focus" aria-live="polite" hidden></div>
         <div class="dialog-actions">
             <button type="button" class="small-button primary" data-gestalt-close data-i18n="memory.close"></button>
+        </div>
+    </div>
+</dialog>
+<!-- T132: the personas of the card, edited (a book only) -->
+<dialog id="personas-dialog" class="editor-dialog wide-dialog">
+    <div class="editor-form">
+        <div class="dialog-head">
+            <h2 id="personas-title"></h2>
+            <button type="button" class="dialog-close-x" data-personas-close data-i18n-title="memory.close" data-i18n-aria-label="memory.close">×</button>
+        </div>
+        <p class="form-note" data-i18n="personas.dialogHint"></p>
+        <p id="personas-message" class="form-note" hidden aria-live="polite"></p>
+        <div id="personas-list" class="memory-list"></div>
+        <div class="dialog-actions">
+            <button id="personas-add" type="button" class="small-button" data-i18n="personas.add"></button>
+            <button id="personas-save" type="button" class="small-button primary" data-i18n="personas.save"></button>
+            <button type="button" class="small-button" data-personas-close data-i18n="memory.close"></button>
         </div>
     </div>
 </dialog>

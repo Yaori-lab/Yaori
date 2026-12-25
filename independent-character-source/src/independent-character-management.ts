@@ -358,6 +358,15 @@ async function requestsForImageModel({ req, res, hooks, subpath, method }: Manag
     });
 }
 
+/** 0.9.10.3 (T54, R24: requestsForVenues was 15): the answer to one venue request (405 for a method it does not take). */
+async function venueAnswer(request: string, kind: string, req: ManagementRequest["req"], hooks: ManagementRequest["hooks"]): Promise<Record<string, unknown>> {
+    if (request === "GET venues") return { venues: hooks.venues!() };
+    if (request === "PUT venue") return { venues: hooks.saveVenue!(kind, await readJson(req)) };
+    if (request === "POST venue/connect") return { venues: hooks.connectVenue!(kind, (await readJson(req)).connect) };
+    if (request === "POST venue/check") return { check: await hooks.checkVenue!(kind, await readJson(req)) };
+    throw new ManagementError(405, "method_not_allowed", "Method not allowed for this venue endpoint.");
+}
+
 /**
  * answers v0.8.15.121: GET venues, PUT venues/<kind> ({ url, token } or { clear: true }), POST venues/<kind>/connect
  * ({ connect }), POST venues/<kind>/check ({ url, token }; the result as { check }).
@@ -366,13 +375,8 @@ async function requestsForVenues({ req, res, hooks, subpath, method }: Managemen
     if (!hooks.venues || !hooks.saveVenue || !hooks.connectVenue || !hooks.checkVenue) throw notFound();
     const [, kind = "", action = ""] = VENUE_PATH.exec(subpath)!;
     const request = `${method} ${kind ? "venue" : "venues"}${action ? `/${action}` : ""}`;
-    try {
-        if (request === "GET venues") independentCharacterJson(res, 200, { venues: hooks.venues!() });
-        else if (request === "PUT venue") independentCharacterJson(res, 200, { venues: hooks.saveVenue!(kind, await readJson(req)) });
-        else if (request === "POST venue/connect") independentCharacterJson(res, 200, { venues: hooks.connectVenue!(kind, (await readJson(req)).connect) });
-        else if (request === "POST venue/check") independentCharacterJson(res, 200, { check: await hooks.checkVenue!(kind, await readJson(req)) });
-        else throw new ManagementError(405, "method_not_allowed", "Method not allowed for this venue endpoint.");
-    } catch (error) {
+    try { independentCharacterJson(res, 200, await venueAnswer(request, kind, req, hooks)); }
+    catch (error) {
         if (error instanceof VenueSettingsError) throw new ManagementError(error.status, error.code, error.message);
         throw error;
     }

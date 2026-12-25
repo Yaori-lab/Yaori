@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Questo personaggio passa da Prosthetic a Synthetic (androide). Non potrà tornare Prosthetic. Il registro della cyberizzazione e il sesso prima della cyberizzazione restano come sua storia. Continuare?"
   },
   "migration": {
-    "blocked": "Non disponibile durante la migrazione. In questa schermata non si può modificare nulla finché la migrazione da SillyTavern (D4C) non è terminata o interrotta."
+    "blocked": "Non disponibile durante la copia. In questa schermata non si può modificare nulla finché la copia da SillyTavern e altri (D4C) non è terminata o interrotta."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Scegli un punto nell’elenco a sinistra (per tipo, prima i più collegati): si mette al centro e i punti collegati a esso da una linea gli stanno intorno (solo da guardare). Scegli un punto intorno per portarlo al centro. Spessore e colore delle linee sono come sugli anelli.",
     "search": "Trova un punto",
     "moreLines": "altre {count} linee"
+  },
+  "personas": {
+    "label": "Personalità",
+    "open": "Modifica",
+    "hint": "Altre personas della mente del personaggio (ognuna con la propria cognizione, memoria e modelli di IA). Si possono salvare solo mentre il personaggio è un libro e si usano dal suo prossimo avvio.",
+    "title": "Personas di {name}",
+    "dialogHint": "Per ogni persona scrivi ID, nome e descrizione, il modello di IA, gli argomenti che mette davanti, ciò che la porta in primo piano, se torna indietro e la sua memoria. Il personaggio può anche portarne una in primo piano da sé.",
+    "id": "ID (lettere, cifre, - e _)",
+    "name": "Nome",
+    "description": "Descrizione (chi è)",
+    "model": "Modello di IA",
+    "cardModel": "Come la scheda",
+    "topics": "Argomenti che mette davanti (separati da virgole)",
+    "whenHint": "Ciò che la porta in primo piano (uno qualsiasi; senza nulla, solo quando il personaggio la sceglie)",
+    "whenTopics": "Argomenti che la portano (separati da virgole)",
+    "languages": "Lingue della conversazione (come en o pt-BR, separate da virgole)",
+    "views": "Nomi dei modi di vedere del personaggio (quando uno appreso nelle sue notti guida la risposta; separati da virgole)",
+    "called": "Passa in primo piano quando qualcuno la chiama per nome",
+    "stays": "Resta in primo piano (non torna)",
+    "memoryLabel": "Memoria",
+    "memoryHint": "Condivisa: la memoria della scheda. Separata: solo la propria memoria. A senso unico (possessione): legge la propria e quella della scheda; la scheda non legge la sua. Memoria esterna aggiunta (canalizzazione): porta la propria memoria, che anche la scheda legge.",
+    "memory": {
+      "shared": "Condivisa",
+      "separate": "Separata",
+      "one-way": "A senso unico (possessione)",
+      "external": "Memoria esterna aggiunta (canalizzazione)"
+    },
+    "add": "Aggiungi una persona",
+    "remove": "Rimuovi questa persona",
+    "save": "Salva",
+    "saved": "Salvato. Il personaggio le usa dal prossimo avvio.",
+    "failed": "Non è stato possibile: {message}"
   }
 }

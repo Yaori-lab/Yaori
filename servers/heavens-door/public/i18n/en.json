@@ -48,7 +48,7 @@
 
   },
   "migration": {
-    "blocked": "Not available during the migration. Nothing can be changed in this screen until the migration from SillyTavern (D4C) has finished or stopped."
+    "blocked": "Not available during the copy. Nothing can be changed in this screen until the copy from SillyTavern and others (D4C) has finished or stopped."
   },
   "process": {
     "state": {
@@ -396,5 +396,37 @@
     "mapFocusHint": "Choose a point in the list at the left (by kind, the most connected first): it stands at the centre and the points with a line to it stand around it (only to look at). Choose a point around it to bring it to the centre. The lines' width and colour are as on the rings.",
     "search": "Find a point",
     "moreLines": "{count} more lines"
+  },
+  "personas": {
+    "label": "Personas",
+    "open": "Edit",
+    "hint": "Other personas of the Character's mind (each its own cognition, memory and AI models). They can be saved only while the Character is a book, and are used from its next start.",
+    "title": "Personas of {name}",
+    "dialogHint": "For each persona, write its ID, name and description, its AI model, the topics it puts in front, what brings it to the front, whether it goes back, and its memory. The Character can also bring one to the front itself.",
+    "id": "ID (letters, digits, - and _)",
+    "name": "Name",
+    "description": "Description (who it is)",
+    "model": "AI model",
+    "cardModel": "Same as the card",
+    "topics": "Topics it puts in front (separated by commas)",
+    "whenHint": "What brings it to the front (any one of these; with none, only when the Character chooses it)",
+    "whenTopics": "Topics that bring it (separated by commas)",
+    "languages": "Conversation languages (such as en or pt-BR, separated by commas)",
+    "views": "Names of the Character's ways of seeing (when one learnt in its nights leads its reply; separated by commas)",
+    "called": "Comes to the front when someone calls it by its name",
+    "stays": "Stays in front (does not go back)",
+    "memoryLabel": "Memory",
+    "memoryHint": "Shared: the card's memory. Separate: its own memory alone. One way (possession): reads its own and the card's memory; the card does not read its. Outside memory added (channeling): brings its own memory, which the card reads too.",
+    "memory": {
+      "shared": "Shared",
+      "separate": "Separate",
+      "one-way": "One way (possession)",
+      "external": "Outside memory added (channeling)"
+    },
+    "add": "Add a persona",
+    "remove": "Remove this persona",
+    "save": "Save",
+    "saved": "Saved. The Character uses them from its next start.",
+    "failed": "Could not do it: {message}"
   }
 }

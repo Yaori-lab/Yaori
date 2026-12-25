@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Bu Karakter Prosthetic'ten Synthetic'e (android) çevrilecek. Prosthetic'e geri döndürülemez. Sibernetikleşme kaydı ve sibernetikleşme öncesi cinsiyet geçmiş olarak kalır. Emin misiniz?"
   },
   "migration": {
-    "blocked": "Taşıma sırasında işlem yapılamaz. SillyTavern'dan taşıma (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
+    "blocked": "Kopyalama sırasında işlem yapılamaz. SillyTavern ve diğerlerinden kopyalama (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Soldaki listeden bir nokta seçin (türe göre, en çok bağlantısı olan önce): ortaya yerleşir ve ona çizgiyle bağlı noktalar çevresine dizilir (yalnızca görüntüleme). Ortaya almak için çevredeki bir noktayı seçin. Çizgilerin kalınlığı ve rengi halkalardakiyle aynıdır.",
     "search": "Nokta bul",
     "moreLines": "{count} çizgi daha"
+  },
+  "personas": {
+    "label": "Kişilikler",
+    "open": "Düzenle",
+    "hint": "Karakterin zihnindeki diğer kişilikler (her birinin kendi bilişi, belleği ve yapay zekâ modelleri). Yalnızca karakter kitapken kaydedilebilir ve bir sonraki başlatmadan itibaren kullanılır.",
+    "title": "{name} kişilikleri",
+    "dialogHint": "Her kişilik için kimliğini, adını ve açıklamasını, yapay zekâ modelini, öne koyduğu konuları, onu öne getiren şeyi, geri dönüp dönmediğini ve belleğini yazın. Karakter de birini kendisi öne getirebilir.",
+    "id": "Kimlik (harfler, rakamlar, - ve _)",
+    "name": "Ad",
+    "description": "Açıklama (kim olduğu)",
+    "model": "Yapay zekâ modeli",
+    "cardModel": "Kartla aynı",
+    "topics": "Öne koyduğu konular (virgülle ayrılmış)",
+    "whenHint": "Onu öne getiren şey (bunlardan herhangi biri; hiçbiri yoksa yalnızca karakter seçtiğinde)",
+    "whenTopics": "Onu getiren konular (virgülle ayrılmış)",
+    "languages": "Konuşma dilleri (en veya pt-BR gibi, virgülle ayrılmış)",
+    "views": "Karakterin bakış açılarının adları (gecelerinde öğrendiği biri yanıtına yön verdiğinde; virgülle ayrılmış)",
+    "called": "Biri onu adıyla çağırınca öne çıkar",
+    "stays": "Önde kalır (geri dönmez)",
+    "memoryLabel": "Bellek",
+    "memoryHint": "Ortak: kartın belleği. Ayrı: yalnızca kendi belleği. Tek yönlü (ele geçirme): kendi belleğini ve kartın belleğini okur; kart onunkini okumaz. Dış bellek eklenmiş (medyumluk): kendi belleğini getirir, kart da onu okur.",
+    "memory": {
+      "shared": "Ortak",
+      "separate": "Ayrı",
+      "one-way": "Tek yönlü (ele geçirme)",
+      "external": "Dış bellek eklenmiş (medyumluk)"
+    },
+    "add": "Kişilik ekle",
+    "remove": "Bu kişiliği kaldır",
+    "save": "Kaydet",
+    "saved": "Kaydedildi. Karakter bunları bir sonraki başlatmadan itibaren kullanır.",
+    "failed": "Yapılamadı: {message}"
   }
 }

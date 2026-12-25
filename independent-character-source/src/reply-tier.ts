@@ -45,21 +45,37 @@ const TIER_SCENES = {
     chat: "It fits greetings, back-channel replies, impressions, light jokes, reactions to everyday news, and short questions you can answer without looking into your memories.",
     serious: "It fits a consultation or a worry, an answer that has to be exact (dates and times, numbers, steps), a person who is emotional, a change of plans or promises, answering by remembering, the contents of attachments, and being asked for your opinion.",
     deliberate: "It fits heavy decisions about life, relationships, money or health, delicate matters that could hurt someone, questions on which people's answers divide, reasoning or planning in many steps, and what may not fit what you said before or your values.",
+    silent: "It fits when no answer is needed.",
     unsure: "When you are unsure between two of them, the more careful one is also a choice.",
 } as const;
+/** 0.9.10.3: what each choice is, as the section and a decision model read it (R13). */
+const TIER_HEADS = { chat: "Answer now as everyday talk", serious: "Answer with care", deliberate: "Think it over first", silent: "Say nothing now" } as const;
+
+/**
+ * T131 (0.9.10.3): the choices as a decision model reads them (tier-judge.ts), each with the scenes it fits, as the section says them
+ * (R13: TIER_SCENES); deliberate only when it is offered.
+ */
+export function tierCriteria(canDeliberate: boolean): Record<string, string> {
+    return {
+        chat: `${TIER_HEADS.chat}. ${TIER_SCENES.chat}`,
+        serious: `${TIER_HEADS.serious}. ${TIER_SCENES.serious}`,
+        ...(canDeliberate ? { deliberate: `${TIER_HEADS.deliberate}, in the character's own mind. ${TIER_SCENES.deliberate}` } : {}),
+        silent: `${TIER_HEADS.silent}. ${TIER_SCENES.silent}`,
+    };
+}
 
 /** The section the Aux model reads with the reply's prompt (only for that call; the model that writes after it does not get it). */
 export function tierChoiceSection(name: string, offer: TierOffer): string {
     const lines = [
         "# How you answer this (your choice)",
         `You are ${name}. Before anything is said, you choose how you answer ${offer.group === null ? "the person in your 1:1 chat" : `in the group chat ${promptJson(offer.group)}`}. There are these choices:`,
-        `- Answer now as everyday talk: write your utterance as usual (with its action lines, if any). ${TIER_SCENES.chat}`,
-        `- Answer with care: output only one line: ${SERIOUS_MARKER}, optionally followed by a brief private reason. Then you write the answer again from the same memories, more carefully. ${TIER_SCENES.serious}`,
+        `- ${TIER_HEADS.chat}: write your utterance as usual (with its action lines, if any). ${TIER_SCENES.chat}`,
+        `- ${TIER_HEADS.serious}: output only one line: ${SERIOUS_MARKER}, optionally followed by a brief private reason. Then you write the answer again from the same memories, more carefully. ${TIER_SCENES.serious}`,
     ];
     if (offer.voices) {
-        lines.push(`- Think it over first: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind ${deliberationWith(offer.voices)} and then write the answer. ${TIER_SCENES.deliberate}`);
+        lines.push(`- ${TIER_HEADS.deliberate}: output only one line: ${DELIBERATE_MARKER} followed by your private reason, briefly, in ${offer.language}. You talk it over in your own mind ${deliberationWith(offer.voices)} and then write the answer. ${TIER_SCENES.deliberate}`);
     }
-    lines.push(`- Say nothing now: output only one line: ${SILENT_MARKER} followed by your private reason. It fits when no answer is needed.`, TIER_SCENES.unsure);
+    lines.push(`- ${TIER_HEADS.silent}: output only one line: ${SILENT_MARKER} followed by your private reason. ${TIER_SCENES.silent}`, TIER_SCENES.unsure);
     const seen = perceptionLine(offer.perception, offer.previous);
     if (seen) lines.push(seen);
     return lines.join("\n");

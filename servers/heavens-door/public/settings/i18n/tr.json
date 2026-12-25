@@ -237,7 +237,7 @@
     "starting": "{name} başlatılıyor…",
     "failed": "{name} açılamadı: {message}",
     "timeout": "{name} başlamadı. Penceresini denetleyin ya da start.cmd ile başlatın.",
-    "d4c": "Başka bir sistemden taşı",
+    "d4c": "Başka bir sistemden kopyala",
     "addCharacter": "Karakter ekle",
     "llmInline": "Bu sayfada göster",
     "llmTab": "Ayrı sekmede göster",
@@ -258,8 +258,8 @@
     "darkMode": "Karanlık mod",
     "systemMode": "Sistemi izle",
     "themeChoice": "Ekran parlaklığı",
-    "migrationHeader": "SillyTavern / RisuAI'dan taşınma",
-    "migrate": "API anahtarlarını ve Karakterleri seçerek taşın"
+    "migrationHeader": "SillyTavern / RisuAI'dan kopyalama",
+    "migrate": "API anahtarlarını ve Karakterleri seçerek kopyalayın"
   },
   "settings": {
     "uiSettings": "Arayüz ayarları",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Akane Chat'e dön",
-    "setupPrompt": "Önce bir API anahtarı girin ya da yerel LLM'i ayarlayın (“API anahtarları / yerel LLM ayarları” açılır listesinden bir AI hizmeti ya da “Local LLM”i seçip sağındaki düğmeye basın). İkisinden biri yapıldığında [Sohbet] ile Akane Chat'e dönebilirsiniz. “API anahtarlarını ve Karakterleri seçerek taşın” ile Karakterleri taşırsanız API anahtarlarını da birlikte taşıyabilirsiniz.",
+    "setupPrompt": "Önce bir API anahtarı girin ya da yerel LLM'i ayarlayın (“API anahtarları / yerel LLM ayarları” açılır listesinden bir AI hizmeti ya da “Local LLM”i seçip sağındaki düğmeye basın). İkisinden biri yapıldığında [Sohbet] ile Akane Chat'e dönebilirsiniz. “API anahtarlarını ve Karakterleri seçerek kopyalayın” ile Karakterleri kopyalarsanız API anahtarlarını da birlikte kopyalayabilirsiniz.",
     "updateTitle": "Önceki bir sürümden mi güncelliyorsunuz?",
     "updateLead": "Şimdiye kadar kullandığınız Karakterleri, anıları ve ayarları olduğu gibi kullanmak istiyorsanız burada hiçbir şey ayarlamayın; şimdiye kadar kullandığınız klasörü seçip [Yaori'yi güncelle] düğmesine basın. Denetlenir, sorun yoksa güncellenir ve şimdiye kadar kullandığınız klasördeki Yaori başlatılır. İlk kez kullanıyorsanız aşağıdaki ayarlarla devam edin.",
     "updateFolder": "Şimdiye kadar kullandığınız klasör",
@@ -289,8 +289,8 @@
       "running": "Güncelleme zaten çalışıyor."
     },
     "chatNotRunning": "Akane Chat çalışmadığı için ayarlar okunamıyor. start-all ile başlatıp bu sayfayı yeniden açın.",
-    "migrationNote": "Başka sistemlerdeki (SillyTavern, RisuAI) Karakterleri Yaori'ye taşır.",
-    "noD4c": "D4C (başka sistemlerden taşıma) kurulu değil.",
+    "migrationNote": "Başka sistemlerdeki (SillyTavern, RisuAI) Karakterleri Yaori'ye kopyalar.",
+    "noD4c": "D4C (başka sistemlerden kopyalama) kurulu değil.",
     "showHints": "Açıklamaları göster"
   },
   "user": {

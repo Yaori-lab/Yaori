@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { ChatId } from "./types.ts";
 import { writeFileDurableSync } from "./durable-file.ts";
+import { canonicalLanguageTag } from "./card-rules.ts"; // T132 (R13)
 
 export type ConversationLanguage = string;
 export type ConversationLanguageMode = "auto" | "explicit";
@@ -69,17 +70,9 @@ function writeStore(store: StoredLanguageFile): void {
     renameSync(temporary, target);
 }
 
+/** A chat's conversation language, by the one rule of a language tag (card-rules.ts, shared with a persona's condition: R13). */
 export function canonicalizeConversationLanguage(value: unknown): ConversationLanguage {
-    if (typeof value !== "string") throw new Error("conversation language must be a BCP 47 language tag.");
-    const normalized = value.trim().replaceAll("_", "-");
-    if (!normalized || normalized.length > 64) throw new Error("conversation language must be a BCP 47 language tag.");
-    let canonical: string;
-    try { canonical = Intl.getCanonicalLocales(normalized)[0] ?? ""; }
-    catch { throw new Error(`Invalid BCP 47 conversation language: ${normalized}`); }
-    if (!canonical || canonical.split("-", 1)[0]!.toLowerCase() === "und") {
-        throw new Error(`Invalid BCP 47 conversation language: ${normalized}`);
-    }
-    return canonical;
+    return canonicalLanguageTag(value, "conversation language");
 }
 
 // v0.8.15.19 (B21): the Character does not guess a chat's language (not from its history, not from the messages it

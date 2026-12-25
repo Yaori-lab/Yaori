@@ -47,6 +47,7 @@
       "nodeDownload": "Node.js indirilemedi ya da dosya yazılan dosya değildi (SHA-256). Ağı kontrol edip yeniden deneyin. Hiçbir şey değiştirilmedi.",
       "nodeUnpack": "İndirilen Node.js açılamadı. Hiçbir şey değiştirilmedi.",
       "nodeStart": "Yaori yeni Node.js ile başlatılamadığı için önceki Node.js ile yeniden başlatıldı. Yeni olan silindi, önceki korunuyor.",
+      "nodeStartWaiting": "Yaori yeni Node.js ile başlamadı ve önceki Node.js ile yeniden başlatıldı, ancak sohbet henüz yanıt vermiyor. Önceki Node.js korundu. Biraz bekleyip [Sohbeti aç] düğmesine basın veya start-all ile başlatın.",
       "nodeStartBack": "Yaori ne yeni Node.js ile ne de yeniden öncekiyle başlatılabildi. Önceki Node.js korunuyor: Yaori'yi start-all ile başlatın."
     }
   }

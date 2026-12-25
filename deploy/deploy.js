@@ -26,7 +26,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.59.2';
+export const TOOL_VERSION = '0.9.60.2';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -56,6 +56,8 @@ const MANAGED_ROOT_FILES = new Set([
   'node.sh', 'node.cmd', 'node-install.sh', 'node-install.cmd', 'node-runtime.txt',
   // T266: the Node.js of node-runtime.txt for the update window and update.js --node.
   'node-runtime.js',
+  // A582-01: what start-all runs to remove the other Node.js versions inside once the chat answers on the one of node-runtime.txt.
+  'node-settled.js',
   // The one HTTP server of the passing screens of the Launcher (backup.js and update.js use it).
   'status-page.js',
   // v0.8.16.0: where the parts of a deployment are (the Launcher's copy; Deploy's own is install-layout.cjs).

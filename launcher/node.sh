@@ -23,14 +23,6 @@ portable_node() {
     return 1
 }
 
-# T266: the other versions inside the folder removed, the one of node-runtime.txt kept: start-all, once Yaori started on that
-# one (A58-01: not before, so a Node.js that does not start loses none; also one the update window's switch left in use).
-remove_other_nodes() {
-    for yaori_node_dir in "$(node_inside_dir)"/v*; do
-        [ "$yaori_node_dir" = "$(node_inside_dir)/v$(node_runtime_version)" ] || rm -rf "$yaori_node_dir"
-    done
-}
-
 find_node() {
     if [ -z "${NODE_EXE:-}" ]; then
         NODE_EXE=$(portable_node || command -v node 2>/dev/null || true)

@@ -78,15 +78,19 @@ function layout(platform, localDir = LOCAL_DIR) {
     };
 }
 
-/** A Python 3.10-3.13 of this PC: { command, args, version }, or null. */
-function findPython({ platform = process.platform, env = process.env, capture = runCapture, exists = fs.existsSync } = {}) {
-    const candidates = platform === 'win32'
+/** The Pythons to try on this OS, in order: [command, args] (a command left empty where its folder is unknown). */
+function pythonCandidates(platform, env) {
+    return platform === 'win32'
         ? [...[12, 13, 11, 10].map((minor) => ['py', ['-3.' + minor]]),
             ...[12, 13, 11, 10].map((minor) => [env.LOCALAPPDATA && path.win32.join(env.LOCALAPPDATA, 'Programs', 'Python', 'Python3' + minor, 'python.exe'), []]),
             ['python', []], ['python3', []]]
         : [...[12, 13, 11, 10].map((minor) => ['python3.' + minor, []]), ['python3', []],
             ...(platform === 'darwin' ? [['/opt/homebrew/bin/python3.12', []], ['/usr/local/bin/python3.12', []]] : [])];
-    for (const [command, args] of candidates) {
+}
+
+/** A Python 3.10-3.13 of this PC: { command, args, version }, or null. */
+function findPython({ platform = process.platform, env = process.env, capture = runCapture, exists = fs.existsSync } = {}) {
+    for (const [command, args] of pythonCandidates(platform, env)) {
         if (!command) continue;
         if (path.isAbsolute(command) && !exists(command)) continue;
         const version = capture(command, [...args, '-c', 'import sys; print("%d.%d" % sys.version_info[:2])']);

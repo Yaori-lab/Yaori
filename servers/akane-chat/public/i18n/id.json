@@ -67,7 +67,7 @@
     "modeDetailed": "Lengkap",
     "settingsPageTitle": "Pengaturan",
     "settingsPageOpen": "Buka Pengaturan",
-    "settingsPageNote": "Kunci API / pengaturan LLM lokal, model AI bawaan, bahasa UI, pindah dari SillyTavern / RisuAI, dan galat terbaru ada di halaman Pengaturan (tab baru)."
+    "settingsPageNote": "Kunci API / pengaturan LLM lokal, model AI bawaan, bahasa UI, salin dari SillyTavern / RisuAI, dan galat terbaru ada di halaman Pengaturan (tab baru)."
   },
   "user": {
     "addTitle": "Tambah pengguna/persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "Hapus {name}?\nLog percakapannya sendiri tidak dihapus."
   },
   "migration": {
-    "blocked": "Tidak bisa dipakai selama migrasi. Tidak ada yang bisa diubah di layar ini sampai migrasi dari SillyTavern (D4C) selesai atau berhenti."
+    "blocked": "Tidak bisa dipakai selama penyalinan. Tidak ada yang bisa diubah di layar ini sampai penyalinan dari SillyTavern dan lainnya (D4C) selesai atau berhenti."
   },
   "update": {
     "title": "Perbarui Yaori",
@@ -417,7 +417,7 @@
     "waiting": "Memulai…",
     "failed": "{name} tidak bisa dibuka: {message}",
     "timeout": "{name} tidak dimulai. Periksa jendelanya, atau jalankan dengan start.cmd miliknya.",
-    "d4c": "Migrasi dari sistem lain",
+    "d4c": "Salin dari sistem lain",
     "addCharacter": "Tambah Karakter",
     "llmInline": "Tampilkan di halaman ini",
     "llmTab": "Buka di tab terpisah",
@@ -477,12 +477,12 @@
     "userHeader": "Pengguna/Persona",
     "characterHeader": "Karakter (AI)",
     "open": "Jalankan",
-    "migrationHeader": "Pindah dari SillyTavern / RisuAI",
+    "migrationHeader": "Salin dari SillyTavern / RisuAI",
     "comingSoon": "Segera hadir",
     "noCharacters": "Belum ada Karakter",
     "groupHeader": "Chat grup",
     "noGroups": "Belum ada chat grup",
-    "migrate": "Pilih kunci API dan Karakter untuk dipindahkan",
+    "migrate": "Pilih kunci API dan Karakter untuk disalin",
     "compare": "Bandingkan model AI",
     "toolsHeader": "Alat"
   },

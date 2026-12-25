@@ -65,7 +65,7 @@
     "not_target": "Este pedido de parada era destinado a outro programa."
   },
   "migration": {
-    "blocked": "Indisponível durante a migração. Nada pode ser alterado nesta tela até que a migração do SillyTavern (D4C) termine ou seja interrompida."
+    "blocked": "Indisponível durante a cópia. Nada pode ser alterado nesta tela até que a cópia do SillyTavern e outros (D4C) termine ou seja interrompida."
   },
   "shutdown": {
     "button": "Sair",

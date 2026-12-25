@@ -237,7 +237,7 @@
     "starting": "{name}을(를) 시작하는 중…",
     "failed": "{name}을(를) 열지 못했습니다: {message}",
     "timeout": "{name}이(가) 시작되지 않았습니다. 창을 확인하거나 start.cmd로 시작하세요.",
-    "d4c": "다른 시스템에서 이전",
+    "d4c": "다른 시스템에서 복사",
     "addCharacter": "캐릭터 추가",
     "llmInline": "화면 안에 표시",
     "llmTab": "다른 탭에서 표시",
@@ -258,8 +258,8 @@
     "darkMode": "다크 모드",
     "systemMode": "시스템 설정 따르기",
     "themeChoice": "화면 밝기",
-    "migrationHeader": "SillyTavern/RisuAI에서 옮겨 오기",
-    "migrate": "API 키와 캐릭터를 선택해 옮겨 오기"
+    "migrationHeader": "SillyTavern/RisuAI에서 복사",
+    "migrate": "API 키와 캐릭터를 선택해 복사"
   },
   "settings": {
     "uiSettings": "UI 설정",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Akane Chat으로 돌아가기",
-    "setupPrompt": "먼저 API 키를 입력하거나 로컬 LLM을 설정하세요(\"API 키/로컬 LLM 설정\"의 드롭다운에서 AI 서비스나 \"Local LLM\"을 선택하고 오른쪽 버튼을 누릅니다). 둘 중 하나가 끝나면 [채팅]으로 Akane Chat에 돌아갈 수 있습니다. \"API 키와 캐릭터를 선택해 옮겨 오기\"로 캐릭터를 옮기면 API 키도 함께 옮길 수 있습니다.",
+    "setupPrompt": "먼저 API 키를 입력하거나 로컬 LLM을 설정하세요(\"API 키/로컬 LLM 설정\"의 드롭다운에서 AI 서비스나 \"Local LLM\"을 선택하고 오른쪽 버튼을 누릅니다). 둘 중 하나가 끝나면 [채팅]으로 Akane Chat에 돌아갈 수 있습니다. \"API 키와 캐릭터를 선택해 복사\"로 캐릭터를 복사하면 API 키도 함께 복사할 수 있습니다.",
     "updateTitle": "이전 버전에서 업데이트하는 경우",
     "updateLead": "지금까지 쓰던 캐릭터·기억·설정을 그대로 쓰려면 여기서 설정하지 말고, 지금까지 쓰던 폴더를 선택한 뒤 [Yaori 업데이트]를 누르세요. 확인해서 문제가 없으면 그대로 업데이트하고, 지금까지 쓰던 폴더의 Yaori를 시작합니다. 처음 사용하는 경우에는 그대로 아래 설정으로 진행하세요.",
     "updateFolder": "지금까지 사용하던 폴더",
@@ -289,8 +289,8 @@
       "running": "업데이트가 이미 진행 중입니다."
     },
     "chatNotRunning": "Akane Chat이 동작하지 않아 설정을 읽을 수 없습니다. start-all로 시작한 뒤 이 페이지를 다시 여세요.",
-    "migrationNote": "다른 시스템(SillyTavern·RisuAI)의 캐릭터를 Yaori로 옮깁니다.",
-    "noD4c": "D4C(다른 시스템에서 이전)가 설치되어 있지 않습니다.",
+    "migrationNote": "다른 시스템(SillyTavern·RisuAI)의 캐릭터를 Yaori로 복사합니다.",
+    "noD4c": "D4C(다른 시스템에서 복사)가 설치되어 있지 않습니다.",
     "showHints": "설명 표시"
   },
   "user": {

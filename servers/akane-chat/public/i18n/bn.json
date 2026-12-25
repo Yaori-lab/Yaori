@@ -67,7 +67,7 @@
     "modeDetailed": "বিস্তারিত",
     "settingsPageTitle": "সেটিংস",
     "settingsPageOpen": "সেটিংস খুলুন",
-    "settingsPageNote": "API কী / লোকাল LLM সেটিংস, ডিফল্ট AI মডেল, UI ভাষা, SillyTavern / RisuAI থেকে স্থানান্তর এবং সাম্প্রতিক ত্রুটিগুলো সেটিংস পাতায় (নতুন ট্যাবে) আছে।"
+    "settingsPageNote": "API কী / লোকাল LLM সেটিংস, ডিফল্ট AI মডেল, UI ভাষা, SillyTavern / RisuAI থেকে কপি এবং সাম্প্রতিক ত্রুটিগুলো সেটিংস পাতায় (নতুন ট্যাবে) আছে।"
   },
   "user": {
     "addTitle": "ব্যবহারকারী / পারসোনা যোগ করুন",
@@ -116,7 +116,7 @@
     "deleteGroup": "{name} মুছে ফেলবেন?\nকথোপকথনের লগ নিজে মোছা হবে না।"
   },
   "migration": {
-    "blocked": "স্থানান্তর চলাকালে কোনো কাজ করা যাবে না। SillyTavern থেকে স্থানান্তর (D4C) শেষ বা বন্ধ না হওয়া পর্যন্ত এই স্ক্রিনে কিছু বদলানো যাবে না।"
+    "blocked": "কপি চলাকালে কোনো কাজ করা যাবে না। SillyTavern ইত্যাদি থেকে কপি (D4C) শেষ বা বন্ধ না হওয়া পর্যন্ত এই স্ক্রিনে কিছু বদলানো যাবে না।"
   },
   "update": {
     "title": "Yaori আপডেট করুন",
@@ -421,7 +421,7 @@
     "waiting": "চালু হচ্ছে…",
     "failed": "{name} খোলা যায়নি: {message}",
     "timeout": "{name} চালু হয়নি। তার উইন্ডো দেখুন, অথবা তার start.cmd দিয়ে চালু করুন।",
-    "d4c": "অন্য সিস্টেম থেকে স্থানান্তর",
+    "d4c": "অন্য সিস্টেম থেকে কপি",
     "addCharacter": "চরিত্র যোগ করুন",
     "llmInline": "এই পাতায় দেখান",
     "llmTab": "আলাদা ট্যাবে দেখান",
@@ -481,12 +481,12 @@
     "userHeader": "ব্যবহারকারী / পারসোনা",
     "characterHeader": "চরিত্র (AI)",
     "open": "চালু করুন",
-    "migrationHeader": "SillyTavern / RisuAI থেকে স্থানান্তর",
+    "migrationHeader": "SillyTavern / RisuAI থেকে কপি",
     "comingSoon": "প্রস্তুত হচ্ছে",
     "noCharacters": "কোনো চরিত্র নেই",
     "groupHeader": "গ্রুপ চ্যাট",
     "noGroups": "কোনো গ্রুপ চ্যাট নেই",
-    "migrate": "API কী ও চরিত্র বেছে নিয়ে স্থানান্তর করুন",
+    "migrate": "API কী ও চরিত্র বেছে নিয়ে কপি করুন",
     "compare": "AI মডেল তুলনা করুন",
     "toolsHeader": "টুল"
   },

@@ -145,6 +145,8 @@ export const SIDE_ROUTES: Readonly<Record<string, SideRoute>> = {
     "image-models/check": { min: "detailed", character: null },
     // v0.8.19.216: the RAG documents are files of the Character's folder, which it reads at each reply: written here also while it runs
     "rag": { min: "detailed", character: null },
+    // T132: the personas of the card (read by the Character at its start): written into a book only (full, under its edit session)
+    "personas": { min: "full", character: null },
 };
 const RANK: Record<CharacterLevel, number> = { simple: 0, detailed: 1, full: 2 };
 

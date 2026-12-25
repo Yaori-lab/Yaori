@@ -6,35 +6,35 @@
     "birthDate": "Tanggal lahir"
   },
   "app": {
-    "name": "Migrasi dari sistem lain",
-    "intro": "Memindahkan Karakter, persona, grup, riwayat chat, dan kunci API dari SillyTavern ke Yaori. Berkas SillyTavern hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; migrasi hanya menambahkan yang belum ada.",
-    "leftOut": "Karakter bawaan SillyTavern, \"Seraphina\", beserta latar dunianya (Lorebook) dikecualikan dari migrasi karena alasan hak cipta (chat-nya juga tidak dipindahkan).",
+    "name": "Salin dari sistem lain",
+    "intro": "Menyalin Karakter, persona, grup, riwayat chat, dan kunci API dari SillyTavern ke Yaori. Berkas SillyTavern hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; penyalinan hanya menambahkan yang belum ada.",
+    "leftOut": "Karakter bawaan SillyTavern, \"Seraphina\", beserta latar dunianya (Lorebook) dikecualikan dari penyalinan karena alasan hak cipta (chat-nya juga tidak disalin).",
     "chatNotRunning": "Akane Chat tidak berjalan. Jalankan Akane Chat, lalu buka halaman ini lagi."
   },
   "source": {
     "title": "1. Folder SillyTavern",
     "path": "Folder instalasi SillyTavern",
     "placeholder": "mis. C:\\SillyTavern",
-    "hint": "Folder yang berisi config.yaml. Agar aman, tutup SillyTavern sebelum memindai (jika berkas SillyTavern berubah setelah dipindai, migrasi akan berhenti).",
+    "hint": "Folder yang berisi config.yaml. Agar aman, tutup SillyTavern sebelum memindai (jika berkas SillyTavern berubah setelah dipindai, penyalinan akan berhenti).",
     "scan": "Pindai",
     "scanning": "Memindai folder SillyTavern…",
     "chooseFolder": "Pilih folder SillyTavern",
     "chooseFolderTitle": "Pilih folder instalasi SillyTavern (folder yang berisi config.yaml)",
     "kind": "Sumber:",
-    "kindSillyTavern": "Migrasi dari SillyTavern (beta)",
-    "kindRisuAI": "Migrasi dari RisuAI (alfa)"
+    "kindSillyTavern": "Salin dari SillyTavern (beta)",
+    "kindRisuAI": "Salin dari RisuAI (alfa)"
   },
   "preview": {
-    "title": "2. Isi migrasi",
+    "title": "2. Isi penyalinan",
     "summary": "Karakter: {characters} · persona: {users} · grup: {groups} · pesan: {messages}",
     "memoryWarning": "Chat yang dicentang dimasukkan ke memori Karakter yang ikut di dalamnya. Hapus centang pada chat yang tidak ingin dimasukkan ke memori mereka. Jangan hapus file chat aslinya.",
-    "onlyAdds": "Setiap berkas chat SillyTavern menjadi satu chat grup tersendiri di Yaori, dengan nama berkas sebagai judulnya (berkas tidak pernah digabung, termasuk cabang). Chat pribadi Karakter yang dipindahkan dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang dipindahkan mulai dengan pengaturan yang sama seperti Karakter yang baru dibuat (Memori episodik dan memori jangka panjang mati, memori lengkap aktif), sehingga menyimpan memorinya tidak memakan biaya AI.",
+    "onlyAdds": "Setiap berkas chat SillyTavern menjadi satu chat grup tersendiri di Yaori, dengan nama berkas sebagai judulnya (berkas tidak pernah digabung, termasuk cabang). Chat pribadi Karakter yang disalin dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang disalin mulai dengan pengaturan yang sama seperti Karakter yang baru dibuat (Memori episodik dan memori jangka panjang mati, memori lengkap aktif), sehingga menyimpan memorinya tidak memakan biaya AI.",
     "characters": "Karakter",
-    "charactersHint": "Semua sudah dipilih. Tanggal lahir Karakter yang dipilih terisi otomatis bila tertulis di kartu Karakter; jika tidak ada, isi sendiri. Pilih juga jenisnya. Karakter yang tidak dipilih tidak dipindahkan dan tidak perlu diisi. Di \"Karakter Yaori\", Karakter bisa digabungkan ke Karakter Yaori yang sudah ada alih-alih dibuat baru; jika ada Karakter bernama sama di Yaori, Karakter itu sudah terpilih (dengan kartu Karakter Yaori-nya).",
-    "include": "Migrasi",
+    "charactersHint": "Semua sudah dipilih. Tanggal lahir Karakter yang dipilih terisi otomatis bila tertulis di kartu Karakter; jika tidak ada, isi sendiri. Pilih juga jenisnya. Karakter yang tidak dipilih tidak disalin dan tidak perlu diisi. Di \"Karakter Yaori\", Karakter bisa digabungkan ke Karakter Yaori yang sudah ada alih-alih dibuat baru; jika ada Karakter bernama sama di Yaori, Karakter itu sudah terpilih (dengan kartu Karakter Yaori-nya).",
+    "include": "Salin",
     "chats": "Chat",
     "users": "Persona → USER",
-    "usersHint": "Semua sudah dipilih. Untuk setiap persona yang dipilih (dan setiap nama USER yang muncul di chat), buat USER baru atau tetapkan ke USER yang sudah ada. Persona yang tidak dipilih tidak dipindahkan, begitu juga chat tempat persona itu berbicara.",
+    "usersHint": "Semua sudah dipilih. Untuk setiap persona yang dipilih (dan setiap nama USER yang muncul di chat), buat USER baru atau tetapkan ke USER yang sudah ada. Persona yang tidak dipilih tidak disalin, begitu juga chat tempat persona itu berbicara.",
     "persona": "Persona",
     "yaoriUser": "USER Yaori",
     "sex": "Jenis kelamin",
@@ -48,10 +48,10 @@
     "slot": "Disimpan sebagai",
     "action": "Tindakan",
     "noApiKeys": "Tidak ditemukan kunci API.",
-    "notImportedTitle": "Yang tidak dipindahkan",
+    "notImportedTitle": "Yang tidak disalin",
     "notImported": "Pesan tersembunyi: {hidden} · swipe yang tidak dipilih: {swipes} · penalaran (reasoning): {reasoning} · gambar dan lampiran lain: {attachments} · metadata chat: {metadata} · pesan tanpa teks: {empty}",
-    "commit": "Migrasikan",
-    "migrated": "Sudah dimigrasikan ({name})",
+    "commit": "Salin",
+    "migrated": "Sudah disalin ({name})",
     "nameCollision": "Sudah ada Karakter dengan nama ini",
     "birthFrom": {
       "yaori": "Dari pengaturan Yaori di kartu Karakter",
@@ -69,21 +69,21 @@
     "hasProfile": "Ada profil",
     "missingMember": "{name} (tanpa kartu Karakter)",
     "slotHasKey": "Sudah ada kunci API yang diatur",
-    "keyImported": "Sudah dimigrasikan",
+    "keyImported": "Sudah disalin",
     "importKey": "Impor",
     "keepKey": "Pakai kunci API yang sekarang",
     "skipKey": "Jangan impor",
     "selectAll": "Pilih semua",
     "clearAll": "Hapus semua pilihan",
     "chatsTitle": "Riwayat chat",
-    "chatsHint": "Satu baris untuk setiap berkas chat SillyTavern; setiap berkas menjadi satu chat grup tersendiri. Chat hanya bisa dipindahkan bila Karakternya (untuk chat grup: minimal satu anggotanya) dan semua persona yang berbicara di dalamnya ikut dipindahkan. Chat grup hanya dipindahkan bersama anggota yang dipilih; pesan anggota lain tidak diimpor (juga tidak pada migrasi berikutnya). Anggota USER-nya adalah USER dari persona yang berbicara di chat itu; jika tidak ada, produser Karakter itu (untuk chat grup: USER yang dipilih di Akane Chat).",
+    "chatsHint": "Satu baris untuk setiap berkas chat SillyTavern; setiap berkas menjadi satu chat grup tersendiri. Chat hanya bisa disalin bila Karakternya (untuk chat grup: minimal satu anggotanya) dan semua persona yang berbicara di dalamnya ikut disalin. Chat grup hanya disalin bersama anggota yang dipilih; pesan anggota lain tidak diimpor (juga tidak pada penyalinan berikutnya). Anggota USER-nya adalah USER dari persona yang berbicara di chat itu; jika tidak ada, produser Karakter itu (untuk chat grup: USER yang dipilih di Akane Chat).",
     "chatStatus": "Catatan",
     "noChatsAtAll": "Tidak ada chat.",
     "chatKind": {
       "character": "Karakter",
       "group": "Grup"
     },
-    "chatMigrated": "Sudah dimigrasikan",
+    "chatMigrated": "Sudah disalin",
     "chatWithout": "Tanpa {names} (pesan mereka tidak diimpor)",
     "producer": "Produser: {user}",
     "producerActive": "Produser: USER yang dipilih di Akane Chat",
@@ -99,8 +99,8 @@
     "mergeSillyTavernCard": "{name} yang sudah ada (kartu SillyTavern)",
     "mergeYaoriNote": "Digabung: tidak ada yang dibuat; chat-nya menjadi milik Karakter ini, dan kartu Karakter Yaori-nya tetap seperti semula.",
     "mergeSillyTavernNote": "Digabung: teks dan gambar kartu Karakter diganti dengan milik kartu SillyTavern; ID, tanggal lahir, jenis, model AI, pengaturan memori, produser, dan pengaturan Yaori lainnya tetap.",
-    "groupsHint": "Grup yang tidak dicentang tidak memindahkan satu pun berkas chat-nya.",
-    "cardBudgetOver": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks. Kartu Karakter ini (kepribadian dan deskripsi) sekitar {chars} karakter teks dan tidak muat. Setelah migrasi, perpendek menjadi sekitar {recommended} karakter teks atau kurang.",
+    "groupsHint": "Grup yang tidak dicentang tidak menyalin satu pun berkas chat-nya.",
+    "cardBudgetOver": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks. Kartu Karakter ini (kepribadian dan deskripsi) sekitar {chars} karakter teks dan tidak muat. Setelah penyalinan, perpendek menjadi sekitar {recommended} karakter teks atau kurang.",
     "cardBudgetLarge": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks, dan yang disarankan sekitar {recommended} atau kurang. Kartu Karakter ini (kepribadian dan deskripsi) sekitar {chars} karakter teks, sehingga ruang untuk percakapan dan memori menjadi lebih sedikit."
   },
   "character": {
@@ -136,14 +136,14 @@
     "noData": "Data SillyTavern tidak ditemukan di folder ini.",
     "cardUnreadable": "Ada PNG yang tidak bisa dibaca sebagai kartu Karakter: {file}",
     "birthDateAmbiguous": "Kartu Karakter {name} mencantumkan beberapa tanggal lahir. Pilih tanggal lahirnya.",
-    "chatUnassigned": "Tidak dipindahkan karena tidak diketahui milik Karakter mana: {file}",
-    "chatLeftOut": "Tidak dipindahkan karena ini chat Karakter yang dikecualikan dari migrasi (Seraphina, bawaan SillyTavern): {file}",
+    "chatUnassigned": "Tidak disalin karena tidak diketahui milik Karakter mana: {file}",
+    "chatLeftOut": "Tidak disalin karena ini chat Karakter yang dikecualikan dari penyalinan (Seraphina, bawaan SillyTavern): {file}",
     "groupUnreadable": "Definisi grup tidak bisa dibaca: {file}",
     "groupMemberMissing": "Grup \"{group}\": anggota {member} tidak memiliki kartu Karakter.",
-    "groupMemberLeftOut": "Grup \"{group}\": anggota {member} adalah Karakter yang dikecualikan dari migrasi (Seraphina, bawaan SillyTavern); pesannya tidak diimpor.",
-    "groupChatOrphan": "Grup chat yang tidak termasuk grup mana pun tidak dipindahkan: {file}",
+    "groupMemberLeftOut": "Grup \"{group}\": anggota {member} adalah Karakter yang dikecualikan dari penyalinan (Seraphina, bawaan SillyTavern); pesannya tidak diimpor.",
+    "groupChatOrphan": "Grup chat yang tidak termasuk grup mana pun tidak disalin: {file}",
     "noCharacters": "Kartu Karakter tidak ditemukan.",
-    "characterLeftOut": "{name} ({file}) adalah Karakter bawaan SillyTavern, jadi dikecualikan dari migrasi.",
+    "characterLeftOut": "{name} ({file}) adalah Karakter bawaan SillyTavern, jadi dikecualikan dari penyalinan.",
     "idInvalid": "{name}: ID \"{id}\" tidak bisa dipakai (huruf, angka, - dan _, maksimal 64 karakter).",
     "idInUse": "{name}: ID \"{id}\" sudah dipakai.",
     "birthDateRequired": "{name}: masukkan tanggal lahir.",
@@ -155,48 +155,48 @@
     "chatNotRunning": "Akane Chat tidak berjalan.",
     "geNotRunning": "“Tambah Karakter” tidak bisa dijalankan. Buka dari menu Akane Chat, lalu coba lagi.",
     "versionMismatch": "Versi “Tambah Karakter” ({ge}) dan IC-Source ({source}) berbeda. Perbarui dulu dengan Deploy.",
-    "maintenanceRunning": "{name} sedang berjalan. Pemeliharaan tidak bisa dilakukan selama migrasi; tutup dulu, lalu coba lagi.",
+    "maintenanceRunning": "{name} sedang berjalan. Pemeliharaan tidak bisa dilakukan selama penyalinan; tutup dulu, lalu coba lagi.",
     "sourceChanged": "Berkas SillyTavern berubah setelah dipindai ({file}). Pindai lagi.",
     "apiKeyMissing": "Kunci API {name} tidak ditemukan di SillyTavern. Pindai lagi.",
-    "chatInUse": "Chat \"{name}\" berisi pesan yang bukan hasil migrasi, jadi riwayatnya tidak bisa diimpor.",
+    "chatInUse": "Chat \"{name}\" berisi pesan yang bukan hasil penyalinan, jadi riwayatnya tidak bisa diimpor.",
     "historyMismatch": "Chat \"{name}\" berisi pesan hasil impor yang bukan dari chat SillyTavern ini.",
     "yaoriRefused": "Yaori menolak ({item}): {message}",
-    "busy": "Migrasi atau pemindaian sedang berjalan.",
-    "planExpired": "Isi migrasi sudah usang. Pindai lagi.",
-    "nothingToResume": "Tidak ada migrasi yang bisa dilanjutkan.",
+    "busy": "Penyalinan atau pemindaian sedang berjalan.",
+    "planExpired": "Isi penyalinan sudah usang. Pindai lagi.",
+    "nothingToResume": "Tidak ada penyalinan yang bisa dilanjutkan.",
     "neighbourSettings": "Berkas pengaturan program Yaori lain tidak bisa dibaca: {message}",
     "unexpected": "Galat tak terduga: {message}",
-    "chatCharacterNotSelected": "Tidak dipindahkan: Karakternya tidak dipilih.",
-    "chatNoMemberSelected": "Tidak dipindahkan: tidak ada satu pun anggota grup yang dipilih.",
-    "chatPersonaNotSelected": "Tidak dipindahkan: persona yang tidak dipilih: {names}",
+    "chatCharacterNotSelected": "Tidak disalin: Karakternya tidak dipilih.",
+    "chatNoMemberSelected": "Tidak disalin: tidak ada satu pun anggota grup yang dipilih.",
+    "chatPersonaNotSelected": "Tidak disalin: persona yang tidak dipilih: {names}",
     "idReserved": "{name}: ID \"{id}\" adalah nama yang dicadangkan Windows (CON, PRN, AUX, NUL, COM0-9, LPT0-9), jadi tidak bisa dipakai.",
-    "chatEmpty": "Berkas chat tanpa pesan untuk diimpor tidak dipindahkan: {file}",
+    "chatEmpty": "Berkas chat tanpa pesan untuk diimpor tidak disalin: {file}",
     "mergeTargetRequired": "{name}: pilih Karakter Yaori tujuan penggabungan.",
     "mergeNeedsRunning": "{name}: jalankan {target} dulu (Karakter itu sendiri yang menulis kartu SillyTavern ke kartu Karakter miliknya).",
     "mergeCardTwice": "{name}: {target} hanya bisa menerima satu kartu SillyTavern.",
-    "chatGroupNotSelected": "Tidak dipindahkan: grupnya tidak dipilih.",
+    "chatGroupNotSelected": "Tidak disalin: grupnya tidak dipilih.",
     "notRisuAI": "Folder ini tidak berisi data aplikasi RisuAI (folder database) maupun cadangan RisuAI (.bin): {path}",
     "risuEncrypted": "Cadangan RisuAI terenkripsi (dibuat dengan akun RisuAI versi web) dan tidak bisa dibaca: {path}",
     "risuUnreadable": "Data RisuAI tidak bisa dibaca (format tidak dikenal, atau rusak).",
     "risuNotBackup": "Tidak bisa dibaca sebagai cadangan RisuAI.",
     "risuSeveralBackups": "Ada {count} cadangan RisuAI; yang terbaru, {file}, sudah dibaca.",
     "risuPictureNotPng": "Gambar {name} bukan PNG, jadi diganti dengan gambar polos (bisa diubah nanti di \"Edit\").",
-    "risuBlockMissing": "Sebagian data RisuAI ({name}) tidak ditemukan; Karakter itu tidak bisa dipindahkan.",
-    "risuColdMissing": "Data {name} tidak ada di cold storage RisuAI; hanya nama dan gambarnya yang dipindahkan.",
+    "risuBlockMissing": "Sebagian data RisuAI ({name}) tidak ditemukan; Karakter itu tidak bisa disalin.",
+    "risuColdMissing": "Data {name} tidak ada di cold storage RisuAI; hanya nama dan gambarnya yang disalin.",
     "apiKeyRefused": "Akane Chat tidak menyimpan kunci API {item}: {why}"
   },
   "job": {
-    "title": "3. Migrasi",
+    "title": "3. Penyalinan",
     "resume": "Lanjutkan",
     "current": "{step}: {item}",
     "source": "Sumber: {path}",
-    "failedHint": "Semua yang sudah dipindahkan sejauh ini tetap ada. Perbaiki penyebabnya, lalu tekan \"Lanjutkan\" untuk meneruskan dari titik berhenti.",
+    "failedHint": "Semua yang sudah disalin sejauh ini tetap ada. Perbaiki penyebabnya, lalu tekan \"Lanjutkan\" untuk meneruskan dari titik berhenti.",
     "state": {
       "running": "Berjalan",
       "done": "Selesai",
       "failed": "Berhenti (galat)",
       "stopped": "Dihentikan",
-      "interrupted": "Dihentikan (“Migrasi dari sistem lain” ditutup)"
+      "interrupted": "Dihentikan (“Salin dari sistem lain” ditutup)"
     },
     "step": {
       "preconditions": "Pemeriksaan",
@@ -228,22 +228,22 @@
     }
   },
   "report": {
-    "done": "Migrasi selesai. Setiap Karakter memasukkan chat yang diimpor ke memorinya sendiri selama berjalan.",
+    "done": "Penyalinan selesai. Setiap Karakter memasukkan chat yang diimpor ke memorinya sendiri selama berjalan.",
     "created": "Dibuat — USER: {users} · Karakter: {characters} · grup: {groups} · kunci API: {apiKeys}",
-    "skipped": "Sudah dimigrasikan, dilewati — USER: {users} · Karakter: {characters} · grup: {groups} · chat: {chats} · kunci API: {apiKeys}",
+    "skipped": "Sudah disalin, dilewati — USER: {users} · Karakter: {characters} · grup: {groups} · chat: {chats} · kunci API: {apiKeys}",
     "chat": "{title}: {imported} diimpor (sudah ada: {already} · pesan bukan anggota: {notMembers})",
     "notStarted": "Karakter yang tidak sedang berjalan akan memasukkan chat ke memorinya setelah dijalankan (Launcher start-all, atau start.cmd milik Karakter).",
-    "userImageNotMigrated": "{name} ({id}) sudah ada di Yaori, tetapi gambarnya tidak dapat dipindahkan. Jalankan migrasi lagi untuk mengirim gambarnya saja (USER tidak dibuat dua kali).",
-    "goldExperienceStopped": "“Tambah Karakter” yang dijalankan untuk migrasi ini sudah dihentikan.",
+    "userImageNotMigrated": "{name} ({id}) sudah ada di Yaori, tetapi gambarnya tidak dapat disalin. Jalankan penyalinan lagi untuk mengirim gambarnya saja (USER tidak dibuat dua kali).",
+    "goldExperienceStopped": "“Tambah Karakter” yang dijalankan untuk penyalinan ini sudah dihentikan.",
     "mergedYaoriCard": "{name}: digabung ke {id} (kartu Yaori dipertahankan)",
     "noUser": "{count} pesan dari persona yang tidak memiliki USER di Akane Chat dilewati (tidak diimpor).",
     "mergedSillyTavernCard": "{name}: digabung ke {id} (diganti dengan kartu SillyTavern)"
   },
   "shutdown": {
     "button": "Keluar",
-    "progressTitle": "Menutup “Migrasi dari sistem lain”…",
-    "progressMessage": "Jika migrasi sedang berjalan, migrasi berhenti setelah item yang sedang ditulis selesai (bisa dilanjutkan nanti).",
-    "doneTitle": "“Migrasi dari sistem lain” sudah ditutup.",
+    "progressTitle": "Menutup “Salin dari sistem lain”…",
+    "progressMessage": "Jika penyalinan sedang berjalan, penyalinan berhenti setelah item yang sedang ditulis selesai (bisa dilanjutkan nanti).",
+    "doneTitle": "“Salin dari sistem lain” sudah ditutup.",
     "doneMessage": "Silakan tutup tab ini.",
     "failed": "Tidak bisa keluar: {message}"
   },
@@ -257,22 +257,22 @@
   },
   "risuai": {
     "app": {
-      "name": "Migrasi dari RisuAI (alfa)",
-      "intro": "Memindahkan Karakter, persona, grup, riwayat chat, dan kunci API dari RisuAI ke Yaori (alfa; belum diuji dengan data RisuAI sungguhan). Data RisuAI hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; migrasi hanya menambahkan yang belum ada."
+      "name": "Salin dari RisuAI (alfa)",
+      "intro": "Menyalin Karakter, persona, grup, riwayat chat, dan kunci API dari RisuAI ke Yaori (alfa; belum diuji dengan data RisuAI sungguhan). Data RisuAI hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; penyalinan hanya menambahkan yang belum ada."
     },
     "source": {
       "title": "1. Folder RisuAI",
       "path": "Folder data RisuAI, atau folder yang berisi cadangan (.bin)",
       "placeholder": "mis. C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
-      "hint": "Folder data aplikasi desktop RisuAI (folder yang berisi folder database), atau folder yang berisi berkas .bin yang disimpan dengan \"Cadangan\" di RisuAI. Agar aman, tutup RisuAI sebelum memindai (jika data RisuAI berubah setelah dipindai, migrasi akan berhenti).",
+      "hint": "Folder data aplikasi desktop RisuAI (folder yang berisi folder database), atau folder yang berisi berkas .bin yang disimpan dengan \"Cadangan\" di RisuAI. Agar aman, tutup RisuAI sebelum memindai (jika data RisuAI berubah setelah dipindai, penyalinan akan berhenti).",
       "scanning": "Memindai data RisuAI…",
       "chooseFolder": "Pilih folder RisuAI",
       "chooseFolderTitle": "Pilih folder data RisuAI, atau folder yang berisi cadangan (.bin)"
     },
     "preview": {
-      "onlyAdds": "Setiap chat RisuAI menjadi satu chat grup tersendiri di Yaori, dengan nama chat sebagai judulnya. Sapaan pembuka (pesan pertama di kartu Karakter) juga dipindahkan sebagai pesan pertama chat. Chat pribadi Karakter yang dipindahkan dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang dipindahkan mulai dengan pengaturan yang sama seperti Karakter yang baru dibuat (Memori episodik dan memori jangka panjang mati, memori lengkap aktif), sehingga menyimpan memorinya tidak memakan biaya AI.",
+      "onlyAdds": "Setiap chat RisuAI menjadi satu chat grup tersendiri di Yaori, dengan nama chat sebagai judulnya. Sapaan pembuka (pesan pertama di kartu Karakter) juga disalin sebagai pesan pertama chat. Chat pribadi Karakter yang disalin dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang disalin mulai dengan pengaturan yang sama seperti Karakter yang baru dibuat (Memori episodik dan memori jangka panjang mati, memori lengkap aktif), sehingga menyimpan memorinya tidak memakan biaya AI.",
       "apiKeysHint": "Kunci API RisuAI (OpenAI, Anthropic, Google) disimpan dengan cara yang sama seperti menu \"Kunci API\" (untuk Karakter yang dibuat nanti dan di .env semua Karakter). Kunci API tidak pernah ditampilkan.",
-      "chatsHint": "Satu baris untuk setiap chat RisuAI; setiap chat menjadi satu chat grup tersendiri. Chat hanya bisa dipindahkan bila Karakternya (untuk chat grup: minimal satu anggotanya) dan semua persona yang berbicara di dalamnya ikut dipindahkan. Chat grup hanya dipindahkan bersama anggota yang dipilih; pesan anggota lain tidak diimpor (juga tidak pada migrasi berikutnya). Anggota USER-nya adalah USER dari persona yang berbicara di chat itu; jika tidak ada, produser Karakter itu (untuk chat grup: USER yang dipilih di Akane Chat).",
+      "chatsHint": "Satu baris untuk setiap chat RisuAI; setiap chat menjadi satu chat grup tersendiri. Chat hanya bisa disalin bila Karakternya (untuk chat grup: minimal satu anggotanya) dan semua persona yang berbicara di dalamnya ikut disalin. Chat grup hanya disalin bersama anggota yang dipilih; pesan anggota lain tidak diimpor (juga tidak pada penyalinan berikutnya). Anggota USER-nya adalah USER dari persona yang berbicara di chat itu; jika tidak ada, produser Karakter itu (untuk chat grup: USER yang dipilih di Akane Chat).",
       "mergeSillyTavernCard": "{name} yang sudah ada (isi Karakter RisuAI)",
       "mergeSillyTavernNote": "Digabung: teks dan gambar kartu Karakter diganti dengan milik Karakter RisuAI; ID, tanggal lahir, jenis, model AI, pengaturan memori, produser, dan pengaturan Yaori lainnya tetap."
     },
@@ -289,15 +289,15 @@
     },
     "job": {
       "state": {
-        "interrupted": "Dihentikan (“Migrasi dari RisuAI” ditutup)"
+        "interrupted": "Dihentikan (“Salin dari RisuAI” ditutup)"
       }
     },
     "report": {
       "mergedSillyTavernCard": "{name}: digabung ke {id} (diganti dengan isi Karakter RisuAI)"
     },
     "shutdown": {
-      "progressTitle": "Menutup “Migrasi dari RisuAI”…",
-      "doneTitle": "“Migrasi dari RisuAI” sudah ditutup."
+      "progressTitle": "Menutup “Salin dari RisuAI”…",
+      "doneTitle": "“Salin dari RisuAI” sudah ditutup."
     }
   }
 }

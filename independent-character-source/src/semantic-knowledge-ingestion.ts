@@ -736,8 +736,10 @@ function recordClaim(step: SourceStep, reading: Reading, claimText: string): voi
     if (reading.seen.has(key)) return;
     reading.seen.add(key);
     const known = db.claimIdByWording(claimText);
-    if (known) { db.recordClaimAlsoSeen(known, step.source.id, claimText); reading.claimIds.push(known); return; }
-    const claim = db.createClaim({ claimText, status: "unverified", sourceId: step.source.id, evidenceStance: "supports", reason: "research-ingestion-v0.6.1" });
+    const memory = step.run.input.character.memory; // T132: the memory of the persona unit in front learns it
+    if (known) { db.recordClaimAlsoSeen(known, step.source.id, claimText); db.claimKnownIn(known, memory); reading.claimIds.push(known); return; }
+    const claim = db.createClaim({ claimText, status: "unverified", sourceId: step.source.id, evidenceStance: "supports", reason: "research-ingestion-v0.6.1",
+        ...(memory ? { memory } : {}) });
     reading.claimIds.push(claim.id);
     db.recordClaimAssessment(claim.id, "research-ingestion-v0.6.5");
     reading.created++;

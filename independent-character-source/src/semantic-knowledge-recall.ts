@@ -175,6 +175,12 @@ function fuseClaimLists(lists: readonly ClaimList[]): Map<string, { share: numbe
         .map(({ key, score }) => [key, { share: fusedShare(score, used.length), score: best.get(key) ?? 0 }]));
 }
 
+/** T132: the recalled Claims known in the memories the persona unit in front reads (SemanticKnowledgeCharacter reads, else memory), in their order. */
+function ofMemory<T extends { claimId: string }>(db: SemanticKnowledgeDatabase, claims: T[], character: SemanticKnowledgeCharacter): T[] {
+    const kept = db.claimIdsOfMemory(claims.map((claim) => claim.claimId), character.reads ?? character.memory, character.live);
+    return claims.filter((claim) => kept.has(claim.claimId));
+}
+
 export type SemanticRecallSearchInput = {
     character: SemanticKnowledgeCharacter;
     history: readonly StoredMessage[];
@@ -551,7 +557,7 @@ export class SemanticKnowledgeRecall {
             return await db.readSnapshotAsync(async () => {
                 const pool = new RecallCandidatePool(db, vectorSearch);
                 const fused = await fusedRecallLists(pool, queries, embedded);
-                const ranked = rankedRecallClaims(db, pool.candidates, fused, queries, expectedProfileHash);
+                const ranked = ofMemory(db, rankedRecallClaims(db, pool.candidates, fused, queries, expectedProfileHash), input.character);
                 const fitted = fitSemanticRecallResultWithTrace({
                     content: null, claims: ranked, candidateCount: pool.candidates.size,
                     recalledClaimCount: 0, estimatedTokens: 0,
@@ -570,7 +576,7 @@ export class SemanticKnowledgeRecall {
         const db = new SemanticKnowledgeDatabase(input.character.id, this.rootDir, { readOnly: true });
         try {
             return await db.readSnapshotAsync(async () => {
-                const claims = askedClaims(db, claimIds, expectedInterpretationProfileHash(input.characterContext));
+                const claims = ofMemory(db, askedClaims(db, claimIds, expectedInterpretationProfileHash(input.characterContext)), input.character);
                 return fitSemanticRecallResultWithTrace({ content: null, claims, candidateCount: claims.length, recalledClaimCount: 0, estimatedTokens: 0 },
                     maxTokens, Math.max(1, claims.length)).result;
             });

@@ -2,6 +2,8 @@ import type { CharacterType, CognitionOverrides } from "./cognition.ts";
 import type { PersonaCard } from "./persona.ts";
 import { copyFileSync, readFileSync, renameSync } from "node:fs";
 import { writeFileDurableSync } from "./durable-file.ts";
+import { validateName } from "./card-rules.ts";
+export { validateId, validateName } from "./card-rules.ts"; // T132 (R13): the one rule of an ID and of a name, shared with Heaven's Door
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const CARD_KEYWORDS = ["ccv3", "chara"] as const;
@@ -404,22 +406,6 @@ export function updateCharacterCardInPng(filePath: string, update: CharacterCard
     const metadata = [...updatedCardChunks(raw, preferred, update, filePath), ...missingCardChunks(raw, cardData(preferred.payload))];
     writeMetadataChunks(filePath, png, metadata);
     return loadCharacterCardFromPng(filePath);
-}
-
-/**
- * The one rule of an ID of a Character's mind (R13): the Character's ID (config.ts) and a persona's (persona.ts). Here, as the card's
- * module, because Character provisioning runs before config.ts can be imported.
- */
-export function validateId(id: string, label: string): void {
-    if (!/^[A-Za-z0-9_-]{1,64}$/u.test(id)) {
-        throw new Error(`${label} ID must be 1-64 characters of letters, digits, '_' or '-'.`);
-    }
-    if (id === "user") throw new Error(`${label} ID cannot be the reserved word user.`);
-}
-
-/** The one rule of a name (R13; the caller trims it): the Character's, its card's, a persona's and a provisioning request's: 1-80 characters. */
-export function validateName(name: string, label: string): void {
-    if (!name || name.length > 80) throw new Error(`${label} name must be 1-80 characters.`);
 }
 
 /** v0.8.22.109 (R24): what an update may not be: an empty description, a name that is not 1-80 characters. */

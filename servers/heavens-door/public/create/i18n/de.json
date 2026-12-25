@@ -65,7 +65,7 @@
     "not_target": "Diese Anfrage zum Beenden war für ein anderes Programm bestimmt."
   },
   "migration": {
-    "blocked": "Während der Migration nicht verfügbar. Bis die Migration von SillyTavern (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
+    "blocked": "Während des Kopierens nicht verfügbar. Bis das Kopieren aus SillyTavern und anderen (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
   },
   "shutdown": {
     "button": "Beenden",

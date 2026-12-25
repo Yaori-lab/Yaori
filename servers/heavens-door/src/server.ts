@@ -28,6 +28,7 @@ import {
     updateCharacter,
     updateJurisdiction,
     updateCharacterCardDescription,
+    characterPersonas, updateCharacterPersonas, // T132
     CharacterOwnershipConflictError,
     characterBeingEdited,
     processTargetFor, processTargets,
@@ -78,7 +79,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.59.2";
+const VERSION = "0.9.60.2";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -577,6 +578,18 @@ async function routeJurisdiction(req: IncomingMessage, res: ServerResponse): Pro
     // the level (detailed or more), the folder held for the write as the other saves beside the settings (sideRequest)
     await sideRequest(req, res, characterId, "jurisdiction", true, () => {
         try { json(res, 200, { features: updateJurisdiction(characterId, body) }); }
+        catch (error) { json(res, 400, { error: messageText(error) }); }
+    });
+    return true;
+}
+// T132: GET / PUT /api/admin/characters/<id>/personas: the personas of its card, edited in Heaven's Door's editor (a book only).
+async function routePersonas(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    const characterId = decodeRouteId(req.url, "/personas");
+    if (!(characterId && (req.method === "GET" || req.method === "PUT"))) return false;
+    if (req.method === "PUT" && !mutationAllowed(req, res)) return true;
+    const body = req.method === "PUT" ? await readJsonBody(req) as { personas?: unknown } : null;
+    await sideRequest(req, res, characterId, "personas", body !== null, () => {
+        try { json(res, 200, body ? updateCharacterPersonas(characterId, body.personas) : characterPersonas(characterId)); }
         catch (error) { json(res, 400, { error: messageText(error) }); }
     });
     return true;
@@ -1283,7 +1296,7 @@ function routeApiNotFound(req: IncomingMessage, res: ServerResponse): boolean {
 const HD_ROUTES: readonly HdRoute[] = [
     routeHealth,
     (req, res) => migrationGuard.refuse(req, res), // v0.8.15.47: no change from a screen while D4C migrates
-    routeConfig, routeStopStyle, routeJurisdiction, routeBookWake, routeRevive, routeCompleteMemory, routeMemoryRecords, routeMemorySettle, routeConceptMap, routeGestalt, routeInterestTopics, routeRag, routeFork, routeCharacter,
+    routeConfig, routeStopStyle, routeJurisdiction, routePersonas, routeBookWake, routeRevive, routeCompleteMemory, routeMemoryRecords, routeMemorySettle, routeConceptMap, routeGestalt, routeInterestTopics, routeRag, routeFork, routeCharacter,
     (req, res) => creationRoutes.handle(req, res, requestPath(req)), // v0.8.19.1: the adding of Characters (creation-routes.ts; the page /create/). "+ Create" opens that page.
     routeRecentErrors, routeChatProxy, routeUiHints, routeUiTheme, routeUiLocaleAuto, routeLocalSetup, routeUiLocale, routeShutdown, routeCharacterModels, routeCreateRefused,
     routeEditSession, routeImage, routeIcon, routeCardExport, routeCardBudget, routeModelDetails, routeCustomModels, routeEmbedding,

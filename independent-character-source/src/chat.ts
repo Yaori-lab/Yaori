@@ -30,7 +30,7 @@ import {
     type CardInstructions,
     type CharacterDefinition,
     speakingModelOf, // T131
-    personaAfterPerception, personaForChat, // 0.9.42.1.2 (T132)
+    personaAfterPerception, personaForChat, personaCalled, personaComesWhenCalled, // 0.9.42.1.2 (T132); T132: called from outside
     recordedPersonaOf, // 0.9.48 audit A48-02
     replyMemoryOf, // 0.9.51.2 audit A512-01
 } from "./character.ts";
@@ -44,12 +44,13 @@ import { stripPngMetadata } from "./character-card.ts"; // T159: an image of the
 import { githubPostPromptLines, ISSUE_CLOSE, ISSUE_OPEN, ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportFileText, issueReportPromptLines, offersGithubPosts, offersIssueReports, postsToPlace, splitIssueReports, utteranceWithReports, type IssueReport } from "./issue-report.ts"; // 0.9.7 (T212), T53
 import { noticeFilesOf } from "./notice-files.ts"; // 0.9.7 (T212): whether it was told of Yaori's errors in this chat
 import { generateImage } from "./image-call.ts"; // v0.8.22.50: the Character's calls say a refusal (4xx) in the log
-import { resolveCharacterApiKey } from "./api-keys.ts";
+import { isApiKeyNotConfiguredError, resolveCharacterApiKey } from "./api-keys.ts";
 import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
 import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
+import { askDecisionModel, decisionModelOf, judgedState, judgedTier } from "./tier-judge.ts"; // T131 (0.9.10.3)
 import { fromTierMark, noteTier, previousTier, replyWriters, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
 import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
@@ -89,7 +90,8 @@ import { isVenueChatId } from "./venues/venue-ids.ts";
 import { recallTraceOf, recordRecallTrace } from "./recall-firing.ts"; // v0.8.19.230
 import { noticingValues } from "./concept-map.ts"; // v0.8.19.234
 import { answeredPersonOf, knownPartnerOf, knownSituationsOf, recordExpectation, recordViewMix, seeingSituation, viewMixFor, viewMixNote, type AnsweredPerson } from "./gestalt.ts"; // v0.8.20.3, v0.8.21.1, T27
-import type { SituationKind, ViewMix } from "./gestalt-db.ts";
+import type { MixedView, SituationKind, ViewMix } from "./gestalt-db.ts";
+import { resolveConversationLanguage } from "./conversation-language.ts"; // T132: a persona its card brings by the chat's language
 
 /**
  * v0.8.15.67: the message whose attachments the Character reads for its reply: in Akane Chat a USER's message (the
@@ -424,6 +426,19 @@ type CharacterReplyIo = {
     attachmentBytes?: (chatId: string, ref: AttachmentRef) => Promise<Buffer>;
 };
 /** A chat Akane Chat has not given this Character is not spoken in, and is never read from anywhere else instead. */
+/**
+ * T132 (from outside): before it replies, the last message someone else wrote in the chat: a persona its card says comes when called
+ * by its name comes to the front. Read only for a card with such a persona; the reply is given what was read here (R16: the chat is
+ * read once for a reply).
+ */
+async function calledFromOutside(characterId: CharacterId, chatId: ChatId, io: CharacterReplyIo): Promise<readonly StoredMessage[] | null> {
+    if (!personaComesWhenCalled(characterId)) return null;
+    const history = await givenChatHistory(io, chatId);
+    const last = [...history].reverse().find((message) => message.speakerId !== characterId);
+    if (last?.content) personaCalled(characterId, last.content, last.speakerName ?? last.speakerId, chatId);
+    return history;
+}
+
 async function givenChatHistory(io: CharacterReplyIo, chatId: ChatId): Promise<readonly StoredMessage[]> {
     const history = await io.history(chatId);
     if (!history) throw new Error(`Chat ${chatId} is not a chat Akane Chat has given this Character; nothing is said there.`);
@@ -478,7 +493,7 @@ export function keywordRecallText(history: readonly StoredMessage[], selfId: Cha
 
 /** v0.8.13.60 / v0.8.15.24: a 1:1 reply without Speech Intent (the choices offered, what the speaking model chose, the stored reply). */
 // T131: v0.9.10, group: the group chat's title of a group reply without Speech Intent (null: a reply in the 1:1 chat).
-type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; group: string | null; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string } };
+type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; group: string | null; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string; personaId?: string } }; // T132: and the persona that wrote it
 // v0.8.19.115: deliberate (Speech Intent chose it). T124: readUpTo, the chat's last message it read before writing (rereadBeforeSpeech).
 // T126: wokenBy, the message its wake decided on (Speech Intent's target, or the message a 1:1 reply answers).
 // v0.9.10 (T131): tier, the weight Speech Intent chose for the utterance (reply-tier.ts intentTierOf).
@@ -528,6 +543,8 @@ class ReplyRun {
     readWhileTyping: string | undefined;
     /** v0.8.15.139: what a "held back" record says it was about */
     given: readonly StoredMessage[] = [];
+    /** T132 (R16): the chat as it was read before the reply began (calledFromOutside), given to it instead of reading it again. */
+    readonly readAhead: readonly StoredMessage[] | null;
     history: readonly StoredMessage[] = [];
     triggerMessageId: string | undefined;
     profile!: ReturnType<typeof resolveCognitionProfile>;
@@ -658,7 +675,7 @@ class ReplyRun {
         cognitionLanes: CognitionLaneCoordinator | undefined; identityAmbiguity: UserIdentityAmbiguity | null; turnAttachmentContext: string | null;
         archiveRetriever: DirectChatArchiveRetriever | null; trace: ReplyTrace | null; speechIntentContext: SpeechIntentSection | null; pacing: SpeechPacingPlan;
         io: CharacterReplyIo; directReply: DirectReplyRequest | null; images: readonly ModelImageInput[]; newestAttachments?: NewestAttachments | null;
-        look?: AttachmentLook | null; learnedClaimIds?: readonly string[];
+        look?: AttachmentLook | null; learnedClaimIds?: readonly string[]; readAhead?: readonly StoredMessage[] | null;
     }) {
         this.chatId = input.chatId; this.chat = input.chat; this.character = input.character; this.onEvent = input.onEvent; this.signal = input.signal;
         this.cognitionLanes = input.cognitionLanes; this.identityAmbiguity = input.identityAmbiguity; this.turnAttachmentContext = input.turnAttachmentContext;
@@ -666,6 +683,7 @@ class ReplyRun {
         this.io = input.io; this.directReply = input.directReply; this.images = [...input.images]; this.newestAttachments = input.newestAttachments ?? null;
         this.look = input.look ?? null;
         this.learnedClaimIds = input.learnedClaimIds;
+        this.readAhead = input.readAhead ?? null;
         this.speakingModel = input.character.model;
         this.persona = recordedPersonaOf(input.character.id);
         this.memory = { memory: replyMemoryOf(input.character.id, this.persona) };
@@ -706,11 +724,13 @@ async function generateCharacterReply(
     learnedClaimIds?: readonly string[],
 ): Promise<boolean> {
     personaForChat(characterId, chatId); // 0.9.42.1.2 (T132): a persona it brought itself in another chat goes back, unless it stays
+    if (!independentCharacterIo) throw new Error(`Character ${characterId}: an utterance needs the Akane Chat transport (there is no local chat).`);
+    // T132: a persona called by its name comes to answer the call, before its definition is taken (R08: the reply is written by it)
+    const readAhead = await calledFromOutside(characterId, chatId, independentCharacterIo);
     const character = CHARACTERS[characterId];
     if (!character) throw new Error(`Character ${characterId} is not configured.`);
-    if (!independentCharacterIo) throw new Error(`Character ${characterId}: an utterance needs the Akane Chat transport (there is no local chat).`);
     const run = new ReplyRun({ chatId, chat, character, onEvent, signal, cognitionLanes, identityAmbiguity, turnAttachmentContext: null, archiveRetriever,
-        trace, speechIntentContext, pacing, io: independentCharacterIo, directReply, images: [], look, learnedClaimIds });
+        trace, speechIntentContext, pacing, io: independentCharacterIo, directReply, images: [], look, learnedClaimIds, readAhead });
     run.noticing = noticing;
     const endPlace = takeReplyPlace(run); // T126 (T174: with none before it, it begins on the board at once)
     try { return await speakReply(run); }
@@ -1085,6 +1105,11 @@ async function intentChat(run: ReplyRun): Promise<void> {
     const aux = auxModelOf(run);
     console.log(`[ReplyTier] ${run.character.name}: chat (chosen by Speech Intent; written by ${(aux ?? run.character.model).id})`);
     if (!aux) return writeAsChosen(run, choice);
+    await chatByAux(run, aux, choice);
+}
+
+/** Everyday talk chosen before the call (Speech Intent; 0.9.10.3 the decision model): the Aux model writes, told of it; failing, the AI model. */
+async function chatByAux(run: ReplyRun, aux: ConfiguredFallbackModel, choice: TierChoice): Promise<void> {
     try { await withSpeakingModel(run, aux, () => writeAsChosen(run, choice)); }
     catch (error) {
         if (run.signal?.aborted) throw error;
@@ -1124,12 +1149,36 @@ async function chooseTier(run: ReplyRun, aux: ConfiguredFallbackModel): Promise<
     const perception = run.perceivedNow ?? perceptionOf(character.id, chatId);
     const section = tierChoiceSection(character.name, { voices: consults?.map((voice) => consultTitle(voice, character.name)) ?? null, language: innerTalkLanguage(chatId),
         perception, previous: previousTier(character.id, chatId, perception), group: run.directReply?.group ?? null });
-    const tier = await auxTierAnswer(run, aux, section, consults !== null);
+    const judged = await judgedChoice(run, consults !== null); // 0.9.10.3: its provider's decision model first (tier-judge.ts)
+    const tier = judged?.choice ?? await auxTierAnswer(run, aux, section, consults !== null);
     run.tier = tier;
     noteTier(character.id, chatId, perception, tier.tier);
-    console.log(`[ReplyTier] ${character.name}: ${tier.tier} (chosen by ${aux.id})${tier.problem ? `; ${tier.problem}` : ""}`);
-    if (tier.tier === "deliberate") run.deliberation = newDeliberationIn(tier.reason, consults!, chatId); // offered only with them (tierOf)
+    console.log(`[ReplyTier] ${character.name}: ${tier.tier} (chosen by ${judged?.by ?? aux.id})${tier.problem ? `; ${tier.problem}` : ""}`);
+    await answerByTier(run, aux, tier, consults, judged !== null);
+}
+
+/** T131: what follows the weight chosen: the inner council, the AI model, or (0.9.10.3: chosen by the decision model) the Aux model writes. */
+async function answerByTier(run: ReplyRun, aux: ConfiguredFallbackModel, tier: TierChoice, consults: ReturnType<typeof offeredVoices>, judged: boolean): Promise<void> {
+    if (tier.tier === "deliberate") run.deliberation = newDeliberationIn(tier.reason, consults!, run.chatId); // offered only with them (tierOf, judgedTier)
     if (tier.tier === "serious") await writeAsChosen(run, tier);
+    if (judged && tier.tier === "chat") await chatByAux(run, aux, tier); // the Aux model's own choice of chat is its reply already
+}
+
+/**
+ * T131 (0.9.10.3): the weight its AI model's provider's decision model chose from the conversation (tier-judge.ts), when it is sure of
+ * everyday talk, care or thinking it over; null: no decision model, a key that is not there, silence, unsure, or no answer (the
+ * Aux model chooses as before).
+ */
+async function judgedChoice(run: ReplyRun, canDeliberate: boolean): Promise<{ choice: TierChoice; by: string } | null> {
+    const judge = decisionModelOf(run.character.model.id);
+    if (!judge) return null;
+    let apiKey = ""; // a local decision model takes none
+    try { if (judge.provider !== "local") apiKey = getCharacterApiKey(run.character, judge.provider, judge.apiKeyEnv); }
+    catch (error) { if (isApiKeyNotConfiguredError(error)) return null; throw error; } // no key for it: the Aux model chooses
+    const state = judgedState(run.character.name, run.character.id, run.recentHistory);
+    const judged = await askDecisionModel({ judge, apiKey, state, canDeliberate, characterId: run.character.id, signal: run.signal });
+    const tier = judgedTier(judged, canDeliberate);
+    return tier ? { choice: { tier, reason: null, problem: null }, by: judge.model } : null;
 }
 
 /** T131: the speaking model writes after a weight chosen before its call, told of it only when it was chosen (R08: reply-tier.ts tierNote). */
@@ -1463,7 +1512,7 @@ function trialDeliberation(run: ReplyRun): { deliberation?: unknown } {
 
 async function beginReply(run: ReplyRun): Promise<void> {
     const { character, chatId, trace } = run;
-    const history = await givenChatHistory(run.io, chatId);
+    const history = run.readAhead ?? await givenChatHistory(run.io, chatId); // T132 (R16): read once
     run.given = history;
     run.profile = resolveCognitionProfile(character.config);
     run.history = sinceSleep(character.id, run.profile, history); // v0.8.22.81 (T32): after the Character's boundary after sleep
@@ -2063,9 +2112,16 @@ function markRecallUsed(run: ReplyRun): void {
     run.cognitionLanes?.markGenerationCutoff(run.character.id, run.chatId, run.cognitionSnapshot?.sequence ?? 0);
     // 0.9.56 (T47): the contextual identities it gave are those it had in front in its view (they turn with the view's interests)
     if (run.identitiesOfView) run.cognitionLanes?.linkIdentities(run.character.id, run.identitiesOfView.view, run.identitiesOfView.ids, run.memory);
-    if (!run.perceivedNow) return;
-    notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
-    personaAfterPerception(run.character.id, run.perceivedNow.topic); // 0.9.42.1.2 (T132): its card's condition, from its next utterance
+    if (run.perceivedNow) notePerception(run.character.id, run.chatId, run.perceivedNow); // T47: what it said is in front of it here
+    // 0.9.42.1.2 (T132): its card's condition, from its next utterance; T132: also the chat's language and the view leading its reply
+    personaAfterPerception(run.character.id, { ...(run.perceivedNow ? { topic: run.perceivedNow.topic } : {}),
+        language: resolveConversationLanguage(run.chatId), ...leadingView(run.viewMix) });
+}
+
+/** T132 (unconsciously): the view of its own (a gestalt it learnt in its nights) that leads the views mixed into its reply (half or more), if one does. */
+function leadingView(mix: ViewMix | null): { view?: string } {
+    const lead = mix?.views.reduce<MixedView | null>((best, view) => !best || view.share > best.share ? view : best, null);
+    return lead && lead.share >= 0.5 && lead.name ? { view: lead.name } : {};
 }
 
 async function fitUnifiedRecall(run: ReplyRun, unifiedSource: UnifiedRecallResult): Promise<void> {
@@ -2815,7 +2871,8 @@ async function applyReconsideration(run: ReplyRun, typing: ReplyTyping, { decisi
         if (directReply) directReply.readUpTo = latest.at(-1)?.id;
         typing.edit++;
         await eraseSpeech(typing.typed(typing.draft), typing.shownCount, 0, pacing, typing.show, { signal });
-        await recordUnspoken({ characterId: character.id, chatId, kind: "withdrawn",
+        // T132: recorded as the reply's writer (the unit in front when it began: run.persona)
+        await recordUnspoken({ characterId: character.id, persona: run.persona, chatId, kind: "withdrawn",
             reason: decision.reason ?? null, history: latest })
             .catch((error: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(error)}`));
         run.onEvent({ type: "cancel", speakerId: character.id, generationId: run.generationId, reason: "withheld" });
@@ -2956,9 +3013,9 @@ async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnTy
         personaId: run.persona.personaId, // T132 (A48-02): the persona that wrote it (undefined: the card's own), not the one in front now
         ...utteranceFiles(run), // 0.9.7 (T212): with its reports
     });
-    if (run.directReply) run.directReply.uttered = { id: stored.id, timestamp: stored.timestamp };
+    if (run.directReply) run.directReply.uttered = { id: stored.id, timestamp: stored.timestamp, ...run.persona }; // T132: what it did goes to its writer's memory
     // v0.8.17.5: the pictures that could not be made, remembered right after the utterance (what it did, not only what it said)
-    if (made?.failures.length) await recordActed({ chatId: run.chatId, reply: { id: stored.id, timestamp: stored.timestamp }, deeds: imageFailureDeeds(made.failures) })
+    if (made?.failures.length) await recordActed({ chatId: run.chatId, reply: { id: stored.id, timestamp: stored.timestamp, personaId: stored.personaId }, deeds: imageFailureDeeds(made.failures) })
         .catch((error: unknown) => console.error(`[Image] ${character.name}: that a picture could not be made was not remembered: ${error instanceof Error ? error.message : String(error)}`));
     await rememberDeliberation(run, stored); // v0.8.19.115
     rememberRecalled(run, stored); // v0.8.19.230
@@ -3029,7 +3086,8 @@ async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
     const refused = isPolicyError(error);
     if (refused) {
         // v0.8.15.139: not a gap in its memory; it held back what it was about to say (speech-restraint.ts).
-        await recordUnspoken({ characterId: character.id, chatId, kind: "refused",
+        // T132: recorded as the reply's writer (the unit in front when it began: run.persona)
+        await recordUnspoken({ characterId: character.id, persona: run.persona, chatId, kind: "refused",
             reason: heldBackReason(llmLanguageContextForChat(chatId).conversationLanguage), history: run.given })
             .catch((recordError: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(recordError)}`));
     }
@@ -3246,6 +3304,36 @@ function newestWithinLiveWindow(chatId: ChatId, history: ChatHistory, characterI
     return { message, refs: message.attachments };
 }
 
+/**
+ * T278 (A592-02 of the 0.9.59.2 audit): the files of the newest USER message, by their text, as the reply is given them (the same
+ * message, the same window, the same reading: newestWithinLiveWindow, latestAttachmentsFrom, attachmentPromptContext). Null: none.
+ */
+async function newestFilesText(hooks: SpeechIntentHooks, characterId: CharacterId, chatId: ChatId, history: ChatHistory): Promise<string | null> {
+    const { refs } = newestWithinLiveWindow(chatId, history, characterId);
+    return refs.length ? attachmentPromptContext(await newestAttachmentsOnce(hooks, characterId, chatId, refs)) : null;
+}
+
+/** T278 (R16): the newest message's files fetched for the Speech Intent, kept for its reply (R02: let go when that wake has acted). */
+const newestFetched = new Map<string, { key: string; files: Promise<LoadedAttachment[]> }>();
+/** T278 (R16): the files of the newest message, fetched once for the decision and the reply that follows it. */
+export function newestAttachmentsOnce(hooks: SpeechIntentHooks, characterId: CharacterId, chatId: ChatId, refs: readonly AttachmentRef[]): Promise<LoadedAttachment[]> {
+    const at = `${characterId}\n${chatId}`, key = refs.map((ref) => ref.id).join("\n");
+    const kept = newestFetched.get(at);
+    if (kept?.key === key) return kept.files;
+    const files = latestAttachmentsFrom(hooks, chatId, refs);
+    newestFetched.set(at, { key, files });
+    files.catch(() => { if (newestFetched.get(at)?.files === files) newestFetched.delete(at); });
+    return files;
+}
+/** T278 (R02): the wake that fetched them has acted: the kept files are let go (silence, or speech in another chat). */
+export function letGoNewestFiles(characterId: CharacterId, chatId: ChatId): void { newestFetched.delete(`${characterId}\n${chatId}`); }
+/** T278 (R16): the reply takes the files the decision fetched (or fetches them), and the entry ends with it. */
+export async function takeNewestAttachments(hooks: SpeechIntentHooks, characterId: CharacterId, chatId: ChatId, refs: readonly AttachmentRef[]): Promise<LoadedAttachment[]> {
+    if (!refs.length) return latestAttachmentsFrom(hooks, chatId, refs);
+    try { return await newestAttachmentsOnce(hooks, characterId, chatId, refs); }
+    finally { newestFetched.delete(`${characterId}\n${chatId}`); }
+}
+
 /** T126: which attachments are given with the turn (GivenRefs), from this reading of the chat. */
 function givenRefsOf(chatId: ChatId, history: ChatHistory, characterId: CharacterId): GivenRefs {
     const { message, refs } = newestWithinLiveWindow(chatId, history, characterId);
@@ -3260,7 +3348,7 @@ function givenRefsOf(chatId: ChatId, history: ChatHistory, characterId: Characte
 async function givenAttachments(hooks: SpeechIntentHooks, io: CharacterReplyIo, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory,
     refs: GivenRefs): Promise<GivenAttachments> {
     const lastUser = refs.message;
-    const latestAttachments = await latestAttachmentsFrom(hooks, chatId, refs.latest);
+    const latestAttachments = await takeNewestAttachments(hooks, decision.characterId, chatId, refs.latest);
     const seesImages = speakerSeesImages(decision.characterId);
     const images: ModelImageInput[] = seesImages ? modelImagesOf(latestAttachments) : [];
     const newestImageCount = images.length; // v0.8.22.99 (T31): the newest USER message's pictures come first
@@ -3429,6 +3517,8 @@ export async function attachSpeechIntentIndependentCharacter(
         externalReminders: hooks.externalReminders,
         knownPeople: hooks.knownPeople, pendingChats: hooks.pendingChats, selfIds: hooks.selfIds, createChat: hooks.createChat,
         cyberizationRequestChoice: hooks.cyberizationRequestChoice, requestCyberization: hooks.requestCyberization,
+        newestFiles: (characterId, chatId, history) => newestFilesText(hooks, characterId, chatId, history), // T278 (A592-02)
+        newestFilesDone: letGoNewestFiles, // T278 (R02)
         generate: async (decision: SpeechIntentDecision): Promise<SpeechGenerationOutcome> => {
             const chatId = decision.targetChatId!;
             const chat = CHATS[chatId];

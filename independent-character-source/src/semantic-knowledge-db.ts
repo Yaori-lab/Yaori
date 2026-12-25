@@ -53,6 +53,15 @@ export type SemanticKnowledgeCharacter = {
     sex?: string;
     webSearch?: boolean;
     lineage?: { forkedFrom: string; forkedAt: string; sharedExperience?: boolean } | null;
+    /**
+     * T132: the memory of the persona unit in front of its mind (character.ts frontMemoryOf; none: the card's own). Its research adds
+     * Claims to that memory and its recall reads that memory's Claims (knowledge_claim_memories).
+     */
+    memory?: string;
+    /** T132: the memories its recall reads ('': the card's own; character.ts semanticMemoryOf). Absent: `memory` alone (none: the card's own). */
+    reads?: string[];
+    /** T132 (R27): the memories of their own its card lists now (persona.ts liveMemories); a Claim known only in others is the card's own. */
+    live?: string[];
 };
 
 export type KnowledgeSourceType = "web" | "attachment" | "manual" | "import" | "other";
@@ -98,6 +107,8 @@ export type KnowledgeClaimInsert = {
     sourceId?: string | null;
     evidenceStance?: KnowledgeEvidenceStance;
     reason?: string | null;
+    /** T132: the separate memory that learnt it (SemanticKnowledgeCharacter.memory; none: the card's own). */
+    memory?: string;
 };
 
 export type KnowledgeClaimRevisionInput = {
@@ -758,30 +769,35 @@ function claimRelationRow(row: Record<string, unknown>): KnowledgeClaimRelationR
     };
 }
 
+/** A column that may be NULL, as text (null when NULL). T54 (R24): autonomousRunRow's columns read through it. */
+function textOrNull(value: unknown): string | null {
+    return value == null ? null : String(value);
+}
+
 function autonomousRunRow(row: Record<string, unknown>): AutonomousResearchRunRecord {
     return {
         id: String(row.id),
         seedKey: String(row.seed_key),
         seedKind: String(row.seed_kind) as AutonomousResearchSeedKind,
-        seedClaimId: row.seed_claim_id == null ? null : String(row.seed_claim_id),
+        seedClaimId: textOrNull(row.seed_claim_id),
         seedText: String(row.seed_text),
         startReason: String(row.start_reason),
-        searchQuery: row.search_query == null ? null : String(row.search_query),
-        searchModelId: row.search_model_id == null ? null : String(row.search_model_id),
+        searchQuery: textOrNull(row.search_query),
+        searchModelId: textOrNull(row.search_model_id),
         status: String(row.status) as AutonomousResearchRunStatus,
         providerCallBudget: Number(row.provider_call_budget ?? 0),
         providerCallsUsed: Number(row.provider_calls_used ?? 0),
         maxSources: Number(row.max_sources ?? 0),
         fetchedSourceCount: Number(row.fetched_source_count ?? 0),
-        researchTaskId: row.research_task_id == null ? null : String(row.research_task_id),
-        revalidationRunId: row.revalidation_run_id == null ? null : String(row.revalidation_run_id),
+        researchTaskId: textOrNull(row.research_task_id),
+        revalidationRunId: textOrNull(row.revalidation_run_id),
         resultClaimCount: Number(row.result_claim_count ?? 0),
         depth: Number(row.depth ?? 1),
-        stopReason: row.stop_reason == null ? null : String(row.stop_reason),
-        error: row.error == null ? null : String(row.error),
+        stopReason: textOrNull(row.stop_reason),
+        error: textOrNull(row.error),
         createdAt: String(row.created_at),
         updatedAt: String(row.updated_at),
-        completedAt: row.completed_at == null ? null : String(row.completed_at),
+        completedAt: textOrNull(row.completed_at),
     };
 }
 
@@ -1101,6 +1117,15 @@ function createSemanticTables(db: DatabaseSync): void {
         -- were found by reading every claim; now through this index (the same rows).
         CREATE INDEX IF NOT EXISTS idx_knowledge_claims_current_revision
             ON knowledge_claims(current_revision_id);
+
+        -- T132: the memories a Claim is known in (a persona unit whose memory is separate learnt it). A Claim with no row is the
+        -- card's own, as every Claim before; '' names the card's own once another memory knows the Claim too.
+        CREATE TABLE IF NOT EXISTS knowledge_claim_memories (
+            claim_id TEXT NOT NULL,
+            memory TEXT NOT NULL,
+            PRIMARY KEY(claim_id, memory),
+            FOREIGN KEY(claim_id) REFERENCES knowledge_claims(id) ON DELETE CASCADE
+        );
 
         CREATE TABLE IF NOT EXISTS knowledge_claim_revisions (
             id TEXT PRIMARY KEY,
@@ -2836,6 +2861,38 @@ export class SemanticKnowledgeDatabase {
         }
     }
 
+    /**
+     * T132: a Claim already known is learnt again in `memory` (none: the card's own): that memory knows it too. A Claim of the card's
+     * own alone (no row) keeps the card's own ('') beside the other memory.
+     */
+    claimKnownIn(claimId: string, memory: string | undefined): void {
+        const known = this.statement("SELECT COUNT(*) AS n FROM knowledge_claim_memories WHERE claim_id=?").get(claimId) as { n: number };
+        if (!memory && Number(known.n) === 0) return;
+        const add = this.statement("INSERT INTO knowledge_claim_memories(claim_id, memory) VALUES(?, ?) ON CONFLICT DO NOTHING");
+        if (Number(known.n) === 0) add.run(claimId, "");
+        add.run(claimId, memory ?? "");
+    }
+
+    /**
+     * T132: of these Claims, those known in any of `memories` ('' or undefined: the card's own: a Claim with no row, or with a row that
+     * names no memory of `live`, the memories of their own the card lists now: R27, a memory it no longer lists is the card's again;
+     * absent, its card is not known: a Claim with no row, or with '').
+     */
+    claimIdsOfMemory(claimIds: readonly string[], memories: ReadonlyArray<string | undefined> | string | undefined, live?: readonly string[]): Set<string> {
+        if (!claimIds.length) return new Set();
+        const keys = (Array.isArray(memories) ? memories : [memories]).map((memory) => memory ?? "");
+        const liveJson = live === undefined ? null : JSON.stringify(live); // null: its card is not known
+        const rows = this.statement(`
+            SELECT ids.value AS id FROM json_each(?) ids
+            WHERE EXISTS (SELECT 1 FROM knowledge_claim_memories m, json_each(?) k WHERE m.claim_id = ids.value AND m.memory = k.value)
+               OR (EXISTS (SELECT 1 FROM json_each(?) k WHERE k.value = '')
+                   AND (NOT EXISTS (SELECT 1 FROM knowledge_claim_memories m WHERE m.claim_id = ids.value)
+                        OR EXISTS (SELECT 1 FROM knowledge_claim_memories m WHERE m.claim_id = ids.value
+                                   AND (? IS NOT NULL AND m.memory NOT IN (SELECT value FROM json_each(?))))))
+        `).all(JSON.stringify(claimIds), JSON.stringify(keys), JSON.stringify(keys), liveJson, liveJson) as Array<{ id: unknown }>;
+        return new Set(rows.map((row) => String(row.id)));
+    }
+
         createClaim(input: KnowledgeClaimInsert): KnowledgeClaimRecord {
         const claimId = randomUUID();
         const revisionId = randomUUID();
@@ -2856,6 +2913,7 @@ export class SemanticKnowledgeDatabase {
                 this.statement(`INSERT INTO knowledge_revision_sources(revision_id, source_id, stance, created_at) VALUES(?, ?, ?, ?)`)
                     .run(revisionId, sourceId, input.evidenceStance ?? "supports", timestamp);
             }
+            if (input.memory) this.statement("INSERT INTO knowledge_claim_memories(claim_id, memory) VALUES(?, ?)").run(claimId, input.memory);
             this.statement(`UPDATE knowledge_claims SET current_revision_id=? WHERE id=?`).run(revisionId, claimId);
             this.db.exec("COMMIT");
         } catch (error) {

@@ -22,7 +22,7 @@ Chaque personnage pense et agit par lui-même.
    - Rien n'est installé. Déplacez le dossier où vous voulez
 
 2. Suivez les indications pour saisir une clé API ou configurer un LLM local.
-   ※ Vous pouvez aussi migrer depuis SillyTavern ou RisuAI.
+   ※ Vous pouvez aussi copier des personnages et plus encore depuis SillyTavern ou RisuAI.
 
 3. Après quelques secondes, la concierge et le majordome apparaissent et vous expliquent comment l'utiliser.
 
@@ -30,4 +30,4 @@ Chaque personnage pense et agit par lui-même.
 
 ## Licence
 
-Licence Yaori (nom provisoire) 0.8 (projet). Une licence à source disponible, réservée à un usage non commercial, avec des clauses copyleft. Un usage commercial nécessite un contrat distinct. Voir [LICENSE](../../LICENSE). Cette licence est un projet à l'étude et sera remplacée plus tard par une version définitive.
+Licence Yaori (nom provisoire) 0.8 (projet). Une licence à source disponible, réservée à un usage non commercial, avec des clauses copyleft. Un usage commercial nécessite un contrat distinct. Voir [LICENSE](../../LICENSE). Cette licence est un projet à l'étude et sera remplacée plus tard par une version définitive. Concédant : [Yaori Lab](https://yaori-lab.com/).

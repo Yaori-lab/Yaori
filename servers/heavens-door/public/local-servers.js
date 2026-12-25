@@ -101,7 +101,10 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.balancerBox.append(field("balancerGpus", controls.gpus), controls.balancer, hint(w("multiNoteShared")));
         pc.append(controls.balancerBox);
         controls.search = check("search");
-        llm.here.append(candidatesPart(), controls.search.label);
+        // T131: the judge of how a Character answers, on this PC's GPU beside the speech model (checked while it fits, until chosen by hand)
+        controls.decision = check("decision"); controls.decisionNote = hint(w("decisionNote"));
+        controls.decision.box.addEventListener("change", () => { controls.decisionByHand = true; });
+        llm.here.append(candidatesPart(), controls.search.label, controls.decision.label, controls.decisionNote);
         // v0.8.19.64 (Brave Search was in this window once and is not to go from it; not in the pull-down): the
         // Brave Search key of the speech AI's Web search, its state and [Settings] (the key dialog of the page; the key is never shown)
         controls.brave = el("div", "local-servers-brave"); controls.brave.hidden = true;
@@ -183,7 +186,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         bottom.append(localIcon(), controls.cancel2, controls.close2, controls.setUp2); // v0.8.19.149: [Icon picture] at the left; v0.8.19.155: [Stop] [Close] [Set up]
         body.append(pc, llm.box, embedding.box, image.box, options, state, bottom);
 
-        for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box]) box.addEventListener("change", update);
+        for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.decision.box /* T131 */, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box]) box.addEventListener("change", update);
         controls.diagnose.addEventListener("click", () => { void diagnose(true); }); // v0.8.19.199: [Diagnose this PC again]
         controls.addImageModel.addEventListener("click", () => { addImagePick(""); showLicense(); update(); }); // v0.8.19.199
         for (const control of [controls.backend, controls.device]) control.addEventListener("change", () => { fillImageModels(); showLicense(); update(); });
@@ -618,7 +621,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function somethingChosen() {
         const here = (kind) => controls.parts[kind].thisPc.checked;
         const embedding = here("embedding") && (controls.embedding.box.checked || controls.sparse.box.checked || controls.vlEmbedding.box.checked); // T162
-        return speechChosen() || embedding || here("image") || (here("llm") && controls.search.box.checked);
+        return speechChosen() || embedding || here("image") || (here("llm") && (controls.search.box.checked || controls.decision.box.checked)); // T131: the judge alone too
     }
     /** What can be chosen now (a control that does nothing is inactive); a section shows what its choice needs. */
     function update() {
@@ -629,6 +632,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         syncEmbedding(ready);
         syncInstaller(ready);
         for (const box of [controls.search.box, controls.lan.box]) box.disabled = !ready;
+        syncDecision(ready); // T131
         syncImageModel(ready);
         syncImageDevice(ready);
         syncImagePicks(ready); // v0.8.19.199: the image models' [+]
@@ -638,6 +642,19 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         updateCandidates(ready); // v0.8.19.161
         syncSetUpButtons(ready);
         updateCivitai(ready); // v0.8.19.116
+    }
+    /**
+     * T131: the judge of how a Character answers (a decision model on llama-server): only with a GPU; checked while the largest GPU
+     * holds it beside the largest speech model chosen (on the CPU alone an answer takes seconds, too long before a reply), until it is chosen by hand.
+     */
+    function syncDecision(ready) {
+        const gpus = found?.gpus ?? [];
+        controls.decision.box.disabled = !ready || !gpus.length;
+        const judge = found?.sizes?.decision;
+        const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0);
+        const need = chosenNeedMiB();
+        if (!controls.decisionByHand) controls.decision.box.checked = Boolean(judge) && need > 0 && Number.isFinite(need) && largest >= need + judge.needMiB;
+        if (controls.decision.box.disabled) controls.decision.box.checked = false;
     }
     /** Each part's place (this PC / another PC): the section of the place chosen, and the other PC's address and [Check]. */
     function syncPlaces() {
@@ -849,6 +866,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             catalog: candidatesChoice(), // v0.8.19.161: the candidates chosen
             image: { enabled: here("image"), models: imageModelsChoice() /* v0.8.19.199 */, programSource: controls.programSource.value, sd: controls.program.value.trim(), modelSource: controls.modelSource.value, model: imageModelChoice() /* v0.8.19.116 */, acceptLicense: controls.accept.box.checked, backend: controls.backend.value, device: controls.device.value.trim() || "0" /* v0.8.19.207: one number or several ("0,2") */, size: sizeUsed(controls.sizeFields) /* v0.8.22.65: both empty: the size in grey */ },
             search: { enabled: here("llm") && controls.search.box.checked },
+            decision: { enabled: here("llm") && controls.decision.box.checked }, // T131
             lan: controls.lan.box.checked,
             keepLoaded: true, // v0.8.19.199: always
             installer: controls.installer.input.value.trim(),

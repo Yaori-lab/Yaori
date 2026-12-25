@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Dieser Charakter wird von Prosthetic zu Synthetic (Android) geändert. Eine Rückkehr zu Prosthetic ist nicht möglich. Der Eintrag der Kybernetisierung und das Geschlecht vor der Kybernetisierung bleiben als Vorgeschichte erhalten. Fortfahren?"
   },
   "migration": {
-    "blocked": "Während der Migration nicht verfügbar. Bis die Migration von SillyTavern (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
+    "blocked": "Während des Kopierens nicht verfügbar. Bis das Kopieren aus SillyTavern und anderen (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Wähle links in der Liste einen Punkt (nach Art, die mit den meisten Verbindungen zuerst): Er steht in der Mitte, und die Punkte mit einer Linie zu ihm stehen um ihn herum (nur zum Ansehen). Wähle einen Punkt ringsum, um ihn in die Mitte zu holen. Breite und Farbe der Linien sind wie auf den Ringen.",
     "search": "Punkt suchen",
     "moreLines": "{count} weitere Linien"
+  },
+  "personas": {
+    "label": "Persönlichkeiten",
+    "open": "Bearbeiten",
+    "hint": "Weitere Personas im Geist des Charakters (jede mit eigener Kognition, eigenem Gedächtnis und eigenen KI-Modellen). Sie können nur gespeichert werden, solange der Charakter ein Buch ist, und gelten ab seinem nächsten Start.",
+    "title": "Personas von {name}",
+    "dialogHint": "Schreibe für jede Persona ihre ID, ihren Namen und ihre Beschreibung, ihr KI-Modell, die Themen, die sie nach vorn stellt, was sie nach vorn bringt, ob sie zurückgeht, und ihr Gedächtnis. Der Charakter kann eine auch selbst nach vorn holen.",
+    "id": "ID (Buchstaben, Ziffern, - und _)",
+    "name": "Name der Persönlichkeit",
+    "description": "Beschreibung (wer sie ist)",
+    "model": "KI-Modell",
+    "cardModel": "Wie die Karte",
+    "topics": "Themen, die sie nach vorn stellt (durch Kommas getrennt)",
+    "whenHint": "Was sie nach vorn bringt (irgendeines davon; ohne Angabe nur, wenn der Charakter sie wählt)",
+    "whenTopics": "Themen, die sie bringen (durch Kommas getrennt)",
+    "languages": "Gesprächssprachen (etwa en oder pt-BR, durch Kommas getrennt)",
+    "views": "Namen der Sichtweisen des Charakters (wenn eine in seinen Nächten gelernte seine Antwort leitet; durch Kommas getrennt)",
+    "called": "Kommt nach vorn, wenn jemand sie beim Namen ruft",
+    "stays": "Bleibt vorn (geht nicht zurück)",
+    "memoryLabel": "Gedächtnis",
+    "memoryHint": "Geteilt: das Gedächtnis der Karte. Getrennt: nur das eigene Gedächtnis. Einseitig (Besessenheit): liest das eigene und das Gedächtnis der Karte; die Karte liest ihres nicht. Äußeres Gedächtnis hinzu (Channeling): bringt das eigene Gedächtnis mit, das auch die Karte liest.",
+    "memory": {
+      "shared": "Geteilt",
+      "separate": "Getrennt",
+      "one-way": "Einseitig (Besessenheit)",
+      "external": "Äußeres Gedächtnis hinzu (Channeling)"
+    },
+    "add": "Persona hinzufügen",
+    "remove": "Diese Persona entfernen",
+    "save": "Speichern",
+    "saved": "Gespeichert. Der Charakter nutzt sie ab seinem nächsten Start.",
+    "failed": "Nicht möglich: {message}"
   }
 }

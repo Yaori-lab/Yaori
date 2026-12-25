@@ -237,7 +237,7 @@
     "starting": "Menjalankan {name}…",
     "failed": "{name} tidak bisa dibuka: {message}",
     "timeout": "{name} tidak dimulai. Periksa jendelanya, atau jalankan dengan start.cmd miliknya.",
-    "d4c": "Migrasi dari sistem lain",
+    "d4c": "Salin dari sistem lain",
     "addCharacter": "Tambah Karakter",
     "llmInline": "Tampilkan di halaman ini",
     "llmTab": "Buka di tab terpisah",
@@ -258,8 +258,8 @@
     "darkMode": "Mode gelap",
     "systemMode": "Ikuti sistem",
     "themeChoice": "Kecerahan layar",
-    "migrationHeader": "Pindah dari SillyTavern / RisuAI",
-    "migrate": "Pilih kunci API dan Karakter untuk dipindahkan"
+    "migrationHeader": "Salin dari SillyTavern / RisuAI",
+    "migrate": "Pilih kunci API dan Karakter untuk disalin"
   },
   "settings": {
     "uiSettings": "Pengaturan UI",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Kembali ke Akane Chat",
-    "setupPrompt": "Pertama, masukkan kunci API atau atur LLM lokal (pilih layanan AI atau \"Local LLM\" di menu tarik-turun \"Kunci API / pengaturan LLM lokal\", lalu tekan tombol di sebelah kanannya). Setelah salah satunya selesai, tekan [Chat] untuk kembali ke Akane Chat. Bila memindahkan Karakter dengan \"Pilih kunci API dan Karakter untuk dipindahkan\", kunci API-nya juga bisa ikut dipindahkan.",
+    "setupPrompt": "Pertama, masukkan kunci API atau atur LLM lokal (pilih layanan AI atau \"Local LLM\" di menu tarik-turun \"Kunci API / pengaturan LLM lokal\", lalu tekan tombol di sebelah kanannya). Setelah salah satunya selesai, tekan [Chat] untuk kembali ke Akane Chat. Bila menyalin Karakter dengan \"Pilih kunci API dan Karakter untuk disalin\", kunci API-nya juga bisa ikut disalin.",
     "updateTitle": "Memperbarui dari versi sebelumnya?",
     "updateLead": "Untuk tetap memakai Karakter, memori, dan pengaturan yang selama ini dipakai, jangan atur apa pun di sini: pilih folder yang selama ini dipakai lalu tekan [Perbarui Yaori]. Folder itu diperiksa, diperbarui bila tidak ada masalah, lalu Yaori di folder itu dijalankan. Jika ini pertama kali, lanjutkan ke pengaturan di bawah.",
     "updateFolder": "Folder yang selama ini dipakai",
@@ -289,8 +289,8 @@
       "running": "Pembaruan sudah berjalan."
     },
     "chatNotRunning": "Akane Chat tidak berjalan, jadi pengaturan tidak bisa dibaca. Jalankan dengan start-all, lalu buka ulang halaman ini.",
-    "migrationNote": "Memindahkan Karakter dari sistem lain (SillyTavern, RisuAI) ke Yaori.",
-    "noD4c": "D4C (migrasi dari sistem lain) tidak terpasang.",
+    "migrationNote": "Menyalin Karakter dari sistem lain (SillyTavern, RisuAI) ke Yaori.",
+    "noD4c": "D4C (penyalinan dari sistem lain) tidak terpasang.",
     "showHints": "Tampilkan penjelasan"
   },
   "user": {

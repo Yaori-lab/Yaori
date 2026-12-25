@@ -67,7 +67,7 @@
     "modeDetailed": "詳細",
     "settingsPageTitle": "設定",
     "settingsPageOpen": "設定を開く",
-    "settingsPageNote": "APIキー／ローカルLLM設定、既定のAIモデル、UI 言語、SillyTavern／RisuAI から引っ越し、最近のエラーは、設定のページ（新しいタブ）にあります。"
+    "settingsPageNote": "APIキー／ローカルLLM設定、既定のAIモデル、UI 言語、SillyTavern／RisuAI からコピー、最近のエラーは、設定のページ（新しいタブ）にあります。"
   },
   "user": {
     "addTitle": "ユーザー／ペルソナの追加",
@@ -116,7 +116,7 @@
     "deleteGroup": "{name} を削除しますか？\n会話ログ自体は削除しません。"
   },
   "migration": {
-    "blocked": "移行中は操作できません。SillyTavern からの移行（D4C）が終わるか止まるまで、この画面では変更できません。"
+    "blocked": "コピー中は操作できません。SillyTavern などからのコピー（D4C）が終わるか止まるまで、この画面では変更できません。"
   },
   "update": {
     "title": "Yaoriを更新",
@@ -411,7 +411,7 @@
     "waiting": "起動中…",
     "failed": "{name} を開けませんでした: {message}",
     "timeout": "{name} が起動しませんでした。ウィンドウを確認するか、start.cmd から起動してください。",
-    "d4c": "他システムから移行",
+    "d4c": "他システムからコピー",
     "addCharacter": "キャラの追加",
     "llmInline": "画面内に表示",
     "llmTab": "別のタブで表示",
@@ -471,12 +471,12 @@
     "userHeader": "ユーザー／ペルソナ",
     "characterHeader": "キャラ（AI）",
     "open": "起動",
-    "migrationHeader": "SillyTavern／RisuAI から引っ越し",
+    "migrationHeader": "SillyTavern／RisuAI からコピー",
     "comingSoon": "準備中",
     "noCharacters": "キャラがいません",
     "groupHeader": "グループチャット",
     "noGroups": "グループチャットがありません",
-    "migrate": "APIキーやキャラを選択して引っ越し",
+    "migrate": "APIキーやキャラを選択してコピー",
     "compare": "AIモデルを比べる",
     "toolsHeader": "ツール"
   },

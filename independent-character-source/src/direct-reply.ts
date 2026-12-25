@@ -154,14 +154,15 @@ export function choiceWithoutReason(text: string): boolean {
 export function parseDirectReply(text: string, characterId: string, chatId: string, choices: DirectReplyChoices): DirectReply {
     const marked = markedReply(text.trim(), choices);
     if (marked) return marked;
-    const kept: string[] = [], actions: DirectReplyActions = {}, problems: string[] = [];
+    const kept: string[] = [], actions: DirectReplyActions = {}, problems: string[] = [], schedule: unknown[] = [];
     for (const line of text.split("\n")) {
         const at = line.indexOf(ACTION_MARKER);
         if (at < 0 || line.slice(0, at).trim()) { kept.push(line); continue; }
         const value = actionValue(line.slice(at + ACTION_MARKER.length));
         if (!value) { problems.push("unreadable action line"); continue; }
-        takeAction(value, { characterId, chatId, choices, actions, problems });
+        takeAction(value, { characterId, chatId, choices, actions, problems, schedule });
     }
+    if (schedule.length) scheduleAction(schedule, { characterId, chatId, choices, actions, problems, schedule });
     const utterance = kept.join("\n").trim();
     // Saying nothing at all is not speaking: it is a silence without a stated reason (nothing is done either).
     if (!utterance) return { silent: { reason: null }, utterance: "", actions: {}, problems };
@@ -192,11 +193,12 @@ function actionValue(written: string): Record<string, unknown> | null {
     } catch { return null; }
 }
 
-type ActionAt = { characterId: string; chatId: string; choices: DirectReplyChoices; actions: DirectReplyActions; problems: string[] };
+/** `schedule`: what each action line asked of the calendar, taken together after the last line (T278, A592-03). */
+type ActionAt = { characterId: string; chatId: string; choices: DirectReplyChoices; actions: DirectReplyActions; problems: string[]; schedule: unknown[] };
 
 /** v0.8.22.82 (from parseDirectReply): what one action line asks (a calendar change, the hospital, a new chat), or why it cannot be done. */
 function takeAction(value: Record<string, unknown>, at: ActionAt): void {
-    if (value.scheduleOperations !== undefined) scheduleAction(value.scheduleOperations, at);
+    if (value.scheduleOperations !== undefined) at.schedule.push(value.scheduleOperations);
     if (value.requestCyberization === true) {
         if (at.choices.cyberization?.chatId === at.chatId) at.actions.requestCyberization = true;
         else at.problems.push("the hospital request is not available");
@@ -211,11 +213,16 @@ function bringAction(written: unknown, { choices, actions, problems }: ActionAt)
     else problems.push(`no such persona to bring to the front: ${typeof written === "string" ? written.slice(0, 64) : "(not an id)"}`);
 }
 
-/** A change of the shared calendar asked in an action line. */
-function scheduleAction(written: unknown, { chatId, choices, actions, problems }: ActionAt): void {
+/**
+ * The change of the shared calendar asked in the action lines. T278 (A592-03 of the 0.9.59.2 audit): the operations of every
+ * line are one change, checked together: all of them are asked for, or none (one line that cannot be used refuses them all;
+ * before, each line replaced the plan of the line above it, and the earlier operations were dropped without a word).
+ */
+function scheduleAction(written: readonly unknown[], { chatId, choices, actions, problems }: ActionAt): void {
     if (!choices.schedule) { problems.push("no shared calendar to change"); return; }
     try {
-        actions.schedulePlan = { chatId, expectedRevision: choices.schedule.document.revision, operations: parseScheduleOperations(written) };
+        const each = written.map((value) => { if (!Array.isArray(value) || !value.length) throw new Error("scheduleOperations must be a list of operations"); return value as unknown[]; });
+        actions.schedulePlan = { chatId, expectedRevision: choices.schedule.document.revision, operations: parseScheduleOperations(each.flat()) };
     } catch (error) { problems.push(`calendar change not usable: ${error instanceof Error ? error.message : String(error)}`); }
 }
 

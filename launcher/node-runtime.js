@@ -18,6 +18,21 @@ function nodeOf(root, version, platform = process.platform) {
     const dir = path.join(insideDir(root), `v${version}`);
     return platform === 'win32' ? path.join(dir, 'node.exe') : path.join(dir, 'bin', 'node');
 }
+/** A582-01: the folders of the other versions inside (v<version>/ other than `version`). */
+function othersInside(root, version) {
+    const place = insideDir(root);
+    return fs.existsSync(place) ? fs.readdirSync(place).filter((name) => /^v\d/u.test(name) && name !== `v${version}`) : [];
+}
+/**
+ * T266: the one place that removes the other versions inside (the update window's switch, and start-all through node-settled.js),
+ * only once the chat answered on `version` (A58-01, A582-01). One in use is left (Windows: the node.exe an update runs on): the
+ * names left are returned.
+ */
+function removeOthers(root, version) {
+    return othersInside(root, version).filter((name) => {
+        try { fs.rmSync(path.join(insideDir(root), name), { recursive: true, force: true }); return false; } catch { return true; }
+    });
+}
 /** node-runtime.txt: { version, files: { <system>: { file, sha256 } } }. */
 function readRuntime(root) {
     const text = fs.readFileSync(path.join(root, 'launcher', 'node-runtime.txt'), 'utf8');
@@ -47,4 +62,4 @@ function nodeState(root, { execPath = process.execPath, running = process.versio
     };
 }
 
-module.exports = { insideDir, systemOf, nodeOf, readRuntime, nodeState };
+module.exports = { insideDir, systemOf, nodeOf, readRuntime, nodeState, othersInside, removeOthers };

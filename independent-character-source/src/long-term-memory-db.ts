@@ -36,6 +36,8 @@ export type RawMemoryEpisodeInsert = {
     messageCount: number;
     transcriptJson: string;
     createdAt: string;
+    /** T132 (0.9.16.2): the separate memory the batch is of (persona.ts separateMemory; absent: the card's own). */
+    memory?: string;
 };
 
 export type MemoryReconciliationType = "new" | "duplicate" | "update" | "correction" | "contradiction";
@@ -165,3 +167,23 @@ export type LongTermMemoryRelation = {
     sourceRunId: string | null;
     createdAt: string;
 };
+
+/**
+ * T132: an acquired identity of `memory`. Of the card's own (undefined): no row of acquired_identity_memories names one of `live`, the
+ * memories of their own the card lists now (persona.ts liveMemories; R27: a memory the card no longer lists is the card's again).
+ */
+export function identityOfMemorySql(alias: string, memory: string | undefined, live: readonly string[] | null): string {
+    return ofMemorySql(`SELECT 1 FROM acquired_identity_memories m WHERE m.identity_id=${alias}.id`, "m.memory", memory, live);
+}
+/**
+ * T132: the condition that the rows `named` selects (a row each memory its subject is of) make the subject of `memory`: a named memory,
+ * a row with its name; the card's own (undefined), no row naming one of `live` (none: the card's own, as before; a name the card no
+ * longer lists: the card's own again, R27). `live` null (a Character not loaded here, whose card is not known): no row at all.
+ * Names go in as SQL strings.
+ */
+export function ofMemorySql(named: string, column: string, memory: string | undefined, live: readonly string[] | null): string {
+    const text = (name: string) => `'${name.replaceAll("'", "''")}'`;
+    if (memory !== undefined) return `EXISTS(${named} AND ${column}=${text(memory)})`;
+    if (live === null) return `NOT EXISTS(${named})`;
+    return live.length ? `NOT EXISTS(${named} AND ${column} IN (${live.map(text).join(", ")}))` : "1";
+}

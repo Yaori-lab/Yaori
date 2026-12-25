@@ -16,6 +16,7 @@
  * repository (yaori-github.ts, the one rule the Character reads too): a post to any other page is refused, never kept or opened.
  */
 import { withoutCredentials } from "./credential-text.ts";
+import { SYNTHETIC_NOTICES } from "./synthetic-notices.ts"; // A592-04
 import { KEY_CHARS } from "./error-notices.ts";
 import { namesGithubPage, yaoriThreadUrl } from "./yaori-github.ts";
 
@@ -123,7 +124,19 @@ function reportOf(text: string, problem: string): IssueReportText {
  */
 export function keptPost(text: string, facts: PublicReportFacts): string {
     const report = reportOf(text, "A Character's post to GitHub is refused");
-    return report.replyTo ? `# ${report.replyTo}\n\n${scrubForPublic(report.body, facts)}\n` : scrubForPublic(text, facts);
+    // A592-04 (T53): a Synthetic's line is the product's, kept as it is (a name taken out is never looked for in it)
+    const { body, notice } = noticeApart(report.body);
+    const kept = (scrubbed: string): string => notice ? `${scrubbed.trimEnd()}\n\n${notice}\n` : scrubbed;
+    return report.replyTo ? kept(`# ${report.replyTo}\n\n${scrubForPublic(body, facts)}\n`) : kept(scrubForPublic(notice ? `# ${report.title}\n\n${body}\n` : text, facts));
+}
+/**
+ * A592-04 (the 0.9.59.2 audit, T53): the Synthetic's line a post ends with (the Character adds it: issue-report.ts postsToPlace), apart
+ * from the text, so that taking out what is personal and cutting a long report to a link's length never take it ("": none).
+ */
+export function noticeApart(body: string): { body: string; notice: string } {
+    const trimmed = body.trimEnd();
+    const notice = Object.values(SYNTHETIC_NOTICES).find((line) => trimmed === line || trimmed.endsWith(`\n${line}`)) ?? "";
+    return notice ? { body: trimmed.slice(0, trimmed.length - notice.length).trimEnd(), notice } : { body, notice: "" };
 }
 /** The error's key a report carries (error-notices.ts writes it for each error: `Key: <KEY_CHARS characters>`), or "". */
 export function issueKeyOf(report: IssueReportText): string { return (`${report.title}\n${report.body}`.match(KEY) ?? [""])[0]!; }
@@ -134,12 +147,14 @@ const pageOf = (repository: string, text: IssueReportText): string => `https://g
  * end; a report too long for the page's address is cut, and says so. The chat window shows these (A97-01), the page gets these.
  */
 export function issueText(repository: string, report: IssueReportText, version: string): IssueReportText {
-    const footer = `\n\n---\nYaori ${version} (written by a Character of Yaori; the user read it before sending it)`;
-    if (report.replyTo) return { title: "", body: `${report.body}${footer}`, replyTo: report.replyTo }; // T53: copied onto the page, not sent in an address
+    // A592-04 (T53): the Synthetic's line goes with the version at the end, never cut with the report
+    const { body, notice } = noticeApart(report.body);
+    const footer = `${notice ? `\n\n${notice}` : ""}\n\n---\nYaori ${version} (written by a Character of Yaori; the user read it before sending it)`;
+    if (report.replyTo) return { title: "", body: `${body}${footer}`, replyTo: report.replyTo }; // T53: copied onto the page, not sent in an address
     const key = issueKeyOf(report);
     const title = key && !report.title.includes(key) ? `${report.title} [yaori-error ${key}]` : report.title;
-    if (pageOf(repository, { title, body: `${report.body}${footer}` }).length <= MAX_ISSUE_URL) return { title, body: `${report.body}${footer}` };
-    let chars = Array.from(report.body);
+    if (pageOf(repository, { title, body: `${body}${footer}` }).length <= MAX_ISSUE_URL) return { title, body: `${body}${footer}` };
+    let chars = Array.from(body);
     while (chars.length && pageOf(repository, { title, body: `${chars.join("")}${CUT_NOTE}${footer}` }).length > MAX_ISSUE_URL) chars = chars.slice(0, Math.floor(chars.length * 0.9));
     return { title, body: `${chars.join("")}${CUT_NOTE}${footer}` };
 }

@@ -65,7 +65,7 @@
     "not_target": "Yêu cầu dừng này dành cho chương trình khác."
   },
   "migration": {
-    "blocked": "Không thể thao tác trong khi đang di chuyển dữ liệu. Cho đến khi việc di chuyển từ SillyTavern (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
+    "blocked": "Không thể thao tác trong khi đang sao chép dữ liệu. Cho đến khi việc sao chép từ SillyTavern và các hệ thống khác (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
   },
   "shutdown": {
     "button": "Thoát",

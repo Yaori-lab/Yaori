@@ -52,12 +52,17 @@ function lookedIn(status) { return { folder: status.downloadsFolder ?? "" }; }
 /** A failure: its cause, the detail and the log; the way back only while nothing was stopped. */
 function failedResult(status, translate) {
     const code = status.error?.code ?? "other";
-    // T266: the Node.js update's own failures (nodeSystem, nodeDownload, nodeUnpack, nodeStart, nodeStartBack) are under node.errors
+    // T266: the Node.js update's own failures (nodeSystem, nodeDownload, nodeUnpack, nodeStart, nodeStartWaiting, nodeStartBack) are under node.errors
     const key = code.startsWith("node") ? `node.errors.${code}` : `errors.${code}`;
     const text = translate(key, lookedIn(status));
     return { ok: false, title: translate("failed"), text: text === key ? translate("errors.other") : text,
         detail: [status.error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n"),
-        link: !status.stopped && status.backUrl ? [status.backUrl, translate("back")] : null };
+        link: failedLink(status, translate) };
+}
+/** The way back only while nothing was stopped; A582-02: the chat, once Yaori started again on the Node.js before. */
+function failedLink(status, translate) {
+    if (status.backToChat && status.appUrl) return [status.appUrl, translate("openChat")];
+    return !status.stopped && status.backUrl ? [status.backUrl, translate("back")] : null;
 }
 /** T274: what [Copy] puts on the clipboard: the result's title, its text and the detail (the cause and the log's place). */
 export function copyText(end) {

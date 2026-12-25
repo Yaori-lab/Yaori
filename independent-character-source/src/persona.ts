@@ -18,34 +18,22 @@
  *   only the records of its memory (separateMemory): a separate persona its own, the card and the shared ones all but the separate
  *   ones'; each memory's records are summarized into episodes by themselves, so none is lost. Nothing is removed or rewritten (R27): a record of a persona the card no longer lists, or one no longer separate, is the
  *   card's memory again.
+ * - T132 (its part "memory: one way, and an outside memory added"): a persona's `memory` may also be "one-way" (a possession: it has a
+ *   memory of its own and, in front, reads the card's own memory too; the card does not read its memory) or "external" (a medium's
+ *   guest: it brings a memory of its own, which it reads with the card's own, and the card reads the guest's memory too, as one it
+ *   called in itself). Its records are its own memory's, as a separate persona's (memoryOf); what each unit reads is memoriesRead.
+ * - T132 (its part "unconsciously, from outside, by language"): the card's condition (`when`) may also name the languages of the
+ *   conversation (a multilingual mind: the persona comes when the chat's language is one of them), the Character's own views
+ *   (gestalts it learnt in its nights and named itself: the persona comes, unconsciously, when one of them leads the views mixed into
+ *   its reply), or say it comes when it is called (`called`: someone else in the chat says its name, from outside). One brought by
+ *   a language or a view goes back as one its topic brought (when no condition holds any more); one called goes back as one it
+ *   brought itself (when it answers in another chat); one that stays, does not.
  */
 import type { CognitionOverrides, ConsultEntry } from "./cognition.ts";
-import { normalizeCognitionOverrides } from "./cognition.ts";
-import { topicKey, topicName } from "./perception.ts";
-import { assertKnownFields } from "./stored-file.ts";
-import { validateId, validateName } from "./character-card.ts"; // R13: the one rule of an ID and of a name
+import { topicKey } from "./perception.ts";
+import type { PersonaCard, PersonaMemory } from "./card-rules.ts";
+export { validatedPersonas, type PersonaCard, type PersonaMemory } from "./card-rules.ts"; // T132 (R13): the one rule, shared with Heaven's Door
 
-/** One persona as the card writes it (extensions.yaori.personas[]). */
-export type PersonaCard = {
-    id: string;
-    name: string;
-    description: string;
-    /** The topic names (as the Character named the topics of its interests) this persona puts in front. Absent: none of its own. */
-    topics?: string[];
-    /** Its AI model (a models.json id). Absent: the card's. */
-    model?: string;
-    /** The voices of its inner meeting, in the shape of cognition.consultModels. Absent: the card's. */
-    consultModels?: ConsultEntry[];
-    /** 0.9.42.1.2: it comes to the front when the topic in front of the Character's perception is one of these. Absent: never by a condition. */
-    when?: { topics: string[] };
-    /** 0.9.42.1.2: true, it stays in front until another comes; absent or false, it goes back when what brought it ends. */
-    stays?: boolean;
-    /** T132: "separate", a memory of its own; "shared" or absent, the card's own memory. */
-    memory?: "shared" | "separate";
-};
-
-const PERSONA_FIELDS = { id: true, name: true, description: true, topics: true, model: true, consultModels: true, when: true, stays: true, memory: true } satisfies Record<keyof PersonaCard, true>;
-const WHEN_FIELDS = { topics: true } satisfies Record<keyof NonNullable<PersonaCard["when"]>, true>;
 
 /**
  * The AI models the card's personas name, as the card stores them (before its check): the one reader of them for what must not
@@ -71,96 +59,23 @@ export type PersonaUnit = {
     consultModels: ConsultEntry[] | undefined;
     /** 0.9.42.1.2: the topics that bring it to the front (none: no condition; the card's own unit has none). */
     when: string[];
+    /** T132: the conversation languages (BCP 47; its primary language matches) and the names of its views that bring it to the front, and whether being called does. */
+    whenLanguages: string[];
+    whenViews: string[];
+    whenCalled: boolean;
     /** 0.9.42.1.2: whether it stays in front until another comes (the card's own unit: true, it is where the others go back to). */
     stays: boolean;
-    /** T132: whether it has a memory of its own (the card's own unit: shared, it is the card's memory). */
-    memory: "shared" | "separate";
+    /** T132: its kind of memory (the card's own unit: shared, it is the card's memory). */
+    memory: PersonaMemory;
 };
 
 /** What a Character's settings give a persona: its ID, name, type, AI model and cognition, and the personas its card lists. */
 export type PersonaHolder = { id: string; name: string; sex?: string; model: string; cognition?: CognitionOverrides; personas?: PersonaCard[] };
 
-/**
- * The card's personas, checked (R10: a list of a wrong shape is an error naming the place, never a default): absent stays absent;
- * modelExists says whether a models.json id is there (as the card's own model is checked).
- */
-export function validatedPersonas(raw: unknown, holder: Pick<PersonaHolder, "id" | "sex">, modelExists: (id: string) => boolean, location: string): PersonaCard[] | undefined {
-    if (raw === undefined) return undefined;
-    if (!Array.isArray(raw)) throw new Error(`${location}.personas must be a list of personas.`);
-    const seen = new Set<string>([holder.id]);
-    return raw.map((entry: unknown, index: number) => {
-        const persona = validatedPersona(entry, holder.sex, modelExists, `${location}.personas[${index}]`);
-        if (seen.has(persona.id)) throw new Error(`${location}.personas[${index}].id ${persona.id} is the Character's ID or another persona's.`);
-        seen.add(persona.id);
-        return persona;
-    });
-}
-
-function validatedPersona(entry: unknown, sex: string | undefined, modelExists: (id: string) => boolean, location: string): PersonaCard {
-    assertKnownFields(entry, PERSONA_FIELDS, location);
-    const { id, name, description } = entry as Record<string, unknown>;
-    if (typeof id !== "string") throw new Error(`${location}.id must be a text.`);
-    validateId(id, location);
-    if (typeof name !== "string") throw new Error(`${location}.name must be a text.`);
-    validateName(name.trim(), location);
-    if (typeof description !== "string" || !description.trim()) throw new Error(`${location}.description must be a text that is not empty.`);
-    return { id, name: name.trim(), description, ...personaParts(entry as Record<string, unknown>, sex, modelExists, location) };
-}
-
-/** The parts a persona may have of its own: its topics, its AI model and its voices, and (0.9.42.1.2) its condition and its staying, each checked. */
-function personaParts(entry: Record<string, unknown>, sex: string | undefined, modelExists: (id: string) => boolean, location: string): Pick<PersonaCard, "topics" | "model" | "consultModels" | "when" | "stays" | "memory"> {
-    const topics = personaTopics(entry.topics, `${location}.topics`);
-    if (entry.model !== undefined && (typeof entry.model !== "string" || !modelExists(entry.model))) {
-        throw new Error(`${location}.model ${String(entry.model)} does not exist in models.json (a persona names its AI model by its id).`);
-    }
-    const voices = personaVoices(entry.consultModels, sex, location);
-    return {
-        ...(topics ? { topics } : {}),
-        ...(entry.model !== undefined ? { model: entry.model as string } : {}),
-        ...(voices !== undefined ? { consultModels: voices } : {}),
-        ...personaReturn(entry, location),
-        ...personaMemory(entry.memory, location),
-    };
-}
-
-/** T132: its memory, "shared" or "separate" (R10: another value is an error naming the place). */
-function personaMemory(raw: unknown, location: string): Pick<PersonaCard, "memory"> {
-    if (raw === undefined) return {};
-    if (raw !== "shared" && raw !== "separate") throw new Error(`${location}.memory must be "shared" or "separate".`);
-    return { memory: raw };
-}
-
-/** 0.9.42.1.2: its condition to come to the front (a list of topic names that is not empty) and whether it stays, each checked (R10). */
-function personaReturn(entry: Record<string, unknown>, location: string): Pick<PersonaCard, "when" | "stays"> {
-    if (entry.stays !== undefined && typeof entry.stays !== "boolean") throw new Error(`${location}.stays must be true or false.`);
-    const stays = entry.stays === undefined ? {} : { stays: entry.stays as boolean };
-    if (entry.when === undefined) return stays;
-    assertKnownFields(entry.when, WHEN_FIELDS, `${location}.when`);
-    const topics = personaTopics((entry.when as Record<string, unknown>).topics, `${location}.when.topics`);
-    if (!topics?.length) throw new Error(`${location}.when.topics must be a list of topic names that is not empty.`);
-    return { when: { topics }, ...stays };
-}
-
-/** A persona's voices, checked by the one rule of the card's voices (cognition.ts); an empty list is its own (no inner meeting). */
-function personaVoices(raw: unknown, sex: string | undefined, location: string): ConsultEntry[] | undefined {
-    if (raw === undefined) return undefined;
-    try {
-        return normalizeCognitionOverrides(sex, { consultModels: raw as ConsultEntry[] }, true)?.consultModels ?? [];
-    } catch (error) {
-        throw new Error(`${location}.consultModels: ${error instanceof Error ? error.message : String(error)}`);
-    }
-}
-
-function personaTopics(raw: unknown, location: string): string[] | undefined {
-    if (raw === undefined) return undefined;
-    const names = Array.isArray(raw) ? raw.map(topicName) : [null];
-    if (names.some((name) => name === null)) throw new Error(`${location} must be a list of topic names (texts that are not empty).`);
-    return names as string[];
-}
-
 /** The units of a Character's mind: the card itself first, then each persona of its card, with what it does not write from the card. */
 export function personaUnits(holder: PersonaHolder): PersonaUnit[] {
-    const card: PersonaUnit = { id: holder.id, name: holder.name, description: null, topics: [], model: holder.model, consultModels: holder.cognition?.consultModels, when: [], stays: true, memory: "shared" };
+    const card: PersonaUnit = { id: holder.id, name: holder.name, description: null, topics: [], model: holder.model, consultModels: holder.cognition?.consultModels, when: [],
+        whenLanguages: [], whenViews: [], whenCalled: false, stays: true, memory: "shared" };
     return [card, ...(holder.personas ?? []).map((persona) => ({
         id: persona.id,
         name: persona.name,
@@ -168,7 +83,10 @@ export function personaUnits(holder: PersonaHolder): PersonaUnit[] {
         topics: persona.topics ?? [],
         model: persona.model ?? card.model,
         consultModels: persona.consultModels ?? card.consultModels,
-        when: persona.when ? persona.when.topics : [], // absent: no condition (validatedPersona checked it)
+        when: persona.when?.topics ?? [], // absent: no condition (validatedPersona checked it)
+        whenLanguages: persona.when?.languages ?? [],
+        whenViews: persona.when?.views ?? [],
+        whenCalled: persona.when?.called === true,
         stays: persona.stays === true,
         memory: persona.memory ?? "shared",
     }))];
@@ -180,7 +98,25 @@ export function personaUnits(holder: PersonaHolder): PersonaUnit[] {
  */
 export function memoryOf(holder: PersonaHolder, personaId: string | undefined): string {
     const unit = personaId === undefined ? undefined : personaUnits(holder).find((item) => item.id === personaId);
-    return unit?.memory === "separate" ? unit.id : holder.id;
+    return unit && unit.memory !== "shared" ? unit.id : holder.id;
+}
+/**
+ * T132: the memories the unit `personaId` reads (undefined: the card's own memory): a separate persona its own alone; a one-way or an
+ * external one its own and the card's; the card and a shared persona the card's and every external persona's (a guest it called in).
+ */
+export function memoriesRead(holder: PersonaHolder, personaId: string | undefined): Array<string | undefined> {
+    const units = personaUnits(holder);
+    const unit = personaId === undefined ? undefined : units.find((item) => item.id === personaId);
+    if (unit && unit.id !== holder.id && unit.memory !== "shared") return unit.memory === "separate" ? [unit.id] : [unit.id, undefined];
+    return [undefined, ...units.filter((item) => item.id !== holder.id && item.memory === "external").map((item) => item.id)];
+}
+/**
+ * T132 (R27): the memories of their own the card lists now: the IDs of its personas that are not shared. A memory a stored row names
+ * that is not one of them (the card no longer lists its persona, or made it shared) is the card's own again, as a record of such a
+ * persona is (memoryOf): nothing it remembered stops being recalled.
+ */
+export function liveMemories(holder: PersonaHolder): string[] {
+    return personaUnits(holder).filter((item) => item.id !== holder.id && item.memory !== "shared").map((item) => item.id);
 }
 /** T132: the separate memory a record is of, by its `personaId` (undefined: the card's own memory). */
 export function separateMemory(holder: PersonaHolder, personaId: string | undefined): string | undefined {
@@ -193,8 +129,17 @@ export function recordedPersona(holder: PersonaHolder): { personaId?: string } {
     return front.id === holder.id ? {} : { personaId: front.id };
 }
 
-/** 0.9.42.1.2: how the unit in front came there: by its card's condition (the topic in front then) or by the Character's own choice (in that chat). */
-export type FrontCause = { unitId: string; by: "condition"; topic: string } | { unitId: string; by: "self"; chatId: string };
+/**
+ * 0.9.42.1.2: how the unit in front came there: by its card's condition (the topic in front then) or by the Character's own choice (in
+ * that chat). T132: or by the chat's language, by a view of its own leading its reply (unconsciously), or called by someone in that chat.
+ */
+export type FrontCause = { unitId: string; by: "condition"; topic: string } | { unitId: string; by: "self"; chatId: string }
+    | { unitId: string; by: "language"; language: string } | { unitId: string; by: "view"; view: string }
+    | { unitId: string; by: "called"; chatId: string; caller: string };
+/** T132: the causes that go back when no condition holds any more (frontAfterPerception). */
+const BY_CONDITION: ReadonlyArray<FrontCause["by"]> = ["condition", "language", "view"];
+/** T132: what is in front of the Character as it replies: the topic it named (T47), the chat's language, the view leading its reply. */
+export type ReplyNow = { topic?: string; language?: string; view?: string };
 
 /** 0.9.42.1.2: the unit in front of each Character's mind other than its card's own (in memory only: R07). */
 const fronts = new Map<string, FrontCause>();
@@ -226,13 +171,56 @@ function bringForward(holder: PersonaHolder, cause: FrontCause | null): boolean 
  * 0.9.42.1.2: the Character named the topic in front of it (T47). A persona whose condition names that topic comes to the front;
  * else a unit its condition brought, that does not stay, goes back to the card's own. True when the unit in front changed.
  */
-export function frontAfterPerception(holder: PersonaHolder, topic: string): boolean {
-    const key = topicKey(topic);
-    if (!key) return false;
-    const called = personaUnits(holder).slice(1).find((unit) => unit.when.some((name) => topicKey(name) === key));
-    if (called) return called.id === personaInFront(holder).id ? false : bringForward(holder, { unitId: called.id, by: "condition", topic });
-    const cause = fronts.get(holder.id);
-    return cause?.by === "condition" && !personaInFront(holder).stays ? bringForward(holder, null) : false;
+export function frontAfterPerception(holder: PersonaHolder, now: string | ReplyNow): boolean {
+    const { topic, language, view } = typeof now === "string" ? { topic: now } : now;
+    if (!topicKey(topic ?? "") && !language && !topicKey(view ?? "")) return false;
+    const cause = conditionCause(personaUnits(holder).slice(1), { topic, language, view });
+    if (cause) return cause.unitId === personaInFront(holder).id ? false : bringForward(holder, cause);
+    return conditionEnded(fronts.get(holder.id), topic) && !personaInFront(holder).stays ? bringForward(holder, null) : false;
+}
+
+/**
+ * T132: whether the condition that brought the unit in front no longer holds. A reply that named no topic (T47 perceived none) says
+ * nothing of the topic that brought a unit: it stays for now, as before T132's languages and views.
+ */
+function conditionEnded(before: FrontCause | undefined, topic: string | undefined): boolean {
+    if (!before || !BY_CONDITION.includes(before.by)) return false;
+    return before.by !== "condition" || topicKey(topic ?? "") !== ""; // a topic it named, not another one: the topic's condition ended
+}
+
+/** T132: the first unit (in the card's order) whose condition holds now, with how: its topic, then the chat's language, then its view. */
+function conditionCause(units: readonly PersonaUnit[], now: ReplyNow): FrontCause | null {
+    const topic = topicKey(now.topic ?? ""), view = topicKey(now.view ?? "");
+    const primary = (tag: string): string => tag.toLowerCase().split("-")[0]!;
+    for (const unit of units) {
+        if (topic && unit.when.some((name) => topicKey(name) === topic)) return { unitId: unit.id, by: "condition", topic: now.topic! };
+        if (now.language && unit.whenLanguages.some((tag) => primary(tag) === primary(now.language!))) return { unitId: unit.id, by: "language", language: now.language };
+        if (view && unit.whenViews.some((name) => topicKey(name) === view)) return { unitId: unit.id, by: "view", view: now.view! };
+    }
+    return null;
+}
+
+/**
+ * T132 (from outside): someone else in `chatId` (`caller`) said `text`: a unit its card says comes when called, whose name the text
+ * says (as a word, letter case aside), comes to the front, as one called there. True when the unit in front changed.
+ */
+export function frontCalled(holder: PersonaHolder, text: string, caller: string, chatId: string): boolean {
+    const said = text.toLowerCase();
+    const unit = personaUnits(holder).slice(1).find((item) => item.whenCalled && nameSaid(said, item.name.toLowerCase()));
+    return unit && unit.id !== personaInFront(holder).id ? bringForward(holder, { unitId: unit.id, by: "called", chatId, caller }) : false;
+}
+/** Whether `name` stands in `text` as a word (not inside a longer word of Latin letters or digits). */
+function nameSaid(text: string, name: string): boolean {
+    for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+        const before = text.slice(0, at).at(-1) ?? " ", after = text[at + name.length] ?? " ";
+        // a name in a script written without spaces (such as Japanese) stands anywhere; a Latin one between other letters does not
+        if ((!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) || /(?=\p{L})\P{Script=Latin}/u.test(name)) return true;
+    }
+    return false;
+}
+/** T132: whether a unit of the card comes when called (frontCalled is worth reading the chat for). */
+export function comesWhenCalled(holder: PersonaHolder): boolean {
+    return personaUnits(holder).some((unit) => unit.whenCalled);
 }
 
 /**
@@ -248,7 +236,7 @@ export function frontChosen(holder: PersonaHolder, unitId: string, chatId: strin
 /** 0.9.42.1.2: it answers in `chatId`: a unit it brought itself in another chat, that does not stay, goes back to the card's own. */
 export function frontForChat(holder: PersonaHolder, chatId: string): boolean {
     const cause = fronts.get(holder.id);
-    return cause?.by === "self" && cause.chatId !== chatId && !personaInFront(holder).stays ? bringForward(holder, null) : false;
+    return (cause?.by === "self" || cause?.by === "called") && cause.chatId !== chatId && !personaInFront(holder).stays ? bringForward(holder, null) : false;
 }
 
 /** 0.9.42.1.2: the units it may bring to the front itself: every unit but the one in front (the card's own among them when another is). */

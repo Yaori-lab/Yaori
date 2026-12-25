@@ -67,7 +67,7 @@
     "modeDetailed": "Detailliert",
     "settingsPageTitle": "Einstellungen",
     "settingsPageOpen": "Einstellungen öffnen",
-    "settingsPageNote": "API-Schlüssel / lokale LLMs, das Standard-KI-Modell, die UI-Sprache, der Umzug von SillyTavern / RisuAI und die letzten Fehler befinden sich auf der Einstellungsseite (neuer Tab)."
+    "settingsPageNote": "API-Schlüssel / lokale LLMs, das Standard-KI-Modell, die UI-Sprache, das Kopieren aus SillyTavern / RisuAI und die letzten Fehler befinden sich auf der Einstellungsseite (neuer Tab)."
   },
   "user": {
     "addTitle": "Benutzer / Persona hinzufügen",
@@ -116,7 +116,7 @@
     "deleteGroup": "{name} löschen?\nDie Gesprächsprotokolle selbst werden nicht gelöscht."
   },
   "migration": {
-    "blocked": "Während der Migration nicht verfügbar. Bis die Migration von SillyTavern (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
+    "blocked": "Während des Kopierens nicht verfügbar. Bis das Kopieren aus SillyTavern und anderen (D4C) abgeschlossen oder angehalten ist, kann auf diesem Bildschirm nichts geändert werden."
   },
   "update": {
     "title": "Yaori aktualisieren",
@@ -418,7 +418,7 @@
     "waiting": "Wird gestartet …",
     "failed": "{name} konnte nicht geöffnet werden: {message}",
     "timeout": "{name} ist nicht gestartet. Prüfen Sie das Fenster oder starten Sie es mit seiner start.cmd.",
-    "d4c": "Aus einem anderen System umziehen",
+    "d4c": "Aus einem anderen System kopieren",
     "addCharacter": "Charakter hinzufügen",
     "llmInline": "Auf dieser Seite anzeigen",
     "llmTab": "In einem eigenen Tab anzeigen",
@@ -478,12 +478,12 @@
     "userHeader": "Benutzer / Persona",
     "characterHeader": "Charakter (AI)",
     "open": "Öffnen",
-    "migrationHeader": "Umzug von SillyTavern / RisuAI",
+    "migrationHeader": "Kopieren aus SillyTavern / RisuAI",
     "comingSoon": "In Vorbereitung",
     "noCharacters": "Noch keine Charaktere",
     "groupHeader": "Gruppenchats",
     "noGroups": "Noch keine Gruppenchats",
-    "migrate": "API-Schlüssel und Charaktere für den Umzug auswählen",
+    "migrate": "API-Schlüssel und Charaktere zum Kopieren auswählen",
     "compare": "KI-Modelle vergleichen",
     "toolsHeader": "Werkzeuge"
   },

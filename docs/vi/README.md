@@ -22,7 +22,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
    - Không cần cài đặt. Hãy chuyển thư mục đến nơi bạn thích
 
 2. Làm theo hướng dẫn để nhập khóa API, hoặc thiết lập LLM cục bộ.
-   ※ Bạn cũng có thể chuyển sang từ SillyTavern hoặc RisuAI.
+   ※ Bạn cũng có thể sao chép nhân vật và các dữ liệu khác từ SillyTavern hoặc RisuAI.
 
 3. Vài giây sau, Lễ tân và Quản gia sẽ xuất hiện và hướng dẫn cách dùng.
 
@@ -30,4 +30,4 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 
 ## Giấy phép
 
-Giấy phép Yaori (tên tạm) 0.8 (dự thảo). Giấy phép công khai mã nguồn chỉ cho mục đích phi thương mại, có điều khoản copyleft. Sử dụng thương mại cần hợp đồng riêng. Xem [LICENSE](../../LICENSE). Giấy phép này là bản dự thảo đang được xem xét và sau này sẽ được thay bằng bản chính thức.
+Giấy phép Yaori (tên tạm) 0.8 (dự thảo). Giấy phép công khai mã nguồn chỉ cho mục đích phi thương mại, có điều khoản copyleft. Sử dụng thương mại cần hợp đồng riêng. Xem [LICENSE](../../LICENSE). Giấy phép này là bản dự thảo đang được xem xét và sau này sẽ được thay bằng bản chính thức. Bên cấp phép: [Yaori Lab](https://yaori-lab.com/).

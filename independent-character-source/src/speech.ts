@@ -3,7 +3,7 @@ import type { ActionCompletion } from "./action-completion.ts";
 import type { ScheduleReminder } from "./schedule-reminders.ts";
 import type { ScheduleOutcome, SchedulePlan, ScheduleView } from "./chat-schedule-runtime.ts";
 import { rankResearchActiveTopics } from "./research-active-context.ts";
-import { CHARACTERS, effectiveModelId, personaChosen, personasToBring } from "./character.ts";
+import { CHARACTERS, effectiveModelId, personaChosen, personasToBring, recordedPersonaOf } from "./character.ts";
 import { CHATS } from "./chats.ts";
 import { isVenueChatId } from "./venues/venue-ids.ts";
 import { getModelConfig } from "./config.ts";
@@ -27,7 +27,7 @@ export type SpeechGenerationOutcome = { spoken: boolean; refused?: boolean; erro
     /** v0.8.13.60: a 1:1 reply: what the speaking model asked for with its utterance (carried out after it spoke). */
     actions?: DirectReplyActions;
     /** v0.8.15.24: a 1:1 reply: the stored utterance (what it did with it is recorded right after it). */
-    reply?: { id: string; timestamp: string };
+    reply?: { id: string; timestamp: string; personaId?: string }; // T132: and the persona that wrote it (its memory gets what it did)
     /** The newest message it read and decided about: a 1:1 reply withdrawn after reading newer messages, or (T124) a reply that read the messages said while it prepared. */
     readUpTo?: string;
     /** v0.8.15.168: a group reply without Speech Intent: it chose to speak in another of its chats instead. */
@@ -54,6 +54,13 @@ export type SpeechHooks = {
     /** v0.8.13.2: the cyberization request choice for this decision (null: not offered), and sending the request. */
     cyberizationRequestChoice?: (characterId: string, candidateChatIds: readonly string[]) => Promise<CyberizationRequestChoice | null>;
     requestCyberization?: (characterId: string, chatId: string) => Promise<void>;
+    /**
+     * T278 (A592-02 of the 0.9.59.2 audit): the files attached to the newest USER message of a chat, by their text, as the reply
+     * is given them (null: none). The Speech Intent, which alone changes the calendar when it decides, reads them too.
+     */
+    newestFiles?: (characterId: string, chatId: string, history: readonly StoredMessage[]) => Promise<string | null>;
+    /** T278 (R02): the wake that read them has ended (decided and acted): the files kept for its reply are let go. */
+    newestFilesDone?: (characterId: string, chatId: string) => void;
 };
 /** Owns technical exclusion and recognition receipts only. All semantic decisions are character-local. */
 /** Chats the Character may speak in on the Akane Chat path: every synced chat it takes part in, trigger chat first. */
@@ -81,6 +88,8 @@ function speechWakeOf(stimulus: SpeechStimulus): SpeechWake {
 interface SpeechIntentGiven {
     reminders: ScheduleReminder[]; wake: SpeechWake; externalSchedule: { document: ScheduleView; timeZone: string } | null;
     knownPeople: KnownPerson[] | null; cyberizationRequest: CyberizationRequestChoice | null; selfContinuation: SelfContinuationContext | undefined;
+    /** T278 (A592-02): the files of the newest USER message of the trigger chat, by their text, when the chat has a calendar (null: none). */
+    scheduleFiles?: string | null;
 }
 /** T54 (from Speech.handle): a wake taken up: what woke the Character, and whether something of its own (a reminder, a late recall, a finished action) did */
 interface FreshWake extends Pick<SpeechIntentGiven, "reminders" | "wake" | "externalSchedule"> { ownStimulus: boolean }
@@ -126,6 +135,47 @@ function accountOfDecision(stimulus: SpeechStimulus, decision: SpeechIntentDecis
         },
     });
 }
+type RecoveredMessage = { chatId: string; index: number; message: StoredMessage; visible: boolean };
+/** T54 (from Speech.state): where a chat's unseen messages start; null when the saved message is gone (the cursor moves to the end) */
+export function cursorStart(state: SpeechTraffic, chatId: string, history: readonly StoredMessage[]): number | null {
+    const cursor = state.cursors[chatId];
+    if (!cursor) return 0;
+    const position = history.findIndex((message) => message.id === cursor.messageId);
+    if (position >= 0) return position + 1;
+    const last = history.at(-1);
+    if (last) state.cursors[chatId] = { index: history.length - 1, messageId: last.id };
+    else delete state.cursors[chatId];
+    return null;
+}
+/** T54 (from Speech.state, R24): every chat's messages after its saved cursor, and each chat's end (a lost cursor moves to the end) */
+export async function unseenSince(characterId: string, state: SpeechTraffic, history: (chatId: string) => Promise<readonly StoredMessage[] | null>,
+    chats = characterMembershipChats(characterId)): Promise<{ endCursors: SpeechTraffic["cursors"]; pending: RecoveredMessage[] }> {
+    const endCursors: SpeechTraffic["cursors"] = Object.create(null);
+    const pending: RecoveredMessage[] = [];
+    for (const chat of chats) {
+        const messages = await history(chat.id);
+        if (!messages) continue;
+        if (messages.length) endCursors[chat.id] = { index: messages.length - 1, messageId: messages.at(-1)!.id };
+        const start = cursorStart(state, chat.id, messages);
+        if (start === null) continue;
+        for (let index = start; index < messages.length; index++) pending.push({ chatId: chat.id, index,
+            message: messages[index]!, visible: characterCanRecognize(characterId, chat, messages[index]!) });
+    }
+    return { endCursors, pending };
+}
+/** T54 (from Speech.state): the cursors and the run of its own utterances, from the unseen messages in time order */
+export function countRecoveredSpeech(characterId: string, state: SpeechTraffic, pending: RecoveredMessage[]): void {
+    pending.sort((a, b) => (Date.parse(a.message.timestamp) || 0) - (Date.parse(b.message.timestamp) || 0));
+    for (const item of pending) {
+        state.cursors[item.chatId] = { index: item.index, messageId: item.message.id };
+        if (!item.visible) continue;
+        if (!item.message.userId && item.message.speakerId === characterId) {
+            state.consecutiveSelfSpeechCount = Math.min(MAX_CONSECUTIVE_SELF_SPEECH, state.consecutiveSelfSpeechCount + 1);
+            state.lastSpeechCompletedAtMs = Math.max(state.lastSpeechCompletedAtMs, Date.parse(item.message.timestamp) || 0);
+        } else state.consecutiveSelfSpeechCount = 0;
+    }
+}
+
 export class Speech {
     private readonly lanes: CognitionLaneCoordinator;
     private readonly hooks: SpeechHooks;
@@ -161,36 +211,8 @@ export class Speech {
             const saved = await this.store.load(characterId);
             const state = saved ?? emptySpeechTraffic(characterId);
             // Restart recovery is metadata reconstruction, not a cognitive stimulus or a history rewrite.
-            const endCursors: SpeechTraffic["cursors"] = Object.create(null);
-            const pending: { chatId: string; index: number; message: StoredMessage; visible: boolean }[] = [];
-            for (const chat of characterMembershipChats(characterId)) {
-                const history = await this.history(chat.id);
-                if (!history) continue;
-                if (history.length) endCursors[chat.id] = { index: history.length - 1, messageId: history.at(-1)!.id };
-                const cursor = state.cursors[chat.id];
-                let start = 0;
-                if (cursor) {
-                    const position = history.findIndex((message) => message.id === cursor.messageId);
-                    if (position < 0) {
-                        const last = history.at(-1);
-                        if (last) state.cursors[chat.id] = { index: history.length - 1, messageId: last.id };
-                        else delete state.cursors[chat.id];
-                        continue;
-                    }
-                    start = position + 1;
-                }
-                for (let index = start; index < history.length; index++) pending.push({ chatId: chat.id, index,
-                    message: history[index]!, visible: characterCanRecognize(characterId, chat, history[index]!) });
-            }
-            pending.sort((a, b) => (Date.parse(a.message.timestamp) || 0) - (Date.parse(b.message.timestamp) || 0));
-            for (const item of pending) {
-                state.cursors[item.chatId] = { index: item.index, messageId: item.message.id };
-                if (!item.visible) continue;
-                if (!item.message.userId && item.message.speakerId === characterId) {
-                    state.consecutiveSelfSpeechCount = Math.min(MAX_CONSECUTIVE_SELF_SPEECH, state.consecutiveSelfSpeechCount + 1);
-                    state.lastSpeechCompletedAtMs = Math.max(state.lastSpeechCompletedAtMs, Date.parse(item.message.timestamp) || 0);
-                } else state.consecutiveSelfSpeechCount = 0;
-            }
+            const { endCursors, pending } = await unseenSince(characterId, state, (chatId) => this.history(chatId));
+            countRecoveredSpeech(characterId, state, pending);
             Object.assign(state.cursors, endCursors);
             await this.store.save(state);
             return state;
@@ -287,9 +309,16 @@ export class Speech {
     /** T54 (from handle, by role): the Speech Intent decides; its reminders and schedule plan are applied, the decision is accounted for, and acted on */
     private async decideAndAct(stimulus: SpeechStimulus, state: SpeechTraffic, given: Omit<SpeechIntentGiven, "knownPeople">,
         revisions: Map<string, string | undefined>): Promise<void> {
-        const { reminders, wake, externalSchedule } = given;
         const knownPeople = this.hooks.createChat && this.hooks.knownPeople ? this.hooks.knownPeople(stimulus.characterId) : null;
-        const decision = await this.decideIntent(stimulus, { ...given, knownPeople });
+        const scheduleFiles = await this.scheduleFilesOf(stimulus, given.externalSchedule);
+        // T278 (R02): the files fetched for this decision are kept only until it has acted (its reply takes them: R16)
+        try { await this.decideWithFiles(stimulus, state, { ...given, knownPeople, scheduleFiles }, revisions); }
+        finally { if (scheduleFiles) this.hooks.newestFilesDone?.(stimulus.characterId, stimulus.chatId); }
+    }
+    /** T278 (from decideAndAct): the decision, given the files when there are some, and what it does */
+    private async decideWithFiles(stimulus: SpeechStimulus, state: SpeechTraffic, given: SpeechIntentGiven, revisions: Map<string, string | undefined>): Promise<void> {
+        const { reminders, wake, externalSchedule, knownPeople } = given;
+        const decision = await this.decideIntent(stimulus, given);
         await this.receiveReminders(stimulus, reminders, decision);
         await this.applySchedulePlan(stimulus, decision);
         console.log(`[SpeechIntent] ${stimulus.characterId}: ${decision.action}${decision.targetChatId ? " -> " + decision.targetChatId : ""}`);
@@ -328,9 +357,18 @@ export class Speech {
         try { return await this.hooks.cyberizationRequestChoice(stimulus.characterId, speechCandidateChats(stimulus.characterId, stimulus.chatId, (chatId) => this.hooks.externalChat?.(chatId) ?? false).map((chat) => chat.id)); }
         catch (error) { console.error(`[Cyberization] ${stimulus.characterId}: the request state could not be read: ${String(error)}`); return null; }
     }
+    /**
+     * T278 (A592-02): the files of the newest USER message, given to the Speech Intent only when the chat has a calendar (a list of
+     * events may be written in them); none when they cannot be read (logged).
+     */
+    private async scheduleFilesOf(stimulus: SpeechStimulus, schedule: SpeechIntentGiven["externalSchedule"]): Promise<string | null> {
+        if (!schedule || !this.hooks.newestFiles) return null;
+        try { return await this.hooks.newestFiles(stimulus.characterId, stimulus.chatId, stimulus.history); }
+        catch (error) { console.error(`[Schedule] ${stimulus.characterId}: the attached files could not be read for the calendar: ${String(error)}`); return null; }
+    }
     /** v0.8.19.96 (from handle): the Speech Intent's decision, given everything the wake carries */
     private decideIntent(stimulus: SpeechStimulus, given: SpeechIntentGiven): Promise<SpeechIntentDecision> {
-        const { reminders, wake, externalSchedule, knownPeople, cyberizationRequest, selfContinuation } = given;
+        const { reminders, wake, externalSchedule, selfContinuation } = given;
         // T122: measured as a step of the wake (reply-timing.ts)
         return timedStep("Speech Intent", () => (this.hooks.decide ?? decideSpeechIntent)({
             characterId: stimulus.characterId, triggerChatId: stimulus.chatId, scheduleReminders: reminders,
@@ -342,13 +380,21 @@ export class Speech {
             recognizeMessage: (characterId, chat) => chat.participantIds.includes(characterId),
             scheduleDocument: externalSchedule?.document ?? null,
             scheduleTimeZone: externalSchedule?.timeZone,
-            ...(knownPeople ? { knownPeople, pendingChats: this.hooks.pendingChats?.(stimulus.characterId) ?? [], selfIds: this.hooks.selfIds?.(stimulus.characterId) ?? [] } : {}),
-            ...(cyberizationRequest ? { cyberizationRequest } : {}),
+            ...this.optionalIntentInput(stimulus, given),
             selfContinuation,
             lateRecall: wake.lateRecall, actionCompletion: wake.actionCompletion ? stimulus.actionCompletion ?? undefined : undefined,
             snapshot: this.lanes.promptSnapshot(stimulus.characterId, stimulus.chatId), signal: this.decisionsAbort.signal,
             activeTopics: rankResearchActiveTopics(CHARACTERS[stimulus.characterId]!.config, this.lanes.researchSnapshot(stimulus.characterId)),
         }));
+    }
+    /** T278 (from decideIntent, R24): the inputs of the Speech Intent that only some wakes carry */
+    private optionalIntentInput(stimulus: SpeechStimulus, given: SpeechIntentGiven) {
+        const { knownPeople, cyberizationRequest, scheduleFiles } = given;
+        return {
+            ...(scheduleFiles ? { scheduleFiles } : {}),
+            ...(knownPeople ? { knownPeople, pendingChats: this.hooks.pendingChats?.(stimulus.characterId) ?? [], selfIds: this.hooks.selfIds?.(stimulus.characterId) ?? [] } : {}),
+            ...(cyberizationRequest ? { cyberizationRequest } : {}),
+        };
     }
     /** v0.8.19.96 (from handle): the reminders the decision took in this chat are received (reception, not public speech, completes one) */
     private async receiveReminders(stimulus: SpeechStimulus, reminders: ScheduleReminder[], decision: SpeechIntentDecision): Promise<void> {
@@ -387,7 +433,7 @@ export class Speech {
         // Someone else has the last word there, the wake carried a stimulus of its own, or it did something: right
         // after its own utterance with nothing new and nothing done, staying quiet is not a decision.
         if (!(awaitsReply(stimulus.history, stimulus.characterId) || account.triggers.length || didSomething(deeds))) return;
-        await recordUnspoken({ characterId: stimulus.characterId, chatId: stimulus.chatId,
+        await recordUnspoken({ characterId: stimulus.characterId, persona: recordedPersonaOf(stimulus.characterId), chatId: stimulus.chatId,
             kind: "decided", reason: account.reason, history: stimulus.history, triggers: account.triggers, deeds })
             .catch((error: unknown) => console.error(`[SpeechRestraint] ${stimulus.characterId}: could not be remembered: ${String(error)}`));
     }
@@ -480,7 +526,7 @@ export class Speech {
     private async rememberDecided(characterId: string, chatId: string, reason: string | null): Promise<void> {
         const history = await this.history(chatId);
         if (history && awaitsReply(history, characterId)) {
-            await recordUnspoken({ characterId, chatId, kind: "decided", reason, history })
+            await recordUnspoken({ characterId, chatId, kind: "decided", reason, history, persona: recordedPersonaOf(characterId) })
                 .catch((error: unknown) => console.error(`[SpeechRestraint] ${characterId}: could not be remembered: ${String(error)}`));
         }
     }

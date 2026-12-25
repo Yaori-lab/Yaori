@@ -14,7 +14,7 @@ import type { LongTermMemorySearchResult } from "./long-term-memory-vector-searc
 import type { DeliberateRecallCueResult } from "./deliberate-recall.ts";
 import type { SituationKind } from "./gestalt-db.ts";
 import type { ModelImageInput } from "./model.ts";
-import { characterCognitionCapabilities, CHARACTERS, recordMemories, type CharacterCognitionCapabilities, type CharacterDefinition } from "./character.ts"; // T132 (A48-01): recordMemories
+import { characterCognitionCapabilities, CHARACTERS, frontMemoryOf, recordMemories, semanticMemoryOf, type CharacterCognitionCapabilities, type CharacterDefinition } from "./character.ts"; // T132 (A48-01): frontMemoryOf
 import { resolveCognitionProfile, resolveResearchThreshold, semanticKnowledgeEnabled } from "./cognition.ts";
 import { researchProfileKey, researchTopicText, type ResearchActiveContextSnapshot } from "./research-active-context.ts";
 import {
@@ -65,7 +65,7 @@ type CognitionStimulus = {
 type RecentSnapshot = {
     sequence: number;
     chatId: ChatId;
-    /** T132 (the 0.9.48 audit's A48-01): the memory it was read from (character.ts recordMemories front; undefined: the card's own). */
+    /** T132 (the 0.9.48 audit's A48-01): the memory it was read from (character.ts frontMemoryOf; undefined: the card's own). */
     memory: string | undefined;
     completedAtMs: number;
     activeSource: RecentActiveContextSource | null;
@@ -75,6 +75,8 @@ type RecentSnapshot = {
 type LongSnapshot = {
     sequence: number;
     chatId: ChatId;
+    /** T132 (the 0.9.60 audit's A60-01): the memory it was read from (character.ts frontMemoryOf when the reading began). */
+    memory: string | undefined;
     completedAtMs: number;
     preparedQuery: PreparedRecallQuery | null;
     retrieved: RetrievedLongMemory;
@@ -84,6 +86,8 @@ type LongSnapshot = {
 type SemanticSnapshot = {
     sequence: number;
     completedAtMs: number;
+    /** T132 (the 0.9.60 audit's A60-01): the memory whose research results it was searched in (frontMemoryOf when the search began). */
+    memory: string | undefined;
     epoch: number;
     profileKey: string;
     queryText: string | null;
@@ -181,6 +185,11 @@ export type CognitionPromptSnapshot = {
 };
 
 /** The prompt snapshot of a Character the lanes have no state for. */
+/** T132: the Character as its Semantic Knowledge recall reads it: with the memory of the persona unit in front (none: the card's own). */
+function semanticCharacterOf(characterId: string, sex: string | undefined): { id: string; sex?: string; memory?: string; reads?: string[]; live?: string[] } {
+    return { id: characterId, sex, ...semanticMemoryOf(characterId) };
+}
+
 function emptyPromptSnapshot(): CognitionPromptSnapshot {
     return { sequence: 0, activeContext: null, activeLongMemoryIds: [], recentEpisodicMemory: null, longMemory: null,
         semanticKnowledge: null, semanticSequence: 0, unifiedRecall: null, unifiedSequence: 0 };
@@ -349,19 +358,11 @@ function mergedLooked(before: NoticedWhileSpeaking["looked"], now: NoticedWhileS
 }
 
 /**
- * T132 (the 0.9.48 audit's A48-01): the memory of the persona unit in front of a loaded Character now (undefined: the card's own, or a
- * Character not loaded). A snapshot read from another memory is not given to it: the persona that changed reads its own.
- */
-function frontMemory(characterId: CharacterId): string | undefined {
-    return CHARACTERS[characterId] ? recordMemories(characterId).front : undefined;
-}
-
-/**
  * Whether an Active Context made from what was read at `interestEpoch` from `memory` is of what is no longer the Character's: its
  * interests were changed meanwhile, or (T132, A48-01) another persona unit's memory is in front now. It is made again then.
  */
 function madeFromBefore(state: CharacterLaneState, characterId: CharacterId, interestEpoch: number, memory: string | undefined): boolean {
-    return interestEpoch !== state.interestEpoch || memory !== frontMemory(characterId);
+    return interestEpoch !== state.interestEpoch || memory !== frontMemoryOf(characterId);
 }
 
 /**
@@ -385,11 +386,17 @@ function withViewMemories<Request extends object>(request: Request, viewMemoryId
 export type MemoryRead = { memory: string | undefined };
 /** T132 (A48-01): the chat's Recent Episodic snapshot when it was read from the memory in front now (else none: not given, still to read). */
 function recentOfFront(state: CharacterLaneState, characterId: CharacterId, chatId: ChatId): RecentSnapshot | undefined {
-    return recentOfMemory(state, chatId, { memory: frontMemory(characterId) });
+    return recentOfMemory(state, chatId, { memory: frontMemoryOf(characterId) });
 }
 /** T132 (A512-01): the chat's Recent Episodic snapshot when it was read from `read`'s memory (else none: not given). */
 function recentOfMemory(state: CharacterLaneState, chatId: ChatId, read: MemoryRead): RecentSnapshot | undefined {
-    const snapshot = state.recentSnapshots.get(chatId);
+    return ofMemory(state.recentSnapshots.get(chatId), read);
+}
+/**
+ * T132 (A48-01, A60-01): a snapshot when it was read from `read`'s memory (else none: one read for another persona unit is not given to
+ * this one; the reading of this one's comes in its place).
+ */
+function ofMemory<T extends { memory?: string }>(snapshot: T | undefined, read: MemoryRead): T | undefined {
     return snapshot && snapshot.memory === read.memory ? snapshot : undefined;
 }
 
@@ -542,7 +549,8 @@ export class CognitionLaneCoordinator {
     private recentResearchRequest(characterId: string, state: CharacterLaneState): RecentResearchRequest | null {
         const character = CHARACTERS[characterId];
         if (!character || !this.semanticRecall) return null;
-        return planRecentResearchReferences({ character: { ...character.config, id: characterId },
+        // T132: its research results are of the memories the persona unit in front reads
+        return planRecentResearchReferences({ character: { ...character.config, id: characterId, ...semanticMemoryOf(characterId) },
             characterContext: character.semanticInterpretationContext ?? "",
             attention: this.researchSnapshot(characterId), knowledgeEpoch: state.semanticEpoch,
             maxTokens: Math.max(0, Math.min(6000, Math.floor(cognitionInputBudget(character.model) * 0.12))),
@@ -586,7 +594,7 @@ export class CognitionLaneCoordinator {
      * identityView). None for a reading of a separate persona's memory (the 0.9.56 audit's A56-01: the view and its identities are
      * the card's own, as its saved interests are: T132, A48-01).
      */
-    identityView(characterId: string, read: MemoryRead = { memory: frontMemory(characterId as CharacterId) }): IdentityView | null {
+    identityView(characterId: string, read: MemoryRead = { memory: frontMemoryOf(characterId as CharacterId) }): IdentityView | null {
         return read.memory === undefined ? this.persistence?.identityView(characterId) ?? null : null;
     }
 
@@ -615,7 +623,7 @@ export class CognitionLaneCoordinator {
     }
 
     /** Pure projection shared with speech; no I/O, activation or work scheduling. */
-    private currentActiveResult(characterId: string, read: MemoryRead = { memory: frontMemory(characterId as CharacterId) }): ActiveContextResult | null {
+    private currentActiveResult(characterId: string, read: MemoryRead = { memory: frontMemoryOf(characterId as CharacterId) }): ActiveContextResult | null {
         const snapshot = this.states.get(characterId)?.activeSnapshot, character = CHARACTERS[characterId];
         if (!snapshot?.result || !character || character.config.sex === "ai"
             || resolveCognitionProfile(character.config).activeChunks === 0) return null;
@@ -847,7 +855,7 @@ export class CognitionLaneCoordinator {
         const character = CHARACTERS[characterId];
         if (!character || !this.semanticRecall || !semanticKnowledgeEnabled(character.config)) return [];
         try {
-            const result = await this.semanticRecall.search({ character: { id: characterId, sex: character.config.sex }, history: [],
+            const result = await this.semanticRecall.search({ character: semanticCharacterOf(characterId, character.config.sex), history: [],
                 ...("cue" in ask ? { queryText: ask.cue, maxClaims: 4 } : { claimIds: ask.claimIds }),
                 maxTokens: semanticRecallTokens(character), characterContext: semanticContextIn(character, characterId, chatId) });
             return result.claims;
@@ -858,13 +866,13 @@ export class CognitionLaneCoordinator {
     }
 
     /** `read` (T132, A512-01): the memory it is for (a reply: the one of the persona that began it); not given, the memory in front now. */
-    promptSnapshot(characterId: CharacterId, chatId: ChatId, read: MemoryRead = { memory: frontMemory(characterId) }): CognitionPromptSnapshot {
+    promptSnapshot(characterId: CharacterId, chatId: ChatId, read: MemoryRead = { memory: frontMemoryOf(characterId) }): CognitionPromptSnapshot {
         const state = this.states.get(characterId);
         if (!state) return emptyPromptSnapshot();
         const recent = recentOfMemory(state, chatId, read); // T132 (A48-01, A512-01)
-        const long = state.longSnapshots.get(chatId);
-        const semantic = this.semanticSnapshot(characterId, state, chatId);
-        const composed = this.composedRecentResearch(characterId, state, recent, semantic);
+        const long = ofMemory(state.longSnapshots.get(chatId), read); // T132 (A60-01)
+        const semantic = this.semanticSnapshot(characterId, state, chatId, read);
+        const composed = this.composedRecentResearch(characterId, state, recent, semantic, read);
         const unified = snapshotUnifiedRecall(characterId, long, semantic, composed.research);
         const active = this.currentActiveResult(characterId, read);
         const activeContext = active?.content ?? null;
@@ -885,10 +893,11 @@ export class CognitionLaneCoordinator {
 
     /** The recent episodic memory of the prompt snapshot with the recent research references it has room for. */
     private composedRecentResearch(characterId: CharacterId, state: CharacterLaneState, recent: RecentSnapshot | undefined,
-        semantic: SemanticSnapshot | null): ReturnType<typeof composeRecentResearchMemory> {
+        semantic: SemanticSnapshot | null, read: MemoryRead): ReturnType<typeof composeRecentResearchMemory> {
         const request = this.recentResearchRequest(characterId, state);
-        return composeRecentResearchMemory(recent?.context?.content ?? null,
-            this.recentResearch?.peek(request) ?? null, semantic?.result ?? null, request?.maxTokens ?? 0);
+        // T132 (A60-01): the research references are read for the persona unit in front; a reply begun by another takes none of them
+        const research = read.memory === frontMemoryOf(characterId) ? this.recentResearch?.peek(request) ?? null : null;
+        return composeRecentResearchMemory(recent?.context?.content ?? null, research, semantic?.result ?? null, request?.maxTokens ?? 0);
     }
 
     /** Only the owner's completed Active Context, not late recall or Semantic Recall. */
@@ -1030,11 +1039,18 @@ export class CognitionLaneCoordinator {
      * the front while it was read: then it is not kept over that one's and the chat is read again (false).
      */
     private keptRecent(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, snapshot: RecentSnapshot): boolean {
-        if (frontMemory(characterId) !== snapshot.memory) {
-            if (!this.shuttingDown) enqueueLatest(state.recentLane, state.latestByChat.get(stimulus.chatId) ?? stimulus);
-            return false;
-        }
+        if (this.overtakenByFront(characterId, state, state.recentLane, stimulus, snapshot.memory)) return false;
         rememberSnapshot(state.recentSnapshots, stimulus.chatId, snapshot);
+        return true;
+    }
+
+    /**
+     * T132 (A48-01, A60-01): whether a reading of the memory `memory` completed after another persona's memory came to the front: it is
+     * then neither kept nor a late recall (it would be given to the other one), and the lane reads the chat again for the one in front.
+     */
+    private overtakenByFront(characterId: CharacterId, state: CharacterLaneState, lane: LaneQueue, stimulus: CognitionStimulus, memory: string | undefined): boolean {
+        if (frontMemoryOf(characterId) === memory) return false;
+        if (!this.shuttingDown) enqueueLatest(lane, state.latestByChat.get(stimulus.chatId) ?? stimulus);
         return true;
     }
 
@@ -1054,7 +1070,7 @@ export class CognitionLaneCoordinator {
                     if (!profile.episodicMemory) continue;
                     const live = recentConversationMessages(stimulus.history, profile.liveMessages);
                     const knowledgeCue = semanticRecallCue(this.semanticSnapshot(characterId, state, stimulus.chatId)?.result);
-                    const memory = frontMemory(characterId); // T132 (A48-01): the memory this reading is of
+                    const memory = frontMemoryOf(characterId); // T132 (A48-01): the memory this reading is of
                     try {
                         const [activeSource, context] = await Promise.all([
                             loadRecentEpisodicMemoryForActiveContext(characterId, stimulus.chatId, live, knowledgeCue),
@@ -1086,6 +1102,7 @@ export class CognitionLaneCoordinator {
      */
     private async recallLongMemory(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition, live: StoredMessage[]): Promise<void> {
         const recall = this.recall!;
+        const memory = frontMemoryOf(characterId); // T132 (A60-01): the memory this reading is of
         const excludeMessageIds = new Set(live.map((message) => message.id));
         const preparedQuery = await recall.prepareTurn(stimulus.history, stimulus.recallPurpose, characterId);
         const retrieved = await recall.retrieveLongMemoryCandidates({
@@ -1109,10 +1126,12 @@ export class CognitionLaneCoordinator {
             domainWeighting: false,
             retrievedLongMemory: retrieved,
         });
+        if (this.overtakenByFront(characterId, state, state.longLane, stimulus, memory)) return;
         const completedAtMs = Date.now();
         rememberSnapshot(state.longSnapshots, stimulus.chatId, {
             sequence: stimulus.sequence,
             chatId: stimulus.chatId,
+            memory,
             completedAtMs,
             preparedQuery,
             retrieved,
@@ -1187,7 +1206,7 @@ export class CognitionLaneCoordinator {
         if (!viewMemoryIds) return;
         const sources = this.activeContextSources(characterId, state, stimulus, character);
         if (!sources) return;
-        const interestEpoch = state.interestEpoch, memory = frontMemory(characterId); // T132 (A48-01): the memory its sources are of
+        const interestEpoch = state.interestEpoch, memory = frontMemoryOf(characterId); // T132 (A48-01): the memory its sources are of
         try {
             const result = await this.recall!.buildActiveContext(withViewMemories(this.activeContextRequest(characterId, state, stimulus, character, sources), viewMemoryIds));
             if (madeFromBefore(state, characterId, interestEpoch, memory)) {
@@ -1210,7 +1229,7 @@ export class CognitionLaneCoordinator {
      * is in front (the view, the sets and the memories of a new view are the card's own, as its saved interests are: T132, A48-01).
      */
     private viewTurnedOrNone(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition): string[] | null {
-        if (frontMemory(characterId) !== undefined) return [];
+        if (frontMemoryOf(characterId) !== undefined) return [];
         try {
             const won = this.readPerceivedView(characterId, stimulus, character);
             if (won) this.turnToPerceivedView(characterId, state, stimulus, character, won);
@@ -1272,7 +1291,7 @@ export class CognitionLaneCoordinator {
         const cognition = characterCognitionCapabilities(character.config);
         const live = recentConversationMessages(stimulus.history, profile.liveMessages);
         const recent = recentOfFront(state, characterId, stimulus.chatId)?.activeSource ?? null; // T132 (A48-01)
-        const long = state.longSnapshots.get(stimulus.chatId);
+        const long = ofMemory(state.longSnapshots.get(stimulus.chatId), { memory: frontMemoryOf(characterId) }); // T132 (A60-01)
         const liveOnly = cognition.episodicMemory ? null : this.liveAttention(characterId, stimulus, live);
         const excludeMessageIds = new Set(live.map((message) => message.id));
         for (const id of recent?.formingSourceMessageIds ?? []) excludeMessageIds.add(id);
@@ -1382,10 +1401,12 @@ export class CognitionLaneCoordinator {
         return character ? `${character.config.sex ?? ""}\n${character.semanticProfileKeyContext}` : "";
     }
 
-    private semanticSnapshot(characterId: CharacterId, state: CharacterLaneState, chatId: ChatId): SemanticSnapshot | null {
+    /** `read` (T132, A60-01): the memory it is for (not given: the memory in front now). */
+    private semanticSnapshot(characterId: CharacterId, state: CharacterLaneState, chatId: ChatId,
+        read: MemoryRead = { memory: frontMemoryOf(characterId) }): SemanticSnapshot | null {
         const character = CHARACTERS[characterId];
         if (!character || character.config.sex === "ai") return null;
-        const snapshot = state.semanticSnapshots.get(chatId);
+        const snapshot = ofMemory(state.semanticSnapshots.get(chatId), read);
         return snapshot && snapshot.epoch === state.semanticEpoch
             && snapshot.profileKey === this.semanticProfileKey(characterId) ? snapshot : null;
     }
@@ -1431,15 +1452,17 @@ export class CognitionLaneCoordinator {
         if (!character || character.config.sex === "ai") return;
         const epoch = state.semanticEpoch;
         const profileKey = this.semanticProfileKey(characterId);
+        const memory = frontMemoryOf(characterId); // T132 (A60-01): the memory whose research results this search reads
         const queryText = this.unifiedQueryText(stimulus);
         const { currentQueryText, contextQueryText } = this.semanticQueryParts(stimulus);
         try {
             const result = await this.searchSemanticRecall(characterId, character, stimulus, queryText, currentQueryText, contextQueryText);
             // A commit, type switch or profile change during the read invalidates this completion.
             if (epoch !== state.semanticEpoch || profileKey !== this.semanticProfileKey(characterId)) return;
+            if (this.overtakenByFront(characterId, state, state.semanticLane, stimulus, memory)) return;
             const previous = state.semanticSnapshots.get(stimulus.chatId);
             const snapshot: SemanticSnapshot = {
-                sequence: stimulus.sequence, completedAtMs: Date.now(), epoch, profileKey, queryText, result,
+                sequence: stimulus.sequence, completedAtMs: Date.now(), memory, epoch, profileKey, queryText, result,
             };
             rememberSnapshot(state.semanticSnapshots, stimulus.chatId, snapshot);
             this.wakeOnLateSemanticRecall(characterId, state, character, stimulus, snapshot);
@@ -1459,7 +1482,7 @@ export class CognitionLaneCoordinator {
         queryText: string | null, currentQueryText: string | null, contextQueryText: string | null,
     ): Promise<SemanticKnowledgeRecallResult> {
         return this.semanticRecall!.search({
-            character: { id: characterId, sex: character.config.sex },
+            character: semanticCharacterOf(characterId, character.config.sex),
             history: stimulus.history.slice(-8).map((message) => ({ ...message, content: message.content.slice(-6000) })),
             queryText: queryText ?? "",
             currentQueryText,

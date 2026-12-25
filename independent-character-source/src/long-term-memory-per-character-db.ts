@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
-import { CHARACTERS, characterUsesLongTermMemory } from "./character.ts";
+import { CHARACTERS, characterUsesLongTermMemory, frontMemoryOf, frontReadsOf, liveMemoriesOf } from "./character.ts"; // T132 (0.9.16.2): frontMemoryOf
 import {
     SemanticKnowledgeDatabase,
     semanticKnowledgeDbPath,
@@ -22,13 +22,14 @@ import type {
     RawEpisodeInterpretationStatus,
     RawMemoryEpisodeInsert,
 } from "./long-term-memory-db.ts";
+import { identityOfMemorySql, ofMemorySql } from "./long-term-memory-db.ts"; // T132
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { requiredColumn, storedAnyJson, storedStrings, storedTimeColumn } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { hasTable } from "./interest-topic-names.ts";
 import { VIEW_SETS } from "./active-context-owner.ts";
 import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
-import type { AttachmentRef, StoredMessage } from "./types.ts";
+import type { AttachmentRef, CharacterId, StoredMessage } from "./types.ts";
 
 /**
  * v0.8.15.40: 3. A memory keeps one vector of each kind of embedding (OpenAI, Google Gemini, a
@@ -41,6 +42,18 @@ import type { AttachmentRef, StoredMessage } from "./types.ts";
  * them (before: only the first and the last, and the original conversation was everything between).
  */
 export const EPISODIC_MEMORY_SCHEMA_VERSION = 5;
+
+/**
+ * T132 (0.9.16.2): the condition that a memory (`alias`, a row of episodic_memories) is of `memory`: of a separate memory, its batch
+ * names it in episodic_batch_memories; of the card's own (undefined), its batch names none. The name goes in as an SQL string.
+ */
+export function heldByMemorySql(alias: string, memory: string | undefined, live: readonly string[] | null): string {
+    return ofMemorySql(`SELECT 1 FROM episodic_batch_memories h WHERE h.run_id=${alias}.source_run_id AND h.batch_key=${alias}.batch_key`, "h.memory", memory, live);
+}
+/** T132 (one way, outside memory): the condition that a memory is of any of `memories` (persona.ts memoriesRead). */
+export function heldByMemoriesSql(alias: string, memories: ReadonlyArray<string | undefined>, live: readonly string[] | null): string {
+    return memories.length === 1 ? heldByMemorySql(alias, memories[0], live) : `(${memories.map((memory) => heldByMemorySql(alias, memory, live)).join(" OR ")})`;
+}
 const EPISODIC_LEXICAL_FTS_VERSION = 1;
 
 /**
@@ -494,6 +507,15 @@ class CharacterEpisodicMemoryDatabase {
                 PRIMARY KEY(run_id, batch_key),
                 FOREIGN KEY(run_id) REFERENCES episodic_consolidation_runs(id) ON DELETE RESTRICT
             );
+            -- T132 (0.9.16.2): the separate memory (persona.ts separateMemory) a batch is of, and so every memory made from it; a
+            -- batch without a row is of the card's own memory, as every batch before.
+            CREATE TABLE IF NOT EXISTS episodic_batch_memories (
+                run_id TEXT NOT NULL,
+                batch_key TEXT NOT NULL,
+                memory TEXT NOT NULL CHECK(length(memory) > 0),
+                PRIMARY KEY(run_id, batch_key),
+                FOREIGN KEY(run_id, batch_key) REFERENCES episodic_batches(run_id, batch_key) ON DELETE CASCADE
+            );
             CREATE TABLE IF NOT EXISTS episodic_consolidation_run_scope (
                 run_id TEXT NOT NULL,
                 chat_id TEXT NOT NULL,
@@ -546,6 +568,13 @@ class CharacterEpisodicMemoryDatabase {
                 FOREIGN KEY(source_run_id) REFERENCES episodic_consolidation_runs(id) ON DELETE RESTRICT
             );
             CREATE INDEX IF NOT EXISTS idx_acquired_identity_events_identity ON acquired_identity_events(identity_id,created_at);
+            -- T132: the separate memory (persona.ts separateMemory) an acquired identity was formed in (from a batch of that memory); an
+            -- identity without a row is of the card's own memory, as every identity before
+            CREATE TABLE IF NOT EXISTS acquired_identity_memories (
+                identity_id TEXT PRIMARY KEY,
+                memory TEXT NOT NULL CHECK(length(memory) > 0),
+                FOREIGN KEY(identity_id) REFERENCES acquired_identities(id) ON DELETE CASCADE
+            );
         `);
     }
 
@@ -869,6 +898,13 @@ class CharacterEpisodicMemoryDatabase {
 
     /** v0.8.22.92 (T76, R13: the one shape of a batch's row): a batch's record, kept once per run and key (false: one was there already). */
     private insertBatch(input: Omit<RawMemoryEpisodeInsert, "characterId">, state: { status: RawEpisodeInterpretationStatus; model: string | null; errorSummary: string | null; updatedAt: string; completedAt: string | null }): boolean {
+        const kept = this.insertBatchRow(input, state);
+        // T132 (0.9.16.2): with the batch, the separate memory it is of (none: the card's own)
+        if (kept && input.memory) this.db.prepare("INSERT INTO episodic_batch_memories(run_id,batch_key,memory) VALUES(?,?,?)").run(input.runId, input.batchKey, input.memory);
+        return kept;
+    }
+
+    private insertBatchRow(input: Omit<RawMemoryEpisodeInsert, "characterId">, state: { status: RawEpisodeInterpretationStatus; model: string | null; errorSummary: string | null; updatedAt: string; completedAt: string | null }): boolean {
         return Number(this.db.prepare(`INSERT INTO episodic_batches(
             run_id,batch_key,chat_id,source_message_start_id,source_message_end_id,occurred_at_start,occurred_at_end,
             message_count,transcript_json,status,interpretation_model,error_summary,memories_created,created_at,updated_at,completed_at
@@ -924,10 +960,13 @@ class CharacterEpisodicMemoryDatabase {
      * v0.8.22.92 (T76): only those of a completed run (a run not done yet, one stopped by a conversation or one that failed, goes on
      * from where it stopped with its own batches: they are not cut or done under it from here first).
      */
-    blockedBatches(): Array<{ runId: string; batchKey: string; chatId: string; messages: StoredMessage[] }> {
-        const rows = this.db.prepare(`SELECT run_id,batch_key,chat_id,transcript_json FROM episodic_batches WHERE ${REFUSED_BATCH} AND run_id IN (SELECT id FROM episodic_consolidation_runs WHERE status='completed') ORDER BY occurred_at_start, run_id, batch_key`)
-            .all() as Array<{ run_id: string; batch_key: string; chat_id: string; transcript_json: string }>;
-        return rows.map((row) => ({ runId: row.run_id, batchKey: row.batch_key, chatId: row.chat_id, messages: transcriptMessages(`${row.run_id}/${row.batch_key}`, row.transcript_json) }));
+    blockedBatches(): Array<{ runId: string; batchKey: string; chatId: string; messages: StoredMessage[]; memory?: string }> {
+        const rows = this.db.prepare(`SELECT b.run_id,b.batch_key,b.chat_id,b.transcript_json,h.memory FROM episodic_batches b
+            LEFT JOIN episodic_batch_memories h ON h.run_id=b.run_id AND h.batch_key=b.batch_key
+            WHERE ${REFUSED_BATCH} AND b.run_id IN (SELECT id FROM episodic_consolidation_runs WHERE status='completed') ORDER BY b.occurred_at_start, b.run_id, b.batch_key`)
+            .all() as Array<{ run_id: string; batch_key: string; chat_id: string; transcript_json: string; memory: string | null }>;
+        // T132 (0.9.16.2): a batch tried again is of the memory it was of
+        return rows.map((row) => ({ runId: row.run_id, batchKey: row.batch_key, chatId: row.chat_id, messages: transcriptMessages(`${row.run_id}/${row.batch_key}`, row.transcript_json), ...(row.memory ? { memory: row.memory } : {}) }));
     }
 
     /**
@@ -937,12 +976,14 @@ class CharacterEpisodicMemoryDatabase {
     splitBlockedBatch(runId: string, batchKey: string, parts: ReadonlyArray<{ batchKey: string; messages: readonly StoredMessage[]; transcriptJson: string }>, at: string): void {
         this.db.exec("BEGIN IMMEDIATE");
         try {
-            const whole = this.db.prepare("SELECT chat_id,error_summary,interpretation_model,created_at FROM episodic_batches WHERE run_id=? AND batch_key=?").get(runId, batchKey) as { chat_id: string; error_summary: string | null; interpretation_model: string | null; created_at: string } | undefined;
+            const whole = this.db.prepare(`SELECT b.chat_id,b.error_summary,b.interpretation_model,b.created_at,h.memory FROM episodic_batches b
+                LEFT JOIN episodic_batch_memories h ON h.run_id=b.run_id AND h.batch_key=b.batch_key WHERE b.run_id=? AND b.batch_key=?`).get(runId, batchKey) as { chat_id: string; error_summary: string | null; interpretation_model: string | null; created_at: string; memory: string | null } | undefined;
             if (!whole) throw new Error(`Batch ${runId}/${batchKey} has no transcript record`);
             for (const part of parts) {
                 const first = part.messages[0]!, last = part.messages.at(-1)!;
                 const kept = this.insertBatch({ runId, batchKey: part.batchKey, chatId: whole.chat_id, sourceMessageStartId: first.id, sourceMessageEndId: last.id,
-                    occurredAtStart: first.timestamp, occurredAtEnd: last.timestamp, messageCount: part.messages.length, transcriptJson: part.transcriptJson, createdAt: whole.created_at },
+                    occurredAtStart: first.timestamp, occurredAtEnd: last.timestamp, messageCount: part.messages.length, transcriptJson: part.transcriptJson, createdAt: whole.created_at,
+                    ...(whole.memory ? { memory: whole.memory } : {}) }, // T132 (0.9.16.2): each part of the memory the whole was of
                 { status: "policy_blocked", model: whole.interpretation_model, errorSummary: whole.error_summary, updatedAt: at, completedAt: at });
                 if (!kept) throw new Error(`Batch ${runId}/${part.batchKey} is there already; ${batchKey} is not cut`);
             }
@@ -988,6 +1029,26 @@ class CharacterEpisodicMemoryDatabase {
      * The active memories among `memoryIds` (all of them: the GPT audit of 0.9.45, A45-01: they were cut at 128, and the memories of
      * the topic in front after the traced ones were never read). They are read IDS_PER_READ at a time, the size of one statement.
      */
+    /**
+     * T132 (0.9.16.2): the memory a recall reads: the one `readingMemory` names while it reads, else the memory of the persona unit in
+     * front now (character.ts frontMemoryOf; undefined: the card's own, which the card and every shared unit read).
+     */
+    private reading: { memory: string | undefined } | null = null;
+    private heldHere(alias: string): string {
+        // a night's batch reads its own memory alone; a recall, the memories the unit in front reads (one way, outside memory: T132)
+        const live = liveMemoriesOf(this.characterId as CharacterId); // R27: a memory the card no longer lists is the card's own again
+        return this.reading ? heldByMemorySql(alias, this.reading.memory, live) : heldByMemoriesSql(alias, frontReadsOf(this.characterId as CharacterId), live);
+    }
+    private memoryHere(): string | undefined {
+        return this.reading ? this.reading.memory : frontMemoryOf(this.characterId as CharacterId);
+    }
+    /** T132 (0.9.16.2): `read` done reading the long-term memories of `memory` (a night's batch: the memory it is of). */
+    readingMemory<T>(memory: string | undefined, read: () => T): T {
+        const before = this.reading;
+        this.reading = { memory };
+        try { return read(); } finally { this.reading = before; }
+    }
+
     activeMemoriesByIds(memoryIds: readonly string[]): ActiveMemoryLookup[] {
         const ids = [...new Set(memoryIds)]; // an empty id is no memory's: it finds nothing
         const found: ActiveMemoryLookup[] = [];
@@ -1001,7 +1062,7 @@ class CharacterEpisodicMemoryDatabase {
         const rows = this.db.prepare(`SELECT m.id,m.memory_text,m.occurred_at,m.source_chat_id,m.source_message_start_id,m.source_message_end_id,
             m.importance,m.confidence,EXISTS(SELECT 1 FROM episodic_memory_relations r JOIN episodic_memories other ON other.id=CASE WHEN r.source_memory_id=m.id THEN r.target_memory_id ELSE r.source_memory_id END
             WHERE r.relation_type='contradicts' AND (r.source_memory_id=m.id OR r.target_memory_id=m.id) AND other.status='active') AS has_unresolved_conflict
-            FROM episodic_memories m WHERE m.status='active' AND m.id IN (${placeholders})`).all(...ids) as Array<Record<string, unknown>>;
+            FROM episodic_memories m WHERE m.status='active' AND ${this.heldHere("m")} AND m.id IN (${placeholders})`).all(...ids) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
             occurredAt: occurredAtOf(row, this.dbPath),
@@ -1021,7 +1082,7 @@ class CharacterEpisodicMemoryDatabase {
     }
 
     private activeMemoryByKey(memoryKey: string): { id: string; memoryText: string; occurredAt: string | null } | null {
-        const row = this.db.prepare("SELECT id,memory_text,occurred_at FROM episodic_memories WHERE status='active' AND memory_key=? ORDER BY created_at ASC,id ASC LIMIT 1")
+        const row = this.db.prepare(`SELECT id,memory_text,occurred_at FROM episodic_memories WHERE status='active' AND ${this.heldHere("episodic_memories")} AND memory_key=? ORDER BY created_at ASC,id ASC LIMIT 1`)
             .get(memoryKey) as { id?: unknown; memory_text?: unknown; occurred_at?: unknown } | undefined;
         return row?.id ? { id: String(row.id), memoryText: String(row.memory_text ?? ""), occurredAt: occurredAtOf(row, this.dbPath) } : null;
     }
@@ -1032,8 +1093,10 @@ class CharacterEpisodicMemoryDatabase {
         return !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) <= EXACT_DUPLICATE_GUARD_MS;
     }
 
+    /** T132: those of the memory read now (memoryHere: a night's batch's, else the persona unit in front's). */
     acquiredIdentities(includeInactive = false): AcquiredIdentityRecord[] {
-        const where = includeInactive ? "" : "WHERE status IN ('candidate','active','challenged')";
+        const mine = identityOfMemorySql("acquired_identities", this.memoryHere(), liveMemoriesOf(this.characterId as CharacterId));
+        const where = includeInactive ? `WHERE ${mine}` : `WHERE status IN ('candidate','active','challenged') AND ${mine}`;
         const rows = this.db.prepare(`SELECT * FROM acquired_identities ${where} ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'candidate' THEN 1 WHEN 'challenged' THEN 2 ELSE 3 END, centrality DESC, confidence DESC, updated_at DESC`).all() as Array<Record<string, unknown>>;
         return rows.map((row) => rowToAcquiredIdentity(this.characterId, row));
     }
@@ -1044,7 +1107,7 @@ class CharacterEpisodicMemoryDatabase {
     }
 
     private liveAcquiredIdentityByKey(key: string): AcquiredIdentityRecord | null {
-        const row = this.db.prepare("SELECT * FROM acquired_identities WHERE identity_key=? AND status IN ('candidate','active','challenged') ORDER BY updated_at DESC LIMIT 1").get(key) as Record<string, unknown> | undefined;
+        const row = this.db.prepare(`SELECT * FROM acquired_identities WHERE identity_key=? AND status IN ('candidate','active','challenged') AND ${identityOfMemorySql("acquired_identities", this.memoryHere(), liveMemoriesOf(this.characterId as CharacterId))} ORDER BY updated_at DESC LIMIT 1`).get(key) as Record<string, unknown> | undefined;
         return row ? rowToAcquiredIdentity(this.characterId, row) : null;
     }
 
@@ -1135,7 +1198,7 @@ class CharacterEpisodicMemoryDatabase {
     /** v0.8.22.82 (from applyAcquiredIdentityChanges; R24): one change: a new self-understanding, or one done to the identity it names (true: written). */
     private applyIdentityChange(change: AcquiredIdentityChange, at: IdentityWrite): boolean {
         let target = change.targetIdentityId ? this.acquiredIdentityById(change.targetIdentityId) : null;
-        if (target && !['candidate','active','challenged'].includes(target.status)) target = null;
+        if (target && (!['candidate','active','challenged'].includes(target.status) || !this.identityHere(target.id))) target = null; // T132: one of this memory's
         if (change.operation === "new") {
             const exact = this.liveAcquiredIdentityByKey(identityKeyForText(change.statement));
             if (exact) target = exact;
@@ -1150,10 +1213,24 @@ class CharacterEpisodicMemoryDatabase {
         return operation ? operation.call(this, change, target, at) : false;
     }
 
+    /** T132: the separate memory of a night's batch (undefined: the card's own). */
+    private batchMemory(runId: string, batchKey: string): string | undefined {
+        const row = this.db.prepare("SELECT memory FROM episodic_batch_memories WHERE run_id=? AND batch_key=?").get(runId, batchKey) as { memory?: unknown } | undefined;
+        if (!row) return undefined; // no row: the card's own memory
+        // R10: a row that names no memory is not one this version writes: an error naming the row, never read as the card's own
+        if (typeof row.memory !== "string" || !row.memory) throw new Error(`episodic_batch_memories row ${runId}/${batchKey} names no memory.`);
+        return row.memory;
+    }
+    /** T132: whether an identity is of the memory read now. */
+    private identityHere(id: string): boolean {
+        return Boolean(this.db.prepare(`SELECT 1 AS here FROM acquired_identities WHERE id=? AND ${identityOfMemorySql("acquired_identities", this.memoryHere(), liveMemoriesOf(this.characterId as CharacterId))}`).get(id));
+    }
     private newIdentity(change: AcquiredIdentityChange, at: IdentityWrite): boolean {
         const id = randomUUID();
         const status = this.identityStatus(change, 1);
+        const memory = this.memoryHere();
         at.insertIdentity.run(id, identityKeyForText(change.statement), change.statement, change.formationMode, change.confidence, change.centrality, change.stability, 1, status, at.completedAt, at.completedAt, at.completedAt);
+        if (memory !== undefined) this.db.prepare("INSERT INTO acquired_identity_memories(identity_id,memory) VALUES(?,?)").run(id, memory); // T132: formed in that memory
         at.event(id, "new", change.sourceMessageIds, null, this.acquiredIdentityById(id), change.reason);
         return true;
     }
@@ -1208,7 +1285,8 @@ class CharacterEpisodicMemoryDatabase {
             if (existing.completed_at != null && existing.status !== "policy_blocked" && existing.status !== "error") { this.db.exec("COMMIT"); return 0; }
             const created = this.insertBatchMemories(input);
             if ((input.acquiredIdentityChanges?.length ?? 0) > 0) {
-                this.applyAcquiredIdentityChanges({ runId: input.runId, chatId: input.chatId, completedAt: input.completedAt, changes: input.acquiredIdentityChanges! });
+                // T132: in the memory of the batch (its row of episodic_batch_memories; none: the card's own)
+                this.readingMemory(this.batchMemory(input.runId, input.batchKey), () => this.applyAcquiredIdentityChanges({ runId: input.runId, chatId: input.chatId, completedAt: input.completedAt, changes: input.acquiredIdentityChanges! }));
             }
             const batchStatus = input.batchStatus ?? "interpreted";
             this.db.prepare("UPDATE episodic_batches SET status=?,interpretation_model=?,error_summary=?,memories_created=?,updated_at=?,completed_at=? WHERE run_id=? AND batch_key=?")
@@ -1236,9 +1314,8 @@ class CharacterEpisodicMemoryDatabase {
                 WHERE r.relation_type='contradicts' AND (r.source_memory_id=?2 OR r.target_memory_id=?2) AND other.status='active' AND other.id!=?1`),
             supersede: this.db.prepare("UPDATE episodic_memories SET status='superseded',superseded_by_id=?,superseded_reason=?,updated_at=? WHERE id=? AND status='active'"),
         };
-        let created = 0;
-        for (const memory of input.memories) created += this.insertBatchMemory(memory, input, statements);
-        return created;
+        // T132 (0.9.16.2): a memory is a copy of one of the batch's memory only (the memory it is of, episodic_batch_memories)
+        return this.readingMemory(this.batchMemory(input.runId, input.batchKey), () => input.memories.reduce((created, item) => created + this.insertBatchMemory(item, input, statements), 0));
     }
 
     /** One memory of a batch (0: an exact copy of one made near that time, or a duplicate the model named; 1: recorded). */
@@ -1271,12 +1348,13 @@ class CharacterEpisodicMemoryDatabase {
         return Number(row?.count ?? 0);
     }
 
-    recentMemories(limit = 50): ReturnType<LongTermMemoryWriteStore["recentMemories"]> {
+    /** `held` (T132): only the memories of the memory read (heldHere); without it every active memory (the editor's list). */
+    recentMemories(limit = 50, held = false): ReturnType<LongTermMemoryWriteStore["recentMemories"]> {
         const safeLimit = Math.max(1, Math.min(2000, Math.trunc(limit)));
         const rows = this.db.prepare(`SELECT m.id,m.memory_text,m.occurred_at,m.source_chat_id,m.source_message_start_id,m.source_message_end_id,m.importance,m.confidence,
             EXISTS(SELECT 1 FROM episodic_memory_relations r JOIN episodic_memories other ON other.id=CASE WHEN r.source_memory_id=m.id THEN r.target_memory_id ELSE r.source_memory_id END
             WHERE r.relation_type='contradicts' AND (r.source_memory_id=m.id OR r.target_memory_id=m.id) AND other.status='active') AS has_unresolved_conflict,
-            m.extraction_model,m.created_at FROM episodic_memories m WHERE m.status='active' ORDER BY m.occurred_at DESC,m.created_at DESC LIMIT ?`).all(safeLimit) as Array<Record<string, unknown>>;
+            m.extraction_model,m.created_at FROM episodic_memories m WHERE m.status='active'${held ? ` AND ${this.heldHere("m")}` : ""} ORDER BY m.occurred_at DESC,m.created_at DESC LIMIT ?`).all(safeLimit) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text), occurredAt: occurredAtOf(row, this.dbPath),
             sourceChatId: row.source_chat_id == null ? null : String(row.source_chat_id), sourceMessageStartId: row.source_message_start_id == null ? null : String(row.source_message_start_id),
@@ -1346,7 +1424,7 @@ class CharacterEpisodicMemoryDatabase {
                     FROM episodic_memories_fts
                     JOIN episodic_memories m ON m.id=episodic_memories_fts.id
                     WHERE episodic_memories_fts MATCH ?
-                      AND m.status='active'
+                      AND m.status='active' AND ${this.heldHere("m")}
                     ORDER BY lexical_rank ASC,COALESCE(m.importance,0.5) DESC
                     LIMIT ?
                 `).all(match, Math.min(300, safeLimit * 4)) as Array<Record<string, unknown>>;
@@ -1356,7 +1434,7 @@ class CharacterEpisodicMemoryDatabase {
         }
 
         if (rows === null) {
-            rows = this.recentMemories(2000).map((memory) => ({
+            rows = this.recentMemories(2000, true).map((memory) => ({
                 id: memory.id, memory_text: memory.memoryText, occurred_at: memory.occurredAt, source_chat_id: memory.sourceChatId,
                 source_message_start_id: memory.sourceMessageStartId, source_message_end_id: memory.sourceMessageEndId,
                 importance: memory.importance, confidence: memory.confidence, has_unresolved_conflict: memory.hasUnresolvedConflict ? 1 : 0,
@@ -1411,7 +1489,7 @@ class CharacterEpisodicMemoryDatabase {
                          AND other.status='active'
                    ) AS has_unresolved_conflict
             FROM episodic_memories m
-            WHERE m.status='active' AND m.occurred_at IS NOT NULL AND (${list.map(() => "m.memory_text LIKE ? ESCAPE '\\'").join(" OR ")})
+            WHERE m.status='active' AND ${this.heldHere("m")} AND m.occurred_at IS NOT NULL AND (${list.map(() => "m.memory_text LIKE ? ESCAPE '\\'").join(" OR ")})
             ORDER BY m.occurred_at ${which === "last" ? "DESC" : "ASC"}, m.id
             LIMIT ?`).all(...list.map(like), safeLimit) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
@@ -1447,7 +1525,7 @@ class CharacterEpisodicMemoryDatabase {
         const counts = new Map<string, number>();
         try {
             const count = this.db.prepare(`SELECT COUNT(*) AS count FROM episodic_memories_fts JOIN episodic_memories m ON m.id=episodic_memories_fts.id
-                    WHERE episodic_memories_fts MATCH ? AND m.status='active'`);
+                    WHERE episodic_memories_fts MATCH ? AND m.status='active' AND ${this.heldHere("m")}`);
             for (const term of terms) {
                 const n = Number((count.get(quoted(term)) as { count?: unknown } | undefined)?.count ?? 0);
                 if (n >= 1 && n <= rareLimit) counts.set(term, n);
@@ -1456,14 +1534,14 @@ class CharacterEpisodicMemoryDatabase {
             // the rarest words first when there are many (a long message): 48 of them find the candidates
             const rarest = [...counts].sort((a, b) => a[1] - b[1]).slice(0, 48).map(([term]) => term);
             const rows = this.db.prepare(`${KEYWORD_MEMORY_SELECT} FROM episodic_memories_fts JOIN episodic_memories m ON m.id=episodic_memories_fts.id
-                    WHERE episodic_memories_fts MATCH ? AND m.status='active' LIMIT 500`).all(rarest.map(quoted).join(" OR ")) as MemoryRow[];
+                    WHERE episodic_memories_fts MATCH ? AND m.status='active' AND ${this.heldHere("m")} LIMIT 500`).all(rarest.map(quoted).join(" OR ")) as MemoryRow[];
             return { counts, rows };
         } catch { return null; }
     }
 
     /** v0.8.23.54 (R24/T54): without the trigram index: every active memory is read (as many as the index would have searched). */
     private rareKeywordRowsByReading(terms: readonly string[], rareLimit: number): RareKeywordRows {
-        const all = this.db.prepare(`${KEYWORD_MEMORY_SELECT} FROM episodic_memories m WHERE m.status='active'`).all() as MemoryRow[];
+        const all = this.db.prepare(`${KEYWORD_MEMORY_SELECT} FROM episodic_memories m WHERE m.status='active' AND ${this.heldHere("m")}`).all() as MemoryRow[];
         const texts = all.map((row) => compactSearchText(String(row.memory_text)));
         const counts = new Map<string, number>();
         for (const term of terms) {
@@ -1524,7 +1602,7 @@ class CharacterEpisodicMemoryDatabase {
             WHERE r.relation_type='contradicts' AND (r.source_memory_id=m.id OR r.target_memory_id=m.id) AND other.status='active') AS has_unresolved_conflict,
             e.model AS embedding_model,e.dimensions AS embedding_dimensions,e.embedding AS embedding FROM episodic_memories m
             JOIN ${embeddingTable(slot)} e ON e.memory_id=m.id AND ${SLOT_MATCH}
-            WHERE m.status='active'
+            WHERE m.status='active' AND ${this.heldHere("m")}
             ORDER BY m.occurred_at DESC,m.created_at DESC`).all(...embeddingKey(slot)) as Array<Record<string, unknown>>;
         return rows.map((row) => ({
             id: String(row.id), characterId: this.characterId, memoryText: String(row.memory_text),
@@ -1642,8 +1720,8 @@ export class PerCharacterLongTermMemoryWriteStore implements LongTermMemoryWrite
     }
     acquiredIdentities(characterId: string, includeInactive = false): AcquiredIdentityRecord[] { return this.store(characterId)?.acquiredIdentities(includeInactive) ?? []; }
     memoryCount(characterId?: string): number { return characterId ? this.store(characterId)?.memoryCount() ?? 0 : [...this.stores.values()].reduce((sum, store) => sum + store.memoryCount(), 0); }
-    recentMemories(characterId?: string, limit = 50): ReturnType<LongTermMemoryWriteStore["recentMemories"]> {
-        if (characterId) return this.store(characterId)?.recentMemories(limit) ?? [];
+    recentMemories(characterId?: string, limit = 50, held = false): ReturnType<LongTermMemoryWriteStore["recentMemories"]> {
+        if (characterId) return this.store(characterId)?.recentMemories(limit, held) ?? [];
         return [...this.stores.values()].flatMap((store) => store.recentMemories(limit)).sort((a, b) => String(b.occurredAt ?? b.createdAt).localeCompare(String(a.occurredAt ?? a.createdAt))).slice(0, limit);
     }
     memoryHistory(characterId?: string, limit = 50): ReturnType<LongTermMemoryWriteStore["memoryHistory"]> {
@@ -1656,6 +1734,11 @@ export class PerCharacterLongTermMemoryWriteStore implements LongTermMemoryWrite
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     }
     lexicalMemoryCandidates(characterId: string, queryText: string, limit = 30): LexicalMemoryCandidate[] { return this.store(characterId)?.lexicalMemoryCandidates(queryText, limit) ?? []; }
+    /** T132 (0.9.16.2): `read` done reading the Character's long-term memories of `memory` (a night's batch: the memory it is of). */
+    readingMemory<T>(characterId: string, memory: string | undefined, read: () => T): T {
+        const store = this.store(characterId);
+        return store ? store.readingMemory(memory, read) : read();
+    }
     keywordMemoryCandidates(characterId: string, queryText: string, limit = 4): LexicalMemoryCandidate[] { return this.store(characterId)?.keywordMemoryCandidates(queryText, limit) ?? []; }
     /** v0.8.19.42: the Character's memories holding any of the words, in order of time. */
     orderedMemoryCandidates(characterId: string, words: readonly string[], which: "first" | "last", limit = 4): LexicalMemoryCandidate[] { return this.store(characterId)?.orderedMemoryCandidates(words, which, limit) ?? []; }

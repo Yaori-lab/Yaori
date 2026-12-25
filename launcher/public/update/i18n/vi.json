@@ -47,6 +47,7 @@
             "nodeDownload": "Không tải được Node.js, hoặc tệp không đúng tệp đã ghi (SHA-256). Hãy kiểm tra mạng rồi thử lại. Chưa thay đổi gì.",
             "nodeUnpack": "Không giải nén được Node.js đã tải. Chưa thay đổi gì.",
             "nodeStart": "Không khởi động được Yaori bằng Node.js mới nên đã khởi động lại bằng Node.js trước đó. Bản mới đã bị xoá; bản trước được giữ lại.",
+            "nodeStartWaiting": "Yaori không khởi động được trên Node.js mới nên đã được khởi động lại trên Node.js trước đó, nhưng trò chuyện chưa trả lời. Node.js trước đó được giữ lại. Hãy đợi một chút rồi nhấn [Mở cuộc trò chuyện], hoặc khởi động bằng start-all.",
             "nodeStartBack": "Không khởi động được Yaori bằng Node.js mới, cũng không khởi động lại được bằng bản trước. Node.js trước đó vẫn được giữ: hãy khởi động Yaori bằng start-all."
         }
     }

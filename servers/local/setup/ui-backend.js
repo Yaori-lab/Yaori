@@ -26,6 +26,7 @@ const speechServer = require('./speech-llm-server.js'); // T73: the speech AI of
 const searxng = require('./setup-searxng.js');
 const sparse = require('./setup-bge-m3-sparse.js');
 const vlEmbedding = require('./setup-qwen-vl-embedding.js'); // T162: the Embedding of pictures (Qwen3-VL-Embedding on llama-server)
+const decisionJudge = require('./setup-decision-judge.js'); // T131: the judge of how a Character answers (a decision model on llama-server)
 const balancerImages = require('./balancer-images.js'); // v0.8.19.205
 const localLaunch = require('./local-launch.js'); // v0.8.22.15: the list of the local servers, through its own check
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
@@ -44,8 +45,8 @@ const VERSION = storedFile.requiredStoredObject(path.join(HERE, 'package.json'))
 const EMBEDDING_SIZES = qwen.SIZES;
 const LLM_SIZES = llm.SIZES;
 const { OLLAMA_PORT } = speechServer; // T73 (R13): the port beside llama-server's, where speechServer.serverOf puts it
-const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'image', 'search']; // v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each); T162: vlEmbedding
-const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
+const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'decision', 'image', 'search']; // T131: decision; v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each); T162: vlEmbedding
+const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', decision: 'setup-decision-judge.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
 const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
 
 /** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
@@ -294,7 +295,8 @@ function withProduct(facts, deps = {}) {
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
             vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
-            llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })) } };
+            llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })),
+            decision: { label: decisionJudge.MODEL.label, download: decisionJudge.MODEL.download, needMiB: decisionJudge.MODEL.needMiB } } }; // T131: the window offers it when a GPU holds it beside the speech model
 }
 
 /** v0.8.19.161: the line of the memory a local LLM may take ([] when detect did not say it). */
@@ -356,6 +358,7 @@ function planSteps(choices) {
     if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
+    if (on('decision')) steps.push({ id: 'decision', args: [...lan], terms: decisionJudge.licensesOf() }); // T131: after the speech AI's (its GPU memory is counted first)
     if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
     if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));

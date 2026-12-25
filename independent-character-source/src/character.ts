@@ -25,14 +25,14 @@ import { recallWordingForChat } from "./recall-language.ts";
 import { formatPromptTimestamp, zonedParts } from "./time-zone.ts";
 import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG, dataBlock, promptField, promptTrustBoundaryForSource } from "./prompt-trust.ts";
 import { SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
-import { CARD_LANGUAGE_RULE, SPEECH_LANGUAGE_MACRO, hasSpeechLanguageMacro, speechLanguageRule } from "./speech-language.ts";
+import { CARD_LANGUAGE_RULE, SPEECH_LANGUAGE_MACRO, hasSpeechLanguageMacro, speechLanguageName, speechLanguageRule } from "./speech-language.ts";
 import { getConversationLanguageState, resolveConversationLanguage } from "./conversation-language.ts";
-import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
+import { acquiredIdentityCoreContext, readIdentitiesOf } from "./acquired-identity.ts"; // T132: readIdentitiesOf
 import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
 import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
-import { frontAfterPerception, frontCause, frontChosen, frontForChat, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit } from "./persona.ts"; // T132
+import { comesWhenCalled, frontAfterPerception, frontCalled, frontCause, frontChosen, frontForChat, liveMemories, memoriesRead, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit, type ReplyNow } from "./persona.ts"; // T132
 import { DAY_MS } from "./days.ts";
 
 export type CharacterDefinition = {
@@ -916,12 +916,27 @@ function characterInFront(config: CharacterConfig): CharacterDefinition {
  */
 function frontSection(unit: PersonaUnit, cause: FrontCause | null): string {
     if (!cause || unit.description === null) return "";
-    const how = cause.by === "condition"
-        ? `It came to the front when the topic "${promptField(cause.topic, 120)}" was in front of you (your card says it comes then).`
-        : "You brought it to the front yourself.";
-    const back = unit.stays ? "It stays in front until another persona of yours comes."
-        : cause.by === "condition" ? "It goes back when that topic is no longer in front of you." : "It goes back when you answer in another chat.";
-    return `# Who is in front of your mind now\nOf the personas of your mind, "${promptField(unit.name, 80)}" is in front now: ${unit.description}\n${how} ${back}\n\n`;
+    const back = unit.stays ? "It stays in front until another persona of yours comes." : frontBack(cause);
+    return `# Who is in front of your mind now\nOf the personas of your mind, "${promptField(unit.name, 80)}" is in front now: ${unit.description}\n${frontHow(cause)} ${back}\n\n`;
+}
+/** 0.9.42.1.2; T132: how it came to the front, as the Character is told (a language, a view of its own, a call: T132). */
+function frontHow(cause: FrontCause): string {
+    switch (cause.by) {
+        case "condition": return `It came to the front when the topic "${promptField(cause.topic, 120)}" was in front of you (your card says it comes then).`;
+        case "language": return `It came to the front when this conversation was in ${speechLanguageName(cause.language)} (your card says it comes then).`;
+        case "view": return `It came to the front without your choosing, when your own way of seeing "${promptField(cause.view, 120)}" led how you saw the situation (your card says it comes then).`;
+        case "called": return `It came to the front when ${promptField(cause.caller, 80)} called it by its name in this chat (your card says it comes when called).`;
+        case "self": return "You brought it to the front yourself.";
+    }
+}
+/** 0.9.42.1.2; T132: when it goes back (one that does not stay). */
+function frontBack(cause: FrontCause): string {
+    switch (cause.by) {
+        case "condition": return "It goes back when that topic is no longer in front of you.";
+        case "language": return "It goes back when no condition of your card holds any more (the conversation is in another language).";
+        case "view": return "It goes back when no condition of your card holds any more (that way of seeing no longer leads).";
+        case "called": case "self": return "It goes back when you answer in another chat.";
+    }
 }
 
 /** 0.9.42.1.2 (T132): a change of the unit in front, or of how it came and when it goes back (A4212-01), makes the Character's definition again from it (its next utterance on). */
@@ -932,8 +947,17 @@ function remadeIfChanged(characterId: CharacterId, changes: (config: CharacterCo
     console.log(`[Persona] ${config.name}: ${personaInFront(config).name} is in front of its mind now`);
 }
 /** 0.9.42.1.2 (T132): it named the topic in front of it in a chat (T47): a persona whose card's condition names it comes to the front. */
-export function personaAfterPerception(characterId: CharacterId, topic: string): void {
-    remadeIfChanged(characterId, (config) => frontAfterPerception(config, topic));
+export function personaAfterPerception(characterId: CharacterId, now: string | ReplyNow): void {
+    remadeIfChanged(characterId, (config) => frontAfterPerception(config, now));
+}
+/** T132 (from outside): someone else (`caller`) said `text` in `chatId`: a persona its card says comes when called by its name comes to the front. */
+export function personaCalled(characterId: CharacterId, text: string, caller: string, chatId: ChatId): void {
+    remadeIfChanged(characterId, (config) => frontCalled(config, text, caller, chatId));
+}
+/** T132: whether a persona of the loaded Character's card comes when called (its chat is read for a call only then). */
+export function personaComesWhenCalled(characterId: CharacterId): boolean {
+    const config = CHARACTERS[characterId]?.config;
+    return config ? comesWhenCalled(config) : false;
 }
 /** 0.9.42.1.2 (T132): it chose itself, answering in `chatId`, which persona of its mind is in front. */
 export function personaChosen(characterId: CharacterId, unitId: string, chatId: ChatId): void {
@@ -957,10 +981,41 @@ export function personasToBring(characterId: CharacterId, chatId: ChatId): Retur
  * undefined: the card's own): the memory of the unit in front now, and the memory of a record or episode by the persona it names.
  * R10: a Character not loaded here is an error (loadedCharacterConfig), never "every record is its".
  */
-export function recordMemories(characterId: CharacterId): { front: string | undefined; of: (personaId: string | undefined) => string | undefined } {
+export function recordMemories(characterId: CharacterId): RecordMemories {
     const config = loadedCharacterConfig(characterId);
-    return { front: separateMemory(config, personaInFront(config).id), of: (personaId) => separateMemory(config, personaId) };
+    const front = personaInFront(config).id;
+    return { front: separateMemory(config, front), reads: memoriesRead(config, front === config.id ? undefined : front),
+        of: (personaId) => separateMemory(config, personaId) };
 }
+/** T132: the memory of the unit in front (its records go there), the memories it reads (persona.ts memoriesRead), and a record's memory. */
+export type RecordMemories = { front: string | undefined; reads: Array<string | undefined>; of: (personaId: string | undefined) => string | undefined };
+/**
+ * T132: what its Semantic Knowledge work is told of its memory (semantic-knowledge-db.ts SemanticKnowledgeCharacter): the memory of the
+ * unit in front, its research's Claims go to, and the memories it reads ('': the card's own); nothing for the card's own alone.
+ */
+export function semanticMemoryOf(characterId: CharacterId): { memory?: string; reads?: string[]; live?: string[] } {
+    const memory = frontMemoryOf(characterId), reads = frontReadsOf(characterId), live = liveMemoriesOf(characterId);
+    if (memory === undefined && reads.length === 1 && live === null) return {}; // not loaded here: the card's own
+    return { ...(memory ? { memory } : {}), reads: reads.map((read) => read ?? ""), ...(live ? { live } : {}) };
+}
+/** T132: the memories the unit in front of a loaded Character reads now (a Character not loaded here: the card's own alone). */
+export function frontReadsOf(characterId: CharacterId): Array<string | undefined> {
+    return CHARACTERS[characterId] ? recordMemories(characterId).reads : [undefined];
+}
+/**
+ * T132: the memory of the persona unit in front of a loaded Character now (undefined: the card's own, or a Character not loaded here:
+ * a store of another program's Character reads the card's own). Its Recent Episodic snapshot (cognition-lanes.ts) and its long-term
+ * memories (long-term-memory-per-character-db.ts) are read from it.
+ */
+export function frontMemoryOf(characterId: CharacterId): string | undefined {
+    return CHARACTERS[characterId] ? recordMemories(characterId).front : undefined;
+}
+/** T132 (R27): the memories of their own a loaded Character's card lists now (persona.ts liveMemories; not loaded here: null, not known). */
+export function liveMemoriesOf(characterId: CharacterId): string[] | null {
+    return CHARACTERS[characterId] ? liveMemories(loadedCharacterConfig(characterId)) : null;
+}
+// T132: the prompts' acquired identities are the unit in front's (a memory the card no longer lists: the card's own)
+readIdentitiesOf((characterId) => frontMemoryOf(characterId as CharacterId), (characterId) => liveMemoriesOf(characterId as CharacterId));
 /**
  * T132 (the 0.9.51.2 audit's A512-01): the memory of a reply begun with `persona` (recordedPersonaOf when it began; its memory by
  * persona.ts separateMemory, as its record's: undefined, the card's own; a Character not loaded here: the card's own).

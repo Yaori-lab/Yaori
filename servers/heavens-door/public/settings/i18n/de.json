@@ -237,7 +237,7 @@
     "starting": "{name} wird gestartet …",
     "failed": "{name} konnte nicht geöffnet werden: {message}",
     "timeout": "{name} ist nicht gestartet. Prüfen Sie das Fenster oder starten Sie es mit seiner start.cmd.",
-    "d4c": "Aus einem anderen System umziehen",
+    "d4c": "Aus einem anderen System kopieren",
     "addCharacter": "Charakter hinzufügen",
     "llmInline": "Auf dieser Seite anzeigen",
     "llmTab": "In einem eigenen Tab anzeigen",
@@ -258,8 +258,8 @@
     "darkMode": "Dunkelmodus",
     "systemMode": "Systemeinstellung folgen",
     "themeChoice": "Bildschirmhelligkeit",
-    "migrationHeader": "Umzug von SillyTavern / RisuAI",
-    "migrate": "API-Schlüssel und Charaktere für den Umzug auswählen"
+    "migrationHeader": "Kopieren aus SillyTavern / RisuAI",
+    "migrate": "API-Schlüssel und Charaktere zum Kopieren auswählen"
   },
   "settings": {
     "uiSettings": "UI-Einstellungen",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Zurück zu Akane Chat",
-    "setupPrompt": "Geben Sie zuerst einen API-Schlüssel ein oder richten Sie ein lokales LLM ein (wählen Sie im Auswahlmenü „API-Schlüssel / lokale LLM-Einstellungen“ einen KI-Dienst oder „Local LLM“ und klicken Sie auf die Schaltfläche rechts daneben). Sobald eines davon erledigt ist, gelangen Sie mit [Chat] zurück zu Akane Chat. Beim Umzug von Charakteren über „API-Schlüssel und Charaktere für den Umzug auswählen“ können auch die API-Schlüssel mit umziehen.",
+    "setupPrompt": "Geben Sie zuerst einen API-Schlüssel ein oder richten Sie ein lokales LLM ein (wählen Sie im Auswahlmenü „API-Schlüssel / lokale LLM-Einstellungen“ einen KI-Dienst oder „Local LLM“ und klicken Sie auf die Schaltfläche rechts daneben). Sobald eines davon erledigt ist, gelangen Sie mit [Chat] zurück zu Akane Chat. Beim Kopieren von Charakteren über „API-Schlüssel und Charaktere zum Kopieren auswählen“ können auch die API-Schlüssel mitkopiert werden.",
     "updateTitle": "Update von einer früheren Version?",
     "updateLead": "Um Ihre bisherigen Charaktere, Erinnerungen und Einstellungen weiter zu verwenden, richten Sie hier nichts ein: Wählen Sie den Ordner des bisher verwendeten Yaori und klicken Sie auf [Yaori aktualisieren]. Er wird geprüft, bei fehlerfreier Prüfung aktualisiert, und Yaori wird aus diesem Ordner gestartet. Wenn Sie Yaori zum ersten Mal verwenden, fahren Sie mit den Einstellungen unten fort.",
     "updateFolder": "Bisher verwendeter Ordner",
@@ -289,8 +289,8 @@
       "running": "Ein Update läuft bereits."
     },
     "chatNotRunning": "Akane Chat läuft nicht, daher können die Einstellungen nicht gelesen werden. Starten Sie es mit start-all und öffnen Sie diese Seite erneut.",
-    "migrationNote": "Überträgt Charaktere aus anderen Systemen (SillyTavern, RisuAI) nach Yaori.",
-    "noD4c": "D4C (Umzug aus anderen Systemen) ist nicht installiert.",
+    "migrationNote": "Kopiert Charaktere aus anderen Systemen (SillyTavern, RisuAI) nach Yaori.",
+    "noD4c": "D4C (Kopieren aus anderen Systemen) ist nicht installiert.",
     "showHints": "Beschreibungen anzeigen"
   },
   "user": {

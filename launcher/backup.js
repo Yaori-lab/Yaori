@@ -45,9 +45,10 @@ const RESTARTED_KINDS = ['akaneChat', 'independentCharacter', 'heavensDoor']; //
  * a local LLM's parts joined before Ollama takes it (llm-files).
  * T255: and the Node.js start-all downloads (servers/local/node).
  * T73: and the speech models llama-server runs on one GPU (speech-llm/models; its presets models.ini are copied).
+ * T131: and the decision model that judges how a Character answers (decision-judge/models).
  */
 const LOCAL_DOWNLOADS = Object.freeze(['servers/local/image-server/models', 'servers/local/image-server/sd', 'servers/local/bge-m3-sparse/venv', 'servers/local/bge-m3-sparse/hf-cache', 'servers/local/ollama/models', 'servers/local/ollama/program',
-    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files', 'servers/local/speech-llm/models', 'servers/local/node']);
+    'servers/local/llama-cpp', 'servers/local/vl-embedding/models', 'servers/local/llm-files', 'servers/local/speech-llm/models', 'servers/local/node', 'servers/local/decision-judge/models']);
 const PAGE_DIR = path.join(__dirname, 'public', 'backup');
 const AUTO_PREFIX = 'Yaori-autobackup-';
 /**

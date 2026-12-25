@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Mudar este personagem de Prosthetic para Synthetic (androide)? Não será possível voltar a Prosthetic. O registro da ciberização e o sexo antes da ciberização ficam guardados como histórico."
   },
   "migration": {
-    "blocked": "Indisponível durante a migração. Nada pode ser alterado nesta tela até que a migração do SillyTavern (D4C) termine ou seja interrompida."
+    "blocked": "Indisponível durante a cópia. Nada pode ser alterado nesta tela até que a cópia do SillyTavern e outros (D4C) termine ou seja interrompida."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Escolha um ponto na lista à esquerda (por tipo, os mais conectados primeiro): ele fica no centro e os pontos ligados a ele por uma linha ficam ao redor (apenas para ver). Escolha um ponto ao redor para levá-lo ao centro. A espessura e a cor das linhas são as mesmas dos anéis.",
     "search": "Encontrar um ponto",
     "moreLines": "mais {count} linhas"
+  },
+  "personas": {
+    "label": "Personalidades",
+    "open": "Editar",
+    "hint": "Outras personas da mente do personagem (cada uma com sua própria cognição, memória e modelos de IA). Só podem ser salvas enquanto o personagem é um livro e são usadas a partir do próximo início.",
+    "title": "Personas de {name}",
+    "dialogHint": "Para cada persona, escreva seu ID, nome e descrição, seu modelo de IA, os temas que coloca à frente, o que a traz à frente, se volta e sua memória. O personagem também pode trazer uma à frente por conta própria.",
+    "id": "ID (letras, dígitos, - e _)",
+    "name": "Nome",
+    "description": "Descrição (quem é)",
+    "model": "Modelo de IA",
+    "cardModel": "Igual ao cartão",
+    "topics": "Temas que coloca à frente (separados por vírgulas)",
+    "whenHint": "O que a traz à frente (qualquer um destes; sem nenhum, só quando o personagem a escolhe)",
+    "whenTopics": "Temas que a trazem (separados por vírgulas)",
+    "languages": "Idiomas da conversa (como en ou pt-BR, separados por vírgulas)",
+    "views": "Nomes das formas de ver do personagem (quando uma aprendida em suas noites guia a resposta; separados por vírgulas)",
+    "called": "Vem à frente quando alguém a chama pelo nome",
+    "stays": "Fica à frente (não volta)",
+    "memoryLabel": "Memória",
+    "memoryHint": "Compartilhada: a memória do cartão. Separada: só a própria memória. Em um sentido (possessão): lê a própria memória e a do cartão; o cartão não lê a dela. Memória externa adicionada (canalização): traz a própria memória, que o cartão também lê.",
+    "memory": {
+      "shared": "Compartilhada",
+      "separate": "Separada",
+      "one-way": "Em um sentido (possessão)",
+      "external": "Memória externa adicionada (canalização)"
+    },
+    "add": "Adicionar uma persona",
+    "remove": "Remover esta persona",
+    "save": "Salvar",
+    "saved": "Salvo. O personagem as usa a partir do próximo início.",
+    "failed": "Não foi possível: {message}"
   }
 }

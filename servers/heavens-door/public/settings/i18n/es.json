@@ -237,7 +237,7 @@
     "starting": "Iniciando {name}…",
     "failed": "No se pudo abrir {name}: {message}",
     "timeout": "{name} no se inició. Revise su ventana o inícielo con su start.cmd.",
-    "d4c": "Migrar desde otro sistema",
+    "d4c": "Copiar desde otro sistema",
     "addCharacter": "Añadir personaje",
     "llmInline": "Mostrar en esta página",
     "llmTab": "Abrir en otra pestaña",
@@ -258,8 +258,8 @@
     "darkMode": "Modo oscuro",
     "systemMode": "Según el sistema",
     "themeChoice": "Brillo de la pantalla",
-    "migrationHeader": "Mudarse desde SillyTavern / RisuAI",
-    "migrate": "Elegir claves de API y personajes para la mudanza"
+    "migrationHeader": "Copiar desde SillyTavern / RisuAI",
+    "migrate": "Elegir claves de API y personajes para copiar"
   },
   "settings": {
     "uiSettings": "Configuración de la interfaz",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Volver a Akane Chat",
-    "setupPrompt": "Primero escriba una clave de API o configure un LLM local (elija un servicio de IA o \"Local LLM\" en la lista desplegable \"Claves de API / configuración del LLM local\" y pulse el botón de su derecha). En cuanto haga una de las dos cosas, podrá volver a Akane Chat con [Chat]. Si traslada personajes con \"Elegir claves de API y personajes para la mudanza\", también puede trasladar sus claves de API.",
+    "setupPrompt": "Primero escriba una clave de API o configure un LLM local (elija un servicio de IA o \"Local LLM\" en la lista desplegable \"Claves de API / configuración del LLM local\" y pulse el botón de su derecha). En cuanto haga una de las dos cosas, podrá volver a Akane Chat con [Chat]. Si copia personajes con \"Elegir claves de API y personajes para copiar\", también puede copiar sus claves de API.",
     "updateTitle": "Si actualiza desde una versión anterior",
     "updateLead": "Para seguir usando sus personajes, recuerdos y configuración, no configure nada aquí: elija la carpeta que usaba hasta ahora y pulse [Actualizar Yaori]. Se comprueba y, si no hay ningún problema, se actualiza y se inicia el Yaori de la carpeta que usaba. Si es la primera vez que lo usa, continúe con la configuración de abajo.",
     "updateFolder": "Carpeta que usaba hasta ahora",
@@ -289,8 +289,8 @@
       "running": "Ya hay una actualización en curso."
     },
     "chatNotRunning": "Akane Chat no está funcionando, así que no se puede leer la configuración. Inícielo con start-all y vuelva a abrir esta página.",
-    "migrationNote": "Traslada a Yaori los personajes de otros sistemas (SillyTavern, RisuAI).",
-    "noD4c": "D4C (la migración desde otros sistemas) no está instalado.",
+    "migrationNote": "Copia en Yaori los personajes de otros sistemas (SillyTavern, RisuAI).",
+    "noD4c": "D4C (la copia desde otros sistemas) no está instalado.",
     "showHints": "Mostrar descripciones"
   },
   "user": {

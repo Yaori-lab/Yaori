@@ -47,6 +47,7 @@
             "nodeDownload": "Node.js tidak bisa diunduh, atau berkasnya bukan yang tertulis (SHA-256). Periksa jaringan dan coba lagi. Tidak ada yang diubah.",
             "nodeUnpack": "Node.js yang diunduh tidak bisa diekstrak. Tidak ada yang diubah.",
             "nodeStart": "Yaori tidak bisa dijalankan dengan Node.js baru, jadi dijalankan ulang dengan Node.js sebelumnya. Yang baru dihapus; yang sebelumnya disimpan.",
+            "nodeStartWaiting": "Yaori tidak bisa dimulai dengan Node.js baru dan dimulai lagi dengan Node.js sebelumnya, tetapi obrolan belum menjawab. Node.js sebelumnya tetap disimpan. Tunggu sebentar lalu tekan [Buka chat], atau mulai dengan start-all.",
             "nodeStartBack": "Yaori tidak bisa dijalankan dengan Node.js baru, maupun lagi dengan yang sebelumnya. Node.js sebelumnya disimpan: jalankan Yaori dengan start-all."
         }
     }

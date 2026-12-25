@@ -51,9 +51,9 @@ rem v0.8.13.64: Node.js 26.13 or later (v0.8.15.130); v0.8.15.131: an older one 
 if errorlevel 1 goto stopped
 "%NODE_EXE%" --import "./src/console-log.ts" launcher.js
 set "YAORI_EXIT=%errorlevel%"
-rem T266: once Yaori started on the Node.js of node-runtime.txt inside the folder, the other versions there are removed
-rem (A58-01: not before: when it does not start, they are kept)
-if "%YAORI_EXIT%"=="0" if /i "%NODE_EXE%"=="%YAORI_NODE_PINNED%" call node.cmd tidy
+rem T266: once Yaori started on the Node.js of node-runtime.txt inside the folder, node-settled.js removes the other versions there
+rem when its chat answers on it (A58-01, A582-01: not before, so a Node.js Yaori does not run on loses none)
+if "%YAORI_EXIT%"=="0" if /i "%NODE_EXE%"=="%YAORI_NODE_PINNED%" "%NODE_EXE%" node-settled.js
 rem v0.8.13.29: an error that ended the launcher stays on the screen (it is also in launcher\data\log\console.txt).
 if not "%YAORI_EXIT%"=="0" if not defined YAORI_HIDDEN_CONSOLE pause
 exit /b %YAORI_EXIT%

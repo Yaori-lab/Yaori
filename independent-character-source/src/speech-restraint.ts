@@ -74,6 +74,12 @@ export type SpeechRestraint = {
      * chose to start, speaking in another chat). Absent (not in the record): it did nothing besides deciding not to speak.
      */
     deeds?: SpeechIntentDeed[];
+    /**
+     * T132 (memory shared or separate): the persona unit that decided (persona.ts recordedPersona; for an acted record, the reply's
+     * writer). Absent: the card's own, the meaning every record had before this field. Its memory is that persona's (separateMemory),
+     * as for a message, in every memory layer that reads these records (restraintEntriesFromLines).
+     */
+    personaId?: string;
 };
 export const UNSPOKEN_RECORD = "unspoken";
 /** v0.8.15.24: what the Character did with its 1:1 reply. */
@@ -82,8 +88,8 @@ export const ACTED_RECORD = "acted";
 export type UnspokenKind = "decided" | "withdrawn" | "refused";
 const UNSPOKEN_KINDS: readonly string[] = ["decided", "withdrawn", "refused"];
 type UnspokenLine = ChatFileRecord & { id: string; chatId: string; at: string;
-    decision: UnspokenKind; reason: string | null; after: SpeechRestraint["after"]; triggers?: SpeechIntentTrigger[]; deeds?: SpeechIntentDeed[] };
-type ActedLine = ChatFileRecord & { id: string; chatId: string; at: string; messageId: string; deeds: SpeechIntentDeed[] };
+    decision: UnspokenKind; reason: string | null; after: SpeechRestraint["after"]; triggers?: SpeechIntentTrigger[]; deeds?: SpeechIntentDeed[]; personaId?: string };
+type ActedLine = ChatFileRecord & { id: string; chatId: string; at: string; messageId: string; deeds: SpeechIntentDeed[]; personaId?: string };
 
 
 // v0.8.15.28 (an external review): these were methods of a store kept per Character in a map, but the store held nothing
@@ -102,7 +108,9 @@ function unspokenParts(input: { kind: UnspokenKind; triggers?: readonly SpeechIn
 }
 /** Records one decision not to speak in a chat (`history`: that chat as the Character saw it then). */
 export async function recordUnspoken(input: { characterId: string; chatId: string; kind: UnspokenKind; reason?: string | null;
-    history: readonly StoredMessage[]; at?: string; triggers?: readonly SpeechIntentTrigger[]; deeds?: readonly SpeechIntentDeed[] }): Promise<SpeechRestraint> {
+    history: readonly StoredMessage[]; at?: string; triggers?: readonly SpeechIntentTrigger[]; deeds?: readonly SpeechIntentDeed[];
+    /** T132: the persona unit that decided (character.ts recordedPersonaOf: the one in front; {}: the card's own). */
+    persona: { personaId?: string } }): Promise<SpeechRestraint> {
     const { triggers, deeds } = unspokenParts(input);
     const line: UnspokenLine = {
         record: UNSPOKEN_RECORD, id: randomUUID(), chatId: input.chatId, at: input.at ?? new Date().toISOString(),
@@ -110,6 +118,7 @@ export async function recordUnspoken(input: { characterId: string; chatId: strin
         decision: input.kind, reason: ownReason(input.reason), after: lastWordOfOthers(input.history, input.characterId),
         ...(triggers ? { triggers } : {}),
         ...(deeds ? { deeds } : {}),
+        ...(input.persona?.personaId ? { personaId: input.persona.personaId } : {}), // T132: who decided
     };
     const [written] = unspokenDecisions([line], input.chatId);
     await appendChatRecord(input.chatId, line);
@@ -119,13 +128,13 @@ export async function recordUnspoken(input: { characterId: string; chatId: strin
  * v0.8.15.24: records what the Character did with its 1:1 reply (`reply`: the stored utterance), right after it: its
  * time is one millisecond after the reply, so every reader that orders by time puts it there.
  */
-export async function recordActed(input: { chatId: string; reply: { id: string; timestamp: string }; deeds: readonly SpeechIntentDeed[] }): Promise<SpeechRestraint> {
+export async function recordActed(input: { chatId: string; reply: { id: string; timestamp: string; personaId?: string }; deeds: readonly SpeechIntentDeed[] }): Promise<SpeechRestraint> {
     const deeds = input.deeds.map((deed) => structuredClone(deed));
     const replyMs = Date.parse(input.reply.timestamp);
     if (!Number.isFinite(replyMs)) throw new Error(`Chat ${input.chatId}: the reply ${input.reply.id} has no readable time; nothing was recorded.`);
     if (!validSpeechIntentDeeds(deeds, ACTED_DEED_KINDS)) throw new Error("Invalid acted deed; nothing was recorded.");
     const line: ActedLine = { record: ACTED_RECORD, id: randomUUID(), chatId: input.chatId,
-        at: new Date(replyMs + 1).toISOString(), messageId: input.reply.id, deeds };
+        at: new Date(replyMs + 1).toISOString(), messageId: input.reply.id, deeds, ...(input.reply.personaId ? { personaId: input.reply.personaId } : {}) }; // T132: the reply's writer
     const [written] = unspokenDecisions([line], input.chatId);
     await appendChatRecord(input.chatId, line);
     return written;
@@ -156,7 +165,13 @@ function isUnspokenAfter(after: unknown): after is SpeechIntentAfter | null {
 /** The keys an unspoken record must have exactly: the fixed ones, plus `triggers` and `deeds` when present. */
 function unspokenKeys(line: object): string[] {
     return ["record", "id", "chatId", "at", "decision", "reason", "after", ...(Object.hasOwn(line, "triggers") ? ["triggers"] : []),
-        ...(Object.hasOwn(line, "deeds") ? ["deeds"] : [])];
+        ...(Object.hasOwn(line, "deeds") ? ["deeds"] : []), ...personaKey(line)];
+}
+/** T132: `personaId` when the record names one (a non-empty string; another value is an error: the record's shape is not its own). */
+function personaKey(line: object): string[] {
+    if (!Object.hasOwn(line, "personaId")) return [];
+    const value = (line as { personaId?: unknown }).personaId;
+    return typeof value === "string" && value.length > 0 ? ["personaId"] : ["personaId", "(not a persona's name)"];
 }
 /** Whether the record's id, chat, time, kind and reason have their defined types (and the chat is this one). */
 function hasUnspokenFields(line: UnspokenLine, chatId: string): boolean {
@@ -193,7 +208,7 @@ function unspokenLine(value: unknown, chatId: string): UnspokenLine | null {
 function actedLine(value: unknown, chatId: string): ActedLine | null {
     if (!isChatFileRecord(value) || value.record !== ACTED_RECORD) return null;
     const line = value as ActedLine;
-    const valid = hasExactKeys(line, ["record", "id", "chatId", "at", "messageId", "deeds"]) && typeof line.id === "string"
+    const valid = hasExactKeys(line, ["record", "id", "chatId", "at", "messageId", "deeds", ...personaKey(line)]) && typeof line.id === "string"
         && line.chatId === chatId && typeof line.at === "string" && Number.isFinite(Date.parse(line.at))
         && typeof line.messageId === "string" && line.messageId.length > 0 && validSpeechIntentDeeds(line.deeds, ACTED_DEED_KINDS);
     if (!valid) throw new Error(`Chat ${chatId}: an acted record of another shape (id=${String(line.id)}); it is not read.`);
@@ -206,7 +221,7 @@ export function unspokenDecisions(lines: ReadonlyArray<StoredMessage | ChatFileR
         const acted = actedLine(item, chatId);
         if (acted) {
             decisions.push({ id: acted.id, chatId, kind: "acted", at: acted.at, messageId: acted.messageId, reason: null, after: null,
-                deeds: structuredClone(acted.deeds) });
+                deeds: structuredClone(acted.deeds), ...(acted.personaId ? { personaId: acted.personaId } : {}) });
             continue;
         }
         const line = unspokenLine(item, chatId);
@@ -214,7 +229,8 @@ export function unspokenDecisions(lines: ReadonlyArray<StoredMessage | ChatFileR
         decisions.push({ id: line.id, chatId, kind: line.decision, at: line.at,
             reason: line.reason ?? null, after: line.after ? { ...line.after } : null,
             ...(line.triggers ? { triggers: structuredClone(line.triggers) } : {}),
-            ...(line.deeds ? { deeds: structuredClone(line.deeds) } : {}) });
+            ...(line.deeds ? { deeds: structuredClone(line.deeds) } : {}),
+            ...(line.personaId ? { personaId: line.personaId } : {}) });
     }
     return decisions;
 }
@@ -250,6 +266,7 @@ export function restraintEntriesFromLines(lines: ReadonlyArray<StoredMessage | C
         .map((record) => ({
             id: `${RESTRAINT_ID_PREFIX}${record.id}`, chatId, speakerId: characterId, speakerName: characterName,
             timestamp: record.at, content: restraintMemoryText(record, characterName),
+            ...(record.personaId ? { personaId: record.personaId } : {}), // T132: its memory, as a message's
         }) as StoredMessage);
 }
 

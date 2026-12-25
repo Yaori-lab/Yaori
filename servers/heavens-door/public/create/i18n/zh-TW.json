@@ -65,7 +65,7 @@
     "not_target": "這個停止請求是給其他程式的。"
   },
   "migration": {
-    "blocked": "移轉期間無法操作。在從 SillyTavern 的移轉（D4C）完成或停止之前，無法在這個畫面進行變更。"
+    "blocked": "複製期間無法操作。在從 SillyTavern 等的複製（D4C）完成或停止之前，無法在這個畫面進行變更。"
   },
   "shutdown": {
     "button": "結束",

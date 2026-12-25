@@ -65,7 +65,7 @@
     "not_target": "Esta solicitud de detención iba dirigida a otro programa."
   },
   "migration": {
-    "blocked": "No disponible durante la migración. No se puede cambiar nada en esta pantalla hasta que la migración desde SillyTavern (D4C) termine o se detenga."
+    "blocked": "No disponible durante la copia. No se puede cambiar nada en esta pantalla hasta que la copia desde SillyTavern y otros (D4C) termine o se detenga."
   },
   "shutdown": {
     "button": "Salir",

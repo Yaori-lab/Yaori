@@ -47,6 +47,7 @@
       "nodeDownload": "Node.js n'a pas pu être téléchargé, ou le fichier n'était pas celui indiqué (SHA-256). Vérifiez le réseau et réessayez. Rien n'a été modifié.",
       "nodeUnpack": "Le Node.js téléchargé n'a pas pu être décompressé. Rien n'a été modifié.",
       "nodeStart": "Yaori n'a pas pu démarrer avec le nouveau Node.js ; il a donc été redémarré avec le Node.js précédent. Le nouveau a été supprimé, le précédent est conservé.",
+      "nodeStartWaiting": "Yaori n'a pas démarré avec le nouveau Node.js et a été relancé avec le Node.js précédent, mais le chat ne répond pas encore. Le Node.js précédent est conservé. Attendez un peu et appuyez sur [Ouvrir la discussion], ou démarrez avec start-all.",
       "nodeStartBack": "Yaori n'a pu démarrer ni avec le nouveau Node.js, ni à nouveau avec le précédent. Le Node.js précédent est conservé : lancez Yaori avec start-all."
     }
   }

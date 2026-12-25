@@ -65,7 +65,7 @@
     "not_target": "Cette demande d'arrêt était destinée à un autre programme."
   },
   "migration": {
-    "blocked": "Indisponible pendant la migration. Rien ne peut être modifié dans cet écran tant que la migration depuis SillyTavern (D4C) n'est pas terminée ou arrêtée."
+    "blocked": "Indisponible pendant la copie. Rien ne peut être modifié dans cet écran tant que la copie depuis SillyTavern et d'autres (D4C) n'est pas terminée ou arrêtée."
   },
   "shutdown": {
     "button": "Quitter",

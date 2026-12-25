@@ -47,6 +47,7 @@
             "nodeDownload": "無法下載 Node.js，或檔案與記載的不一致（SHA-256）。請確認網路後再試一次。未做任何變更。",
             "nodeUnpack": "無法解壓縮下載的 Node.js。未做任何變更。",
             "nodeStart": "無法以新的 Node.js 啟動 Yaori，因此已以之前的 Node.js 重新啟動。新放入的 Node.js 已刪除，之前的 Node.js 保留。",
+            "nodeStartWaiting": "新的 Node.js 無法啟動 Yaori，已用之前的 Node.js 重新啟動，但聊天還沒有回應。之前的 Node.js 已保留。請稍候再按［開啟聊天］，或用 start-all 啟動。",
             "nodeStartBack": "以新的 Node.js 和之前的 Node.js 都無法啟動 Yaori。之前的 Node.js 已保留，請用 start-all 啟動。"
         }
     }

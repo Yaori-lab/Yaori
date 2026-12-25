@@ -237,7 +237,7 @@
     "starting": "Đang khởi động {name}…",
     "failed": "Không mở được {name}: {message}",
     "timeout": "{name} đã không khởi động. Hãy xem cửa sổ của nó, hoặc khởi động bằng start.cmd.",
-    "d4c": "Chuyển từ hệ thống khác",
+    "d4c": "Sao chép từ hệ thống khác",
     "addCharacter": "Thêm nhân vật",
     "llmInline": "Hiện trong trang này",
     "llmTab": "Hiện ở tab riêng",
@@ -258,8 +258,8 @@
     "darkMode": "Chế độ tối",
     "systemMode": "Theo hệ thống",
     "themeChoice": "Độ sáng màn hình",
-    "migrationHeader": "Chuyển sang từ SillyTavern / RisuAI",
-    "migrate": "Chọn khóa API và nhân vật để chuyển sang"
+    "migrationHeader": "Sao chép từ SillyTavern / RisuAI",
+    "migrate": "Chọn khóa API và nhân vật để sao chép"
   },
   "settings": {
     "uiSettings": "Cài đặt giao diện",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Quay lại Akane Chat",
-    "setupPrompt": "Trước tiên, hãy nhập khóa API hoặc cài đặt LLM cục bộ (chọn một dịch vụ AI hoặc “Local LLM” trong danh sách thả xuống “Khóa API / cài đặt LLM cục bộ” rồi nhấn nút bên phải). Khi xong một trong hai, nhấn [Trò chuyện] để quay lại Akane Chat. Nếu chuyển nhân vật bằng “Chọn khóa API và nhân vật để chuyển sang”, có thể chuyển cả khóa API.",
+    "setupPrompt": "Trước tiên, hãy nhập khóa API hoặc cài đặt LLM cục bộ (chọn một dịch vụ AI hoặc “Local LLM” trong danh sách thả xuống “Khóa API / cài đặt LLM cục bộ” rồi nhấn nút bên phải). Khi xong một trong hai, nhấn [Trò chuyện] để quay lại Akane Chat. Nếu sao chép nhân vật bằng “Chọn khóa API và nhân vật để sao chép”, có thể sao chép cả khóa API.",
     "updateTitle": "Khi cập nhật từ phiên bản trước",
     "updateLead": "Để tiếp tục dùng nguyên các nhân vật, ký ức và cài đặt bạn vẫn dùng, đừng cài đặt ở đây mà hãy chọn thư mục bạn vẫn dùng rồi nhấn [Cập nhật Yaori]. Nếu kiểm tra không có vấn đề, việc cập nhật sẽ được thực hiện và Yaori trong thư mục bạn vẫn dùng sẽ được khởi động. Nếu là lần đầu sử dụng, hãy tiếp tục với các cài đặt bên dưới.",
     "updateFolder": "Thư mục bạn vẫn dùng",
@@ -289,8 +289,8 @@
       "running": "Việc cập nhật đang chạy rồi."
     },
     "chatNotRunning": "Akane Chat không chạy nên không đọc được cài đặt. Hãy khởi động bằng start-all rồi mở lại trang này.",
-    "migrationNote": "Chuyển nhân vật từ hệ thống khác (SillyTavern, RisuAI) sang Yaori.",
-    "noD4c": "Chưa cài D4C (chuyển từ hệ thống khác).",
+    "migrationNote": "Sao chép nhân vật từ hệ thống khác (SillyTavern, RisuAI) vào Yaori.",
+    "noD4c": "Chưa cài D4C (sao chép từ hệ thống khác).",
     "showHints": "Hiện giải thích"
   },
   "user": {

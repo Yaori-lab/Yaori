@@ -30,9 +30,12 @@ fi
 # v0.8.13.64: Node.js 26.13 or later (v0.8.15.130); v0.8.15.131: an older one is warned about and asked about, only one older than 22.18 stops.
 "$NODE_EXE" node-version.js || exit 1
 
-# T266: once Yaori started on the Node.js of node-runtime.txt inside the folder, the other versions there are removed (one in use
-# when the update window switched to this one is left by update.js). A58-01: not before: when it does not start, they are kept.
+# T266: once Yaori started on the Node.js of node-runtime.txt inside the folder, node-settled.js removes the other versions there
+# when its chat answers on it (A58-01, A582-01: not before, so a Node.js Yaori does not run on loses none; not on --dry-run).
 "$NODE_EXE" --import "./src/console-log.ts" launcher.js "$@"
 yaori_exit=$?
-[ "$yaori_exit" = 0 ] && [ "$NODE_EXE" = "$(pinned_node)" ] && remove_other_nodes
+case " $* " in
+    *" --dry-run "*) ;;
+    *) [ "$yaori_exit" = 0 ] && [ "$NODE_EXE" = "$(pinned_node)" ] && "$NODE_EXE" node-settled.js ;;
+esac
 exit $yaori_exit

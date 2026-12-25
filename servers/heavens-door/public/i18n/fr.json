@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Ce personnage passe de Prosthetic à Synthetic (androïde). Il ne pourra plus redevenir Prosthetic. L'historique de la cybernétisation et le sexe d'avant la cybernétisation restent dans son passé. Continuer ?"
   },
   "migration": {
-    "blocked": "Indisponible pendant la migration. Rien ne peut être modifié dans cet écran tant que la migration depuis SillyTavern (D4C) n'est pas terminée ou arrêtée."
+    "blocked": "Indisponible pendant la copie. Rien ne peut être modifié dans cet écran tant que la copie depuis SillyTavern et d'autres (D4C) n'est pas terminée ou arrêtée."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Choisissez un point dans la liste à gauche (par type, les plus reliés d’abord) : il se place au centre et les points reliés à lui par une ligne se placent autour (en lecture seule). Choisissez un point autour pour l’amener au centre. L’épaisseur et la couleur des lignes sont les mêmes que sur les anneaux.",
     "search": "Trouver un point",
     "moreLines": "{count} lignes de plus"
+  },
+  "personas": {
+    "label": "Personnalités",
+    "open": "Modifier",
+    "hint": "D’autres personas de l’esprit du personnage (chacune avec sa cognition, sa mémoire et ses modèles d’IA). Elles ne peuvent être enregistrées que lorsque le personnage est un livre, et servent à partir de son prochain démarrage.",
+    "title": "Personas de {name}",
+    "dialogHint": "Pour chaque persona, indiquez son ID, son nom et sa description, son modèle d’IA, les sujets qu’elle met en avant, ce qui la fait passer au premier plan, si elle revient, et sa mémoire. Le personnage peut aussi en faire passer une au premier plan lui-même.",
+    "id": "ID (lettres, chiffres, - et _)",
+    "name": "Nom",
+    "description": "Description (qui elle est)",
+    "model": "Modèle d’IA",
+    "cardModel": "Comme la carte",
+    "topics": "Sujets qu’elle met en avant (séparés par des virgules)",
+    "whenHint": "Ce qui la fait passer au premier plan (l’un quelconque ; sans rien, seulement quand le personnage la choisit)",
+    "whenTopics": "Sujets qui l’amènent (séparés par des virgules)",
+    "languages": "Langues de la conversation (comme en ou pt-BR, séparées par des virgules)",
+    "views": "Noms des manières de voir du personnage (quand une apprise pendant ses nuits guide sa réponse ; séparés par des virgules)",
+    "called": "Passe au premier plan quand quelqu’un l’appelle par son nom",
+    "stays": "Reste au premier plan (ne revient pas)",
+    "memoryLabel": "Mémoire",
+    "memoryHint": "Partagée : la mémoire de la carte. Séparée : sa propre mémoire seule. À sens unique (possession) : lit sa mémoire et celle de la carte ; la carte ne lit pas la sienne. Mémoire extérieure ajoutée (channeling) : apporte sa propre mémoire, que la carte lit aussi.",
+    "memory": {
+      "shared": "Partagée",
+      "separate": "Séparée",
+      "one-way": "À sens unique (possession)",
+      "external": "Mémoire extérieure ajoutée (channeling)"
+    },
+    "add": "Ajouter une persona",
+    "remove": "Retirer cette persona",
+    "save": "Enregistrer",
+    "saved": "Enregistré. Le personnage les utilise à partir de son prochain démarrage.",
+    "failed": "Impossible : {message}"
   }
 }

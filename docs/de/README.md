@@ -22,7 +22,7 @@ Jeder Charakter denkt und handelt selbstständig.
    - Es wird nichts installiert. Verschieben Sie den Ordner, wohin Sie möchten
 
 2. Folgen Sie den Hinweisen und geben Sie einen API-Schlüssel ein oder richten Sie ein lokales LLM ein.
-   ※ Sie können auch von SillyTavern oder RisuAI umziehen.
+   ※ Sie können auch Charaktere und mehr aus SillyTavern oder RisuAI kopieren.
 
 3. Nach ein paar Sekunden erscheinen der Concierge und der Butler und zeigen Ihnen, wie alles funktioniert.
 
@@ -30,4 +30,4 @@ Jeder Charakter denkt und handelt selbstständig.
 
 ## Lizenz
 
-Yaori (Arbeitstitel) Lizenz 0.8 (Entwurf). Eine Source-available-Lizenz nur für nichtkommerzielle Nutzung, mit Copyleft-Klauseln. Für kommerzielle Nutzung ist ein gesonderter Vertrag nötig. Siehe [LICENSE](../../LICENSE). Diese Lizenz ist ein Entwurf in Prüfung und wird später durch eine endgültige Fassung ersetzt.
+Yaori (Arbeitstitel) Lizenz 0.8 (Entwurf). Eine Source-available-Lizenz nur für nichtkommerzielle Nutzung, mit Copyleft-Klauseln. Für kommerzielle Nutzung ist ein gesonderter Vertrag nötig. Siehe [LICENSE](../../LICENSE). Diese Lizenz ist ein Entwurf in Prüfung und wird später durch eine endgültige Fassung ersetzt. Lizenzgeber: [Yaori Lab](https://yaori-lab.com/).

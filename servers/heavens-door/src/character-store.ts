@@ -39,6 +39,8 @@ import { starterOwnEnvNames } from "./console-windows.ts";
 import { birthdayInYear, localDateIn, manualPubertyTransition } from "./puberty-rules.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { cyberizedIdentity, normalizeCyberizationRecord, type CyberizationRecord } from "./cyberization-rules.ts";
+import { checkedPersonas } from "./personas.ts"; // T132
+import { validatedPersonas } from "./card-rules.ts"; // T132 (R10): the GET reads the list by the Character's rule
 
 /**
  * v0.8.13.22: "unspecified" (Not set) is Human without reproductive settings; it can be changed once to male / female / diverse.
@@ -398,20 +400,7 @@ function modelsFile(record: IndependentCharacterRecord): ModelsFile {
         raw.models = [...raw.models.filter((model) => !change.remove.includes(model.id) && !added.has(model.id)), ...change.add as unknown as ModelsFile["models"]];
     }
     const disabledProviders = Array.isArray(raw.disabledProviders) ? raw.disabledProviders.filter((item) => PROVIDERS.has(item)) : [];
-    const models = raw.models.map((model) => {
-        if (!model || typeof model !== "object") throw new Error(`Character ${record.instanceId} has an invalid model entry.`);
-        if (typeof model.id !== "string" || !model.id.trim()) throw new Error(`Character ${record.instanceId} has a model without an id.`);
-        if (typeof model.label !== "string" || !model.label.trim()) throw new Error(`Character ${record.instanceId} model ${model.id} has no label.`);
-        if (!PROVIDERS.has(model.provider)) throw new Error(`Character ${record.instanceId} model ${model.id} has an unsupported provider.`);
-        // v0.8.15.19 (B8): apiKeyEnv is inferred only for sakana (SAKANA_API_KEY, as the Character's models-file.ts);
-        // any other model without a valid apiKeyEnv is an error.
-        const apiKeyEnv = typeof model.apiKeyEnv === "string" ? model.apiKeyEnv.trim() : "";
-        // v0.8.15.152: a local LLM's key is optional too (LOCAL_LLM_API_KEY when left out).
-        const keyOptional = model.provider === "sakana" || model.provider === "local";
-        if (!keyOptional && !ENV_NAME_PATTERN.test(apiKeyEnv)) throw new Error(`Character ${record.instanceId} config/models.json model ${model.id} has no valid apiKeyEnv.`);
-        if (keyOptional && apiKeyEnv && !ENV_NAME_PATTERN.test(apiKeyEnv)) throw new Error(`Character ${record.instanceId} config/models.json model ${model.id} has no valid apiKeyEnv.`);
-        return { ...structuredClone(model), apiKeyEnv: apiKeyEnv || (model.provider === "local" ? LOCAL_LLM_API_KEY_ENV : API_KEY_SLOT_ENVS.sakana_subscription) };
-    });
+    const models = raw.models.map((model) => checkedModelEntry(model, record.instanceId)); // T132 (T54): split out
     // v0.8.15.171: the image-generation models, checked as the Character checks them (models-file.ts); a mistake is this Character's error.
     let imageModels: ModelsFile["imageModels"];
     if (raw.imageModels !== undefined) {
@@ -538,9 +527,10 @@ export function characterModelsFile(characterId: string): ModelsFile {
 
 /** v0.8.19.133 (the image models' prices in the Details): an entry's price, when it has one. */
 function pricedOf(entry: { pricing?: ModelPricing }): { pricing?: ModelPricing } { return entry.pricing ? { pricing: entry.pricing } : {}; }
-export function characterModelOptions(characterId: string, preferredProvider = "") {
-    const record = recordForCharacter(characterId);
-    const file = modelsFile(record);
+export function characterModelOptions(characterId: string, preferredProvider = "", read?: { record: IndependentCharacterRecord; file: ModelsFile }) {
+    // T132 (R16): a caller that has read the Character's folder and its models.json gives them (they are not read again)
+    const record = read ? read.record : recordForCharacter(characterId);
+    const file = read ? read.file : modelsFile(record);
     const disabled = new Set(file.disabledProviders ?? []);
     // v0.8.10.15: usable now = provider not disabled and an API key configured (the rule that offers a model for selection).
     // v0.8.15.152: a local LLM needs no key, only its server URL (models-file.ts usableModelRoutes).
@@ -1250,6 +1240,40 @@ export function updateCharacterCardDescription(
     };
 }
 
+/** T132: the personas of the Character's card as written (none: an empty list), and the AI models a persona may name (personas.ts). */
+/**
+ * T132 (R16): what the window of the personas reads of a Character, once each: its folder, its card, its type, and its models.json
+ * (the AI models the window offers: usable now; and those the Character checks a persona's model against when it starts).
+ */
+function personasWindowOf(characterId: string) {
+    const record = recordForCharacter(characterId);
+    const { filePath, cardFile, card } = characterCard(record);
+    if (!card.yaoriConfig) throw new Error("Character card configuration is missing.");
+    const file = modelsFile(record);
+    const offered = characterModelOptions(characterId, "", { record, file }).models;
+    return { record, filePath, yaori: card.yaoriConfig, offered, usable: new Set(offered.map((model) => model.id)), known: new Set(file.models.map((model) => model.id)),
+        character: { id: record.characterId, sex: characterType(card.yaoriConfig.sex, `Character ${record.characterId} card data/characters/${cardFile}`) } };
+}
+
+export function characterPersonas(characterId: string): { personas: Array<Record<string, unknown>>; models: Array<{ id: string; label: string }> } {
+    const opened = personasWindowOf(characterId);
+    const models = opened.offered.map((model) => ({ id: model.id, label: model.label }));
+    const stored: unknown = opened.yaori.personas;
+    if (stored === undefined) return { personas: [], models }; // a card with no personas has none
+    // R10: a list of a wrong shape is this Character's error (as when it starts), never shown as another list the opened could save over
+    validatedPersonas(stored, opened.character, (id) => opened.known.has(id), "extensions.yaori");
+    return { personas: structuredClone(stored as Array<Record<string, unknown>>), models };
+}
+
+/** T132: the personas written into the Character's card (checked by personas.ts; an empty list removes them); it reads them when it starts. */
+export function updateCharacterPersonas(characterId: string, raw: unknown): { personas: Array<Record<string, unknown>>; restartRequired: true } {
+    const opened = personasWindowOf(characterId);
+    const personas = checkedPersonas(raw, opened.character, opened, opened.yaori.personas ?? []);
+    const { personas: _before, ...rest } = opened.yaori;
+    updateCharacterYaoriConfigInPng(opened.filePath, personas.length ? { ...rest, personas } : rest);
+    return { personas, restartRequired: true };
+}
+
 /** v0.8.10.15: the card PNG as stored, for export (reading is fine whether the Character runs or not). */
 export function characterCardPng(characterId: string): { png: Buffer; name: string } {
     const record = recordForCharacter(characterId);
@@ -1301,4 +1325,25 @@ function normalizeSyntheticSince(value: unknown): string | undefined {
     const ms = /^\d{4}-\d{2}-\d{2}T/u.test(value.trim()) ? Date.parse(value.trim()) : Number.NaN;
     if (!Number.isFinite(ms)) throw new Error("syntheticSince must be an ISO-8601 date and time.");
     return new Date(ms).toISOString();
+}
+
+/** One model of a Character's config/models.json, checked as the Character checks it (models-file.ts); with its key's environment name. */
+function checkedModelEntry(model: ModelsFile["models"][number], instanceId: string): ModelsFile["models"][number] {
+    if (!model || typeof model !== "object") throw new Error(`Character ${instanceId} has an invalid model entry.`);
+    if (typeof model.id !== "string" || !model.id.trim()) throw new Error(`Character ${instanceId} has a model without an id.`);
+    if (typeof model.label !== "string" || !model.label.trim()) throw new Error(`Character ${instanceId} model ${model.id} has no label.`);
+    if (!PROVIDERS.has(model.provider)) throw new Error(`Character ${instanceId} model ${model.id} has an unsupported provider.`);
+    return { ...structuredClone(model), apiKeyEnv: modelKeyEnv(model, instanceId) };
+}
+
+/**
+ * A model's key's environment name. v0.8.15.19 (B8): apiKeyEnv is inferred only for sakana (SAKANA_API_KEY, as the Character's
+ * models-file.ts); any other model without a valid apiKeyEnv is an error. v0.8.15.152: a local LLM's key is optional too
+ * (LOCAL_LLM_API_KEY when left out).
+ */
+function modelKeyEnv(model: ModelsFile["models"][number], instanceId: string): string {
+    const apiKeyEnv = typeof model.apiKeyEnv === "string" ? model.apiKeyEnv.trim() : "";
+    const keyOptional = model.provider === "sakana" || model.provider === "local";
+    if ((!keyOptional || apiKeyEnv) && !ENV_NAME_PATTERN.test(apiKeyEnv)) throw new Error(`Character ${instanceId} config/models.json model ${model.id} has no valid apiKeyEnv.`);
+    return apiKeyEnv || (model.provider === "local" ? LOCAL_LLM_API_KEY_ENV : API_KEY_SLOT_ENVS.sakana_subscription);
 }

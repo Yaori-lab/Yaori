@@ -65,7 +65,7 @@
     "not_target": "This stop request was meant for another program."
   },
   "migration": {
-    "blocked": "Not available during the migration. Nothing can be changed in this screen until the migration from SillyTavern (D4C) has finished or stopped."
+    "blocked": "Not available during the copy. Nothing can be changed in this screen until the copy from SillyTavern and others (D4C) has finished or stopped."
   },
   "shutdown": {
     "button": "Quit",

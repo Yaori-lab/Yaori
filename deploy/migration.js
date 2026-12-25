@@ -530,6 +530,29 @@ export function scheduleOperations(root) {
 }
 
 /**
+ * T132 (0.9.60): a Claim of the Semantic Knowledge is known in the memories of the persona units that learnt it (the table
+ * knowledge_claim_memories; a Claim with no row is the card's own, as every Claim before). A store made before has not the table,
+ * and a Character opens its Semantic Knowledge (and its long-term memory with it) only when the store has every table of its
+ * schema: the table is made, empty, in each Character's memory database that holds a Semantic Knowledge without it.
+ */
+export const CLAIM_MEMORIES_IN = '0.9.60';
+const CLAIM_MEMORIES_SQL = `CREATE TABLE IF NOT EXISTS knowledge_claim_memories (
+  claim_id TEXT NOT NULL,
+  memory TEXT NOT NULL,
+  PRIMARY KEY(claim_id, memory),
+  FOREIGN KEY(claim_id) REFERENCES knowledge_claims(id) ON DELETE CASCADE
+);`;
+export function claimMemories(root) {
+  return memoryDatabases(root).flatMap((file) => {
+    const db = sqliteDatabase(file, { readOnly: true });
+    try {
+      const due = tableIn(db, 'semantic_meta') && tableIn(db, 'knowledge_claims') && !tableIn(db, 'knowledge_claim_memories');
+      return due ? [{ text: `make the table of the memories a Claim is known in (knowledge_claim_memories, empty) in ${file} (T132)`, claimMemories: file }] : [];
+    } finally { db.close(); }
+  });
+}
+
+/**
  * The entries of this release, each { version, plan }: `version` is the release that changed the shape its step brings an
  * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
@@ -542,6 +565,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: GESTALT_PER_PERSON_IN, plan: gestaltPerPerson }),
   Object.freeze({ version: FORK_OWNERS_IN, plan: forkOwners }),
   Object.freeze({ version: SCHEDULE_OPERATIONS_IN, plan: scheduleOperations }),
+  Object.freeze({ version: CLAIM_MEMORIES_IN, plan: claimMemories }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -678,6 +702,12 @@ const STEP_ACTIONS = Object.freeze({
         db.exec('COMMIT');
       } catch (error) { db.exec('ROLLBACK'); throw error; }
     } finally { db.close(); }
+  },
+  // 0.9.60 (T132): the table of the memories a Claim is known in (claimMemories), kept first as above
+  claimMemories: (file, backup) => {
+    if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);
+    const db = sqliteDatabase(file);
+    try { db.exec(`PRAGMA busy_timeout=5000; ${CLAIM_MEMORIES_SQL}`); } finally { db.close(); }
   },
   sqlite: ([file, rows], backup) => {
     if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);

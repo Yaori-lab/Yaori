@@ -16,6 +16,7 @@ import { installConceptMap } from "./concept-map.js"; // v0.8.19.235: the Charac
 import { installMemorySettle } from "./memory-settle.js"; // T169: [Settle memories]
 import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Character's views and the mixes of its replies (only to look at)
 import { installInterestTopics } from "./interest-topics.js"; // 0.9.45 (T47): the topics of its interests (only to look at)
+import { installPersonasEditor } from "./personas-editor.js"; // T132: the personas of its card
 import { readSillyTavernCard, valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
 
 // v0.8.10.18.1: number fields stay within their range (clamped, never an error).
@@ -1696,6 +1697,10 @@ installGestaltView({ button: document.querySelector("#records-gestalt"), dialog:
 installInterestTopics({ button: document.querySelector("#character-interest-topics-view"), dialog: document.querySelector("#interest-topics-dialog"), // 0.9.45 (T47)
     characterId: () => document.querySelector("#character-original-id").value, name: () => document.querySelector("#character-name").value || document.querySelector("#character-original-id").value,
     load: (url) => apiJson(url, { cache: "no-store", headers: editSessionHeaders() }), t, element });
+installPersonasEditor({ button: document.querySelector("#character-personas-edit"), dialog: document.querySelector("#personas-dialog"), // T132
+    characterId: () => document.querySelector("#character-original-id").value, name: () => document.querySelector("#character-name").value || document.querySelector("#character-original-id").value,
+    load: (url) => apiJson(url, { cache: "no-store", headers: editSessionHeaders() }),
+    save: (url, body) => apiJson(url, { method: "PUT", headers: editSessionHeaders({ "content-type": "application/json" }), body: JSON.stringify(body) }), t, element });
 document.querySelector("#character-knowledge-edit").addEventListener("click", () => openRecords("knowledge"));
 document.querySelector("#character-identity-edit").addEventListener("click", () => openRecords("identity"));
 let recordsSearchTimer = 0;

@@ -226,8 +226,9 @@ function activeBatchesForCharacter(
  * front's), by the persona it names. Every batch the unit in front reads, in the window, beyond it or older (earlier-episodes.ts), is
  * one of its own memory: an episode cites the messages of one memory alone (planRecentEpisodeBatch, nightEpisodes).
  */
-export function batchOfMemory(of: (personaId: string | undefined) => string | undefined, front: string | undefined): (batch: RecentEpisodeBatch) => boolean {
-    return (batch) => of(batch.personaId) === front;
+export function batchOfMemory(of: (personaId: string | undefined) => string | undefined, reads: string | undefined | ReadonlyArray<string | undefined>): (batch: RecentEpisodeBatch) => boolean {
+    const memories = Array.isArray(reads) ? reads : [reads]; // T132 (one way, outside memory): the memories the unit in front reads
+    return (batch) => memories.includes(of(batch.personaId));
 }
 
 function coveredMessageIds(batches: readonly RecentEpisodeBatch[]): Set<string> {
@@ -463,8 +464,8 @@ async function recentEpisodicInputs(
     const liveHistory = currentLiveHistory ?? liveConversation(characterId, profile, await recentMessages(currentChatId));
     const liveMessageIds = new Set(liveHistory.map((message) => message.id));
     const memories = recordMemories(characterId);
-    const ofFront = batchOfMemory(memories.of, memories.front); // T132: the memory of the unit in front alone
-    const entries = (await loadEligibleEntries(characterId, currentChatId, liveMessageIds)).filter((entry) => entry.memory === memories.front);
+    const ofFront = batchOfMemory(memories.of, memories.reads); // T132: the memories the unit in front reads
+    const entries = (await loadEligibleEntries(characterId, currentChatId, liveMessageIds)).filter((entry) => memories.reads.includes(entry.memory));
     const activeBatches = activeBatchesForCharacter(characterId).filter(ofFront);
     const covered = coveredMessageIds(activeBatches);
     const queryText = [recentRecallQuery(liveHistory), semanticKnowledgeCue?.slice(0, 1200)].filter(Boolean).join("\n");

@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Este personaje pasará de Prosthetic a Synthetic (androide). No podrá volver a Prosthetic. El registro de la cibernetización y el sexo anterior a ella se conservan como su historia. ¿Continuar?"
   },
   "migration": {
-    "blocked": "No disponible durante la migración. No se puede cambiar nada en esta pantalla hasta que la migración desde SillyTavern (D4C) termine o se detenga."
+    "blocked": "No disponible durante la copia. No se puede cambiar nada en esta pantalla hasta que la copia desde SillyTavern y otros (D4C) termine o se detenga."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Elige un punto en la lista de la izquierda (por tipo, primero los más conectados): queda en el centro y los puntos unidos a él por una línea quedan alrededor (solo para ver). Elige un punto de alrededor para llevarlo al centro. El grosor y el color de las líneas son como en los anillos.",
     "search": "Buscar un punto",
     "moreLines": "{count} líneas más"
+  },
+  "personas": {
+    "label": "Personalidades",
+    "open": "Editar",
+    "hint": "Otras personas de la mente del personaje (cada una con su propia cognición, memoria y modelos de IA). Solo se pueden guardar mientras el personaje es un libro, y se usan desde su próximo inicio.",
+    "title": "Personas de {name}",
+    "dialogHint": "Para cada persona, escribe su ID, nombre y descripción, su modelo de IA, los temas que pone delante, lo que la trae al frente, si vuelve y su memoria. El personaje también puede traer una al frente por sí mismo.",
+    "id": "ID (letras, dígitos, - y _)",
+    "name": "Nombre",
+    "description": "Descripción (quién es)",
+    "model": "Modelo de IA",
+    "cardModel": "Igual que la tarjeta",
+    "topics": "Temas que pone delante (separados por comas)",
+    "whenHint": "Lo que la trae al frente (cualquiera de estos; sin ninguno, solo cuando el personaje la elige)",
+    "whenTopics": "Temas que la traen (separados por comas)",
+    "languages": "Idiomas de la conversación (como en o pt-BR, separados por comas)",
+    "views": "Nombres de las formas de ver del personaje (cuando una aprendida en sus noches guía su respuesta; separados por comas)",
+    "called": "Pasa al frente cuando alguien la llama por su nombre",
+    "stays": "Se queda al frente (no vuelve)",
+    "memoryLabel": "Memoria",
+    "memoryHint": "Compartida: la memoria de la tarjeta. Separada: solo su propia memoria. En un sentido (posesión): lee su memoria y la de la tarjeta; la tarjeta no lee la suya. Memoria externa añadida (canalización): trae su propia memoria, que la tarjeta también lee.",
+    "memory": {
+      "shared": "Compartida",
+      "separate": "Separada",
+      "one-way": "En un sentido (posesión)",
+      "external": "Memoria externa añadida (canalización)"
+    },
+    "add": "Añadir una persona",
+    "remove": "Quitar esta persona",
+    "save": "Guardar",
+    "saved": "Guardado. El personaje las usa desde su próximo inicio.",
+    "failed": "No se pudo: {message}"
   }
 }

@@ -6,35 +6,35 @@
     "birthDate": "Date of birth"
   },
   "app": {
-    "name": "Migrate from another system",
-    "intro": "Moves SillyTavern's Characters, personas, groups, chat history and API keys to Yaori. SillyTavern's files are only read, never changed. Nothing already in Yaori is changed either; the migration only adds what is missing.",
-    "leftOut": "Seraphina, the Character SillyTavern comes with, and her lorebook are left out of the migration for copyright reasons (her chats are not migrated either).",
+    "name": "Copy from another system",
+    "intro": "Copies SillyTavern's Characters, personas, groups, chat history and API keys into Yaori. SillyTavern's files are only read, never changed. Nothing already in Yaori is changed either; the copy only adds what is missing.",
+    "leftOut": "Seraphina, the Character SillyTavern comes with, and her lorebook are left out of the copy for copyright reasons (her chats are not copied either).",
     "chatNotRunning": "Akane Chat is not running. Start Akane Chat, then open this page again."
   },
   "source": {
     "title": "1. SillyTavern folder",
     "path": "SillyTavern installation folder",
     "placeholder": "e.g. C:\\SillyTavern",
-    "hint": "The folder that contains config.yaml. Close SillyTavern before scanning to be safe (if SillyTavern's files change after the scan, the migration stops).",
+    "hint": "The folder that contains config.yaml. Close SillyTavern before scanning to be safe (if SillyTavern's files change after the scan, the copy stops).",
     "scan": "Scan",
     "scanning": "Scanning the SillyTavern folder…",
     "chooseFolder": "Choose the SillyTavern folder",
     "chooseFolderTitle": "Choose the SillyTavern installation folder (the folder with config.yaml)",
     "kind": "From:",
-    "kindSillyTavern": "Migrate from SillyTavern (beta)",
-    "kindRisuAI": "Migrate from RisuAI (alpha)"
+    "kindSillyTavern": "Copy from SillyTavern (beta)",
+    "kindRisuAI": "Copy from RisuAI (alpha)"
   },
   "preview": {
-    "title": "2. What will be migrated",
+    "title": "2. What will be copied",
     "summary": "Characters: {characters} · personas: {users} · groups: {groups} · messages: {messages}",
     "memoryWarning": "The chats you check are taken into the memory of the Characters who took part in them. Uncheck any chat you want to keep out of their memory. Do not delete the original chat files.",
-    "onlyAdds": "Every SillyTavern chat file becomes its own group chat in Yaori, titled with the file name (files are never joined, branches included). A migrated Character's individual chat starts empty. Its producer is the USER of the persona with the most messages in its chats (a tie: the one whose first message is earliest; none: the USER selected in Akane Chat). Migrated Characters start with the settings of a newly created Character (Recent Episodic Memory and Long-term Memory off, Direct Chat Archive on), so keeping their memories costs no AI usage.",
+    "onlyAdds": "Every SillyTavern chat file becomes its own group chat in Yaori, titled with the file name (files are never joined, branches included). A copied Character's individual chat starts empty. Its producer is the USER of the persona with the most messages in its chats (a tie: the one whose first message is earliest; none: the USER selected in Akane Chat). Copied Characters start with the settings of a newly created Character (Recent Episodic Memory and Long-term Memory off, Direct Chat Archive on), so keeping their memories costs no AI usage.",
     "characters": "Characters",
-    "charactersHint": "All are selected. For a selected Character the date of birth is filled in when the card states it; otherwise enter it. Choose each type. An unselected Character is not migrated and needs nothing filled in. Under \"Yaori Character\", a Character can be merged into an existing Yaori Character instead of being created; a Character with the same name in Yaori is preselected (keeping its Yaori card).",
-    "include": "Migrate",
+    "charactersHint": "All are selected. For a selected Character the date of birth is filled in when the card states it; otherwise enter it. Choose each type. An unselected Character is not copied and needs nothing filled in. Under \"Yaori Character\", a Character can be merged into an existing Yaori Character instead of being created; a Character with the same name in Yaori is preselected (keeping its Yaori card).",
+    "include": "Copy",
     "chats": "Chats",
     "users": "Personas → USERs",
-    "usersHint": "All are selected. For each selected persona (and each USER name found in the chats), create a new USER or assign an existing one. An unselected persona is not migrated, and neither are the chats it speaks in.",
+    "usersHint": "All are selected. For each selected persona (and each USER name found in the chats), create a new USER or assign an existing one. An unselected persona is not copied, and neither are the chats it speaks in.",
     "persona": "Persona",
     "yaoriUser": "Yaori USER",
     "sex": "Sex",
@@ -48,10 +48,10 @@
     "slot": "Saved as",
     "action": "Action",
     "noApiKeys": "No API keys were found.",
-    "notImportedTitle": "Not migrated",
+    "notImportedTitle": "Not copied",
     "notImported": "Hidden messages: {hidden} · unselected swipes: {swipes} · reasoning: {reasoning} · images and other attachments: {attachments} · chat metadata: {metadata} · messages without text: {empty}",
-    "commit": "Migrate",
-    "migrated": "Migrated ({name})",
+    "commit": "Copy",
+    "migrated": "Copied ({name})",
     "nameCollision": "A Character with this name exists",
     "birthFrom": {
       "yaori": "From the card's Yaori settings",
@@ -69,21 +69,21 @@
     "hasProfile": "Profile",
     "missingMember": "{name} (no card)",
     "slotHasKey": "An API key is already set",
-    "keyImported": "Migrated",
+    "keyImported": "Copied",
     "importKey": "Import",
     "keepKey": "Keep the current API key",
     "skipKey": "Do not import",
     "selectAll": "Select all",
     "clearAll": "Clear all",
     "chatsTitle": "Chat history",
-    "chatsHint": "One row per SillyTavern chat file; each becomes its own group chat. A chat can be migrated only together with its Character (a group's chat: at least one of its members) and every persona that speaks in it. A group's chat takes only the selected members: the other members' messages are not imported, also not by a later migration. Its USER members are the USERs of the personas speaking in it; without any, the Character's producer (a group's chat: the USER selected in Akane Chat).",
+    "chatsHint": "One row per SillyTavern chat file; each becomes its own group chat. A chat can be copied only together with its Character (a group's chat: at least one of its members) and every persona that speaks in it. A group's chat takes only the selected members: the other members' messages are not imported, also not by a later copy. Its USER members are the USERs of the personas speaking in it; without any, the Character's producer (a group's chat: the USER selected in Akane Chat).",
     "chatStatus": "Note",
     "noChatsAtAll": "No chats.",
     "chatKind": {
       "character": "Character",
       "group": "Group"
     },
-    "chatMigrated": "Migrated",
+    "chatMigrated": "Copied",
     "chatWithout": "Without: {names} (their messages are not imported)",
     "producer": "Producer: {user}",
     "producerActive": "Producer: the USER selected in Akane Chat",
@@ -100,7 +100,7 @@
     "mergeYaoriNote": "Merged: nothing is created; its chats go to this Character and its Yaori card stays as it is.",
     "mergeSillyTavernNote": "Merged: the card's texts and picture are replaced with the SillyTavern card's; ID, date of birth, type, AI model, memory settings, producer and all other Yaori settings stay.",
     "groupsHint": "Unchecking a group leaves out all its chat files.",
-    "cardBudgetOver": "The limit for this AI model ({model}) is about {limit} characters. This Character Card (personality and description) is about {chars} characters and does not fit. After the migration, make it about {recommended} characters or fewer.",
+    "cardBudgetOver": "The limit for this AI model ({model}) is about {limit} characters. This Character Card (personality and description) is about {chars} characters and does not fit. After the copy, make it about {recommended} characters or fewer.",
     "cardBudgetLarge": "The limit for this AI model ({model}) is about {limit} characters, and about {recommended} or fewer is recommended. This Character Card (personality and description) is about {chars} characters, so less is left for the conversation and the memories."
   },
   "character": {
@@ -136,14 +136,14 @@
     "noData": "No SillyTavern data was found in this folder.",
     "cardUnreadable": "A PNG could not be read as a Character Card: {file}",
     "birthDateAmbiguous": "{name}'s card states several dates of birth. Enter the right one.",
-    "chatUnassigned": "Not migrated, the Character it belongs to is unknown: {file}",
-    "chatLeftOut": "Not migrated: a chat of the Character left out of the migration (Seraphina, who comes with SillyTavern): {file}",
+    "chatUnassigned": "Not copied, the Character it belongs to is unknown: {file}",
+    "chatLeftOut": "Not copied: a chat of the Character left out of the copy (Seraphina, who comes with SillyTavern): {file}",
     "groupUnreadable": "A group definition could not be read: {file}",
     "groupMemberMissing": "Group \"{group}\": member {member} has no card.",
-    "groupMemberLeftOut": "Group \"{group}\": member {member} is the Character left out of the migration (Seraphina, who comes with SillyTavern); her messages are not imported.",
-    "groupChatOrphan": "A group chat that belongs to no group is not migrated: {file}",
+    "groupMemberLeftOut": "Group \"{group}\": member {member} is the Character left out of the copy (Seraphina, who comes with SillyTavern); her messages are not imported.",
+    "groupChatOrphan": "A group chat that belongs to no group is not copied: {file}",
     "noCharacters": "No Character Cards were found.",
-    "characterLeftOut": "{name} ({file}) comes with SillyTavern, so it is left out of the migration.",
+    "characterLeftOut": "{name} ({file}) comes with SillyTavern, so it is left out of the copy.",
     "idInvalid": "{name}: the ID \"{id}\" cannot be used (letters, digits, - and _, up to 64).",
     "idInUse": "{name}: the ID \"{id}\" is already used.",
     "birthDateRequired": "{name}: enter the date of birth.",
@@ -155,48 +155,48 @@
     "chatNotRunning": "Akane Chat is not running.",
     "geNotRunning": "“Add character” could not be started. Open it from Akane Chat's menu, then try again.",
     "versionMismatch": "“Add character” ({ge}) and IC-Source ({source}) are different versions. Update with Deploy first.",
-    "maintenanceRunning": "{name} is running. No maintenance during a migration: close it, then try again.",
+    "maintenanceRunning": "{name} is running. No maintenance during a copy: close it, then try again.",
     "sourceChanged": "SillyTavern's files changed after the scan ({file}). Scan again.",
     "apiKeyMissing": "The API key {name} is no longer in SillyTavern. Scan again.",
-    "chatInUse": "The chat \"{name}\" has messages that were not migrated, so its history is not imported.",
+    "chatInUse": "The chat \"{name}\" has messages that were not copied, so its history is not imported.",
     "historyMismatch": "The chat \"{name}\" has imported messages that are not from this SillyTavern chat.",
     "yaoriRefused": "Yaori refused ({item}): {message}",
-    "busy": "A migration or a scan is running.",
+    "busy": "A copy or a scan is running.",
     "planExpired": "The preview is out of date. Scan again.",
-    "nothingToResume": "There is no migration to resume.",
+    "nothingToResume": "There is no copy to resume.",
     "neighbourSettings": "A settings file of another Yaori program cannot be read: {message}",
     "unexpected": "Unexpected error: {message}",
-    "chatCharacterNotSelected": "Not migrated: its Character is not selected.",
-    "chatNoMemberSelected": "Not migrated: none of the group's members is selected.",
-    "chatPersonaNotSelected": "Not migrated: persona not selected: {names}",
+    "chatCharacterNotSelected": "Not copied: its Character is not selected.",
+    "chatNoMemberSelected": "Not copied: none of the group's members is selected.",
+    "chatPersonaNotSelected": "Not copied: persona not selected: {names}",
     "idReserved": "{name}: The ID \"{id}\" is a name Windows reserves (CON, PRN, AUX, NUL, COM0-9, LPT0-9), so it cannot be used.",
-    "chatEmpty": "A chat file without messages to import is not migrated: {file}",
+    "chatEmpty": "A chat file without messages to import is not copied: {file}",
     "mergeTargetRequired": "{name}: choose the Yaori Character to merge into.",
     "mergeNeedsRunning": "{name}: start {target} first (the Character writes the SillyTavern card into its own card).",
     "mergeCardTwice": "{name}: {target} can take only one SillyTavern card.",
-    "chatGroupNotSelected": "Not migrated: its group is not selected.",
+    "chatGroupNotSelected": "Not copied: its group is not selected.",
     "notRisuAI": "This folder has neither RisuAI's app data (the database folder) nor a RisuAI backup (.bin): {path}",
     "risuEncrypted": "The RisuAI backup is encrypted (made with an account of RisuAI on the web) and cannot be read: {path}",
     "risuUnreadable": "RisuAI's data could not be read (an unknown format, or damaged).",
     "risuNotBackup": "This could not be read as a RisuAI backup.",
     "risuSeveralBackups": "There are {count} RisuAI backups; the newest, {file}, was read.",
     "risuPictureNotPng": "{name}'s picture is not a PNG, so a plain picture is used (it can be changed later in Edit).",
-    "risuBlockMissing": "A part of RisuAI's data ({name}) is missing; that Character cannot be migrated.",
-    "risuColdMissing": "{name}'s data is not in RisuAI's cold storage; only the name and picture are migrated.",
+    "risuBlockMissing": "A part of RisuAI's data ({name}) is missing; that Character cannot be copied.",
+    "risuColdMissing": "{name}'s data is not in RisuAI's cold storage; only the name and picture are copied.",
     "apiKeyRefused": "Akane Chat did not save the API key {item}: {why}"
   },
   "job": {
-    "title": "3. Migration",
+    "title": "3. Copy",
     "resume": "Resume",
     "current": "{step}: {item}",
     "source": "From: {path}",
-    "failedHint": "Everything migrated so far stays. Fix the cause, then press \"Resume\" to continue where it stopped.",
+    "failedHint": "Everything copied so far stays. Fix the cause, then press \"Resume\" to continue where it stopped.",
     "state": {
       "running": "Running",
       "done": "Done",
       "failed": "Stopped (error)",
       "stopped": "Stopped",
-      "interrupted": "Stopped (“Migrate from another system” was closed)"
+      "interrupted": "Stopped (“Copy from another system” was closed)"
     },
     "step": {
       "preconditions": "Checks",
@@ -228,22 +228,22 @@
     }
   },
   "report": {
-    "done": "The migration is complete. Each Character takes the imported chats into its own memory while it runs.",
+    "done": "The copy is complete. Each Character takes the imported chats into its own memory while it runs.",
     "created": "Created — USERs: {users} · Characters: {characters} · groups: {groups} · API keys: {apiKeys}",
-    "skipped": "Already migrated, skipped — USERs: {users} · Characters: {characters} · groups: {groups} · chats: {chats} · API keys: {apiKeys}",
+    "skipped": "Already copied, skipped — USERs: {users} · Characters: {characters} · groups: {groups} · chats: {chats} · API keys: {apiKeys}",
     "chat": "{title}: imported {imported} (already there: {already} · by non-members: {notMembers})",
     "notStarted": "Characters that are not running take the chats into their memory once started (Launcher start-all, or the Character's start.cmd).",
-    "userImageNotMigrated": "{name} ({id}) is in Yaori, but its picture could not be migrated. Run the migration again to send only the picture (the USER is not created again).",
-    "goldExperienceStopped": "“Add character” was started for this migration and has been shut down again.",
+    "userImageNotMigrated": "{name} ({id}) is in Yaori, but its picture could not be copied. Run the copy again to send only the picture (the USER is not created again).",
+    "goldExperienceStopped": "“Add character” was started for this copy and has been shut down again.",
     "mergedYaoriCard": "{name}: merged into {id} (Yaori card kept)",
     "noUser": "{count} messages by personas that have no USER in Akane Chat were skipped (not imported).",
     "mergedSillyTavernCard": "{name}: merged into {id} (SillyTavern card taken)"
   },
   "shutdown": {
     "button": "Quit",
-    "progressTitle": "Closing “Migrate from another system”…",
-    "progressMessage": "A running migration stops after the item it is writing (it can be resumed later).",
-    "doneTitle": "“Migrate from another system” has closed.",
+    "progressTitle": "Closing “Copy from another system”…",
+    "progressMessage": "A running copy stops after the item it is writing (it can be resumed later).",
+    "doneTitle": "“Copy from another system” has closed.",
     "doneMessage": "Please close this tab.",
     "failed": "Could not quit: {message}"
   },
@@ -257,22 +257,22 @@
   },
   "risuai": {
     "app": {
-      "name": "Migrate from RisuAI (alpha)",
-      "intro": "Moves RisuAI's Characters, personas, groups, chat history and API keys to Yaori (alpha; not checked with real RisuAI data). RisuAI's data is only read, never changed. Nothing already in Yaori is changed either; the migration only adds what is missing."
+      "name": "Copy from RisuAI (alpha)",
+      "intro": "Copies RisuAI's Characters, personas, groups, chat history and API keys into Yaori (alpha; not checked with real RisuAI data). RisuAI's data is only read, never changed. Nothing already in Yaori is changed either; the copy only adds what is missing."
     },
     "source": {
       "title": "1. RisuAI folder",
       "path": "RisuAI's data folder, or a folder with a backup (.bin)",
       "placeholder": "e.g. C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
-      "hint": "The data folder of RisuAI's desktop app (the folder with the database folder), or a folder with a .bin file saved by RisuAI's \"Backup\". Close RisuAI before scanning to be safe (if RisuAI's data changes after the scan, the migration stops).",
+      "hint": "The data folder of RisuAI's desktop app (the folder with the database folder), or a folder with a .bin file saved by RisuAI's \"Backup\". Close RisuAI before scanning to be safe (if RisuAI's data changes after the scan, the copy stops).",
       "scanning": "Scanning RisuAI's data…",
       "chooseFolder": "Choose the RisuAI folder",
       "chooseFolderTitle": "Choose RisuAI's data folder, or a folder with a backup (.bin)"
     },
     "preview": {
-      "onlyAdds": "Every RisuAI chat becomes its own group chat in Yaori, titled with the chat's name. The greeting (the card's first message) is migrated as the chat's first message too. A migrated Character's individual chat starts empty. Its producer is the USER of the persona with the most messages in its chats (a tie: the one whose first message is earliest; none: the USER selected in Akane Chat). Migrated Characters start with the settings of a newly created Character (Recent Episodic Memory and Long-term Memory off, Direct Chat Archive on), so keeping their memories costs no AI usage.",
+      "onlyAdds": "Every RisuAI chat becomes its own group chat in Yaori, titled with the chat's name. The greeting (the card's first message) is copied as the chat's first message too. A copied Character's individual chat starts empty. Its producer is the USER of the persona with the most messages in its chats (a tie: the one whose first message is earliest; none: the USER selected in Akane Chat). Copied Characters start with the settings of a newly created Character (Recent Episodic Memory and Long-term Memory off, Direct Chat Archive on), so keeping their memories costs no AI usage.",
       "apiKeysHint": "RisuAI's API keys (OpenAI, Anthropic, Google) are saved the same way as the menu's \"API key\" (for Characters created later and in every Character's .env). Keys are never shown.",
-      "chatsHint": "One row per RisuAI chat; each becomes its own group chat. A chat can be migrated only together with its Character (a group's chat: at least one of its members) and every persona that speaks in it. A group's chat takes only the selected members: the other members' messages are not imported, also not by a later migration. Its USER members are the USERs of the personas speaking in it; without any, the Character's producer (a group's chat: the USER selected in Akane Chat).",
+      "chatsHint": "One row per RisuAI chat; each becomes its own group chat. A chat can be copied only together with its Character (a group's chat: at least one of its members) and every persona that speaks in it. A group's chat takes only the selected members: the other members' messages are not imported, also not by a later copy. Its USER members are the USERs of the personas speaking in it; without any, the Character's producer (a group's chat: the USER selected in Akane Chat).",
       "mergeSillyTavernCard": "Existing {name} (RisuAI's Character)",
       "mergeSillyTavernNote": "Merged: the card's texts and picture are replaced with the RisuAI Character's; ID, date of birth, type, AI model, memory settings, producer and all other Yaori settings stay."
     },
@@ -289,15 +289,15 @@
     },
     "job": {
       "state": {
-        "interrupted": "Stopped (“Migrate from RisuAI” was closed)"
+        "interrupted": "Stopped (“Copy from RisuAI” was closed)"
       }
     },
     "report": {
       "mergedSillyTavernCard": "{name}: merged into {id} (RisuAI Character's texts taken)"
     },
     "shutdown": {
-      "progressTitle": "Closing “Migrate from RisuAI”…",
-      "doneTitle": "“Migrate from RisuAI” has closed."
+      "progressTitle": "Closing “Copy from RisuAI”…",
+      "doneTitle": "“Copy from RisuAI” has closed."
     }
   }
 }

@@ -67,7 +67,7 @@
     "modeDetailed": "Chi tiết",
     "settingsPageTitle": "Cài đặt",
     "settingsPageOpen": "Mở Cài đặt",
-    "settingsPageNote": "Khóa API / cài đặt LLM cục bộ, mô hình AI mặc định, ngôn ngữ giao diện, chuyển sang từ SillyTavern / RisuAI và các lỗi gần đây nằm ở trang Cài đặt (tab mới)."
+    "settingsPageNote": "Khóa API / cài đặt LLM cục bộ, mô hình AI mặc định, ngôn ngữ giao diện, sao chép từ SillyTavern / RisuAI và các lỗi gần đây nằm ở trang Cài đặt (tab mới)."
   },
   "user": {
     "addTitle": "Thêm người dùng / persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "Xóa {name}?\nNhật ký hội thoại sẽ không bị xóa."
   },
   "migration": {
-    "blocked": "Không thể thao tác trong khi đang di chuyển dữ liệu. Cho đến khi việc di chuyển từ SillyTavern (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
+    "blocked": "Không thể thao tác trong khi đang sao chép dữ liệu. Cho đến khi việc sao chép từ SillyTavern và các hệ thống khác (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
   },
   "update": {
     "title": "Cập nhật Yaori",
@@ -418,7 +418,7 @@
     "waiting": "Đang khởi động…",
     "failed": "Không mở được {name}: {message}",
     "timeout": "{name} đã không khởi động. Hãy xem cửa sổ của nó, hoặc khởi động bằng start.cmd.",
-    "d4c": "Chuyển từ hệ thống khác",
+    "d4c": "Sao chép từ hệ thống khác",
     "addCharacter": "Thêm nhân vật",
     "llmInline": "Hiện trong trang này",
     "llmTab": "Hiện ở tab riêng",
@@ -478,12 +478,12 @@
     "userHeader": "Người dùng / persona",
     "characterHeader": "Nhân vật (AI)",
     "open": "Khởi động",
-    "migrationHeader": "Chuyển sang từ SillyTavern / RisuAI",
+    "migrationHeader": "Sao chép từ SillyTavern / RisuAI",
     "comingSoon": "Đang chuẩn bị",
     "noCharacters": "Chưa có nhân vật nào",
     "groupHeader": "Trò chuyện nhóm",
     "noGroups": "Chưa có trò chuyện nhóm nào",
-    "migrate": "Chọn khóa API và nhân vật để chuyển sang",
+    "migrate": "Chọn khóa API và nhân vật để sao chép",
     "compare": "So sánh các mô hình AI",
     "toolsHeader": "Công cụ"
   },

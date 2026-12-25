@@ -67,7 +67,7 @@
     "modeDetailed": "Détaillé",
     "settingsPageTitle": "Paramètres",
     "settingsPageOpen": "Ouvrir les paramètres",
-    "settingsPageNote": "Les clés API et les paramètres du LLM local, le modèle d'IA par défaut, la langue de l'interface, le déménagement depuis SillyTavern / RisuAI et les erreurs récentes se trouvent sur la page Paramètres (nouvel onglet)."
+    "settingsPageNote": "Les clés API et les paramètres du LLM local, le modèle d'IA par défaut, la langue de l'interface, la copie depuis SillyTavern / RisuAI et les erreurs récentes se trouvent sur la page Paramètres (nouvel onglet)."
   },
   "user": {
     "addTitle": "Ajouter un utilisateur / une persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "Supprimer {name} ?\nLes journaux de conversation eux-mêmes ne sont pas supprimés."
   },
   "migration": {
-    "blocked": "Indisponible pendant la migration. Rien ne peut être modifié dans cet écran tant que la migration depuis SillyTavern (D4C) n'est pas terminée ou arrêtée."
+    "blocked": "Indisponible pendant la copie. Rien ne peut être modifié dans cet écran tant que la copie depuis SillyTavern et d'autres (D4C) n'est pas terminée ou arrêtée."
   },
   "update": {
     "title": "Mettre à jour Yaori",
@@ -421,7 +421,7 @@
     "waiting": "Démarrage…",
     "failed": "Impossible d'ouvrir {name} : {message}",
     "timeout": "{name} n'a pas démarré. Vérifiez sa fenêtre, ou démarrez-le avec son start.cmd.",
-    "d4c": "Migrer depuis un autre système",
+    "d4c": "Copier depuis un autre système",
     "addCharacter": "Ajouter un personnage",
     "llmInline": "Afficher dans cette page",
     "llmTab": "Afficher dans un autre onglet",
@@ -481,12 +481,12 @@
     "userHeader": "Utilisateur / persona",
     "characterHeader": "Personnage (AI)",
     "open": "Démarrer",
-    "migrationHeader": "Déménager depuis SillyTavern / RisuAI",
+    "migrationHeader": "Copier depuis SillyTavern / RisuAI",
     "comingSoon": "Bientôt disponible",
     "noCharacters": "Aucun personnage",
     "groupHeader": "Discussions de groupe",
     "noGroups": "Aucune discussion de groupe",
-    "migrate": "Choisir les clés API et les personnages à déménager",
+    "migrate": "Choisir les clés API et les personnages à copier",
     "compare": "Comparer les modèles d'IA",
     "toolsHeader": "Outils"
   },

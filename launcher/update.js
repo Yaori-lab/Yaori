@@ -15,7 +15,8 @@
  * T266: --node <version> (YAORI_UPDATE_NODE=<version>: the Node.js running, from the update window's [Update Node.js]): the Node.js of node-runtime.txt is put inside this
  * folder (servers/local/node/v<version>/: the official file downloaded, checked against its SHA-256 and unpacked) unless it is
  * there and answers that version (A58-01), this installation is stopped and started again on it; the other versions there are
- * removed once its chat answers, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM). The PC's Node.js is not touched.
+ * removed once its chat answers on it, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM; A582-02: and waits for
+ * its chat). The PC's Node.js is not touched.
  * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
  * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
  * T274 (a download failed and the reason was gone: update-latest.log is written again by every update): each update's log is also
@@ -239,16 +240,26 @@ async function runsAs(run, node, version) {
     run.logLines.push(`== ${node} --version (exit ${answer.code}): ${answer.output.trim()}`);
     return answer.code === 0 && answer.output.trim() === `v${version}`;
 }
-/** A58-01: Yaori started again on the Node.js it ran on before (the new one's folder removed, the old ones kept); whether it started. */
-async function startedBack(run, state) {
-    await launcherOn(run, null, run.nodeFrom, ['--shutdown']);
-    try { fs.rmSync(path.join(nodeRuntime.insideDir(run.ownRoot), `v${state.version}`), { recursive: true, force: true }); } catch (error) { run.logLines.push(`== v${state.version} not removed: ${error.message}`); }
-    return (await launcherOn(run, null, run.nodeFrom, [])).code === 0;
+/**
+ * A58-01: Yaori started again on the Node.js it ran on before (the new one's folder removed, the old ones kept). A582-02: the code
+ * of the failure says how far: the chat answers on it again (nodeStart, status.backToChat: the screen links to it), it started but
+ * the chat does not answer yet (nodeStartWaiting, a link too), or it did not start (nodeStartBack). A stop that failed, or a new
+ * folder left (start-all would take it first), is said in the detail.
+ */
+async function startedBack(run, state, detail) {
+    const notes = [detail];
+    if ((await launcherOn(run, null, run.nodeFrom, ['--shutdown'])).code !== 0) notes.push(`stopping what ran on Node.js v${state.version} failed: it may still run`);
+    const folder = path.join(nodeRuntime.insideDir(run.ownRoot), `v${state.version}`);
+    try { fs.rmSync(folder, { recursive: true, force: true }); } catch (error) { notes.push(`${folder} could not be removed (${error.message}): remove it before start-all, which would take it first`); }
+    const back = (await launcherOn(run, null, run.nodeFrom, [])).code === 0;
+    const answered = back && await answers(run.state.status.appUrl, run.deps);
+    run.state.status.backToChat = back;
+    return new UpdateFailure(answered ? 'nodeStart' : back ? 'nodeStartWaiting' : 'nodeStartBack', notes.join('\n'));
 }
 /**
  * T266: --node: the Node.js of node-runtime.txt inside the folder (put there unless a node answering that version is), the
  * installation started again on it. A58-01: the other versions inside are removed only once Yaori started on it and the chat
- * answers; else Yaori starts again on the Node.js it ran on (nodeStart; nodeStartBack when that fails too).
+ * answers on it (A582-01: ON_PINNED); else Yaori starts again on the Node.js it ran on (startedBack).
  */
 async function nodeUpdate(run) {
     const { status } = run.state;
@@ -263,14 +274,10 @@ async function nodeUpdate(run) {
     const started = await launcherOn(run, 'starting', node, []);
     status.stage = 'waiting-app';
     status.appUrl = chatUrl(run.target);
-    status.appReady = started.code === 0 && await answers(status.appUrl, run.deps);
-    if (!status.appReady) {
-        const detail = started.code !== 0 ? errorOf(started.output) : `the chat did not answer on Node.js v${state.version}`;
-        throw new UpdateFailure((await startedBack(run, state)) ? 'nodeStart' : 'nodeStartBack', detail);
-    }
-    for (const other of fs.readdirSync(nodeRuntime.insideDir(run.ownRoot))) {
-        if (/^v\d/u.test(other) && other !== `v${state.version}`) { try { fs.rmSync(path.join(nodeRuntime.insideDir(run.ownRoot), other), { recursive: true, force: true }); } catch { /* still in use (Windows: the node.exe this update runs on): start-all removes it once Yaori started on this version (node.cmd tidy, node.sh remove_other_nodes) */ } }
-    }
+    status.appReady = started.code === 0 && await answers(status.appUrl, run.deps, ON_PINNED);
+    if (!status.appReady) throw await startedBack(run, state, started.code !== 0 ? errorOf(started.output) : `the chat did not answer on Node.js v${state.version}`);
+    // one still in use (Windows: the node.exe this update runs on) is left: start-all removes it (node-settled.js)
+    for (const left of nodeRuntime.removeOthers(run.ownRoot, state.version)) run.logLines.push(`== ${left} left (in use)`);
 }
 /** The update itself: the release found, checked, this folder stopped (--target), the installation updated and started. */
 async function update(run) {
@@ -296,16 +303,26 @@ function chatUrl(root) {
     if (!fs.existsSync(path.join(chat, 'config', 'settings.json'))) return null;
     return `http://127.0.0.1:${launcher.servicePort(chat, 'akaneChat', 'Akane Chat')}/`;
 }
-/** Whether the chat answers within APP_WAIT_MS. */
-async function answers(url, deps) {
+/**
+ * Whether the chat answers within APP_WAIT_MS (deps.appWaitMs). A582-01: `ask` another of its pages (path) and what its answer
+ * must say (test): ON_PINNED, that the chat runs on the Node.js of node-runtime.txt inside the folder.
+ */
+async function answers(url, deps, ask = {}) {
     if (!url) return false;
     const until = Date.now() + (deps.appWaitMs ?? APP_WAIT_MS);
     while (Date.now() < until) {
-        try { if ((await (deps.fetch || fetch)(`${url}api/info`, { signal: AbortSignal.timeout(3000) })).ok) return true; } catch { /* not yet */ }
+        try {
+            const response = await (deps.fetch || fetch)(`${url}${ask.path || 'api/info'}`, { signal: AbortSignal.timeout(3000) });
+            if (response.ok && (!ask.test || ask.test(await response.json()))) return true;
+        } catch { /* not yet */ }
         await sleep(1000);
     }
     return false;
 }
+// A582-01: Akane Chat's GET /api/admin/update/node says `current`: it runs on the Node.js of node-runtime.txt inside the folder
+const ON_PINNED = { path: 'api/admin/update/node', test: (body) => body?.node?.current === true };
+/** A582-01: whether this installation's chat answers on the Node.js of node-runtime.txt inside the folder (node-settled.js). */
+function settled(root, deps) { return answers(chatUrl(root), deps, ON_PINNED); }
 
 function sleep(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
 async function waitFor(test, ms, every = 200) {
@@ -359,7 +376,7 @@ function checkedArgs(options) {
     return options;
 }
 /** What the screen shows (public/update/page.js): not its own address. */
-const SHOWN = ['state', 'stage', 'mode', 'fromVersion', 'toVersion', 'target', 'source', 'zipFile', 'downloadsFolder', 'upToDate', 'stopped', 'appUrl', 'appReady', 'backUrl', 'error', 'logFile', 'startedAt', 'finishedAt'];
+const SHOWN = ['state', 'stage', 'mode', 'fromVersion', 'toVersion', 'target', 'source', 'zipFile', 'downloadsFolder', 'upToDate', 'stopped', 'appUrl', 'appReady', 'backToChat', 'backUrl', 'error', 'logFile', 'startedAt', 'finishedAt'];
 function updateRun(options) {
     const baseDir = options.baseDir || __dirname;
     const ownRoot = path.resolve(baseDir, '..');
@@ -388,16 +405,31 @@ function finish(run, error) {
         status.error = error instanceof UpdateFailure ? { code: error.code, detail: error.message } : { code: 'other', detail: error instanceof Error ? error.message : String(error) };
         run.logLines.push(`ERROR ${status.error.code} (stage ${status.stage}): ${status.error.detail}`);
     } else status.state = 'done';
-    if (run.download) fs.rmSync(path.join(run.baseDir, 'data', 'update'), { recursive: true, force: true });
+    // A592-06 (T274): the clean-up after the update is a step of its own: when it fails (a file held by an antivirus on Windows),
+    // the result above stays, the failure is a line of the log, and the log and the state are written all the same
+    if (run.download) cleanUp(run, () => fs.rmSync(path.join(run.baseDir, 'data', 'update'), { recursive: true, force: true }), 'the downloaded files');
     const logDir = path.join(run.baseDir, 'data', 'log');
-    status.logFile = path.join(logDir, runLogName(status.startedAt));
     status.stage = 'finished';
     status.finishedAt = new Date().toISOString();
+    // R14: the state names a log only when one was written (Akane Chat reads `logFile` as a text or none)
+    const logFile = writtenLog(run, logDir, runLogName(status.startedAt));
+    if (logFile) status.logFile = logFile; else delete status.logFile;
     writeJson(statusPath(run.baseDir), status);
-    fs.mkdirSync(logDir, { recursive: true });
-    const log = `${run.logLines.join('\n')}\n`;
-    fs.writeFileSync(status.logFile, log, 'utf8'); // T274: this update's own, not written again by the next one
-    fs.writeFileSync(path.join(logDir, 'update-latest.log'), log, 'utf8');
+}
+/** A592-06 (T274): a step of the clean-up; its failure is a line of the log, not the update's end. */
+function cleanUp(run, step, what) {
+    try { step(); } catch (error) { run.logLines.push(`CLEAN-UP FAILED (${what}): ${error instanceof Error ? error.message : String(error)}`); }
+}
+/**
+ * T274: this update's own log (not written again by the next one) and update-latest.log (A592-06: written also after a failed
+ * clean-up). The log's path, or null when it could not be written (the state then names none).
+ */
+function writtenLog(run, logDir, name) {
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (error) { console.error(`The update's log folder could not be made: ${error.message}`); return null; }
+    const log = `${run.logLines.join('\n')}\n`, file = path.join(logDir, name);
+    try { fs.writeFileSync(file, log, 'utf8'); } catch (error) { console.error(`The update's log could not be written: ${error.message}`); return null; }
+    try { fs.writeFileSync(path.join(logDir, 'update-latest.log'), log, 'utf8'); } catch (error) { console.error(`update-latest.log could not be written: ${error.message}`); }
+    return file;
 }
 /** T274: the name of an update's own log, from its start time (its ':' and '.' as '-', which a Windows file name allows). */
 function runLogName(startedAt) { return `update-${String(startedAt).replace(/[:.]/gu, '-')}.log`; }
@@ -412,10 +444,12 @@ async function runUpdate(options = {}) {
     if (server && !options.noWaitForPage) await waitFor(() => state.seen, PAGE_WAIT_MS);
     let failure = null;
     try { await update(run); } catch (error) { failure = error; }
-    finish(run, failure);
-    if (server) {
-        if (state.seen) { await waitFor(() => state.seenEnd, options.lingerMs ?? LINGER_MS, 500); await sleep(1500); }
-        server.close();
+    try { finish(run, failure); } finally {
+        // A592-06: the screen's server ends even when the state could not be written
+        if (server) {
+            if (state.seen) { await waitFor(() => state.seenEnd, options.lingerMs ?? LINGER_MS, 500); await sleep(1500); }
+            server.close();
+        }
     }
     return state.status;
 }
@@ -425,4 +459,4 @@ if (require.main === module) {
         .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
 }
 
-module.exports = { runLogName, chatUrl, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };
+module.exports = { runLogName, SHOWN, chatUrl, settled, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };

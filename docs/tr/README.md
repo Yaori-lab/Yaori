@@ -22,7 +22,7 @@ Her karakter kendi başına düşünür ve davranır.
    - Hiçbir şey kurulmaz. Klasörü istediğiniz yere taşıyın
 
 2. Yönergeleri izleyerek bir API anahtarı girin veya yerel bir LLM ayarlayın.
-   ※ SillyTavern veya RisuAI'dan da taşınabilirsiniz.
+   ※ SillyTavern veya RisuAI'dan Karakterleri ve daha fazlasını da kopyalayabilirsiniz.
 
 3. Birkaç saniye sonra konsiyerj ve kâhya gelir ve nasıl kullanılacağını anlatır.
 
@@ -30,4 +30,4 @@ Her karakter kendi başına düşünür ve davranır.
 
 ## Lisans
 
-Yaori (geçici ad) Lisansı 0.8 (taslak). Yalnızca ticari olmayan kullanım için, kopyasol hükümleri içeren, kaynağı açık bir lisans. Ticari kullanım için ayrı bir sözleşme gerekir. [LICENSE](../../LICENSE) dosyasına bakın. Bu lisans değerlendirilmekte olan bir taslaktır ve daha sonra kesin sürümüyle değiştirilecektir.
+Yaori (geçici ad) Lisansı 0.8 (taslak). Yalnızca ticari olmayan kullanım için, kopyasol hükümleri içeren, kaynağı açık bir lisans. Ticari kullanım için ayrı bir sözleşme gerekir. [LICENSE](../../LICENSE) dosyasına bakın. Bu lisans değerlendirilmekte olan bir taslaktır ve daha sonra kesin sürümüyle değiştirilecektir. Lisans veren: [Yaori Lab](https://yaori-lab.com/).

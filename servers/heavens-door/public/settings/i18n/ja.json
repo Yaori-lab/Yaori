@@ -237,7 +237,7 @@
     "starting": "{name} を起動しています…",
     "failed": "{name} を開けませんでした: {message}",
     "timeout": "{name} が起動しませんでした。ウィンドウを確認するか、start.cmd から起動してください。",
-    "d4c": "他システムから移行",
+    "d4c": "他システムからコピー",
     "addCharacter": "キャラの追加",
     "llmInline": "画面内に表示",
     "llmTab": "別のタブで表示",
@@ -258,8 +258,8 @@
     "darkMode": "ダークモード",
     "systemMode": "システム設定に従う",
     "themeChoice": "画面の明るさ",
-    "migrationHeader": "SillyTavern／RisuAI から引っ越し",
-    "migrate": "APIキーやキャラを選択して引っ越し"
+    "migrationHeader": "SillyTavern／RisuAI からコピー",
+    "migrate": "APIキーやキャラを選択してコピー"
   },
   "settings": {
     "uiSettings": "UI 設定",
@@ -269,7 +269,7 @@
     "update": "Yaoriを更新",
     "shutdown": "終了",
     "chatTitle": "Akane Chat に戻る",
-    "setupPrompt": "最初に APIキーを入力するか、ローカルLLMを設定してください（「APIキー／ローカルLLM設定」のプルダウンで AI のサービスか「Local LLM」を選び、右のボタンを押します）。どちらかが済んだら［チャット］で Akane Chat に戻れます。「APIキーやキャラを選択して引っ越し」でキャラを移すと、APIキーも一緒に移せます。",
+    "setupPrompt": "最初に APIキーを入力するか、ローカルLLMを設定してください（「APIキー／ローカルLLM設定」のプルダウンで AI のサービスか「Local LLM」を選び、右のボタンを押します）。どちらかが済んだら［チャット］で Akane Chat に戻れます。「APIキーやキャラを選択してコピー」でキャラをコピーすると、APIキーも一緒にコピーできます。",
     "updateTitle": "前の版から更新するときは",
     "updateLead": "今まで使っていたキャラ・記憶・設定をそのまま使うときは、ここでは設定せずに、今まで使っていたフォルダを選んで［Yaoriを更新］を押してください。確かめて問題がなければそのまま更新し、今まで使っていたフォルダの Yaori を起動します。初めて使うときは、このまま下の設定に進みます。",
     "updateFolder": "今まで使っていたフォルダ",
@@ -289,8 +289,8 @@
       "running": "更新はすでに動いています。"
     },
     "chatNotRunning": "Akane Chat が動いていないため、設定を読めません。start-all で起動してから、このページを開き直してください。",
-    "migrationNote": "他のシステム（SillyTavern・RisuAI）のキャラを Yaori に移します。",
-    "noD4c": "D4C（他システムからの移行）が入っていません。",
+    "migrationNote": "他のシステム（SillyTavern・RisuAI）のキャラを Yaori にコピーします。",
+    "noD4c": "D4C（他システムからのコピー）が入っていません。",
     "showHints": "説明を表示"
   },
   "user": {

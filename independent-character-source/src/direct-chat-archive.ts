@@ -3,7 +3,7 @@ import { messageSpeakerType } from "./recent-episodic-memory.ts"; // v0.8.22.80 
 import { chatRecordPath, compactSearchText, countTermMatches, indexedLineCount, indexedLinesBetween, indexedLinesByRowid, indexedNeighbours, indexedTail, readIndexedLines, searchableTextStats, termLineCounts, type IndexedLine } from "./chat-index.ts";
 import { CHATS } from "./chats.ts";
 import { wholeRecordLine } from "./record-line.ts";
-import { CHARACTERS } from "./character.ts";
+import { CHARACTERS, recordMemories } from "./character.ts"; // T132: recordMemories
 import {
     characterHasGroupHistory,
     characterWasGroupMemberAt,
@@ -606,17 +606,20 @@ export class DirectChatArchiveRetriever {
     /**
      * v0.8.15.48: the memory entries at indexed lines of a chat record, read at their places (chat-index.ts): a message as
      * stored; an unspoken or acted record as the Character remembers it (speech-restraint.ts); other records nothing.
+     * T132 (memory shared or separate): only the entries of the memory of the persona unit in front (character.ts recordMemories,
+     * by each entry's personaId: the rule of every memory layer, recent-episodic-memory.ts entryOf), so Complete Memory, too, is
+     * the memory of the unit in front; nothing is removed from the record (R27).
      */
     private entriesAt(chatId: ChatId, characterId: CharacterId, lines: readonly IndexedLine[]): Map<number, StoredMessage> {
         const entries = new Map<number, StoredMessage>();
         if (!lines.length) return entries;
         const characterName = CHARACTERS[characterId]?.name ?? characterId;
+        const memories = recordMemories(characterId);
+        const keep = (rowid: number, entry: StoredMessage | undefined): void => { if (entry && memories.reads.includes(memories.of(entry.personaId))) entries.set(rowid, entry); };
         const texts = readIndexedLines(chatRecordDir(), chatId, lines);
         lines.forEach((line, position) => {
             const value = wholeRecordLine<StoredMessage>(texts[position]!, `${chatRecordPath(chatRecordDir(), chatId)}@${line.offset}`); // v0.8.22.32: the one parse of a record's line
-            if (line.kind === "message") { entries.set(line.rowid, value); return; }
-            const entry = restraintEntriesFromLines([value], characterId, characterName, chatId)[0];
-            if (entry) entries.set(line.rowid, entry);
+            keep(line.rowid, line.kind === "message" ? value : restraintEntriesFromLines([value], characterId, characterName, chatId)[0]);
         });
         return entries;
     }

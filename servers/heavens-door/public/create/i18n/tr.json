@@ -65,7 +65,7 @@
     "not_target": "Bu durdurma isteği başka bir program içindi."
   },
   "migration": {
-    "blocked": "Taşıma sırasında işlem yapılamaz. SillyTavern'dan taşıma (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
+    "blocked": "Kopyalama sırasında işlem yapılamaz. SillyTavern ve diğerlerinden kopyalama (D4C) bitene ya da durana kadar bu ekranda değişiklik yapılamaz."
   },
   "shutdown": {
     "button": "Çıkış",

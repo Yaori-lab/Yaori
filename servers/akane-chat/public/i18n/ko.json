@@ -67,7 +67,7 @@
     "modeDetailed": "상세",
     "settingsPageTitle": "설정",
     "settingsPageOpen": "설정 열기",
-    "settingsPageNote": "API 키/로컬 LLM 설정, 기본 AI 모델, UI 언어, SillyTavern/RisuAI에서 옮겨 오기, 최근 오류는 설정 페이지(새 탭)에 있습니다."
+    "settingsPageNote": "API 키/로컬 LLM 설정, 기본 AI 모델, UI 언어, SillyTavern/RisuAI에서 복사, 최근 오류는 설정 페이지(새 탭)에 있습니다."
   },
   "user": {
     "addTitle": "사용자/페르소나 추가",
@@ -116,7 +116,7 @@
     "deleteGroup": "{name}을(를) 삭제하시겠습니까?\n대화 로그 자체는 삭제하지 않습니다."
   },
   "migration": {
-    "blocked": "이전 중에는 조작할 수 없습니다. SillyTavern에서의 이전(D4C)이 끝나거나 멈출 때까지 이 화면에서는 변경할 수 없습니다."
+    "blocked": "복사 중에는 조작할 수 없습니다. SillyTavern 등에서의 복사(D4C)가 끝나거나 멈출 때까지 이 화면에서는 변경할 수 없습니다."
   },
   "update": {
     "title": "Yaori 업데이트",
@@ -417,7 +417,7 @@
     "waiting": "시작하는 중…",
     "failed": "{name}을(를) 열지 못했습니다: {message}",
     "timeout": "{name}이(가) 시작되지 않았습니다. 창을 확인하거나 start.cmd로 시작하세요.",
-    "d4c": "다른 시스템에서 이전",
+    "d4c": "다른 시스템에서 복사",
     "addCharacter": "캐릭터 추가",
     "llmInline": "화면 안에 표시",
     "llmTab": "다른 탭에서 표시",
@@ -477,12 +477,12 @@
     "userHeader": "사용자/페르소나",
     "characterHeader": "캐릭터(AI)",
     "open": "시작",
-    "migrationHeader": "SillyTavern/RisuAI에서 옮겨 오기",
+    "migrationHeader": "SillyTavern/RisuAI에서 복사",
     "comingSoon": "준비 중",
     "noCharacters": "캐릭터가 없습니다",
     "groupHeader": "그룹 채팅",
     "noGroups": "그룹 채팅이 없습니다",
-    "migrate": "API 키와 캐릭터를 선택해 옮겨 오기",
+    "migrate": "API 키와 캐릭터를 선택해 복사",
     "compare": "AI 모델 비교",
     "toolsHeader": "도구"
   },

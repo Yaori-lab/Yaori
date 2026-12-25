@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { CHARACTERS, characterUsesLongTermMemory, getCharacterApiKey, type CharacterDefinition } from "./character.ts";
+import { CHARACTERS, characterUsesLongTermMemory, getCharacterApiKey, recordMemories, type CharacterDefinition } from "./character.ts"; // T132 (0.9.16.2): recordMemories
 import { acquiredIdentityEnabled } from "./cognition.ts";
 import { CHATS } from "./chats.ts";
 import { characterHasGroupHistory, characterWasGroupMemberAt, getGroupHistoryTitle, getUiTimeZone, type ModelConfig } from "./config.ts";
@@ -86,7 +86,14 @@ export type ExtractionBatch = {
      * from shows each episode in place of the messages it holds; a message no episode holds is shown as it is.
      */
     episodes?: BatchEpisode[];
+    /**
+     * T132 (0.9.16.2): the separate memory its messages are of (persona.ts separateMemory by their personaId; absent: the card's own).
+     * A batch holds the messages of one memory only; its memories are of it, and are reconciled with its memories only.
+     */
+    memory?: string;
 };
+/** T132 (0.9.16.2): what a batch made from another carries of it (the memory it is of). */
+const ofMemory = (batch: Pick<ExtractionBatch, "memory">): Pick<ExtractionBatch, "memory"> => (batch.memory ? { memory: batch.memory } : {});
 /** v0.8.22.78: an episode in a batch: its record's ID in the batch ("episode-<n>"), its summary, and the batch's messages it holds. */
 export type BatchEpisode = { id: string; summary: string; importance: number; messageIds: string[] };
 
@@ -136,12 +143,13 @@ function splitIntoBatches(
     chatKind: "individual" | "group",
     messages: StoredMessage[],
     maxChars: number = MAX_BATCH_CHARS,
+    memory: Pick<ExtractionBatch, "memory"> = {},
 ): ExtractionBatch[] {
     const batches: ExtractionBatch[] = [];
     let current: StoredMessage[] = [];
     let usedChars = 0;
     const flush = (): void => {
-        if (current.length) batches.push({ key: batchKey(chatId, current), chatId, chatTitle, chatKind, messages: current });
+        if (current.length) batches.push({ key: batchKey(chatId, current), chatId, chatTitle, chatKind, messages: current, ...ofMemory(memory) });
         current = [];
         usedChars = 0;
     };
@@ -155,10 +163,10 @@ function splitIntoBatches(
 }
 
 /** v0.8.22.90 (T65): a refused batch as it is tried again: its conversation as it was kept, without episodes (null: its chat is not the Character's now). */
-function blockedBatchOf(blocked: { batchKey: string; chatId: string; messages: StoredMessage[] }, characterId: CharacterId): ExtractionBatch | null {
+function blockedBatchOf(blocked: { batchKey: string; chatId: string; messages: StoredMessage[]; memory?: string }, characterId: CharacterId): ExtractionBatch | null {
     const classification = classifyChatForCharacter(blocked.chatId, characterId);
     if (!classification || !blocked.messages.length) return null;
-    return { key: blocked.batchKey, chatId: blocked.chatId, chatTitle: classification.title, chatKind: classification.kind, messages: blocked.messages };
+    return { key: blocked.batchKey, chatId: blocked.chatId, chatTitle: classification.title, chatKind: classification.kind, messages: blocked.messages, ...ofMemory(blocked) };
 }
 
 /** v0.8.22.90 (T66, R13: the one choice of a batch's episodes): the episodes of `batch`'s chat that hold any of its messages, and which they hold. */
@@ -208,7 +216,7 @@ function episodeBatchesWithin(batches: readonly ExtractionBatch[], episodeBatche
         return packed.map((units) => {
             const messages = batch.messages.filter((message) => units.some((unit) => unit.messages.includes(message)));
             const episodes = units.flatMap((unit) => unit.episodes).map((episode, index) => ({ ...episode, id: `episode-${index + 1}` }));
-            return { key: batchKey(batch.chatId, messages), chatId: batch.chatId, chatTitle: batch.chatTitle, chatKind: batch.chatKind, messages, ...(episodes.length ? { episodes } : {}) };
+            return { key: batchKey(batch.chatId, messages), chatId: batch.chatId, chatTitle: batch.chatTitle, chatKind: batch.chatKind, messages, ...(episodes.length ? { episodes } : {}), ...ofMemory(batch) };
         });
     });
 }
@@ -297,7 +305,7 @@ function buildBatchesFromSnapshots(
             )
             : snapshot.messages;
         if (selected.length === 0) continue;
-        batches.push(...splitIntoBatches(snapshot.chatId, classification.title, classification.kind, selected, maxChars));
+        for (const run of memoryRuns(characterId, selected)) batches.push(...splitIntoBatches(snapshot.chatId, classification.title, classification.kind, run.messages, maxChars, run));
     }
 
     return batches.sort((a, b) => {
@@ -306,6 +314,26 @@ function buildBatchesFromSnapshots(
         const byTime = compareIso(aTime, bTime);
         return byTime || a.chatId.localeCompare(b.chatId) || a.key.localeCompare(b.key);
     });
+}
+
+/**
+ * T132 (0.9.16.2): a chat's messages as one group for each memory, each in its order (a message's memory: persona.ts separateMemory by
+ * its personaId; undefined: the card's own). A batch is made of one group, so no memory is made of two memories' messages (R27); a
+ * memory's messages are one group even when another memory's come between, so its episode is not cut in two (Q35-A).
+ */
+function memoryRuns(characterId: CharacterId, messages: readonly StoredMessage[]): Array<{ messages: StoredMessage[]; memory?: string }> {
+    return memoryRunsOf(recordMemories(characterId).of, messages);
+}
+/** T132 (0.9.16.2): the groups by `of` (the memory a personaId is of), in the order their first messages come. */
+export function memoryRunsOf(of: (personaId: string | undefined) => string | undefined, messages: readonly StoredMessage[]): Array<{ messages: StoredMessage[]; memory?: string }> {
+    const groups = new Map<string | undefined, { messages: StoredMessage[]; memory?: string }>();
+    for (const message of messages) {
+        const memory = of(message.personaId);
+        const group = groups.get(memory) ?? { messages: [], ...(memory ? { memory } : {}) };
+        group.messages.push(message);
+        groups.set(memory, group);
+    }
+    return [...groups.values()];
 }
 
 /** v0.8.22.78 (T56): the run's chats and their messages (of the batches), for their episodes. */
@@ -337,7 +365,7 @@ function fittedEpisodeBatches(batches: readonly ExtractionBatch[], episodeBatche
         if (batch.messages.length < 2 || batchRecordChars(batch) <= maxChars) return [batch];
         const half = Math.ceil(batch.messages.length / 2);
         const parts = [batch.messages.slice(0, half), batch.messages.slice(half)]
-            .map((messages) => ({ key: batchKey(batch.chatId, messages), chatId: batch.chatId, chatTitle: batch.chatTitle, chatKind: batch.chatKind, messages }));
+            .map((messages) => ({ key: batchKey(batch.chatId, messages), chatId: batch.chatId, chatTitle: batch.chatTitle, chatKind: batch.chatKind, messages, ...ofMemory(batch) }));
         return fittedEpisodeBatches(withEpisodes(parts, episodeBatches), episodeBatches, maxChars);
     });
 }
@@ -355,6 +383,16 @@ function reconciliationCandidatesForBatch(
     characterId: CharacterId,
     batch: ExtractionBatch,
 ): ExistingMemoryCandidate[] {
+    // T132 (0.9.16.2): the memories of the batch's memory only (not of the persona in front at night)
+    return inBatchMemory(database, characterId, batch, () => candidatesOfMemory(database, characterId, batch));
+}
+/** T132: `read` done in the memory of the batch (its long-term memories and acquired identities), not the persona in front at night's. */
+function inBatchMemory<T>(database: LongTermMemoryWriteStore, characterId: CharacterId, batch: ExtractionBatch, read: () => T): T {
+    return database.readingMemory ? database.readingMemory(characterId, batch.memory, read) : read();
+}
+
+/** The batch's candidates among the memories read now (lexicalMemoryCandidates and recentMemories, held: of the memory read). */
+function candidatesOfMemory(database: LongTermMemoryWriteStore, characterId: CharacterId, batch: ExtractionBatch): ExistingMemoryCandidate[] {
     const byId = new Map<string, ExistingMemoryCandidate & { score: number; recent: boolean }>();
     for (const message of batch.messages) {
         const query = message.content.trim();
@@ -376,7 +414,7 @@ function reconciliationCandidatesForBatch(
         }
     }
 
-    for (const memory of database.recentMemories(characterId, RECENT_RECONCILIATION_FALLBACK)) {
+    for (const memory of database.recentMemories(characterId, RECENT_RECONCILIATION_FALLBACK, true)) {
         const current = byId.get(memory.id);
         if (current) {
             current.recent = true;
@@ -783,7 +821,7 @@ export class LongTermMemoryExtractor {
         return this.database.blockedBatches(character.id).flatMap((blocked) => {
             const batch = blockedBatchOf(blocked, character.id);
             if (!batch) return [];
-            const parts = batchRecordChars(batch) <= batchChars ? [] : splitIntoBatches(batch.chatId, batch.chatTitle, batch.chatKind, batch.messages, batchChars);
+            const parts = batchRecordChars(batch) <= batchChars ? [] : splitIntoBatches(batch.chatId, batch.chatTitle, batch.chatKind, batch.messages, batchChars, batch);
             if (parts.length < 2) return [{ runId: blocked.runId, batch }]; // it fits, or it is one message: tried as the night's own would be
             this.database.splitBlockedBatch(character.id, blocked.runId, blocked.batchKey, parts.map((part) => ({ batchKey: part.key, messages: part.messages, transcriptJson: rawTranscriptJson(part) })), new Date().toISOString());
             return parts.map((part) => ({ runId: blocked.runId, batch: part }));
@@ -834,13 +872,14 @@ export class LongTermMemoryExtractor {
             messageCount: batch.messages.length,
             transcriptJson: rawTranscriptJson(batch),
             createdAt: new Date().toISOString(),
+            ...ofMemory(batch), // T132 (0.9.16.2)
         });
         // v0.8.15.18: Acquired Identity OFF = not formed (the same call, without the identity part); what exists is kept.
         const withIdentity = acquiredIdentityEnabled(character.config);
         const call: ExtractionCall = {
             character, batch, withIdentity,
-            existingMemories: reconciliationCandidatesForBatch(this.database, character.id, batch),
-            existingIdentities: withIdentity ? this.database.acquiredIdentities(character.id) : [],
+            existingMemories: reconciliationCandidatesForBatch(this.database, character.id, batch), // T132 (0.9.16.2): of its memory
+            existingIdentities: withIdentity ? inBatchMemory(this.database, character.id, batch, () => this.database.acquiredIdentities(character.id)) : [], // T132: of its memory
             requestId: createLlmTelemetryRequestId(),
             attemptedModelId: null,
         };

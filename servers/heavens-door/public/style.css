@@ -1494,7 +1494,10 @@ html.in-popup .app-shell { display: none; }
 /* v0.8.19.130: the showing of the inner talk under the replies is set in [Read and write memories] (full) only. v0.8.19.215: from the
    burger menu the editor is the Settings page's, the AI model's [Detailed settings] included (?menu=1 and the rule hiding it are gone) */
 #character-dialog:not([data-level="full"]) :is(#character-consult-show-inner-talk-field, #character-consult-show-inner-talk-note) { display: none !important; }
-#character-dialog:not([data-level="full"]) #character-values-field { display: none !important; } /* v0.8.19.227: the card's values (its core) are full's alone */
+#character-dialog:not([data-level="full"]) #character-values-field { display: none !important; }
+#character-dialog:not([data-level="full"]) #character-personas-field { display: none !important; } /* T132: the personas of the card are full's alone */
+.persona-box .persona-field { display: grid; gap: 4px; margin-bottom: 8px; }
+.persona-box .persona-field input[type="checkbox"] { justify-self: start; } /* v0.8.19.227: the card's values (its core) are full's alone */
 /* v0.8.19.130 (as the Embedding model's setting): [Auto] first in Cognition / Memory and Detailed settings; checked, their items are hidden */
 details.auto-on > :not(summary):not(.auto-box):not(.auto-box-hint):not(:has(> .auto-kept)) { display: none !important; }
 /* v0.8.19.216: what is not a setting of the fold (the RAG documents) stays shown with [Auto] checked: of its group only it is left */

@@ -47,6 +47,7 @@
             "nodeDownload": "Non è stato possibile scaricare Node.js, oppure il file non era quello indicato (SHA-256). Controlla la rete e riprova. Non è stato cambiato nulla.",
             "nodeUnpack": "Non è stato possibile estrarre il Node.js scaricato. Non è stato cambiato nulla.",
             "nodeStart": "Yaori non si è avviato con il nuovo Node.js, quindi è stato riavviato con il Node.js di prima. Il nuovo è stato rimosso; quello di prima è conservato.",
+            "nodeStartWaiting": "Yaori non si è avviato con il nuovo Node.js ed è stato riavviato con il Node.js precedente, ma la chat non risponde ancora. Il Node.js precedente è conservato. Attendi un po' e premi [Apri la chat], oppure avvia con start-all.",
             "nodeStartBack": "Yaori non si è avviato né con il nuovo Node.js né di nuovo con quello di prima. Il Node.js di prima è conservato: avvia Yaori con start-all."
         }
     }

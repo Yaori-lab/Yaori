@@ -47,6 +47,7 @@
             "nodeDownload": "Node.js could not be downloaded, or the file was not the one written down (SHA-256). Check the network and try again. Nothing was changed.",
             "nodeUnpack": "The downloaded Node.js could not be unpacked. Nothing was changed.",
             "nodeStart": "Yaori could not be started on the new Node.js, so it was started again on the Node.js it ran on before. The new one was removed; the one before is kept.",
+            "nodeStartWaiting": "Yaori did not start on the new Node.js and was started again on the previous Node.js, but the chat does not answer yet. The previous Node.js is kept. Wait a little and press [Open the chat], or start Yaori with start-all.",
             "nodeStartBack": "Yaori could not be started on the new Node.js, nor again on the one before. The Node.js before is kept: start Yaori with start-all."
         }
     }

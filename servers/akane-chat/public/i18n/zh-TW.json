@@ -67,7 +67,7 @@
     "modeDetailed": "詳細",
     "settingsPageTitle": "設定",
     "settingsPageOpen": "開啟設定",
-    "settingsPageNote": "API 金鑰／本機 LLM 設定、預設的 AI 模型、介面語言、從 SillyTavern／RisuAI 搬家，以及最近的錯誤，都在設定頁面（新分頁）中。"
+    "settingsPageNote": "API 金鑰／本機 LLM 設定、預設的 AI 模型、介面語言、從 SillyTavern／RisuAI 複製，以及最近的錯誤，都在設定頁面（新分頁）中。"
   },
   "user": {
     "addTitle": "新增使用者／人設",
@@ -116,7 +116,7 @@
     "deleteGroup": "要刪除 {name} 嗎？\n對話記錄本身不會刪除。"
   },
   "migration": {
-    "blocked": "移轉期間無法操作。在從 SillyTavern 的移轉（D4C）完成或停止之前，無法在這個畫面進行變更。"
+    "blocked": "複製期間無法操作。在從 SillyTavern 等的複製（D4C）完成或停止之前，無法在這個畫面進行變更。"
   },
   "update": {
     "title": "更新 Yaori",
@@ -417,7 +417,7 @@
     "waiting": "啟動中…",
     "failed": "無法開啟 {name}：{message}",
     "timeout": "{name} 沒有啟動。請確認視窗，或從 start.cmd 啟動。",
-    "d4c": "從其他系統移轉",
+    "d4c": "從其他系統複製",
     "addCharacter": "新增角色",
     "llmInline": "在畫面內顯示",
     "llmTab": "在其他分頁顯示",
@@ -477,12 +477,12 @@
     "userHeader": "使用者／人設",
     "characterHeader": "角色（AI）",
     "open": "啟動",
-    "migrationHeader": "從 SillyTavern／RisuAI 搬家",
+    "migrationHeader": "從 SillyTavern／RisuAI 複製",
     "comingSoon": "準備中",
     "noCharacters": "沒有角色",
     "groupHeader": "群組聊天",
     "noGroups": "沒有群組聊天",
-    "migrate": "選擇 API 金鑰與角色來搬家",
+    "migrate": "選擇 API 金鑰與角色來複製",
     "compare": "比較 AI 模型",
     "toolsHeader": "工具"
   },

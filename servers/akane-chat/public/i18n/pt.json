@@ -67,7 +67,7 @@
     "modeDetailed": "Detalhado",
     "settingsPageTitle": "Configurações",
     "settingsPageOpen": "Abrir as configurações",
-    "settingsPageNote": "As configurações de chave de API / LLM local, o modelo de IA padrão, o idioma da interface, a migração do SillyTavern / RisuAI e os erros recentes ficam na página de configurações (uma nova aba)."
+    "settingsPageNote": "As configurações de chave de API / LLM local, o modelo de IA padrão, o idioma da interface, a cópia do SillyTavern / RisuAI e os erros recentes ficam na página de configurações (uma nova aba)."
   },
   "user": {
     "addTitle": "Adicionar usuário / persona",
@@ -116,7 +116,7 @@
     "deleteGroup": "Excluir {name}?\nOs registros de conversa em si não são excluídos."
   },
   "migration": {
-    "blocked": "Indisponível durante a migração. Nada pode ser alterado nesta tela até que a migração do SillyTavern (D4C) termine ou seja interrompida."
+    "blocked": "Indisponível durante a cópia. Nada pode ser alterado nesta tela até que a cópia do SillyTavern e outros (D4C) termine ou seja interrompida."
   },
   "update": {
     "title": "Atualizar o Yaori",
@@ -421,7 +421,7 @@
     "waiting": "Iniciando…",
     "failed": "Não foi possível abrir {name}: {message}",
     "timeout": "{name} não iniciou. Verifique a janela dele ou inicie-o pelo start.cmd.",
-    "d4c": "Migrar de outro sistema",
+    "d4c": "Copiar de outro sistema",
     "addCharacter": "Adicionar personagem",
     "llmInline": "Mostrar nesta tela",
     "llmTab": "Mostrar em outra aba",
@@ -481,12 +481,12 @@
     "userHeader": "Usuário / persona",
     "characterHeader": "Personagem (AI)",
     "open": "Iniciar",
-    "migrationHeader": "Mudar do SillyTavern / RisuAI",
+    "migrationHeader": "Copiar do SillyTavern / RisuAI",
     "comingSoon": "Em breve",
     "noCharacters": "Não há personagens",
     "groupHeader": "Chats em grupo",
     "noGroups": "Não há chats em grupo",
-    "migrate": "Escolher chaves de API e personagens para trazer",
+    "migrate": "Escolher chaves de API e personagens para copiar",
     "compare": "Comparar modelos de IA",
     "toolsHeader": "Ferramentas"
   },

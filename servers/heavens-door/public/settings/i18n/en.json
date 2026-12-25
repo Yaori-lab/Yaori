@@ -237,7 +237,7 @@
     "starting": "Starting {name}…",
     "failed": "Could not open {name}: {message}",
     "timeout": "{name} did not start. Check its window, or start it with its start.cmd.",
-    "d4c": "Migrate from another system",
+    "d4c": "Copy from another system",
     "addCharacter": "Add character",
     "llmInline": "Show on this page",
     "llmTab": "Open in a separate tab",
@@ -258,8 +258,8 @@
     "darkMode": "Dark mode",
     "systemMode": "Follow the system",
     "themeChoice": "Screen brightness",
-    "migrationHeader": "Move from SillyTavern / RisuAI",
-    "migrate": "Choose API keys and Characters to move"
+    "migrationHeader": "Copy from SillyTavern / RisuAI",
+    "migrate": "Choose API keys and Characters to copy"
   },
   "settings": {
     "uiSettings": "UI settings",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "Back to Akane Chat",
-    "setupPrompt": "First enter an API key or set up a local LLM (choose an AI service or \"Local LLM\" in the pull-down of \"API keys / local LLMs\" and press the button on its right). Once one of them is done, [Chat] takes you back to Akane Chat. Moving Characters with \"Choose API keys and Characters to move\" can bring their API keys along too.",
+    "setupPrompt": "First enter an API key or set up a local LLM (choose an AI service or \"Local LLM\" in the pull-down of \"API keys / local LLMs\" and press the button on its right). Once one of them is done, [Chat] takes you back to Akane Chat. Copying Characters with \"Choose API keys and Characters to copy\" can bring their API keys along too.",
     "updateTitle": "Updating from an earlier version?",
     "updateLead": "To keep using your Characters, memories and settings, do not set anything up here: choose the folder of the Yaori you have been using and press [Update Yaori]. It is checked, updated when nothing is wrong, and started from that folder. If this is your first time, go on with the settings below.",
     "updateFolder": "The folder you have been using",
@@ -289,8 +289,8 @@
       "running": "An update is already running."
     },
     "chatNotRunning": "Akane Chat is not running, so the settings cannot be read. Start it with start-all and open this page again.",
-    "migrationNote": "Moves Characters of other systems (SillyTavern, RisuAI) to Yaori.",
-    "noD4c": "D4C (the migration from other systems) is not installed.",
+    "migrationNote": "Copies Characters of other systems (SillyTavern, RisuAI) into Yaori.",
+    "noD4c": "D4C (the copy from other systems) is not installed.",
     "showHints": "Show descriptions"
   },
   "user": {

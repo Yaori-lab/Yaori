@@ -58,7 +58,7 @@ export interface LongTermMemoryWriteStore {
     /** v0.8.22.92 (T76): the messages of the run's completed batches (a run going on from where it stopped leaves them out). */
     completedMessageIds(runId: string, characterId: string): Set<string>;
     /** v0.8.22.90 (T65, Q33-A): the batches every model refused (their records), oldest first, to be tried again (v0.8.22.92: of completed runs). */
-    blockedBatches(characterId: string): Array<{ runId: string; batchKey: string; chatId: string; messages: StoredMessage[] }>;
+    blockedBatches(characterId: string): Array<{ runId: string; batchKey: string; chatId: string; messages: StoredMessage[]; memory?: string }>;
     /** v0.8.22.90 (T65): a batch tried again kept refused when the try did not complete it. */
     keepBlockedIfNotDone(characterId: string, runId: string, batchKey: string, at: string): void;
     /** v0.8.22.90 (T65, R15): a refused batch too large for the model now, cut in one step into refused parts. */
@@ -80,7 +80,10 @@ export interface LongTermMemoryWriteStore {
     }): number;
     acquiredIdentities(characterId: string, includeInactive?: boolean): AcquiredIdentityRecord[];
     memoryCount(characterId?: string): number;
-    recentMemories(characterId?: string, limit?: number): RecentLongTermMemory[];
+    /** `held` (T132): only the memories of the memory read (readingMemory, else the persona unit in front); without it every active memory. */
+    recentMemories(characterId?: string, limit?: number, held?: boolean): RecentLongTermMemory[];
+    /** T132 (0.9.16.2): `read` done reading the Character's long-term memories of `memory` (optional for a store without memories of persona units). */
+    readingMemory?<T>(characterId: string, memory: string | undefined, read: () => T): T;
     memoryHistory(characterId?: string, limit?: number): LongTermMemoryHistoryEntry[];
     memoryRelations(memoryIds?: string | readonly string[]): LongTermMemoryRelation[];
     lexicalMemoryCandidates(characterId: string, queryText: string, limit?: number): LexicalMemoryCandidate[];

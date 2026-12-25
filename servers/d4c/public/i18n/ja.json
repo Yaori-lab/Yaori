@@ -6,35 +6,35 @@
     "birthDate": "生年月日"
   },
   "app": {
-    "name": "他システムから移行",
-    "intro": "SillyTavern のキャラ・ペルソナ・グループ・チャット履歴・APIキーを Yaori に移します。SillyTavern のファイルは読むだけで、変更しません。Yaori にあるデータも変更せず、足りないものを追加するだけです。",
-    "leftOut": "SillyTavern に最初から入っているキャラ「セラフィーナ（Seraphina）」と、その世界観の設定（Lorebook）は、著作権の関係で移行の対象から外させていただきます（そのチャットも移しません）。",
+    "name": "他システムからコピー",
+    "intro": "SillyTavern のキャラ・ペルソナ・グループ・チャット履歴・APIキーを Yaori にコピーします。SillyTavern のファイルは読むだけで、変更しません。Yaori にあるデータも変更せず、足りないものを追加するだけです。",
+    "leftOut": "SillyTavern に最初から入っているキャラ「セラフィーナ（Seraphina）」と、その世界観の設定（Lorebook）は、著作権の関係でコピーの対象から外させていただきます（そのチャットもコピーしません）。",
     "chatNotRunning": "Akane Chat が起動していません。Akane Chat を起動してから、もう一度開いてください。"
   },
   "source": {
     "title": "1. SillyTavern のフォルダ",
     "path": "SillyTavern のインストールフォルダ",
     "placeholder": "例: C:\\SillyTavern",
-    "hint": "config.yaml があるフォルダを指定します。読み込みの前に SillyTavern を終了しておくと確実です（読み込み後に SillyTavern のファイルが変わると、移行は止まります）。",
+    "hint": "config.yaml があるフォルダを指定します。読み込みの前に SillyTavern を終了しておくと確実です（読み込み後に SillyTavern のファイルが変わると、コピーは止まります）。",
     "scan": "読み込む",
     "scanning": "SillyTavern のフォルダを読み込んでいます…",
     "chooseFolder": "SillyTavern のフォルダを選ぶ",
     "chooseFolderTitle": "SillyTavern のインストールフォルダ（config.yaml があるフォルダ）を選んでください",
-    "kind": "移行元:",
-    "kindSillyTavern": "SillyTavernから移行（β版）",
-    "kindRisuAI": "RisuAIから移行（α版）"
+    "kind": "コピー元:",
+    "kindSillyTavern": "SillyTavernからコピー（β版）",
+    "kindRisuAI": "RisuAIからコピー（α版）"
   },
   "preview": {
-    "title": "2. 移行の内容",
+    "title": "2. コピーの内容",
     "summary": "キャラ {characters}・ペルソナ {users}・グループ {groups}・メッセージ {messages}",
     "memoryWarning": "チェックしたチャットを、参加していたキャラの記憶に取り込みます。記憶に入れたくないチャットは、チェックを外してください。元のチャットのファイルは消さないでください。",
-    "onlyAdds": "SillyTavern のチャットファイルは 1 ファイルごとに、Yaori のグループチャット 1 つになります（ファイル名がタイトル。分岐を含め、ファイルはつなぎません）。移したキャラの個別チャットは空で始まります。プロデューサーは、そのキャラのチャットで発言がいちばん多いペルソナの USER です（同数なら最初の発言が早いほう。いなければ Akane Chat で選んでいる USER）。移したキャラは、新しく作ったキャラと同じ設定（挿話記憶・長期記憶はオフ、完全記憶はオン）で始まり、記憶の保持に AI の料金はかかりません。",
+    "onlyAdds": "SillyTavern のチャットファイルは 1 ファイルごとに、Yaori のグループチャット 1 つになります（ファイル名がタイトル。分岐を含め、ファイルはつなぎません）。コピーしたキャラの個別チャットは空で始まります。プロデューサーは、そのキャラのチャットで発言がいちばん多いペルソナの USER です（同数なら最初の発言が早いほう。いなければ Akane Chat で選んでいる USER）。コピーしたキャラは、新しく作ったキャラと同じ設定（挿話記憶・長期記憶はオフ、完全記憶はオン）で始まり、記憶の保持に AI の料金はかかりません。",
     "characters": "キャラ",
-    "charactersHint": "すべて選択されています。選んだキャラの生年月日は、キャラカードに書かれていれば自動で入ります。無いときと種別は、選んでください。選ばないキャラは移行せず、入力も要りません。「Yaori のキャラ」で、新しく作る代わりに Yaori の既存のキャラに統合できます。同じ名前のキャラが Yaori にあれば、そのキャラ（Yaori のキャラカードのまま）が選ばれています。",
-    "include": "移行",
+    "charactersHint": "すべて選択されています。選んだキャラの生年月日は、キャラカードに書かれていれば自動で入ります。無いときと種別は、選んでください。選ばないキャラはコピーせず、入力も要りません。「Yaori のキャラ」で、新しく作る代わりに Yaori の既存のキャラに統合できます。同じ名前のキャラが Yaori にあれば、そのキャラ（Yaori のキャラカードのまま）が選ばれています。",
+    "include": "コピー",
     "chats": "チャット",
     "users": "ペルソナ → USER",
-    "usersHint": "すべて選択されています。選んだペルソナ（とチャットに出てくる USER 名）ごとに、新しい USER を作るか、既存の USER に割り当てます。選ばないペルソナは移行せず、そのペルソナが発言しているチャットも移行しません。",
+    "usersHint": "すべて選択されています。選んだペルソナ（とチャットに出てくる USER 名）ごとに、新しい USER を作るか、既存の USER に割り当てます。選ばないペルソナはコピーせず、そのペルソナが発言しているチャットもコピーしません。",
     "persona": "ペルソナ",
     "yaoriUser": "Yaori の USER",
     "sex": "性別",
@@ -50,8 +50,8 @@
     "noApiKeys": "APIキーは見つかりませんでした。",
     "notImportedTitle": "取り込まないもの",
     "notImported": "非表示メッセージ {hidden}・選ばれていないスワイプ {swipes}・推論（reasoning）{reasoning}・画像などの添付 {attachments}・チャットのメタデータ {metadata}・本文の無いメッセージ {empty}",
-    "commit": "移行する",
-    "migrated": "移行済み（{name}）",
+    "commit": "コピーする",
+    "migrated": "コピー済み（{name}）",
     "nameCollision": "同じ名前のキャラがあります",
     "birthFrom": {
       "yaori": "キャラカードの Yaori 設定から",
@@ -69,21 +69,21 @@
     "hasProfile": "プロフィールあり",
     "missingMember": "{name}（キャラカードなし）",
     "slotHasKey": "設定済みのAPIキーがあります",
-    "keyImported": "移行済み",
+    "keyImported": "コピー済み",
     "importKey": "取り込む",
     "keepKey": "今のAPIキーのまま",
     "skipKey": "取り込まない",
     "selectAll": "すべて選択",
     "clearAll": "すべて解除",
     "chatsTitle": "チャット履歴",
-    "chatsHint": "SillyTavern のチャットファイルごとの一覧です。1 ファイルが 1 つのグループチャットになります。チャットは、そのキャラ（グループのチャットならメンバーの少なくとも 1 人）と、そのチャットで発言しているペルソナがすべて移行対象のときだけ移行できます。グループのチャットは選んだメンバーだけで移行し、それ以外のメンバーの発言は取り込みません（あとで移行しても取り込まれません）。USER のメンバーは、発言しているペルソナの USER です。いなければ、そのキャラのプロデューサー（グループのチャットなら Akane Chat で選んでいる USER）です。",
+    "chatsHint": "SillyTavern のチャットファイルごとの一覧です。1 ファイルが 1 つのグループチャットになります。チャットは、そのキャラ（グループのチャットならメンバーの少なくとも 1 人）と、そのチャットで発言しているペルソナがすべてコピー対象のときだけコピーできます。グループのチャットは選んだメンバーだけでコピーし、それ以外のメンバーの発言は取り込みません（あとでコピーしても取り込まれません）。USER のメンバーは、発言しているペルソナの USER です。いなければ、そのキャラのプロデューサー（グループのチャットなら Akane Chat で選んでいる USER）です。",
     "chatStatus": "備考",
     "noChatsAtAll": "チャットはありません。",
     "chatKind": {
       "character": "キャラ",
       "group": "グループ"
     },
-    "chatMigrated": "移行済み",
+    "chatMigrated": "コピー済み",
     "chatWithout": "{names} を除く（その発言は取り込みません）",
     "producer": "プロデューサー: {user}",
     "producerActive": "プロデューサー: Akane Chat で選んでいる USER",
@@ -99,8 +99,8 @@
     "mergeSillyTavernCard": "既存の {name}（SillyTavern のキャラカード）",
     "mergeYaoriNote": "統合: 何も作らず、チャットはこのキャラのものになります。Yaori のキャラカードはそのままです。",
     "mergeSillyTavernNote": "統合: キャラカードの本文と画像を SillyTavern のキャラカードのものに置き換えます。ID・生年月日・種別・AIモデル・記憶の設定・プロデューサーなど、Yaori の設定はそのままです。",
-    "groupsHint": "チェックを外したグループは、そのチャットファイルをすべて移行しません。",
-    "cardBudgetOver": "このAIモデル（{model}）での上限は約 {limit} 文字です。このキャラカード（性格と説明）は約 {chars} 文字で、入りきりません。移したあと、約 {recommended} 文字以下にしてください。",
+    "groupsHint": "チェックを外したグループは、そのチャットファイルをすべてコピーしません。",
+    "cardBudgetOver": "このAIモデル（{model}）での上限は約 {limit} 文字です。このキャラカード（性格と説明）は約 {chars} 文字で、入りきりません。コピーしたあと、約 {recommended} 文字以下にしてください。",
     "cardBudgetLarge": "このAIモデル（{model}）での上限は約 {limit} 文字、推奨は約 {recommended} 文字以下です。このキャラカード（性格と説明）は約 {chars} 文字なので、会話と記憶に使える分が少なくなります。"
   },
   "character": {
@@ -137,13 +137,13 @@
     "cardUnreadable": "キャラカードとして読めない PNG があります: {file}",
     "birthDateAmbiguous": "{name} のキャラカードに生年月日が複数書かれています。生年月日を選んでください。",
     "chatUnassigned": "どのキャラのチャットか分からないため取り込みません: {file}",
-    "chatLeftOut": "移行の対象から外したキャラ（SillyTavern に最初から入っているセラフィーナ）のチャットなので取り込みません: {file}",
+    "chatLeftOut": "コピーの対象から外したキャラ（SillyTavern に最初から入っているセラフィーナ）のチャットなので取り込みません: {file}",
     "groupUnreadable": "グループの定義が読めません: {file}",
     "groupMemberMissing": "グループ「{group}」のメンバー {member} のキャラカードがありません。",
-    "groupMemberLeftOut": "グループ「{group}」のメンバー {member} は、移行の対象から外したキャラ（SillyTavern に最初から入っているセラフィーナ）です。その発言は取り込みません。",
+    "groupMemberLeftOut": "グループ「{group}」のメンバー {member} は、コピーの対象から外したキャラ（SillyTavern に最初から入っているセラフィーナ）です。その発言は取り込みません。",
     "groupChatOrphan": "どのグループにも属さないグループチャットは取り込みません: {file}",
     "noCharacters": "キャラカードが見つかりません。",
-    "characterLeftOut": "{name}（{file}）は SillyTavern に最初から入っているキャラなので、移行の対象から外しました。",
+    "characterLeftOut": "{name}（{file}）は SillyTavern に最初から入っているキャラなので、コピーの対象から外しました。",
     "idInvalid": "{name}: ID「{id}」は使えません（半角英数字・-・_ で 64 文字まで）。",
     "idInUse": "{name}: ID「{id}」はすでに使われています。",
     "birthDateRequired": "{name}: 生年月日を入力してください。",
@@ -155,48 +155,48 @@
     "chatNotRunning": "Akane Chat が起動していません。",
     "geNotRunning": "「キャラの追加」を起動できませんでした。Akane Chat のメニューから開いてから、もう一度実行してください。",
     "versionMismatch": "「キャラの追加」（{ge}）と IC-Source（{source}）のバージョンが違います。先に Deploy で更新してください。",
-    "maintenanceRunning": "{name} が起動しています。移行中はメンテナンスできないため、閉じてから実行してください。",
+    "maintenanceRunning": "{name} が起動しています。コピー中はメンテナンスできないため、閉じてから実行してください。",
     "sourceChanged": "読み込んだ後で SillyTavern のファイルが変わりました（{file}）。もう一度読み込んでください。",
     "apiKeyMissing": "APIキー {name} が SillyTavern に見つかりません。もう一度読み込んでください。",
-    "chatInUse": "「{name}」のチャットには移行以外のメッセージがあるため、履歴を取り込めません。",
+    "chatInUse": "「{name}」のチャットにはコピー以外のメッセージがあるため、履歴を取り込めません。",
     "historyMismatch": "「{name}」のチャットには、この SillyTavern のチャットではない取り込み済みメッセージがあります。",
     "yaoriRefused": "Yaori が受け付けませんでした（{item}）: {message}",
-    "busy": "移行または読み込みを実行中です。",
-    "planExpired": "移行の内容が古くなっています。もう一度読み込んでください。",
-    "nothingToResume": "再開できる移行はありません。",
+    "busy": "コピーまたは読み込みを実行中です。",
+    "planExpired": "コピーの内容が古くなっています。もう一度読み込んでください。",
+    "nothingToResume": "再開できるコピーはありません。",
     "neighbourSettings": "Yaori のほかのプログラムの設定ファイルを読めません: {message}",
     "unexpected": "予期しないエラー: {message}",
-    "chatCharacterNotSelected": "移行しません: キャラが選ばれていません。",
-    "chatNoMemberSelected": "移行しません: グループのメンバーが 1 人も選ばれていません。",
-    "chatPersonaNotSelected": "移行しません: 選ばれていないペルソナ: {names}",
+    "chatCharacterNotSelected": "コピーしません: キャラが選ばれていません。",
+    "chatNoMemberSelected": "コピーしません: グループのメンバーが 1 人も選ばれていません。",
+    "chatPersonaNotSelected": "コピーしません: 選ばれていないペルソナ: {names}",
     "idReserved": "{name}: ID「{id}」は Windows が予約している名前（CON・PRN・AUX・NUL・COM0〜9・LPT0〜9）なので使えません。",
-    "chatEmpty": "取り込むメッセージの無いチャットファイルは移行しません: {file}",
+    "chatEmpty": "取り込むメッセージの無いチャットファイルはコピーしません: {file}",
     "mergeTargetRequired": "{name}: 統合先の Yaori のキャラを選んでください。",
     "mergeNeedsRunning": "{name}: 先に {target} を起動してください（SillyTavern のキャラカードは、キャラが自分のキャラカードに書き込みます）。",
     "mergeCardTwice": "{name}: {target} に取り込める SillyTavern のキャラカードは 1 つだけです。",
-    "chatGroupNotSelected": "移行しません: グループが選ばれていません。",
+    "chatGroupNotSelected": "コピーしません: グループが選ばれていません。",
     "notRisuAI": "このフォルダには、RisuAI のアプリのデータ（database フォルダ）も、RisuAI のバックアップ（.bin）もありません: {path}",
     "risuEncrypted": "RisuAI のバックアップが暗号化されています（Web 版の RisuAI のアカウントで作ったもの）。読めません: {path}",
     "risuUnreadable": "RisuAI のデータを読めませんでした（知らない形式か、壊れています）。",
     "risuNotBackup": "RisuAI のバックアップとして読めませんでした。",
     "risuSeveralBackups": "RisuAI のバックアップが {count} 個あります。いちばん新しい {file} を読み込みました。",
     "risuPictureNotPng": "{name} の画像が PNG ではないため、無地の画像にしました（あとで「編集」で変えられます）。",
-    "risuBlockMissing": "RisuAI のデータの一部（{name}）が見つかりません。そのキャラは移せません。",
-    "risuColdMissing": "{name} のデータが RisuAI のコールドストレージに見つかりません。名前と画像だけを移します。",
+    "risuBlockMissing": "RisuAI のデータの一部（{name}）が見つかりません。そのキャラはコピーできません。",
+    "risuColdMissing": "{name} のデータが RisuAI のコールドストレージに見つかりません。名前と画像だけをコピーします。",
     "apiKeyRefused": "Akane Chat が APIキー {item} を保存しませんでした: {why}"
   },
   "job": {
-    "title": "3. 移行",
+    "title": "3. コピー",
     "resume": "再開する",
     "current": "{step}: {item}",
-    "source": "移行元: {path}",
-    "failedHint": "ここまでに移したものは残ります。原因を直してから「再開する」を押すと、続きから移行します。",
+    "source": "コピー元: {path}",
+    "failedHint": "ここまでにコピーしたものは残ります。原因を直してから「再開する」を押すと、続きからコピーします。",
     "state": {
       "running": "実行中",
       "done": "完了",
       "failed": "停止（エラー）",
       "stopped": "中断",
-      "interrupted": "中断（「他システムから移行」が終了しました）"
+      "interrupted": "中断（「他システムからコピー」が終了しました）"
     },
     "step": {
       "preconditions": "確認",
@@ -228,22 +228,22 @@
     }
   },
   "report": {
-    "done": "移行が完了しました。各キャラは、取り込んだチャットを起動中に自分の記憶へ取り込みます。",
+    "done": "コピーが完了しました。各キャラは、取り込んだチャットを起動中に自分の記憶へ取り込みます。",
     "created": "作成: USER {users}・キャラ {characters}・グループ {groups}・APIキー {apiKeys}",
-    "skipped": "移行済みのため省略: USER {users}・キャラ {characters}・グループ {groups}・チャット {chats}・APIキー {apiKeys}",
+    "skipped": "コピー済みのため省略: USER {users}・キャラ {characters}・グループ {groups}・チャット {chats}・APIキー {apiKeys}",
     "chat": "{title}: {imported} 件を取り込み（既に取り込み済み {already}・メンバー外の発言 {notMembers}）",
     "notStarted": "起動していないキャラは、Launcher（start-all）または各キャラの start.cmd で起動すると、チャットを記憶に取り込みます。",
-    "userImageNotMigrated": "{name}（{id}）は Yaori に移りましたが、画像を移せませんでした。もう一度移行すると、画像だけを送り直します（USER は重ねて作りません）。",
-    "goldExperienceStopped": "この移行のために起動した「キャラの追加」を停止しました。",
+    "userImageNotMigrated": "{name}（{id}）は Yaori にコピーされましたが、画像をコピーできませんでした。もう一度コピーすると、画像だけを送り直します（USER は重ねて作りません）。",
+    "goldExperienceStopped": "このコピーのために起動した「キャラの追加」を停止しました。",
     "mergedYaoriCard": "{name}: {id} に統合（Yaori のキャラカードのまま）",
     "noUser": "Akane Chat に USER がいないペルソナの発言 {count} 件は、取り込まずに飛ばしました。",
     "mergedSillyTavernCard": "{name}: {id} に統合（SillyTavern のキャラカードに置き換え）"
   },
   "shutdown": {
     "button": "終了",
-    "progressTitle": "「他システムから移行」を終了中です…",
-    "progressMessage": "移行の途中なら、書き込み中の1件を終えてから終了します（あとで再開できます）。",
-    "doneTitle": "「他システムから移行」を終了しました。",
+    "progressTitle": "「他システムからコピー」を終了中です…",
+    "progressMessage": "コピーの途中なら、書き込み中の1件を終えてから終了します（あとで再開できます）。",
+    "doneTitle": "「他システムからコピー」を終了しました。",
     "doneMessage": "このタブを閉じてください。",
     "failed": "終了できませんでした: {message}"
   },
@@ -257,22 +257,22 @@
   },
   "risuai": {
     "app": {
-      "name": "RisuAIからの移行（α版）",
-      "intro": "RisuAI のキャラ・ペルソナ・グループ・チャット履歴・APIキーを Yaori に移します（α版。実際の RisuAI のデータでは確かめていません）。RisuAI のデータは読むだけで、変更しません。Yaori にあるデータも変更せず、足りないものを追加するだけです。"
+      "name": "RisuAIからのコピー（α版）",
+      "intro": "RisuAI のキャラ・ペルソナ・グループ・チャット履歴・APIキーを Yaori にコピーします（α版。実際の RisuAI のデータでは確かめていません）。RisuAI のデータは読むだけで、変更しません。Yaori にあるデータも変更せず、足りないものを追加するだけです。"
     },
     "source": {
       "title": "1. RisuAI のフォルダ",
       "path": "RisuAI のデータのフォルダ、またはバックアップ（.bin）があるフォルダ",
       "placeholder": "例: C:\\Users\\YourName\\AppData\\Roaming\\co.aiclient.risu",
-      "hint": "デスクトップ版 RisuAI のデータのフォルダ（database フォルダがあるフォルダ）か、RisuAI の「バックアップ」で保存した .bin ファイルがあるフォルダを指定します。読み込みの前に RisuAI を終了しておくと確実です（読み込み後に RisuAI のデータが変わると、移行は止まります）。",
+      "hint": "デスクトップ版 RisuAI のデータのフォルダ（database フォルダがあるフォルダ）か、RisuAI の「バックアップ」で保存した .bin ファイルがあるフォルダを指定します。読み込みの前に RisuAI を終了しておくと確実です（読み込み後に RisuAI のデータが変わると、コピーは止まります）。",
       "scanning": "RisuAI のデータを読み込んでいます…",
       "chooseFolder": "RisuAI のフォルダを選ぶ",
       "chooseFolderTitle": "RisuAI のデータのフォルダ、またはバックアップ（.bin）があるフォルダを選んでください"
     },
     "preview": {
-      "onlyAdds": "RisuAI のチャットは 1 つごとに、Yaori のグループチャット 1 つになります（チャットの名前がタイトル）。最初のあいさつ（キャラカードの最初のメッセージ）も、チャットの最初の発言として移します。移したキャラの個別チャットは空で始まります。プロデューサーは、そのキャラのチャットで発言がいちばん多いペルソナの USER です（同数なら最初の発言が早いほう。いなければ Akane Chat で選んでいる USER）。移したキャラは、新しく作ったキャラと同じ設定（挿話記憶・長期記憶はオフ、完全記憶はオン）で始まり、記憶の保持に AI の料金はかかりません。",
+      "onlyAdds": "RisuAI のチャットは 1 つごとに、Yaori のグループチャット 1 つになります（チャットの名前がタイトル）。最初のあいさつ（キャラカードの最初のメッセージ）も、チャットの最初の発言としてコピーします。コピーしたキャラの個別チャットは空で始まります。プロデューサーは、そのキャラのチャットで発言がいちばん多いペルソナの USER です（同数なら最初の発言が早いほう。いなければ Akane Chat で選んでいる USER）。コピーしたキャラは、新しく作ったキャラと同じ設定（挿話記憶・長期記憶はオフ、完全記憶はオン）で始まり、記憶の保持に AI の料金はかかりません。",
       "apiKeysHint": "RisuAI の APIキー（OpenAI・Anthropic・Google）を、メニューの「APIキー」と同じ方法で保存します（これから作るキャラと、すべてのキャラの .env）。APIキーは画面に表示しません。",
-      "chatsHint": "RisuAI のチャットごとの一覧です。1 つのチャットが 1 つのグループチャットになります。チャットは、そのキャラ（グループのチャットならメンバーの少なくとも 1 人）と、そのチャットで発言しているペルソナがすべて移行対象のときだけ移行できます。グループのチャットは選んだメンバーだけで移行し、それ以外のメンバーの発言は取り込みません（あとで移行しても取り込まれません）。USER のメンバーは、発言しているペルソナの USER です。いなければ、そのキャラのプロデューサー（グループのチャットなら Akane Chat で選んでいる USER）です。",
+      "chatsHint": "RisuAI のチャットごとの一覧です。1 つのチャットが 1 つのグループチャットになります。チャットは、そのキャラ（グループのチャットならメンバーの少なくとも 1 人）と、そのチャットで発言しているペルソナがすべてコピー対象のときだけコピーできます。グループのチャットは選んだメンバーだけでコピーし、それ以外のメンバーの発言は取り込みません（あとでコピーしても取り込まれません）。USER のメンバーは、発言しているペルソナの USER です。いなければ、そのキャラのプロデューサー（グループのチャットなら Akane Chat で選んでいる USER）です。",
       "mergeSillyTavernCard": "既存の {name}（RisuAI のキャラの内容）",
       "mergeSillyTavernNote": "統合: キャラカードの本文と画像を RisuAI のキャラのものに置き換えます。ID・生年月日・種別・AIモデル・記憶の設定・プロデューサーなど、Yaori の設定はそのままです。"
     },
@@ -289,15 +289,15 @@
     },
     "job": {
       "state": {
-        "interrupted": "中断（「RisuAIからの移行」が終了しました）"
+        "interrupted": "中断（「RisuAIからのコピー」が終了しました）"
       }
     },
     "report": {
       "mergedSillyTavernCard": "{name}: {id} に統合（RisuAI のキャラの内容に置き換え）"
     },
     "shutdown": {
-      "progressTitle": "「RisuAIからの移行」を終了中です…",
-      "doneTitle": "「RisuAIからの移行」を終了しました。"
+      "progressTitle": "「RisuAIからのコピー」を終了中です…",
+      "doneTitle": "「RisuAIからのコピー」を終了しました。"
     }
   }
 }

@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Karakter ini akan diubah dari Prosthetic menjadi Synthetic (android). Tidak bisa kembali menjadi Prosthetic. Catatan sibernetisasi dan jenis kelamin sebelum sibernetisasi tetap tersimpan sebagai riwayatnya. Lanjutkan?"
   },
   "migration": {
-    "blocked": "Tidak bisa dipakai selama migrasi. Tidak ada yang bisa diubah di layar ini sampai migrasi dari SillyTavern (D4C) selesai atau berhenti."
+    "blocked": "Tidak bisa dipakai selama penyalinan. Tidak ada yang bisa diubah di layar ini sampai penyalinan dari SillyTavern dan lainnya (D4C) selesai atau berhenti."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Pilih satu titik dalam daftar di kiri (per jenis, yang paling banyak terhubung lebih dulu): titik itu berada di tengah dan titik-titik yang bergaris dengannya berada di sekelilingnya (hanya untuk dilihat). Pilih titik di sekeliling untuk membawanya ke tengah. Tebal dan warna garis sama seperti pada cincin.",
     "search": "Cari titik",
     "moreLines": "{count} garis lagi"
+  },
+  "personas": {
+    "label": "Persona",
+    "open": "Sunting",
+    "hint": "Persona lain dalam pikiran karakter (masing-masing dengan kognisi, ingatan, dan model AI sendiri). Hanya bisa disimpan saat karakter berupa buku, dan dipakai mulai awal berikutnya.",
+    "title": "Persona {name}",
+    "dialogHint": "Untuk setiap persona, tulis ID, nama dan deskripsinya, model AI-nya, topik yang ia taruh di depan, apa yang membawanya ke depan, apakah ia kembali, dan ingatannya. Karakter juga bisa membawa salah satunya ke depan sendiri.",
+    "id": "ID (huruf, angka, - dan _)",
+    "name": "Nama",
+    "description": "Deskripsi (siapa dia)",
+    "model": "Model AI",
+    "cardModel": "Sama dengan kartu",
+    "topics": "Topik yang ia taruh di depan (dipisah koma)",
+    "whenHint": "Apa yang membawanya ke depan (salah satu saja; jika kosong, hanya saat karakter memilihnya)",
+    "whenTopics": "Topik yang membawanya (dipisah koma)",
+    "languages": "Bahasa percakapan (seperti en atau pt-BR, dipisah koma)",
+    "views": "Nama cara pandang karakter (saat cara pandang yang dipelajari di malam hari memimpin balasannya; dipisah koma)",
+    "called": "Maju ke depan saat seseorang memanggil namanya",
+    "stays": "Tetap di depan (tidak kembali)",
+    "memoryLabel": "Ingatan",
+    "memoryHint": "Bersama: ingatan kartu. Terpisah: hanya ingatannya sendiri. Satu arah (kerasukan): membaca ingatannya dan ingatan kartu; kartu tidak membaca miliknya. Ingatan luar ditambahkan (perantara roh): membawa ingatannya sendiri, yang juga dibaca kartu.",
+    "memory": {
+      "shared": "Bersama",
+      "separate": "Terpisah",
+      "one-way": "Satu arah (kerasukan)",
+      "external": "Ingatan luar ditambahkan (perantara roh)"
+    },
+    "add": "Tambah persona",
+    "remove": "Hapus persona ini",
+    "save": "Simpan",
+    "saved": "Tersimpan. Karakter memakainya mulai awal berikutnya.",
+    "failed": "Tidak bisa: {message}"
   }
 }

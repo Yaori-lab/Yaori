@@ -54,7 +54,7 @@ function chosenModels(choices, embeddingModels, folders) {
     ];
     const embedding = on('embedding') ? embeddingModels[c.embedding.size] : null;
     if (embedding) models.push({ label: embedding.label, tag: embedding.tag, models: folders.ollama, dir: folders.ollama, bytes: bytesOf(embedding.download) });
-    return [...models, ...vlEmbeddingItems(c, on, folders)];
+    return [...models, ...vlEmbeddingItems(c, on, folders), ...decisionItems(on, folders)];
 }
 /**
  * T73: a shipped speech model's files on one GPU (servers/local/speech-llm/models/<size>), each counted while it is not there.
@@ -75,6 +75,12 @@ function vlEmbeddingItems(c, on, folders) {
     const vl = require('./setup-qwen-vl-embedding.js');
     const size = vl.SIZES.includes(c.vlEmbedding.size) ? c.vlEmbedding.size : vl.DEFAULT_SIZE;
     return [{ label: vl.MODELS[size].label, present: vl.modelPath(size, folders.local), dir: path.dirname(vl.modelPath(size, folders.local)), bytes: bytesOf(vl.MODELS[size].download) }];
+}
+/** T131: the decision model's file (servers/local/decision-judge/models), counted while it is not there. */
+function decisionItems(on, folders) {
+    if (!on('decision')) return [];
+    const judge = require('./setup-decision-judge.js');
+    return [{ label: judge.MODEL.label, present: judge.modelPath(folders.local), dir: path.dirname(judge.modelPath(folders.local)), bytes: bytesOf(judge.MODEL.download) }];
 }
 /** The nearest folder of `dir` that is there (the disk it will be on). */
 function existingDir(dir, exists) {

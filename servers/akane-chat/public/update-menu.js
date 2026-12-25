@@ -10,42 +10,50 @@ const MARK_EVERY_MS = 10 * 60_000; // the mark follows the check of 5:00 while t
 export const BACK_EVERY_MS = 3000;
 /** T275: how long Yaori may not answer before the phone or the tablet says to look at the PC (an update takes a few minutes). */
 export const SILENT_AT_MOST_MS = 10 * 60_000;
+/** A592-01: how long one question (its answer and its body) may take before it counts as Yaori not answering. */
+export const ASK_AT_MOST_MS = 10_000;
 
 /**
  * T275: the update's record as Akane Chat answers it (GET /api/admin/update/run): { run }; { error } when Akane Chat answers that it
  * cannot read the record (R10: said, not taken for silence); null while Yaori does not answer.
  */
-async function askUpdateRun(fetchFn) {
-    let response;
-    try { response = await fetchFn("/api/admin/update/run", { cache: "no-store" }); } catch { return null; }
-    const body = await response.json().catch(() => ({}));
+async function askUpdateRun(fetchFn, timeout) {
+    // A592-01: the question and the reading of its body end after ASK_AT_MOST_MS (a connection that hangs is Yaori not answering)
+    const signal = timeout(ASK_AT_MOST_MS);
+    let response, body;
+    try {
+        response = await fetchFn("/api/admin/update/run", { cache: "no-store", signal });
+        body = await response.json().catch((error) => { if (signal.aborted) throw error; return {}; });
+    } catch { return null; }
     return response.ok ? { run: body.run ?? null } : { error: body.error || `HTTP ${response.status}` };
 }
 /**
  * T275: what an answer of the update's record means for the page that started the update: "reload", "failed" or "" (asked again).
  * `seen`: the start of this page's update (the first record answered: it was written before the update was answered) and whether
- * Yaori has stopped answering since.
+ * Yaori has stopped answering since. A592-01 (0.9.59.2 audit): an answer after a silence is read as any other (a Wi-Fi that dropped
+ * for a moment is not a restart): this update failed (also when the one before it was started again), its log is told; done, the page
+ * is loaded again; still running, it is followed on. Another update's record after a silence: this one ended, the page is loaded again.
  */
 function updateAnswerMeans(run, seen) {
-    if (seen.stopped) return "reload"; // Yaori answers again: the new version (or the old one started again)
     seen.begun ??= run.startedAt;
-    if (run.startedAt !== seen.begun) return ""; // another update's record
+    if (run.startedAt !== seen.begun) return seen.stopped ? "reload" : ""; // another update's record
     if (run.state === "failed") return "failed";
-    return run.state === "done" ? "reload" : ""; // done while it answers: its restart came between two questions
+    return run.state === "done" ? "reload" : "";
 }
 /**
  * T275: the update's own screen is the Launcher's, on this PC only (127.0.0.1). A phone or a tablet on the LAN (and the app on its home
  * screen, which has no Back) stays on this page and asks Akane Chat for the update's record (GET /api/admin/update/run) every few
- * seconds: once Yaori has stopped answering and answers again, the page is loaded again; the update failed while Yaori still answers,
- * `failed(logFile)`; the record not read (Akane Chat's error), `unreadable(message)`; Yaori not answering for SILENT_AT_MOST_MS, `silent()`
- * (once; it goes on asking, and loads the page when Yaori is back).
+ * seconds (updateAnswerMeans): the update done, the page is loaded again; failed, `failed(logFile)`; the record not read (Akane Chat's
+ * error), `unreadable(message)`; Yaori not answering for SILENT_AT_MOST_MS, `silent()` (once; it goes on asking).
+ * A592-01: `begun`, the start of an update already running when the page was loaded; `timeout`, the end of a question.
  */
-export async function followUpdateElsewhere({ failed, unreadable, silent, fetchFn = fetch, now = Date.now, wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }), reload = () => window.location.reload() }) {
-    const seen = { begun: null, stopped: false };
+export async function followUpdateElsewhere({ failed, unreadable, silent, begun = null, ...given }) {
+    const { fetchFn, now, wait, reload, timeout } = { ...FOLLOW_DEFAULTS, ...given };
+    const seen = { begun, stopped: false };
     let lastAnswer = now(), told = false;
     for (;;) {
         await wait(BACK_EVERY_MS);
-        const answer = await askUpdateRun(fetchFn);
+        const answer = await askUpdateRun(fetchFn, timeout);
         if (answer === null) {
             seen.stopped = true;
             if (!told && now() - lastAnswer >= SILENT_AT_MOST_MS) { told = true; silent(); }
@@ -58,6 +66,22 @@ export async function followUpdateElsewhere({ failed, unreadable, silent, fetchF
         if (means === "failed") { failed(answer.run.logFile); return; }
     }
 }
+/**
+ * A592-01: whether an update runs on the PC when the page is loaded: { begun } (its start) while one runs; { error } when Akane
+ * Chat answers that it cannot read the record (R10: said, not taken for none); null when none runs or Yaori does not answer.
+ */
+export async function updateRunningElsewhere(given = {}) {
+    const { fetchFn, timeout } = { ...FOLLOW_DEFAULTS, ...given };
+    const answer = await askUpdateRun(fetchFn, timeout);
+    if (!answer) return null;
+    if (answer.error) return { error: answer.error };
+    return answer.run?.state === "running" ? { begun: answer.run.startedAt } : null;
+}
+/** What followUpdateElsewhere uses unless a test gives its own (A592-01: R24, by its parts). */
+const FOLLOW_DEFAULTS = {
+    fetchFn: (...args) => fetch(...args), now: () => Date.now(), wait: (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }),
+    reload: () => window.location.reload(), timeout: (ms) => AbortSignal.timeout(ms),
+};
 
 /** T191: an offered AI model's line, in the AI model pull-downs' form (model-price.js modelChoiceColumns: the price now, a flat rate's monthly range, a contract), with its service after the name. */
 export function catalogModelText(model, t) {
@@ -194,14 +218,26 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         try {
             const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeToo ? { node: true } : {}) }) });
             if (isThisPc()) { window.location.assign(url); return; }
-            updatingOnPc = t("update.onThePc"); render(); // T275
-            const again = () => { $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); };
-            await followUpdateElsewhere({
-                failed: (logFile) => { updatingOnPc = ""; message(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
-                unreadable: (error) => { updatingOnPc = ""; message(error); again(); },
-                silent: () => { updatingOnPc = t("update.silentOnPc"); render(); },
-            });
+            await followOnPc(null);
         } catch (error) { message(error.message); $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); }
+    }
+    /** T275: a phone or a tablet follows the update on the PC (`begun`: the start of one already running when the page was loaded, A592-01). */
+    async function followOnPc(begun) {
+        updatingOnPc = t("update.onThePc"); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-run").disabled = true; render();
+        const again = () => { $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); };
+        await followUpdateElsewhere({
+            begun,
+            failed: (logFile) => { updatingOnPc = ""; message(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
+            unreadable: (error) => { updatingOnPc = ""; message(error); again(); },
+            silent: () => { updatingOnPc = t("update.silentOnPc"); render(); },
+        });
+    }
+    /** A592-01: a page loaded on a phone or a tablet while an update runs on the PC (its reload, or another page) follows it too. */
+    async function followRunning() {
+        if (isThisPc()) return;
+        const running = await updateRunningElsewhere();
+        if (running?.error) message(running.error); // R10: Akane Chat could not read the record: said
+        else if (running) await followOnPc(running.begun);
     }
     // v0.8.19.232: opening the window checks now (GitHub, else the Downloads folder), as [Check again] does: a ZIP downloaded since
     // the last check (at the start or at 5:00) was not found until [Check again]
@@ -210,6 +246,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     $("#update-run").addEventListener("click", () => { void run(); });
     $("#update-node-run").addEventListener("click", () => { void run(true); });
     void refresh();
+    void followRunning().catch((error) => { console.error(`The update on the PC could not be followed: ${error.message}`); });
     setInterval(() => { void refresh(); }, MARK_EVERY_MS);
     return { refresh };
 }

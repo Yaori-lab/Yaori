@@ -65,7 +65,7 @@
     "not_target": "Permintaan penghentian ini ditujukan ke program lain."
   },
   "migration": {
-    "blocked": "Tidak bisa dipakai selama migrasi. Tidak ada yang bisa diubah di layar ini sampai migrasi dari SillyTavern (D4C) selesai atau berhenti."
+    "blocked": "Tidak bisa dipakai selama penyalinan. Tidak ada yang bisa diubah di layar ini sampai penyalinan dari SillyTavern dan lainnya (D4C) selesai atau berhenti."
   },
   "shutdown": {
     "button": "Keluar",

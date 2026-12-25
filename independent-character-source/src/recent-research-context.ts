@@ -10,7 +10,7 @@ import type { StoredQueryVector } from "./query-embedding-cache.ts";
 /** A derived reference view, NOT an episode, experience, activation or research task. */
 export type RecentResearchRequest = {
     key: string;
-    character: { id: string; sex?: string };
+    character: { id: string; sex?: string; memory?: string; reads?: string[]; live?: string[] };
     characterContext: string;
     topics: { key: string; text: string }[];
     maxTokens: number;
@@ -20,7 +20,7 @@ export type RecentResearchRequest = {
 };
 
 export function planRecentResearchReferences(input: {
-    character: CognitionSource & { id: string };
+    character: CognitionSource & { id: string; memory?: string; reads?: string[]; live?: string[] };
     characterContext: string;
     attention: ResearchActiveContextSnapshot | null | undefined;
     knowledgeEpoch: number;
@@ -39,7 +39,8 @@ export function planRecentResearchReferences(input: {
         .map(({ key, text }) => ({ key, text }));
     if (!topics.length) return null;
     const maxTokens = Math.min(6000, Math.floor(input.maxTokens));
-    const character = { id: input.character.id, sex: input.character.sex };
+    const character = { id: input.character.id, sex: input.character.sex, ...(input.character.memory ? { memory: input.character.memory } : {}),
+        ...(input.character.reads ? { reads: input.character.reads } : {}), ...(input.character.live ? { live: input.character.live } : {}) }; // T132
     // Do not key on activation magnitude, wall clock or conversation sequence: sampling and
     // ordinary decay must not continually reread the DB or re-summarize conversations.
     const key = createHash("sha256").update(JSON.stringify([character, input.characterContext,

@@ -65,7 +65,7 @@
     "not_target": "此停止请求是发给其他程序的。"
   },
   "migration": {
-    "blocked": "迁移期间无法操作。在从 SillyTavern 的迁移（D4C）完成或停止之前，此界面无法进行更改。"
+    "blocked": "复制期间无法操作。在从 SillyTavern 等的复制（D4C）完成或停止之前，此界面无法进行更改。"
   },
   "shutdown": {
     "button": "退出",

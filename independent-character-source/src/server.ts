@@ -23,6 +23,7 @@ import {
     menstrualCycleDay,
     pregnancyDay,
     reloadCharacters,
+    semanticMemoryOf,
 } from "./character.ts";
 import { CHATS, chatRemoved, onChatRemoved, reloadChats, setChatProjection } from "./chats.ts";
 import { passStoredDataError, requiredCharacterCard, storedCharacterCard } from "./stored-card.ts";
@@ -320,8 +321,9 @@ function runPendingOpenings(): Promise<void> {
 const independentCharacterProjectedChatIds = new Set<string>();
 
 /** v0.8.15.26: only its own card is loaded (config.ts loadOwnCharacter), so this is its own configuration. */
-function independentCharacterConfigs(): CharacterConfig[] {
-    return getCharacterConfigs();
+/** The Characters its Semantic Knowledge work is for; T132: each with the memory of the persona unit in front (none: the card's own). */
+function independentCharacterConfigs(): Array<CharacterConfig & { memory?: string; reads?: string[]; live?: string[] }> {
+    return getCharacterConfigs().map((config) => ({ ...config, ...semanticMemoryOf(config.id) }));
 }
 
 let longMemoryWriteStore: PerCharacterLongTermMemoryWriteStore | null = null;
@@ -1176,7 +1178,7 @@ function cognitionDiagnostic(character: CharacterConfig) {
         scheduler: autonomousResearchScheduler.status(), activity: semanticKnowledgeWorkers.researchStatus(character.id),
         conversing: chatActivity.isBusy(character.id), timeZone: getUiTimeZone(),
         available: !shutdownInProgress && semanticKnowledgeStatus !== null,
-        acquiredIdentities: acquiredIdentityEnabled(character) ? loadAcquiredIdentities(character.id) : [], // v0.8.15.18
+        acquiredIdentities: acquiredIdentityEnabled(character) ? loadAcquiredIdentities(character.id, undefined, null) : [], // v0.8.15.18; T132: of every memory (R27)
     });
 }
 

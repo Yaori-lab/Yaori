@@ -47,6 +47,7 @@
             "nodeDownload": "Node.js をダウンロードできないか、ファイルが書かれたもの（SHA-256）と違いました。ネットワークを確かめてやり直してください。何も変えていません。",
             "nodeUnpack": "ダウンロードした Node.js を展開できませんでした。何も変えていません。",
             "nodeStart": "新しい Node.js では Yaori を起動できなかったので、前の Node.js で起動し直しました。入れた Node.js は消し、前の Node.js は残しています。",
+            "nodeStartWaiting": "新しい Node.js では Yaori を起動できなかったので、前の Node.js で起動し直しましたが、チャットがまだ答えません。前の Node.js は残しています。しばらく待ってから［チャットを開く］を押すか、start-all で起動してください。",
             "nodeStartBack": "新しい Node.js でも、前の Node.js でも Yaori を起動できませんでした。前の Node.js は残しています。start-all で起動してください。"
         }
     }

@@ -48,7 +48,7 @@ async function serverProgram(io) {
 async function placeModel(files, dir, io) {
     const how = { fetchImpl: io.fetchImpl, log: io.log, fsImpl: io.fsImpl, verifyExisting: true, download: {} };
     const placed = {};
-    for (const part of ['model', 'mmproj']) placed[part] = (await io.placeHfFile(files[part], dir, how)).dest;
+    for (const part of Object.keys(files)) placed[part] = (await io.placeHfFile(files[part], dir, how)).dest; // T131: a model alone too (the decision model has no vision part)
     return placed;
 }
 /** The entry of an earlier setup in launch.json under the setup's key (null: none), put back if the new one does not work (T209). */

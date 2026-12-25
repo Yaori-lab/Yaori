@@ -237,7 +237,7 @@
     "starting": "正在启动 {name}…",
     "failed": "无法打开 {name}：{message}",
     "timeout": "{name} 未启动。请查看其窗口，或从 start.cmd 启动。",
-    "d4c": "从其他系统迁移",
+    "d4c": "从其他系统复制",
     "addCharacter": "添加角色",
     "llmInline": "在页面内显示",
     "llmTab": "在新标签页中显示",
@@ -258,8 +258,8 @@
     "darkMode": "深色模式",
     "systemMode": "跟随系统",
     "themeChoice": "屏幕亮度",
-    "migrationHeader": "从 SillyTavern／RisuAI 搬家",
-    "migrate": "选择 API 密钥和角色进行搬家"
+    "migrationHeader": "从 SillyTavern／RisuAI 复制",
+    "migrate": "选择 API 密钥和角色进行复制"
   },
   "settings": {
     "uiSettings": "界面设置",
@@ -269,7 +269,7 @@
     "update": "Update Yaori",
     "shutdown": "Quit",
     "chatTitle": "返回 Akane Chat",
-    "setupPrompt": "请先输入 API 密钥，或设置本地 LLM（在“API 密钥／本地 LLM 设置”的下拉菜单中选择 AI 服务或“Local LLM”，然后点击右侧的按钮）。完成其中之一后，即可点击［聊天］返回 Akane Chat。用“选择 API 密钥和角色进行搬家”迁移角色时，也可以一并迁移 API 密钥。",
+    "setupPrompt": "请先输入 API 密钥，或设置本地 LLM（在“API 密钥／本地 LLM 设置”的下拉菜单中选择 AI 服务或“Local LLM”，然后点击右侧的按钮）。完成其中之一后，即可点击［聊天］返回 Akane Chat。用“选择 API 密钥和角色进行复制”复制角色时，也可以一并复制 API 密钥。",
     "updateTitle": "从旧版本更新时",
     "updateLead": "如果要继续使用一直以来的角色、记忆和设置，请不要在这里设置，而是选择一直在用的文件夹并点击［更新 Yaori］。确认没有问题后会直接更新，并启动一直在用的文件夹中的 Yaori。如果是首次使用，请直接进行下方的设置。",
     "updateFolder": "一直在用的文件夹",
@@ -289,8 +289,8 @@
       "running": "更新已在进行中。"
     },
     "chatNotRunning": "Akane Chat 未运行，因此无法读取设置。请用 start-all 启动后，重新打开此页面。",
-    "migrationNote": "将其他系统（SillyTavern、RisuAI）的角色迁移到 Yaori。",
-    "noD4c": "未安装 D4C（从其他系统迁移）。",
+    "migrationNote": "将其他系统（SillyTavern、RisuAI）的角色复制到 Yaori。",
+    "noD4c": "未安装 D4C（从其他系统复制）。",
     "showHints": "显示说明"
   },
   "user": {

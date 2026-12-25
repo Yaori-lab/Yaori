@@ -46,7 +46,7 @@
     "prostheticToSynthetic": "Đổi nhân vật này từ Prosthetic sang Synthetic (người máy android). Không thể trở lại Prosthetic. Bản ghi điện não hóa và giới tính trước khi điện não hóa được giữ lại như lý lịch. Tiếp tục?"
   },
   "migration": {
-    "blocked": "Không thể thao tác trong khi đang di chuyển dữ liệu. Cho đến khi việc di chuyển từ SillyTavern (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
+    "blocked": "Không thể thao tác trong khi đang sao chép dữ liệu. Cho đến khi việc sao chép từ SillyTavern và các hệ thống khác (D4C) kết thúc hoặc dừng, không thể thay đổi gì trên màn hình này."
   },
   "process": {
     "state": {
@@ -394,5 +394,37 @@
     "mapFocusHint": "Chọn một điểm trong danh sách bên trái (theo loại, điểm có nhiều liên kết nhất trước): điểm đó nằm ở giữa và các điểm có đường nối với nó nằm xung quanh (chỉ để xem). Chọn một điểm xung quanh để đưa nó vào giữa. Độ dày và màu của đường giống như trên các vòng.",
     "search": "Tìm một điểm",
     "moreLines": "{count} đường nữa"
+  },
+  "personas": {
+    "label": "Nhân cách",
+    "open": "Chỉnh sửa",
+    "hint": "Các nhân cách khác trong tâm trí nhân vật (mỗi nhân cách có nhận thức, ký ức và mô hình AI riêng). Chỉ lưu được khi nhân vật đang là sách, và được dùng từ lần khởi động tiếp theo.",
+    "title": "Nhân cách của {name}",
+    "dialogHint": "Với mỗi nhân cách, hãy ghi ID, tên và mô tả, mô hình AI, các chủ đề đưa lên trước, điều đưa nó ra phía trước, có quay lại hay không, và ký ức của nó. Nhân vật cũng có thể tự đưa một nhân cách ra phía trước.",
+    "id": "ID (chữ cái, chữ số, - và _)",
+    "name": "Tên",
+    "description": "Mô tả (đó là ai)",
+    "model": "Mô hình AI",
+    "cardModel": "Giống thẻ",
+    "topics": "Chủ đề đưa lên trước (phân tách bằng dấu phẩy)",
+    "whenHint": "Điều đưa nó ra phía trước (bất kỳ điều nào; không có gì thì chỉ khi nhân vật tự chọn)",
+    "whenTopics": "Chủ đề đưa nó ra (phân tách bằng dấu phẩy)",
+    "languages": "Ngôn ngữ hội thoại (như en hoặc pt-BR, phân tách bằng dấu phẩy)",
+    "views": "Tên các cách nhìn của nhân vật (khi một cách nhìn học được ban đêm dẫn dắt câu trả lời; phân tách bằng dấu phẩy)",
+    "called": "Ra phía trước khi ai đó gọi tên nó",
+    "stays": "Ở lại phía trước (không quay lại)",
+    "memoryLabel": "Ký ức",
+    "memoryHint": "Chung: ký ức của thẻ. Riêng: chỉ ký ức của nó. Một chiều (nhập hồn): đọc ký ức của nó và của thẻ; thẻ không đọc ký ức của nó. Thêm ký ức bên ngoài (gọi hồn): mang theo ký ức riêng, thẻ cũng đọc được.",
+    "memory": {
+      "shared": "Chung",
+      "separate": "Riêng",
+      "one-way": "Một chiều (nhập hồn)",
+      "external": "Thêm ký ức bên ngoài (gọi hồn)"
+    },
+    "add": "Thêm nhân cách",
+    "remove": "Bỏ nhân cách này",
+    "save": "Lưu",
+    "saved": "Đã lưu. Nhân vật dùng chúng từ lần khởi động tiếp theo.",
+    "failed": "Không thể thực hiện: {message}"
   }
 }
