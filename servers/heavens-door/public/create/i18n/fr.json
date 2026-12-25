@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Créer à partir d'une fiche de personnage",
     "clearCard": "Retirer la fiche",
-    "fromCardHint": "Choisissez une fiche de personnage (PNG) pour la charger. Une fiche Yaori apporte aussi tous ses paramètres (date de naissance, type, modèle d'IA, cognition et mémoire, etc.). Une fiche SillyTavern ou RisuAI apporte le nom, la personnalité, la description et le premier message. L'image et les autres champs de la fiche sont repris tels quels.",
+    "fromCardHint": "Choisissez une fiche de personnage (PNG, CHARX, JSON) pour la charger. Une fiche Yaori apporte aussi tous ses paramètres (date de naissance, type, modèle d'IA, cognition et mémoire, etc.). Une fiche SillyTavern ou RisuAI apporte le nom, la personnalité, la description et le premier message. L'image et les autres champs de la fiche sont repris tels quels.",
     "cardLoaded": "{file} chargé ({name})",
     "cardLoadedYaori": "{file} chargé ({name}, fiche Yaori : tous ses paramètres sont repris)",
     "cardInvalid": "{file} n'est pas une fiche de personnage.",

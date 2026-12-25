@@ -4,46 +4,9 @@
 // SillyTavern card (chara_card_v2); the Yaori settings chosen (birth date, type, AI model) go into extensions.yaori,
 // as a Character writes them, so that "+ Add" or Gold Experience reads them back. No ID is written (a new one is made).
 
-const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-function crc32(bytes) { let crc = 0xffffffff; for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8); return (crc ^ 0xffffffff) >>> 0; }
+import { pngChunks, pngOf, cardTextChunk, base64ToUtf8 } from "../png-card.js"; // T279: the chunks and base64 in one place
+export { pngChunks };
 
-/** The chunks of a PNG ({ type, data }), or null when it is not one. */
-export function pngChunks(buffer) {
-    const bytes = new Uint8Array(buffer);
-    if (bytes.length < 8 || SIGNATURE.some((value, index) => bytes[index] !== value)) return null;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const chunks = [];
-    for (let offset = 8; offset + 12 <= bytes.length;) {
-        const length = view.getUint32(offset);
-        if (offset + 12 + length > bytes.length) return null;
-        const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
-        chunks.push({ type, data: bytes.slice(offset + 8, offset + 8 + length) });
-        offset += 12 + length;
-        if (type === "IEND") return chunks;
-    }
-    return null;
-}
-
-function chunkBytes(type, data) {
-    const out = new Uint8Array(12 + data.length);
-    const view = new DataView(out.buffer);
-    view.setUint32(0, data.length);
-    for (let i = 0; i < 4; i += 1) out[4 + i] = type.charCodeAt(i);
-    out.set(data, 8);
-    view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-    return out;
-}
-const latin1 = (text) => Uint8Array.from(text, (char) => char.charCodeAt(0) & 0xff);
-function utf8ToBase64(text) {
-    let binary = "";
-    for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
-    return btoa(binary);
-}
-function base64ToUtf8(value) {
-    const binary = atob(value.trim());
-    return new TextDecoder("utf-8").decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
-}
 /** The card JSON of a PNG by its tEXt keyword ("ccv3" or "chara"), or null. */
 function cardJson(chunks, keyword) {
     for (const chunk of chunks) {
@@ -84,6 +47,12 @@ function withValues(json, spec, version, values) {
     if (typeof values.firstMes === "string") data.first_mes = values.firstMes;
     if (!isObject(data.extensions)) data.extensions = {};
     data.extensions.yaori = yaoriSettingsWith(data.extensions.yaori, values);
+    // T280: a V3 card exported now: modification_date the time of the export, creation_date kept (none: now); Unix seconds
+    if (spec === "chara_card_v3") {
+        const now = Math.floor(Date.now() / 1000);
+        data.modification_date = now;
+        if (!(typeof data.creation_date === "number" && data.creation_date > 0)) data.creation_date = now;
+    }
     // SillyTavern reads the top-level fields of a V2 card too
     if (card.spec === "chara_card_v2") Object.assign(card, { name: data.name, description: data.description, personality: data.personality, first_mes: data.first_mes, scenario: data.scenario, mes_example: data.mes_example });
     return card;
@@ -101,11 +70,6 @@ export function buildCardPng(picture, card, values) {
     const v3 = cardJson(cardChunks, "ccv3");
     const v2 = withValues(cardJson(cardChunks, "chara"), "chara_card_v2", "2.0", values);
     const keep = pictureChunks.filter((chunk) => !(chunk.type === "tEXt" && /^(?:chara|ccv3)\0/iu.test(new TextDecoder("latin1").decode(chunk.data.subarray(0, 6)))) && chunk.type !== "IEND");
-    const texts = [chunkBytes("tEXt", latin1(`chara\0${utf8ToBase64(JSON.stringify(v2))}`))];
-    if (v3) texts.push(chunkBytes("tEXt", latin1(`ccv3\0${utf8ToBase64(JSON.stringify(withValues(v3, "chara_card_v3", "3.0", values)))}`)));
-    const parts = [new Uint8Array(SIGNATURE), ...keep.map((chunk) => chunkBytes(chunk.type, chunk.data)), ...texts, chunkBytes("IEND", new Uint8Array(0))];
-    const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-    let offset = 0;
-    for (const part of parts) { out.set(part, offset); offset += part.length; }
-    return out;
+    const texts = [cardTextChunk("chara", v2), ...(v3 ? [cardTextChunk("ccv3", withValues(v3, "chara_card_v3", "3.0", values))] : [])];
+    return pngOf([...keep, ...texts, { type: "IEND", data: new Uint8Array(0) }]);
 }

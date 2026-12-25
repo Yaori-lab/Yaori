@@ -8,6 +8,7 @@ import {
 } from "./chat-index.ts";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { isUserMessage } from "./message-kind.ts";
 import type { AttachmentRef, CharacterId, ChatId, SpeakerId, StoredMessage, UserId } from "./types.ts";
 import { getUiTimeZone, knownUserIdentities } from "./config.ts";
 import { formatPromptTimestamp, formatZonedTimestampFromIso } from "./time-zone.ts";
@@ -623,10 +624,7 @@ export function recentConversationMessages(messages: readonly StoredMessage[], m
     return selected.reverse();
 }
 
-/** v0.8.15.19 (B1): a USER message is one with a userId (the only rule; Akane Chat uses the same). */
-export function isUserMessage(message: Pick<StoredMessage, "speakerId" | "userId">): boolean {
-    return typeof message.userId === "string";
-}
+export { isUserMessage }; // T280: the rule lives in message-kind.ts (character.ts reads it there)
 
 export function storedSpeakerName(message: StoredMessage): string {
     if (isUserMessage(message)) return userDisplayName(message.userId, message.speakerName);

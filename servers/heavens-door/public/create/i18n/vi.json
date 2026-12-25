@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Tạo từ thẻ nhân vật",
     "clearCard": "Bỏ thẻ nhân vật",
-    "fromCardHint": "Chọn thẻ nhân vật (PNG) để đọc. Với thẻ nhân vật của Yaori, mọi cài đặt (ngày sinh, loại, mô hình AI, nhận thức và ký ức, v.v.) đều được kế thừa. Với thẻ nhân vật của SillyTavern hoặc RisuAI, tên, tính cách, nội dung và lời chào đầu tiên được đọc vào. Ảnh và các mục khác của thẻ nhân vật cũng được kế thừa nguyên vẹn.",
+    "fromCardHint": "Chọn thẻ nhân vật (PNG, CHARX, JSON) để đọc. Với thẻ nhân vật của Yaori, mọi cài đặt (ngày sinh, loại, mô hình AI, nhận thức và ký ức, v.v.) đều được kế thừa. Với thẻ nhân vật của SillyTavern hoặc RisuAI, tên, tính cách, nội dung và lời chào đầu tiên được đọc vào. Ảnh và các mục khác của thẻ nhân vật cũng được kế thừa nguyên vẹn.",
     "cardLoaded": "Đã đọc {file} ({name})",
     "cardLoadedYaori": "Đã đọc {file} ({name}, thẻ nhân vật của Yaori: mọi cài đặt đều được kế thừa)",
     "cardInvalid": "{file} không phải thẻ nhân vật.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat chưa khởi động.",
     "chatRefused": "Akane Chat đã không đăng ký nhân vật: {message}",
-    "chatUncertain": "Akane Chat không phản hồi nên không xác định được nhân vật đã được đăng ký hay chưa. Thư mục của nhân vật vẫn được giữ lại. Hãy kiểm tra Akane Chat đang chạy, rồi xem danh sách nhân vật: nếu có trong danh sách thì đã tạo xong. Nếu không có, thư mục còn lại sẽ được dọn vào lần tới khi thêm hoặc phân nhánh nhân vật.",
+    "chatUncertain": "Akane Chat không phản hồi nên không xác định được nhân vật đã được đăng ký hay chưa. Thư mục của nhân vật vẫn được giữ lại. Hãy kiểm tra Akane Chat đang chạy, rồi xem danh sách nhân vật: nếu có trong danh sách thì đã tạo xong. Nếu không có, thư mục còn lại sẽ được dọn vào lần tới khi thêm hoặc nhân bản nhân vật.",
     "busy": "Đang tạo một nhân vật khác.",
     "idInUse": "Hiện đang có nhân vật với ID {id}.",
     "imageSize": "Ảnh có kích thước {width} × {height} px. Mỗi cạnh của ảnh tối đa {max} px. Hãy chọn ảnh nhỏ hơn hoặc cắt một phần nhỏ hơn.",

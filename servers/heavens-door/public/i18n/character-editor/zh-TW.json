@@ -30,7 +30,7 @@
     "firstMesHint": "在個別聊天中第一次見面時，會參考這段內容，用自己的話打招呼。",
     "descriptionPlaceholder": "直接編輯角色卡（PNG）的 description",
     "descriptionNote": "只改寫 PNG 中 ccv3 / chara metadata 的 personality、description、first_mes（兩者會改為相同內容）。圖片本身與角色卡的其他項目會保留。醒著的角色會立刻套用，已化為書本的角色會從下次啟動開始使用。",
-    "macroNote": "可用的巨集（簡介、個性、第一句問候、system_prompt、post_history_instructions）：{{char}}、<BOT>、<CHAR> 是這個角色的名稱，{{user}}、<USER> 是製作人的名稱（不建議使用），{{group}}、{{groupNotMuted}}、<GROUP> 是聊天成員的名稱，{{charIfNotGroup}}、<CHARIFNOTGROUP> 在 1 對 1 聊天中是這個角色的名稱、在群組中為空，{{notChar}} 是這個角色以外的參與者的名稱，{{date}}、{{time}} 是現在的日期與時間，{{speech_language}} 是以聊天的對話語言說話的規則（沒有這個巨集時會自動加入提示詞）。不支援其他巨集（會照原樣傳遞）。",
+    "macroNote": "可用的巨集（簡介、個性、第一句問候、system_prompt、post_history_instructions）：{{char}}、<BOT>、<CHAR> 是這個角色的名稱（角色卡有暱稱時為暱稱），{{user}}、<USER> 是製作人的名稱（不建議使用），{{group}}、{{groupNotMuted}}、<GROUP> 是聊天成員的名稱，{{charIfNotGroup}}、<CHARIFNOTGROUP> 在 1 對 1 聊天中是這個角色的名稱、在群組中為空，{{notChar}} 是這個角色以外的參與者的名稱，{{date}}、{{time}} 是現在的日期與時間，{{speech_language}} 是以聊天的對話語言說話的規則（沒有這個巨集時會自動加入提示詞）。Character Card V3 的 {{random:A,B}}、{{pick:A,B}}、{{roll:N}}、{{reverse:A}} 也會被替換，{{// …}}、{{hidden_key:…}}、{{comment:…}} 不會傳給 AI。其他巨集會照原樣傳遞。",
     "type": "性別、類型",
     "diverse": "🌈",
     "diverseHint": "多元的性別設定",
@@ -66,17 +66,17 @@
     "webSearchLimit": "每次發言的搜尋次數",
     "webSearchLimitHint": "一次發言中角色最多可以搜尋 Web 的次數（預設 4）。僅在可以傳遞搜尋次數的 AI 模型（Claude、本機 LLM、路由器的模型、Mistral、DeepSeek、Kimi）時顯示；其他 AI 模型的搜尋次數由提供者決定。",
     "detailsTitle": "進階設定",
-    "detailsFork": "分叉",
+    "detailsFork": "分身",
     "aiActiveContextHint": "AI 以角色卡 + 短期記憶（Live conversation / Current Chat）為基本。Live Conversation 可設定為 0～64 則，上限與預設值為 64 則。情節記憶、長期記憶固定為 OFF。完整記憶（搜尋過去的對話）可以 ON/OFF，預設為 ON。",
     "apiKeyRule": "API 金鑰：依 {names} 的順序尋找，使用第一個已設定的。環境變數名稱會自動決定。",
     "apiKeyRuleGeneric": "API 金鑰依下列順序尋找，使用第一個已設定的：1. 角色ID_模型的 API 金鑰名稱，2. 模型的 API 金鑰名稱（models.json 的 apiKeyEnv），3. 角色ID_預設的 API 金鑰名稱，4. 預設的 API 金鑰名稱（依 API 金鑰的種類決定的名稱）。角色 ID 會轉為大寫，- 會改為 _。",
-    "detailsForkHint": "在 Heaven's Door 把角色化為書本的期間，可以複製這個角色，建立具有新 ID、名稱的另一個角色。分叉前的記憶由兩者共有，作為各自的過去；分叉後的經歷則各自不同。",
-    "forkedFromInfo": "分叉來源：{name}（{id}）　分叉時間：{at}",
+    "detailsForkHint": "在 Heaven's Door 把角色化為書本的期間，可以為這個角色建立分身，也就是具有新 ID、名稱的另一個角色。建立分身前的記憶由兩者共有，作為各自的過去；建立分身後的經歷則各自不同。",
+    "forkedFromInfo": "分身來源：{name}（{id}）　建立時間：{at}",
     "cardSystemPrompt": "使用 system_prompt",
     "cardPostHistoryInstructions": "使用 post_history_instructions",
     "cardInstructionsHint": "預設為 OFF。設為 ON 時，只用於生成發言。system_prompt 會附加在 Yaori 的指示之後，不會取代。",
     "cardInstructionEmpty": "（角色卡中沒有寫）",
-    "forkDescendants": "從這個角色分叉出的角色：{names}",
+    "forkDescendants": "從這個角色建立的分身：{names}",
     "synthetic": "Synthetic（仿生人）",
     "liveMessages": "短期記憶（Live conversation / Current Chat）",
     "liveMessagesHint": "把最近的對話依指定的數量保留為短期記憶，以便立即回應。數量少能提高專注力，數量多能記住更多事情。",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "提示詞",
     "consultPromptPlaceholder": "把這個「另一個自己」的思考方式（志向）寫成提示詞",
     "showInnerTalk": "在回覆下方顯示腦內會議與深思的內心交流",
-    "showInnerTalkHint": "把這個角色腦內會議的內心交流，摺疊顯示在 Chat 的回覆下方。AI 模型思考的內容（Reasoning）也會一起顯示。Claude 與本機 LLM 顯示 API 回傳的思考；OpenAI 與 Gemini 只在勾選期間要求並顯示思考內容的摘要（取消勾選就不要求）。從勾選後的回覆開始顯示。預設不顯示。角色自己隨時都能想起深思的內容。其他角色無法閱讀。"
+    "showInnerTalkHint": "把這個角色腦內會議的內心交流，摺疊顯示在 Chat 的回覆下方。AI 模型思考的內容（Reasoning）也會一起顯示。Claude 與本機 LLM 顯示 API 回傳的思考；OpenAI 與 Gemini 只在勾選期間要求並顯示思考內容的摘要（取消勾選就不要求）。從勾選後的回覆開始顯示。預設不顯示。角色自己隨時都能想起深思的內容。其他角色無法閱讀。",
+    "nicknameLabel": "暱稱",
+    "scenarioLabel": "情境（scenario）",
+    "scenarioHint": "角色與你的關係以及舞台。每次都作為角色的人物形象傳遞。",
+    "alternateGreetingsLabel": "其他問候（alternate_greetings）",
+    "alternateGreetingsHint": "開始新的一對一聊天時的候選。角色以選中的問候為參考，用自己的話開始說話。留空的欄位在儲存時刪除。",
+    "groupGreetingsLabel": "群組專用問候（group_only_greetings）",
+    "groupGreetingsHint": "僅在開始新的群組聊天時使用的候選。在還沒有人說話時，角色以此為參考開始說話。",
+    "addGreeting": "+ 新增問候",
+    "greetingNumber": "問候 {n}",
+    "greetingStartLabel": "新聊天的開始方式",
+    "greetingStartFirst": "只使用第一句問候（first_mes）",
+    "greetingStartChoice": "每次從不同的候選中選擇（第一句問候和其他問候）"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} 字",
@@ -465,8 +477,8 @@
     "bookCheckLater": "在角色啟動中時，可以從 Akane Chat 的角色編輯中［參與 SNS／討論區］的［設定］確認連線。"
   },
   "cardBudget": {
-    "over": "這個 AI 模型（{model}）的上限約為 {limit} 字。目前的角色卡（個性與說明）約有 {chars} 字，放不進去。請改為約 {recommended} 字以下（這樣才能留下用於對話與記憶的部分）。",
-    "large": "這個 AI 模型（{model}）的上限約為 {limit} 字，建議約 {recommended} 字以下。目前的角色卡（個性與說明）約有 {chars} 字，因此能用於對話與記憶的部分會變少。"
+    "over": "這個 AI 模型（{model}）的上限約為 {limit} 字。目前的角色卡（個性、說明等）約有 {chars} 字，放不進去。請改為約 {recommended} 字以下（這樣才能留下用於對話與記憶的部分）。",
+    "large": "這個 AI 模型（{model}）的上限約為 {limit} 字，建議約 {recommended} 字以下。目前的角色卡（個性、說明等）約有 {chars} 字，因此能用於對話與記憶的部分會變少。"
   },
   "imageServer": {
     "note": "本機的圖片生成伺服器（本機伺服器的圖片伺服器，連接埠 8070。或 OpenAI 相容的伺服器）。輸入以 /v1 結尾的 URL 並按「確認連線」，就會填入伺服器回應的模型名稱（尺寸會填入該模型擅長的尺寸以內的值）。每個伺服器都會成為角色可選擇的圖片模型的項目。",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "讀取角色卡",
     "clear": "移除角色卡",
-    "hint": "選擇角色卡（PNG）後，會讀取名稱、簡介、個性、第一句問候。按［儲存］會把這些內容與角色卡的圖片寫入這個角色。性別、類型、出生日期與其他設定不會改變。",
+    "hint": "選擇角色卡（PNG、CHARX、JSON）後，會讀取名稱、簡介、個性、第一句問候。按［儲存］會把這些內容與角色卡的圖片寫入這個角色。性別、類型、出生日期與其他設定不會改變。角色卡中的其他圖片（表情、背景等）也會一併讀取，並顯示在［卡片資訊］中。",
     "loaded": "已從 {file} 讀取 {name}。按［儲存］寫入。",
     "invalid": "{file} 不是角色卡。"
   },
@@ -602,5 +614,29 @@
     "failed": "無法儲存：{message}",
     "partnerButton": "圖示圖片",
     "partnerTitle": "{name} 的圖示圖片"
+  },
+  "cardInfo": {
+    "title": "卡片資訊",
+    "hint": "卡片作者寫入卡片的資訊。不會用於對話（圖片除外）。",
+    "assets": "卡片圖片（assets）",
+    "assetsHint": "卡片中包含的圖片。表情等圖片，角色可以在聊天中當作自己的表情使用。",
+    "noAssets": "這張卡片沒有圖片。",
+    "expressionsWhy": "表情圖片不是必需的。只要有一張清楚的臉部圖片作為基準，角色就能依當下的心情畫出自己。這樣更自然，表情的範圍也更廣。角色卡裡有表情圖片的好處只在以下情況：",
+    "expressionsKeep": "想保住這個角色特有的表情時：露出虎牙的笑法、獨特的哭臉等，只憑一張臉部圖片，AI 會用想像補足，所以每次都容易有些不同。有範本就更容易貼近（角色可以用卡片的圖片當範本來畫）。",
+    "expressionsFast": "速度與費用：直接展示卡片的圖片，不必等待生成，也不產生費用。適合簡短的回應。",
+    "expressionsNoImageModel": "不使用圖片生成時：即使沒有設定圖片模型，也能直接展示卡片的圖片來表現表情。",
+    "expressionsDrawNote": "注意：角色要以卡片的圖片為範本畫出新的圖，需要設定圖片模型（繪圖的 AI 模型）。只是直接展示卡片的圖片，則不需要設定。",
+    "expressionsTooMany": "反過來，範本太多時，畫面可能被畫風或髮型的細小差異帶偏，表情也可能變得千篇一律。若要放進角色卡，笑臉、生氣、哭臉等最能表現角色特色的 2～3 張就夠了。",
+    "expressionsPurpose": "讀取角色卡的表情圖片，主要是為了不丟棄、而是活用為其他軟體製作的角色卡裡的圖片。不需要為自己的角色重新準備。",
+    "creatorNotes": "作者備註（creator_notes）",
+    "creatorNotesLanguage": "作者備註的語言",
+    "creatorNotesHint": "先顯示介面語言的備註，沒有則顯示英語，也沒有則顯示第一則。",
+    "noCreatorNotes": "沒有作者備註。",
+    "source": "出處（source）",
+    "noSource": "沒有出處。",
+    "creationDate": "建立日期（creation_date）",
+    "modificationDate": "更新日期（modification_date）",
+    "datesHint": "建立日期和更新日期只能檢視，無法編輯。更新日期在匯出角色卡時重寫。",
+    "noDate": "（無）"
   }
 }

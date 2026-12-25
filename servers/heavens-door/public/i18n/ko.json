@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "포크",
-    "title": "{name} 포크",
-    "hint": "저장된 내용을 복제해 새 캐릭터를 만듭니다. 포크 전의 기억은 둘의 과거로 공유하고, 포크 후에는 각자 따로 지냅니다. 원래 캐릭터에게 포크를 알릴지는 USER에게 맡깁니다.",
+    "open": "복제",
+    "title": "{name} 복제",
+    "hint": "저장된 내용을 복제해 새 캐릭터를 만듭니다. 복제 전의 기억은 둘의 과거로 공유하고, 복제 후에는 각자 따로 지냅니다. 원래 캐릭터에게 복제 사실을 알릴지는 USER에게 맡깁니다.",
     "newId": "새 ID(자동)",
     "name": "새 캐릭터의 이름",
     "producer": "프로듀서: {user}(Akane Chat에서 선택한 USER)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "승낙 요청",
     "refresh": "다시 확인",
-    "run": "포크",
+    "run": "복제",
     "nameRequired": "새 캐릭터의 이름을 입력하세요.",
-    "working": "포크하는 중…",
-    "saveFirst": "저장하지 않은 변경 사항이 있습니다. 저장한 뒤 포크하세요.",
-    "done": "{name}({id})(으)로 포크했습니다. {user}의 1:1 채팅에 표시됩니다.",
-    "doneNotStarted": "{name}({id})(으)로 포크했습니다. 시작하지 못했으므로 independent-characters\\{id}\\start.cmd로 시작하세요.",
-    "failed": "포크하지 못했습니다: {message}",
+    "working": "복제하는 중…",
+    "saveFirst": "저장하지 않은 변경 사항이 있습니다. 저장한 뒤 복제하세요.",
+    "done": "{name}({id})(으)로 복제했습니다. {user}의 1:1 채팅에 표시됩니다.",
+    "doneNotStarted": "{name}({id})(으)로 복제했습니다. 시작하지 못했으므로 independent-characters\\{id}\\start.cmd로 시작하세요.",
+    "failed": "복제하지 못했습니다: {message}",
     "reason": {
-      "humanForkDisabled": "사람(미설정·남·여·🌈)의 포크는 허용되지 않습니다. 사람 포크 허용(config/features.json의 humanFork)이 꺼져 있습니다.",
-      "chatNotRunning": "Akane Chat이 실행 중이 아니라서 포크할 수 없습니다."
+      "humanForkDisabled": "사람(미설정·남·여·🌈)의 복제는 허용되지 않습니다. 사람 복제 허용(config/features.json의 humanFork)이 꺼져 있습니다.",
+      "chatNotRunning": "Akane Chat이 실행 중이 아니라서 복제할 수 없습니다."
     }
   },
   "memory": {

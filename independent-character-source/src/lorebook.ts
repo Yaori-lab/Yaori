@@ -9,11 +9,13 @@ import { selectLorebookEntries, type LorebookEntry } from "./lorebook-entries.ts
  * - the Character's: a RAG document of mode "keyword" (rag.ts), e.g. the lorebook a SillyTavern card carries (character_book),
  *   placed there when the Character is created from the card (character-provisioning.ts). It is used in every chat.
  * The entries are given as data about the world of the conversation (prompt-trust.ts), each lorebook in its own block in its
- * order of priority (priorities are compared within one lorebook, a file). What does not fit the budget is taken out from the
- * last block (the Character's last file first, the chat's last) and in a block from the least important (prompt-fit.ts; T253).
- * T254: an entry that does not fit even alone is, whatever its priority, set aside: the others are fitted first, then it is given
- * as its beginning that fits in what is left and a note that it goes on, or not at all (a long entry of high priority can go
- * while a short one of low priority stays).
+ * order (T281: Character Card V3's insertion_order, the lower first; orders are compared within one lorebook, a file). What does
+ * not fit the budget is taken out from the last block (the Character's last file first, the chat's last) and in a block from the
+ * lowest order (prompt-fit.ts; T253). T281: an entry's words may be a second set (selective), regular expressions or compared
+ * with case (lorebook-entries.ts); its decorators ("@@" lines) are not given, and `expand` puts in the card's syntaxes.
+ * T254: an entry that does not fit even alone is, whatever its order, set aside: the others are fitted first, then it is given
+ * as its beginning that fits in what is left and a note that it goes on, or not at all (a long entry kept to the last can go
+ * while a short one taken out first stays).
  */
 export type LorebookSource = { label: string; entries: readonly LorebookEntry[] };
 
@@ -24,7 +26,8 @@ export const LOREBOOK_SHARE = 0.25;
 
 /**
  * The layer of the reply: each lorebook's chosen entries in one block of records (the chat's first, then the Character's).
- * `expand` puts the names in for SillyTavern's macros ({{char}}, {{user}}). Null when nothing was chosen.
+ * `expand` puts the names in for SillyTavern's macros ({{char}}, {{user}}) and the card's syntaxes ({{random}}…: card-syntax.ts).
+ * Null when nothing was chosen.
  */
 export function lorebookLayer(sources: readonly LorebookSource[], scannedText: string, expand: (text: string) => string): { text: string | null; entries: number } {
     const blocks: string[] = [];

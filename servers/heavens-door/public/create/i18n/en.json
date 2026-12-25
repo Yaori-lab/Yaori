@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Create from a Character Card",
     "clearCard": "Remove card",
-    "fromCardHint": "Choose a Character Card (PNG) to read it. A Yaori card brings all its settings too (birth date, type, AI model, cognition and memory, ...). A SillyTavern or RisuAI card brings its name, personality, description and first message. The picture and other card fields are kept as they are.",
+    "fromCardHint": "Choose a Character Card (PNG, CHARX, JSON) to read it. A Yaori card brings all its settings too (birth date, type, AI model, cognition and memory, ...). A SillyTavern or RisuAI card brings its name, personality, description and first message. The picture and other card fields are kept as they are.",
     "cardLoaded": "Loaded {file} ({name})",
     "cardLoadedYaori": "Loaded {file} ({name}, a Yaori card: all its settings are taken over)",
     "cardInvalid": "{file} is not a Character Card.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat is not running.",
     "chatRefused": "Akane Chat did not register the Character: {message}",
-    "chatUncertain": "Akane Chat did not answer, so it is not known whether the Character was registered. Its folder has been kept. Check that Akane Chat is running, then look for the Character in the Character list: if it is there, it was created. If it is not, the folder is cleared away the next time a Character is added or forked.",
+    "chatUncertain": "Akane Chat did not answer, so it is not known whether the Character was registered. Its folder has been kept. Check that Akane Chat is running, then look for the Character in the Character list: if it is there, it was created. If it is not, the folder is cleared away the next time a Character is added or cloned.",
     "busy": "Another Character is being created.",
     "idInUse": "A Character with the ID {id} exists now.",
     "imageSize": "The picture is {width} × {height} px. Each side of the picture can be at most {max} px. Choose a smaller picture, or crop a smaller part of it.",

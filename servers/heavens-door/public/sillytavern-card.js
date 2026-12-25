@@ -3,14 +3,10 @@
 // the form, v0.8.10.13: personality and first_mes too); the card
 // itself is sent as it is, and the Character keeps every card field when it creates its own card.
 
-function base64ToUtf8(value) {
-    const binary = atob(value.trim());
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    return new TextDecoder("utf-8").decode(bytes);
-}
+import { base64ToUtf8 } from "./png-card.js"; // T279: base64 in one place
+import { cardFieldsOf } from "./card-texts.js"; // T280
 
-/** { name, description, personality, firstMes, systemPrompt, postHistoryInstructions[, yaori] } from the card's ccv3 (preferred) or chara metadata, or null when the PNG has none. */
+/** { name, description, personality, firstMes, systemPrompt, postHistoryInstructions, fields (T280: nickname, scenario, greetings)[, yaori] } from the card's ccv3 (preferred) or chara metadata, or null when the PNG has none. */
 export function readSillyTavernCard(buffer) {
     const bytes = new Uint8Array(buffer);
     const signature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -27,7 +23,7 @@ export function readSillyTavernCard(buffer) {
             const yaori = yaoriSettingsOf(data);
             return {
                 name, description: text("description"), personality: text("personality"), firstMes: text("first_mes"),
-                systemPrompt: text("system_prompt"), postHistoryInstructions: text("post_history_instructions"), ...(yaori ? { yaori } : {}),
+                systemPrompt: text("system_prompt"), postHistoryInstructions: text("post_history_instructions"), fields: cardFieldsOf(data), ...(yaori ? { yaori } : {}),
             };
         } catch { /* try the other keyword */ }
     }

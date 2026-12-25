@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "Fork",
-    "title": "Fazer fork de {name}",
-    "hint": "Copia o conteúdo salvo e cria um novo personagem. As memórias de antes do fork são o passado compartilhado dos dois; depois do fork, cada um segue separado. Contar ou não sobre o fork ao personagem original fica a critério do USER.",
+    "open": "Clonar",
+    "title": "Clonar {name}",
+    "hint": "Clona o conteúdo salvo e cria um novo personagem. As memórias de antes da clonagem são o passado compartilhado dos dois; depois da clonagem, cada um segue separado. Contar ou não sobre a clonagem ao personagem original fica a critério do USER.",
     "newId": "Novo ID (automático)",
     "name": "Nome do novo personagem",
     "producer": "Produtor: {user} (o USER selecionado no Akane Chat)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "Pedir consentimento",
     "refresh": "Verificar de novo",
-    "run": "Fazer fork",
+    "run": "Clonar",
     "nameRequired": "Digite o nome do novo personagem.",
-    "working": "Fazendo o fork…",
-    "saveFirst": "Há alterações não salvas. Salve antes de fazer o fork.",
-    "done": "Fork feito como {name} ({id}). Ele aparece nos chats 1:1 de {user}.",
-    "doneNotStarted": "Fork feito como {name} ({id}). Não foi possível iniciá-lo; inicie-o pelo independent-characters\\{id}\\start.cmd.",
-    "failed": "Não foi possível fazer o fork: {message}",
+    "working": "Clonando…",
+    "saveFirst": "Há alterações não salvas. Salve antes de clonar.",
+    "done": "Clonado como {name} ({id}). Ele aparece nos chats 1:1 de {user}.",
+    "doneNotStarted": "Clonado como {name} ({id}). Não foi possível iniciá-lo; inicie-o pelo independent-characters\\{id}\\start.cmd.",
+    "failed": "Não foi possível clonar: {message}",
     "reason": {
-      "humanForkDisabled": "Não é permitido fazer fork de um humano (não definido, homem, mulher ou 🌈): a permissão de fork de humanos (humanFork em config/features.json) está desativada.",
-      "chatNotRunning": "Não é possível fazer o fork porque o Akane Chat não está em execução."
+      "humanForkDisabled": "Não é permitido clonar um humano (não definido, homem, mulher ou 🌈): a permissão de clonagem de humanos (humanFork em config/features.json) está desativada.",
+      "chatNotRunning": "Não é possível clonar porque o Akane Chat não está em execução."
     }
   },
   "memory": {

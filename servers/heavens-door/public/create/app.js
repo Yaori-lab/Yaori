@@ -1,5 +1,6 @@
 import { createI18n } from "../i18n-core.js";
-import { fileToBase64, readSillyTavernCard } from "../sillytavern-card.js";
+import { fileToBase64 } from "../sillytavern-card.js";
+import { chooseCardFile } from "../card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
 import { valuesFromText, valuesToText } from "../sillytavern-card.js"; // v0.8.19.227: the card's values
 import { clampNumberInput, installNumberRange } from "../number-range.js";
 import { cropImage } from "../image-crop.js";
@@ -612,8 +613,9 @@ function fillFromYaoriCard(yaori) {
 $("#card-file").addEventListener("change", async () => {
     const file = $("#card-file").files?.[0]; $("#card-file").value = "";
     if (!file) return;
-    const card = readSillyTavernCard(await file.arrayBuffer().catch(() => new ArrayBuffer(0)));
-    if (!card) { setCard(null, ["form.cardInvalid", { file: file.name }]); return; }
+    const chosen = await chooseCardFile(file); // T279
+    if ("error" in chosen) { setCard(null, ["form.cardInvalid", { file: file.name }]); return; }
+    const card = chosen.read;
     $("#character-name").value = card.name.slice(0, 80); $("#character-description").value = card.description;
     $("#character-personality").value = card.personality; $("#character-first-mes").value = card.firstMes; refreshCardBudget(); updateExport();
     // v0.8.15.19 (B2): the type is the card's; a card without one (any card that is not a Yaori card, or a Yaori card
@@ -624,7 +626,7 @@ $("#card-file").addEventListener("change", async () => {
     setCardOptions(card.yaori?.cardSystemPrompt === true, card.yaori?.cardPostHistoryInstructions === true, card);
     if (card.yaori) setDisplaySettings(card.yaori.activeContextHover === true, card.yaori.typingSecondsPerCharacter);
     if (card.yaori) setReproductiveFields(card.yaori.reproductive ?? null, card.yaori.sex ?? sexValue()); // v0.8.15.167
-    setCard(file, [card.yaori ? "form.cardLoadedYaori" : "form.cardLoaded", { file: file.name, name: card.name }]);
+    setCard(chosen.file, [card.yaori ? "form.cardLoadedYaori" : "form.cardLoaded", { file: file.name, name: card.name }]);
     followAutoBoxes(); // v0.8.19.130: a card with settings of its own unchecks [Auto]
 });
 $("#character-sex").addEventListener("change", syncType);

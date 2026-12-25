@@ -85,7 +85,7 @@ import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps,
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
 import { SERVER_DIRS, characterSourceDir, installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { localCurrent } from "./local-current.ts"; // v0.8.19.64
-import { sourceEnvValues, writePendingFields, handNewImageModels, moveImageServerUrl /* v0.8.19.205 */ } from "./model-details.ts"; // v0.8.19.64; v0.8.19.177: handNewImageModels
+import { sourceEnvValues, writePendingFields, handNewImageModels, moveImageServerUrl /* v0.8.19.205 */, editableDefaultModel, defaultModelDetailsFailure /* v0.9.62 T54 */ } from "./model-details.ts"; // v0.8.19.64; v0.8.19.177: handNewImageModels
 import { createLocalSetupRunner, handleLocalSetupRoutes } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
 import { setDefaultResultOrder } from "node:dns";
 setDefaultResultOrder("ipv4first");
@@ -2516,31 +2516,37 @@ async function postAdminCardBudget(req: IncomingMessage, res: ServerResponse, pa
     return false;
 }
 
-/** v0.8.19.83: answers GET, PUT /api/admin/default-model/details. */
+/**
+ * v0.9.62 T54 (R24, requestsForAdminDefaultModelDetails was 18): GET reads, PUT saves the settings of the default AI model or
+ * of its Aux model (?model=; model-details.ts editableDefaultModel), as before; a failure as defaultModelDetailsFailure says.
+ */
+async function answerDefaultModelDetails(req: IncomingMessage, res: ServerResponse, defaultModel: string): Promise<void> {
+    const requested = new URL(req.url ?? "/", CHAT_URL).searchParams.get("model")?.trim() || defaultModel;
+    let model = defaultModel;
+    try {
+        const modelsPath = path.join(independentCharacterSourceDir(INSTALL_ROOT), "config", "models.json");
+        const editable = editableDefaultModel(defaultModel, requested, () => readModelDetails(modelsPath, defaultModel).fields.auxModel);
+        if (editable === null) { json(res, 400, { error: `Only the default AI model ${defaultModel} and its Aux model can be edited here.` }); return; }
+        model = editable;
+        if (req.method === "GET") { json(res, 200, readModelDetails(modelsPath, model)); return; }
+        const body = await readJsonBody(req) as { fields?: unknown };
+        const saved = saveModelDetails(modelsPath, model, body.fields as Record<string, unknown>);
+        console.log(`[DefaultModel] the settings of ${model} were saved in IC-Source's config/models.json.`);
+        json(res, 200, saved);
+    } catch (error) {
+        const failure = defaultModelDetailsFailure(error, model, req.method);
+        if (failure.log) console.error(failure.log);
+        json(res, failure.status, failure.body);
+    }
+}
+/** v0.8.19.83: answers GET, PUT /api/admin/default-model/details (v0.9.62 T54: the checks here, the answer in answerDefaultModelDetails). */
 async function requestsForAdminDefaultModelDetails(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     if (pathname === "/api/admin/default-model/details" && (req.method === "GET" || req.method === "PUT")) {
         const defaultModel = getDefaultModel();
         if (!defaultModel) { json(res, 400, { error: "Choose the default AI model first." }); return true; }
         if (req.method === "PUT" && !mutationAllowed(req, res)) return true;
-        const requested = new URL(req.url ?? "/", CHAT_URL).searchParams.get("model")?.trim() || defaultModel;
-        let model = defaultModel;
-        try {
-            const modelsPath = path.join(independentCharacterSourceDir(INSTALL_ROOT), "config", "models.json");
-            if (requested !== defaultModel) {
-                if (requested !== readModelDetails(modelsPath, defaultModel).fields.auxModel) { json(res, 400, { error: `Only the default AI model ${defaultModel} and its Aux model can be edited here.` }); return true; }
-                model = requested;
-            }
-            if (req.method === "GET") { json(res, 200, readModelDetails(modelsPath, model)); return true; }
-            const body = await readJsonBody(req) as { fields?: unknown };
-            const saved = saveModelDetails(modelsPath, model, body.fields as Record<string, unknown>);
-            console.log(`[DefaultModel] the settings of ${model} were saved in IC-Source's config/models.json.`);
-            json(res, 200, saved); return true;
-        } catch (error) {
-            const status = error instanceof ModelDetailsError ? error.status : 500;
-            const detail = error instanceof Error ? error.message : String(error);
-            if (status >= 500) console.error(`[ERROR] [DefaultModel] the settings of ${model} could not be ${req.method === "GET" ? "read" : "saved"}: ${detail}`);
-            json(res, status, { error: detail }); return true;
-        }
+        await answerDefaultModelDetails(req, res, defaultModel);
+        return true;
     }
     return false;
 }

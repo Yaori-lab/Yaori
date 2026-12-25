@@ -30,7 +30,7 @@
     "firstMesHint": "在个人聊天中初次见面时，会参考这段内容用自己的话打招呼。",
     "descriptionPlaceholder": "直接编辑角色卡（PNG）的 description",
     "descriptionNote": "只改写 PNG 中 ccv3 / chara metadata 的 personality、description 和 first_mes（两者统一为相同内容）。图像本身和角色卡的其他项目保持不变。醒着的角色会立即反映，已化为书本的角色从下次启动时开始使用。",
-    "macroNote": "可用的宏（简介、性格、开场白、system_prompt、post_history_instructions）：{{char}}、<BOT>、<CHAR> 为此角色的名字；{{user}}、<USER> 为制作人的名字（不推荐）；{{group}}、{{groupNotMuted}}、<GROUP> 为聊天成员的名字；{{charIfNotGroup}}、<CHARIFNOTGROUP> 在一对一聊天中为此角色的名字，在群组中为空；{{notChar}} 为此角色以外的参与者的名字；{{date}}、{{time}} 为当前的日期和时间；{{speech_language}} 为用聊天的对话语言说话的规则（没有此宏时会自动加入提示词）。不支持其他宏（会按原样传递）。",
+    "macroNote": "可用的宏（简介、性格、开场白、system_prompt、post_history_instructions）：{{char}}、<BOT>、<CHAR> 为此角色的名字（角色卡有昵称时为昵称）；{{user}}、<USER> 为制作人的名字（不推荐）；{{group}}、{{groupNotMuted}}、<GROUP> 为聊天成员的名字；{{charIfNotGroup}}、<CHARIFNOTGROUP> 在一对一聊天中为此角色的名字，在群组中为空；{{notChar}} 为此角色以外的参与者的名字；{{date}}、{{time}} 为当前的日期和时间；{{speech_language}} 为用聊天的对话语言说话的规则（没有此宏时会自动加入提示词）。Character Card V3 的 {{random:A,B}}、{{pick:A,B}}、{{roll:N}}、{{reverse:A}} 也会被替换，{{// …}}、{{hidden_key:…}}、{{comment:…}} 不会传给 AI。其他的宏会按原样传递。",
     "type": "性别·种类",
     "diverse": "🌈",
     "diverseHint": "多元的性别设置",
@@ -66,17 +66,17 @@
     "webSearchLimit": "每次发言的搜索次数",
     "webSearchLimitHint": "一次发言中角色最多可以搜索 Web 的次数（默认 4）。仅在可以传递搜索次数的 AI 模型（Claude、本地 LLM、路由器的模型、Mistral、DeepSeek、Kimi）时显示；其他 AI 模型的搜索次数由提供商决定。",
     "detailsTitle": "高级设置",
-    "detailsFork": "分叉",
+    "detailsFork": "克隆",
     "aiActiveContextHint": "AI 以角色卡 + 短期记忆（Live conversation / Current Chat）为基础。Live Conversation 可设置为 0〜64 条，上限和默认值为 64 条。情景记忆和长期记忆始终固定为关闭。完全记忆（搜索过去的对话）可以开启或关闭，默认为开启。",
     "apiKeyRule": "API 密钥：按 {names} 的顺序查找，使用第一个已设置的密钥。环境变量名会自动确定。",
     "apiKeyRuleGeneric": "API 密钥按以下顺序查找，使用第一个已设置的密钥：1. 角色ID_模型的 API 密钥名，2. 模型的 API 密钥名（models.json 的 apiKeyEnv），3. 角色ID_默认的 API 密钥名，4. 默认的 API 密钥名（按 API 密钥种类确定的名称）。角色 ID 转为大写，- 改为 _。",
-    "detailsForkHint": "在 Heaven's Door 中将角色化为书本期间，可以复制此角色，创建具有新 ID 和名字的另一个角色。分叉前的记忆作为双方共同的过去，分叉后的经历各自不同。",
-    "forkedFromInfo": "分叉来源：{name}（{id}）　分叉时间：{at}",
+    "detailsForkHint": "在 Heaven's Door 中将角色化为书本期间，可以克隆此角色，创建具有新 ID 和名字的另一个角色。克隆前的记忆作为双方共同的过去，克隆后的经历各自不同。",
+    "forkedFromInfo": "克隆来源：{name}（{id}）　克隆时间：{at}",
     "cardSystemPrompt": "使用 system_prompt",
     "cardPostHistoryInstructions": "使用 post_history_instructions",
     "cardInstructionsHint": "默认关闭。开启后，仅用于生成发言。system_prompt 会附加在 Yaori 的指示之后，不会替换它。",
     "cardInstructionEmpty": "(角色卡中未注明)",
-    "forkDescendants": "从此角色分叉出的角色：{names}",
+    "forkDescendants": "从此角色克隆出的角色：{names}",
     "synthetic": "Synthetic（仿生人）",
     "liveMessages": "短期记忆（Live conversation / Current Chat）",
     "liveMessagesHint": "把指定数量的最近对话作为短期记忆保留，以便即时回应。数量越少越专注，越多则能记住越多事情。",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "提示词",
     "consultPromptPlaceholder": "将这个“另一个自己”的思考方式（倾向）作为提示词写下",
     "showInnerTalk": "在回复下方显示脑内会议和深思的内心交流",
-    "showInnerTalkHint": "将此角色脑内会议的内心交流折叠显示在 Chat 的回复下方。AI 模型思考的内容（Reasoning）也会一并显示。Claude 和本地 LLM 显示 API 返回的思考；OpenAI 和 Gemini 仅在勾选期间请求并显示思考内容的摘要（取消勾选后不再请求）。从勾选后的回复开始显示。默认不显示。角色自己随时可以回想深思的内容。其他角色无法读取。"
+    "showInnerTalkHint": "将此角色脑内会议的内心交流折叠显示在 Chat 的回复下方。AI 模型思考的内容（Reasoning）也会一并显示。Claude 和本地 LLM 显示 API 返回的思考；OpenAI 和 Gemini 仅在勾选期间请求并显示思考内容的摘要（取消勾选后不再请求）。从勾选后的回复开始显示。默认不显示。角色自己随时可以回想深思的内容。其他角色无法读取。",
+    "nicknameLabel": "昵称",
+    "scenarioLabel": "情景（scenario）",
+    "scenarioHint": "角色与你的关系以及舞台。每次都作为角色的人物形象传递。",
+    "alternateGreetingsLabel": "其他问候（alternate_greetings）",
+    "alternateGreetingsHint": "开始新的一对一聊天时的候选。角色以选中的问候为参考，用自己的话开始说话。留空的栏在保存时删除。",
+    "groupGreetingsLabel": "群组专用问候（group_only_greetings）",
+    "groupGreetingsHint": "仅在开始新的群组聊天时使用的候选。在还没有人说话时，角色以此为参考开始说话。",
+    "addGreeting": "+ 添加问候",
+    "greetingNumber": "问候 {n}",
+    "greetingStartLabel": "新聊天的开始方式",
+    "greetingStartFirst": "只使用第一句问候（first_mes）",
+    "greetingStartChoice": "每次从不同的候选中选择（第一句问候和其他问候）"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} 字",
@@ -465,8 +477,8 @@
     "bookCheckLater": "角色运行期间，可以在 Akane Chat 角色编辑的［参与 SNS／论坛］的［设置］中确认连接。"
   },
   "cardBudget": {
-    "over": "此 AI 模型（{model}）的上限约为 {limit} 字。当前的角色卡（性格和说明）约 {chars} 字，放不下。请缩减到约 {recommended} 字以下（这样可以留出用于对话和记忆的部分）。",
-    "large": "此 AI 模型（{model}）的上限约为 {limit} 字，建议约 {recommended} 字以下。当前的角色卡（性格和说明）约 {chars} 字，因此可用于对话和记忆的部分会变少。"
+    "over": "此 AI 模型（{model}）的上限约为 {limit} 字。当前的角色卡（性格、说明等）约 {chars} 字，放不下。请缩减到约 {recommended} 字以下（这样可以留出用于对话和记忆的部分）。",
+    "large": "此 AI 模型（{model}）的上限约为 {limit} 字，建议约 {recommended} 字以下。当前的角色卡（性格、说明等）约 {chars} 字，因此可用于对话和记忆的部分会变少。"
   },
   "imageServer": {
     "note": "本地的图像生成服务器（本地服务器中的图像服务器，端口 8070；或 OpenAI 兼容的服务器）。填入以 /v1 结尾的 URL 并点击“确认连接”，会填入服务器回应的模型名（尺寸会填入该模型擅长的尺寸以内）。每个服务器都会成为角色可选的图像模型中的一项。",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "读取角色卡",
     "clear": "移除角色卡",
-    "hint": "选择角色卡（PNG）后，会读取名字、简介、性格和开场白。点击［保存］后，会将这些内容和角色卡的图像写入此角色。性别·种类、出生日期和其他设置不会改变。",
+    "hint": "选择角色卡（PNG、CHARX、JSON）后，会读取名字、简介、性格和开场白。点击［保存］后，会将这些内容和角色卡的图像写入此角色。性别·种类、出生日期和其他设置不会改变。角色卡中的其他图像（表情、背景等）也会一并读取，并显示在［卡片信息］中。",
     "loaded": "已从 {file} 读取 {name}。点击［保存］后写入。",
     "invalid": "{file} 不是角色卡。"
   },
@@ -602,5 +614,29 @@
     "failed": "无法保存：{message}",
     "partnerButton": "图标图像",
     "partnerTitle": "{name} 的图标图像"
+  },
+  "cardInfo": {
+    "title": "卡片信息",
+    "hint": "卡片作者写入卡片的信息。不会用于对话（图像除外）。",
+    "assets": "卡片图像（assets）",
+    "assetsHint": "卡片中包含的图像。表情等图像，角色可以在聊天中作为自己的表情使用。",
+    "noAssets": "此卡片没有图像。",
+    "expressionsWhy": "表情图片不是必需的。只要有一张清楚的脸部图片作为基准，角色就能按当时的心情画出自己。这样更自然，表情的范围也更广。角色卡里有表情图片的好处只在以下情况：",
+    "expressionsKeep": "想保住这个角色特有的表情时：露出虎牙的笑法、独特的哭脸等，只凭一张脸部图片，AI 会用想象补足，所以每次都容易有些不同。有样本就更容易贴近（角色可以以卡片的图片为样本来画）。",
+    "expressionsFast": "速度与费用：直接展示卡片的图片，不用等待生成，也不产生费用。适合简短的回应。",
+    "expressionsNoImageModel": "不使用图片生成时：即使没有设置图像模型，也能直接展示卡片的图片来表现表情。",
+    "expressionsDrawNote": "注意：角色要以卡片的图片为样本画出新的图，需要设置图像模型（绘图的 AI 模型）。只是直接展示卡片的图片，则不需要设置。",
+    "expressionsTooMany": "反过来，样本太多时，画面可能被画风或发型的细小差别带偏，表情也可能变得千篇一律。若要放进角色卡，笑脸、生气、哭脸等最能体现角色特点的 2～3 张就够了。",
+    "expressionsPurpose": "读取角色卡的表情图片，主要是为了不丢弃、而是利用为其他软件制作的角色卡里的图片。不需要为自己的角色重新准备。",
+    "creatorNotes": "作者备注（creator_notes）",
+    "creatorNotesLanguage": "作者备注的语言",
+    "creatorNotesHint": "先显示界面语言的备注，没有则显示英语，也没有则显示第一条。",
+    "noCreatorNotes": "没有作者备注。",
+    "source": "出处（source）",
+    "noSource": "没有出处。",
+    "creationDate": "创建日期（creation_date）",
+    "modificationDate": "更新日期（modification_date）",
+    "datesHint": "创建日期和更新日期只能查看，不能编辑。更新日期在导出角色卡时重写。",
+    "noDate": "（无）"
   }
 }

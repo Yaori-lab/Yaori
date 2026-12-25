@@ -557,6 +557,33 @@ export function claimMemories(root) {
  * installation to; `plan(root, releaseRoot, options)` answers the steps while its condition holds (options: planMigration's, e.g. T264's portInUse). yaoriNames is of 0.8.23.69: its part for
  * the Characters' runtime outboxes came then, so an installation of 0.8.23.59 to 0.8.23.68.x still needs it.
  */
+/**
+ * T281 (Character Card V3's lorebook): from this version every entry of a chat's lorebook (Akane Chat's data/lorebooks/<chat>.json)
+ * carries V3's secondary_keys, selective, use_regex and case_sensitive, and Akane Chat reads none without them (R10). An entry of a
+ * file an earlier version wrote gets them as it matched until then: no second keywords, not selective, no regular expressions, case
+ * not compared. Nothing else changes (its revision, its other fields, the order of the entries). Planned while such an entry is
+ * there, so a second run plans nothing. A file that cannot be read, or whose entries are not a list of objects, stops the update
+ * naming it (R10), as it would stop Akane Chat.
+ */
+export const LOREBOOK_V3_IN = '0.9.62';
+const LOREBOOK_V3_FIELDS = Object.freeze({ secondary_keys: () => [], selective: () => false, use_regex: () => false, case_sensitive: () => false });
+const keptLorebook = storedShape({ entries: [{}] }); // a list of objects (each entry's own fields: Akane Chat's chat-lorebook.ts)
+export function lorebookV3Fields(root) {
+  const dir = path.join(serverDir(root, SERVER_DIRS.akaneChat), 'data', 'lorebooks');
+  const steps = [];
+  for (const file of filesEndingIn(dir, '.json')) {
+    const book = storedJson(file, keptLorebook);
+    let added = 0;
+    for (const entry of book.entries) {
+      const missing = Object.keys(LOREBOOK_V3_FIELDS).filter((field) => !(field in entry));
+      for (const field of missing) entry[field] = LOREBOOK_V3_FIELDS[field]();
+      if (missing.length) added++;
+    }
+    if (added) steps.push({ text: `the Character Card V3 fields of ${added} lorebook entries in ${file} (T281)`, write: [file, `${JSON.stringify(book, null, 2)}\n`] });
+  }
+  return steps;
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -566,6 +593,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: FORK_OWNERS_IN, plan: forkOwners }),
   Object.freeze({ version: SCHEDULE_OPERATIONS_IN, plan: scheduleOperations }),
   Object.freeze({ version: CLAIM_MEMORIES_IN, plan: claimMemories }),
+  Object.freeze({ version: LOREBOOK_V3_IN, plan: lorebookV3Fields }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

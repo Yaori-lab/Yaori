@@ -100,7 +100,7 @@
   "fork": {
     "open": "Dupliquer",
     "title": "Dupliquer {name}",
-    "hint": "Copie le personnage enregistré dans un nouveau personnage. Les souvenirs d'avant la duplication forment le passé commun des deux ; après la duplication, chacun vit sa propre vie. C'est à l'USER de décider s'il faut informer l'original de la duplication.",
+    "hint": "Duplique le personnage enregistré en un nouveau personnage. Les souvenirs d'avant la duplication forment le passé commun des deux ; après la duplication, chacun vit sa propre vie. C'est à l'USER de décider s'il faut informer l'original de la duplication.",
     "newId": "Nouvel ID (automatique)",
     "name": "Nom du nouveau personnage",
     "producer": "Producteur : {user} (l'USER sélectionné dans Akane Chat)",

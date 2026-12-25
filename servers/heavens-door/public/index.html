@@ -67,7 +67,7 @@
              them and the card's picture. The type, the birth date and the other settings do not change. -->
         <!-- v0.8.19.111: [Change image] right of [Load a Character Card], [Export] at the right end of the same row (until
              0.8.19.110 they were under the profile, in Character image and Character card) -->
-        <div class="card-picker"><input id="character-card-load-file" type="file" accept="image/png,.png" hidden><button id="character-card-load" type="button" class="ghost-button accent-button" data-i18n="cardLoad.load"></button><input id="character-image-file" type="file" accept="image/*" hidden><button id="character-image-choose" type="button" class="ghost-button character-image-button" data-i18n="character.changeImage"></button><button id="character-card-export" type="button" class="ghost-button" data-i18n="character.exportCard"></button><!-- v0.8.19.129: the three left-aligned in this order (until 0.8.19.128 [Export] at the right end) --><span id="character-card-load-status" class="form-note" role="status"></span><button id="character-card-load-clear" type="button" class="ghost-button" data-i18n="cardLoad.clear" hidden></button></div>
+        <div class="card-picker"><input id="character-card-load-file" type="file" accept="image/png,.png,.charx,.json,application/json" hidden><button id="character-card-load" type="button" class="ghost-button accent-button" data-i18n="cardLoad.load"></button><input id="character-image-file" type="file" accept="image/*" hidden><button id="character-image-choose" type="button" class="ghost-button character-image-button" data-i18n="character.changeImage"></button><button id="character-card-export" type="button" class="ghost-button" data-i18n="character.exportCard"></button><!-- v0.8.19.129: the three left-aligned in this order (until 0.8.19.128 [Export] at the right end) --><span id="character-card-load-status" class="form-note" role="status"></span><button id="character-card-load-clear" type="button" class="ghost-button" data-i18n="cardLoad.clear" hidden></button></div>
         <div id="character-card-status" class="card-editor-status"></div>
         <p class="form-note" data-i18n="cardLoad.hint"></p>
         <p class="form-note" data-i18n="character.exportHint"></p>
@@ -76,6 +76,8 @@
             <label id="character-id-field" hidden><span data-i18n="common.id"></span><input id="character-id" required maxlength="64" pattern="[A-Za-z0-9_\-]+"></label>
             <!-- v0.8.13.24: one row: Name | Sex / type | Date of birth; the type's notes below the row. A red * marks a required field. -->
             <label><span class="field-title"><span data-i18n="common.name"></span><span class="required-mark" aria-hidden="true">*</span></span><input id="character-name" required maxlength="80"></label>
+            <!-- T280: the card's nickname ({{char}} becomes it), next to the name (card-texts.js) -->
+            <label id="character-nickname-field"><span data-i18n="character.nicknameLabel"></span><input id="character-card-nickname" maxlength="80" spellcheck="false"></label>
             <div id="character-type-field" class="field-block">
                 <label for="character-sex" data-i18n="character.type"></label>
                 <select id="character-sex"><option value="unspecified" data-i18n="character.unspecified"></option><option value="male" data-i18n="character.male"></option><option value="female" data-i18n="character.female"></option><option value="diverse" data-i18n="character.diverse" data-i18n-title="character.diverseHint"></option><option value="ai" data-i18n="character.ai"></option><option value="prosthetic" data-i18n="character.prosthetic"></option><option value="synthetic" data-i18n="character.synthetic"></option></select>
@@ -390,6 +392,12 @@
                     </div>
                 </section>
                 <label><span data-i18n="character.personalityLabel"></span><textarea id="character-card-personality" rows="4" spellcheck="false"></textarea></label>
+                <!-- T280: the card's scenario (given with the personality and the description) -->
+                <div id="character-card-scenario-field" class="field-block">
+                    <label for="character-card-scenario" data-i18n="character.scenarioLabel"></label>
+                    <p id="character-card-scenario-note" class="form-note" data-i18n="character.scenarioHint"></p>
+                    <textarea id="character-card-scenario" rows="3" spellcheck="false" aria-describedby="character-card-scenario-note"></textarea>
+                </div>
                 <!-- v0.8.19.227: the card's values (its core), one a line; at the full level only (style.css) -->
                 <div id="character-values-field" class="field-block">
                     <label for="character-card-values" data-i18n="character.valuesLabel"></label>
@@ -409,6 +417,19 @@
                     <p id="character-card-first-mes-note" class="form-note" data-i18n="character.firstMesHint"></p>
                     <textarea id="character-card-first-mes" rows="4" spellcheck="false" aria-describedby="character-card-first-mes-note"></textarea>
                 </div>
+                <!-- T280: the card's other greetings, its group-only greetings and how a new chat starts (card-texts.js) -->
+                <div id="character-card-greetings-field" class="field-block">
+                    <span id="character-card-alternate-greetings-label" class="field-title" data-i18n="character.alternateGreetingsLabel"></span>
+                    <p id="character-card-alternate-greetings-note" class="form-note" data-i18n="character.alternateGreetingsHint"></p>
+                    <div id="character-card-alternate-greetings" class="greeting-list" role="group" aria-labelledby="character-card-alternate-greetings-label" aria-describedby="character-card-alternate-greetings-note"></div>
+                    <div class="inline-actions"><button id="character-card-alternate-greeting-add" type="button" class="ghost-button" data-i18n="character.addGreeting"></button></div>
+                    <span id="character-card-group-greetings-label" class="field-title" data-i18n="character.groupGreetingsLabel"></span>
+                    <p id="character-card-group-greetings-note" class="form-note" data-i18n="character.groupGreetingsHint"></p>
+                    <div id="character-card-group-greetings" class="greeting-list" role="group" aria-labelledby="character-card-group-greetings-label" aria-describedby="character-card-group-greetings-note"></div>
+                    <div class="inline-actions"><button id="character-card-group-greeting-add" type="button" class="ghost-button" data-i18n="character.addGreeting"></button></div>
+                    <label for="character-card-greeting-choice" data-i18n="character.greetingStartLabel"></label>
+                    <select id="character-card-greeting-choice"><option value="first" data-i18n="character.greetingStartFirst"></option><option value="choice" data-i18n="character.greetingStartChoice"></option></select>
+                </div>
 
                 <section id="character-card-instructions-section" class="card-editor-section nested-editor-section">
                     <p class="form-note" data-i18n="character.cardInstructionsHint"></p>
@@ -416,6 +437,41 @@
                     <textarea id="character-card-system-prompt-text" rows="4" readonly spellcheck="false" hidden data-i18n-placeholder="character.cardInstructionEmpty"></textarea>
                     <label class="checkbox-label"><input id="character-card-post-history" type="checkbox"><span data-i18n="character.cardPostHistoryInstructions"></span></label>
                     <textarea id="character-card-post-history-text" rows="4" readonly spellcheck="false" hidden data-i18n-placeholder="character.cardInstructionEmpty"></textarea>
+                </section>
+
+                <!-- T279: what the card carries besides its texts: its pictures (card-info.js) -->
+                <section id="character-card-info-section" class="card-editor-section nested-editor-section">
+                    <div class="card-editor-header"><strong data-i18n="cardInfo.title"></strong></div>
+                    <p class="form-note" data-i18n="cardInfo.hint"></p>
+                    <div class="field-block">
+                        <label id="character-card-assets-label" data-i18n="cardInfo.assets"></label>
+                        <p id="character-card-assets-note" class="form-note" data-i18n="cardInfo.assetsHint"></p>
+                        <!-- the card's expression pictures: when they help and when they are not needed (only with [Show descriptions]) -->
+                        <div class="form-note hint-note card-assets-why">
+                            <p data-i18n="cardInfo.expressionsWhy"></p>
+                            <ul><li data-i18n="cardInfo.expressionsKeep"></li><li data-i18n="cardInfo.expressionsFast"></li><li data-i18n="cardInfo.expressionsNoImageModel"></li></ul>
+                            <p data-i18n="cardInfo.expressionsDrawNote"></p>
+                            <p data-i18n="cardInfo.expressionsTooMany"></p>
+                            <p data-i18n="cardInfo.expressionsPurpose"></p>
+                        </div>
+                        <div id="character-card-assets" class="card-assets" role="group" aria-labelledby="character-card-assets-label" aria-describedby="character-card-assets-note"></div>
+                    </div>
+                    <!-- T280: the author's notes (by language), the sources and the dates, shown only (card-texts.js) -->
+                    <div class="field-block">
+                        <label for="character-card-creator-notes" data-i18n="cardInfo.creatorNotes"></label>
+                        <p id="character-card-creator-notes-note" class="form-note" data-i18n="cardInfo.creatorNotesHint"></p>
+                        <select id="character-card-creator-notes-language" data-i18n-aria-label="cardInfo.creatorNotesLanguage" hidden></select>
+                        <textarea id="character-card-creator-notes" rows="3" readonly spellcheck="false" aria-describedby="character-card-creator-notes-note"></textarea>
+                    </div>
+                    <div class="field-block">
+                        <span id="character-card-source-label" class="field-title" data-i18n="cardInfo.source"></span>
+                        <div id="character-card-source" class="card-source" role="group" aria-labelledby="character-card-source-label"></div>
+                    </div>
+                    <div class="form-grid identity-grid">
+                        <label><span data-i18n="cardInfo.creationDate"></span><input id="character-card-creation-date" readonly aria-describedby="character-card-dates-note"></label>
+                        <label><span data-i18n="cardInfo.modificationDate"></span><input id="character-card-modification-date" readonly aria-describedby="character-card-dates-note"></label>
+                    </div>
+                    <p id="character-card-dates-note" class="form-note" data-i18n="cardInfo.datesHint"></p>
                 </section>
 
                 <section id="fork-section" class="card-editor-section nested-editor-section">

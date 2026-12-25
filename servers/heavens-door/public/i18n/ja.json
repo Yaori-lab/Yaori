@@ -100,9 +100,9 @@
     }
   },
   "fork": {
-    "open": "フォーク",
-    "title": "{name}をフォーク",
-    "hint": "保存済みの内容を複製して、新しいキャラを作ります。フォーク前の記憶は両者の過去として共有し、フォーク後はそれぞれ別々に過ごします。元のキャラにフォークを伝えるかどうかは、USERに任せます。",
+    "open": "クローン",
+    "title": "{name}のクローンを作る",
+    "hint": "保存済みの内容を複製して、新しいキャラを作ります。クローン前の記憶は両者の過去として共有し、クローン後はそれぞれ別々に過ごします。元のキャラにクローンを伝えるかどうかは、USERに任せます。",
     "newId": "新しいID（自動）",
     "name": "新しいキャラの名前",
     "producer": "プロデューサー：{user}（Akane Chat で選択中のUSER）",
@@ -114,16 +114,16 @@
     },
     "consentRequest": "承諾を依頼",
     "refresh": "再確認",
-    "run": "フォーク",
+    "run": "クローンを作る",
     "nameRequired": "新しいキャラの名前を入力してください。",
-    "working": "フォークしています…",
-    "saveFirst": "未保存の変更があります。保存してからフォークしてください。",
-    "done": "{name}（{id}）としてフォークしました。{user}の1対1チャットに表示されます。",
-    "doneNotStarted": "{name}（{id}）としてフォークしました。起動できなかったため、independent-characters\\{id}\\start.cmd で起動してください。",
-    "failed": "フォークできませんでした：{message}",
+    "working": "クローンを作っています…",
+    "saveFirst": "未保存の変更があります。保存してからクローンを作ってください。",
+    "done": "{name}（{id}）としてクローンを作りました。{user}の1対1チャットに表示されます。",
+    "doneNotStarted": "{name}（{id}）としてクローンを作りました。起動できなかったため、independent-characters\\{id}\\start.cmd で起動してください。",
+    "failed": "クローンを作れませんでした：{message}",
     "reason": {
-      "humanForkDisabled": "人（未設定・男・女・🌈）のフォークは許可されていません。人のフォークの許可（config/features.json の humanFork）がオフです。",
-      "chatNotRunning": "Akane Chat が起動していないため、フォークできません。"
+      "humanForkDisabled": "人（未設定・男・女・🌈）のクローンは許可されていません。人のクローンの許可（config/features.json の humanFork）がオフです。",
+      "chatNotRunning": "Akane Chat が起動していないため、クローンを作れません。"
     }
   },
   "memory": {

@@ -30,7 +30,7 @@
     "firstMesHint": "Wenn der Charakter jemanden in einem Einzelchat zum ersten Mal trifft, begrüßt er ihn mit eigenen Worten und nimmt dies als Anhaltspunkt.",
     "descriptionPlaceholder": "description der Charakterkarte (PNG) direkt bearbeiten",
     "descriptionNote": "Nur personality, description und first_mes in den ccv3- / chara-Metadaten der PNG werden überschrieben (beide werden gleich gehalten). Das Bild selbst und alle anderen Felder der Charakterkarte bleiben erhalten. Ein wacher Charakter übernimmt die Änderung sofort; ein Charakter, der ein Buch ist, verwendet sie ab dem nächsten Start.",
-    "macroNote": "Verwendbare Makros (Profil, Persönlichkeit, erste Begrüßung, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = Name dieses Charakters; {{user}}, <USER> = Name des Produzenten (veraltet); {{group}}, {{groupNotMuted}}, <GROUP> = Namen der Mitglieder des Chats; {{charIfNotGroup}}, <CHARIFNOTGROUP> = Name dieses Charakters im 1:1-Chat, in einer Gruppe leer; {{notChar}} = Namen der Teilnehmer außer diesem Charakter; {{date}}, {{time}} = aktuelles Datum und aktuelle Uhrzeit; {{speech_language}} = die Regel, in der Gesprächssprache des Chats zu sprechen (ohne das Makro wird sie automatisch zum Prompt hinzugefügt). Andere Makros werden nicht unterstützt (sie werden so übergeben, wie sie geschrieben sind).",
+    "macroNote": "Verwendbare Makros (Profil, Persönlichkeit, erste Begrüßung, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = Name dieses Charakters (hat die Karte einen Spitznamen, der Spitzname); {{user}}, <USER> = Name des Produzenten (veraltet); {{group}}, {{groupNotMuted}}, <GROUP> = Namen der Mitglieder des Chats; {{charIfNotGroup}}, <CHARIFNOTGROUP> = Name dieses Charakters im 1:1-Chat, in einer Gruppe leer; {{notChar}} = Namen der Teilnehmer außer diesem Charakter; {{date}}, {{time}} = aktuelles Datum und aktuelle Uhrzeit; {{speech_language}} = die Regel, in der Gesprächssprache des Chats zu sprechen (ohne das Makro wird sie automatisch zum Prompt hinzugefügt). Auch {{random:A,B}}, {{pick:A,B}}, {{roll:N}} und {{reverse:A}} von Character Card V3 werden ersetzt, und {{// …}}, {{hidden_key:…}} und {{comment:…}} werden nicht an die KI übergeben. Andere Makros werden unverändert weitergegeben.",
     "type": "Geschlecht / Typ",
     "diverse": "🌈",
     "diverseHint": "Vielfältiges Geschlecht",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Suchen pro Äußerung",
     "webSearchLimitHint": "Wie oft der Charakter in einer Äußerung höchstens im Web suchen darf (Standard 4). Nur bei KI-Modellen angezeigt, denen die Zahl der Suchen übergeben werden kann (Claude, lokale LLMs, Modelle eines Routers, Mistral, DeepSeek und Kimi); bei anderen KI-Modellen bestimmt der Anbieter, wie oft gesucht wird.",
     "detailsTitle": "Erweiterte Einstellungen",
-    "detailsFork": "Fork",
+    "detailsFork": "Klonen",
     "aiActiveContextHint": "AI verwendet grundsätzlich die Charakterkarte + Kurzzeitgedächtnis (Live conversation / Current Chat). Live Conversation ist von 0 bis 64 Nachrichten einstellbar; Höchst- und Standardwert sind 64. Episodisches Gedächtnis und Langzeitgedächtnis sind immer AUS. Das vollständige Gedächtnis (Suche in früheren Gesprächen) kann ein- und ausgeschaltet werden und ist standardmäßig EIN.",
     "apiKeyRule": "API-Schlüssel: wird in der Reihenfolge {names} gesucht; der erste festgelegte wird verwendet. Die Namen der Umgebungsvariablen werden automatisch bestimmt.",
     "apiKeyRuleGeneric": "API-Schlüssel: wird in dieser Reihenfolge gesucht, und der erste festgelegte wird verwendet: 1. CharakterID_API-Schlüsselname des Modells, 2. API-Schlüsselname des Modells (apiKeyEnv in models.json), 3. CharakterID_Standard-API-Schlüsselname, 4. Standard-API-Schlüsselname (für jede Art von API-Schlüssel festgelegt). Die Charakter-ID wird in Großbuchstaben geschrieben, - wird zu _.",
-    "detailsForkHint": "Solange dieser Charakter in Heaven's Door ein Buch ist, kann er zu einem anderen Charakter mit neuer ID und neuem Namen kopiert werden. Erinnerungen von vor dem Fork sind die gemeinsame Vergangenheit beider; nach dem Fork lebt jeder für sich weiter.",
-    "forkedFromInfo": "Fork von: {name} ({id})  Zeitpunkt des Forks: {at}",
+    "detailsForkHint": "Solange dieser Charakter in Heaven's Door ein Buch ist, kann er zu einem anderen Charakter mit neuer ID und neuem Namen geklont werden. Erinnerungen von vor dem Klonen sind die gemeinsame Vergangenheit beider; nach dem Klonen lebt jeder für sich weiter.",
+    "forkedFromInfo": "Klon von: {name} ({id})  Zeitpunkt des Klonens: {at}",
     "cardSystemPrompt": "system_prompt verwenden",
     "cardPostHistoryInstructions": "post_history_instructions verwenden",
     "cardInstructionsHint": "Standardmäßig AUS. Wenn EIN, nur zum Erzeugen der Äußerungen verwendet. Der system_prompt wird an die Anweisungen von Yaori angehängt und ersetzt sie nicht.",
     "cardInstructionEmpty": "(nicht in der Charakterkarte)",
-    "forkDescendants": "Forks dieses Charakters: {names}",
+    "forkDescendants": "Klone dieses Charakters: {names}",
     "synthetic": "Synthetic (Android)",
     "liveMessages": "Kurzzeitgedächtnis (Live conversation / Current Chat)",
     "liveMessagesHint": "Hält die angegebene Anzahl der letzten Nachrichten als kurzfristige Erinnerung bereit, damit der Charakter sofort darauf reagieren kann. Weniger schärft die Konzentration; mehr lässt ihn mehr im Kopf behalten.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "Prompt",
     "consultPromptPlaceholder": "Schreiben Sie die Denkweise (Ausrichtung) dieses „anderen Ichs“ als Prompt",
     "showInnerTalk": "Inneren Dialog der inneren Beratung und des sorgfältigen Nachdenkens unter den Antworten anzeigen",
-    "showInnerTalkHint": "Der innere Dialog der inneren Beratung dieses Charakters wird im Chat eingeklappt unter der Antwort angezeigt, zusammen mit den Überlegungen seines KI-Modells (Reasoning): bei Claude und einem lokalen LLM so, wie die API sie zurückgibt; bei OpenAI und Gemini wird, solange dies markiert ist, eine Zusammenfassung der Überlegungen angefordert und angezeigt (ohne Markierung wird sie nicht angefordert). Angezeigt ab den Antworten nach dem Markieren. Standardmäßig ausgeblendet. Der Charakter selbst kann sich jederzeit an sein Nachdenken erinnern; andere Charaktere können es nicht lesen."
+    "showInnerTalkHint": "Der innere Dialog der inneren Beratung dieses Charakters wird im Chat eingeklappt unter der Antwort angezeigt, zusammen mit den Überlegungen seines KI-Modells (Reasoning): bei Claude und einem lokalen LLM so, wie die API sie zurückgibt; bei OpenAI und Gemini wird, solange dies markiert ist, eine Zusammenfassung der Überlegungen angefordert und angezeigt (ohne Markierung wird sie nicht angefordert). Angezeigt ab den Antworten nach dem Markieren. Standardmäßig ausgeblendet. Der Charakter selbst kann sich jederzeit an sein Nachdenken erinnern; andere Charaktere können es nicht lesen.",
+    "nicknameLabel": "Spitzname",
+    "scenarioLabel": "Szenario (scenario)",
+    "scenarioHint": "Die Beziehung zwischen dem Charakter und dir sowie der Schauplatz. Wird jedes Mal als Teil der Persönlichkeit des Charakters übergeben.",
+    "alternateGreetingsLabel": "Weitere Begrüßungen (alternate_greetings)",
+    "alternateGreetingsHint": "Kandidaten für den Beginn eines neuen Einzelchats. Der Charakter beginnt mit eigenen Worten und nimmt die gewählte als Anhaltspunkt. Ein leer gelassenes Feld wird beim Speichern entfernt.",
+    "groupGreetingsLabel": "Begrüßungen nur für Gruppen (group_only_greetings)",
+    "groupGreetingsHint": "Kandidaten nur für den Beginn eines neuen Gruppenchats. Solange noch niemand gesprochen hat, beginnt der Charakter mit dieser als Anhaltspunkt.",
+    "addGreeting": "+ Begrüßung hinzufügen",
+    "greetingNumber": "Begrüßung {n}",
+    "greetingStartLabel": "Wie ein neuer Chat beginnt",
+    "greetingStartFirst": "Nur die erste Begrüßung (first_mes) verwenden",
+    "greetingStartChoice": "Jedes Mal eine andere wählen (erste Begrüßung und weitere Begrüßungen)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} Zeichen",
@@ -465,8 +477,8 @@
     "bookCheckLater": "Die Verbindung kann geprüft werden, während der Charakter läuft: über [Einstellungen] bei „Teilnahme an sozialen Netzwerken / Foren“ im Bearbeitungsfenster des Charakters in Akane Chat."
   },
   "cardBudget": {
-    "over": "Das Limit für dieses KI-Modell ({model}) liegt bei etwa {limit} Zeichen. Diese Charakterkarte (Persönlichkeit und Beschreibung) hat etwa {chars} Zeichen und passt nicht hinein. Kürzen Sie sie auf etwa {recommended} Zeichen oder weniger (dann bleibt Platz für das Gespräch und die Erinnerungen).",
-    "large": "Das Limit für dieses KI-Modell ({model}) liegt bei etwa {limit} Zeichen, empfohlen sind etwa {recommended} oder weniger. Diese Charakterkarte (Persönlichkeit und Beschreibung) hat etwa {chars} Zeichen, daher bleibt weniger Platz für das Gespräch und die Erinnerungen."
+    "over": "Das Limit für dieses KI-Modell ({model}) liegt bei etwa {limit} Zeichen. Diese Charakterkarte (Persönlichkeit, Beschreibung usw.) hat etwa {chars} Zeichen und passt nicht hinein. Kürzen Sie sie auf etwa {recommended} Zeichen oder weniger (dann bleibt Platz für das Gespräch und die Erinnerungen).",
+    "large": "Das Limit für dieses KI-Modell ({model}) liegt bei etwa {limit} Zeichen, empfohlen sind etwa {recommended} oder weniger. Diese Charakterkarte (Persönlichkeit, Beschreibung usw.) hat etwa {chars} Zeichen, daher bleibt weniger Platz für das Gespräch und die Erinnerungen."
   },
   "imageServer": {
     "note": "Ein lokaler Bildgenerierungsserver (der Bildserver der lokalen Server, Port 8070; oder ein beliebiger OpenAI-kompatibler). Geben Sie seine URL mit /v1 am Ende ein und klicken Sie auf „Verbindung prüfen“: Der Modellname, den er meldet, wird eingetragen (die Größe bis zu der, in der dieses Modell am besten ist). Jeder Server wird zu einem Eintrag der Bildmodelle, die ein Charakter wählen kann.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "Charakterkarte laden",
     "clear": "Charakterkarte entfernen",
-    "hint": "Wählen Sie eine Charakterkarte (PNG), um Name, Profil, Persönlichkeit und erste Begrüßung einzulesen. [Speichern] schreibt sie und das Bild der Charakterkarte in diesen Charakter. Geschlecht / Typ, Geburtsdatum und die übrigen Einstellungen ändern sich nicht.",
+    "hint": "Wählen Sie eine Charakterkarte (PNG, CHARX, JSON), um Name, Profil, Persönlichkeit und erste Begrüßung einzulesen. [Speichern] schreibt sie und das Bild der Charakterkarte in diesen Charakter. Geschlecht / Typ, Geburtsdatum und die übrigen Einstellungen ändern sich nicht. Die übrigen Bilder der Karte (Gesichtsausdrücke, Hintergründe, ...) kommen mit und werden unter [Karteninformationen] angezeigt.",
     "loaded": "{name} aus {file} eingelesen. [Speichern] schreibt es.",
     "invalid": "{file} ist keine Charakterkarte."
   },
@@ -602,5 +614,29 @@
     "failed": "Konnte nicht gespeichert werden: {message}",
     "partnerButton": "Symbolbild",
     "partnerTitle": "Symbolbild von {name}"
+  },
+  "cardInfo": {
+    "title": "Karteninformationen",
+    "hint": "Was der Autor der Karte hineingeschrieben hat. In Gesprächen wird es nicht verwendet (außer den Bildern).",
+    "assets": "Bilder der Karte (assets)",
+    "assetsHint": "Die Bilder in der Karte. Ein Bild wie einen Gesichtsausdruck kann der Charakter im Chat als sein eigenes zeigen.",
+    "noAssets": "Diese Karte hat keine Bilder.",
+    "expressionsWhy": "Ausdrucksbilder sind nicht nötig. Wenn es ein gutes Bild des Gesichts als Grundlage gibt, kann der Charakter sich passend zu seiner Stimmung im Moment zeichnen. Das wirkt natürlicher und gibt eine größere Bandbreite an Ausdrücken. Ausdrucksbilder in der Charakterkarte helfen nur in diesen Fällen:",
+    "expressionsKeep": "Um Ausdrücke zu bewahren, die typisch für diesen Charakter sind: Ein Lächeln mit sichtbarem Eckzahn oder eine besondere Art zu weinen ergänzt die KI aus einem einzigen Gesichtsbild nach ihrer Vorstellung, daher ändert es sich meist jedes Mal ein wenig. Mit einem Vorbild lässt es sich leichter treffen (der Charakter kann nach den Bildern der Karte zeichnen).",
+    "expressionsFast": "Tempo und Kosten: Ein Bild der Karte so zu zeigen, wie es ist, heißt: kein Warten auf die Erzeugung und keine Gebühr. Das passt zu kurzen Reaktionen.",
+    "expressionsNoImageModel": "Ohne Bilderzeugung: Auch ohne eingestelltes Bildmodell kann der Charakter Ausdrücke zeigen, indem er die Bilder der Karte so zeigt, wie sie sind.",
+    "expressionsDrawNote": "Hinweis: Damit der Charakter nach einem Bild der Karte etwas Neues zeichnet, muss ein Bildmodell (ein KI-Modell, das zeichnet) eingestellt sein. Um ein Bild der Karte so zu zeigen, wie es ist, ist diese Einstellung nicht nötig.",
+    "expressionsTooMany": "Umgekehrt können zu viele Vorbilder die Zeichnung zu kleinen Unterschieden in Stil oder Frisur ziehen oder die Ausdrücke schablonenhaft machen. Wenn Sie sie in eine Charakterkarte legen, genügen 2 oder 3 Bilder, die den Charakter stark zeigen, etwa Lächeln, Wut und Weinen.",
+    "expressionsPurpose": "Ausdrucksbilder werden aus Charakterkarten vor allem gelesen, damit die Bilder von Karten für andere Software genutzt statt weggeworfen werden. Für Ihren eigenen Charakter müssen Sie keine neuen anfertigen.",
+    "creatorNotes": "Notizen des Autors (creator_notes)",
+    "creatorNotesLanguage": "Sprache der Notizen des Autors",
+    "creatorNotesHint": "Zuerst die Notizen in der Sprache der Oberfläche, sonst Englisch, sonst die ersten.",
+    "noCreatorNotes": "Es gibt keine Notizen des Autors.",
+    "source": "Quelle (source)",
+    "noSource": "Es gibt keine Quelle.",
+    "creationDate": "Erstellt (creation_date)",
+    "modificationDate": "Geändert (modification_date)",
+    "datesHint": "Die Daten werden nur angezeigt und können nicht bearbeitet werden. Das Änderungsdatum wird beim Export der Charakterkarte neu geschrieben.",
+    "noDate": "(keines)"
   }
 }

@@ -45,7 +45,7 @@ import { githubPostPromptLines, ISSUE_CLOSE, ISSUE_OPEN, ISSUE_REPORT_FILE, ISSU
 import { noticeFilesOf } from "./notice-files.ts"; // 0.9.7 (T212): whether it was told of Yaori's errors in this chat
 import { generateImage } from "./image-call.ts"; // v0.8.22.50: the Character's calls say a refusal (4xx) in the log
 import { isApiKeyNotConfiguredError, resolveCharacterApiKey } from "./api-keys.ts";
-import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
+import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, imageModelNamed /* v0.8.22.66 */, imagesInChatPromptLine, imageWorkText, ownPicturesPromptLines, cardPicturesPromptLine /* T279 */, runImageBlock, splitImageBlocks, stripImageBlocksLoosely } from "./image-edit.ts";
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
@@ -79,7 +79,7 @@ import { attachmentPromptContext, historicalAttachmentPromptContext, historicalA
 import { logChatProcessEvent } from "./chat-process-log.ts";
 import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentities, type IdentityFront, type IdentityView } from "./acquired-identity.ts";
 import { notePerception, perceptionOf, topicKey, topicNamesOf, withTopicFirst, type Perception } from "./perception.ts"; // T47
-import { getDetailedLogsEnabled } from "./config.ts";
+import { getDetailedLogsEnabled, ownCardPictures } from "./config.ts"; // T279: ownCardPictures, the pictures of its card
 import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type MemoryRead, type NoticedWhileSpeaking } from "./cognition-lanes.ts"; // T132 (A512-01): MemoryRead
 import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallNote, RECALLED_BEFORE_SPEAKING, RECALLED_WHILE_SPEAKING, type DeliberateRecallCall, type DeliberateRecallCueResult } from "./deliberate-recall.ts";
 import type { CharacterId, ChatDefinition, ChatId, ModelMessage, StoredMessage, StreamEvent } from "./types.ts";
@@ -284,13 +284,23 @@ function chatReference(name: string, bytes: Buffer): ReferenceImage {
 async function chatImageBytes(name: string, run: ImageRun, missing: string): Promise<Buffer> {
     const earlier = run.madeHere.get(name.toLowerCase());
     if (earlier) return encodePng(earlier.image);
+    const card = chatAttachment(name, run) ? null : cardPictureNamed(name); // T279
+    if (card) return card.png;
     return (await editSource(name, newestAttachment(name, run, missing), run)).bytes;
 }
 /** The newest attachment of that name in the chat (the USER's or the Character's own); none is an error that says `missing`. */
 function newestAttachment(name: string, run: ImageRun, missing: string): AttachmentRef {
-    const ref = [...run.history].reverse().flatMap((message) => message.attachments ?? []).find((item) => item.name.toLowerCase() === name.toLowerCase());
+    const ref = chatAttachment(name, run);
     if (!ref) throw new Error(missing);
     return ref;
+}
+/** T279 (from newestAttachment): the newest attachment of that name in the chat; none: undefined. */
+function chatAttachment(name: string, run: ImageRun): AttachmentRef | undefined {
+    return [...run.history].reverse().flatMap((message) => message.attachments ?? []).find((item) => item.name.toLowerCase() === name.toLowerCase());
+}
+/** T279: the picture of its own card of that name (config.ts ownCardPictures); none: null. */
+function cardPictureNamed(name: string): { png: Buffer } | null {
+    return ownCardPictures().find((picture) => picture.name.toLowerCase() === name.toLowerCase()) ?? null;
 }
 /**
  * v0.8.22.64 (a Character chooses among its image models by what the USER wrote of each): the chain with the image model the
@@ -310,6 +320,8 @@ function chosenFirst<T extends { id: string; label: string }>(chain: readonly T[
 }
 /** The newest attachment of the block's name in the chat (the USER's or the Character's own), as the source of an edit: its image, its notes and how it was made. */
 async function attachedSource(block: ImageBlock, run: ImageRun): Promise<BlockSource> {
+    const card = chatAttachment(block.name, run) ? null : cardPictureNamed(block.name); // T279: a picture of its card, when the chat has none of that name
+    if (card) return { source: decodePng(card.png), texts: {}, earlierWork: null, modelLabel: null };
     const ref = newestAttachment(block.name, run, `${block.name}: there is no image of that name in this chat (to make a new one, write its size: [[image ${block.name} 640x480]])`);
     const { bytes, work } = await editSource(block.name, ref, run);
     // an edit of a picture that carries notes (a generated one) keeps them
@@ -1695,7 +1707,7 @@ async function searchRagForReply(run: ReplyRun): Promise<void> {
 /**
  * v0.8.19.238: the entries of the chat's lorebook (Akane Chat's) and of the Character's (its RAG documents of mode "keyword") whose
  * words are in the newest messages, or that are given every time (lorebook.ts). They take at most their share of the input budget
- * (the least important left out first); what is left is fitted with the other layers (fitReplyLayers).
+ * (T281: the lowest order taken out first, lorebook.ts); what is left is fitted with the other layers (fitReplyLayers).
  */
 async function lorebookForReply(run: ReplyRun): Promise<void> {
     const { character, chat, history } = run;
@@ -3283,7 +3295,9 @@ function logImagesGiven(characterId: CharacterId, images: readonly ModelImageInp
 async function imagesInChatLines(io: CharacterReplyIo, chatId: ChatId, history: ChatHistory, characterId: CharacterId): Promise<(string | null)[]> {
     const imageNames = io.uploadAttachment && !isVenueChatId(chatId) ? [...new Set(history.flatMap((message) => (message.attachments ?? []).map((ref) => ref.name)).filter(isImageAttachmentName).reverse())] : null;
     const ownPictures = imageNames ? await ownPicturesInChat(history, characterId) : [];
-    return [imageNames ? imagesInChatPromptLine(imageNames) : null, ownPictures.length ? ownPicturesPromptLines(ownPictures).join("\n") : null];
+    const cardPictures = imageNames ? ownCardPictures() : []; // T279: the pictures of its card, when it has any
+    return [imageNames ? imagesInChatPromptLine(imageNames) : null, ownPictures.length ? ownPicturesPromptLines(ownPictures).join("\n") : null,
+        cardPictures.length ? cardPicturesPromptLine(cardPictures) : null];
 }
 
 /**

@@ -30,7 +30,7 @@
     "firstMesHint": "Khi gặp ai đó lần đầu trong trò chuyện riêng, nhân vật tham khảo phần này để chào bằng lời của chính mình.",
     "descriptionPlaceholder": "Sửa trực tiếp description của thẻ nhân vật (PNG)",
     "descriptionNote": "Chỉ ghi lại personality, description và first_mes trong metadata ccv3 / chara của PNG (cả hai được đặt cùng nội dung). Ảnh và các mục khác của thẻ nhân vật được giữ nguyên. Nhân vật đang thức sẽ áp dụng ngay; nhân vật đang được đóng thành sách sẽ dùng từ lần khởi động tiếp theo.",
-    "macroNote": "Các macro dùng được (hồ sơ, tính cách, lời chào đầu tiên, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> là tên nhân vật này; {{user}}, <USER> là tên nhà sản xuất (không khuyến khích); {{group}}, {{groupNotMuted}}, <GROUP> là tên các thành viên của cuộc trò chuyện; {{charIfNotGroup}}, <CHARIFNOTGROUP> là tên nhân vật này trong trò chuyện 1:1, để trống trong nhóm; {{notChar}} là tên những người tham gia khác ngoài nhân vật này; {{date}}, {{time}} là ngày và giờ hiện tại; {{speech_language}} là quy tắc nói bằng ngôn ngữ hội thoại của cuộc trò chuyện (nếu không có macro này, nó được tự động thêm vào prompt). Các macro khác không được hỗ trợ (được chuyển đi nguyên như đã viết).",
+    "macroNote": "Các macro dùng được (hồ sơ, tính cách, lời chào đầu tiên, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> là tên nhân vật này (biệt danh nếu thẻ có); {{user}}, <USER> là tên nhà sản xuất (không khuyến khích); {{group}}, {{groupNotMuted}}, <GROUP> là tên các thành viên của cuộc trò chuyện; {{charIfNotGroup}}, <CHARIFNOTGROUP> là tên nhân vật này trong trò chuyện 1:1, để trống trong nhóm; {{notChar}} là tên những người tham gia khác ngoài nhân vật này; {{date}}, {{time}} là ngày và giờ hiện tại; {{speech_language}} là quy tắc nói bằng ngôn ngữ hội thoại của cuộc trò chuyện (nếu không có macro này, nó được tự động thêm vào prompt). {{random:A,B}}, {{pick:A,B}}, {{roll:N}} và {{reverse:A}} của Character Card V3 cũng được thay thế, còn {{// …}}, {{hidden_key:…}} và {{comment:…}} không được chuyển cho AI. Các macro khác được chuyển đi nguyên như đã viết.",
     "type": "Giới tính / loại",
     "diverse": "🌈",
     "diverseHint": "Giới tính đa dạng",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Số lần tìm kiếm mỗi lượt nói",
     "webSearchLimitHint": "Số lần tối đa nhân vật được tìm kiếm Web trong một lượt nói (mặc định 4). Chỉ hiển thị với các mô hình AI có thể nhận số lần tìm kiếm (Claude, LLM cục bộ, mô hình của router, Mistral, DeepSeek và Kimi); với các mô hình AI khác, nhà cung cấp quyết định tìm kiếm bao nhiêu lần.",
     "detailsTitle": "Cài đặt chi tiết",
-    "detailsFork": "Phân nhánh",
+    "detailsFork": "Nhân bản",
     "aiActiveContextHint": "AI dùng thẻ nhân vật + ký ức ngắn hạn (Live conversation / Current Chat) làm nền tảng. Live Conversation có thể đặt từ 0 đến 64 tin nhắn; tối đa và mặc định là 64. Ký ức giai thoại và ký ức dài hạn luôn cố định là TẮT. Ký ức trọn vẹn (tìm kiếm các cuộc hội thoại trước đây) có thể BẬT/TẮT, mặc định là BẬT.",
     "apiKeyRule": "Khóa API: được tìm theo thứ tự {names}, và khóa đầu tiên đã được đặt sẽ được dùng. Tên biến môi trường được xác định tự động.",
     "apiKeyRuleGeneric": "Khóa API được tìm theo thứ tự sau, và khóa đầu tiên đã được đặt sẽ được dùng: 1. IDnhânvật_tên khóa API của mô hình, 2. tên khóa API của mô hình (apiKeyEnv trong models.json), 3. IDnhânvật_tên khóa API mặc định, 4. tên khóa API mặc định (tên cố định cho mỗi loại khóa API). ID nhân vật được viết hoa, và - được đổi thành _.",
-    "detailsForkHint": "Trong khi nhân vật này đang được đóng thành sách trong Heaven's Door, có thể sao chép nhân vật này thành một nhân vật khác với ID và tên mới. Ký ức trước khi phân nhánh là quá khứ chung của cả hai; trải nghiệm sau khi phân nhánh là riêng của từng bên.",
-    "forkedFromInfo": "Phân nhánh từ: {name} ({id})  Thời điểm phân nhánh: {at}",
+    "detailsForkHint": "Trong khi nhân vật này đang được đóng thành sách trong Heaven's Door, có thể nhân bản nhân vật này thành một nhân vật khác với ID và tên mới. Ký ức trước khi nhân bản là quá khứ chung của cả hai; trải nghiệm sau khi nhân bản là riêng của từng bên.",
+    "forkedFromInfo": "Nhân bản từ: {name} ({id})  Thời điểm nhân bản: {at}",
     "cardSystemPrompt": "Dùng system_prompt",
     "cardPostHistoryInstructions": "Dùng post_history_instructions",
     "cardInstructionsHint": "Mặc định là TẮT. Khi BẬT, chỉ dùng để tạo lời nói. system_prompt được thêm vào chỉ dẫn của Yaori, không thay thế chỉ dẫn đó.",
     "cardInstructionEmpty": "(không có trong thẻ nhân vật)",
-    "forkDescendants": "Các nhánh từ nhân vật này: {names}",
+    "forkDescendants": "Các bản nhân bản từ nhân vật này: {names}",
     "synthetic": "Synthetic (người máy android)",
     "liveMessages": "Ký ức ngắn hạn (Live conversation / Current Chat)",
     "liveMessagesHint": "Giữ số tin nhắn gần nhất đã chỉ định làm ký ức ngắn hạn để có thể phản ứng ngay. Ít hơn thì tập trung hơn; nhiều hơn thì nhớ được nhiều điều hơn.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "Prompt",
     "consultPromptPlaceholder": "Viết cách suy nghĩ (khuynh hướng) của “bản thân khác” này như một prompt",
     "showInnerTalk": "Hiện đối thoại nội tâm của hội nghị trong đầu và sự suy xét kỹ dưới câu trả lời",
-    "showInnerTalkHint": "Đối thoại nội tâm trong hội nghị trong đầu của nhân vật này được hiện thu gọn dưới câu trả lời trong Chat, kèm theo nội dung mô hình AI đã suy nghĩ (Reasoning). Với Claude và LLM cục bộ là suy nghĩ do API trả về; với OpenAI và Gemini, bản tóm tắt suy nghĩ chỉ được yêu cầu và hiển thị trong khi mục này được đánh dấu (bỏ đánh dấu thì không yêu cầu). Hiển thị từ các câu trả lời sau khi đánh dấu. Mặc định là không hiển thị. Chính nhân vật luôn có thể nhớ lại sự suy xét kỹ của mình; các nhân vật khác không đọc được."
+    "showInnerTalkHint": "Đối thoại nội tâm trong hội nghị trong đầu của nhân vật này được hiện thu gọn dưới câu trả lời trong Chat, kèm theo nội dung mô hình AI đã suy nghĩ (Reasoning). Với Claude và LLM cục bộ là suy nghĩ do API trả về; với OpenAI và Gemini, bản tóm tắt suy nghĩ chỉ được yêu cầu và hiển thị trong khi mục này được đánh dấu (bỏ đánh dấu thì không yêu cầu). Hiển thị từ các câu trả lời sau khi đánh dấu. Mặc định là không hiển thị. Chính nhân vật luôn có thể nhớ lại sự suy xét kỹ của mình; các nhân vật khác không đọc được.",
+    "nicknameLabel": "Biệt danh",
+    "scenarioLabel": "Kịch bản (scenario)",
+    "scenarioHint": "Mối quan hệ giữa nhân vật và bạn, cùng bối cảnh. Được đưa vào mỗi lần như một phần con người của nhân vật.",
+    "alternateGreetingsLabel": "Lời chào khác (alternate_greetings)",
+    "alternateGreetingsHint": "Các lựa chọn khi bắt đầu một cuộc trò chuyện riêng mới. Nhân vật bắt đầu nói bằng lời của mình, lấy lời chào được chọn làm tham khảo. Ô để trống sẽ bị xóa khi lưu.",
+    "groupGreetingsLabel": "Lời chào chỉ dành cho nhóm (group_only_greetings)",
+    "groupGreetingsHint": "Các lựa chọn chỉ khi bắt đầu một cuộc trò chuyện nhóm mới. Khi chưa ai nói gì, nhân vật bắt đầu bằng cách lấy điều này làm tham khảo.",
+    "addGreeting": "+ Thêm lời chào",
+    "greetingNumber": "Lời chào {n}",
+    "greetingStartLabel": "Cách bắt đầu cuộc trò chuyện mới",
+    "greetingStartFirst": "Chỉ dùng lời chào đầu tiên (first_mes)",
+    "greetingStartChoice": "Mỗi lần chọn một lời khác (lời chào đầu tiên và các lời chào khác)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} ký tự",
@@ -465,8 +477,8 @@
     "bookCheckLater": "Trong khi nhân vật đang chạy, có thể kiểm tra kết nối từ [Cài đặt] của “Tham gia SNS / diễn đàn” trong màn hình sửa nhân vật của Akane Chat."
   },
   "cardBudget": {
-    "over": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự. Thẻ nhân vật hiện tại (tính cách và mô tả) khoảng {chars} ký tự nên không vừa. Hãy rút xuống khoảng {recommended} ký tự trở xuống (để còn chỗ cho hội thoại và ký ức).",
-    "large": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự, khuyến nghị khoảng {recommended} ký tự trở xuống. Thẻ nhân vật hiện tại (tính cách và mô tả) khoảng {chars} ký tự, nên phần dành cho hội thoại và ký ức sẽ ít đi."
+    "over": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự. Thẻ nhân vật hiện tại (tính cách, mô tả, v.v.) khoảng {chars} ký tự nên không vừa. Hãy rút xuống khoảng {recommended} ký tự trở xuống (để còn chỗ cho hội thoại và ký ức).",
+    "large": "Giới hạn với mô hình AI này ({model}) là khoảng {limit} ký tự, khuyến nghị khoảng {recommended} ký tự trở xuống. Thẻ nhân vật hiện tại (tính cách, mô tả, v.v.) khoảng {chars} ký tự, nên phần dành cho hội thoại và ký ức sẽ ít đi."
   },
   "imageServer": {
     "note": "Máy chủ tạo ảnh cục bộ (máy chủ hình ảnh của các máy chủ cục bộ, cổng 8070; hoặc máy chủ tương thích OpenAI). Nhập URL kết thúc bằng /v1 rồi nhấn “Kiểm tra kết nối”, tên mô hình máy chủ trả về sẽ được điền vào (kích thước được điền tối đa bằng kích thước mô hình đó làm tốt nhất). Mỗi máy chủ trở thành một mục trong các mô hình hình ảnh mà nhân vật có thể chọn.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "Đọc thẻ nhân vật",
     "clear": "Bỏ thẻ nhân vật",
-    "hint": "Chọn thẻ nhân vật (PNG) để đọc tên, hồ sơ, tính cách và lời chào đầu tiên. Nhấn [Lưu] để ghi những nội dung đó và ảnh của thẻ nhân vật vào nhân vật này. Giới tính / loại, ngày sinh và các cài đặt khác không thay đổi.",
+    "hint": "Chọn thẻ nhân vật (PNG, CHARX, JSON) để đọc tên, hồ sơ, tính cách và lời chào đầu tiên. Nhấn [Lưu] để ghi những nội dung đó và ảnh của thẻ nhân vật vào nhân vật này. Giới tính / loại, ngày sinh và các cài đặt khác không thay đổi. Các hình ảnh khác của thẻ (biểu cảm, nền, ...) cũng được đọc cùng và hiển thị trong [Thông tin thẻ].",
     "loaded": "Đã đọc {name} từ {file}. Nhấn [Lưu] để ghi.",
     "invalid": "{file} không phải thẻ nhân vật."
   },
@@ -602,5 +614,29 @@
     "failed": "Không lưu được: {message}",
     "partnerButton": "Ảnh biểu tượng",
     "partnerTitle": "Ảnh biểu tượng của {name}"
+  },
+  "cardInfo": {
+    "title": "Thông tin thẻ",
+    "hint": "Những gì tác giả thẻ đã viết vào thẻ. Không dùng trong hội thoại (trừ hình ảnh).",
+    "assets": "Hình ảnh của thẻ (assets)",
+    "assetsHint": "Các hình ảnh có trong thẻ. Nhân vật có thể hiển thị hình như biểu cảm trong chat như của chính mình.",
+    "noAssets": "Thẻ này không có hình ảnh.",
+    "expressionsWhy": "Ảnh biểu cảm không bắt buộc. Chỉ cần có một ảnh khuôn mặt rõ ràng làm chuẩn, nhân vật có thể tự vẽ mình theo tâm trạng lúc đó. Như vậy tự nhiên hơn và biểu cảm cũng phong phú hơn. Ảnh biểu cảm trong thẻ nhân vật chỉ có ích trong các trường hợp sau:",
+    "expressionsKeep": "Khi muốn giữ những biểu cảm riêng của nhân vật này: nụ cười để lộ răng khểnh hay kiểu khóc đặc biệt, chỉ từ một ảnh khuôn mặt thì AI phải tưởng tượng thêm, nên mỗi lần dễ khác đi một chút. Có mẫu thì dễ giống hơn (nhân vật có thể vẽ theo ảnh của thẻ).",
+    "expressionsFast": "Tốc độ và chi phí: chỉ cho xem ảnh của thẻ như nguyên bản thì không phải chờ tạo ảnh và không tốn phí. Hợp với những phản hồi ngắn.",
+    "expressionsNoImageModel": "Khi không dùng tạo ảnh: dù chưa đặt mô hình hình ảnh, nhân vật vẫn thể hiện được biểu cảm bằng cách cho xem nguyên ảnh của thẻ.",
+    "expressionsDrawNote": "Lưu ý: để nhân vật vẽ hình mới theo ảnh của thẻ, cần đặt mô hình hình ảnh (mô hình AI để vẽ). Nếu chỉ cho xem nguyên ảnh của thẻ thì không cần.",
+    "expressionsTooMany": "Ngược lại, quá nhiều mẫu có thể kéo hình vẽ theo những khác biệt nhỏ về nét vẽ hay kiểu tóc, hoặc làm biểu cảm rập khuôn. Nếu đưa vào thẻ nhân vật, 2–3 ảnh thể hiện rõ nét riêng của nhân vật, như cười, giận và khóc, là đủ.",
+    "expressionsPurpose": "Ảnh biểu cảm được đọc từ thẻ nhân vật chủ yếu để tận dụng, thay vì bỏ đi, ảnh của những thẻ làm cho phần mềm khác. Bạn không cần chuẩn bị ảnh mới cho nhân vật của mình.",
+    "creatorNotes": "Ghi chú của tác giả (creator_notes)",
+    "creatorNotesLanguage": "Ngôn ngữ của ghi chú tác giả",
+    "creatorNotesHint": "Ưu tiên ghi chú bằng ngôn ngữ của màn hình, nếu không có thì tiếng Anh, nếu vẫn không có thì ghi chú đầu tiên.",
+    "noCreatorNotes": "Không có ghi chú của tác giả.",
+    "source": "Nguồn (source)",
+    "noSource": "Không có nguồn.",
+    "creationDate": "Ngày tạo (creation_date)",
+    "modificationDate": "Ngày sửa (modification_date)",
+    "datesHint": "Ngày chỉ để xem, không thể chỉnh sửa. Ngày sửa được ghi lại khi xuất thẻ nhân vật.",
+    "noDate": "(không có)"
   }
 }

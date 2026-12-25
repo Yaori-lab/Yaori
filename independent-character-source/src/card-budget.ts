@@ -26,17 +26,21 @@ export function modelInputBudget(model: { contextWindowTokens?: number; maxToken
     const limit = model.contextWindowTokens ?? 65536;
     return Math.max(0, Math.floor(Math.min(limit * 0.8, limit - (model.maxTokens ?? 0) - 1024)));
 }
-/** The card's text as the system prompt has it (personality first; v0.8.19.227: then the card's values, then the description). */
+/**
+ * The card's text as the system prompt has it (personality first; v0.8.19.227: then the card's values, then the description;
+ * T280: then the scenario).
+ */
 export function cardPromptText(card: CardTexts): string {
     const personality = String(card.personality ?? "").trim();
-    return [personality ? `Personality: ${personality}` : "", cardValuesText(card.values), String(card.description ?? "").trim()].filter(Boolean).join("\n\n");
+    const scenario = String(card.scenario ?? "").trim();
+    return [personality ? `Personality: ${personality}` : "", cardValuesText(card.values), String(card.description ?? "").trim(), scenario ? `Scenario: ${scenario}` : ""].filter(Boolean).join("\n\n");
 }
 /** v0.8.19.227: the values a request sends for the size check (only texts count). */
 export function budgetValues(values: unknown): string[] {
     return Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : [];
 }
 /** v0.8.19.227: the texts of a card that the system prompt has. */
-export type CardTexts = { personality?: string | null; description?: string | null; values?: readonly string[] | null };
+export type CardTexts = { personality?: string | null; description?: string | null; values?: readonly string[] | null; scenario?: string | null };
 /** v0.8.19.227: the values written in the card (extensions.yaori.values), one a line; none: nothing. */
 export function cardValuesText(values: readonly string[] | null | undefined): string {
     const lines = (values ?? []).map((value) => String(value).trim()).filter(Boolean);

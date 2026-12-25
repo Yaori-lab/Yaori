@@ -2,6 +2,7 @@ import { mkdir, open, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { storedJson, storedObject } from "./stored-file.ts";
+import { MAX_LOREBOOK_ENTRIES, MAX_LOREBOOK_KEYS } from "../public/lorebook-rules.js";
 
 /**
  * v0.8.19.238 (a lorebook works for the chat, not for a Character, so it belongs to Akane Chat): a chat's lorebook
@@ -11,15 +12,18 @@ import { storedJson, storedObject } from "./stored-file.ts";
  * the page reads a SillyTavern World Info file into these entries: public/chat-lorebook.js). A revision keeps two editors from
  * writing over each other.
  *
- * data/lorebooks/<chat>.json: { schema: 1, chatId, revision, entries: [{ keys, content, constant, enabled, order, comment }] }
+ * data/lorebooks/<chat>.json: { schema: 1, chatId, revision, entries: [{ keys, content, constant, enabled, order, comment,
+ * secondary_keys, selective, use_regex, case_sensitive }] } (T281: the last four are Character Card V3's, by its names; the
+ * Character reads them by lorebook-entries.ts; the update (Deploy) wrote them into the files kept before).
  */
-export type LorebookEntry = { keys: string[]; content: string; constant: boolean; enabled: boolean; order: number; comment: string };
+export type LorebookEntry = {
+    keys: string[]; content: string; constant: boolean; enabled: boolean; order: number; comment: string;
+    secondary_keys: string[]; selective: boolean; use_regex: boolean; case_sensitive: boolean;
+};
 export type LorebookDocument = { schema: 1; chatId: string; revision: number; entries: LorebookEntry[] };
 
-/** As many entries as the Character reads (lorebook-entries.ts MAX_LOREBOOK_ENTRIES). */
-export const MAX_LOREBOOK_ENTRIES = 2000;
-/** As many words an entry as the Character reads (lorebook-entries.ts MAX_LOREBOOK_KEYS). */
-export const MAX_LOREBOOK_KEYS = 64;
+/** As many entries, and words an entry, as the Character reads (lorebook-rules.js, the same file as the Character's). */
+export { MAX_LOREBOOK_ENTRIES, MAX_LOREBOOK_KEYS };
 export const LOREBOOK_DIR = path.resolve("data/lorebooks");
 
 export class LorebookError extends Error {
@@ -31,9 +35,13 @@ function chatIdOf(value: unknown): string {
     if (typeof value !== "string" || !ID.test(value)) throw new LorebookError("Invalid chat ID.");
     return value;
 }
-function keysOf(value: unknown, index: number): string[] {
-    if (!Array.isArray(value) || value.length > MAX_LOREBOOK_KEYS || value.some((key) => typeof key !== "string")) throw new LorebookError(`Entry ${index + 1}: keys must be a list of at most ${MAX_LOREBOOK_KEYS} words.`);
+function keysOf(value: unknown, index: number, field = "keys"): string[] {
+    if (!Array.isArray(value) || value.length > MAX_LOREBOOK_KEYS || value.some((key) => typeof key !== "string")) throw new LorebookError(`Entry ${index + 1}: ${field} must be a list of at most ${MAX_LOREBOOK_KEYS} words.`);
     return (value as string[]).map((key) => key.trim()).filter(Boolean);
+}
+/** T281 (R24: entryOf would be 14): how an entry's words match (Character Card V3's selective, use_regex, case_sensitive) must be said. */
+function requireMatchFlags(v: Record<string, unknown>, index: number): asserts v is Record<string, unknown> & { selective: boolean; use_regex: boolean; case_sensitive: boolean } {
+    if (typeof v.selective !== "boolean" || typeof v.use_regex !== "boolean" || typeof v.case_sensitive !== "boolean") throw new LorebookError(`Entry ${index + 1}: selective, use_regex and case_sensitive are required.`);
 }
 /** One entry as it is kept (the words trimmed; an entry without text is refused: it would never say anything). */
 function entryOf(raw: unknown, index: number): LorebookEntry {
@@ -42,7 +50,9 @@ function entryOf(raw: unknown, index: number): LorebookEntry {
     if (typeof v.content !== "string" || !v.content.trim()) throw new LorebookError(`Entry ${index + 1} has no text.`);
     if (typeof v.order !== "number" || !Number.isFinite(v.order)) throw new LorebookError(`Entry ${index + 1}: order must be a number.`);
     if (typeof v.constant !== "boolean" || typeof v.enabled !== "boolean" || typeof v.comment !== "string") throw new LorebookError(`Entry ${index + 1}: constant, enabled and comment are required.`);
-    return { keys: keysOf(v.keys, index), content: v.content, constant: v.constant, enabled: v.enabled, order: v.order, comment: v.comment.trim() };
+    requireMatchFlags(v, index);
+    return { keys: keysOf(v.keys, index), content: v.content, constant: v.constant, enabled: v.enabled, order: v.order, comment: v.comment.trim(),
+        secondary_keys: keysOf(v.secondary_keys, index, "secondary_keys"), selective: v.selective, use_regex: v.use_regex, case_sensitive: v.case_sensitive };
 }
 /** The entries of a request or of the file, checked. */
 export function lorebookEntriesOf(value: unknown): LorebookEntry[] {

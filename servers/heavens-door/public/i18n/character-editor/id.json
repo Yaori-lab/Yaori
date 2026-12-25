@@ -30,7 +30,7 @@
     "firstMesHint": "Saat pertama kali bertemu seseorang di chat pribadi, Karakter menyapa dengan kata-katanya sendiri berdasarkan teks ini.",
     "descriptionPlaceholder": "Edit langsung description kartu Karakter (PNG)",
     "descriptionNote": "Hanya personality, description, dan first_mes di metadata ccv3 / chara dalam PNG yang ditulis ulang (keduanya disamakan isinya). Gambar dan isian kartu Karakter lainnya tetap dipertahankan. Karakter yang sedang bangun langsung menerapkannya; Karakter yang sedang menjadi buku memakainya mulai dijalankan berikutnya.",
-    "macroNote": "Makro yang bisa dipakai (profil, kepribadian, sapaan pertama, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = nama Karakter ini; {{user}}, <USER> = nama produser (tidak disarankan); {{group}}, {{groupNotMuted}}, <GROUP> = nama anggota chat; {{charIfNotGroup}}, <CHARIFNOTGROUP> = nama Karakter ini di chat 1-on-1, kosong di grup; {{notChar}} = nama peserta selain Karakter ini; {{date}}, {{time}} = tanggal dan waktu saat ini; {{speech_language}} = aturan untuk berbicara dalam bahasa percakapan chat (bila makro ini tidak ada, aturan ditambahkan ke prompt secara otomatis). Makro lain tidak didukung (diteruskan apa adanya).",
+    "macroNote": "Makro yang bisa dipakai (profil, kepribadian, sapaan pertama, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = nama Karakter ini (nama panggilannya bila kartu memilikinya); {{user}}, <USER> = nama produser (tidak disarankan); {{group}}, {{groupNotMuted}}, <GROUP> = nama anggota chat; {{charIfNotGroup}}, <CHARIFNOTGROUP> = nama Karakter ini di chat 1-on-1, kosong di grup; {{notChar}} = nama peserta selain Karakter ini; {{date}}, {{time}} = tanggal dan waktu saat ini; {{speech_language}} = aturan untuk berbicara dalam bahasa percakapan chat (bila makro ini tidak ada, aturan ditambahkan ke prompt secara otomatis). {{random:A,B}}, {{pick:A,B}}, {{roll:N}}, dan {{reverse:A}} dari Character Card V3 juga diganti, sedangkan {{// …}}, {{hidden_key:…}}, dan {{comment:…}} tidak diteruskan ke AI. Makro lain diteruskan apa adanya.",
     "type": "Jenis kelamin / jenis",
     "diverse": "🌈",
     "diverseHint": "Pengaturan jenis kelamin beragam",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Pencarian per ucapan",
     "webSearchLimitHint": "Berapa kali paling banyak karakter boleh mencari di Web dalam satu ucapan (bawaan 4). Hanya ditampilkan untuk model AI yang dapat diberi jumlah pencarian (Claude, LLM lokal, model router, Mistral, DeepSeek, dan Kimi); pada model AI lain, penyedia yang menentukan berapa kali mencari.",
     "detailsTitle": "Pengaturan lanjutan",
-    "detailsFork": "Fork",
+    "detailsFork": "Kloning",
     "aiActiveContextHint": "AI memakai kartu Karakter + memori jangka pendek (Live conversation / Current Chat) sebagai dasar. Live Conversation bisa diatur 0–64 pesan; batas dan bawaannya 64 pesan. Memori episodik dan memori jangka panjang selalu mati. Memori lengkap (pencarian percakapan lampau) bisa diaktifkan atau dimatikan; bawaannya aktif.",
     "apiKeyRule": "Kunci API: dicari dengan urutan {names}, dan yang pertama kali ditemukan terisi yang dipakai. Nama variabel lingkungan ditentukan otomatis.",
     "apiKeyRuleGeneric": "Kunci API dicari dengan urutan berikut, dan yang pertama kali ditemukan terisi yang dipakai: 1. IDKarakter_nama kunci API model, 2. nama kunci API model (apiKeyEnv di models.json), 3. IDKarakter_nama kunci API bawaan, 4. nama kunci API bawaan (nama tetap untuk setiap jenis kunci API). ID Karakter ditulis dengan huruf besar, dan - diganti _.",
-    "detailsForkHint": "Selama Karakter ini menjadi buku di Heaven's Door, Karakter ini bisa disalin menjadi Karakter lain dengan ID dan nama baru. Memori sebelum fork menjadi masa lalu bersama keduanya; pengalaman setelah fork menjadi milik masing-masing.",
-    "forkedFromInfo": "Fork dari: {name} ({id})  Waktu fork: {at}",
+    "detailsForkHint": "Selama Karakter ini menjadi buku di Heaven's Door, Karakter ini bisa dikloning menjadi Karakter lain dengan ID dan nama baru. Memori sebelum kloning menjadi masa lalu bersama keduanya; pengalaman setelah kloning menjadi milik masing-masing.",
+    "forkedFromInfo": "Klon dari: {name} ({id})  Waktu kloning: {at}",
     "cardSystemPrompt": "Pakai system_prompt",
     "cardPostHistoryInstructions": "Pakai post_history_instructions",
     "cardInstructionsHint": "Bawaannya mati. Bila aktif, hanya dipakai untuk membuat ucapan Karakter. system_prompt ditambahkan ke instruksi Yaori, tidak menggantikannya.",
     "cardInstructionEmpty": "(tidak ada di kartu Karakter)",
-    "forkDescendants": "Fork dari Karakter ini: {names}",
+    "forkDescendants": "Klon dari Karakter ini: {names}",
     "synthetic": "Synthetic (android)",
     "liveMessages": "Memori jangka pendek (Live conversation / Current Chat)",
     "liveMessagesHint": "Menyimpan sejumlah pesan terbaru yang ditentukan sebagai memori jangka pendek agar Karakter bisa langsung menanggapinya. Makin sedikit, makin fokus; makin banyak, makin banyak yang bisa diingat.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "Prompt",
     "consultPromptPlaceholder": "Tulis cara berpikir (kecenderungan) \"diri yang lain\" ini sebagai prompt",
     "showInnerTalk": "Tampilkan percakapan batin dari musyawarah batin dan pertimbangan mendalam di bawah balasan",
-    "showInnerTalkHint": "Percakapan batin dari musyawarah batin Karakter ini ditampilkan terlipat di bawah balasan di Chat, bersama isi pemikiran model AI (Reasoning). Untuk Claude dan LLM lokal ditampilkan pemikiran yang dikembalikan API; untuk OpenAI dan Gemini, ringkasan pemikiran diminta dan ditampilkan hanya selama kotak ini dicentang (tidak diminta bila centang dihapus). Ditampilkan mulai dari balasan setelah dicentang. Bawaannya tidak ditampilkan. Karakter sendiri selalu bisa mengingat pertimbangannya; Karakter lain tidak bisa membacanya."
+    "showInnerTalkHint": "Percakapan batin dari musyawarah batin Karakter ini ditampilkan terlipat di bawah balasan di Chat, bersama isi pemikiran model AI (Reasoning). Untuk Claude dan LLM lokal ditampilkan pemikiran yang dikembalikan API; untuk OpenAI dan Gemini, ringkasan pemikiran diminta dan ditampilkan hanya selama kotak ini dicentang (tidak diminta bila centang dihapus). Ditampilkan mulai dari balasan setelah dicentang. Bawaannya tidak ditampilkan. Karakter sendiri selalu bisa mengingat pertimbangannya; Karakter lain tidak bisa membacanya.",
+    "nicknameLabel": "Nama panggilan",
+    "scenarioLabel": "Skenario (scenario)",
+    "scenarioHint": "Hubungan antara Karakter dan Anda, serta latarnya. Diberikan setiap kali sebagai bagian dari siapa Karakter itu.",
+    "alternateGreetingsLabel": "Salam lain (alternate_greetings)",
+    "alternateGreetingsHint": "Kandidat untuk memulai obrolan pribadi baru. Karakter mulai berbicara dengan kata-katanya sendiri, memakai yang dipilih sebagai acuan. Kolom yang dikosongkan dihapus saat disimpan.",
+    "groupGreetingsLabel": "Salam khusus grup (group_only_greetings)",
+    "groupGreetingsHint": "Kandidat hanya untuk memulai obrolan grup baru. Selama belum ada yang berbicara, Karakter mulai dengan memakai ini sebagai acuan.",
+    "addGreeting": "+ Tambah salam",
+    "greetingNumber": "Salam {n}",
+    "greetingStartLabel": "Cara obrolan baru dimulai",
+    "greetingStartFirst": "Pakai hanya salam pertama (first_mes)",
+    "greetingStartChoice": "Pilih yang berbeda setiap kali (salam pertama dan salam lain)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} karakter",
@@ -465,8 +477,8 @@
     "bookCheckLater": "Sambungan bisa diperiksa selama Karakter berjalan, dari [Pengaturan] di \"Ikut serta di SNS / papan diskusi\" pada editor Karakter di Akane Chat."
   },
   "cardBudget": {
-    "over": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks. Kartu Karakter saat ini (kepribadian dan deskripsi) sekitar {chars} karakter teks dan tidak muat. Perpendek menjadi sekitar {recommended} karakter teks atau kurang (agar tersisa ruang untuk percakapan dan memori).",
-    "large": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks, dan yang disarankan sekitar {recommended} atau kurang. Kartu Karakter saat ini (kepribadian dan deskripsi) sekitar {chars} karakter teks, sehingga ruang untuk percakapan dan memori menjadi lebih sedikit."
+    "over": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks. Kartu Karakter saat ini (kepribadian, deskripsi, dll.) sekitar {chars} karakter teks dan tidak muat. Perpendek menjadi sekitar {recommended} karakter teks atau kurang (agar tersisa ruang untuk percakapan dan memori).",
+    "large": "Batas untuk model AI ini ({model}) sekitar {limit} karakter teks, dan yang disarankan sekitar {recommended} atau kurang. Kartu Karakter saat ini (kepribadian, deskripsi, dll.) sekitar {chars} karakter teks, sehingga ruang untuk percakapan dan memori menjadi lebih sedikit."
   },
   "imageServer": {
     "note": "Server pembuat gambar lokal (server gambar dari server lokal, port 8070; atau yang kompatibel dengan OpenAI). Masukkan URL yang berakhiran /v1 lalu tekan \"Periksa koneksi\": nama model yang dijawab server akan terisi (ukuran diisi sampai ukuran terbaik model itu). Setiap server menjadi satu entri model gambar yang bisa dipilih Karakter.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "Muat kartu Karakter",
     "clear": "Lepas kartu Karakter",
-    "hint": "Pilih kartu Karakter (PNG) untuk membaca nama, profil, kepribadian, dan sapaan pertamanya. [Simpan] menulis semua itu beserta gambar kartu ke Karakter ini. Jenis kelamin, jenis, tanggal lahir, dan pengaturan lainnya tidak berubah.",
+    "hint": "Pilih kartu Karakter (PNG, CHARX, JSON) untuk membaca nama, profil, kepribadian, dan sapaan pertamanya. [Simpan] menulis semua itu beserta gambar kartu ke Karakter ini. Jenis kelamin, jenis, tanggal lahir, dan pengaturan lainnya tidak berubah. Gambar lain pada kartu (ekspresi, latar, ...) ikut dibaca dan ditampilkan di [Informasi kartu].",
     "loaded": "{name} dibaca dari {file}. [Simpan] untuk menuliskannya.",
     "invalid": "{file} bukan kartu Karakter."
   },
@@ -602,5 +614,29 @@
     "failed": "Tidak bisa disimpan: {message}",
     "partnerButton": "Gambar ikon",
     "partnerTitle": "Gambar ikon {name}"
+  },
+  "cardInfo": {
+    "title": "Informasi kartu",
+    "hint": "Yang ditulis pembuat kartu di dalam kartu. Tidak dipakai dalam percakapan (kecuali gambar).",
+    "assets": "Gambar kartu (assets)",
+    "assetsHint": "Gambar yang ada di kartu. Karakter dapat menampilkan gambar seperti ekspresi di chat sebagai miliknya.",
+    "noAssets": "Kartu ini tidak memiliki gambar.",
+    "expressionsWhy": "Gambar ekspresi tidak wajib. Selama ada satu gambar wajah yang bagus sebagai acuan, karakter dapat menggambar dirinya sesuai suasana hatinya saat itu. Cara ini lebih alami dan ragam ekspresinya lebih luas. Gambar ekspresi di kartu karakter hanya membantu dalam kasus berikut:",
+    "expressionsKeep": "Untuk menjaga ekspresi khas karakter ini: senyum yang memperlihatkan gigi gingsul atau cara menangis yang khas dilengkapi AI dengan imajinasinya dari satu gambar wajah, sehingga cenderung sedikit berubah setiap kali. Dengan contoh, hasilnya lebih mudah mendekati (karakter dapat menggambar dengan gambar kartu sebagai contoh).",
+    "expressionsFast": "Kecepatan dan biaya: menampilkan gambar kartu apa adanya berarti tidak menunggu pembuatan gambar dan tidak ada biaya. Cocok untuk tanggapan singkat.",
+    "expressionsNoImageModel": "Tanpa pembuatan gambar: meskipun model gambar belum diatur, karakter tetap dapat menunjukkan ekspresi dengan menampilkan gambar kartu apa adanya.",
+    "expressionsDrawNote": "Catatan: agar karakter menggambar sesuatu yang baru dengan gambar kartu sebagai contoh, model gambar (model AI yang menggambar) harus diatur. Untuk menampilkan gambar kartu apa adanya, pengaturan itu tidak perlu.",
+    "expressionsTooMany": "Sebaliknya, terlalu banyak contoh dapat menarik gambar ke perbedaan kecil gaya atau gaya rambut, atau membuat ekspresi menjadi kaku. Jika Anda memasukkannya ke kartu karakter, 2–3 gambar yang kuat menunjukkan ciri karakter, seperti senyum, marah, dan menangis, sudah cukup.",
+    "expressionsPurpose": "Gambar ekspresi dibaca dari kartu karakter terutama agar gambar dari kartu yang dibuat untuk perangkat lunak lain dimanfaatkan, bukan dibuang. Anda tidak perlu menyiapkan yang baru untuk karakter Anda sendiri.",
+    "creatorNotes": "Catatan pembuat (creator_notes)",
+    "creatorNotesLanguage": "Bahasa catatan pembuat",
+    "creatorNotesHint": "Catatan dalam bahasa layar ditampilkan lebih dulu, jika tidak ada bahasa Inggris, jika tidak ada juga yang pertama.",
+    "noCreatorNotes": "Tidak ada catatan pembuat.",
+    "source": "Sumber (source)",
+    "noSource": "Tidak ada sumber.",
+    "creationDate": "Dibuat (creation_date)",
+    "modificationDate": "Diubah (modification_date)",
+    "datesHint": "Tanggal hanya ditampilkan dan tidak dapat diedit. Tanggal diubah ditulis ulang saat kartu Karakter diekspor.",
+    "noDate": "(tidak ada)"
   }
 }

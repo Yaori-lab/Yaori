@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Crear desde una tarjeta de personaje",
     "clearCard": "Quitar la tarjeta de personaje",
-    "fromCardHint": "Elija una tarjeta de personaje (PNG) para cargarla. Si es una tarjeta de Yaori, se conservan también todos sus ajustes (fecha de nacimiento, tipo, modelo de IA, cognición y memoria, etc.). Si es una tarjeta de SillyTavern o RisuAI, se cargan el nombre, la personalidad, la descripción y el primer saludo. La imagen y los demás campos de la tarjeta se conservan tal cual.",
+    "fromCardHint": "Elija una tarjeta de personaje (PNG, CHARX, JSON) para cargarla. Si es una tarjeta de Yaori, se conservan también todos sus ajustes (fecha de nacimiento, tipo, modelo de IA, cognición y memoria, etc.). Si es una tarjeta de SillyTavern o RisuAI, se cargan el nombre, la personalidad, la descripción y el primer saludo. La imagen y los demás campos de la tarjeta se conservan tal cual.",
     "cardLoaded": "Se cargó {file} ({name})",
     "cardLoadedYaori": "Se cargó {file} ({name}, tarjeta de Yaori: se conservan también todos sus ajustes)",
     "cardInvalid": "{file} no es una tarjeta de personaje.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat no está en ejecución.",
     "chatRefused": "Akane Chat no registró el personaje: {message}",
-    "chatUncertain": "Akane Chat no respondió, así que no se pudo comprobar si el personaje quedó registrado. Se ha conservado la carpeta del personaje. Compruebe que Akane Chat esté funcionando y luego busque el personaje en la lista de personajes: si está, se creó correctamente. Si no está, la carpeta sobrante se limpiará la próxima vez que se añada o se bifurque un personaje.",
+    "chatUncertain": "Akane Chat no respondió, así que no se pudo comprobar si el personaje quedó registrado. Se ha conservado la carpeta del personaje. Compruebe que Akane Chat esté funcionando y luego busque el personaje en la lista de personajes: si está, se creó correctamente. Si no está, la carpeta sobrante se limpiará la próxima vez que se añada o se clone un personaje.",
     "busy": "Se está creando otro personaje.",
     "idInUse": "Ya existe un personaje con el ID {id}.",
     "imageSize": "La imagen mide {width} × {height} px. Cada lado de la imagen puede medir como máximo {max} px. Elija una imagen más pequeña o recorte una parte más pequeña.",

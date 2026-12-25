@@ -30,7 +30,7 @@
     "firstMesHint": "Bireysel sohbette biriyle ilk kez karşılaştığında Karakter, bunu örnek alarak kendi sözleriyle selam verir.",
     "descriptionPlaceholder": "Karakter kartının (PNG) description alanını doğrudan düzenleyin",
     "descriptionNote": "Yalnızca PNG içindeki ccv3 / chara meta verilerindeki personality, description ve first_mes yeniden yazılır (ikisi de aynı içeriğe getirilir). Resmin kendisi ve karakter kartının diğer alanları korunur. Uyanık bir Karakter değişikliği hemen uygular; kitaba dönüştürülmüş bir Karakter bir sonraki başlatmadan itibaren kullanır.",
-    "macroNote": "Kullanılabilecek makrolar (profil, kişilik, ilk selamlama, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = bu Karakterin adı; {{user}}, <USER> = yapımcının adı (önerilmez); {{group}}, {{groupNotMuted}}, <GROUP> = sohbet üyelerinin adları; {{charIfNotGroup}}, <CHARIFNOTGROUP> = bire bir sohbette bu Karakterin adı, grupta boş; {{notChar}} = bu Karakter dışındaki katılımcıların adları; {{date}}, {{time}} = şu anki tarih ve saat; {{speech_language}} = sohbetin konuşma dilinde konuşma kuralı (makro yoksa isteme otomatik eklenir). Diğer makrolar desteklenmez (yazıldığı gibi aktarılır).",
+    "macroNote": "Kullanılabilecek makrolar (profil, kişilik, ilk selamlama, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = bu Karakterin adı (kartta takma ad varsa takma adı); {{user}}, <USER> = yapımcının adı (önerilmez); {{group}}, {{groupNotMuted}}, <GROUP> = sohbet üyelerinin adları; {{charIfNotGroup}}, <CHARIFNOTGROUP> = bire bir sohbette bu Karakterin adı, grupta boş; {{notChar}} = bu Karakter dışındaki katılımcıların adları; {{date}}, {{time}} = şu anki tarih ve saat; {{speech_language}} = sohbetin konuşma dilinde konuşma kuralı (makro yoksa isteme otomatik eklenir). Character Card V3'ün {{random:A,B}}, {{pick:A,B}}, {{roll:N}} ve {{reverse:A}} makroları da değiştirilir; {{// …}}, {{hidden_key:…}} ve {{comment:…}} yapay zekâya aktarılmaz. Diğer makrolar yazıldığı gibi aktarılır.",
     "type": "Cinsiyet / tür",
     "diverse": "🌈",
     "diverseHint": "Çeşitli cinsiyet ayarı",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Konuşma başına arama sayısı",
     "webSearchLimitHint": "Karakterin bir konuşmada Web'de en fazla kaç kez arama yapabileceği (varsayılan 4). Yalnızca arama sayısı iletilebilen AI modellerinde gösterilir (Claude, yerel LLM'ler, yönlendirici modelleri, Mistral, DeepSeek ve Kimi); diğer AI modellerinde kaç kez aranacağına sağlayıcı karar verir.",
     "detailsTitle": "Gelişmiş ayarlar",
-    "detailsFork": "Çatallama",
+    "detailsFork": "Klonlama",
     "aiActiveContextHint": "AI, temel olarak karakter kartını ve kısa süreli belleği (Live conversation / Current Chat) kullanır. Live Conversation 0–64 mesaj arasında ayarlanabilir; üst sınır ve varsayılan 64 mesajdır. Epizodik bellek ve uzun süreli bellek her zaman KAPALI'dır. Tam bellek (geçmiş konuşmalarda arama) açılıp kapatılabilir; varsayılan olarak AÇIK'tır.",
     "apiKeyRule": "API anahtarı: {names} sırasıyla aranır ve ilk ayarlanmış olan kullanılır. Ortam değişkeni adları otomatik belirlenir.",
     "apiKeyRuleGeneric": "API anahtarı şu sırayla aranır ve ilk ayarlanmış olan kullanılır: 1. KarakterID_modelin API anahtarı adı, 2. modelin API anahtarı adı (models.json içindeki apiKeyEnv), 3. KarakterID_varsayılan API anahtarı adı, 4. varsayılan API anahtarı adı (her API anahtarı türü için belirlenmiş ad). Karakter ID'si büyük harfe çevrilir ve - yerine _ kullanılır.",
-    "detailsForkHint": "Bu Karakter Heaven's Door'da kitaba dönüştürülmüşken, onu kopyalayarak yeni ID ve adla başka bir Karakter oluşturabilirsiniz. Çatallamadan önceki anılar ikisinin ortak geçmişi olur; çatallamadan sonraki deneyimler ayrı ayrı olur.",
-    "forkedFromInfo": "Çatallandığı Karakter: {name} ({id})  Çatallama zamanı: {at}",
+    "detailsForkHint": "Bu Karakter Heaven's Door'da kitaba dönüştürülmüşken, onu klonlayarak yeni ID ve adla başka bir Karakter oluşturabilirsiniz. Klonlamadan önceki anılar ikisinin ortak geçmişi olur; klonlamadan sonraki deneyimler ayrı ayrı olur.",
+    "forkedFromInfo": "Klonlandığı Karakter: {name} ({id})  Klonlama zamanı: {at}",
     "cardSystemPrompt": "system_prompt kullan",
     "cardPostHistoryInstructions": "post_history_instructions kullan",
     "cardInstructionsHint": "Varsayılan olarak KAPALI. AÇIK yapılırsa yalnızca mesaj üretiminde kullanılır. system_prompt, Yaori'nin talimatlarına eklenir, onların yerini almaz.",
     "cardInstructionEmpty": "(karakter kartında yok)",
-    "forkDescendants": "Bu Karakterden çatallananlar: {names}",
+    "forkDescendants": "Bu Karakterin klonları: {names}",
     "synthetic": "Synthetic (android)",
     "liveMessages": "Kısa süreli bellek (Live conversation / Current Chat)",
     "liveMessagesHint": "Son konuşmalardan belirtilen sayıda mesajı, hemen yanıt verebilmek için kısa süreli bellek olarak tutar. Az olursa odak artar; çok olursa daha çok şey akılda tutulur.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "İstem",
     "consultPromptPlaceholder": "Bu “öteki ben”in düşünme biçimini (yönelimini) istem olarak yazın",
     "showInnerTalk": "İç müzakere ve derin düşünmedeki iç konuşmayı yanıtların altında göster",
-    "showInnerTalkHint": "Bu Karakterin iç müzakeresindeki iç konuşma, Chat'teki yanıtın altında katlanmış olarak gösterilir. AI modelinin düşündükleri (Reasoning) de birlikte gösterilir. Claude ve yerel LLM için API'nin döndürdüğü düşünce gösterilir; OpenAI ve Gemini için yalnızca bu işaretliyken düşüncenin özeti istenip gösterilir (işaret kaldırılınca istenmez). İşaretlendikten sonraki yanıtlarda gösterilir. Varsayılan olarak gösterilmez. Karakter kendi derin düşünmesini her zaman hatırlayabilir; diğer Karakterler okuyamaz."
+    "showInnerTalkHint": "Bu Karakterin iç müzakeresindeki iç konuşma, Chat'teki yanıtın altında katlanmış olarak gösterilir. AI modelinin düşündükleri (Reasoning) de birlikte gösterilir. Claude ve yerel LLM için API'nin döndürdüğü düşünce gösterilir; OpenAI ve Gemini için yalnızca bu işaretliyken düşüncenin özeti istenip gösterilir (işaret kaldırılınca istenmez). İşaretlendikten sonraki yanıtlarda gösterilir. Varsayılan olarak gösterilmez. Karakter kendi derin düşünmesini her zaman hatırlayabilir; diğer Karakterler okuyamaz.",
+    "nicknameLabel": "Takma ad",
+    "scenarioLabel": "Senaryo (scenario)",
+    "scenarioHint": "Karakter ile senin aranızdaki ilişki ve ortam. Her seferinde karakterin kim olduğunun bir parçası olarak verilir.",
+    "alternateGreetingsLabel": "Diğer selamlar (alternate_greetings)",
+    "alternateGreetingsHint": "Yeni bir bire bir sohbete başlamak için adaylar. Karakter, seçileni referans alarak kendi sözleriyle konuşmaya başlar. Boş bırakılan alan kaydederken silinir.",
+    "groupGreetingsLabel": "Yalnızca grup selamları (group_only_greetings)",
+    "groupGreetingsHint": "Yalnızca yeni bir grup sohbetine başlamak için adaylar. Henüz kimse konuşmamışken karakter bunu referans alarak başlar.",
+    "addGreeting": "+ Selam ekle",
+    "greetingNumber": "Selam {n}",
+    "greetingStartLabel": "Yeni bir sohbet nasıl başlar",
+    "greetingStartFirst": "Yalnızca ilk selamı (first_mes) kullan",
+    "greetingStartChoice": "Her seferinde farklı birini seç (ilk selam ve diğer selamlar)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} karakter",
@@ -465,8 +477,8 @@
     "bookCheckLater": "Bağlantı, Karakter çalışırken Akane Chat'teki Karakter düzenleyicisinin [SNS / ilan panolarına katılım] bölümündeki [Ayarlar] düğmesinden denetlenebilir."
   },
   "cardBudget": {
-    "over": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakterdir. Şu anki karakter kartı (kişilik ve açıklama) yaklaşık {chars} karakter ve sığmıyor. Yaklaşık {recommended} karakter veya daha az olacak şekilde kısaltın (konuşma ve anılar için yer kalır).",
-    "large": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakter, önerilen ise yaklaşık {recommended} karakter veya daha azdır. Şu anki karakter kartı (kişilik ve açıklama) yaklaşık {chars} karakter olduğundan konuşma ve anılar için kalan yer azalır."
+    "over": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakterdir. Şu anki karakter kartı (kişilik, açıklama vb.) yaklaşık {chars} karakter ve sığmıyor. Yaklaşık {recommended} karakter veya daha az olacak şekilde kısaltın (konuşma ve anılar için yer kalır).",
+    "large": "Bu AI modelinde ({model}) üst sınır yaklaşık {limit} karakter, önerilen ise yaklaşık {recommended} karakter veya daha azdır. Şu anki karakter kartı (kişilik, açıklama vb.) yaklaşık {chars} karakter olduğundan konuşma ve anılar için kalan yer azalır."
   },
   "imageServer": {
     "note": "Yerel resim üretme sunucusu (yerel sunucuların resim sunucusu, bağlantı noktası 8070; ya da OpenAI uyumlu herhangi biri). /v1 ile biten URL'sini girip “Bağlantıyı denetle” düğmesine basarsanız sunucunun yanıtladığı model adı girilir (boyut, o modelin en iyi çalıştığı boyuta kadar girilir). Her sunucu, Karakterin seçebileceği resim modellerinden biri olur.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "Karakter kartı yükle",
     "clear": "Karakter kartını kaldır",
-    "hint": "Bir karakter kartı (PNG) seçerseniz adı, profili, kişiliği ve ilk selamlaması okunur. [Kaydet] ile bunlar ve karakter kartının resmi bu Karaktere yazılır. Cinsiyet, tür, doğum tarihi ve diğer ayarlar değişmez.",
+    "hint": "Bir karakter kartı (PNG, CHARX, JSON) seçerseniz adı, profili, kişiliği ve ilk selamlaması okunur. [Kaydet] ile bunlar ve karakter kartının resmi bu Karaktere yazılır. Cinsiyet, tür, doğum tarihi ve diğer ayarlar değişmez. Kartın diğer resimleri (yüz ifadeleri, arka planlar vb.) de birlikte okunur ve [Kart bilgileri] bölümünde gösterilir.",
     "loaded": "{file} dosyasından {name} okundu. [Kaydet] ile yazılır.",
     "invalid": "{file} bir karakter kartı değil."
   },
@@ -602,5 +614,29 @@
     "failed": "Kaydedilemedi: {message}",
     "partnerButton": "Simge resmi",
     "partnerTitle": "Simge resmi: {name}"
+  },
+  "cardInfo": {
+    "title": "Kart bilgileri",
+    "hint": "Kartın yazarının karta yazdıkları. Konuşmalarda kullanılmaz (resimler hariç).",
+    "assets": "Kartın resimleri (assets)",
+    "assetsHint": "Kartta bulunan resimler. Karakter, yüz ifadesi gibi bir resmi sohbette kendi resmi olarak gösterebilir.",
+    "noAssets": "Bu kartta resim yok.",
+    "expressionsWhy": "İfade resimleri zorunlu değildir. Esas alınacak iyi bir yüz resmi varsa karakter, o anki ruh hâline göre kendini çizebilir. Bu daha doğaldır ve ifade yelpazesi daha geniştir. Karakter kartındaki ifade resimleri yalnızca şu durumlarda işe yarar:",
+    "expressionsKeep": "Bu karaktere özgü ifadeleri korumak istediğinizde: köpek dişini gösteren bir gülüş ya da kendine has bir ağlama yüzü, tek bir yüz resminden yapay zekâ tarafından hayal gücüyle tamamlanır; bu yüzden her seferinde biraz değişme eğilimindedir. Bir örnek varsa yakalamak kolaylaşır (karakter, kartın resimlerini örnek alarak çizebilir).",
+    "expressionsFast": "Hız ve maliyet: kartın resmini olduğu gibi göstermek, üretimi beklemek ve ücret ödemek gerektirmez. Kısa tepkiler için uygundur.",
+    "expressionsNoImageModel": "Resim üretimi kullanmadığınızda: resim modeli ayarlanmamış olsa bile karakter, kartın resimlerini olduğu gibi göstererek ifade gösterebilir.",
+    "expressionsDrawNote": "Not: Karakterin kartın bir resmini örnek alarak yeni bir şey çizmesi için bir resim modeli (çizen bir yapay zekâ modeli) ayarlanmalıdır. Kartın resmini olduğu gibi göstermek için bu ayar gerekmez.",
+    "expressionsTooMany": "Öte yandan çok fazla örnek, çizimi üslup ya da saç modelindeki küçük farklara çekebilir veya ifadeleri kalıplaştırabilir. Bir karakter kartına koyacaksanız gülümseme, öfke ve ağlama gibi karakteri güçlü biçimde gösteren 2–3 resim yeterlidir.",
+    "expressionsPurpose": "İfade resimleri karakter kartlarından, esas olarak başka yazılımlar için yapılmış kartların resimlerini atmak yerine kullanmak için okunur. Kendi karakteriniz için yenilerini hazırlamanız gerekmez.",
+    "creatorNotes": "Yazarın notları (creator_notes)",
+    "creatorNotesLanguage": "Yazarın notlarının dili",
+    "creatorNotesHint": "Önce ekran dilindeki notlar, yoksa İngilizce, o da yoksa ilkleri gösterilir.",
+    "noCreatorNotes": "Yazarın notu yok.",
+    "source": "Kaynak (source)",
+    "noSource": "Kaynak yok.",
+    "creationDate": "Oluşturulma (creation_date)",
+    "modificationDate": "Değiştirilme (modification_date)",
+    "datesHint": "Tarihler yalnızca gösterilir ve düzenlenemez. Değiştirilme tarihi, karakter kartı dışa aktarılırken yeniden yazılır.",
+    "noDate": "(yok)"
   }
 }

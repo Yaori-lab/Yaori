@@ -243,12 +243,13 @@ function withoutModel<T extends { model?: unknown }>(persona: T): Omit<T, "model
     return rest;
 }
 
-/** v0.8.11.3: the Active Context hover switch and the typing speed (clamped; the default, 0.1 s since v0.8.19.48, is left absent). */
-function displaySettings(source: Pick<CharacterCardYaoriConfig, "activeContextHover" | "typingSecondsPerCharacter">): Partial<CharacterCardYaoriConfig> {
+/** v0.8.11.3: the Active Context hover switch (T280: and how a new chat starts) and the typing speed (clamped; the default, 0.1 s since v0.8.19.48, is left absent). */
+function displaySettings(source: Pick<CharacterCardYaoriConfig, "activeContextHover" | "cardGreetingChoice" | "typingSecondsPerCharacter">): Partial<CharacterCardYaoriConfig> {
     let typing: number | undefined;
     try { typing = normalizeTypingSecondsPerCharacter(source.typingSecondsPerCharacter); } catch { typing = undefined; }
     return {
         ...(source.activeContextHover === true ? { activeContextHover: true } : {}),
+        ...(source.cardGreetingChoice === true ? { cardGreetingChoice: true } : {}), // T280: how a new chat starts (a Yaori card's)
         ...(typing !== undefined && typing !== DEFAULT_TYPING_SECONDS_PER_CHARACTER ? { typingSecondsPerCharacter: typing } : {}),
     };
 }
@@ -381,7 +382,7 @@ function writeProvisionedCard(target: string, source: ProvisionCardSource, reque
     try {
         initializeCharacterCardFromTemplate(source.template, target, request.name, source.description);
         updateCharacterCardInPng(target, {
-            yaoriConfig: config, name: request.name,
+            yaoriConfig: config, name: request.name, createdAt: Date.now() / 1000, // T280: creation_date (a card that has one keeps it)
             ...(request.personality !== undefined ? { personality: request.personality } : {}),
             ...(request.firstMes !== undefined ? { firstMes: request.firstMes } : {}),
         });

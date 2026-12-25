@@ -415,3 +415,20 @@ export async function testSourceImageModel(sourceDir: string, input: Record<stri
     if (!entry) throw new ModelDetailsError(400, `Image model ${id} does not exist in IC-Source's models.json imageModels.`);
     return testImageModel(entry, { fetchImpl, apiKey: (envName) => sourceImageModelApiKey(sourceDir, entry.provider, envName), ...(record ? { record } : {}) });
 }
+
+/**
+ * v0.9.62 T54 (R24, from server.ts requestsForAdminDefaultModelDetails): which model the default AI model's [Detailed settings]
+ * may edit — the default AI model itself, or its Aux model (`auxModelOf` is asked only for another model); null: neither.
+ */
+export function editableDefaultModel(defaultModel: string, requested: string, auxModelOf: () => unknown): string | null {
+    if (requested === defaultModel) return defaultModel;
+    return requested === auxModelOf() ? requested : null;
+}
+
+/** v0.9.62 T54 (R24): the answer to a failed read (GET) or save of `model`'s settings: status, JSON body and, for 5xx only, the log line. */
+export function defaultModelDetailsFailure(error: unknown, model: string, method: string | undefined): { status: number; body: { error: string }; log: string | null } {
+    const status = error instanceof ModelDetailsError ? error.status : 500;
+    const detail = error instanceof Error ? error.message : String(error);
+    const log = status >= 500 ? `[ERROR] [DefaultModel] the settings of ${model} could not be ${method === "GET" ? "read" : "saved"}: ${detail}` : null;
+    return { status, body: { error: detail }, log };
+}

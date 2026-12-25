@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "從角色卡建立",
     "clearCard": "移除角色卡",
-    "fromCardHint": "選擇角色卡（PNG）即可讀取。若是 Yaori 的角色卡，出生日期、類型、AI 模型、認知與記憶等設定也會全部沿用。若是 SillyTavern 或 RisuAI 的角色卡，會讀取名稱、個性、內文與第一句問候。圖片與角色卡的其他項目也會原樣沿用。",
+    "fromCardHint": "選擇角色卡（PNG、CHARX、JSON）即可讀取。若是 Yaori 的角色卡，出生日期、類型、AI 模型、認知與記憶等設定也會全部沿用。若是 SillyTavern 或 RisuAI 的角色卡，會讀取名稱、個性、內文與第一句問候。圖片與角色卡的其他項目也會原樣沿用。",
     "cardLoaded": "已讀取 {file}（{name}）",
     "cardLoadedYaori": "已讀取 {file}（{name}、Yaori 的角色卡。設定也會全部沿用）",
     "cardInvalid": "{file} 不是角色卡。",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat 尚未啟動。",
     "chatRefused": "Akane Chat 沒有登錄角色：{message}",
-    "chatUncertain": "Akane Chat 沒有回應，無法確認角色是否已登錄。角色的資料夾已保留。請確認 Akane Chat 正在運作後，查看角色列表。若在列表中，就表示已建立。若不在，下次新增或分叉角色時，會清理留下的資料夾。",
+    "chatUncertain": "Akane Chat 沒有回應，無法確認角色是否已登錄。角色的資料夾已保留。請確認 Akane Chat 正在運作後，查看角色列表。若在列表中，就表示已建立。若不在，下次新增角色或建立分身時，會清理留下的資料夾。",
     "busy": "正在建立另一個角色。",
     "idInUse": "目前已有 ID 為 {id} 的角色。",
     "imageSize": "所選圖片為 {width} × {height} px。圖片每邊最多 {max} px。請選擇較小的圖片，或縮小裁切範圍。",

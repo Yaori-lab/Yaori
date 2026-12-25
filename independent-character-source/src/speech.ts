@@ -439,20 +439,25 @@ export class Speech {
     }
     /** v0.8.19.96 (from handle): what the decision does: a new chat, or speaking (then a cyberization request it proposed) */
     private async act(stimulus: SpeechStimulus, state: SpeechTraffic, decision: SpeechIntentDecision, revisions: Map<string, string | undefined>): Promise<void> {
-        if (!this.stopping && decision.action === "create_chat" && decision.createChat) {
-            try { await this.hooks.createChat?.(stimulus.characterId, decision.createChat); }
-            catch (error) { console.error(`[ChatCreate] ${stimulus.characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
-            return;
-        }
-        if (this.stopping || decision.action !== "speak" || !decision.targetChatId) return;
+        if (this.stopping) return;
+        if (decision.action === "create_chat" && decision.createChat) { await this.askForChat(stimulus.characterId, decision.createChat); return; }
+        if (decision.action !== "speak" || !decision.targetChatId) return;
         // A consultation after a declined decision is never spoken in the conversation it was declined for.
         if (decision.afterRefusalIn && decision.targetChatId === decision.afterRefusalIn) return;
-        const outcome = await this.speak(stimulus.characterId, state, decision, revisions);
+        await this.speakAndRequest(stimulus.characterId, state, decision, revisions);
+    }
+    /** T279 (T54, from act): asks Akane Chat for the new chat the decision wants; a failure is logged. */
+    private async askForChat(characterId: string, request: NonNullable<SpeechIntentDecision["createChat"]>): Promise<void> {
+        try { await this.hooks.createChat?.(characterId, request); }
+        catch (error) { console.error(`[ChatCreate] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
+    }
+    /** T279 (T54, from act): speaks, then sends the cyberization request it proposed when the utterance was said. */
+    private async speakAndRequest(characterId: string, state: SpeechTraffic, decision: SpeechIntentDecision, revisions: Map<string, string | undefined>): Promise<void> {
+        const outcome = await this.speak(characterId, state, decision, revisions);
         // v0.8.13.2: the proposal was said in the Character's own words; now Akane Chat asks the person "Go to the hospital?".
-        if (decision.requestCyberization && outcome && outcome.spoken) {
-            try { await this.hooks.requestCyberization?.(stimulus.characterId, decision.targetChatId); }
-            catch (error) { console.error(`[Cyberization] ${stimulus.characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
-        }
+        if (!decision.requestCyberization || !outcome || !outcome.spoken) return;
+        try { await this.hooks.requestCyberization?.(characterId, decision.targetChatId!); }
+        catch (error) { console.error(`[Cyberization] ${characterId}: the request could not be sent: ${error instanceof Error ? error.message : String(error)}`); }
     }
     /** Waits for the gap after its last utterance, then generates in the destination's turn (shared by both paths). */
     private async speak(characterId: string, state: SpeechTraffic, decision: SpeechIntentDecision, revisions: Map<string, string | undefined>): Promise<SpeechGenerationOutcome | void> {

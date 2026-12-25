@@ -1578,3 +1578,15 @@ details.auto-on > :has(> .auto-kept) > :not(.auto-kept) { display: none !importa
 /* v0.8.22.100 (T46, Q49-B): an item of memory and cognition that is not built yet, in its place of the list, greyed */
 .not-yet-built { opacity: 0.55; }
 .not-yet-built input { cursor: not-allowed; }
+/* T279: Card information: the card's pictures, small, with their type and name */
+.card-assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.card-asset { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.card-asset img { width: 76px; height: 76px; object-fit: contain; border-radius: var(--radius-control); background: var(--color-input-bg); }
+/* T280: the card's greetings (a number, then the text) and its sources */
+.greeting-list { display: grid; gap: 8px; }
+.greeting-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.greeting-number { min-width: 1.5em; padding-top: 6px; font-weight: 600; text-align: end; }
+.card-source { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.card-assets-why p, .card-assets-why ul { margin: 0 0 4px; }
+.card-assets-why ul { padding-inline-start: 1.4em; }
+.card-asset figcaption { font-size: 12px; text-align: center; overflow-wrap: anywhere; }

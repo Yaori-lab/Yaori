@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "Bifurcar",
-    "title": "Bifurcar a {name}",
-    "hint": "Copia el contenido guardado y crea un personaje nuevo. Los recuerdos de antes de la bifurcación son el pasado compartido de ambos; después, cada uno vive por su lado. Decidir si se le cuenta la bifurcación al personaje original queda en manos del USER.",
+    "open": "Clonar",
+    "title": "Clonar a {name}",
+    "hint": "Clona el contenido guardado y crea un personaje nuevo. Los recuerdos de antes de la clonación son el pasado compartido de ambos; después, cada uno vive por su lado. Decidir si se le cuenta la clonación al personaje original queda en manos del USER.",
     "newId": "ID nuevo (automático)",
     "name": "Nombre del personaje nuevo",
     "producer": "Productor: {user} (el USER elegido en Akane Chat)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "Pedir consentimiento",
     "refresh": "Volver a comprobar",
-    "run": "Bifurcar",
+    "run": "Clonar",
     "nameRequired": "Escriba el nombre del personaje nuevo.",
-    "working": "Bifurcando…",
-    "saveFirst": "Hay cambios sin guardar. Guárdelos antes de bifurcar.",
-    "done": "Se bifurcó como {name} ({id}). Aparece en los chats 1:1 de {user}.",
-    "doneNotStarted": "Se bifurcó como {name} ({id}). No se pudo iniciar; inícielo con independent-characters\\{id}\\start.cmd.",
-    "failed": "No se pudo bifurcar: {message}",
+    "working": "Clonando…",
+    "saveFirst": "Hay cambios sin guardar. Guárdelos antes de clonar.",
+    "done": "Se clonó como {name} ({id}). Aparece en los chats 1:1 de {user}.",
+    "doneNotStarted": "Se clonó como {name} ({id}). No se pudo iniciar; inícielo con independent-characters\\{id}\\start.cmd.",
+    "failed": "No se pudo clonar: {message}",
     "reason": {
-      "humanForkDisabled": "No se permite bifurcar a un humano (sin definir, hombre, mujer o 🌈): el permiso para bifurcar humanos (humanFork en config/features.json) está desactivado.",
-      "chatNotRunning": "Akane Chat no está en ejecución, así que no se puede bifurcar."
+      "humanForkDisabled": "No se permite clonar a un humano (sin definir, hombre, mujer o 🌈): el permiso para clonar humanos (humanFork en config/features.json) está desactivado.",
+      "chatNotRunning": "Akane Chat no está en ejecución, así que no se puede clonar."
     }
   },
   "memory": {

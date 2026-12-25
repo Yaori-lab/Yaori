@@ -2,6 +2,8 @@ import path from "node:path";
 import { isMainThread, workerData } from "node:worker_threads";
 import { resolveCognitionProfile } from "./cognition.ts";
 import { cardPromptText } from "./card-budget.ts"; // v0.8.19.227
+import { cardGreeting } from "./card-greetings.ts"; // T280
+import { isUserMessage } from "./message-kind.ts"; // T280: the one rule of a USER message
 import {
     getActiveUserProfile,
     getCharacterConfigs,
@@ -34,6 +36,7 @@ import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
 import { comesWhenCalled, frontAfterPerception, frontCalled, frontCause, frontChosen, frontForChat, liveMemories, memoriesRead, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit, type ReplyNow } from "./persona.ts"; // T132
 import { DAY_MS } from "./days.ts";
+import { expandCardSyntax, hasChanceSyntax } from "./card-syntax.ts"; // T281
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -112,10 +115,10 @@ function loadDescription(config: CharacterConfig, card: CharacterCardRecord | nu
         console.log(`[Character] ${config.name}: there is no card ${config.cardFile}; using built-in fallback.`);
         return fallback;
     }
-    // v0.8.10.13: the card's personality field comes first, then description (scenario is not used; T131: mes_example is given
-    // to the reply by itself, loadCardTexts).
-    // v0.8.19.227: the card's values between them (card-budget.ts cardPromptText, the one text the size check counts).
-    const description = cardPromptText({ personality: card.personality, description: card.description, values: config.values });
+    // v0.8.10.13: the card's personality field comes first, then description (T131: mes_example is given to the reply by
+    // itself, loadCardTexts). v0.8.19.227: the card's values between them; T280: the scenario last (card-budget.ts
+    // cardPromptText, the one text the size check counts).
+    const description = cardPromptText({ personality: card.personality, description: card.description, values: config.values, scenario: card.scenario });
     if (!description.trim()) {
         console.log(`[Character] ${config.name}: card description is empty; using built-in fallback.`);
         return fallback;
@@ -408,6 +411,8 @@ export type ParticipantMacroContext = {
      * to talk in a language is given; {{speech_language}} becomes nothing.
      */
     languageAuto?: boolean;
+    /** T281: what {{pick}} is chosen by (card-syntax.ts): the chat and the Character; absent, the Character's name. */
+    pickSeed?: string;
 };
 
 /**
@@ -445,7 +450,9 @@ export function expandParticipantMacros(text: string, context: ParticipantMacroC
 
     // v0.8.15.43: {{speech_language}} is the rule to talk in the chat's conversation language.
     const speech = context.speechLanguage == null ? null : context.languageAuto ? "" : context.languageUndecided ? CARD_LANGUAGE_RULE : speechLanguageRule(context.speechLanguage); // like `now`: absent, left as written
-    const withSpeech = speech === null ? text : text.replace(SPEECH_LANGUAGE_MACRO, speech);
+    // T281: the card's other syntaxes ({{random}}, {{pick}}, {{roll}}, {{reverse}}, the notes) first, so a name is never read as one
+    const withSyntax = expandCardSyntax(text, { pickSeed: context.pickSeed ?? context.characterName, chance: true });
+    const withSpeech = speech === null ? withSyntax : withSyntax.replace(SPEECH_LANGUAGE_MACRO, speech);
     const re = /\{\{\s*(user|char|group|groupNotMuted|charIfNotGroup|notChar|date|time)\s*\}\}|<(USER|BOT|CHAR|GROUP|CHARIFNOTGROUP)>/giu;
     return withSpeech.replace(re, (_match, modern: string | undefined, legacy: string | undefined) => {
         if (modern) return values[modern.toLowerCase()] ?? _match;
@@ -472,12 +479,14 @@ export function expandChatIndependentParticipantMacros(
     const clock = clockMacroValues(context.now);
     // 0.9.42.1.2 (T54, R24: the callback, 19): the value of each macro by its name, {{…}} and <…> alike (null: left as written)
     const values: Record<string, string | null> = { user: userName, char: characterName, bot: characterName, date: clock?.date ?? null, time: clock?.time ?? null };
-    return text.replace(re, (match, braced: string | undefined, angled: string | undefined) => values[(braced ?? angled ?? "").toLowerCase()] ?? match);
+    // T281: {{random}} and {{roll}} are left as written here (chosen anew each time, they make the text depend on the moment: hasChatDependentParticipantMacros)
+    const withSyntax = expandCardSyntax(text, { pickSeed: context.characterName, chance: false });
+    return withSyntax.replace(re, (match, braced: string | undefined, angled: string | undefined) => values[(braced ?? angled ?? "").toLowerCase()] ?? match);
 }
 
 export function hasChatDependentParticipantMacros(text: string): boolean {
-    // v0.8.15.43: {{speech_language}} depends on the chat too (its conversation language).
-    return /\{\{\s*(?:group|groupNotMuted|charIfNotGroup|notChar)\s*\}\}|<(?:GROUP|CHARIFNOTGROUP)>/iu.test(text) || hasSpeechLanguageMacro(text);
+    // v0.8.15.43: {{speech_language}} depends on the chat too (its conversation language). T281: {{random}} and {{roll}} on the moment.
+    return hasChanceSyntax(text) || /\{\{\s*(?:group|groupNotMuted|charIfNotGroup|notChar)\s*\}\}|<(?:GROUP|CHARIFNOTGROUP)>/iu.test(text) || hasSpeechLanguageMacro(text);
 }
 
 /** v0.8.15.175: nothing said in the chat, and its language only Akane Chat's fallback (no choice, nothing detected). */
@@ -486,7 +495,11 @@ export function conversationLanguageUndecided(chatId: ChatId, history: readonly 
     return count === 0 && getConversationLanguageState(chatId).source === "fallback";
 }
 
-function participantMacroContext(chat: ChatDefinition, characterId: CharacterId, characterName: string, history: readonly unknown[] | null = null): ParticipantMacroContext {
+/** T280: the nicknames of the loaded Characters' cards ({{char}} becomes it; none: the name). */
+const cardNicknames = new Map<CharacterId, string>();
+
+function participantMacroContext(chat: ChatDefinition, characterId: CharacterId, name: string, history: readonly unknown[] | null = null): ParticipantMacroContext {
+    const characterName = cardNicknames.get(characterId) || name; // T280
     // Every participant counts the same ({{group}}: everyone in the group chat; {{notChar}}: everyone but this Character).
     // Without Akane Chat's participants list, {{group}} stays the chat's Characters as in SillyTavern.
     const participants = chatParticipantList(chat);
@@ -496,6 +509,7 @@ function participantMacroContext(chat: ChatDefinition, characterId: CharacterId,
     return {
         userName: macroUserName(),
         characterName,
+        pickSeed: `${chat.id}\u0000${characterId}`, // T281
         groupMemberNames,
         otherParticipantNames,
         isGroup: chat.kind === "group",
@@ -585,7 +599,7 @@ export function currentInputParticipant(history: readonly StoredMessage[], selfI
 
 /** Whether a message is this Character's own (no input to it). A USER's message never is (v0.8.15.19 (B1): isUserMessage's rule). */
 function isOwnMessage(message: StoredMessage, selfId?: CharacterId): boolean {
-    if (typeof message.userId === "string") return false;
+    if (isUserMessage(message)) return false;
     return selfId ? message.speakerId === selfId : Boolean(CHARACTERS[message.speakerId]);
 }
 
@@ -800,7 +814,7 @@ function semanticInterpretationContext(
 ): string {
     const expandedDescription = chat
         ? expandParticipantMacros(description, participantMacroContext(chat, config.id, config.name))
-        : expandChatIndependentParticipantMacros(description, { userName: macroUserName(), characterName: config.name, now });
+        : expandChatIndependentParticipantMacros(description, { userName: macroUserName(), characterName: cardNicknames.get(config.id) || config.name, now }); // T280: the nickname as in replies
     return [
         `Name: ${config.name}`,
         `Character category: ${config.sex === "unspecified" ? "human (sex not specified)" : config.sex}`, // v0.8.15.19 (B2): every card has a type
@@ -809,8 +823,22 @@ function semanticInterpretationContext(
     ].filter(Boolean).join("\n\n");
 }
 
+/**
+ * T280: the card's group greeting while no Character has spoken in a group chat yet (a reference only; "": none). A message
+ * of a USER is one isUserMessage says so of.
+ */
+function groupGreetingSection(card: CharacterCardRecord | null | undefined, chat: ChatDefinition, history: readonly StoredMessage[] | null, context: ParticipantMacroContext): string {
+    if (!card || chat.kind !== "group" || !history || history.some((message) => !isUserMessage(message))) return "";
+    const greeting = expandParticipantMacros(cardGreeting(card, chat, false).trim(), context);
+    return greeting ? "# Character Card / Group greeting (a reference)\n" +
+        "- No Character has spoken in this group chat yet. Your Character Card has a greeting for opening a group chat. It is a reference, not a script: " +
+        "how you open, and in which words, is yours.\n" +
+        `${dataBlock("card-group-greeting-reference", greeting)}\n\n` : "";
+}
+
 function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition {
     const card = readCard(config); // T131: read once
+    if (card?.nickname) cardNicknames.set(config.id, card.nickname); else cardNicknames.delete(config.id); // T280
     const description = loadDescription(config, card);
     const cardInstructionTexts = loadCardTexts(config, card);
     if (getFeatureConfig().reproductiveLifecycle && adultPreMenarcheNeedsConfirmation(config)) {
@@ -854,7 +882,8 @@ function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition
             const macroContext = participantMacroContext(chat, config.id, config.name, history);
             const expandedDescription = expandParticipantMacros(description, macroContext);
             const speechRule = currentChatSpeechRule([description, cardInstructionTexts.systemPrompt, cardInstructionTexts.postHistoryInstructions], macroContext);
-            return `You are "${config.name}". ${conversationContext(chat, config.name, speechRule)}\n\n` +
+            const called = card?.nickname ? ` You are called "${card.nickname}" (your nickname).` : ""; // T280
+            return `You are "${config.name}".${called} ${conversationContext(chat, config.name, speechRule)}\n\n` +
                 `${characterTypeContext(definition)}\n\n` +
                 (lineageContext(definition) ? `${lineageContext(definition)}\n\n` : "") +
                 `# Character Card / Core Personality\n${expandedDescription}\n\n` +
@@ -866,6 +895,7 @@ function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition
                       `${cardSystemPrompt}\n\n`
                     : "") +
                 exampleDialogueSection(cardInstructionTexts.mesExample, macroContext) + // T131
+                groupGreetingSection(card, chat, history, macroContext) + // T280
                 (acquiredIdentity ? `${acquiredIdentity}\n\n` : "") +
                 (reproductive ? `${reproductive}\n\n` : "") +
                 commonRules(

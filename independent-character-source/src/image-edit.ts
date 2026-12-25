@@ -608,6 +608,14 @@ export function imageEditingPromptLines(generation: { label: string; size: strin
     ];
 }
 
+/**
+ * T279: the pictures of its own card (an expression, a background, ...; character-card.ts cardPictures), given with the turn
+ * when it has any: what they are called and what writing one's name in an image block does (said as what can be done: R09).
+ */
+export function cardPicturesPromptLine(pictures: ReadonlyArray<{ name: string; type: string }>): string {
+    return `Pictures of your Character Card (yours; not in this chat until you show one): ${pictures.map((picture) => `${picture.name} (${picture.type})`).join(", ")}. When no image of this chat has that name, \`[[image ${pictures[0]?.name ?? "name.png"}]]\` with \`[[/image]]\` on the next line puts that picture into your utterance as it is; operations between the two lines edit it, and a picture you generate can name it to draw from.`;
+}
+
 /** v0.8.19.105 (S68-06): the images of this chat now (newest first, at most 8), given with the turn. */
 export function imagesInChatPromptLine(existing: readonly string[]): string {
     return `Images in this chat now (newest first): ${existing.length ? existing.slice(0, 8).join(", ") : "none yet"}.`;

@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "Fork",
-    "title": "Fork {name}",
-    "hint": "Menyalin isi yang sudah disimpan untuk membuat Karakter baru. Memori sebelum fork menjadi masa lalu bersama keduanya; setelah fork, masing-masing menjalani hidupnya sendiri. Memberi tahu Karakter asli tentang fork atau tidak, diserahkan kepada USER.",
+    "open": "Kloning",
+    "title": "Kloning {name}",
+    "hint": "Membuat Karakter baru (klon) dari isi yang sudah disimpan. Memori sebelum kloning menjadi masa lalu bersama keduanya; setelah kloning, masing-masing menjalani hidupnya sendiri. Memberi tahu Karakter asli tentang kloning atau tidak, diserahkan kepada USER.",
     "newId": "ID baru (otomatis)",
     "name": "Nama Karakter baru",
     "producer": "Produser: {user} (USER yang dipilih di Akane Chat)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "Minta persetujuan",
     "refresh": "Periksa lagi",
-    "run": "Fork",
+    "run": "Kloning",
     "nameRequired": "Masukkan nama Karakter baru.",
-    "working": "Melakukan fork…",
-    "saveFirst": "Ada perubahan yang belum disimpan. Simpan dulu sebelum melakukan fork.",
-    "done": "Fork selesai sebagai {name} ({id}). Karakter ini muncul di chat 1-on-1 milik {user}.",
-    "doneNotStarted": "Fork selesai sebagai {name} ({id}). Karakter ini tidak bisa dijalankan; jalankan dengan independent-characters\\{id}\\start.cmd.",
-    "failed": "Tidak bisa melakukan fork: {message}",
+    "working": "Mengkloning…",
+    "saveFirst": "Ada perubahan yang belum disimpan. Simpan dulu sebelum mengkloning.",
+    "done": "Kloning selesai sebagai {name} ({id}). Karakter ini muncul di chat 1-on-1 milik {user}.",
+    "doneNotStarted": "Kloning selesai sebagai {name} ({id}). Karakter ini tidak bisa dijalankan; jalankan dengan independent-characters\\{id}\\start.cmd.",
+    "failed": "Tidak bisa mengkloning: {message}",
     "reason": {
-      "humanForkDisabled": "Fork untuk manusia (belum diatur / pria / wanita / 🌈) tidak diizinkan: izin fork manusia (humanFork di config/features.json) mati.",
-      "chatNotRunning": "Akane Chat tidak berjalan, jadi Karakter tidak bisa di-fork."
+      "humanForkDisabled": "Kloning untuk manusia (belum diatur / pria / wanita / 🌈) tidak diizinkan: izin kloning manusia (humanFork di config/features.json) mati.",
+      "chatNotRunning": "Akane Chat tidak berjalan, jadi Karakter tidak bisa dikloning."
     }
   },
   "memory": {

@@ -79,7 +79,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.61";
+const VERSION = "0.9.62";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -1101,12 +1101,12 @@ async function routeCardBudget(req: IncomingMessage, res: ServerResponse): Promi
     if (!(budgetId && req.method === "POST")) return false;
     if (!mutationAllowed(req, res)) return true;
     await sideRequest(req, res, budgetId, "card-budget", false, async () => {
-        const body = await readJsonBody(req) as { model?: unknown; personality?: unknown; description?: unknown; values?: unknown };
+        const body = await readJsonBody(req) as { model?: unknown; personality?: unknown; description?: unknown; values?: unknown; scenario?: unknown };
         const modelId = typeof body.model === "string" ? body.model.trim() : "";
         if (!modelId) { json(res, 400, { error: "model is required." }); return; }
         try {
             const details = readCharacterModelDetails(budgetId, modelId);
-            json(res, 200, cardBudget({ personality: typeof body.personality === "string" ? body.personality : "", description: typeof body.description === "string" ? body.description : "", values: budgetValues(body.values) },
+            json(res, 200, cardBudget({ personality: typeof body.personality === "string" ? body.personality : "", description: typeof body.description === "string" ? body.description : "", values: budgetValues(body.values), scenario: typeof body.scenario === "string" ? body.scenario : "" }, // T280
                 { id: details.model, label: details.label, contextWindowTokens: details.fields.contextWindowTokens as number | undefined, maxTokens: details.fields.maxTokens as number | undefined }));
         } catch (error) { answerModelDetailsError(res, error, null); }
     });

@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "分叉",
-    "title": "分叉{name}",
-    "hint": "複製已儲存的內容，建立新的角色。分叉前的記憶由兩者共有，作為各自的過去；分叉後各自分別度過。要不要把分叉的事告訴原本的角色，交由 USER 決定。",
+    "open": "建立分身",
+    "title": "{name}的分身",
+    "hint": "以已儲存的內容建立新的角色作為分身。建立分身前的記憶由兩者共有，作為各自的過去；建立分身後各自分別度過。要不要把建立分身的事告訴原本的角色，交由 USER 決定。",
     "newId": "新的 ID（自動）",
     "name": "新角色的名稱",
     "producer": "製作人：{user}（Akane Chat 中選擇的 USER）",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "請求同意",
     "refresh": "重新確認",
-    "run": "分叉",
+    "run": "建立分身",
     "nameRequired": "請輸入新角色的名稱。",
-    "working": "正在分叉…",
-    "saveFirst": "有尚未儲存的變更。請先儲存再分叉。",
-    "done": "已分叉為{name}（{id}）。會顯示在{user}的 1 對 1 聊天中。",
-    "doneNotStarted": "已分叉為{name}（{id}）。由於無法啟動，請用 independent-characters\\{id}\\start.cmd 啟動。",
-    "failed": "無法分叉：{message}",
+    "working": "正在建立分身…",
+    "saveFirst": "有尚未儲存的變更。請先儲存再建立分身。",
+    "done": "已建立分身{name}（{id}）。會顯示在{user}的 1 對 1 聊天中。",
+    "doneNotStarted": "已建立分身{name}（{id}）。由於無法啟動，請用 independent-characters\\{id}\\start.cmd 啟動。",
+    "failed": "無法建立分身：{message}",
     "reason": {
-      "humanForkDisabled": "不允許分叉人類（未設定、男、女、🌈）。人類分叉的許可（config/features.json 的 humanFork）為關閉。",
-      "chatNotRunning": "Akane Chat 尚未啟動，因此無法分叉。"
+      "humanForkDisabled": "不允許為人類（未設定、男、女、🌈）建立分身。為人類建立分身的許可（config/features.json 的 humanFork）為關閉。",
+      "chatNotRunning": "Akane Chat 尚未啟動，因此無法建立分身。"
     }
   },
   "memory": {

@@ -30,7 +30,7 @@
     "firstMesHint": "When meeting someone for the first time in an individual chat, the Character greets them in its own words, using this as a reference.",
     "descriptionPlaceholder": "Edit the PNG character card description directly",
     "descriptionNote": "Only personality, description and first_mes in the PNG ccv3 / chara metadata are rewritten (both are kept the same). The image and all other card fields are preserved. An awake Character applies the change at once; a Character that is a book uses it from its next start.",
-    "macroNote": "Macros you can use (profile, personality, first greeting, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = this Character's name; {{user}}, <USER> = the producer's name (deprecated); {{group}}, {{groupNotMuted}}, <GROUP> = the names of the chat's members; {{charIfNotGroup}}, <CHARIFNOTGROUP> = this Character's name in a one-to-one chat, nothing in a group; {{notChar}} = the names of the participants other than this Character; {{date}}, {{time}} = the current date and time; {{speech_language}} = the rule to talk in the chat's conversation language (without the macro it is added to the prompt automatically). Other macros are not supported (they are passed on as written).",
+    "macroNote": "Macros you can use (profile, personality, first greeting, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = this Character's name (its nickname when the card has one); {{user}}, <USER> = the producer's name (deprecated); {{group}}, {{groupNotMuted}}, <GROUP> = the names of the chat's members; {{charIfNotGroup}}, <CHARIFNOTGROUP> = this Character's name in a one-to-one chat, nothing in a group; {{notChar}} = the names of the participants other than this Character; {{date}}, {{time}} = the current date and time; {{speech_language}} = the rule to talk in the chat's conversation language (without the macro it is added to the prompt automatically). Character Card V3's {{random:A,B}}, {{pick:A,B}}, {{roll:N}} and {{reverse:A}} are replaced too, and {{// …}}, {{hidden_key:…}} and {{comment:…}} are not passed to the AI. Other macros are passed on as written.",
     "type": "Sex / type",
     "diverse": "🌈",
     "diverseHint": "Gender Diverse",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Searches per utterance",
     "webSearchLimitHint": "The most times the Character may search the Web in one utterance (default 4). Shown only for AI models that can be given the number of searches (Claude, local LLMs, router models, Mistral, DeepSeek and Kimi); with other AI models the provider decides how many times to search.",
     "detailsTitle": "Detailed settings",
-    "detailsFork": "Fork",
+    "detailsFork": "Clone",
     "aiActiveContextHint": "AI uses Character Card + Live conversation / Current Chat. Live Conversation is configurable from 0 to 64 messages; its maximum and default are 64. Recent Episodic Memory and Long-term Memory are always OFF. Direct Chat Archive (searching past conversations) can be turned on and off; it is ON by default.",
     "apiKeyRule": "API key: looked for as {names} in this order; the first one that is set is used. The environment-variable names are derived automatically.",
     "apiKeyRuleGeneric": "API key: looked for in this order, and the first one that is set is used: 1. CharacterID_the model's API key name, 2. the model's API key name (apiKeyEnv in models.json), 3. CharacterID_the default API key name, 4. the default API key name (fixed for each kind of API key). The Character ID is upper-cased, with - as _.",
-    "detailsForkHint": "While this Character is a book in Heaven's Door, it can be copied into another Character with a new ID and name. Memories from before the fork are the past of both; after the fork each lives on separately.",
-    "forkedFromInfo": "Forked from: {name} ({id})  Fork time: {at}",
+    "detailsForkHint": "While this Character is a book in Heaven's Door, it can be cloned into another Character with a new ID and name. Memories from before the clone are the past of both; after the clone each lives on separately.",
+    "forkedFromInfo": "Cloned from: {name} ({id})  Clone time: {at}",
     "cardSystemPrompt": "Use system_prompt",
     "cardPostHistoryInstructions": "Use post_history_instructions",
     "cardInstructionsHint": "Off by default. When on, used only to generate the Character's utterances. The system_prompt is added to Yaori's instructions; it does not replace them.",
     "cardInstructionEmpty": "(not in the card)",
-    "forkDescendants": "Forks of this Character: {names}",
+    "forkDescendants": "Clones of this Character: {names}",
     "synthetic": "Synthetic",
     "liveMessages": "Live conversation / Current Chat",
     "liveMessagesHint": "Keeps the specified number of recent messages as live conversation so the Character can respond to them right away. Fewer sharpens focus; more lets the Character keep more in mind.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "Prompt",
     "consultPromptPlaceholder": "Write this \"other self\"'s way of thinking as a prompt",
     "showInnerTalk": "Show the inner talk of Deliberation (its meeting and careful thinking) under the replies",
-    "showInnerTalkHint": "The inner talk of this Character's Deliberation is shown folded under the reply in Chat, with what its AI model thought (its reasoning): as the API returns it for Claude and a local LLM, and for OpenAI and Gemini their reasoning summaries are asked for while this is checked (not asked when unchecked). Shown for replies after this is checked. Off by default. The Character itself can always recall its deliberation; other Characters cannot read it."
+    "showInnerTalkHint": "The inner talk of this Character's Deliberation is shown folded under the reply in Chat, with what its AI model thought (its reasoning): as the API returns it for Claude and a local LLM, and for OpenAI and Gemini their reasoning summaries are asked for while this is checked (not asked when unchecked). Shown for replies after this is checked. Off by default. The Character itself can always recall its deliberation; other Characters cannot read it.",
+    "nicknameLabel": "Nickname",
+    "scenarioLabel": "Scenario (scenario)",
+    "scenarioHint": "The relationship between the Character and you, and the setting. It is given every time as part of who the Character is.",
+    "alternateGreetingsLabel": "Other greetings (alternate_greetings)",
+    "alternateGreetingsHint": "Candidates for starting a new one-to-one chat. The Character starts talking in its own words, using the chosen one as a reference. A field left empty is removed when saved.",
+    "groupGreetingsLabel": "Group-only greetings (group_only_greetings)",
+    "groupGreetingsHint": "Candidates only for starting a new group chat. While no one has spoken yet, the Character starts talking using this as a reference.",
+    "addGreeting": "+ Add a greeting",
+    "greetingNumber": "Greeting {n}",
+    "greetingStartLabel": "How a new chat starts",
+    "greetingStartFirst": "Use only the first greeting (first_mes)",
+    "greetingStartChoice": "Choose a different one each time (the first greeting and the other greetings)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} chars",
@@ -465,8 +477,8 @@
     "bookCheckLater": "The connection can be checked while the Character runs: [Settings] of \"Social networks and boards\" in its editor in Akane Chat."
   },
   "cardBudget": {
-    "over": "The limit for this AI model ({model}) is about {limit} characters. This Character Card (personality and description) is about {chars} characters and does not fit. Make it about {recommended} characters or fewer (that leaves room for the conversation and the memories).",
-    "large": "The limit for this AI model ({model}) is about {limit} characters, and about {recommended} or fewer is recommended. This Character Card (personality and description) is about {chars} characters, so less is left for the conversation and the memories."
+    "over": "The limit for this AI model ({model}) is about {limit} characters. This Character Card (personality, description, etc.) is about {chars} characters and does not fit. Make it about {recommended} characters or fewer (that leaves room for the conversation and the memories).",
+    "large": "The limit for this AI model ({model}) is about {limit} characters, and about {recommended} or fewer is recommended. This Character Card (personality, description, etc.) is about {chars} characters, so less is left for the conversation and the memories."
   },
   "imageServer": {
     "note": "A local image-generation server (the local servers' image server, port 8070; or any OpenAI-compatible one). Enter its URL ending in /v1 and press \"Check the connection\": the model name it answers is filled in (the size: up to the size that model is best at). Each server becomes an entry of the image models a Character can choose.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "Load a Character Card",
     "clear": "Remove card",
-    "hint": "Choose a Character Card (PNG) to read its name, profile, personality and first message. [Save] writes them and the card's picture into this Character. The type, the birth date and the other settings do not change.",
+    "hint": "Choose a Character Card (PNG, CHARX, JSON) to read its name, profile, personality and first message. [Save] writes them and the card's picture into this Character. The type, the birth date and the other settings do not change. The card's other pictures (expressions, backgrounds, ...) come with it and are shown in [Card information].",
     "loaded": "Read {name} from {file}. [Save] writes it.",
     "invalid": "{file} is not a Character Card."
   },
@@ -602,5 +614,29 @@
     "failed": "It could not be saved: {message}",
     "partnerButton": "Icon picture",
     "partnerTitle": "Icon picture of {name}"
+  },
+  "cardInfo": {
+    "title": "Card information",
+    "hint": "What the card's author wrote into the card. It is not used in conversations (except the pictures).",
+    "assets": "Card pictures (assets)",
+    "assetsHint": "The pictures in the card. The Character can show a picture such as an expression in a chat as its own.",
+    "noAssets": "The card has no pictures.",
+    "expressionsWhy": "Expression pictures are not required. If there is one good picture of the face to go by, the Character can draw itself to fit its mood at the moment. That is more natural and gives a wider range of expressions. Expression pictures in the Character Card help only in these cases:",
+    "expressionsKeep": "To keep expressions that are typical of this Character: a smile that shows a snaggletooth or a particular way of crying is filled in by the AI's imagination from one face picture, so it tends to change a little each time. A sample makes it easier to match (the Character can draw from the card's pictures).",
+    "expressionsFast": "Speed and cost: showing a card picture as it is means no waiting for generation and no charge. It suits short responses.",
+    "expressionsNoImageModel": "Without image generation: even with no image model set, the Character can show expressions by showing the card's pictures as they are.",
+    "expressionsDrawNote": "Note: for the Character to draw something new from a card picture, an image model (an AI model that draws) must be set. Showing a card picture as it is needs no such setting.",
+    "expressionsTooMany": "On the other hand, too many samples can pull the drawing toward small differences in style or hairstyle, or make the expressions formulaic. If you put them in a Character Card, 2 or 3 pictures that strongly show this Character's personality, such as a smile, anger and crying, are enough.",
+    "expressionsPurpose": "Expression pictures are read from Character Cards mainly so that the pictures of cards made for other software are used instead of thrown away. You do not need to make new ones for your own Character.",
+    "creatorNotes": "Author's notes (creator_notes)",
+    "creatorNotesLanguage": "Language of the author's notes",
+    "creatorNotesHint": "The notes in the screen's language come first, else English, else the first ones.",
+    "noCreatorNotes": "There are no author's notes.",
+    "source": "Source (source)",
+    "noSource": "There is no source.",
+    "creationDate": "Created (creation_date)",
+    "modificationDate": "Modified (modification_date)",
+    "datesHint": "The dates are shown only and cannot be edited. The modified date is rewritten when the Character Card is exported.",
+    "noDate": "(none)"
   }
 }

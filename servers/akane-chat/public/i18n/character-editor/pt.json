@@ -30,7 +30,7 @@
     "firstMesHint": "Ao encontrar alguém pela primeira vez em um chat individual, o personagem cumprimenta com suas próprias palavras, usando isto como referência.",
     "descriptionPlaceholder": "Editar diretamente a description do cartão de personagem (PNG)",
     "descriptionNote": "Só personality, description e first_mes nos metadados ccv3 / chara do PNG são reescritos (os dois ficam com o mesmo conteúdo). A imagem e os outros campos do cartão de personagem são mantidos. Um personagem acordado aplica a mudança na hora; um personagem transformado em livro passa a usá-la no próximo início.",
-    "macroNote": "Macros disponíveis (perfil, personalidade, primeira saudação, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = nome deste personagem; {{user}}, <USER> = nome do produtor (não recomendado); {{group}}, {{groupNotMuted}}, <GROUP> = nomes dos membros do chat; {{charIfNotGroup}}, <CHARIFNOTGROUP> = nome deste personagem num chat 1 a 1, vazio num grupo; {{notChar}} = nomes dos participantes além deste personagem; {{date}}, {{time}} = data e hora atuais; {{speech_language}} = a regra de falar no idioma da conversa do chat (sem a macro, ela é acrescentada ao prompt automaticamente). Outras macros não são compatíveis (são passadas como foram escritas).",
+    "macroNote": "Macros disponíveis (perfil, personalidade, primeira saudação, system_prompt, post_history_instructions): {{char}}, <BOT>, <CHAR> = nome deste personagem (o apelido, se o cartão tiver um); {{user}}, <USER> = nome do produtor (não recomendado); {{group}}, {{groupNotMuted}}, <GROUP> = nomes dos membros do chat; {{charIfNotGroup}}, <CHARIFNOTGROUP> = nome deste personagem num chat 1 a 1, vazio num grupo; {{notChar}} = nomes dos participantes além deste personagem; {{date}}, {{time}} = data e hora atuais; {{speech_language}} = a regra de falar no idioma da conversa do chat (sem a macro, ela é acrescentada ao prompt automaticamente). {{random:A,B}}, {{pick:A,B}}, {{roll:N}} e {{reverse:A}} do Character Card V3 também são substituídas, e {{// …}}, {{hidden_key:…}} e {{comment:…}} não são passadas para a IA. As outras macros são passadas como estão escritas.",
     "type": "Sexo / tipo",
     "diverse": "🌈",
     "diverseHint": "Gênero diverso",
@@ -66,17 +66,17 @@
     "webSearchLimit": "Pesquisas por fala",
     "webSearchLimitHint": "O número máximo de vezes que o personagem pode pesquisar na Web em uma fala (padrão 4). Mostrado apenas para modelos de IA aos quais se pode passar o número de pesquisas (Claude, LLMs locais, modelos de um roteador, Mistral, DeepSeek e Kimi); com outros modelos de IA, o provedor decide quantas vezes pesquisar.",
     "detailsTitle": "Configurações avançadas",
-    "detailsFork": "Fork",
+    "detailsFork": "Clonar",
     "aiActiveContextHint": "AI usa como base o cartão de personagem + a memória de curto prazo (Live conversation / Current Chat). A Live Conversation pode ser definida de 0 a 64 mensagens; o máximo e o padrão são 64. A memória episódica e a memória de longo prazo ficam sempre desativadas. A memória completa (busca em conversas anteriores) pode ser ativada ou desativada; o padrão é ativada.",
     "apiKeyRule": "Chave de API: é procurada na ordem {names}, e a primeira definida é usada. Os nomes das variáveis de ambiente são definidos automaticamente.",
     "apiKeyRuleGeneric": "A chave de API é procurada nesta ordem, e a primeira definida é usada: 1. IDdoPersonagem_nome da chave de API do modelo, 2. nome da chave de API do modelo (apiKeyEnv em models.json), 3. IDdoPersonagem_nome padrão da chave de API, 4. nome padrão da chave de API (fixo para cada tipo de chave de API). O ID do personagem fica em maiúsculas, com - trocado por _.",
-    "detailsForkHint": "Enquanto este personagem estiver transformado em livro no Heaven's Door, é possível copiá-lo em outro personagem com novo ID e nome. As memórias de antes do fork são o passado de ambos; as experiências depois do fork são separadas.",
-    "forkedFromInfo": "Origem do fork: {name} ({id})  Data do fork: {at}",
+    "detailsForkHint": "Enquanto este personagem estiver transformado em livro no Heaven's Door, é possível cloná-lo em outro personagem com novo ID e nome. As memórias de antes da clonagem são o passado de ambos; as experiências depois da clonagem são separadas.",
+    "forkedFromInfo": "Clone de: {name} ({id})  Data da clonagem: {at}",
     "cardSystemPrompt": "Usar system_prompt",
     "cardPostHistoryInstructions": "Usar post_history_instructions",
     "cardInstructionsHint": "Desativado por padrão. Quando ativado, é usado só para gerar as falas. O system_prompt é acrescentado às instruções do Yaori, sem substituí-las.",
     "cardInstructionEmpty": "(não consta no cartão de personagem)",
-    "forkDescendants": "Forks deste personagem: {names}",
+    "forkDescendants": "Clones deste personagem: {names}",
     "synthetic": "Synthetic (androide)",
     "liveMessages": "Memória de curto prazo (Live conversation / Current Chat)",
     "liveMessagesHint": "Guarda como memória de curto prazo o número indicado de mensagens recentes, para responder a elas de imediato. Com menos, a concentração aumenta; com mais, o personagem consegue guardar mais coisas.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "Prompt",
     "consultPromptPlaceholder": "Escreva como prompt a forma de pensar (a tendência) deste “outro eu”",
     "showInnerTalk": "Mostrar abaixo das respostas o diálogo interior da deliberação interna e da reflexão",
-    "showInnerTalkHint": "Mostra, recolhido abaixo da resposta no chat, o diálogo interior da deliberação interna deste personagem, junto com o que o modelo de IA pensou (Reasoning). Para Claude e LLM local, mostra o raciocínio que a API devolve; para OpenAI e Gemini, pede um resumo do raciocínio só enquanto esta opção estiver marcada (desmarcada, não pede). Aparece nas respostas dadas depois de marcar. Por padrão, não é mostrado. O próprio personagem sempre pode lembrar sua reflexão; os outros personagens não podem lê-la."
+    "showInnerTalkHint": "Mostra, recolhido abaixo da resposta no chat, o diálogo interior da deliberação interna deste personagem, junto com o que o modelo de IA pensou (Reasoning). Para Claude e LLM local, mostra o raciocínio que a API devolve; para OpenAI e Gemini, pede um resumo do raciocínio só enquanto esta opção estiver marcada (desmarcada, não pede). Aparece nas respostas dadas depois de marcar. Por padrão, não é mostrado. O próprio personagem sempre pode lembrar sua reflexão; os outros personagens não podem lê-la.",
+    "nicknameLabel": "Apelido",
+    "scenarioLabel": "Cenário (scenario)",
+    "scenarioHint": "A relação entre o personagem e você, e o cenário. É passado toda vez como parte de quem o personagem é.",
+    "alternateGreetingsLabel": "Outras saudações (alternate_greetings)",
+    "alternateGreetingsHint": "Candidatas para começar um novo chat individual. O personagem começa a falar com as próprias palavras, usando a escolhida como referência. Um campo deixado vazio é removido ao salvar.",
+    "groupGreetingsLabel": "Saudações só para grupos (group_only_greetings)",
+    "groupGreetingsHint": "Candidatas só para começar um novo chat em grupo. Enquanto ninguém falou ainda, o personagem começa usando-a como referência.",
+    "addGreeting": "+ Adicionar saudação",
+    "greetingNumber": "Saudação {n}",
+    "greetingStartLabel": "Como um novo chat começa",
+    "greetingStartFirst": "Usar só a primeira saudação (first_mes)",
+    "greetingStartChoice": "Escolher uma diferente a cada vez (a primeira saudação e as outras)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count} caracteres",
@@ -466,8 +478,8 @@
     "bookCheckLater": "A conexão pode ser verificada enquanto o personagem estiver em execução, em [Configurar] de [Participação em redes sociais / fóruns] na edição do personagem no Akane Chat."
   },
   "cardBudget": {
-    "over": "O limite para este modelo de IA ({model}) é de cerca de {limit} caracteres. O cartão de personagem atual (personalidade e descrição) tem cerca de {chars} caracteres e não cabe. Deixe-o com cerca de {recommended} caracteres ou menos (assim sobra espaço para a conversa e as memórias).",
-    "large": "O limite para este modelo de IA ({model}) é de cerca de {limit} caracteres, e o recomendado é cerca de {recommended} ou menos. O cartão de personagem atual (personalidade e descrição) tem cerca de {chars} caracteres, então sobra menos espaço para a conversa e as memórias."
+    "over": "O limite para este modelo de IA ({model}) é de cerca de {limit} caracteres. O cartão de personagem atual (personalidade, descrição etc.) tem cerca de {chars} caracteres e não cabe. Deixe-o com cerca de {recommended} caracteres ou menos (assim sobra espaço para a conversa e as memórias).",
+    "large": "O limite para este modelo de IA ({model}) é de cerca de {limit} caracteres, e o recomendado é cerca de {recommended} ou menos. O cartão de personagem atual (personalidade, descrição etc.) tem cerca de {chars} caracteres, então sobra menos espaço para a conversa e as memórias."
   },
   "imageServer": {
     "note": "Um servidor local de geração de imagens (o servidor de imagens dos servidores locais, porta 8070, ou qualquer um compatível com OpenAI). Digite a URL terminada em /v1 e pressione “Verificar a conexão”: o nome do modelo que ele responder é preenchido (o tamanho é preenchido até o tamanho em que esse modelo funciona melhor). Cada servidor vira um item dos modelos de imagem que o personagem pode escolher.",
@@ -577,7 +589,7 @@
   "cardLoad": {
     "load": "Carregar cartão de personagem",
     "clear": "Remover o cartão de personagem",
-    "hint": "Escolha um cartão de personagem (PNG) para ler o nome, o perfil, a personalidade e a primeira saudação. [Salvar] grava isso e a imagem do cartão neste personagem. Sexo, tipo, data de nascimento e as outras configurações não mudam.",
+    "hint": "Escolha um cartão de personagem (PNG, CHARX, JSON) para ler o nome, o perfil, a personalidade e a primeira saudação. [Salvar] grava isso e a imagem do cartão neste personagem. Sexo, tipo, data de nascimento e as outras configurações não mudam. As outras imagens do cartão (expressões, fundos, ...) vêm junto e aparecem em [Informações do cartão].",
     "loaded": "{name} foi lido de {file}. [Salvar] grava.",
     "invalid": "{file} não é um cartão de personagem."
   },
@@ -603,5 +615,29 @@
     "failed": "Não foi possível salvar: {message}",
     "partnerButton": "Imagem do ícone",
     "partnerTitle": "Imagem do ícone de {name}"
+  },
+  "cardInfo": {
+    "title": "Informações do cartão",
+    "hint": "O que o autor do cartão escreveu nele. Não é usado nas conversas (exceto as imagens).",
+    "assets": "Imagens do cartão (assets)",
+    "assetsHint": "As imagens do cartão. O personagem pode mostrar num chat uma imagem, como uma expressão, como sua.",
+    "noAssets": "Este cartão não tem imagens.",
+    "expressionsWhy": "As imagens de expressões não são necessárias. Se houver uma boa imagem do rosto como referência, a personagem pode desenhar-se de acordo com o humor do momento. Isso é mais natural e dá uma variedade maior de expressões. As imagens de expressões no cartão de personagem só ajudam nestes casos:",
+    "expressionsKeep": "Para manter expressões típicas desta personagem: um sorriso que mostra um dente canino ou um jeito próprio de chorar são completados pela imaginação da IA a partir de uma só imagem do rosto, por isso tendem a mudar um pouco a cada vez. Com um modelo fica mais fácil chegar perto (a personagem pode desenhar a partir das imagens do cartão).",
+    "expressionsFast": "Rapidez e custo: mostrar uma imagem do cartão como está não exige esperar a geração nem tem custo. Serve bem para respostas curtas.",
+    "expressionsNoImageModel": "Sem geração de imagens: mesmo sem um modelo de imagem configurado, a personagem pode mostrar expressões exibindo as imagens do cartão como estão.",
+    "expressionsDrawNote": "Observação: para a personagem desenhar algo novo a partir de uma imagem do cartão, é preciso configurar um modelo de imagem (um modelo de IA que desenha). Para mostrar uma imagem do cartão como está, não é preciso.",
+    "expressionsTooMany": "Por outro lado, modelos demais podem puxar o desenho para pequenas diferenças de estilo ou de penteado, ou deixar as expressões padronizadas. Se colocá-las num cartão de personagem, 2 ou 3 imagens que mostrem bem o jeito dela, como sorriso, raiva e choro, bastam.",
+    "expressionsPurpose": "As imagens de expressões são lidas dos cartões de personagem principalmente para aproveitar, em vez de descartar, as imagens de cartões feitos para outros programas. Não é preciso preparar novas para a sua própria personagem.",
+    "creatorNotes": "Notas do autor (creator_notes)",
+    "creatorNotesLanguage": "Idioma das notas do autor",
+    "creatorNotesHint": "Primeiro as notas no idioma da tela; se não houver, em inglês; se também não houver, as primeiras.",
+    "noCreatorNotes": "Não há notas do autor.",
+    "source": "Fonte (source)",
+    "noSource": "Não há fonte.",
+    "creationDate": "Criação (creation_date)",
+    "modificationDate": "Modificação (modification_date)",
+    "datesHint": "As datas são apenas mostradas e não podem ser editadas. A data de modificação é reescrita quando o cartão de personagem é exportado.",
+    "noDate": "(nenhuma)"
   }
 }

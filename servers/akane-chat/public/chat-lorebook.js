@@ -3,20 +3,23 @@
  * a SillyTavern World Info file or the lorebook of a card (character_book) is read into entries added after the others.
  */
 
+import { lorebookCaseSensitive, lorebookEnabled, lorebookKeys, lorebookOrder, lorebookRegexProblem, lorebookSecondaryKeys, lorebookSelective, lorebookUsesRegex } from "./lorebook-rules.js";
+
 const text = (value) => typeof value === "string" ? value : "";
-/** An entry's words: `key` (World Info file) or `keys` (character_book); a "," list in one word is split. */
-function keysOf(entry) {
-    const raw = Array.isArray(entry.keys) ? entry.keys : Array.isArray(entry.key) ? entry.key : [];
-    return raw.flatMap((item) => text(item).split(",")).map((item) => item.trim()).filter(Boolean);
+/**
+ * T281: the words typed in the keywords' field: split at ",", but a regular expression's "/…/flags", and a "{…}" of a pattern
+ * typed alone, keep their "," (an entry that uses regular expressions).
+ */
+export function typedWords(value, regex) {
+    const parts = regex ? value.match(/\s*\/(?:\\.|[^\\/])+\/[a-z]*(?=\s*(?:,|$))|(?:\{[^}]*\}|[^,])+/gu) ?? [] : value.split(",");
+    return parts.map((item) => item.trim()).filter(Boolean);
 }
-function orderOf(entry) {
-    const value = typeof entry.order === "number" ? entry.order : entry.insertion_order;
-    return typeof value === "number" && Number.isFinite(value) ? value : 100;
-}
+/** An entry of a file as the chat keeps it (T281: how its fields are read is lorebook-rules.js, the Character's too). */
 function entryOf(entry) {
     if (!entry || typeof entry !== "object" || !text(entry.content).trim()) return null;
-    return { keys: keysOf(entry), content: entry.content, constant: entry.constant === true,
-        enabled: typeof entry.enabled === "boolean" ? entry.enabled : entry.disable !== true, order: orderOf(entry), comment: text(entry.comment) };
+    return { keys: lorebookKeys(entry), content: entry.content, constant: entry.constant === true, enabled: lorebookEnabled(entry),
+        order: lorebookOrder(entry), comment: text(entry.comment), secondary_keys: lorebookSecondaryKeys(entry), selective: lorebookSelective(entry),
+        use_regex: lorebookUsesRegex(entry), case_sensitive: lorebookCaseSensitive(entry) };
 }
 /**
  * The entries of a file: SillyTavern's World Info file ({ entries: { "0": {...} } }, in the order of their uid: the order of
@@ -54,6 +57,38 @@ export function installChatLorebook({ getChat, t }) {
     /** v0.8.22.70: nothing can be added, read in or saved before the lorebook is read (nor after it could not be: R10). */
     const editable = (on) => { save.disabled = !on; add.disabled = !on; importButton.disabled = !on; };
 
+    /** A row of checkboxes for `entry`'s fields [[field, label]], each change written into it at once (then `changed()`). */
+    function checks(entry, fields, changed) {
+        const flags = document.createElement("div"); flags.className = "lorebook-flags";
+        for (const [key, label] of fields) {
+            const row = document.createElement("label"), check = document.createElement("input"), name = document.createElement("span");
+            check.type = "checkbox"; check.checked = entry[key]; name.textContent = t(label);
+            check.addEventListener("change", () => { entry[key] = check.checked; changed(); });
+            row.append(check, name); flags.append(row);
+        }
+        return flags;
+    }
+    /**
+     * T281 (Character Card V3): the second keywords, when both must appear (selective), whether the keywords are regular expressions
+     * and whether case counts; under them, why a keyword is not a valid expression (such an entry is not used). `rekey()` reads the
+     * keywords' field again (a "," inside "/…/" is not a separator once the keywords are expressions).
+     */
+    function matchFields(entry, box, rekey) {
+        const group = document.createElement("div"); group.className = "lorebook-match";
+        const row = document.createElement("label"), name = document.createElement("span"), second = document.createElement("input");
+        name.textContent = t("lorebook.secondaryKeys"); second.type = "text"; second.value = entry.secondary_keys.join(", ");
+        second.addEventListener("input", () => { entry.secondary_keys = typedWords(second.value, false); });
+        row.append(name, second);
+        const note = document.createElement("p"), problem = document.createElement("p");
+        note.className = "form-note"; note.textContent = t("lorebook.regexNote"); problem.className = "dialog-message"; problem.hidden = true;
+        const problems = () => {
+            const found = entry.use_regex ? entry.keys.map((key) => [key, lorebookRegexProblem(key, entry.case_sensitive)]).filter(([, why]) => why) : [];
+            show(problem, found.map(([key, error]) => t("lorebook.regexProblem", { key, error })).join("\n"));
+        };
+        const flags = checks(entry, [["selective", "lorebook.selective"], ["use_regex", "lorebook.useRegex"], ["case_sensitive", "lorebook.caseSensitive"]], () => { rekey(); problems(); });
+        group.append(row, flags, note, problem); box.append(group); problems();
+        return { problems };
+    }
     /** One entry's fields; each change is written into `entries` at once. */
     function entryView(entry, index) {
         const box = document.createElement("details"); box.className = "lorebook-entry";
@@ -63,18 +98,14 @@ export function installChatLorebook({ getChat, t }) {
         const field = (label, control) => { const row = document.createElement("label"); const name = document.createElement("span"); name.textContent = t(label); row.append(name, control); box.append(row); return control; };
         const input = (type, value) => { const element = document.createElement(type === "textarea" ? "textarea" : "input"); if (type !== "textarea") element.type = type; element.value = value; return element; };
         field("lorebook.name", input("text", entry.comment)).addEventListener("input", (event) => { entry.comment = event.target.value; title(); });
-        field("lorebook.keys", input("text", entry.keys.join(", "))).addEventListener("input", (event) => { entry.keys = event.target.value.split(",").map((item) => item.trim()).filter(Boolean); title(); });
+        const keys = field("lorebook.keys", input("text", entry.keys.join(", ")));
+        keys.addEventListener("input", () => { entry.keys = typedWords(keys.value, entry.use_regex); title(); matchView.problems(); });
+        const matchView = matchFields(entry, box, () => { entry.keys = typedWords(keys.value, entry.use_regex); title(); });
         const content = field("lorebook.content", input("textarea", entry.content)); content.rows = 5;
         content.addEventListener("input", () => { entry.content = content.value; });
         const order = field("lorebook.order", input("number", String(entry.order))); order.step = "1";
         order.addEventListener("input", () => { entry.order = Number(order.value) || 0; });
-        const flags = document.createElement("div"); flags.className = "lorebook-flags";
-        for (const [key, label] of [["enabled", "lorebook.enabled"], ["constant", "lorebook.constant"]]) {
-            const row = document.createElement("label"), check = document.createElement("input"), name = document.createElement("span");
-            check.type = "checkbox"; check.checked = entry[key]; name.textContent = t(label);
-            check.addEventListener("change", () => { entry[key] = check.checked; title(); });
-            row.append(check, name); flags.append(row);
-        }
+        const flags = checks(entry, [["enabled", "lorebook.enabled"], ["constant", "lorebook.constant"]], title);
         const remove = document.createElement("button"); remove.type = "button"; remove.className = "ghost-button"; remove.textContent = t("lorebook.remove");
         remove.addEventListener("click", () => { entries.splice(index, 1); render(); });
         flags.append(remove); box.append(flags);
@@ -128,7 +159,7 @@ export function installChatLorebook({ getChat, t }) {
         return showRead(chat.id, mine);
     });
     add.addEventListener("click", () => {
-        entries.push({ keys: [], content: "", constant: false, enabled: true, order: 100, comment: "" });
+        entries.push({ keys: [], content: "", constant: false, enabled: true, order: 100, comment: "", secondary_keys: [], selective: false, use_regex: false, case_sensitive: false });
         render(entries.length - 1);
     });
     importButton.addEventListener("click", () => file.click());

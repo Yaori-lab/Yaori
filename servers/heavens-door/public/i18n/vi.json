@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "Phân nhánh",
-    "title": "Phân nhánh {name}",
-    "hint": "Sao chép nội dung đã lưu để tạo một nhân vật mới. Ký ức trước khi phân nhánh là quá khứ chung của cả hai; sau khi phân nhánh, mỗi bên sống riêng. Có cho nhân vật gốc biết về việc phân nhánh hay không là tùy USER.",
+    "open": "Nhân bản",
+    "title": "Nhân bản {name}",
+    "hint": "Tạo một nhân vật mới (bản nhân bản) từ nội dung đã lưu. Ký ức trước khi nhân bản là quá khứ chung của cả hai; sau khi nhân bản, mỗi bên sống riêng. Có cho nhân vật gốc biết về việc nhân bản hay không là tùy USER.",
     "newId": "ID mới (tự động)",
     "name": "Tên của nhân vật mới",
     "producer": "Nhà sản xuất: {user} (USER đang chọn trong Akane Chat)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "Yêu cầu đồng ý",
     "refresh": "Kiểm tra lại",
-    "run": "Phân nhánh",
+    "run": "Nhân bản",
     "nameRequired": "Hãy nhập tên của nhân vật mới.",
-    "working": "Đang phân nhánh…",
-    "saveFirst": "Có thay đổi chưa lưu. Hãy lưu rồi mới phân nhánh.",
-    "done": "Đã phân nhánh thành {name} ({id}). Nhân vật sẽ hiện trong các trò chuyện 1:1 của {user}.",
-    "doneNotStarted": "Đã phân nhánh thành {name} ({id}). Không khởi động được, hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
-    "failed": "Không phân nhánh được: {message}",
+    "working": "Đang nhân bản…",
+    "saveFirst": "Có thay đổi chưa lưu. Hãy lưu rồi mới nhân bản.",
+    "done": "Đã nhân bản thành {name} ({id}). Nhân vật sẽ hiện trong các trò chuyện 1:1 của {user}.",
+    "doneNotStarted": "Đã nhân bản thành {name} ({id}). Không khởi động được, hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
+    "failed": "Không nhân bản được: {message}",
     "reason": {
-      "humanForkDisabled": "Không được phép phân nhánh con người (Chưa đặt / Nam / Nữ / 🌈): quyền phân nhánh con người (humanFork trong config/features.json) đang TẮT.",
-      "chatNotRunning": "Akane Chat chưa khởi động nên không thể phân nhánh."
+      "humanForkDisabled": "Không được phép nhân bản con người (Chưa đặt / Nam / Nữ / 🌈): quyền nhân bản con người (humanFork trong config/features.json) đang TẮT.",
+      "chatNotRunning": "Akane Chat chưa khởi động nên không thể nhân bản."
     }
   },
   "memory": {

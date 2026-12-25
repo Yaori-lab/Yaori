@@ -481,21 +481,32 @@ function civitaiLicenseLines(entry) {
 
 /** Hugging Face's listing of a repository: each file's size and SHA-256 (from Git LFS). */
 async function hfFile(repo, file, { fetchImpl = fetch } = {}) {
-    // v0.8.17.6: a file in a folder is listed with the folder's tree (the listing of the top shows only its own entries)
-    const folder = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
-    const url = HF + '/api/models/' + repo + '/tree/main' + (folder ? '/' + folder.split('/').map(encodeURIComponent).join('/') : '');
     let listing;
-    try { listing = await fetchJson(url, { fetchImpl }); }
-    catch (error) {
-        if (error.status === 401 || error.status === 403) throw new Error(HF + '/' + repo + ' needs you to accept its terms on Hugging Face first (HTTP ' + error.status + '); download ' + file + ' yourself from that page and give it with --model.');
-        if (error.status === 404) throw new Error(HF + '/' + repo + ' was not found (HTTP 404): the repository moved or was taken down. Download the model yourself and give it with --model.');
-        throw error;
-    }
+    try { listing = await fetchJson(hfTreeUrl(repo, file), { fetchImpl }); }
+    catch (error) { throw hfListingError(error, repo, file); }
     const item = Array.isArray(listing) ? listing.find((entry) => entry && entry.path === file) : null;
     if (!item) throw new Error(HF + '/' + repo + ' has no file ' + file + ' any more; download the model yourself and give it with --model.');
+    return { url: HF + '/' + repo + '/resolve/main/' + file, ...hfPublished(item) };
+}
+
+/** v0.8.17.6: the listing that holds a file: a file in a folder is listed with the folder's tree (the top lists only its own entries). */
+function hfTreeUrl(repo, file) {
+    const folder = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+    return HF + '/api/models/' + repo + '/tree/main' + (folder ? '/' + folder.split('/').map(encodeURIComponent).join('/') : '');
+}
+
+/** The error to give for a listing that could not be read: what the user does about terms to accept or a repository gone, else the error as it is. */
+function hfListingError(error, repo, file) {
+    if (error.status === 401 || error.status === 403) return new Error(HF + '/' + repo + ' needs you to accept its terms on Hugging Face first (HTTP ' + error.status + '); download ' + file + ' yourself from that page and give it with --model.');
+    if (error.status === 404) return new Error(HF + '/' + repo + ' was not found (HTTP 404): the repository moved or was taken down. Download the model yourself and give it with --model.');
+    return error;
+}
+
+/** A listed file's published size and SHA-256 (the Git LFS ones; null when the listing has none). */
+function hfPublished(item) {
     const sha256 = item.lfs && typeof item.lfs.oid === 'string' && /^[0-9a-f]{64}$/u.test(item.lfs.oid) ? item.lfs.oid : null;
     const size = Number.isFinite(Number(item.size)) ? Number(item.size) : (item.lfs && Number.isFinite(Number(item.lfs.size)) ? Number(item.lfs.size) : null);
-    return { url: HF + '/' + repo + '/resolve/main/' + file, size, sha256 };
+    return { size, sha256 };
 }
 
 /**

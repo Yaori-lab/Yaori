@@ -100,9 +100,9 @@
     }
   },
   "fork": {
-    "open": "Fork",
-    "title": "Fork {name}",
-    "hint": "Copies the saved Character into a new Character. Memories from before the fork are the past of both; after the fork each lives on separately. Whether to tell the original about the fork is up to the USER.",
+    "open": "Clone",
+    "title": "Clone {name}",
+    "hint": "Makes a new Character from the saved one. Memories from before the clone are the past of both; after the clone each lives on separately. Whether to tell the original about the clone is up to the USER.",
     "newId": "New ID (automatic)",
     "name": "Name of the new Character",
     "producer": "Producer: {user} (the USER selected in Akane Chat)",
@@ -114,16 +114,16 @@
     },
     "consentRequest": "Ask for consent",
     "refresh": "Check again",
-    "run": "Fork",
+    "run": "Clone",
     "nameRequired": "Enter the name of the new Character.",
-    "working": "Forking…",
-    "saveFirst": "There are unsaved changes. Save them before forking.",
-    "done": "Forked as {name} ({id}). It appears in {user}'s 1:1 chats.",
-    "doneNotStarted": "Forked as {name} ({id}). It could not be started; start it with independent-characters\\{id}\\start.cmd.",
-    "failed": "Could not fork: {message}",
+    "working": "Cloning…",
+    "saveFirst": "There are unsaved changes. Save them before cloning.",
+    "done": "Cloned as {name} ({id}). It appears in {user}'s 1:1 chats.",
+    "doneNotStarted": "Cloned as {name} ({id}). It could not be started; start it with independent-characters\\{id}\\start.cmd.",
+    "failed": "Could not clone: {message}",
     "reason": {
-      "humanForkDisabled": "Forking a Human (not set / male / female / 🌈) is not allowed: Human forking (humanFork in config/features.json) is off.",
-      "chatNotRunning": "Akane Chat is not running, so the Character cannot be forked."
+      "humanForkDisabled": "Cloning a Human (not set / male / female / 🌈) is not allowed: Human cloning (humanFork in config/features.json) is off.",
+      "chatNotRunning": "Akane Chat is not running, so the Character cannot be cloned."
     }
   },
   "memory": {

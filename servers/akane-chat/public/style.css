@@ -301,6 +301,9 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .lorebook-flags label { display: flex; align-items: center; gap: 6px; }
 .lorebook-flags input[type="checkbox"] { width: auto; }
 .lorebook-flags button { margin-inline-start: auto; }
+/* T281: the second keywords, how the keywords match (Character Card V3) and why an expression is not valid */
+.lorebook-match { display: grid; gap: 6px; }
+.lorebook-match .dialog-message { white-space: pre-line; overflow-wrap: anywhere; }
 .schedule-calendar-view[hidden], .schedule-day-view[hidden] { display: none; }
 .schedule-calendar-view, .schedule-day-view { display: grid; gap: 10px; min-width: 0; }
 .schedule-month-bar, .schedule-day-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

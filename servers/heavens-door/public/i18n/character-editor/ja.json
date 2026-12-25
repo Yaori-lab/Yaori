@@ -30,7 +30,7 @@
     "firstMesHint": "個人チャットで最初に会ったとき、これを参考に自分の言葉で挨拶します。",
     "descriptionPlaceholder": "キャラカード（PNG）のdescriptionを直接編集",
     "descriptionNote": "PNG内の ccv3 / chara metadata の personality・description・first_mes だけを書き換えます（両方を同じ内容に揃えます）。画像本体とキャラカードのその他の項目は保持します。起きているキャラにはすぐ反映し、本にしているキャラは次の起動から使います。",
-    "macroNote": "使えるマクロ（プロフィール・性格・最初の挨拶・system_prompt・post_history_instructions）: {{char}}・<BOT>・<CHAR> はこのキャラの名前、{{user}}・<USER> はプロデューサーの名前（非推奨）、{{group}}・{{groupNotMuted}}・<GROUP> はチャットのメンバーの名前、{{charIfNotGroup}}・<CHARIFNOTGROUP> は1対1のチャットではこのキャラの名前・グループでは空、{{notChar}} はこのキャラ以外の参加者の名前、{{date}}・{{time}} は今の日付と時刻、{{speech_language}} はチャットの会話言語で話すルール（マクロが無ければ自動でプロンプトに加わります）。これ以外のマクロには対応していません（書いたまま渡ります）。",
+    "macroNote": "使えるマクロ（プロフィール・性格・最初の挨拶・system_prompt・post_history_instructions）: {{char}}・<BOT>・<CHAR> はこのキャラの名前（キャラカードにニックネームがあればニックネーム）、{{user}}・<USER> はプロデューサーの名前（非推奨）、{{group}}・{{groupNotMuted}}・<GROUP> はチャットのメンバーの名前、{{charIfNotGroup}}・<CHARIFNOTGROUP> は1対1のチャットではこのキャラの名前・グループでは空、{{notChar}} はこのキャラ以外の参加者の名前、{{date}}・{{time}} は今の日付と時刻、{{speech_language}} はチャットの会話言語で話すルール（マクロが無ければ自動でプロンプトに加わります）。Character Card V3 の {{random:A,B}}・{{pick:A,B}}・{{roll:N}}・{{reverse:A}} も置き換わり、{{// …}}・{{hidden_key:…}}・{{comment:…}} は AI に渡りません。これ以外のマクロは書いたまま渡ります。",
     "type": "性別・種別",
     "diverse": "🌈",
     "diverseHint": "多様な性別設定",
@@ -66,17 +66,17 @@
     "webSearchLimit": "1 回の発言で検索する回数",
     "webSearchLimitHint": "1 回の発言で Web を検索できる回数の上限です（既定 4）。検索の回数を渡せるAIモデル（Claude、ローカル LLM、ルータのモデル、Mistral・DeepSeek・Kimi）のときだけ表示します。ほかのAIモデルは、検索の回数をプロバイダが決めます。",
     "detailsTitle": "詳細設定",
-    "detailsFork": "フォーク",
+    "detailsFork": "クローン",
     "aiActiveContextHint": "AIはキャラカード + 短期記憶（Live conversation / Current Chat）を基本として使用します。Live Conversationは0〜64件で設定でき、上限・既定値は64件です。挿話記憶・長期記憶は常時OFF固定です。完全記憶（過去の会話の検索）はON/OFFでき、既定はONです。",
     "apiKeyRule": "APIキー: {names} の順に探し、最初に設定されているものを使います。環境変数名は自動で決まります。",
     "apiKeyRuleGeneric": "APIキーは次の順に探し、最初に設定されているものを使います: 1. キャラID_モデルのAPIキー名、2. モデルのAPIキー名（models.json の apiKeyEnv）、3. キャラID_既定のAPIキー名、4. 既定のAPIキー名（APIキーの種類ごとに決まった名前）。キャラIDは大文字にし、- は _ にします。",
-    "detailsForkHint": "Heaven's Door でキャラを本にしている間、このキャラを複製して新しいID・名前の別のキャラを作れます。フォーク前の記憶は両者の過去として共有し、フォーク後の体験はそれぞれ別になります。",
-    "forkedFromInfo": "フォーク元：{name}（{id}）　フォーク日時：{at}",
+    "detailsForkHint": "Heaven's Door でキャラを本にしている間、このキャラのクローン（新しいID・名前の別のキャラ）を作れます。クローン前の記憶は両者の過去として共有し、クローン後の体験はそれぞれ別になります。",
+    "forkedFromInfo": "クローン元：{name}（{id}）　クローン日時：{at}",
     "cardSystemPrompt": "system_prompt を使う",
     "cardPostHistoryInstructions": "post_history_instructions を使う",
     "cardInstructionsHint": "既定は OFF。ON にすると、発言の生成にだけ使います。system_prompt は Yaori の指示に付け加え、置き換えません。",
     "cardInstructionEmpty": "(キャラカードに記載なし)",
-    "forkDescendants": "このキャラからのフォーク：{names}",
+    "forkDescendants": "このキャラのクローン：{names}",
     "synthetic": "Synthetic（アンドロイド）",
     "liveMessages": "短期記憶（Live conversation / Current Chat）",
     "liveMessagesHint": "直近の会話を指定した数だけ即応できる様に短期的な記憶として保持します。少なくすると集中力が高まり、多くすると多くの事を覚えておけます。",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "プロンプト",
     "consultPromptPlaceholder": "この\"もう一人の自分\"の考え方（志向）をプロンプトとして書きます",
     "showInnerTalk": "脳内会議と熟考の心の中のやり取りを返事の下に表示",
-    "showInnerTalkHint": "このキャラの脳内会議の心の中のやり取りを Chat の返事の下に折りたたんで表示します。AIモデルが考えた内容（Reasoning）も一緒に表示します。Claude とローカル LLM は API が返す考えを、OpenAI と Gemini はチェックを入れている間だけ考えた内容の要約を頼んで表示します（チェックを外すと頼みません）。チェックを入れてからの返事から表示します。既定は表示しません。キャラ自身は熟考をいつでも思い出せます。ほかのキャラは読めません。"
+    "showInnerTalkHint": "このキャラの脳内会議の心の中のやり取りを Chat の返事の下に折りたたんで表示します。AIモデルが考えた内容（Reasoning）も一緒に表示します。Claude とローカル LLM は API が返す考えを、OpenAI と Gemini はチェックを入れている間だけ考えた内容の要約を頼んで表示します（チェックを外すと頼みません）。チェックを入れてからの返事から表示します。既定は表示しません。キャラ自身は熟考をいつでも思い出せます。ほかのキャラは読めません。",
+    "nicknameLabel": "ニックネーム（呼び名）",
+    "scenarioLabel": "シナリオ（scenario）",
+    "scenarioHint": "キャラとあなたの関係や舞台です。キャラの人物像として毎回渡します。",
+    "alternateGreetingsLabel": "別のあいさつ（alternate_greetings）",
+    "alternateGreetingsHint": "1 対 1 のチャットを新しく始めるときの候補です。キャラは選んだものを参考に、自分の言葉で話し始めます。空にした欄は保存のときに消えます。",
+    "groupGreetingsLabel": "グループ専用のあいさつ（group_only_greetings）",
+    "groupGreetingsHint": "グループのチャットを新しく始めるときだけの候補です。まだ誰も話していないとき、キャラはこれを参考に話し始めます。",
+    "addGreeting": "＋あいさつを追加",
+    "greetingNumber": "あいさつ {n}",
+    "greetingStartLabel": "新しいチャットの始まり方",
+    "greetingStartFirst": "最初の挨拶（first_mes）だけを使う",
+    "greetingStartChoice": "毎回ちがう候補から選ぶ（最初の挨拶と別のあいさつ）"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count}文字",
@@ -462,8 +474,8 @@
     "bookCheckLater": "接続の確認は、キャラが起動しているときに、Akane Chat のキャラの編集の[SNS／掲示板への参加]の[設定]からできます。"
   },
   "cardBudget": {
-    "over": "このAIモデル（{model}）での上限は約 {limit} 文字です。今のキャラカード（性格と説明）は約 {chars} 文字で、入りきりません。約 {recommended} 文字以下にしてください（会話と記憶に使う分が残ります）。",
-    "large": "このAIモデル（{model}）での上限は約 {limit} 文字、推奨は約 {recommended} 文字以下です。今のキャラカード（性格と説明）は約 {chars} 文字なので、会話と記憶に使える分が少なくなります。"
+    "over": "このAIモデル（{model}）での上限は約 {limit} 文字です。今のキャラカード（性格・説明など）は約 {chars} 文字で、入りきりません。約 {recommended} 文字以下にしてください（会話と記憶に使う分が残ります）。",
+    "large": "このAIモデル（{model}）での上限は約 {limit} 文字、推奨は約 {recommended} 文字以下です。今のキャラカード（性格・説明など）は約 {chars} 文字なので、会話と記憶に使える分が少なくなります。"
   },
   "imageServer": {
     "note": "ローカルの画像生成サーバ（ローカルのサーバの画像サーバ、ポート 8070。または OpenAI 互換のもの）。/v1 で終わる URL を入れて「接続を確認」を押すと、答えたモデル名が入ります（大きさは、そのモデルが得意な大きさまでで入れます）。サーバごとに、キャラが選べる画像モデルの項目になります。",
@@ -573,7 +585,7 @@
   "cardLoad": {
     "load": "キャラカード読込",
     "clear": "キャラカードを外す",
-    "hint": "キャラカード（PNG）を選ぶと、名前・プロフィール・性格・最初の挨拶を読み込みます。[保存]で、それとキャラカードの画像をこのキャラに書き込みます。性別・種別、生年月日、ほかの設定は変わりません。",
+    "hint": "キャラカード（PNG・CHARX・JSON）を選ぶと、名前・プロフィール・性格・最初の挨拶を読み込みます。[保存]で、それとキャラカードの画像をこのキャラに書き込みます。性別・種別、生年月日、ほかの設定は変わりません。キャラカードのほかの画像（表情・背景など）も一緒に読み込み、[キャラカードの情報]に出します。",
     "loaded": "{file} から {name} を読み込みました。[保存]で書き込みます。",
     "invalid": "{file} はキャラカードではありません。"
   },
@@ -599,5 +611,29 @@
     "failed": "保存できませんでした：{message}",
     "partnerButton": "アイコン画像",
     "partnerTitle": "{name} のアイコン画像"
+  },
+  "cardInfo": {
+    "title": "キャラカードの情報",
+    "hint": "キャラカードの作者が書いた情報です。会話には使いません（画像は除く）。",
+    "assets": "キャラカードの画像（assets）",
+    "assetsHint": "キャラカードに入っていた画像です。表情などの画像は、キャラがチャットで自分の表情として使えます。",
+    "noAssets": "このキャラカードに画像はありません。",
+    "expressionsWhy": "表情の画像は必須ではありません。基準になる顔の絵が 1 枚しっかりしていれば、キャラはその時の気分に合わせて描けます。そのほうが自然で、表情の幅も広くなります。キャラカードに表情の画像がある利点は、次の場合に限られます。",
+    "expressionsKeep": "その子らしい表情を守りたいとき：八重歯の見える笑い方や独特の泣き顔などは、顔の絵 1 枚からでは AI が想像で補うため、毎回少しずつ変わりがちです。見本があると寄せやすくなります（キャラはキャラカードの画像を見本にして描けます）。",
+    "expressionsFast": "速さと費用：キャラカードの画像をそのまま出すだけなら、生成を待たず、料金もかかりません。短い相づちに向いています。",
+    "expressionsNoImageModel": "画像生成を使わないとき：画像モデルを設定していなくても、キャラカードの画像をそのまま見せて表情を出せます。",
+    "expressionsDrawNote": "注意：キャラがキャラカードの画像を見本にして新しく描くには、画像モデル（描画の AIモデル）の設定が必要です。キャラカードの画像をそのまま見せるだけなら、設定は要りません。",
+    "expressionsTooMany": "逆に、見本が多すぎると、絵柄や髪形の小さな違いに引きずられたり、表情が型にはまったりします。キャラカードに入れるなら、笑顔・怒り・泣き顔など、その子らしさが強く出る 2〜3 枚で十分です。",
+    "expressionsPurpose": "キャラカードの表情の画像を読み込むのは、主に、ほかのソフト向けに作られたキャラカードの絵を捨てずに活かすためです。自分のキャラのために新しく揃える必要はありません。",
+    "creatorNotes": "作者メモ（creator_notes）",
+    "creatorNotesLanguage": "作者メモの言語",
+    "creatorNotesHint": "画面の言語のメモを先に出し、無ければ英語、それも無ければ最初のものを出します。",
+    "noCreatorNotes": "作者メモはありません。",
+    "source": "出典（source）",
+    "noSource": "出典はありません。",
+    "creationDate": "作成日（creation_date）",
+    "modificationDate": "更新日（modification_date）",
+    "datesHint": "作成日と更新日は見るだけで、編集できません。更新日はエクスポートのときに書き直します。",
+    "noDate": "（なし）"
   }
 }

@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "分叉",
-    "title": "分叉{name}",
-    "hint": "复制已保存的内容，创建新角色。分叉前的记忆作为双方共同的过去，分叉后各自分别度过。是否告诉原来的角色已被分叉，由 USER 决定。",
+    "open": "克隆",
+    "title": "克隆{name}",
+    "hint": "克隆已保存的内容，创建新角色。克隆前的记忆作为双方共同的过去，克隆后各自分别度过。是否告诉原来的角色已被克隆，由 USER 决定。",
     "newId": "新 ID（自动）",
     "name": "新角色的名字",
     "producer": "制作人：{user}（在 Akane Chat 中选择的 USER）",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "请求同意",
     "refresh": "重新确认",
-    "run": "分叉",
+    "run": "克隆",
     "nameRequired": "请输入新角色的名字。",
-    "working": "正在分叉…",
-    "saveFirst": "有未保存的更改。请保存后再分叉。",
-    "done": "已分叉为{name}（{id}）。会显示在{user}的一对一聊天中。",
-    "doneNotStarted": "已分叉为{name}（{id}）。由于无法启动，请用 independent-characters\\{id}\\start.cmd 启动。",
-    "failed": "无法分叉：{message}",
+    "working": "正在克隆…",
+    "saveFirst": "有未保存的更改。请保存后再克隆。",
+    "done": "已克隆为{name}（{id}）。会显示在{user}的一对一聊天中。",
+    "doneNotStarted": "已克隆为{name}（{id}）。由于无法启动，请用 independent-characters\\{id}\\start.cmd 启动。",
+    "failed": "无法克隆：{message}",
     "reason": {
-      "humanForkDisabled": "不允许分叉人类（未设置·男·女·🌈）。人类分叉的许可（config/features.json 的 humanFork）已关闭。",
-      "chatNotRunning": "Akane Chat 未启动，因此无法分叉。"
+      "humanForkDisabled": "不允许克隆人类（未设置·男·女·🌈）。人类克隆的许可（config/features.json 的 humanFork）已关闭。",
+      "chatNotRunning": "Akane Chat 未启动，因此无法克隆。"
     }
   },
   "memory": {

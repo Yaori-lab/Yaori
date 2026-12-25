@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Aus einer Charakterkarte erstellen",
     "clearCard": "Charakterkarte entfernen",
-    "fromCardHint": "Wählen Sie eine Charakterkarte (PNG), um sie einzulesen. Eine Yaori-Charakterkarte übernimmt auch alle Einstellungen (Geburtsdatum, Typ, KI-Modell, Kognition und Gedächtnis usw.). Bei einer Charakterkarte von SillyTavern oder RisuAI werden Name, Persönlichkeit, Beschreibung und erste Begrüßung eingelesen. Das Bild und die übrigen Felder der Charakterkarte werden unverändert übernommen.",
+    "fromCardHint": "Wählen Sie eine Charakterkarte (PNG, CHARX, JSON), um sie einzulesen. Eine Yaori-Charakterkarte übernimmt auch alle Einstellungen (Geburtsdatum, Typ, KI-Modell, Kognition und Gedächtnis usw.). Bei einer Charakterkarte von SillyTavern oder RisuAI werden Name, Persönlichkeit, Beschreibung und erste Begrüßung eingelesen. Das Bild und die übrigen Felder der Charakterkarte werden unverändert übernommen.",
     "cardLoaded": "{file} eingelesen ({name})",
     "cardLoadedYaori": "{file} eingelesen ({name}, eine Yaori-Charakterkarte: alle Einstellungen werden übernommen)",
     "cardInvalid": "{file} ist keine Charakterkarte.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat läuft nicht.",
     "chatRefused": "Akane Chat hat den Charakter nicht registriert: {message}",
-    "chatUncertain": "Akane Chat hat nicht geantwortet, daher ist unklar, ob der Charakter registriert wurde. Sein Ordner wurde behalten. Prüfen Sie, ob Akane Chat läuft, und suchen Sie den Charakter dann in der Charakterliste: Ist er dort, wurde er erstellt. Ist er nicht dort, wird der übrig gebliebene Ordner beim nächsten Hinzufügen oder Forken eines Charakters aufgeräumt.",
+    "chatUncertain": "Akane Chat hat nicht geantwortet, daher ist unklar, ob der Charakter registriert wurde. Sein Ordner wurde behalten. Prüfen Sie, ob Akane Chat läuft, und suchen Sie den Charakter dann in der Charakterliste: Ist er dort, wurde er erstellt. Ist er nicht dort, wird der übrig gebliebene Ordner beim nächsten Hinzufügen oder Klonen eines Charakters aufgeräumt.",
     "busy": "Gerade wird ein anderer Charakter erstellt.",
     "idInUse": "Ein Charakter mit der ID {id} ist bereits vorhanden.",
     "imageSize": "Das Bild ist {width} × {height} px groß. Jede Seite des Bildes darf höchstens {max} px lang sein. Wählen Sie ein kleineres Bild oder schneiden Sie einen kleineren Ausschnitt zu.",

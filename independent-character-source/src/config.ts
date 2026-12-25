@@ -8,6 +8,7 @@ import {
     readdirSync,
     renameSync,
     rmSync,
+    statSync, // T279
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
@@ -46,6 +47,8 @@ import {
     updateCharacterYaoriConfigInPng,
     validateId,
     validateName,
+    cardPictures, // T279
+    type CardPicture, // T279
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
 import { passStoredDataError, requiredCharacterCard, storedCharacterCard } from "./stored-card.ts";
@@ -127,6 +130,8 @@ export type CharacterConfig = {
     cardPostHistoryInstructions?: boolean;
     /** v0.8.11.3: Akane Chat may show the Active Context hover on this Character's avatar (off when absent). */
     activeContextHover?: boolean;
+    /** T280: a new individual chat opens with one of the card's greetings (card-greetings.ts; off: first_mes only). */
+    cardGreetingChoice?: boolean;
     /** v0.8.11.3: Human types' typing speed, seconds per character (0..1, step 0.05; 0.1 when absent (v0.8.19.48); 0 = at once). */
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Read whole into its description; never changed by the Character itself. */
@@ -286,7 +291,7 @@ const SETTINGS_INDEPENDENT_CHARACTER_INTERFACE_FIELDS = {
 const FEATURES_FIELDS = { version: true, reproductiveLifecycle: true, humanFork: true, jurisdictionSwitch: true, jurisdictionModel: true } satisfies Record<keyof FeatureConfig, true>;
 const CHARACTER_CARD_FIELDS = {
     version: true, enabled: true, id: true, birthDate: true, model: true, imageModel: true, cognition: true, // imageModel: v0.8.15.171
-    webSearch: true, cardSystemPrompt: true, cardPostHistoryInstructions: true, activeContextHover: true, typingSecondsPerCharacter: true, values: true, personas: true, producer: true, lineage: true, sex: true, preCyberizationSex: true, sexChanged: true, cyberization: true, syntheticSince: true, reproductive: true, // syntheticSince: v0.8.15.169
+    webSearch: true, cardSystemPrompt: true, cardPostHistoryInstructions: true, activeContextHover: true, cardGreetingChoice: true, typingSecondsPerCharacter: true, values: true, personas: true, producer: true, lineage: true, sex: true, preCyberizationSex: true, sexChanged: true, cyberization: true, syntheticSince: true, reproductive: true, // syntheticSince: v0.8.15.169
 } satisfies Record<keyof CharacterCardYaoriConfig, true>;
 const LINEAGE_FIELDS = { forkedFrom: true, forkedAt: true, sharedExperience: true, forkedFromName: true } satisfies Record<keyof CharacterLineageConfig, true>;
 const REPRODUCTIVE_FIELDS = {
@@ -453,7 +458,7 @@ function validatedCyberizationHistory(input: CharacterConfig, sex: string | unde
 /** The switches of a card (webSearch and the three that are off by default). */
 function validateCharacterSwitches(input: CharacterConfig): void {
     if (input.webSearch !== undefined && typeof input.webSearch !== "boolean") throw new Error("webSearch must be boolean.");
-    for (const key of ["cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover"] as const) {
+    for (const key of ["cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice"] as const) {
         if (input[key] !== undefined && typeof input[key] !== "boolean") throw new Error(`${key} must be boolean.`);
     }
 }
@@ -602,6 +607,7 @@ function characterSwitchFields(input: CharacterConfig, typingSecondsPerCharacter
         ...(input.cardSystemPrompt === true ? { cardSystemPrompt: true } : {}),
         ...(input.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...(input.activeContextHover === true ? { activeContextHover: true } : {}),
+        ...(input.cardGreetingChoice === true ? { cardGreetingChoice: true } : {}), // T280
         // The default (0.2 s) is stored as absent, so a Character without the setting keeps following the default.
         ...(typingSecondsPerCharacter !== undefined && typingSecondsPerCharacter !== DEFAULT_TYPING_SECONDS_PER_CHARACTER
             ? { typingSecondsPerCharacter } : {}),
@@ -675,6 +681,7 @@ function toCardConfig(character: CharacterConfig): CharacterCardYaoriConfig {
         ...(character.cardSystemPrompt ? { cardSystemPrompt: true } : {}),
         ...(character.cardPostHistoryInstructions ? { cardPostHistoryInstructions: true } : {}),
         ...(character.activeContextHover ? { activeContextHover: true } : {}),
+        ...(character.cardGreetingChoice ? { cardGreetingChoice: true } : {}), // T280
         ...(character.typingSecondsPerCharacter !== undefined ? { typingSecondsPerCharacter: character.typingSecondsPerCharacter } : {}),
         ...valuesField(character.values),
         ...(character.personas ? { personas: structuredClone(character.personas) } : {}),
@@ -716,6 +723,7 @@ function fromCardConfig(cardFile: string): CharacterConfig {
         cardSystemPrompt: raw.cardSystemPrompt,
         cardPostHistoryInstructions: raw.cardPostHistoryInstructions,
         activeContextHover: raw.activeContextHover,
+        cardGreetingChoice: raw.cardGreetingChoice, // T280
         typingSecondsPerCharacter: raw.typingSecondsPerCharacter,
         values: raw.values,
         ...(raw.personas !== undefined ? { personas: raw.personas } : {}),
@@ -1211,6 +1219,21 @@ function readOwnCardModel(): string[] {
     const config = file ? storedCharacterCard(file)?.yaoriConfig : undefined; // v0.8.22.37: the one reader of a card as stored data
     return [...(typeof config?.model === "string" ? [config.model] : []), ...personaModels(config?.personas)];
 }
+/** T279: its card's pictures as last read, with the file's size and time (read again when the card changes). */
+let ownCardPicturesRead: { file: string; size: number; mtimeMs: number; pictures: CardPicture[] } | null = null;
+/**
+ * T279: the pictures of its own card it can show in a chat (character-card.ts cardPictures); none without a card. The card
+ * is read again only when it has changed (its size or time).
+ */
+export function ownCardPictures(): CardPicture[] {
+    const file = ownCardIfThere();
+    if (!file) return [];
+    const { size, mtimeMs } = statSync(file);
+    const last = ownCardPicturesRead;
+    if (last && last.file === file && last.size === size && last.mtimeMs === mtimeMs) return last.pictures;
+    ownCardPicturesRead = { file, size, mtimeMs, pictures: cardPictures(requiredCharacterCard(file).assets) };
+    return ownCardPicturesRead.pictures;
+}
 /** The file of its own card, or "" when it has no ID or no card yet. */
 function ownCardIfThere(): string {
     const characterId = ownCharacterId();
@@ -1669,7 +1692,7 @@ export function getCharacterCardPathForAdmin(characterId: string): { filePath: s
 export function replaceCharacterCardImage(characterId: string, image: Buffer): { cardFile: string } {
     const { filePath, cardFile } = getCharacterCardPathForAdmin(characterId);
     // v0.8.19.73: a picture larger than a Character's picture may be is made smaller as it comes in
-    replaceCharacterImageInPng(filePath, fittedPicture(image));
+    replaceCharacterImageInPng(filePath, fittedPicture(image), image); // T279: the card chosen gives its assets (a smaller picture has lost its chunks)
     reloadOwnCharacter();
     return { cardFile };
 }
@@ -1697,6 +1720,7 @@ function keptSwitches(input: CharacterConfig, existing: CharacterConfig): Partia
         cardSystemPrompt: input.cardSystemPrompt ?? existing.cardSystemPrompt,
         cardPostHistoryInstructions: input.cardPostHistoryInstructions ?? existing.cardPostHistoryInstructions,
         activeContextHover: input.activeContextHover ?? existing.activeContextHover,
+        cardGreetingChoice: input.cardGreetingChoice ?? existing.cardGreetingChoice, // T280
         typingSecondsPerCharacter: input.typingSecondsPerCharacter ?? existing.typingSecondsPerCharacter,
         ...keptValues(input, existing),
     };

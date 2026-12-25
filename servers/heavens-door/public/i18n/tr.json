@@ -98,9 +98,9 @@
     }
   },
   "fork": {
-    "open": "Çatalla",
-    "title": "Çatalla: {name}",
-    "hint": "Kaydedilmiş içeriği kopyalayarak yeni bir Karakter oluşturur. Çatallamadan önceki anılar ikisinin ortak geçmişi olur; çatallamadan sonra her biri ayrı yaşar. Asıl Karaktere çatallamanın söylenip söylenmeyeceği USER'a kalmıştır.",
+    "open": "Klonla",
+    "title": "Klonla: {name}",
+    "hint": "Kaydedilmiş içerikten yeni bir Karakter (klon) oluşturur. Klonlamadan önceki anılar ikisinin ortak geçmişi olur; klonlamadan sonra her biri ayrı yaşar. Asıl Karaktere klonlamanın söylenip söylenmeyeceği USER'a kalmıştır.",
     "newId": "Yeni ID (otomatik)",
     "name": "Yeni Karakterin adı",
     "producer": "Yapımcı: {user} (Akane Chat'te seçili USER)",
@@ -112,16 +112,16 @@
     },
     "consentRequest": "Onay iste",
     "refresh": "Yeniden denetle",
-    "run": "Çatalla",
+    "run": "Klonla",
     "nameRequired": "Yeni Karakterin adını girin.",
-    "working": "Çatallanıyor…",
-    "saveFirst": "Kaydedilmemiş değişiklikler var. Çatallamadan önce kaydedin.",
-    "done": "{name} ({id}) olarak çatallandı. {user} için 1:1 sohbetlerde görünür.",
-    "doneNotStarted": "{name} ({id}) olarak çatallandı. Başlatılamadığı için independent-characters\\{id}\\start.cmd ile başlatın.",
-    "failed": "Çatallanamadı: {message}",
+    "working": "Klonlanıyor…",
+    "saveFirst": "Kaydedilmemiş değişiklikler var. Klonlamadan önce kaydedin.",
+    "done": "{name} ({id}) olarak klonlandı. {user} için 1:1 sohbetlerde görünür.",
+    "doneNotStarted": "{name} ({id}) olarak klonlandı. Başlatılamadığı için independent-characters\\{id}\\start.cmd ile başlatın.",
+    "failed": "Klonlanamadı: {message}",
     "reason": {
-      "humanForkDisabled": "İnsanların (Belirtilmemiş, Erkek, Kadın, 🌈) çatallanmasına izin verilmiyor. İnsan çatallama izni (config/features.json içindeki humanFork) KAPALI.",
-      "chatNotRunning": "Akane Chat çalışmadığı için çatallanamaz."
+      "humanForkDisabled": "İnsanların (Belirtilmemiş, Erkek, Kadın, 🌈) klonlanmasına izin verilmiyor. İnsan klonlama izni (config/features.json içindeki humanFork) KAPALI.",
+      "chatNotRunning": "Akane Chat çalışmadığı için klonlanamaz."
     }
   },
   "memory": {

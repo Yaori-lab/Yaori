@@ -9,13 +9,15 @@
  * continues (withExcerpt).
  *
  * Which records go first: by default the last of the last block (the layers list their records best first). The
- * episodic blocks of Recent Episodic Memory list theirs oldest first, so the oldest go first there; and the blocks named
+ * episodic blocks of Recent Episodic Memory list theirs oldest first, so the oldest go first there (T281: and a lorebook's block
+ * lists its entries lowest order first, Character Card V3's insertion_order, so the lowest go first); and the blocks named
  * in `firstBlocks` give up all their records before the others (Recent Episodic Memory's research references).
  */
 import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG, promptRecordHeader } from "./prompt-trust.ts";
 import { estimateInputTokens } from "./token-calibration.ts"; // T210: not through cognition-context.ts, so that model.ts can fit with it (no cycle)
 
-const OLDEST_FIRST_KINDS = new Set(["completed-recent-episodes", "forming-recent-episodes-not-yet-summarized"]);
+/** The blocks that give up their records from the start (the others from the end). */
+const FROM_START_KINDS = new Set(["completed-recent-episodes", "forming-recent-episodes-not-yet-summarized", "lorebook-entries"]);
 const RECORD_START = "【";
 /**
  * 0.9.28.4 (T232, the GPT audit of 0.9.21.4: A214-01): a Claim of research memory (unified-recall.ts formatSemanticCandidate) is given
@@ -99,7 +101,7 @@ function takeOutGiants(pieces: Piece[], order: readonly Block[], maxTokens: numb
         block.records = block.records.filter((record) => !giants.includes(record));
         removed += giants.length;
         // The block gives up its records from the end (oldest first: from the start), so the one kept longest is at the other end.
-        best = { block, before, removed: 0, record: OLDEST_FIRST_KINDS.has(block.kind) ? giants.at(-1)! : giants[0]! };
+        best = { block, before, removed: 0, record: FROM_START_KINDS.has(block.kind) ? giants.at(-1)! : giants[0]! };
     }
     return best ? { ...best, removed } : null;
 }
@@ -125,7 +127,7 @@ function fitByRecords(pieces: Piece[], order: readonly Block[], total: number, m
     let emptied = 0;
     for (const block of order) {
         while (block.records.length) {
-            const record = OLDEST_FIRST_KINDS.has(block.kind) ? block.records.shift()! : block.records.pop()!;
+            const record = FROM_START_KINDS.has(block.kind) ? block.records.shift()! : block.records.pop()!;
             if (left === 1 && excerptLast) return withExcerpt(pieces, { block, record, before: [record], removed: 1 }, maxTokens, dropped);
             dropped++;
             left--;

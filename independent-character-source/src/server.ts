@@ -106,6 +106,8 @@ import { llmActivityTransportConfig, sendCallsToLlmActivity } from "./llm-activi
 import { bearerTokenAccepted, handleIndependentCharacterHandshakeRequest, resolveIndependentCharacterHandshakeConfig, independentCharacterHandshakeStartupSummary, setCharacterLifecycleState, readRequestBody } from "./independent-character-handshake.ts";
 import { ManagementError, handleIndependentCharacterManagementRequest, type CharacterManagementHooks } from "./independent-character-management.ts";
 import { cardBudget } from "./card-budget.ts";
+import { cardGreeting } from "./card-greetings.ts"; // T280
+import { cardEditorFields, exportedCardFile } from "./card-fields.ts"; // T280
 import { cognitionInputBudget } from "./cognition-context.ts";
 import { CATCH_UP_STAGES, IndependentCharacterPhase2Controller, resolveAkaneChatBaseUrl } from "./independent-character-phase2.ts";
 import { IndependentCharacterPhase3Outbox } from "./independent-character-phase3.ts";
@@ -943,8 +945,30 @@ function greetIfFirstMeeting(chatId: string, history: readonly StoredMessage[]):
     try { card = storedCharacterCard(getCharacterCardPathForAdmin(characterId).filePath); }
     catch (error) { sayUnlessSaid(error, (message) => console.error(`[ERROR] [FirstMessage] no greeting: ${message}`)); return; }
     if (!card) return;
-    void greetEmptyIndividualChat(chatId, characterId, history, card.firstMes, cognitionLanes)
+    // T280: first_mes, or one of it and alternate_greetings when the Character's setting says so (card-greetings.ts)
+    const greeting = cardGreeting(card, CHATS[chatId]!, getCharacterConfigs().find((item) => item.id === characterId)?.cardGreetingChoice === true);
+    void greetEmptyIndividualChat(chatId, characterId, history, greeting, cognitionLanes)
         ?.catch((error) => console.error(`[FirstMessage] greeting in ${chatId} failed: ${error instanceof Error ? error.message : String(error)}`));
+}
+
+/**
+ * A chat of a connection (T280, T54: from onConnected): the Character resumes on a message waiting for its answer, and greets an
+ * individual chat that is empty (greetIfFirstMeeting).
+ */
+async function resumeOrGreetOnConnect(chat: { id: string }): Promise<void> {
+    if (!projectIndependentCharacterChat(chat.id)) return;
+    const history = await independentCharacterCanonicalHistory(chat.id) ?? [];
+    if (!cognitionLanes) return;
+    const latest = history.at(-1);
+    const resolution = resolveIndependentCharacterHandshakeConfig();
+    // Imported history (D4C) is memory, not a turn waiting for an answer: the Character does not resume on it.
+    // v0.8.15.139: nor on a message it already decided about without speaking (kept silent, withdrew
+    // its reply, or held it back when the AI service refused it); that decision is not lost by a start.
+    const shouldResume = Boolean(latest && resolution.ok && latest.speakerId !== resolution.config.characterId && latest.historyImport !== true)
+        && !(await decidedNotToSpeakOn(chat.id, latest!));
+    const owner = independentCharacterOwnerCharacterId(chat.id);
+    await recognizeCanonicalIndependentCharacterMessage(chat.id, history, latest?.id, cognitionLanes, shouldResume, owner ? [owner] : []);
+    greetIfFirstMeeting(chat.id, history);
 }
 
 function configureIndependentCharacterPhase3Hooks(): void {
@@ -958,21 +982,7 @@ function configureIndependentCharacterPhase3Hooks(): void {
             const activeUser = independentCharacterPhase2.activeUser();
             if (activeUser) console.log(`[USER] active (Akane Chat)=${activeUser.name} (${activeUser.id})`);
             await independentCharacterPhase6?.onChatConnected(chats);
-            for (const chat of chats) {
-                if (!projectIndependentCharacterChat(chat.id)) continue;
-                const history = await independentCharacterCanonicalHistory(chat.id) ?? [];
-                if (!cognitionLanes) continue;
-                const latest = history.at(-1);
-                const resolution = resolveIndependentCharacterHandshakeConfig();
-                // Imported history (D4C) is memory, not a turn waiting for an answer: the Character does not resume on it.
-                // v0.8.15.139: nor on a message it already decided about without speaking (kept silent, withdrew
-                // its reply, or held it back when the AI service refused it); that decision is not lost by a start.
-                const shouldResume = Boolean(latest && resolution.ok && latest.speakerId !== resolution.config.characterId && latest.historyImport !== true)
-                    && !(await decidedNotToSpeakOn(chat.id, latest!));
-                const owner = independentCharacterOwnerCharacterId(chat.id);
-                await recognizeCanonicalIndependentCharacterMessage(chat.id, history, latest?.id, cognitionLanes, shouldResume, owner ? [owner] : []);
-                greetIfFirstMeeting(chat.id, history);
-            }
+            for (const chat of chats) await resumeOrGreetOnConnect(chat); // T280 (T54): one chat, its own function
             await independentCharacterPhase6?.wakePendingReminders(chats.map((chat) => chat.id));
             await independentCharacterPhase3?.emitCharacterState("ready");
         },
@@ -1188,13 +1198,13 @@ function cognitionDiagnostic(character: CharacterConfig) {
  * same functions are gone.
  */
 /** What a Character without a card file has of a card's texts: none. */
-const NO_CARD: { personality?: string; description?: string } = {};
+const NO_CARD: { personality?: string; description?: string; scenario?: string } = {};
 const characterManagementHooks: CharacterManagementHooks = {
     character: (characterId) => getCharacterConfigs().find((item) => item.id === characterId),
     card(characterId) {
         const { filePath, cardFile } = getCharacterCardPathForAdmin(characterId);
         const card = requiredCharacterCard(filePath); // v0.8.22.37 (R10): the one reader of a card as stored data
-        return { cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes };
+        return { cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes, assets: card.assets, ...cardEditorFields(card) }; // T279; T280
     },
     features: () => getFeatureConfig(),
     timeZone: () => getUiTimeZone(),
@@ -1209,7 +1219,7 @@ const characterManagementHooks: CharacterManagementHooks = {
     },
     cardPng(characterId) {
         const { filePath } = getCharacterCardPathForAdmin(characterId);
-        return readFileSync(filePath);
+        return exportedCardFile(filePath); // T280: with modification_date the time of the export
     },
     async updateSettings(characterId, input) {
         const longTermMemoryBefore = characterUsesLongTermMemory(characterId);
@@ -1230,7 +1240,7 @@ const characterManagementHooks: CharacterManagementHooks = {
         const { filePath, cardFile } = getCharacterCardPathForAdmin(characterId);
         const card = updateCharacterCardInPng(filePath, update);
         reloadCharacters();
-        return { cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes };
+        return { cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes, ...cardEditorFields(card) }; // T280
     },
     async replaceImage(characterId, png) {
         const { cardFile } = replaceCharacterCardImage(characterId, png);
@@ -1260,9 +1270,9 @@ const characterManagementHooks: CharacterManagementHooks = {
         const config = getModelConfig(modelId);
         if (!config) throw new ManagementError(400, "unknown_model", `The AI model ${modelId || "(none)"} is not in models.json.`);
         // v0.8.22.37 (R10): a card that cannot be read is the request's error (the budget was counted as if there were no card).
-        const card: { personality?: string; description?: string } = storedCharacterCard(getCharacterCardPathForAdmin(characterId).filePath) ?? NO_CARD;
+        const card: { personality?: string; description?: string; scenario?: string } = storedCharacterCard(getCharacterCardPathForAdmin(characterId).filePath) ?? NO_CARD;
         const text = (value: unknown, kept: string | undefined): string => (typeof value === "string" ? value : kept ?? "");
-        return cardBudget({ personality: text(body.personality, card.personality), description: text(body.description, card.description) },
+        return cardBudget({ personality: text(body.personality, card.personality), description: text(body.description, card.description), scenario: text(body.scenario, card.scenario) }, // T280
             config, cognitionInputBudget({ id: config.id, maxTokens: config.maxTokens, route: [config] }));
     },
     saveModelDetails: (modelId, fields) => saveOwnModelDetails(modelId, fields),

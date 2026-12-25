@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Criar a partir de um cartão de personagem",
     "clearCard": "Remover o cartão de personagem",
-    "fromCardHint": "Escolha um cartão de personagem (PNG) para carregá-lo. Se for um cartão de personagem do Yaori, todas as configurações também são herdadas (data de nascimento, tipo, modelo de IA, cognição e memória etc.). Se for um cartão de personagem do SillyTavern ou do RisuAI, são lidos o nome, a personalidade, o texto e a primeira saudação. A imagem e os outros campos do cartão também são herdados como estão.",
+    "fromCardHint": "Escolha um cartão de personagem (PNG, CHARX, JSON) para carregá-lo. Se for um cartão de personagem do Yaori, todas as configurações também são herdadas (data de nascimento, tipo, modelo de IA, cognição e memória etc.). Se for um cartão de personagem do SillyTavern ou do RisuAI, são lidos o nome, a personalidade, o texto e a primeira saudação. A imagem e os outros campos do cartão também são herdados como estão.",
     "cardLoaded": "{file} foi carregado ({name})",
     "cardLoadedYaori": "{file} foi carregado ({name}; cartão de personagem do Yaori: todas as configurações também são herdadas)",
     "cardInvalid": "{file} não é um cartão de personagem.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "O Akane Chat não está em execução.",
     "chatRefused": "O Akane Chat não registrou o personagem: {message}",
-    "chatUncertain": "O Akane Chat não respondeu, então não foi possível confirmar se o personagem foi registrado. A pasta do personagem foi mantida. Verifique se o Akane Chat está funcionando e procure o personagem na lista de personagens: se estiver lá, foi criado. Se não estiver, a pasta que sobrou será removida na próxima vez que um personagem for adicionado ou receber um fork.",
+    "chatUncertain": "O Akane Chat não respondeu, então não foi possível confirmar se o personagem foi registrado. A pasta do personagem foi mantida. Verifique se o Akane Chat está funcionando e procure o personagem na lista de personagens: se estiver lá, foi criado. Se não estiver, a pasta que sobrou será removida na próxima vez que um personagem for adicionado ou clonado.",
     "busy": "Outro personagem está sendo criado.",
     "idInUse": "Já existe um personagem com o ID {id}.",
     "imageSize": "A imagem tem {width} × {height} px. Cada lado da imagem pode ter no máximo {max} px. Escolha uma imagem menor ou recorte uma parte menor.",

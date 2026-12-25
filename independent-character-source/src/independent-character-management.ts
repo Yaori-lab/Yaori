@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { cardEditorFields, cardFieldsUpdateOf, type CardFieldsUpdate } from "./card-fields.ts"; // T280
 import { deliberationOf } from "./deliberation.ts"; // v0.8.19.115
 import {
     authenticateIndependentCharacterRequest,
@@ -26,9 +27,10 @@ import { TrialReplyError } from "./trial-reply.ts";
  *   GET  /api/independent-character/v1/manage/models?preferredProvider=
  *   PUT  /api/independent-character/v1/manage/character            settings (same shape as Heaven's Door)
  *   PUT  /api/independent-character/v1/manage/character/description { description, personality?, firstMes?, scenario?, systemPrompt?,
- *                                                                    postHistoryInstructions?, mesExample?, expectedCardFile? }
+ *                                                                    postHistoryInstructions?, mesExample?, nickname?, alternateGreetings?,
+ *                                                                    groupOnlyGreetings?, expectedCardFile? }
  *   PUT  /api/independent-character/v1/manage/character/image      image/png body
- *   GET  /api/independent-character/v1/manage/character/card.png   the card PNG as stored (export, v0.8.10.15)
+ *   GET  /api/independent-character/v1/manage/character/card.png   the card PNG as stored (export, v0.8.10.15; T280: modification_date the export's time)
  *   GET  /api/independent-character/v1/manage/api-keys             { apiKeyStatus: { <slot>: boolean } } (v0.8.10.0)
  *   PUT  /api/independent-character/v1/manage/api-key              { slot, key } — key "" clears (v0.8.10.0)
  *   POST /api/independent-character/v1/manage/shutdown             graceful stop (v0.8.9.3.1, before archive-delete)
@@ -57,12 +59,12 @@ export type ModelOptions = {
     /** v0.8.15.18: the Embedding model (embedding-summary.ts), always shown in the editors. */
     embedding?: EmbeddingSummary[];
 };
-export type CardText = { cardFile: string; keyword: string; description: string; personality: string; firstMes: string };
+export type CardText = { cardFile: string; keyword: string; description: string; personality: string; firstMes: string; assets?: unknown[] } & Partial<ReturnType<typeof cardEditorFields>>; // T279: assets, its card's pictures and files; T280: the other fields the editor shows (card-fields.ts; GET only)
 /**
  * v0.8.10.13: personality and first_mes are optional and may be empty; description stays required.
  * v0.8.13.4: scenario, system_prompt, post_history_instructions and mes_example likewise (D4C's card replacement).
  */
-export type CardTextUpdate = { description: string; personality?: string; firstMes?: string; scenario?: string; systemPrompt?: string; postHistoryInstructions?: string; mesExample?: string };
+export type CardTextUpdate = { description: string; personality?: string; firstMes?: string; scenario?: string; systemPrompt?: string; postHistoryInstructions?: string; mesExample?: string } & CardFieldsUpdate; // T280: nickname, greetings
 
 export type CharacterManagementHooks = {
     character(characterId: string): CharacterConfig | undefined;
@@ -97,7 +99,7 @@ export type CharacterManagementHooks = {
      */
     modelDetails?(modelId: string): unknown;
     /** v0.8.15.156: how large its card may be for an AI model (card-budget.ts); missing card texts are its card's. */
-    cardBudget?(characterId: string, body: { model?: unknown; personality?: unknown; description?: unknown }): unknown;
+    cardBudget?(characterId: string, body: { model?: unknown; personality?: unknown; description?: unknown; scenario?: unknown }): unknown; // T280: scenario
     /** v0.8.19.107: one reply of the comparison of AI models (trial-reply.ts, chat.ts trialCharacterReply); nothing is kept. */
     trialReply?(characterId: string, body: Record<string, unknown>): Promise<unknown>;
     saveModelDetails?(modelId: string, fields: Record<string, unknown>): unknown;
@@ -222,7 +224,9 @@ function cardTextUpdateOf(body: Record<string, unknown>): CardTextUpdate {
         if (typeof value !== "string") throw new ManagementError(400, `invalid_${key}`, `${key} must be a string.`);
         update[key] = value;
     }
-    return update;
+    // T280: the nickname and the greetings (card-fields.ts)
+    try { return { ...update, ...cardFieldsUpdateOf(body) }; }
+    catch (error) { throw new ManagementError(400, "invalid_card_fields", error instanceof Error ? error.message : String(error)); }
 }
 
 /** answers PUT character/description: the card's texts (refused when the PNG card changed meanwhile). */

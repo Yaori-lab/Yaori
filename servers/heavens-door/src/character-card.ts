@@ -1,9 +1,12 @@
 import type { CharacterType, CognitionOverrides } from "./cognition.ts";
 import { copyFileSync, readFileSync, renameSync } from "node:fs";
 import { writeFileDurableSync } from "./durable-file.ts";
+import { assetsField, type CardAsset } from "./card-assets.ts";
+import { applyCardFieldsUpdate, cardInfoOf, checkCardFieldsUpdate, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T279: a card's assets (the same file in Heaven's Door and the Character)
+export { cardAssetsOf, replaceCharacterImageInPng } from "./card-assets.ts";
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const CARD_KEYWORDS = ["ccv3", "chara"] as const;
+export const CARD_KEYWORDS = ["ccv3", "chara"] as const;
 export const YAORI_CARD_EXTENSION_KEY = "yaori";
 
 export type CardKeyword = typeof CARD_KEYWORDS[number];
@@ -48,6 +51,8 @@ export type CharacterCardYaoriConfig = {
     cardPostHistoryInstructions?: boolean;
     /** v0.8.11.3: Akane Chat may show the Active Context hover on this Character's avatar (off when absent). */
     activeContextHover?: boolean;
+    /** T280: a new individual chat opens with one of first_mes and alternate_greetings (absent: first_mes only). */
+    cardGreetingChoice?: boolean;
     /**
      * v0.8.11.3: how fast a Human-type Character (male / female / diverse) types a message in the chat, in seconds per
      * character: 0 to 1 in steps of 0.05, 0 = the whole message at once. Absent = 0.1 (0.2 until 0.8.19.47). Other types do not use it.
@@ -103,7 +108,7 @@ export type CharacterCardYaoriConfig = {
     };
 };
 
-type CharacterCardMetadata = {
+export type CharacterCardMetadata = {
     keyword: CardKeyword;
     encoding: MetadataEncoding;
     payload: Record<string, unknown>;
@@ -124,8 +129,10 @@ export type CharacterCardRecord = CharacterCardDescription & {
     groupOnlyGreetings: string[];
     systemPrompt: string;
     postHistoryInstructions: string;
+    /** T279: the card's V3 assets (none: an empty list; card-assets.ts). */
+    assets: CardAsset[];
     yaoriConfig?: CharacterCardYaoriConfig;
-};
+} & CardInfo; // T280: its nickname, the author's notes, sources and dates (card-fields.ts)
 
 function stringField(data: Record<string, unknown>, key: string): string {
     return typeof data[key] === "string" ? data[key] as string : "";
@@ -137,7 +144,7 @@ function stringArrayField(data: Record<string, unknown>, key: string): string[] 
         : [];
 }
 
-function parsePngChunks(png: Buffer): Array<{
+export function parsePngChunks(png: Buffer): Array<{
     offset: number;
     length: number;
     type: string;
@@ -166,7 +173,7 @@ function parsePngChunks(png: Buffer): Array<{
     return chunks;
 }
 
-function decodeJson(encoded: string, source: string): { payload: Record<string, unknown>; encoding: MetadataEncoding } {
+export function decodeJson(encoded: string, source: string): { payload: Record<string, unknown>; encoding: MetadataEncoding } {
     const trimmed = encoded.trim();
     try {
         const value = JSON.parse(Buffer.from(trimmed, "base64").toString("utf8")) as unknown;
@@ -184,7 +191,7 @@ function decodeJson(encoded: string, source: string): { payload: Record<string, 
     }
 }
 
-function rawCardMetadata(png: Buffer): Map<CardKeyword, string> {
+export function rawCardMetadata(png: Buffer): Map<CardKeyword, string> {
     const found = new Map<CardKeyword, string>();
     for (const chunkInfo of parsePngChunks(png)) {
         if (chunkInfo.type !== "tEXt") continue;
@@ -210,7 +217,7 @@ function findCharacterCardMetadata(png: Buffer, source = "Character Card PNG met
     throw new Error("PNG has no SillyTavern character metadata.");
 }
 
-function cardData(payload: Record<string, unknown>): Record<string, unknown> {
+export function cardData(payload: Record<string, unknown>): Record<string, unknown> {
     return payload.data && typeof payload.data === "object"
         ? payload.data as Record<string, unknown>
         : payload;
@@ -266,7 +273,7 @@ function encodeMetadata(metadata: CharacterCardMetadata): string {
     return jsonAsLatin1SafeText(metadata.payload);
 }
 
-function metadataChunk(metadata: CharacterCardMetadata): Buffer {
+export function metadataChunk(metadata: CharacterCardMetadata): Buffer {
     return makeChunk("tEXt", Buffer.concat([
         Buffer.from(metadata.keyword, "latin1"),
         Buffer.from([0]),
@@ -327,6 +334,8 @@ export function loadCharacterCardFromPng(filePath: string): CharacterCardRecord 
         groupOnlyGreetings: stringArrayField(data, "group_only_greetings"),
         systemPrompt: stringField(data, "system_prompt"),
         postHistoryInstructions: stringField(data, "post_history_instructions"),
+        assets: assetsField(data, filePath),
+        ...cardInfoOf(data, filePath), // T280
         ...(yaoriConfig ? { yaoriConfig } : {}),
     };
 }
@@ -336,11 +345,15 @@ export type CharacterCardUpdate = {
     description?: string;
     personality?: string;
     firstMes?: string;
+    /** T280: the scenario (the editor's). */
+    scenario?: string;
     yaoriConfig?: CharacterCardYaoriConfig;
-};
+    /** T280: creation_date (Unix seconds) written when the card has none. */
+    createdAt?: number;
+} & CardFieldsUpdate; // T280: nickname and greetings (card-fields.ts)
 
 /** Keys that exist only in the V3 spec and are left out when a V2 chara chunk is derived from ccv3. */
-const V3_ONLY_DATA_KEYS = [
+export const V3_ONLY_DATA_KEYS: readonly string[] = [
     "assets", "nickname", "creator_notes_multilingual", "source", "group_only_greetings", "creation_date", "modification_date",
 ];
 
@@ -355,6 +368,7 @@ function applyCardUpdate(data: Record<string, unknown>, update: CharacterCardUpd
     if (update.description !== undefined) data.description = update.description;
     if (update.personality !== undefined) data.personality = update.personality;
     if (update.firstMes !== undefined) data.first_mes = update.firstMes;
+    if (update.scenario !== undefined) data.scenario = update.scenario;
     if (update.yaoriConfig !== undefined) {
         const extensions = cardExtensions(data, true)!;
         extensions[YAORI_CARD_EXTENSION_KEY] = structuredClone(update.yaoriConfig);
@@ -372,13 +386,16 @@ export function updateCharacterCardInPng(filePath: string, update: CharacterCard
     const png = readFileSync(filePath);
     const preferred = findCharacterCardMetadata(png, filePath);
     const raw = rawCardMetadata(png);
-    const metadata = [...updatedCardChunks(raw, preferred, update, filePath), ...missingCardChunks(raw, cardData(preferred.payload))];
+    const metadata = [...updatedCardChunks(raw, preferred, update, filePath), ...missingCardChunks(raw, cardData(preferred.payload), update)];
     writeMetadataChunks(filePath, png, metadata);
     return loadCharacterCardFromPng(filePath);
 }
 
+
+
 /** v0.8.22.109 (R24): what an update may not be: an empty description, a name that is not 1-80 characters. */
 function checkCardUpdate(update: CharacterCardUpdate): void {
+    checkCardFieldsUpdate(update); // T280
     // v0.8.22.109 (T87; CLAUDE.md "no limit on sizes"): the card's texts have no limit on their length (each was at most 200,000 characters)
     if (update.description !== undefined && !update.description.trim()) throw new Error("Character card description must not be empty.");
     if (update.name !== undefined && (!update.name.trim() || update.name.trim().length > 80)) {
@@ -397,13 +414,14 @@ function updatedCardChunks(raw: Map<CardKeyword, string>, preferred: CharacterCa
             decoded.payload = { ...cardSpec(keyword), data: decoded.payload };
         }
         applyCardUpdate(cardData(decoded.payload), update);
+        applyCardFieldsUpdate(cardData(decoded.payload), keyword, update, update.createdAt); // T280
         metadata.push(decoded);
     }
     return metadata;
 }
 
 /** v0.8.22.109 (R24): the chunks the card lacks (chara, then ccv3), made from the preferred one's data as it is now. */
-function missingCardChunks(raw: Map<CardKeyword, string>, source: Record<string, unknown>): CharacterCardMetadata[] {
+function missingCardChunks(raw: Map<CardKeyword, string>, source: Record<string, unknown>, update: CharacterCardUpdate): CharacterCardMetadata[] {
     const metadata: CharacterCardMetadata[] = [];
     if (!raw.get("chara")) {
         const data = structuredClone(source);
@@ -413,12 +431,13 @@ function missingCardChunks(raw: Map<CardKeyword, string>, source: Record<string,
     if (!raw.get("ccv3")) {
         const data = structuredClone(source);
         if (!Array.isArray(data.group_only_greetings)) data.group_only_greetings = [];
+        applyCardFieldsUpdate(data, "ccv3", update, update.createdAt); // T280: the V3-only fields a V2 chunk did not take
         metadata.push({ keyword: "ccv3", encoding: "base64", payload: { ...cardSpec("ccv3"), data } });
     }
     return metadata;
 }
 
-function cardMetadataChunks(png: Buffer): Buffer[] {
+export function cardMetadataChunks(png: Buffer): Buffer[] {
     const chunks = parsePngChunks(png);
     const result: Buffer[] = [];
     for (const chunkInfo of chunks) {
@@ -444,42 +463,6 @@ export function initializeCharacterCardFromTemplate(
         name,
         description: description?.trim() || "Character description is not configured yet.",
     });
-}
-
-/** Replace only the PNG image payload while keeping this character card metadata. */
-export function replaceCharacterImageInPng(filePath: string, replacementPng: Buffer): CharacterCardRecord {
-    const original = readFileSync(filePath);
-    const preservedCardChunks = cardMetadataChunks(original);
-    if (preservedCardChunks.length === 0) throw new Error("Character card metadata is missing.");
-
-    const replacementChunks = parsePngChunks(replacementPng);
-    if (!replacementChunks.some((item) => item.type === "IHDR") ||
-        !replacementChunks.some((item) => item.type === "IDAT") ||
-        !replacementChunks.some((item) => item.type === "IEND")) {
-        throw new Error("Replacement image is not a complete PNG.");
-    }
-
-    const output: Buffer[] = [Buffer.from(replacementPng.subarray(0, 8))];
-    let inserted = false;
-    for (const chunkInfo of replacementChunks) {
-        if (chunkInfo.type === "tEXt") {
-            const data = replacementPng.subarray(chunkInfo.dataStart, chunkInfo.dataEnd);
-            const separator = data.indexOf(0);
-            const keyword = separator >= 0 ? data.subarray(0, separator).toString("latin1") : "";
-            if (CARD_KEYWORDS.includes(keyword as CardKeyword)) continue;
-        }
-        if (!inserted && (chunkInfo.type === "IDAT" || chunkInfo.type === "IEND")) {
-            output.push(...preservedCardChunks);
-            inserted = true;
-        }
-        output.push(Buffer.from(replacementPng.subarray(chunkInfo.offset, chunkInfo.chunkEnd)));
-    }
-    if (!inserted) throw new Error("Replacement PNG has no insertion point.");
-
-    const tempPath = `${filePath}.yaori-image-edit.tmp`;
-    writeFileDurableSync(tempPath, Buffer.concat(output));
-    renameSync(tempPath, filePath);
-    return loadCharacterCardFromPng(filePath);
 }
 
 export function updateCharacterYaoriConfigInPng(

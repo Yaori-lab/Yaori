@@ -170,6 +170,8 @@ export function sideRoadOf(route: SideRoute, name: string, level: CharacterLevel
 }
 
 export type CardTexts = { description: string; personality?: string; firstMes?: string; [key: string]: unknown };
+/** The card's fields a Character that does not run takes (CARD_FILE_KEYS, checked by cardOf and saveToFiles). */
+export type CardFileTexts = { description: string; personality?: string; firstMes?: string; scenario?: string; nickname?: string; alternateGreetings?: string[]; groupOnlyGreetings?: string[] };
 export type ManageAnswer = { status: number; payload: Record<string, unknown> };
 export type CharacterApiDeps = {
     /** The Character's two names; an unknown Character is an error. */
@@ -178,7 +180,7 @@ export type CharacterApiDeps = {
     readSettings(characterId: string): Record<string, unknown>;
     readCard(characterId: string): Record<string, unknown>;
     writeSettings(characterId: string, input: Record<string, unknown>): Record<string, unknown>;
-    writeCard(characterId: string, texts: { description: string; personality?: string; firstMes?: string }, expectedCardFile?: string): Record<string, unknown>;
+    writeCard(characterId: string, texts: CardFileTexts, expectedCardFile?: string): Record<string, unknown>;
     /** Holds the Character's folder for `work` (one write without an edit session of the request). */
     hold<T>(characterId: string, work: () => T): T;
     /** One request to the running Character's own management API (through Akane Chat). */
@@ -207,14 +209,21 @@ export async function readCharacter(characterId: string, level: CharacterLevel, 
     return { level, road, ...target, character: (character ?? {}) as Record<string, unknown>, card: (card ?? {}) as Record<string, unknown>, ...rest };
 }
 
-const CARD_FILE_KEYS = ["description", "personality", "firstMes"] as const;
+// T280: and the scenario, nickname and greetings (card-fields.ts)
+const CARD_FILE_KEYS = ["description", "personality", "firstMes", "scenario", "nickname", "alternateGreetings", "groupOnlyGreetings"] as const;
+/** T280: the card's fields that are lists of texts (the others are texts). */
+const CARD_LIST_KEYS: readonly string[] = ["alternateGreetings", "groupOnlyGreetings"];
 
 function cardOf(value: unknown): { texts: CardTexts; expectedCardFile?: string } | undefined {
     if (value === undefined) return undefined;
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new CharacterApiError(400, "card_invalid", "card must be an object.");
     const { expectedCardFile, ...texts } = value as Record<string, unknown>;
     if (typeof texts.description !== "string") throw new CharacterApiError(400, "description_required", "card.description is required.");
-    for (const [key, text] of Object.entries(texts)) if (typeof text !== "string") throw new CharacterApiError(400, "card_invalid", `card.${key} must be a string.`);
+    for (const [key, text] of Object.entries(texts)) {
+        if (CARD_LIST_KEYS.includes(key) ? !Array.isArray(text) || text.some((item) => typeof item !== "string") : typeof text !== "string") {
+            throw new CharacterApiError(400, "card_invalid", `card.${key} must be ${CARD_LIST_KEYS.includes(key) ? "a list of texts" : "a string"}.`);
+        }
+    }
     return { texts: texts as CardTexts, ...(typeof expectedCardFile === "string" ? { expectedCardFile } : {}) };
 }
 
@@ -253,11 +262,11 @@ interface SaveRequest {
 function saveToFiles(save: SaveRequest, inSession: boolean, deps: CharacterApiDeps): CharacterDocument & { restartRequired: boolean } {
     const { level, road, target, input, card, refuse } = save;
     const cardKeys = card ? Object.keys(card.texts).filter((key) => !(CARD_FILE_KEYS as readonly string[]).includes(key)) : [];
-    if (cardKeys.length) throw new CharacterApiError(400, "card_key_unsupported", `A Character that does not run takes description, personality and firstMes only (not ${cardKeys.join(", ")}).`, cardKeys);
+    if (cardKeys.length) throw new CharacterApiError(400, "card_key_unsupported", `A Character that does not run takes ${CARD_FILE_KEYS.join(", ")} only (not ${cardKeys.join(", ")}).`, cardKeys);
     const write = (): void => {
         refuse(deps.readSettings(target.characterId));
         if (input) deps.writeSettings(target.characterId, input);
-        if (card) deps.writeCard(target.characterId, { description: card.texts.description, ...(card.texts.personality !== undefined ? { personality: card.texts.personality } : {}), ...(card.texts.firstMes !== undefined ? { firstMes: card.texts.firstMes } : {}) }, card.expectedCardFile);
+        if (card) deps.writeCard(target.characterId, card.texts as CardFileTexts, card.expectedCardFile);
     };
     // The edit session of the request holds the folder already; without one it is held for this write.
     if (inSession) write(); else deps.hold(target.characterId, write);

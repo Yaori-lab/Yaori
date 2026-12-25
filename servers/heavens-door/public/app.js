@@ -17,7 +17,10 @@ import { installMemorySettle } from "./memory-settle.js"; // T169: [Settle memor
 import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Character's views and the mixes of its replies (only to look at)
 import { installInterestTopics } from "./interest-topics.js"; // 0.9.45 (T47): the topics of its interests (only to look at)
 import { installPersonasEditor } from "./personas-editor.js"; // T132: the personas of its card
-import { readSillyTavernCard, valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
+import { valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
+import { chooseCardFile } from "./card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
+import { renderCardAssets } from "./card-info.js"; // T279: Card information
+import { installCardTexts } from "./card-texts.js"; // T280: the nickname, scenario, greetings and the rest of Card information
 
 // v0.8.10.18.1: number fields stay within their range (clamped, never an error).
 installNumberRange(document);
@@ -292,6 +295,8 @@ const CHARACTER_MODEL_PROVIDER_STORAGE_KEY = "akane-chat.character-model-provide
 const i18n = createI18n({ shared: "/i18n/character-editor" });
 const consultModels = installConsultModels({ t: (key, values) => i18n.t(key, values) }); // v0.8.19.115
 const t = i18n.t;
+const cardTexts = installCardTexts(document, t, () => currentLocale); // T280
+const characterCardGreetingChoice = document.querySelector("#character-card-greeting-choice"); // T280
 function applyStaticTranslations() {
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
     for (const el of document.querySelectorAll("[data-i18n-placeholder]")) el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder));
@@ -892,9 +897,9 @@ function characterTypePayload() {
     return {sex,...(sex==="prosthetic"?{preCyberizationSex:characterPreCyberizationSex.value}: {})};
 }
 function characterEditorSnapshot() {
-    return JSON.stringify({id:document.querySelector("#character-id").value,name:document.querySelector("#character-name").value,cardFile:document.querySelector("#character-card-file").value,birthDate:document.querySelector("#character-birth-date").value,model:effectiveCharacterModel(),type:characterTypeSnapshot(),cognition:cognitionSnapshot(),cardInstructions:[characterCardSystemPrompt.checked,characterCardPostHistory.checked],display:[characterActiveContextHover.checked,characterTypingSpeed.value],reproductive:characterReproductivePayload(),description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,values:characterCardValues.value});
+    return JSON.stringify({id:document.querySelector("#character-id").value,name:document.querySelector("#character-name").value,cardFile:document.querySelector("#character-card-file").value,birthDate:document.querySelector("#character-birth-date").value,model:effectiveCharacterModel(),type:characterTypeSnapshot(),cognition:cognitionSnapshot(),cardInstructions:[characterCardSystemPrompt.checked,characterCardPostHistory.checked],display:[characterActiveContextHover.checked,characterTypingSpeed.value],reproductive:characterReproductivePayload(),description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,values:characterCardValues.value,cardTexts:cardTexts.values(),greetingChoice:characterCardGreetingChoice.value});
 }
-function characterCardTextChanged() { return characterCardDescription.value!==characterCardSavedDescription||characterCardPersonality.value!==characterCardSavedPersonality||characterCardFirstMes.value!==characterCardSavedFirstMes; }
+function characterCardTextChanged() { return characterCardDescription.value!==characterCardSavedDescription||characterCardPersonality.value!==characterCardSavedPersonality||characterCardFirstMes.value!==characterCardSavedFirstMes||cardTexts.changed(); } // T280: and the nickname, scenario and greetings
 // v0.8.15.156 (a Character Card that alone does not fit the LLM gets a warning with the recommended size when it is edited, based on the chosen AI model's limit and worded as the limit for this AI model): the card's size (personality and description) against the
 // selected AI model of this Character's models.json (card-budget.ts), on each change of the texts or the model.
 const characterCardBudget = document.querySelector("#character-card-budget");
@@ -913,17 +918,18 @@ function refreshCharacterCardBudget() {
         if (!id || !model) { showCharacterCardBudget(null); return; }
         const request = ++characterCardBudgetRequest;
         try {
-            const result = await apiJson(`/api/admin/characters/${encodeURIComponent(id)}/card-budget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, description: characterCardDescription.value, personality: characterCardPersonality.value, values: valuesFromText(characterCardValues.value) }) });
+            const result = await apiJson(`/api/admin/characters/${encodeURIComponent(id)}/card-budget`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, description: characterCardDescription.value, personality: characterCardPersonality.value, values: valuesFromText(characterCardValues.value), scenario: cardTexts.values().scenario }) });
             if (request === characterCardBudgetRequest) showCharacterCardBudget(result);
         } catch { if (request === characterCardBudgetRequest) showCharacterCardBudget(null); }
     }, 400);
 }
-for (const field of [characterCardDescription, characterCardPersonality, characterCardValues]) field.addEventListener("input", refreshCharacterCardBudget);
+for (const field of [characterCardDescription, characterCardPersonality, characterCardValues, document.querySelector("#character-card-scenario")]) field.addEventListener("input", refreshCharacterCardBudget); // T280: the scenario counts too
 function setCharacterCardText(card, disabled) {
     characterCardPersonality.value=card?.personality??""; characterCardDescription.value=card?.description??""; characterCardFirstMes.value=card?.firstMes??"";
     characterCardSystemPromptText.value=card?.systemPrompt??""; characterCardPostHistoryText.value=card?.postHistoryInstructions??"";
     characterCardSavedPersonality=characterCardPersonality.value; characterCardSavedDescription=characterCardDescription.value; characterCardSavedFirstMes=characterCardFirstMes.value;
     for(const field of [characterCardPersonality,characterCardDescription,characterCardFirstMes]) field.disabled=disabled;
+    cardTexts.fill(card,disabled); // T280
     refreshCharacterCardBudget();
 }
 /** v0.8.10.20: each card option's (read-only) card text is shown only while the option is checked, as in Gold Experience. */
@@ -952,9 +958,18 @@ async function loadCharacterCardEditor(characterId, expectedCardFile = "") {
     try {
         const { card } = await apiJson(characterUrl(characterId), { cache: "no-store" }); // v0.8.19.2: the one request for a Character
         if (expectedCardFile && card.cardFile !== expectedCardFile) throw new Error(t("error.cardFileChanged", { expected: expectedCardFile, actual: card.cardFile }));
-        setCharacterCardText(card,false); characterCardLoadedFile=card.cardFile??"";
+        setCharacterCardText(card,false); characterCardLoadedFile=card.cardFile??""; showCharacterCardAssets(card.assets); // T279
         setCharacterCardStatus(t("status.cardLoaded", { file:card.cardFile, keyword:card.keyword, count:characterCardDescription.value.length.toLocaleString(currentLocale) })); return true;
-    } catch(error) { setCharacterCardText(null,true); characterCardLoadedFile=""; setCharacterCardStatus(t("status.cardLoadFailed",{message:error.message}),true); return false; }
+    } catch(error) { setCharacterCardText(null,true); characterCardLoadedFile=""; showCharacterCardAssets([]); setCharacterCardStatus(t("status.cardLoadFailed",{message:error.message}),true); return false; }
+}
+/** T279: the assets of the Character's card as read (Card information shows them again when a loaded card is taken off). */
+let characterCardAssets = [], characterCardPicture = "", loadedCardPicture = "";
+function showCharacterCardAssets(assets) { characterCardAssets = Array.isArray(assets) ? assets : []; renderCardAssets(document.querySelector("#character-card-assets"), characterCardAssets, t, characterCardPicture); }
+/** T279: the loaded card's pictures (its main icon: the chosen file's picture), or none to show the Character's own again. */
+function showLoadedCardAssets(file, assets) {
+    if (loadedCardPicture) URL.revokeObjectURL(loadedCardPicture);
+    loadedCardPicture = file ? URL.createObjectURL(file) : "";
+    renderCardAssets(document.querySelector("#character-card-assets"), file ? assets : characterCardAssets, t, file ? loadedCardPicture : characterCardPicture);
 }
 
 async function acquireCharacterEditSession(characterId) {
@@ -1104,6 +1119,7 @@ function fillCharacterCard(character) {
  */
 function showCharacterPicture(character) {
     const src = `/api/admin/characters/${encodeURIComponent(character.id)}/icon.png?v=${Date.now()}`;
+    characterCardPicture = src; // T279: the main icon in Card information
     for (const button of document.querySelectorAll(".character-image-button")) showPictureOnButton(button, src, character.name ?? character.id, t("character.changeImage"));
 }
 /** v0.8.19.156: both [Change image] wait while a picture is replaced. */
@@ -1166,7 +1182,7 @@ function fillCharacterCognition(character, sex) {
 /** v0.8.19.95 (from openCharacterEditor): Web search, the card's system prompt and post-history instructions, the hover, the typing speed */
 function fillCharacterSwitches(character) {
     characterWebSearch.checked=character.webSearch??true;
-    characterCardSystemPrompt.checked=character.cardSystemPrompt===true; characterCardPostHistory.checked=character.cardPostHistoryInstructions===true; updateCardOptionTexts();
+    characterCardGreetingChoice.value=character.cardGreetingChoice===true?"choice":"first"; characterCardSystemPrompt.checked=character.cardSystemPrompt===true; characterCardPostHistory.checked=character.cardPostHistoryInstructions===true; updateCardOptionTexts();
     characterActiveContextHover.checked=character.activeContextHover===true; characterTypingSpeed.value=String(character.typingSecondsPerCharacter??DEFAULT_TYPING_SECONDS);
     characterCardValues.value=valuesToText(character); // v0.8.19.227
     // v0.8.23.18 (T130): shown only while the Character has it on (nothing here turns it on); v0.8.23.21: in the AI model's [Detailed settings]
@@ -1185,7 +1201,7 @@ function characterFormPayload() {
     let payload;
     try {
         const id=document.querySelector("#character-id").value.trim(); const cardFile=document.querySelector("#character-card-file").value.trim()||`${id}.png`; const model=effectiveCharacterModel(); if(!model)throw new Error(t("error.characterModelRequired"));
-        payload={id,name:document.querySelector("#character-name").value.trim(),cardFile,birthDate:document.querySelector("#character-birth-date").value,model,...characterTypePayload(),...characterCognitionPayload(),cardSystemPrompt:characterCardSystemPrompt.checked,cardPostHistoryInstructions:characterCardPostHistory.checked,...characterDisplayPayload(),...characterReproductivePayload()};
+        payload={id,name:document.querySelector("#character-name").value.trim(),cardFile,birthDate:document.querySelector("#character-birth-date").value,model,...characterTypePayload(),...characterCognitionPayload(),cardGreetingChoice:characterCardGreetingChoice.value==="choice",cardSystemPrompt:characterCardSystemPrompt.checked,cardPostHistoryInstructions:characterCardPostHistory.checked,...characterDisplayPayload(),...characterReproductivePayload()};
     } catch(error){setDialogMessage(characterDialogMessage,error.message);return;}
     return payload;
 }
@@ -1211,10 +1227,10 @@ function characterSentFields(payload) {
  * not shown is the saved one from then on, even when [Always on] or the picture then fails.
  */
 async function putCharacterSettings(originalId, payload, sent, cardChanged) {
-    const saved=await apiJson(characterUrl(originalId),{method:"PUT",headers:editSessionHeaders({"content-type":"application/json"}),body:JSON.stringify({character:sent,...(cardChanged?{card:{description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,expectedCardFile:characterCardLoadedFile}}:{})})}); rememberCharacterModelProvider(payload.model);
+    const saved=await apiJson(characterUrl(originalId),{method:"PUT",headers:editSessionHeaders({"content-type":"application/json"}),body:JSON.stringify({character:sent,...(cardChanged?{card:{description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,...cardTexts.values(),expectedCardFile:characterCardLoadedFile}}:{})})}); rememberCharacterModelProvider(payload.model);
     keepSavedWebSearchLimit(document,sent.cognition); // T210; T216: as soon as the card has it
     await saveAlwaysOn(originalId); // v0.8.19.158: [Always on] (Akane Chat)
-    if(cardChanged){characterCardSavedDescription=characterCardDescription.value;characterCardSavedPersonality=characterCardPersonality.value;characterCardSavedFirstMes=characterCardFirstMes.value;}
+    if(cardChanged){characterCardSavedDescription=characterCardDescription.value;characterCardSavedPersonality=characterCardPersonality.value;characterCardSavedFirstMes=characterCardFirstMes.value;cardTexts.markSaved();}
     // v0.8.18.10: a Character Card read in: its picture too (the texts went with the card above)
     if(loadedCard){await apiJson(`/api/admin/characters/${encodeURIComponent(originalId)}/image`,{method:"PUT",headers:editSessionHeaders({"content-type":"image/png"}),body:loadedCard.file});setLoadedCard(null);}
     return saved;
@@ -1269,22 +1285,27 @@ cardLoadButton.addEventListener("click", () => cardLoadFile.click());
 cardLoadFile.addEventListener("change", async () => {
     const file = cardLoadFile.files?.[0]; cardLoadFile.value = "";
     if (!file) return;
-    const read = readSillyTavernCard(await file.arrayBuffer().catch(() => new ArrayBuffer(0)));
-    if (!read) { setLoadedCard(loadedCard, t("cardLoad.invalid", { file: file.name }), true); return; }
+    const chosen = await chooseCardFile(file); // T279: PNG, CHARX or JSON
+    if ("error" in chosen) { setLoadedCard(loadedCard, t("cardLoad.invalid", { file: file.name }), true); return; }
+    const { read } = chosen;
     const name = document.querySelector("#character-name");
-    const before = loadedCard?.before ?? { name: name.value, description: characterCardDescription.value, personality: characterCardPersonality.value, firstMes: characterCardFirstMes.value };
+    const before = loadedCard?.before ?? { name: name.value, description: characterCardDescription.value, personality: characterCardPersonality.value, firstMes: characterCardFirstMes.value, texts: cardTexts.snapshot() };
     name.value = read.name.slice(0, 80);
     characterCardDescription.value = read.description; characterCardPersonality.value = read.personality; characterCardFirstMes.value = read.firstMes;
+    cardTexts.load(read.fields); // T280: its nickname, scenario and greetings
     for (const field of [characterCardDescription, characterCardPersonality, characterCardFirstMes]) field.dispatchEvent(new Event("input"));
-    setLoadedCard({ file, before }, t("cardLoad.loaded", { file: file.name, name: read.name }));
+    setLoadedCard({ file: chosen.file, before }, t("cardLoad.loaded", { file: file.name, name: read.name }));
+    showLoadedCardAssets(chosen.file, read.assets); // T279: the loaded card's pictures
 });
 cardLoadClear.addEventListener("click", () => {
     if (!loadedCard) return;
     const { before } = loadedCard;
     document.querySelector("#character-name").value = before.name;
     characterCardDescription.value = before.description; characterCardPersonality.value = before.personality; characterCardFirstMes.value = before.firstMes;
+    cardTexts.restore(before.texts); // T280
     for (const field of [characterCardDescription, characterCardPersonality, characterCardFirstMes]) field.dispatchEvent(new Event("input"));
     setLoadedCard(null);
+    showLoadedCardAssets(null); // T279: the Character's own again
 });
 // v0.8.10.15: choose a picture, choose the part to show (as in SillyTavern), and it is applied at once (edit session as before).
 characterImageChooseButton.addEventListener("click",()=>characterImageFile.click());

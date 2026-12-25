@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Karakter kartından oluştur",
     "clearCard": "Karakter kartını kaldır",
-    "fromCardHint": "Bir karakter kartı (PNG) seçerseniz okunur. Yaori karakter kartıysa doğum tarihi, tür, AI modeli, biliş ve bellek gibi tüm ayarlar da devralınır. SillyTavern ya da RisuAI karakter kartıysa adı, kişiliği, metni ve ilk selamlaması okunur. Resim ve karakter kartının diğer alanları da olduğu gibi devralınır.",
+    "fromCardHint": "Bir karakter kartı (PNG, CHARX, JSON) seçerseniz okunur. Yaori karakter kartıysa doğum tarihi, tür, AI modeli, biliş ve bellek gibi tüm ayarlar da devralınır. SillyTavern ya da RisuAI karakter kartıysa adı, kişiliği, metni ve ilk selamlaması okunur. Resim ve karakter kartının diğer alanları da olduğu gibi devralınır.",
     "cardLoaded": "{file} okundu ({name})",
     "cardLoadedYaori": "{file} okundu ({name}; Yaori karakter kartı, tüm ayarları da devralınır)",
     "cardInvalid": "{file} bir karakter kartı değil.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat çalışmıyor.",
     "chatRefused": "Akane Chat Karakteri kaydetmedi: {message}",
-    "chatUncertain": "Akane Chat yanıt vermediği için Karakterin kaydedilip kaydedilmediği doğrulanamadı. Karakterin klasörü bırakıldı. Akane Chat'in çalıştığını denetleyip Karakter listesine bakın: listedeyse oluşturulmuştur. Yoksa, bir sonraki Karakter ekleme ya da çatallamada kalan klasör temizlenir.",
+    "chatUncertain": "Akane Chat yanıt vermediği için Karakterin kaydedilip kaydedilmediği doğrulanamadı. Karakterin klasörü bırakıldı. Akane Chat'in çalıştığını denetleyip Karakter listesine bakın: listedeyse oluşturulmuştur. Yoksa, bir sonraki Karakter ekleme ya da klonlamada kalan klasör temizlenir.",
     "busy": "Başka bir Karakter oluşturuluyor.",
     "idInUse": "{id} ID'li bir Karakter zaten var.",
     "imageSize": "Resim {width} × {height} px. Resmin her kenarı en fazla {max} px olabilir. Daha küçük bir resim seçin veya daha küçük bir kısmını kırpın.",

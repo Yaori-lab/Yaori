@@ -1,6 +1,6 @@
 {
   "name": "yaori-deploy",
-  "version": "0.9.61",
+  "version": "0.9.62",
   "license": "SEE LICENSE IN ../LICENSE",
   "private": true,
   "type": "module",

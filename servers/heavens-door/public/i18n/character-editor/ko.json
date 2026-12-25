@@ -30,7 +30,7 @@
     "firstMesHint": "개인 채팅에서 처음 만났을 때 이것을 참고해 자신의 말로 인사합니다.",
     "descriptionPlaceholder": "캐릭터 카드(PNG)의 description을 직접 편집",
     "descriptionNote": "PNG 안의 ccv3 / chara metadata의 personality·description·first_mes만 고쳐 씁니다(둘을 같은 내용으로 맞춥니다). 이미지 본체와 캐릭터 카드의 그 밖의 항목은 유지합니다. 깨어 있는 캐릭터에는 바로 반영하고, 책으로 만든 캐릭터는 다음 시작부터 사용합니다.",
-    "macroNote": "사용할 수 있는 매크로(프로필·성격·첫 인사·system_prompt·post_history_instructions): {{char}}·<BOT>·<CHAR>는 이 캐릭터의 이름, {{user}}·<USER>는 프로듀서의 이름(비권장), {{group}}·{{groupNotMuted}}·<GROUP>은 채팅 멤버의 이름, {{charIfNotGroup}}·<CHARIFNOTGROUP>은 1:1 채팅에서는 이 캐릭터의 이름·그룹에서는 빈 값, {{notChar}}는 이 캐릭터 이외 참여자의 이름, {{date}}·{{time}}은 현재 날짜와 시각, {{speech_language}}는 채팅의 대화 언어로 말하는 규칙(매크로가 없으면 자동으로 프롬프트에 추가됩니다). 그 밖의 매크로는 지원하지 않습니다(쓴 그대로 전달됩니다).",
+    "macroNote": "사용할 수 있는 매크로(프로필·성격·첫 인사·system_prompt·post_history_instructions): {{char}}·<BOT>·<CHAR>는 이 캐릭터의 이름(캐릭터 카드에 닉네임이 있으면 닉네임), {{user}}·<USER>는 프로듀서의 이름(비권장), {{group}}·{{groupNotMuted}}·<GROUP>은 채팅 멤버의 이름, {{charIfNotGroup}}·<CHARIFNOTGROUP>은 1:1 채팅에서는 이 캐릭터의 이름·그룹에서는 빈 값, {{notChar}}는 이 캐릭터 이외 참여자의 이름, {{date}}·{{time}}은 현재 날짜와 시각, {{speech_language}}는 채팅의 대화 언어로 말하는 규칙(매크로가 없으면 자동으로 프롬프트에 추가됩니다). Character Card V3의 {{random:A,B}}·{{pick:A,B}}·{{roll:N}}·{{reverse:A}}도 바뀌며, {{// …}}·{{hidden_key:…}}·{{comment:…}}는 AI에 전달되지 않습니다. 이 밖의 매크로는 쓴 그대로 전달됩니다.",
     "type": "성별·유형",
     "diverse": "🌈",
     "diverseHint": "다양한 성별 설정",
@@ -66,17 +66,17 @@
     "webSearchLimit": "발언당 검색 횟수",
     "webSearchLimitHint": "한 번의 발언에서 캐릭터가 Web을 검색할 수 있는 최대 횟수입니다(기본 4). 검색 횟수를 전달할 수 있는 AI 모델(Claude, 로컬 LLM, 라우터의 모델, Mistral·DeepSeek·Kimi)일 때만 표시됩니다. 다른 AI 모델은 검색 횟수를 제공자가 정합니다.",
     "detailsTitle": "고급 설정",
-    "detailsFork": "포크",
+    "detailsFork": "복제",
     "aiActiveContextHint": "AI는 캐릭터 카드 + 단기 기억(Live conversation / Current Chat)을 기본으로 사용합니다. Live Conversation은 0~64건으로 설정할 수 있으며, 상한·기본값은 64건입니다. 일화 기억·장기 기억은 항상 OFF로 고정됩니다. 완전 기억(과거 대화 검색)은 ON/OFF할 수 있으며 기본값은 ON입니다.",
     "apiKeyRule": "API 키: {names} 순서로 찾아 처음 설정되어 있는 것을 사용합니다. 환경 변수 이름은 자동으로 정해집니다.",
     "apiKeyRuleGeneric": "API 키는 다음 순서로 찾아 처음 설정되어 있는 것을 사용합니다: 1. 캐릭터ID_모델의 API 키 이름, 2. 모델의 API 키 이름(models.json의 apiKeyEnv), 3. 캐릭터ID_기본 API 키 이름, 4. 기본 API 키 이름(API 키 종류마다 정해진 이름). 캐릭터 ID는 대문자로 하고 -는 _로 바꿉니다.",
-    "detailsForkHint": "Heaven's Door에서 캐릭터를 책으로 만들어 둔 동안, 이 캐릭터를 복제해 새 ID·이름의 다른 캐릭터를 만들 수 있습니다. 포크 전의 기억은 둘의 과거로 공유하고, 포크 후의 경험은 각자 따로입니다.",
-    "forkedFromInfo": "포크 원본: {name}({id})  포크 일시: {at}",
+    "detailsForkHint": "Heaven's Door에서 캐릭터를 책으로 만들어 둔 동안, 이 캐릭터를 복제해 새 ID·이름의 다른 캐릭터를 만들 수 있습니다. 복제 전의 기억은 둘의 과거로 공유하고, 복제 후의 경험은 각자 따로입니다.",
+    "forkedFromInfo": "복제 원본: {name}({id})  복제 일시: {at}",
     "cardSystemPrompt": "system_prompt 사용",
     "cardPostHistoryInstructions": "post_history_instructions 사용",
     "cardInstructionsHint": "기본값은 OFF. ON으로 하면 발언 생성에만 사용합니다. system_prompt는 Yaori의 지시에 덧붙이며 대체하지 않습니다.",
     "cardInstructionEmpty": "(캐릭터 카드에 기재 없음)",
-    "forkDescendants": "이 캐릭터에서 포크한 캐릭터: {names}",
+    "forkDescendants": "이 캐릭터의 복제: {names}",
     "synthetic": "Synthetic(안드로이드)",
     "liveMessages": "단기 기억(Live conversation / Current Chat)",
     "liveMessagesHint": "최근 대화를 지정한 수만큼 바로 반응할 수 있도록 단기적인 기억으로 유지합니다. 적게 하면 집중력이 높아지고, 많게 하면 많은 것을 기억해 둘 수 있습니다.",
@@ -215,7 +215,19 @@
     "consultPromptLabel": "프롬프트",
     "consultPromptPlaceholder": "이 \"또 하나의 나\"의 사고방식(지향)을 프롬프트로 씁니다",
     "showInnerTalk": "머릿속 회의와 숙고의 마음속 대화를 답변 아래에 표시",
-    "showInnerTalkHint": "이 캐릭터의 머릿속 회의의 마음속 대화를 Chat의 답변 아래에 접어서 표시합니다. AI 모델이 생각한 내용(Reasoning)도 함께 표시합니다. Claude와 로컬 LLM은 API가 반환하는 생각을, OpenAI와 Gemini는 체크되어 있는 동안만 생각한 내용의 요약을 요청해 표시합니다(체크를 해제하면 요청하지 않습니다). 체크한 뒤의 답변부터 표시합니다. 기본값은 표시하지 않음입니다. 캐릭터 자신은 숙고를 언제든 떠올릴 수 있습니다. 다른 캐릭터는 읽을 수 없습니다."
+    "showInnerTalkHint": "이 캐릭터의 머릿속 회의의 마음속 대화를 Chat의 답변 아래에 접어서 표시합니다. AI 모델이 생각한 내용(Reasoning)도 함께 표시합니다. Claude와 로컬 LLM은 API가 반환하는 생각을, OpenAI와 Gemini는 체크되어 있는 동안만 생각한 내용의 요약을 요청해 표시합니다(체크를 해제하면 요청하지 않습니다). 체크한 뒤의 답변부터 표시합니다. 기본값은 표시하지 않음입니다. 캐릭터 자신은 숙고를 언제든 떠올릴 수 있습니다. 다른 캐릭터는 읽을 수 없습니다.",
+    "nicknameLabel": "별명",
+    "scenarioLabel": "시나리오 (scenario)",
+    "scenarioHint": "캐릭터와 당신의 관계, 그리고 무대입니다. 캐릭터의 인물상으로 매번 전달합니다.",
+    "alternateGreetingsLabel": "다른 인사 (alternate_greetings)",
+    "alternateGreetingsHint": "1:1 채팅을 새로 시작할 때의 후보입니다. 캐릭터는 고른 것을 참고하여 자기 말로 말을 시작합니다. 비워 둔 칸은 저장할 때 사라집니다.",
+    "groupGreetingsLabel": "그룹 전용 인사 (group_only_greetings)",
+    "groupGreetingsHint": "그룹 채팅을 새로 시작할 때만의 후보입니다. 아직 아무도 말하지 않았을 때 캐릭터는 이것을 참고하여 말을 시작합니다.",
+    "addGreeting": "+ 인사 추가",
+    "greetingNumber": "인사 {n}",
+    "greetingStartLabel": "새 채팅의 시작 방법",
+    "greetingStartFirst": "첫 인사(first_mes)만 사용",
+    "greetingStartChoice": "매번 다른 후보에서 고르기 (첫 인사와 다른 인사)"
   },
   "status": {
     "cardLoaded": "{file} / {keyword} / {count}자",
@@ -465,8 +477,8 @@
     "bookCheckLater": "연결 확인은 캐릭터가 실행 중일 때 Akane Chat의 캐릭터 편집에서 [SNS/게시판 참여]의 [설정]으로 할 수 있습니다."
   },
   "cardBudget": {
-    "over": "이 AI 모델({model})의 상한은 약 {limit}자입니다. 지금 캐릭터 카드(성격과 설명)는 약 {chars}자라서 다 들어가지 않습니다. 약 {recommended}자 이하로 줄이세요(대화와 기억에 쓸 양이 남습니다).",
-    "large": "이 AI 모델({model})의 상한은 약 {limit}자, 권장은 약 {recommended}자 이하입니다. 지금 캐릭터 카드(성격과 설명)는 약 {chars}자라서 대화와 기억에 쓸 수 있는 양이 줄어듭니다."
+    "over": "이 AI 모델({model})의 상한은 약 {limit}자입니다. 지금 캐릭터 카드(성격, 설명 등)는 약 {chars}자라서 다 들어가지 않습니다. 약 {recommended}자 이하로 줄이세요(대화와 기억에 쓸 양이 남습니다).",
+    "large": "이 AI 모델({model})의 상한은 약 {limit}자, 권장은 약 {recommended}자 이하입니다. 지금 캐릭터 카드(성격, 설명 등)는 약 {chars}자라서 대화와 기억에 쓸 수 있는 양이 줄어듭니다."
   },
   "imageServer": {
     "note": "로컬 이미지 생성 서버(로컬 서버의 이미지 서버, 포트 8070. 또는 OpenAI 호환 서버). /v1로 끝나는 URL을 입력하고 \"연결 확인\"을 누르면 응답한 모델 이름이 들어갑니다(크기는 그 모델이 잘 그리는 크기까지로 넣습니다). 서버마다 캐릭터가 선택할 수 있는 이미지 모델 항목이 됩니다.",
@@ -576,7 +588,7 @@
   "cardLoad": {
     "load": "캐릭터 카드 불러오기",
     "clear": "캐릭터 카드 빼기",
-    "hint": "캐릭터 카드(PNG)를 선택하면 이름·프로필·성격·첫 인사를 불러옵니다. [저장]하면 그것과 캐릭터 카드의 이미지를 이 캐릭터에 씁니다. 성별·유형, 생년월일, 그 밖의 설정은 바뀌지 않습니다.",
+    "hint": "캐릭터 카드(PNG·CHARX·JSON)를 선택하면 이름·프로필·성격·첫 인사를 불러옵니다. [저장]하면 그것과 캐릭터 카드의 이미지를 이 캐릭터에 씁니다. 성별·유형, 생년월일, 그 밖의 설정은 바뀌지 않습니다. 카드의 다른 이미지(표정·배경 등)도 함께 불러와 [카드 정보]에 표시합니다.",
     "loaded": "{file}에서 {name}을(를) 불러왔습니다. [저장]하면 씁니다.",
     "invalid": "{file}은(는) 캐릭터 카드가 아닙니다."
   },
@@ -602,5 +614,29 @@
     "failed": "저장하지 못했습니다: {message}",
     "partnerButton": "아이콘 이미지",
     "partnerTitle": "{name}의 아이콘 이미지"
+  },
+  "cardInfo": {
+    "title": "카드 정보",
+    "hint": "카드 작성자가 카드에 쓴 정보입니다. 대화에는 쓰지 않습니다(이미지 제외).",
+    "assets": "카드 이미지(assets)",
+    "assetsHint": "카드에 들어 있던 이미지입니다. 표정 등의 이미지는 캐릭터가 채팅에서 자기 표정으로 쓸 수 있습니다.",
+    "noAssets": "이 카드에는 이미지가 없습니다.",
+    "expressionsWhy": "표정 이미지는 꼭 필요하지 않습니다. 기준이 되는 얼굴 그림이 한 장 제대로 있으면, 캐릭터는 그때의 기분에 맞춰 자신을 그릴 수 있습니다. 그쪽이 더 자연스럽고 표정의 폭도 넓습니다. 캐릭터 카드에 표정 이미지가 있으면 좋은 경우는 다음뿐입니다.",
+    "expressionsKeep": "그 캐릭터다운 표정을 지키고 싶을 때: 덧니가 보이는 웃음이나 독특한 우는 얼굴 등은 얼굴 그림 한 장으로는 AI가 상상으로 채우기 때문에 매번 조금씩 달라지기 쉽습니다. 본보기가 있으면 맞추기 쉬워집니다(캐릭터는 카드의 이미지를 본보기로 그릴 수 있습니다).",
+    "expressionsFast": "속도와 비용: 카드의 이미지를 그대로 보여 주기만 하면 생성을 기다리지 않고 요금도 들지 않습니다. 짧은 맞장구에 알맞습니다.",
+    "expressionsNoImageModel": "이미지 생성을 쓰지 않을 때: 이미지 모델을 설정하지 않아도 카드의 이미지를 그대로 보여 주어 표정을 나타낼 수 있습니다.",
+    "expressionsDrawNote": "주의: 캐릭터가 카드의 이미지를 본보기로 새로 그리려면 이미지 모델(그림을 그리는 AI 모델)을 설정해야 합니다. 카드의 이미지를 그대로 보여 주기만 할 때는 설정이 필요 없습니다.",
+    "expressionsTooMany": "반대로 본보기가 너무 많으면 그림체나 머리 모양의 작은 차이에 끌려가거나 표정이 틀에 박히기도 합니다. 캐릭터 카드에 넣는다면 웃는 얼굴, 화난 얼굴, 우는 얼굴 등 그 캐릭터다움이 강하게 드러나는 2~3장이면 충분합니다.",
+    "expressionsPurpose": "캐릭터 카드의 표정 이미지를 읽어 들이는 것은 주로 다른 소프트웨어용으로 만든 캐릭터 카드의 그림을 버리지 않고 살리기 위해서입니다. 자신의 캐릭터를 위해 새로 갖출 필요는 없습니다.",
+    "creatorNotes": "작성자 메모 (creator_notes)",
+    "creatorNotesLanguage": "작성자 메모의 언어",
+    "creatorNotesHint": "화면 언어의 메모를 먼저 보여 주고, 없으면 영어, 그것도 없으면 첫 번째 것을 보여 줍니다.",
+    "noCreatorNotes": "작성자 메모가 없습니다.",
+    "source": "출처 (source)",
+    "noSource": "출처가 없습니다.",
+    "creationDate": "작성일 (creation_date)",
+    "modificationDate": "수정일 (modification_date)",
+    "datesHint": "작성일과 수정일은 보기만 할 수 있고 편집할 수 없습니다. 수정일은 캐릭터 카드를 내보낼 때 다시 씁니다.",
+    "noDate": "(없음)"
   }
 }

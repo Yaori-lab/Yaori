@@ -26,7 +26,7 @@
   "form": {
     "chooseCard": "Buat dari kartu Karakter",
     "clearCard": "Lepas kartu Karakter",
-    "fromCardHint": "Pilih kartu Karakter (PNG) untuk membacanya. Kartu Yaori juga membawa semua pengaturannya (tanggal lahir, jenis, model AI, kognisi dan memori, dll.). Kartu SillyTavern atau RisuAI membawa nama, kepribadian, deskripsi, dan pesan pertamanya. Gambar dan isian kartu lainnya tetap dibawa apa adanya.",
+    "fromCardHint": "Pilih kartu Karakter (PNG, CHARX, JSON) untuk membacanya. Kartu Yaori juga membawa semua pengaturannya (tanggal lahir, jenis, model AI, kognisi dan memori, dll.). Kartu SillyTavern atau RisuAI membawa nama, kepribadian, deskripsi, dan pesan pertamanya. Gambar dan isian kartu lainnya tetap dibawa apa adanya.",
     "cardLoaded": "{file} dimuat ({name})",
     "cardLoadedYaori": "{file} dimuat ({name}, kartu Yaori: semua pengaturannya ikut dibawa)",
     "cardInvalid": "{file} bukan kartu Karakter.",
@@ -51,7 +51,7 @@
   "problem": {
     "chatNotRunning": "Akane Chat tidak berjalan.",
     "chatRefused": "Akane Chat tidak mendaftarkan Karakter: {message}",
-    "chatUncertain": "Akane Chat tidak merespons, jadi tidak bisa dipastikan apakah Karakter sudah terdaftar. Folder Karakter tetap disimpan. Pastikan Akane Chat berjalan, lalu periksa daftar Karakter. Jika ada di daftar, Karakter sudah dibuat. Jika tidak ada, folder yang tersisa akan dibereskan saat berikutnya Karakter ditambahkan atau di-fork.",
+    "chatUncertain": "Akane Chat tidak merespons, jadi tidak bisa dipastikan apakah Karakter sudah terdaftar. Folder Karakter tetap disimpan. Pastikan Akane Chat berjalan, lalu periksa daftar Karakter. Jika ada di daftar, Karakter sudah dibuat. Jika tidak ada, folder yang tersisa akan dibereskan saat berikutnya Karakter ditambahkan atau dikloning.",
     "busy": "Karakter lain sedang dibuat.",
     "idInUse": "Sudah ada Karakter dengan ID {id}.",
     "imageSize": "Gambar ini berukuran {width} × {height} px. Setiap sisi gambar paling besar {max} px. Pilih gambar yang lebih kecil, atau potong bagian yang lebih kecil.",

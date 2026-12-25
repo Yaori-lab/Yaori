@@ -1,4 +1,6 @@
 import { ragLimitTokens } from "./rag-store.ts";
+import { cardEditorFields, exportedCardFile } from "./card-fields.ts"; // T280
+import type { CardFileTexts } from "./character-api.ts"; // T280
 import {
     existsSync,
     lstatSync,
@@ -64,6 +66,8 @@ export type CharacterConfig = {
     cardPostHistoryInstructions?: boolean;
     /** v0.8.11.3: Akane Chat may show the Active Context hover on this Character's avatar (off when absent). */
     activeContextHover?: boolean;
+    /** T280: a new individual chat opens with one of the card's greetings (off: first_mes only). */
+    cardGreetingChoice?: boolean;
     /** v0.8.11.3: Human types' typing speed, seconds per character (0..1, step 0.05; 0.1 when absent (v0.8.19.48); 0 = at once). */
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Changed only at the full level. */
@@ -661,6 +665,7 @@ function cardSwitchesOf(raw: CharacterCardYaoriConfig, cardFile: string, sex: Ch
         ...(raw.cardSystemPrompt === true ? { cardSystemPrompt: true } : {}),
         ...(raw.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...(raw.activeContextHover === true ? { activeContextHover: true } : {}),
+        ...(raw.cardGreetingChoice === true ? { cardGreetingChoice: true } : {}), // T280
         ...(typeof raw.typingSecondsPerCharacter === "number" ? { typingSecondsPerCharacter: normalizeTypingSecondsPerCharacter(raw.typingSecondsPerCharacter) } : {}),
         ...valuesField(raw.values),
     };
@@ -984,18 +989,19 @@ function updatedModel(record: IndependentCharacterRecord, current: CharacterConf
     return model;
 }
 
-type UpdatedSwitches = { webSearch: boolean | undefined; cardSystemPrompt: unknown; cardPostHistoryInstructions: unknown; activeContextHover: unknown; typingSeconds: number | undefined };
+type UpdatedSwitches = { webSearch: boolean | undefined; cardSystemPrompt: unknown; cardPostHistoryInstructions: unknown; activeContextHover: unknown; cardGreetingChoice: unknown; typingSeconds: number | undefined };
 /** v0.8.19.89: the switches (each a boolean when given) and the typing speed (clamped to 0..1, rounded to the 0.05 step). */
 function updatedSwitches(current: CharacterConfig, input: Partial<CharacterConfig>): UpdatedSwitches {
     const webSearch = input.webSearch ?? current.webSearch;
     const cardSystemPrompt = input.cardSystemPrompt ?? current.cardSystemPrompt;
     const cardPostHistoryInstructions = input.cardPostHistoryInstructions ?? current.cardPostHistoryInstructions;
     const activeContextHover = input.activeContextHover ?? current.activeContextHover;
-    for (const [name, value] of [["webSearch", webSearch], ["cardSystemPrompt", cardSystemPrompt], ["cardPostHistoryInstructions", cardPostHistoryInstructions], ["activeContextHover", activeContextHover]] as const) {
+    const cardGreetingChoice = input.cardGreetingChoice ?? current.cardGreetingChoice; // T280
+    for (const [name, value] of [["webSearch", webSearch], ["cardSystemPrompt", cardSystemPrompt], ["cardPostHistoryInstructions", cardPostHistoryInstructions], ["activeContextHover", activeContextHover], ["cardGreetingChoice", cardGreetingChoice]] as const) {
         if (value !== undefined && typeof value !== "boolean") throw new Error(`${name} must be boolean.`);
     }
     const typingSeconds = normalizeTypingSecondsPerCharacter(input.typingSecondsPerCharacter ?? current.typingSecondsPerCharacter);
-    return { webSearch, cardSystemPrompt, cardPostHistoryInstructions, activeContextHover, typingSeconds };
+    return { webSearch, cardSystemPrompt, cardPostHistoryInstructions, activeContextHover, cardGreetingChoice, typingSeconds };
 }
 
 /**
@@ -1056,6 +1062,7 @@ function updatedCharacter(current: CharacterConfig, edit: {
         cardSystemPrompt: switches.cardSystemPrompt === true ? true : undefined,
         cardPostHistoryInstructions: switches.cardPostHistoryInstructions === true ? true : undefined,
         activeContextHover: switches.activeContextHover === true ? true : undefined,
+        cardGreetingChoice: switches.cardGreetingChoice === true ? true : undefined, // T280
         // Kept on cyberization: the second day after the surgery the body types at the former speed.
         typingSecondsPerCharacter: switches.typingSeconds === undefined || switches.typingSeconds === DEFAULT_TYPING_SECONDS_PER_CHARACTER ? undefined : switches.typingSeconds,
         values: edit.values,
@@ -1094,6 +1101,7 @@ function toCardConfig(currentCard: CharacterCardYaoriConfig, character: Characte
         ...(character.cardSystemPrompt ? { cardSystemPrompt: true } : {}),
         ...(character.cardPostHistoryInstructions ? { cardPostHistoryInstructions: true } : {}),
         ...(character.activeContextHover ? { activeContextHover: true } : {}),
+        ...(character.cardGreetingChoice ? { cardGreetingChoice: true } : {}), // T280
         ...(character.typingSecondsPerCharacter !== undefined ? { typingSecondsPerCharacter: character.typingSecondsPerCharacter } : {}),
         ...valuesField(character.values),
         // v0.8.15.8: the producer is the Character's own profile (DEVELOPMENT-HANDOVER 3: "not lost by an edit in HD"); a save
@@ -1222,13 +1230,15 @@ export function getCharacterCard(characterId: string) {
     const card = loadCharacterCardFromPng(filePath);
     // v0.8.10.14: system_prompt / post_history_instructions are only shown (read-only) next to their switches.
     return { characterId, cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes,
-        systemPrompt: card.systemPrompt, postHistoryInstructions: card.postHistoryInstructions };
+        systemPrompt: card.systemPrompt, postHistoryInstructions: card.postHistoryInstructions,
+        assets: card.assets, // T279: the card's pictures and other files (Card information in the editor)
+        ...cardEditorFields(card) }; // T280: the scenario, nickname, greetings, the author's notes, sources and dates
 }
 
 /** v0.8.10.13: personality and first_mes are optional and may be empty; description stays required. */
 export function updateCharacterCardDescription(
     characterId: string,
-    text: { description: string; personality?: string; firstMes?: string },
+    text: CardFileTexts, // T280: and the scenario, nickname and greetings
     expectedCardFile?: string,
 ) {
     const record = recordForCharacter(characterId);
@@ -1237,7 +1247,7 @@ export function updateCharacterCardDescription(
     const card = updateCharacterCardInPng(filePath, text);
     return {
         ok: true, characterId, cardFile, keyword: card.keyword, description: card.description,
-        personality: card.personality, firstMes: card.firstMes, restartRequired: true,
+        personality: card.personality, firstMes: card.firstMes, ...cardEditorFields(card), restartRequired: true,
     };
 }
 
@@ -1275,11 +1285,11 @@ export function updateCharacterPersonas(characterId: string, raw: unknown): { pe
     return { personas, restartRequired: true };
 }
 
-/** v0.8.10.15: the card PNG as stored, for export (reading is fine whether the Character runs or not). */
+/** v0.8.10.15: the card PNG as stored, for export (reading is fine whether the Character runs or not); T280: its modification_date the export's time. */
 export function characterCardPng(characterId: string): { png: Buffer; name: string } {
     const record = recordForCharacter(characterId);
     const { filePath, card } = characterCard(record);
-    return { png: readFileSync(filePath), name: card.name };
+    return { png: exportedCardFile(filePath), name: card.name }; // T280: with modification_date the time of the export
 }
 
 /**
