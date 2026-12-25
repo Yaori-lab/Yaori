@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 
@@ -449,7 +449,7 @@ In the "Cognition / Memory" box:
 | Profile, Personality, first greeting | Optional. The Profile is the card's description. You can change them later with "Edit" |
 
 "Create from a Character Card" reads a SillyTavern, RisuAI or Yaori Character Card (PNG, CHARX, JSON).
-A CHARX card (V3) and a JSON card (V3 or V2) can be chosen too. A CHARX card's main icon becomes the Character's picture; a JSON card has no picture, so the default picture is used. The other pictures in a card (expressions, backgrounds and so on) are kept in the Character's card: Heaven's Door's editor shows them in [Card information], and the Character can show them in a chat as its own pictures (for example its expressions).
+A CHARX card (V3) and a JSON card (V3 or V2) can be chosen too. When a CHARX or JSON card holds its main icon's picture itself (a file in the CHARX, a data URL), that becomes the Character's picture; otherwise (only a URL, no icon) the default picture is used, and a URL icon stays in the Character's card as it is (the picture is not fetched). The other pictures in a card (expressions, backgrounds and so on) are kept in the Character's card: Heaven's Door's editor shows them in [Card information], and the Character can show them in a chat as its own pictures (for example its expressions).
 With a Yaori Character Card, it also fills in the date of birth, type, AI model (only when it can be chosen
 here), cognition and memory, Web Search, Display in Akane Chat and whether system_prompt / post_history_instructions are used (not the ID, the API key variable
 names or the clone source record). A setting the card does not have takes the new-Character default (for example,

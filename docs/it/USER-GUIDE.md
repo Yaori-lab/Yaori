@@ -1,6 +1,6 @@
 # Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/it/)
 
@@ -450,7 +450,7 @@ Nel riquadro «Cognizione e memoria»:
 | Profilo, carattere, primo saluto | Facoltativi. Il profilo è la description della scheda. Si possono cambiare in seguito con «Modifica» |
 
 Con «Crea da una scheda personaggio» si possono caricare schede personaggio (PNG, CHARX, JSON) di SillyTavern, RisuAI e Yaori.
-Si possono scegliere anche schede personaggio CHARX (V3) e JSON (V3 o V2). In una CHARX l'icona principale della scheda diventa l'immagine del personaggio; una JSON non ha immagini, quindi si usa l'immagine predefinita. Le altre immagini della scheda (espressioni, sfondi e così via) restano nella scheda del personaggio: la schermata di modifica di Heaven's Door le mostra in [Informazioni della scheda], e il personaggio può mostrarle in chat come immagini proprie (per esempio le sue espressioni).
+Si possono scegliere anche schede personaggio CHARX (V3) e JSON (V3 o V2). Se una scheda CHARX o JSON contiene l'immagine stessa della sua icona principale (un file nella CHARX, un URL di dati), questa diventa l'immagine del personaggio; altrimenti (solo un URL, nessuna icona) si usa l'immagine predefinita e un'icona come URL resta così com'è nella scheda del personaggio (l'immagine non viene scaricata). Le altre immagini della scheda (espressioni, sfondi e così via) restano nella scheda del personaggio: la schermata di modifica di Heaven's Door le mostra in [Informazioni della scheda], e il personaggio può mostrarle in chat come immagini proprie (per esempio le sue espressioni).
 Scegliendo una scheda personaggio di Yaori, nei campi entrano anche data di nascita, tipo, modello IA (solo se qui si può scegliere), cognizione e memoria, ricerca web, aspetto in Akane Chat e l'uso di system_prompt / post_history_instructions (ID, nomi delle variabili delle chiavi API e registrazione dell'origine del clone non vengono ripresi). Le impostazioni che la scheda non ha assumono i valori predefiniti dei nuovi personaggi (per esempio, se mancano le impostazioni della ricerca autonoma, OFF).
 Con le schede di SillyTavern e RisuAI queste voci restano ai valori iniziali dei nuovi personaggi. Se carichi una scheda senza tipo (le schede di SillyTavern e RisuAI e le schede di Yaori senza tipo), il tipo diventa «Non impostato». In entrambi i casi puoi cambiare tutto liberamente prima di premere [Aggiungi], e si usa così com'è il contenuto dei campi.
 Dopo la creazione si può cambiare in Heaven's Door.

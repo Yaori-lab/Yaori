@@ -637,9 +637,7 @@ function recordAkaneChatGroupParticipation(chatIds?: readonly string[]): void {
     const { instanceId, characterId } = resolution.config;
     const wanted = chatIds ? new Set(chatIds) : null;
     for (const chat of independentCharacterPhase2.knownChats()) {
-        if (wanted && !wanted.has(chat.id)) continue;
-        if (chat.id === instanceId || chat.id === characterId) continue;
-        if (chat.kind !== "group" && !characterHasGroupHistory(chat.id, characterId)) continue;
+        if (!groupParticipationToRecord(chat, wanted, instanceId, characterId)) continue;
         const participating = chat.active && chat.participantIds.includes(instanceId);
         try {
             recordGroupParticipation(chat.id, chat.kind === "group" ? chat.title : "", characterId, participating);
@@ -647,6 +645,12 @@ function recordAkaneChatGroupParticipation(chatIds?: readonly string[]): void {
             console.warn(`[CharacterMemory] group participation for ${chat.id} could not be recorded: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
+}
+
+/** 0.9.63.1 (T54, R24: recordAkaneChatGroupParticipation, 14): a chat asked for, not this Character's own, and a group or one with group history. */
+function groupParticipationToRecord(chat: { id: string; kind: string }, wanted: ReadonlySet<string> | null, instanceId: string, characterId: string): boolean {
+    if ((wanted && !wanted.has(chat.id)) || chat.id === instanceId || chat.id === characterId) return false;
+    return chat.kind === "group" || characterHasGroupHistory(chat.id, characterId);
 }
 
 /** Akane Chat's participants list (no kinds), with this Character known by its own ID like in participantIds. */

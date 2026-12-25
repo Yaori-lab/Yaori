@@ -1,6 +1,6 @@
 # Guia do usuário do Yaori (nome provisório), AkaneChat (nome anterior)
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.63 (Windows, Linux, macOS).
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/pt/)
 
@@ -450,7 +450,7 @@ No quadro "Cognição / Memória":
 | Perfil, personalidade, primeira saudação | Opcionais. O perfil é a description do cartão. Podem ser alterados depois em "Editar" |
 
 Em "Criar a partir de um cartão de personagem", é possível carregar cartões de personagem (PNG, CHARX, JSON) do SillyTavern, do RisuAI e do Yaori.
-Também é possível escolher cartões de personagem CHARX (V3) e JSON (V3 ou V2). Num CHARX, o ícone principal do cartão vira a imagem do personagem; um JSON não tem imagem, então a imagem padrão é usada. As outras imagens do cartão (expressões, fundos etc.) ficam no cartão do personagem: a tela de edição do Heaven's Door as mostra em [Informações do cartão], e o personagem pode mostrá-las no chat como imagens próprias (por exemplo, suas expressões).
+Também é possível escolher cartões de personagem CHARX (V3) e JSON (V3 ou V2). Se um cartão CHARX ou JSON contém a própria imagem do seu ícone principal (um arquivo dentro do CHARX, uma URL de dados), ela vira a imagem do personagem; se não (só uma URL, sem ícone), a imagem padrão é usada e um ícone em URL fica como está no cartão do personagem (a imagem não é baixada). As outras imagens do cartão (expressões, fundos etc.) ficam no cartão do personagem: a tela de edição do Heaven's Door as mostra em [Informações do cartão], e o personagem pode mostrá-las no chat como imagens próprias (por exemplo, suas expressões).
 Ao escolher um cartão de personagem do Yaori, também entram nos campos a data de nascimento, o tipo, o modelo de IA (só quando ele pode ser escolhido aqui), a cognição e a memória, a busca na web, a exibição no Akane Chat e se usa system_prompt / post_history_instructions (o ID, os nomes das variáveis das chaves de API e o registro da origem do clone não são herdados). As configurações que o cartão não tem ficam com o padrão dos novos personagens (por exemplo, sem configuração de pesquisa autônoma, ela fica em OFF).
 Nos cartões do SillyTavern e do RisuAI, esses itens ficam com os valores iniciais dos novos personagens. Ao carregar um cartão sem tipo (os cartões do SillyTavern e do RisuAI e os cartões do Yaori sem tipo), o tipo fica "Não definido". Em ambos os casos, tudo pode ser mudado livremente antes de pressionar [Adicionar], e o conteúdo dos campos é usado como está.
 Depois de criar, as mudanças são feitas no Heaven's Door.

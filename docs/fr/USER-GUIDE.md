@@ -1,6 +1,6 @@
 # Yaori (nom provisoire), anciennement AkaneChat : guide d'utilisation
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/fr/)
 
@@ -450,7 +450,7 @@ Dans le cadre « Cognition / mémoire » :
 | Profil, personnalité, premier message | Facultatifs. Le profil est la description de la fiche. Ils restent modifiables ensuite avec « Modifier » |
 
 « Créer à partir d'une fiche de personnage » permet de charger une fiche de personnage (PNG, CHARX, JSON) de SillyTavern, de RisuAI ou de Yaori.
-On peut aussi choisir des fiches de personnage CHARX (V3) et JSON (V3 ou V2). Pour une CHARX, l'icône principale de la fiche devient l'image du personnage ; une JSON n'a pas d'image, l'image par défaut est donc utilisée. Les autres images de la fiche (expressions, arrière-plans, etc.) restent dans la fiche du personnage : l'écran de modification de Heaven's Door les montre dans [Informations de la fiche], et le personnage peut les montrer dans le chat comme ses propres images (par exemple ses expressions).
+On peut aussi choisir des fiches de personnage CHARX (V3) et JSON (V3 ou V2). Si une fiche CHARX ou JSON contient l'image même de son icône principale (un fichier dans la CHARX, une URL de données), elle devient l'image du personnage ; sinon (seulement une URL, pas d'icône), l'image par défaut est utilisée et une icône sous forme d'URL reste telle quelle dans la fiche du personnage (l'image n'est pas téléchargée). Les autres images de la fiche (expressions, arrière-plans, etc.) restent dans la fiche du personnage : l'écran de modification de Heaven's Door les montre dans [Informations de la fiche], et le personnage peut les montrer dans le chat comme ses propres images (par exemple ses expressions).
 Si vous choisissez une fiche Yaori, la date de naissance, le type, le modèle d'IA (seulement s'il peut être choisi ici), la cognition et la mémoire, la recherche Web, l'affichage dans Akane Chat et l'utilisation ou non de system_prompt / post_history_instructions sont aussi remplis (l'ID, le nom de la variable de la clé API et l'historique de duplication ne sont pas repris). Les réglages absents de la fiche prennent la valeur par défaut d'un nouveau personnage (par exemple, sans réglage de recherche autonome, celle-ci est désactivée).
 Avec une fiche SillyTavern ou RisuAI, ces éléments gardent les valeurs initiales d'un nouveau personnage. Si vous chargez une fiche sans type (fiche SillyTavern ou RisuAI, ou fiche Yaori sans type), le type devient « Non défini ». Dans tous les cas, vous pouvez tout modifier librement avant de cliquer sur [Ajouter], et le contenu des champs est utilisé tel quel.
 Après la création, les modifications se font dans Heaven's Door.

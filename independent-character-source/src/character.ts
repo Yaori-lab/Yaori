@@ -36,7 +36,7 @@ import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
 import { comesWhenCalled, frontAfterPerception, frontCalled, frontCause, frontChosen, frontForChat, liveMemories, memoriesRead, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit, type ReplyNow } from "./persona.ts"; // T132
 import { DAY_MS } from "./days.ts";
-import { expandCardSyntax, hasChanceSyntax } from "./card-syntax.ts"; // T281
+import { expandCardSyntax, hasChatDependentSyntax } from "./card-syntax.ts"; // T281
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -485,8 +485,8 @@ export function expandChatIndependentParticipantMacros(
 }
 
 export function hasChatDependentParticipantMacros(text: string): boolean {
-    // v0.8.15.43: {{speech_language}} depends on the chat too (its conversation language). T281: {{random}} and {{roll}} on the moment.
-    return hasChanceSyntax(text) || /\{\{\s*(?:group|groupNotMuted|charIfNotGroup|notChar)\s*\}\}|<(?:GROUP|CHARIFNOTGROUP)>/iu.test(text) || hasSpeechLanguageMacro(text);
+    // v0.8.15.43: {{speech_language}} depends on the chat too (its conversation language). T281: {{random}} and {{roll}} on the moment, A62-06: {{pick}} on the chat.
+    return hasChatDependentSyntax(text) || /\{\{\s*(?:group|groupNotMuted|charIfNotGroup|notChar)\s*\}\}|<(?:GROUP|CHARIFNOTGROUP)>/iu.test(text) || hasSpeechLanguageMacro(text);
 }
 
 /** v0.8.15.175: nothing said in the chat, and its language only Akane Chat's fallback (no choice, nothing detected). */

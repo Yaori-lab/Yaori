@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.63 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 
@@ -450,7 +450,7 @@ AI modelinin açıklaması (seçim alanının üstünde):
 | Profil, kişilik, ilk selamlama | İsteğe bağlı. Profil, kartın description alanıdır. Sonradan “Düzenle” ile değiştirilebilir |
 
 “Karakter kartından oluştur” ile SillyTavern, RisuAI ve Yaori karakter kartları (PNG, CHARX, JSON) yüklenebilir.
-CHARX (V3) ve JSON (V3 veya V2) karakter kartları da seçilebilir. CHARX'ta kartın içindeki ana simge karakterin resmi olur; JSON'da resim olmadığı için varsayılan resim kullanılır. Karttaki diğer resimler (yüz ifadeleri, arka planlar vb.) karakterin kartında kalır: Heaven's Door'un düzenleme ekranı bunları [Kart bilgileri] içinde gösterir ve karakter bunları sohbette kendi resimleri (örneğin yüz ifadeleri) olarak gösterebilir.
+CHARX (V3) ve JSON (V3 veya V2) karakter kartları da seçilebilir. Bir CHARX veya JSON kartı ana simgesinin resmini kendisi içeriyorsa (CHARX içindeki bir dosya, bir data URL) o karakterin resmi olur; içermiyorsa (yalnızca URL, simge yok) varsayılan resim kullanılır ve URL olan simge karakterin kartında olduğu gibi kalır (resim indirilmez). Karttaki diğer resimler (yüz ifadeleri, arka planlar vb.) karakterin kartında kalır: Heaven's Door'un düzenleme ekranı bunları [Kart bilgileri] içinde gösterir ve karakter bunları sohbette kendi resimleri (örneğin yüz ifadeleri) olarak gösterebilir.
 Yaori karakter kartı seçilirse doğum tarihi, tür, AI modeli (yalnızca burada seçilebiliyorsa), biliş ve bellek, Web araması, Akane Chat'teki gösterim ve system_prompt / post_history_instructions kullanılıp kullanılmayacağı da giriş alanlarına doldurulur (ID, API anahtarının değişken adı ve klonlandığı Karakterin kaydı devralınmaz). Kartta olmayan ayarlar yeni Karakterin varsayılanını alır (örneğin özerk araştırma ayarı yoksa KAPALI).
 SillyTavern ve RisuAI kartlarında bunlar yeni Karakterin başlangıç değerlerinde kalır. Türü yazılı olmayan kartlar (SillyTavern ve RisuAI kartları ile türü olmayan Yaori kartları) yüklenirse tür “Ayarlanmadı” olur. İkisinde de [Ekle] düğmesine basmadan önce her şey serbestçe değiştirilebilir; giriş alanlarındaki içerik olduğu gibi kullanılır.
 Oluşturduktan sonra Heaven's Door'da değiştirilebilir.

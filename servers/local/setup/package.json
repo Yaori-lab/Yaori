@@ -1,6 +1,6 @@
 {
   "name": "yaori-local-servers",
-  "version": "0.9.63",
+  "version": "0.9.63.1",
   "license": "SEE LICENSE IN ../LICENSE",
   "private": true,
   "description": "Setup of the local servers Yaori can use (Ollama, BGE-M3 sparse, SearXNG, the image server); servers/local of the Yaori ZIP (a separate ZIP until 0.8.15.177)",

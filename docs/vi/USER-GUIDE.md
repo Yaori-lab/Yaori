@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 
@@ -450,7 +450,7 @@ Trong khung “Nhận thức · Ký ức”:
 | Hồ sơ, tính cách, lời chào đầu tiên | Tùy chọn. Hồ sơ là description của thẻ. Có thể thay đổi sau bằng “Sửa” |
 
 Với “Tạo từ thẻ nhân vật” có thể đọc thẻ nhân vật (PNG, CHARX, JSON) của SillyTavern, RisuAI và Yaori.
-Cũng có thể chọn thẻ nhân vật CHARX (V3) và JSON (V3 hoặc V2). Với CHARX, biểu tượng chính trong thẻ trở thành ảnh của nhân vật; JSON không có ảnh nên dùng ảnh mặc định. Các ảnh khác trong thẻ (biểu cảm, phông nền, v.v.) được giữ trong thẻ của nhân vật: màn hình sửa của Heaven's Door hiển thị chúng ở [Thông tin thẻ], và nhân vật có thể cho xem chúng trong chat như ảnh của chính mình (ví dụ biểu cảm).
+Cũng có thể chọn thẻ nhân vật CHARX (V3) và JSON (V3 hoặc V2). Nếu thẻ CHARX hoặc JSON chứa chính ảnh của biểu tượng chính (tệp trong CHARX, data URL), ảnh đó trở thành ảnh của nhân vật; nếu không (chỉ có URL, không có biểu tượng), sẽ dùng ảnh mặc định và biểu tượng dạng URL được giữ nguyên trong thẻ của nhân vật (không tải ảnh về). Các ảnh khác trong thẻ (biểu cảm, phông nền, v.v.) được giữ trong thẻ của nhân vật: màn hình sửa của Heaven's Door hiển thị chúng ở [Thông tin thẻ], và nhân vật có thể cho xem chúng trong chat như ảnh của chính mình (ví dụ biểu cảm).
 Khi chọn thẻ nhân vật của Yaori, ngày sinh, loại, mô hình AI (chỉ khi chọn được ở đây), nhận thức và ký ức, tìm kiếm Web, cách hiển thị trong Akane Chat, và việc có dùng system_prompt / post_history_instructions hay không cũng được điền vào các ô nhập (ID, tên biến của khóa API và bản ghi nguồn nhân bản không được kế thừa). Các cài đặt không có trong thẻ sẽ nhận mặc định của nhân vật mới (ví dụ nếu không có cài đặt nghiên cứu tự chủ thì là TẮT).
 Với thẻ của SillyTavern và RisuAI, các mục này giữ nguyên giá trị ban đầu của nhân vật mới. Khi đọc thẻ không ghi loại (thẻ của SillyTavern, RisuAI, và thẻ của Yaori không có loại), loại sẽ là “Chưa đặt”. Ở cả hai trường hợp, có thể tự do thay đổi trước khi nhấn [Thêm], và nội dung trong các ô nhập được dùng nguyên.
 Sau khi tạo có thể thay đổi trong Heaven's Door.

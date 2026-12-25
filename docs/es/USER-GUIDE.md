@@ -1,6 +1,6 @@
 # Yaori (nombre provisional), antes AkaneChat: Guía de uso
 
-Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/es/)
 
@@ -450,7 +450,7 @@ En el marco "Cognición / Memoria":
 | Perfil, personalidad y primer saludo | Opcionales. El perfil es el description de la tarjeta. Se pueden cambiar después con "Editar" |
 
 Con "Crear desde una tarjeta de personaje" se pueden cargar tarjetas de personaje (PNG, CHARX, JSON) de SillyTavern, RisuAI y Yaori.
-También se pueden elegir tarjetas de personaje CHARX (V3) y JSON (V3 o V2). En una CHARX, el icono principal de la tarjeta pasa a ser la imagen del personaje; una JSON no tiene imagen, así que se usa la imagen predeterminada. Las demás imágenes de la tarjeta (expresiones, fondos, etc.) se quedan en la tarjeta del personaje: la pantalla de edición de Heaven's Door las muestra en [Información de la tarjeta], y el personaje puede mostrarlas en el chat como imágenes propias (por ejemplo, sus expresiones).
+También se pueden elegir tarjetas de personaje CHARX (V3) y JSON (V3 o V2). Si una tarjeta CHARX o JSON contiene la propia imagen de su icono principal (un archivo dentro de la CHARX, una URL de datos), esa pasa a ser la imagen del personaje; si no (solo una URL, sin icono), se usa la imagen predeterminada y un icono con URL se queda tal cual en la tarjeta del personaje (la imagen no se descarga). Las demás imágenes de la tarjeta (expresiones, fondos, etc.) se quedan en la tarjeta del personaje: la pantalla de edición de Heaven's Door las muestra en [Información de la tarjeta], y el personaje puede mostrarlas en el chat como imágenes propias (por ejemplo, sus expresiones).
 Si elige una tarjeta de Yaori, también se rellenan la fecha de nacimiento, el tipo, el modelo de IA (solo si se puede elegir aquí), la cognición y la memoria, la búsqueda web, la presentación en Akane Chat y si se usan system_prompt / post_history_instructions (no se heredan el ID, los nombres de las variables de las claves de API ni el registro del origen de la clonación). Los ajustes que no están en la tarjeta toman los valores predeterminados de un personaje nuevo (por ejemplo, si no hay configuración de la Investigación autónoma, queda en OFF).
 Con las tarjetas de SillyTavern y RisuAI, todo esto se queda con los valores iniciales de un personaje nuevo. Si carga una tarjeta que no indica el tipo (las de SillyTavern y RisuAI, y las de Yaori sin tipo), el tipo queda en "Sin definir". En ambos casos puede cambiar lo que quiera antes de pulsar [Añadir], y se usa tal cual lo que haya en los campos.
 Después de crearlo, se puede cambiar en Heaven's Door.

@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.63（Windows、Linux、macOS）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.63.1（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 
@@ -450,7 +450,7 @@ AI 模型的说明（选择栏上方）：
 | 简介·性格·开场白 | 可选。简介是卡的 description。之后可以在“编辑”中更改 |
 
 用“从角色卡创建”可以读取 SillyTavern、RisuAI 和 Yaori 的角色卡（PNG、CHARX、JSON）。
-也可以选择 CHARX（V3）和 JSON（V3、V2）的角色卡。CHARX 卡中的主图标会成为角色的图像；JSON 没有图像，因此使用默认图像。卡中的其他图像（表情、背景等）会保留在角色的卡中：可以在 Heaven's Door 编辑界面的［卡片信息］中查看，角色也可以在聊天中把它们作为自己的图像（例如表情）展示。
+也可以选择 CHARX（V3）和 JSON（V3、V2）的角色卡。CHARX 和 JSON 卡中若含有主图标的图像本身（CHARX 中的文件、data URL），它就会成为角色的图像；若没有（只有 URL、没有图标等），则使用默认图像，URL 形式的图标会原样保留在角色的卡中（不会去获取图像）。卡中的其他图像（表情、背景等）会保留在角色的卡中：可以在 Heaven's Door 编辑界面的［卡片信息］中查看，角色也可以在聊天中把它们作为自己的图像（例如表情）展示。
 选择 Yaori 的角色卡时，出生日期、种类、AI 模型（仅在这里可以选择时）、认知与记忆、网页搜索、在 Akane Chat 中的显示，以及是否使用 system_prompt / post_history_instructions 也会填入输入栏（ID、API 密钥的变量名、克隆来源的记录不会继承）。卡中没有的设置为新角色的默认值（例如没有自主研究的设置时为 OFF）。
 SillyTavern、RisuAI 的卡，这些项目保持新角色的初始值。读取没有写明种类的卡（SillyTavern、RisuAI 的卡，以及没有种类的 Yaori 卡）时，种类为“未设置”。无论哪种，在点击［添加］之前都可以自由更改，输入栏中的内容会被原样使用。
 创建后可以在 Heaven's Door 中更改。

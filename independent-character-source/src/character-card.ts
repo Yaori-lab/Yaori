@@ -527,9 +527,12 @@ export function cardPictures(assets: readonly CardAsset[]): CardPicture[] {
     }
     return pictures;
 }
-/** The asset's name as a file name: the characters a file name cannot have and a leading dot become "_", a picture's extension goes. */
+/**
+ * The asset's name as a file name: the characters a file name cannot have, white space (image-edit.ts reads an image line's words
+ * by it, A62-04) and a leading dot become "_", a picture's extension goes.
+ */
 function pictureBaseName(name: string): string {
-    return name.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "_").replace(/^\./u, "_").replace(/\.(png|jpe?g|webp|gif|avif|bmp)$/iu, "");
+    return name.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/gu, "_").replace(/\s+/gu, "_").replace(/^\./u, "_").replace(/\.(png|jpe?g|webp|gif|avif|bmp)$/iu, "");
 }
 function uniquePictureName(base: string, taken: Set<string>): string {
     for (let n = 1; ; n += 1) {

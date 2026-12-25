@@ -1,6 +1,6 @@
 # Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/de/)
 
@@ -450,7 +450,7 @@ Im Bereich „Kognition / Gedächtnis“:
 | Profil, Persönlichkeit, erste Begrüßung | Optional. Das Profil ist die description der Karte. Später unter „Bearbeiten“ änderbar |
 
 Mit „Aus einer Charakterkarte erstellen“ lassen sich Charakterkarten (PNG, CHARX, JSON) von SillyTavern, RisuAI und Yaori laden.
-Auch Charakterkarten als CHARX (V3) und JSON (V3 oder V2) lassen sich wählen. Bei CHARX wird das Haupt-Icon der Karte zum Bild des Charakters; JSON enthält kein Bild, daher wird das Standardbild verwendet. Die übrigen Bilder der Karte (Gesichtsausdrücke, Hintergründe usw.) bleiben in der Karte des Charakters: Das Bearbeitungsfenster von Heaven's Door zeigt sie unter [Karteninformationen], und der Charakter kann sie im Chat als eigene Bilder zeigen (zum Beispiel seine Gesichtsausdrücke).
+Auch Charakterkarten als CHARX (V3) und JSON (V3 oder V2) lassen sich wählen. Enthält eine CHARX- oder JSON-Karte das Bild ihres Haupt-Icons selbst (eine Datei in der CHARX, eine Data-URL), wird es zum Bild des Charakters; sonst (nur eine URL, kein Icon) wird das Standardbild verwendet, und ein Icon als URL bleibt unverändert in der Karte des Charakters (das Bild wird nicht abgerufen). Die übrigen Bilder der Karte (Gesichtsausdrücke, Hintergründe usw.) bleiben in der Karte des Charakters: Das Bearbeitungsfenster von Heaven's Door zeigt sie unter [Karteninformationen], und der Charakter kann sie im Chat als eigene Bilder zeigen (zum Beispiel seine Gesichtsausdrücke).
 Wählen Sie eine Yaori-Charakterkarte, werden auch Geburtsdatum, Typ, KI-Modell (nur wenn es hier wählbar ist), Kognition und Gedächtnis, Websuche, die Anzeige in Akane Chat und ob system_prompt / post_history_instructions verwendet werden, in die Felder übernommen (ID, Variablennamen der API-Schlüssel und die Klon-Herkunft werden nicht übernommen). Einstellungen, die nicht in der Karte stehen, erhalten die Standards für neue Charaktere (fehlen z. B. Einstellungen zur autonomen Forschung, ist sie AUS).
 Bei Karten von SillyTavern und RisuAI bleiben diese Punkte auf den Anfangswerten für neue Charaktere. Wird eine Karte ohne Typangabe geladen (Karten von SillyTavern und RisuAI sowie Yaori-Karten ohne Typ), ist der Typ „Nicht festgelegt“. In beiden Fällen können Sie vor dem Klick auf [Hinzufügen] alles frei ändern; verwendet wird der Inhalt der Eingabefelder.
 Nach dem Erstellen lässt sich das in Heaven's Door ändern.

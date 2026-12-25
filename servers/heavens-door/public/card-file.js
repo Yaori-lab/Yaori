@@ -79,19 +79,28 @@ async function charxCard(bytes, options) {
     const card = cardOfJson(new TextDecoder("utf-8").decode(json));
     const fileOf = (uri) => uri.startsWith("embeded://") ? files.get(uri.slice("embeded://".length)) : uri.startsWith("embedded://") ? files.get(uri.slice("embedded://".length)) : undefined;
     const assets = Array.isArray(card.data.assets) ? card.data.assets : [];
-    const icon = mainIcon(assets);
-    const iconBytes = icon ? fileOf(icon.uri) ?? dataUrlBytes(icon.uri) : undefined;
-    const picture = iconBytes ? await options.toPng(iconBytes, mimeOf(icon.ext, icon.uri)) : await options.template();
-    card.data.assets = await inlineAssets(assets, fileOf, options, icon);
+    const { picture, cover } = await cardCover(mainIcon(assets), fileOf, options);
+    card.data.assets = await inlineAssets(assets, fileOf, options, cover);
     return finished(cardPng(readPng(picture), card));
 }
 
-/** A JSON card (V3 or V2): written into Yaori's default picture. */
+/**
+ * The card's picture: its main icon when the card holds that picture's bytes (a file in the CHARX, a data URL), and then that
+ * icon is the cover (`cover`, written ccdefault:); else Yaori's default picture, and the icon (a URL, none) stays as it is
+ * (A62-01: an icon that is not the picture is kept, not replaced by ccdefault:).
+ */
+async function cardCover(icon, fileOf, options) {
+    const bytes = icon ? fileOf(icon.uri) ?? dataUrlBytes(icon.uri) : undefined;
+    return bytes ? { picture: await options.toPng(bytes, mimeOf(icon.ext, icon.uri)), cover: icon } : { picture: await options.template(), cover: null };
+}
+
+/** A JSON card (V3 or V2): its main icon as the picture when the card holds its bytes (a data URL), else Yaori's default picture. */
 async function jsonCard(bytes, options) {
     const card = cardOfJson(new TextDecoder("utf-8").decode(bytes));
-    if (card.spec === "chara_card_v3" && Array.isArray(card.data.assets)) card.data.assets = await inlineAssets(card.data.assets, () => undefined, options, mainIcon(card.data.assets));
-    const template = await options.template();
-    return finished(cardPng(readPng(template), card));
+    const assets = card.spec === "chara_card_v3" && Array.isArray(card.data.assets) ? card.data.assets : [];
+    const { picture, cover } = await cardCover(mainIcon(assets), () => undefined, options);
+    if (assets.length) card.data.assets = await inlineAssets(assets, () => undefined, options, cover);
+    return finished(cardPng(readPng(picture), card));
 }
 
 /** A card's JSON as { spec, spec_version, data } (a V1 flat card in the V2 shape); not a card is an error. */
@@ -112,8 +121,8 @@ function mainIcon(assets) {
 }
 
 /**
- * The assets with their files as data URLs: an image as PNG, another file as it is; the main icon is the card's picture
- * (ccdefault:). An asset whose file is not in the card (a URL, ccdefault:) stays as it was.
+ * The assets with their files as data URLs: an image as PNG, another file as it is; the icon that became the card's picture
+ * (`icon`, cardCover) is ccdefault:. An asset whose file is not in the card (a URL, ccdefault:) stays as it was.
  */
 async function inlineAssets(assets, fileOf, options, icon = null) {
     const result = [];

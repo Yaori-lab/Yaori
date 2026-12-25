@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.63 (Windows, Linux, macOS).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.63.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/id/)
 
@@ -450,7 +450,7 @@ Di bingkai "Kognisi & memori":
 | Profil, kepribadian, sapaan pertama | Opsional. Profil adalah description di kartu. Bisa diubah kemudian dengan "Edit" |
 
 Kartu Karakter (PNG, CHARX, JSON) dari SillyTavern, RisuAI, dan Yaori bisa dimuat dengan "Buat dari kartu Karakter".
-Kartu Karakter CHARX (V3) dan JSON (V3 atau V2) juga bisa dipilih. Pada CHARX, ikon utama di dalam kartu menjadi gambar Karakter; JSON tidak punya gambar, jadi gambar bawaan dipakai. Gambar lain di dalam kartu (ekspresi, latar, dan sebagainya) tetap ada di kartu Karakter: layar edit Heaven's Door menampilkannya di [Informasi kartu], dan Karakter bisa menunjukkannya di chat sebagai gambarnya sendiri (misalnya ekspresinya).
+Kartu Karakter CHARX (V3) dan JSON (V3 atau V2) juga bisa dipilih. Jika kartu CHARX atau JSON memuat gambar ikon utamanya sendiri (berkas di dalam CHARX, data URL), gambar itu menjadi gambar Karakter; jika tidak (hanya URL, tanpa ikon), gambar bawaan dipakai dan ikon berupa URL tetap apa adanya di kartu Karakter (gambarnya tidak diambil). Gambar lain di dalam kartu (ekspresi, latar, dan sebagainya) tetap ada di kartu Karakter: layar edit Heaven's Door menampilkannya di [Informasi kartu], dan Karakter bisa menunjukkannya di chat sebagai gambarnya sendiri (misalnya ekspresinya).
 Bila kartu Karakter Yaori dipilih, tanggal lahir, jenis, model AI (hanya bila bisa dipilih di sini), kognisi dan memori, pencarian Web, tampilan di Akane Chat, serta apakah system_prompt / post_history_instructions dipakai juga diisikan ke kolom isian (ID, nama variabel kunci API, dan catatan asal kloning tidak diwariskan). Pengaturan yang tidak ada di kartu memakai bawaan Karakter baru (misalnya, bila tidak ada pengaturan riset mandiri, OFF).
 Untuk kartu SillyTavern dan RisuAI, semua itu tetap bernilai awal Karakter baru. Bila kartu tanpa jenis (kartu SillyTavern dan RisuAI, serta kartu Yaori tanpa jenis) dimuat, jenisnya menjadi "Belum diatur". Dalam kedua kasus, semuanya bisa diubah bebas sebelum menekan [Tambah], dan isi kolom isian dipakai apa adanya.
 Setelah dibuat, semuanya bisa diubah di Heaven's Door.
