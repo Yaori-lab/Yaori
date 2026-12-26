@@ -64,6 +64,7 @@
     --viz-route-text: var(--s-ink);
     --viz-route-index-text: var(--s-sub);
     --viz-radius-swatch: 0; --viz-radius-chip: 0; --viz-radius-index: 0;
+    --era-ink-lightest: 0.6; /* a model's lines and marks no lighter (era-kit.js ink): 3:1 with the white ground */
     -webkit-font-smoothing: antialiased;
 }
 :root[data-taste="2010s"] [data-surface="dark"] {
@@ -95,7 +96,7 @@
 
 /* POWER: a solid tile with the power glyph, its color the state's */
 :root[data-taste="2010s"] .status-area { gap: 10px; }
-:root[data-taste="2010s"] .power-button { flex-direction: row; height: 44px; padding: 0; }
+:root[data-taste="2010s"] .power-button { flex-direction: row; height: 48px; padding: 0; } /* as high as its key and the tiles beside it */
 :root[data-taste="2010s"] .power-led { display: none; }
 :root[data-taste="2010s"] .power-key {
     --pc: var(--s-mute);
@@ -105,8 +106,8 @@
 }
 :root[data-taste="2010s"] .power-key::before {
     content: ""; width: 16px; height: 16px; background: var(--pc);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+    -webkit-mask: url("/power-glyph.svg") center / contain no-repeat;
+            mask: url("/power-glyph.svg") center / contain no-repeat;
 }
 :root[data-taste="2010s"] .power-key::after { content: "Power"; font-size: 13px; font-weight: 400; }
 :root[data-taste="2010s"] .power-button[data-state="connected"] .power-key { --pc: var(--s-green); }
@@ -142,7 +143,7 @@
 /* grid */
 :root[data-taste="2010s"] .equalizer-panel { overflow: auto; }
 :root[data-taste="2010s"] .axis-header { color: var(--s-ink); font-size: 13px; font-weight: 400; letter-spacing: 0; background: var(--s-head); min-height: 50px; border-bottom: 1px solid var(--s-line); }
-:root[data-taste="2010s"] .axis-token-total { color: var(--s-mute); font-size: 10.5px; font-weight: 400; margin-top: 3px; }
+:root[data-taste="2010s"] .axis-token-total { color: var(--s-mute); font-size: 10.5px; font-weight: 400; margin-top: 3px; white-space: normal; } /* its number under the words when the column is narrow */
 :root[data-taste="2010s"] .axis-header.character-heading { text-transform: none; font-size: 13px; font-weight: 400; color: var(--s-ink); }
 :root[data-taste="2010s"] .character-heading-unit { margin-top: 3px; font-size: 10.5px; font-weight: 400; color: var(--s-sub); }
 :root[data-taste="2010s"] .character-cell { padding-inline: 16px 12px; border-inline-start: 4px solid var(--s-accent); }
@@ -176,8 +177,9 @@
 :root[data-taste="2010s"] .timing-bar { background: var(--bar-color, var(--s-neutral)); }
 
 /* the graphs (taste-2010s.js): a 1px frame in the model's colour, a flat fill of one colour, a thin line */
-:root[data-taste="2010s"] .pf-wrap { display: grid; width: 100%; max-width: 134px; }
-:root[data-taste="2010s"] .pf-top, :root[data-taste="2010s"] .pf-bottom { display: flex; justify-content: space-between; line-height: 1; }
+:root[data-taste="2010s"] .pf-wrap { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 134px; } /* as wide as its cell, never its words' width */
+:root[data-taste="2010s"] .pf-top, :root[data-taste="2010s"] .pf-bottom { display: flex; justify-content: space-between; gap: 4px; line-height: 1; }
+:root[data-taste="2010s"] :is(.pf-max, .pf-bottom > span) { flex: none; white-space: nowrap; } /* a scale on one line; the title gives way (ellipsis) */
 :root[data-taste="2010s"] .pf-top { margin-bottom: 3px; color: var(--s-sub); font-size: 9.5px; }
 :root[data-taste="2010s"] .pf-bottom { margin-top: 3px; color: var(--s-mute); font-size: 8.5px; }
 :root[data-taste="2010s"] .pf-split .pf-bottom { margin-bottom: 6px; }

@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.65
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.66
 
 ## 0. はじめに：設定は画面で
 

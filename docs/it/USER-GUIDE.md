@@ -1,6 +1,6 @@
 # Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.65 (Windows, Linux, macOS).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.66 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/it/)
 

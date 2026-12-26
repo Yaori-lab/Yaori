@@ -27,12 +27,12 @@
         top.append(el("span", "pf-title", `${part.label ? `${part.label} · ` : ""}${today ? "tokens/min" : "tokens/s"}`), maxLabel);
         bottom.append(el("span", "", today ? "60 min" : "60 s"), endLabel);
         const frame = el("div", `pf-frame${modelId ? "" : " idle"}`);
-        if (modelId) frame.style.setProperty("--c", modelColor(modelId));
+        if (modelId) frame.style.setProperty("--c", ERA.ink(modelId));
         if (!series.length) {
             frame.append(idleSvg());
-            if (!today) peakLine(frame, ERA.peakOf(character, axis, [part], series), 0); // held after the calls left the 60 seconds
+            if (!today) peakLine(frame, ERA.peakOf(state, character, axis, [part], series), 0); // held after the calls left the 60 seconds
         } else if (today) {
-            const { lines, top: most } = ERA.totalLines(series, modelColor);
+            const { lines, top: most } = ERA.totalLines(series, ERA.ink);
             const scale = ERA.niceMax(most * 1.08);
             maxLabel.textContent = formatCompactTokens(scale);
             frame.append(ERA.totalSvg(lines, scale, "pf-svg", false));
@@ -40,8 +40,8 @@
             const scales = ERA.streamScales(series);
             if (scales.input) maxLabel.textContent = `in ${formatCompactTokens(scales.input)}`;
             if (scales.output) endLabel.textContent = `out ${formatCompactTokens(scales.output)}`;
-            frame.append(ERA.streamSvg(series, scales, "pf-svg", modelColor, STREAM_UP));
-            peakLine(frame, ERA.peakOf(character, axis, [part], series), scales.input);
+            frame.append(ERA.streamSvg(series, scales, "pf-svg", ERA.ink, STREAM_UP));
+            peakLine(frame, ERA.peakOf(state, character, axis, [part], series), scales.input);
         }
         return [top, frame, bottom];
     }

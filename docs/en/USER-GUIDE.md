@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.65 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.66 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 

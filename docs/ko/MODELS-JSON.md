@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.65
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.66
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 

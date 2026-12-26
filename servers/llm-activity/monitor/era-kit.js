@@ -16,6 +16,15 @@ const ERA = {
         if (text != null) node.textContent = text;
         return node;
     },
+    /**
+     * A model's colour as these tastes draw it on their ground (its lines, marks and name; the legend and the color picker keep the
+     * colour itself): the same hue and chroma, its lightness held between the taste's --era-ink-darkest and --era-ink-lightest (the
+     * OKLCH lightness that keeps 3:1 with its ground, WCAG 2 for graphics and large text), so that a dark model colour is seen on the
+     * 2020s' dark ground and a pale one on the 2010s' white. The one place that says it.
+     */
+    ink(modelId) { return `oklch(from ${modelColor(modelId)} clamp(var(--era-ink-darkest, 0), l, var(--era-ink-lightest, 1)) c h)`; },
+    /** The first `count` of a list, and how many more there are: a tile lists its largest few and keeps its height. */
+    firstOf(list, count) { return { shown: list.slice(0, count), more: Math.max(0, list.length - count) }; },
     /** A number of tokens as the tastes write it: compact, "0" for none. */
     fmt(value) { return value > 0 ? formatCompactTokens(value) : "0"; },
     /** True in Tokens today (the minutes and today's totals), false in Most recent (the seconds). */
@@ -150,17 +159,17 @@ const ERA = {
     /** A Character's name by its ID (the ID before its name is known). */
     nameOf(state, characterId) { return state.characters.find((character) => character.id === characterId)?.name ?? characterId; },
     /**
-     * T289: the tell-tale of a Most recent graph (null in Tokens today, or before any input): the highest input of a second since it
-     * was put back (app.js pushTelltale; a click on the graph puts it back to the value now, a new operational date to 0), its key,
-     * the model that reached it, and the value now `now` ({ level, modelId }: the highest input of the graph's last two seconds, the
-     * running one and the one before it, so that a second ending between two drawings is still pushed). Its own keys ("graph"
-     * first): its value is tokens a second, not a meter's level.
+     * T289: the tell-tale of a Most recent graph of the parts `parts` and their series `series` in the answer `state` (null in
+     * Tokens today, or before any input): the highest input of a second since it was put back (app.js pushTelltale; a click on the
+     * graph puts it back to the value now, a new operational date to 0), its key, the model that reached it, and the value now `now`
+     * ({ level, modelId }: the highest input of the graph's last two seconds of the operational day, app.js telltaleInputs). Its own
+     * keys ("graph" first): its value is tokens a second, not a meter's level.
      */
-    peakOf(character, axis, parts, series) {
+    peakOf(state, character, axis, parts, series) {
         if (ERA.today()) return null;
         const key = ["graph", character.id, axis.id, ...parts.map((part) => part.role ?? "")].join("\u0000");
         const now = series.reduce((most, item) => {
-            const level = Math.max(0, ...item.input.slice(-2));
+            const level = Math.max(0, ...telltaleInputs(ERA.span(state), item.input));
             return level > most.level ? { level, modelId: item.modelId } : most;
         }, { level: 0, modelId: null });
         const peak = pushTelltale(key, now.level, now.modelId);

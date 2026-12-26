@@ -8,21 +8,25 @@
     const { el, fmt } = ERA;
     /** Most recent's shape: the line in the middle, the input up from it, the output down from it. */
     const STREAM_SPLIT = { base: 50, input: -46, output: 46 };
+    /** The rows of Today and of Models today: as many as the sample's (three Characters, five models), so that the top row of tiles, Now with them, keeps its height. */
+    const TODAY_ROWS = 3, MODEL_ROWS = 5;
+    /** The row under a tile's list that says how many it does not show. */
+    const moreRow = (more) => el("div", "bt-more", `+${more} more`);
 
     function graphOf(state, character, axis, parts) {
         const series = parts.flatMap((part, index) => ERA.seriesOf(state, character, axis, part).map((item) => ({ ...item, aux: index === 1 })));
         if (!series.length) return null;
-        if (!ERA.today()) return ERA.streamSvg(series, ERA.streamScales(series), "bt-svg", modelColor, STREAM_SPLIT);
-        const { lines, top } = ERA.totalLines(series, modelColor);
+        if (!ERA.today()) return ERA.streamSvg(series, ERA.streamScales(series), "bt-svg", ERA.ink, STREAM_SPLIT);
+        const { lines, top } = ERA.totalLines(series, ERA.ink);
         return ERA.totalSvg(lines, top * 1.05, "bt-svg", true);
     }
     /** T289: the tell-tale, a small glowing cap at the right end of the graph (where now is), at the highest input of a second since it was put back. */
     function peakCap(plot, character, axis, parts, state) {
-        const series = parts.flatMap((part) => ERA.seriesOf(state, character, axis, part)), peak = ERA.peakOf(character, axis, parts, series);
+        const series = parts.flatMap((part) => ERA.seriesOf(state, character, axis, part)), peak = ERA.peakOf(state, character, axis, parts, series);
         if (!peak) return;
         const cap = el("div", "bt-peak");
         cap.style.setProperty("--y", `${ERA.peakY(peak, ERA.streamScales(series).input, STREAM_SPLIT)}%`);
-        if (peak.modelId) cap.style.setProperty("--c", modelColor(peak.modelId));
+        if (peak.modelId) cap.style.setProperty("--c", ERA.ink(peak.modelId));
         plot.append(cap);
         ERA.resettable(plot, peak);
     }
@@ -31,7 +35,7 @@
         for (const part of parts) {
             const amount = ERA.amountOf(state, character, axis, part), modelId = ERA.modelOf(state, character, axis, part);
             const role = el("span", `bt-role${part.role === "aux" ? " aux" : ""}${amount > 0 ? "" : " zero"}`);
-            role.style.setProperty("--rc", modelId ? modelColor(modelId) : "var(--g-mute)");
+            role.style.setProperty("--rc", modelId ? ERA.ink(modelId) : "var(--g-mute)");
             role.append(el("i"), document.createTextNode(`${part.label} ${fmt(amount)}`));
             roles.append(role);
         }
@@ -40,7 +44,7 @@
     function modelChips(state, character, axis, parts) {
         const foot = el("div", "bt-foot");
         const ids = [...new Set(parts.flatMap((part) => [...part.models.map((item) => item.modelId), ...ERA.seriesOf(state, character, axis, part).map((item) => item.modelId)]))];
-        for (const id of ids) { const chip = el("span", "bt-chip"); chip.style.setProperty("--c", modelColor(id)); chip.append(el("i"), document.createTextNode(id)); foot.append(chip); }
+        for (const id of ids) { const chip = el("span", "bt-chip"); chip.style.setProperty("--c", ERA.ink(id)); chip.append(el("i"), document.createTextNode(id)); foot.append(chip); }
         if (!ids.length) foot.append(el("span", "bt-quiet", "No calls today"));
         return foot;
     }
@@ -49,7 +53,7 @@
         const sum = ERA.sum(parts.map((part) => ERA.amountOf(state, character, axis, part)));
         const tile = el("div", `bt-tile bt-axis${big ? " bt-big" : ""}${sum > 0 ? "" : " idle"}${records.active.length ? " live" : ""}`);
         const modelId = parts.map((part) => ERA.modelOf(state, character, axis, part)).find(Boolean);
-        if (modelId) tile.style.setProperty("--c", modelColor(modelId));
+        if (modelId) tile.style.setProperty("--c", ERA.ink(modelId));
         tile.title = ERA.today() ? todayTooltip(character, axis, character.axesDay?.[axis.id]) : tooltip(character, axis, records, state);
         const head = el("div", "bt-axis-head");
         head.append(el("span", "bt-axis-label", axisLabel(axis)));
@@ -72,7 +76,7 @@
         axes.forEach((axis, i) => {
             const bar = el("span", "bt-mix-bar"), item = ERA.partsOf(character, axis).flatMap((part) => part.models)[0];
             bar.style.setProperty("--h", `${totals[i] > 0 ? Math.max(14, (totals[i] / peak) * 100) : 8}%`);
-            if (item) bar.style.setProperty("--c", modelColor(item.modelId)); else bar.classList.add("zero");
+            if (item) bar.style.setProperty("--c", ERA.ink(item.modelId)); else bar.classList.add("zero");
             bar.title = `${axisLabel(axis)}: ${fmt(totals[i])}`;
             mix.append(bar);
         });
@@ -101,7 +105,7 @@
         kicker.append(el("span", `bt-pulse${running.length ? "" : " off"}`), document.createTextNode("Now"));
         if (first) {
             const model = el("span", "bt-model", first.modelId);
-            model.style.setProperty("--c", modelColor(first.modelId));
+            model.style.setProperty("--c", ERA.ink(first.modelId));
             sentence.append(el("strong", "", ERA.nameOf(state, first.characterId)), document.createTextNode(` is ${ERA.verbOf(first.purpose)} with `), model);
             if (running.length > 1) sentence.append(document.createTextNode(` (+${running.length - 1} more)`));
         } else sentence.textContent = "All Characters are quiet";
@@ -115,13 +119,16 @@
         const calls = ERA.sum(state.characters.map((character) => character.callsDay ?? 0));
         const value = el("div", "bt-value");
         value.append(el("span", "bt-num xl", fmt(sum)), el("span", "bt-unit", `tokens · ${calls} calls`));
-        const share = el("div", "bt-share");
-        for (const character of state.characters) {
+        // the Characters that used tokens today, the most first: the first three, as the sample, then how many more
+        const share = el("div", "bt-share"), used = state.characters.filter((character) => character.totalTokensDay > 0);
+        const { shown, more } = ERA.firstOf(used.sort((a, b) => b.totalTokensDay - a.totalTokensDay), TODAY_ROWS);
+        for (const character of shown) {
             const row = el("div", "bt-share-row"), bar = el("span", "bt-share-bar");
-            bar.style.setProperty("--w", `${((character.totalTokensDay ?? 0) / (sum || 1)) * 100}%`);
+            bar.style.setProperty("--w", `${(character.totalTokensDay / (sum || 1)) * 100}%`);
             row.append(el("span", "bt-share-name", character.name), bar, el("span", "bt-share-val", fmt(character.totalTokensDay)));
             share.append(row);
         }
+        if (more) share.append(moreRow(more));
         tile.append(el("div", "bt-kicker", "Today"), value, share);
         return tile;
     }
@@ -138,17 +145,20 @@
         heading.type = "button";
         heading.title = "Choose each model's color";
         heading.addEventListener("click", () => showColorPanel(colorsPanel.hidden));
-        const stack = el("div", "bt-stack"), rows = el("div", "bt-model-list");
+        const stack = el("div", "bt-stack"), rows = el("div", "bt-model-list"), { shown, more } = ERA.firstOf(list, MODEL_ROWS);
         for (const [id, tokens] of list) {
             const part = el("span");
             part.style.setProperty("--grow", String(tokens));
-            part.style.setProperty("--c", modelColor(id));
+            part.style.setProperty("--c", ERA.ink(id));
             stack.append(part);
+        }
+        for (const [id, tokens] of shown) {
             const row = el("div", "bt-model-row");
-            row.style.setProperty("--c", modelColor(id));
+            row.style.setProperty("--c", ERA.ink(id));
             row.append(el("i"), el("span", "bt-model-name", id), el("span", "bt-model-pct", `${Math.round((tokens / sum) * 100)}%`));
             rows.append(row);
         }
+        if (more) rows.append(moreRow(more));
         tile.append(heading, stack, rows);
         return tile;
     }

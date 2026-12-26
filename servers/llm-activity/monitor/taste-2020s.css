@@ -60,6 +60,7 @@
     --color-button-text: var(--g-ink);
     --viz-panel-border: transparent;
     --viz-panel-bg: transparent;
+    --era-ink-darkest: 0.68; /* a model's lines, marks and name no darker (era-kit.js ink): 3:1 with the dark ground */
     -webkit-font-smoothing: antialiased;
 }
 :root[data-taste="2020s"] [data-surface="dark"] { color-scheme: dark; --color-text: var(--g-ink); --color-label: var(--g-ink); --color-status: var(--g-sub); }
@@ -97,8 +98,8 @@
 }
 :root[data-taste="2020s"] .power-key::before {
     content: ""; width: 17px; height: 17px; background: var(--pc);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+    -webkit-mask: url("/power-glyph.svg") center / contain no-repeat;
+            mask: url("/power-glyph.svg") center / contain no-repeat;
 }
 :root[data-taste="2020s"] .power-button[data-state="connected"] .power-key { --pc: var(--g-ink); }
 :root[data-taste="2020s"] .led-panel {
@@ -131,7 +132,7 @@
 :root[data-taste="2020s"] .bt-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--g-sub); letter-spacing: 0.01em; }
 :root[data-taste="2020s"] .bt-num { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
 :root[data-taste="2020s"] .bt-num.xl { font-size: 36px; }
-:root[data-taste="2020s"] .bt-unit { font-size: 12px; color: var(--g-sub); margin-inline-start: 7px; }
+:root[data-taste="2020s"] .bt-unit { min-width: 0; font-size: 12px; color: var(--g-sub); margin-inline-start: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* beside a large number: one line, cut short when narrow */
 :root[data-taste="2020s"] .bt-value { display: flex; align-items: baseline; margin-top: 8px; }
 
 /* Now (wide) */
@@ -147,7 +148,8 @@
 /* Today */
 :root[data-taste="2020s"] .bt-today, :root[data-taste="2020s"] .bt-models { grid-column: span 3; }
 :root[data-taste="2020s"] .bt-share { display: grid; gap: 5px; margin-top: 12px; }
-:root[data-taste="2020s"] .bt-share-row { display: grid; grid-template-columns: 50px 1fr 40px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--g-sub); }
+:root[data-taste="2020s"] .bt-share-row { display: grid; grid-template-columns: minmax(0, 34%) 1fr auto; align-items: center; gap: 8px; font-size: 11.5px; color: var(--g-sub); }
+:root[data-taste="2020s"] .bt-more { font-size: 11px; color: var(--g-mute); }
 :root[data-taste="2020s"] .bt-share-bar { height: 6px; border-radius: var(--g-radius-pill); background: var(--g-glass-8); position: relative; overflow: hidden; }
 :root[data-taste="2020s"] .bt-share-bar::after { content: ""; position: absolute; inset-block: 0; inset-inline: 0 auto; width: var(--w); border-radius: inherit; background: linear-gradient(90deg, var(--g-indigo-light), var(--g-purple)); }
 :root[data-taste="2020s"] .bt-share-val { text-align: end; color: var(--g-ink); font-variant-numeric: tabular-nums; }
@@ -158,15 +160,16 @@
 :root[data-taste="2020s"] .bt-model-list { display: grid; gap: 3px; }
 :root[data-taste="2020s"] .bt-model-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 7px; font-size: 11.5px; color: var(--g-sub); }
 :root[data-taste="2020s"] .bt-model-row i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-:root[data-taste="2020s"] .bt-model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-taste="2020s"] .bt-model-name, :root[data-taste="2020s"] .bt-share-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-taste="2020s"] .bt-model-pct { color: var(--g-ink); font-variant-numeric: tabular-nums; }
 
 /* a Character */
 :root[data-taste="2020s"] .bt-chara { grid-column: span 3; grid-row: span 2; display: flex; flex-direction: column; gap: 14px; }
 :root[data-taste="2020s"] .bt-chara.live { border-color: var(--g-green-35); background: linear-gradient(160deg, var(--g-green-12), var(--g-glass-3-5) 55%); }
-:root[data-taste="2020s"] .bt-chara-head { display: flex; align-items: center; justify-content: space-between; }
-:root[data-taste="2020s"] .bt-chara-name { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
-:root[data-taste="2020s"] .bt-state { font-size: 11.5px; font-weight: 500; padding: 3px 10px; border-radius: var(--g-radius-pill); color: var(--g-sub); background: var(--g-glass-7); }
+:root[data-taste="2020s"] .bt-chara-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* the name on one line (a long one ends with an ellipsis), the state's pill on one line at its own width */
+:root[data-taste="2020s"] .bt-chara-name { min-width: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2020s"] .bt-state { flex: none; max-width: 72%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 500; padding: 3px 10px; border-radius: var(--g-radius-pill); color: var(--g-sub); background: var(--g-glass-7); }
 :root[data-taste="2020s"] .bt-state.live { color: var(--g-green); background: var(--g-green-14); }
 :root[data-taste="2020s"] .bt-state.live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; box-shadow: 0 0 8px currentColor; }
 :root[data-taste="2020s"] .bt-chara-total { display: flex; align-items: baseline; margin-top: auto; }

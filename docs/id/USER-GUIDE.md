@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.65 (Windows, Linux, macOS).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.66 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/id/)
 

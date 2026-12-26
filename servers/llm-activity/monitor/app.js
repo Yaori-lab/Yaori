@@ -380,7 +380,11 @@ if (typeof setInterval === "function" && typeof document !== "undefined") setInt
  * at the peak; the 2010s and the 2020s mark the peak of each graph (era-kit.js ERA.peakOf, with the keys of their own).
  */
 const telltales = new Map(); // a meter's key (a Character and an axis, and its role) -> { level, modelId }
-let telltaleDate = null;
+/**
+ * A65-01: the operational day the tell-tales are of: its date, when it began (`startedAt`, the server's dailyTokenWindow) and the
+ * start of the last second a graph's tell-tale read (`lastSecond`, the running second of the span of Most recent).
+ */
+const telltaleDay = { date: null, startedAt: null, lastSecond: null };
 // the grid is drawn anew at each poll: the meter or graph (a button) that had the keyboard's focus gets it back in the new drawing
 const telltaleButtons = new WeakMap(); // a meter's or a graph's element -> its tell-tale's key
 const telltaleFocus = { key: null, meter: null };
@@ -403,10 +407,21 @@ function telltaleReading(key, reading) {
     const peak = pushTelltale(key, now.level, now.modelId);
     return { ...reading, telltale: { level: peak.level, at: notchesOf(peak.level), modelId: peak.modelId, now } };
 }
-/** A new operational date: every tell-tale back to 0. */
-function telltalesOfDate(date) {
-    if (telltaleDate !== null && date !== telltaleDate) telltales.clear();
-    telltaleDate = date;
+/** The operational day of the answer (its dailyTokenWindow): a new date puts every tell-tale back to 0. */
+function telltalesOfDate(dayWindow) {
+    const date = dayWindow?.operationalDate ?? null;
+    if (telltaleDay.date !== null && date !== telltaleDay.date) telltales.clear();
+    Object.assign(telltaleDay, { date, startedAt: dayWindow?.startedAt ?? null });
+}
+/**
+ * A65-01: the inputs a graph's tell-tale reads of a series `input` of the span `span` (Most recent): the last second (the running
+ * one) and the one before it, so that a second ending between two drawings is still read. A second that began before the
+ * operational day is not read: after a new date put the tell-tales back to 0, the input of the day before does not bring its peak back.
+ */
+function telltaleInputs(span, input) {
+    telltaleDay.lastSecond = span.endAt - span.stepMs;
+    const read = (back) => telltaleDay.startedAt === null || telltaleDay.lastSecond - back * span.stepMs >= telltaleDay.startedAt;
+    return [1, 0].filter(read).map((back) => input[input.length - 1 - back]);
 }
 /** The LED meter's segment at the tell-tale, when it is above the lit ones (the 80s, the 90s, the millennium). */
 function markPeakSegment(meter, reading) {
@@ -756,7 +771,7 @@ function renderGrid(state) {
     const axes = state.monitor.axes;
     telltaleFocusBefore(); // T289
     gaugesDrawing(); // v0.8.19.228
-    telltalesOfDate(state.monitor.dailyTokenWindow?.operationalDate ?? null); // T289
+    telltalesOfDate(state.monitor.dailyTokenWindow); // T289, A65-01
     // T288: a taste that draws the meters in a layout of its own (the 2020s tiles; era-kit.js GRID_DRAWINGS)
     const own = GRID_DRAWINGS[look().grid];
     if (own) { own(state); gaugesDrawn(); telltaleFocusAfter(); return; }
