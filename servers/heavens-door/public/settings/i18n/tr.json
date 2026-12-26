@@ -387,6 +387,8 @@
     "taste80s": "80'ler",
     "taste90s": "90'lar",
     "tasteMillennium": "Milenyum",
+    "taste2010s": "2010'lar",
+    "taste2020s": "2020'ler",
     "tasteFailed": "Tarz okunamadı veya kaydedilemedi: {message}"
   },
   "localCurrent": {

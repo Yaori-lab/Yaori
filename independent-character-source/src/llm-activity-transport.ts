@@ -1,5 +1,5 @@
 import type { LlmActivityConnectionConfig, ServicePortsConfig } from "./config.ts";
-import { subscribeLlmCallTelemetry, type LlmCallRecord, type LlmCallTelemetryEvent, type LlmCallPurpose } from "./llm-call-telemetry.ts";
+import { subscribeLlmCallProgress, subscribeLlmCallTelemetry, type LlmCallProgress, type LlmCallRecord, type LlmCallTelemetryEvent, type LlmCallPurpose } from "./llm-call-telemetry.ts";
 import { LlmCallLedger, type LedgerCall } from "./llm-call-ledger.ts"; // v0.8.19.159
 import type { ReplyTiming } from "./reply-timing.ts";
 
@@ -23,6 +23,8 @@ type HeartbeatSource = {
 type ActiveExternalCall = {
     record: LlmCallRecord;
     characterIds: string[];
+    /** T288: the sending of its start (an estimate is sent after it: AI Model Activity takes one of a call it knows only). */
+    started?: Promise<void>;
 };
 
 type FetchLike = typeof fetch;
@@ -126,10 +128,11 @@ export class LlmActivityTransport {
         this.deliveryAvailable = true;
     }
 
-    private enqueue(pathname: string, body: Record<string, unknown>): void {
+    private enqueue(pathname: string, body: Record<string, unknown>, after?: Promise<void>): Promise<void> {
         let task!: Promise<void>;
-        task = this.post(pathname, body).finally(() => this.pending.delete(task));
+        task = (after ? after.then(() => this.post(pathname, body)) : this.post(pathname, body)).finally(() => this.pending.delete(task));
         this.pending.add(task);
+        return task;
     }
 
     private async post(pathname: string, body: Record<string, unknown>): Promise<void> {
@@ -172,8 +175,8 @@ export class LlmActivityTransport {
             if (event.type === "started") {
                 const characterIds = characterIdsFor(event.record);
                 if (characterIds.length === 0) return;
-                this.active.set(event.record.callId, { record: { ...event.record }, characterIds });
-                for (const characterId of characterIds) this.enqueue("/api/telemetry", startedPayload(event.record, characterId));
+                const started = Promise.all(characterIds.map((characterId) => this.enqueue("/api/telemetry", startedPayload(event.record, characterId)))).then(() => undefined);
+                this.active.set(event.record.callId, { record: { ...event.record }, characterIds, started });
                 return;
             }
             const current = this.active.get(event.callId);
@@ -184,6 +187,22 @@ export class LlmActivityTransport {
             }
         } catch (error) {
             // External observability must never alter the LLM/Embedding result.
+            this.noteDeliveryFailure(error);
+        }
+    }
+
+    /**
+     * T288: a running call's estimate (call-progress.ts), for AI Model Activity's graph of the last minute only (POST /api/call-progress).
+     * Not kept in the ledger; not sent while AI Model Activity is known not to answer (the next start, end or heartbeat finds it again).
+     */
+    handleProgress(progress: LlmCallProgress): void {
+        try {
+            const current = this.active.get(progress.callId);
+            if (!current || this.deliveryAvailable === false) return;
+            for (const characterId of current.characterIds) {
+                this.enqueue("/api/call-progress", { characterId, requestId: progress.callId, kind: progress.kind, estimatedTokens: progress.estimatedTokens, at: new Date(progress.at).toISOString() }, current.started);
+            }
+        } catch (error) {
             this.noteDeliveryFailure(error);
         }
     }
@@ -265,8 +284,9 @@ export function sendCallsToLlmActivity(config: LlmActivityTransportConfig): { tr
  */
 export function sendCalls(config: LlmActivityTransportConfig): { transport: LlmActivityTransport; unsubscribe: () => void } {
     const transport = new LlmActivityTransport(config);
-    const unsubscribe = subscribeLlmCallTelemetry((event) => transport.handleTelemetryEvent(event));
-    return { transport, unsubscribe };
+    const unsubscribeCalls = subscribeLlmCallTelemetry((event) => transport.handleTelemetryEvent(event));
+    const unsubscribeProgress = subscribeLlmCallProgress((progress) => transport.handleProgress(progress)); // T288
+    return { transport, unsubscribe: () => { unsubscribeCalls(); unsubscribeProgress(); } };
 }
 /**
  * T175 / T188: a process that is not a running Character (the memory settling, the translation of the screen's words) sends the

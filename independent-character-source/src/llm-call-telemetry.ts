@@ -335,6 +335,26 @@ export function finishLlmCallTelemetry(
     }
 }
 
+/**
+ * T288 (AI Model Activity draws a call while it runs): an estimate of a running call, for AI Model Activity's graph of the last minute
+ * only: its input at the start ("input"), or the output received since the last one ("output"), in the model's tokens as estimated
+ * (model-router.ts callProgress). Apart from the call's events: nothing that keeps or counts the calls (the ledger, the reply's timing,
+ * today's totals) hears it. Heard in the main thread only (a worker's calls do not stream).
+ */
+export type LlmCallProgress = { callId: string; kind: "input" | "output"; estimatedTokens: number; at: number };
+const progressListeners = new Set<(progress: LlmCallProgress) => void>();
+export function subscribeLlmCallProgress(listener: (progress: LlmCallProgress) => void): () => void {
+    progressListeners.add(listener);
+    return () => progressListeners.delete(listener);
+}
+/** Never throws: a call's result never depends on it. */
+export function tellLlmCallProgress(progress: LlmCallProgress): void {
+    if (!isMainThread || !active.has(progress.callId)) return;
+    for (const listener of progressListeners) {
+        try { listener(progress); } catch { /* best-effort only */ }
+    }
+}
+
 /** Parent-side entrypoint for Semantic Knowledge worker telemetry. */
 export function ingestLlmCallTelemetryEvent(event: LlmCallTelemetryEvent): void {
     try { applyEvent(event); } catch { /* Best-effort only. */ }

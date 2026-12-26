@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.63.1（Windows、Linux、macOS）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.64（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 

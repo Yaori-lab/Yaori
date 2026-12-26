@@ -387,6 +387,8 @@
     "taste80s": "80년대",
     "taste90s": "90년대",
     "tasteMillennium": "밀레니엄",
+    "taste2010s": "2010년대",
+    "taste2020s": "2020년대",
     "tasteFailed": "스타일을 읽거나 저장하지 못했습니다: {message}"
   },
   "localCurrent": {

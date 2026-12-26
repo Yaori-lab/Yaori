@@ -43,6 +43,7 @@ import { imagesForModel } from "./vision-image.ts"; // v0.8.19.52
 import { validateModelGenerationParameters } from "./model-parameters.ts";
 import { serverTurn } from "./serial-server-gate.ts";
 import { timedStep } from "./reply-timing.ts";
+import { callProgress, promptText } from "./call-progress.ts"; // T288
 import { isPolicyError, modelHttpStatus } from "./policy-refusal.ts"; // v0.8.23.20 (T130): one place
 export { isPolicyError, modelHttpStatus };
 import { ofAnotherCulturalSphere } from "./cultural-sphere.ts";
@@ -352,10 +353,17 @@ async function streamOnceWithIdleTimeout(
 
     idle.arm();
     try {
+        const system = await systemOfModel(options, config);
+        const progress = callProgress(telemetryCallId, config.id); // T288: AI Model Activity's graph of a running call
+        progress.input(promptText(system, options.messages));
         const text = await model.streamText({
             ...options,
-            system: await systemOfModel(options, config),
+            system,
             signal: controller.signal,
+            onText: (value) => {
+                progress.output(value);
+                options.onText(value);
+            },
             onUsage: (value) => {
                 usage = value;
                 try { options.onUsage?.(value); } catch { /* Observability never changes generation. */ }

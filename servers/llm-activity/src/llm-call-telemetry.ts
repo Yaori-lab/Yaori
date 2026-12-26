@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { isMainThread, parentPort } from "node:worker_threads";
+import { noteHistoryEnd, noteHistoryStart, seedCallHistory } from "./call-history.ts"; // T288: the graphs over time
 
 export const LLM_CALL_PURPOSES = [
     "speech",
@@ -261,6 +262,7 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
             if (oldest) { active.delete(oldest); startedPerf.delete(oldest); }
         }
         active.set(event.record.callId, { ...event.record });
+        noteHistoryStart(event.record.callId, event.record); // T288
         return;
     }
     const current = active.get(event.callId);
@@ -268,6 +270,7 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
     active.delete(event.callId);
     noteActivity(current.characterId, event.completedAt);
     recordDailyTokens(current, event);
+    noteHistoryEnd(event.callId, event); // T288
     const finished: LlmCallRecord = {
         ...current,
         completedAt: event.completedAt,
@@ -287,7 +290,9 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
  */
 export function seedLlmCallTelemetry(rows: Iterable<{ characterId: string; purpose: string; model?: string; completedAt: number;
     inputTokens: number | null; outputTokens: number | null }>): void {
-    for (const row of rows) {
+    const logged = [...rows];
+    seedCallHistory(logged); // T288: the last hour's, for the graphs of Tokens today
+    for (const row of logged) {
         noteActivity(row.characterId, row.completedAt);
         recordDailyTokens({ characterId: row.characterId, purpose: row.purpose, modelId: row.model ?? "" } as LlmCallRecord,
             { type: "finished", callId: "", completedAt: row.completedAt, duration: 0, status: "completed", inputTokens: row.inputTokens, outputTokens: row.outputTokens });

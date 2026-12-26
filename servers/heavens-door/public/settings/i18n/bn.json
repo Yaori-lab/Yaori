@@ -387,6 +387,8 @@
     "taste80s": "৮০-র দশক",
     "taste90s": "৯০-এর দশক",
     "tasteMillennium": "মিলেনিয়াম",
+    "taste2010s": "২০১০-এর দশক",
+    "taste2020s": "২০২০-এর দশক",
     "tasteFailed": "ধাঁচ পড়া বা রাখা গেল না: {message}"
   },
   "localCurrent": {

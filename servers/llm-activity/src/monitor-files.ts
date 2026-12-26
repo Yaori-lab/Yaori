@@ -13,6 +13,12 @@ export const STATIC_FILES = new Map<string, { file: string; contentType: string 
     ["/style.css", { file: "style.css", contentType: "text/css; charset=utf-8" }],
     ["/screen-beat.js", { file: "screen-beat.js", contentType: "text/javascript; charset=utf-8" }], // v0.8.19.158: the page is open
     ["/led-display.js", { file: "led-display.js", contentType: "text/javascript; charset=utf-8" }], // v0.8.19.160: the connection's display
+    // T288: the files of the tastes since the 2010s (index.html loads them): what they share, and each one's drawing and look
+    ["/era-kit.js", { file: "era-kit.js", contentType: "text/javascript; charset=utf-8" }],
+    ["/taste-2010s.js", { file: "taste-2010s.js", contentType: "text/javascript; charset=utf-8" }],
+    ["/taste-2010s.css", { file: "taste-2010s.css", contentType: "text/css; charset=utf-8" }],
+    ["/taste-2020s.js", { file: "taste-2020s.js", contentType: "text/javascript; charset=utf-8" }],
+    ["/taste-2020s.css", { file: "taste-2020s.css", contentType: "text/css; charset=utf-8" }],
 ]);
 
 // v0.8.13.17: Akane Chat shows this page inside its chat screen, so it may be framed by a page on this computer

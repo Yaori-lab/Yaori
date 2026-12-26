@@ -1,0 +1,155 @@
+// T288: the 2020s taste, a dark page of rounded glass tiles of different sizes (taste-2020s.css). At the top: Now (what runs now, in
+// one sentence; the calls of the last minute and the last reply), Today (today's tokens and calls, a bar for each Character) and Models
+// today (each model's share of today's tokens; its heading opens [Model colors], whose legend this taste does not show). Then a row
+// for each Character: its tile (today's tokens by function, its total, In and Out), a big Conversation tile and a small tile for each
+// other function. A function's tile says the tokens of the mode shown (today's, or the last 60 seconds') and draws its graph
+// (era-kit.js: Tokens today the minutes of the last hour, smooth and filled; Most recent the seconds, input above and output below).
+(() => {
+    const { el, fmt } = ERA;
+    /** Most recent's shape: the line in the middle, the input up from it, the output down from it. */
+    const STREAM_SPLIT = { base: 50, input: -46, output: 46 };
+
+    function graphOf(state, character, axis, parts) {
+        const series = parts.flatMap((part, index) => ERA.seriesOf(state, character, axis, part).map((item) => ({ ...item, aux: index === 1 })));
+        if (!series.length) return null;
+        if (!ERA.today()) return ERA.streamSvg(series, ERA.streamScales(series), "bt-svg", modelColor, STREAM_SPLIT);
+        const { lines, top } = ERA.totalLines(series, modelColor);
+        return ERA.totalSvg(lines, top * 1.05, "bt-svg", true);
+    }
+    function rolesRow(state, character, axis, parts) {
+        const roles = el("div", "bt-roles");
+        for (const part of parts) {
+            const amount = ERA.amountOf(state, character, axis, part), modelId = ERA.modelOf(state, character, axis, part);
+            const role = el("span", `bt-role${part.role === "aux" ? " aux" : ""}${amount > 0 ? "" : " zero"}`);
+            role.style.setProperty("--rc", modelId ? modelColor(modelId) : "var(--g-mute)");
+            role.append(el("i"), document.createTextNode(`${part.label} ${fmt(amount)}`));
+            roles.append(role);
+        }
+        return roles;
+    }
+    function modelChips(state, character, axis, parts) {
+        const foot = el("div", "bt-foot");
+        const ids = [...new Set(parts.flatMap((part) => [...part.models.map((item) => item.modelId), ...ERA.seriesOf(state, character, axis, part).map((item) => item.modelId)]))];
+        for (const id of ids) { const chip = el("span", "bt-chip"); chip.style.setProperty("--c", modelColor(id)); chip.append(el("i"), document.createTextNode(id)); foot.append(chip); }
+        if (!ids.length) foot.append(el("span", "bt-quiet", "No calls today"));
+        return foot;
+    }
+    function axisTile(state, character, axis, big) {
+        const parts = ERA.partsOf(character, axis), records = relevantRecords(state, character.id, axis.purposes);
+        const sum = ERA.sum(parts.map((part) => ERA.amountOf(state, character, axis, part)));
+        const tile = el("div", `bt-tile bt-axis${big ? " bt-big" : ""}${sum > 0 ? "" : " idle"}${records.active.length ? " live" : ""}`);
+        const modelId = parts.map((part) => ERA.modelOf(state, character, axis, part)).find(Boolean);
+        if (modelId) tile.style.setProperty("--c", modelColor(modelId));
+        tile.title = ERA.today() ? todayTooltip(character, axis, character.axesDay?.[axis.id]) : tooltip(character, axis, records, state);
+        const head = el("div", "bt-axis-head");
+        head.append(el("span", "bt-axis-label", axisLabel(axis)));
+        if (records.active.length) head.append(el("span", "bt-live", "Live"));
+        const value = el("div", "bt-value");
+        value.append(el("span", "bt-num", fmt(sum)), el("span", "bt-unit", sum > 0 ? (ERA.today() ? "tokens" : "tokens · 60 s") : "idle"));
+        tile.append(head, value);
+        if (parts.length > 1) tile.append(rolesRow(state, character, axis, parts));
+        const plot = el("div", "bt-plot"), graph = graphOf(state, character, axis, parts);
+        plot.append(graph ?? el("div", "bt-flat"));
+        tile.append(plot);
+        if (big) tile.append(modelChips(state, character, axis, parts));
+        return tile;
+    }
+    function functionBars(state, character) {
+        const mix = el("div", "bt-mix"), axes = state.monitor.axes;
+        const totals = axes.map((axis) => ERA.sum(ERA.partsOf(character, axis).map((part) => part.day?.total ?? 0)));
+        const peak = Math.max(1, ...totals);
+        axes.forEach((axis, i) => {
+            const bar = el("span", "bt-mix-bar"), item = ERA.partsOf(character, axis).flatMap((part) => part.models)[0];
+            bar.style.setProperty("--h", `${totals[i] > 0 ? Math.max(14, (totals[i] / peak) * 100) : 8}%`);
+            if (item) bar.style.setProperty("--c", modelColor(item.modelId)); else bar.classList.add("zero");
+            bar.title = `${axisLabel(axis)}: ${fmt(totals[i])}`;
+            mix.append(bar);
+        });
+        return mix;
+    }
+    function characterTile(state, character) {
+        const running = state.telemetry.active.find((record) => record.characterId === character.id);
+        const tile = el("div", `bt-tile bt-chara${running ? " live" : ""}`);
+        const head = el("div", "bt-chara-head");
+        head.append(el("span", "bt-chara-name", character.name), running ? el("span", "bt-state live", ERA.verbOf(running.purpose)) : el("span", "bt-state", "idle"));
+        const total = el("div", "bt-chara-total");
+        total.append(el("span", "bt-num xl", fmt(character.totalTokensDay)), el("span", "bt-unit", "tokens today"));
+        const input = character.inputTokensDay ?? 0, output = character.outputTokensDay ?? 0;
+        const bar = el("div", "bt-io-bar"), inPart = el("span", "in");
+        inPart.style.setProperty("--w", `${(input / (input + output || 1)) * 100}%`);
+        bar.append(inPart, el("span", "out"));
+        const io = el("div", "bt-io"), legend = el("div", "bt-io-legend");
+        legend.append(el("span", "in", `In ${fmt(input)}`), el("span", "out", `Out ${fmt(output)}`));
+        io.append(bar, legend);
+        tile.append(head, functionBars(state, character), el("div", "bt-mix-caption", "Today by function"), total, io);
+        return tile;
+    }
+    function nowTile(state) {
+        const running = state.telemetry.active.filter((record) => record.characterId), first = running[0];
+        const tile = el("div", "bt-tile bt-now"), kicker = el("div", "bt-kicker"), sentence = el("div", "bt-sentence");
+        kicker.append(el("span", `bt-pulse${running.length ? "" : " off"}`), document.createTextNode("Now"));
+        if (first) {
+            const model = el("span", "bt-model", first.modelId);
+            model.style.setProperty("--c", modelColor(first.modelId));
+            sentence.append(el("strong", "", ERA.nameOf(state, first.characterId)), document.createTextNode(` is ${ERA.verbOf(first.purpose)} with `), model);
+            if (running.length > 1) sentence.append(document.createTextNode(` (+${running.length - 1} more)`));
+        } else sentence.textContent = "All Characters are quiet";
+        const calls = ERA.callsOfLastMinute(state), last = state.replyTimings?.[0];
+        const lastReply = last ? ` · last reply ${replyPlace(last, ERA.nameOf(state, last.characterId))} in ${seconds(last.totalMs)}` : "";
+        tile.append(kicker, sentence, el("div", "bt-sub", `${calls} call${calls === 1 ? "" : "s"} in the last minute${lastReply}`));
+        return tile;
+    }
+    function todayTile(state) {
+        const tile = el("div", "bt-tile bt-today"), sum = ERA.sum(state.characters.map((character) => character.totalTokensDay ?? 0));
+        const calls = ERA.sum(state.characters.map((character) => character.callsDay ?? 0));
+        const value = el("div", "bt-value");
+        value.append(el("span", "bt-num xl", fmt(sum)), el("span", "bt-unit", `tokens · ${calls} calls`));
+        const share = el("div", "bt-share");
+        for (const character of state.characters) {
+            const row = el("div", "bt-share-row"), bar = el("span", "bt-share-bar");
+            bar.style.setProperty("--w", `${((character.totalTokensDay ?? 0) / (sum || 1)) * 100}%`);
+            row.append(el("span", "bt-share-name", character.name), bar, el("span", "bt-share-val", fmt(character.totalTokensDay)));
+            share.append(row);
+        }
+        tile.append(el("div", "bt-kicker", "Today"), value, share);
+        return tile;
+    }
+    function modelsToday(state) {
+        const byModel = new Map();
+        for (const character of state.characters) for (const axis of state.monitor.axes) for (const part of ERA.partsOf(character, axis)) {
+            for (const item of part.models) byModel.set(item.modelId, (byModel.get(item.modelId) ?? 0) + item.tokens);
+        }
+        return [...byModel].filter(([, tokens]) => tokens > 0).sort((a, b) => b[1] - a[1]);
+    }
+    function modelsTile(state) {
+        const tile = el("div", "bt-tile bt-models"), list = modelsToday(state), sum = ERA.sum(list.map(([, tokens]) => tokens)) || 1;
+        const heading = el("button", "bt-kicker bt-colors", "Models today");
+        heading.type = "button";
+        heading.title = "Choose each model's color";
+        heading.addEventListener("click", () => showColorPanel(colorsPanel.hidden));
+        const stack = el("div", "bt-stack"), rows = el("div", "bt-model-list");
+        for (const [id, tokens] of list) {
+            const part = el("span");
+            part.style.setProperty("--grow", String(tokens));
+            part.style.setProperty("--c", modelColor(id));
+            stack.append(part);
+            const row = el("div", "bt-model-row");
+            row.style.setProperty("--c", modelColor(id));
+            row.append(el("i"), el("span", "bt-model-name", id), el("span", "bt-model-pct", `${Math.round((tokens / sum) * 100)}%`));
+            rows.append(row);
+        }
+        tile.append(heading, stack, rows);
+        return tile;
+    }
+
+    ERA.register("grid", "tiles", (state) => {
+        const bento = el("div", "bento"), [first, ...others] = state.monitor.axes; // the first axis (Conversation) big, the others small
+        bento.append(nowTile(state), todayTile(state), modelsTile(state));
+        for (const character of sortedCharacters(state.characters, state)) {
+            const block = el("div", "bt-block");
+            block.append(characterTile(state, character), axisTile(state, character, first, true), ...others.map((axis) => axisTile(state, character, axis, false)));
+            bento.append(block);
+        }
+        grid.replaceChildren(bento);
+    });
+})();

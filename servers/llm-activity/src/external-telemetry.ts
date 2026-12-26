@@ -6,6 +6,7 @@ import {
     type LlmCallProvider,
     type LlmCallStatus,
 } from "./llm-call-telemetry.ts";
+import { noteHistoryProgress } from "./call-history.ts"; // T288
 
 const TERMINAL_DEDUP_CAPACITY = 10_000;
 
@@ -228,6 +229,25 @@ export function ingestExternalTelemetry(raw: unknown): { duplicate: boolean; pay
     activeExternalRequests.delete(key);
     rememberTerminal(key);
     return { duplicate: false, payload };
+}
+
+/**
+ * T288 (POST /api/call-progress): a Character's estimate of one of its calls while it runs, for the graph of the last 60 seconds only
+ * (call-history.ts): its input at the start ("input"), or the output received since the last estimate ("output"). Nothing else
+ * reads it: the call's start and end (/api/telemetry) and the tokens its model reported are as before. One of a call that is not
+ * running (its end came first, or its start never) is passed over: false.
+ */
+export function ingestCallProgress(raw: unknown): boolean {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail("body must be a JSON object");
+    const body = raw as Record<string, unknown>;
+    const characterId = characterIdOf(body.characterId);
+    const requestId = nonEmptyString(body.requestId, "requestId");
+    const kind = nonEmptyString(body.kind, "kind");
+    if (kind !== "input" && kind !== "output") fail("kind must be input or output");
+    const tokens = nonNegativeInteger(body.estimatedTokens, "estimatedTokens");
+    const at = pastTimestamp(body.at, "at").ms;
+    if (!activeExternalRequests.has(terminalKey(characterId, requestId))) return false;
+    return noteHistoryProgress(callIdFor(characterId, requestId), { kind, tokens, at });
 }
 
 /**

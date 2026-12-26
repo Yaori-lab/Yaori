@@ -43,6 +43,15 @@ export function estimatedBudget(modelId: string, realTokens: number): number {
     return ratio === null ? realTokens : Math.floor((realTokens * CALIBRATED_MARGIN) / ratio);
 }
 
+/**
+ * T288: the size estimate of a text in the model's real tokens (estimateInputTokens, through the model's ratio once it has answered;
+ * as it is before): what AI Model Activity's graph shows of a running call. Never a count of the calls (those are the model's own).
+ */
+export function estimatedRealTokens(modelId: string, text: string): number {
+    const estimate = estimateInputTokens(text), ratio = tokenRatio(modelId);
+    return ratio === null ? estimate : Math.round(estimate * ratio);
+}
+
 /** The context of a model whose entry states none (contextWindowTokens), as every input budget counts it. */
 export const UNSTATED_CONTEXT_TOKENS = 65536;
 /**

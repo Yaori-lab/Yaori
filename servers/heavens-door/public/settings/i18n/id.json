@@ -387,6 +387,8 @@
     "taste80s": "Era 80-an",
     "taste90s": "Era 90-an",
     "tasteMillennium": "Milenium",
+    "taste2010s": "Era 2010-an",
+    "taste2020s": "Era 2020-an",
     "tasteFailed": "Gaya tidak dapat dibaca atau disimpan: {message}"
   },
   "localCurrent": {

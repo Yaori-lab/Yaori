@@ -387,6 +387,8 @@
     "taste80s": "80年代",
     "taste90s": "90年代",
     "tasteMillennium": "千禧年",
+    "taste2010s": "2010年代",
+    "taste2020s": "2020年代",
     "tasteFailed": "無法讀取或保存風格：{message}"
   },
   "localCurrent": {

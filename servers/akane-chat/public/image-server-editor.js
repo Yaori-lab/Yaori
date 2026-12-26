@@ -359,20 +359,27 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                 const price = priceColumns(entry.pricing, t);
                 return price.length ? [entry.label, ...price, ` (${entry.provider}: ${entry.model}, ${entry.size})`].join(COLUMN) : describe(entry);
             };
-            const renderOptions = () => {
-                select.replaceChildren();
-                const byDefault = el("option", null, entry?.imageDefault ? t("imageModel.defaultOption", { model: entry.imageDefault.label }) : t("imageModel.defaultNone")); byDefault.value = ""; select.append(byDefault);
-                for (const entry of cloud) { const option = el("option", null, choiceText(entry)); option.value = entry.id; select.append(option); }
+            // T54 (R24: renderOptions split by its parts, as it drew them): the local servers' options, and the found ones not added
+            const appendLocalOptions = () => {
                 for (const item of locals ?? []) {
                     if (item.removed) continue;
                     const entry = localEntryOf(item);
                     const option = el("option", null, describe({ label: entry.label || entry.model || t("imageServer.newServer"), provider: "local", model: entry.model || "?", size: entry.size || "1024x1024", baseUrl: entry.baseUrl }));
                     option.value = localValue(item); select.append(option);
                 }
+            };
+            const appendFoundOptions = () => {
                 founds.forEach((found, at) => {
                     if ((locals ?? []).some((item) => !item.removed && sameServer(item.baseUrl.value, found.baseUrl) && item.model.value.trim() === found.model)) return;
                     const option = el("option", "image-model-found-local", describe({ label: found.label, provider: "local", model: found.model, size: found.size, baseUrl: found.baseUrl })); option.value = `${FOUND_LOCAL}:${at}`; select.append(option);
                 });
+            };
+            const renderOptions = () => {
+                select.replaceChildren();
+                const byDefault = el("option", null, entry?.imageDefault ? t("imageModel.defaultOption", { model: entry.imageDefault.label }) : t("imageModel.defaultNone")); byDefault.value = ""; select.append(byDefault);
+                for (const entry of cloud) { const option = el("option", null, choiceText(entry)); option.value = entry.id; select.append(option); }
+                appendLocalOptions();
+                appendFoundOptions();
                 if (chosen && ![...select.options].some((option) => option.value === chosen)) { const option = el("option", null, chosen); option.value = chosen; select.append(option); }
                 if (locals) { const add = el("option", "image-model-add-local", t("imageServer.addChoice")); add.value = ADD_LOCAL; select.append(add); }
                 select.value = chosen;

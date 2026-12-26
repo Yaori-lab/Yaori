@@ -387,6 +387,8 @@
     "taste80s": "80s",
     "taste90s": "90s",
     "tasteMillennium": "Millennium",
+    "taste2010s": "2010s",
+    "taste2020s": "2020s",
     "tasteFailed": "The look could not be read or kept: {message}"
   },
   "localCurrent": {

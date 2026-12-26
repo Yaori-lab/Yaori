@@ -9,7 +9,8 @@ import {
     type LlmCallPurpose,
     type LlmCallRecord,
 } from "./llm-call-telemetry.ts";
-import { ingestExternalTelemetry, ingestIndependentCharacterHeartbeat, independentCharacterHeartbeatSnapshot } from "./external-telemetry.ts";
+import { ingestCallProgress, ingestExternalTelemetry, ingestIndependentCharacterHeartbeat, independentCharacterHeartbeatSnapshot } from "./external-telemetry.ts";
+import { callHistorySnapshot } from "./call-history.ts"; // T288
 import { appendLlmActivityDebugLog } from "./debug-log.ts";
 
 import { llmActivitySettings, monitorOrigin } from "./service-settings.ts";
@@ -297,6 +298,8 @@ export function llmMonitorStatePayload(recentLimit: number): unknown {
         models: [...modelMap.values()],
         telemetry,
         replyTimings: replyTimingsSnapshot(), // T122
+        // T288: the tokens per second of the last minute and per minute of the last hour, by Character, axis, half and model
+        history: callHistorySnapshot(LLM_MONITOR_AXES, new Set(telemetry.active.map((record) => record.callId))),
     };
 }
 
@@ -338,6 +341,14 @@ async function answerIngest(req: IncomingMessage, res: ServerResponse, url: URL)
         const result = ingestExternalTelemetry(await readJsonBody(req));
         await appendLlmActivityDebugLog("telemetry", result.payload, { duplicate: result.duplicate });
         json(res, 202, { ok: true, duplicate: result.duplicate });
+        return true;
+    }
+    if (url.pathname === "/api/call-progress") { // T288: a running call's estimate, for the graph of the last minute only
+        if (req.method !== "POST") {
+            json(res, 405, { error: "Method not allowed" });
+            return true;
+        }
+        json(res, 202, { ok: true, taken: ingestCallProgress(await readJsonBody(req)) });
         return true;
     }
     if (url.pathname === "/api/reply-timing") { // T122: a wake's timing (reply-timings.ts)

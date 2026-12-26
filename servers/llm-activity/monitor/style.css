@@ -2,7 +2,6 @@
 :root {
     --viz-page-glow: rgba(62, 82, 124, 0.18);
     --viz-error: #ff6b7a;
-    --viz-error-glow: rgba(255, 107, 122, 0.55);
     --viz-panel-border: #232835;
     --viz-panel-bg: rgba(14, 17, 24, 0.94);
     --viz-grid-line: #1d222d;
@@ -172,7 +171,6 @@
     --viz-phone-label: #333399;
     --viz-phone-frame: #003399;
     --viz-phone-shadow: #6699CC;
-    --viz-phone-title: #3366CC;
     --viz-phone-title-text: #FFFFFF;
     --viz-phone-title-note: #CCFFFF;
     --viz-phone-band-top: #FFFFFF;

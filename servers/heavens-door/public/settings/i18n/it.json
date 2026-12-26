@@ -387,6 +387,8 @@
     "taste80s": "Anni '80",
     "taste90s": "Anni '90",
     "tasteMillennium": "Millennio",
+    "taste2010s": "Anni 2010",
+    "taste2020s": "Anni 2020",
     "tasteFailed": "Impossibile leggere o salvare lo stile: {message}"
   },
   "localCurrent": {

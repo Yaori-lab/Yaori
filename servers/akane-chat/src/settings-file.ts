@@ -15,7 +15,7 @@ import { checkedBackup, type BackupSettings } from "./backup.ts"; // v0.8.19.112
  * another system] has moved from the menu to Settings (it stays there: v0.8.22.10 ships both, so that an update keeps them).
  * `ui.locale` "auto" follows the browser's language and `ui.autoLocale` is the language "auto" stands for, as the browser
  * last told it ("" until a page told it); `ui.theme` is the mode of every screen ("light", "dark", or "system": the system's, T241); `ui.llmActivityMode` is where LLM Activity
- * is shown ("inline": inside Akane Chat's page); `ui.llmActivityTaste` is AI Model Activity's look (T135: one of four era tastes,
+ * is shown ("inline": inside Akane Chat's page); `ui.llmActivityTaste` is AI Model Activity's look (T135: one of its era tastes,
  * which also decide its brightness; it does not follow `ui.theme`); `defaultModel` is the default AI model ("" = none): new Characters start
  * with it, and a Character uses it while its own model cannot be used; `backup` is the backup folder and the schedule
  * (backup.ts). T192: `lanAccess` is [Use from other devices on the LAN] (false: this PC only): read when Akane Chat starts (lan-access.ts).
@@ -38,9 +38,10 @@ export const UI_THEMES = ["light", "dark", "system"] as const;
 export type UiTheme = (typeof UI_THEMES)[number];
 /** v0.8.19.125: where LLM Activity is shown. */
 export type LlmActivityMode = "inline" | "tab";
-/** T135: AI Model Activity's look, one of four era tastes (70s: the analog meters and the lamps; 80s: the LED meters and the fluorescent
- * dots; 90s: a CD boombox's monochrome LCD; millennium: an early-2000s flip phone's color screen). The one list of them. */
-export const LLM_ACTIVITY_TASTES = ["70s", "80s", "90s", "millennium"] as const;
+/** T135: AI Model Activity's look, one of its era tastes (70s: the analog meters and the lamps; 80s: the LED meters and the fluorescent
+ * dots; 90s: a CD boombox's monochrome LCD; millennium: an early-2000s flip phone's color screen; T288: 2010s, flat and light, a graph in
+ * each cell; 2020s, dark glass tiles). The one list of them. */
+export const LLM_ACTIVITY_TASTES = ["70s", "80s", "90s", "millennium", "2010s", "2020s"] as const;
 export type LlmActivityTaste = typeof LLM_ACTIVITY_TASTES[number];
 /** T135: a taste of LLM_ACTIVITY_TASTES, else the error `where` names. */
 export function llmActivityTasteOf(value: unknown, where: string): LlmActivityTaste {

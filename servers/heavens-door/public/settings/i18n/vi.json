@@ -387,6 +387,8 @@
     "taste80s": "Thập niên 80",
     "taste90s": "Thập niên 90",
     "tasteMillennium": "Thiên niên kỷ",
+    "taste2010s": "Thập niên 2010",
+    "taste2020s": "Thập niên 2020",
     "tasteFailed": "Không đọc hoặc lưu được phong cách: {message}"
   },
   "localCurrent": {

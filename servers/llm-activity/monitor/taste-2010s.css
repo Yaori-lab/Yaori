@@ -1,0 +1,210 @@
+/* T288: the 2010s taste (taste-2010s.js), flat and light: a var(--s-white) page, no shadows, no rounded corners, 1px frames, flat fills, light
+   large type, solid tiles for the state (the connection a tile with its word, the clock plain digits on the accent's tile); each cell of
+   the table a performance graph (Tokens today: the last 60 minutes; Most recent: the last 60 seconds, the input and the output both up
+   from the line at the bottom, era-kit.js). Each selector and each variable is written once. */
+:root[data-taste="2010s"] {
+    /* the palette: every colour of this taste is written here once (R13); the rules below name these variables */
+    --s-white: #FFFFFF;
+    --s-clear: rgba(0, 0, 0, 0);
+    --s-page: var(--s-white);
+    --s-panel: var(--s-white);
+    --s-head: var(--s-white);
+    --s-line: #DADADA;
+    --s-ink: #1A1A1A;
+    --s-sub: #666666;
+    --s-mute: #9A9A9A;
+    --s-neutral: #9E9E9E;
+    --s-accent: #1B6FD1;
+    --s-live: #EEF4FC;
+    --s-green: #2E9B4E;
+    --s-amber: #C77700;
+    --s-amber-tile: #E08A00;
+    --s-grey-soft: #EEF0F2;
+    --s-idle-line: #B7BEC7;
+    --s-idle-frame: #D6D6D6;
+    --s-idle-bg: #FAFAFA;
+    --s-field-line: #D0D5DB;
+    --s-select-line: #BDBDBD;
+    --s-hover: #F2F4F6;
+    --s-key: #F0F0F0;
+    --s-key-hover: #F7F8FA;
+    --s-chip: #F2F2F2;
+    --s-switch: #333;
+    --s-knob-shadow: rgba(0, 0, 0, 0.25);
+    --s-clock-date: rgba(255, 255, 255, 0.85);
+    --font-ui: Inter, "Segoe UI", Arial, sans-serif;
+    --radius-box: 0; --radius-control: 0; --radius-tiny: 0;
+    --color-page-bg: var(--s-page);
+    --color-text: var(--s-ink);
+    --color-label: var(--s-ink);
+    --color-status: var(--s-sub);
+    --color-input-bg: var(--s-white);
+    --color-input-border: var(--s-field-line);
+    --color-button-bg: var(--s-white);
+    --color-button-border: var(--s-field-line);
+    --color-button-hover: var(--s-hover);
+    --color-button-text: var(--s-ink);
+    --color-accent-bg: var(--s-accent);
+    --color-accent-border: var(--s-accent);
+    --color-accent-text: var(--s-white);
+    --viz-page-glow: var(--s-clear);
+    --viz-panel-border: var(--s-line);
+    --viz-panel-bg: var(--s-panel);
+    --viz-grid-line: var(--s-line);
+    --viz-axis-bg: var(--s-head);
+    --viz-character-bg: var(--s-panel);
+    --viz-divider: var(--s-line);
+    --viz-meter-cell-glow: var(--s-clear);
+    --viz-meter-cell-fade: var(--s-clear);
+    --viz-active: var(--s-accent);
+    --viz-active-glow: var(--s-clear);
+    --viz-route-border-base: var(--s-white);
+    --viz-route-bg-base: var(--s-white);
+    --viz-route-index-base: var(--s-white);
+    --viz-route-text: var(--s-ink);
+    --viz-route-index-text: var(--s-sub);
+    --viz-radius-swatch: 0; --viz-radius-chip: 0; --viz-radius-index: 0;
+    -webkit-font-smoothing: antialiased;
+}
+:root[data-taste="2010s"] [data-surface="dark"] {
+    color-scheme: light;
+    --color-text: var(--s-ink);
+    --color-label: var(--s-ink);
+    --color-status: var(--s-sub);
+    --color-button-bg: var(--s-white);
+    --color-button-border: var(--s-field-line);
+    --color-button-text: var(--s-ink);
+    --color-button-hover: var(--s-hover);
+}
+:root[data-taste="2010s"] body { background: var(--s-page); }
+:root[data-taste="2010s"] .page-shell { padding-top: 22px; }
+:root[data-taste="2010s"] * { border-radius: 0 !important; box-shadow: none !important; }
+
+/* header: big light lowercase title */
+:root[data-taste="2010s"] .topbar { padding: 0 2px; }
+:root[data-taste="2010s"] h1 { font-size: 30px; font-weight: 300; letter-spacing: -0.01em; text-transform: lowercase; color: var(--s-ink); }
+:root[data-taste="2010s"] .topbar p { text-transform: lowercase; letter-spacing: 0; font-size: 12px; color: var(--s-sub); margin-top: 2px; }
+:root[data-taste="2010s"] .sort-switch, :root[data-taste="2010s"] .usage-download { font-size: 12.5px; color: var(--s-sub); }
+:root[data-taste="2010s"] .sort-switch-track { width: 36px; height: 16px; border: 1px solid var(--s-switch); background: var(--s-white); }
+:root[data-taste="2010s"] .sort-switch-track::after { top: 2px; inset-inline-start: 2px; width: 10px; height: 10px; background: var(--s-switch) !important; box-shadow: 0 1px 2px var(--s-knob-shadow); }
+:root[data-taste="2010s"] .sort-switch-input:checked + .sort-switch-track { background: var(--s-accent); border-color: var(--s-accent); }
+:root[data-taste="2010s"] .sort-switch-input:checked + .sort-switch-track::after { inset-inline-start: 22px; background: var(--s-white) !important; }
+:root[data-taste="2010s"] :is(.usage-download select, .small-button) { border: 1px solid var(--s-select-line); background: var(--s-white); }
+:root[data-taste="2010s"] .usage-download select { min-width: 96px; padding: 5px 8px; }
+:root[data-taste="2010s"] .small-button { padding: 5px 12px; }
+
+/* POWER: a solid tile with the power glyph, its color the state's */
+:root[data-taste="2010s"] .status-area { gap: 10px; }
+:root[data-taste="2010s"] .power-button { flex-direction: row; height: 44px; padding: 0; }
+:root[data-taste="2010s"] .power-led { display: none; }
+:root[data-taste="2010s"] .power-key {
+    --pc: var(--s-mute);
+    display: inline-flex; align-items: center; gap: 7px; height: 48px; min-width: 0; padding: 0 16px;
+    border: 0; background: var(--s-key);
+    font-size: 0; letter-spacing: 0; color: var(--s-ink);
+}
+:root[data-taste="2010s"] .power-key::before {
+    content: ""; width: 16px; height: 16px; background: var(--pc);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v8'/%3E%3Cpath d='M6.3 6.6a8 8 0 1 0 11.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:root[data-taste="2010s"] .power-key::after { content: "Power"; font-size: 13px; font-weight: 400; }
+:root[data-taste="2010s"] .power-button[data-state="connected"] .power-key { --pc: var(--s-green); }
+:root[data-taste="2010s"] .power-button:is([data-state="connecting"], [data-state="stopping"]) .power-key { --pc: var(--s-amber); }
+:root[data-taste="2010s"] .power-button[data-state="disconnected"] .power-key { --pc: var(--s-mute); }
+:root[data-taste="2010s"] .power-button:hover .power-key { filter: none; background: var(--s-key-hover); }
+
+/* the state's tile and the clock on the accent's tile */
+:root[data-taste="2010s"] .led-panel { display: inline-flex; align-items: center; gap: 0; height: 48px; padding: 0; border: 0; background: transparent; }
+:root[data-taste="2010s"] .led-panel #connection-text { align-self: stretch; height: auto; padding: 0; }
+:root[data-taste="2010s"] .led-panel #updated-at {
+    display: grid; justify-items: end; align-self: stretch; align-content: center; height: auto; padding: 0 14px; border: 0; background: var(--s-accent);
+}
+:root[data-taste="2010s"] .clock-time { font-size: 22px; font-weight: 300; line-height: 1.05; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; color: var(--s-white); }
+:root[data-taste="2010s"] .clock-date { font-size: 10.5px; line-height: 1.2; color: var(--s-clock-date); }
+:root[data-taste="2010s"] .conn-badge { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; font-size: 13px; font-weight: 400; line-height: 1; white-space: nowrap; }
+:root[data-taste="2010s"] .conn-dot { width: 8px; height: 8px; background: var(--s-white); }
+:root[data-taste="2010s"] .conn-connected { color: var(--s-white); background: var(--s-green); }
+:root[data-taste="2010s"] .conn-connecting, :root[data-taste="2010s"] .conn-stopping { color: var(--s-white); background: var(--s-amber-tile); }
+:root[data-taste="2010s"] .conn-connecting .conn-dot, :root[data-taste="2010s"] .conn-stopping .conn-dot { animation: conn-pulse 1s ease-in-out infinite; }
+:root[data-taste="2010s"] .conn-disconnected { color: var(--s-sub); background: var(--s-grey-soft); }
+@keyframes conn-pulse { 50% { opacity: 0.25; } }
+
+/* panels: 1px frames */
+:root[data-taste="2010s"] :is(.legend-panel, .model-colors-panel, .equalizer-panel, .timing-panel) { border: 1px solid var(--s-line); background: var(--s-white); }
+:root[data-taste="2010s"] .legend-panel { min-height: 30px; padding: 0 2px; border: 0; }
+:root[data-taste="2010s"] .legend-title { text-transform: lowercase; letter-spacing: 0; font-size: 15px; font-weight: 400; color: var(--s-ink); }
+:root[data-taste="2010s"] .legend-title-button { border: 0; padding-block: 4px; padding-inline: 0 6px; background: none; display: inline-flex; align-items: center; gap: 6px; }
+:root[data-taste="2010s"] .legend-title-button::after { content: ""; width: 6px; height: 6px; border: solid var(--s-mute); border-block-width: 0 1.5px; border-inline-width: 0 1.5px; transform: rotate(45deg) translateY(-2px); }
+:root[data-taste="2010s"] .legend-item { font-size: 12px; color: var(--s-ink); gap: 6px; }
+:root[data-taste="2010s"] .legend-swatch { width: 12px; height: 12px; }
+
+/* grid */
+:root[data-taste="2010s"] .equalizer-panel { overflow: auto; }
+:root[data-taste="2010s"] .axis-header { color: var(--s-ink); font-size: 13px; font-weight: 400; letter-spacing: 0; background: var(--s-head); min-height: 50px; border-bottom: 1px solid var(--s-line); }
+:root[data-taste="2010s"] .axis-token-total { color: var(--s-mute); font-size: 10.5px; font-weight: 400; margin-top: 3px; }
+:root[data-taste="2010s"] .axis-header.character-heading { text-transform: none; font-size: 13px; font-weight: 400; color: var(--s-ink); }
+:root[data-taste="2010s"] .character-heading-unit { margin-top: 3px; font-size: 10.5px; font-weight: 400; color: var(--s-sub); }
+:root[data-taste="2010s"] .character-cell { padding-inline: 16px 12px; border-inline-start: 4px solid var(--s-accent); }
+:root[data-taste="2010s"] .character-name { font-size: 20px; font-weight: 300; }
+:root[data-taste="2010s"] .character-id { font-size: 11px; color: var(--s-mute); }
+:root[data-taste="2010s"] .token-stat-label { font-size: 11px; }
+:root[data-taste="2010s"] .token-stat-value { font-size: 12px; font-weight: 400; }
+:root[data-taste="2010s"] .meter-cell.chart-cell { min-height: 160px; padding: 12px 10px 10px; justify-content: flex-start; }
+/* a running call: the cell tinted, a solid "live" tag */
+:root[data-taste="2010s"] .meter-cell.active { background: var(--s-live); }
+:root[data-taste="2010s"] .meter-cell.active::after {
+    content: "live"; top: 0; inset-inline-end: 0; width: auto; height: auto; padding: 1px 6px 2px; border-radius: 0; box-shadow: none !important;
+    background: var(--s-accent); color: var(--s-white); font-size: 9.5px; line-height: 12px;
+}
+:root[data-taste="2010s"] .meter-cell.active .pf-max { margin-inline-end: 28px; }
+:root[data-taste="2010s"] .route-strip { width: 100%; margin-top: 6px; }
+:root[data-taste="2010s"] .route-chip { height: 18px; gap: 5px; padding-inline: 2px 6px; border: 0; border-inline-start: 3px solid var(--route-color); background: var(--s-chip); font-size: 10px; }
+:root[data-taste="2010s"] .route-index { min-width: 16px; height: 13px; background: transparent; color: var(--s-sub); font-size: 9px; }
+
+/* Reply timing: flat bars */
+:root[data-taste="2010s"] .timing-panel { padding: 10px 14px; }
+:root[data-taste="2010s"] .timing-head { margin-bottom: 8px; }
+:root[data-taste="2010s"] .timing-note { font-size: 11.5px; }
+:root[data-taste="2010s"] .reply-timing { border-top: 1px solid var(--s-line); }
+:root[data-taste="2010s"] .reply-timing > summary { font-size: 12.5px; padding: 7px 0; color: var(--s-ink); }
+:root[data-taste="2010s"] .reply-timing > summary::before { color: var(--s-mute); }
+:root[data-taste="2010s"] .reply-timing > summary .timing-calls { color: var(--s-accent); }
+:root[data-taste="2010s"] .timing-rows { font-size: 11.5px; gap: 5px 12px; padding: 2px 0 10px; }
+:root[data-taste="2010s"] .timing-label.is-call { color: var(--s-sub); }
+:root[data-taste="2010s"] .timing-track { height: 12px; background: var(--s-key); }
+:root[data-taste="2010s"] .timing-bar { background: var(--bar-color, var(--s-neutral)); }
+
+/* the graphs (taste-2010s.js): a 1px frame in the model's colour, a flat fill of one colour, a thin line */
+:root[data-taste="2010s"] .pf-wrap { display: grid; width: 100%; max-width: 134px; }
+:root[data-taste="2010s"] .pf-top, :root[data-taste="2010s"] .pf-bottom { display: flex; justify-content: space-between; line-height: 1; }
+:root[data-taste="2010s"] .pf-top { margin-bottom: 3px; color: var(--s-sub); font-size: 9.5px; }
+:root[data-taste="2010s"] .pf-bottom { margin-top: 3px; color: var(--s-mute); font-size: 8.5px; }
+:root[data-taste="2010s"] .pf-split .pf-bottom { margin-bottom: 6px; }
+:root[data-taste="2010s"] .pf-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: lowercase; }
+:root[data-taste="2010s"] .pf-max { font-variant-numeric: tabular-nums; color: var(--s-ink); font-weight: 400; }
+:root[data-taste="2010s"] .pf-frame {
+    position: relative; height: 86px;
+    border: 1px solid var(--c);
+    background:
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, var(--s-white)) 0 1px, transparent 1px calc(100% / 10)),
+        repeating-linear-gradient(to bottom, color-mix(in srgb, var(--c) 14%, var(--s-white)) 0 1px, transparent 1px calc(100% / 5)),
+        var(--s-white);
+    overflow: hidden;
+}
+:root[data-taste="2010s"] .pf-split .pf-frame { height: 32px; background:
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, var(--s-white)) 0 1px, transparent 1px calc(100% / 10)),
+        repeating-linear-gradient(to bottom, color-mix(in srgb, var(--c) 14%, var(--s-white)) 0 1px, transparent 1px calc(100% / 2)),
+        var(--s-white); }
+:root[data-taste="2010s"] .pf-frame.idle { border-color: var(--s-idle-frame); background: var(--s-idle-bg); }
+:root[data-taste="2010s"] .pf-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root[data-taste="2010s"] .pf-svg .plot-fill { fill: color-mix(in srgb, var(--c) 32%, var(--s-white)); }
+:root[data-taste="2010s"] .pf-svg .plot-line { fill: none; stroke: var(--c); stroke-width: 1; stroke-linejoin: round; }
+
+/* Most recent's graph (era-kit.js streamSvg): the line at the bottom; the input a thin dark spike and the output a light area under
+   its line, both up from it, each on its own scale; a wait dotted on the line, boldly enough to be seen */
+:root[data-taste="2010s"] .pf-svg .stream-base { fill: none; stroke: color-mix(in srgb, var(--c, var(--s-neutral)) 45%, var(--s-white)); stroke-width: 1; }
+:root[data-taste="2010s"] .pf-svg .stream-in { fill: var(--c); stroke: var(--c); stroke-width: 1; stroke-linejoin: miter; }
+:root[data-taste="2010s"] .pf-svg .stream-out-fill { fill: color-mix(in srgb, var(--c) 22%, var(--s-white)); }
+:root[data-taste="2010s"] .pf-svg .stream-out { fill: none; stroke: color-mix(in srgb, var(--c) 70%, var(--s-white)); stroke-width: 1.25; stroke-linejoin: round; }
+:root[data-taste="2010s"] .pf-svg .stream-wait { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-dasharray: 2 3; }

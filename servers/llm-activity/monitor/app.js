@@ -63,10 +63,16 @@ function modelHue(modelId) {
 let chosenColors = {};
 /** v0.8.19.153 (a clock on standby power): the server's time against this browser's clock (ms), from the last answer. */
 let clockOffset = 0;
-/** The color chosen for a model, else the one made from its ID (the picker's color; the model's color in the 70s, 80s and millennium). */
+/**
+ * The color chosen for a model, else the one made from its ID in the taste's saturation and lightness (modelShade): the picker's
+ * swatch and the model's color in every taste but the 90s (T288: the 2010s and 2020s their own, as their samples; the others 72% 58%).
+ */
 function pickedColor(modelId) {
-    return chosenColors[modelId] ?? `hsl(${modelHue(modelId).toFixed(1)} 72% 58%)`;
+    const { s, l } = modelShade();
+    return chosenColors[modelId] ?? `hsl(${modelHue(modelId).toFixed(1)} ${s}% ${l}%)`;
 }
+/** T288: the saturation and lightness (%) of a model's color made from its ID: the taste's own (look().modelShade), else 72% 58%. */
+function modelShade() { return look().modelShade ?? { s: 72, l: 58 }; }
 // T225: the 90s LCD is monochrome: each model in one of INK_SHADES shades of its black (--viz-model-ink-1, the darkest, to
 // --viz-model-ink-4), in the order of inkOrder from the darkest, the fifth model the first shade again. Only the 90s sets those
 // variables, so in the other tastes the same value is the model's color, and a taste changed while the page is open needs no drawing.
@@ -86,7 +92,7 @@ function inkOrderOf(state, legendIds) {
 }
 /** #rrggbb of the color made from the ID (the picker's value before one is chosen). */
 function idColorHex(modelId) {
-    const h = modelHue(modelId) / 360, s = 0.72, l = 0.58;
+    const h = modelHue(modelId) / 360, s = modelShade().s / 100, l = modelShade().l / 100; // T288: the swatch's (pickedColor)
     const q = l + s - l * s, p = 2 * l - q;
     const channel = (t) => { t = (t + 1) % 1; const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; return Math.round(v * 255).toString(16).padStart(2, "0"); };
     return `#${channel(h + 1 / 3)}${channel(h)}${channel(h - 1 / 3)}`;
@@ -464,6 +470,8 @@ function splitMeterCell(character, axis, state, maxToday, maxCalls) {
 }
 /** v0.8.19.228: an axis's cell: in two when its calls use both the main model and the auxModel (its auxPurposes), else one meter. */
 function axisCell(character, axis, state, maxToday, maxCalls) {
+    const own = CELL_DRAWINGS[look().cell]; // T288: a taste that draws each cell as a graph (the 2010s; era-kit.js CELL_DRAWINGS)
+    if (own) return own(character, axis, state);
     return axis.auxPurposes?.length ? splitMeterCell(character, axis, state, maxToday, maxCalls) : meterCell(character, axis, state, maxToday, maxCalls);
 }
 
@@ -645,8 +653,11 @@ function characterNameCell(character, state) {
 
 function renderGrid(state) {
     const axes = state.monitor.axes;
-    grid.replaceChildren();
     gaugesDrawing(); // v0.8.19.228
+    // T288: a taste that draws the meters in a layout of its own (the 2020s tiles; era-kit.js GRID_DRAWINGS)
+    const own = GRID_DRAWINGS[look().grid];
+    if (own) { own(state); gaugesDrawn(); return; }
+    grid.replaceChildren();
     grid.appendChild(gridCorner());
     for (const axis of axes) grid.appendChild(axisHeader(axis));
 
@@ -744,6 +755,7 @@ function blinking(text, time) { return time.getMilliseconds() >= 500 ? text.repl
 /** v0.8.19.148: AM before noon, PM from noon. */
 function meridiemOf(time) { return ["AM", "PM"][Math.floor(time.getHours() / 12)]; }
 function showClock(time) {
+    if (look().clock === "plain") { showPlainClock(time); return; } // T288: the 2010s and 2020s
     if (look().hours === 24) { showPhoneClock(time); return; } // T135: the millennium taste
     const text = clockText(time), meridiem = meridiemOf(time);
     updatedAt.innerHTML = clockSvg(blinking(text, time), meridiem); // v0.8.19.154: the colon blinks
@@ -753,6 +765,14 @@ function showClock(time) {
 function showPhoneClock(time) {
     const text = clockText24(time);
     updatedAt.innerHTML = phoneClockSvg(text);
+    updatedAt.setAttribute("aria-label", text);
+}
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** T288: the clock of the 2010s and 2020s: HH:MM in 24 hours in plain digits, and the day (look().dateJoin after the weekday). */
+function showPlainClock(time) {
+    const text = clockText24(time), date = `${DAY_NAMES[time.getDay()]}${look().dateJoin}${time.getDate()} ${MONTH_NAMES[time.getMonth()]}`;
+    updatedAt.innerHTML = `<span class="clock-time">${text}</span><span class="clock-date">${date}</span>`;
     updatedAt.setAttribute("aria-label", text);
 }
 
@@ -804,7 +824,14 @@ const TASTE_LOOKS = {
     "80s": { connection: "dots", hours: 12 },
     "90s": { connection: "lcd", hours: 12 },
     millennium: { connection: "antenna", hours: 24 },
+    // T288: the 2010s (flat, a graph in each cell of the table), the 2020s (dark tiles):
+    // the connection as a word with a dot ("badge", styled by the taste), the clock in plain digits, the models' colors brighter as
+    // the taste is darker; cell or grid: the drawing of era-kit.js's tables that draws the cells or the whole grid.
+    "2010s": { connection: "badge", hours: 24, clock: "plain", dateJoin: ", ", modelShade: { s: 62, l: 50 }, cell: "graph" },
+    "2020s": { connection: "badge", hours: 24, clock: "plain", dateJoin: " ", modelShade: { s: 85, l: 66 }, grid: "tiles" },
 };
+/** T288: the drawings a taste uses instead of the table's (filled by era-kit.js and the taste's file, loaded after this one). */
+const GRID_DRAWINGS = {}, CELL_DRAWINGS = {};
 /** The look of the taste shown (data-taste on <html>, taste.js); the file's own, the 70s, for a taste this page does not know. */
 function look() { return TASTE_LOOKS[document.documentElement.dataset.taste] ?? TASTE_LOOKS["70s"]; }
 function runningDots() { return look().connection === "dots"; }
@@ -833,6 +860,7 @@ const CONNECTION_PICTURES = {
     dots: { key: (word) => word, draw: (word) => dotMatrixSvg(marqueeRuns() ? marqueeColumns(word, marqueeStep) : statusColumns(word)) },
     lcd: { key: (word) => (litLamp() ? word : ""), draw: (word) => dotMatrixSvg(statusColumns(litLamp() ? word : "")) },
     antenna: { key: () => antennaBars(), draw: () => antennaSvg(antennaBars()) },
+    badge: { key: (word) => `${connectionState}|${word}`, draw: (word) => `<span class="conn-badge conn-${connectionState}"><span class="conn-dot"></span><span class="conn-word">${word}</span></span>` }, // T288
 };
 /**
  * T135: the flip phone's bars: 3 connected; while connecting one more every half second (0 to 3, searching), as the lamps blink with
@@ -917,8 +945,10 @@ function tickMarquee() {
 /** T135: the connection and the clock drawn again when the taste changes (taste.js data-taste; until T135 the light or dark mode). */
 function followTaste() {
     if (typeof MutationObserver !== "function") return;
-    new MutationObserver(() => { shownHalf = NaN; tickClock(); drawConnection(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-taste"] });
+    new MutationObserver(() => { shownHalf = NaN; tickClock(); drawConnection(); redrawTaste(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-taste"] });
 }
+/** T288: the last answer drawn again in the taste shown (the tastes since the 2010s draw the meters in layouts of their own). */
+function redrawTaste() { if (lastState) render(lastState); }
 /**
  * v0.8.19.203: an answer of the server is drawn when it says something else than the one drawn, or while something moves (a
  * call is running, or a finished call's bar is still fading). The legend and the whole grid were built again for every answer
@@ -926,8 +956,12 @@ function followTaste() {
  */
 let drawnAnswer = "";
 let metersMoved = false; // the answer before this one had something moving: this one is drawn too (the bar's last, faded state)
-const ANSWER_TIMES = new Set(["generatedAt", "receivedAt", "sentAt"]); // when the answer or a heartbeat was made: not what is drawn
-function answerKey(state) { return JSON.stringify(state, (key, value) => (ANSWER_TIMES.has(key) ? undefined : value)); }
+const ANSWER_TIMES = new Set(["generatedAt", "receivedAt", "sentAt", "endAt"]); // when the answer or a heartbeat was made: not what is drawn (T288: endAt, the end of the history's steps)
+/** What is drawn of an answer: its times left out, and its history (T288) too in a taste that draws no graph of it (the four tastes of the meters). */
+function answerKey(state) {
+    const drawsHistory = Boolean(look().cell || look().grid);
+    return JSON.stringify(state, (key, value) => (ANSWER_TIMES.has(key) || (key === "history" && !drawsHistory) ? undefined : value));
+}
 function metersMoving(state) {
     const now = state.telemetry.generatedAt || Date.now();
     return state.telemetry.active.length > 0 || state.telemetry.recent.some((record) => record.completedAt !== null && now - record.completedAt <= RECENT_DECAY_MS);
@@ -1278,6 +1312,8 @@ let drawnTimings = "";
 let timingBars = [];
 for (const [id, key] of [["timing-note", "timing.note"], ["timing-empty", "timing.empty"]]) { const element = document.getElementById(id); if (element) element.textContent = t(key); }
 function seconds(ms) { return `${(ms / 1000).toFixed(1)} s`; }
+/** T288: who replied, and where (the reply's row; the 2020s taste's Now). */
+function replyPlace(timing, name) { return `${name} → ${timing.spokeIn ?? timing.chatId}`; }
 /** A call's tokens; "—" for a number its AI service did not report. T73: and, when the server told it, the input it did not read again. */
 function tokensText(call) {
     const count = (value) => (value === null ? "—" : exactTokenText(value));
@@ -1327,7 +1363,7 @@ function timingEntry(timing, names) {
     const when = document.createElement("span");
     when.textContent = new Date(timing.startedAt).toLocaleTimeString("en-GB");
     const who = document.createElement("span");
-    who.textContent = `${names.get(timing.characterId) ?? timing.characterId} → ${timing.spokeIn ?? timing.chatId}`;
+    who.textContent = replyPlace(timing, names.get(timing.characterId) ?? timing.characterId);
     const total = document.createElement("span");
     total.className = "timing-total";
     total.textContent = t("timing.total", { value: seconds(timing.totalMs) });
