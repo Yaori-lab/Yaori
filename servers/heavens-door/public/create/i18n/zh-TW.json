@@ -81,6 +81,7 @@
     "chatDown": "「{name}」的伺服器已停止，但 Akane Chat 也已停止，因此無法重新啟動。啟動 Akane Chat 後，會自動重新啟動。",
     "restartFailed": "無法重新啟動「{name}」：{message}",
     "restartTimeout": "正在等待「{name}」重新啟動，但尚未回應。會繼續確認。",
+    "stoppingAll": "正在停止全部程式，因此不會重新啟動「{name}」的伺服器。",
     "notDone": "「{name}」的伺服器曾停止，因此沒有執行任何操作。"
   }
 }

@@ -1,6 +1,6 @@
 # Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/it/)
 
@@ -331,6 +331,7 @@ Mentre un personaggio è in funzione non si può leggerlo e scriverlo con Heaven
 - **Quando il server si era fermato**: a volte, con la schermata di Heaven's Door aperta, si ferma solo il suo server (dopo un deploy e simili). La schermata controlla la risposta del server prima che si premano «Trasforma in libro» o «Sveglia», ogni 10 secondi e quando torni alla scheda. Se è fermo, mostra in cima alla schermata che sta per riavviarlo, chiede ad Akane Chat di avviarlo e ricarica la pagina dal server riavviato (senza chiedere conferma). Le operazioni premute mentre era fermo non sono state eseguite: controlla lo stato e premi di nuovo. Se anche Akane Chat è fermo, lo segnala e riavvia quando Akane Chat si è avviato.
   - Lo stesso vale per le schermate «Aggiungi personaggio» e «Copia da un altro sistema». Se in Aggiungi personaggio c'è un inserimento in corso, o nell'anteprima della copia ci sono elementi scelti, la pagina non viene ricaricata e tutto resta com'è.
   - Se hai chiuso la schermata con il suo pulsante ×, non viene riavviata anche se la scheda è rimasta aperta.
+  - Mentre si sta arrestando tutto (il pulsante di accensione di AI Model Activity, "Chiudi tutto" nel menu, `stop-all`, un aggiornamento), un server fermo non viene riavviato. In cima alla pagina si legge che è in corso l'arresto di tutto e che quindi il server non viene riavviato.
 
 ---
 

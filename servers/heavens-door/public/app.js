@@ -519,6 +519,9 @@ const RESTARTED_MARK = "heavensDoorRestarted";
 const serverNotice = document.querySelector("#server-notice");
 const characterErrors = new Map();
 let serverRestart = null;
+// T296: Akane Chat refused the start because everything is being stopped (a POWER that stops everything, stop-all, an update): the
+// server is not started again from this page; it is only asked whether it answers (start-all starts it again).
+let everythingStopping = false;
 async function serverAlive() {
     try { return (await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(4000) })).ok; } catch { return false; }
 }
@@ -532,6 +535,7 @@ function showServerNotice(message = "", isError = false, hideAfterMs = 0) {
 }
 /** True when the server answers; otherwise it is restarted (once, whoever asks) and false is returned. */
 async function ensureServer() {
+    if (everythingStopping) return serverAlive();
     if (await serverAlive()) return true;
     serverRestart ??= restartServer().finally(() => { serverRestart = null; });
     await serverRestart;
@@ -546,6 +550,7 @@ async function restartServer() {
         const response = await fetch(`${chat}/api/admin/services/heavensDoor/start`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10_000) });
         if (!response.ok) {
             const payload = await response.json().catch(() => ({}));
+            if (payload.code === "stopping_all") { everythingStopping = true; showServerNotice(t("server.stoppingAll")); return; }
             showServerNotice(t("server.restartFailed", { message: payload.error ?? `${response.status} ${response.statusText}` }), true);
             return;
         }

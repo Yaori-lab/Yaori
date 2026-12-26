@@ -32,7 +32,7 @@ import { readBody } from "./request-body.ts"; // v0.8.23.3.1 (T102): the one rea
 import { detailedDiagnostic } from "./detailed-diagnostics.ts";
 import { attachmentContentDisposition, cardDownloadFileName } from "./card-download.ts";
 import { llmActivityNamesSettled, llmActivityOnStandby, migrationWriting, selfRestartAllowed, startAllowed, serviceStatuses, startService, startServiceProcess, ServiceStartError, type ServiceDeps } from "./on-demand-services.ts";
-import { requestWholeShutdown, runLauncherStopProcess, WholeShutdownError } from "./whole-shutdown.ts";
+import { requestWholeShutdown, runLauncherStopProcess, stopAllRunning, WholeShutdownError } from "./whole-shutdown.ts";
 import { alwaysOnOf, setAlwaysOn, banCharacter, bannedCharacters, CharacterLifecycleError, readRegistry, registerNewCharacter, restoredRegistrationComplete, isLoopbackPortOpen, startCharacterProcess, unbanCharacter, type LifecycleDeps } from "./character-lifecycle.ts";
 import { existsSync as fileExists, mkdirSync as makeDir, writeFileSync as writeFileText } from "node:fs";
 import { StoredDataError, sayStoredDataErrors, sayUnlessSaid, storedJson, storedObject, storedText } from "./stored-file.ts";
@@ -2249,8 +2249,11 @@ async function postServiceStart(req: IncomingMessage, res: ServerResponse, pathn
         // v0.8.13.51: the screen's own page (its server went down) may ask for its own start; the answer is readable there.
         const selfRestart = startAllowed(serviceMatch[1]!, req.headers.origin, serviceDeps().portOf); // v0.8.19.160: AI Model Activity's POWER
         if (selfRestart) { res.setHeader("access-control-allow-origin", String(req.headers.origin)); res.setHeader("vary", "origin"); }
-        if (selfRestart && shutdownInProgress) { json(res, 503, { error: "Akane Chat is shutting down." }); return true; }
         if (!selfRestart && !mutationAllowed(req, res)) return true;
+        // T296: while everything is being stopped, a screen's page that found its server gone does not start it again (nor does anything
+        // else); asked first, so that the page reads it also while Akane Chat itself is stopping in that stop
+        if (stopAllRunning(INSTALL_ROOT)) { json(res, 503, { error: "Everything is being stopped; no screen is started meanwhile.", code: "stopping_all" }); return true; }
+        if (selfRestart && shutdownInProgress) { json(res, 503, { error: "Akane Chat is shutting down." }); return true; }
         try { json(res, 200, await startService(serviceMatch[1]!, serviceDeps(req))); }
         catch (error) { if (error instanceof ServiceStartError) { json(res, error.status, { error: error.message }); return true; } throw error; }
         return true;

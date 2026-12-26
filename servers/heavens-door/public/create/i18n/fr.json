@@ -81,6 +81,7 @@
     "chatDown": "Le serveur de « {name} » est arrêté, mais il ne peut pas être redémarré car Akane Chat est arrêté aussi. Il redémarrera automatiquement dès qu'Akane Chat sera démarré.",
     "restartFailed": "Impossible de redémarrer « {name} » : {message}",
     "restartTimeout": "En attente du redémarrage de « {name} » ; pas encore de réponse. La vérification continue.",
+    "stoppingAll": "Tout est en cours d'arrêt ; le serveur de « {name} » n'est donc pas redémarré.",
     "notDone": "Rien n'a été fait : le serveur de « {name} » s'était arrêté."
   }
 }

@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 
@@ -331,6 +331,7 @@ Khi nhân vật đang chạy thì không thể đọc hay ghi nó trong Heaven's
 - **Khi máy chủ đã dừng**: Có lúc chỉ riêng máy chủ của Heaven's Door dừng trong khi màn hình vẫn mở (sau khi deploy, v.v.). Màn hình kiểm tra phản hồi của máy chủ trước khi nhấn “Đóng thành sách” hay “Đánh thức”, cứ mỗi 10 giây, và khi quay lại tab. Nếu máy chủ đã dừng, màn hình hiển thị “đang khởi động lại” ở trên cùng, nhờ Akane Chat khởi động, rồi tải lại trang từ máy chủ đã khởi động lại (không hỏi). Thao tác đã nhấn trong lúc máy chủ dừng chưa được thực hiện, nên hãy kiểm tra trạng thái rồi nhấn lại. Khi Akane Chat cũng đang dừng, màn hình sẽ thông báo điều đó, và khởi động lại khi Akane Chat đã khởi động.
   - Màn hình “Thêm nhân vật” và “Sao chép từ hệ thống khác” cũng vậy. Khi có nội dung đang nhập trong phần thêm nhân vật, hoặc nội dung đã chọn trong bản xem trước của phần sao chép, trang sẽ không được tải lại mà giữ nguyên.
   - Khi đã thoát màn hình bằng nút × của chính nó, dù tab vẫn mở cũng không khởi động lại.
+  - Trong khi mọi thứ đang được dừng (nút nguồn của AI Model Activity, "Thoát toàn bộ" trong menu, `stop-all`, cập nhật), máy chủ đã dừng sẽ không được khởi động lại. Đầu trang cho biết mọi thứ đang được dừng nên máy chủ không được khởi động lại.
 
 ---
 

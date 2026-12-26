@@ -253,6 +253,7 @@
     "chatDown": "El servidor de \"{name}\" se ha detenido, pero no se puede reiniciar porque Akane Chat también está detenido. Se reiniciará automáticamente cuando se inicie Akane Chat.",
     "restartFailed": "No se pudo reiniciar \"{name}\": {message}",
     "restartTimeout": "Esperando a que se reinicie \"{name}\"; todavía no responde. Se sigue comprobando.",
+    "stoppingAll": "Se está deteniendo todo, así que el servidor de \"{name}\" no se reinicia.",
     "notDone": "No se ha hecho nada porque el servidor de \"{name}\" se había detenido."
   },
   "risuai": {

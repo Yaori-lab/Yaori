@@ -353,6 +353,7 @@
     "chatDown": "Heaven's Door sunucusu durdu, ancak Akane Chat de durduğu için yeniden başlatılamıyor. Akane Chat başlatılınca otomatik olarak yeniden başlatılır.",
     "restartFailed": "Heaven's Door yeniden başlatılamadı: {message}",
     "restartTimeout": "Heaven's Door'un yeniden başlaması bekleniyor ama henüz yanıt yok. Denetlemeye devam ediliyor.",
+    "stoppingAll": "Her şey durduruluyor, bu yüzden Heaven's Door sunucusu yeniden başlatılmıyor.",
     "notDone": "Heaven's Door sunucusu durmuş olduğu için hiçbir şey yapılmadı."
   },
   "rag": {

@@ -81,6 +81,7 @@
     "chatDown": "O servidor de “{name}” parou, mas não pode ser reiniciado porque o Akane Chat também parou. Ao iniciar o Akane Chat, ele é reiniciado automaticamente.",
     "restartFailed": "Não foi possível reiniciar “{name}”: {message}",
     "restartTimeout": "Aguardando o reinício de “{name}”, mas ainda não há resposta. A verificação continua.",
+    "stoppingAll": "Tudo está sendo encerrado, então o servidor de “{name}” não será reiniciado.",
     "notDone": "Nada foi feito porque o servidor de “{name}” tinha parado."
   }
 }

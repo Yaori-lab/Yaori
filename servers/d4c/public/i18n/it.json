@@ -253,6 +253,7 @@
     "chatDown": "Il server di \"{name}\" si è fermato e non può essere riavviato perché anche Akane Chat è fermo. Si riavvierà automaticamente quando avvierai Akane Chat.",
     "restartFailed": "Impossibile riavviare \"{name}\": {message}",
     "restartTimeout": "In attesa del riavvio di \"{name}\"; ancora nessuna risposta. Il controllo continua.",
+    "stoppingAll": "È in corso l'arresto di tutto, quindi il server di \"{name}\" non viene riavviato.",
     "notDone": "Non è stato fatto nulla: il server di \"{name}\" si era fermato."
   },
   "risuai": {

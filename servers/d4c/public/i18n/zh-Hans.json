@@ -253,6 +253,7 @@
     "chatDown": "“{name}”的服务器已停止，但 Akane Chat 也已停止，因此无法重新启动。启动 Akane Chat 后会自动重新启动。",
     "restartFailed": "无法重新启动“{name}”：{message}",
     "restartTimeout": "正在等待“{name}”重新启动，但尚无响应。将继续确认。",
+    "stoppingAll": "正在停止全部程序，因此不会重新启动“{name}”的服务器。",
     "notDone": "“{name}”的服务器曾停止，因此未执行任何操作。"
   },
   "risuai": {

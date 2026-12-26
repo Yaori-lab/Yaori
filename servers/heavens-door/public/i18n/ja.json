@@ -355,6 +355,7 @@
     "chatDown": "Heaven's Door のサーバが止まっていますが、Akane Chat も止まっているため再起動できません。Akane Chat を起動すると、自動で再起動します。",
     "restartFailed": "Heaven's Door を再起動できませんでした: {message}",
     "restartTimeout": "Heaven's Door の再起動を待っていますが、まだ応答がありません。引き続き確認します。",
+    "stoppingAll": "すべてを止めているため、Heaven's Door のサーバは再起動しません。",
     "notDone": "Heaven's Door のサーバが止まっていたため、何も行っていません。"
   },
   "rag": {

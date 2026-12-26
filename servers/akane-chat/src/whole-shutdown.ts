@@ -1,6 +1,7 @@
 import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { storedCount, storedJson, storedShape, storedTime } from "./stored-file.ts";
 
 /**
  * v0.8.10.3.6: "Shut down everything" from Akane Chat's power button.
@@ -24,6 +25,26 @@ let running = false;
 
 export function launcherDirectory(installRoot: string): string { return path.join(installRoot, "launcher"); }
 export function launcherLogPath(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "log", "launcher-latest.log"); }
+
+/**
+ * T296 (AI Model Activity's POWER stopped everything, and Heaven's Door came back): the Launcher stops the screens and the Characters
+ * before Akane Chat, and a screen's page that found its server gone asked Akane Chat to start it again. While everything is being
+ * stopped, no screen is started: from the moment Akane Chat took the request (until the Launcher's stop ends), and while a stop
+ * the Launcher runs (stop-all, an update's stop, one asked here) has its file (launcher.js markStopAllRunning) and its process runs.
+ * A file left by a stop that was ended by force names a process that no longer runs and means nothing. A file that cannot be
+ * read is an error naming it (R10).
+ */
+export function stopAllRunningFile(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "stop-all-running.json"); }
+const storedStopAll = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
+export function stopAllRunning(installRoot: string, runs: (pid: number) => boolean = processRuns): boolean {
+    if (running) return true;
+    const stop = storedJson(stopAllRunningFile(installRoot), storedStopAll);
+    return stop !== null && runs(stop.pid);
+}
+function processRuns(pid: number): boolean {
+    try { process.kill(pid, 0); return true; }
+    catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; } // it runs, as another user
+}
 
 /** Starts the Launcher's stop procedure once; a second request while it runs joins it. */
 export function requestWholeShutdown(deps: WholeShutdownDeps): { accepted: boolean } {

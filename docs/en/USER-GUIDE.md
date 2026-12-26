@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 
@@ -297,7 +297,7 @@ One USER (you), `user1`, is registered at first. Change the name and date of bir
 | Stop everything | `stop-all.cmd` (Linux / macOS: `./stop-all.sh`) (asks “Copy from another system”, “Add character”, Heaven's Door, the Characters, Akane Chat and AI Model Activity to stop at once and waits for all of them in parallel, up to 30 minutes, then stops Akane Chat and then AI Model Activity; a picture a local image model is still drawing is given up, not waited for) |
 | Stop or wake one Character | "Turn into a book" (stop) and "Wake up" (start) in Heaven's Door's Character list |
 
-- Use `stop-all.cmd` whenever possible. It waits until the Characters have finished writing their memories.
+- Use `stop-all.cmd` whenever possible. It waits until the Characters have finished saving their memories. A reply still being written and memories still being organized (waiting for the AI model) are given up and done again when they wake. A program that has not stopped after the wait (`shutdown.timeoutMs`, 30 minutes) is ended forcibly, so that everything stops.
 - The power button ("Quit") in Akane Chat's menu lets you choose what to quit.
   - **Quit everything** (default): the Characters and the other screens of Akane Chat are quit too. The Launcher stops the screens and Characters at once and Akane Chat and AI Model Activity last, with the same procedure as `stop-all.cmd`. Akane Chat never stops Characters itself. When it is done, the tabs of the screens opened from Akane Chat and Akane Chat's own tab are closed (a tab the browser does not let close shows "You can close this window"). If something does not stop, Akane Chat keeps running and shows where the Launcher's record is.
   - **Quit the chat only**: stops only the Akane Chat screen process. The Characters and the other screens keep running. Starting `start-all.cmd` later does not start again what still runs.
@@ -321,7 +321,7 @@ One USER (you), `user1`, is registered at first. Change the name and date of bir
 
 A Character cannot be read or written in Heaven's Door while it is running. Each Character in the list shows its state (running or stopped).
 
-- **Turn into a book** (humans): at once (no confirmation), asks the Character itself to stop. It finishes writing its memories, stops, and can then be edited. It says nothing in the chats, so to the chat it simply stops answering. If it does not stop, Heaven's Door says so; it never forces it to quit.
+- **Turn into a book** (humans): at once (no confirmation), asks the Character itself to stop. It finishes saving its memories, stops, and can then be edited. A reply it is still writing and memories it is still organizing (waiting for the AI model) are given up and done again when it wakes; once woken, it reads what it has not answered and answers it (a reply already written is sent before it stops). It says nothing in the chats, so to the chat it simply stops answering. If it does not stop, Heaven's Door says so; it never forces it to quit.
 - **Wake up**: starts the Character with its `start.cmd`. The Character keeps using the API keys in its own `.env`. Not available while its editor is open. Pressing "Wake up" for a banned Character asks "Bring the BANned Character back?": "YES" brings it back and starts it, "NO" changes nothing ([7. Banning a Character](#7-banning-a-character)). If the start cannot be confirmed, the location of the Character's log is shown.
 - **Maintenance / Restart** (AI and androids): before stopping, the Character leaves one sentence in its own words (using its AI model), in a chat it chooses, saying it will be away for a while for maintenance. If it cannot (Akane Chat is not running, the AI model does not answer, ...), it still stops and the reason is shown.
   - When it is woken and connected to Akane Chat again, it leaves one sentence in its own words, once, in the same chat, saying it is back. If that chat is gone or the Character has left it, it says nothing.
@@ -330,6 +330,7 @@ A Character cannot be read or written in Heaven's Door while it is running. Each
 - **When the server had stopped**: Heaven's Door's server can stop while its page stays open (after a deploy, for example). The page checks that the server answers before "Turn into a book" / "Wake up", every 10 seconds and when the tab is shown again. When it does not, the page shows "restarting" at the very top, asks Akane Chat to start it, and loads the page again from the restarted server (no question is asked). An action pressed while it was stopped was not done, so check the state and press it again. If Akane Chat has stopped too, the page says so and restarts it once Akane Chat is running.
   - "Add character" and "Copy from another system" do the same. A form being filled in (Add character) or a copy preview with choices is kept as it is: the page is then not loaded again.
   - A screen quit with its own × button is not started again, even when its tab stays open.
+  - While everything is being shut down (AI Model Activity's POWER icon, "Quit everything" in the menu, `stop-all`, an update), a stopped server is not started again. The top of the page says "Everything is being stopped, so … is not restarted."
 
 ---
 

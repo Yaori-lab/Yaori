@@ -81,6 +81,7 @@
     "chatDown": "Server \"{name}\" berhenti, tetapi tidak bisa dijalankan ulang karena Akane Chat juga berhenti. Server akan dijalankan ulang otomatis setelah Akane Chat dijalankan.",
     "restartFailed": "Tidak bisa menjalankan ulang \"{name}\": {message}",
     "restartTimeout": "Menunggu \"{name}\" dijalankan ulang; belum ada respons. Masih terus diperiksa.",
+    "stoppingAll": "Semuanya sedang dihentikan, jadi server \"{name}\" tidak dijalankan ulang.",
     "notDone": "Tidak ada yang dilakukan karena server \"{name}\" sempat berhenti."
   }
 }

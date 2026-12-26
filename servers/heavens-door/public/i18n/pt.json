@@ -353,6 +353,7 @@
     "chatDown": "O servidor do Heaven's Door parou, mas não pode ser reiniciado porque o Akane Chat também parou. Ao iniciar o Akane Chat, ele é reiniciado automaticamente.",
     "restartFailed": "Não foi possível reiniciar o Heaven's Door: {message}",
     "restartTimeout": "Aguardando o reinício do Heaven's Door, mas ainda não há resposta. A verificação continua.",
+    "stoppingAll": "Tudo está sendo encerrado, então o servidor do Heaven's Door não será reiniciado.",
     "notDone": "Nada foi feito porque o servidor do Heaven's Door tinha parado."
   },
   "rag": {

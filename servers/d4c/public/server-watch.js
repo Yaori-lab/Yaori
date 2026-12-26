@@ -12,6 +12,8 @@ export function createServerWatch({ serviceId, t, appName, setMessage = () => un
     document.body.prepend(notice);
     const text = (key, params = {}) => t(`server.${key}`, { name: appName(), ...params });
     let chatUrl = "", restart = null, quitting = false, timer = 0, noticeTimer = 0;
+    // T296: Akane Chat refused the start because everything is being stopped: the server is not started again from here, only asked.
+    let everythingStopping = false;
 
     function show(message, isError = false, hideAfterMs = 0) {
         clearTimeout(noticeTimer);
@@ -23,19 +25,23 @@ export function createServerWatch({ serviceId, t, appName, setMessage = () => un
     async function alive() {
         try { return (await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(4000) })).ok; } catch { return false; }
     }
-    async function restartServer() {
-        show(text("down"));
-        let requested = false;
+    /** Akane Chat is asked to start this screen: "requested", "refused" (said here), or "unanswered" (Akane Chat has stopped too: said here). */
+    async function askStart() {
         try {
             if (!chatUrl) throw new Error("no Akane Chat address");
             const response = await fetch(`${chatUrl}/api/admin/services/${serviceId}/start`, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(10_000) });
-            if (!response.ok) {
-                const payload = await response.json().catch(() => ({}));
-                show(text("restartFailed", { message: payload.error ?? `${response.status} ${response.statusText}` }), true);
-                return;
-            }
-            requested = true;
-        } catch { show(text("chatDown"), true); }
+            if (response.ok) return "requested";
+            const payload = await response.json().catch(() => ({}));
+            if (payload.code === "stopping_all") { everythingStopping = true; show(text("stoppingAll")); return "refused"; }
+            show(text("restartFailed", { message: payload.error ?? `${response.status} ${response.statusText}` }), true);
+            return "refused";
+        } catch { show(text("chatDown"), true); return "unanswered"; }
+    }
+    async function restartServer() {
+        show(text("down"));
+        const asked = await askStart();
+        if (asked === "refused") return;
+        const requested = asked === "requested";
         const until = Date.now() + restartWaitMs;
         while (Date.now() < until && !quitting) {
             await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -55,6 +61,7 @@ export function createServerWatch({ serviceId, t, appName, setMessage = () => un
     /** True when the server answers; otherwise it is restarted (once, whoever asks) and false is returned. */
     async function ensure() {
         if (quitting) return false;
+        if (everythingStopping) return alive();
         if (await alive()) return true;
         restart ??= restartServer().finally(() => { restart = null; });
         await restart;
@@ -72,6 +79,7 @@ export function createServerWatch({ serviceId, t, appName, setMessage = () => un
         /** Before an action: false at once when the server is down (the action is not done; the restart goes on meanwhile). */
         async ready() {
             if (quitting) return false;
+            if (everythingStopping) return alive();
             if (!restart && await alive()) return true;
             if (!quitting) restart ??= restartServer().finally(() => { restart = null; });
             return false;

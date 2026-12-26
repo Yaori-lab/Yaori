@@ -1,6 +1,6 @@
 # Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/de/)
 
@@ -331,6 +331,7 @@ Während ein Charakter läuft, lässt er sich in Heaven's Door nicht lesen oder 
 - **Wenn der Server angehalten war**: Es kann vorkommen, dass nur der Server von Heaven's Door anhält, während sein Bildschirm geöffnet bleibt (etwa nach einem Deployment). Der Bildschirm prüft vor einem Klick auf „Zum Buch machen“ oder „Aufwecken“, alle 10 Sekunden und bei der Rückkehr zum Tab, ob der Server antwortet. Ist er angehalten, erscheint ganz oben im Bildschirm „… wird neu gestartet“, Akane Chat wird um den Start gebeten, und die Seite wird vom neu gestarteten Server neu geladen (ohne Rückfrage). Klicks, während der Server angehalten war, wurden nicht ausgeführt; prüfen Sie den Zustand und klicken Sie erneut. Ist auch Akane Chat angehalten, wird das angezeigt, und der Neustart erfolgt, sobald Akane Chat startet.
   - Dasselbe gilt für die Bildschirme „Charakter hinzufügen“ und „Aus einem anderen System kopieren“. Gibt es in „Charakter hinzufügen“ eingegebene Inhalte oder in der Vorschau des Kopierens gewählte Inhalte, wird die Seite nicht neu geladen; sie bleiben erhalten.
   - Haben Sie den Bildschirm mit seiner eigenen ×-Schaltfläche beendet, wird er nicht neu gestartet, auch wenn der Tab offen bleibt.
+  - Während alles beendet wird (POWER-Symbol von AI Model Activity, „Alles beenden“ im Menü, `stop-all`, ein Update), wird ein angehaltener Server nicht neu gestartet. Oben auf der Seite steht dann, dass alles beendet wird und der Server deshalb nicht neu gestartet wird.
 
 ---
 

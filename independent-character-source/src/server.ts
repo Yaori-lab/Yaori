@@ -95,7 +95,7 @@ import {
 import { boundedPromptText, promptRecord, recordsBlock } from "./prompt-trust.ts";
 import { shownModelLabel } from "./models-file.ts";
 import { availableCharacterModels } from "./usable-character-models.ts"; // v0.9.2 (T49): out of server.ts, the one list
-import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, expandConfiguredFallbackRoute } from "./model-router.ts";
+import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, expandConfiguredFallbackRoute, stopModelCalls } from "./model-router.ts"; // T297: stopModelCalls
 import { randomUUID as maintenanceUuid } from "node:crypto";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import type { PendingChat } from "./speech-intent.ts";
@@ -1881,6 +1881,7 @@ function requestGracefulShutdown(source: string): Promise<void> {
     misskeyVenue?.stop();
     beginSpeechIntentShutdown();
     stopDrawing(); // T200 (Q71-A): a picture a local image server is drawing is given up; the utterance goes on without it
+    stopModelCalls(); // T297: the model calls under way are given up and none is begun (a reply already written is still sent)
     autonomousResearchScheduler.stop();
     shutdownPromise = (async () => {
         consoleVisible(`[Shutdown] requested by ${source}.`);

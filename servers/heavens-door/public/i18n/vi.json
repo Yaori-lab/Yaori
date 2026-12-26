@@ -353,6 +353,7 @@
     "chatDown": "Máy chủ Heaven's Door đã dừng, nhưng không thể khởi động lại vì Akane Chat cũng đã dừng. Khi khởi động Akane Chat, máy chủ sẽ tự khởi động lại.",
     "restartFailed": "Không khởi động lại được Heaven's Door: {message}",
     "restartTimeout": "Đang chờ Heaven's Door khởi động lại nhưng chưa có phản hồi. Vẫn tiếp tục kiểm tra.",
+    "stoppingAll": "Mọi thứ đang được dừng nên máy chủ Heaven's Door sẽ không được khởi động lại.",
     "notDone": "Máy chủ Heaven's Door đã dừng nên chưa thực hiện gì."
   },
   "rag": {

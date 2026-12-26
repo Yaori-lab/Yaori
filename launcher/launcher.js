@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.67';
+const VERSION = '0.9.68';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -913,6 +913,28 @@ function markStopAllFinished(items) {
     } catch { return false; } // the standby then waits its limit (STOPPING_LIMIT_MS)
 }
 
+/**
+ * T296 (AI Model Activity's POWER stopped everything, and Heaven's Door came back: the screens and the Characters stop before Akane
+ * Chat, and a screen's page that found its server gone asked Akane Chat, still running, to start it again): while a stop runs, this
+ * file names its process (data/stop-all-running.json, { pid, since }). Akane Chat refuses a screen's start while it is there and its
+ * process runs (whole-shutdown.ts stopAllRunning); the stop removes it when it ends, whatever became of it.
+ */
+const STOP_ALL_RUNNING_FILE = path.join('data', 'stop-all-running.json');
+function markStopAllRunning(baseDir, logLines) {
+    try { writeJsonWhole(path.join(baseDir, STOP_ALL_RUNNING_FILE), { pid: process.pid, since: new Date().toISOString() }); return true; }
+    catch (error) { logLines.push(`WARN could not write ${STOP_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); return false; }
+}
+function unmarkStopAllRunning(baseDir, logLines) {
+    try { fs.rmSync(path.join(baseDir, STOP_ALL_RUNNING_FILE), { force: true }); }
+    catch (error) { logLines.push(`WARN could not remove ${STOP_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
+}
+/** What `stop` answers, with the file written while it runs (removed when it ends, whatever became of it). */
+async function whileStopAllMarked(baseDir, logLines, stop) {
+    const marked = markStopAllRunning(baseDir, logLines);
+    try { return await stop(); }
+    finally { if (marked) unmarkStopAllRunning(baseDir, logLines); }
+}
+
 function requestShutdown(item, options = {}) {
     const timeoutMs = positiveInteger(options.requestTimeoutMs, 'requestShutdown requestTimeoutMs');
     return new Promise((resolve) => {
@@ -1085,12 +1107,29 @@ async function waitForStopped(items, config, logLines, options) {
         if (exited) {
             stopped += 1;
             logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid}`);
+        } else if (await endedByForce(item, config, logLines, options)) {
+            stopped += 1;
         } else {
             failures += 1;
-            logLines.push(`ERROR ${item.kind} ${item.name}: pid=${item.pid} did not exit within ${config.shutdown.timeoutMs}ms`);
+            logLines.push(`ERROR ${item.kind} ${item.name}: pid=${item.pid} did not exit within ${config.shutdown.timeoutMs}ms, nor when it was ended forcibly`);
         }
     }
     return { stopped, failures };
+}
+
+/**
+ * T297 (stop-all did not end while a Character could not stop): a program asked to stop that has not ended within
+ * the shutdown wait is ended forcibly (its process tree), so that stop-all always ends. Its stored data are written so that an
+ * end at any moment leaves them whole (SQLite with its journal, files written beside and renamed); what it was still doing is
+ * not finished. Said in the log. Answers whether it has ended.
+ */
+async function endedByForce(item, config, logLines, options) {
+    logLines.push(`FORCED ${item.kind} ${item.name}: pid=${item.pid} did not exit within ${config.shutdown.timeoutMs}ms; it is ended forcibly`);
+    (options.endProcessFn || ((pid) => localLaunch.endProcess(pid, process.platform, undefined, 'SIGKILL')))(item.pid);
+    const waitFn = options.waitForExitFn || waitForExit;
+    const ended = await waitFn(item, { timeoutMs: config.shutdown.requestTimeoutMs, pollIntervalMs: config.shutdown.pollIntervalMs, lockHolderFn: options.lockHolderFn, sleepFn: options.sleepFn });
+    if (ended) logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid} (ended forcibly)`);
+    return ended;
 }
 
 /** Writes and prints the shutdown log of a run that stopped before asking anything to stop. */
@@ -1179,10 +1218,13 @@ async function runShutdown(options = {}) {
     const { captured, failures: targetFailures } = checkShutdownTargets(plan, options, logLines);
     if (!captured) return abortShutdown(baseDir, logLines, plan, targetFailures, 'pid-preflight');
 
-    let { stopped, alreadyStopped, failures, abortedAt } = await stopShutdownPhases(captured, config, logLines, options);
-
-    // v0.8.16.1: the local servers (servers/local/launch.json) stop after everything that uses them.
-    const local = await localServersAfter(plan, options); // v0.8.19.158
+    // T296: the screens' pages do not start their servers again meanwhile
+    let { stopped, alreadyStopped, failures, abortedAt, local } = await whileStopAllMarked(baseDir, logLines, async () => {
+        const totals = await stopShutdownPhases(captured, config, logLines, options);
+        // v0.8.16.1: the local servers (servers/local/launch.json) stop after everything that uses them.
+        const local = await localServersAfter(plan, options); // v0.8.19.158
+        return { ...totals, local };
+    });
     logLines.push(...local.lines);
     stopped += local.stopped;
     alreadyStopped += local.alreadyStopped;
@@ -1210,6 +1252,8 @@ async function launchAll(options = {}) {
     // v0.8.20.16 (R10): planned before anything is started: settings or a registration that cannot be read stop start-all here,
     // with nothing started and no starting window left open (the local servers were started first, then the error came)
     const planned = planOrShowErrors(options);
+    // T296: a start follows no stop that still runs: a file a stop ended by force left behind (its PID maybe another program's by now) goes
+    if (!options.dryRun) { const notes = []; unmarkStopAllRunning(planned.baseDir, notes); for (const note of notes) console.warn(note); }
     const startingWindow = showStartingWindowFor(options);
     const localServers = await startLocalServers(options);
     const result = run({ ...options, localServers, planned });

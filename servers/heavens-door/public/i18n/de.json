@@ -353,6 +353,7 @@
     "chatDown": "Der Server von Heaven's Door ist angehalten und kann nicht neu gestartet werden, weil auch Akane Chat angehalten ist. Er startet automatisch neu, sobald Akane Chat gestartet wird.",
     "restartFailed": "Heaven's Door konnte nicht neu gestartet werden: {message}",
     "restartTimeout": "Warten auf den Neustart von Heaven's Door; noch keine Antwort. Es wird weiter geprüft.",
+    "stoppingAll": "Alles wird beendet, daher wird der Server von Heaven's Door nicht neu gestartet.",
     "notDone": "Es wurde nichts ausgeführt: Der Server von Heaven's Door war angehalten."
   },
   "rag": {

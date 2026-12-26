@@ -1,6 +1,6 @@
 # Guia do usuário do Yaori (nome provisório), AkaneChat (nome anterior)
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.67 (Windows, Linux, macOS).
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/pt/)
 
@@ -331,6 +331,7 @@ Enquanto o personagem está em execução, não é possível ler nem gravar nele
 - **Quando o servidor tinha parado**: às vezes só o servidor do Heaven's Door para, com a tela dele ainda aberta (depois de uma implantação, por exemplo). A tela verifica se o servidor responde antes de você pressionar "Transformar em livro" ou "Acordar", a cada 10 segundos e quando você volta à aba. Se ele tiver parado, aparece no topo da tela uma mensagem de que ele está sendo reiniciado, a tela pede ao Akane Chat que o inicie e recarrega a página pelo servidor reiniciado (sem perguntar). As operações pressionadas enquanto ele estava parado não foram feitas; verifique o estado e pressione de novo. Se o Akane Chat também estiver parado, a tela avisa isso e reinicia o servidor quando o Akane Chat for iniciado.
   - As telas "Adicionar personagem" e "Copiar de outro sistema" funcionam da mesma forma. Se houver conteúdo sendo digitado em Adicionar personagem ou escolhas feitas na prévia da cópia, a página não é recarregada e esse conteúdo continua como está.
   - Quando você encerra a tela pelo próprio botão ×, ela não é reiniciada, mesmo que a aba continue aberta.
+  - Enquanto tudo está sendo encerrado (o botão de energia do AI Model Activity, "Encerrar tudo" no menu, `stop-all`, uma atualização), um servidor parado não é reiniciado. O topo da página avisa que tudo está sendo encerrado e que por isso o servidor não será reiniciado.
 
 ---
 

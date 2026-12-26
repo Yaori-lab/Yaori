@@ -81,6 +81,7 @@
     "chatDown": "{name}'s server has stopped, and it cannot be restarted because Akane Chat has stopped too. It restarts automatically once Akane Chat is started.",
     "restartFailed": "Could not restart {name}: {message}",
     "restartTimeout": "Waiting for {name} to restart; no answer yet. Still checking.",
+    "stoppingAll": "Everything is being stopped, so {name}'s server is not restarted.",
     "notDone": "Nothing was done: {name}'s server had stopped."
   }
 }

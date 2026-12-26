@@ -253,6 +253,7 @@
     "chatDown": "「{name}」のサーバが止まっていますが、Akane Chat も止まっているため再起動できません。Akane Chat を起動すると、自動で再起動します。",
     "restartFailed": "「{name}」を再起動できませんでした: {message}",
     "restartTimeout": "「{name}」の再起動を待っていますが、まだ応答がありません。引き続き確認します。",
+    "stoppingAll": "すべてを止めているため、「{name}」のサーバは再起動しません。",
     "notDone": "「{name}」のサーバが止まっていたため、何も行っていません。"
   },
   "risuai": {

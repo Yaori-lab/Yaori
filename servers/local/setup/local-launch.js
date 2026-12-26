@@ -315,9 +315,10 @@ async function waitHealthy(resolved, { timeoutMs = 60000, intervalMs = 1000, sle
     }
 }
 
-function endProcess(pid, platform, run = childProcess.spawnSync) {
+/** Ends a process: on Windows its tree, forcibly (taskkill /T /F); elsewhere by `signal` (T297: SIGKILL for a program that did not stop when asked). */
+function endProcess(pid, platform, run = childProcess.spawnSync, signal = 'SIGTERM') {
     if (platform === 'win32') { run('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); return; }
-    try { process.kill(pid, 'SIGTERM'); } catch { /* already gone */ }
+    try { process.kill(pid, signal); } catch { /* already gone */ }
 }
 
 /**

@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/id/)
 
@@ -331,6 +331,7 @@ Selama berjalan, Karakter tidak bisa dibaca atau ditulis di Heaven's Door. Statu
 - **Bila server sedang berhenti**: Kadang hanya server Heaven's Door yang berhenti sementara layarnya masih terbuka (misalnya setelah deploy). Layar memeriksa respons server sebelum "Jadikan buku" atau "Bangunkan" ditekan, setiap 10 detik, dan saat kembali ke tab. Bila server berhenti, di bagian paling atas layar muncul "sedang dijalankan ulang", Akane Chat diminta menjalankannya, lalu halaman dimuat ulang dari server yang sudah dijalankan ulang (tanpa pertanyaan). Operasi yang ditekan selama server berhenti tidak dijalankan, jadi periksa statusnya lalu tekan sekali lagi. Bila Akane Chat juga berhenti, keterangan tentang hal itu ditampilkan, dan server dijalankan ulang setelah Akane Chat berjalan.
   - Hal yang sama berlaku untuk layar "Tambah Karakter" dan "Salin dari sistem lain". Bila ada isian yang sedang dimasukkan di Tambah Karakter, atau pilihan di pratinjau penyalinan, halaman tidak dimuat ulang dan isinya dibiarkan apa adanya.
   - Bila layar ditutup dengan tombol × miliknya sendiri, layar tidak dijalankan ulang meskipun tabnya masih terbuka.
+  - Selama semuanya dihentikan (tombol daya AI Model Activity, "Tutup semuanya" di menu, `stop-all`, pembaruan), server yang berhenti tidak dijalankan ulang. Bagian atas halaman memberi tahu bahwa semuanya sedang dihentikan sehingga server tidak dijalankan ulang.
 
 ---
 

@@ -353,6 +353,7 @@
     "chatDown": "Server Heaven's Door berhenti, tetapi tidak bisa dijalankan ulang karena Akane Chat juga berhenti. Server akan dijalankan ulang otomatis setelah Akane Chat dijalankan.",
     "restartFailed": "Tidak bisa menjalankan ulang Heaven's Door: {message}",
     "restartTimeout": "Menunggu Heaven's Door dijalankan ulang; belum ada respons. Masih terus diperiksa.",
+    "stoppingAll": "Semuanya sedang dihentikan, jadi server Heaven's Door tidak dijalankan ulang.",
     "notDone": "Tidak ada yang dilakukan karena server Heaven's Door sempat berhenti."
   },
   "rag": {

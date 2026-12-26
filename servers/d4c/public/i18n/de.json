@@ -253,6 +253,7 @@
     "chatDown": "Der Server von „{name}“ ist angehalten und kann nicht neu gestartet werden, weil auch Akane Chat angehalten ist. Er startet automatisch neu, sobald Akane Chat gestartet wird.",
     "restartFailed": "„{name}“ konnte nicht neu gestartet werden: {message}",
     "restartTimeout": "Warten auf den Neustart von „{name}“; noch keine Antwort. Es wird weiter geprüft.",
+    "stoppingAll": "Alles wird beendet, daher wird der Server von „{name}“ nicht neu gestartet.",
     "notDone": "Es wurde nichts ausgeführt: Der Server von „{name}“ war angehalten."
   },
   "risuai": {

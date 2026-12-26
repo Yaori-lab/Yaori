@@ -81,6 +81,7 @@
     "chatDown": "“{name}” sunucusu durdu, ancak Akane Chat de durduğu için yeniden başlatılamıyor. Akane Chat başlatılınca otomatik olarak yeniden başlatılır.",
     "restartFailed": "“{name}” yeniden başlatılamadı: {message}",
     "restartTimeout": "“{name}” sunucusunun yeniden başlaması bekleniyor ama henüz yanıt yok. Denetlemeye devam ediliyor.",
+    "stoppingAll": "Her şey durduruluyor, bu yüzden “{name}” sunucusu yeniden başlatılmıyor.",
     "notDone": "“{name}” sunucusu durmuş olduğu için hiçbir şey yapılmadı."
   }
 }

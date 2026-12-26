@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.67 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 
@@ -331,6 +331,7 @@ Karakter çalışırken Heaven's Door'da okunup düzenlenemez. Karakter listesin
 - **Sunucu durmuşsa**: Heaven's Door ekranı açıkken yalnızca sunucusu durabilir (dağıtımdan (deploy) sonra vb.). Ekran, “Kitaba dönüştür” ya da “Uyandır”a basmadan önce, 10 saniyede bir ve sekmeye dönüldüğünde sunucunun yanıt verip vermediğini denetler. Durmuşsa ekranın en üstünde “yeniden başlatılıyor” yazar, Akane Chat'ten başlatması istenir ve sayfa yeniden başlatılan sunucudan yeniden yüklenir (soru sorulmaz). Durduğu sırada basılan işlemler yapılmamış olduğundan, durumu denetleyip yeniden basın. Akane Chat de durmuşsa bu bildirilir ve Akane Chat başlatılınca yeniden başlatılır.
   - “Karakter ekle” ve “Başka bir sistemden kopyala” ekranları için de aynıdır. Karakter eklemede girilmekte olan içerik ya da kopyalama önizlemesinde seçilen öğeler varsa, sayfa yeniden yüklenmez ve olduğu gibi kalır.
   - Ekranı kendi × düğmesiyle kapattıysanız, sekme açık kalsa bile yeniden başlatılmaz.
+  - Her şey durdurulurken (AI Model Activity'nin güç düğmesi, menüdeki "Her şeyi kapat", `stop-all`, bir güncelleme) duran sunucu yeniden başlatılmaz. Sayfanın en üstünde her şeyin durdurulduğu ve bu yüzden sunucunun yeniden başlatılmadığı yazar.
 
 ---
 

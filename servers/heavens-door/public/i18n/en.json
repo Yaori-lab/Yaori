@@ -355,6 +355,7 @@
     "chatDown": "Heaven's Door's server has stopped, and it cannot be restarted because Akane Chat has stopped too. It restarts automatically once Akane Chat is started.",
     "restartFailed": "Could not restart Heaven's Door: {message}",
     "restartTimeout": "Waiting for Heaven's Door to restart; no answer yet. Still checking.",
+    "stoppingAll": "Everything is being stopped, so Heaven's Door's server is not restarted.",
     "notDone": "Nothing was done: Heaven's Door's server had stopped."
   },
   "rag": {

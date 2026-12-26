@@ -81,6 +81,7 @@
     "chatDown": "Máy chủ của “{name}” đã dừng, nhưng không thể khởi động lại vì Akane Chat cũng đã dừng. Khi khởi động Akane Chat, máy chủ sẽ tự khởi động lại.",
     "restartFailed": "Không khởi động lại được “{name}”: {message}",
     "restartTimeout": "Đang chờ “{name}” khởi động lại nhưng chưa có phản hồi. Vẫn tiếp tục kiểm tra.",
+    "stoppingAll": "Mọi thứ đang được dừng nên máy chủ của “{name}” sẽ không được khởi động lại.",
     "notDone": "Máy chủ của “{name}” đã dừng nên chưa thực hiện gì."
   }
 }

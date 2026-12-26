@@ -1,6 +1,6 @@
 # Yaori (nombre provisional), antes AkaneChat: Guía de uso
 
-Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Se aplica a: Yaori (nombre provisional), antes AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/es/)
 
@@ -331,6 +331,7 @@ Mientras un personaje está en marcha, no se puede leer ni editar en Heaven's Do
 - **Cuando el servidor se había detenido**: A veces solo se detiene el servidor de Heaven's Door mientras su pantalla sigue abierta (por ejemplo, después de un despliegue). La pantalla comprueba que el servidor responda antes de pulsar "Convertir en libro" o "Despertar", cada 10 segundos y al volver a la pestaña. Si está detenido, muestra arriba del todo que se va a reiniciar, pide a Akane Chat que lo inicie y vuelve a cargar la página desde el servidor reiniciado (sin preguntar). Las operaciones pulsadas mientras estaba detenido no se han hecho, así que compruebe el estado y vuelva a pulsarlas. Si Akane Chat también está detenido, lo indica y reinicia cuando Akane Chat se inicie.
   - Las pantallas "Añadir personaje" y "Copiar desde otro sistema" hacen lo mismo. Si hay datos escritos en "Añadir personaje" u opciones elegidas en la vista previa de la copia, no vuelve a cargar la página y los deja tal cual.
   - Si cerró la pantalla con su propio botón ×, no se reinicia aunque la pestaña siga abierta.
+  - Mientras se detiene todo (el botón de encendido de AI Model Activity, "Cerrar todo" en el menú, `stop-all`, una actualización), un servidor detenido no se reinicia. Arriba de la página se indica que se está deteniendo todo y que por eso el servidor no se reinicia.
 
 ---
 

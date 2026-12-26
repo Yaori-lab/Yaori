@@ -1,6 +1,6 @@
 # Yaori (nom provisoire), anciennement AkaneChat : guide d'utilisation
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.67 (Windows, Linux, macOS).
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.68 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/fr/)
 
@@ -331,6 +331,7 @@ Un personnage ne peut pas être lu ni écrit dans Heaven's Door pendant qu'il es
 - **Quand le serveur s'était arrêté** : il peut arriver que seul le serveur de Heaven's Door s'arrête alors que son écran reste ouvert (après un déploiement, par exemple). L'écran vérifie que le serveur répond avant « Transformer en livre » et « Réveiller », toutes les 10 secondes, et quand vous revenez sur l'onglet. S'il est arrêté, l'écran affiche tout en haut un message de redémarrage, demande à Akane Chat de le démarrer, puis recharge la page depuis le serveur redémarré (sans vous le demander). Les opérations cliquées pendant l'arrêt n'ont pas été effectuées : vérifiez l'état, puis recommencez. Si Akane Chat est arrêté lui aussi, un message l'indique, et le redémarrage a lieu dès qu'Akane Chat démarre.
   - Il en va de même pour les écrans « Ajouter un personnage » et « Copier depuis un autre système ». Si l'ajout de personnage contient une saisie en cours, ou si l'aperçu de la copie contient des choix, la page n'est pas rechargée et tout est conservé.
   - Un écran quitté avec son propre bouton × n'est pas redémarré, même si son onglet reste ouvert.
+  - Pendant l'arrêt de l'ensemble (le bouton d'alimentation d'AI Model Activity, « Tout quitter » dans le menu, `stop-all`, une mise à jour), un serveur arrêté n'est pas redémarré. Le haut de la page indique que tout est en cours d'arrêt et que le serveur n'est donc pas redémarré.
 
 ---
 
