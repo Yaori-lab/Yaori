@@ -1,0 +1,1594 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "gpt-6.3-astra",
+      "label": "ChatGPT 6.3 Astra",
+      "provider": "openai",
+      "apiModel": "gpt-6.3-astra",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 8,
+            "output": 40
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "label": "ChatGPT 6.2 Astra",
+      "provider": "openai",
+      "apiModel": "gpt-6.2-astra",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 8,
+            "output": 40
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "label": "ChatGPT 6.2 Sol",
+      "provider": "openai",
+      "apiModel": "gpt-6.2-sol",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6-astra",
+      "label": "ChatGPT 6 Astra",
+      "provider": "openai",
+      "apiModel": "gpt-6-astra",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 10,
+            "output": 50
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "label": "ChatGPT 6.1 Sol",
+      "provider": "openai",
+      "apiModel": "gpt-6.1-sol",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6-sol",
+      "label": "ChatGPT 6 Sol",
+      "provider": "openai",
+      "apiModel": "gpt-6-sol",
+      "auxModel": "gpt-6.1-terra",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "label": "ChatGPT 5.6 Sol",
+      "provider": "openai",
+      "apiModel": "gpt-5.6-sol",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 4,
+            "output": 20,
+            "until": "2026-12-01T08:00:00Z"
+          },
+          {
+            "input": 5,
+            "output": 30
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "label": "ChatGPT 6.1 Terra",
+      "provider": "openai",
+      "apiModel": "gpt-6.1-terra",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1,
+            "output": 5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "label": "ChatGPT 5.6 Terra",
+      "provider": "openai",
+      "apiModel": "gpt-5.6-terra",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 12
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "label": "ChatGPT 6 Luna",
+      "provider": "openai",
+      "apiModel": "gpt-6-luna",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.1,
+            "output": 0.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "label": "ChatGPT 5.6 Luna",
+      "provider": "openai",
+      "apiModel": "gpt-5.6-luna",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.2,
+            "output": 1.2
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 65535,
+        "patchSide": 32,
+        "maxPatches": 30000
+      }
+    },
+    {
+      "id": "gpt-5.5",
+      "label": "ChatGPT 5.5",
+      "provider": "openai",
+      "apiModel": "gpt-5.5",
+      "auxModel": "gpt-6-luna",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1050000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 30
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 6000,
+        "patchSide": 32,
+        "maxPatches": 10000
+      }
+    },
+    {
+      "id": "claude-fable-5-2",
+      "label": "Claude Fable 5.2",
+      "provider": "anthropic",
+      "apiModel": "claude-fable-5-2",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 8,
+            "output": 40
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-fable-5-1",
+      "label": "Claude Fable 5.1",
+      "provider": "anthropic",
+      "apiModel": "claude-fable-5-1",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 10,
+            "output": 50
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-fable-5",
+      "label": "Claude Fable 5",
+      "provider": "anthropic",
+      "apiModel": "claude-fable-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 10,
+            "output": 50
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-5-6",
+      "label": "Claude Opus 5.6",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-5-6",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 4,
+            "output": 20
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-5-5",
+      "label": "Claude Opus 5.5",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-5-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 4,
+            "output": 20
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-5",
+      "label": "Claude Opus 5",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-4-8",
+      "label": "Claude Opus 4.8",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-4-8",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-4-8-aux",
+      "label": "Claude Opus 4.8 (aux, light)",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-4-8",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": false,
+      "maxTokens": 8192,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "claude-opus-4-7",
+      "label": "Claude Opus 4.7",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-4-7",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-4-6",
+      "label": "Claude Opus 4.6",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-4-6",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 1568,
+        "patchSide": 28,
+        "maxPatches": 1568,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-opus-4-5",
+      "label": "Claude Opus 4.5",
+      "provider": "anthropic",
+      "apiModel": "claude-opus-4-5-20251101",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 200000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 1568,
+        "patchSide": 28,
+        "maxPatches": 1568,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "label": "Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "apiModel": "claude-sonnet-5-6",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "label": "Claude Sonnet 5.5",
+      "provider": "anthropic",
+      "apiModel": "claude-sonnet-5-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-sonnet-5",
+      "label": "Claude Sonnet 5",
+      "provider": "anthropic",
+      "apiModel": "claude-sonnet-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "label": "Claude Sonnet 4.6",
+      "provider": "anthropic",
+      "apiModel": "claude-sonnet-4-6",
+      "auxModel": "claude-opus-4-8-aux",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 3,
+            "output": 15
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 1568,
+        "patchSide": 28,
+        "maxPatches": 1568,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "label": "Claude Haiku 5.5",
+      "provider": "anthropic",
+      "apiModel": "claude-haiku-5-5",
+      "auxModel": "claude-haiku-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.1,
+            "output": 0.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2576,
+        "patchSide": 28,
+        "maxPatches": 4784,
+        "maxBytes": 7500000
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "label": "DeepSeek V4 Pro",
+      "provider": "deepseek",
+      "apiModel": "deepseek-v4-pro",
+      "auxModel": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.32,
+            "output": 3.96
+          }
+        ]
+      }
+    },
+    {
+      "id": "deepseek-flash",
+      "label": "DeepSeek V4.1 Flash",
+      "provider": "deepseek",
+      "apiModel": "deepseek-flash",
+      "auxModel": "deepseek-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.3,
+            "output": 1.2
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "gemini-4-neon",
+      "label": "Gemini 4 Neon",
+      "provider": "google",
+      "apiModel": "gemini-4-neon",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 3,
+            "output": 15
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-4-carbon",
+      "label": "Gemini 4 Carbon",
+      "provider": "google",
+      "apiModel": "gemini-4-carbon",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10,
+            "until": "2026-12-01T08:00:00Z"
+          },
+          {
+            "input": 4,
+            "output": 20
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-helium",
+      "label": "Gemini Helium",
+      "provider": "google",
+      "apiModel": "gemini-helium",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.5,
+            "output": 7.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "label": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "apiModel": "gemini-4-hydrogen",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.5,
+            "output": 7.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.1-pro",
+      "label": "Gemini 3.1 Pro",
+      "provider": "google",
+      "apiModel": "gemini-3.1-pro-preview",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 12
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "label": "Gemini 3.8 Flash",
+      "provider": "google",
+      "apiModel": "gemini-3.8-flash",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.75,
+            "output": 3.75,
+            "until": "2027-01-01T08:00:00Z"
+          },
+          {
+            "input": 1.5,
+            "output": 7.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.7-flash",
+      "label": "Gemini 3.7 Flash",
+      "provider": "google",
+      "apiModel": "gemini-3.7-flash",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": false,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.75,
+            "output": 3.75,
+            "until": "2027-01-01T08:00:00Z"
+          },
+          {
+            "input": 1.5,
+            "output": 7.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "label": "Gemini 3.6 Flash",
+      "provider": "google",
+      "apiModel": "gemini-3.6-flash",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.75,
+            "output": 3.75,
+            "until": "2027-01-01T08:00:00Z"
+          },
+          {
+            "input": 1.5,
+            "output": 7.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.5-flash",
+      "label": "Gemini 3.5 Flash",
+      "provider": "google",
+      "apiModel": "gemini-3.5-flash",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": false,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.5,
+            "output": 9
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "label": "Gemini 3.5 Flash Lite",
+      "provider": "google",
+      "apiModel": "gemini-3.5-flash-lite",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.3,
+            "output": 2.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "gemini-3-flash-preview",
+      "label": "Gemini 3 Flash Preview",
+      "provider": "google",
+      "apiModel": "gemini-3-flash-preview",
+      "auxModel": "gemini-3.5-flash-lite",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "selectable": false,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.5,
+            "output": 3
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 3072,
+        "maxBytes": 14000000
+      }
+    },
+    {
+      "id": "local-gemma4-12b",
+      "label": "Gemma 4 12B (local)",
+      "provider": "local",
+      "apiModel": "gemma4:12b",
+      "auxModel": "local-gemma4-12b-aux",
+      "selectable": true,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768,
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2048
+      }
+    },
+    {
+      "id": "local-gemma4-12b-aux",
+      "label": "Gemma 4 12B (local, aux)",
+      "provider": "local",
+      "apiModel": "gemma4:12b",
+      "auxModel": "local-gemma4-12b-aux",
+      "selectable": false,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "label": "Kimi K3.1 Pro",
+      "provider": "moonshot",
+      "apiModel": "kimi-k3.1-pro",
+      "auxModel": "kimi-k3.1-pro",
+      "apiKeyEnv": "MOONSHOT_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 10
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "mistral-large-4",
+      "label": "Mistral Large 4",
+      "provider": "mistral",
+      "apiModel": "mistral-large-4",
+      "auxModel": "mistral-large-4",
+      "apiKeyEnv": "MISTRAL_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.7,
+            "output": 2.1
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "muse-wonder-1.0",
+      "label": "Muse Wonder",
+      "provider": "meta",
+      "apiModel": "muse-wonder-1.0",
+      "auxModel": "muse-ember-1.0",
+      "apiKeyEnv": "META_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 4,
+            "output": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "muse-spark-1.3",
+      "label": "Muse Spark 1.3",
+      "provider": "meta",
+      "apiModel": "muse-spark-1.3",
+      "auxModel": "muse-ember-1.0",
+      "apiKeyEnv": "META_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.25,
+            "output": 4.25
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "muse-spark-1.2",
+      "label": "Muse Spark 1.2",
+      "provider": "meta",
+      "apiModel": "muse-spark-1.2",
+      "auxModel": "muse-ember-1.0",
+      "apiKeyEnv": "META_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.25,
+            "output": 4.25
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "muse-ember-1.0",
+      "label": "Muse Ember",
+      "provider": "meta",
+      "apiModel": "muse-ember-1.0",
+      "auxModel": "muse-ember-1.0",
+      "apiKeyEnv": "META_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.1,
+            "output": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "local-qwen3.5-35b-a3b",
+      "label": "Qwen3.5 35B-A3B (local)",
+      "provider": "local",
+      "apiModel": "qwen3.5:35b-a3b",
+      "auxModel": "local-qwen3.5-35b-a3b",
+      "selectable": true,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768,
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2048
+      }
+    },
+    {
+      "id": "local-qwen3.5-27b",
+      "label": "Qwen3.5 27B (local)",
+      "provider": "local",
+      "apiModel": "qwen3.5:27b",
+      "auxModel": "local-qwen3.5-27b",
+      "selectable": true,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768,
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2048
+      }
+    },
+    {
+      "id": "local-qwen3.5-9b",
+      "label": "Qwen3.5 9B (local)",
+      "provider": "local",
+      "apiModel": "qwen3.5:9b",
+      "auxModel": "local-qwen3.5-9b-aux",
+      "selectable": true,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768,
+      "vision": true,
+      "visionLimits": {
+        "maxSide": 2048
+      }
+    },
+    {
+      "id": "local-qwen3.5-9b-aux",
+      "label": "Qwen3.5 9B (local, aux)",
+      "provider": "local",
+      "apiModel": "qwen3.5:9b",
+      "auxModel": "local-qwen3.5-9b-aux",
+      "selectable": false,
+      "maxTokens": 8192,
+      "contextWindowTokens": 32768
+    },
+    {
+      "id": "fugu-ultra",
+      "label": "Sakana Fugu Ultra",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v2.0",
+      "label": "Sakana Fugu Ultra v2.0",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v2.0",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v2.0-payg",
+      "label": "Sakana Fugu Ultra v2.0",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v2.0",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 30
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v1.1",
+      "label": "Sakana Fugu Ultra v1.1",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v1.1",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v1.1-payg",
+      "label": "Sakana Fugu Ultra v1.1",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v1.1",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 30
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v1.0",
+      "label": "Sakana Fugu Ultra v1.0",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v1.0",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-ultra-v1.0-payg",
+      "label": "Sakana Fugu Ultra v1.0",
+      "provider": "sakana",
+      "apiModel": "fugu-ultra-v1.0",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 5,
+            "output": 30
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max",
+      "label": "Sakana Fugu Max",
+      "provider": "sakana",
+      "apiModel": "fugu-max",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max-payg",
+      "label": "Sakana Fugu Max",
+      "provider": "sakana",
+      "apiModel": "fugu-max",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1,
+            "output": 4.5
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max-v2.0",
+      "label": "Sakana Fugu Max v2.0",
+      "provider": "sakana",
+      "apiModel": "fugu-max-v2.0",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max-v2.0-payg",
+      "label": "Sakana Fugu Max v2.0",
+      "provider": "sakana",
+      "apiModel": "fugu-max-v2.0",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1,
+            "output": 4.5
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max-v1.0",
+      "label": "Sakana Fugu Max v1.0",
+      "provider": "sakana",
+      "apiModel": "fugu-max-v1.0",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-max-v1.0-payg",
+      "label": "Sakana Fugu Max v1.0",
+      "provider": "sakana",
+      "apiModel": "fugu-max-v1.0",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 6
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "namazu",
+      "label": "Sakana Namazu",
+      "provider": "sakana",
+      "apiModel": "sakana-namazu",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 256000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.95,
+            "output": 4,
+            "until": "2026-12-01T01:00:00Z"
+          },
+          {
+            "input": 1.9,
+            "output": 6
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu",
+      "label": "Sakana Fugu",
+      "provider": "sakana",
+      "apiModel": "fugu",
+      "auxModel": "fugu",
+      "apiKeyEnv": "SAKANA_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "subscriptionUsdPerMonth": [
+          20,
+          200
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "fugu-payg",
+      "label": "Sakana Fugu",
+      "provider": "sakana",
+      "apiModel": "fugu",
+      "auxModel": "namazu",
+      "apiKeyEnv": "NAMAZU_API_KEY",
+      "selectable": true,
+      "maxTokens": 32768,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "until": "2027-01-05T01:00:00Z"
+          },
+          {
+            "input": 5,
+            "output": 25
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
+      "id": "grok-4.7",
+      "label": "XAI Grok 4.7",
+      "provider": "xai",
+      "apiModel": "grok-4.7",
+      "auxModel": "grok-4.3",
+      "apiKeyEnv": "XAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 500000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 2,
+            "output": 6
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxBytes": 20971520
+      }
+    },
+    {
+      "id": "grok-4.3",
+      "label": "XAI Grok 4.3",
+      "provider": "xai",
+      "apiModel": "grok-4.3",
+      "auxModel": "grok-4.3",
+      "apiKeyEnv": "XAI_API_KEY",
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1000000,
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 1.25,
+            "output": 2.5
+          }
+        ]
+      },
+      "vision": true,
+      "visionLimits": {
+        "maxBytes": 20971520
+      }
+    }
+  ]
+}
