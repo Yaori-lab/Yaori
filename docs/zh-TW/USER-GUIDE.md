@@ -1,6 +1,6 @@
 # Yaori（暫定名），AkaneChat（舊名）使用指南
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.64（Windows、Linux、macOS）。
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.65（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-TW/)
 
@@ -14,7 +14,7 @@ Yaori（暫定名），AkaneChat（舊名）是一套聊天系統：每個角色
 | 元件 | 預設連接埠 | 用途 |
 |---|---:|---|
 | Akane Chat | 8010 | 聊天畫面。從齒輪開啟「設定」（Heaven's Door 的設定頁面） |
-| AI Model Activity | 8011 | 顯示各角色的 AI 模型使用狀況（每一列顯示角色名稱，其下方為 ID）。用左上（標題旁）的開關，可以把列的排序切換為「最新順序」（Most recent。依最近使用 AI 的順序。預設）或「今日 Token」（Tokens today。依今天的 Token 數由多到少）（每個瀏覽器分別記住）。即使重新啟動 AI Model Activity，今天的 Token 數仍是當天的累計。AI 的呼叫會依角色與月份記錄在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期時間、角色 ID、AI 模型、用途、輸入與輸出的 Token 數。保存 12 個月）中；在右上的「Monthly usage」選擇月份並按「Download CSV」，就能取得該月份所有角色的呼叫記錄，格式為每筆 1 列的 CSV。欄位為 `dateTime`（精確到秒的日期時間，日本時間）、`characterId`（角色 ID）、`axis`（畫面上的欄名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（輸入、輸出與合計的 Token 數）以及 `paygCostUsd`（假如該呼叫為用量計費時的概略費用，美元；不是實際請款金額）。AI 服務沒有回報 Token 數的呼叫，Token 數為空白；價格不明的模型，`paygCostUsd` 為空白（空白不一定是 0）。日與月從日本時間 4:00 開始，與「今日 Token」相同。可以用試算表軟體彙總 |
+| AI Model Activity | 8011 | 顯示各角色的 AI 模型使用狀況（每一列顯示角色名稱，其下方為 ID）。用左上（標題旁）的開關，可以把列的排序切換為「最新順序」（Most recent。依最近使用 AI 的順序。預設）或「今日 Token」（Tokens today。依今天的 Token 數由多到少）（每個瀏覽器分別記住）。在「最新順序」時，每個儀表（2010s 與 2020s 為每個圖表）上會出現停在最高值的標記（Tell Tale：70 年代為細的橘色指針，80 年代、90 年代與千禧年為最高值那一格上的標記，2010s 為橫越每個圖表的虛線與「peak」及其數值，2020s 為每個圖表右端發光的小標記）；點按儀表或圖表（或按 Enter 或空白鍵）即可回到目前的值，日期變更時回到 0（重新開啟畫面時也從 0 開始）。即使重新啟動 AI Model Activity，今天的 Token 數仍是當天的累計。重新啟動後，2010s 與 2020s 中「最新順序」的圖表（最近 60 秒）一開始是空的；「今日 Token」的圖表（最近 60 分鐘）會從呼叫紀錄中找回最近 1 小時的呼叫，每次呼叫放在它結束的時刻。AI 的呼叫會依角色與月份記錄在 CSV（`servers\llm-activity\data\log\llm-calls\<角色ID>-<年-月>.csv`。日期時間、角色 ID、AI 模型、用途、輸入與輸出的 Token 數。保存 12 個月）中；在右上的「Monthly usage」選擇月份並按「Download CSV」，就能取得該月份所有角色的呼叫記錄，格式為每筆 1 列的 CSV。欄位為 `dateTime`（精確到秒的日期時間，日本時間）、`characterId`（角色 ID）、`axis`（畫面上的欄名，如 Conversation、Long-Term Memory）、`purpose`（用途）、`model`（AI 模型）、`inputTokens`、`outputTokens`、`totalTokens`（輸入、輸出與合計的 Token 數）以及 `paygCostUsd`（假如該呼叫為用量計費時的概略費用，美元；不是實際請款金額）。AI 服務沒有回報 Token 數的呼叫，Token 數為空白；價格不明的模型，`paygCostUsd` 為空白（空白不一定是 0）。日與月從日本時間 4:00 開始，與「今日 Token」相同。可以用試算表軟體彙總 |
 | Heaven's Door | 8012 | 用來確認角色狀態、編輯記憶等的維護畫面。建立新角色（新增角色。`/create/`） |
 | 從其他系統複製 | 8013 | 把在 SillyTavern、RisuAI 使用的資料複製到 Yaori（資料夾名稱為 `d4c`） |
 | 角色 | 8021～8079 | 角色本身。每個角色 1 個處理程序。主控台預設不顯示（在 Windows 上可用 `launcher\config\settings.json` 的 `consoleWindows` 顯示。Linux / macOS 上一律在背景執行） |

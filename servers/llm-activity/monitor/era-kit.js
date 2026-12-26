@@ -149,6 +149,31 @@ const ERA = {
     },
     /** A Character's name by its ID (the ID before its name is known). */
     nameOf(state, characterId) { return state.characters.find((character) => character.id === characterId)?.name ?? characterId; },
+    /**
+     * T289: the tell-tale of a Most recent graph (null in Tokens today, or before any input): the highest input of a second since it
+     * was put back (app.js pushTelltale; a click on the graph puts it back to the value now, a new operational date to 0), its key,
+     * the model that reached it, and the value now `now` ({ level, modelId }: the highest input of the graph's last two seconds, the
+     * running one and the one before it, so that a second ending between two drawings is still pushed). Its own keys ("graph"
+     * first): its value is tokens a second, not a meter's level.
+     */
+    peakOf(character, axis, parts, series) {
+        if (ERA.today()) return null;
+        const key = ["graph", character.id, axis.id, ...parts.map((part) => part.role ?? "")].join("\u0000");
+        const now = series.reduce((most, item) => {
+            const level = Math.max(0, ...item.input.slice(-2));
+            return level > most.level ? { level, modelId: item.modelId } : most;
+        }, { level: 0, modelId: null });
+        const peak = pushTelltale(key, now.level, now.modelId);
+        return peak.level > 0 ? { key, level: peak.level, modelId: peak.modelId, now } : null;
+    },
+    /**
+     * The height of a tell-tale on a graph of the input scale `scale` in the taste's `shape` (era-kit streamSvg): its y, 0 to 100 from
+     * the top. Without an input in the graph's last 60 seconds (no scale: no series, or only a long call's output), on the scale the peak
+     * alone would give (streamScales of it), not at the top; above the scale (a peak older than the 60 seconds), at the top of the input.
+     */
+    peakY(peak, scale, shape) { return shape.base + Math.min(1, peak.level / (scale > 0 ? scale : ERA.niceMax(peak.level))) * shape.input; },
+    /** A graph that shows a tell-tale made a button that puts it back to the value now: a click, Enter or Space (app.js telltaleButton). */
+    resettable(node, peak) { if (peak) telltaleButton(node, peak.key, peak.now); },
     /** A taste's drawing put in app.js's table of `kind` ("grid" or "cell"); an answer already drawn is drawn again with it. */
     register(kind, name, draw) {
         (kind === "grid" ? GRID_DRAWINGS : CELL_DRAWINGS)[name] = draw;

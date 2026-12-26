@@ -11,8 +11,8 @@
  * at the start and of its output while it streams (external-telemetry.ts ingestCallProgress). Those estimates are for this graph
  * only: nothing else of this server reads them (the call log, today's totals and the usage CSV have the tokens the model reported,
  * as before). The estimates are drawn only while the call runs. At the end, the reported tokens take their place: the input's at
- * the start, and the output's spread over the seconds it streamed (the estimates scaled to it), the rest at the end; a call that did
- * not stream has its whole output at its end. A call whose model reported no tokens draws no input and no output once it ended (as
+ * the start, and the output's spread over the seconds it streamed (the estimates scaled to it, in whole tokens that sum to it), the
+ * rest at the end; a call that did not stream has its whole output at its end. A call whose model reported no tokens draws no input and no output once it ended (as
  * the usage CSV leaves its tokens blank): only its wait stays.
  * While a call waits for its first output (a model thinking, a call that does not stream), its seconds are marked as waiting.
  * A call that has not ended is drawn only while the screen shows it running (the active calls of /api/state: not once its
@@ -151,23 +151,39 @@ class SpanMaker {
         for (let index = first; index <= last; index++) wait[index] = 1;
     }
     span(): HistorySpan {
-        const series = [...this.series.values()].map((item) => ({ ...item, input: item.input.map(Math.round), output: item.output.map(Math.round) }))
+        const series = [...this.series.values()] // whole tokens already (outputSteps)
             .filter((item) => item.input.some((v) => v > 0) || item.output.some((v) => v > 0) || item.wait?.some((v) => v > 0))
             .sort((a, b) => a.characterId.localeCompare(b.characterId) || a.axisId.localeCompare(b.axisId) || String(a.role).localeCompare(String(b.role)) || a.modelId.localeCompare(b.modelId));
         return { stepMs: this.stepMs, points: HISTORY_POINTS, endAt: this.endAt, series };
     }
 }
 
-/** A call's output over its seconds: while it runs, the estimates as they came; once it ended, the reported output (none: nothing)
- * spread as the estimates came, the rest at the end. */
+/** `total` whole tokens over the estimates, in proportion to them (largest remainder: each its whole part, then one more to those
+ * with the largest fractions, the earlier first on a tie), so that they sum to `total` exactly. `estimated` is their sum (> total). */
+function wholeShares(estimates: ReadonlyArray<{ at: number; tokens: number }>, estimated: number, total: number): Array<{ at: number; tokens: number }> {
+    const shares = estimates.map((item, order) => {
+        const exact = item.tokens * total;
+        return { at: item.at, tokens: Math.floor(exact / estimated), fraction: exact % estimated, order };
+    });
+    let left = total - shares.reduce((sum, item) => sum + item.tokens, 0);
+    for (const item of [...shares].sort((a, b) => b.fraction - a.fraction || a.order - b.order)) {
+        if (left <= 0) break;
+        item.tokens += 1;
+        left -= 1;
+    }
+    return shares.map(({ at, tokens }) => ({ at, tokens }));
+}
+
+/** A call's output over its seconds, in whole tokens: while it runs, the estimates as they came; once it ended, the reported output
+ * (none: nothing) spread as the estimates came (scaled down to it when they were more), the rest at the end. The one place that
+ * spreads it: the steps sum to the reported output exactly (A64-01), so a call inside the 60 seconds draws the tokens reported. */
 function outputSteps(call: LiveCall): Array<{ at: number; tokens: number }> {
     if (call.completedAt === null) return call.outputEstimates;
     if (call.outputTokens === null) return [];
     const estimated = call.outputEstimates.reduce((sum, item) => sum + item.tokens, 0);
-    const scale = estimated > call.outputTokens ? call.outputTokens / estimated : 1;
-    const steps = call.outputEstimates.map((item) => ({ at: item.at, tokens: item.tokens * scale }));
-    const rest = call.outputTokens - estimated * scale;
-    return rest > 0 ? [...steps, { at: call.completedAt, tokens: rest }] : steps;
+    if (estimated > call.outputTokens) return wholeShares(call.outputEstimates, estimated, call.outputTokens);
+    const rest = call.outputTokens - estimated;
+    return rest > 0 ? [...call.outputEstimates, { at: call.completedAt, tokens: rest }] : call.outputEstimates;
 }
 
 /** The span of the last 60 seconds: the reported tokens of the calls that ended, the estimates of those that run, their waits. */

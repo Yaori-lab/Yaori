@@ -14,6 +14,7 @@
     --viz-meter-bg: #090b0f;
     --viz-meter-shadow: rgba(0, 0, 0, 0.46);
     --viz-segment-off: #171c25;
+    --viz-segment-off-opacity: 0.72; /* T289: an unlit segment's (and the 80s tell-tale's segment, drawn as one) */
     /* v0.8.19.139 (with a picture): the 7-segment LED clock right of "Connected": lit, unlit, its black.
        v0.8.19.148: lit a little redder (was #FFAB1F) */
     --viz-clock-lit: #FF7A1F;
@@ -104,6 +105,10 @@
     /* v0.8.19.228: the dial with its bulbs off (the POWER lamp unlit): a cold grey */
     --viz-edgewise-off-top: #DADDE0;
     --viz-edgewise-off-bottom: #BFC4C9;
+    /* T289: the tell-tale (the mark held at a meter's peak): the 70s an orange second hand; the 80s and the millennium a red hotter
+       than any model's own (the models' colors are hsl(h 72% 58%)), drawn thin on the unlit segment so it is told from a lit one */
+    --viz-telltale: #E0601F;
+    --viz-telltale-red: #FF1A1A;
     --viz-power-key-shadow: rgba(0, 0, 0, 0.35);
     --viz-meter-active-border: #384052;
     --viz-active: #d8e4ff;
@@ -694,7 +699,7 @@ h1 {
     min-height: 2px;
     border-radius: var(--viz-radius-segment);
     background: var(--viz-segment-off);
-    opacity: 0.72;
+    opacity: var(--viz-segment-off-opacity);
     transition: background-color 140ms linear, opacity 140ms linear, box-shadow 140ms linear;
 }
 
@@ -702,6 +707,30 @@ h1 {
     background: var(--segment-color);
     opacity: 0.94;
     box-shadow: 0 0 6px color-mix(in srgb, var(--segment-color) 65%, transparent);
+}
+
+/* T289 (app.js markPeakSegment): the LED segment at the tell-tale, above the lit ones. The 90s: held lit in the ink of the model that
+   reached it (the LCD's ink when no model is known), without the glow */
+:root[data-taste="90s"] .meter-segment.peak { background: var(--peak-color, var(--viz-lcd-ink)); opacity: 1; box-shadow: none; }
+/* the 80s: a thin red line across the unlit segment (no frame), with a faint red glow of the LED around the line only. The segment
+   is drawn at full opacity so the line is not dimmed, its ground mixed with the meter's as an unlit segment's opacity shows it */
+:root[data-taste="80s"] .meter-segment.peak {
+    background:
+        linear-gradient(var(--viz-telltale-red), var(--viz-telltale-red)) center / 100% 2px no-repeat,
+        linear-gradient(color-mix(in srgb, var(--viz-telltale-red) 30%, transparent), color-mix(in srgb, var(--viz-telltale-red) 30%, transparent)) center / 100% 4px no-repeat,
+        color-mix(in srgb, var(--viz-segment-off) calc(var(--viz-segment-off-opacity) * 100%), var(--viz-meter-bg));
+    opacity: 1;
+    box-shadow: none;
+}
+/* a meter or a graph (the 2010s .pf-frame, the 2020s .bt-plot) that puts its tell-tale back when pressed (app.js telltaleButton:
+   role="button", while it shows a tell-tale in "Most recent") */
+:is(.meter-cell, .meter-half, .pf-frame, .bt-plot)[role="button"] { cursor: pointer; }
+:is(.meter-cell, .meter-half, .pf-frame, .bt-plot)[role="button"]:focus-visible { outline: 2px solid var(--color-focus-visible); outline-offset: -2px; }
+/* the millennium: a dotted line of the phone's pixels (2 px each) across the unlit block, in red */
+:root[data-taste="millennium"] .meter-segment.peak {
+    background: repeating-linear-gradient(to right, var(--viz-telltale-red) 0 2px, transparent 2px 4px) center / 100% 2px no-repeat, var(--viz-segment-off);
+    opacity: 1;
+    box-shadow: none;
 }
 
 /* v0.8.19.228 (the light mode's meters as edgewise analog meters, lit warm by grain-of-wheat bulbs; app.js edgewiseGauge): the
@@ -779,6 +808,15 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
     background: linear-gradient(to left, var(--viz-edgewise-red) 0 8px, var(--viz-edgewise-needle) 8px);
     box-shadow: 0 2px 2px var(--viz-edgewise-needle-shadow);
 }
+.edgewise-telltale { /* T289: the 70s tell-tale, a thin second hand under the needle at the peak (app.js holdTelltale, tickBands).
+       1.5 CSS px thick at every height and zoom: a box of 1.5px would be snapped to 1 or 2 px by where it falls, so the box is 1px
+       at a whole px and drawn 1.5 times taller by a transform (not snapped) */
+    position: absolute; left: -1px; right: 14px; height: 1px;
+    bottom: round(calc(11px + var(--telltale, 0) * (100% - 22px) - 0.75px), 1px);
+    transform: scaleY(1.5); transform-origin: 50% 100%;
+    background: var(--viz-telltale);
+    box-shadow: 0 0.67px 0.67px var(--viz-edgewise-needle-shadow); /* the needle's shadow, as thin as the hand */
+}
 .edgewise-glass {
     position: absolute; inset: 0;
     background: linear-gradient(115deg, var(--viz-edgewise-glass) 0%, transparent 38%, transparent 70%, var(--viz-edgewise-glass-low) 100%);
@@ -801,6 +839,8 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
 /* v0.8.20.11: the Aux meter's pivot is at the right (the pair's needles come in from its two outer sides), its red tip at the left;
    its face is the mirror image (the scale at the left, where the tip points; the models' band at the right) */
 .meter-aux .edgewise-face { transform: scaleX(-1); }
+.meter-pair .edgewise-telltale { right: 9px; }
+.meter-aux .edgewise-telltale { left: 9px; right: -1px; }
 .meter-aux .edgewise-needle { left: 7px; right: -3px; background: linear-gradient(to right, var(--viz-edgewise-red) 0 6px, var(--viz-edgewise-needle) 6px); }
 
 .meter-cell.active .meter {

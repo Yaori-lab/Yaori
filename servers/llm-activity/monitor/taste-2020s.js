@@ -16,6 +16,16 @@
         const { lines, top } = ERA.totalLines(series, modelColor);
         return ERA.totalSvg(lines, top * 1.05, "bt-svg", true);
     }
+    /** T289: the tell-tale, a small glowing cap at the right end of the graph (where now is), at the highest input of a second since it was put back. */
+    function peakCap(plot, character, axis, parts, state) {
+        const series = parts.flatMap((part) => ERA.seriesOf(state, character, axis, part)), peak = ERA.peakOf(character, axis, parts, series);
+        if (!peak) return;
+        const cap = el("div", "bt-peak");
+        cap.style.setProperty("--y", `${ERA.peakY(peak, ERA.streamScales(series).input, STREAM_SPLIT)}%`);
+        if (peak.modelId) cap.style.setProperty("--c", modelColor(peak.modelId));
+        plot.append(cap);
+        ERA.resettable(plot, peak);
+    }
     function rolesRow(state, character, axis, parts) {
         const roles = el("div", "bt-roles");
         for (const part of parts) {
@@ -50,6 +60,7 @@
         if (parts.length > 1) tile.append(rolesRow(state, character, axis, parts));
         const plot = el("div", "bt-plot"), graph = graphOf(state, character, axis, parts);
         plot.append(graph ?? el("div", "bt-flat"));
+        peakCap(plot, character, axis, parts, state);
         tile.append(plot);
         if (big) tile.append(modelChips(state, character, axis, parts));
         return tile;

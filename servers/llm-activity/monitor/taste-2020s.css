@@ -240,3 +240,6 @@
 :root[data-taste="2020s"] .bt-svg .stream-out-fill { fill: color-mix(in srgb, var(--c) 20%, transparent); }
 :root[data-taste="2020s"] .bt-svg .stream-out { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; }
 :root[data-taste="2020s"] .bt-svg .stream-wait { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-dasharray: 2 3; }
+/* T289: the tell-tale (taste-2020s.js peakCap): a small glowing cap at the right end of the tile's graph, at the peak */
+:root[data-taste="2020s"] .bt-peak { position: absolute; top: var(--y); right: 9px; width: 14px; height: 2px; margin-top: -1px; border-radius: var(--g-radius-pill); background: var(--c, var(--g-ink)); box-shadow: 0 0 6px color-mix(in srgb, var(--c, var(--g-ink)) 70%, transparent); pointer-events: none; }
+:root[data-taste="2020s"] .bt-peak::after { content: ""; position: absolute; right: 6px; top: 2px; width: 2px; height: 3px; background: color-mix(in srgb, var(--c, var(--g-ink)) 55%, transparent); }

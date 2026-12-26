@@ -11,6 +11,15 @@
 
     function idleSvg() { return ERA.totalSvg([{ values: [0, 0], color: "var(--s-idle-line)" }], 1, "pf-svg", false); }
 
+    /** T289: the tell-tale, a thin dashed line across the graph at the highest input of a second since it was put back, its value at the right. */
+    function peakLine(frame, peak, scale) {
+        if (!peak) return;
+        const y = ERA.peakY(peak, scale, STREAM_UP), line = el("div", "pf-peak"), label = el("span", "pf-peak-label", `peak ${formatCompactTokens(peak.level)}`);
+        for (const node of [line, label]) node.style.setProperty("--y", `${y}%`);
+        label.classList.toggle("under", y < 30); // under the line near the top, else above it
+        frame.append(line, label);
+        ERA.resettable(frame, peak);
+    }
     /** One graph of a part, its title and scale above, its span and the other scale below. */
     function partGraph(state, character, axis, part) {
         const series = ERA.seriesOf(state, character, axis, part), modelId = ERA.modelOf(state, character, axis, part), today = ERA.today();
@@ -19,8 +28,10 @@
         bottom.append(el("span", "", today ? "60 min" : "60 s"), endLabel);
         const frame = el("div", `pf-frame${modelId ? "" : " idle"}`);
         if (modelId) frame.style.setProperty("--c", modelColor(modelId));
-        if (!series.length) frame.append(idleSvg());
-        else if (today) {
+        if (!series.length) {
+            frame.append(idleSvg());
+            if (!today) peakLine(frame, ERA.peakOf(character, axis, [part], series), 0); // held after the calls left the 60 seconds
+        } else if (today) {
             const { lines, top: most } = ERA.totalLines(series, modelColor);
             const scale = ERA.niceMax(most * 1.08);
             maxLabel.textContent = formatCompactTokens(scale);
@@ -30,6 +41,7 @@
             if (scales.input) maxLabel.textContent = `in ${formatCompactTokens(scales.input)}`;
             if (scales.output) endLabel.textContent = `out ${formatCompactTokens(scales.output)}`;
             frame.append(ERA.streamSvg(series, scales, "pf-svg", modelColor, STREAM_UP));
+            peakLine(frame, ERA.peakOf(character, axis, [part], series), scales.input);
         }
         return [top, frame, bottom];
     }

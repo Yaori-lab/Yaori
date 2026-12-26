@@ -1,6 +1,6 @@
 # Yaori(가칭), 옛 이름 AkaneChat 이용 가이드
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.64(Windows·Linux·macOS).
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.65(Windows·Linux·macOS).
 
 🌐 [yaori.ai](https://yaori.ai/ko/)
 
@@ -14,7 +14,7 @@ Yaori(가칭), 옛 이름 AkaneChat은 캐릭터가 각각 독립된 프로세�
 | 구성 요소 | 기본 포트 | 역할 |
 |---|---:|---|
 | Akane Chat | 8010 | 채팅 화면. 톱니바퀴에서 "설정"(Heaven's Door의 설정 페이지)을 엽니다 |
-| AI Model Activity | 8011 | 각 캐릭터의 AI 모델 사용 현황 표시(각 행에 캐릭터 이름, 그 아래에 ID). 왼쪽 위(제목 옆)의 스위치로 행의 순서를 "Most recent"(최근에 AI를 사용한 순서. 기본값)와 "Tokens today"(오늘의 토큰 수가 많은 순서)로 바꿀 수 있습니다(브라우저마다 기억). 오늘의 토큰 수는 AI Model Activity를 다시 시작해도 그날의 누계 그대로입니다. AI 호출은 캐릭터별·월별 CSV(`servers\llm-activity\data\log\llm-calls\<캐릭터 ID>-<연-월>.csv`. 일시·캐릭터 ID·AI 모델·용도·입력과 출력의 토큰 수. 12개월 보관)에 기록되며, 오른쪽 위의 "Monthly usage"에서 월을 선택하고 "Download CSV"를 누르면 그 달의 모든 캐릭터의 호출을 1건 1행의 CSV로 받을 수 있습니다. 열은 `dateTime`(초까지의 일시. 일본 시간)·`characterId`(캐릭터 ID)·`axis`(화면의 열 이름. Conversation·Long-Term Memory 등)·`purpose`(용도)·`model`(AI 모델)·`inputTokens`·`outputTokens`·`totalTokens`(입력·출력·합계의 토큰 수)·`paygCostUsd`(그 호출이 종량 과금이었을 때의 대략적인 요금. 미국 달러. 청구액이 아닙니다)입니다. AI 서비스가 토큰 수를 알려 주지 않은 호출은 토큰 수가 빈칸이고, 가격을 모르는 모델은 `paygCostUsd`가 빈칸입니다(빈칸이 꼭 0인 것은 아닙니다). 날과 달의 시작은 "Tokens today"와 같은 일본 시간 4:00입니다. 집계는 스프레드시트 프로그램에서 할 수 있습니다 |
+| AI Model Activity | 8011 | 각 캐릭터의 AI 모델 사용 현황 표시(각 행에 캐릭터 이름, 그 아래에 ID). 왼쪽 위(제목 옆)의 스위치로 행의 순서를 "Most recent"(최근에 AI를 사용한 순서. 기본값)와 "Tokens today"(오늘의 토큰 수가 많은 순서)로 바꿀 수 있습니다(브라우저마다 기억). "Most recent"일 때 각 미터(2010s·2020s는 각 그래프)에는 최고값에 머무는 표시(Tell Tale: 70년대는 가는 주황색 바늘, 80년대·90년대·밀레니엄은 최고값 칸의 표시, 2010s는 각 그래프를 가로지르는 파선과 "peak" 값, 2020s는 각 그래프 오른쪽 끝의 작게 빛나는 표시)가 나타나며, 미터나 그래프를 누르면(또는 Enter나 Space를 누르면) 지금 값으로 돌아가고, 날짜가 바뀌면 0으로 돌아갑니다(화면을 다시 열어도 0부터). 오늘의 토큰 수는 AI Model Activity를 다시 시작해도 그날의 누계 그대로입니다. 다시 시작한 직후에는 2010s·2020s의 "Most recent" 그래프(최근 60초)가 비어 있고, "Tokens today" 그래프(최근 60분)에는 호출 기록에서 최근 1시간의 호출이 각각 끝난 시각에 돌아옵니다. AI 호출은 캐릭터별·월별 CSV(`servers\llm-activity\data\log\llm-calls\<캐릭터 ID>-<연-월>.csv`. 일시·캐릭터 ID·AI 모델·용도·입력과 출력의 토큰 수. 12개월 보관)에 기록되며, 오른쪽 위의 "Monthly usage"에서 월을 선택하고 "Download CSV"를 누르면 그 달의 모든 캐릭터의 호출을 1건 1행의 CSV로 받을 수 있습니다. 열은 `dateTime`(초까지의 일시. 일본 시간)·`characterId`(캐릭터 ID)·`axis`(화면의 열 이름. Conversation·Long-Term Memory 등)·`purpose`(용도)·`model`(AI 모델)·`inputTokens`·`outputTokens`·`totalTokens`(입력·출력·합계의 토큰 수)·`paygCostUsd`(그 호출이 종량 과금이었을 때의 대략적인 요금. 미국 달러. 청구액이 아닙니다)입니다. AI 서비스가 토큰 수를 알려 주지 않은 호출은 토큰 수가 빈칸이고, 가격을 모르는 모델은 `paygCostUsd`가 빈칸입니다(빈칸이 꼭 0인 것은 아닙니다). 날과 달의 시작은 "Tokens today"와 같은 일본 시간 4:00입니다. 집계는 스프레드시트 프로그램에서 할 수 있습니다 |
 | Heaven's Door | 8012 | 캐릭터의 상태 확인·기억 편집 등을 위한 유지보수 화면. 새 캐릭터 만들기(캐릭터 추가. `/create/`) |
 | 다른 시스템에서 복사 | 8013 | SillyTavern·RisuAI에서 쓰던 데이터를 Yaori에 복사(폴더 이름은 `d4c`) |
 | 캐릭터 | 8021–8079 | 캐릭터 본인. 캐릭터 하나에 프로세스 하나. 콘솔은 기본적으로 표시하지 않습니다(Windows에서는 `launcher\config\settings.json`의 `consoleWindows`로 표시할 수 있습니다. Linux / macOS에서는 항상 백그라운드에서 동작합니다) |

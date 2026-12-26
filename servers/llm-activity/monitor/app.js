@@ -317,7 +317,15 @@ function showBand(gauge) {
 }
 /** Each tick of the chronometric band: a band whose value changed jumps to it now (and only now). */
 function tickBands() {
-    for (const gauge of gauges.values()) if (gauge.bandShown !== gauge.bandTarget.key) showBand(gauge);
+    for (const gauge of gauges.values()) {
+        if (gauge.bandShown !== gauge.bandTarget.key) showBand(gauge);
+        if (gauge.telltaleShown !== gauge.telltalePeak) showTelltale(gauge); // T289: the tell-tale moves with the band
+    }
+}
+/** T289: the gauge's second hand (its tell-tale) put at its peak now, in one step. */
+function showTelltale(gauge) {
+    gauge.el.style.setProperty("--telltale", String(gauge.telltalePeak));
+    gauge.telltaleShown = gauge.telltalePeak;
 }
 
 function gaugeElement() {
@@ -333,8 +341,11 @@ function gaugeElement() {
     band.appendChild(fill);
     const [scale, glass, needle] = ["edgewise-scale", "edgewise-glass", "edgewise-needle"].map((name) => { const part = document.createElement("div"); part.className = name; return part; });
     face.append(band, scale, glass);
-    el.append(face, needle); // the needle over the face, its tip out past it (style.css)
-    return { el, fill };
+    const telltale = document.createElement("div"); // T289: the second hand at the peak, under the needle
+    telltale.className = "edgewise-telltale";
+    telltale.hidden = true;
+    el.append(face, telltale, needle); // the needle over the face, its tip out past it (style.css)
+    return { el, fill, telltale };
 }
 /**
  * The gauge of `key` (a Character and an axis), made the first time: its needle's value `level` (0 to 1) and its band's
@@ -343,7 +354,7 @@ function gaugeElement() {
 function edgewiseGauge(key, level, filled, count, colors) {
     let gauge = gauges.get(key);
     if (!gauge) {
-        gauge = { ...gaugeElement(), pos: 0, vel: 0, target: 0, count, bandShown: "", bandTarget: { key: "0", filled: 0, colors: [] } };
+        gauge = { ...gaugeElement(), pos: 0, vel: 0, target: 0, count, bandShown: "", bandTarget: { key: "0", filled: 0, colors: [] }, telltaleShown: null, telltalePeak: 0 };
         gauges.set(key, gauge);
         placeNeedle(gauge);
     }
@@ -359,6 +370,91 @@ function gaugesDrawing() { for (const gauge of gauges.values()) gauge.seen = fal
 function gaugesDrawn() { for (const [key, gauge] of gauges) if (!gauge.seen) gauges.delete(key); }
 
 if (typeof setInterval === "function" && typeof document !== "undefined") setInterval(tickBands, CHRONO_TICK_MS);
+
+/**
+ * T289 (a chronometric tachometer's tell-tale, in every era): on each meter, a mark of the highest value since it was put back.
+ * The meter's value pushes it up when it goes above it; when the value falls it stays. Only in "Most recent" (the meter shows the
+ * activity of the moment); in "Tokens today" it shows today's sum, which only grows: no tell-tale. Kept in the page only: a click
+ * on the meter puts it back to the value now, a new operational date to 0, and a new page starts at 0. Drawn by era (style.css):
+ * the 70s a second hand under the needle (moved at the band's ticks, tickBands), the 80s, the 90s and the millennium the LED segment
+ * at the peak; the 2010s and the 2020s mark the peak of each graph (era-kit.js ERA.peakOf, with the keys of their own).
+ */
+const telltales = new Map(); // a meter's key (a Character and an axis, and its role) -> { level, modelId }
+let telltaleDate = null;
+// the grid is drawn anew at each poll: the meter or graph (a button) that had the keyboard's focus gets it back in the new drawing
+const telltaleButtons = new WeakMap(); // a meter's or a graph's element -> its tell-tale's key
+const telltaleFocus = { key: null, meter: null };
+/** Before a drawing of the grid: the key of the meter or graph that has the focus. After it: its new element focused. */
+function telltaleFocusBefore() { Object.assign(telltaleFocus, { key: telltaleButtons.get(document.activeElement) ?? null, meter: null }); }
+function telltaleFocusAfter() { telltaleFocus.meter?.focus?.({ preventScroll: true }); }
+/** The number of notches (of SEGMENT_COUNT) a meter's level (0 to 1) fills. */
+function notchesOf(level) { return Math.max(0, Math.min(SEGMENT_COUNT, Math.round(level * SEGMENT_COUNT))); }
+/** The tell-tale of `key` after a value `level` of the model `modelId`: pushed up when the value is above it, else held. */
+function pushTelltale(key, level, modelId) {
+    const peak = telltales.get(key) ?? { level: 0, modelId: null };
+    if (level > peak.level) Object.assign(peak, { level, modelId });
+    telltales.set(key, peak);
+    return peak;
+}
+/** The meter's reading with its tell-tale (`null` in "Tokens today"). */
+function telltaleReading(key, reading) {
+    if (reading.today) return { ...reading, telltale: null };
+    const now = { level: reading.level, modelId: reading.colors[reading.filled - 1] ?? reading.contributions[0]?.modelId ?? null };
+    const peak = pushTelltale(key, now.level, now.modelId);
+    return { ...reading, telltale: { level: peak.level, at: notchesOf(peak.level), modelId: peak.modelId, now } };
+}
+/** A new operational date: every tell-tale back to 0. */
+function telltalesOfDate(date) {
+    if (telltaleDate !== null && date !== telltaleDate) telltales.clear();
+    telltaleDate = date;
+}
+/** The LED meter's segment at the tell-tale, when it is above the lit ones (the 80s, the 90s, the millennium). */
+function markPeakSegment(meter, reading) {
+    const { telltale } = reading;
+    if (!telltale || telltale.at <= reading.filled) return;
+    const segment = meter.children[telltale.at - 1];
+    segment.classList.add("peak");
+    if (telltale.modelId) segment.style.setProperty("--peak-color", modelColor(telltale.modelId));
+}
+/**
+ * A meter or a graph that shows a tell-tale made a button that puts it back to the value now `now`: a click, or Enter or Space when
+ * it has the focus; it gets the focus back after a drawing of the grid if it had it (telltaleFocusBefore). The eras' meters
+ * (holdTelltale) and the 2010s and 2020s graphs (era-kit.js resettable).
+ */
+function telltaleButton(node, key, now) {
+    node.setAttribute("role", "button");
+    node.tabIndex = 0;
+    telltaleButtons.set(node, key);
+    if (key === telltaleFocus.key) telltaleFocus.meter = node;
+    node.addEventListener("click", () => resetTelltale(key, now));
+    node.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault(); // Space: not a scroll of the page
+        resetTelltale(key, now);
+    });
+}
+/**
+ * The gauge's second hand at the tell-tale (hidden without one, or at 0), and the meter made a button that puts it back while it
+ * shows a tell-tale (in "Most recent", above 0: a meter still at 0 is not a stop of the Tab key).
+ */
+function holdTelltale(meter, key, telltale) {
+    const gauge = gauges.get(key), shown = telltale?.level > 0;
+    gauge.telltale.hidden = !shown;
+    if (!shown) return;
+    gauge.telltalePeak = telltale.level;
+    if (gauge.telltaleShown === null || gaugeStill()) showTelltale(gauge);
+    telltaleButton(meter, key, telltale.now);
+}
+/**
+ * A click on a meter or a graph: its tell-tale back to the value now `now` ({ level, modelId }), with the model of that value (the
+ * 90s draws the mark in its color when the value falls later), shown at once (the 70s second hand too, not at the next tick).
+ */
+function resetTelltale(key, now) {
+    telltales.set(key, { level: now.level, modelId: now.modelId });
+    const gauge = gauges.get(key);
+    if (gauge) gauge.telltaleShown = null; // holdTelltale shows it in this drawing
+    if (lastState) renderGrid(lastState);
+}
 
 /** v0.8.19.228 (meterCell split by its roles): the models' share of a meter in "Tokens today" (by calls when no tokens were reported). */
 function todayContributions(day, byCalls) {
@@ -380,7 +476,7 @@ function meterReading(character, axis, state, maxToday, maxCalls) {
     const contributions = today ? todayContributions(day, byCalls) : recordContributions(records);
     const total = contributions.reduce((sum, item) => sum + item.weight, 0);
     const level = meterLevel(today, byCalls, total, maxToday, maxCalls);
-    const filled = Math.max(0, Math.min(SEGMENT_COUNT, Math.round(level * SEGMENT_COUNT)));
+    const filled = notchesOf(level);
     return { records, today, day, contributions, level, filled, colors: segmentModels(contributions, filled) };
 }
 /** v0.8.19.228: the LED meter (the dark mode's): SEGMENT_COUNT segments, the lit ones in their models' colors. */
@@ -400,6 +496,7 @@ function ledMeter(character, axis, reading) {
         }
         meter.appendChild(segment);
     }
+    markPeakSegment(meter, reading); // T289
     return meter;
 }
 /** v0.8.19.228: one attempt of the latest route: its fallback index and model, in its model's color. */
@@ -442,7 +539,8 @@ function roleHalf(character, axis, role, state, maxToday, maxCalls) {
     const purposes = role === "aux" ? axis.auxPurposes : axis.purposes.filter((purpose) => !axis.auxPurposes.includes(purpose));
     const roleAxis = { ...axis, purposes };
     const roleCharacter = { ...character, axesDay: { [axis.id]: character.axesDay?.[axis.id]?.[role] } };
-    const reading = meterReading(roleCharacter, roleAxis, state, maxToday, maxCalls);
+    const key = `${character.id}\u0000${axis.id}\u0000${role}`;
+    const reading = telltaleReading(key, meterReading(roleCharacter, roleAxis, state, maxToday, maxCalls));
     const half = document.createElement("div");
     half.className = `meter-half meter-${role}`;
     half.title = reading.today ? todayTooltip(roleCharacter, roleAxis, reading.day) : tooltip(roleCharacter, roleAxis, reading.records, state);
@@ -450,7 +548,8 @@ function roleHalf(character, axis, role, state, maxToday, maxCalls) {
     label.className = "meter-role";
     label.textContent = role === "aux" ? "Aux" : "Main";
     half.append(label, ledMeter(character, roleAxis, reading));
-    half.appendChild(edgewiseGauge(`${character.id}\u0000${axis.id}\u0000${role}`, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor)));
+    half.appendChild(edgewiseGauge(key, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor)));
+    holdTelltale(half, key, reading.telltale); // T289: Main and Aux each their own
     return half;
 }
 /** v0.8.19.228: the cell of an axis in two (Main, Aux): the whole axis's state, tooltip and route as a cell of one meter. */
@@ -476,7 +575,8 @@ function axisCell(character, axis, state, maxToday, maxCalls) {
 }
 
 function meterCell(character, axis, state, maxToday = 0, maxCalls = 0) {
-    const reading = meterReading(character, axis, state, maxToday, maxCalls);
+    const key = `${character.id}\u0000${axis.id}`;
+    const reading = telltaleReading(key, meterReading(character, axis, state, maxToday, maxCalls));
     const { records } = reading;
     const cell = document.createElement("div");
     cell.className = "grid-cell meter-cell";
@@ -484,7 +584,8 @@ function meterCell(character, axis, state, maxToday = 0, maxCalls = 0) {
     if (records.recent.some((record) => record.status !== "completed")) cell.classList.add("error");
     cell.title = reading.today ? todayTooltip(character, axis, reading.day) : tooltip(character, axis, records, state);
     cell.appendChild(ledMeter(character, axis, reading));
-    cell.appendChild(edgewiseGauge(`${character.id}\u0000${axis.id}`, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor))); // v0.8.19.228: the light mode's
+    cell.appendChild(edgewiseGauge(key, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor))); // v0.8.19.228: the light mode's
+    holdTelltale(cell, key, reading.telltale); // T289
     const route = routeStrip(character, axis, records, state);
     if (route) cell.appendChild(route);
     return cell;
@@ -653,10 +754,12 @@ function characterNameCell(character, state) {
 
 function renderGrid(state) {
     const axes = state.monitor.axes;
+    telltaleFocusBefore(); // T289
     gaugesDrawing(); // v0.8.19.228
+    telltalesOfDate(state.monitor.dailyTokenWindow?.operationalDate ?? null); // T289
     // T288: a taste that draws the meters in a layout of its own (the 2020s tiles; era-kit.js GRID_DRAWINGS)
     const own = GRID_DRAWINGS[look().grid];
-    if (own) { own(state); gaugesDrawn(); return; }
+    if (own) { own(state); gaugesDrawn(); telltaleFocusAfter(); return; }
     grid.replaceChildren();
     grid.appendChild(gridCorner());
     for (const axis of axes) grid.appendChild(axisHeader(axis));
@@ -670,6 +773,7 @@ function renderGrid(state) {
         for (const axis of axes) grid.appendChild(axisCell(character, axis, state, maxToday, maxCalls)); // v0.8.19.228: Main / Aux
     }
     gaugesDrawn(); // v0.8.19.228: the gauges no longer shown are let go
+    telltaleFocusAfter(); // T289
 }
 
 /**
