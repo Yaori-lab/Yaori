@@ -40,8 +40,8 @@ export type UiTheme = (typeof UI_THEMES)[number];
 export type LlmActivityMode = "inline" | "tab";
 /** T135: AI Model Activity's look, one of its era tastes (70s: the analog meters and the lamps; 80s: the LED meters and the fluorescent
  * dots; 90s: a CD boombox's monochrome LCD; millennium: an early-2000s flip phone's color screen; T288: 2010s, flat and light, a graph in
- * each cell; 2020s, dark glass tiles). The one list of them. */
-export const LLM_ACTIVITY_TASTES = ["70s", "80s", "90s", "millennium", "2010s", "2020s"] as const;
+ * each cell; 2020s, dark glass tiles; 2030s, each Character a shape of light). The one list of them. */
+export const LLM_ACTIVITY_TASTES = ["70s", "80s", "90s", "millennium", "2010s", "2020s", "2030s"] as const;
 export type LlmActivityTaste = typeof LLM_ACTIVITY_TASTES[number];
 /** T135: a taste of LLM_ACTIVITY_TASTES, else the error `where` names. */
 export function llmActivityTasteOf(value: unknown, where: string): LlmActivityTaste {

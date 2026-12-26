@@ -1,3 +1,4 @@
+import { clamp01 } from "./active-context-state.ts"; // R13: the one clamp of 0 to 1
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
@@ -177,8 +178,8 @@ function rowToAcquiredIdentity(characterId: string, row: Record<string, unknown>
     return {
         id: String(row.id), characterId, statement: String(row.statement),
         formationMode: String(row.formation_mode) as AcquiredIdentityRecord["formationMode"],
-        confidence: clamp01(Number(row.confidence)), centrality: clamp01(Number(row.centrality)),
-        stability: clamp01(Number(row.stability)), evidenceCount: Math.max(0, Number(row.evidence_count ?? 0)),
+        confidence: clamp01(Number(row.confidence), 0.5), centrality: clamp01(Number(row.centrality), 0.5),
+        stability: clamp01(Number(row.stability), 0.5), evidenceCount: Math.max(0, Number(row.evidence_count ?? 0)),
         status: String(row.status) as AcquiredIdentityRecord["status"], createdAt: String(row.created_at),
         updatedAt: String(row.updated_at), lastConfirmedAt: row.last_confirmed_at == null ? null : String(row.last_confirmed_at),
         supersededById: row.superseded_by_id == null ? null : String(row.superseded_by_id),
@@ -200,11 +201,6 @@ function rowToRun(row: Record<string, unknown>): ConsolidationRun {
         completedAt: row.completed_at == null ? null : String(row.completed_at),
         error: row.error == null ? null : String(row.error),
     };
-}
-
-function clamp01(value: number): number {
-    if (!Number.isFinite(value)) return 0.5;
-    return Math.max(0, Math.min(1, value));
 }
 
 function memoryKeyForText(value: string): string {
@@ -333,8 +329,8 @@ type IdentityWrite = {
 /** v0.8.22.83 (R24: applyUserIdentityEdit, 15, by its parts): an acquired identity as the USER's edit leaves it (the statement whole; until then 1,200 characters). */
 function userEditedIdentity(before: AcquiredIdentityRecord, edit: { action: "edit" | "delete"; statement?: string; confidence?: number; centrality?: number }): { statement: string; confidence: number; centrality: number; status: AcquiredIdentityRecord["status"] } {
     const statement = edit.statement === undefined ? before.statement : edit.statement.trim();
-    const confidence = edit.confidence === undefined ? before.confidence : clamp01(edit.confidence);
-    const centrality = edit.centrality === undefined ? before.centrality : clamp01(edit.centrality);
+    const confidence = edit.confidence === undefined ? before.confidence : clamp01(edit.confidence, 0.5);
+    const centrality = edit.centrality === undefined ? before.centrality : clamp01(edit.centrality, 0.5);
     const active = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY;
     const status: AcquiredIdentityRecord["status"] = edit.action === "delete" ? "retired" : active ? "active" : before.status === "active" ? "candidate" : before.status;
     return { statement, confidence, centrality, status };
@@ -1150,7 +1146,7 @@ class CharacterEpisodicMemoryDatabase {
     addUserIdentity(input: { statement: string; confidence: number; centrality: number }, now: string): string | null {
         const statement = input.statement.trim(); // v0.8.22.83: whole (until then 1,200 characters)
         if (!statement) return null;
-        const confidence = clamp01(input.confidence), centrality = clamp01(input.centrality);
+        const confidence = clamp01(input.confidence, 0.5), centrality = clamp01(input.centrality, 0.5);
         const status: AcquiredIdentityRecord["status"] = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY ? "active" : "candidate";
         const id = randomUUID();
         this.db.exec("BEGIN IMMEDIATE");
@@ -1189,7 +1185,7 @@ class CharacterEpisodicMemoryDatabase {
         let changed = 0;
         // v0.8.22.82: every change the batch gave (3 before, the rest dropped); R24: each operation in its own method
         for (const raw of input.changes) {
-            const change: AcquiredIdentityChange = { ...raw, statement: raw.statement.trim(), /* v0.8.22.83: whole (until then 1,200 characters) */ confidence: clamp01(raw.confidence), centrality: clamp01(raw.centrality), stability: clamp01(raw.stability), sourceMessageIds: [...new Set(raw.sourceMessageIds)] }; // v0.8.22.84 (Q39-A): all (until then 8)
+            const change: AcquiredIdentityChange = { ...raw, statement: raw.statement.trim(), /* v0.8.22.83: whole (until then 1,200 characters) */ confidence: clamp01(raw.confidence, 0.5), centrality: clamp01(raw.centrality, 0.5), stability: clamp01(raw.stability, 0.5), sourceMessageIds: [...new Set(raw.sourceMessageIds)] }; // v0.8.22.84 (Q39-A): all (until then 8)
             if (change.statement && this.applyIdentityChange(change, at)) changed++;
         }
         return changed;
@@ -1266,9 +1262,9 @@ class CharacterEpisodicMemoryDatabase {
 
     private challengeIdentity(change: AcquiredIdentityChange, target: AcquiredIdentityRecord, at: IdentityWrite): boolean {
         const weight = change.formationMode === "transformative" ? 0.75 : Math.max(0.15, 1 - target.stability);
-        const confidence = clamp01(target.confidence * (1 - weight) + change.confidence * weight);
-        const centrality = clamp01(target.centrality * (1 - weight * 0.5) + change.centrality * weight * 0.5);
-        const stability = clamp01(Math.max(0, target.stability - (change.formationMode === "transformative" ? 0.20 : 0.05)));
+        const confidence = clamp01(target.confidence * (1 - weight) + change.confidence * weight, 0.5);
+        const centrality = clamp01(target.centrality * (1 - weight * 0.5) + change.centrality * weight * 0.5, 0.5);
+        const stability = clamp01(Math.max(0, target.stability - (change.formationMode === "transformative" ? 0.20 : 0.05)), 0.5);
         const status: AcquiredIdentityRecord["status"] = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY ? "active" : "challenged";
         at.updateIdentity.run(target.statement, identityKeyForText(target.statement), target.formationMode, confidence, centrality, stability, target.evidenceCount + 1, status, at.completedAt, target.lastConfirmedAt, null, null, target.id);
         at.event(target.id, "challenge", change.sourceMessageIds, target, this.acquiredIdentityById(target.id), change.reason);
@@ -1330,7 +1326,7 @@ class CharacterEpisodicMemoryDatabase {
         if (memory.sourceMessageIds.length === 0) throw new Error(`A memory of batch ${input.runId}/${input.batchKey} cites no message`);
         const memoryId = randomUUID();
         statements.memory.run(memoryId, memory.memoryText, memory.occurredAt, memory.sourceChatId, memory.sourceMessageStartId, memory.sourceMessageEndId,
-            clamp01(memory.importance), clamp01(memory.confidence), input.completedAt, input.completedAt, input.runId, input.batchKey, memory.extractionModel, key);
+            clamp01(memory.importance, 0.5), clamp01(memory.confidence, 0.5), input.completedAt, input.completedAt, input.runId, input.batchKey, memory.extractionModel, key);
         memory.sourceMessageIds.forEach((messageId, ordinal) => statements.source.run(memoryId, messageId, ordinal));
         const idOf = (role: CorrectionRole): string => role === "new" ? memoryId : target!.id;
         if (step.replaced) {

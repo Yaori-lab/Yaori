@@ -65,7 +65,7 @@ let chosenColors = {};
 let clockOffset = 0;
 /**
  * The color chosen for a model, else the one made from its ID in the taste's saturation and lightness (modelShade): the picker's
- * swatch and the model's color in every taste but the 90s (T288: the 2010s and 2020s their own, as their samples; the others 72% 58%).
+ * swatch and the model's color in every taste but the 90s (T288: the 2010s and 2020s their own, as their samples, T290: the 2030s too; the others 72% 58%).
  */
 function pickedColor(modelId) {
     const { s, l } = modelShade();
@@ -380,11 +380,8 @@ if (typeof setInterval === "function" && typeof document !== "undefined") setInt
  * at the peak; the 2010s and the 2020s mark the peak of each graph (era-kit.js ERA.peakOf, with the keys of their own).
  */
 const telltales = new Map(); // a meter's key (a Character and an axis, and its role) -> { level, modelId }
-/**
- * A65-01: the operational day the tell-tales are of: its date, when it began (`startedAt`, the server's dailyTokenWindow) and the
- * start of the last second a graph's tell-tale read (`lastSecond`, the running second of the span of Most recent).
- */
-const telltaleDay = { date: null, startedAt: null, lastSecond: null };
+/** A65-01: the operational day the tell-tales are of: its date, and when it began (`startedAt`, the server's dailyTokenWindow). */
+const telltaleDay = { date: null, startedAt: null };
 // the grid is drawn anew at each poll: the meter or graph (a button) that had the keyboard's focus gets it back in the new drawing
 const telltaleButtons = new WeakMap(); // a meter's or a graph's element -> its tell-tale's key
 const telltaleFocus = { key: null, meter: null };
@@ -414,14 +411,15 @@ function telltalesOfDate(dayWindow) {
     Object.assign(telltaleDay, { date, startedAt: dayWindow?.startedAt ?? null });
 }
 /**
- * A65-01: the inputs a graph's tell-tale reads of a series `input` of the span `span` (Most recent): the last second (the running
- * one) and the one before it, so that a second ending between two drawings is still read. A second that began before the
- * operational day is not read: after a new date put the tell-tales back to 0, the input of the day before does not bring its peak back.
+ * The inputs a graph's tell-tale reads of a series `input` of the span `span` (Most recent): every second the graph draws (its 60
+ * seconds), so that no input drawn stands above the tell-tale, also one the server put in a second that an earlier drawing read
+ * before it was there (a call's input is drawn at its start: its reported input, which an Embedding call has only once it ended)
+ * and the seconds between two drawings far apart (a page in the background). A65-01: a second that began before the operational
+ * day is not read: after a new date put the tell-tales back to 0, the input of the day before does not bring its peak back.
  */
 function telltaleInputs(span, input) {
-    telltaleDay.lastSecond = span.endAt - span.stepMs;
-    const read = (back) => telltaleDay.startedAt === null || telltaleDay.lastSecond - back * span.stepMs >= telltaleDay.startedAt;
-    return [1, 0].filter(read).map((back) => input[input.length - 1 - back]);
+    const firstSecond = span.endAt - input.length * span.stepMs;
+    return input.filter((_, index) => telltaleDay.startedAt === null || firstSecond + index * span.stepMs >= telltaleDay.startedAt);
 }
 /** The LED meter's segment at the tell-tale, when it is above the lit ones (the 80s, the 90s, the millennium). */
 function markPeakSegment(meter, reading) {
@@ -434,7 +432,8 @@ function markPeakSegment(meter, reading) {
 /**
  * A meter or a graph that shows a tell-tale made a button that puts it back to the value now `now`: a click, or Enter or Space when
  * it has the focus; it gets the focus back after a drawing of the grid if it had it (telltaleFocusBefore). The eras' meters
- * (holdTelltale) and the 2010s and 2020s graphs (era-kit.js resettable).
+ * (holdTelltale) and the 2010s and 2020s graphs (era-kit.js resettable); T290: a 2030s Character (taste-2030s.js), whose `now`
+ * has its petals' values by their keys (`parts`) and is read at the press.
  */
 function telltaleButton(node, key, now) {
     node.setAttribute("role", "button");
@@ -463,9 +462,10 @@ function holdTelltale(meter, key, telltale) {
 /**
  * A click on a meter or a graph: its tell-tale back to the value now `now` ({ level, modelId }), with the model of that value (the
  * 90s draws the mark in its color when the value falls later), shown at once (the 70s second hand too, not at the next tick).
+ * T290: and the tell-tales of its parts (`now.parts`, a Map of their keys to their values now: a 2030s Character's petals).
  */
 function resetTelltale(key, now) {
-    telltales.set(key, { level: now.level, modelId: now.modelId });
+    for (const [one, value] of [[key, now], ...(now.parts ?? [])]) telltales.set(one, { level: value.level, modelId: value.modelId });
     const gauge = gauges.get(key);
     if (gauge) gauge.telltaleShown = null; // holdTelltale shows it in this drawing
     if (lastState) renderGrid(lastState);
@@ -772,7 +772,7 @@ function renderGrid(state) {
     telltaleFocusBefore(); // T289
     gaugesDrawing(); // v0.8.19.228
     telltalesOfDate(state.monitor.dailyTokenWindow); // T289, A65-01
-    // T288: a taste that draws the meters in a layout of its own (the 2020s tiles; era-kit.js GRID_DRAWINGS)
+    // T288: a taste that draws the meters in a layout of its own (the 2020s tiles, T290: the 2030s lights; era-kit.js GRID_DRAWINGS)
     const own = GRID_DRAWINGS[look().grid];
     if (own) { own(state); gaugesDrawn(); telltaleFocusAfter(); return; }
     grid.replaceChildren();
@@ -874,7 +874,7 @@ function blinking(text, time) { return time.getMilliseconds() >= 500 ? text.repl
 /** v0.8.19.148: AM before noon, PM from noon. */
 function meridiemOf(time) { return ["AM", "PM"][Math.floor(time.getHours() / 12)]; }
 function showClock(time) {
-    if (look().clock === "plain") { showPlainClock(time); return; } // T288: the 2010s and 2020s
+    if (look().clock === "plain") { showPlainClock(time); return; } // T288: the 2010s and 2020s (T290: and the 2030s)
     if (look().hours === 24) { showPhoneClock(time); return; } // T135: the millennium taste
     const text = clockText(time), meridiem = meridiemOf(time);
     updatedAt.innerHTML = clockSvg(blinking(text, time), meridiem); // v0.8.19.154: the colon blinks
@@ -888,7 +888,7 @@ function showPhoneClock(time) {
 }
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** T288: the clock of the 2010s and 2020s: HH:MM in 24 hours in plain digits, and the day (look().dateJoin after the weekday). */
+/** T288: the clock of the 2010s and 2020s (T290: and the 2030s): HH:MM in 24 hours in plain digits, and the day (look().dateJoin after the weekday). */
 function showPlainClock(time) {
     const text = clockText24(time), date = `${DAY_NAMES[time.getDay()]}${look().dateJoin}${time.getDate()} ${MONTH_NAMES[time.getMonth()]}`;
     updatedAt.innerHTML = `<span class="clock-time">${text}</span><span class="clock-date">${date}</span>`;
@@ -943,11 +943,12 @@ const TASTE_LOOKS = {
     "80s": { connection: "dots", hours: 12 },
     "90s": { connection: "lcd", hours: 12 },
     millennium: { connection: "antenna", hours: 24 },
-    // T288: the 2010s (flat, a graph in each cell of the table), the 2020s (dark tiles):
+    // T288: the 2010s (flat, a graph in each cell of the table), the 2020s (dark tiles), T290: the 2030s (each Character a shape of light):
     // the connection as a word with a dot ("badge", styled by the taste), the clock in plain digits, the models' colors brighter as
     // the taste is darker; cell or grid: the drawing of era-kit.js's tables that draws the cells or the whole grid.
     "2010s": { connection: "badge", hours: 24, clock: "plain", dateJoin: ", ", modelShade: { s: 62, l: 50 }, cell: "graph" },
     "2020s": { connection: "badge", hours: 24, clock: "plain", dateJoin: " ", modelShade: { s: 85, l: 66 }, grid: "tiles" },
+    "2030s": { connection: "badge", hours: 24, clock: "plain", dateJoin: " ", modelShade: { s: 95, l: 68 }, grid: "lights" },
 };
 /** T288: the drawings a taste uses instead of the table's (filled by era-kit.js and the taste's file, loaded after this one). */
 const GRID_DRAWINGS = {}, CELL_DRAWINGS = {};
@@ -1556,13 +1557,26 @@ function timingBounds() {
     const room = shell.bottom - parseFloat(getComputedStyle(pageShell).paddingBottom) - characters.top - (timingPanel.getBoundingClientRect().top - characters.bottom);
     return { min, max: Math.max(min, Math.floor(room - CHARACTERS_MIN_HEIGHT)) };
 }
+/** A67-01: whether Reply timing is folded to its heading, and where its rows were scrolled when it was folded. */
+const timingFold = { folded: false, scrollTop: 0 };
+/** Reply timing's height, its folding and the line's values: the one place that sets them (a choice, a drag, the window's size). */
 function layoutTiming() {
-    const { min, max } = timingBounds();
-    pageShell.classList.toggle("timing-sized", timingHeight !== null);
-    if (timingHeight !== null) pageShell.style.setProperty("--timing-height", `${Math.min(max, Math.max(min, timingHeight))}px`);
+    const { min, max } = timingBounds(), height = timingHeight === null ? null : Math.min(max, Math.max(min, timingHeight));
+    pageShell.classList.toggle("timing-sized", height !== null);
+    if (height !== null) pageShell.style.setProperty("--timing-height", `${height}px`);
+    foldTiming(height !== null && height <= min);
     timingDivider.setAttribute("aria-valuemin", String(min));
     timingDivider.setAttribute("aria-valuemax", String(max));
     timingDivider.setAttribute("aria-valuenow", String(Math.round(timingPanel.getBoundingClientRect().height))); // as it is drawn
+}
+/** Folded (style.css .timing-folded): the rows clipped at their top (a clipped box does not scroll), where they were kept first;
+ * opened again: back where they were. */
+function foldTiming(folded) {
+    if (folded === timingFold.folded) return;
+    if (folded) timingFold.scrollTop = timingsList.scrollTop;
+    timingFold.folded = folded;
+    pageShell.classList.toggle("timing-folded", folded);
+    if (!folded) timingsList.scrollTop = timingFold.scrollTop;
 }
 /** A height chosen: within the bounds of now, and shown (kept by the key that chose it, or at the end of the drag: once). */
 function chooseTimingHeight(height) {

@@ -43,6 +43,11 @@ function parse(text: string): Piece[] {
     return pieces;
 }
 
+/** The records of a text's DATA blocks as they are in it, in order (what was left out of a fit, below; T290: what AI Model Activity's 2030s draws one by one, prompt-sources.ts). */
+export function recordsIn(text: string | null | undefined): string[] {
+    return text ? parse(text).flatMap((piece) => (typeof piece === "string" ? [] : piece.records)) : [];
+}
+
 function render(pieces: readonly Piece[]): string {
     return pieces.map((piece) => (typeof piece === "string" ? piece : piece.records.length ? `${piece.open}${piece.records.join("\n\n")}${piece.close}` : "")).join("")
         .replace(/\n{3,}/gu, "\n\n").trim();
@@ -322,9 +327,9 @@ export function pointToRecordsShownElsewhere(text: string | null, shown: string 
  */
 export function keptRecordIds(before: string | null | undefined, ids: readonly string[], after: string | null | undefined): Set<string> {
     const left = new Map<string, number>();
-    for (const record of recordsOf(after)) left.set(record, (left.get(record) ?? 0) + 1);
+    for (const record of recordsIn(after)) left.set(record, (left.get(record) ?? 0) + 1);
     const kept = new Set<string>();
-    recordsOf(before).forEach((record, index) => {
+    recordsIn(before).forEach((record, index) => {
         const count = left.get(record) ?? 0;
         if (count < 1 || !ids[index]) return;
         kept.add(ids[index]!);
@@ -332,10 +337,6 @@ export function keptRecordIds(before: string | null | undefined, ids: readonly s
     });
     return kept;
 }
-function recordsOf(text: string | null | undefined): string[] {
-    return text ? parse(text).flatMap((piece) => (typeof piece === "string" ? [] : piece.records)) : [];
-}
-
 /** Recent Episodic Memory and its research references (one text from the cognition lanes) as the two layers they are. */
 export function splitResearchReferences(text: string | null | undefined): { episodes: string | null; research: string | null } {
     if (!text) return { episodes: null, research: null };

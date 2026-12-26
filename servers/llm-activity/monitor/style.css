@@ -966,14 +966,18 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 html, body { height: 100%; overflow: hidden; }
 .page-shell { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 12px; }
 .page-shell > .topbar, .page-shell > .legend-panel { flex: 0 0 auto; }
-.page-shell > .equalizer-panel { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* A67-01: and of Reply timing, only its rows (under its heading, which stays in the panel) */
+.page-shell > .equalizer-panel, .page-shell > .timing-panel > .reply-timings { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .equalizer-grid > .axis-header { position: sticky; top: 0; z-index: 2; }
 .quit-x { font-size: 26px; line-height: 1; color: var(--color-button-text); }
 /* v0.8.19.112: on a dark panel the words are the dark mode's (the variables of ui-theme.css's dark block) */
 [data-surface="dark"] { color: var(--color-text); }
 
 /* T122: Reply timing (app.js renderTimings): each reply a row that opens to its steps and calls on one time line */
-.page-shell > .timing-panel { flex: 0 0 auto; max-height: 38dvh; overflow: auto; margin-top: 12px; }
+.page-shell > .timing-panel { flex: 0 0 auto; max-height: 38dvh; display: flex; flex-direction: column; overflow: clip; margin-top: 12px; }
+/* A67-01: the panel a column whose rows only scroll (above); folded to its heading (app.js layoutTiming), the rows are clipped and
+   cannot be scrolled or reached with Tab, and open again where they were */
+.page-shell.timing-folded > .timing-panel > .reply-timings { overflow: clip; visibility: hidden; }
 /* T293: the line above Reply timing (app.js timingDivider) is the 12px space that was the panel's margin, its grip a short line in
    the taste's quiet color (the focus color while pointed at, focused or dragged); a height chosen with it replaces the panel's own */
 .page-shell > .timing-divider { flex: 0 0 12px; display: grid; place-items: center; cursor: row-resize; touch-action: none; }

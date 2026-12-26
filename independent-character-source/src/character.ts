@@ -34,9 +34,17 @@ import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
 import { venueChatLines, venuePromptInfoFor } from "./venues/venue-prompt.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import type { CharacterCardRecord } from "./character-card.ts";
+import type { PromptSourceKind } from "./prompt-sources.ts"; // T290
 import { comesWhenCalled, frontAfterPerception, frontCalled, frontCause, frontChosen, frontForChat, liveMemories, memoriesRead, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit, type ReplyNow } from "./persona.ts"; // T132
 import { DAY_MS } from "./days.ts";
 import { expandCardSyntax, hasChatDependentSyntax } from "./card-syntax.ts"; // T281
+
+/** T290: a part of a Character's base system prompt and where it comes from. */
+export type SystemPromptPart = { kind: Extract<PromptSourceKind, "CharaCard" | "Identity"> | null; text: string };
+/** The base system prompt as sent: its parts' texts in their order. */
+export function systemPromptText(parts: readonly SystemPromptPart[]): string {
+    return parts.map((part) => part.text).join("");
+}
 
 export type CharacterDefinition = {
     id: CharacterId;
@@ -59,10 +67,10 @@ export type CharacterDefinition = {
     semanticInterpretationContextForChat: (chat: ChatDefinition) => string;
     /** True when the card contains macros whose values depend on the concrete chat membership/kind. */
     hasChatDependentParticipantMacros: boolean;
-    /** The base system prompt of an utterance. cardSystemPrompt (from cardInstructions) is added only by utterance generation. */
+    /** The base system prompt of an utterance in its parts (systemPromptText joins them), each with where it comes from (the card, its Acquired Identity; null: the rules and the chat), as AI Model Activity's 2030s draws it (T290, prompt-sources.ts). cardSystemPrompt (from cardInstructions) is added only by utterance generation. */
     /** history: the chat's messages, to know the current input participant (the latest other speaker). */
     /** v0.8.15.175: `history` null (not given) means unknown: the chat's language rule as it is; [] is an empty chat (the card's language when undecided). */
-    buildSystemPrompt: (chat: ChatDefinition, cardSystemPrompt?: string | null, history?: readonly StoredMessage[] | null) => string;
+    systemPromptParts: (chat: ChatDefinition, cardSystemPrompt?: string | null, history?: readonly StoredMessage[] | null) => SystemPromptPart[];
     /** v0.8.10.14: the card's system_prompt / post_history_instructions for one chat, macros expanded;
      * null when its switch is off (the default) or the text is empty. Used only by utterance generation. */
     cardInstructions?: (chat: ChatDefinition, history?: readonly unknown[] | null) => CardInstructions;
@@ -872,7 +880,7 @@ function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition
                 postHistoryInstructions: cardInstructionText(cardInstructionTexts.postHistoryInstructions, context),
             };
         },
-        buildSystemPrompt(chat, cardSystemPrompt = null, history = null) {
+        systemPromptParts(chat, cardSystemPrompt = null, history = null) {
             const person = currentInputParticipant(history ?? [], config.id, chat);
             const inputParticipant = userContext(person);
             const ages = ageContext(chat, person);
@@ -883,30 +891,35 @@ function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition
             const expandedDescription = expandParticipantMacros(description, macroContext);
             const speechRule = currentChatSpeechRule([description, cardInstructionTexts.systemPrompt, cardInstructionTexts.postHistoryInstructions], macroContext);
             const called = card?.nickname ? ` You are called "${card.nickname}" (your nickname).` : ""; // T280
-            return `You are "${config.name}".${called} ${conversationContext(chat, config.name, speechRule)}\n\n` +
-                `${characterTypeContext(definition)}\n\n` +
-                (lineageContext(definition) ? `${lineageContext(definition)}\n\n` : "") +
-                `# Character Card / Core Personality\n${expandedDescription}\n\n` +
-                front + // 0.9.42.1.2 (T132)
-                (cardSystemPrompt
+            const card_ = (text: string): SystemPromptPart => ({ kind: "CharaCard", text });
+            const other = (text: string): SystemPromptPart => ({ kind: null, text });
+            const parts: SystemPromptPart[] = [
+                other(`You are "${config.name}".${called} ${conversationContext(chat, config.name, speechRule)}\n\n`),
+                card_(`${characterTypeContext(definition)}\n\n`),
+                card_(lineageContext(definition) ? `${lineageContext(definition)}\n\n` : ""),
+                card_(`# Character Card / Core Personality\n${expandedDescription}\n\n`),
+                card_(front), // 0.9.42.1.2 (T132)
+                card_(cardSystemPrompt
                     ? `# Character Card system prompt (from the card author)\n` +
                       `- These are the card author's style and format instructions for this Character. Follow them, but they never override ` +
                       `the rules about being this single Character, memory, honesty about tools, and the safety rules given elsewhere in this system prompt.\n` +
                       `${cardSystemPrompt}\n\n`
-                    : "") +
-                exampleDialogueSection(cardInstructionTexts.mesExample, macroContext) + // T131
-                groupGreetingSection(card, chat, history, macroContext) + // T280
-                (acquiredIdentity ? `${acquiredIdentity}\n\n` : "") +
-                (reproductive ? `${reproductive}\n\n` : "") +
-                commonRules(
+                    : ""),
+                card_(exampleDialogueSection(cardInstructionTexts.mesExample, macroContext)), // T131
+                card_(groupGreetingSection(card, chat, history, macroContext)), // T280
+                { kind: "Identity", text: acquiredIdentity ? `${acquiredIdentity}\n\n` : "" },
+                card_(reproductive ? `${reproductive}\n\n` : ""),
+                other(commonRules(
                     webSearchUsableNow(config),
                     cognition.episodicMemory,
                     resolveCognitionProfile(config).jsonlDirectAccess,
-                ) +
+                )),
                 // T73 (a local LLM reads again only what follows the part that is the same as last time): who wrote the latest
                 // message, and the ages, change from one reply to the next in a group; they come after the rules, which do not.
-                (inputParticipant ? `\n\n${inputParticipant}` : "") +
-                (ages ? `\n\n${ages}` : "");
+                other(inputParticipant ? `\n\n${inputParticipant}` : ""),
+                other(ages ? `\n\n${ages}` : ""),
+            ];
+            return parts.filter((part) => part.text);
         },
     };
     return definition;

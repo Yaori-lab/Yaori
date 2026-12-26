@@ -1,3 +1,4 @@
+import { clamp01 } from "./active-context-state.ts"; // R13: the one clamp of 0 to 1
 import type { ActiveContextResult } from "./long-term-memory-recall.ts";
 import type { RecentActiveContextCandidate } from "./recent-episodic-memory.ts";
 import { promptRecordHeader } from "./prompt-trust.ts";
@@ -6,10 +7,6 @@ import type { ChatId, StoredMessage } from "./types.ts";
 import { ownText } from "./own-reason.ts";
 
 export const LIVE_ACTIVE_CONTEXT_CARRY_TOP = 3;
-
-function clamp01(value: number): number {
-    return Math.max(0, Math.min(1, value));
-}
 
 function liveId(chatId: ChatId, messageId: string): string {
     return `live:${chatId}:${messageId}`;

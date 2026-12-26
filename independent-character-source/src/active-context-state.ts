@@ -32,8 +32,12 @@ export function validTrace(value: unknown): value is ActiveContextActivationTrac
         (item.layer === "recent" || item.layer === "long");
 }
 
-function clamp01(value: number): number {
-    if (!Number.isFinite(value)) return 0;
+/**
+ * A strength, score or share kept from 0 to 1 (activation, relevance, importance, confidence, centrality, stability…): the one
+ * clamp of the Character source (R13); a value that is missing or not a finite number is the fallback (0 unless said).
+ */
+export function clamp01(value: number | null | undefined, fallback = 0): number {
+    if (value == null || !Number.isFinite(value)) return fallback;
     return Math.max(0, Math.min(1, value));
 }
 

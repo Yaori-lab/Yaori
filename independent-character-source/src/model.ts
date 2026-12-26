@@ -5,6 +5,7 @@ import { watchedLocalFetch } from "./local-server-watch.ts"; // v0.8.19.209
 import { characterSlot, forgetSlots, knownSlots, noteServerAnswer } from "./local-slots.ts"; // T73
 import { openAIRequestControls, validateModelGenerationParameters } from "./model-parameters.ts";
 import type { ModelMessage } from "./types.ts";
+import type { PromptSource } from "./prompt-sources.ts"; // T290
 import type { ModelReasoningConfig, ModelVerbosity } from "./config.ts";
 import type { DeclaredCapabilities } from "./model-capabilities.ts"; // T191
 import { getConfiguredTimeZone } from "./time-zone.ts";
@@ -93,6 +94,17 @@ export type StreamTextOptions = {
     languageContext?: LlmLanguageContext;
     /** In-memory observability metadata. It never changes generation behavior. */
     telemetry?: LlmCallTelemetryContext;
+    /**
+     * T290: the parts of this call's prompt by where they come from (prompt-sources.ts), asked once when the call tells AI Model
+     * Activity of its input (call-progress.ts); their texts never leave the process. Absent: the whole prompt is Other.
+     */
+    promptSources?: () => readonly PromptSource[];
+    /**
+     * T290: a Web search's results came in while the call runs, for AI Model Activity only (call-progress.ts): the text of the results
+     * as given to the model when Yaori made the search (a local model's), else nothing (a provider's own search: only that it searched).
+     * It never changes generation behavior.
+     */
+    onWebSearch?: (results?: string) => void;
     /**
      * v0.8.15.46: the chat this speech belongs to. A provider whose official guidance is to carry the previous response's
      * output into the next request (Sakana Namazu: its `output` with `namazu_encrypted_content`) keeps that output per
@@ -485,6 +497,7 @@ function webSearchLog(options: StreamTextOptions, who: string, maker: string): {
         if (said.has(what)) return;
         said.add(what);
         console.log(`[WebSearch] ${options.logLabel ?? who}: search ${what} (${maker})`);
+        if (what === "completed") options.onWebSearch?.(); // T290
     };
     return { requested: say("requested"), completed: say("completed") };
 }
@@ -867,7 +880,7 @@ class AnthropicExchange {
             () => turn.text.length,
             (text) => { turn.text += text; options.onText(text); },
             () => console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: search requested (Claude)`),
-            () => console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: search results received (Claude)`));
+            () => { console.log(`[WebSearch] ${options.logLabel ?? 'Claude'}: search results received (Claude)`); options.onWebSearch?.(); });
         while (true) {
             const { value, done } = await readStreamChunk(reader, model.provider, model.id, () => turn.text.length, options.onActivity);
             const decoded = done ? decoder.decode() : decoder.decode(value, { stream: true });
@@ -1884,6 +1897,7 @@ export class MetaResponsesText { // exported for its test (T54: state split)
         if (done && !this.searchCompleted) {
             this.searchCompleted = true;
             console.log(`[WebSearch] ${this.options.logLabel ?? 'Muse'}: search completed (Meta ${this.modelId})`);
+            this.options.onWebSearch?.(); // T290
         }
     }
 
@@ -2430,12 +2444,13 @@ export class LocalModel extends LLMModel {
         const contextFull = { content: searchToolContent(query, { error: LOCAL_CONTEXT_FULL }), full: true };
         if (promptRoom(call.budget, call.system, call.input([])) < 0) return { ...contextFull, searched: false };
         const found = await this.searchedResults(query, turn, options);
-        if (typeof found === "string") return { content: found, searched: true, full: false };
+        const told = (searched: { content: string; searched: true; full: boolean }): typeof searched => { options.onWebSearch?.(searched.content); return searched; }; // T290: the results as the model gets them
+        if (typeof found === "string") return told({ content: found, searched: true, full: false });
         const kept = itemsForCall(found, call);
-        if (kept === null) return { ...contextFull, searched: true };
+        if (kept === null) return told({ ...contextFull, searched: true });
         keepSources(turn.sources, kept);
         const full = kept.length < found.length || kept[0] !== found[0];
-        return { content: searchToolContent(query, { results: kept, ...(full ? { note: LOCAL_CONTEXT_FULL } : {}) }), searched: true, full };
+        return told({ content: searchToolContent(query, { results: kept, ...(full ? { note: LOCAL_CONTEXT_FULL } : {}) }), searched: true, full });
     }
     /**
      * T210 (from answerToolCalls, R24: it was 20; then from searchedContent, so that its results are fitted): one search of the
@@ -3181,6 +3196,7 @@ function logGeminiStreamSummary(modelId: string, options: StreamTextOptions, res
         console.log(
             `[WebSearch] ${options.logLabel ?? "Gemini"}: completed queries=${result.webSearchQueries.size} sources=${result.groundingSources} (Gemini)`,
         );
+        for (let i = 0; i < result.webSearchQueries.size; i++) options.onWebSearch?.(); // T290: Gemini tells its searches at the end
     }
 }
 

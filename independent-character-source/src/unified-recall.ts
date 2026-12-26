@@ -1,3 +1,4 @@
+import { clamp01 } from "./active-context-state.ts"; // R13: the one clamp of 0 to 1
 import { CHARACTERS } from "./character.ts";
 import { CHATS } from "./chats.ts"; // v0.8.22.98 (T34)
 import { estimateInputTokens } from "./cognition-context.ts";
@@ -61,11 +62,6 @@ export type UnifiedRecallResult = {
     /** Selected Semantic Knowledge projection for archive footer/provenance consumers. */
     semanticKnowledge: SemanticKnowledgeRecallResult;
 };
-
-function clamp01(value: number | null | undefined, fallback = 0): number {
-    if (value == null || !Number.isFinite(value)) return fallback;
-    return Math.max(0, Math.min(1, value));
-}
 
 function longMemoryRankScore(memory: LongTermMemorySearchResult): number {
     return clamp01(memory.similarity) * 0.80

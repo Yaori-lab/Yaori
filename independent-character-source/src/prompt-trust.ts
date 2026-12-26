@@ -121,8 +121,8 @@ export function externalMaterial(kind: string, text: unknown, label?: string | n
  * - promptJson(value): data as one line of JSON.
  * - boundedPromptText(text, max): cut a text BEFORE it is wrapped (never cut a wrapped block).
  */
-const RECORD_OPEN = "【";
-const RECORD_CLOSE = "】";
+export const RECORD_OPEN = "【"; // T290: exported for prompt-sources.ts (a record's header and its time)
+export const RECORD_CLOSE = "】";
 /** Text placed in a prompt body: delimiter look-alikes neutralised and record brackets replaced (U+3016, U+3017), so no line can pose as a record header. */
 export function promptText(text: unknown): string {
     return neutralizeExternalText(text).replace(/【/gu, "〖").replace(/】/gu, "〗");

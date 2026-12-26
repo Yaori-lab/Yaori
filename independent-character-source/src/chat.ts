@@ -10,7 +10,10 @@ import { scheduleContext, type ScheduleOutcome, type SchedulePlan, type Schedule
 import { resolveCognitionProfile, resolveWebSearchLimit, type ConsultEntry } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter, NEWEST_PART_ROOM } from "./cognition-context.ts";
 import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
-import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type RecallCueHit } from "./direct-chat-archive.ts";
+import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type DirectArchiveExcerpt, type RecallCueHit } from "./direct-chat-archive.ts";
+import type { PromptSource } from "./prompt-sources.ts"; // T290
+import { replyPromptSources } from "./reply-prompt-sources.ts"; // T290
+import { wallTimeInstant } from "./time-zone.ts"; // T290: a schedule entry's time
 import { shownClaims, semanticArchiveFooter } from "./semantic-knowledge-context.ts";
 import { fitUnifiedRecallResult, withCorrectionHistory, withOriginalsGiven, withoutLongMemories, withPinnedClaims, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
@@ -33,6 +36,7 @@ import {
     personaAfterPerception, personaForChat, personaCalled, personaComesWhenCalled, // 0.9.42.1.2 (T132); T132: called from outside
     recordedPersonaOf, // 0.9.48 audit A48-02
     replyMemoryOf, // 0.9.51.2 audit A512-01
+    systemPromptText, type SystemPromptPart, // T290
 } from "./character.ts";
 import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
 import { changeOwnConsultVoices, characterImageChain, OwnVoicesSwitchedOff, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
@@ -79,7 +83,7 @@ import { attachmentPromptContext, historicalAttachmentPromptContext, historicalA
 import { logChatProcessEvent } from "./chat-process-log.ts";
 import { acquiredIdentitiesInUse, acquiredIdentityCoreContext, contextualIdentities, type IdentityFront, type IdentityView } from "./acquired-identity.ts";
 import { notePerception, perceptionOf, topicKey, topicNamesOf, withTopicFirst, type Perception } from "./perception.ts"; // T47
-import { getDetailedLogsEnabled, ownCardPictures } from "./config.ts"; // T279: ownCardPictures, the pictures of its card
+import { getDetailedLogsEnabled, getUiTimeZone, ownCardPictures } from "./config.ts"; // T279: ownCardPictures, the pictures of its card
 import { CognitionLaneCoordinator, mergedNoticed, type CognitionPromptSnapshot, type MemoryRead, type NoticedWhileSpeaking } from "./cognition-lanes.ts"; // T132 (A512-01): MemoryRead
 import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallNote, RECALLED_BEFORE_SPEAKING, RECALLED_WHILE_SPEAKING, type DeliberateRecallCall, type DeliberateRecallCueResult } from "./deliberate-recall.ts";
 import type { CharacterId, ChatDefinition, ChatId, ModelMessage, StoredMessage, StreamEvent } from "./types.ts";
@@ -586,6 +590,8 @@ class ReplyRun {
     /** v0.9.8 (T49, R15): whether what the last fit always gives (with systemAdded) is over its budget (an inner voice is not called then: oneVoice). */
     inputOver = false;
     characterSystem = "";
+    /** T290: the parts of characterSystem, made once for the reply (replySources tells their kinds: never read again). */
+    characterParts: readonly SystemPromptPart[] = [];
     baseSystem = "";
     inputBudget = 0;
     ragSearchContent: string | null = null;
@@ -622,6 +628,11 @@ class ReplyRun {
     shownByActiveContext = new Set<string>();
     /** v0.8.19.106 (S104-01, S104-02): Complete Memory as given before the input budget, and the message of each of its records. */
     completeGiven: { text: string | null; ids: string[] } = { text: null, ids: [] };
+    /** T290: what AI Model Activity's 2030s tells of the reply's prompt by where it comes from (replySources): the excerpts of Complete Memory, the offer to deliberate, the schedule and Active Context as given. */
+    archiveExcerpts: readonly DirectArchiveExcerpt[] = [];
+    deliberationOffer: string | null = null;
+    scheduleSource: PromptSource | null = null;
+    activeGiven: string | null = null;
     /** v0.8.19.106 (S104-01): each memory given as its original conversation: those messages (none in the live conversation). */
     originalIds: Record<string, string[]> = {};
     system = "";
@@ -1279,7 +1290,8 @@ function addDeliberationOffer(run: ReplyRun): void {
     const offers = Boolean(run.directReply || run.offersDeliberation) && !run.trace?.deliberate && !run.tierAux && consults !== null;
     if (!offers) return;
     run.offeredDeliberation = consults;
-    run.contextSections.push(deliberationOfferLines(consults, run.character.name, innerTalkLanguage(run.chatId)).join("\n").trim()); // v0.8.19.135: the reason in its language
+    run.deliberationOffer = deliberationOfferLines(consults, run.character.name, innerTalkLanguage(run.chatId)).join("\n").trim(); // v0.8.19.135: the reason in its language
+    run.contextSections.push(run.deliberationOffer);
 }
 /**
  * T49: whom a reply of this run may be thought over with (deliberation.ts deliberationVoices): alone only where it may make a voice of
@@ -1565,10 +1577,18 @@ async function addScheduleSection(run: ReplyRun): Promise<void> {
             // asked for this time and what became of it is in that decision (speech-intent-account.ts). Only the fact is
             // given, no admonition (extra prompt text takes room from the rest).
             + (run.directReply ? "" : "\nIn this chat, your own decision before you speak is where you ask Akane Chat for a change to this schedule."));
+        if (schedule) run.scheduleSource = scheduleSourceOf(run.contextSections.at(-1) ?? "", schedule); // T290
     } catch (error) {
         console.error("[Schedule] " + String(error));
         run.contextSections.push("The shared schedule is unavailable. Do not claim to have read or edited it.");
     }
+}
+
+/** T290: the schedule as a part of the prompt, each entry at its time (its next day for a repeating one): time until it, as the 2030s draws it. */
+function scheduleSourceOf(section: string, schedule: ScheduleView): PromptSource {
+    // scheduledAt as the schedule's reader checked it (chat-schedule.ts validateEntry: the instant of its date, time and zone)
+    const at = (entry: ScheduleView["entries"][number]): number | null => entry.nextDate ? wallTimeInstant(entry.nextDate, entry.time, entry.timeZone) : Date.parse(entry.scheduledAt);
+    return { kind: "Schedule", text: section, items: schedule.entries.map((entry) => ({ weight: 1, at: at(entry) })) };
 }
 
 function prepareCardInstructions(run: ReplyRun): void {
@@ -1602,7 +1622,8 @@ function prepareRag(run: ReplyRun): void {
     // providers' prompt caching reuses them; the "search" passages join the other memory layers (searchRagForReply).
     // v0.8.19.216: a Character of any type that has documents (Heaven's Door gives them to every type).
     run.ragStored = readRagDocuments();
-    run.characterSystem = character.buildSystemPrompt(chat, run.cardInstructions.systemPrompt, history);
+    run.characterParts = character.systemPromptParts(chat, run.cardInstructions.systemPrompt, history); // T290: its parts kept for replySources
+    run.characterSystem = systemPromptText(run.characterParts);
     const route = replyRoute(character.model);
     fitRagToModel(run, route, route[0]);
 }
@@ -2016,6 +2037,7 @@ async function searchCompleteMemory(run: ReplyRun): Promise<void> {
             run.archiveContent = result.content;
             run.sections.completeMemory = result.content;
             run.completeGiven = completeGivenOf(result);
+            run.archiveExcerpts = result.excerpts; // T290
             console.log(
                 `[Archive] ${character.name}: searched=${result.searchedChatCount} matched=${result.matchedChatCount} ` +
                 `excerpts=${result.excerptCount} messages=${result.messageCount} tokens~${result.estimatedTokens}`,
@@ -2048,7 +2070,7 @@ async function giveLongMemorySources(run: ReplyRun, memories: readonly LongTermM
             currentTailMessages: profile.liveMessages === 0 ? DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES : 0,
             maxTokens: archiveBudget,
         });
-        if (result.content) { run.archiveContent = result.content; run.sections.completeMemory = result.content; run.completeGiven = completeGivenOf(result); }
+        if (result.content) { run.archiveContent = result.content; run.sections.completeMemory = result.content; run.completeGiven = completeGivenOf(result); run.archiveExcerpts = result.excerpts; }
         run.originalIds = result.originalIds;
         console.log(
             `[Archive] ${character.name}: long-term memory originals given=${result.given.length} ` +
@@ -2339,6 +2361,7 @@ function applyFittedLayers(run: ReplyRun, fittedNow: FittedReplyLayers): void {
     sections.completeMemory = fittedNow.complete;
     sections.ragSearch = fittedNow.rag;
     sections.cognition = [[fittedNow.episodes, fittedNow.research].filter(Boolean).join("\n\n") || null, fittedNow.active].filter((value): value is string => Boolean(value));
+    run.activeGiven = fittedNow.active; // T290
     run.unifiedContent = sections.unifiedRecall; run.archiveContent = sections.completeMemory; run.ragSearchContent = sections.ragSearch;
 }
 
@@ -2495,6 +2518,7 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
         logLabel: character.name,
         languageContext: llmLanguageContextForChat(chatId),
         telemetry: { characterId: character.id, purpose: "speech", requestId: telemetryRequestId },
+        promptSources: () => replySources(run), // T290
         conversationKey: chatId,
         ...reasoningListener(run), // v0.8.19.122
         onText(text) {
@@ -2511,6 +2535,27 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
             onEvent({ type: "retry", speakerId: character.id, attempt: info.attempt, maxAttempts: info.maxAttempts });
         },
     };
+}
+
+/** T290: the parts of the reply's prompt by where they come from, as it is now (reply-prompt-sources.ts); asked only when AI Model Activity is told of the call. */
+function replySources(run: ReplyRun): PromptSource[] {
+    const { sections } = run;
+    const deliberateNote = run.deliberateNoteAt >= 0 ? sections.durable[run.deliberateNoteAt] ?? null : null;
+    const tagged: PromptSource[] = [
+        ...[run.identityAmbiguity?.context, run.acquiredIdentityContext].flatMap((text) => (text ? [{ kind: "Identity" as const, text }] : [])),
+        ...[deliberateNote, run.deliberationOffer, run.systemAdded].flatMap((text) => (text ? [{ kind: "Deliberation" as const, text }] : [])),
+        ...(run.scheduleSource ? [run.scheduleSource] : []),
+    ];
+    return replyPromptSources({
+        timeZone: getUiTimeZone(), now: Date.now(), tagged,
+        characterParts: run.characterParts, // made once (prepareRag): its Acquired Identity is not read again
+        rag: [run.ragAlways?.text ?? null, sections.ragSearch],
+        conversation: [sections.conversation, sections.newest],
+        attachment: sections.attachment, lorebook: sections.lorebook,
+        recentEpisodic: sections.cognition.find((text) => text !== run.activeGiven) ?? null, activeContext: run.activeGiven,
+        unified: { text: sections.unifiedRecall, candidates: run.unifiedBeforeRemoval?.candidates ?? [] },
+        complete: { text: sections.completeMemory, excerpts: run.archiveExcerpts },
+    });
 }
 
 /**

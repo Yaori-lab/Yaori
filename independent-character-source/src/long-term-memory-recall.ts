@@ -10,7 +10,7 @@ import {
 import { CHARACTERS, loadedCharacterConfig } from "./character.ts";
 import { lineageCharacterIds, lineagePeerName, sharedPreForkCutoff } from "./config.ts";
 import { ACTIVE_CONTEXT_HALF_LIFE_MS, ACTIVE_CONTEXT_NORMAL_DECAY_MS, ACTIVE_CONTEXT_RECENT_FLOOR,
-    persistenceFromTrace, type ActiveContextActivationStoreLike, type ActiveContextActivationTrace, type ActiveContextLayer } from "./active-context-state.ts";
+    clamp01, persistenceFromTrace, type ActiveContextActivationStoreLike, type ActiveContextActivationTrace, type ActiveContextLayer } from "./active-context-state.ts";
 import type { ResearchActiveContextSnapshot } from "./research-active-context.ts";
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { createLlmTelemetryRequestId } from "./llm-call-telemetry.ts";
@@ -142,11 +142,6 @@ type ActiveCandidate = LongCandidate | RecentCandidate;
 /** T35 (0.9.55.6): `fading`, how much of its place in the order a long-term memory keeps with time (left out when it keeps the whole; not kept with the selection). */
 type ScoredCandidate = ActiveCandidate & ActiveContextSelection & { fading?: number };
 
-function clamp01(value: number | null | undefined, fallback = 0.5): number {
-    if (value == null || !Number.isFinite(value)) return fallback;
-    return Math.max(0, Math.min(1, value));
-}
-
 function queryTranscript(history: readonly StoredMessage[]): string {
     return history
         .slice(-RECALL_QUERY_MESSAGES)
@@ -248,7 +243,7 @@ function longMemorySearchCharacterIds(characterId: CharacterId): CharacterId[] {
 }
 
 function stimulus(relevance: number, importance: number): number {
-    return clamp01(relevance, 0) * RELEVANCE_WEIGHT + clamp01(importance) * IMPORTANCE_WEIGHT;
+    return clamp01(relevance) * RELEVANCE_WEIGHT + clamp01(importance, 0.5) * IMPORTANCE_WEIGHT;
 }
 
 function elapsedMs(since: string, nowMs: number): number {
@@ -376,12 +371,12 @@ function recentCandidateOf(candidate: RecentActiveContextCandidate): RecentCandi
         text: candidate.summary,
         occurredAt: candidate.occurredAt,
         chatTitle: candidate.chatTitle,
-        importance: clamp01(candidate.importance),
-        relevance: clamp01(candidate.relevance, 0),
+        importance: clamp01(candidate.importance, 0.5),
+        relevance: clamp01(candidate.relevance),
         sourceMessageIds: [...candidate.sourceMessageIds],
         origin: candidate.origin ?? "recent-episodic",
         ...(candidate.carriedActivation !== undefined && Number.isFinite(candidate.carriedActivation)
-            ? { carriedActivation: clamp01(candidate.carriedActivation, 0) } : {}),
+            ? { carriedActivation: clamp01(candidate.carriedActivation) } : {}),
         ...(candidate.carriedActivatedAt && Number.isFinite(Date.parse(candidate.carriedActivatedAt))
             ? { carriedActivatedAt: candidate.carriedActivatedAt } : {}),
     };
@@ -398,8 +393,8 @@ function longCandidatesOf(longMemories: readonly LongTermMemorySearchResult[], r
             ownerCharacterId: memory.characterId,
             text: memory.memoryText,
             occurredAt: memory.occurredAt,
-            importance: clamp01(memory.importance),
-            relevance: clamp01(memory.similarity, 0),
+            importance: clamp01(memory.importance, 0.5),
+            relevance: clamp01(memory.similarity),
             hasUnresolvedConflict: memory.hasUnresolvedConflict,
             sourceMessageStartId: memory.sourceMessageStartId,
             sourceMessageEndId: memory.sourceMessageEndId,
@@ -426,7 +421,7 @@ function carriedTraceOf(candidate: ActiveCandidate): ActiveContextActivationTrac
     return candidate.layer === "recent" && isLiveDerived(candidate)
         && candidate.carriedActivation !== undefined && Number.isFinite(candidate.carriedActivation) && candidate.carriedActivatedAt
         && Number.isFinite(Date.parse(candidate.carriedActivatedAt))
-        ? { activation: clamp01(candidate.carriedActivation, 0), lastActivatedAt: candidate.carriedActivatedAt, layer: "recent" }
+        ? { activation: clamp01(candidate.carriedActivation), lastActivatedAt: candidate.carriedActivatedAt, layer: "recent" }
         : undefined;
 }
 
@@ -558,7 +553,7 @@ function reactivatedTraces(input: ActiveContextInput, selected: readonly ScoredC
     for (const candidate of selected) {
         if (!candidate.reactivated) continue;
         updates.set(candidate.key, {
-            activation: clamp01(candidate.stimulus, 0),
+            activation: clamp01(candidate.stimulus),
             lastActivatedAt: now.toISOString(),
             layer: candidate.layer,
         });

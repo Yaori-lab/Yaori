@@ -10,6 +10,7 @@ import {
     type LlmCallRecord,
 } from "./llm-call-telemetry.ts";
 import { ingestCallProgress, ingestExternalTelemetry, ingestIndependentCharacterHeartbeat, independentCharacterHeartbeatSnapshot } from "./external-telemetry.ts";
+import { callBreathSnapshot } from "./call-breath.ts"; // T290
 import { callHistorySnapshot } from "./call-history.ts"; // T288
 import { appendLlmActivityDebugLog } from "./debug-log.ts";
 
@@ -300,6 +301,8 @@ export function llmMonitorStatePayload(recentLimit: number): unknown {
         replyTimings: replyTimingsSnapshot(), // T122
         // T288: the tokens per second of the last minute and per minute of the last hour, by Character, axis, half and model
         history: callHistorySnapshot(LLM_MONITOR_AXES, new Set(telemetry.active.map((record) => record.callId))),
+        // T290: the 2030s taste's breath of the calls shown (call-breath.ts): the input by where its prompt's parts come from, its first output, its Web searches
+        breath: callBreathSnapshot([...telemetry.active, ...telemetry.recent].map((record) => record.callId)),
     };
 }
 

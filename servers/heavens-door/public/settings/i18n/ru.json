@@ -389,6 +389,7 @@
     "tasteMillennium": "Миллениум",
     "taste2010s": "2010-е",
     "taste2020s": "2020-е",
+    "taste2030s": "2030-е",
     "tasteFailed": "Не удалось прочитать или сохранить стиль: {message}"
   },
   "localCurrent": {

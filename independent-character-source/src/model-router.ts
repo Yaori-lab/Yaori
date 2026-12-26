@@ -355,7 +355,7 @@ async function streamOnceWithIdleTimeout(
     try {
         const system = await systemOfModel(options, config);
         const progress = callProgress(telemetryCallId, config.id); // T288: AI Model Activity's graph of a running call
-        progress.input(promptText(system, options.messages));
+        progress.input(promptText(system, options.messages), options.promptSources); // T290: and by where its parts come from
         const text = await model.streamText({
             ...options,
             system,
@@ -363,6 +363,10 @@ async function streamOnceWithIdleTimeout(
             onText: (value) => {
                 progress.output(value);
                 options.onText(value);
+            },
+            onWebSearch: (results) => { // T290
+                progress.search(results);
+                options.onWebSearch?.(results);
             },
             onUsage: (value) => {
                 usage = value;

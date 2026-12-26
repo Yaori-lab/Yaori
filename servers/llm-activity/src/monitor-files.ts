@@ -19,8 +19,12 @@ export const STATIC_FILES = new Map<string, { file: string; contentType: string 
     ["/taste-2010s.css", { file: "taste-2010s.css", contentType: "text/css; charset=utf-8" }],
     ["/taste-2020s.js", { file: "taste-2020s.js", contentType: "text/javascript; charset=utf-8" }],
     ["/taste-2020s.css", { file: "taste-2020s.css", contentType: "text/css; charset=utf-8" }],
+    ["/taste-2030s.js", { file: "taste-2030s.js", contentType: "text/javascript; charset=utf-8" }], // T290
+    ["/taste-2030s.css", { file: "taste-2030s.css", contentType: "text/css; charset=utf-8" }],
     // POWER's glyph of the tastes that draw it (their style sheets mask with it): a file of this server, as the page's policy (img-src 'self') allows
     ["/power-glyph.svg", { file: "power-glyph.svg", contentType: "image/svg+xml" }],
+    // T290: the same glyph in the 2030s' hairline (a mask cannot thin the line of its picture): the shape of power-glyph.svg, its stroke 1.3
+    ["/power-glyph-thin.svg", { file: "power-glyph-thin.svg", contentType: "image/svg+xml" }],
 ]);
 
 // v0.8.13.17: Akane Chat shows this page inside its chat screen, so it may be framed by a page on this computer

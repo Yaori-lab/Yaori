@@ -7,6 +7,7 @@ import {
     type LlmCallStatus,
 } from "./llm-call-telemetry.ts";
 import { noteHistoryProgress } from "./call-history.ts"; // T288
+import { noteBreath, parseBreath } from "./call-breath.ts"; // T290
 
 const TERMINAL_DEDUP_CAPACITY = 10_000;
 
@@ -75,7 +76,7 @@ const heartbeats = new Map<string, Omit<IndependentCharacterHeartbeatRecord, "on
 export const HEARTBEAT_KEEP_MS = 30 * 24 * 60 * 60_000;
 export const MAX_HEARTBEAT_CHARACTERS = 1_000;
 
-function fail(message: string): never {
+export function fail(message: string): never {
     throw new Error(message);
 }
 
@@ -91,7 +92,7 @@ export function nullableNonNegativeInteger(value: unknown, field: string): numbe
     return Number(value);
 }
 
-function nonNegativeInteger(value: unknown, field: string): number {
+export function nonNegativeInteger(value: unknown, field: string): number {
     if (!Number.isInteger(value) || Number(value) < 0) fail(`${field} must be a non-negative integer`);
     return Number(value);
 }
@@ -233,8 +234,9 @@ export function ingestExternalTelemetry(raw: unknown): { duplicate: boolean; pay
 
 /**
  * T288 (POST /api/call-progress): a Character's estimate of one of its calls while it runs, for the graph of the last 60 seconds only
- * (call-history.ts): its input at the start ("input"), or the output received since the last estimate ("output"). Nothing else
- * reads it: the call's start and end (/api/telemetry) and the tokens its model reported are as before. One of a call that is not
+ * (call-history.ts): its input at the start ("input"), or the output received since the last estimate ("output"). T290: and for the
+ * 2030s taste (call-breath.ts): the input's shares by where the prompt's parts come from, when its output began, and a Web search
+ * whose results came in ("search", not in the graph). Nothing else reads it: the call's start and end (/api/telemetry) and the tokens its model reported are as before. One of a call that is not
  * running (its end came first, or its start never) is passed over: false.
  */
 export function ingestCallProgress(raw: unknown): boolean {
@@ -243,11 +245,14 @@ export function ingestCallProgress(raw: unknown): boolean {
     const characterId = characterIdOf(body.characterId);
     const requestId = nonEmptyString(body.requestId, "requestId");
     const kind = nonEmptyString(body.kind, "kind");
-    if (kind !== "input" && kind !== "output") fail("kind must be input or output");
-    const tokens = nonNegativeInteger(body.estimatedTokens, "estimatedTokens");
+    if (kind !== "input" && kind !== "output" && kind !== "search") fail("kind must be input, output or search");
     const at = pastTimestamp(body.at, "at").ms;
+    const breath = parseBreath(body, kind, at); // T290: the 2030s taste's (call-breath.ts)
+    const tokens = kind === "search" ? 0 : nonNegativeInteger(body.estimatedTokens, "estimatedTokens");
     if (!activeExternalRequests.has(terminalKey(characterId, requestId))) return false;
-    return noteHistoryProgress(callIdFor(characterId, requestId), { kind, tokens, at });
+    const callId = callIdFor(characterId, requestId);
+    if (breath) noteBreath(callId, breath);
+    return kind === "search" || noteHistoryProgress(callId, { kind, tokens, at });
 }
 
 /**

@@ -1,4 +1,4 @@
-// T288: what the tastes since the 2010s share (taste-2010s.js, taste-2020s.js, loaded after app.js and this file).
+// T288: what the tastes since the 2010s share (taste-2010s.js, taste-2020s.js, T290: taste-2030s.js, loaded after app.js and this file).
 // They draw the meters as amounts over time: the server's history (/api/state history, src/call-history.ts) of the real calls, by
 // Character, axis (Main or Aux) and model, its input and output apart. The row order switch chooses the span as it chooses the
 // meters' content in the other tastes: Tokens today, the last 60 minutes by the minute (and today's totals in the numbers);
@@ -162,7 +162,7 @@ const ERA = {
      * T289: the tell-tale of a Most recent graph of the parts `parts` and their series `series` in the answer `state` (null in
      * Tokens today, or before any input): the highest input of a second since it was put back (app.js pushTelltale; a click on the
      * graph puts it back to the value now, a new operational date to 0), its key, the model that reached it, and the value now `now`
-     * ({ level, modelId }: the highest input of the graph's last two seconds of the operational day, app.js telltaleInputs). Its own
+     * ({ level, modelId }: the highest input the graph draws, of its seconds of the operational day, app.js telltaleInputs). Its own
      * keys ("graph" first): its value is tokens a second, not a meter's level.
      */
     peakOf(state, character, axis, parts, series) {

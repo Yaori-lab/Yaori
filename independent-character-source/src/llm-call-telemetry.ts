@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { isMainThread, parentPort } from "node:worker_threads";
+import type { SourceShare } from "./prompt-sources.ts"; // T290
 import type { ApiKeyProvider } from "./model.ts";
 import { noteCallFinished, noteCallStarted } from "./reply-timing.ts";
 import { DAY_MS } from "./days.ts";
@@ -341,7 +342,9 @@ export function finishLlmCallTelemetry(
  * (model-router.ts callProgress). Apart from the call's events: nothing that keeps or counts the calls (the ledger, the reply's timing,
  * today's totals) hears it. Heard in the main thread only (a worker's calls do not stream).
  */
-export type LlmCallProgress = { callId: string; kind: "input" | "output"; estimatedTokens: number; at: number };
+export type LlmCallProgress = { callId: string; kind: "input" | "output"; estimatedTokens: number; at: number; sources?: SourceShare[]; otherTokens?: number }
+    // T290: a Web search's results came in (estimatedTokens null: a provider's own search, only that it searched)
+    | { callId: string; kind: "search"; estimatedTokens: number | null; at: number };
 const progressListeners = new Set<(progress: LlmCallProgress) => void>();
 export function subscribeLlmCallProgress(listener: (progress: LlmCallProgress) => void): () => void {
     progressListeners.add(listener);

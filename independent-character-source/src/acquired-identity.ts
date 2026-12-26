@@ -1,3 +1,4 @@
+import { clamp01 } from "./active-context-state.ts"; // R13: the one clamp of 0 to 1
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
@@ -9,11 +10,6 @@ export const ACQUIRED_IDENTITY_CORE_LIMIT = 5;
 export const ACQUIRED_IDENTITY_CONTEXT_LIMIT = 3;
 export const ACQUIRED_IDENTITY_CORE_CONFIDENCE = 0.82;
 export const ACQUIRED_IDENTITY_CORE_CENTRALITY = 0.60;
-
-function clamp01(value: number): number {
-    if (!Number.isFinite(value)) return 0;
-    return Math.max(0, Math.min(1, value));
-}
 
 function rowToIdentity(characterId: string, row: Record<string, unknown>): AcquiredIdentityRecord {
     return {

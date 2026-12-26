@@ -1,6 +1,6 @@
 /**
- * T288 (the 2010s and 2020s tastes draw the meters as graphs over time): the tokens of the calls, per time step, as the
- * screen's graphs draw them. Two spans: "recent", the last 60 seconds in steps of 1 second (the graphs of Most recent), and
+ * T288 (the 2010s and 2020s tastes draw the meters as graphs over time; T290: the 2030s petals read "recent" too): the tokens
+ * of the calls, per time step, as the screen's graphs draw them. Two spans: "recent", the last 60 seconds in steps of 1 second (the graphs of Most recent), and
  * "minutes", the last 60 minutes in steps of 1 minute (the graphs of Tokens today). Each series is one Character's, one axis's
  * (and its Main or Aux half), one model's, its input and output apart.
  *
@@ -43,7 +43,8 @@ type SeededCall = { characterId: string; purpose: string; modelId: string; at: n
 export const RECENT_STEP_MS = 1_000;
 export const MINUTE_STEP_MS = 60_000;
 export const HISTORY_POINTS = 60;
-const KEEP_MS = HISTORY_POINTS * MINUTE_STEP_MS + MINUTE_STEP_MS;
+/** How long the calls are kept: the graph's hour and a minute (call-breath.ts forgets a breath by the same time; R13). */
+export const HISTORY_KEEP_MS = HISTORY_POINTS * MINUTE_STEP_MS + MINUTE_STEP_MS;
 /** As the monitor's own bounds (llm-call-telemetry.ts): the calls of an hour of a busy screen, the oldest first to go. */
 const MAX_CALLS = 20_000;
 /** The estimates of one running call's output (one a second while it streams: an hour's). */
@@ -58,10 +59,10 @@ const tokensOrNull = (value: number | null | undefined): number | null => (Numbe
 function forgetOld(now: number, running?: ReadonlySet<string>): void {
     for (const [callId, call] of calls) {
         const since = call.completedAt ?? (running && !running.has(callId) ? call.startedAt : null); // null: running, kept
-        if (calls.size <= MAX_CALLS && (since === null || now - since <= KEEP_MS)) continue;
+        if (calls.size <= MAX_CALLS && (since === null || now - since <= HISTORY_KEEP_MS)) continue;
         calls.delete(callId);
     }
-    if (seeded.length && now - seeded[0]!.at > KEEP_MS) seeded = seeded.filter((call) => now - call.at <= KEEP_MS);
+    if (seeded.length && now - seeded[0]!.at > HISTORY_KEEP_MS) seeded = seeded.filter((call) => now - call.at <= HISTORY_KEEP_MS);
 }
 
 /** A call started (a Character's, or this computer's own). A call without a Character is not on the screen's rows. */
@@ -94,7 +95,7 @@ export function noteHistoryProgress(callId: string, progress: { kind: "input" | 
 /** After a start: the call log's calls of the last hour, their tokens at their end (the log keeps no start). */
 export function seedCallHistory(rows: Iterable<{ characterId: string; purpose: string; model?: string; completedAt: number; inputTokens: number | null; outputTokens: number | null }>, now = Date.now()): void {
     for (const row of rows) {
-        if (now - row.completedAt > KEEP_MS || row.completedAt > now) continue;
+        if (now - row.completedAt > HISTORY_KEEP_MS || row.completedAt > now) continue;
         seeded.push({ characterId: row.characterId, purpose: row.purpose, modelId: row.model ?? "", at: row.completedAt, inputTokens: tokensOrNull(row.inputTokens) ?? 0, outputTokens: tokensOrNull(row.outputTokens) ?? 0 });
     }
     seeded.sort((a, b) => a.at - b.at);

@@ -56,6 +56,21 @@ function characterIdsFor(record: LlmCallRecord): string[] {
         .filter(Boolean))];
 }
 
+/**
+ * T288: what is sent of a running call's estimate. T290: with its input's shares by where the prompt's parts come from (kind, tokens,
+ * minutes, relevance: nothing of their texts) and Other, and a Web search's estimate (null: only that it searched). Field by field:
+ * nothing else of the progress is sent.
+ */
+function progressBody(progress: LlmCallProgress): Record<string, unknown> {
+    const at = new Date(progress.at).toISOString();
+    if (progress.kind === "search") return { kind: "search", estimatedTokens: progress.estimatedTokens, at };
+    const shares = progress.sources ? {
+        sources: progress.sources.map(({ kind, estimatedTokens, minutes, relevance }) => ({ kind, estimatedTokens, ...(minutes !== undefined ? { minutes } : {}), ...(relevance !== undefined ? { relevance } : {}) })),
+        otherTokens: progress.otherTokens ?? 0,
+    } : {};
+    return { kind: progress.kind, estimatedTokens: progress.estimatedTokens, at, ...shares };
+}
+
 function startedPayload(record: LlmCallRecord, characterId: string): Record<string, unknown> {
     return {
         eventType: "started",
@@ -200,7 +215,7 @@ export class LlmActivityTransport {
             const current = this.active.get(progress.callId);
             if (!current || this.deliveryAvailable === false) return;
             for (const characterId of current.characterIds) {
-                this.enqueue("/api/call-progress", { characterId, requestId: progress.callId, kind: progress.kind, estimatedTokens: progress.estimatedTokens, at: new Date(progress.at).toISOString() }, current.started);
+                this.enqueue("/api/call-progress", { characterId, requestId: progress.callId, ...progressBody(progress) }, current.started);
             }
         } catch (error) {
             this.noteDeliveryFailure(error);
