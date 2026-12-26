@@ -1,7 +1,7 @@
 import { resolveConversationLanguage } from "./conversation-language.ts";
 import type { ChatId } from "./types.ts";
 import { characterWords, filledIn } from "./character-words.ts";
-import { sixteenLanguageOf } from "./sixteen-languages.ts";
+import { productLanguageOf } from "./product-languages.ts";
 
 /**
  * Wording that is added to LongMemory / Unified Recall retrieval queries. It is written in the chat's
@@ -20,9 +20,9 @@ export type RecallWording = {
     listSeparator: string;
 };
 
-/** The language whose wording a conversation language takes (sixteen-languages.ts; English when none of them). */
+/** The language whose wording a conversation language takes (product-languages.ts; English when none of them). */
 export function recallWordingKey(language: string): string {
-    return sixteenLanguageOf(language) ?? "en";
+    return productLanguageOf(language) ?? "en";
 }
 
 const made = new Map<string, RecallWording>();

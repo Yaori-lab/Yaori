@@ -12,7 +12,7 @@ import path from "node:path";
 import { StoredDataError, storedJson, storedObject } from "./stored-file.ts";
 import { storedModelsOf } from "./stored-object.ts";
 import { maxTokensWithin } from "./models-file.ts"; // v0.8.22.94 (T80, R14)
-import { sixteenLanguageOf } from "./sixteen-languages.ts";
+import { productLanguageOf } from "./product-languages.ts";
 
 export const LLM_CATALOG_FILE = path.join("setup", "llm-catalog.json");
 /** The settings of a candidate's AI model when models.json has no local LLM to copy them from. */
@@ -112,12 +112,13 @@ export function customEntriesOf(sourceDir: string, ids: readonly string[]): Entr
 }
 
 /**
- * The candidates' language of a conversation or UI language (BCP 47): the list's keys are the 16 UI languages; a dialect or a
+ * The candidates' language of a conversation or UI language (BCP 47): the list's keys are the product's languages (T291: Arabic,
+ * Urdu, Persian and Hebrew have none of their own yet; the multilingual candidates, always offered first, are theirs); a dialect or a
  * variety is its language's ("ja-x-kyoto" → ja, "en-GB" → en), the Chinese ones by their script (Hong Kong and Cantonese:
  * zh-TW; Wu and plain zh: zh-Hans); any other language "multi" (the multilingual candidates).
  */
 export function candidateLanguageOf(tag: unknown): string {
-    return sixteenLanguageOf(tag) ?? "multi"; // v0.8.22.102 (T84, R13): the language as everywhere (sixteen-languages.ts)
+    return productLanguageOf(tag) ?? "multi"; // v0.8.22.102 (T84, R13): the language as everywhere (product-languages.ts)
 }
 /** The window's languages: the UI language first, then the chats' (each once). */
 export function candidateLanguages(uiLocale: unknown, chatLanguages: readonly unknown[]): { ui: string; chats: string[] } {

@@ -5,6 +5,8 @@
 // names its cause; the scheduled backups keep a number of generations): [Back up now] moves this tab to the backup's
 // screen (the Launcher serves it while Heaven's Door is stopped; its address is in the backup's record), [Generations kept] sets
 // backup.keep, and the last backup's failure is shown by its cause.
+import { formatLocale } from "../i18n-core.js"; // T291: times in the UI language, Gregorian, ASCII digits
+
 const EVERY = ["off", "day", "week", "month"];
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const SCREEN_WAIT_MS = 30_000;
@@ -37,7 +39,7 @@ export function installBackup({ t, request, showMessage }) {
         weekday.replaceChildren(...WEEKDAYS.map((key, index) => option(String(index), t(`backup.weekdays.${key}`))));
         day.replaceChildren(...Array.from({ length: 31 }, (_, index) => option(String(index + 1), t("backup.dayOfMonth", { day: index + 1 }))));
     }
-    const when = (iso) => (iso ? new Date(iso).toLocaleString() : "");
+    const when = (iso) => (iso ? new Date(iso).toLocaleString(formatLocale()) : "");
     function statusText(last) {
         if (!last) return t("backup.never");
         if (last.state === "running") return t("backup.running", { time: when(last.startedAt) });

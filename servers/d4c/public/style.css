@@ -95,3 +95,7 @@ body:has(> .server-notice:not([hidden])) > main { padding-top: 36px; }
 /* v0.8.15.156: a Character Card too large for the AI model (card-budget.ts): a warning, red when it does not fit at all. */
 .card-budget { color: var(--color-warning-text); }
 .card-budget.error { color: var(--color-error-text); }
+/* T291 (right-to-left languages): a name or a title the user or a Character wrote takes its direction from its own letters, not
+   from the UI language (an Arabic name in an English screen reads right to left), and stays on the screen's side. */
+.grid-table .name, textarea, input:is([type="text"], [type="search"], :not([type])) { unicode-bidi: plaintext; }
+.grid-table .name { text-align: match-parent; }

@@ -335,3 +335,6 @@ body:has(> .server-notice:not([hidden])) > main { padding-top: 36px; }
 /* v0.8.22.100 (T46, Q49-B): an item of memory and cognition that is not built yet, in its place of the list, greyed */
 .not-yet-built { opacity: 0.55; }
 .not-yet-built input { cursor: not-allowed; }
+/* T291 (right-to-left languages): a text the user writes takes its direction from its own letters, paragraph by paragraph, not
+   from the UI language (as Heaven's Door's style.css). */
+textarea, input:is([type="text"], [type="search"], :not([type])) { unicode-bidi: plaintext; }

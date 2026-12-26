@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { sixteenLanguageOf } from "./sixteen-languages.ts";
+import { productLanguageOf } from "./product-languages.ts";
 
 /**
  * v0.8.22.102 (T84, R13: the Character's own words in one place): what the Character writes or searches with in a chat's language,
- * in i18n/<language>.json (the 16 languages of sixteen-languages.ts; a language that is none of them: English). Until 0.8.22.101
+ * in i18n/<language>.json (the languages of product-languages.ts; a language that is none of them: English). Until 0.8.22.101
  * the held-back reason was assets/held-back-reason.json, the recall wording was written in recall-language.ts, and only the notice of
  * an unreadable chat was here (in Japanese and English), each choosing the language its own way.
  * - unreadableChatNotice: posted when the Character can no longer read a chat's record (maintenance-announcement.ts).
@@ -17,7 +17,7 @@ export type CharacterWords = { unreadableChatNotice: string; heldBackReason: str
 const read = new Map<string, CharacterWords>();
 /** The words of a language tag's language (read once each; they are the product's own files, not stored data). */
 export function characterWords(language: unknown): CharacterWords {
-    const code = sixteenLanguageOf(language) ?? "en";
+    const code = productLanguageOf(language) ?? "en";
     let words = read.get(code);
     if (!words) {
         words = JSON.parse(readFileSync(new URL(`../i18n/${code}.json`, import.meta.url), "utf8")) as CharacterWords;

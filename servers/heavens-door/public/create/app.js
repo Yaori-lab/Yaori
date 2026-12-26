@@ -1,4 +1,4 @@
-import { createI18n } from "../i18n-core.js";
+import { createI18n, formatLocale } from "../i18n-core.js";
 import { fileToBase64 } from "../sillytavern-card.js";
 import { chooseCardFile } from "../card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
 import { valuesFromText, valuesToText } from "../sillytavern-card.js"; // v0.8.19.227: the card's values
@@ -192,7 +192,7 @@ function renderRag() {
         const row = document.createElement("div"); row.className = "rag-row";
         const name = document.createElement("span"); name.className = "rag-name"; name.textContent = doc.contentBase64 !== undefined
             ? `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ${t("rag.pdfUnread")})`
-            : `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ~${doc.tokens.toLocaleString()} tokens)`;
+            : `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ~${doc.tokens.toLocaleString(formatLocale(currentLocale))} tokens)`;
         const always = document.createElement("label"); always.className = "checkbox-label";
         // A PDF is searched until the Character has read it (it can be put in whole every time later, in Heaven's Door).
         const box = document.createElement("input"); box.type = "checkbox"; box.checked = doc.mode === "always"; box.disabled = doc.contentBase64 !== undefined;
@@ -208,7 +208,7 @@ function renderRag() {
         list.append(row);
     }
     if (!ragDocuments.length) { const none = document.createElement("p"); none.className = "note"; none.textContent = t("rag.none"); list.append(none); }
-    $("#character-rag-usage").textContent = t("rag.usage", { used: ragAlwaysTokens().toLocaleString(), limit: ragLimitTokens().toLocaleString() });
+    $("#character-rag-usage").textContent = t("rag.usage", { used: ragAlwaysTokens().toLocaleString(formatLocale(currentLocale)), limit: ragLimitTokens().toLocaleString(formatLocale(currentLocale)) });
 }
 /** Another model may have a smaller limit: the documents that no longer fit (in their order) are put in as searched ones. */
 function fitRagToModel() {
@@ -639,7 +639,7 @@ function showCardBudget(result) {
     const note = $("#character-card-budget"), level = result?.level ?? null;
     note.hidden = !level; note.classList.toggle("error", level === "over");
     if (!level) { note.textContent = ""; return; }
-    const number = (value) => Number(value).toLocaleString(currentLocale);
+    const number = (value) => Number(value).toLocaleString(formatLocale(currentLocale));
     note.textContent = t(level === "over" ? "cardBudget.over" : "cardBudget.large", { model: result.model, limit: number(result.limitChars), recommended: number(result.recommendedChars), chars: number(result.cardChars) });
 }
 function refreshCardBudget() {

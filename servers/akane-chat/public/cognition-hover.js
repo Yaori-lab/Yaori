@@ -1,3 +1,5 @@
+import { formatLocale } from "./i18n-core.js";
+
 /** On-demand, read-only character diagnostics (asked of the Character through Akane Chat). No research or attention mutation API is used. */
 export function installCognitionHover({ root, t, isActive = () => true, document: doc = document,
     window: win = window, fetch: fetcher = (...args) => fetch(...args), refreshMs = 2000, hoverMs = 180 }) {
@@ -87,7 +89,7 @@ export function installCognitionHover({ root, t, isActive = () => true, document
     }
     /** When the status was taken, in the Character's research time zone (the exact ISO instant when it cannot be shown so). */
     function sampledTime(asOf, timeZone) {
-        try { return new Intl.DateTimeFormat(doc.documentElement?.lang || undefined, {
+        try { return new Intl.DateTimeFormat(formatLocale(doc.documentElement?.lang), { // T291: the UI language, Gregorian, ASCII digits
             timeZone, year: "numeric", month: "2-digit", day: "2-digit",
             hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
         }).format(new Date(asOf)) + ` ${timeZone}`; } catch { return asOf; }

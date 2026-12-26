@@ -285,7 +285,7 @@ export async function decidedNotToSpeakOn(chatId: string, message: { id: string;
 
 /**
  * v0.8.15.139: the reason of a "refused" record in the chat's language. v0.8.22.102 (T84): in the Character's words
- * (i18n/<language>.json heldBackReason; the language as everywhere, sixteen-languages.ts). Until 0.8.22.101 it was
+ * (i18n/<language>.json heldBackReason; the language as everywhere, product-languages.ts). Until 0.8.22.101 it was
  * assets/held-back-reason.json, chosen its own way (a Cantonese chat got English there).
  */
 export function heldBackReason(language: string): string {

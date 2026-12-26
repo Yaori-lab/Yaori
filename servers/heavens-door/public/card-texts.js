@@ -2,6 +2,8 @@
 // a new chat starts; and in Card information the author's notes (by language), the sources and the dates, shown only.
 // app.js gives the elements' document, its translation function and the screen's language.
 
+import { formatLocale } from "./i18n-core.js"; // T291: dates in the UI language, Gregorian, ASCII digits
+
 /** The card fields this screen edits, as a card read in has them (texts; the greetings: lists of texts). */
 export function cardFieldsOf(data) {
     const text = (key) => (typeof data?.[key] === "string" ? data[key] : "");
@@ -26,7 +28,7 @@ export function creatorNotesChoice(card, locale) {
 /** A date of the card (Unix seconds) as the screen shows it; none: "". */
 export function cardDateText(seconds, locale) {
     if (typeof seconds !== "number" || !(seconds > 0)) return "";
-    return new Date(seconds * 1000).toLocaleString(locale || undefined, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return new Date(seconds * 1000).toLocaleString(formatLocale(locale), { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
 /** A language code by its name in the screen's language (the code when the browser cannot name it). */

@@ -190,7 +190,7 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; color: var(--color-text); font-family: var(--font-ui); }
 /* v0.8.15.8: the column alignment of a Markdown table (message-format.js; no inline styles under the CSP).
    T166: ":--" and "--:" are the physical left and right the table itself says; a column without them starts at the line's start */
-.markdown-table .markdown-align-start { text-align: start; }
+.markdown-table .markdown-align-start, :is(.bubble, .compare-message) .markdown-code { text-align: start; } /* T291: a code block from its start in its direction (left to right) */
 .markdown-table .markdown-align-left { text-align: left; }
 .markdown-table .markdown-align-center { text-align: center; }
 .markdown-table .markdown-align-right { text-align: right; }
@@ -829,3 +829,9 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .image-size-fields { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .image-size-fields label { flex: 1 1 80px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .image-size-fields input { width: 100%; }
+/* T291 (right-to-left languages): a text the user or a Character wrote takes its direction from its own letters, paragraph by
+   paragraph, not from the UI language: an Arabic message in an English screen reads right to left, an English one in an Arabic
+   screen left to right, and URLs, code, numbers and Latin names inside a right-to-left sentence keep their order. Names and
+   titles inside a line of the screen are <bdi> (app.js writtenText). A code block stays left to right. */
+.bubble, .compare-message, :is(.bubble, .compare-message) :is(.markdown-heading, li, .markdown-quote, .markdown-link), .deliberation-body p, .side-chat-speaker, textarea, input:is([type="text"], [type="search"], :not([type])) { unicode-bidi: plaintext; }
+:is(.bubble, .compare-message) :is(code, .markdown-code) { direction: ltr; unicode-bidi: isolate; } /* code, a block or inside a sentence: left to right */

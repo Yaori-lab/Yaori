@@ -200,7 +200,7 @@ export type UnreadableDeps = Omit<AnnouncementDeps, "pending" | "withdraw" | "re
 };
 /**
  * v0.8.19.168: the fixed notice of a chat's language (BCP 47). v0.8.22.102 (T84): in the Character's words (i18n/<language>.json
- * unreadableChatNotice, the language as everywhere: sixteen-languages.ts); until 0.8.22.101 Japanese for "ja", else English.
+ * unreadableChatNotice, the language as everywhere: product-languages.ts); until 0.8.22.101 Japanese for "ja", else English.
  */
 export function unreadableChatNotice(language: string): string {
     return characterWords(language).unreadableChatNotice;

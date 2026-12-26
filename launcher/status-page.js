@@ -61,9 +61,12 @@ function pageTheme(theme) { return ['light', 'dark', 'system'].includes(theme) ?
  * UI language was shown in English): what a screen needs to choose its language: { locale, auto, languages }: Akane Chat's UI
  * language (Auto: the one Akane Chat chose for the browser, ui.autoLocale), whether it is Auto, and the languages of the screen's
  * words (the files of its i18n folder). The page chooses with the other screens' rule (public/screen-language.js).
+ * T291: and rightToLeft, the screens' languages written right to left, as the other screens' list says (Heaven's Door's
+ * locales.json "dir"; the page shows itself in English when it cannot be read, as when the settings cannot).
  */
-function pageLanguage(ui, i18nDir) {
+function pageLanguage(ui, i18nDir, localesFile) {
     const languages = fs.readdirSync(i18nDir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length));
-    return { locale: (ui.locale === 'auto' ? ui.autoLocale : ui.locale) || 'en', auto: ui.locale === 'auto', languages };
+    const rightToLeft = JSON.parse(fs.readFileSync(localesFile, 'utf8')).locales.filter((item) => item.dir === 'rtl').map((item) => item.code);
+    return { locale: (ui.locale === 'auto' ? ui.autoLocale : ui.locale) || 'en', auto: ui.locale === 'auto', languages, rightToLeft };
 }
 module.exports = { pageLanguage, pageTheme, isLoopbackHost, serveStatusPage, shownFields };

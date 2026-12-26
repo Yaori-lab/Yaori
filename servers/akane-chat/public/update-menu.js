@@ -6,6 +6,7 @@
 // and while a Character uses an AI model the catalog marks retired (the window names them).
 import { isThisPc } from "./app-window.js"; // T275
 import { modelChoiceColumns } from "./model-price.js"; // T191: an offered AI model's price, as the pull-downs show it
+import { formatLocale } from "./i18n-core.js"; // T291: dates in the UI language, Gregorian, ASCII digits
 const MARK_EVERY_MS = 10 * 60_000; // the mark follows the check of 5:00 while the page stays open
 /** T275: how often a phone or a tablet asks how the update on the PC goes. */
 export const BACK_EVERY_MS = 3000;
@@ -200,7 +201,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         renderModels();
         renderNode();
         $("#update-dialog-text").textContent = updatingOnPc || updateText(state, t);
-        $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: new Date(state.checkedAt).toLocaleString(locale()) }) : "";
+        $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: new Date(state.checkedAt).toLocaleString(formatLocale(locale())) }) : "";
         $("#update-run").disabled = Boolean(updatingOnPc) || !state?.available;
     }
     async function refresh() {

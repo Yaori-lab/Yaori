@@ -336,13 +336,16 @@ async function waitFor(test, ms, every = 200) {
 }
 function statusPath(baseDir) { return path.join(baseDir, 'data', 'update-latest.json'); }
 
-/** The screen's look (language, dark mode) from the installation's Akane Chat, as the backup's screen. */
-function pageLook(root) {
+/**
+ * The screen's look (language, dark mode) from the installation's Akane Chat, as the backup's screen. T291: which languages are
+ * written right to left comes from this folder (ownRoot), whose words the screen shows (pageFiles), not from the one updated.
+ */
+function pageLook(root, ownRoot) {
     // v0.8.20.16: through the one entry. Settings that cannot be read fail the update itself, with the file's name (Deploy's check):
     // this page is what shows that failure, so it is shown in English, in the system's mode.
     try {
         const ui = storedFile.requiredStoredObject(path.join(root, 'servers', 'akane-chat', 'config', 'settings.json')).ui;
-        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n')), theme: pageTheme(ui.theme) };
+        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n'), path.join(ownRoot, 'servers', 'heavens-door', 'public', 'i18n', 'locales.json')), theme: pageTheme(ui.theme) };
     } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 /**
@@ -387,7 +390,7 @@ function updateRun(options) {
     const progress = { bytes: 0, totalBytes: 0 };
     const nodeState = args.node ? nodeRuntime.nodeState(ownRoot) : null; // T266: node-runtime.txt read once for the whole update
     const status = { state: 'running', stage: 'starting-page', ...modeOf(args, nodeState), target, startedAt: new Date().toISOString(), backUrl: args.back };
-    const look = pageLook(target);
+    const look = pageLook(target, ownRoot);
     const state = { status, progress, look, seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress }, look }) };
     const logLines = [`[${status.startedAt}] Yaori Launcher v${launcher.VERSION} update (${status.mode}) of ${target}`];
     // A58-01: the Node.js Yaori ran on before (Akane Chat's, YAORI_UPDATE_NODE_FROM), to start on again when the new one fails

@@ -1,5 +1,6 @@
 /** Shared calendar (one-time and, from v0.8.15.54, repeating entries). SSE invalidation is UI synchronization, not a reminder. */
 import { RECURRENCE_WEEKDAYS, occurrenceDates } from "./schedule-recurrence.js";
+import { formatLocale } from "./i18n-core.js"; // T291: dates in the UI language, Gregorian, ASCII digits
 export const MAX_DAY_CELL_ITEMS = 2;
 
 const pad = (value) => String(value).padStart(2, "0");
@@ -131,8 +132,10 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
         return data;
     }
     function locale() { return getLocale() || "en"; }
+    /** T291: the locale dates are written in (the Gregorian calendar and ASCII digits in every UI language). */
+    function dateLocale() { return formatLocale(locale()); }
     function weekdayName(index, style = "short") {
-        try { return new Intl.DateTimeFormat(locale(), { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))); }
+        try { return new Intl.DateTimeFormat(dateLocale(), { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))); }
         catch { return RECURRENCE_WEEKDAYS[index]; }
     }
     /** The weekday checkboxes, in the locale's week order (built once the locale is known). */
@@ -191,7 +194,7 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
     }
     function dayTitle(date) {
         const [year, month, day] = date.split("-").map(Number);
-        try { return new Intl.DateTimeFormat(locale(), { dateStyle: "full", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day))); }
+        try { return new Intl.DateTimeFormat(dateLocale(), { dateStyle: "full", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day))); }
         catch { return date; }
     }
     function reset() {
@@ -208,13 +211,13 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
     }
     // v0.8.23.72 (R24, T54): renderCalendar (20) in its parts: the month's name, the weekdays' heads, a day's button and what it lists.
     function showMonthLabel(year, month) {
-        try { el("month-label").textContent = new Intl.DateTimeFormat(locale(), { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1))); }
+        try { el("month-label").textContent = new Intl.DateTimeFormat(dateLocale(), { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1))); }
         catch { el("month-label").textContent = `${year}-${pad(month)}`; }
     }
     /** The seven heads of the weekdays, from the locale's first day of the week. */
     function weekdayHeads(weekStart) {
         let weekdayFormat;
-        try { weekdayFormat = new Intl.DateTimeFormat(locale(), { weekday: "short", timeZone: "UTC" }); } catch { weekdayFormat = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }); }
+        try { weekdayFormat = new Intl.DateTimeFormat(dateLocale(), { weekday: "short", timeZone: "UTC" }); } catch { weekdayFormat = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }); }
         const heads = [];
         for (let index = 0; index < 7; index++) {
             const weekday = (weekStart + index) % 7;

@@ -2,14 +2,18 @@
 // error, the screen says as exactly as it can why). The Launcher's backup.js serves this page and GET /status while it runs.
 const $ = (id) => document.getElementById(id);
 let words = {}, english = {};
+let numberLocale = "en"; // T291: the screen's language with ASCII digits (screen-language.js formatLocale), set with its words
 const started = Date.now();
 
 async function loadWords(look) {
-    const locale = (await import("/screen-language.js")).screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
+    const screen = await import("/screen-language.js");
+    const locale = screen.screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;
     document.documentElement.lang = locale;
+    document.documentElement.dir = screen.screenDirection(look, locale); // T291: Arabic, Urdu, Persian and Hebrew right to left
+    numberLocale = screen.formatLocale(locale);
     for (const item of document.querySelectorAll("[data-i18n]")) item.textContent = t(item.dataset.i18n);
 }
 function t(key, values = {}) {
@@ -23,7 +27,7 @@ function size(bytes) {
     while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
     return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
-const count = (value) => Number(value ?? 0).toLocaleString();
+const count = (value) => Number(value ?? 0).toLocaleString(numberLocale);
 function clock(ms) {
     const seconds = Math.max(0, Math.round(ms / 1000));
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

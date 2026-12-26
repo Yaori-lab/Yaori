@@ -7,7 +7,7 @@ import { installChatLorebook } from "./chat-lorebook.js"; // v0.8.19.238
 import { installScheduleReminders } from "./schedule-reminders.js";
 import { installConversationLanguage } from "./conversation-language.js";
 import { installChatTimeZone } from "./chat-time-zone.js"; // v0.8.18.0
-import { createI18n } from "./i18n-core.js";
+import { createI18n, formatLocale, writtenText } from "./i18n-core.js";
 import { followModelIcons, loadUserIcons, companyOfEntry, onUserIconsChange, userIconUrl } from "./user-icons.js"; // v0.8.19.121: the user's own pictures
 import { installPartnerIcon } from "./partner-icon.js";
 import { alignModelChoices, COLUMN, priceColumns } from "./model-price.js"; // v0.8.19.133: the image models' prices in [Draw]
@@ -159,7 +159,7 @@ function timeFormat(timeZone) {
     const zone = timeZone || info?.timeZone || undefined, key = `${currentLocale}\n${zone ?? ""}`;
     const made = timeFormats.get(key);
     if (made) return made;
-    const format = new Intl.DateTimeFormat(currentLocale, { dateStyle: "short", timeStyle: "short", timeZone: zone });
+    const format = new Intl.DateTimeFormat(formatLocale(currentLocale), { dateStyle: "short", timeStyle: "short", timeZone: zone }); // T291: Gregorian, ASCII digits
     timeFormats.set(key, format);
     return format;
 }
@@ -381,11 +381,13 @@ function withUnreadNotice(avatar, unread) {
 function chatStateText(chat) { return chat.state && chat.state !== "established" ? t(chat.state === "waiting" ? "talk.waiting" : "talk.allDeclined") : ""; }
 function talkItemBody(titleText, chat, stateText) {
     const body = document.createElement("div"); body.className = "talk-item-body";
-    const title = document.createElement("strong"); title.textContent = titleText;
+    const title = document.createElement("strong"); title.append(writtenText(titleText));
     // A new group nobody has accepted yet (or everyone declined): only its creator sees it.
     if (stateText) { const state = document.createElement("span"); state.className = "talk-state"; state.textContent = ` · ${stateText}`; title.append(state); }
-    const preview = document.createElement("span"); preview.className = "status"; preview.textContent = chat.lastMessage?.content || t("talk.empty");
-    const meta = document.createElement("small"); meta.className = "status"; meta.textContent = chat.lastMessage ? `${chat.lastMessage.speakerName} · ${formatTime(chat.lastMessage.timestamp, chat.timeZone)}` : (chat.kind === "group" ? chat.participantIds.join(" · ") : chat.participantIds[0] || chat.id);
+    const preview = document.createElement("span"); preview.className = "status"; preview.append(chat.lastMessage?.content ? writtenText(chat.lastMessage.content) : t("talk.empty"));
+    const meta = document.createElement("small"); meta.className = "status";
+    if (chat.lastMessage) meta.append(writtenText(chat.lastMessage.speakerName), ` · ${formatTime(chat.lastMessage.timestamp, chat.timeZone)}`);
+    else meta.textContent = chat.kind === "group" ? chat.participantIds.join(" · ") : chat.participantIds[0] || chat.id;
     body.append(title, preview, meta); return body;
 }
 function createChatRow(chat) {
@@ -514,7 +516,7 @@ function createMessageRow(message) {
     if (message.corrects) row.dataset.corrects = message.corrects;
     const avatar = messageAvatar(message, user);
     const content = document.createElement("div"); content.className = "message-content";
-    const meta = document.createElement("div"); meta.className = "message-meta"; meta.textContent = `${message.speakerName || message.speakerId} ·${formatTime(message.timestamp, currentChat?.timeZone)}`;
+    const meta = document.createElement("div"); meta.className = "message-meta"; meta.append(writtenText(message.speakerName || message.speakerId), ` ·${formatTime(message.timestamp, currentChat?.timeZone)}`); // T291: the name isolated
     meta.append(...correctionMark(t, message)); // v0.8.23.65 (T193)
     const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.innerHTML = renderMessageHtml(message.content || "");
     appendMessageAttachments(bubble, message, user);
@@ -744,7 +746,7 @@ async function openChat(id) {
         await refreshInfo(); await refreshChats(); currentChat = chats.find((chat) => chat.id === id) || null; if (!currentChat) return;
     }
     renderUserPickers(); updateComposerState();
-    $("#chat-title").textContent = currentChat.title; updateChatStatus(); showScreen("chat-screen"); closeMenu();
+    $("#chat-title").replaceChildren(writtenText(currentChat.title)); updateChatStatus(); showScreen("chat-screen"); closeMenu(); // T291: the title isolated
     clearMessages(); followLatestMessage = true;
     $("#partner-references").hidden = true; $("#partner-reference-list").replaceChildren(); void refreshPartnerReferences(); // v0.8.19.23
     window.dispatchEvent(new CustomEvent("yaori-current-chat-changed", { detail: { chatId: id } })); await refreshCurrentChat(); await refreshCyberizationBar(); await refreshForkConsentBar(); await restoreSpeechPresentations(id);

@@ -19,7 +19,7 @@ const childProcess = require('node:child_process');
 const crypto = require('node:crypto'); // T104: the id of the plan agreed to
 const fs = require('node:fs');
 const path = require('node:path');
-const { SIXTEEN_LANGUAGES, sixteenLanguageOf } = require('./sixteen-languages.cjs');
+const { PRODUCT_LANGUAGES, productLanguageOf } = require('./product-languages.cjs');
 const qwen = require('./setup-qwen-embedding.js');
 const llm = require('./setup-local-llm.js');
 const speechServer = require('./speech-llm-server.js'); // T73: the speech AI of one GPU on llama-server
@@ -53,8 +53,8 @@ const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
 function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
     const read = (code) => storedFile.storedJson(path.join(i18nDir, code + '.json'), storedFile.storedObject); // v0.8.20.14 (R10): null only when there is no such language
     const english = read('en') || {};
-    // v0.8.22.102 (T84, R13): the language as everywhere (sixteen-languages.cjs); none of the 16, or none written: English
-    const code = sixteenLanguageOf(language);
+    // v0.8.22.102 (T84, R13): the language as everywhere (product-languages.cjs); none of them, or none written: English
+    const code = productLanguageOf(language);
     const bundle = userStrings(language, i18nDir) || (code ? read(code) : null);
     if (bundle) return { ...english, ...bundle };
     return english;
@@ -68,7 +68,7 @@ function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
  */
 function userStrings(language, i18nDir) {
     const code = String(language || '');
-    if (!/^[A-Za-z0-9-]{2,20}$/u.test(code) || SIXTEEN_LANGUAGES.some((product) => product.toLowerCase() === code.toLowerCase())) return null;
+    if (!/^[A-Za-z0-9-]{2,20}$/u.test(code) || PRODUCT_LANGUAGES.some((product) => product.toLowerCase() === code.toLowerCase())) return null;
     try { new Intl.Locale(code); } catch { return null; } // a language tag, as the servers take a folder's name (src/ui-languages.ts)
     const root = layout.installRootFrom(path.join(HERE, '..'));
     const folder = path.join(layout.uiLanguagesDir(root), code);

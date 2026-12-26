@@ -2,11 +2,14 @@
   "version": 1,
   "fallback": "en",
   "locales": [
+    { "code": "ar", "name": "العربية", "dir": "rtl" },
     { "code": "bn", "name": "বাংলা", "dir": "ltr" },
     { "code": "de", "name": "Deutsch", "dir": "ltr" },
     { "code": "en", "name": "English", "dir": "ltr" },
     { "code": "es", "name": "Español", "dir": "ltr" },
+    { "code": "fa", "name": "فارسی", "dir": "rtl" },
     { "code": "fr", "name": "Français", "dir": "ltr" },
+    { "code": "he", "name": "עברית", "dir": "rtl" },
     { "code": "hi", "name": "हिन्दी", "dir": "ltr" },
     { "code": "id", "name": "Bahasa Indonesia", "dir": "ltr" },
     { "code": "it", "name": "Italiano", "dir": "ltr" },
@@ -15,6 +18,7 @@
     { "code": "pt", "name": "Português", "dir": "ltr" },
     { "code": "ru", "name": "Русский", "dir": "ltr" },
     { "code": "tr", "name": "Türkçe", "dir": "ltr" },
+    { "code": "ur", "name": "اردو", "dir": "rtl" },
     { "code": "vi", "name": "Tiếng Việt", "dir": "ltr" },
     { "code": "zh-Hans", "name": "简体中文", "dir": "ltr" },
     { "code": "zh-TW", "name": "繁體中文", "dir": "ltr" }

@@ -5,11 +5,13 @@ let words = {};
 const started = Date.now();
 
 async function loadWords(look) {
-    const locale = (await import("/screen-language.js")).screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
+    const screen = await import("/screen-language.js");
+    const locale = screen.screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     const english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;
     document.documentElement.lang = locale;
+    document.documentElement.dir = screen.screenDirection(look, locale); // T291: Arabic, Urdu, Persian and Hebrew right to left
     for (const item of document.querySelectorAll("[data-i18n]")) item.textContent = t(item.dataset.i18n);
 }
 export function t(key, values = {}, from = words) {

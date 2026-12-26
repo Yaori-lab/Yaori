@@ -11,12 +11,14 @@
  * v0.8.19.112 (in the light mode the words on LLM Activity's dark panels were dark too): an element marked
  * data-surface="dark" (a panel that stays dark in both modes) takes the dark block in the light mode too.
  * T241: four more blocks at the end, the system's contrast ("more", "less") in each mode, over the words and the lines only.
+ * T291: after the light block, the faces and the line height of an Urdu screen (Nastaliq).
  */
 :root {
     color-scheme: light;
 
     /* 3. Text */
-    --font-ui: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+    --font-ui-faces: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+    --font-ui: var(--font-ui-faces);
     --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
 
     /* 2. Colors: page, text, panels, dialogs */
@@ -264,4 +266,19 @@
     --color-button-border: #4a515a;
     --color-focus: #555b64;
     --color-bubble-own-note: #aeb6bf;
+}
+
+/*
+ * T291 (Urdu in Nastaliq): on an Urdu screen (<html lang="ur">, which i18n-core.js sets) the text prefers a Nastaliq face
+ * installed on the user's system (Noto Nastaliq Urdu, Jameel Noori Nastaleeq, Urdu Typesetting of Windows, Alvi Nastaleeq; no
+ * font file is shipped), else the faces of the first block (--font-ui-faces, the one list). Not on AI Model Activity, whose words stay English and
+ * whose <html> has data-taste (its look is its taste). Nastaliq's letters reach far above and below the line: the lines of
+ * text are taller there, or they overlap (single-line controls keep theirs). Written after the other blocks (the dark mode and
+ * the contrasts change colours only), so that the first block holds the light mode's values alone.
+ */
+:root:lang(ur):not([data-taste]) {
+    --font-ui: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Alvi Nastaleeq", var(--font-ui-faces);
+}
+:root:lang(ur):not([data-taste]) body, :root:lang(ur):not([data-taste]) body :is(div, span, p, li, dd, dt, td, th, label, small, strong, em, a, bdi, textarea, h1, h2, h3, h4, h5, h6, summary, blockquote, figcaption) {
+    line-height: 2.2;
 }

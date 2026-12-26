@@ -8,6 +8,7 @@
 //   program, such as Heaven's Door's /create/, has its own).
 // - createI18n({ shared, mount }): a shared bundle folder (e.g. "/i18n/character-editor", the texts of the three
 //   character editors) is merged into every locale bundle, at the top level or under the `mount` key.
+// - T291: numbers, dates and times are formatted with formatLocale (the UI language, Gregorian calendar, ASCII digits).
 // - v0.8.19.15: [UI language] "Auto" — the browser's language. The setting "auto" is kept by Akane Chat
 //   (ui.locale); the language it stands for is decided from the browser's Accept-Language (the server, on GET
 //   /api/ui/locale) and, only when the browser's own list (navigator.languages) gives another one, sent with PUT
@@ -22,7 +23,7 @@ export const AUTO_UI_LOCALE = "auto";
 export const AUTO_UI_FALLBACK = "en";
 
 /**
- * v0.8.22.102 (T84: a language tag takes the same of the 16 languages here as in the programs' sixteen-languages.ts): Cantonese is
+ * v0.8.22.102 (T84: a language tag takes the same of the product's languages here as in the programs' product-languages.ts): Cantonese is
  * Traditional Chinese and Wu Simplified Chinese (until 0.8.22.101 neither was Chinese here, and a Cantonese browser had English).
  */
 const CHINESE_OF = Object.freeze({ yue: "Hant", wuu: "Hans" });
@@ -89,6 +90,18 @@ export function browserLanguageTags() {
     return nav?.language ? [nav.language] : [];
 }
 
+/**
+ * T291: the locale a page formats numbers, dates and times with (toLocaleString, Intl.NumberFormat, Intl.DateTimeFormat): the UI
+ * language (`code`; when none is given, the page's <html lang>, which load() sets) with the Gregorian calendar and ASCII digits, as
+ * the product's words write them in every language (Persian alone would give Persian digits and the Solar Hijri calendar, Arabic
+ * may give Arabic-Indic digits, Bengali its own). A tag Intl cannot read is English.
+ */
+export function formatLocale(code) {
+    const tag = String(code || globalThis.document?.documentElement?.lang || AUTO_UI_FALLBACK).trim().replace(/_/gu, "-");
+    try { return new Intl.Locale(tag, { calendar: "gregory", numberingSystem: "latn" }).toString(); }
+    catch { return new Intl.Locale(AUTO_UI_FALLBACK, { calendar: "gregory", numberingSystem: "latn" }).toString(); }
+}
+
 function pathValue(bundle, key) {
     return key.split(".").reduce((value, part) => value && typeof value === "object" ? value[part] : undefined, bundle);
 }
@@ -96,6 +109,14 @@ function pathValue(bundle, key) {
 function isPluralEntry(value) {
     return Boolean(value) && typeof value === "object" && !Array.isArray(value)
         && Object.keys(value).length > 0 && Object.keys(value).every((key) => PLURAL_CATEGORIES.has(key));
+}
+
+/**
+ * T291: a text the user or a Character wrote (a name, a chat's title) inside a line of the screen: isolated, its direction from its
+ * own letters (an Arabic title in an English screen reads right to left, an English name in an Arabic one left to right).
+ */
+export function writtenText(text) {
+    const item = globalThis.document.createElement("bdi"); item.textContent = text; return item;
 }
 
 /** The placeholders of a word ({name}, {count} ...), sorted. */

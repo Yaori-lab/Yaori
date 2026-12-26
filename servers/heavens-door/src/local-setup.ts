@@ -32,7 +32,7 @@ import path from "node:path";
 import { serverDir, SERVER_DIRS } from "./install-layout.ts";
 import { writeFileDurableSync } from "./durable-file.ts"; // v0.8.19.117: the CivitAI key's file
 import { storedJson, storedObject, storedText } from "./stored-file.ts";
-import { sixteenLanguageOf } from "./sixteen-languages.ts";
+import { productLanguageOf } from "./product-languages.ts";
 
 export const LOCAL_SETUP_ROUTE = "/api/admin/local-setup";
 const LOCAL_SETUP_DETECT = "/api/admin/local-setup/detect";
@@ -212,8 +212,8 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         };
         const english = read("en");
         if (!english) throw new LocalSetupError(503, `The words of the local servers' setup are not here (${dir}): this deployment has no servers/local.`);
-        // v0.8.22.102 (T84, R13): the language as everywhere (sixteen-languages.ts); none of the 16, or none written: English
-        const code = sixteenLanguageOf(languageNow());
+        // v0.8.22.102 (T84, R13): the language as everywhere (product-languages.ts); none of them, or none written: English
+        const code = productLanguageOf(languageNow());
         const bundle = code && code !== "en" ? read(code) : null;
         return bundle ? { ...english, ...bundle } : english;
     }

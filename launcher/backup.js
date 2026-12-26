@@ -343,7 +343,7 @@ function pageLook(config) {
     // that failure, so it is shown in English, in the system's mode.
     try {
         const ui = chatSettings(config).ui; // settings without it are not read by Akane Chat either: the page is shown as when they cannot be read
-        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n')), theme: pageTheme(ui.theme) }; // T274: one of the page's 16
+        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n'), path.join(config.paths.heavensDoor, 'public', 'i18n', 'locales.json')), theme: pageTheme(ui.theme) }; // T274: one of the page's languages
     } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 function settingsUrl(config) {

@@ -4,11 +4,12 @@ import { replaceFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject } from "./stored-file.ts";
 import { requiredStoredObject, requiredStoredText } from "./stored-object.ts";
 import { docsDir } from "./install-layout.ts";
+import { PRODUCT_LANGUAGES } from "./product-languages.ts";
 
 /**
  * v0.8.14.0: the Concierge, a Character that shows the user how to use Yaori.
  *
- * - One Concierge per screen language, prepared for all 17 languages in this release (assets/concierge/<locale>/):
+ * - One Concierge per screen language, prepared for all the product's languages (assets/concierge/<locale>/):
  *   concierge.json (its name, "Concierge" in that language; its role, the card description the user may rewrite; its
  *   first greeting). The User Guide and Roadmap translated beforehand (cheap models would mislead people if they
  *   translated while explaining) are the product's own (v0.8.23.5: docs/<locale>/ of the installation, no copy).
@@ -32,10 +33,12 @@ import { docsDir } from "./install-layout.ts";
  * an AI with the Concierge's settings and the same guide (docs/<locale>/); that it is a
  * male butler is in its card description (it plays one). Deploy gives it the new guide like a Concierge.
  */
-// v0.8.15.43: one Concierge and Butler per UI language (15). The Japanese dialects and Traditional
+// v0.8.15.43: one Concierge and Butler per UI language. The Japanese dialects and Traditional
 // Chinese (Hong Kong) are no longer UI languages: a dialect or regional variety is how the Character speaks, chosen as
 // the chat's conversation language ({{speech_language}} in independent-character-source/src/speech-language.ts).
-export const CONCIERGE_LOCALES = ["bn", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt", "ru", "tr", "vi", "zh-Hans", "zh-TW"] as const;
+// T291: the product's languages (product-languages.ts), sorted; the picture of a language that has none of its own yet is a copy
+// of the English one (assets/<kind>/<locale>/image.png; replacing the file is enough).
+export const CONCIERGE_LOCALES: readonly string[] = Object.freeze([...PRODUCT_LANGUAGES].sort());
 export const DEFAULT_CONCIERGE_LOCALE = "en";
 export const CONCIERGE_COUNTER_TITLE = "Concierge Counter";
 export const CONCIERGE_COUNTER_MESSAGE = "The Concierge Counter: the Concierges and Butlers of every language help the user here together.";
@@ -66,7 +69,7 @@ export function guideDocuments(installRoot: string, locale: string): { guide: st
 
 /** What a language's Concierge is made of (throws when this release lacks it). */
 export function conciergeMaterial(assetsDir: string, locale: string, installRoot: string): ConciergeMaterial {
-    if (!(CONCIERGE_LOCALES as readonly string[]).includes(locale)) throw new Error(`No Concierge for ${locale}.`);
+    if (!CONCIERGE_LOCALES.includes(locale)) throw new Error(`No Concierge for ${locale}.`);
     const dir = path.join(assetsDir, locale);
     const card = requiredStoredObject(path.join(dir, "concierge.json"));
     for (const key of ["name", "description", "firstMes"]) {
@@ -84,7 +87,7 @@ export function conciergeMaterial(assetsDir: string, locale: string, installRoot
 
 /** What a language's Butler is made of (throws when this release lacks it). */
 export function butlerMaterial(assetsDir: string, locale: string, installRoot: string): ButlerMaterial {
-    if (!(CONCIERGE_LOCALES as readonly string[]).includes(locale)) throw new Error(`No Butler for ${locale}.`);
+    if (!CONCIERGE_LOCALES.includes(locale)) throw new Error(`No Butler for ${locale}.`);
     const dir = path.join(assetsDir, locale);
     const card = requiredStoredObject(path.join(dir, "butler.json"));
     for (const key of ["name", "description", "firstMes"]) {
@@ -163,7 +166,7 @@ export function writeConciergeState(file: string, state: ConciergeState): void {
  * 0.8.17.6, English always and the screen language. One the user has (an earlier English one) stays.
  */
 export function wantedConciergeLocales(uiLocale: string): string[] {
-    return (CONCIERGE_LOCALES as readonly string[]).includes(uiLocale) ? [uiLocale] : [DEFAULT_CONCIERGE_LOCALE];
+    return CONCIERGE_LOCALES.includes(uiLocale) ? [uiLocale] : [DEFAULT_CONCIERGE_LOCALE];
 }
 
 /** The creation request sent to Gold Experience (POST /api/characters). */

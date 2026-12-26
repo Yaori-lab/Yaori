@@ -1,4 +1,4 @@
-import { createI18n } from "./i18n-core.js";
+import { createI18n, formatLocale } from "./i18n-core.js";
 import { createServerWatch } from "./server-watch.js";
 import { keyRefusalParams } from "./key-refusal.js"; // v0.8.22.75: a key Akane Chat refused
 
@@ -142,7 +142,7 @@ function cardBudgetRefresher(item, include, target, budgetNote) {
             if (request !== budgetRequest) return;
             const level = budget?.level ?? null;
             budgetNote.hidden = !level; budgetNote.classList.toggle("error", level === "over");
-            const number = (value) => Number(value).toLocaleString(currentLocale);
+            const number = (value) => Number(value).toLocaleString(formatLocale(currentLocale));
             budgetNote.textContent = !level ? "" : t(level === "over" ? "preview.cardBudgetOver" : "preview.cardBudgetLarge",
                 { model: budget.model, limit: number(budget.limitChars), recommended: number(budget.recommendedChars), chars: number(budget.cardChars) });
         };

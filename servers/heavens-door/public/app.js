@@ -1,4 +1,4 @@
-import { createI18n } from "./i18n-core.js";
+import { createI18n, formatLocale, writtenText } from "./i18n-core.js";
 import { cropImage } from "./image-crop.js";
 import { clampNumberInput, installNumberRange } from "./number-range.js";
 import { embeddingLines } from "./model-route.js";
@@ -377,7 +377,7 @@ function adminRow(titleText, detailText, onEdit, onDelete) {
     const text = document.createElement("div");
     text.className = "manage-row-text";
     const title = document.createElement("strong");
-    title.textContent = titleText;
+    title.append(writtenText(titleText));
     const detail = document.createElement("span");
     detail.textContent = detailText;
     text.append(title, detail);
@@ -913,7 +913,7 @@ function showCharacterCardBudget(result) {
     const level = result?.level ?? null;
     characterCardBudget.hidden = !level; characterCardBudget.classList.toggle("error", level === "over");
     if (!level) { characterCardBudget.textContent = ""; return; }
-    const number = (value) => Number(value).toLocaleString(currentLocale);
+    const number = (value) => Number(value).toLocaleString(formatLocale(currentLocale));
     characterCardBudget.textContent = t(level === "over" ? "cardBudget.over" : "cardBudget.large", { model: result.model, limit: number(result.limitChars), recommended: number(result.recommendedChars), chars: number(result.cardChars) });
 }
 function refreshCharacterCardBudget() {
@@ -964,7 +964,7 @@ async function loadCharacterCardEditor(characterId, expectedCardFile = "") {
         const { card } = await apiJson(characterUrl(characterId), { cache: "no-store" }); // v0.8.19.2: the one request for a Character
         if (expectedCardFile && card.cardFile !== expectedCardFile) throw new Error(t("error.cardFileChanged", { expected: expectedCardFile, actual: card.cardFile }));
         setCharacterCardText(card,false); characterCardLoadedFile=card.cardFile??""; showCharacterCardAssets(card.assets); // T279
-        setCharacterCardStatus(t("status.cardLoaded", { file:card.cardFile, keyword:card.keyword, count:characterCardDescription.value.length.toLocaleString(currentLocale) })); return true;
+        setCharacterCardStatus(t("status.cardLoaded", { file:card.cardFile, keyword:card.keyword, count:characterCardDescription.value.length.toLocaleString(formatLocale(currentLocale)) })); return true;
     } catch(error) { setCharacterCardText(null,true); characterCardLoadedFile=""; showCharacterCardAssets([]); setCharacterCardStatus(t("status.cardLoadFailed",{message:error.message}),true); return false; }
 }
 /** T279: the assets of the Character's card as read (Card information shows them again when a loaded card is taken off). */
@@ -1880,7 +1880,7 @@ function renderRag(data) {
         // v0.8.15.132: a PDF has no text until the Character reads it (when it next starts).
         const name = document.createElement("span"); name.className = "rag-name"; name.textContent = doc.unread
             ? `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ${t("rag.unread")})`
-            : `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ~${doc.tokens.toLocaleString()} tokens)`;
+            : `${doc.name} (${Math.max(1, Math.round(doc.bytes / 1024))} KB, ~${doc.tokens.toLocaleString(formatLocale(currentLocale))} tokens)`;
         const always = ragModeControl(doc);
         const view = document.createElement("button"); view.type = "button"; view.className = "ghost-button"; view.textContent = t("rag.view");
         const content = document.createElement("pre"); content.className = "rag-content"; content.hidden = true;
@@ -1899,7 +1899,7 @@ function renderRag(data) {
         ragList.append(row);
     }
     if (!data.documents.length) { const none = document.createElement("p"); none.className = "form-note"; none.textContent = t("rag.none"); ragList.append(none); }
-    ragUsage.textContent = t("rag.usage", { used: data.alwaysTokens.toLocaleString(), limit: data.limitTokens.toLocaleString() });
+    ragUsage.textContent = t("rag.usage", { used: data.alwaysTokens.toLocaleString(formatLocale(currentLocale)), limit: data.limitTokens.toLocaleString(formatLocale(currentLocale)) });
 }
 /** [Put in whole every time] of a document; v0.8.19.238: a lorebook's line instead (it is given by its keywords; no switch). */
 function ragModeControl(doc) {
