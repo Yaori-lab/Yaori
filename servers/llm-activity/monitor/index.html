@@ -65,7 +65,9 @@
         <div id="equalizer-grid" class="equalizer-grid" aria-live="polite"></div>
     </section>
     <!-- T122: where each reply of the Characters spent its time, step by step, with the AI models' calls in it (app.js renderTimings) -->
-    <section class="timing-panel" data-surface="dark" aria-label="Reply timing">
+    <!-- T293: the line above Reply timing: dragged, or its keys, it chooses Reply timing's height (app.js timingDivider) -->
+    <div id="timing-divider" class="timing-divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="timing-panel" aria-label="Reply timing height" title="Drag to change the height of Reply timing. Double-click for its own height."></div>
+    <section id="timing-panel" class="timing-panel" data-surface="dark" aria-label="Reply timing">
         <div class="timing-head"><span class="legend-title">Reply timing</span><span id="timing-note" class="timing-note"></span></div>
         <div id="reply-timings" class="reply-timings"><p id="timing-empty" class="timing-empty"></p></div>
     </section>

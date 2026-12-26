@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.66（Windows、Linux、macOS）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.67（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 
@@ -307,6 +307,7 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
 - **AI Model Activity 也可以显示在聊天界面中。** 在“设置”中“默认 AI 模型”之后的“AI Model Activity”里，可以在“启动”的左侧选择“在聊天界面内显示”（默认）或“在新标签页中显示”（按浏览器记住）。选择“在聊天界面内显示”后点击“启动”，会关闭设置的标签页返回聊天，并显示在聊天界面中。在聊天界面内时，窗口为横向时显示在聊天的右侧，为纵向时显示在下方，窗口形状改变时会当场切换。中间的分界线可以拖动（或选中后用方向键）移动，大小会被记住。此时右上角的 × 只会关闭该栏，让聊天恢复全屏。“在新标签页中显示”时的 × 也只会关闭标签页。无论哪种方式，AI Model Activity 都会继续运行并统计，用 `stop-all.cmd` 或菜单电源按钮的“全部退出”停止。打开状态下重新加载，会再次显示。以“在页面内显示”打开的状态下退出时，下次打开 Akane Chat 时 AI Model Activity 会自动启动并照原样显示（“在新标签页中显示”由于浏览器的限制，无法自动打开）。在多显示器环境中想放到另一个屏幕上时，请选择“在新标签页中显示”。
 - **AI Model Activity 的 POWER 图标**：右上角的 × 和连接指示灯是一个 POWER 图标。符号的颜色表示连接状态（黑色（浅色模式下为灰色）：未连接，红色：正在连接，绿色：已连接）。红色或绿色时点击，可以选择与菜单电源按钮相同的“全部退出”“只退出聊天”。黑色（灰色）时点击，会启动 AI Model Activity 和设置（Heaven's Door）（Akane Chat 未运行时，请执行 `start-all.cmd`）。要关闭聊天界面内的 AI Model Activity，请再次点击菜单中的［AI Model Activity］。连接的文字和时钟显示在一个黑色的显示屏上（深色模式下为点阵显示，正在连接时文字会滚动）。
 - **How long a reply took (Reply timing)**: under the meters of AI Model Activity, each reply of a Character is listed with its number of AI calls, their IN and OUT tokens together ("—" or " + —" marks calls whose AI service did not report the number; a call in which any round did not report it counts as not reported) and its total seconds, newest first. Click a row (the newest is open already) to see its steps from the message to the end of the reply (waiting for its turn, Speech Intent, RAG search, recall, speech, typing, publishing and so on) and the AI model calls inside them (purpose, model, IN and OUT tokens), as bars on a time line with their seconds. Waiting for its turn names what it waited behind (an earlier reply, a late recall and so on) and the chat. Looking at attachments runs alongside the other preparation, and only the time spent waiting for it shows as "Waiting for the attachments". Use it to see where the time goes. The steps and seconds are also in the Character's console as one `[ReplyTiming]` line (the tokens not read again are not shown there).服务器告知时，本地 LLM（llama-server）的调用还会像 `IN 12,345 (reused 11,800) / OUT 120` 这样显示 IN 中未重新读取的令牌数（调用中有一轮未告知时不显示）。这是令牌的数量，不是速度本身：比较调整提示词顺序前后时，请在同一对话中把 IN、这个数字和各阶段的秒数放在一起看。
+- **调整 Reply timing 的高度**：上下拖动仪表与 Reply timing 之间的分隔线（中间的短线；手机上用手指），即可改变 Reply timing 的高度。拖到最下方时只剩标题一行，向上可拖到仪表区域只剩一点为止。也可以选中分隔线（Tab），用上下方向键逐步调整，Home 折叠，End 最大。所选高度保存在该浏览器中，下次打开时保持不变。双击分隔线（手机上双击）可恢复原来的高度。
 - 启动和停止的结果记录在 `launcher\data\log\launcher-latest.log` 中。
 - **在 Linux 上**，所有程序都不带窗口，在后台运行（控制台为各文件夹的 `data/log/console.txt`）。只有在有图形界面的环境中才会自动打开浏览器。没有打开时，请自行打开 `http://127.0.0.1:8010/` 这个地址。电源按钮的“全部退出”、角色和其他界面的启动、Heaven's Door 的“化为书本”“唤醒”、封禁账号和复活，都可以像在 Windows 上一样使用。“从其他系统复制”的文件夹选择，如果桌面上有 zenity 或 kdialog 就使用其对话框，没有则输入文件夹的路径。
 - **在 macOS 上**与 Linux 相同，所有程序都在后台运行，没有窗口（控制台在各文件夹的 `data/log/console.txt`），但浏览器会自动打开，选择文件夹和文件的窗口是 Mac 自带的。

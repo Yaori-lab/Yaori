@@ -974,6 +974,18 @@ html, body { height: 100%; overflow: hidden; }
 
 /* T122: Reply timing (app.js renderTimings): each reply a row that opens to its steps and calls on one time line */
 .page-shell > .timing-panel { flex: 0 0 auto; max-height: 38dvh; overflow: auto; margin-top: 12px; }
+/* T293: the line above Reply timing (app.js timingDivider) is the 12px space that was the panel's margin, its grip a short line in
+   the taste's quiet color (the focus color while pointed at, focused or dragged); a height chosen with it replaces the panel's own */
+.page-shell > .timing-divider { flex: 0 0 12px; display: grid; place-items: center; cursor: row-resize; touch-action: none; }
+.page-shell > .timing-divider + .timing-panel { margin-top: 0; }
+.timing-divider::before { content: ""; width: 36px; height: 3px; border-radius: var(--radius-control); background: var(--color-status); opacity: 0.6; }
+.timing-divider:is(:hover, :focus-visible, .dragging)::before { background: var(--color-focus-visible); opacity: 1; }
+.page-shell.timing-sized > .timing-panel { height: var(--timing-height); max-height: none; }
+/* a finger needs more than 12px: the line takes the pointer 8px over each panel's edge too */
+@media (pointer: coarse), (max-width: 480px) {
+    .page-shell > .timing-divider { position: relative; z-index: 1; }
+    .timing-divider::after { content: ""; position: absolute; inset: -8px 0; }
+}
 .timing-panel { border: 1px solid var(--viz-panel-border); background: var(--viz-panel-bg); border-radius: var(--radius-box); padding: 9px 12px; }
 .timing-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
 .timing-note, .timing-empty { color: var(--color-status); font-size: 11px; }

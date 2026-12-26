@@ -1523,3 +1523,95 @@ function recolorTimings() {
         if (color !== drawn.color) { drawn.bar.style.setProperty("--bar-color", color); drawn.color = color; }
     }
 }
+
+// T293: Reply timing's height, chosen with the line above it (index.html #timing-divider): dragged with a mouse, a finger or a pen,
+// or its keys (Up and Down a step, Home folded to its heading, End the highest). Reply timing goes from its heading line alone to
+// the height that leaves the Characters CHARACTERS_MIN_HEIGHT; a double click or a double tap on the line gives back its own height
+// (its content, up to 38% of the window: style.css). The height chosen is kept in this browser, as the row order is.
+const TIMING_HEIGHT_STORAGE_KEY = "llm-activity.reply-timing-height";
+const CHARACTERS_MIN_HEIGHT = 120; // the column headings and the top of one Character's row, in every taste
+const TIMING_KEY_STEP = 24;
+const DOUBLE_TAP_MS = 400;
+const timingDivider = document.getElementById("timing-divider");
+let pageShell = null, charactersPanel = null, timingPanel = null; // the line's page, and the panels above and below it
+/** The height kept: null when none was chosen (or this browser keeps nothing); a kept value that is not a whole number of pixels is
+ * said in the console and not used, and stays as it is until a height is chosen again. */
+function storedTimingHeight() {
+    let text;
+    try { text = localStorage.getItem(TIMING_HEIGHT_STORAGE_KEY); } catch { return null; } // storage turned off: nothing can be kept
+    if (text === null) return null;
+    if (!/^[1-9][0-9]*$/u.test(text)) { console.error(`[ReplyTiming] the kept height of Reply timing (${TIMING_HEIGHT_STORAGE_KEY} = ${JSON.stringify(text)}) cannot be read: not used`); return null; }
+    return Number(text);
+}
+function keepTimingHeight(height) {
+    try { if (height === null) localStorage.removeItem(TIMING_HEIGHT_STORAGE_KEY); else localStorage.setItem(TIMING_HEIGHT_STORAGE_KEY, String(height)); } catch { /* not kept; the line still works */ }
+}
+let timingHeight = null; // null: Reply timing's own height
+/** From the heading line alone (the panel's padding and borders around its heading) to what leaves the Characters their least. */
+function timingBounds() {
+    const box = getComputedStyle(timingPanel), px = (name) => parseFloat(box[name]) || 0;
+    const min = Math.ceil(timingPanel.querySelector(".timing-head").getBoundingClientRect().height + px("paddingTop") + px("paddingBottom") + px("borderTopWidth") + px("borderBottomWidth"));
+    // the room of the two panels: from the Characters' top to the page's last line, less the space the line takes between them
+    const shell = pageShell.getBoundingClientRect(), characters = charactersPanel.getBoundingClientRect();
+    const room = shell.bottom - parseFloat(getComputedStyle(pageShell).paddingBottom) - characters.top - (timingPanel.getBoundingClientRect().top - characters.bottom);
+    return { min, max: Math.max(min, Math.floor(room - CHARACTERS_MIN_HEIGHT)) };
+}
+function layoutTiming() {
+    const { min, max } = timingBounds();
+    pageShell.classList.toggle("timing-sized", timingHeight !== null);
+    if (timingHeight !== null) pageShell.style.setProperty("--timing-height", `${Math.min(max, Math.max(min, timingHeight))}px`);
+    timingDivider.setAttribute("aria-valuemin", String(min));
+    timingDivider.setAttribute("aria-valuemax", String(max));
+    timingDivider.setAttribute("aria-valuenow", String(Math.round(timingPanel.getBoundingClientRect().height))); // as it is drawn
+}
+/** A height chosen: within the bounds of now, and shown (kept by the key that chose it, or at the end of the drag: once). */
+function chooseTimingHeight(height) {
+    const { min, max } = timingBounds();
+    timingHeight = Math.round(Math.min(max, Math.max(min, height)));
+    layoutTiming();
+}
+function resetTimingHeight() { timingHeight = null; keepTimingHeight(null); layoutTiming(); }
+let timingDrag = null, lastTimingTap = 0;
+function startTimingDrag(event) {
+    timingDrag = { y: event.clientY, height: timingPanel.getBoundingClientRect().height, moved: false };
+    timingDivider.setPointerCapture?.(event.pointerId);
+    timingDivider.classList.add("dragging");
+    event.preventDefault();
+}
+function moveTimingDrag(event) {
+    if (!timingDrag) return;
+    if (Math.abs(event.clientY - timingDrag.y) > 3) timingDrag.moved = true;
+    if (timingDrag.moved) chooseTimingHeight(timingDrag.height - (event.clientY - timingDrag.y)); // the line up: Reply timing higher
+}
+function endTimingDrag(event) {
+    if (!timingDrag) return;
+    const { moved } = timingDrag, tapped = !moved && event.type === "pointerup";
+    timingDrag = null;
+    timingDivider.classList.remove("dragging");
+    if (moved) keepTimingHeight(timingHeight);
+    if (!tapped) { lastTimingTap = 0; return; }
+    if (event.timeStamp - lastTimingTap < DOUBLE_TAP_MS) { lastTimingTap = 0; resetTimingHeight(); } else lastTimingTap = event.timeStamp;
+}
+function timingKey(event) {
+    const { min, max } = timingBounds(), now = timingPanel.getBoundingClientRect().height;
+    const height = { ArrowUp: now + TIMING_KEY_STEP, ArrowDown: now - TIMING_KEY_STEP, Home: min, End: max }[event.key];
+    if (height === undefined) return;
+    event.preventDefault();
+    chooseTimingHeight(height);
+    keepTimingHeight(timingHeight);
+}
+/** The line's handlers, and its first layout (as fitHeader, where the browser measures sizes). */
+function installTimingDivider() {
+    pageShell = document.querySelector(".page-shell"); charactersPanel = document.querySelector(".equalizer-panel"); timingPanel = document.getElementById("timing-panel");
+    timingHeight = storedTimingHeight();
+    timingDivider.addEventListener("pointerdown", startTimingDrag);
+    timingDivider.addEventListener("pointermove", moveTimingDrag);
+    timingDivider.addEventListener("pointerup", endTimingDrag);
+    timingDivider.addEventListener("pointercancel", endTimingDrag);
+    timingDivider.addEventListener("keydown", timingKey);
+    // the window's size changes the room (the page is the window's height); Reply timing's own height follows its rows
+    const watch = new ResizeObserver(layoutTiming);
+    watch.observe(pageShell); watch.observe(timingPanel);
+    layoutTiming();
+}
+if (timingDivider && typeof ResizeObserver === "function") installTimingDivider();

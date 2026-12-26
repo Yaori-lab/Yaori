@@ -208,7 +208,8 @@
 :root[data-taste="2020s"] .bt-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 :root[data-taste="2020s"] .bt-quiet, :root[data-taste="2020s"] .timing-note { font-size: 11.5px; color: var(--g-mute); }
 
-/* Reply timing: one glass tile */
+/* Reply timing: one glass tile. T293: its line (style.css .timing-divider) inside the page's gaps, so that the space stays as it was */
+:root[data-taste="2020s"] .page-shell > .timing-divider { margin-block: -7px; }
 :root[data-taste="2020s"] .timing-panel {
     padding: 14px 18px 8px; border-radius: var(--g-radius-tile); border: 1px solid var(--g-edge);
     background: linear-gradient(160deg, var(--g-glass-7-5), var(--g-glass-3)); backdrop-filter: blur(20px);
