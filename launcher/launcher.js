@@ -3,13 +3,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { serverDir, SERVER_DIRS } = require('./install-layout.js');
 const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.72.2';
+const VERSION = '0.9.73.1';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -1299,6 +1299,33 @@ function showStartingWindowFor(options) {
 
 const SUPPORTED_PLATFORMS = ['win32', 'linux', 'darwin'];
 
+/**
+ * T305: whether this device's user agreed to Yaori's LICENSE as it is now (license.sh / license.ps1 check: the one place that reads
+ * the records). start-all asks first; a start that did not pass it starts nothing without it, except the restart of a Yaori that ran,
+ * by an update (YAORI_AFTER_UPDATE): its user is asked at the next start-all.
+ */
+function licenseAgreed({ platform = process.platform, run = spawnSync, dir = __dirname } = {}) {
+    const [command, args] = platform === 'win32'
+        ? ['powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'license.ps1'), 'check']]
+        : ['sh', [path.join(dir, 'license.sh'), 'check']];
+    const result = run(command, args, { stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true });
+    return result.status === 0;
+}
+
+/**
+ * T305: whether this start needs no check of the consent: start-all checked it just before (YAORI_LICENSE_CHECKED: one check a
+ * start), or it is an update's restart of the Yaori it stopped (YAORI_AFTER_UPDATE: deploy.js, update.js). Read once: the programs
+ * started do not inherit them.
+ */
+function checkedBefore(env = process.env) {
+    const checked = env.YAORI_LICENSE_CHECKED === '1' || env.YAORI_AFTER_UPDATE === '1';
+    delete env.YAORI_LICENSE_CHECKED; delete env.YAORI_AFTER_UPDATE;
+    return checked;
+}
+
+/** T305: a start goes on with a record of the consent, checked here or before (checkedBefore), or as a dry run. */
+function mayStart(options) { return options.dryRun || checkedBefore() || licenseAgreed(); }
+
 async function main() {
     let options;
     try {
@@ -1323,6 +1350,11 @@ async function main() {
             return;
         }
 
+        if (!mayStart(options)) {
+            console.error('Yaori was not started: there is no record of your consent to its license on this device. Run start-all to read it and agree.');
+            process.exitCode = 1;
+            return;
+        }
         const result = await launchAll({ ...options, ...startAgainAsked(), baseDir: options.baseDir || __dirname }); // T287: startAgainAsked
         process.exitCode = result.exitCode;
     } catch (error) {
@@ -1339,6 +1371,7 @@ module.exports = {
     VERSION,
     localServersDir, startLocalServers, stopLocalServers, launchAll, // v0.8.16.1
     showErrorsPage, // v0.8.22.1
+    licenseAgreed, checkedBefore, // T305
     keptLocalServer, // v0.8.19.163
     markStopAllFinished, // v0.8.19.191
     parseArgs,

@@ -111,12 +111,12 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
      * 0.8.19.204): ui-backend.js terms: the lines naming what the choices install, each under its license or terms and where to
      * read them, and (T195) the question asked over them ({ question, lines }), in the window's language.
      */
-    async function terms(choices: unknown): Promise<Record<string, unknown>> {
+    async function terms(choices: unknown, room = false): Promise<Record<string, unknown>> {
         setupChoicesOf(choices); // v0.8.22.96 (R13)
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), "akanechat-local-terms-"));
         try {
             const file = path.join(folder, "choices.json");
-            fs.writeFileSync(file, JSON.stringify(choices));
+            fs.writeFileSync(file, JSON.stringify(room ? { ...(choices as object), room: true } : choices)); // T305: room: the disks' room too ([Auto setup])
             const answer = await ask("terms", [file]);
             // T104: choices that cannot be set up are not asked: why, in the window's words (ui-backend.js termsAnswer)
             if (typeof answer.error === "string") throw new LocalSetupError(400, answer.error);
@@ -255,7 +255,7 @@ function setupChoicesOf(choices: unknown): Record<string, unknown> {
 const LOCAL_SETUP_ASKED: Record<string, (runner: LocalSetupRunner, body: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
     [LOCAL_SETUP_DEVICES]: (runner, body) => runner.devices(body.program), // v0.8.19.4: the GPUs the program sees
     [LOCAL_SETUP_IMAGE_SERVER]: (runner, body) => runner.imageServer(body.action, body.value),
-    [LOCAL_SETUP_TERMS]: (runner, body) => runner.terms(body.choices), // v0.8.22.96 (T77): what [Set up] is about to install, under its terms
+    [LOCAL_SETUP_TERMS]: (runner, body) => runner.terms(body.choices, body.room === true), // v0.8.22.96 (T77): what [Set up] is about to install, under its terms
 };
 
 /**

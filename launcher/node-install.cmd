@@ -42,7 +42,9 @@ rem with a Node.js to go on with, nothing is asked where no one can answer
 if defined IN_USE if defined YAORI_HIDDEN_CONSOLE exit /b 1
 echo Yaori runs on Node.js. It can download Node.js %VERSION% into this Yaori folder and run on it: servers\local\node
 echo     from: %URL%
-echo     license: https://github.com/nodejs/node/blob/v%VERSION%/LICENSE
+echo     license: %YAORI_NODE_LICENSE%
+rem T305: agreed to already, in the same window as Yaori's license (start-all, license.cmd node)
+if defined YAORI_NODE_AGREED goto agreed
 if defined YAORI_HIDDEN_CONSOLE (
     echo There is no console to answer at, so nothing was downloaded. %MANUAL%
     exit /b 1
@@ -54,6 +56,7 @@ if /i not "%ANSWER:~0,1%"=="y" (
     exit /b 1
 )
 
+:agreed
 set "PLACE=%YAORI_NODE_PLACE%"
 set "WORK=%PLACE%\.download-v%VERSION%"
 if exist "%WORK%" rd /s /q "%WORK%"

@@ -18,7 +18,7 @@ const RELEASES_PAGE = 'https://github.com/' + REPO + '/releases';
 /** T73 (R13: four setups showed llama.cpp's license, each its own copy): its terms and where they are, in one place. */
 const LICENSE = Object.freeze({ terms: 'MIT License', url: 'https://github.com/' + REPO + '/blob/master/LICENSE' });
 /** llama.cpp's entry of the licenses a setup shows before it installs anything, for what its program `does` there. */
-function licenseOf(does) { return { name: 'llama.cpp (its ' + does + ')', terms: LICENSE.terms, url: LICENSE.url }; }
+function licenseOf(does) { return { name: 'llama.cpp (its ' + does + ')', terms: LICENSE.terms, url: LICENSE.url, program: true }; } // T305: program
 /** The program's file name on each OS (T157: llama-server too, which runs Krea 2's content filter on the CPU). */
 const programFile = (program, platform) => program + (platform === 'win32' ? '.exe' : '');
 // T304: an Intel Mac has none (the release workflow builds macOS for arm64 only): it is said, not downloaded in vain.
@@ -168,6 +168,33 @@ function kindAsset(release, kind, system) {
     const runtime = kind.runtime ? release.assets.find((a) => a.name.startsWith(kind.runtime) && new RegExp('-bin-' + build.replace(/\./gu, '\\.') + '\\.(zip|tar\\.gz)$', 'u').test(a.name)) || null : null;
     return { ...asset, build, runtime };
 }
+/**
+ * T305 (the table of [Auto setup] names each download with its size; the 0.9.73 audit's A73-03: as installLlamaCppProgram gets it):
+ * the build of `kind` (null: the build for any GPU) of the release installLlamaCppProgram takes (an older one when the newest lacks
+ * it: A702-02), in the same folder under `dir` (the llama-cpp folder): { build, here: true, bytes: 0 } when its llama-server is there
+ * already (nothing is downloaded), else { build, here: false, bytes: its file and its runtime file } (what they unpack to is not
+ * known before: not in bytes); { error } when it cannot be told (the release cannot be read, or has no such build).
+ */
+async function buildDownload(kind, { platform = process.platform, arch = process.arch, fetchImpl = fetch, dir = null, fsImpl = fs } = {}) {
+    try {
+        const { found, asset } = await releaseAsset(null, { fetchImpl, platform, arch, gpu: true, kind });
+        if (dir && programHere(found, asset, { dir, platform, arch, wanted: 'llama-server', fsImpl }).already) return { build: asset.build, here: true, bytes: 0 };
+        return { build: asset.build, here: false, bytes: assetBytes(asset) };
+    } catch (error) { return { error: error.message }; }
+}
+/** The bytes a build downloads: its file and its runtime file (null: not told). */
+function assetBytes(asset) {
+    const runtime = asset.runtime ? asset.runtime.size || 0 : 0;
+    return (asset.size || 0) + runtime || null;
+}
+/**
+ * T305: the kind of GPU_BUILDS' build for this system, the build for any GPU ([Auto setup] names it): Vulkan's, or on a Mac the
+ * macOS build, which carries Metal and no maker's KINDS names ('metal'); null when llama.cpp publishes no GPU build for it.
+ */
+function gpuBuildKind(platform, arch) {
+    const system = platform + '-' + arch, build = GPU_BUILDS[system];
+    return build ? (kindOfBuild(build, system)?.id ?? 'metal') : null;
+}
 /** T162 (out of chooseAsset): the release's file of one build (a .zip first, else a .tar.gz), or undefined. */
 function buildAsset(release, build) {
     const named = (ext) => release.assets.find((a) => new RegExp('^llama-.+-bin-' + build + ext + '$', 'u').test(a.name));
@@ -188,12 +215,16 @@ function unpackStep(platform, file, dir, which) {
 async function installLlamaCppProgram({ program: wanted = 'llama-gguf-split', dir, platform = process.platform, arch = process.arch, gpu = false, kind = null, fetchImpl = fetch, run, which, log = () => {}, release, older, fsImpl = fs, download = {} }) {
     publishedFor(platform, arch); // T304: an Intel Mac, before asking for the release
     const { found, asset } = await releaseAsset(release, { platform, arch, gpu, kind, fetchImpl }, older);
-    const target = path.join(dir, buildFolder(found, asset, BUILDS[platform + '-' + arch]));
-    const name = programFile(wanted, platform);
-    const already = findFile(target, [name], { fsImpl });
+    const { target, name, already } = programHere(found, asset, { dir, platform, arch, wanted, fsImpl });
     if (already) { log(wanted + ' of llama.cpp ' + found.tag + ' is here: ' + already); return { program: already, tag: found.tag, downloaded: false, build: asset.build }; }
     const program = await downloadedBuild(found, asset, target, { wanted, name, platform, fetchImpl, run, which, log, fsImpl, download });
     return { program, tag: found.tag, downloaded: true, build: asset.build };
+}
+/** The 0.9.73 audit's A73-03 (out of installLlamaCppProgram, buildDownload asks it too): the build's folder, the program's file name, and its path when it is there already (null: not). */
+function programHere(found, asset, { dir, platform, arch, wanted, fsImpl }) {
+    const target = path.join(dir, buildFolder(found, asset, BUILDS[platform + '-' + arch]));
+    const name = programFile(wanted, platform);
+    return { target, name, already: findFile(target, [name], { fsImpl }) };
 }
 /** T304 (out of installLlamaCppProgram): an Error when llama.cpp publishes no build for this system (an Intel Mac), so nothing is downloaded. */
 function publishedFor(platform, arch) {
@@ -228,4 +259,4 @@ async function unpackedProgram(found, asset, target, how) {
     return program;
 }
 
-module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, programFile, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, deviceOf, latestRelease, olderReleases, releaseAsset, publishedFor, chooseAsset, unpackStep, installLlamaCppProgram };
+module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, programFile, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, gpuBuildKind, deviceOf, latestRelease, olderReleases, releaseAsset, publishedFor, chooseAsset, buildDownload, unpackStep, installLlamaCppProgram };

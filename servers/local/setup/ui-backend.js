@@ -37,6 +37,7 @@ const catalog = require('./model-catalog.js'); // v0.8.15.173
 const llmCatalog = require('./llm-catalog.js');
 const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
 const llamaServer = require('./llama-server-setup.js'); // T304: the build a llama-server setup runs, read back for the window
+const licenseTexts = require('./license-texts.js'); // T305: the full texts of the licenses, for [Auto setup]
 const diskSpace = require('./disk-space.js'); // v0.8.19.195 // v0.8.19.161: the local LLM candidates of each language
 const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet, writeWithFolder } = require('./local-server-setup.js');
 
@@ -325,7 +326,7 @@ function withProduct(facts, deps = {}) {
     return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: imageBackendsOn(facts.platform), imageCatalog: imageCatalog(), recommended: recommend(facts.gpus, facts.memory),
         gpus: gpusForWindow(facts.gpus, facts.memory), // A61-02: each GPU with the memory a model may take on it (budgetMiB)
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
-        llama: llamaBuilds(facts.platform, deps), // T304: the llama.cpp builds this PC may choose, and the one its servers run
+        llama: llamaBuilds(facts.platform, deps, facts.gpus), // T304: the llama.cpp builds this PC may choose, and the one its servers run
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
             vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
@@ -338,12 +339,14 @@ function withProduct(facts, deps = {}) {
  * llama-server setup set up runs ([{ role (the window's word for it: llm, vlEmbedding, decision), kind, device }]: llama-server-setup.js
  * runningBuilds; A71-01: each falls back on its own), system: false when llama.cpp publishes no build for this PC (an Intel Mac) }.
  */
-function llamaBuilds(platform, deps = {}) {
+function llamaBuilds(platform, deps = {}, gpus = []) {
     const arch = deps.arch || process.arch;
     const system = platform + '-' + arch;
     const launched = localLaunch.readLaunchFile(deps.localDir || PACKAGE_ROOT, deps.readFile); // R10: one that cannot be read is an error, as balancerHere's
     const roles = llamaServer.runningBuilds(launched, { llm: speechServer.LAUNCH_KEY, vlEmbedding: vlEmbedding.LAUNCH_KEY, decision: decisionJudge.LAUNCH_KEY }, system);
-    return { kinds: llamaCpp.kindsFor(platform, arch).map((kind) => ({ id: kind.id, devices: (kind.devices || []).map((device) => device.id) })), roles, system: Boolean(llamaCpp.BUILDS[system]) };
+    // T305: the build [Auto setup] tries first for these GPUs (autoKinds, else the build for any GPU: `anyGpu`, GPU_BUILDS' kind)
+    const anyGpu = llamaCpp.gpuBuildKind(platform, arch), auto = llamaCpp.autoKinds(Array.isArray(gpus) ? gpus : [], platform, arch);
+    return { kinds: llamaCpp.kindsFor(platform, arch).map((kind) => ({ id: kind.id, devices: (kind.devices || []).map((device) => device.id) })), roles, system: Boolean(llamaCpp.BUILDS[system]), anyGpu, auto: auto.length ? auto[0].kind.id : anyGpu };
 }
 
 /** v0.8.19.161: the line of the memory a local LLM may take ([] when detect did not say it). */
@@ -405,7 +408,7 @@ function planSteps(choices) {
     if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
-    if (on('decision')) steps.push({ id: 'decision', args: [...lan, ...llamaArgs(c)], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
+    if (on('decision')) steps.push({ id: 'decision', llama: true, args: [...lan, ...llamaArgs(c)], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
     if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
     if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
@@ -452,7 +455,7 @@ function embeddingPlace(c, on, common) {
 function vlEmbeddingStep(choice, c) {
     const size = choice.size || vlEmbedding.DEFAULT_SIZE;
     if (!vlEmbedding.SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    return { id: 'vlEmbedding', args: [size, ...llamaArgs(c)], terms: [...vlEmbedding.licensesOf(size), ...llamaTerms(c)] };
+    return { id: 'vlEmbedding', llama: true, args: [size, ...llamaArgs(c)], terms: [...vlEmbedding.licensesOf(size), ...llamaTerms(c)] };
 }
 /**
  * T304: the window's llama.cpp build for every llama-server setup (`c.llama`: { kind, device }; "auto": the automatic build; none
@@ -486,9 +489,50 @@ function llamaTerms(c, file = DIAGNOSIS_FILE) {
     if (file === DIAGNOSIS_FILE) llamaTermsOf.set(c, terms);
     return terms;
 }
+/** T305 (R16): the kept diagnosis, read once for one set of choices (the terms of its builds and [Auto setup]'s build both take it). */
+const keptFor = (() => {
+    const read = new WeakMap();
+    return (c, file) => {
+        if (file !== DIAGNOSIS_FILE) return readDiagnosis(file);
+        if (!read.has(c)) read.set(c, readDiagnosis(file));
+        return read.get(c);
+    };
+})();
+/** T305: the maker's build [Auto setup] tries first for the kept diagnosis's GPUs (autoKinds), or null: the build for any GPU. */
+function autoKindOf(c, file = DIAGNOSIS_FILE) {
+    const kept = keptFor(c, file);
+    const auto = llamaCpp.autoKinds(kept ? kept.gpus : [], kept ? kept.platform : process.platform, process.arch);
+    return auto.length ? auto[0].kind : null;
+}
+/**
+ * T305: the terms answer asked with room ([Auto setup], before its [Agree]): each thing with its full text (license-texts.js) and,
+ * when a llama-server runs a step, the llama.cpp build it downloads first counted with the models (in the table and on its disk);
+ * `program`: { build } of it, or { why } when its size cannot be told (the table says "-").
+ */
+async function roomAnswer(asked, strings, { download = llamaCpp.buildDownload, texts = licenseTexts.withTexts, check = diskSpace.diskCheck } = {}) {
+    const { room, ...choices } = asked;
+    let plan = null;
+    const refused = answered(choices, strings, (made) => { plan = made; return []; }); // the plan made once (R16)
+    if (!plan) return refused;
+    const { program, extra } = await llamaRoom(choices, plan.steps, download);
+    const answer = planAnswer(plan, strings, check(choices, { extra }));
+    return { ...answer, terms: await texts(answer.terms), program: program && (program.error ? { why: program.error } : { build: program.build, here: program.here }) };
+}
+/**
+ * T305 (the 0.9.73 audit's A73-03): the room llama.cpp takes on its disk when a step of the plan (`steps`) runs llama-server, told
+ * as installLlamaCppProgram gets it (buildDownload: the same release and folder, the build chosen, else the automatic one): nothing
+ * when that build is here already, its download when not (what it unpacks to is not known before: the screen says so). The terms
+ * of [Auto setup] and the run's own check of the disks (runPlan) both count it; one that cannot be told counts nothing (`program.error`).
+ */
+async function llamaRoom(choices, steps, download = llamaCpp.buildDownload) {
+    if (!steps.some((step) => step.llama)) return { program: null, extra: [] };
+    const dir = path.join(diskSpace.LOCAL_DIR, 'llama-cpp');
+    const program = await download(chosenKind(choices) || autoKindOf(choices), { dir });
+    return { program, extra: program.bytes ? [{ label: 'llama.cpp', dir, bytes: program.bytes }] : [] };
+}
 function termsOfBuilds(c, file) {
     const chosen = chosenKind(c);
-    const kept = readDiagnosis(file); // a chosen build that is not usable goes on to the automatic order (llama-server-setup.js workingServer)
+    const kept = keptFor(c, file); // a chosen build that is not usable goes on to the automatic order (llama-server-setup.js workingServer)
     const kinds = [...(chosen ? [chosen] : []), ...llamaCpp.autoKinds(kept ? kept.gpus : [], kept ? kept.platform : process.platform, process.arch).map((one) => one.kind)];
     return [...new Set(kinds.filter((kind) => kind.terms).map((kind) => kind.terms))];
 }
@@ -580,7 +624,7 @@ function candidateStep(entry, common) {
  * its setup names (llama.cpp, the model). `llamaServer` marks the step for stepTerms (R13: the decision is serverOf's, not guessed from the terms).
  */
 function speechStep(server, c) {
-    return { id: 'llm', llamaServer: true, args: [server.size, ...lanArgs(c), ...llamaArgs(c)], terms: [...speechServer.licensesOf(llm.MODELS[server.size]), ...llamaTerms(c)] }; // T304: llamaArgs
+    return { id: 'llm', llamaServer: true, llama: true, args: [server.size, ...lanArgs(c), ...llamaArgs(c)], terms: [...speechServer.licensesOf(llm.MODELS[server.size]), ...llamaTerms(c)] }; // T304: llamaArgs
 }
 /** The window's choice to open the servers to the LAN, as the setups take it. */
 function lanArgs(c) { return c.lan ? ['--lan'] : []; }
@@ -591,18 +635,19 @@ function lanArgs(c) { return c.lan ? ['--lan'] : []; }
  * winget accepts its sources' agreements and the packages' (--accept-source-agreements --accept-package-agreements); the user
  * agrees to them here, before anything is installed. The licenses as their publishers state them (2026-11).
  */
+// T305: `program`: a program (the [Auto setup] box lists it apart from the models); a model has none
 const TERMS_OF = Object.freeze({
-    winget: { name: 'winget (Microsoft): the agreements of its sources', terms: 'e.g. the Microsoft Store Terms of Transaction', url: 'https://aka.ms/microsoft-store-terms-of-transaction', ifMissing: true },
-    ollama: { name: 'Ollama', terms: 'MIT License', url: 'https://github.com/ollama/ollama/blob/main/LICENSE', ifMissing: true },
+    winget: { name: 'winget (Microsoft): the agreements of its sources', terms: 'e.g. the Microsoft Store Terms of Transaction', url: 'https://aka.ms/microsoft-store-terms-of-transaction', ifMissing: true , program: true },
+    ollama: { name: 'Ollama', terms: 'MIT License', url: 'https://github.com/ollama/ollama/blob/main/LICENSE', ifMissing: true , program: true },
     qwenEmbedding: { name: 'Qwen3-Embedding (Qwen, Alibaba Cloud)', terms: 'Apache License 2.0', url: 'https://ollama.com/library/qwen3-embedding' },
-    python: { name: 'Python 3.12', terms: 'PSF License', url: 'https://docs.python.org/3/license.html', ifMissing: true },
-    pytorch: { name: 'PyTorch', terms: 'BSD 3-Clause License', url: 'https://github.com/pytorch/pytorch/blob/main/LICENSE' },
-    flagEmbedding: { name: 'FlagEmbedding (and the Python packages it needs, each under its own license on PyPI)', terms: 'MIT License', url: 'https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE' },
+    python: { name: 'Python 3.12', terms: 'PSF License', url: 'https://docs.python.org/3/license.html', ifMissing: true , program: true },
+    pytorch: { name: 'PyTorch', terms: 'BSD 3-Clause License', url: 'https://github.com/pytorch/pytorch/blob/main/LICENSE' , program: true },
+    flagEmbedding: { name: 'FlagEmbedding (and the Python packages it needs, each under its own license on PyPI)', terms: 'MIT License', url: 'https://github.com/FlagOpen/FlagEmbedding/blob/master/LICENSE' , program: true },
     bgeM3: { name: 'BAAI/bge-m3 (the model)', terms: 'MIT License', url: 'https://huggingface.co/BAAI/bge-m3' },
-    dockerDesktop: { name: 'Docker Desktop', terms: 'Docker Subscription Service Agreement (a paid subscription for larger businesses)', url: 'https://www.docker.com/legal/docker-subscription-service-agreement/', ifMissing: true },
-    dockerEngine: { name: 'Docker Engine', terms: 'Apache License 2.0', url: 'https://github.com/moby/moby/blob/master/LICENSE', ifMissing: true },
-    searxng: { name: 'SearXNG (container image searxng/searxng)', terms: 'GNU Affero General Public License v3.0', url: 'https://github.com/searxng/searxng/blob/master/LICENSE' },
-    sdcpp: { name: 'stable-diffusion.cpp (the program)', terms: 'MIT License', url: 'https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE' },
+    dockerDesktop: { name: 'Docker Desktop', terms: 'Docker Subscription Service Agreement (a paid subscription for larger businesses)', url: 'https://www.docker.com/legal/docker-subscription-service-agreement/', ifMissing: true , program: true },
+    dockerEngine: { name: 'Docker Engine', terms: 'Apache License 2.0', url: 'https://github.com/moby/moby/blob/master/LICENSE', ifMissing: true , program: true },
+    searxng: { name: 'SearXNG (container image searxng/searxng)', terms: 'GNU Affero General Public License v3.0', url: 'https://github.com/searxng/searxng/blob/master/LICENSE' , program: true },
+    sdcpp: { name: 'stable-diffusion.cpp (the program)', terms: 'MIT License', url: 'https://github.com/leejet/stable-diffusion.cpp/blob/master/LICENSE' , program: true },
     llamacpp: llamaCpp.licenseOf('llama-gguf-split joins a model in parts; v0.8.19.162'),
 });
 /** T104: the steps whose setups may install their programs with winget on Windows (Ollama, Python, Docker Desktop). */
@@ -631,7 +676,7 @@ function planId(steps, terms) {
  */
 function setupPlan(choices, platform = process.platform) {
     const steps = planSteps(choices);
-    const terms = uniqueTerms(steps.flatMap((step) => stepTerms(step, platform)));
+    const terms = uniqueTerms(steps.flatMap((step) => stepTerms(step, platform).map((item) => ({ ...item, step: step.id })))); // T305: step (the box's rows)
     return { steps, terms, id: planId(steps, terms) };
 }
 /** What the chosen setups install, each with its license or terms and where to read them (setupPlan's terms). */
@@ -946,8 +991,8 @@ function diskText(key, disk, strings) {
  * T104: the steps of the plan agreed to only: refused (errorPlanNotAgreed) unless `agreedPlan` is the id of these choices' plan
  * (setupPlan), the one whose licenses and terms were asked; then nothing is set up.
  */
-function plannedSteps(choices, strings, appendLog, check, agreedPlan) {
-    const { steps, id } = setupPlan(choices);
+function plannedSteps(choices, strings, appendLog, check, agreedPlan, made = setupPlan(choices)) {
+    const { steps, id } = made;
     appendLog('Plan: ' + id + ', agreed to: ' + (typeof agreedPlan === 'string' && agreedPlan ? agreedPlan : 'none'));
     if (agreedPlan !== id) throw new ChoiceError('errorPlanNotAgreed');
     const disks = (check || diskSpace.diskCheck)(choices);
@@ -1020,12 +1065,17 @@ function planOutcome(choices, results, warnings, addresses, strings) {
  * Runs the setups of the choices one after another (each one even when one before it failed) and reports each.
  * T104: `agreedPlan`, the id of the plan agreed to (the terms' `plan`); a run without it, or of other choices, sets up nothing.
  */
-async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck, agreedPlan } = {}) {
+async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck, agreedPlan, llamaDownload } = {}) {
     const strings = loadStrings(language);
     const { appendLog, progress } = setupLog(logFile, onLine, onProgress);
     logHeader(appendLog, choices, now, env);
     let steps, warnings;
-    try { ({ steps, warnings } = plannedSteps(choices, strings, appendLog, diskCheck, agreedPlan)); } catch (error) { // v0.8.19.195: and the disks' space
+    try {
+        const made = setupPlan(choices);
+        // A73-03: llama.cpp counted as the terms of [Auto setup] count it; asked of its release only for the plan agreed to
+        const { extra } = agreedPlan === made.id ? await llamaRoom(choices, made.steps, llamaDownload) : { extra: [] };
+        ({ steps, warnings } = plannedSteps(choices, strings, appendLog, (c) => (diskCheck || diskSpace.diskCheck)(c, { extra }), agreedPlan, made));
+    } catch (error) { // v0.8.19.195: and the disks' space
         const failure = choiceFailure(error, strings);
         appendLog('ERROR: ' + failure.log);
         return { ok: false, again: false, steps: [], urls: [], title: strings.failedTitle, message: failure.message, logFile: logFile || '' };
@@ -1043,21 +1093,34 @@ function stamp(date = new Date()) {
 }
 /**
  * T104: the answer of `terms`: the question, the lines of what the plan of the choices installs and the plan's id
- * ({ question, lines, plan }), or, when the choices cannot be set up, why ({ error }: the window's words, as a run would say).
+ * ({ question, lines, plan }; T305: with `terms`, the same things as data, and `disks`, the room each disk has (diskCheck) when `room` is asked with the choices, else none), or, when the choices cannot be set up, why ({ error }: the window's words, as a run would say).
  */
-function termsAnswer(choices, strings) {
+function termsAnswer(asked, strings, check = diskSpace.diskCheck) {
+    const { room, ...choices } = asked;
+    // T305: asked (`room`: [Auto setup], before its [Agree]), the room on each disk; [Set up]'s one press is checked once, by the run (which refuses a short disk)
+    return answered(choices, strings, () => (room ? check(choices) : []));
+}
+/** T305 (out of termsAnswer): the answer of choices (without `room`) with the disks `disksOf(plan)` finds, or why they cannot be set up. */
+function answered(choices, strings, disksOf) {
     try {
         const plan = setupPlan(choices);
-        return { question: strings.confirm, lines: termsLines(plan.terms, strings), plan: plan.id };
+        return planAnswer(plan, strings, disksOf(plan));
     } catch (error) {
         if (!(error instanceof ChoiceError)) throw error;
         return { error: choiceFailure(error, strings).message };
     }
 }
+/** The answer of a plan: the question, its lines, its id, each thing as data (the box of [Auto setup] lists them), the disks found (`found`), each download and the steps. */
+function planAnswer(plan, strings, found) {
+    const disks = found.map(({ level, needBytes, downloadBytes, freeBytes, dir }) => ({ level, needGb: diskSpace.gb(needBytes), downloadGb: diskSpace.gb(downloadBytes), freeGb: freeBytes === null ? null : diskSpace.gb(freeBytes), dir }));
+    const downloads = found.flatMap((disk) => disk.sizes).map(({ label, bytes }) => ({ label, gb: diskSpace.gb(bytes) })); // each model's own download
+    const steps = plan.steps.map((step) => ({ id: step.id, title: stepTitle(step, strings), llama: step.llama === true })); // T305: the box's list while it runs; llama: a llama-server runs it (the steps given llamaArgs mark it)
+    return { question: strings.confirm, lines: termsLines(plan.terms, strings), plan: plan.id, terms: plan.terms, disks, downloads, steps };
+}
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { llamaTerms, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { llamaTerms, llamaBuilds, roomAnswer, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);
@@ -1091,7 +1154,9 @@ if (require.main === module) {
         // T104: and the plan's id (`plan`), which the run is given once they are agreed to; choices that cannot be set up: their reason (`error`)
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/u, ''));
         const strings = loadStrings(rest[2]);
-        write(rest[1], termsAnswer(choices, strings));
+        // T305: asked with room ([Auto setup]), each thing with its full text and llama.cpp's download (roomAnswer), read in the box before its [Agree]
+        if (choices.room === true) roomAnswer(choices, strings).then((answer) => write(rest[1], answer));
+        else write(rest[1], termsAnswer(choices, strings));
     } else if (mode === 'image-server' && rest[2]) {
         // v0.8.19.207: node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]
         imageServerAction(rest[0], rest[1], { language: rest[3] }).then((result) => { write(rest[2], result); process.exitCode = result.ok ? 0 : 1; }, (error) => {

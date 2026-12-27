@@ -63,3 +63,28 @@ export function keptChoices(values, rows) {
 export function candidateGroups(rows) {
     return [{ key: "candidatesGroupRecommended", rows: rows.filter((row) => row.recommended) }, { key: "candidatesGroupOthers", rows: rows.filter((row) => !row.recommended) }].filter((group) => group.rows.length);
 }
+
+/** The sizes of Qwen3-Embedding and (T162) Qwen3-VL-Embedding the setup takes (servers/local setup-qwen-embedding.js, setup-qwen-vl-embedding.js). */
+export const EMBEDDING_SIZES = ["0.6b", "4b", "8b"];
+export const VL_EMBEDDING_SIZES = ["2b", "8b"];
+/** T305 (out of local-servers.js, for [Auto setup] too): the sizes offered first, the diagnosis' advice (`recommended`) when it is one of them. */
+export function embeddingSizesOf(advice) {
+    return { embedding: EMBEDDING_SIZES.includes(advice?.embeddingSize) ? advice.embeddingSize : "4b", vl: VL_EMBEDDING_SIZES.includes(advice?.vlEmbeddingSize) ? advice.vlEmbeddingSize : "2b" };
+}
+/** T305 (out of local-servers.js): the GPUs (of `gpus`) that hold a speech model of `needMiB`: two or more, the balancer is used. */
+export function gpusTaking(gpus, needMiB) {
+    return needMiB > 0 ? gpus.filter((gpu) => (gpu.memoryMiB ?? 0) >= needMiB).map((gpu) => gpu.index) : [];
+}
+/**
+ * T131 (out of local-servers.js by T305): whether the judge (`judge`: its needMiB) fits on the largest GPU beside a speech model of
+ * `needMiB` (on the CPU alone an answer takes seconds, too long before a reply).
+ */
+export function judgeFits(gpus, needMiB, judge) {
+    return Boolean(judge) && needMiB > 0 && Number.isFinite(needMiB) && largestGpuMiB(gpus) >= needMiB + judge.needMiB;
+}
+/** T305: the memory of the largest GPU (MiB; 0: none). */
+/** T305: the steps of the setup that set up the speech AI (its shipped model alone on every GPU, or the candidates): the window's and [Auto setup]'s. */
+export const SPEECH_STEPS = Object.freeze(["llm", "catalog"]);
+/** T305: whether the setups keep a model loaded (v0.8.19.199: always), in the window's choices and [Auto setup]'s. */
+export const KEEP_LOADED = true;
+export function largestGpuMiB(gpus) { return gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0); }

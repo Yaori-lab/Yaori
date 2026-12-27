@@ -42,17 +42,20 @@ esac
 if [ -n "$in_use" ] && { ! [ -t 0 ] || [ -n "${YAORI_HIDDEN_CONSOLE:-}" ]; }; then exit 1; fi
 echo "Yaori runs on Node.js. It can download Node.js $version into this Yaori folder (servers/local/node) and run on it:"
 echo "    from: $url"
-echo "    license: https://github.com/nodejs/node/blob/v$version/LICENSE"
-if ! [ -t 0 ] || [ -n "${YAORI_HIDDEN_CONSOLE:-}" ]; then
-    echo "There is no console to answer at, so nothing was downloaded. $manual" >&2
-    exit 1
+echo "    license: $(node_license_url)"
+# T305: agreed to already, in the same question as Yaori's license (start-all, license.sh node)
+if [ -z "${YAORI_NODE_AGREED:-}" ]; then
+    if ! [ -t 0 ] || [ -n "${YAORI_HIDDEN_CONSOLE:-}" ]; then
+        echo "There is no console to answer at, so nothing was downloaded. $manual" >&2
+        exit 1
+    fi
+    printf 'Do you agree to the license and download it? [y/N] '
+    read -r answer
+    case "$answer" in
+        [yY]*) ;;
+        *) echo "Nothing was downloaded. $manual" >&2; exit 1 ;;
+    esac
 fi
-printf 'Do you agree to the license and download it? [y/N] '
-read -r answer
-case "$answer" in
-    [yY]*) ;;
-    *) echo "Nothing was downloaded. $manual" >&2; exit 1 ;;
-esac
 
 place=$(node_inside_dir)
 work="$place/.download-v$version"
@@ -67,8 +70,7 @@ else
     false
 fi || { rm -rf "$work"; echo "ERROR: $url could not be downloaded. $manual" >&2; exit 1; }
 
-# macOS has shasum (Perl) and not always sha256sum
-if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$work/$file" | cut -d' ' -f1); else got=$(shasum -a 256 "$work/$file" | cut -d' ' -f1); fi
+got=$(sha256_hex "$work/$file")
 if [ "$got" != "$sha256" ]; then
     rm -rf "$work"
     echo "ERROR: the SHA-256 of $file is $got, not $sha256 (node-runtime.txt). It was removed. $manual" >&2

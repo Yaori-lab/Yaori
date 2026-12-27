@@ -8,6 +8,15 @@
 # The version start-all downloads (node-runtime.txt).
 node_runtime_version() { sed -n 's/^version //p' "$YAORI_ROOT/launcher/node-runtime.txt"; }
 
+# Where its license is (T305: the one place for start-all's question, license.sh, and node-install.sh's).
+node_license_url() { echo "https://github.com/nodejs/node/blob/v$(node_runtime_version)/LICENSE"; }
+
+# The SHA-256 (hex) of the file named, or of what comes in (T305: license.sh's records and node-install.sh's download).
+# macOS has shasum (Perl) and not always sha256sum.
+sha256_hex() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@" | cut -c1-64; else shasum -a 256 "$@" | cut -c1-64; fi
+}
+
 # The folder start-all puts Node.js in (servers/local/node, as an absolute path), and the node of node-runtime.txt's version there.
 node_inside_dir() { echo "$(cd "$YAORI_ROOT" && pwd)/servers/local/node"; }
 pinned_node() { echo "$(node_inside_dir)/v$(node_runtime_version)/bin/node"; }

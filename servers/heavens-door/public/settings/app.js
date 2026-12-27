@@ -259,7 +259,8 @@ async function init() {
     installRecentErrors({ t, request });
     showErrorsIfAsked();
     if (!info) return;
-    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); void defaultModel?.refresh(); } });
+    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); void defaultModel?.refresh(); },
+        onApiKeys: () => $("#api-key-section")?.scrollIntoView({ block: "start" }) }); // T305: a device that cannot run a local AI: to the API keys
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); }, request, menu: false });
     installLocalAdd(localServers); // v0.8.19.152: [+ Add] of the default AI model and of the AI model's details
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); });

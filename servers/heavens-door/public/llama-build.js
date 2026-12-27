@@ -7,7 +7,7 @@
 // with devices (OpenVINO: NPU, GPU, CPU) gets a second pull-down. Every text is set as text, never HTML.
 
 /** The kinds' names as llama.cpp's releases call them (product names: the same in every language). */
-const KIND_NAMES = Object.freeze({ "vulkan": "Vulkan", "cuda-13": "CUDA 13 (NVIDIA)", "cuda-12": "CUDA 12 (NVIDIA)", rocm: "ROCm (AMD)", sycl: "SYCL (Intel)", "sycl-fp32": "SYCL FP32 (Intel)", openvino: "OpenVINO (Intel)", opencl: "OpenCL", snapdragon: "Snapdragon (Qualcomm)" });
+const KIND_NAMES = Object.freeze({ "vulkan": "Vulkan", "metal": "Metal", "cuda-13": "CUDA 13 (NVIDIA)", "cuda-12": "CUDA 12 (NVIDIA)", rocm: "ROCm (AMD)", sycl: "SYCL (Intel)", "sycl-fp32": "SYCL FP32 (Intel)", openvino: "OpenVINO (Intel)", opencl: "OpenCL", snapdragon: "Snapdragon (Qualcomm)" });
 /** A kind's name for the pull-down (its id when it has none here). */
 export function kindName(id) { return KIND_NAMES[id] ?? id; }
 /** A device's name (npu, gpu, cpu) as it is written everywhere. */

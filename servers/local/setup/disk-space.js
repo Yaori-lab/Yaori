@@ -35,10 +35,10 @@ function foldersOf(localDir, platform) {
     const own = place.ollamaModelsDir(localDir);
     return { own, ollama: platform === 'linux' ? LINUX_SERVICE_MODELS : own, files: path.join(localDir, 'llm-files'), local: localDir };
 }
-/** One candidate to make room for: { label, tag, models (Ollama's folder it goes to), dir (the folder its bytes are on), bytes }. */
+/** One candidate to make room for: { label, tag, models (Ollama's folder it goes to), dir (the folder its bytes are on), bytes (the most it takes), download (T305: its files) }. */
 function catalogItem(entry, models, folders) {
     const split = Boolean(entry.install.split);
-    return { label: entry.name, tag: llmCatalog.installTag(entry), models, dir: split ? folders.files : models, bytes: Math.round(entry.sizeGB * 1e9) * (split ? 2 : 1) };
+    return { label: entry.name, tag: llmCatalog.installTag(entry), models, dir: split ? folders.files : models, bytes: Math.round(entry.sizeGB * 1e9) * (split ? 2 : 1), download: Math.round(entry.sizeGB * 1e9) }; // T305: bytes = the room it takes while joined, download = the files
 }
 /** v0.8.19.199: the models of every GPU: the candidates chosen for the balancer, else the shipped model of its size. */
 function llmIdsOf(choice) { return Array.isArray(choice.candidates) && choice.candidates.length ? choice.candidates.map(String) : ['builtin-' + choice.size]; }
@@ -102,7 +102,7 @@ function freeOn(dir, statfs) {
 function diskCheck(choices, deps = {}) {
     const exists = deps.exists || fs.existsSync;
     const folders = foldersOf(deps.localDir || LOCAL_DIR, deps.platform || process.platform);
-    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models))); // T162: present
+    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models))).concat(deps.extra || []); // T162: present; T305: `extra`, what else the run downloads ([Auto setup]: llama.cpp's build)
     const disks = new Map();
     for (const model of models) {
         const dir = existingDir(model.dir, exists);
@@ -120,7 +120,14 @@ function deviceOf(dir, stat) {
 function answerOf(disk, statfs) {
     const needBytes = disk.models.reduce((sum, model) => sum + model.bytes, 0);
     const freeBytes = freeOn(disk.dir, statfs);
-    return { level: levelOf(needBytes, freeBytes), needBytes, freeBytes, dir: disk.dir, models: [...new Set(disk.models.map((model) => model.label))] }; // T245: a model's two files, one name
+    const downloadBytes = disk.models.reduce((sum, model) => sum + (model.download ?? model.bytes), 0); // T305: what is downloaded (needBytes: the most it takes)
+    return { level: levelOf(needBytes, freeBytes), needBytes, downloadBytes, freeBytes, dir: disk.dir, models: [...new Set(disk.models.map((model) => model.label))], sizes: sizesOf(disk.models) }; // T245: a model's two files, one name
+}
+/** T305: what each model downloads on this disk ({ label, bytes }: a model's files under its one name). */
+function sizesOf(models) {
+    const bytes = new Map();
+    for (const model of models) bytes.set(model.label, (bytes.get(model.label) || 0) + (model.download ?? model.bytes));
+    return [...bytes].map(([label, sum]) => ({ label, bytes: sum }));
 }
 function levelOf(needBytes, freeBytes) {
     if (!needBytes) return 'ok';

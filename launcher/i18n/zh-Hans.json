@@ -2,5 +2,13 @@
   "startingWindow": {
     "title": "Yaori",
     "text": "正在启动。准备就绪后将打开界面…"
+  },
+  "license": {
+    "title": "启动 Yaori",
+    "intro": "要使用 Yaori，需要同意以下许可证。请在选择前阅读全文。",
+    "node": "Yaori 运行在 Node.js 上。本设备没有 Node.js，因此会从 nodejs.org 下载 Node.js {version} 到 Yaori 文件夹（用 SHA-256 校验）。Node.js 的许可证：",
+    "agree": "同意并启动",
+    "refuse": "不同意（退出）",
+    "note": "同意后，将记录所同意的许可证全文和同意的时间，以后不再询问。"
   }
 }

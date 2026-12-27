@@ -3,6 +3,7 @@ rem Yaori (Windows): the one place that finds the Node.js the programs run on. E
 rem     call "<the Yaori folder>\launcher\node.cmd"            sets NODE_EXE (exit code 1 when there is none; it says nothing)
 rem     call "<the Yaori folder>\launcher\node.cmd" missing    then says how to get one
 rem     call "<the Yaori folder>\launcher\node.cmd" version    sets YAORI_NODE_VERSION, the version start-all downloads (node-runtime.txt),
+rem         YAORI_NODE_LICENSE, where its license is (T305: the one place on Windows, for license.cmd's window and node-install.cmd),
 rem         YAORI_NODE_PLACE, the folder it puts Node.js in (servers\local\node, a full path), and YAORI_NODE_PINNED, its node.exe there
 rem The order: NODE_EXE when it is set already (also the one start-all passes to what it starts), the Node.js inside the
 rem folder (servers\local\node\v<version>\: the version of node-runtime.txt first; start-all puts it there when this PC has
@@ -25,6 +26,7 @@ exit /b 1
 :version
 set "YAORI_NODE_VERSION="
 for /f "usebackq tokens=2" %%V in (`findstr /b /c:"version " "%~dp0node-runtime.txt"`) do set "YAORI_NODE_VERSION=%%V"
+set "YAORI_NODE_LICENSE=https://github.com/nodejs/node/blob/v%YAORI_NODE_VERSION%/LICENSE"
 for %%P in ("%~dp0..\servers\local\node") do set "YAORI_NODE_PLACE=%%~fP"
 set "YAORI_NODE_PINNED=%YAORI_NODE_PLACE%\v%YAORI_NODE_VERSION%\node.exe"
 exit /b 0

@@ -5,10 +5,24 @@ cd "$(dirname "$0")" || exit 1
 YAORI_ROOT=..
 . ./node.sh
 
-# T255: with no Node.js Yaori can run on (none, or one older than 22.18), or with the one inside the folder older than
-# node-runtime.txt, node-install.sh offers to put that version inside the folder (servers/local/node); it is used from then on.
+# T255: whether there is a Node.js Yaori can run on (none, or one older than 22.18: node-install.sh puts one inside).
+if find_node && "$NODE_EXE" node-version.js --runnable; then yaori_node_needed=; else yaori_node_needed=node; fi
+
+# T305: before anything is started, this device's and this user's consent to Yaori's LICENSE (license.sh); with no Node.js to
+# run on, the license of the Node.js to be downloaded is in the same question, and node-install.sh does not ask again
+# (only when it was asked now: exit 3).
+sh ./license.sh $yaori_node_needed
+case $? in
+    0) ;;
+    3) [ -n "$yaori_node_needed" ] && YAORI_NODE_AGREED=1 && export YAORI_NODE_AGREED ;;
+    *) exit 1 ;;
+esac
+YAORI_LICENSE_CHECKED=1; export YAORI_LICENSE_CHECKED # launcher.js does not check it again (one check a start)
+
+# T255: with no such Node.js, or with the one inside the folder older than node-runtime.txt, node-install.sh offers to put that
+# version inside the folder (servers/local/node); it is used from then on.
 # T266: so does a Node.js of this PC older than node-version.js recommends; refused, Yaori goes on with it (warned, not asked again).
-if ! find_node || ! "$NODE_EXE" node-version.js --runnable; then
+if [ -n "$yaori_node_needed" ]; then
     sh ./node-install.sh || exit 1
     NODE_EXE=
     need_node || exit 1

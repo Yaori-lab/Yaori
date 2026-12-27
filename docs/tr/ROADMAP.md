@@ -12,7 +12,7 @@
 | 0.8.x | Karakterler ve sohbetler ayrıldı / SNS ve forum desteği / durağan resim desteği |
 | 0.9.x | Git üzerinde ön sürüm olarak yayımlanma; çeşitli SNS'ler ve forumlarla bağlantı |
 | 1.0.x | İlk sürüm (metin sohbeti olarak eksiksiz) |
-| 1.x.x | Akıllı telefon uygulaması |
+| 1.x.x | Akıllı telefon uygulaması (uygulamanın ilk açılışında lisans onayı her cihazda ve her kullanıcı için alınır) |
 | 2.x.x | Özerk kişilik gelişimi / sesli konuşma |
 | 3.x.x | Karakterler için görsel varlık, 2D animasyon |
 | 4.x.x | 3D VR |

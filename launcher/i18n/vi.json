@@ -2,5 +2,13 @@
   "startingWindow": {
     "title": "Yaori",
     "text": "Đang khởi động. Màn hình sẽ mở khi đã sẵn sàng…"
+  },
+  "license": {
+    "title": "Khởi động Yaori",
+    "intro": "Để dùng Yaori, bạn cần đồng ý với giấy phép sau. Hãy đọc hết trước khi chọn.",
+    "node": "Yaori chạy trên Node.js. Thiết bị này chưa có, nên Node.js {version} được tải từ nodejs.org vào thư mục Yaori (kiểm tra bằng SHA-256). Giấy phép của Node.js:",
+    "agree": "Đồng ý và bắt đầu",
+    "refuse": "Không đồng ý (thoát)",
+    "note": "Khi bạn đồng ý, toàn văn giấy phép và thời điểm đồng ý được ghi lại, và sẽ không hỏi lại."
   }
 }

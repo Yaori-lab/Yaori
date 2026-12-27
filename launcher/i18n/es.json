@@ -2,5 +2,13 @@
   "startingWindow": {
     "title": "Yaori",
     "text": "Iniciando. La pantalla se abrirá cuando esté lista…"
+  },
+  "license": {
+    "title": "Iniciar Yaori",
+    "intro": "Para usar Yaori debes aceptar la siguiente licencia. Léela completa antes de elegir.",
+    "node": "Yaori funciona con Node.js. Este dispositivo no lo tiene, así que se descarga Node.js {version} de nodejs.org en la carpeta de Yaori (comprobado con SHA-256). La licencia de Node.js:",
+    "agree": "Aceptar e iniciar",
+    "refuse": "No aceptar (salir)",
+    "note": "Al aceptar se guardan el texto completo de la licencia y la hora en que la aceptaste, y no se vuelve a preguntar."
   }
 }

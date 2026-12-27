@@ -2,5 +2,13 @@
   "startingWindow": {
     "title": "Yaori",
     "text": "Sedang dimulai. Layar akan terbuka setelah siap…"
+  },
+  "license": {
+    "title": "Mulai Yaori",
+    "intro": "Untuk memakai Yaori, Anda perlu menyetujui lisensi berikut. Bacalah sampai habis sebelum memilih.",
+    "node": "Yaori berjalan di Node.js. Perangkat ini tidak memilikinya, jadi Node.js {version} diunduh dari nodejs.org ke folder Yaori (diperiksa dengan SHA-256). Lisensi Node.js:",
+    "agree": "Setuju dan mulai",
+    "refuse": "Tidak setuju (keluar)",
+    "note": "Jika Anda setuju, teks lengkap lisensi dan waktu persetujuan dicatat, dan Anda tidak akan ditanya lagi."
   }
 }

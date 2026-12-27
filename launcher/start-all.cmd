@@ -2,13 +2,30 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 
-rem T255: with no Node.js Yaori can run on (none, or one older than 22.18), or with the one inside the folder older than
-rem node-runtime.txt, node-install.cmd offers to put that version inside the folder (servers\local\node); it is used from then on.
-rem T266: so does a Node.js of this PC older than node-version.js recommends; refused, Yaori goes on with it (warned, not asked again).
+rem T255: whether there is a Node.js Yaori can run on (none, or one older than 22.18: node-install.cmd puts one inside).
+set "YAORI_LICENSE_NODE="
 call node.cmd
-if errorlevel 1 goto install
-"%NODE_EXE%" node-version.js --runnable
-if errorlevel 1 goto install
+if errorlevel 1 set "YAORI_LICENSE_NODE=node"
+if not defined YAORI_LICENSE_NODE "%NODE_EXE%" node-version.js --runnable
+if errorlevel 1 set "YAORI_LICENSE_NODE=node"
+
+rem T305: before anything is started, this device's and this user's consent to Yaori's LICENSE (license.cmd, a window); with no
+rem Node.js to run on, the license of the Node.js to be downloaded is in the same window, and node-install.cmd does not ask again
+rem (only when it was asked now: exit 3).
+call license.cmd %YAORI_LICENSE_NODE%
+if errorlevel 3 goto agreed_now
+if errorlevel 1 goto stopped
+goto licensed
+:agreed_now
+if defined YAORI_LICENSE_NODE set "YAORI_NODE_AGREED=1"
+:licensed
+rem launcher.js does not check it again (one check a start)
+set "YAORI_LICENSE_CHECKED=1"
+
+rem T255: with no such Node.js, or with the one inside the folder older than node-runtime.txt, node-install.cmd offers to put that
+rem version inside the folder (servers\local\node); it is used from then on.
+rem T266: so does a Node.js of this PC older than node-version.js recommends; refused, Yaori goes on with it (warned, not asked again).
+if defined YAORI_LICENSE_NODE goto install
 call node.cmd version
 if /i "%NODE_EXE%"=="%YAORI_NODE_PINNED%" goto node_ready
 rem the one inside the folder (NODE_EXE begins with it) is older than node-runtime.txt; this PC's, older than recommended

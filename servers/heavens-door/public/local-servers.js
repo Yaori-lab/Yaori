@@ -33,20 +33,20 @@ import { agreedToTerms, imageCatalogForGpus } from "./image-server-editor.js"; /
 import { loadUserIcons, userIconButton } from "./user-icons.js";
 import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
-import { canAddPick, candidateGroups, candidateRows, keptChoices } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
+import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, SPEECH_STEPS } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
+import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const format = (text, values = {}) => String(text ?? "").replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
-const EMBEDDING_SIZES = ["0.6b", "4b", "8b"];
-const VL_EMBEDDING_SIZES = ["2b", "8b"]; // T162: Qwen3-VL-Embedding (servers/local setup-qwen-vl-embedding.js)
 const POLL_MS = 1000;
 
-export function installLocalServers({ t, request: rawRequest, showHints, onDone = () => {} }) {
+export function installLocalServers({ t, request: rawRequest, showHints, onDone = () => {}, onApiKeys = () => {} }) {
     const request = (url, options = {}) => rawRequest(url, options.body === undefined ? options : { ...options, headers: { "Content-Type": "application/json", ...(options.headers ?? {}) } });
     const dialog = document.querySelector("#local-servers-dialog");
     const body = document.querySelector("#local-servers-body");
-    let words = {}, found = null, runId = "", from = 0, running = false, session = 0, current = null;
+    let words = {}, found = null, runId = "", from = 0, running = false, session = 0, current = null, currentRead = null;
+    let auto = null, autoBox = null; // T305: what [Auto setup] runs ({ choices, parts, plan }) and its box
     let civitaiConfigured = false; // v0.8.19.152: whether a CivitAI key is saved (the state the window shows)
     // v0.8.19.161: whether every candidate is offered; v0.8.19.162: the candidate of each pull-down ("": none) and what they offer
     // v0.8.19.195: one pull-down at first, more with [+] (until 0.8.19.194 three)
@@ -79,7 +79,12 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.cancel = button("cancel", "ghost-button danger"); controls.setUp = button("setUp", "small-button primary"); controls.close = button("close", "ghost-button");
         actions.append(controls.cancel, controls.close, controls.setUp); // v0.8.19.155: [Stop] [Close] [Set up], as [Cancel] [Save]
         title.append(controls.title, hints, actions);
-        body.append(title, hint(w("intro")));
+        // T305: [Auto setup] first; everything the window chose by hand before is under "Choose yourself" (folded)
+        autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: () => autoBox.start(found), close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
+        autoBox.start(null);
+        controls.manual = el("details", "local-servers-details local-auto-manual"); controls.manual.append(el("summary", "local-servers-section-title", w("autoManual")));
+        controls.manual.addEventListener("toggle", showTopButtons);
+        body.append(title, autoBox.box, controls.manual);
 
         const pc = section("foundLabel");
         // v0.8.19.199: the diagnosis of this PC (kept; [Diagnose this PC again] makes it again) at the top; blinking red while it runs
@@ -186,7 +191,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const bottom = el("div", "dialog-actions");
         controls.cancel2 = button("cancel", "ghost-button danger"); controls.setUp2 = button("setUp", "small-button primary"); controls.close2 = button("close", "ghost-button");
         bottom.append(localIcon(), controls.cancel2, controls.close2, controls.setUp2); // v0.8.19.149: [Icon picture] at the left; v0.8.19.155: [Stop] [Close] [Set up]
-        body.append(pc, llm.box, embedding.box, image.box, options, state, bottom);
+        controls.manual.append(hint(w("intro")), pc, llm.box, embedding.box, image.box, options, state, bottom);
+        showTopButtons();
 
         for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.decision.box /* T131 */, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box, ...controls.llama.controls /* T304: an NPU makes the judge possible without a GPU */]) box.addEventListener("change", update);
         controls.diagnose.addEventListener("click", () => { void diagnose(true); }); // v0.8.19.199: [Diagnose this PC again]
@@ -347,7 +353,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.201: the GPUs chosen at the top that hold the largest candidate chosen ([] when no candidate is chosen). */
     function balancerGpus() {
         const need = chosenNeedMiB(), use = new Set(controls.gpuBoxes.filter((box) => box.checked).map((box) => Number(box.value)));
-        return need > 0 ? (found?.gpus ?? []).filter((gpu) => use.has(gpu.index)).filter((gpu) => (gpu.memoryMiB ?? 0) >= need).map((gpu) => gpu.index) : [];
+        return gpusTaking((found?.gpus ?? []).filter((gpu) => use.has(gpu.index)), need); // T305: the rule [Auto setup] uses too
     }
     /** v0.8.19.201: whether the balancer is used, and why not, said with this PC's GPUs. */
     function balancerText() {
@@ -372,7 +378,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** Whether a part was set up on this PC (v0.8.19.161: out of finished; the speech AI's by its model or a candidate). */
     function partDone(kind, done) {
         if (kind === "embedding") return done.has("embedding") || done.has("sparse") || done.has("vlEmbedding"); // T162
-        return done.has(kind) || (kind === "llm" && done.has("catalog"));
+        return kind === "llm" ? SPEECH_STEPS.some((step) => done.has(step)) : done.has(kind);
     }
     /** v0.8.18.7: a file at hand: its place (read-only) and [Browse...] (this PC's file dialog through Akane Chat's server). */
     function pathInput(kind) {
@@ -432,12 +438,14 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.64: what IC-Source has for the local servers now (null when it cannot be read). */
     async function loadCurrent(choose) {
         const mine = session;
-        let answer = null;
-        try { answer = await request("/api/admin/local-current"); } catch { answer = null; }
+        currentRead = readCurrent(); // T305 (A73-02): [Auto setup] waits for it
+        const answer = await currentRead;
         if (mine !== session || !controls.parts) return;
         current = answer;
         showCurrent(choose);
     }
+    /** What is set now (/api/admin/local-current), null when it cannot be read. */
+    async function readCurrent() { try { return await request("/api/admin/local-current"); } catch { return null; } }
     /** v0.8.19.64: each part's "Current settings"; `choose`: a server PC's part chosen with its address (when nothing is chosen yet). */
     function showCurrent(choose) {
         for (const kind of ["llm", "embedding", "image"]) showPartCurrent(kind, choose);
@@ -654,10 +662,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function syncDecision(ready) {
         const gpus = found?.gpus ?? [];
         controls.decision.box.disabled = !ready || (!gpus.length && !judgeOnNpu());
-        const judge = found?.sizes?.decision;
-        const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0);
-        const need = chosenNeedMiB();
-        if (!controls.decisionByHand) controls.decision.box.checked = Boolean(judge) && need > 0 && Number.isFinite(need) && largest >= need + judge.needMiB;
+        if (!controls.decisionByHand) controls.decision.box.checked = judgeFits(gpus, chosenNeedMiB(), found?.sizes?.decision); // T305: the rule [Auto setup] uses too
         if (controls.decision.box.disabled) controls.decision.box.checked = false;
     }
     /** T304: whether the judge is to run on an NPU: chosen as the build's device, or kept ("Keep each one's build") where it runs on one. */
@@ -706,14 +711,16 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (controls.allGpus.box.checked && !controls.allGpus.box.disabled) controls.device.disabled = true;
     }
     /** [Set up] (when something is chosen) and [Cancel] (while a setup runs), at the top and the bottom. */
+    /** T305: the title row's [Stop] and [Set up] are "Choose yourself"'s: shown while it is open. */
+    function showTopButtons() { for (const node of [controls.cancel, controls.setUp]) node.hidden = !controls.manual.open; }
     function syncSetUpButtons(ready) {
         for (const node of [controls.setUp, controls.setUp2]) node.disabled = !ready || !somethingChosen();
         for (const node of [controls.cancel, controls.cancel2]) node.disabled = !running;
     }
     /** T162 (out of showFound, R24): the Embedding models' sizes offered first (Qwen3-VL-Embedding's box starts unchecked: chosen when wanted). */
     function showEmbeddingSizes(advice) {
-        controls.embeddingSize.value = EMBEDDING_SIZES.includes(advice.embeddingSize) ? advice.embeddingSize : "4b";
-        controls.vlEmbeddingSize.value = VL_EMBEDDING_SIZES.includes(advice.vlEmbeddingSize) ? advice.vlEmbeddingSize : "2b";
+        const sizes = embeddingSizesOf(advice); // T305: the sizes [Auto setup] takes too
+        controls.embeddingSize.value = sizes.embedding; controls.vlEmbeddingSize.value = sizes.vl;
     }
     /** What this PC has, and the window's starting point for it. */
     function showFound() {
@@ -757,7 +764,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const mine = session;
         diagnosing = true; controls.diagnose.textContent = w("diagnosing");
         controls.found.replaceChildren(el("p", "local-servers-diagnosing", w("diagnosingNote"))); update();
-        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); }
+        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); if (!running && !auto) autoBox.start(found); }
         catch (error) { if (mine !== session) return; controls.found.replaceChildren(el("p", "form-note error", error.message)); }
         finally { diagnosing = false; controls.diagnose.textContent = w("rediagnose"); update(); }
     }
@@ -827,7 +834,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
 
     async function open() {
         const mine = ++session;
-        running = false; runId = ""; from = 0; found = null; current = null;
+        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; auto = null;
         try { words = await request("/api/admin/local-setup/strings"); }
         catch (error) { words = {}; body.replaceChildren(el("p", "form-note error", error.message)); const close = button("close", "ghost-button"); close.textContent = t("common.close"); close.addEventListener("click", () => dialog.close()); body.append(close); dialog.showModal(); return; }
         build();
@@ -837,6 +844,66 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         void showBrave(); // v0.8.19.64: the Brave Search key
         void loadCivitai(); // v0.8.19.116: the CivitAI API key
         if (mine === session) await diagnose(false); // v0.8.19.199: the kept diagnosis (the first opening makes it)
+    }
+
+    /**
+     * T305 [Auto setup]: what it sets up (autoChoices: what is set now is kept), and, when there is something, its plan asked of the
+     * window's terms (the licenses and terms of each thing, the disks' room, the plan's id): the box lists them with one [Agree].
+     */
+    async function autoPlan() {
+        if (running || !found) return;
+        const mine = session;
+        // A73-02: only on what is set now, read (a failed reading is read again once; still none: nothing is planned, [Try again])
+        current = (await currentRead) ?? await (currentRead = readCurrent());
+        if (mine !== session) return;
+        const chosen = autoChoices(found, current);
+        if (chosen.unknown) { autoBox.done({ title: w("failedTitle"), lines: [w("autoCurrentUnknown", { again: w("autoAgain") })], ok: false }); return; }
+        if (chosen.nothing) { autoBox.nothing(); return; }
+        if (chosen.cannot) { autoBox.cannot(found); return; }
+        try {
+            const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: chosen.choices, room: true }) });
+            if (typeof answer.plan !== "string") throw new Error(answer.error || w("failedTitle"));
+            auto = { ...chosen, plan: answer.plan, steps: answer.steps ?? [], ended: [], failed: [], runId: "" };
+            autoBox.agree({ ...answer, parts: chosen.parts, found });
+        } catch (error) { autoBox.done({ title: w("failedTitle"), lines: [error.message], ok: false }); }
+    }
+    /** T305: the plan agreed to ([Agree]) run as the window runs its own; its progress and end are shown in the box. */
+    async function autoStart() {
+        if (running || !auto || auto.starting) return; // pressed again while it reads the settings again: once
+        const mine = session, asked = auto;
+        asked.starting = true;
+        const same = await setUnchanged(asked.set).finally(() => { asked.starting = false; });
+        if (mine !== session || running || auto !== asked) return; // the window closed or opened again meanwhile: nothing sent
+        if (!same) { await autoPlan(); return; } // A73-02: set otherwise since the plan (or not read again): planned again
+        controls.log.textContent = ""; showMessage("");
+        try { ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices: auto.choices, agreed: auto.plan }) })); }
+        catch (error) { autoBox.done({ title: w("failedTitle"), lines: [error.message], ok: false }); return; }
+        auto.runId = runId; auto.ended = []; auto.failed = []; running = true; from = 0; update();
+        autoBox.running({ found, steps: auto.steps, ended: auto.ended, progress: "" });
+        await followRun(mine);
+    }
+    /** A73-02: whether each role is set as it was when the plan was made (what is set now and the diagnosis read again). */
+    async function setUnchanged(planned) {
+        currentRead = readCurrent();
+        const [now, detected] = await Promise.all([currentRead, request("/api/admin/local-setup/detect").catch(() => null)]);
+        if (!detected) return false; // the diagnosis not read again: planned again, never run on the old one
+        found = detected;
+        current = now;
+        const set = setNow(found, current);
+        return Boolean(set) && JSON.stringify(set) === JSON.stringify(planned);
+    }
+    /**
+     * T305: the end of a run of [Auto setup] in the box: what the window said (`said`) with the llama.cpp build the servers run (the
+     * diagnosis after the run), or that it was stopped or did not start ([Try again] goes on from where it stopped).
+     */
+    async function autoEnded(state, said) {
+        if (said) {
+            const { diagnosed, ...rest } = said, ran = auto;
+            await diagnosed;
+            autoBox.done({ ...rest, parts: ran.parts, planned: ran.steps, failed: ran.failed, builds: buildsOf(found?.llama?.roles, found?.llama?.anyGpu) });
+        }
+        else if (state.cancelled) autoBox.done({ title: w("cancelledTitle"), lines: [w("cancelledMessage")], ok: false });
+        else autoBox.done({ title: w("failedTitle"), lines: [state.error || `exit code ${state.exitCode}`], ok: false });
     }
 
     /** [Set up]: the window's checks, its question, then the run. v0.8.22.65 (R24: worked on, at 19; split by role): the choices (setupChoices) and the following of the run (followRun). */
@@ -880,7 +947,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             decision: { enabled: here("llm") && controls.decision.box.checked }, // T131
             llama: controls.llama.choice(), // T304: the llama.cpp build of the llama-server setups
             lan: controls.lan.box.checked,
-            keepLoaded: true, // v0.8.19.199: always
+            keepLoaded: KEEP_LOADED,
             installer: controls.installer.input.value.trim(),
         };
         if (controls.allGpus.box.checked && !controls.allGpus.box.disabled) choices.image.device = "all"; // v0.8.19.4: every GPU the program sees
@@ -895,13 +962,21 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (mine !== session) return;
             if (state.lines.length) { controls.log.textContent += `${state.lines.join("\n")}\n`; controls.log.scrollTop = controls.log.scrollHeight; noteWarnings(state.lines); }
             from = state.next;
+            if (auto?.runId === runId) autoFollow(state); // T305
             if (state.running) { showMessage(state.progress ?? ""); await new Promise((resolve) => setTimeout(resolve, POLL_MS)); continue; }
             if (state.lines.length) continue; // the rest of the log first
             running = false;
-            await finished(state);
+            const said = await finished(state);
+            if (auto?.runId === runId) void autoEnded(state, said); // T305
             update();
             return;
         }
+    }
+    /** T305: a state of the run of [Auto setup]: the steps that ended, the llama.cpp builds that did not work, and the box while it runs. */
+    function autoFollow(state) {
+        for (const line of state.lines) { const end = /^===== exit code (-?\d+)$/u.exec(line); if (end) auto.ended.push(Number(end[1])); }
+        auto.failed.push(...failedBuilds(state.lines));
+        if (state.running) autoBox.running({ found, steps: auto.steps, ended: auto.ended, progress: state.progress ?? "" });
     }
     /** v0.8.19.195: the log's warnings ("WARNING: ..."; a disk nearly full) shown above the log while it runs. */
     function noteWarnings(lines) {
@@ -918,14 +993,16 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         showStatus(result.title, result.ok ? "success" : result.again ? "warning" : "error");
         const lines = [result.message, ...(result.logFile ? [w("logFileLabel", { logFile: result.logFile })] : [])];
         // v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC)
-        const done = new Set((result.steps ?? []).filter((step) => step.ok).map((step) => step.id));
+        const steps = result.steps ?? [];
+        const done = new Set(steps.filter((step) => step.ok).map((step) => step.id));
         for (const kind of ["llm", "embedding", "image"]) {
             if (!partDone(kind, done)) continue; // v0.8.19.161: out of finished, with the candidates
             lines.push(...(await checkRemote(controls.parts[kind], "127.0.0.1")).lines);
         }
         showMessage(lines.join("\n"), !result.ok && !result.again);
         onDone();
-        void diagnose(true); // v0.8.19.199: what this PC has changed (Ollama, the image server)
+        const diagnosed = diagnose(true); // v0.8.19.199: what this PC has changed (Ollama, the image server)
+        return { title: result.title, lines, ok: result.ok, steps, diagnosed }; // T305: what [Auto setup]'s box says too (after the diagnosis: the build)
     }
     /** [Stop]: asked first; the run and every process it started stop (a .part stays for the next run). */
     async function stop(ask) {

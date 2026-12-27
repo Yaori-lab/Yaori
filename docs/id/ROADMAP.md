@@ -12,7 +12,7 @@
 | 0.8.x | Karakter dan chat dipisahkan / dukungan media sosial dan forum / dukungan gambar diam |
 | 0.9.x | Pra-rilis publik di Git; terhubung ke berbagai media sosial dan papan diskusi |
 | 1.0.x | Rilis pertama (lengkap sebagai chat teks) |
-| 1.x.x | Aplikasi ponsel pintar |
+| 1.x.x | Aplikasi ponsel pintar (saat aplikasi pertama kali dijalankan, persetujuan lisensi diminta di setiap perangkat dan untuk setiap pengguna) |
 | 2.x.x | Pertumbuhan kepribadian secara otonom / percakapan suara |
 | 3.x.x | Wujud visual untuk Karakter, animasi 2D |
 | 4.x.x | VR 3D |

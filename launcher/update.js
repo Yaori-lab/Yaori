@@ -210,7 +210,7 @@ async function step(run, stage, code, args, env) {
  * (YAORI_START_AGAIN; a stop does not read it).
  */
 function launcherOn(run, stage, node, args) {
-    return ran(run, stage, [path.join(run.ownRoot, 'launcher', 'launcher.js'), ...args], { command: node, env: { NODE_EXE: node, YAORI_NO_BROWSER: '1', YAORI_START_AGAIN: run.screensAgain.join(',') } });
+    return ran(run, stage, [path.join(run.ownRoot, 'launcher', 'launcher.js'), ...args], { command: node, env: { NODE_EXE: node, YAORI_NO_BROWSER: '1', YAORI_START_AGAIN: run.screensAgain.join(','), YAORI_AFTER_UPDATE: '1' } });
 }
 /** T266: the Node.js of node-runtime.txt downloaded, checked and unpacked into servers/local/node/v<version>/ (its node program). */
 async function putNodeInside(run, state) {
@@ -296,7 +296,7 @@ async function update(run) {
     status.stopped = true; // from here on the back link is not offered: what served the tab is stopped
     if (!run.download) await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
     await step(run, 'updating', 'update', [deployJs, run.target]);
-    await step(run, 'starting', 'start', [path.join(run.target, 'launcher', 'launcher.js')], { YAORI_NO_BROWSER: '1' });
+    await step(run, 'starting', 'start', [path.join(run.target, 'launcher', 'launcher.js')], { YAORI_NO_BROWSER: '1', YAORI_AFTER_UPDATE: '1' });
     status.stage = 'waiting-app';
     status.appUrl = chatUrl(run.target);
     status.appReady = await answers(status.appUrl, run.deps);

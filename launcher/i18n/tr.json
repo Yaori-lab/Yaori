@@ -2,5 +2,13 @@
   "startingWindow": {
     "title": "Yaori",
     "text": "Başlatılıyor. Hazır olduğunda ekran açılacak…"
+  },
+  "license": {
+    "title": "Yaori'yi başlat",
+    "intro": "Yaori'yi kullanmak için aşağıdaki lisansı kabul etmeniz gerekir. Seçmeden önce lütfen tamamını okuyun.",
+    "node": "Yaori Node.js ile çalışır. Bu cihazda yok; bu yüzden Node.js {version}, nodejs.org'dan Yaori klasörüne indirilir (SHA-256 ile denetlenir). Node.js lisansı:",
+    "agree": "Kabul et ve başlat",
+    "refuse": "Kabul etme (çık)",
+    "note": "Kabul ederseniz lisansın tam metni ve kabul zamanı kaydedilir ve bir daha sorulmaz."
   }
 }

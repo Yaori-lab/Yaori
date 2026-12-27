@@ -27,7 +27,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.72.2';
+export const TOOL_VERSION = '0.9.73.1';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -59,6 +59,8 @@ const MANAGED_ROOT_FILES = new Set([
   'node-runtime.js',
   // A582-01: what start-all runs to remove the other Node.js versions inside once the chat answers on the one of node-runtime.txt.
   'node-settled.js',
+  // T305: the one place that asks for and records the consent of this device and user to the LICENSE of Yaori (start-all and launcher.js run it).
+  'license.sh', 'license.cmd', 'license.ps1',
   // The one HTTP server of the passing screens of the Launcher (backup.js and update.js use it).
   'status-page.js',
   // v0.8.16.0: where the parts of a deployment are (the Launcher's copy; Deploy's own is install-layout.cjs).
@@ -564,7 +566,7 @@ function launcherCommand(root, action, from = root, screens = []) {
   const opts = { cwd: path.dirname(args[0]), encoding: 'utf8', windowsHide: true,
     // The launcher waits up to 30 minutes for programs still thinking (a long model call) to stop.
     timeout: 2_100_000, maxBuffer: 8 * 1024 * 1024,
-    ...startAgainEnv(screens) };
+    ...startAgainEnv(screens, action) };
   const result = spawnSync(process.execPath, args, opts);
   if (result.error || result.status !== 0) {
     const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.trim();
@@ -574,8 +576,14 @@ function launcherCommand(root, action, from = root, screens = []) {
   const found = releaseLauncher().stopFoundRunning(result.stdout ?? '');
   return { wasRunning: found.running, screens: found.screens };
 }
-/** T287: a start here follows the update's stop: the screens that stop found running (AI Model Activity, Heaven's Door, D4C) start too (none: nothing is added). */
-function startAgainEnv(screens) { return screens.length ? { env: { ...process.env, YAORI_START_AGAIN: screens.join(',') } } : {}; }
+/**
+ * T287: a start here follows the update's stop: the screens that stop found running (AI Model Activity, Heaven's Door, D4C) start too.
+ * T305: it is the restart of a Yaori that ran (YAORI_AFTER_UPDATE): the Launcher does not stop it for want of a license consent record.
+ */
+function startAgainEnv(screens, action) {
+  if (action === 'stop') return {};
+  return { env: { ...process.env, YAORI_AFTER_UPDATE: '1', ...(screens.length ? { YAORI_START_AGAIN: screens.join(',') } : {}) } };
+}
 /**
  * T287: the Launcher of this release, which reads a stop's output (stopFoundRunning: whether anything ran, and the screens among it). The stop before
  * the migration is the installation's own (older) Launcher's; its TARGET lines are read the same, so the screens it found running

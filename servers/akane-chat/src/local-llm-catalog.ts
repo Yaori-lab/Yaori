@@ -18,7 +18,7 @@ export const LLM_CATALOG_FILE = path.join("setup", "llm-catalog.json");
 /** The settings of a candidate's AI model when models.json has no local LLM to copy them from. */
 const DEFAULTS = Object.freeze({ maxTokens: 8192, contextWindowTokens: 32768, idleTimeoutSeconds: 900 });
 
-export type LlmCandidate = { id: string; name: string; install: { repo?: string; quant?: string; ollama?: string; split?: boolean; reason?: string }; contextWindowTokens?: number };
+export type LlmCandidate = { id: string; name: string; install: { repo?: string; quant?: string; ollama?: string; split?: boolean; reason?: string; builtin?: string; tag?: string }; contextWindowTokens?: number };
 type Entry = Record<string, unknown>;
 
 /** The candidates Ollama can install (servers/local/setup/llm-catalog.json); [] when the list is not there. */
@@ -62,9 +62,27 @@ export function servedCandidates(candidates: readonly LlmCandidate[], servedIds:
     });
 }
 
+/** The id of a candidate's AI model in models.json ("local-<id>"). */
+function candidateModelId(candidate: LlmCandidate): string { return `local-${candidate.id}`; }
+/** T305: every candidate of servers/local's list (`localDir`), those shipped with Yaori too ([] when no folder is given or there is no list). */
+export function allCandidates(localDir: string): LlmCandidate[] {
+    return localDir ? storedCatalogModels(path.join(localDir, LLM_CATALOG_FILE)) : [];
+}
+/**
+ * T305 (the 0.9.73 audit's A73-01: [Auto setup] weighs the speech AI set now): the id of the candidate (of `candidates`,
+ * allCandidates) an AI model of models.json is (its own AI model "local-<id>", one Ollama serves as the candidate's file, or a
+ * model shipped with Yaori whose apiModel is its Ollama tag), or null.
+ */
+export function candidateIdOf(candidates: readonly LlmCandidate[], model: { id: string; apiModel?: unknown }): string | null {
+    const apiModel = typeof model.apiModel === "string" ? model.apiModel : "";
+    const found = candidates.find((candidate) => model.id === candidateModelId(candidate)
+        || (candidate.install.builtin ? apiModel.toLowerCase() === String(candidate.install.tag ?? "").toLowerCase() : Boolean(apiModel) && servesCandidate(apiModel, candidate)));
+    return found?.id ?? null;
+}
+
 /** The AI model of a candidate: "local-<id>", its own Aux model, the local LLMs' fallback and settings (`like`: one of them, or none). */
 export function candidateModelEntry(candidate: LlmCandidate, apiModel: string, like: Entry | null): Entry {
-    const id = `local-${candidate.id}`;
+    const id = candidateModelId(candidate);
     const context = Number.isInteger(candidate.contextWindowTokens) ? candidate.contextWindowTokens : (like?.contextWindowTokens ?? DEFAULTS.contextWindowTokens);
     return {
         id, label: `${candidate.name} (local)`, provider: "local", apiModel, auxModel: id,

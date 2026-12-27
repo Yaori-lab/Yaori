@@ -1290,7 +1290,8 @@ async function init() {
     const showHints = { get: async () => (await request("/api/ui/hints")).show === true,
         set: async (show) => (await request("/api/ui/hints", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ show }) })).show === true };
     // v0.8.18.5: [API keys / local LLM settings]'s "Local LLM" opens the window of servers/local as a dialog (local-servers.js).
-    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); window.dispatchEvent(new CustomEvent("yaori-default-model-details-saved")); } });
+    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); window.dispatchEvent(new CustomEvent("yaori-default-model-details-saved")); },
+        onApiKeys: () => openSettingsScreen("&setup=1") }); // T305: a device that cannot run a local AI: Heaven's Door's API key field (setup=1 puts the cursor there)
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); } });
     installUpdateMenu({ t, request, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); }); // v0.8.15.156

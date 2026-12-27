@@ -2131,7 +2131,7 @@ async function getAdminLocalCurrent(req: IncomingMessage, res: ServerResponse, p
      */
     if (pathname === "/api/admin/local-current" && req.method === "GET") {
         // v0.8.19.161: and the languages the window's candidates are recommended for (the UI language, the chats' languages)
-        try { json(res, 200, { ...localCurrent(independentCharacterSourceDir(INSTALL_ROOT), getDefaultModel()), languages: candidateLanguages(getUiLocale(), Object.keys(CHATS).map(resolveConversationLanguage)) }); }
+        try { json(res, 200, { ...localCurrent(independentCharacterSourceDir(INSTALL_ROOT), getDefaultModel(), serverDir(INSTALL_ROOT, SERVER_DIRS.local)), languages: candidateLanguages(getUiLocale(), Object.keys(CHATS).map(resolveConversationLanguage)) }); }
         catch (error) { json(res, 500, { error: error instanceof Error ? error.message : String(error) }); }
         return true;
     }

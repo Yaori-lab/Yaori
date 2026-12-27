@@ -1,0 +1,177 @@
+# Yaori (Windows): the one place that asks for and records this device's and this user's consent to Yaori's LICENSE (T305).
+# Same as license.sh on Linux and macOS; license.cmd runs it. A record is a copy of the whole LICENSE with the time of the
+# consent (with its time zone) after it, one file per consent, in the user's own folder (%LOCALAPPDATA%\Yaori, not the roaming
+# profile and not the Yaori folder: the folder can be carried to another device or used by another user), under a folder named
+# by a hash of this device's MachineGuid. No name or other personal information is written. The question is a window (it can be
+# answered without a console), in the words of the Windows display language (launcher\i18n). Beside it, this Yaori folder keeps in
+# launcher\data\license-consents.txt (data\ is never replaced by an update, and a backup copies it) one line per user: a hash of
+# the user's SID and the SHA-256 of the record file agreed to. A start goes on only when this user's line is there, one of the
+# user's records has that SHA-256 and that record holds the LICENSE as it is now; else it asks again (license.sh does the same).
+#     license.cmd            asks when there is no record of the LICENSE as it is now
+#     license.cmd node       the same, and Node.js (node-runtime.txt) is to be downloaded: its license is in the same window
+#     license.cmd check    asks nothing; exit 0 only when a record of the LICENSE as it is now is there
+# Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 1 not agreed (refused or the window closed), 2 the record
+# cannot be read or written.
+param([string]$Mode = '')
+$ErrorActionPreference = 'Stop'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$licenseFile = Join-Path (Split-Path -Parent $here) 'LICENSE'
+$mark = 'Agreed at: '
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+
+function UserFolder {
+    if ($env:YAORI_USER_DATA) { return $env:YAORI_USER_DATA }
+    return (Join-Path $env:LOCALAPPDATA 'Yaori')
+}
+
+function DeviceKey {
+    $id = $env:YAORI_DEVICE_ID
+    if (-not $id) { try { $id = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid } catch { $id = $env:COMPUTERNAME } }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = $sha.ComputeHash($utf8.GetBytes([string]$id))
+    return (($hash | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 16)
+}
+
+$records = Join-Path (Join-Path (UserFolder) 'license') (DeviceKey)
+$consents = Join-Path $here 'data\license-consents.txt'
+
+# The SHA-256 of bytes (hex).
+function Sha256Hex([byte[]]$bytes) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    return (($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+# This user's SID (YAORI_USER_ID in the tests) as a hash: the user's line in the consents of this Yaori folder.
+function UserKey {
+    $id = $env:YAORI_USER_ID
+    if (-not $id) { $id = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
+    return (Sha256Hex ($utf8.GetBytes([string]$id)))
+}
+# The SHA-256 of the record this user agreed to in this Yaori folder (null: none).
+function ConsentHash {
+    if (-not (Test-Path -LiteralPath $consents)) { return $null }
+    $key = UserKey
+    $line = [System.IO.File]::ReadAllLines($consents, $utf8) | Where-Object { $_.StartsWith($key + ' ') } | Select-Object -Last 1
+    if (-not $line) { return $null }
+    return $line.Substring($key.Length + 1).Trim()
+}
+
+function AgreedBefore([byte[]]$license) {
+    $hash = ConsentHash
+    if (-not $hash) { return $false }
+    if (-not (Test-Path -LiteralPath $records)) { return $false }
+    $markBytes = $utf8.GetBytes("`n`n" + $mark)
+    foreach ($record in Get-ChildItem -LiteralPath $records -Filter 'agreed-*.txt' -File) {
+        $bytes = [System.IO.File]::ReadAllBytes($record.FullName)
+        if ((Sha256Hex $bytes) -ne $hash) { continue }
+        if ($bytes.Length -lt $license.Length + $markBytes.Length) { continue }
+        $same = $true
+        for ($i = 0; $i -lt $license.Length; $i++) { if ($bytes[$i] -ne $license[$i]) { $same = $false; break } }
+        if (-not $same) { continue }
+        for ($i = 0; $i -lt $markBytes.Length; $i++) { if ($bytes[$license.Length + $i] -ne $markBytes[$i]) { $same = $false; break } }
+        if ($same) { return $true }
+    }
+    return $false
+}
+
+function NowWithZone {
+    $now = Get-Date
+    $offset = $now.ToString('zzz')
+    $zone = [System.TimeZoneInfo]::Local
+    $name = if ($zone.IsDaylightSavingTime($now)) { $zone.DaylightName } else { $zone.StandardName }
+    return $now.ToString('yyyy-MM-dd HH:mm:ss') + ' ' + $offset + ' (' + $name + ')'
+}
+
+function RecordConsent([byte[]]$license) {
+    $file = Join-Path $records ('agreed-' + (Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + $PID + '.txt')
+    $tail = $utf8.GetBytes("`n`n" + $mark + (NowWithZone) + "`n")
+    $all = New-Object byte[] ($license.Length + $tail.Length)
+    [System.Array]::Copy($license, 0, $all, 0, $license.Length)
+    [System.Array]::Copy($tail, 0, $all, $license.Length, $tail.Length)
+    [System.IO.File]::WriteAllBytes($file + '.part', $all)
+    Move-Item -LiteralPath ($file + '.part') -Destination $file
+    # this user's line in this Yaori folder (the others' kept), written whole and moved over (a start at the same time leaves a whole file)
+    $key = UserKey
+    $lines = @()
+    if (Test-Path -LiteralPath $consents) { $lines = @([System.IO.File]::ReadAllLines($consents, $utf8) | Where-Object { -not $_.StartsWith($key + ' ') }) }
+    $lines += ($key + ' ' + (Sha256Hex $all))
+    $part = $consents + '.' + $PID + '.part'
+    [System.IO.File]::WriteAllText($part, (($lines -join "`n") + "`n"), $utf8)
+    Move-Item -LiteralPath $part -Destination $consents -Force
+    Write-Output "Your consent is recorded in $file"
+}
+
+# The words of the Windows display language (ja-JP -> ja, zh-CN -> zh-Hans, zh-TW / zh-HK -> zh-TW), else English.
+function Words {
+    $name = (Get-UICulture).Name
+    $candidates = @($name, ($name -split '-')[0])
+    if ($name -match '^zh-(CN|SG|Hans)') { $candidates = @('zh-Hans') } elseif ($name -match '^zh') { $candidates = @('zh-TW') }
+    foreach ($candidate in $candidates + 'en') {
+        $file = Join-Path $here ('i18n\' + $candidate + '.json')
+        if (Test-Path -LiteralPath $file) { $script:language = $candidate; return ([System.IO.File]::ReadAllText($file, $utf8) | ConvertFrom-Json).license }
+    }
+}
+
+function Ask([string]$licenseText, [bool]$node) {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    $w = Words
+    $form = New-Object System.Windows.Forms.Form
+    # a small screen (or large text): the window fits the screen's working area; the text box gives up its height, the buttons stay
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $form.Text = $w.title; $form.Width = [Math]::Min(820, $area.Width - 20); $form.Height = [Math]::Min(680, $area.Height - 20); $form.StartPosition = 'CenterScreen'; $form.TopMost = $true
+    $wrap = New-Object System.Drawing.Size(($form.ClientSize.Width - 50), 0)
+    $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+    if (@('ar', 'fa', 'he', 'ur') -contains $script:language) { $form.RightToLeft = 'Yes'; $form.RightToLeftLayout = $true } # right-to-left words, as the screens show them
+    $layout = New-Object System.Windows.Forms.TableLayoutPanel
+    $layout.Dock = 'Fill'; $layout.Padding = New-Object System.Windows.Forms.Padding(16); $layout.ColumnCount = 1
+    $form.Controls.Add($layout)
+    $intro = New-Object System.Windows.Forms.Label
+    $intro.Text = $w.intro; $intro.AutoSize = $true; $intro.MaximumSize = $wrap
+    $layout.Controls.Add($intro)
+    $box = New-Object System.Windows.Forms.TextBox
+    $box.Multiline = $true; $box.ReadOnly = $true; $box.ScrollBars = 'Vertical'; $box.Dock = 'Fill'; $box.BackColor = [System.Drawing.Color]::White
+    $box.Text = $licenseText -replace "`r?`n", "`r`n"
+    $layout.Controls.Add($box)
+    $layout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('AutoSize'))) | Out-Null
+    $layout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Percent', 100))) | Out-Null
+    if ($node) {
+        $version = $env:YAORI_NODE_VERSION; $url = $env:YAORI_NODE_LICENSE # node.cmd version (license.cmd), the one place on Windows
+        $nodeText = New-Object System.Windows.Forms.LinkLabel
+        $nodeText.Text = ($w.node -replace '\{version\}', $version) + ' ' + $url
+        $nodeText.AutoSize = $true; $nodeText.MaximumSize = $wrap
+        $nodeText.LinkArea = New-Object System.Windows.Forms.LinkArea(($nodeText.Text.Length - $url.Length), $url.Length)
+        $nodeText.add_LinkClicked({ Start-Process $url })
+        $layout.Controls.Add($nodeText)
+    }
+    $buttons = New-Object System.Windows.Forms.FlowLayoutPanel
+    $buttons.FlowDirection = 'RightToLeft'; $buttons.AutoSize = $true; $buttons.Dock = 'Fill'
+    $agree = New-Object System.Windows.Forms.Button
+    $agree.Text = $w.agree; $agree.AutoSize = $true; $agree.DialogResult = 'OK'
+    $refuse = New-Object System.Windows.Forms.Button
+    $refuse.Text = $w.refuse; $refuse.AutoSize = $true; $refuse.DialogResult = 'Cancel'
+    $buttons.Controls.Add($agree); $buttons.Controls.Add($refuse)
+    $note = New-Object System.Windows.Forms.Label
+    $note.Text = $w.note; $note.AutoSize = $true; $note.MaximumSize = New-Object System.Drawing.Size([Math]::Max(200, $wrap.Width - 280), 0)
+    $buttons.Controls.Add($note)
+    $layout.Controls.Add($buttons)
+    $form.AcceptButton = $agree; $form.CancelButton = $refuse
+    return ($form.ShowDialog() -eq 'OK') # closed by its [X] or Alt+F4: Cancel, not agreed
+}
+
+if (-not (Test-Path -LiteralPath $licenseFile)) { [Console]::Error.WriteLine("ERROR: Yaori's LICENSE was not found: $licenseFile"); exit 2 }
+$license = [System.IO.File]::ReadAllBytes($licenseFile)
+try { if (AgreedBefore $license) { exit 0 } } catch { [Console]::Error.WriteLine("ERROR: the records of your consent cannot be read ($records): $($_.Exception.Message)"); exit 2 }
+if ($Mode -eq 'check') { exit 1 }
+try { New-Item -ItemType Directory -Force -Path $records | Out-Null; New-Item -ItemType Directory -Force -Path (Split-Path -Parent $consents) | Out-Null } catch {
+    [Console]::Error.WriteLine("ERROR: Yaori cannot write the record of your consent to $records. Make that folder writable and run start-all again."); exit 2
+}
+# no desktop to show the window on (a service, a remote shell): said, nothing recorded
+$noWindow = "Yaori needs your consent to its license, and its window cannot be shown here. Run start-all.cmd on the desktop."
+if (-not [Environment]::UserInteractive) { [Console]::Error.WriteLine($noWindow); exit 1 }
+try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit 1 }
+if (-not $agreed) {
+    [Console]::Error.WriteLine('You did not agree, so Yaori does not start. No consent was recorded.'); exit 1
+}
+try { RecordConsent $license } catch { [Console]::Error.WriteLine("ERROR: Yaori cannot write the record of your consent to ${records}: $($_.Exception.Message)"); exit 2 }
+exit 3
