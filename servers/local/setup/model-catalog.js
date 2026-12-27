@@ -75,18 +75,20 @@ const CATALOG = Object.freeze([
         files: Object.freeze([
             Object.freeze({ repo: 'leejet/Z-Image-Turbo-GGUF', file: 'z_image_turbo-Q8_0.gguf', saveAs: 'z_image_turbo-Q8_0.gguf', argName: '--diffusion-model' }),
             Object.freeze({ ...QWEN3_4B_INSTRUCT, argName: '--llm', alternatives: Object.freeze([QWEN3_4B]) }), // v0.8.19.9
-            Object.freeze({ repo: 'Comfy-Org/z_image_turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
+            Object.freeze({ repo: 'Comfy-Org/Z-Image-Turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
         ]),
         licenses: Object.freeze([
             Object.freeze({ name: 'Apache License 2.0 (Z-Image Turbo, Tongyi-MAI; GGUF by leejet)', url: HF + '/leejet/Z-Image-Turbo-GGUF', applies: 'z_image_turbo-Q8_0.gguf' }),
             Object.freeze({ name: 'Apache License 2.0 (Qwen3 4B Instruct 2507; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-4B-Instruct-2507-GGUF', applies: 'Qwen3-4B-Instruct-2507-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/z_image_turbo', applies: 'z_image_ae.safetensors' }),
+            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/Z-Image-Turbo', applies: 'z_image_ae.safetensors' }),
         ]),
     }),
     // v0.8.19.56 ("Z-Image-Engineer-V6"): not an image model of its own but a Qwen3 4B fine-tuned by BennyDaBall to
     // read Z-Image Turbo's prompts (its text encoder; Apache 2.0). Z-Image Turbo as above with it as the --llm: the same diffusion
     // model and VAE files (not downloaded again when Z-Image Turbo is here). Its other use, rewriting a prompt before drawing, is
-    // not the image server's (the server only encodes the prompt it is given).
+    // not the image server's (the server only encodes the prompt it is given). Its maker's own GGUF repository is gone: the GGUF is
+    // mradermacher's (Apache 2.0 too); saveAs is kept: the image server reads the file by that name, so one placed before goes on
+    // working; a setup run again compares it with this repository's file and downloads it when it differs.
     Object.freeze({
         id: 'z-image-turbo-engineer-v6',
         label: 'Z-Image Turbo + Z-Image-Engineer-V6 (Z-Image Turbo with a text encoder tuned for it; 1024x1024, 8 steps; about 11.2 GB; 12 GB of VRAM or more)',
@@ -98,13 +100,13 @@ const CATALOG = Object.freeze([
         serverArgs: Object.freeze(['--cfg-scale', '1.0', '--diffusion-fa']),
         files: Object.freeze([
             Object.freeze({ repo: 'leejet/Z-Image-Turbo-GGUF', file: 'z_image_turbo-Q8_0.gguf', saveAs: 'z_image_turbo-Q8_0.gguf', argName: '--diffusion-model' }),
-            Object.freeze({ repo: 'BennyDaBall/Z-Image-Engineer-V6-GGUF', file: 'Z-Image-Engineer-V6-Q8_0.gguf', saveAs: 'Z-Image-Engineer-V6-Q8_0.gguf', argName: '--llm' }),
-            Object.freeze({ repo: 'Comfy-Org/z_image_turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
+            Object.freeze({ repo: 'mradermacher/Z-Image-Engineer-V6-GGUF', file: 'Z-Image-Engineer-V6.Q8_0.gguf', saveAs: 'Z-Image-Engineer-V6-Q8_0.gguf', argName: '--llm' }),
+            Object.freeze({ repo: 'Comfy-Org/Z-Image-Turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
         ]),
         licenses: Object.freeze([
             Object.freeze({ name: 'Apache License 2.0 (Z-Image Turbo, Tongyi-MAI; GGUF by leejet)', url: HF + '/leejet/Z-Image-Turbo-GGUF', applies: 'z_image_turbo-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (Z-Image-Engineer V6, BennyDaBall)', url: HF + '/BennyDaBall/Z-Image-Engineer-V6-GGUF', applies: 'Z-Image-Engineer-V6-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/z_image_turbo', applies: 'z_image_ae.safetensors' }),
+            Object.freeze({ name: 'Apache License 2.0 (Z-Image-Engineer V6, BennyDaBall; GGUF by mradermacher)', url: HF + '/mradermacher/Z-Image-Engineer-V6-GGUF', applies: 'Z-Image-Engineer-V6-Q8_0.gguf' }),
+            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/Z-Image-Turbo', applies: 'z_image_ae.safetensors' }),
         ]),
     }),
     // v0.8.19.56 (Z-Image, the undistilled model): Tongyi-MAI's Z-Image, the non-distilled model Z-Image Turbo was made from:
@@ -122,12 +124,12 @@ const CATALOG = Object.freeze([
         files: Object.freeze([
             Object.freeze({ repo: 'leejet/Z-Image-GGUF', file: 'z_image-Q8_0.gguf', saveAs: 'z_image-Q8_0.gguf', argName: '--diffusion-model' }),
             Object.freeze({ ...QWEN3_4B_INSTRUCT, argName: '--llm', alternatives: Object.freeze([QWEN3_4B]) }),
-            Object.freeze({ repo: 'Comfy-Org/z_image_turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
+            Object.freeze({ repo: 'Comfy-Org/Z-Image-Turbo', file: 'split_files/vae/ae.safetensors', saveAs: 'z_image_ae.safetensors', argName: '--vae' }),
         ]),
         licenses: Object.freeze([
             Object.freeze({ name: 'Apache License 2.0 (Z-Image, Tongyi-MAI; GGUF by leejet)', url: HF + '/leejet/Z-Image-GGUF', applies: 'z_image-Q8_0.gguf' }),
             Object.freeze({ name: 'Apache License 2.0 (Qwen3 4B Instruct 2507; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-4B-Instruct-2507-GGUF', applies: 'Qwen3-4B-Instruct-2507-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/z_image_turbo', applies: 'z_image_ae.safetensors' }),
+            Object.freeze({ name: 'Apache License 2.0 (the FLUX.1 VAE, as Comfy-Org packs it for Z-Image Turbo)', url: HF + '/Comfy-Org/Z-Image-Turbo', applies: 'z_image_ae.safetensors' }),
         ]),
     }),
     // v0.8.19.56 ("Qwen-Image-2.1"): as stable-diffusion.cpp's docs/qwen_image_2.1.md runs it: leejet's GGUF of the

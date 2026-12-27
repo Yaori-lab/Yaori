@@ -182,6 +182,8 @@
   "candidatesTooLarge": "需要 {gb} GB 記憶體",
   "candidatesReason_search": "無法從這裡安裝：未指定發布檔案（搜尋頁面）",
   "candidatesReason_runtime": "無法從這裡安裝：Ollama 尚無法讀取的格式",
+  "candidatesReason_gated": "無法在此安裝：作者在 Hugging Face 上將其設為需審核（需要登入並獲核准）",
+  "candidatesReason_gone": "無法在此安裝：發佈來源沒有其檔案",
   "candidatesMulti": "多語言",
   "candidatesDetails": "詳細",
   "candidatesLicense": "授權：{text}",

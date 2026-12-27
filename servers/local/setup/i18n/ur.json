@@ -182,6 +182,8 @@
   "candidatesTooLarge": "{gb} GB میموری درکار ہے",
   "candidatesReason_search": "یہاں انسٹال نہیں ہو سکتا: فہرست میں کوئی فائل درج نہیں (ایک تلاش کا صفحہ)",
   "candidatesReason_runtime": "یہاں انسٹال نہیں ہو سکتا: Ollama ابھی یہ ماڈل نہیں پڑھ سکتا",
+  "candidatesReason_gated": "یہاں سے انسٹال نہیں ہو سکتا: بنانے والے نے Hugging Face پر اس تک رسائی محدود کر دی ہے (سائن اِن اور منظوری درکار)",
+  "candidatesReason_gone": "یہاں سے انسٹال نہیں ہو سکتا: ڈاؤن لوڈ کے ماخذ پر اس کی فائل نہیں ہے",
   "candidatesMulti": "کثیر لسانی",
   "candidatesDetails": "تفصیلات",
   "candidatesLicense": "لائسنس: {text}",

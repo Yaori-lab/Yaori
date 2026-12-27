@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.71.1（Windows、Linux、macOS）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.72.2（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 
@@ -223,15 +223,15 @@ Embedding 模型（在 AI 模型［高级设置］的“▶ Embedding 模型”�
 
 | 语言 | 本地 LLM 候选 |
 |---|---|
-| 多语言 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、DeepSeek R1-0528 Qwen3 8B Heretic (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
+| 多语言 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
 | 孟加拉语 | Sarvam-M 24B、TigerLLM-9B-it、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| 德语 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 德语 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | 英语 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 70B (Q8_0)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
-| 西班牙语 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra 7B Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 法语 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 西班牙语 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 法语 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | 印地语 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
 | 印度尼西亚语 | Gemma2 9B CPT Sahabat-AI v1 Instruct、Gemma-SEA-LION-v4-27B-IT、Apertus-SEA-LION-v4-8B-IT、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
-| 意大利语 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 意大利语 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | 日语 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE)、Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)、Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0) |
 | 韩语 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、A.X 4.0 abliterated (Q8_0)、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
 | 葡萄牙语 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
@@ -248,6 +248,10 @@ Embedding 模型（在 AI 模型［高级设置］的“▶ Embedding 模型”�
 | Sarvam-30B (MoE, 2.4B active) | 孟加拉语、印地语 | 无法从此处安装：Ollama 尚不能读取的格式 |
 | Sarvam-105B (Q4_K_M, MoE, 10.3B active) | 孟加拉语、印地语 | 无法从此处安装：Ollama 尚不能读取的格式 |
 | Mistral NeMo 12B Abliterated (Q4_K_M) | 多语言 | 无法从此处安装：分发文件未确定（搜索页面） |
+| Qwen3 8B Abliterated (Q4_K_M) | 多语言 | 无法在此安装：作者在 Hugging Face 上将其设为需审批（需要登录并获批准） |
+| DeepSeek R1-0528 Qwen3 8B Heretic (Q6_K) | 多语言 | 无法在此安装：作者在 Hugging Face 上将其设为需审批（需要登录并获批准） |
+| Mistral Small 3.2 24B Heretic (Q4_K_M) | 德语、西班牙语、法语、意大利语 | 无法在此安装：作者在 Hugging Face 上将其设为需审批（需要登录并获批准） |
+| Salamandra 7B Instruct | 西班牙语 | 无法在此安装：分发来源没有其文件 |
 
 #### 备用，以及 AI 服务的拒绝
 
@@ -313,7 +317,7 @@ USER（你自己）最初登录了一个 `user1`。名字和出生日期可以�
 - **控制台的日志**：所有系统（Akane Chat、各角色、AI Model Activity、Heaven's Door、“添加角色”、“从其他系统复制”、启动器）都用同样的方式记录到各自文件夹的 `data\log\console.txt` 中（每行带有日期时间。错误带 `[ERROR]`，警告带 `[WARN]`）。启动中途停止时（文件不存在、设置有误等）的错误也会记录。之前 3 次的日志会以 `console1.txt` 等名称保留。
 - 显示中的控制台窗口在因错误结束时不会关闭，而是停住（按任意键关闭）。
 - 启动器（`start-all.cmd`）不会再次启动已经在运行的程序（`launcher-latest.log` 中为 `RUNNING ... (not started again)`）。是否在运行，是通过各程序从启动后到退出为止一直持有的锁（角色为 `ownership\lock.sqlite`，Akane Chat、AI Model Activity、Heaven's Door、D4C 为 `data\instance\lock.sqlite`）来确认的，因此启动中途的程序也视为正在运行，而即使有别的应用使用同一端口，也不会被视为正在运行。在 Heaven's Door 中打开了编辑界面的角色不会启动，并作为错误记录。即便如此仍被重复启动时，第二个会在 `console.txt` 中留下“已经启动”的警告并立即结束，不影响正在运行的那个。停止（`stop-all.cmd`、“全部退出”）也是根据这个锁中记录的进程号和应用名来确定对象的，因此不会停止使用同一端口的其他应用。启动器启动和停止时的错误，也会显示在设置的“最近的错误”中。
-- **关闭所有界面后，10 分钟后会停止**：打开着的每个界面（聊天、设置、Heaven's Door、添加角色、从其他系统复制、AI Model Activity）每 30 秒告诉服务器自己是打开的（在后台标签页中，浏览器可能会把它放慢到大约每分钟一次）。Akane Chat 每分钟检查来自自己的界面和其他正在运行的界面的最后一次通知，10 分钟内没有任何界面通知时，就停止服务器和角色。只要还有一个其他界面打开着，就不会停止。从来没有打开过 Akane Chat 的界面时（例如没有打开浏览器就启动时），这个机制不会让它停止（请用 `stop-all.cmd` 停止）。在角色的编辑中勾选了［常驻运行］的角色不会停止，会继续自主研究和参与 SNS（由于该角色可能会用到，这台 PC 上的本地服务器也继续运行）。再次使用时，请执行 `start-all.cmd`。
+- **关闭所有界面后，10 分钟后会停止**：打开着的每个界面（聊天、设置、Heaven's Door、添加角色、从其他系统复制、AI Model Activity）每 30 秒告诉服务器自己是打开的（在后台标签页中，浏览器可能会把它放慢到大约每分钟一次）。Akane Chat 每分钟检查来自自己的界面和其他正在运行的界面的最后一次通知，10 分钟内没有任何界面通知时，就停止服务器和角色。只要还有一个其他界面打开着，就不会停止。从来没有打开过 Akane Chat 的界面时（例如没有打开浏览器就启动时），这个机制不会让它停止（请用 `stop-all.cmd` 停止）。在角色的编辑中勾选了［关闭界面后仍继续运行］的角色不会停止，会继续自主研究和参与 SNS（由于该角色可能会用到，这台 PC 上的本地服务器也继续运行）。再次使用时，请执行 `start-all.cmd`。
 - 所有系统最近的错误，可以在“设置”最下方的“最近的错误”→“显示错误”中统一查看（即使 Akane Chat 没有运行也能查看。显示设置页面的 Heaven's Door 会自己读取日志）（每个系统中不同的错误，按最后发生的顺序，每个系统最多 20 条。用“复制”可以作为文字复制）。相同的错误合并为一条，展开后会显示发生了几次，以及最初和最后发生的日期时间和版本。无论多久以前的错误都会显示（读取各程序的 `data/log/errors.txt`）。D4C 以界面的名称（从其他系统复制）显示。
 - 角色和各界面的控制台窗口默认不显示。想显示时，请把 `launcher\config\settings.json` 的 `consoleWindows` 设为 `"visible"`（`characters`：角色，`screens`：Akane Chat、AI Model Activity、Heaven's Door、“添加角色”、“从其他系统复制”）。无论从启动器、Akane Chat 还是 Heaven's Door 启动，都遵循这个设置。
 

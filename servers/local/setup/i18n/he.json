@@ -182,6 +182,8 @@
   "candidatesTooLarge": "דורש {gb} GB של זיכרון",
   "candidatesReason_search": "לא ניתן להתקין כאן: הרשימה אינה מציינת קובץ (דף חיפוש)",
   "candidatesReason_runtime": "לא ניתן להתקין כאן: Ollama עדיין אינו יכול לקרוא את המודל הזה",
+  "candidatesReason_gated": "לא ניתן להתקין מכאן: היוצר הגביל את הגישה אליו ב-Hugging Face (נדרשים כניסה ואישור)",
+  "candidatesReason_gone": "לא ניתן להתקין מכאן: במקור ההורדה אין את הקובץ שלו",
   "candidatesMulti": "רב-לשוני",
   "candidatesDetails": "פרטים",
   "candidatesLicense": "רישיון: {text}",

@@ -648,16 +648,23 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /**
      * T131: the judge of how a Character answers (a decision model on llama-server): only with a GPU; checked while the largest GPU
      * holds it beside the largest speech model chosen (on the CPU alone an answer takes seconds, too long before a reply), until it is chosen by hand.
-     * The 0.9.71 audit's A71-02: with an NPU chosen as the llama.cpp build's device, it may be chosen without a GPU (its setup tries the NPU).
+     * The 0.9.71 audit's A71-02: with an NPU chosen as the llama.cpp build's device, it may be chosen without a GPU (its setup tries the
+     * NPU); A711-01: so too with each one's build kept while the judge runs on an NPU.
      */
     function syncDecision(ready) {
         const gpus = found?.gpus ?? [];
-        controls.decision.box.disabled = !ready || (!gpus.length && controls.llama.choice().device !== "npu");
+        controls.decision.box.disabled = !ready || (!gpus.length && !judgeOnNpu());
         const judge = found?.sizes?.decision;
         const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0);
         const need = chosenNeedMiB();
         if (!controls.decisionByHand) controls.decision.box.checked = Boolean(judge) && need > 0 && Number.isFinite(need) && largest >= need + judge.needMiB;
         if (controls.decision.box.disabled) controls.decision.box.checked = false;
+    }
+    /** T304: whether the judge is to run on an NPU: chosen as the build's device, or kept ("Keep each one's build") where it runs on one. */
+    function judgeOnNpu() {
+        const choice = controls.llama.choice();
+        if (choice.kind === "keep") return Boolean(found?.llama?.roles?.some((item) => item.role === "decision" && item.device === "npu"));
+        return choice.device === "npu";
     }
     /** Each part's place (this PC / another PC): the section of the place chosen, and the other PC's address and [Check]. */
     function syncPlaces() {

@@ -182,6 +182,8 @@
   "candidatesTooLarge": "يحتاج إلى {gb} GB من الذاكرة",
   "candidatesReason_search": "لا يمكن تثبيته هنا: لا تذكر القائمة أي ملف (صفحة بحث)",
   "candidatesReason_runtime": "لا يمكن تثبيته هنا: لا يستطيع Ollama قراءة هذا النموذج بعد",
+  "candidatesReason_gated": "لا يمكن تثبيته من هنا: قيّد صانعه الوصول إليه على Hugging Face (يتطلب تسجيل الدخول والموافقة)",
+  "candidatesReason_gone": "لا يمكن تثبيته من هنا: مصدر التنزيل لا يحتوي على ملفه",
   "candidatesMulti": "متعدد اللغات",
   "candidatesDetails": "التفاصيل",
   "candidatesLicense": "الترخيص: {text}",

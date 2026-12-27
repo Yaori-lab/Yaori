@@ -15,6 +15,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { OLLAMA_PORT, consoleLines, embeddingVector, fetchFailure, lanAddresses, lanTarget, firewallPlan, stepRun, stepError, ruleRefused, runQuiet, runShown, startDetached, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
+const ollamaPull = require('./ollama-pull.js'); // T307
 const launch = require('./local-launch.js'); // T73 (R13): its question whether a server answers
 const place = require('./ollama-place.js'); // v0.8.19.168: Ollama's program and models inside the product
 const LOCAL_DIR = path.resolve(__dirname, '..');
@@ -456,6 +457,7 @@ function setupIo(deps) {
         env: deps.env || process.env,
         quiet: deps.run || runQuiet,
         shown: deps.runShown || runShown,
+        pull: ollamaPull.pullRunner(deps), // T307: ollama pull, its failure told apart
         detached: deps.startDetached || startDetached,
         fetchImpl: deps.fetch || fetch,
         sleep: deps.sleep || delay,
@@ -576,12 +578,12 @@ async function keptSettings(run, startedHere, io) {
 /** v0.8.22.89 (R24: from main): the model downloaded and checked as a Character uses it; null when it works, else the exit code. */
 async function pulledAndChecked(run, io) {
     const { base, ollama, model, profile } = run;
-    const { log, logError, shown, env } = io;
+    const { log, logError, env } = io;
     log('Downloading ' + model.tag + ' ...');
-    const pulled = shown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base } }); // v0.8.19.162: or a profile's own (ollama create)
+    // v0.8.19.162: or a profile's own (ollama create); T307: a network failure pulled again, the failure said by its kind
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep });
     if (!pulled.ok) {
-        logError('ERROR: Downloading ' + model.tag + ' failed. See the messages above.');
-        logError('An older Ollama may not know this model: update Ollama (' + updateHint(io.platform) + ') and run this again.');
+        for (const line of ollamaPull.failureLines(model.tag, pulled.kind, updateHint(io.platform))) logError(line);
         return 1;
     }
     log('');
@@ -827,7 +829,7 @@ const EMBEDDING_PROFILE = Object.freeze({
 });
 
 module.exports = {
-    MODELS, SIZES, DEFAULT_SIZE, LINUX_INSTALL, WINGET_ARGS, FIREWALL_RULE, SYSTEMD_DROP_IN, SETTINGS_DROP_IN, EMBEDDING_PROFILE,
+    updateHint, MODELS, SIZES, DEFAULT_SIZE, LINUX_INSTALL, WINGET_ARGS, FIREWALL_RULE, SYSTEMD_DROP_IN, SETTINGS_DROP_IN, EMBEDDING_PROFILE,
     ollamaPrograms, modelsSetting, ollamaApp, windowsInstallerArgs, parseArgs, serverUrl, lanAddresses, findOllama, installPlan, installPlans, installOllama, lanPlan, settingsPlan, runSteps, answering, waitForServer, checkEmbedding, screenSteps, main,
     whyNotAnswering, answeredWith, // v0.8.19.162, v0.8.19.163
     balancerAt, installThroughBalancer, chosenSize, // v0.8.19.166

@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Das Bild konnte nicht gelesen werden.",
     "activeContextHover": "Interessen und erworbene Identität beim Überfahren anzeigen",
     "activeContextHoverHint": "Standardmäßig AUS. Wenn EIN, werden in Akane Chat beim Zeigen auf den Avatar dieses Charakters (oder beim Fokussieren) seine Interessen, seine erworbene Identität und sein Forschungsstatus angezeigt (nur lesend).",
-    "alwaysOn": "Immer aktiv",
+    "alwaysOn": "Bei geschlossenen Bildschirmen weiterlaufen",
     "alwaysOnHint": "Wenn markiert, läuft dieser Charakter weiter, auch wenn alle Bildschirme (Chat, Einstellungen, AI Model Activity) geschlossen sind: Er setzt seine autonome Forschung und seine SNS-Teilnahme fort. Ein nicht markierter Charakter wird 10 Minuten nach dem Schließen des letzten Bildschirms zusammen mit den Servern angehalten.",
     "semanticKnowledge": "Forschungsgedächtnis (Semantic Knowledge)",
     "semanticKnowledgeHint": "Ruft das in der autonomen Forschung gelernte Wissen ab und nutzt es im Gespräch. Wenn AUS, wird nichts abgerufen und dafür auch kein Embedding-Modell aufgerufen (weniger API-Aufrufe). Das Gelernte bleibt erhalten und wird nach dem Wiedereinschalten erneut genutzt.",

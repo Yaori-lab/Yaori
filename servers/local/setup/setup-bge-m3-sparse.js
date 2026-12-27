@@ -16,6 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { lanTarget, firewallPlan, stepError, ruleRefused, answersHealth, launchTools, consoleLines, writeWithFolder, runQuiet, runCapture, runShown, downloadFile, signatureValid, delay, waitUntil, ask } = require('./local-server-setup.js');
 const launch = require('./local-launch.js'); // v0.8.16.1
+const downloads = require('./downloads.js'); // T307: PyTorch's wheels, continued where a download stopped
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 
 const DEFAULT_PORT = 8090;
@@ -75,6 +76,9 @@ function layout(platform, localDir = LOCAL_DIR) {
         server: path.join(localDir, 'setup', SERVER_FILE), log: path.join(dir, 'server.log'), pid: path.join(dir, 'server.pid'), keyFile: path.join(dir, 'api-key'),
         // v0.8.16.1: the model (Hugging Face's cache, HF_HOME) is in the server's folder too, not in the user's folder
         hfHome: path.join(dir, 'hf-cache'),
+        // T307: PyTorch's wheels while they download (kept when a download stops: the next run continues them) and pip's list of them,
+        // in the environment's folder, which a backup leaves out with it (launcher/backup.js LOCAL_DOWNLOADS)
+        wheels: path.join(venv, 'yaori-wheels'), report: path.join(venv, 'yaori-pip-report.json'),
     };
 }
 
@@ -425,8 +429,59 @@ async function installPython(setup, io, deps) {
     return null;
 }
 
+/**
+ * T307 (pip continues a broken download of a wheel only within the same run, and a download from the index that breaks near its end
+ * stays broken: pip keeps nothing of it for the next run): the wheels pip would install (its --dry-run --report, which reads only their metadata),
+ * downloaded by downloads.js (continued from what an earlier run left, the SHA-256 the index publishes checked), then installed from
+ * that folder; the folder is removed once they are in. null when pip cannot say which wheels (an older pip, a package that is no
+ * wheel): pip downloads them itself then. Resolves to true (installed), false (failed: said) or null.
+ */
+async function torchFromWheels(setup, io, deps) {
+    const { files, torch } = setup;
+    const [verb, ...rest] = torch.args;
+    fs.rmSync(files.report, { force: true });
+    if (!io.shown(files.python, ['-m', 'pip', verb, ...rest, '--dry-run', '--quiet', '--report', files.report, '--disable-pip-version-check']).ok || !io.exists(files.report)) return null;
+    let wheels;
+    try { wheels = reportWheels(storedFile.requiredStoredObject(files.report, io.readFile)); } // R10: the one entry
+    catch (error) { io.log('Note: pip\'s list of the wheels could not be read (' + error.message + '); pip downloads them itself.'); return null; }
+    finally { fs.rmSync(files.report, { force: true }); }
+    if (wheels && !wheels.length) return true; // pip has nothing to install: PyTorch is in the environment
+    if (!wheels) { io.log('Note: pip\'s list names a file that is no wheel with its SHA-256; pip downloads them itself.'); return null; }
+    fs.mkdirSync(files.wheels, { recursive: true });
+    const download = deps.downloadWheel || downloads.downloadFile;
+    for (const wheel of wheels) {
+        const file = path.join(files.wheels, wheel.name);
+        if (io.exists(file)) continue; // whole and checked by an earlier run
+        io.log('Downloading ' + wheel.name + ' ...');
+        try { await download(wheel.url, file, { sha256: wheel.sha256, onProgress: downloads.progressLogger(io.log) }); }
+        catch (error) {
+            io.logError('ERROR: ' + error.message);
+            io.logError('Run this again: the download continues where it stopped (' + files.wheels + ').');
+            return false;
+        }
+    }
+    io.log('Installing ' + torch.text + ' from the downloaded files ...');
+    if (!io.shown(files.python, ['-m', 'pip', verb, '--no-index', '--find-links', files.wheels, ...requirementsOf(rest), '--disable-pip-version-check']).ok) return false;
+    fs.rmSync(files.wheels, { recursive: true, force: true });
+    return true;
+}
+/** T307: the packages named in pip's arguments (not an option, not an option's value): ['torch'] of ['torch', '--index-url', <url>]. */
+function requirementsOf(args) { return args.filter((arg, i) => !arg.startsWith('--') && !(args[i - 1] || '').startsWith('--')); }
+/** T307: the wheels of pip's report ({ name, url, sha256 } each; none when pip has nothing to install), or null when one is not a wheel with its SHA-256. */
+function reportWheels(report) {
+    if (!Array.isArray(report.install)) return null; // not pip's report of what it installs
+    const items = report.install;
+    const wheels = items.map((item) => {
+        const info = item && item.download_info ? item.download_info : {};
+        const url = String(info.url || '').split('#')[0];
+        const sha256 = info.archive_info && info.archive_info.hashes ? info.archive_info.hashes.sha256 : null;
+        return { name: decodeURIComponent(url.split('/').pop() || ''), url, sha256 };
+    });
+    return wheels.every((wheel) => /^https:\/\//u.test(wheel.url) && /\.whl$/u.test(wheel.name) && wheel.sha256) ? wheels : null;
+}
+
 /** its own Python environment, then pip, PyTorch and FlagEmbedding in it */
-function installPackages(setup, io) {
+async function installPackages(setup, io, deps = {}) {
     const { files, python, torch } = setup;
     if (!io.exists(files.python)) {
         io.log('Making the Python environment ' + files.venv + ' ...');
@@ -439,7 +494,12 @@ function installPackages(setup, io) {
         io.log(text);
         return io.shown(files.python, ['-m', 'pip', ...args, '--disable-pip-version-check']).ok;
     };
-    if (!pip(['install', '--upgrade', 'pip'], 'Updating pip ...') || !pip(torch.args, 'Installing ' + torch.text + ' ...') || !pip(['install', FLAG_EMBEDDING], 'Installing ' + FLAG_EMBEDDING + ' ...')) {
+    const torchInstalled = async () => {
+        io.log('Installing ' + torch.text + ' ...');
+        const fromWheels = await torchFromWheels(setup, io, deps); // T307
+        return fromWheels === null ? pip(torch.args, 'pip downloads it itself ...') : fromWheels;
+    };
+    if (!pip(['install', '--upgrade', 'pip'], 'Updating pip ...') || !(await torchInstalled()) || !pip(['install', FLAG_EMBEDDING], 'Installing ' + FLAG_EMBEDDING + ' ...')) {
         io.logError('ERROR: Installing the Python packages failed. See the messages above.');
         return 1;
     }
@@ -586,7 +646,7 @@ async function stopOld({ files, base, fetchImpl, readFile, kill, sleep }) {
 
 module.exports = {
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
-    parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, launchEntry, servicePlan, checkSparse, screenSteps, main,
+    parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,
 };
 

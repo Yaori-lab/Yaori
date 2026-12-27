@@ -63,12 +63,30 @@ export function resultText(status, translate = t) {
     if (status.state !== "done") return causeText(status.error, translate) + (status.error?.removedPartial ? ` ${translate("removedPartial")}` : "");
     return translate("savedTo", { path: status.copy ?? "" }) + (status.removedOld?.length ? ` ${translate("removedOld", { count: status.removedOld.length })}` : "");
 }
+/**
+ * A702-01 (T291): the result's sentence in pieces, each path in it (where the copy went, the path of a failure) a piece of its own,
+ * so that the page shows it left to right as one piece inside a sentence of either direction (<bdi dir="ltr">); the letters are
+ * resultText's. [{ text, identifier }].
+ */
+export function resultPieces(status, translate = t) {
+    const mark = "\u2063"; // an invisible separator: in no path and in no translation
+    const marked = (value) => (typeof value === "string" && value ? `${mark}${value}${mark}` : value);
+    const text = resultText({ ...status, copy: marked(status.copy), error: status.error && { ...status.error, path: marked(status.error.path) } }, translate);
+    return text.split(mark).map((piece, index) => ({ text: piece, identifier: index % 2 === 1 })).filter((piece) => piece.text);
+}
+function identifierOrText({ text, identifier }) {
+    if (!identifier) return document.createTextNode(text);
+    const item = document.createElement("bdi");
+    item.dir = "ltr";
+    item.textContent = text;
+    return item;
+}
 function showEnd(status) {
     const ok = status.state === "done";
     $("result").hidden = false;
     $("result").classList.toggle("error", !ok);
     $("result-title").textContent = ok ? t("done") : t("failed");
-    $("result-text").textContent = resultText(status);
+    $("result-text").replaceChildren(...resultPieces(status).map(identifierOrText)); // A702-01: a path inside the sentence left to right
     $("result-detail").textContent = ok ? "" : status.error?.detail ?? "";
     $("restart").hidden = status.restarted !== false;
     $("restart").textContent = status.restarted === false ? t("restartFailed", { names: (status.restartFailed ?? []).join(", ") }) : "";

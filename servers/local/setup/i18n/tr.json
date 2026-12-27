@@ -182,6 +182,8 @@
   "candidatesTooLarge": "{gb} GB bellek gerekir",
   "candidatesReason_search": "buradan kurulamaz: dağıtım dosyası belli değil (arama sayfası)",
   "candidatesReason_runtime": "buradan kurulamaz: Ollama bu biçimi henüz okuyamıyor",
+  "candidatesReason_gated": "buradan kurulamaz: yapımcısı Hugging Face'te erişimi kısıtladı (oturum açma ve onay gerekir)",
+  "candidatesReason_gone": "buradan kurulamaz: indirme kaynağında dosyası yok",
   "candidatesMulti": "çok dilli",
   "candidatesDetails": "Ayrıntılar",
   "candidatesLicense": "Lisans: {text}",

@@ -182,6 +182,8 @@
   "candidatesTooLarge": "به {gb} GB حافظه نیاز دارد",
   "candidatesReason_search": "اینجا قابل نصب نیست: فهرست هیچ فایلی را نام نمی‌برد (صفحهٔ جستجو)",
   "candidatesReason_runtime": "اینجا قابل نصب نیست: Ollama هنوز نمی‌تواند این مدل را بخواند",
+  "candidatesReason_gated": "از اینجا نصب نمی‌شود: سازنده دسترسی به آن را در Hugging Face محدود کرده است (ورود و تأیید لازم است)",
+  "candidatesReason_gone": "از اینجا نصب نمی‌شود: منبع دریافت فایل آن را ندارد",
   "candidatesMulti": "چندزبانه",
   "candidatesDetails": "جزئیات",
   "candidatesLicense": "مجوز: {text}",

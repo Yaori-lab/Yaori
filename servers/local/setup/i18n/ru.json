@@ -182,6 +182,8 @@
   "candidatesTooLarge": "нужно {gb} ГБ памяти",
   "candidatesReason_search": "отсюда установить нельзя: в списке не указан файл (страница поиска)",
   "candidatesReason_runtime": "отсюда установить нельзя: Ollama пока не умеет читать эту модель",
+  "candidatesReason_gated": "здесь установить нельзя: автор ограничил доступ на Hugging Face (нужны вход и одобрение)",
+  "candidatesReason_gone": "здесь установить нельзя: в источнике загрузки нет его файла",
   "candidatesMulti": "многоязычная",
   "candidatesDetails": "Подробности",
   "candidatesLicense": "Лицензия: {text}",

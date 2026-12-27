@@ -5,6 +5,7 @@ import { embeddingApiKey } from "./api-keys.ts";
 import { isPolicyError } from "./policy-refusal.ts"; // v0.8.23.20 (T130): the one judgment of a refusal
 import type { EmbeddingInputFormat, VisionLimits } from "./models-file.ts";
 import { fitPngForModel, limitsFor } from "./vision-image.ts"; // T160: a picture as the model takes it
+import { ModelCallsStoppedError, modelCallsStopping } from "./model-calls-stop.ts"; // T297: an Embedding is given up at the stop
 import {
     beginLlmCallTelemetry,
     finishLlmCallTelemetry,
@@ -159,6 +160,19 @@ export function embeddingTimeoutSignal(ms = EMBEDDING_TIMEOUT_MS): AbortSignal {
     return signal;
 }
 const limitText = (ms: number): string => ms % 1000 === 0 ? `${ms / 1000} s` : `${ms} ms`;
+/**
+ * T297: the signal of a call, ended by the program's stop too (model-calls-stop.ts), so a stop does not wait for an Embedding
+ * that does not answer (memories being organized: up to its model's time-out, 5 minutes when none). Refused once stopping.
+ */
+function untilStopped(signal: AbortSignal): AbortSignal {
+    const stopping = modelCallsStopping();
+    if (stopping.aborted) throw new ModelCallsStoppedError();
+    const either = AbortSignal.any([signal, stopping]);
+    const limit = signalLimits.get(signal);
+    if (limit !== undefined) signalLimits.set(either, limit);
+    return either;
+}
+
 /** The signal ended by its time limit (AbortSignal.timeout), not by someone stopping it. */
 function timedOut(signal?: AbortSignal): boolean {
     return Boolean(signal?.aborted && (signal.reason as { name?: string } | undefined)?.name === "TimeoutError");
@@ -300,7 +314,7 @@ export class OpenAICompatibleEmbeddingClient implements EmbeddingClient {
 
     /** T162 (out of embed, for the pictures too): one request of the inputs, with its telemetry, its time-out and its failure said. */
     private async request(inputs: OpenAIEmbeddingInput[], signal: AbortSignal | undefined, telemetry: LlmCallTelemetryContext | undefined): Promise<EmbeddingBatchResult> {
-        signal ??= embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds)); // v0.8.19.74: its model's own time-out
+        signal = untilStopped(signal ?? embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds))); // v0.8.19.74: its model's own time-out; T297: or the stop
         const headers = this.requestHeaders();
 
         const telemetryCallId = telemetry ? beginLlmCallTelemetry(telemetry, this.provider, this.model) : null;
@@ -449,7 +463,7 @@ export class GeminiEmbeddingClient implements EmbeddingClient {
 
     /** One request of contents of one part each (a text or a picture), one vector per content. */
     private async request(parts: readonly GeminiPart[], signal: AbortSignal | undefined, telemetry: LlmCallTelemetryContext | undefined): Promise<EmbeddingBatchResult> {
-        signal ??= embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds)); // v0.8.19.74: its model's own time-out
+        signal = untilStopped(signal ?? embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds))); // v0.8.19.74: its model's own time-out; T297: or the stop
         if (parts.length === 0) return { provider: this.provider, model: this.model, vectors: [], usageTokens: 0 };
         const key = configuredKey(this.provider, this.apiKeyEnv)?.key;
         if (!key) throw new Error(`Google embedding API key is not configured: ${this.apiKeyEnv}`);
@@ -577,7 +591,7 @@ export class SparseEmbeddingClient implements EmbeddingClient {
     }
 
     async embed(inputs: string[], signal?: AbortSignal, _purpose: EmbeddingPurpose = "document", telemetry?: LlmCallTelemetryContext): Promise<EmbeddingBatchResult> {
-        signal ??= embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds)); // v0.8.19.74: its model's own time-out
+        signal = untilStopped(signal ?? embeddingTimeoutSignal(modelLimitMs(this.timeoutSeconds))); // v0.8.19.74: its model's own time-out; T297: or the stop
         if (inputs.length === 0) return { provider: this.provider, model: this.model, vectors: [], sparse: [], usageTokens: 0 };
         if (!this.baseUrl) throw new Error("sparse embedding server URL is not registered");
         if (!this.enabled()) throw new Error(`sparse embedding credential is not configured: ${this.apiKeyEnv}`);

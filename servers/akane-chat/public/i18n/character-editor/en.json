@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "The image could not be read.",
     "activeContextHover": "Show the Active Context Domain and the Acquired Identity on avatar hover",
     "activeContextHoverHint": "Off by default. When on, pointing at (or focusing) this Character's avatar in Akane Chat shows its Active Context Domain, Acquired Identity and research status (read-only).",
-    "alwaysOn": "Always on",
+    "alwaysOn": "Keep running with screens closed",
     "alwaysOnHint": "Checked, this Character keeps running when every screen (the chat, Settings, AI Model Activity) is closed: it goes on with its autonomous research and its SNS. An unchecked Character stops with the servers 10 minutes after the last screen closed.",
     "semanticKnowledge": "Semantic Knowledge",
     "semanticKnowledgeHint": "Recalls what the Character learned through autonomous research and uses it in conversation. When off, nothing is recalled and the Embedding model is not called for it (fewer API calls). What was learned is kept and used again when turned back on.",

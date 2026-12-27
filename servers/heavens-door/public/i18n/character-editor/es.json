@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "No se pudo cargar la imagen.",
     "activeContextHover": "Mostrar los Intereses y la Identidad adquirida al pasar el puntero",
     "activeContextHoverHint": "Desactivado de forma predeterminada. Si se activa, al pasar el puntero (o poner el foco) sobre el avatar de este personaje en Akane Chat, se muestran sus Intereses, su Identidad adquirida y su estado de investigación (solo lectura).",
-    "alwaysOn": "Siempre en funcionamiento",
+    "alwaysOn": "Seguir funcionando con las pantallas cerradas",
     "alwaysOnHint": "Si se marca, este personaje sigue funcionando aunque se cierren todas las pantallas (el chat, la configuración, AI Model Activity): continúa con su Investigación autónoma y su participación en redes sociales. Un personaje sin marcar se detiene junto con los servidores 10 minutos después de que se cierren todas las pantallas.",
     "semanticKnowledge": "Memoria de investigación (Semantic Knowledge)",
     "semanticKnowledgeHint": "Recuerda en la conversación los conocimientos aprendidos con la Investigación autónoma y los usa. Si se desactiva, no los recuerda ni llama al modelo de Embedding para ello (menos llamadas a la API). Lo aprendido no se borra y se vuelve a usar al activarla de nuevo.",

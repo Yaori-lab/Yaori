@@ -6,6 +6,7 @@ import type { SemanticKnowledgeCharacter } from "./semantic-knowledge-db.ts";
 import type { SemanticHttpRequest } from "./semantic-knowledge-http.ts";
 import type { SemanticRecallInput } from "./semantic-knowledge-workers.ts";
 import { scheduledResearchMustYield, type ScheduledResearchControl } from "./research-operating-window.ts";
+import { stopModelCalls } from "./model-calls-stop.ts"; // T297
 
 if (isMainThread || !parentPort || workerData?.yaoriSemanticWorker !== true) {
     throw new Error("Semantic Knowledge worker must be started by its RPC host.");
@@ -30,7 +31,7 @@ const recall = new SemanticKnowledgeRecall({ rootDir });
 let tail: Promise<void> = Promise.resolve();
 const controllers = new Map<number, AbortController>();
 
-type Request = { id: number; operation: string; input: unknown; configuration?: ConfigurationSnapshot; abort?: number; stopRetries?: boolean };
+type Request = { id: number; operation: string; input: unknown; configuration?: ConfigurationSnapshot; abort?: number; stopRetries?: boolean; stopModelCalls?: boolean };
 /** Before an http operation runs: the writable opens so far (a refusal before any write changed nothing). */
 type OperationState = { opensBefore: number | null };
 
@@ -132,6 +133,9 @@ function failureReply(error: unknown, operation: string, opensBefore: number | n
 
 port.on("message", (message: Request) => {
     if (message.stopRetries) { retriesStopped = true; return; }
+    if (message.stopModelCalls) { // T297: the program is stopping (its channel tells this thread)
+        stopModelCalls(); console.log(`[SemanticKnowledge] ${workerData.kind} worker: model calls given up because this program is stopping.`); return;
+    }
     if (message.abort != null) { controllers.get(message.abort)?.abort(); return; }
     const controller = new AbortController(); controllers.set(message.id, controller);
     const execute = async (): Promise<void> => {

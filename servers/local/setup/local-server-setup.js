@@ -281,6 +281,26 @@ function runShown(command, args, options = {}) {
     return { ok: !result.error && result.status === 0, status: result.status, error: result.error };
 }
 
+/** T307: how much of a program's last messages runShownTail keeps (the lines that say why it failed; a progress bar's are short). */
+const TAIL_CHARS = 4000;
+/**
+ * T307: a program run with its messages shown as they come (as runShown) and the end of them kept, for a caller that tells its
+ * failures apart (ollama-pull.js). Resolves to { ok, status, error, tail }.
+ */
+function runShownTail(command, args, options = {}) {
+    return new Promise((resolve) => {
+        let tail = '';
+        const keep = (chunk, out) => { out.write(chunk); tail = (tail + chunk.toString('utf8')).slice(-TAIL_CHARS); };
+        let child;
+        try { child = childProcess.spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options }); }
+        catch (error) { resolve({ ok: false, status: null, error, tail: String(error.message) }); return; }
+        child.stdout.on('data', (chunk) => keep(chunk, process.stdout));
+        child.stderr.on('data', (chunk) => keep(chunk, process.stderr));
+        child.on('error', (error) => resolve({ ok: false, status: null, error, tail: (tail + '\n' + error.message).slice(-TAIL_CHARS) }));
+        child.on('close', (status) => resolve({ ok: status === 0, status, error: undefined, tail }));
+    });
+}
+
 /**
  * v0.8.18.8 (Yaori's update stopped with EBUSY on servers/local/setup): the folder a program the setups
  * start keeps as its current folder. On Windows that folder cannot be renamed or removed while the program runs, and Ollama,
@@ -451,4 +471,4 @@ function embeddingVector(vector, length = null) {
         && vector.every((value) => typeof value === 'number' && Number.isFinite(value)) && vector.some((value) => value !== 0);
 }
 
-module.exports = { OLLAMA_PORT, embeddingVector, checkFromAkaneChat, stepRun, stepError, ruleRefused, firewallOpened, answersHealth, launchTools, consoleLines, writeWithFolder, onPath, programTools, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, lanTarget, blockedProgramsScript, publicNetworksScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };
+module.exports = { OLLAMA_PORT, embeddingVector, checkFromAkaneChat, stepRun, stepError, ruleRefused, firewallOpened, answersHealth, launchTools, consoleLines, writeWithFolder, onPath, programTools, fetchFailure, proxySettings, VIRTUAL_ADAPTER, networkInterfaces, lanAddresses, lanTarget, blockedProgramsScript, publicNetworksScript, encodedPowerShell, firewallPlan, runQuiet, runCapture, runOutput, runShown, runShownTail, startDetached, neutralFolder, downloadFile, signatureValid, delay, waitUntil, ask };

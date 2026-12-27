@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Impossible de lire l'image.",
     "activeContextHover": "Afficher au survol les centres d'intérêt et l'identité acquise",
     "activeContextHoverHint": "Désactivé par défaut. Activé, pointer (ou donner le focus à) l'avatar de ce personnage dans Akane Chat affiche ses centres d'intérêt, son identité acquise et l'état de sa recherche (lecture seule).",
-    "alwaysOn": "Toujours en marche",
+    "alwaysOn": "Continuer avec les écrans fermés",
     "alwaysOnHint": "Coché : ce personnage continue de fonctionner même quand tous les écrans (discussion, paramètres, AI Model Activity) sont fermés ; il poursuit sa recherche autonome et sa participation aux réseaux sociaux. Un personnage non coché s'arrête avec les serveurs 10 minutes après la fermeture du dernier écran.",
     "semanticKnowledge": "Mémoire de recherche (Semantic Knowledge)",
     "semanticKnowledgeHint": "Le personnage se rappelle les connaissances acquises par la recherche autonome et s'en sert dans la conversation. Désactivée, rien n'est rappelé et le modèle d'embedding n'est pas appelé pour cela (moins d'appels à l'API). Les connaissances acquises sont conservées et resservent quand elle est réactivée.",

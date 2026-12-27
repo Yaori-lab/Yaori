@@ -108,6 +108,8 @@ export class IndependentCharacterPhase3Outbox {
     private readonly clients = new Set<SseClient>();
     /** v0.8.15.107: connections still being sent their replay (ended by stop() as well). */
     private readonly replaying = new Set<SseClient>();
+    /** T297: set by stop() (the program is stopping). */
+    private stopped = false;
     private readonly activeGenerationByChat = new Map<string, { generationId: string; turnId: string }>();
     private readonly pendingTurnByChat = new Map<string, string>();
 
@@ -399,6 +401,10 @@ export class IndependentCharacterPhase3Outbox {
             independentCharacterJson(res, 405, independentCharacterErrorBody("method_not_allowed", "Only GET is allowed for this endpoint.", false));
             return;
         }
+        if (this.stopped) { // T297: once stopping, no stream is opened again (it would be held open, and the program with it)
+            independentCharacterJson(res, 503, independentCharacterErrorBody("shutting_down", "This Character is stopping.", true));
+            return;
+        }
         res.writeHead(200, {
             "content-type": "text/event-stream; charset=utf-8",
             "cache-control": "no-store",
@@ -440,6 +446,7 @@ export class IndependentCharacterPhase3Outbox {
         this.activeGenerationByChat.delete(chatId);
     }
     stop(): void {
+        this.stopped = true;
         for (const client of [...this.clients, ...this.replaying]) {
             try { if (!client.response.destroyed) client.response.end(); } catch { /* disconnected */ }
         }

@@ -182,6 +182,8 @@
   "candidatesTooLarge": "メモリ {gb} GB が必要",
   "candidatesReason_search": "ここからは入れられない：配布ファイルが決まっていない（検索ページ）",
   "candidatesReason_runtime": "ここからは入れられない：Ollama がまだ読めない形式",
+  "candidatesReason_gated": "ここからは入れられない：作者が Hugging Face で承認制にした（ログインと承認が必要）",
+  "candidatesReason_gone": "ここからは入れられない：配布元にファイルが無い",
   "candidatesMulti": "多言語",
   "candidatesDetails": "詳細",
   "candidatesLicense": "ライセンス：{text}",

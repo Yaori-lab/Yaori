@@ -182,6 +182,8 @@
   "candidatesTooLarge": "precisa de {gb} GB de memória",
   "candidatesReason_search": "não pode ser instalado por aqui: o arquivo de distribuição não está definido (página de busca)",
   "candidatesReason_runtime": "não pode ser instalado por aqui: o Ollama ainda não lê este formato",
+  "candidatesReason_gated": "não pode ser instalado aqui: o autor restringiu o acesso no Hugging Face (exige login e aprovação)",
+  "candidatesReason_gone": "não pode ser instalado aqui: a origem do download não tem o arquivo",
   "candidatesMulti": "multilíngue",
   "candidatesDetails": "Detalhes",
   "candidatesLicense": "Licença: {text}",

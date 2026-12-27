@@ -298,12 +298,22 @@ function saidRunning(chosen, io) {
  * build the setup's server runs now when it is a maker's (Vulkan too): an update or a setup again does not change it. Null: none.
  */
 function keptBuild(io) {
-    io.readEarlier = earlierEntry(io); // launchedServer takes it (R16: launch.json read once)
+    if (!('readEarlier' in io)) io.readEarlier = earlierEntry(io); // launchedServer takes it (R16: launch.json read once; onNpu may have read it)
     const now = runningBuild(io.readEarlier, io.platform + '-' + io.arch);
     if (now.kind === 'auto') return null;
     const kind = llamaCpp.kindOf(now.kind);
     io.log('It stays on the llama.cpp build it runs now (' + kind.id + ').');
     return { kind, device: llamaCpp.deviceOf(kind, now.device) };
+}
+/**
+ * T304 (the 0.9.71.1 audit's A711-01): whether the setup is to run on an NPU: the device chosen (`io.llama`), or, with none given
+ * (each setup kept on its build: the window's "Keep each one's build"), the one its server runs now. "auto": not an NPU.
+ */
+function onNpu(io) {
+    if (io.llama === 'auto') return false;
+    if (io.llama) return Boolean(io.llama.device && io.llama.device.id === 'npu');
+    io.readEarlier = earlierEntry(io); // keptBuild and launchedServer take it (R16)
+    return runningBuild(io.readEarlier, io.platform + '-' + io.arch).device === 'npu';
 }
 /** T304: the last lines llama-server writes when its entry is run by hand for up to a minute (what made it fail), or why it said nothing. */
 function serverSays(entry, io) {
@@ -344,4 +354,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, settled, serverAnswers, openedToLan };
+module.exports = { ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan };

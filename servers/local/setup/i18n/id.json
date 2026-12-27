@@ -182,6 +182,8 @@
   "candidatesTooLarge": "memerlukan memori {gb} GB",
   "candidatesReason_search": "tidak bisa dipasang dari sini: berkas distribusinya belum ditentukan (halaman pencarian)",
   "candidatesReason_runtime": "tidak bisa dipasang dari sini: format ini belum bisa dibaca Ollama",
+  "candidatesReason_gated": "tidak bisa dipasang di sini: pembuatnya membatasi aksesnya di Hugging Face (perlu masuk dan persetujuan)",
+  "candidatesReason_gone": "tidak bisa dipasang di sini: sumber unduhan tidak memiliki berkasnya",
   "candidatesMulti": "multibahasa",
   "candidatesDetails": "Detail",
   "candidatesLicense": "Lisensi: {text}",

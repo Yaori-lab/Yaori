@@ -182,6 +182,8 @@
   "candidatesTooLarge": "benötigt {gb} GB Speicher",
   "candidatesReason_search": "hier nicht installierbar: keine bestimmte Datei angegeben (eine Suchseite)",
   "candidatesReason_runtime": "hier nicht installierbar: Ollama kann dieses Format noch nicht lesen",
+  "candidatesReason_gated": "hier nicht installierbar: der Ersteller hat sie auf Hugging Face zugangsbeschränkt (Anmeldung und Freigabe nötig)",
+  "candidatesReason_gone": "hier nicht installierbar: die Bezugsquelle hat die Datei nicht",
   "candidatesMulti": "mehrsprachig",
   "candidatesDetails": "Details",
   "candidatesLicense": "Lizenz: {text}",

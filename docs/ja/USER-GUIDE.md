@@ -1,6 +1,6 @@
 # Yaori(仮) AkaneChat(旧称) 利用ガイド
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.71.1（Windows・Linux・macOS）。
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.72.2（Windows・Linux・macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/ja/)
 
@@ -223,15 +223,15 @@ Embeddingモデル（AIモデルの［詳細設定］の「▶ Embeddingモデ�
 
 | 言語 | ローカル LLM の候補 |
 |---|---|
-| 多言語 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、DeepSeek R1-0528 Qwen3 8B Heretic (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
+| 多言語 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
 | ベンガル語 | Sarvam-M 24B、TigerLLM-9B-it、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| ドイツ語 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| ドイツ語 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 70B (Q8_0)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
-| スペイン語 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra 7B Instruct、Mistral Small 3.2 24B Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| フランス語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| スペイン語 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| フランス語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | ヒンディー語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
 | インドネシア語 | Gemma2 9B CPT Sahabat-AI v1 Instruct、Gemma-SEA-LION-v4-27B-IT、Apertus-SEA-LION-v4-8B-IT、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
-| イタリア語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| イタリア語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
 | 日本語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE)、Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)、Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0) |
 | 韓国語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、A.X 4.0 abliterated (Q8_0)、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
 | ポルトガル語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
@@ -248,6 +248,10 @@ Embeddingモデル（AIモデルの［詳細設定］の「▶ Embeddingモデ�
 | Sarvam-30B (MoE, 2.4B active) | ベンガル語、ヒンディー語 | 入れられない：Ollama がまだ読めない形式 |
 | Sarvam-105B (Q4_K_M, MoE, 10.3B active) | ベンガル語、ヒンディー語 | 入れられない：Ollama がまだ読めない形式 |
 | Mistral NeMo 12B Abliterated (Q4_K_M) | 多言語 | 入れられない：配布ファイルが決まっていない（検索ページ） |
+| Qwen3 8B Abliterated (Q4_K_M) | 多言語 | 入れられない：作者が Hugging Face で承認制にした（ログインと承認が必要） |
+| DeepSeek R1-0528 Qwen3 8B Heretic (Q6_K) | 多言語 | 入れられない：作者が Hugging Face で承認制にした（ログインと承認が必要） |
+| Mistral Small 3.2 24B Heretic (Q4_K_M) | ドイツ語、スペイン語、フランス語、イタリア語 | 入れられない：作者が Hugging Face で承認制にした（ログインと承認が必要） |
+| Salamandra 7B Instruct | スペイン語 | 入れられない：配布元にファイルが無い |
 
 #### フォールバックと、AI サービスによる拒否
 
@@ -299,7 +303,7 @@ USER（あなた自身）は最初 `user1` が1人登録されています。名
 
 - 止めるときは、できるだけ `stop-all.cmd` を使ってください。キャラが記憶を保存し終えるまで待ってから止めます。書いている途中の返事と、整理している途中の記憶（AIモデルの答えを待っているもの）は打ち切り、次に起きたときにやり直します。待つ時間（`shutdown.timeoutMs`、30 分）を過ぎても止まらないプログラムは、強制終了して止め切ります。
 - Akane Chat のメニューにある電源ボタン（「終了」）では、終了する範囲を選べます。
-  - **全体を終了**（既定）: Akane Chat のキャラや他の画面も終了します。`stop-all.cmd` と同じ手順で、ランチャーが画面とキャラを一斉に止め、最後に Akane Chat と AI Model Activity を止めます。Akane Chat がキャラを直接止めることはありません。終わると、Akane Chat から開いた画面のタブと Akane Chat のタブを閉じます（ブラウザが閉じさせないタブには「このウィンドウは閉じて構いません」と表示します）。止まらないものがあったときは、Akane Chat は動いたままになり、ランチャーの記録の場所が表示されます。
+  - **全体を終了**（既定）: Akane Chat のキャラや他の画面も終了します。`stop-all.cmd` と同じ手順で、ランチャーが画面とキャラを一斉に止め、最後に Akane Chat と AI Model Activity を止めます。Akane Chat がキャラを直接止めることはありません。終わると、Akane Chat から開いた画面のタブと Akane Chat のタブを閉じます（ブラウザが閉じさせないタブには「このウィンドウは閉じて構いません」と表示します）。止め始める前の確かめ（設定や、止めるプログラムの確認）でつまずいたときは、何も止めずに Akane Chat は動いたままになり、ランチャーの記録の場所が表示されます。止め始めた後は、止まらないものがあっても残りを止め、最後に Akane Chat も止めます。Akane Chat が止まったあとは、画面に知らせは出ません。次に起動したときに、ランチャーの記録（`launcher\data\log\launcher-latest.log`）で `FORCED`（強制終了した）と `ERROR`（止められなかった・止めるときにつまずいた）の行を確かめてください。
   - **チャットだけ終了**: Akane Chat の画面プロセスだけを止めます。キャラやほかの画面は動いたままです。あとで `start-all.cmd` で起動しても、動いているキャラや画面はもう一度起動しません。
 - 設定のページと Heaven's Door には、右上と右下に「チャット」ボタンがあります。押すと Akane Chat に戻ります。Heaven's Door は、このボタンでは終了しません。Heaven's Door の左上には、チャットと同じメニュー（☰）のボタンがあり、押すとチャットと同じメニューが出ます（ユーザー・キャラ・グループチャットの選択、ツール、設定、終了）。いちばん下の［チャット］と同じ行の左端には、設定のページと同じ並びで、メニューと同じ設定・更新・電源のアイコンがあります。設定のアイコンはキャラの一覧を閉じて設定のページに戻り、更新のアイコンは「Yaoriを更新」を、電源のアイコンは「終了」を開きます（チャットの画面の窓が開きます。メニューの同じアイコンと同じです）。メニューのボタンとこの 3 つのアイコンが出るのは、チャットから開いた設定のページの上にキャラの一覧を開いたときだけです（チャットを開く前の最初の設定のページから開いたときは出ません）。
 - 「キャラの追加」・「他システムからコピー」の右上の × ボタンは、その画面だけを終了します（確認はありません）。作業の途中なら、それを終えてから終了します。Akane Chat から開いたタブは自動で閉じます。もう一度使うときは、Akane Chat から開くと起動します。
@@ -313,7 +317,7 @@ USER（あなた自身）は最初 `user1` が1人登録されています。名
 - **コンソールのログ**: すべてのシステム（Akane Chat・各キャラ・AI Model Activity・Heaven's Door・「キャラの追加」・「他システムからコピー」・ランチャー）が、同じ方法でそれぞれのフォルダの `data\log\console.txt` に記録します（各行に日時。エラーは `[ERROR]`、警告は `[WARN]` 付き）。起動の途中で止まったとき（ファイルが無い、設定の誤りなど）のエラーも記録されます。前の3回分は `console1.txt` などとして残ります。
 - 表示しているコンソールウィンドウは、エラーで終わったときは閉じずに止まります（キーを押すと閉じます）。
 - ランチャー（`start-all.cmd`）は、すでに動いているものをもう一度起動しません（`launcher-latest.log` に `RUNNING ... (not started again)`）。動いているかどうかは、各プログラムが起動直後から終了まで持ち続けるロック（キャラは `ownership\lock.sqlite`、Akane Chat・AI Model Activity・Heaven's Door・D4C は `data\instance\lock.sqlite`）で確かめるので、起動途中のものも動いているものとして扱い、同じポートを別のアプリが使っていても動いているとは見なしません。Heaven's Door の編集画面が開いているキャラは起動せず、エラーとして記録します。それでも二重に起動されたときは、2つ目は「すでに起動しています」と `console.txt` に警告を残してすぐに終わり、動いているほうには影響しません。停止（`stop-all.cmd`・「全体を終了」）も、このロックに記録されたプロセス番号とアプリ名で相手を決めるので、同じポートを使っている別のアプリを止めることはありません。ランチャーの起動・停止のエラーは、設定の「直近のエラー」にも表示されます。
-- **画面をすべて閉じると、10 分後に止まります**：開いている画面（チャット・設定・Heaven's Door・キャラの追加・他システムからコピー・AI Model Activity）は、30 秒ごとに開いていることをサーバに知らせます（裏のタブでは、ブラウザが 1 分ごとほどに遅らせることがあります）。Akane Chat は 1 分ごとに、自分の画面と動いているほかの画面の最後の知らせを確かめ、どの画面からも 10 分知らせが無いと、サーバとキャラを止めます。ほかの画面が 1 つでも開いていれば止まりません。ブラウザを開かずに起動したときなど、Akane Chat の画面が一度も開かれていないときは、この仕組みでは止まりません（`stop-all.cmd` で止めます）。キャラの編集の［常時稼働］をチェックしたキャラは止まらず、自律研究や SNS への参加を続けます（そのキャラが使うかもしれないので、この PC のローカルのサーバも動いたまま）。もう一度使うときは `start-all.cmd` を実行します。
+- **画面をすべて閉じると、10 分後に止まります**：開いている画面（チャット・設定・Heaven's Door・キャラの追加・他システムからコピー・AI Model Activity）は、30 秒ごとに開いていることをサーバに知らせます（裏のタブでは、ブラウザが 1 分ごとほどに遅らせることがあります）。Akane Chat は 1 分ごとに、自分の画面と動いているほかの画面の最後の知らせを確かめ、どの画面からも 10 分知らせが無いと、サーバとキャラを止めます。ほかの画面が 1 つでも開いていれば止まりません。ブラウザを開かずに起動したときなど、Akane Chat の画面が一度も開かれていないときは、この仕組みでは止まりません（`stop-all.cmd` で止めます）。キャラの編集の［画面を閉じても動き続ける］をチェックしたキャラは止まらず、自律研究や SNS への参加を続けます（そのキャラが使うかもしれないので、この PC のローカルのサーバも動いたまま）。もう一度使うときは `start-all.cmd` を実行します。
 - 全システムの直近のエラーは、「設定」の一番下の「直近のエラー」→「エラーを表示」で、まとめて確認できます（Akane Chat が動いていなくても見られます。設定のページを出している Heaven's Door が、自分でログを読みます）（各システムの違うエラーを、最後に起きた順にシステムごとに最大20件。「コピー」で文字としてコピーできます）。同じエラーは 1 件にまとまり、開くと何回起きたかと、最初と最後に起きた日時と版が出ます。どれほど前のエラーも出ます（各プログラムの `data/log/errors.txt` を読みます）。D4C は、画面の名前（他システムからコピー）で表示します。
 - キャラと各画面のコンソールウィンドウは、既定では表示されません。表示したいときは、`launcher\config\settings.json` の `consoleWindows` を `"visible"` にしてください（`characters`: キャラ、`screens`: Akane Chat・AI Model Activity・Heaven's Door・「キャラの追加」・「他システムからコピー」）。ランチャー・Akane Chat・Heaven's Door のどこから起動しても、この設定に従います。
 
@@ -321,7 +325,7 @@ USER（あなた自身）は最初 `user1` が1人登録されています。名
 
 動いている間のキャラは、Heaven's Door で読み書きできません。キャラ一覧の各キャラに状態（稼働中／停止中）が表示されます。
 
-- **本にする**（人間）: 押すとすぐ（確認なしで）、そのキャラ自身に停止を頼みます。記憶の保存を終えてから止まり、編集できるようになります。書いている途中の返事と、整理している途中の記憶（AIモデルの答えを待っているもの）は打ち切って止まり、次に起きたときにやり直します。起こした後は、答えていない発言を読んで答えます（書き終わっていた返事は送ってから止まります）。チャットには何も言わずに止まるので、チャット側からは突然応答が止まったように見えます。止まらないときは、強制終了はせずに、止まらなかったことを表示します。
+- **本にする**（人間）: 押すとすぐ（確認なしで）、そのキャラ自身に停止を頼みます。記憶の保存を終えてから止まり、編集できるようになります。書いている途中の返事と、整理している途中の記憶（AIモデルの答えを待っているもの）は打ち切って止まり、次に起きたときにやり直します。起こした後は、答えていない発言を読んで答えます（書き終わっていた返事は送ってから止まります）。チャットには何も言わずに止まるので、チャット側からは突然応答が止まったように見えます。止まらないときは、強制終了はせずに、止まらなかったことを表示します。止まるのに時間がかかっているときは、そのキャラのフォルダの `data\log\console.txt` に、何を待っているかが 10 秒ごとに `[Shutdown] still waiting for …` と出ます。
 - **起こす**: そのキャラの `start.cmd` で起動します。キャラは自分の `.env` のAPIキーをそのまま使います。編集画面を開いている間は押せません。垢BAN したキャラの「起こす」を押すと、「BANしたキャラを復活しますか？」と尋ねます。「YES」で復活して起動し、「NO」なら何も変わりません（[7. キャラのアカウントBAN](#7-キャラのアカウントban)）。起動を確認できなかったときは、そのキャラのログの場所を表示します。
 - **メンテナンス／再起動**（AI・アンドロイド）: 止める前に、キャラが自分で選んだチャットに「メンテナンスでしばらく離れる」という意味の一文を、自分の言葉で残します（AIモデルを使います）。一文を残せなかったとき（Akane Chat が止まっている、AIモデルが応答しないなど）も停止し、その理由を表示します。
   - 起こして Akane Chat につながると、離れると言ったのと同じチャットに「戻ってきた」という意味の一文を、自分の言葉で1回だけ残します。そのチャットがなくなっていたり、キャラがメンバーでなくなっていたりするときは、何も言いません。

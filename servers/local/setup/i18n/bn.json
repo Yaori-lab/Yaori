@@ -182,6 +182,8 @@
   "candidatesTooLarge": "{gb} GB মেমরি প্রয়োজন",
   "candidatesReason_search": "এখান থেকে ইনস্টল করা যাবে না: বিতরণের ফাইল নির্দিষ্ট নেই (অনুসন্ধানের পাতা)",
   "candidatesReason_runtime": "এখান থেকে ইনস্টল করা যাবে না: Ollama এখনও এই ফরম্যাট পড়তে পারে না",
+  "candidatesReason_gated": "এখান থেকে ইনস্টল করা যাবে না: নির্মাতা Hugging Face-এ এর প্রবেশাধিকার সীমিত করেছেন (সাইন-ইন ও অনুমোদন লাগে)",
+  "candidatesReason_gone": "এখান থেকে ইনস্টল করা যাবে না: ডাউনলোডের উৎসে এর ফাইল নেই",
   "candidatesMulti": "বহুভাষিক",
   "candidatesDetails": "বিস্তারিত",
   "candidatesLicense": "লাইসেন্স: {text}",

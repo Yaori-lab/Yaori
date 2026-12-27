@@ -182,6 +182,8 @@
   "candidatesTooLarge": "메모리 {gb} GB 필요",
   "candidatesReason_search": "여기서는 설치할 수 없음: 배포 파일이 정해져 있지 않음(검색 페이지)",
   "candidatesReason_runtime": "여기서는 설치할 수 없음: Ollama가 아직 읽을 수 없는 형식",
+  "candidatesReason_gated": "여기서는 설치할 수 없음: 제작자가 Hugging Face에서 승인제로 바꿈(로그인과 승인 필요)",
+  "candidatesReason_gone": "여기서는 설치할 수 없음: 배포처에 파일이 없음",
   "candidatesMulti": "다국어",
   "candidatesDetails": "상세",
   "candidatesLicense": "라이선스: {text}",

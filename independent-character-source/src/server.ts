@@ -8,6 +8,7 @@ import { acquiredIdentityEnabled, semanticKnowledgeEnabled } from "./cognition.t
 import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
 import { firstMessageGreetingSettled } from "./character-provisioning.ts";
 import { AKANE_CHAT_VERSION, INDEPENDENT_CHARACTER_PORT, closeConsoleLog, consoleVisible } from "./console-timestamp.ts";
+import { shutdownStage } from "./shutdown-stage.ts"; // T297
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path"; // v0.8.18.10
@@ -363,7 +364,7 @@ useAcquiredIdentityWhen((characterId) => { const character = CHARACTERS[characte
 semanticKnowledgeWorkers.onResearchInterest(async (proposal) => cognitionLanes
     ? cognitionLanes.applyResearchInterest(proposal)
     : { status: "unavailable", reason: "cognition-unavailable", at: new Date().toISOString() });
-const activeRequestCompletions = new Set<Promise<void>>();
+const activeRequestCompletions = new Map<Promise<void>, string>(); // T297: each with its "METHOD path", said when the shutdown waits for it
 // v0.8.19.159 (AI Model Activity reads a Character's calls through an API, never from its folder): every finished call
 // is kept (data/llm-calls), so the calls made while AI Model Activity was not running are not lost; it reads them on
 // GET /api/independent-character/v1/llm-calls with the key of the heartbeat. T175: the same for the memory settling.
@@ -1618,11 +1619,16 @@ function answerRequestFailure(req: IncomingMessage, res: ServerResponse, error: 
     else if (!res.destroyed) res.end(`${JSON.stringify({ type: "fatal", message })}\n`);
 }
 
+/** T297: a request as the shutdown names it while it waits for it ("METHOD path", without the query). */
+function requestName(req: IncomingMessage): string {
+    return `${req.method ?? "?"} ${(req.url ?? "").split("?", 1)[0]}`;
+}
+
 const server = createServer(async (req, res) => {
     if (refusedOrLlmCalls(req, res)) return;
     let completeRequest!: () => void;
     const requestCompletion = new Promise<void>((resolve) => { completeRequest = resolve; });
-    activeRequestCompletions.add(requestCompletion);
+    activeRequestCompletions.set(requestCompletion, requestName(req));
     try {
         if (await handleIndependentCharacterHandshakeRequest(req, res, VERSION, { chatConnection: independentCharacterPhase2.connectionSnapshot() })) return;
         if (independentCharacterPhase3 && await independentCharacterPhase3.handleRequest(req, res)) return;
@@ -1886,32 +1892,35 @@ function requestGracefulShutdown(source: string): Promise<void> {
     shutdownPromise = (async () => {
         consoleVisible(`[Shutdown] requested by ${source}.`);
         consoleVisible("[Shutdown] waiting for active requests and memory/cognition tasks...");
-        await misskeyVenue?.idle();
+        await shutdownStage(consoleVisible, () => "the Misskey venue", misskeyVenue?.idle() ?? Promise.resolve());
 
         const httpClose = closeHttpServer();
         // Admitted HTTP operations must finish before DB closure.
-        await Promise.all([...activeRequestCompletions]);
-        await autonomousResearchScheduler.waitForIdle();
-        await waitForSpeechQueuesIdle();
+        await shutdownStage(consoleVisible, () => `requests being answered (${[...activeRequestCompletions.values()].join(", ") || "none"})`, Promise.all([...activeRequestCompletions.keys()]));
+        await shutdownStage(consoleVisible, () => "autonomous research", autonomousResearchScheduler.waitForIdle());
+        await shutdownStage(consoleVisible, () => "speeches under way", waitForSpeechQueuesIdle());
         const lanes = cognitionLanes;
         const scheduler = longMemoryScheduler;
         lanes?.beginShutdown();
         beginRecentEpisodicMemoryShutdown();
         await Promise.all([
-            lanes?.waitForIdle() ?? Promise.resolve(),
-            waitForRecentEpisodicMemoryIdle(),
-            scheduler?.stopAndDrain((message) => consoleVisible(message)) ?? Promise.resolve(),
+            shutdownStage(consoleVisible, () => "cognition lanes", lanes?.waitForIdle() ?? Promise.resolve()),
+            shutdownStage(consoleVisible, () => "recent episodic memory", waitForRecentEpisodicMemoryIdle()),
+            shutdownStage(consoleVisible, () => "long-term memory", scheduler?.stopAndDrain((message) => consoleVisible(message)) ?? Promise.resolve()),
         ]);
 
         cognitionLanes?.flushActiveContexts();
-        await semanticKnowledgeWorkers.close();
+        await shutdownStage(consoleVisible, () => "Semantic Knowledge workers", semanticKnowledgeWorkers.close());
         shutdownLongMemory();
         unsubscribeLlmActivityTelemetry();
         unsubscribeReplyTiming();
         await llmActivityTransport.flush(1_000);
         consoleVisible("[Shutdown] memory and cognition tasks completed.");
         closeStoredChatIndexes();
-        await httpClose;
+        // T297: every request admitted has been answered and the memories are closed: a connection still open (an event stream
+        // reopened while stopping, a kept-alive one) holds nothing to finish, and no longer keeps the program from ending
+        server.closeAllConnections();
+        await shutdownStage(consoleVisible, () => "the HTTP server to close", httpClose);
         consoleVisible("[Shutdown] Independent Character shutdown complete.");
         await closeConsoleLog();
         process.exit(0);

@@ -182,6 +182,8 @@
   "candidatesTooLarge": "needs {gb} GB of memory",
   "candidatesReason_search": "cannot be installed here: the list names no file (a search page)",
   "candidatesReason_runtime": "cannot be installed here: Ollama cannot read this model yet",
+  "candidatesReason_gated": "cannot be installed here: its maker made it gated on Hugging Face (sign-in and approval)",
+  "candidatesReason_gone": "cannot be installed here: the source it is downloaded from does not have its file",
   "candidatesMulti": "multilingual",
   "candidatesDetails": "Details",
   "candidatesLicense": "License: {text}",

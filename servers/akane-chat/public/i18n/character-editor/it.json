@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Impossibile leggere l'immagine.",
     "activeContextHover": "Mostra interessi e identità acquisita al passaggio del mouse",
     "activeContextHoverHint": "OFF per impostazione predefinita. Se ON, puntando (o selezionando) l'avatar di questo personaggio in Akane Chat vengono mostrati i suoi interessi, la sua identità acquisita e lo stato della ricerca (sola lettura).",
-    "alwaysOn": "Sempre attivo",
+    "alwaysOn": "Continua a funzionare a schermate chiuse",
     "alwaysOnHint": "Se selezionato, questo personaggio continua a funzionare anche quando tutte le schermate (chat, impostazioni, AI Model Activity) sono chiuse: prosegue con la ricerca autonoma e la partecipazione ai social. Un personaggio non selezionato si arresta insieme ai server 10 minuti dopo la chiusura dell'ultima schermata.",
     "semanticKnowledge": "Memoria di ricerca (Semantic Knowledge)",
     "semanticKnowledgeHint": "Richiama e usa nelle conversazioni le conoscenze acquisite con la ricerca autonoma. Se OFF, non le richiama e non chiama il modello di embedding a questo scopo (meno chiamate API). Le conoscenze acquisite non vengono cancellate e tornano in uso quando la riattivi.",

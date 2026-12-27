@@ -3,6 +3,7 @@ import type { AutonomousResearchResult } from "./semantic-knowledge-autonomous-r
 import type { ResearchInterestProposal, ResearchInterestApplication } from "./research-interest-state.ts";
 import { Worker, SHARE_ENV } from "node:worker_threads";
 import { configurationSnapshot } from "./config.ts";
+import { modelCallsStopping } from "./model-calls-stop.ts"; // T297
 import type { SemanticKnowledgeCharacter, SemanticKnowledgeFoundationStatus } from "./semantic-knowledge-db.ts";
 import type { SemanticKnowledgeRecall, SemanticKnowledgeRecallResult } from "./semantic-knowledge-recall.ts";
 import type { SemanticHttpRequest, SemanticHttpResponse } from "./semantic-knowledge-http.ts";
@@ -40,7 +41,12 @@ class SemanticWorkerChannel {
     private readonly idleWaiters = new Set<() => void>();
     private readonly kind: "read" | "write";
     private readonly rootDir?: string;
-    constructor(kind: "read" | "write", rootDir?: string) { this.kind = kind; this.rootDir = rootDir; }
+    constructor(kind: "read" | "write", rootDir?: string) {
+        this.kind = kind; this.rootDir = rootDir;
+        // T297: the worker's own model calls (its Embeddings too) are given up when this program stops
+        modelCallsStopping().addEventListener("abort", this.tellStop, { once: true });
+    }
+    private readonly tellStop = (): void => { this.worker?.postMessage({ stopModelCalls: true }); };
 
     private ensureWorker(): Worker {
         if (this.worker) return this.worker;
@@ -55,6 +61,7 @@ class SemanticWorkerChannel {
                 configuration: configurationSnapshot() },
         });
         this.worker = worker;
+        if (modelCallsStopping().aborted) worker.postMessage({ stopModelCalls: true }); // T297: begun after the stop
         // v0.8.15.161 (SA160-02 / ML160-01 / E160-01): the turns on a local LLM's server this worker holds are given back
         // when it ends (its thread id is -1 by then).
         const threadId = worker.threadId;
@@ -115,6 +122,7 @@ class SemanticWorkerChannel {
     }
     async close(): Promise<void> {
         this.beginShutdown(); await this.waitForIdle();
+        modelCallsStopping().removeEventListener("abort", this.tellStop);
         const worker = this.worker; this.worker = null;
         if (worker) await worker.terminate();
     }
@@ -195,6 +203,10 @@ export class SemanticKnowledgeWorkers implements AsyncSemanticRecall {
             this.embeddingRetryAfter.delete(ready);
             if (result.enabled && result.remaining > 0 && !result.paused) this.embeddingQueue.add(ready);
         } catch (error) {
+            if (modelCallsStopping().aborted) { // T297: given up by the stop; the claims left are embedded at the next start
+                console.log(`[SemanticKnowledge] embedding for ${ready} given up because this program is stopping.`);
+                return;
+            }
             const retryAt = Date.now() + 15 * 60_000;
             this.embeddingRetryAfter.set(ready, retryAt);
             this.embeddingQueue.add(ready);

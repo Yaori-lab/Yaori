@@ -6,7 +6,10 @@
 // Ollama installs a candidate from Hugging Face (hf.co/<repo>:<quantization>) or from its own library. A candidate it cannot
 // install says why: "split" (the file is in several parts, or larger than the 50 GB a Hugging Face file can be: Ollama does not
 // take a split GGUF), "search" (the list names a search page, not a file), "runtime" (Ollama cannot read the model's
-// architecture). Nothing here downloads; resolveTag asks Hugging Face which file is meant. Plain JavaScript, English text only.
+// architecture), T307: "gated" (its maker made the repository gated on Hugging Face: a download asks for sign-in and the maker's
+// approval, and Ollama refuses the sign-in of hf.co (Ollama issue 15661); the row and its repository stay: a server that has the
+// model is matched to its row by the repository, local-llm-catalog.ts). Nothing here downloads; resolveTag asks Hugging Face which
+// file is meant. Plain JavaScript, English text only.
 // v0.8.19.162 : a model in several files (`split`) is installed too: its parts are downloaded,
 // joined into one GGUF (llama.cpp's llama-gguf-split for a split GGUF, end to end for .partXofY) and given to Ollama as
 // "akanechat/<id>" (setup-catalog-llm.js); splitFiles says which parts. A search page of the table has the repository Claude
@@ -56,6 +59,7 @@ function downloadOf(entry) { return (Math.round(entry.sizeGB * 10) / 10) + ' GB'
 // v0.8.19.162: the kinds of tag, in the order they are told apart (a split one has a repo too): joined from its parts, shipped
 // (setup-local-llm.js's model, its Ollama tag), one file of Hugging Face, Ollama's library.
 const TAGS = Object.freeze([
+    [(install) => install.reason, () => null], // T307: a candidate with a reason (gated, runtime, search) is not installed
     [(install) => install.split, (entry) => splitModelName(entry)],
     [(install) => install.builtin, (entry, install) => install.tag],
     [(install) => install.repo, (entry, install) => 'hf.co/' + install.repo + ':' + install.quant],
@@ -69,8 +73,22 @@ function installTag(entry) {
 const installable = (entry) => installTag(entry) !== null;
 /** v0.8.19.162: the Ollama name of a model joined from its parts (Ollama cannot pull it): "akanechat/<id>". */
 function splitModelName(entry) { return 'akanechat/' + entry.id; }
-/** v0.8.19.162: Hugging Face's list of a repository's files, folders included ([{ path, size, sha256 }]). */
+/** T307: a repository Hugging Face keeps gated (sign-in and its maker's approval): Ollama and the setups cannot download it. */
+class GatedRepoError extends Error {
+    constructor(repo) {
+        super(repo + ' is gated on Hugging Face (its maker asks for sign-in and approval), so Ollama cannot download it. Choose another candidate.');
+        this.repo = repo;
+    }
+}
+/** T307: an Error (GatedRepoError) when Hugging Face says the repository is gated; when it does not answer, nothing (the download says what is wrong). */
+async function refuseGated(repo, fetchImpl) {
+    let info;
+    try { info = await fetchJson(HF + '/api/models/' + repo, { fetchImpl, timeoutMs: 30000 }); } catch { return; }
+    if (info && info.gated) throw new GatedRepoError(repo);
+}
+/** v0.8.19.162: Hugging Face's list of a repository's files, folders included ([{ path, size, sha256 }]); T307: refused when it is gated. */
 async function repoFiles(repo, fetchImpl) {
+    await refuseGated(repo, fetchImpl);
     const list = await fetchJson(HF + '/api/models/' + repo + '/tree/main?recursive=true', { fetchImpl, timeoutMs: 30000 });
     return (Array.isArray(list) ? list : []).filter((item) => item && item.type !== 'directory').map(fileOf);
 }
@@ -147,7 +165,7 @@ async function resolveTag(entry, { fetchImpl = fetch, log = () => {} } = {}) {
     if (!install.repo || install.split) return installTag(entry); // v0.8.19.162: a split one is joined, not pulled
     let files;
     try { files = await repoFiles(install.repo, fetchImpl); } // v0.8.19.162: with the folders' files
-    catch (error) { log('Note: Hugging Face did not list the files of ' + install.repo + ' (' + error.message + '); Ollama is asked for ' + install.quant + '.'); return installTag(entry); }
+    catch (error) { if (error instanceof GatedRepoError) throw error; log('Note: Hugging Face did not list the files of ' + install.repo + ' (' + error.message + '); Ollama is asked for ' + install.quant + '.'); return installTag(entry); }
     const ggufs = files.map((file) => file.path).filter((name) => /\.gguf(?:\.part\d+of\d+)?$/iu.test(name) && !/mmproj/iu.test(name));
     const matching = quantFiles(files, install.quant).map((file) => file.path);
     if (matching.some((name) => /-\d{5}-of-\d{5}\.gguf$|\.part\d+of\d+$/iu.test(name))) throw new Error(install.repo + ' has ' + install.quant + ' in several files, which Ollama does not take.');
@@ -156,4 +174,4 @@ async function resolveTag(entry, { fetchImpl = fetch, log = () => {} } = {}) {
     return 'hf.co/' + install.repo + ':' + matching.sort((a, b) => a.length - b.length)[0];
 }
 
-module.exports = { splitModelName, repoFiles, quantFiles, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, shippedOf, pageOf, ollamaPageOf, downloadOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };
+module.exports = { GatedRepoError, refuseGated, splitModelName, repoFiles, quantFiles, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, shippedOf, pageOf, ollamaPageOf, downloadOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };

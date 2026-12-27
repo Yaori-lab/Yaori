@@ -38,6 +38,8 @@ import {
 import { ApiKeyNotConfiguredError, isApiKeyNotConfiguredError, webSearchApiKey } from "./api-keys.ts";
 import { clientErrorLine, connectionCause } from "./service-said.ts"; // v0.8.22.41 (v0.8.22.50: the line itself is made there; v0.8.22.91: the cause)
 import { setTimeout as delay } from "node:timers/promises";
+import { ModelCallsStoppedError, modelCallsStopping } from "./model-calls-stop.ts"; // T297
+export { ModelCallsStoppedError, stopModelCalls } from "./model-calls-stop.ts";
 import { localModelRegistered } from "./models-file.ts";
 import { imagesForModel } from "./vision-image.ts"; // v0.8.19.52
 import { validateModelGenerationParameters } from "./model-parameters.ts";
@@ -518,28 +520,17 @@ export function serialServerOf(config: ModelConfig): string | null {
 }
 /** Every call of an AI model passes here: given up once the program is stopping (T297), then in its turn of the server. */
 export async function inServerTurn(config: ModelConfig, options: StreamTextOptions, run: (signal: AbortSignal | undefined) => Promise<string>): Promise<string> {
-    if (stopping.signal.aborted) throw new ModelCallsStoppedError();
-    const signal = options.signal ? AbortSignal.any([options.signal, stopping.signal]) : stopping.signal;
+    const stopping = modelCallsStopping();
+    if (stopping.aborted) throw new ModelCallsStoppedError();
+    const signal = options.signal ? AbortSignal.any([options.signal, stopping]) : stopping;
     try {
         return await inSerialServerTurn(config, { ...options, signal }, run);
     } catch (error) {
-        if (stopping.signal.aborted && !options.signal?.aborted) throw new ModelCallsStoppedError();
+        if (stopping.aborted && !options.signal?.aborted) throw new ModelCallsStoppedError();
         throw error;
     }
 }
 
-/**
- * T297 (a Character asked to stop while it was speaking or thinking did not stop, nor did stop-all): the program
- * waited for every model call of the reply under way, each up to its idle time-out (900 s by default), and the reply went on to
- * ask the next model after the stop. Once the program is stopping (stopModelCalls, called by its shutdown), every call of an AI
- * model under way is given up and none is begun any more. The error is an abort, so a route does not go on to its next model.
- * A reply already written is not a model call: it is still sent (chat.ts hurrySpeechTyping).
- */
-const stopping = new AbortController();
-export class ModelCallsStoppedError extends Error {
-    constructor() { super("this program is stopping, so the AI model is not asked."); this.name = "AbortError"; }
-}
-export function stopModelCalls(): void { stopping.abort(); }
 
 /**
  * One call in its turn of the server (serialServerOf), the speech's first: a background call stopped for the speech is

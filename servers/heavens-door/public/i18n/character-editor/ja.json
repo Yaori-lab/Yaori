@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "画像を読み込めませんでした。",
     "activeContextHover": "興味関心・獲得自認をホバー表示",
     "activeContextHoverHint": "既定は OFF。ON にすると、Akane Chat でこのキャラのアバターにポインターを合わせる（またはフォーカスする）と、興味関心・獲得自認と研究状態を表示します（読み取り専用）。",
-    "alwaysOn": "常時稼働",
+    "alwaysOn": "画面を閉じても動き続ける",
     "alwaysOnHint": "チェックすると、画面（チャット・設定・AI Model Activity）をすべて閉じても、このキャラは止まらずに動き続けます（自律研究や SNS への参加を続けます）。チェックしないキャラは、画面がすべて閉じてから 10 分たつと、サーバと一緒に止まります。",
     "semanticKnowledge": "研究記憶（Semantic Knowledge）",
     "semanticKnowledgeHint": "自律研究で覚えた知識を、会話で思い出して使います。OFF にすると思い出さず、そのためのEmbeddingモデルの呼び出しもしません（API呼び出しが減ります）。覚えた知識は消えず、ON に戻すとまた使います。",

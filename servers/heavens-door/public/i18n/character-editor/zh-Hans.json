@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "无法读取图像。",
     "activeContextHover": "悬停时显示兴趣关注和习得自我认同",
     "activeContextHoverHint": "默认关闭。开启后，在 Akane Chat 中将指针移到（或聚焦）此角色的头像上时，会显示兴趣关注、习得自我认同和研究状态（只读）。",
-    "alwaysOn": "常驻运行",
+    "alwaysOn": "关闭界面后仍继续运行",
     "alwaysOnHint": "勾选后，即使关闭所有界面（聊天、设置、AI Model Activity），此角色也不会停止，会继续运行（继续自主研究和参与 SNS）。未勾选的角色会在所有界面关闭 10 分钟后，与服务器一起停止。",
     "semanticKnowledge": "研究记忆（Semantic Knowledge）",
     "semanticKnowledgeHint": "在对话中回想并使用通过自主研究学到的知识。关闭后不会回想，也不会为此调用 Embedding 模型（API 调用会减少）。学到的知识不会消失，重新开启后会再次使用。",

@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Gambar tidak bisa dibaca.",
     "activeContextHover": "Tampilkan minat dan identitas yang diperoleh saat kursor di atas avatar",
     "activeContextHoverHint": "Bawaannya mati. Bila aktif, mengarahkan penunjuk ke (atau memfokuskan) avatar Karakter ini di Akane Chat akan menampilkan minat, identitas yang diperoleh, dan status riset (hanya baca).",
-    "alwaysOn": "Selalu aktif",
+    "alwaysOn": "Tetap berjalan saat layar ditutup",
     "alwaysOnHint": "Bila dicentang, Karakter ini terus berjalan meskipun semua layar (chat, Pengaturan, AI Model Activity) ditutup: riset mandiri dan keikutsertaannya di SNS terus berjalan. Karakter yang tidak dicentang berhenti bersama server 10 menit setelah semua layar ditutup.",
     "semanticKnowledge": "Memori riset (Semantic Knowledge)",
     "semanticKnowledgeHint": "Mengingat pengetahuan yang dipelajari lewat riset mandiri dan memakainya dalam percakapan. Bila mati, pengetahuan tidak diingat dan model Embedding tidak dipanggil untuk itu (panggilan API berkurang). Pengetahuan yang sudah dipelajari tidak hilang dan dipakai lagi bila diaktifkan kembali.",

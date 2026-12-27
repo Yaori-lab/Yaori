@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Resim okunamadı.",
     "activeContextHover": "İlgi alanlarını ve edinilmiş kimliği üzerine gelince göster",
     "activeContextHoverHint": "Varsayılan olarak KAPALI. AÇIK yapılırsa Akane Chat'te bu Karakterin avatarının üzerine gelindiğinde (ya da odaklanıldığında) ilgi alanları, edinilmiş kimlik ve araştırma durumu gösterilir (salt okunur).",
-    "alwaysOn": "Sürekli çalışma",
+    "alwaysOn": "Ekranlar kapalıyken de çalışmaya devam et",
     "alwaysOnHint": "İşaretlenirse tüm ekranlar (sohbet, Ayarlar, AI Model Activity) kapatılsa bile bu Karakter durmadan çalışmaya devam eder (özerk araştırmayı ve SNS'e katılımı sürdürür). İşaretlenmeyen Karakterler, tüm ekranlar kapandıktan 10 dakika sonra sunucularla birlikte durur.",
     "semanticKnowledge": "Araştırma belleği (Semantic Knowledge)",
     "semanticKnowledgeHint": "Özerk araştırmayla öğrendiği bilgileri konuşmada hatırlayıp kullanır. KAPALI yapılırsa hatırlamaz ve bunun için Embedding modelini de çağırmaz (API çağrıları azalır). Öğrenilen bilgiler silinmez; yeniden AÇIK yapılınca tekrar kullanılır.",

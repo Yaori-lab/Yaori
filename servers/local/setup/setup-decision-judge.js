@@ -126,7 +126,7 @@ async function main(argv, deps = {}) {
     let options;
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
     io.llama = options.llama; // T304
-    const npu = Boolean(io.llama && io.llama.device && io.llama.device.id === 'npu'); // A71-02: an NPU chosen is tried (its llama-server says whether it sees it)
+    const npu = llamaServer.onNpu(io); // A71-02, A711-01: an NPU chosen or kept is tried (its llama-server says whether it sees it)
     const cpuAlone = 'No GPU was found on this PC. ' + MODEL.label + ' on the CPU alone takes seconds for each answer, too long before a reply; the Characters\' Aux models choose how they answer instead.';
     if (!(await io.gpus()).length) {
         if (!npu) { io.logError('ERROR: ' + cpuAlone); return 1; }

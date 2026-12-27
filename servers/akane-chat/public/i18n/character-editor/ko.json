@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "이미지를 불러오지 못했습니다.",
     "activeContextHover": "관심사·획득 자기인식을 호버 표시",
     "activeContextHoverHint": "기본값은 OFF. ON으로 하면 Akane Chat에서 이 캐릭터의 아바타에 포인터를 올리면(또는 포커스하면) 관심사·획득 자기인식과 연구 상태를 표시합니다(읽기 전용).",
-    "alwaysOn": "상시 가동",
+    "alwaysOn": "화면을 닫아도 계속 동작",
     "alwaysOnHint": "체크하면 화면(채팅·설정·AI Model Activity)을 모두 닫아도 이 캐릭터는 멈추지 않고 계속 동작합니다(자율 연구나 SNS 참여를 계속합니다). 체크하지 않은 캐릭터는 화면을 모두 닫고 10분이 지나면 서버와 함께 멈춥니다.",
     "semanticKnowledge": "연구 기억(Semantic Knowledge)",
     "semanticKnowledgeHint": "자율 연구로 익힌 지식을 대화에서 떠올려 사용합니다. OFF로 하면 떠올리지 않으며, 그를 위한 Embedding 모델 호출도 하지 않습니다(API 호출이 줄어듭니다). 익힌 지식은 사라지지 않고, ON으로 되돌리면 다시 사용합니다.",

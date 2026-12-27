@@ -111,7 +111,7 @@
     "imageCropLoadFailed": "Không đọc được ảnh.",
     "activeContextHover": "Hiện mối quan tâm và tự nhận thức tích lũy khi di chuột",
     "activeContextHoverHint": "Mặc định là TẮT. Khi BẬT, trỏ chuột vào (hoặc focus) ảnh đại diện của nhân vật này trong Akane Chat sẽ hiện mối quan tâm, tự nhận thức tích lũy và trạng thái nghiên cứu (chỉ đọc).",
-    "alwaysOn": "Luôn hoạt động",
+    "alwaysOn": "Vẫn chạy khi đóng màn hình",
     "alwaysOnHint": "Khi đánh dấu, nhân vật này vẫn tiếp tục hoạt động dù đã đóng mọi màn hình (trò chuyện, cài đặt, AI Model Activity): tiếp tục nghiên cứu tự chủ và tham gia SNS. Nhân vật không được đánh dấu sẽ dừng cùng máy chủ 10 phút sau khi mọi màn hình đã đóng.",
     "semanticKnowledge": "Ký ức nghiên cứu (Semantic Knowledge)",
     "semanticKnowledgeHint": "Nhớ lại và dùng trong hội thoại những kiến thức đã học được qua nghiên cứu tự chủ. Khi TẮT, nhân vật không nhớ lại, và cũng không gọi mô hình Embedding cho việc đó (giảm số lần gọi API). Kiến thức đã học không bị mất và sẽ được dùng lại khi BẬT trở lại.",

@@ -19,6 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const qwen = require('./setup-qwen-embedding.js');
+const ollamaPull = require('./ollama-pull.js'); // T307
 const { OLLAMA_PORT, lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, stepRun, stepError, runQuiet, runCapture, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
 const gpuDetect = require('./gpu-detect.js');
 const llmCatalog = require('./llm-catalog.js'); // v0.8.19.199: the candidates of --candidates // v0.8.19.195: every maker's GPUs
@@ -203,7 +204,7 @@ function multiModels(options) {
     return entries.map((entry) => (entry.install.builtin ? multiModels({ size: entry.install.builtin })[0] : { label: entry.name, download: llmCatalog.downloadOf(entry), tag: null, entry, screen: null }));
 }
 /** v0.8.19.199: one model into the servers' shared folder through the first GPU's server: pulled, or a candidate in several files joined and created. Its tag, or null (said). */
-async function installModel(model, server, { ollama, env, shown, deps, log, logError }) {
+async function installModel(model, server, { ollama, env, deps, log, logError, sleep, platform }) {
     let ready = { tag: model.tag };
     if (model.entry) {
         try { ready = await require('./setup-catalog-llm.js').readyOf(model.entry, deps, log); } catch (error) { logError('ERROR: ' + error.message + ' Its page: ' + llmCatalog.ollamaPageOf(model.entry)); return null; }
@@ -211,8 +212,9 @@ async function installModel(model, server, { ollama, env, shown, deps, log, logE
     const tag = ready.tag || llmCatalog.installTag(model.entry);
     log('Downloading ' + model.label + ' (' + tag + ') ...');
     const args = ready.modelfile ? ['create', tag, '-f', ready.modelfile] : ['pull', tag];
-    if (!shown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST } }).ok) {
-        logError('ERROR: Downloading ' + tag + ' failed. See the messages above. An older Ollama may not know this model: install a newer one.');
+    const pulled = await ollamaPull.pullShown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST }, log, run: ollamaPull.pullRunner(deps), sleep }); // T307
+    if (!pulled.ok) {
+        for (const line of ollamaPull.failureLines(tag, pulled.kind, qwen.updateHint(platform))) logError(line);
         return null;
     }
     if (ready.joined) require('./setup-catalog-llm.js').removeJoined(ready, deps.fsImpl || fs, log);
@@ -505,7 +507,7 @@ async function multiStarted(deps, c) {
 /** v0.8.22.86 (R24, T54): the models installed on each server and the balancer checked with a chat answer (the models' tags, else null). */
 async function multiChecked(deps, c) {
     const { log, logError } = c;
-    const tags = await installOnServers(c.models, c.servers, { ollama: c.ollama, env: c.env, shown: c.shown, deps, log, logError, fetchImpl: c.fetchImpl }); // v0.8.19.199: each model chosen
+    const tags = await installOnServers(c.models, c.servers, { ollama: c.ollama, env: c.env, deps, log, logError, fetchImpl: c.fetchImpl, sleep: c.sleep, platform: c.platform }); // v0.8.19.199: each model chosen
     if (!tags) return null;
     logGpuMemory(c.chosen, c.servers, c.capture, log);
     const local = 'http://127.0.0.1:' + BALANCER_PORT;

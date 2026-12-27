@@ -5,6 +5,7 @@ import { LongTermMemoryEmbeddingIndexer, embeddingSlot, type EmbeddingClient } f
 import { findLatestStoredMessageTimestamp, onConversationActivity } from "./storage.ts";
 import { CHARACTERS, characterUsesLongTermMemory } from "./character.ts";
 import { getUiTimeZone } from "./config.ts";
+import { modelCallsStopping } from "./model-calls-stop.ts"; // T297
 
 import {
     LONG_MEMORY_IDLE_MINUTES,
@@ -266,6 +267,11 @@ export class LongTermMemoryScheduler {
                 );
             }
         } catch (error) {
+            if (modelCallsStopping().aborted) { // T297: given up by the stop; the memories left are embedded at the next start
+                this.state = "embedding-paused";
+                console.log("[LongMemory] embedding given up because this program is stopping.");
+                return;
+            }
             this.embeddingLastError = error instanceof Error ? error.message : String(error);
             this.embeddingRetryAfterMs = this.nowMs() + 15 * 60_000;
             this.state = "embedding-error";

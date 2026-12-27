@@ -182,6 +182,8 @@
   "candidatesTooLarge": "cần {gb} GB bộ nhớ",
   "candidatesReason_search": "không cài được từ đây: chưa xác định tệp phân phối (trang tìm kiếm)",
   "candidatesReason_runtime": "không cài được từ đây: định dạng Ollama chưa đọc được",
+  "candidatesReason_gated": "không thể cài từ đây: tác giả đã giới hạn quyền truy cập trên Hugging Face (cần đăng nhập và được duyệt)",
+  "candidatesReason_gone": "không thể cài từ đây: nguồn tải về không có tệp của nó",
   "candidatesMulti": "đa ngôn ngữ",
   "candidatesDetails": "Chi tiết",
   "candidatesLicense": "Giấy phép: {text}",

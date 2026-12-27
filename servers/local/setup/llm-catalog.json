@@ -418,10 +418,51 @@
       "notes": "",
       "install": {
         "repo": "richardyoung/Mistral-Small-3.2-24B-Instruct-2506-MPOA-heretic-GGUF",
-        "quant": "Q4_K_M"
+        "quant": "Q4_K_M",
+        "reason": "gated"
       },
       "cultureKey": "catalogText_c10",
       "refusalKey": "catalogText_c67",
+      "licenseKey": "catalogText_n54"
+    },
+    {
+      "id": "mistral-small-3.2-24b-ultra-uncensored-heretic-q4-k-m",
+      "name": "Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)",
+      "sizeGB": 14.3,
+      "tier": "standard",
+      "languages": [
+        {
+          "language": "de",
+          "order": 3,
+          "serial": 133
+        },
+        {
+          "language": "es",
+          "order": 3,
+          "serial": 134
+        },
+        {
+          "language": "fr",
+          "order": 2,
+          "serial": 135
+        },
+        {
+          "language": "it",
+          "order": 3,
+          "serial": 136
+        }
+      ],
+      "refusal": "The refusal direction removed with Heretic",
+      "url": "https://huggingface.co/llmfan46/Mistral-Small-3.2-24B-Instruct-2506-ultra-uncensored-heretic-GGUF",
+      "culture": "By Mistral (France). A general model strong in European languages",
+      "license": "Apache 2.0 (the base, Mistral Small 3.2)",
+      "notes": "",
+      "install": {
+        "repo": "llmfan46/Mistral-Small-3.2-24B-Instruct-2506-ultra-uncensored-heretic-GGUF",
+        "quant": "Q4_K_M"
+      },
+      "cultureKey": "catalogText_c10",
+      "refusalKey": "catalogText_c89",
       "licenseKey": "catalogText_n54"
     },
     {
@@ -795,6 +836,32 @@
       "notes": "A newer 2606 version exists",
       "install": {
         "repo": "tensorblock/salamandra-7b-instruct-GGUF",
+        "quant": "Q4_K_M",
+        "reason": "gone"
+      },
+      "cultureKey": "catalogText_c19",
+      "refusalKey": "catalogText_c65",
+      "notesKey": "catalogText_n17"
+    },
+    {
+      "id": "salamandra-7b-instruct-hdnh2006-q4-k-m",
+      "name": "Salamandra-7B-Instruct (Q4_K_M)",
+      "sizeGB": 4.851,
+      "tier": "standard",
+      "languages": [
+        {
+          "language": "es",
+          "order": 2,
+          "serial": 139
+        }
+      ],
+      "refusal": "None (the model as released). No comparison of refusal rates is published",
+      "url": "https://huggingface.co/hdnh2006/BSC-LT-salamandra-7b-instruct-gguf",
+      "culture": "From Spain (Spanish, Catalan and other European languages)",
+      "license": "Apache 2.0",
+      "notes": "A newer 2606 version exists",
+      "install": {
+        "repo": "hdnh2006/BSC-LT-salamandra-7b-instruct-gguf",
         "quant": "Q4_K_M"
       },
       "cultureKey": "catalogText_c19",
@@ -2207,10 +2274,36 @@
       "notes": "",
       "install": {
         "repo": "richardyoung/DeepSeek-R1-0528-Qwen3-8B-heretic-GGUF",
-        "quant": "Q6_K"
+        "quant": "Q6_K",
+        "reason": "gated"
       },
       "cultureKey": "catalogText_c55",
       "refusalKey": "catalogText_c89",
+      "licenseKey": "catalogText_n78"
+    },
+    {
+      "id": "josiefied-deepseek-r1-0528-qwen3-8b-abliterated-q6-k",
+      "name": "Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)",
+      "sizeGB": 6.7,
+      "tier": "standard",
+      "languages": [
+        {
+          "language": "multi",
+          "order": 7,
+          "serial": 138
+        }
+      ],
+      "refusal": "The refusal direction removed",
+      "url": "https://huggingface.co/mradermacher/Josiefied-DeepSeek-R1-0528-Qwen3-8B-abliterated-v1-GGUF",
+      "culture": "By DeepSeek and Alibaba (China). A reasoning model",
+      "license": "MIT (the base, DeepSeek-R1-0528-Qwen3-8B)",
+      "notes": "",
+      "install": {
+        "repo": "mradermacher/Josiefied-DeepSeek-R1-0528-Qwen3-8B-abliterated-v1-GGUF",
+        "quant": "Q6_K"
+      },
+      "cultureKey": "catalogText_c55",
+      "refusalKey": "catalogText_c97",
       "licenseKey": "catalogText_n78"
     },
     {
@@ -2413,6 +2506,32 @@
       "notes": "",
       "install": {
         "repo": "richardyoung/Qwen3-8B-Abliterated-GGUF",
+        "quant": "Q4_K_M",
+        "reason": "gated"
+      },
+      "cultureKey": "catalogText_c54",
+      "refusalKey": "catalogText_c97",
+      "licenseKey": "catalogText_n77"
+    },
+    {
+      "id": "qwen3-8b-abliterated-mlabonne-q4-k-m",
+      "name": "Qwen3 8B Abliterated by mlabonne (Q4_K_M)",
+      "sizeGB": 4.7,
+      "tier": "standard",
+      "languages": [
+        {
+          "language": "multi",
+          "order": 15,
+          "serial": 137
+        }
+      ],
+      "refusal": "The refusal direction removed",
+      "url": "https://huggingface.co/bartowski/mlabonne_Qwen3-8B-abliterated-GGUF",
+      "culture": "By Alibaba (China)",
+      "license": "Apache 2.0 (the base, Qwen3)",
+      "notes": "",
+      "install": {
+        "repo": "bartowski/mlabonne_Qwen3-8B-abliterated-GGUF",
         "quant": "Q4_K_M"
       },
       "cultureKey": "catalogText_c54",

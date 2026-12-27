@@ -182,6 +182,8 @@
   "candidatesTooLarge": "需要 {gb} GB 内存",
   "candidatesReason_search": "无法从此处安装：分发文件未确定（搜索页面）",
   "candidatesReason_runtime": "无法从此处安装：Ollama 尚不能读取的格式",
+  "candidatesReason_gated": "无法在此安装：作者在 Hugging Face 上将其设为需审批（需要登录并获批准）",
+  "candidatesReason_gone": "无法在此安装：分发来源没有其文件",
   "candidatesMulti": "多语言",
   "candidatesDetails": "详情",
   "candidatesLicense": "许可证：{text}",
