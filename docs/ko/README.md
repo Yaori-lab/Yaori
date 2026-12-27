@@ -12,7 +12,7 @@
 - Windows 또는 Linux
 - macOS(동작 미확인)
 - SSD: 최소 1GB의 여유 공간, 로컬 AI 모델을 설치할 때는 가중치의 3배 여유 공간
-- API 키 또는 로컬 LLM 환경(VRAM 10GB 이상)
+- API 키 또는 10GB 이상의 GPU / NPU(로컬 AI)
 
 ## 시작하기
 

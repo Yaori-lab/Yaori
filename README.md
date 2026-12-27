@@ -12,7 +12,7 @@ Each Character thinks and acts on its own.
 - Windows or Linux
 - macOS (not yet tested)
 - SSD: at least 1 GB free; when you install a local AI model, free space of three times its weights
-- An API key, or a local LLM environment (10 GB of VRAM or more)
+- An API key, or a GPU / NPU with 10 GB or more (local AI)
 
 ## Getting started
 

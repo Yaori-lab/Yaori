@@ -36,6 +36,7 @@ const image = require('./setup-local-image.js'); // v0.8.15.172
 const catalog = require('./model-catalog.js'); // v0.8.15.173
 const llmCatalog = require('./llm-catalog.js');
 const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
+const llamaServer = require('./llama-server-setup.js'); // T304: the build a llama-server setup runs, read back for the window
 const diskSpace = require('./disk-space.js'); // v0.8.19.195 // v0.8.19.161: the local LLM candidates of each language
 const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet, writeWithFolder } = require('./local-server-setup.js');
 
@@ -274,7 +275,7 @@ function readDiagnosis(file) {
 const DIAGNOSIS_PARTS = {
     platform: 'string',
     memory: { kind: storedFile.storedOneOf('gpu', 'unified', 'gpuUnknown', 'cpu'), budgetMiB: 'number', systemMiB: 'number', gpuMiB: 'number' },
-    gpus: [{ index: storedFile.storedCount, vendor: storedFile.storedOneOf(...Object.values(gpuDetect.VENDORS)), name: 'string', memoryMiB: storedFile.storedOrNull('number'), pci: storedFile.storedOrNull('string') }],
+    gpus: [{ index: storedFile.storedCount, vendor: storedFile.storedOneOf(...Object.values(gpuDetect.VENDORS), 'other' /* T304 */), name: 'string', memoryMiB: storedFile.storedOrNull('number'), pci: storedFile.storedOrNull('string') }],
     gpuProblem: storedFile.storedOrNull('string'),
     ollama: 'boolean', docker: 'boolean', dockerTooOld: storedFile.storedOrNull('number'),
     lan: ['string'], installer: storedFile.storedOrNull('string'), imageProgram: storedFile.storedOrNull('string'),
@@ -324,11 +325,25 @@ function withProduct(facts, deps = {}) {
     return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: imageBackendsOn(facts.platform), imageCatalog: imageCatalog(), recommended: recommend(facts.gpus, facts.memory),
         gpus: gpusForWindow(facts.gpus, facts.memory), // A61-02: each GPU with the memory a model may take on it (budgetMiB)
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
+        llama: llamaBuilds(facts.platform, deps), // T304: the llama.cpp builds this PC may choose, and the one its servers run
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
             vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
             llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })),
             decision: { label: decisionJudge.MODEL.label, download: decisionJudge.MODEL.download, needMiB: decisionJudge.MODEL.needMiB } } }; // T131: the window offers it when a GPU holds it beside the speech model
+}
+
+/**
+ * T304: { kinds: [{ id, devices: [ids] }] (llama-cpp-release.js kindsFor, this PC's system and processor), roles: the build each
+ * llama-server setup set up runs ([{ role (the window's word for it: llm, vlEmbedding, decision), kind, device }]: llama-server-setup.js
+ * runningBuilds; A71-01: each falls back on its own), system: false when llama.cpp publishes no build for this PC (an Intel Mac) }.
+ */
+function llamaBuilds(platform, deps = {}) {
+    const arch = deps.arch || process.arch;
+    const system = platform + '-' + arch;
+    const launched = localLaunch.readLaunchFile(deps.localDir || PACKAGE_ROOT, deps.readFile); // R10: one that cannot be read is an error, as balancerHere's
+    const roles = llamaServer.runningBuilds(launched, { llm: speechServer.LAUNCH_KEY, vlEmbedding: vlEmbedding.LAUNCH_KEY, decision: decisionJudge.LAUNCH_KEY }, system);
+    return { kinds: llamaCpp.kindsFor(platform, arch).map((kind) => ({ id: kind.id, devices: (kind.devices || []).map((device) => device.id) })), roles, system: Boolean(llamaCpp.BUILDS[system]) };
 }
 
 /** v0.8.19.161: the line of the memory a local LLM may take ([] when detect did not say it). */
@@ -386,11 +401,11 @@ function planSteps(choices) {
     const embedding = embeddingPlace(c, on, [...lan, ...keep, ...installer]); // v0.8.19.200: after the speech AI's when the GPUs share the work
     steps.push(...embedding.before);
     if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)], terms: [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3] }); // v0.8.19.200: sparseDevice
-    if (on('vlEmbedding')) steps.push(vlEmbeddingStep(c.vlEmbedding)); // T162
+    if (on('vlEmbedding')) steps.push(vlEmbeddingStep(c.vlEmbedding, c)); // T162
     if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
-    if (on('decision')) steps.push({ id: 'decision', args: [...lan], terms: decisionJudge.licensesOf() }); // T131: after the speech AI's (its GPU memory is counted first)
+    if (on('decision')) steps.push({ id: 'decision', args: [...lan, ...llamaArgs(c)], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
     if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
     if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
@@ -434,10 +449,48 @@ function embeddingPlace(c, on, common) {
     return on('llm') && c.llm.multiGpu ? { before: [], after: [step] } : { before: [step], after: [] };
 }
 /** T162: Qwen3-VL-Embedding's step (its size), under the licenses its setup names (llama.cpp, the model). */
-function vlEmbeddingStep(choice) {
+function vlEmbeddingStep(choice, c) {
     const size = choice.size || vlEmbedding.DEFAULT_SIZE;
     if (!vlEmbedding.SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    return { id: 'vlEmbedding', args: [size], terms: vlEmbedding.licensesOf(size) };
+    return { id: 'vlEmbedding', args: [size, ...llamaArgs(c)], terms: [...vlEmbedding.licensesOf(size), ...llamaTerms(c)] };
+}
+/**
+ * T304: the window's llama.cpp build for every llama-server setup (`c.llama`: { kind, device }; "auto": the automatic build; none
+ * or "keep": each setup stays on the build it runs, A71-01), as the setups take it (llama-server-setup.js takeLlamaChoice). An
+ * unknown kind or device is not taken (errorChoice).
+ */
+function llamaArgs(c) {
+    const kind = chosenKind(c);
+    if (!kind) return c && c.llama && c.llama.kind === 'auto' ? ['--llama-build', 'auto'] : []; // chosen in the window: chosen from the GPUs again (R25: not given, a server stays on its build)
+    const device = c.llama.device ? llamaCpp.deviceOf(kind, String(c.llama.device)) : null;
+    if (c.llama.device && !device) throw new ChoiceError('errorChoice');
+    return ['--llama-build', kind.id, ...(device ? ['--llama-device', device.id] : [])];
+}
+/** T304: the chosen build's kind (null: the automatic build). */
+function chosenKind(c) {
+    const id = c && c.llama && c.llama.kind ? String(c.llama.kind) : 'auto';
+    if (id === 'auto' || id === 'keep') return null;
+    const kind = llamaCpp.kindOf(id);
+    if (!kind) throw new ChoiceError('errorChoice');
+    return kind;
+}
+/**
+ * T304: the terms of what the builds a setup may try carry besides llama.cpp (their runtime libraries): the chosen build's, and
+ * those of the makers' builds of the automatic order for the GPUs of the kept diagnosis of this PC (llama-cpp-release.js autoKinds;
+ * none kept: none), which a chosen build that is not usable goes on to.
+ */
+const llamaTermsOf = new WeakMap(); // T304 (R16): the kept diagnosis read once for a plan's three llama-server steps
+function llamaTerms(c, file = DIAGNOSIS_FILE) {
+    if (file === DIAGNOSIS_FILE && llamaTermsOf.has(c)) return llamaTermsOf.get(c);
+    const terms = termsOfBuilds(c, file);
+    if (file === DIAGNOSIS_FILE) llamaTermsOf.set(c, terms);
+    return terms;
+}
+function termsOfBuilds(c, file) {
+    const chosen = chosenKind(c);
+    const kept = readDiagnosis(file); // a chosen build that is not usable goes on to the automatic order (llama-server-setup.js workingServer)
+    const kinds = [...(chosen ? [chosen] : []), ...llamaCpp.autoKinds(kept ? kept.gpus : [], kept ? kept.platform : process.platform, process.arch).map((one) => one.kind)];
+    return [...new Set(kinds.filter((kind) => kind.terms).map((kind) => kind.terms))];
 }
 /** v0.8.15.160: --multi-gpu and its GPUs; the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
 function multiArgs(c) {
@@ -527,7 +580,7 @@ function candidateStep(entry, common) {
  * its setup names (llama.cpp, the model). `llamaServer` marks the step for stepTerms (R13: the decision is serverOf's, not guessed from the terms).
  */
 function speechStep(server, c) {
-    return { id: 'llm', llamaServer: true, args: [server.size, ...lanArgs(c)], terms: speechServer.licensesOf(llm.MODELS[server.size]) };
+    return { id: 'llm', llamaServer: true, args: [server.size, ...lanArgs(c), ...llamaArgs(c)], terms: [...speechServer.licensesOf(llm.MODELS[server.size]), ...llamaTerms(c)] }; // T304: llamaArgs
 }
 /** The window's choice to open the servers to the LAN, as the setups take it. */
 function lanArgs(c) { return c.lan ? ['--lan'] : []; }
@@ -1004,7 +1057,7 @@ function termsAnswer(choices, strings) {
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { llamaTerms, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);

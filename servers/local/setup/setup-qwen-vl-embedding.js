@@ -58,10 +58,11 @@ function licensesOf(size) {
 /** A picture of 64 x 64 pixels of one colour (PNG), for the check. */
 const CHECK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsIttHOMYywi+hcEKLNXzWgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELguaqwHDpKr5RgAAAABJRU5ErkJggg==';
 
-/** The size and --yes; an unknown argument is an error. */
+/** The size and --yes (T304: and the window's llama.cpp build, llama-server-setup.js takeLlamaChoice); an unknown argument is an error. */
 function parseArgs(argv) {
-    const options = { size: null, yes: false };
-    for (const arg of argv) {
+    const { llama, rest } = llamaServer.takeLlamaChoice(argv);
+    const options = { size: null, yes: false, llama };
+    for (const arg of rest) {
         const size = String(arg).toLowerCase();
         if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
         else if (SIZES.includes(size)) {
@@ -139,12 +140,13 @@ async function main(argv, deps = {}) {
     const io = ioOf(deps);
     let options;
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
+    io.llama = options.llama; // T304
     const model = MODELS[options.size];
     io.log('Setting up ' + model.label + ' (Embedding of pictures and words; a download of ' + model.download + ', ' + model.memory + ') on llama.cpp\'s llama-server.');
     for (const license of licensesOf(options.size)) io.log('  - ' + license.name + ': ' + license.terms + '  ' + license.url);
-    const started = await llamaServer.launchedServer(async (program) => ({ entry: launchEntry(model, program, await placedFiles(model, io), io.port, io.localDir), files: [] }), NOTHING_ELSE, io);
+    const prepare = async (program) => ({ entry: launchEntry(model, program, await placedFiles(model, io), io.port, io.localDir), files: [] });
+    const { started, code } = await llamaServer.workingServer(prepare, () => checkStarted(model, 'http://127.0.0.1:' + io.port, io), NOTHING_ELSE, io); // T304
     if (!started) return 1;
-    const code = await checkStarted(model, 'http://127.0.0.1:' + io.port, io);
     await llamaServer.settled(started, code === 0, NOTHING_ELSE, io);
     if (code === 0) io.log('start-all starts it from now on, stop-all stops it (' + launch.LAUNCH_FILE + ' "' + LAUNCH_KEY + '").');
     return code;

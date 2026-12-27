@@ -12,7 +12,7 @@ Setiap karakter berpikir dan bertindak sendiri.
 - Windows atau Linux
 - macOS (belum diuji)
 - SSD: minimal 1 GB ruang kosong; saat memasang model AI lokal, ruang kosong tiga kali ukuran bobotnya
-- Kunci API, atau lingkungan LLM lokal (VRAM 10 GB atau lebih)
+- Kunci API, atau GPU / NPU 10 GB atau lebih (AI lokal)
 
 ## Cara memulai
 

@@ -12,7 +12,7 @@
 - Windows または Linux
 - macOS（動作未確認）
 - SSD：最小1GBの空き容量、ローカルAIモデルを入れる時は重みの３倍の空き容量
-- APIキー または ローカル LLM環境（VRAM 10GB以上）
+- APIキー または 10GB以上の GPU / NPU（ローカル AI）
 
 ## はじめかた
 

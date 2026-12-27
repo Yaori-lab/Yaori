@@ -6,10 +6,11 @@
 // writes for it (kept aside while the new ones are tried); the server's /health is waited for. Each setup gives its own files, its launch.json entry and its check. Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, waitUntil, writeWithFolder } = require('./local-server-setup.js');
+const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, runOutput, waitUntil, writeWithFolder } = require('./local-server-setup.js');
 const launch = require('./local-launch.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
+const gpuDetect = require('./gpu-detect.js');
 
 /** A path under servers/local written as launch.json keeps it (`${local}/...`: the folder can be moved). */
 function underLocal(file, localDir) {
@@ -28,7 +29,9 @@ function serverTools(deps, { localDir, launchKey, logError, quiet, platform }) {
         quiet,
         ...programTools(quiet, platform),
         fetchImpl: deps.fetch || fetch, fsImpl: deps.fsImpl || fs,
-        installLlamaCppProgram: deps.installLlamaCppProgram || llamaCpp.installLlamaCppProgram,
+        installLlamaCppProgram: deps.installLlamaCppProgram || oneRelease(llamaCpp.installLlamaCppProgram), // T304: the builds tried in a run come from one release
+        gpus: onceOf(deps.gpus || (() => gpuDetect.systemGpus())), // T304: the automatic build is chosen from them (autoKinds); looked at once a run (R16)
+        captureEnv: deps.captureEnv, runOutput: deps.runOutput, // T304: --list-devices of a chosen build (listedDevices); what a failing one says (serverSays)
         placeHfFile: deps.placeHfFile || catalog.placeHfFile,
         waitMs: deps.waitMs === undefined ? 10 * 60000 : deps.waitMs, sleep: deps.sleep,
         exists: deps.exists || fs.existsSync,
@@ -38,11 +41,117 @@ function serverTools(deps, { localDir, launchKey, logError, quiet, platform }) {
         ...launchTools(deps, { localDir, launchKey, logError }),
     };
 }
-/** llama.cpp's llama-server, its GPU build (downloaded once into servers/local/llama-cpp): its program. */
+/**
+ * T304 (llama.cpp of every kind it publishes): the window's choice of llama.cpp's build out of a setup's arguments, the same for every
+ * llama-server setup: `--llama-build <kind>` (llama-cpp-release.js KINDS, for this PC's system) and `--llama-device <device>` (one of
+ * the kind's devices; its first when not given), or `--llama-build auto` (the window chose the automatic build again). { llama: { kind,
+ * device } | 'auto' | null (not given: a server already set up stays on its build, workingServer), rest }; an Error when a
+ * value is missing or not one of them.
+ */
+function takeLlamaChoice(argv) {
+    const rest = [], given = {};
+    for (let index = 0; index < argv.length; index++) {
+        const name = { '--llama-build': 'kind', '--llama-device': 'device' }[argv[index]];
+        if (!name) { rest.push(argv[index]); continue; }
+        if (index + 1 >= argv.length || /^-/u.test(argv[index + 1])) throw new Error(argv[index] + ' needs a value');
+        given[name] = argv[++index];
+    }
+    if (!given.kind) { if (given.device) throw new Error('--llama-device goes with --llama-build'); return { llama: null, rest }; }
+    if (given.kind === 'auto') { if (given.device) throw new Error('--llama-device goes with a build, not auto'); return { llama: 'auto', rest }; } // chosen again in the window
+    const kind = llamaCpp.kindOf(given.kind);
+    if (!kind) throw new Error('--llama-build: ' + given.kind + ' is not one of ' + llamaCpp.KINDS.map((item) => item.id).join(', '));
+    const device = llamaCpp.deviceOf(kind, given.device || null);
+    if (given.device && !device) throw new Error('--llama-device: ' + given.device + ' is not one of the devices of ' + kind.id);
+    return { llama: { kind, device }, rest };
+}
+/** T304: the devices a llama-server sees with what it is started with (`run`): the lines of its --list-devices (none: []). */
+function listedDevices(program, run, io) {
+    const lines = String((io.captureEnv || captureWithEnv)(program, ['--list-devices', ...run.args], run.env) || '').split(/\r?\n/u).map((line) => line.trim());
+    const listed = lines.slice(lines.indexOf('Available devices:') + 1); // what comes before (load_backend: ... and the like) is not a device
+    const devices = lines.includes('Available devices:') ? listed.filter((line) => /^[^\s:()]+: .*\(\d+ MiB, \d+ MiB free\)$/u.test(line)) : [];
+    if (!devices.length) for (const line of lines.filter((one) => one !== '').slice(-8)) io.log('  ' + line); // what it said instead (its error, or "(none)")
+    return devices;
+}
+/** T304 (R16): a run's tool that looks at this PC, asked once however often it is called. */
+function onceOf(look) {
+    let found = null;
+    return () => { found = found || Promise.resolve(look()); return found; };
+}
+/** T304: llama.cpp's installer, the release of the builds (latestRelease) and the ones before it asked once for every build a run tries (not once for each). */
+function oneRelease(install) {
+    let asked = null, older = null;
+    const again = (error) => { asked = null; older = null; throw error; }; // a failed ask is asked again by the next build tried
+    return async (how) => {
+        llamaCpp.publishedFor(how.platform, how.arch); // an Intel Mac: not even the release asked for
+        asked = asked || llamaCpp.latestRelease({ fetchImpl: how.fetchImpl }).catch(again);
+        const release = await asked;
+        const olderOnce = () => { older = older || llamaCpp.olderReleases(release.tag, { fetchImpl: how.fetchImpl }).catch(again); return older; }; // the releases before it, asked once too
+        return install({ ...how, release, older: olderOnce });
+    };
+}
+/** T304: a command's output, standard error too (what it says when it finds no device), with `env` added to this process's (null when it cannot run). */
+function captureWithEnv(command, args, env) { const result = runOutput(command, args, { env: { ...process.env, ...env } }); return result.output; }
+
+/**
+ * llama.cpp's llama-server, its GPU build (downloaded once into servers/local/llama-cpp): { program, args, env, devices }.
+ * T304: with a build to try (`io.llama`: the window's choice or one of autoKinds), that maker's build, started with its device's
+ * arguments and environment; null (said) when the release has no such build for this PC, or its llama-server sees no device (no
+ * driver, no runtime, not this maker's hardware): workingServer goes on to the next build.
+ */
 async function serverProgram(io) {
+    if (io.llama) return chosenProgram(io); // null: not usable here (workingServer goes on to the next build)
     const tool = await io.installLlamaCppProgram({ program: 'llama-server', gpu: true, dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, which: io.which, run: io.run, log: io.log, fetchImpl: io.fetchImpl });
     io.log('llama-server of llama.cpp ' + tool.tag + ' (' + (tool.build || 'its build for this PC') + '): ' + tool.program);
-    return tool.program;
+    const devices = listedDevices(tool.program, { args: [], env: {} }, io); // T304: the devices it sees said for this build too (none: the CPU)
+    for (const line of devices) io.log('It sees: ' + line); // A71-03: what it may use; what it runs on is said once it answers (workingServer)
+    return { program: tool.program, args: [], env: {}, devices };
+}
+/** T304 (out of serverProgram): the chosen maker's build when it can be used here, else null (why said). */
+async function chosenProgram(io) {
+    const { kind, device } = io.llama;
+    let tool;
+    try {
+        tool = await io.installLlamaCppProgram({ program: 'llama-server', kind, dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, which: io.which, run: io.run, log: io.log, fetchImpl: io.fetchImpl });
+    } catch (error) {
+        io.log(error.message + ' The next llama.cpp build is taken.');
+        return null;
+    }
+    const run = { args: device && device.args ? [...device.args] : [], env: device && device.env ? { ...device.env } : {} };
+    const devices = listedDevices(tool.program, run, io);
+    if (!devices.length) { io.log('llama-server of llama.cpp ' + tool.tag + ' (' + tool.build + ') sees no device on this PC (its driver or hardware is not here): the next llama.cpp build is taken.'); return null; }
+    io.log('llama-server of llama.cpp ' + tool.tag + ' (' + tool.build + '): ' + tool.program);
+    for (const line of devices) io.log('It sees: ' + line); // A71-03: what it may use, apart from the device asked for and the one it runs on
+    if (device) io.log('The device asked for: ' + device.id.toUpperCase() + ' (' + [...run.args, ...Object.entries(run.env).map(([name, value]) => name + '=' + value)].join(' ') + ')');
+    return { program: tool.program, ...run, devices };
+}
+/**
+ * T304: the build a launch.json entry of a llama-server setup runs (what withBuild wrote, read back for the window): { kind (an id,
+ * or "auto"), device (an id, or null) } of `system` ("win32-x64" ...). Its program's folder under llama-cpp names the
+ * build (<tag>-<build>, the program anywhere in it); the device is the one of the kind whose arguments and environment the entry starts with.
+ */
+function runningBuild(entry, system) {
+    const step = entry && entry.start && entry.start[0];
+    const parts = step ? String(step.command).split(/[\\/]/u) : [];
+    const folder = parts[parts.lastIndexOf('llama-cpp') + 1] || ''; // the folder under servers/local/llama-cpp (the program may be deeper in it)
+    const kind = llamaCpp.kindOfBuild(folder.replace(/^b\d+-/u, ''), system);
+    if (!kind) return { kind: 'auto', device: null };
+    const has = (device) => Object.entries(device.env || {}).every(([name, value]) => step.env[name] === value) && (device.args || []).every((arg) => step.args.includes(arg));
+    const plain = (item) => !item.env && !(item.args || []).length; // a device started as the build starts (Snapdragon's GPU)
+    const device = (kind.devices || []).find((item) => !plain(item) && has(item)) || (kind.devices || []).find(plain) || null;
+    return { kind: kind.id, device: device ? device.id : null };
+}
+/**
+ * T304 (the 0.9.71 audit's A71-01: each setup falls back on its own, so they may run different builds): the build of each setup of
+ * `roles` ({ role: its launch.json key }) that launch.json (`launched`: read, or null) holds, in their order: [{ role, kind, device }].
+ */
+function runningBuilds(launched, roles, system) {
+    if (launched === null) return [];
+    return Object.entries(roles).filter(([, key]) => launched.servers[key] !== undefined).map(([role, key]) => ({ role, ...runningBuild(launched.servers[key], system) }));
+}
+/** T304: a setup's launch.json entry with what its build is started with (`started`: serverProgram's): the device's arguments and environment. */
+function withBuild(entry, started) {
+    if (!started.args.length && !Object.keys(started.env).length) return entry;
+    return { ...entry, start: entry.start.map((step) => ({ ...step, args: [...step.args, ...started.args], env: { ...step.env, ...started.env } })) };
 }
 /** A model's file and its vision part ({ model, mmproj }: Hugging Face's files) in `dir`, a file already whole kept: their paths. */
 async function placeModel(files, dir, io) {
@@ -85,9 +194,10 @@ async function startServer(entry, earlier, files, io, kept = []) {
  * earlier one did not have is removed), and the earlier entry written back into launch.json and started again (the setting as it
  * was; `rest`: what else the setup says of it).
  */
-async function restoreEarlier(entry, earlier, rest, io, kept = []) {
+async function restoreEarlier(entry, earlier, rest, io, kept = [], stopped = () => {}) {
     try {
         await io.stopEntry(entry);
+        stopped(); // T304: what its llama-server says alone, before the earlier one starts again
         for (const [file, aside] of kept) { if (aside) io.moveFile(aside, file); else io.removeFile(file); }
         io.writeLaunch(earlier);
         io.startEntry(earlier);
@@ -105,10 +215,13 @@ async function launchedServer(prepare, rest, io) {
     let entry, earlier = null;
     const kept = [];
     try {
-        const program = await serverProgram(io);
+        const started = await serverProgram(io);
+        if (!started) return null; // T304: the build is not usable here (said)
+        const program = started.program;
         const placed = await prepare(program);
-        entry = placed.entry;
-        earlier = earlierEntry(io);
+        entry = withBuild(placed.entry, started);
+        earlier = 'readEarlier' in io ? io.readEarlier : earlierEntry(io); // T304: keptBuild's read, nothing written since
+        delete io.readEarlier;
         await startServer(entry, earlier, placed.files, io, kept);
         return { entry, earlier, program, kept };
     } catch (error) {
@@ -123,9 +236,10 @@ async function launchedServer(prepare, rest, io) {
  * wrote removed and its entry taken out of launch.json, so start-all does not start a server that did not work (before, they were left,
  * and the next start-all started it again). The model it downloaded stays (a next setup does not download it again).
  */
-async function withdrawFirst(entry, io, kept = []) {
+async function withdrawFirst(entry, io, kept = [], stopped = () => {}) {
     try {
         await io.stopEntry(entry);
+        stopped();
         for (const [file, aside] of kept) if (!aside) io.removeFile(file);
         io.removeLaunch();
         io.logError('The server that did not work (' + entry.label + ') is stopped and taken out of ' + launch.LAUNCH_FILE + ' (start-all does not start it); its downloaded model stays.');
@@ -133,11 +247,77 @@ async function withdrawFirst(entry, io, kept = []) {
         io.logError('ERROR: the server that did not work could not be taken back: ' + error.message);
     }
 }
+/**
+ * T304: the setup's server launched (launchedServer) and checked (`check(started)`: 0 when it works); { started, code }. The builds
+ * tried: the one the window chose (`io.llama`), then the makers' builds for this PC's GPUs (autoKinds), then the build for any GPU
+ * (not for a setup the CPU alone is too slow for, `io.noCpu`: anyGpuBuild).
+ * One that is not usable here (serverProgram), does not start or does not pass the check is taken back (settled: the earlier server put back) and what its
+ * llama-server says when run by hand is shown. Nothing is decided beforehand of what a device can do (llama.cpp changes that from
+ * release to release).
+ */
+async function workingServer(prepare, check, rest, io) {
+    io.llama = io.llama === 'auto' ? null : io.llama || keptBuild(io);
+    const auto = llamaCpp.autoKinds(await io.gpus(), io.platform, io.arch);
+    const tries = io.llama ? [io.llama, ...auto.filter((one) => one.kind.id !== io.llama.kind.id)] : auto;
+    let anyGpuFailed = false; // the build for any GPU (Vulkan) started and did not work: not tried twice
+    for (const chosen of tries) {
+        io.llama = chosen;
+        const started = await launchedServer(prepare, rest, io);
+        const code = started ? await check(started) : 1;
+        if (code === 0) { saidRunning(chosen, io); return { started, code }; }
+        anyGpuFailed = anyGpuFailed || (Boolean(started) && chosen.kind.id === 'vulkan');
+        if (started) await settled(started, false, rest, io, () => { // run by hand once its server is stopped (what it says alone), before the earlier one is put back
+            io.logError('The llama.cpp build ' + chosen.kind.id + ' did not work:');
+            for (const line of serverSays(started.entry, io)) io.logError('  ' + line);
+        });
+    }
+    if (anyGpuFailed) return { started: null, code: 1 }; // one that saw no device (no GPU) goes on: the build for any GPU runs on the CPU too
+    return anyGpuBuild(prepare, check, rest, io, tries.length > 0);
+}
+/** T304 (out of workingServer): the setup with the build for any GPU, the last one tried (`after`: builds were tried before it). */
+async function anyGpuBuild(prepare, check, rest, io, after) {
+    if (io.noCpu) { io.logError('ERROR: ' + io.noCpu); return { started: null, code: 1 }; } // A71-02: a setup the CPU alone is too slow for (the judge on an NPU, no GPU)
+    if (after) io.log('Setting it up with the llama.cpp build for any GPU ...');
+    io.llama = null;
+    const started = await launchedServer(prepare, rest, io);
+    const code = started ? await check(started) : 1;
+    if (code === 0) saidRunning(null, io);
+    return { started, code };
+}
+/**
+ * T304 (the 0.9.71 audit's A71-03): what a server that started and answers runs on (`chosen`: a maker's build and its device; null:
+ * the build for any GPU, on the devices it sees). OpenVINO stops with an error when the device asked for is not there, so an
+ * answer is that device's.
+ */
+function saidRunning(chosen, io) {
+    const on = chosen ? 'the llama.cpp build ' + chosen.kind.id + (chosen.device ? ' on its ' + chosen.device.id.toUpperCase() : '') : 'the llama.cpp build for any GPU, on the devices it sees';
+    io.log('It runs on ' + on + ': its llama-server started with it and answers.');
+}
+/**
+ * T304 (R25): with no build given (a setup from elsewhere than the window's row, such as the AI model's "set it up on this PC"), the
+ * build the setup's server runs now when it is a maker's (Vulkan too): an update or a setup again does not change it. Null: none.
+ */
+function keptBuild(io) {
+    io.readEarlier = earlierEntry(io); // launchedServer takes it (R16: launch.json read once)
+    const now = runningBuild(io.readEarlier, io.platform + '-' + io.arch);
+    if (now.kind === 'auto') return null;
+    const kind = llamaCpp.kindOf(now.kind);
+    io.log('It stays on the llama.cpp build it runs now (' + kind.id + ').');
+    return { kind, device: llamaCpp.deviceOf(kind, now.device) };
+}
+/** T304: the last lines llama-server writes when its entry is run by hand for up to a minute (what made it fail), or why it said nothing. */
+function serverSays(entry, io) {
+    const resolved = launch.resolveEntry(entry, { localDir: io.localDir });
+    const step = resolved.start[0];
+    const result = (io.runOutput || runOutput)(step.command, step.args, { cwd: resolved.dir, env: { ...process.env, ...step.env }, timeout: 60000 });
+    const lines = String(result.output).split(/\r?\n/u).map((line) => line.trim()).filter((line) => line !== '');
+    return lines.length ? lines.slice(-8) : ['(llama-server wrote nothing)'];
+}
 /** A started server checked (`works`): the earlier server's files kept aside removed, or, when it does not work, the earlier server and its files put back (restoreEarlier). */
-async function settled(started, works, rest, io) {
+async function settled(started, works, rest, io, stopped = () => {}) {
     if (works) { for (const [, aside] of started.kept) if (aside) io.removeFile(aside); return; }
-    if (started.earlier) await restoreEarlier(started.entry, started.earlier, rest, io, started.kept);
-    else await withdrawFirst(started.entry, io, started.kept);
+    if (started.earlier) await restoreEarlier(started.entry, started.earlier, rest, io, started.kept, stopped);
+    else await withdrawFirst(started.entry, io, started.kept, stopped);
 }
 /** The server at `base` answering /health within the setup's wait (`waiting`: what it waits for, said); false when it does not (said). */
 async function serverAnswers(base, waiting, io) {
@@ -164,4 +344,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { ASIDE, underLocal, serverTools, serverProgram, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, settled, serverAnswers, openedToLan };
+module.exports = { ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, settled, serverAnswers, openedToLan };

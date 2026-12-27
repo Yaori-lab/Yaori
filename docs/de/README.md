@@ -12,7 +12,7 @@ Jeder Charakter denkt und handelt selbstständig.
 - Windows oder Linux
 - macOS (noch nicht getestet)
 - SSD: mindestens 1 GB frei; wenn Sie ein lokales KI-Modell installieren, das Dreifache der Größe seiner Gewichte frei
-- Ein API-Schlüssel oder eine lokale LLM-Umgebung (10 GB VRAM oder mehr)
+- Ein API-Schlüssel oder eine GPU / NPU mit 10 GB oder mehr (lokale KI)
 
 ## Erste Schritte
 

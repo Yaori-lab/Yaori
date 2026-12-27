@@ -12,7 +12,7 @@ Mỗi nhân vật tự suy nghĩ và tự hành động.
 - Windows hoặc Linux
 - macOS (chưa kiểm tra)
 - SSD: trống tối thiểu 1 GB; khi cài mô hình AI cục bộ, cần trống gấp 3 lần dung lượng trọng số của nó
-- Khóa API, hoặc môi trường LLM cục bộ (VRAM từ 10 GB trở lên)
+- Khóa API, hoặc GPU / NPU từ 10 GB trở lên (AI cục bộ)
 
 ## Bắt đầu
 

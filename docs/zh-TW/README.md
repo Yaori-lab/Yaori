@@ -12,7 +12,7 @@
 - Windows 或 Linux
 - macOS（尚未驗證）
 - SSD：至少 1 GB 可用空間；安裝本機 AI 模型時，需要其權重大小 3 倍的可用空間
-- API 金鑰，或本機 LLM 環境（VRAM 10GB 以上）
+- API 金鑰，或 10GB 以上的 GPU / NPU（本機 AI）
 
 ## 開始使用
 

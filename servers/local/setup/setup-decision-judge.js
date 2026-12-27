@@ -17,7 +17,6 @@ const { consoleLines, lanTarget, runQuiet, runShown } = require('./local-server-
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const launch = require('./local-launch.js');
-const gpuDetect = require('./gpu-detect.js');
 const llamaServer = require('./llama-server-setup.js'); // T73 (R13): what the llama-server setups do alike
 const { underLocal } = llamaServer;
 
@@ -45,10 +44,11 @@ function licensesOf() {
     ];
 }
 
-/** --lan and --yes; an unknown argument is an error. */
+/** --lan and --yes (T304: and the window's llama.cpp build, llama-server-setup.js takeLlamaChoice); an unknown argument is an error. */
 function parseArgs(argv) {
-    const options = { lan: false, yes: false };
-    for (const arg of argv) {
+    const { llama, rest } = llamaServer.takeLlamaChoice(argv);
+    const options = { lan: false, yes: false, llama };
+    for (const arg of rest) {
         if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
         else if (arg === '--lan') options.lan = true;
         else throw new Error('Unknown argument: ' + arg);
@@ -101,7 +101,6 @@ function ioOf(deps) {
     return {
         localDir, log, logError, platform, arch: deps.arch || process.arch,
         port: deps.port || DEFAULT_PORT, shown: deps.runShown || runShown, capture: deps.capture, interfaces: deps.interfaces,
-        gpus: deps.gpus || (() => gpuDetect.systemGpus()),
         ...llamaServer.serverTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, quiet: deps.quiet || runQuiet, platform }),
     };
 }
@@ -126,9 +125,12 @@ async function main(argv, deps = {}) {
     const io = ioOf(deps);
     let options;
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
+    io.llama = options.llama; // T304
+    const npu = Boolean(io.llama && io.llama.device && io.llama.device.id === 'npu'); // A71-02: an NPU chosen is tried (its llama-server says whether it sees it)
+    const cpuAlone = 'No GPU was found on this PC. ' + MODEL.label + ' on the CPU alone takes seconds for each answer, too long before a reply; the Characters\' Aux models choose how they answer instead.';
     if (!(await io.gpus()).length) {
-        io.logError('ERROR: No GPU was found on this PC. ' + MODEL.label + ' on the CPU alone takes seconds for each answer, too long before a reply; the Characters\' Aux models choose how they answer instead.');
-        return 1;
+        if (!npu) { io.logError('ERROR: ' + cpuAlone); return 1; }
+        io.noCpu = 'The NPU chosen did not work, and ' + cpuAlone.charAt(0).toLowerCase() + cpuAlone.slice(1); // not the build for any GPU on the CPU instead
     }
     const target = lanTarget(options.lan, io.interfaces, 'the decision model server', io.logError); // --lan (R13: local-server-setup.js)
     if (!target) return 1;
@@ -136,9 +138,10 @@ async function main(argv, deps = {}) {
     if (target.lan.length) io.log('  - for the LAN: the firewall opened to the LAN only (' + target.networks.join(', ') + '). It has no password: every PC of the LAN can use it.');
     for (const license of licensesOf()) io.log('  - ' + license.name + ': ' + license.terms + '  ' + license.url);
     const rest = '; nothing else was changed';
-    const started = await llamaServer.launchedServer(async (program) => ({ entry: launchEntry(program, await placedFile(io), io.port, target.bind, io.localDir), files: [] }), rest, io);
+    const prepare = async (program) => ({ entry: launchEntry(program, await placedFile(io), io.port, target.bind, io.localDir), files: [] });
+    const check = async (started) => (await checkStarted('http://127.0.0.1:' + io.port, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
+    const { started, code } = await llamaServer.workingServer(prepare, check, rest, io); // T304: the chosen build, else the automatic one
     if (!started) return 1;
-    const code = (await checkStarted('http://127.0.0.1:' + io.port, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
     await llamaServer.settled(started, code === 0, rest, io);
     if (code === 0) io.log('start-all starts it from now on, stop-all stops it (' + launch.LAUNCH_FILE + ' "' + LAUNCH_KEY + '").');
     return code;

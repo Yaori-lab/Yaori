@@ -12,7 +12,7 @@ Her karakter kendi başına düşünür ve davranır.
 - Windows veya Linux
 - macOS (henüz test edilmedi)
 - SSD: en az 1 GB boş alan; yerel bir yapay zekâ modeli kurarken ağırlıklarının üç katı boş alan
-- Bir API anahtarı veya yerel bir LLM ortamı (10 GB veya daha fazla VRAM)
+- Bir API anahtarı veya 10 GB ya da daha fazla GPU / NPU (yerel yapay zekâ)
 
 ## Başlarken
 

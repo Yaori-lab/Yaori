@@ -1,6 +1,6 @@
 # `models.json` 設定手冊
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.70.2
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.71.1
 
 ## 0. 開始之前：請使用畫面
 
@@ -520,7 +520,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 
 ## 9. Embedding 模型（`embeddingModels` 與各模型的 `embedding`）
 
-用於想起長期記憶與研究記憶的 Embedding 模型。它們列在 `embeddingModels` 中，**每個 AI 模型以 `embedding` 指定自己使用的模型**（與 Aux 模型一樣，是 AI 模型的屬性）。角色使用其 AI 模型的這些模型，備援模型回答期間也不會變更。指定的（勾選的）模型無論如何都會使用；未指定的絕不會使用（主要是為了計費）。`settings.json` 中沒有 `longMemory` 與 `semanticKnowledge` 區段，也沒有 `embeddingChoice`（有它們時角色無法啟動）。
+用於想起長期記憶與研究記憶的 Embedding 模型。它們列在 `embeddingModels` 中，**每個 AI 模型以 `embedding` 指定自己使用的模型**（與 Aux 模型一樣，是 AI 模型的屬性）。角色使用其 AI 模型的這些模型，備援模型回答期間也不會變更。指定的（勾選的）模型無論如何都會使用；未指定的絕不會使用（主要是為了計費）。`settings.json` 中沒有 `longMemory` 與 `semanticKnowledge` 區段（有它們時角色無法啟動）。
 
 ```json
 "embeddingModels": [
@@ -551,7 +551,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 | `visionLimits` | 選填，僅在 `vision` 為 `true` 時。交給模型的最大圖片（寫法同下文「visionLimits」；Google 模型只受 `maxBytes` 限制）。較大的圖片在傳送前會保持比例整體縮小。隨附的兩個 Google 模型的 `maxBytes` 為 14000000，兩個 Qwen3-VL-Embedding 模型為 `patchSide` 32、`maxPatches` 1800（該模型的最大圖片） |
 | `inputFormat` | 選填。僅限 `openai-compatible` 模型。`qwen3-vl-embedding`：每段文字與每張圖片都依 Qwen3-VL-Embedding 自己的格式（帶指令 "Represent the user's input." 的聊天範本）寫好後傳送，因為 llama.cpp 的 llama-server 會把收到的內容原樣交給模型。圖片以部件組成的物件傳送，PNG 為 data URL（`{"content": [...]}`），每張一個向量。省略時文字原樣傳送 |
 
-隨附的清單（`embeddingModels`）中可選的模型如下：OpenAI text-embedding-3-small、OpenAI text-embedding-3-large、Google gemini-embedding-2、Qwen3-Embedding 0.6B、Qwen3-Embedding 4B、Qwen3-Embedding 8B、BGE-M3 sparse、Qwen3-VL-Embedding 2B、Qwen3-VL-Embedding 8B。首先是這些：OpenAI 的 `text-embedding-3-small`（1536）與 `text-embedding-3-large`（3072），Google 的 `gemini-embedding-2` 的 1536 維與 3072 維，以及本機的 Qwen3-Embedding 0.6B（1024）、4B（2560）與 8B（4096）（Ollama 的模型名稱；寫入 `baseUrl` 前無法使用。要在這台 PC 上用 Ollama 執行，請在設定頁面「新增本機 AI 模型」的「Embedding」中安裝設定（它會安裝 Ollama、下載模型、確認 URL `http://127.0.0.1:11434/v1` 並設定）。在 LAN 內的其他 PC 上執行 Ollama 時：在那台 PC 的視窗中勾選「從 LAN 內的其他 PC 使用。」，在 Yaori 所在 PC 的「新增本機 AI 模型」的［本機伺服器／其他 PC］中輸入其位址並按［確認連線］，`baseUrl` 為 `http://<that PC's address>:11434/v1`）。可以新增任意數量的本機 LLM。本機模型的維數（`dimensions`）也可以在畫面上輸入。下限（`recallFloor`）這些附帶的都是 0.22。另外還有 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`（關鍵字的鍵；寫入您準備的伺服器的 `baseUrl` 後即可使用；「新增本機 AI 模型」的「Embedding」中的 BGE-M3 會在這台 PC 上安裝一個（該畫面會執行 `setup-bge-m3-sparse`）；永遠不會成為預設，只在勾選時使用；附帶時還帶有 `"dense": true, "denseRecallFloor": 0.22`，使用 BGE-M3 同一次計算得到的稀疏權重與密集向量（不使用 ColBERT）；`sparse` 模型的 `recallFloor` 未寫入時為 0）。本機 Qwen3-VL-Embedding 項目 2B（`qwen3-vl-embedding-2b`，2048）與 8B（`qwen3-vl-embedding-8b`，4096）（下限 0.22），隨附 `"vision": true` 與 `"inputFormat": "qwen3-vl-embedding"`（圖片與文字在同一空間）。它們在 llama.cpp 的 llama-server 上執行，而不是 Ollama，寫入 `baseUrl` 之前無法使用：「新增本機 AI 模型」的「Embedding」中的「圖片 Embedding（Qwen3-VL-Embedding）」會在本機安裝其中一個（下載 llama.cpp（公開的發行版中有適用這台 PC 作業系統的 GPU 版時安裝它：可在任何廠商 GPU 上執行的 Vulkan 版，macOS 上為內含 Metal 的版本；沒有時安裝 CPU 版；安裝了哪一個寫在安裝記錄中；在實際 GPU 上的運作沒有確認過：使用指南的「GPU 版與 CPU 版」和「確認過的範圍」），以及模型的 GGUF 與影像部分，2B 約 2.7 GB、8B 約 9.2 GB，在 `http://127.0.0.1:8095/v1` 啟動伺服器，之後由 start-all 啟動，並完成設定）。
+隨附的清單（`embeddingModels`）中可選的模型如下：OpenAI text-embedding-3-small、OpenAI text-embedding-3-large、Google gemini-embedding-2、Qwen3-Embedding 0.6B、Qwen3-Embedding 4B、Qwen3-Embedding 8B、BGE-M3 sparse、Qwen3-VL-Embedding 2B、Qwen3-VL-Embedding 8B。首先是這些：OpenAI 的 `text-embedding-3-small`（1536）與 `text-embedding-3-large`（3072），Google 的 `gemini-embedding-2` 的 1536 維與 3072 維，以及本機的 Qwen3-Embedding 0.6B（1024）、4B（2560）與 8B（4096）（Ollama 的模型名稱；寫入 `baseUrl` 前無法使用。要在這台 PC 上用 Ollama 執行，請在設定頁面「新增本機 AI 模型」的「Embedding」中安裝設定（它會安裝 Ollama、下載模型、確認 URL `http://127.0.0.1:11434/v1` 並設定）。在 LAN 內的其他 PC 上執行 Ollama 時：在那台 PC 的視窗中勾選「從 LAN 內的其他 PC 使用。」，在 Yaori 所在 PC 的「新增本機 AI 模型」的［本機伺服器／其他 PC］中輸入其位址並按［確認連線］，`baseUrl` 為 `http://<that PC's address>:11434/v1`）。可以新增任意數量的本機 LLM。本機模型的維數（`dimensions`）也可以在畫面上輸入。下限（`recallFloor`）這些附帶的都是 0.22。另外還有 `{"id": "bge-m3-sparse", "label": "BGE-M3 sparse", "provider": "sparse", "model": "bge-m3", "recallFloor": 0}`（關鍵字的鍵；寫入您準備的伺服器的 `baseUrl` 後即可使用；「新增本機 AI 模型」的「Embedding」中的 BGE-M3 會在這台 PC 上安裝一個（該畫面會執行 `setup-bge-m3-sparse`）；永遠不會成為預設，只在勾選時使用；附帶時還帶有 `"dense": true, "denseRecallFloor": 0.22`，使用 BGE-M3 同一次計算得到的稀疏權重與密集向量（不使用 ColBERT）；`sparse` 模型的 `recallFloor` 未寫入時為 0）。本機 Qwen3-VL-Embedding 項目 2B（`qwen3-vl-embedding-2b`，2048）與 8B（`qwen3-vl-embedding-8b`，4096）（下限 0.22），隨附 `"vision": true` 與 `"inputFormat": "qwen3-vl-embedding"`（圖片與文字在同一空間）。它們在 llama.cpp 的 llama-server 上執行，而不是 Ollama，寫入 `baseUrl` 之前無法使用：「新增本機 AI 模型」的「Embedding」中的「圖片 Embedding（Qwen3-VL-Embedding）」會在本機安裝其中一個（下載 llama.cpp（版本：使用指南的「GPU 版與 CPU 版」），以及模型的 GGUF 與影像部分，2B 約 2.7 GB、8B 約 9.2 GB，在 `http://127.0.0.1:8095/v1` 啟動伺服器，之後由 start-all 啟動，並完成設定）。
 
 **各 AI 模型的 `embedding`**：列表中 ID 的陣列（每個一次）。有多個時，各自產生自己的向量，想起時同時用全部搜尋（任何一個找到就想起；時間與費用隨數量增加）。各模型的結果（各自依自己的下限截取）與關鍵字搜尋（BM25）的結果依排名（RRF）合併，而不是依相似度。`[]` 表示不使用任何模型（只用文字搜尋）。**沒有它時，使用預設**：
 

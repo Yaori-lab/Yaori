@@ -12,7 +12,7 @@
 - Windows 或 Linux
 - macOS（尚未验证）
 - SSD：至少 1 GB 可用空间；安装本地 AI 模型时，需要其权重大小 3 倍的可用空间
-- API 密钥，或本地 LLM 环境（显存 10GB 以上）
+- API 密钥，或 10GB 以上的 GPU / NPU（本地 AI）
 
 ## 开始使用
 

@@ -34,6 +34,7 @@ import { loadUserIcons, userIconButton } from "./user-icons.js";
 import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
 import { canAddPick, candidateGroups, candidateRows, keptChoices } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
+import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const format = (text, values = {}) => String(text ?? "").replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
@@ -87,7 +88,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         pcHead.append(pc.firstChild, controls.diagnose);
         controls.found = el("div", "local-servers-found");
         controls.found.append(el("p", "local-servers-diagnosing", w("diagnosingNote")));
-        pc.append(pcHead, controls.found);
+        controls.llama = llamaBuildRow({ el, select, field, hint, w }); // T304: under the diagnosis, for every llama-server setup
+        pc.append(pcHead, controls.found, controls.llama.box);
 
         // v0.8.18.7: Speech AI (with its Web search) → Embedding → Image generation, each "This PC" or "Local server / another PC" first
         controls.parts = {};
@@ -186,7 +188,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         bottom.append(localIcon(), controls.cancel2, controls.close2, controls.setUp2); // v0.8.19.149: [Icon picture] at the left; v0.8.19.155: [Stop] [Close] [Set up]
         body.append(pc, llm.box, embedding.box, image.box, options, state, bottom);
 
-        for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.decision.box /* T131 */, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box]) box.addEventListener("change", update);
+        for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.decision.box /* T131 */, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box, ...controls.llama.controls /* T304: an NPU makes the judge possible without a GPU */]) box.addEventListener("change", update);
         controls.diagnose.addEventListener("click", () => { void diagnose(true); }); // v0.8.19.199: [Diagnose this PC again]
         controls.addImageModel.addEventListener("click", () => { addImagePick(""); showLicense(); update(); }); // v0.8.19.199
         for (const control of [controls.backend, controls.device]) control.addEventListener("change", () => { fillImageModels(); showLicense(); update(); });
@@ -631,7 +633,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         showBalancer(ready); // v0.8.19.201
         syncEmbedding(ready);
         syncInstaller(ready);
-        for (const box of [controls.search.box, controls.lan.box]) box.disabled = !ready;
+        for (const box of [controls.search.box, controls.lan.box, ...controls.llama.controls /* T304 */]) box.disabled = !ready;
         syncDecision(ready); // T131
         syncImageModel(ready);
         syncImageDevice(ready);
@@ -646,10 +648,11 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /**
      * T131: the judge of how a Character answers (a decision model on llama-server): only with a GPU; checked while the largest GPU
      * holds it beside the largest speech model chosen (on the CPU alone an answer takes seconds, too long before a reply), until it is chosen by hand.
+     * The 0.9.71 audit's A71-02: with an NPU chosen as the llama.cpp build's device, it may be chosen without a GPU (its setup tries the NPU).
      */
     function syncDecision(ready) {
         const gpus = found?.gpus ?? [];
-        controls.decision.box.disabled = !ready || !gpus.length;
+        controls.decision.box.disabled = !ready || (!gpus.length && controls.llama.choice().device !== "npu");
         const judge = found?.sizes?.decision;
         const largest = gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0);
         const need = chosenNeedMiB();
@@ -708,6 +711,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** What this PC has, and the window's starting point for it. */
     function showFound() {
         controls.found.replaceChildren(...(found.summary ?? []).map((line) => el("p", "form-note", line)));
+        controls.llama.show(found); // T304
         const advice = found.recommended ?? {};
         showEmbeddingSizes(advice); // T162: with Qwen3-VL-Embedding's
         // v0.8.19.199: BGE-M3 starts with sparse and dense (the CPU's sparse only where PyTorch's GPU build, CUDA's, cannot run)
@@ -867,6 +871,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             image: { enabled: here("image"), models: imageModelsChoice() /* v0.8.19.199 */, programSource: controls.programSource.value, sd: controls.program.value.trim(), modelSource: controls.modelSource.value, model: imageModelChoice() /* v0.8.19.116 */, acceptLicense: controls.accept.box.checked, backend: controls.backend.value, device: controls.device.value.trim() || "0" /* v0.8.19.207: one number or several ("0,2") */, size: sizeUsed(controls.sizeFields) /* v0.8.22.65: both empty: the size in grey */ },
             search: { enabled: here("llm") && controls.search.box.checked },
             decision: { enabled: here("llm") && controls.decision.box.checked }, // T131
+            llama: controls.llama.choice(), // T304: the llama.cpp build of the llama-server setups
             lan: controls.lan.box.checked,
             keepLoaded: true, // v0.8.19.199: always
             installer: controls.installer.input.value.trim(),

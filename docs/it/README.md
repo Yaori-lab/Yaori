@@ -12,7 +12,7 @@ Ogni personaggio pensa e agisce da sé.
 - Windows o Linux
 - macOS (non ancora testato)
 - SSD: almeno 1 GB libero; per installare un modello di IA locale, tre volte la dimensione dei suoi pesi
-- Una chiave API, oppure un ambiente LLM locale (10 GB di VRAM o più)
+- Una chiave API, oppure una GPU / NPU da 10 GB o più (IA locale)
 
 ## Per iniziare
 

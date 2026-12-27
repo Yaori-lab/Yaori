@@ -12,9 +12,15 @@ const path = require('node:path');
 const childProcess = require('node:child_process');
 
 const VENDORS = Object.freeze({ '1002': 'amd', '10de': 'nvidia', '8086': 'intel', '106b': 'apple' });
-/** The PCI vendor id (4 hex digits, any case, with or without 0x) as a maker's name, or "other". */
+/**
+ * T304 (a GPU of a maker not named above was left out, though llama.cpp's Vulkan build runs on it): the display devices of virtual
+ * machines and remote displays (Microsoft Hyper-V, VMware, QEMU/Bochs, VirtualBox, virtio, Red Hat QXL), which are no GPU to run a model on.
+ */
+const VIRTUAL_VENDORS = Object.freeze(['1414', '15ad', '1234', '80ee', '1af4', '1b36']);
+/** The PCI vendor id (4 hex digits, any case, with or without 0x) as a maker's name, "other" (T304: another maker's GPU), or null (none, or a virtual display). */
 function vendorOf(id) {
     const hex = String(id || '').toLowerCase().replace(/^0x/u, '');
+    if (!/^[0-9a-f]{4}$/u.test(hex) || VIRTUAL_VENDORS.includes(hex)) return null;
     return VENDORS[hex] || 'other';
 }
 
@@ -59,8 +65,8 @@ const WINDOWS_SCRIPT = [
     "$ErrorActionPreference = 'SilentlyContinue'",
     'try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }',
     "$class = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}'",
-    // a list without a PCI device of a GPU maker (only the basic display, a remote display): the next way is tried
-    "function Has-Gpu($items) { return @($items | Where-Object { [string]$_.id -match '^PCI\\\\VEN_(1002|10DE|8086|106B)' }).Count -gt 0 }",
+    // a list without a PCI display device (only the basic display, a remote display, a virtual machine's): the next way is tried. T304: any maker's
+    "function Has-Gpu($items) { return @($items | Where-Object { [string]$_.id -match '^PCI\\\\VEN_' -and [string]$_.id -notmatch '^PCI\\\\VEN_(" + VIRTUAL_VENDORS.join('|').toUpperCase() + ")' }).Count -gt 0 }",
     "$list = @(); $how = 'Get-PnpDevice'",
     'foreach ($device in @(Get-PnpDevice -Class Display -PresentOnly)) {',
     "    $key = (Get-PnpDeviceProperty -InstanceId $device.InstanceId -KeyName 'DEVPKEY_Device_Driver').Data",
@@ -90,11 +96,11 @@ function registryMiB(value) {
     const bytes = Array.isArray(value) ? value.reduceRight((sum, byte) => sum * 256 + (Number(byte) & 255), 0) : Number(value);
     return Number.isFinite(bytes) && bytes > 0 ? Math.round(bytes / 1048576) : null;
 }
-/** One device of WINDOWS_SCRIPT's answer as a GPU, or null (not a PCI device of a known maker). */
+/** One device of WINDOWS_SCRIPT's answer as a GPU, or null (not a PCI device, or a virtual display: vendorOf). */
 function windowsGpu(item) {
     const match = /^PCI\\VEN_([0-9A-F]{4})/iu.exec(String(item && item.id || ''));
-    const vendor = match ? vendorOf(match[1]) : 'other';
-    if (vendor === 'other') return null;
+    const vendor = match ? vendorOf(match[1]) : null;
+    if (!vendor) return null;
     return { vendor, name: String(item.name || '').trim() || vendor.toUpperCase() + ' GPU', memoryMiB: registryMiB(item.qw) || registryMiB(item.dw), pci: windowsPci(item.location) };
 }
 /** v0.8.19.196: the first line of a text, at most 160 letters. */
@@ -112,7 +118,7 @@ function windowsAnswer(result) {
 function noGpuReason(list, gpus) {
     if (gpus.length) return null;
     if (!list.length) return 'no display device was found (Get-PnpDevice, Win32_VideoController, the registry)';
-    return 'no display device of a GPU maker: ' + list.map((item) => String(item.name || item.id)).join(', ');
+    return 'no display device but a virtual or basic one: ' + list.map((item) => String(item.name || item.id)).join(', ');
 }
 /** v0.8.19.196: Windows PowerShell by its full path when the system's folder is known (not by the PATH of whoever started this). */
 function windowsPowerShell(env) {
@@ -136,7 +142,7 @@ function readText(file, readFile) {
 function linuxCard(card, sys, readFile) {
     const device = path.posix.join(sys, card, 'device');
     const vendor = vendorOf(readText(path.posix.join(device, 'vendor'), readFile));
-    if (vendor === 'other') return null;
+    if (!vendor) return null;
     const uevent = readText(path.posix.join(device, 'uevent'), readFile) || '';
     const slot = /^PCI_SLOT_NAME=(.+)$/mu.exec(uevent);
     const vram = Number(readText(path.posix.join(device, 'mem_info_vram_total'), readFile)); // amdgpu
@@ -194,7 +200,7 @@ function detectGpus(deps = {}) {
     const listed = (gpus, how, empty) => ({ gpus, how, problem: gpus.length ? null : empty });
     const finders = {
         win32: () => windowsGpus(spawnSync, shell),
-        linux: () => listed(linuxGpus({ capture, readFile, readdir }), '/sys/class/drm', 'no GPU of a known maker in /sys/class/drm'),
+        linux: () => listed(linuxGpus({ capture, readFile, readdir }), '/sys/class/drm', 'no GPU in /sys/class/drm'),
         darwin: () => listed(macGpus({ arch: deps.arch || process.arch, capture }), 'system_profiler', null),
     };
     const found = finders[platform] ? finders[platform]() : listed([], '', null);
@@ -203,4 +209,4 @@ function detectGpus(deps = {}) {
 /** The GPUs of this PC (detectGpus without how and why). */
 function systemGpus(deps = {}) { return detectGpus(deps).gpus; }
 
-module.exports = { VENDORS, vendorOf, pciAddress, normalPci, windowsPci, numbered, nvidiaSmiGpus, WINDOWS_SCRIPT, encodedCommand, registryMiB, windowsGpu, firstLine, windowsAnswer, noGpuReason, windowsPowerShell, windowsGpus, linuxCard, lspciNames, withLspci, linuxGpus, macGpuName, macGpus, detectGpus, systemGpus };
+module.exports = { VENDORS, VIRTUAL_VENDORS, vendorOf, pciAddress, normalPci, windowsPci, numbered, nvidiaSmiGpus, WINDOWS_SCRIPT, encodedCommand, registryMiB, windowsGpu, firstLine, windowsAnswer, noGpuReason, windowsPowerShell, windowsGpus, linuxCard, lspciNames, withLspci, linuxGpus, macGpuName, macGpus, detectGpus, systemGpus };
