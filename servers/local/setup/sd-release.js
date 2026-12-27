@@ -49,7 +49,7 @@ function assetPattern(platform, arch, backend) {
  * only; whether the releases' macOS build also runs elsewhere (an Intel Mac, the CPU) is not known here, so that is not said.
  */
 function noBuildText(platform, arch, backend) {
-    if (platform === 'darwin') return 'Yaori downloads stable-diffusion.cpp for a Mac with Apple silicon and the backend metal only (this Mac: ' + arch + ', backend ' + backend + '). Build or get the program yourself and give it with --sd (not tested by Yaori).';
+    if (platform === 'darwin') return 'Yaori downloads stable-diffusion.cpp for a Mac with Apple silicon and the backend metal only (this Mac: ' + arch + ', backend ' + backend + '). Build or get the program yourself and give it with --sd.';
     return 'the releases of stable-diffusion.cpp have no ' + backend + ' build for ' + platform + ' ' + arch + ' (' + RELEASES_PAGE + '). Build it yourself or give the program with --sd.';
 }
 

@@ -1,3 +1,4 @@
+import { sleepState } from "./sleep-clock.ts"; // T300
 import { researchOutcomeSummary, researchLogText } from "./autonomous-research-diagnostics.ts";
 import { resolveResearchIntervalMs, resolveResearchOperatingSettings, resolveResearchThreshold } from "./cognition.ts";
 import { researchProfileKey, selectResearchActiveTopics, type ResearchActiveContextSnapshot } from "./research-active-context.ts";
@@ -60,7 +61,8 @@ export class AutonomousResearchScheduler {
     private eligible(character: SemanticKnowledgeCharacter, now: Date): boolean {
         return researchWindowOpen(character, now, this.options.timeZone())
             && (character.webSearch ?? true)
-            && !this.options.isConversing(character.id);
+            && !this.options.isConversing(character.id)
+            && !sleepState(character.id, now).asleep; // T300: asleep, it does not research
     }
     start(): void {
         if (this.started || this.stopped) return;

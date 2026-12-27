@@ -345,6 +345,14 @@
                     <p id="character-typing-speed-note" class="form-note" data-i18n="character.typingSpeedHint"></p>
                     <input id="character-typing-speed" type="number" min="0" max="1" step="0.05" value="0.1" aria-describedby="character-typing-speed-note">
                 </div>
+                <!-- T300: a Human or Prosthetic Character sleeps between these times (the age's default until changed; the same time: it does not sleep). -->
+                <div id="character-sleep-field" class="field-block research-schedule">
+                    <label id="character-sleep-hours-title" data-i18n="character.sleepHours"></label>
+                    <p id="character-sleep-note" class="form-note" data-i18n="character.sleepHoursHint"></p>
+                    <p id="character-sleep-default-note" class="form-note hint-note"></p>
+                    <input id="character-sleep-bed-time" type="time" step="60" value="00:00" data-i18n-aria-label="character.sleepBedTime" aria-describedby="character-sleep-note">
+                    <input id="character-sleep-wake-time" type="time" step="60" value="08:00" data-i18n-aria-label="character.sleepWakeTime" aria-describedby="character-sleep-note">
+                </div>
                 <!-- v0.8.15.167: the body / reproductive settings are back in Detailed settings (gone since v0.8.13.61). Shown only for a
                      Character whose config/features.json has reproductiveLifecycle true (nothing here turns it on). -->
                 <section id="character-reproductive-section" class="card-editor-section nested-editor-section" hidden>

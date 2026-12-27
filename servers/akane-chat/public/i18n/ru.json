@@ -517,7 +517,18 @@
     "noLog": "Журнала нет",
     "none": "Ошибок нет",
     "times": "Раз: {count}. Первый — {first} (v{firstVersion}), последний — {last} (v{lastVersion})",
-    "more": "Есть более старые ошибки (показаны последние {count})."
+    "more": "Есть более старые ошибки (показаны последние {count}).",
+    "archive": "Архивировать и очистить",
+    "archiving": "Архивирование…",
+    "nothingToArchive": "Нет ошибок для архивирования.",
+    "archiveFailed": "Не удалось архивировать: {message}",
+    "totalSinceArchive": "Ошибок: {count} (после очистки {at})",
+    "allClearSinceArchive": "Ошибок нет (после очистки {at}).",
+    "timesAfterArchive": "{count} раз(а) после очистки. Последняя {last} (v{lastVersion}). Ещё {archived} раз(а) в архивах",
+    "archives": "Архивы ({count}; хранятся, не удаляются)",
+    "archiveSummary": "Очищено {at} — ошибок: {count} ({names})",
+    "archiveUnreadable": "Не удалось прочитать архив {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Подключено к {url}. Задано для: {models}.",

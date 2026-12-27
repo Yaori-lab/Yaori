@@ -514,7 +514,18 @@
     "noLog": "Não há registro",
     "none": "Sem erros",
     "times": "{count} vez(es). Primeira: {first} (v{firstVersion}); última: {last} (v{lastVersion})",
-    "more": "Há erros mais antigos (os {count} mais recentes são mostrados)."
+    "more": "Há erros mais antigos (os {count} mais recentes são mostrados).",
+    "archive": "Arquivar e limpar",
+    "archiving": "Arquivando…",
+    "nothingToArchive": "Não há erros para arquivar.",
+    "archiveFailed": "Não foi possível arquivar: {message}",
+    "totalSinceArchive": "Erros: {count} (desde a limpeza em {at})",
+    "allClearSinceArchive": "Nenhum erro (desde a limpeza em {at}).",
+    "timesAfterArchive": "{count} vez(es) desde a limpeza. Última {last} (v{lastVersion}). Também {archived} vez(es) nos arquivos",
+    "archives": "Arquivos ({count}; mantidos, não apagados)",
+    "archiveSummary": "Limpo em {at} — erros: {count} ({names})",
+    "archiveUnreadable": "Não foi possível ler o arquivo {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Conectado a {url}. Definido para {models}.",

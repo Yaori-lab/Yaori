@@ -1,4 +1,5 @@
 import { assertKnownFields } from "./stored-file.ts"; // v0.8.22.72: the one check of a stored object's fields
+import { CLOCK, hasLivingBrain } from "./sleep-hours.js"; // T300: who sleeps, and the one rule of a wall-clock time
 /** One pure resolver for all cognition consumers. No I/O and no second category field. */
 export type CognitionOverrides = {
     activeChunks?: number;
@@ -83,6 +84,9 @@ export type CognitionOverrides = {
      * bound (webSearchLimitOffer); every type, an AI included.
      */
     webSearchLimit?: number;
+    /** T300: when a Human or Prosthetic Character goes to bed and wakes up ("HH:MM", both or neither; absent: its age's default). */
+    sleepBedTime?: string;
+    sleepWakeTime?: string;
 };
 export type CognitionSource = { sex?: string; cognition?: CognitionOverrides; webSearch?: boolean };
 export const DEFAULT_RESEARCH_THRESHOLD = 0.5;
@@ -91,7 +95,7 @@ export const DEFAULT_RESEARCH_END_TIME = "21:00";
 export const DEFAULT_RESEARCH_INTERVAL_MINUTES = 30;
 export const MIN_RESEARCH_INTERVAL_MINUTES = 1;
 export const MAX_RESEARCH_INTERVAL_MINUTES = 120;
-export const RESEARCH_CLOCK_PATTERN = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/u;
+export const RESEARCH_CLOCK_PATTERN = CLOCK;
 export function resolveResearchOperatingSettings(source: CognitionSource) {
     const family = cognitionFamily(source.sex);
     const c = source.cognition ?? {};
@@ -300,6 +304,7 @@ export const COGNITION_FIELDS: Readonly<Record<keyof CognitionOverrides, true>> 
     recallAvoidSelfImage: true, recallAvoidValues: true, recallAvoidBeliefs: true, recallAvoidPain: true, recallAvoidShame: true, // v0.8.19.231
     associationDepth: true, // v0.8.19.233
     webSearchLimit: true, // T210
+    sleepBedTime: true, sleepWakeTime: true, // T300
 };
 export function assertKnownCognitionFields(value: unknown, location: string): asserts value is CognitionOverrides {
     assertKnownFields(value, COGNITION_FIELDS, location);
@@ -319,7 +324,18 @@ export function normalizeCognitionOverrides(sex: string | undefined, raw: Cognit
     withMakeOwnVoices(raw, result, strict); // T49
     withShowInnerTalk(raw, result, strict); // v0.8.19.122
     withWebSearchLimit(raw, result, strict); // T210
+    withSleepHours(raw, result, strict, sex); // T300
     return Object.keys(result).length ? result : undefined;
+}
+
+
+/** T300 (from normalizeCognitionOverrides): the bedtime and wake-up time, both HH:MM or neither (a type that does not sleep: none). */
+function withSleepHours(raw: CognitionOverrides, result: CognitionOverrides, strict: boolean, sex: string | undefined): void {
+    const { sleepBedTime: bed, sleepWakeTime: wake } = raw;
+    if (bed === undefined && wake === undefined) return;
+    const valid = typeof bed === "string" && typeof wake === "string" && RESEARCH_CLOCK_PATTERN.test(bed) && RESEARCH_CLOCK_PATTERN.test(wake);
+    if (strict && !valid) throw new Error("cognition.sleepBedTime and cognition.sleepWakeTime must both be HH:MM (00:00-23:59).");
+    if (valid && hasLivingBrain(cognitionFamily(sex))) { result.sleepBedTime = bed; result.sleepWakeTime = wake; }
 }
 
 

@@ -30,6 +30,7 @@ import type { StoredMessage } from "./types.ts";
 import { reflectConcepts } from "./concept-map.ts";
 import { addSituationWords, knownSituationsOf, reflectViews, usedWordsBlock } from "./gestalt.ts";
 import type { KnownSituations } from "./gestalt-db.ts";
+import { hasLivingBrain } from "./sleep-hours.js"; // T300
 
 /** Replies judged in one call (of one chat), at most: what the answer holds for each (v0.8.22.86: as many as the model's input budget takes). */
 const REPLIES_PER_CALL = 5;
@@ -133,7 +134,7 @@ export function fadingFamilyOf(characterId: string): FadingFamily {
 
 /** T35: whether a Character's automatic recall fades with time: a Human's and a Prosthetic's (not a Synthetic's, an AI's, nor one not configured). */
 function fadesWithTime(family: FadingFamily): boolean {
-    return family === "human" || family === "prosthetic";
+    return hasLivingBrain(family); // T300 (R13): the one rule of a living brain (sleep-hours.js), the same that sleeps at night
 }
 
 /**

@@ -118,6 +118,7 @@ import { ChatCreationStore, ChatInvitationAgent, ChatInvitationStore, knownPeopl
 import { IndependentCharacterPhase5Attachments } from "./independent-character-phase5.ts";
 import { IndependentCharacterPhase6Controller } from "./independent-character-phase6.ts";
 import { ChatLorebookClient } from "./chat-lorebook-client.ts";
+import { ErrorRecordClient } from "./error-record-client.ts"; // T294
 import { replyTimingSummary, subscribeReplyTiming } from "./reply-timing.ts";
 import { logChatProcessEvent } from "./chat-process-log.ts";
 import type { SemanticKnowledgeFoundationStatus } from "./semantic-knowledge-db.ts";
@@ -146,6 +147,8 @@ import { ConceptMapStores } from "./concept-map-db.ts";
 import { setGestaltStores } from "./gestalt.ts"; // v0.8.19.239
 import { GestaltStores } from "./gestalt-db.ts";
 import { forgetCountedMeetings } from "./deliberation.ts"; // 0.9.9.1.3 (T219): the meetings counted for the voices it made
+import { noteConversation, setSleepClock } from "./sleep-clock.ts"; // T300
+import { getConfiguredTimeZone } from "./time-zone.ts"; // T300
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
@@ -185,6 +188,8 @@ if (foreignCharacterCards.length > 0) {
 const independentCharacterOwnerId = startupIdentity.config.characterId;
 /** v0.8.19.238: the chats' lorebooks, asked of Akane Chat when the Character replies (chat-lorebook-client.ts). */
 const chatLorebooks = new ChatLorebookClient({ token: startupIdentity.config.token, baseUrl: resolveAkaneChatBaseUrl(), chatActive: (chatId) => independentCharacterPhase4Chat(chatId) });
+/** T294: Yaori's record of errors, asked of Akane Chat when a Concierge or a Butler replies (error-record-client.ts). */
+const errorRecords = new ErrorRecordClient({ token: startupIdentity.config.token, baseUrl: resolveAkaneChatBaseUrl(), chatActive: (chatId) => independentCharacterPhase4Chat(chatId) });
 // v0.8.15.65: the Character's venue outside Akane Chat (Misskey), from its .env; a wrong or
 // half-set configuration stops the start (nothing is assumed), none at all means no venue.
 // v0.8.18.10 ([Social networks and boards] in Heaven's Door's editor): what Heaven's Door set while the Character was a book
@@ -1007,6 +1012,8 @@ function configureIndependentCharacterPhase3Hooks(): void {
             const history = await independentCharacterCanonicalHistory(event.chatId) ?? [];
             if (!cognitionLanes) return;
             const owner = independentCharacterOwnerCharacterId(event.chatId);
+            // T300: someone (itself included) said something in one of its Akane Chat chats: a conversation keeps it up (sleep-clock.ts)
+            if (owner) for (const message of history) if (fresh.includes(message.id)) noteConversation(owner, message.timestamp);
             await recognizeCanonicalIndependentCharacterMessage(event.chatId, history, committedId, cognitionLanes, true, owner ? [owner] : []);
         },
         onTurnNudge: async (event) => {
@@ -1142,6 +1149,7 @@ async function connectSpeechIntent(): Promise<void> {
         },
         externalSchedule: async (chatId) => await independentCharacterPhase6?.scheduleForChat(chatId) ?? null,
         externalLorebook: async (chatId) => await chatLorebooks.entries(chatId), // v0.8.19.238
+        externalErrorRecord: async (chatId) => await errorRecords.take(chatId), // T294
         externalScheduleChange: async (characterId, plan) => independentCharacterPhase6
             ? await independentCharacterPhase6.requestScheduleChange(characterId, plan)
             : { chatId: plan.chatId, ok: false, error: "Independent Character Phase 6 schedule transport is unavailable." },
@@ -1686,6 +1694,7 @@ async function startCharacter(): Promise<void> {
     if (await stoppedForUnusableChats()) return;
     await initializeLongTermMemory();
     cognitionLanes = new CognitionLaneCoordinator(longMemoryRecall ?? undefined, semanticKnowledgeWorkers, activeContextStore);
+    setSleepClock(getConfiguredTimeZone); // T300: from now on a Human or Prosthetic Character sleeps at night, in the app's time zone
     await initializeSemanticKnowledge();
     cognitionLanes.restoreActiveContexts();
     readRagDocuments(); // v0.8.22.40 (R10): a list or a document that is there and cannot be read stops the start here (it stopped it later, from the background, by an error nobody took)

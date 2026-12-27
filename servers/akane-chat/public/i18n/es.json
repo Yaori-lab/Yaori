@@ -514,7 +514,18 @@
     "noLog": "No hay registro",
     "none": "Sin errores",
     "times": "{count} veces. Primera: {first} (v{firstVersion}); última: {last} (v{lastVersion})",
-    "more": "Hay errores más antiguos (se muestran los {count} más recientes)."
+    "more": "Hay errores más antiguos (se muestran los {count} más recientes).",
+    "archive": "Archivar y vaciar",
+    "archiving": "Archivando…",
+    "nothingToArchive": "No hay errores que archivar.",
+    "archiveFailed": "No se pudo archivar: {message}",
+    "totalSinceArchive": "Errores: {count} (desde que se vació el {at})",
+    "allClearSinceArchive": "No hay errores (desde que se vació el {at}).",
+    "timesAfterArchive": "{count} vez/veces desde que se vació. Última {last} (v{lastVersion}). Además, {archived} vez/veces en los archivos",
+    "archives": "Archivos ({count}; se conservan, no se borran)",
+    "archiveSummary": "Vaciado el {at} — errores: {count} ({names})",
+    "archiveUnreadable": "No se pudo leer el archivo {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Se conectó con {url}. Se configuró para {models}.",

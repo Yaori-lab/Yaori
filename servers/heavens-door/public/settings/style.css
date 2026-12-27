@@ -35,6 +35,12 @@
 .recent-errors-count { font-size: 12px; color: var(--color-label); }
 .recent-errors-system.has-errors .recent-errors-count { color: var(--color-error-text); }
 .recent-errors-path { font-size: 11px; color: var(--color-status); margin: 2px 0 6px; word-break: break-all; }
+/* T294: the archives under the list, each opened when asked (its errors as the list shows them) */
+.recent-errors-archives { display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+.recent-errors-archives-title { margin: 12px 0 0; font-size: 13px; }
+.recent-errors-archive { border: 1px dashed var(--color-panel-border); border-radius: var(--radius-box); padding: 6px 12px; }
+.recent-errors-archive > summary { cursor: pointer; font-size: 13px; }
+.recent-errors-archive-body { display: grid; gap: 8px; margin-top: 6px; }
 /* The switch (.switch) is in /style.css: the editor's windows have it too */
 body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heavens-door) { display: none !important; }
 /* v0.8.19.87 (as the burger menu's): the users' and the Characters' pull-downs with pictures (icon-select.js; Akane Chat's style.css) */

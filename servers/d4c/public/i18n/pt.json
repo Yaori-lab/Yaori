@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Copiar do RisuAI (alfa)",
-      "intro": "Copia para o Yaori os personagens, as personas, os grupos, o histórico de chats e as chaves de API do RisuAI (versão alfa; não foi testada com dados reais do RisuAI). Os dados do RisuAI são apenas lidos, nunca alterados. Os dados que já estão no Yaori também não são alterados; só é acrescentado o que falta."
+      "intro": "Copia para o Yaori os personagens, as personas, os grupos, o histórico de chats e as chaves de API do RisuAI (versão alfa). Os dados do RisuAI são apenas lidos, nunca alterados. Os dados que já estão no Yaori também não são alterados; só é acrescentado o que falta."
     },
     "source": {
       "title": "1. Pasta do RisuAI",

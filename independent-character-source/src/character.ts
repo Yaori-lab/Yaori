@@ -38,6 +38,7 @@ import type { PromptSourceKind } from "./prompt-sources.ts"; // T290
 import { comesWhenCalled, frontAfterPerception, frontCalled, frontCause, frontChosen, frontForChat, liveMemories, memoriesRead, personaInFront, recordedPersona, separateMemory, settingsOfUnit, unitsToBring, type FrontCause, type PersonaUnit, type ReplyNow } from "./persona.ts"; // T132
 import { DAY_MS } from "./days.ts";
 import { expandCardSyntax, hasChatDependentSyntax } from "./card-syntax.ts"; // T281
+import { ageOn } from "./sleep-hours.js"; // T300: the one count of an age from a date of birth
 
 /** T290: a part of a Character's base system prompt and where it comes from. */
 export type SystemPromptPart = { kind: Extract<PromptSourceKind, "CharaCard" | "Identity"> | null; text: string };
@@ -87,10 +88,7 @@ function currentConfiguredDate(now = new Date()): { year: number; month: number;
 }
 
 export function ageFromBirthDate(birthDate: string, now = new Date()): number {
-    const [birthYear, birthMonth, birthDay] = birthDate.split("-").map(Number);
-    const today = currentConfiguredDate(now);
-    const birthdayPassed = today.month > birthMonth || (today.month === birthMonth && today.day >= birthDay);
-    return today.year - birthYear - (birthdayPassed ? 0 : 1);
+    return ageOn(birthDate, currentConfiguredDate(now)) ?? Number.NaN; // T300: the same count as the editor's (sleep-hours.js)
 }
 
 function formatBirthDate(birthDate: string): string {

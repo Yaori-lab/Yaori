@@ -222,7 +222,18 @@
     "none": "ত্রুটি নেই",
     "times": "{count} বার। প্রথম {first} (v{firstVersion}), শেষ {last} (v{lastVersion})",
     "more": "আরও পুরোনো ত্রুটি আছে (নতুন {count} টি দেখানো হচ্ছে)।",
-    "selected": "নির্বাচিত। আপনার ডিভাইসের মেনু দিয়ে কপি করুন।"
+    "selected": "নির্বাচিত। আপনার ডিভাইসের মেনু দিয়ে কপি করুন।",
+    "archive": "আর্কাইভ করে খালি করুন",
+    "archiving": "আর্কাইভ করা হচ্ছে…",
+    "nothingToArchive": "আর্কাইভ করার মতো কোনো ত্রুটি নেই।",
+    "archiveFailed": "আর্কাইভ করা গেল না: {message}",
+    "totalSinceArchive": "ত্রুটি: {count} ({at}-এ খালি করার পর থেকে)",
+    "allClearSinceArchive": "কোনো ত্রুটি নেই ({at}-এ খালি করার পর থেকে)।",
+    "timesAfterArchive": "খালি করার পর থেকে {count} বার। শেষ {last} (v{lastVersion})। আর্কাইভেও {archived} বার",
+    "archives": "আর্কাইভ ({count}; রাখা হয়, মোছা হয় না)",
+    "archiveSummary": "{at}-এ খালি করা অংশ — ত্রুটি: {count} ({names})",
+    "archiveUnreadable": "আর্কাইভ {name} পড়া গেল না: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "{url}-এ সংযোগ হয়েছে। {models}-এর জন্য সেট করা হয়েছে।",

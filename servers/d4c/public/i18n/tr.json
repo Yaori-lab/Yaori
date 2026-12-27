@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "RisuAI'dan kopyalama (alfa)",
-      "intro": "RisuAI'daki Karakterleri, personaları, grupları, sohbet geçmişini ve API anahtarlarını Yaori'ye kopyalar (alfa; gerçek RisuAI verileriyle doğrulanmadı). RisuAI verileri yalnızca okunur, değiştirilmez. Yaori'deki veriler de değiştirilmez; yalnızca eksik olanlar eklenir."
+      "intro": "RisuAI'daki Karakterleri, personaları, grupları, sohbet geçmişini ve API anahtarlarını Yaori'ye kopyalar (alfa). RisuAI verileri yalnızca okunur, değiştirilmez. Yaori'deki veriler de değiştirilmez; yalnızca eksik olanlar eklenir."
     },
     "source": {
       "title": "1. RisuAI klasörü",

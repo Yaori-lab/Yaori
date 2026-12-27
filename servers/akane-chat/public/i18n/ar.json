@@ -523,7 +523,18 @@
     "noLog": "لا يوجد سجل",
     "none": "لا توجد أخطاء",
     "times": "{count} مرة. الأولى {first} (v{firstVersion})، والأخيرة {last} (v{lastVersion})",
-    "more": "توجد أخطاء أقدم (تُعرض أحدث {count})."
+    "more": "توجد أخطاء أقدم (تُعرض أحدث {count}).",
+    "archive": "أرشفة وتفريغ",
+    "archiving": "جارٍ الأرشفة…",
+    "nothingToArchive": "لا توجد أخطاء لأرشفتها.",
+    "archiveFailed": "تعذّرت الأرشفة: {message}",
+    "totalSinceArchive": "الأخطاء: {count} (منذ التفريغ في {at})",
+    "allClearSinceArchive": "لا أخطاء (منذ التفريغ في {at}).",
+    "timesAfterArchive": "{count} مرة منذ التفريغ. آخرها {last} (v{lastVersion}). وأيضًا {archived} مرة في الأرشيفات",
+    "archives": "الأرشيفات ({count}؛ محفوظة ولا تُحذف)",
+    "archiveSummary": "فُرّغت في {at} — الأخطاء: {count} ({names})",
+    "archiveUnreadable": "تعذّرت قراءة الأرشيف {name}: {message}",
+    "listSeparator": "، "
   },
   "localRemote": {
     "llmOk": "تم الاتصال بـ {url}. مضبوط لـ {models}.",

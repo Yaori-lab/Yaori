@@ -222,7 +222,18 @@
     "none": "Không có lỗi",
     "times": "{count} lần. Lần đầu {first} (v{firstVersion}), lần cuối {last} (v{lastVersion})",
     "more": "Còn các lỗi cũ hơn (đang hiện {count} lỗi mới nhất).",
-    "selected": "Đã chọn. Hãy sao chép bằng menu của thiết bị."
+    "selected": "Đã chọn. Hãy sao chép bằng menu của thiết bị.",
+    "archive": "Lưu trữ và xóa danh sách",
+    "archiving": "Đang lưu trữ…",
+    "nothingToArchive": "Không có lỗi nào để lưu trữ.",
+    "archiveFailed": "Không thể lưu trữ: {message}",
+    "totalSinceArchive": "Lỗi: {count} (kể từ khi xóa lúc {at})",
+    "allClearSinceArchive": "Không có lỗi (kể từ khi xóa lúc {at}).",
+    "timesAfterArchive": "{count} lần kể từ khi xóa. Lần cuối {last} (v{lastVersion}). Thêm {archived} lần trong bản lưu trữ",
+    "archives": "Bản lưu trữ ({count}; được giữ, không xóa)",
+    "archiveSummary": "Đã xóa lúc {at} — lỗi: {count} ({names})",
+    "archiveUnreadable": "Không thể đọc bản lưu trữ {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Đã kết nối được {url}. Đã đặt cho {models}.",

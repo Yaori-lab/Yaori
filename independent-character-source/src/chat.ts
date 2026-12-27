@@ -71,7 +71,8 @@ import { resolveSpeechPacing, revealSpeech, eraseSpeech, sharedRevealedPrefix, i
 import { reconsiderDraft, type DraftReconsideration } from "./speech-intent.ts";
 import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.19.135: the reasoning in the chat's language
 import { consultTitle, deliberateAsked, deliberatedDeed, deliberationOfferLines, deliberationVoices, makesOwnVoices, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, droppedVoice, NO_OWN_VOICES, ownVoiceEntries, ownVoiceUsage, ownWayOf, type ConsultVoice, type Deliberation, type OwnVoice, type OwnVoices, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
-import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, type DirectReply } from "./direct-reply.ts";
+import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, sleepChoiceOf, sleepLine, type DirectReply } from "./direct-reply.ts";
+import { sleepState } from "./sleep-clock.ts"; // T300
 import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Speech, type SpeechGenerationOutcome } from "./speech.ts";
@@ -3319,6 +3320,12 @@ async function deliberatelyLooked(hooks: SpeechIntentHooks, decision: SpeechInte
     return { looked, lookFrom, lookOutcome };
 }
 
+/** T294: Yaori's record of errors, when Akane Chat offers it; without it (Akane Chat did not answer) the reply goes on, and says so in the log. */
+async function takeErrorRecord(hooks: SpeechIntentHooks, characterId: CharacterId, chatId: ChatId): Promise<void> {
+    try { await hooks.externalErrorRecord?.(chatId); }
+    catch (error) { console.warn(`[ErrorRecord] ${CHARACTERS[characterId]?.name ?? characterId}: Yaori's record of errors could not be read; this reply goes without it: ${error instanceof Error ? error.message : String(error)}`); }
+}
+
 /** T161 (out of deliberatelyLooked): Deliberate Look's candidates of a turn; none without a way to read the attachments. */
 function lookCandidates(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, history: ChatHistory, seesImages: boolean, exclude: readonly string[]): LookCandidate[] {
     return hooks.externalAttachment ? allLookCandidates({ history, chatId, selfId: decision.characterId, seesImages,
@@ -3433,6 +3440,7 @@ async function givenAttachments(hooks: SpeechIntentHooks, io: CharacterReplyIo, 
 async function lookAlongside(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory,
     given: readonly string[]): Promise<LookedAlongside | null> {
     const seesImages = speakerSeesImages(decision.characterId);
+    await takeErrorRecord(hooks, decision.characterId, chatId); // T294: before the candidates, which offer it
     const listed = lookCandidates(hooks, decision, chatId, history, seesImages, given);
     // T161: and the pictures it remembers whose content is near the conversation (deliberate-look.ts nearPictureCandidates)
     const near = hooks.externalAttachment ? await nearPictureCandidates({ history, chatId, selfId: decision.characterId, seesImages,
@@ -3460,7 +3468,18 @@ async function speechIntentContextFor(hooks: SpeechIntentHooks, decision: Speech
     const researchRemark = await (hooks.researchRemark?.pending() ?? Promise.resolve(null))
         .catch((error: unknown) => { console.error(`[ResearchLoop] the pending remark could not be read: ${String(error)}`); return null; });
     if (researchRemark) intentContext = [intentContext, researchRemarkContext(researchRemark)].filter(Boolean).join("\n\n");
+    const night = decision.direct ? null : wokenLine(decision.characterId);
+    if (night) intentContext = intentContext ? `${intentContext}\n\n${night}` : night;
     return { context: speechIntentSection(decision, intentContext), recovery, researchRemark };
+}
+
+/**
+ * T300 (from speechIntentContextFor, R24): that it has been woken up (by calls, or by a reminder), as a 1:1 reply has it
+ * (direct-reply.ts). Up past its bedtime is not said here: that line offers dozing off, which only a reply's own action can do.
+ */
+function wokenLine(characterId: CharacterId): string | null {
+    const choice = sleepChoiceOf(sleepState(characterId));
+    return choice === "woken" || choice === "woken-by-reminder" ? sleepLine(choice) : null;
 }
 
 /**
@@ -3548,6 +3567,8 @@ export async function attachSpeechIntentIndependentCharacter(
         externalScheduleChange?: (characterId: CharacterId, plan: SchedulePlan) => Promise<ScheduleOutcome>;
         /** v0.8.19.238: the chat's lorebook (Akane Chat's). */
         externalLorebook?: (chatId: ChatId) => Promise<readonly LorebookEntry[]>;
+        /** T294: takes Yaori's record of errors when Akane Chat offers it in this chat (a Concierge's or a Butler's), as a file of a notice (error-record-client.ts). */
+        externalErrorRecord?: (chatId: ChatId) => Promise<void>;
         externalReminders?: { pending: (characterId: CharacterId, chatId: ChatId) => Promise<ScheduleReminder[]>; received: (characterId: CharacterId, chatId: ChatId, reminders: readonly ScheduleReminder[]) => Promise<void> };
         turnId?: (chatId: ChatId) => string | undefined;
         knownPeople?: (characterId: CharacterId) => KnownPerson[];

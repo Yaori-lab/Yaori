@@ -511,7 +511,18 @@
     "noLog": "Kein Protokoll",
     "none": "Keine Fehler",
     "times": "{count}-mal. Erstmals {first} (v{firstVersion}), zuletzt {last} (v{lastVersion})",
-    "more": "Es gibt ältere Fehler (die neuesten {count} werden angezeigt)."
+    "more": "Es gibt ältere Fehler (die neuesten {count} werden angezeigt).",
+    "archive": "Archivieren und leeren",
+    "archiving": "Wird archiviert …",
+    "nothingToArchive": "Es gibt keine Fehler zum Archivieren.",
+    "archiveFailed": "Konnte nicht archiviert werden: {message}",
+    "totalSinceArchive": "Fehler: {count} (seit dem Leeren am {at})",
+    "allClearSinceArchive": "Keine Fehler (seit dem Leeren am {at}).",
+    "timesAfterArchive": "{count}-mal seit dem Leeren. Zuletzt {last} (v{lastVersion}). Dazu {archived}-mal in den Archiven",
+    "archives": "Archive ({count}; aufbewahrt, nicht gelöscht)",
+    "archiveSummary": "Geleert am {at} — Fehler: {count} ({names})",
+    "archiveUnreadable": "Das Archiv {name} konnte nicht gelesen werden: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Verbunden mit {url}. Für {models} festgelegt.",

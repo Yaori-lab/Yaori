@@ -19,6 +19,7 @@ import { getConversationLanguageState } from "./conversation-language.ts";
 import { detailedDiagnostic } from "./detailed-diagnostics.ts";
 import { remindersForEntry, SCHEDULE_REMINDER_LEAD_MS } from "./schedule-reminders.ts";
 import type { AttachmentRef, ChatDefinition, StoredMessage } from "./types.ts";
+import type { TellerRecordFile } from "./error-notices.ts"; // T294
 import { CyberizationRequestError, cyberizationRequests } from "./cyberization-requests.ts";
 import { writeFileDurable } from "./durable-file.ts";
 import { requestCharacter } from "./management-request.ts"; // v0.8.19.179
@@ -141,6 +142,8 @@ type IndependentCharacterHooks = {
     onDisplayStatusChanged?: (instanceId: string) => void;
     /** v0.8.22.2: after each scan of the due reminders: Yaori's new errors are made known to the Concierge or the Butler (error-notices.ts; it says its own failures). */
     tellErrors?: () => Promise<void>;
+    /** T294: the record of Yaori's errors for a Concierge or a Butler (error-notices.ts tellerRecordFile); null for any other Character. */
+    errorRecord?: (instanceId: string) => TellerRecordFile | null;
     /** A Character answered an invitation (its own decision); the group changed. */
     onInvitationAnswered?: (chatId: string, instanceId: string, accept: boolean, reason: string) => void;
     /** A Character created a chat (chat.create.request); its invitations are on their way. */
@@ -1241,6 +1244,8 @@ export class IndependentCharacterInterfaceManager {
         if (attachment) return this.sendAttachment(req, res, auth, attachment[1]!, attachment[2]!);
         const schedule = /^\/api\/independent-character\/v1\/chats\/([^/]+)\/schedule$/u.exec(url.pathname);
         if (schedule) return this.scheduleOf(req, res, auth, schedule[1]!);
+        const record = /^\/api\/independent-character\/v1\/chats\/([^/]+)\/yaori-errors$/u.exec(url.pathname);
+        if (record) return this.errorRecordOf(req, res, auth, record[1]!);
         json(res, 404, errorBody("route_not_found", "Independent Character API route not found.", false)); return true;
     }
     /** v0.8.22.93 (T54): whether the request is of `method` (else answered 405). */
@@ -1343,6 +1348,22 @@ export class IndependentCharacterInterfaceManager {
         if (!this.methodIs(req, res, "GET")) return true;
         const found = this.participantChat(res, auth, encodedChatId); if (!found) return true;
         json(res, 200, { ...(await chatSchedules.list(found.chatId)), timeZone: chatTimeZone(found.chatId) }); return true;
+    }
+    /**
+     * T294: GET /api/independent-character/v1/chats/{id}/yaori-errors: Yaori's record of errors, for a Concierge or a Butler in
+     * its individual chat (the chat of its own ID): `{ attachment, text }`, the file yaori-errors.txt of that chat. Its ETag is
+     * the text's: a Character that has it already gets 304. Any other Character or chat: 404 (an empty record is answered too, saying it is empty).
+     */
+    private async errorRecordOf(req: IncomingMessage, res: ServerResponse, auth: IndependentCharacterAuth, encodedChatId: string): Promise<boolean> {
+        if (!this.methodIs(req, res, "GET")) return true;
+        const found = this.participantChat(res, auth, encodedChatId); if (!found) return true;
+        const record = found.chatId === auth.entry.instanceId && found.chat.kind === "individual" ? this.hooks.errorRecord?.(auth.entry.instanceId) ?? null : null;
+        if (!record) { json(res, 404, errorBody("no_error_record", "There is no record of Yaori's errors for this Character in this chat.", false)); return true; }
+        if (req.headers["if-none-match"] === record.etag) { res.writeHead(304, { etag: record.etag, "cache-control": "private, no-cache" }); res.end(); return true; }
+        const { attachment, text } = await record.file();
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", etag: record.etag, "cache-control": "private, no-cache" });
+        res.end(JSON.stringify({ attachment, text }));
+        return true;
     }
     /** v0.8.19.238: a Character's request: a chat's lorebook (handleLorebookRequest) or any other (handle8010Request). */
     async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

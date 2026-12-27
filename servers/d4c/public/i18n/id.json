@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Salin dari RisuAI (alfa)",
-      "intro": "Menyalin Karakter, persona, grup, riwayat chat, dan kunci API dari RisuAI ke Yaori (alfa; belum diuji dengan data RisuAI sungguhan). Data RisuAI hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; penyalinan hanya menambahkan yang belum ada."
+      "intro": "Menyalin Karakter, persona, grup, riwayat chat, dan kunci API dari RisuAI ke Yaori (alfa). Data RisuAI hanya dibaca, tidak pernah diubah. Data yang sudah ada di Yaori juga tidak diubah; penyalinan hanya menambahkan yang belum ada."
     },
     "source": {
       "title": "1. Folder RisuAI",

@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { charactersDir } from "./install-layout.ts";
 import { withoutCredentials } from "./credential-text.ts";
-import { ERRORS_PER_SYSTEM, characterFolderNames, recentErrors, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
+import { ERRORS_PER_SYSTEM, characterFolderNames, readArchives, recentErrors, shownArchive, type ArchiveProblem, type ErrorArchive, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
 import { wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import type { AttachmentRef } from "./types.ts";
 
@@ -33,6 +33,10 @@ import type { AttachmentRef } from "./types.ts";
  * - A notice that could not be delivered waits in the record (pending: the same attachment is sent again), and nothing is
  *   marked told until the Character has taken the event. While the teller is not connected nothing is made: the errors that
  *   came while Yaori was stopped are told when it is connected again.
+ * - T294: the errors the user put in an archive from Settings are not among the recent errors (recent-errors.ts): they are not
+ *   told as new; one that comes again is told with its times after the archives. And the Concierge or the Butler reads the
+ *   whole record whenever it replies in its individual chat, not only with a notice (tellerRecord): the errors of now, all of
+ *   them with their details, and every archive.
  */
 export const ERROR_NOTICE_FILE = "yaori-errors.txt";
 /** A reminder's summary is at most this long (the Character's schedule.reminder). */
@@ -109,7 +113,8 @@ const plural = (count: number, one: string, many = `${one}s`): string => `${coun
 /** Whose error: a Character by its name, a program by its own. */
 const whoseOf = (system: SystemErrors): string => (system.kind === "character" ? `Character ${system.name}` : system.name);
 /** How often an error came, and when (the first and the last time, each with the program's version then). */
-function occurrences({ error: { count, first, last } }: ErrorGroup): string {
+function occurrences({ error: { count, first, last, archived } }: ErrorGroup): string {
+    if (archived) return `${count === 1 ? "once" : `${count} times`} since the errors were put in an archive, last at [${last.at}] (v${last.version}); ${plural(archived, "time")} before that, in the archives`;
     return count === 1 ? `once, at [${last.at}] (v${last.version})` : `${count} times, first at [${first.at}] (v${first.version}), last at [${last.at}] (v${last.version})`;
 }
 /** 0.9.7 (T212): an error's key as a report of it carries it (the first KEY_CHARS of errorKey: issue-report.js finds an Issue by it). */
@@ -163,6 +168,7 @@ function sourceLines(root: string, relative: string, line: number): string {
 const HEADER = "Errors recorded in the logs of Yaori's programs and Characters (collected by Akane Chat; each entry is a program's own log text, not a person's words).\n"
     + `This is what Settings > Recent errors shows now (the ${ERRORS_PER_SYSTEM} different errors that came last in each program's and each Character's log): `
     + "each different error of a program or a Character is here once, with how many times it came and when the first and the last were. "
+    + "The errors the user put in an archive from Settings ([Archive and clear]) are not counted here. "
     + "Keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out.";
 /**
  * v0.8.22.49: the Characters whose logs are read: every folder of the Characters' folder, as the Settings page reads them
@@ -252,6 +258,59 @@ async function deliverPending(deps: ErrorNoticeDeps, state: ErrorNoticeState, te
     writeState(deps.stateFile, state);
     return true;
 }
+/** T294: the beginning of the whole record the Concierge or the Butler reads when it replies (tellerRecord). */
+const RECORD_HEADER = "Yaori's record of errors, as Settings > Recent errors has it now (collected by Akane Chat; each entry is a program's own log text, not a person's words): "
+    + "first the errors of now, every different error of each program and each Character once, with how many times it came and when; "
+    + "then the archives, made when the user pressed [Archive and clear] in Settings (each holds the errors shown then; they are kept, never deleted). "
+    + "Keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out.";
+/** An archive's part of the record: when it was made and its errors (without details). */
+function archivedPart(name: string, stored: ErrorArchive): string {
+    const archive = shownArchive(name, stored);
+    const groups = groupedErrors(archive.systems, new Set());
+    return `## Archived at [${archive.at}]: ${plural(groups.length, "different error")}${groups.map((group) => `\n\n${briefText(group)}`).join("")}`;
+}
+/**
+ * T294: the whole record for the Concierge or the Butler (the attachment ERROR_NOTICE_FILE it reads when it replies in its
+ * individual chat): the errors of now (all, each with its details and source lines, as a notice has them) and every archive,
+ * newest first. Also when there is nothing in it (no error now, no archive): it says so, and a later error changes it (the
+ * Character asks again at its next reply). The archives are read once (R16).
+ */
+export function tellerRecord(installRoot: string, known: ReadonlyArray<LogCharacter>): string {
+    const read = readArchives(installRoot);
+    const recent = recentErrors(installRoot, charactersWithLogs(installRoot, known), Number.MAX_SAFE_INTEGER, read);
+    const now = groupedErrors(recent.systems, new Set());
+    const archives = [...read.problems.map((problem) => `## The archive ${problem.name} cannot be read: ${problem.message}`), ...read.archives.map((item) => archivedPart(item.name, item.archive))];
+    return `${RECORD_HEADER}\n\n# Errors now: ${plural(now.length, "different error")}${now.map((group) => `\n\n${entryText(group, installRoot)}`).join("")}`
+        + `\n\n# Archives: ${plural(recent.archives.length, "archive")}${archives.map((part) => `\n\n${part}`).join("")}\n`;
+}
+/** T294: the record as a file of a teller's chat, by its ETag (the text's hash): the attachment is stored once for each text. */
+export type TellerRecordFile = { etag: string; file: () => Promise<{ attachment: AttachmentRef; text: string }> };
+const storedRecords = new Map<string, { etag: string; attachment: AttachmentRef }>();
+/**
+ * T294: the record for a Concierge or a Butler that has an individual chat (`instanceId`, whose chat has that ID), as the file
+ * ERROR_NOTICE_FILE of that chat; null for any other Character. The file is stored only when
+ * asked for (`file`), and once for each text (kept in memory: after a restart it is stored again).
+ */
+export function tellerRecordFile(deps: Pick<ErrorNoticeDeps, "installRoot" | "characters" | "tellers" | "storeAttachment">, instanceId: string): TellerRecordFile | null {
+    if (!deps.tellers().some((teller) => teller.instanceId === instanceId)) return null;
+    const text = tellerRecord(deps.installRoot, deps.characters());
+    const etag = `"errors-${createHash("sha256").update(text).digest("hex").slice(0, 32)}"`;
+    const file = async (): Promise<{ attachment: AttachmentRef; text: string }> => {
+        const kept = storedRecords.get(instanceId);
+        if (kept?.etag === etag) return { attachment: kept.attachment, text };
+        const attachment = await deps.storeAttachment(ERROR_NOTICE_FILE, "text/plain", Buffer.from(text, "utf8"), instanceId);
+        storedRecords.set(instanceId, { etag, attachment });
+        return { attachment, text };
+    };
+    return { etag, file };
+}
+/**
+ * T294 (R10): an archive that cannot be read is not taken as none in silence: the notice names it, and says that the errors it
+ * holds may be counted above again (as new, or as told before).
+ */
+export function unreadableArchives(problems: ReadonlyArray<ArchiveProblem>): string {
+    return problems.map((problem) => `\n\nThe archive ${problem.name} cannot be read (${problem.message}): the errors it holds may be counted above again, as new or as told before.`).join("");
+}
 /**
  * One look at the logs: what waits is delivered first; then the errors not told yet are written into an attachment of the
  * teller's individual chat and made known to it. Returns the notice it delivered, or null.
@@ -263,9 +322,11 @@ export async function tellNewErrors(deps: ErrorNoticeDeps): Promise<ErrorNotice 
     const instanceId = mainTeller(tellers);
     if (instanceId === null || !deps.connected(instanceId)) return null;
     const told = state.told;
-    const groups = groupedErrors(recentErrors(deps.installRoot, charactersWithLogs(deps.installRoot, deps.characters())).systems, new Set(told));
+    const recent = recentErrors(deps.installRoot, charactersWithLogs(deps.installRoot, deps.characters()));
+    const groups = groupedErrors(recent.systems, new Set(told));
     if (!groups.some((group) => group.fresh)) return null;
-    const { text, held } = noticeText(groups, deps.installRoot);
+    const notice0 = noticeText(groups, deps.installRoot), held = notice0.held;
+    const text = notice0.text + unreadableArchives(recent.archiveProblems);
     const keys = held.map((item) => item.key);
     const attachment = await deps.storeAttachment(ERROR_NOTICE_FILE, "text/plain", Buffer.from(text, "utf8"), instanceId);
     const notice: ErrorNotice = { instanceId, chatId: instanceId, keys, reminder: noticeReminder(keys, noticeSummary(groups), deps.timeZone(instanceId), (deps.now ?? (() => new Date()))()), attachment };

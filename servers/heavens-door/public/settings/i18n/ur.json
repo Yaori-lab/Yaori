@@ -222,7 +222,18 @@
     "none": "کوئی خرابی نہیں",
     "times": "{count} بار۔ پہلی {first} (v{firstVersion})، آخری {last} (v{lastVersion})",
     "more": "پرانی خرابیاں بھی ہیں (سب سے نئی {count} دکھائی گئی ہیں)۔",
-    "selected": "منتخب ہو گیا۔ اسے اپنے آلے کے مینو سے کاپی کریں۔"
+    "selected": "منتخب ہو گیا۔ اسے اپنے آلے کے مینو سے کاپی کریں۔",
+    "archive": "آرکائیو کریں اور صاف کریں",
+    "archiving": "آرکائیو ہو رہا ہے…",
+    "nothingToArchive": "آرکائیو کرنے کے لیے کوئی خرابی نہیں ہے۔",
+    "archiveFailed": "آرکائیو نہیں ہو سکا: {message}",
+    "totalSinceArchive": "خرابیاں: {count} ({at} پر صاف کرنے کے بعد سے)",
+    "allClearSinceArchive": "کوئی خرابی نہیں ({at} پر صاف کرنے کے بعد سے)۔",
+    "timesAfterArchive": "صاف کرنے کے بعد سے {count} بار۔ آخری {last} (v{lastVersion})۔ آرکائیوز میں مزید {archived} بار",
+    "archives": "آرکائیوز ({count}؛ محفوظ رکھے جاتے ہیں، حذف نہیں ہوتے)",
+    "archiveSummary": "{at} پر صاف کیا گیا — خرابیاں: {count} ({names})",
+    "archiveUnreadable": "آرکائیو {name} پڑھا نہیں جا سکا: {message}",
+    "listSeparator": "، "
   },
   "localRemote": {
     "llmOk": "{url} سے جڑ گیا۔ {models} کے لیے مقرر کیا گیا۔",

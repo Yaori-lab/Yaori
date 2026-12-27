@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Copia da RisuAI (alpha)",
-      "intro": "Copia in Yaori personaggi, Persona, gruppi, cronologia delle chat e chiavi API di RisuAI (alpha; non verificato con dati reali di RisuAI). I dati di RisuAI vengono solo letti, mai modificati. Anche i dati già presenti in Yaori non vengono modificati: si aggiunge solo ciò che manca."
+      "intro": "Copia in Yaori personaggi, Persona, gruppi, cronologia delle chat e chiavi API di RisuAI (alpha). I dati di RisuAI vengono solo letti, mai modificati. Anche i dati già presenti in Yaori non vengono modificati: si aggiunge solo ciò che manca."
     },
     "source": {
       "title": "1. Cartella di RisuAI",

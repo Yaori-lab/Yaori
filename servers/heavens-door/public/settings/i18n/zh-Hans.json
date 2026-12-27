@@ -222,7 +222,18 @@
     "none": "无错误",
     "times": "{count} 次。首次 {first}（v{firstVersion}）·最后 {last}（v{lastVersion}）",
     "more": "还有更早的错误（显示最新的 {count} 条）。",
-    "selected": "已选中。请用设备的菜单复制。"
+    "selected": "已选中。请用设备的菜单复制。",
+    "archive": "归档并清空",
+    "archiving": "正在归档…",
+    "nothingToArchive": "没有可归档的错误。",
+    "archiveFailed": "无法归档：{message}",
+    "totalSinceArchive": "错误 {count} 条（自 {at} 清空以来）",
+    "allClearSinceArchive": "没有错误（自 {at} 清空以来）。",
+    "timesAfterArchive": "清空以来 {count} 次。最后 {last}（v{lastVersion}）。归档中另有 {archived} 次",
+    "archives": "归档（{count} 次。保留，不删除）",
+    "archiveSummary": "{at} 清空的部分 — 错误 {count} 条（{names}）",
+    "archiveUnreadable": "无法读取归档 {name}：{message}",
+    "listSeparator": "、"
   },
   "localRemote": {
     "llmOk": "已连接到 {url}。已设置给 {models}。",

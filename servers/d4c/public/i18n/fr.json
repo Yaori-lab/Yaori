@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Copier depuis RisuAI (alpha)",
-      "intro": "Copie dans Yaori les personnages, personas, groupes, historiques de discussion et clés API de RisuAI (alpha : non vérifié avec de vraies données RisuAI). Les données de RisuAI sont seulement lues, jamais modifiées. Les données déjà présentes dans Yaori ne sont pas modifiées non plus ; seul ce qui manque est ajouté."
+      "intro": "Copie dans Yaori les personnages, personas, groupes, historiques de discussion et clés API de RisuAI (alpha). Les données de RisuAI sont seulement lues, jamais modifiées. Les données déjà présentes dans Yaori ne sont pas modifiées non plus ; seul ce qui manque est ajouté."
     },
     "source": {
       "title": "1. Dossier de RisuAI",

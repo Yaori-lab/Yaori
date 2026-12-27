@@ -222,7 +222,18 @@
     "none": "بدون خطا",
     "times": "{count} بار. اولین بار {first} (v{firstVersion})، آخرین بار {last} (v{lastVersion})",
     "more": "خطاهای قدیمی‌تری هم هست ({count} مورد جدیدتر نمایش داده شده است).",
-    "selected": "انتخاب شد. آن را با منوی دستگاه خود کپی کنید."
+    "selected": "انتخاب شد. آن را با منوی دستگاه خود کپی کنید.",
+    "archive": "بایگانی و پاک کردن",
+    "archiving": "در حال بایگانی…",
+    "nothingToArchive": "خطایی برای بایگانی وجود ندارد.",
+    "archiveFailed": "بایگانی ممکن نشد: {message}",
+    "totalSinceArchive": "خطاها: {count} (از زمان پاک کردن در {at})",
+    "allClearSinceArchive": "خطایی نیست (از زمان پاک کردن در {at}).",
+    "timesAfterArchive": "{count} بار از زمان پاک کردن. آخرین بار {last} (v{lastVersion}). همچنین {archived} بار در بایگانی‌ها",
+    "archives": "بایگانی‌ها ({count}؛ نگه داشته می‌شوند و پاک نمی‌شوند)",
+    "archiveSummary": "پاک‌شده در {at} — خطاها: {count} ({names})",
+    "archiveUnreadable": "بایگانی {name} خوانده نشد: {message}",
+    "listSeparator": "، "
   },
   "localRemote": {
     "llmOk": "به {url} وصل شد. برای {models} تنظیم شد.",

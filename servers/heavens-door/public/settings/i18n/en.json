@@ -222,7 +222,18 @@
     "none": "No errors",
     "times": "{count} time(s). First {first} (v{firstVersion}), last {last} (v{lastVersion})",
     "more": "There are older errors (the newest {count} are shown).",
-    "selected": "Selected. Copy it with your device's menu."
+    "selected": "Selected. Copy it with your device's menu.",
+    "archive": "Archive and clear",
+    "archiving": "Archiving…",
+    "nothingToArchive": "There are no errors to archive.",
+    "archiveFailed": "Could not archive: {message}",
+    "totalSinceArchive": "Errors: {count} (since cleared at {at})",
+    "allClearSinceArchive": "No errors (since cleared at {at}).",
+    "timesAfterArchive": "{count} time(s) since cleared. Last {last} (v{lastVersion}). Also {archived} time(s) in the archives",
+    "archives": "Archives ({count}; kept, not deleted)",
+    "archiveSummary": "Cleared at {at} — errors: {count} ({names})",
+    "archiveUnreadable": "Could not read the archive {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Connected to {url}. Set for {models}.",

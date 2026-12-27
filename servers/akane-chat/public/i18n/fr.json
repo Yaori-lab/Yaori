@@ -514,7 +514,18 @@
     "noLog": "Pas de journal",
     "none": "Aucune erreur",
     "times": "{count} fois. Première : {first} (v{firstVersion}), dernière : {last} (v{lastVersion})",
-    "more": "Il existe des erreurs plus anciennes (les {count} plus récentes sont affichées)."
+    "more": "Il existe des erreurs plus anciennes (les {count} plus récentes sont affichées).",
+    "archive": "Archiver et vider",
+    "archiving": "Archivage…",
+    "nothingToArchive": "Aucune erreur à archiver.",
+    "archiveFailed": "Impossible d'archiver : {message}",
+    "totalSinceArchive": "Erreurs : {count} (depuis le vidage du {at})",
+    "allClearSinceArchive": "Aucune erreur (depuis le vidage du {at}).",
+    "timesAfterArchive": "{count} fois depuis le vidage. Dernière {last} (v{lastVersion}). Aussi {archived} fois dans les archives",
+    "archives": "Archives ({count} ; conservées, non supprimées)",
+    "archiveSummary": "Vidé le {at} — erreurs : {count} ({names})",
+    "archiveUnreadable": "Impossible de lire l'archive {name} : {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Connecté à {url}. Configuré pour {models}.",

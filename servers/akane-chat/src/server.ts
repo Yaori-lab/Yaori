@@ -69,7 +69,7 @@ import { localModelLabel, validateImageModels, type ImageModelEntry } from "./mo
 import { isUserIconKind, listUserIcons, removeUserIcon, saveUserIcon, userIconDirOf, userIconFile, UserIconError, userIconKeyOfHex, type UserIconKind } from "./user-icons.ts"; // v0.8.19.121: the user's own pictures
 import { chatReferences, createImagePartner, deleteImagePartner, imagePartner, imagePartners, ImagePartnerError, ImagePartnerJobs, setChatReferences, updateImagePartner, type ImagePartner } from "./image-partners.ts"; // v0.8.19.19; v0.8.19.23: the reference images
 import { IMAGE_CHAT_ACTIVITY_ID, IMAGE_CHAT_ACTIVITY_NAME, imageChatRecorder, llmActivityPost } from "./image-chat-activity.ts"; // v0.8.19.11 // v0.8.15.174; v0.8.19.4: mergeServedImageModels
-import { tellNewErrorsLogged, type ErrorNoticeDeps } from "./error-notices.ts"; // v0.8.22.2 (the recent errors are read by error-notices.ts; the Settings page asks Heaven's Door since v0.8.22.1)
+import { tellNewErrorsLogged, tellerRecordFile, type ErrorNoticeDeps } from "./error-notices.ts"; // v0.8.22.2 (the recent errors are read by error-notices.ts; the Settings page asks Heaven's Door since v0.8.22.1)
 import type { ChatId, StoredMessage } from "./types.ts";
 import { cyberizationRequests } from "./cyberization-requests.ts";
 import { forkConsents } from "./fork-consents.ts";
@@ -181,6 +181,7 @@ function imageModelUsable(id: string): string | undefined {
 function imagePartnerSummary(partner: ImagePartner) { return { id: partner.id, name: partner.name, imageModel: partner.imageModel, ...(partner.size ? { size: partner.size } : {}), ...(partner.timeoutSeconds !== undefined ? { timeoutSeconds: partner.timeoutSeconds } : {}), ...(partner.referenceStrength !== undefined ? { referenceStrength: partner.referenceStrength } : {}) /* v0.8.19.63 */, producerUserId: partner.producerUserId, createdAt: partner.createdAt }; }
 const independentCharacterInterface = new IndependentCharacterInterfaceManager({
     tellErrors: () => tellNewErrorsLogged(errorNoticeDeps), // v0.8.22.2
+    errorRecord: (instanceId) => tellerRecordFile(errorNoticeDeps, instanceId), // T294
     // v0.8.13.2: a Character asked to go to the hospital: its 1:1 chat shows "Go to the hospital?" to the producer.
     onCyberizationRequested: (chatId, instanceId, requestId) => {
         consoleVisible(`[Cyberization] ${independentCharacterInterface.characterNameFor(instanceId) ?? instanceId} asks to go to the hospital (${requestId}).`);

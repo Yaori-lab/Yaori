@@ -510,7 +510,18 @@
     "noLog": "로그가 없습니다",
     "none": "오류 없음",
     "times": "{count}회. 처음 {first}(v{firstVersion}) · 마지막 {last}(v{lastVersion})",
-    "more": "더 오래된 오류가 있습니다(최근 {count}건을 표시)."
+    "more": "더 오래된 오류가 있습니다(최근 {count}건을 표시).",
+    "archive": "보관하고 비우기",
+    "archiving": "보관하는 중…",
+    "nothingToArchive": "보관할 오류가 없습니다.",
+    "archiveFailed": "보관할 수 없습니다: {message}",
+    "totalSinceArchive": "오류 {count}건 ({at}에 비운 뒤)",
+    "allClearSinceArchive": "오류가 없습니다 ({at}에 비운 뒤).",
+    "timesAfterArchive": "비운 뒤 {count}회. 마지막 {last} (v{lastVersion}). 보관함에도 {archived}회",
+    "archives": "보관함 ({count}회분. 지우지 않고 남깁니다)",
+    "archiveSummary": "{at}에 비운 분 — 오류 {count}건 ({names})",
+    "archiveUnreadable": "보관함 {name}을(를) 읽을 수 없습니다: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "{url}에 연결되었습니다. {models}에 설정했습니다.",

@@ -222,7 +222,18 @@
     "none": "אין שגיאות",
     "times": "{count} פעמים. ראשונה {first} (v{firstVersion}), אחרונה {last} (v{lastVersion})",
     "more": "יש שגיאות ישנות יותר (מוצגות {count} החדשות ביותר).",
-    "selected": "נבחר. העתיקו באמצעות התפריט של המכשיר שלכם."
+    "selected": "נבחר. העתיקו באמצעות התפריט של המכשיר שלכם.",
+    "archive": "העברה לארכיון וניקוי",
+    "archiving": "מעביר לארכיון…",
+    "nothingToArchive": "אין שגיאות להעברה לארכיון.",
+    "archiveFailed": "לא ניתן היה להעביר לארכיון: {message}",
+    "totalSinceArchive": "שגיאות: {count} (מאז הניקוי ב-{at})",
+    "allClearSinceArchive": "אין שגיאות (מאז הניקוי ב-{at}).",
+    "timesAfterArchive": "{count} פעמים מאז הניקוי. האחרונה {last} (v{lastVersion}). ועוד {archived} פעמים בארכיונים",
+    "archives": "ארכיונים ({count}; נשמרים, לא נמחקים)",
+    "archiveSummary": "נוקה ב-{at} — שגיאות: {count} ({names})",
+    "archiveUnreadable": "לא ניתן היה לקרוא את הארכיון {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "מחובר אל {url}. הוגדר עבור {models}.",

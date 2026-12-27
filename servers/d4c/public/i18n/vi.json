@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Sao chép từ RisuAI (bản alpha)",
-      "intro": "Sao chép nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của RisuAI vào Yaori (bản alpha; chưa kiểm tra với dữ liệu RisuAI thực tế). Dữ liệu RisuAI chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc sao chép chỉ thêm những gì còn thiếu."
+      "intro": "Sao chép nhân vật, persona, nhóm, lịch sử trò chuyện và khóa API của RisuAI vào Yaori (bản alpha). Dữ liệu RisuAI chỉ được đọc, không bị thay đổi. Dữ liệu đã có trong Yaori cũng không bị thay đổi; việc sao chép chỉ thêm những gì còn thiếu."
     },
     "source": {
       "title": "1. Thư mục RisuAI",

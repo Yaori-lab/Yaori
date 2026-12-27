@@ -510,7 +510,18 @@
     "noLog": "Tidak ada log",
     "none": "Tidak ada galat",
     "times": "{count} kali. Pertama {first} (v{firstVersion}), terakhir {last} (v{lastVersion})",
-    "more": "Ada galat yang lebih lama ({count} yang terbaru ditampilkan)."
+    "more": "Ada galat yang lebih lama ({count} yang terbaru ditampilkan).",
+    "archive": "Arsipkan dan kosongkan",
+    "archiving": "Mengarsipkan…",
+    "nothingToArchive": "Tidak ada kesalahan untuk diarsipkan.",
+    "archiveFailed": "Tidak dapat mengarsipkan: {message}",
+    "totalSinceArchive": "Kesalahan: {count} (sejak dikosongkan pada {at})",
+    "allClearSinceArchive": "Tidak ada kesalahan (sejak dikosongkan pada {at}).",
+    "timesAfterArchive": "{count} kali sejak dikosongkan. Terakhir {last} (v{lastVersion}). Juga {archived} kali di arsip",
+    "archives": "Arsip ({count}; disimpan, tidak dihapus)",
+    "archiveSummary": "Dikosongkan pada {at} — kesalahan: {count} ({names})",
+    "archiveUnreadable": "Tidak dapat membaca arsip {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Tersambung ke {url}. Diatur untuk {models}.",

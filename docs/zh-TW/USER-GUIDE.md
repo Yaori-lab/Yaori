@@ -1,6 +1,6 @@
 # Yaori（暫定名），AkaneChat（舊名）使用指南
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.73.6（Windows、Linux、macOS）。
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.74（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-TW/)
 
@@ -61,7 +61,7 @@ Akane Chat 不會改寫角色的記憶或人格。
 ## 2. 所需環境
 
 - Windows 10 / 11 或 Linux
-- macOS（尚未驗證）
+- macOS
 - [Node.js](https://nodejs.org/)：26.13 以上（建議使用 26.x 最新的 LTS。比它舊的 Node.js 有已知的安全漏洞。即使較舊，只要是 22.18 以上，就能在顯示警告後執行）
   - 若未安裝（或早於 22.18），首次啟動時 `start-all` 會詢問是否從 nodejs.org 將 Yaori 指定版本的 Node.js 下載到 Yaori 資料夾（`servers/local/node`）中：顯示授權，僅在您同意時下載，檢查檔案的 SHA-256，之後便以該 Node.js 執行。Node.js 的授權與 Yaori 的授權在同一個問題中顯示。更新指定了較新的版本時，也會同樣詢問。Node.js 比 26.13 舊（22.18 以上）時，會建議更新，並讓你選擇：把新版本下載到 Yaori 資料夾中並用它執行，或繼續使用電腦上的 Node.js。
 - 要使用的 AI 服務的 API 金鑰（OpenAI、Anthropic、Google Gemini、Sakana 等。至少 1 個）。只使用本機 LLM 時，以該伺服器代替 API 金鑰（[預設的 AI 模型](#預設的-ai-模型)中的「準備本機的伺服器」）
@@ -270,8 +270,9 @@ Embedding 模型（在 AI 模型［進階設定］的「▶ Embedding 模型」�
 - Embedding 模型是依每個 AI 模型決定的（與 Aux 模型相同）。角色使用自己 AI 模型的 Embedding 模型，即使在備援模型回答的期間也不會改變。沒有選擇時使用預設：同一家公司的 1536 維模型（ChatGPT 為 OpenAI 的 `text-embedding-3-small`，Gemini 為 Google 的 1536 維模型。OpenAI 相容路由器的 AI 模型，則是在路由器視窗中儲存的 1536 維 Embedding 模型），沒有的話用已登錄的本機 LLM，再沒有的話用已登錄 API 金鑰之公司的模型（OpenAI → Google）。Claude 等沒有 Embedding 模型之公司的 AI 模型，會使用本機 LLM 或有 API 金鑰之公司的模型。全都沒有的期間，只靠文字搜尋來想起，儲存 API 金鑰後就會立刻使用。
 - 也可以自己選擇。在角色的「編輯」中展開 AI 模型［進階設定］最下方的「▶ Embedding 模型」，取消勾選「使用預設」，再勾選要使用的模型。取消勾選後，會顯示列表中的全部模型（OpenAI 3-small、3-large，Gemini 1536、3072，Qwen3-Embedding 0.6B、4B、8B，BGE-M3 sparse，Qwen3-VL-Embedding 2B、8B；名稱見「[附帶的 AI 模型與本機 LLM 候選](#附帶的-ai-模型與本機-llm-候選)」）。用各列右側的［進階設定］設定該模型：列表中的 Qwen 輸入伺服器的 URL（到 `/v1` 為止）後就算登錄，可以勾選。也可以輸入維度數（僅限模型可以選擇時。留空則依模型原本的值）。其他本機 LLM（OpenAI 相容的伺服器，如 Ollama、LM Studio 等）可以用列表下方的［新增本機 Embedding］，輸入模型名稱、URL、維度數、金鑰的環境變數名稱（選填）來新增（數量不限。新增的項目可以用其［進階設定］中的［刪除］刪除）。全部不勾選時就不使用。用［確認連線］可以當場測試（對勾選的項目逐一測試：能否使用、維度數，無法使用時的原因）。會從角色下次啟動開始使用，並以新模型依序重建記憶（需要時間，使用 API 時也會產生費用）。用之前的模型建立的部分會保留，所以改回去時不會重建。勾選的項目不論情況如何都會使用，取消勾選的項目則不使用。
 - **本機伺服器的準備**：按最上面的［自動設定］，不需選擇，它會選好合適的並裝到最後（見上文）。以下是在其下方的「自己選擇」中自己選擇時的說明。Qwen3-Embedding、BGE-M3 sparse、圖片 Embedding（Qwen3-VL-Embedding）、發話用的本機 LLM（除了 Qwen3.5、Gemma 4 等例子，[候選](#附帶的-ai-模型與本機-llm-候選)中的任何一個都可以）、網頁搜尋用的 SearXNG、圖片伺服器，要在執行伺服器的 PC 上解壓縮 Yaori 並啟動，再開啟設定頁面的「新增本機 AI 模型」來安裝（安裝用的畫面就是這個，以及 AI 模型［進階設定］中的「▶ 安裝到這台 PC」（見下文））。檢查與安裝的目標，是顯示畫面的 Yaori 所運作的 PC（不論從哪台 PC 的瀏覽器開啟都一樣）。畫面會檢查並顯示那台 PC 的 GPU、Ollama、Docker、LAN 位址，請勾選要執行的項目（Embedding 的大小、發話模型與使用的 GPU）與設定（「從 LAN 內的其他 PC 使用。」、Ollama 安裝程式的位置），然後按「安裝」。會安裝缺少的東西（llama.cpp、Ollama、Python、PyTorch、Docker Desktop 等），下載模型，並確認每一項都能回應。因為要下載數 GB，需要一些時間，途中也會要求系統管理員的核准。完成後，視窗會顯示伺服器的 URL，並立即設定到這台 PC 的 Yaori 中（沒有需要複製輸入的 URL；其他 PC 的伺服器用那台 PC 的位址登錄：見下文的「本機伺服器／其他 PC」與［確認連線］）。安裝了 Docker Desktop 時，或 Docker 沒有回應時，請開啟 Docker Desktop，完成首次啟動的同意（Accept）以及 WSL 2、重新開機等要求，等出現「Engine running」後，再按一次「安裝」。「安裝過程的輸出」中會顯示 Docker 說了什麼，以及該做的事（重新登入、`wsl --update`、在 BIOS 中開啟虛擬化等）。在螢幕較小的 PC 上，請調整視窗大小或捲動畫面來按「安裝」。勾選「從 LAN 內的其他 PC 使用。」時，若 Windows 之前詢問的「是否允許存取」被拒絕（按了取消等）後一直維持原狀，留有阻擋 Ollama、llama-server 或 Docker Desktop 的規則，就會要求系統管理員的核准，只把該伺服器的連接埠從那條規則中排除（其他連接埠維持阻擋。若有其他規則也允許從 LAN 以外存取該連接埠，就不做任何變更而停止，並顯示那條規則的名稱。因為 Windows 不會再次詢問這個問題）。在這台 PC 上的確認不會經過防火牆，所以也請從執行 Yaori 的 PC 確認（在那台 PC 的「新增本機 AI 模型」中，於該欄位選擇「本機伺服器／其他 PC」，輸入伺服器 PC 的位址後按［確認連線］）。在沒有畫面（只透過 SSH 使用）的伺服器 PC 上，從手邊的 PC 用 `ssh -L <連接埠>:127.0.0.1:<連接埠> <伺服器>` 連線（`<連接埠>` 是那台伺服器上 Yaori 的連接埠。手邊這一側也用相同的號碼），再在手邊的瀏覽器開啟 `http://127.0.0.1:<連接埠>`，就能使用那台伺服器上 Yaori 的畫面。伺服器不會自動啟動（Yaori 是可攜版，因此不會在 `%LOCALAPPDATA%` 或啟動資料夾中放任何東西。只有授權同意的紀錄是例外（見上文））：那台 PC 的 `start-all.cmd` 會把準備好的伺服器（寫在 `servers\local\launch.json` 中的伺服器）與 Yaori 一起啟動，`stop-all.cmd` 則會停止它們。在其他 PC 上執行伺服器時，也要在那台 PC 上執行 `start-all.cmd`。SearXNG 的前提是 Docker（Windows 為 Docker Desktop）正在運作。各伺服器的設定、記錄、模型都位於 `servers\local\` 中（`image-server\`、`llm-balancer\`、`bge-m3-sparse\`、`searxng\`、`speech-llm\`、`vl-embedding\`、`decision-judge\`），可以連同 Yaori 的資料夾整個移動。角色回答方式的判定器（NVIDIA Nemotron 3.5 Decision）也可以在同一視窗的「角色回答方式的判定器」中安裝（需要 GPU / NPU）。
-- **圖片伺服器的多個模型與 GPU**：圖片伺服器每台 PC 只有 1 個，安裝過的模型會全部保留。再安裝另一個模型時，會加入列表（同名則取代），角色會用在圖片模型中選擇的模型作畫。在視窗的圖片生成中勾選「使用所有 GPU」，每個 GPU 會各畫 1 張，同時進行。若有已載入該模型的 GPU 就在那裡畫，沒有的話就把模型載入空閒的 GPU（不會替換正在作畫之 GPU 的模型。載入所需的時間視模型大小而定）。用［檢查 GPU］可以知道 stable-diffusion.cpp 所計算的 GPU 編號與名稱（可能與工作管理員的編號不同）。安裝時的試畫會逐一針對每個 GPU，在作畫前指名該 GPU，所以可以在工作管理員中確認是哪個 GPU 在運作。GPU 也會以名稱記住，即使 PC 重新開機後編號互換，也會用同一個 GPU 作畫（找不到時不會作畫，而是出現錯誤）。已安裝的模型與使用中的 GPU，會顯示在「新增本機 AI 模型」中「圖片生成」的［詳細］。用模型那一列的［移除］可以從圖片伺服器移除（檔案會保留。最後 1 個無法移除。移除後，請在 AI 模型的［進階設定］中，把它從 Yaori 的圖片模型列表移除）。GPU 那一列的［試畫］會指名該 GPU 畫 1 張小圖。只使用部分 GPU 時，請取消勾選「使用所有 GPU」，並在「GPU 編號」中以逗號分隔輸入（例如：0,2）。在 Mac（Apple 晶片）上，影像伺服器會裝入含 Metal 的 stable-diffusion.cpp 版本，並以 Mac 的 GPU 繪製（只有一個 GPU，因此不選 GPU 編號）。Yaori 只會自動下載這個版本（在 Intel Mac 或使用 CPU 時，請指定自己準備的程式；Yaori 未驗證）。可選的影像模型和最先選中的模型，是能放進統一記憶體中 GPU 可用部分（約四分之三）的模型。
+- **圖片伺服器的多個模型與 GPU**：圖片伺服器每台 PC 只有 1 個，安裝過的模型會全部保留。再安裝另一個模型時，會加入列表（同名則取代），角色會用在圖片模型中選擇的模型作畫。在視窗的圖片生成中勾選「使用所有 GPU」，每個 GPU 會各畫 1 張，同時進行。若有已載入該模型的 GPU 就在那裡畫，沒有的話就把模型載入空閒的 GPU（不會替換正在作畫之 GPU 的模型。載入所需的時間視模型大小而定）。用［檢查 GPU］可以知道 stable-diffusion.cpp 所計算的 GPU 編號與名稱（可能與工作管理員的編號不同）。安裝時的試畫會逐一針對每個 GPU，在作畫前指名該 GPU，所以可以在工作管理員中確認是哪個 GPU 在運作。GPU 也會以名稱記住，即使 PC 重新開機後編號互換，也會用同一個 GPU 作畫（找不到時不會作畫，而是出現錯誤）。已安裝的模型與使用中的 GPU，會顯示在「新增本機 AI 模型」中「圖片生成」的［詳細］。用模型那一列的［移除］可以從圖片伺服器移除（檔案會保留。最後 1 個無法移除。移除後，請在 AI 模型的［進階設定］中，把它從 Yaori 的圖片模型列表移除）。GPU 那一列的［試畫］會指名該 GPU 畫 1 張小圖。只使用部分 GPU 時，請取消勾選「使用所有 GPU」，並在「GPU 編號」中以逗號分隔輸入（例如：0,2）。在 Mac（Apple 晶片）上，影像伺服器會裝入含 Metal 的 stable-diffusion.cpp 版本，並以 Mac 的 GPU 繪製（只有一個 GPU，因此不選 GPU 編號）。Yaori 只會自動下載這個版本（在 Intel Mac 或使用 CPU 時，請指定自己準備的程式）。在「新增本機 AI 模型」的影像生成中，可選的影像模型和最先選中的模型，只有能放進所選 GPU 記憶體的模型（在 Mac 上是統一記憶體中 GPU 可用的部分，約四分之三）；放不進的模型不會出現在清單中。後端選擇 CPU 時，或不知道 GPU 的記憶體時，會全部列出。
   - 「使用所有 GPU」一開始就是選取狀態。只有想使用部分 GPU 時才需要選擇 GPU。第 2 張以後的 GPU，只有在同時收到請求時才會載入模型。內建 GPU（共用 PC 記憶體的 GPU），若還有其他 GPU，就會從「所有」中排除。無法載入模型的 GPU，在其他 GPU 能作畫的期間，5 分鐘內不會再把該模型分配給它。若有 2 張同型號的 GPU，程式看起來會是同一個名稱而無法區分，所以維持「使用所有 GPU」最為可靠。
+  - 每個模型需要的 GPU 記憶體：`16 GB: Qwen-Image 2.1 / Krea 2 Turbo; 12 GB: Z-Image Turbo / Z-Image Turbo + Z-Image-Engineer-V6 / Z-Image / FLUX.3 Image Klein; 10 GB: FLUX.2 [klein] 4B / Anima-Expanded 3.8B; 8 GB: Stable Diffusion XL 1.0 base / WAI-illustrious-SDXL / JANKU Trained + NoobAI + RouWei Illustrious XL / Nova Anime XL, Illustrious / IllustMixLuminous v1; 6 GB: Anima Turbo 2B / Anima Aesthetic 2B / JANIMA v1.0; 4 GB: Stable Diffusion 1.5`。角色的「圖片模型」清單中出現的本機模型，只有已裝入影像伺服器的模型。想用的模型不在清單中時，請在「新增本機 AI 模型」的「這台 PC」中確認 GPU 的記憶體。不夠時，請在 GPU 記憶體更大的 PC 上準備影像伺服器，或將後端選為 CPU（會變慢），或使用雲端的影像模型。
 - **Krea 2 Turbo and its content filter**: in image generation of "Add local AI model" you can choose Krea 2 Turbo (photographs and pictures; about 18.2 GB, 16 GB of VRAM or more). It needs no API key. Krea 2's license has whoever uses it filter what it makes, so installing this model also installs a checker (Qwen3-VL 4B with llama.cpp's llama-server; about 0.8 GB more is downloaded), and the image server checks the prompt before drawing and the picture after. Only the three things the license and Krea's safety guide name as unlawful are stopped: sexual content involving a minor, sexual content without consent, and sexual content of a real, identifiable person. Sexual content of fictional adults is not stopped. What is stopped is not drawn or not sent; the Character is told why and tries the next model of its image fallback. The checker runs on the CPU, not the GPU, so checking takes time for every picture. When the checker cannot start or does not answer, no unchecked picture is sent: the picture fails. Commercial use is allowed only under US$1M of yearly revenue (the license).
 - **從［進階設定］中安裝（「安裝到這台 PC」）**：即使不開啟上述視窗，只要展開 AI 模型［進階設定］中本機項目之欄位（Embedding 模型列表中本機 LLM 的［進階設定］、本機圖片伺服器的［進階設定］、本機 LLM 的 URL 與搜尋的 URL 下方）裡的「▶ 安裝到這台 PC」，顯示該畫面的程式（Akane Chat、Heaven's Door、新增角色）就會檢查並顯示自己所運作之 PC 上的東西（GPU、Ollama、Docker、LAN）（即使從其他 PC 開啟瀏覽器，檢查與安裝的目標仍是那個程式的 PC）。勾選與上述視窗相同的選項（模型為該列的模型。發話模型為大小以及是否常駐記憶體，圖片為後端、GPU、大小與授權的同意，搜尋為「從其他 PC 的 Yaori 使用（對 LAN 開放）」）後按［安裝到這台 PC］，就會執行相同的安裝，進度會即時顯示在該處。完成後 URL 會填入該列的 URL 欄位，請按［確認連線］後再［儲存］。記錄會留在 `servers\local\logs\`（與上述視窗相同的位置）。1 個程式同時只能執行 1 個安裝。安裝之前，會出現一個確認框，列出要安裝的內容（llama.cpp、Ollama、模型等）以及各自的條款或授權條款的名稱與 URL（上面的視窗也一樣）。只有按 [OK] 同意後才會安裝；取消則什麼都不安裝。
 - 要使用列表中的 Qwen3-Embedding，請在上述畫面安裝後，把顯示的 URL（`http://<該 PC 的位址>:11434/v1`。同一台 PC 則為 `http://127.0.0.1:11434/v1`）輸入到取消勾選「使用預設」後之列表中該 Qwen 那一列的［進階設定］，勾選並［確認連線］後再儲存。0.6B 沒有 GPU 也能執行。
@@ -319,7 +320,8 @@ USER（您自己）一開始登錄了 1 位 `user1`。名稱與出生日期可�
 - 顯示中的主控台視窗若因錯誤而結束，不會關閉而是停住（按任意鍵即可關閉）。
 - Launcher（`start-all.cmd`）不會再次啟動已在運作的程式（`launcher-latest.log` 中會記為 `RUNNING ... (not started again)`）。是否在運作，是以各程式從啟動後到結束為止一直持有的鎖（角色為 `ownership\lock.sqlite`，Akane Chat、AI Model Activity、Heaven's Door、D4C 為 `data\instance\lock.sqlite`）來確認，因此啟動途中的程式也會被視為運作中，而其他應用程式使用相同的連接埠時，則不會被視為運作中。Heaven's Door 的編輯畫面正開著的角色不會啟動，並記錄為錯誤。即使如此仍被重複啟動時，第 2 個會在 `console.txt` 留下「already running」的警告並立即結束，不會影響正在運作的那一個。停止（`stop-all.cmd`、「全部結束」）也是依這個鎖中記錄的處理程序編號與應用程式名稱來決定對象，因此不會停止使用相同連接埠的其他應用程式。Launcher 啟動、停止的錯誤也會顯示在設定的「最近的錯誤」中。
 - **關閉所有畫面後，10 分鐘後會停止**：開著的每個畫面（聊天、設定、Heaven's Door、新增角色、從其他系統複製、AI Model Activity）每 30 秒會告訴伺服器自己開著（在背景分頁中，瀏覽器可能會把它放慢到大約每分鐘一次）。Akane Chat 每分鐘確認來自自己的畫面與其他執行中畫面的最後一次通知，10 分鐘內沒有任何畫面通知時，就會停止伺服器與角色。只要還有一個其他畫面開著，就不會停止。從未開過 Akane Chat 的畫面時（例如沒有開瀏覽器就啟動時），這個機制不會讓它停止（請用 `stop-all.cmd` 停止）。在角色編輯中勾選［關閉畫面後仍持續運作］的角色不會停止，會繼續進行自主研究與參與 SNS（因為該角色可能會用到，這台 PC 的本機伺服器也會繼續運作）。要再次使用時，請執行 `start-all.cmd`。
-- 所有系統最近的錯誤，可以在「設定」最下方的「最近的錯誤」→「顯示錯誤」中一併確認（即使 Akane Chat 未運作也能查看。顯示設定頁面的 Heaven's Door 會自行讀取日誌）（各系統中不同的錯誤，依最後發生的順序，每個系統最多 20 筆。用「複製」可以複製為文字）。相同的錯誤會合併為 1 筆，展開後會顯示發生的次數，以及第一次與最後一次發生的日期時間與版本。不論多久以前的錯誤都會顯示（會讀取各程式的 `data/log/errors.txt`）。D4C 會以畫面的名稱（從其他系統複製）顯示。
+- 所有系統最近的錯誤，可以在「設定」最下方的「最近的錯誤」→「顯示錯誤」中一併確認（即使 Akane Chat 未運作也能查看。顯示設定頁面的 Heaven's Door 會自行讀取日誌）（各系統中不同的錯誤，依最後發生的順序，每個系統最多 20 筆。用「複製」可以複製為文字）。相同的錯誤會合併為 1 筆，展開後會顯示發生的次數，以及第一次與最後一次發生的日期時間與版本。不論多久以前的錯誤，在清空清單之前都會顯示（會讀取各程式的 `data/log/errors.txt`）。D4C 會以畫面的名稱（從其他系統複製）顯示。
+- 舊的錯誤讓新的錯誤難以看清時，請按「封存並清空」。當時的錯誤會全部移入附日期時間的封存，清單只顯示之後發生的錯誤（上方顯示「錯誤 N 筆（自 <日期時間> 清空以來）」）。封存中的錯誤再次發生時，會顯示清空以來的次數和封存中的次數。封存不會刪除，依從新到舊排在清單下方，打開後可像現在的清單一樣看到全部，也可以「複製」（位於 `servers\heavens-door\data\error-archive\`）。各程式的記錄（`errors.txt`）不會被改寫。
 - 角色與各畫面的主控台視窗預設不會顯示。想顯示時，請把 `launcher\config\settings.json` 的 `consoleWindows` 設為 `"visible"`（`characters`：角色，`screens`：Akane Chat、AI Model Activity、Heaven's Door、「新增角色」、「從其他系統複製」）。不論從 Launcher、Akane Chat、Heaven's Door 的哪一處啟動，都會依照這個設定。
 
 ### Heaven's Door 的「化為書本」「喚醒」
@@ -501,6 +503,18 @@ AI 模型的說明（選擇欄的上方）：
 | 停止方式（Heaven's Door） | 化為書本 | 選擇化為書本或維護 | 維護／重新啟動 | 維護／重新啟動 |
 | 未來（[路線圖](ROADMAP.md)） | 只存在於想像中 | 五感、裝上義體（5.x 以後） | 五感、裝上義體（5.x 以後） | 到語音聊天為止 |
 
+### 夜間睡眠
+
+類型為 Human・Prosthetic 的角色晚上會睡覺（AI・Synthetic 不睡覺）。
+
+- 就寢與起床時間依年齡決定：20 多歲以下 22:00–8:00，30–40 多歲 0:00–8:00，50 歲起 0:00–6:00（沒有出生日期時 0:00–8:00）。時間依應用程式的時區計算。
+- 可在角色編輯畫面「進階設定」的「就寢與起床時間」中更改。兩個時間相同則不睡覺。也可以設成白天睡覺的時間。
+- 與人交談時，過了就寢時間也會保持清醒，對話結束（10 分鐘沒人說話）後入睡。感到安心時，也可能在對話中途睡著。
+- 晚於就寢時間入睡的那天，會相應晚起。
+- 睡著時被搭話，不會回答，或以夢話回應。連續搭話 3 次會醒來，對話結束後再次入睡（起床時間不變）。在群組中，只有人的發言算作搭話。
+- 到了行程提醒的時間會醒來告訴你，然後再次入睡。
+- 睡著時不進行自主研究，不在社群網路或論壇上發文，也不會主動搭話（不做初次問候，也不說後來想起的事）。
+
 ### 從 SillyTavern 複製
 
 在 SillyTavern 中使用的角色、人設、群組、聊天記錄、API 金鑰，可以用「從其他系統複製」（`http://127.0.0.1:8013/`）複製到 Yaori。
@@ -559,7 +573,7 @@ AI 模型的說明（選擇欄的上方）：
 
 ### 從 RisuAI 複製（α 版）
 
-在 RisuAI 中使用的角色、人設、群組、聊天記錄、API 金鑰，也能複製到 Yaori。**這是 α 版**。尚未以實際的 RisuAI 資料驗證，複製後請確認內容。從與 SillyTavern 相同的入口（選單（☰）中「從 SillyTavern／RisuAI 複製」的［選擇 API 金鑰與角色來複製］）開啟，在上方的「複製來源：」選擇「從 RisuAI 複製（α 版）」。RisuAI 的資料**只會讀取**，不會變更。
+在 RisuAI 中使用的角色、人設、群組、聊天記錄、API 金鑰，也能複製到 Yaori。**這是 α 版**。複製後請確認內容。從與 SillyTavern 相同的入口（選單（☰）中「從 SillyTavern／RisuAI 複製」的［選擇 API 金鑰與角色來複製］）開啟，在上方的「複製來源：」選擇「從 RisuAI 複製（α 版）」。RisuAI 的資料**只會讀取**，不會變更。
 
 - **選擇的資料夾**：以下其中之一。
   - 桌面版 RisuAI 的資料資料夾（有 `database` 資料夾的資料夾。在 Windows 上通常是 `%APPDATA%` 下的 RisuAI 資料夾）。
@@ -584,7 +598,7 @@ AI 模型的說明（選擇欄的上方）：
 
 - AI 模型右側的［進階設定］（該角色 AI 模型的設定。從下次啟動開始使用）
 - 「認知與記憶」（習得自我認同、興趣關注、群組聊天中是否需要發言的判斷、懸停顯示、短期記憶、情節記憶、長期記憶、研究記憶、完整記憶、外部記憶（Web Search）。依 19 個項目的編號順序。類型為 AI 的角色無法勾選「自主研究」）
-- 「進階設定」（打字速度、個性（personality）、第一句問候（first_mes）、是否使用角色卡的 system_prompt 與 post_history_instructions）
+- 「進階設定」（打字速度、就寢與起床時間、個性（personality）、第一句問候（first_mes）、是否使用角色卡的 system_prompt 與 post_history_instructions）
 
 下列項目不在［編輯］中（請用 Heaven's Door 的［記憶讀寫］進行）：記憶的「編輯」「檢視」、AI 與 Synthetic 以外角色的 RAG 資料、建立分身、變更性別、類型與出生日期，以及「在回覆下方顯示腦內會議與深思的內心交流」。
 
@@ -835,7 +849,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 - 標題是資料夾名稱與日期時間（例：「Yaori 2026-03-02 10:15」）。之後可以在「設定」→「群組聊天」中變更。
 - 因為已經是在一起的成員，所以不會邀請，所有人會直接成為成員。在角色的資料夾中選擇個別聊天時，會成為該角色與製作人的群組聊天。
-- 新的聊天會從空白開始。角色不會主動開口，和一般的群組一樣，向它說話它就會回答。
+- 剛建立的聊天是空的。先開口的是你：和一般的群組一樣，向角色說話它就會回答（角色主動說話的場合，整理在[角色主動說話的時候](#角色主動說話的時候)）。
 - 能建立的只有該聊天身為成員的 USER。無法從還沒有任何人參加的群組（等待回覆）建立。
 
 ### USER 與聊天的成員
@@ -886,6 +900,21 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 即使刪除群組，角色的記憶也不會消失。角色會自己記錄、記住所參加群組的對話，刪除後也會原樣保留（被移出群組時也一樣）。群組會從對話列表中消失，Akane Chat 這一側的對話記錄會被刪除（沒有恢復的方法。角色的記憶會保留）。
 
+### 角色主動說話的時候
+
+角色不只是在被搭話時才回答。在下面這些時候，即使沒有人對它說話，角色也會主動開口。說什麼由角色決定，用自己的話來說。
+
+- **第一次的個別聊天**：和角色的個別聊天裡還什麼都沒有時（例如剛新增角色之後），角色會先用自己的話打招呼。它會參考角色卡的第一句問候（first_mes；設定為也從其他問候中選擇時，則是第一句問候和其他問候中的一個），但不會照著唸。參考的問候是空的時候不會打招呼。禮賓助理和管家被新增後也會主動打招呼。
+- **角色建立的聊天**：有人加入角色建立並邀請的聊天後，建立聊天的角色會先開口 1 次（[角色建立的聊天](#角色建立的聊天)）。
+- **預定的通知**：預定（📅）的通知送達時，角色會考慮要不要說話。你請角色登記的預定（例如：每天早上 7 點整理新聞），可以用來讓角色在每次通知時去查並說出來。
+- **自主研究之後**：透過自主研究學到新東西時，或研究被停止時，角色會在最新發言所在的聊天中考慮要不要說話。
+- **事後想起的事**：回覆之後才想起相關的事時，角色會考慮要不要在那個聊天裡補充幾句。
+- **維護的前後**（僅限 AI、仿生人、義體）：AI 和 Synthetic（仿生人）的角色，以及停止方式選擇了維護的 Prosthetic（電子腦化義體）角色，在 Heaven's Door 停止前會在自己選擇的聊天裡留下一句話，回來時也會在同一個聊天裡留下一句話。
+- **社群網站和留言板**：參加了社群網站或留言板的角色，有想說的事時，會主動發佈不是回覆的貼文（第 13 章）。
+- **無法讀取的聊天**：角色連線到 Akane Chat 時如果有無法讀取的聊天，角色會在那個聊天裡用自己的話告知無法讀取（無法組織言語時，會發出一句固定的話）。
+
+在群組聊天中，還沒有人說話時，任何角色都不會先開口（剛建立的新聊天也一樣；只有角色建立的聊天依照上面所說）。角色卡的群組專用問候，是角色在那裡第一次說話時的參考。
+
 ### 禮賓助理與禮賓櫃檯
 
 有一位引導 Yaori 用法的角色「禮賓助理」。每種語言各 1 位，名稱是以該語言表示的「Concierge」（繁體中文為「禮賓人員」）。英文、德文、法文、義大利文、印尼文、葡萄牙文的名稱都會是 Concierge，所以會附上語言名稱來區分（例：Concierge(English)、Concierge(Deutsch)）。禮賓助理扮演女性（寫在角色卡的說明（description）中）。想用方言接受引導時，請在該聊天的對話語言（🌐）中選擇方言（[9. 聊天畫面](#9-聊天畫面)）。
@@ -935,7 +964,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 ### 從手機或平板使用（區域網路）
 
-也可以用手機或平板聊天（目前需要一台設置在家用區域網路中的電腦，我們的目標是只用手機或平板就能實現）。同一家用網路（Wi-Fi 或有線區域網路）中的手機、平板和其他電腦，可以在瀏覽器中使用聊天（例如在浴室或廚房裡說話時）。
+也可以用手機或平板聊天（目前還需要在同一個家用區域網路中另有一台執行 Yaori 的裝置，我們計畫在下一次重大更新中讓 Android 和 iPhone / iPad 單獨也能使用）。同一家用網路（Wi-Fi 或有線區域網路）中的手機、平板和其他電腦，可以在瀏覽器中使用聊天（例如在浴室或廚房裡說話時）。
 
 1. 在設定頁面的「從區域網路中的其他裝置使用」中，開啟「從本機所在區域網路（家用網路）中的手機和平板使用聊天」。在 Windows 上，為了讓防火牆僅對區域網路開放，會要求系統管理員核准。開啟期間，每次啟動都會檢查規則，只有某個連接埠沒有規則時（例如連接埠改變後）才會再次要求核准。 Windows 在某個連接埠上封鎖 Node.js 時，也會再次要求。
 2. 結束 Yaori 後重新啟動（此設定從下次啟動起生效）。
@@ -950,7 +979,7 @@ SillyTavern 角色卡的 `system_prompt` / `post_history_instructions`，只有�
 
 #### 在 iPhone・iPad 上像 App 一樣使用
 
-可以從 iPhone・iPad 的主畫面像 App 一樣使用 Yaori（目前需要一台設置在家用區域網路中的電腦，我們的目標是只用手機或平板就能實現）。請讓電腦保持開機。
+可以從 iPhone・iPad 的主畫面像 App 一樣使用 Yaori（目前還需要在同一個家用區域網路中另有一台執行 Yaori 的裝置，我們計畫在下一次重大更新中讓 Android 和 iPhone / iPad 單獨也能使用）。請讓電腦保持開機。
 
 1. 用 Safari 開啟上面第 3 步的網址。
 2. 點一下分享按鈕（方框中伸出向上箭頭的按鈕），選擇「加入主畫面」。

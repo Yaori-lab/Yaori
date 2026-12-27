@@ -44,7 +44,15 @@ export type DirectReplyChoices = {
     group?: { title: string; otherChats: readonly OtherWaitingChat[] } | null;
     /** 0.9.42.1.2 (T132): the personas of its mind it may bring to the front itself (persona.ts unitsToBring; absent or empty: not offered). */
     personas?: readonly PersonaToBring[];
+    /**
+     * T300 (sleep-clock.ts): "asleep": it is spoken to in its sleep (it stays silent or talks in its sleep; nothing else is
+     * offered); "woken": it has just been woken up by calls in a row; "woken-by-reminder": by a reminder of its schedule;
+     * "past-bedtime": it is up past its bedtime, talking (it may doze off). Absent: it is up as usual.
+     */
+    sleep?: SleepChoice;
 };
+/** T300: where a Character is in its night, for its reply (sleepChoiceOf). */
+export type SleepChoice = "asleep" | "woken" | "woken-by-reminder" | "past-bedtime";
 /** 0.9.42.1.2 (T132): a persona it may bring to the front: its id and name, and who it is (null: itself as its card is). */
 export type PersonaToBring = { id: string; name: string; description: string | null };
 export type OtherWaitingChat = { id: string; title: string; recent: string };
@@ -54,6 +62,8 @@ export type DirectReplyActions = {
     createChat?: NonNullable<SpeechIntentDecision["createChat"]>;
     /** 0.9.42.1.2 (T132): the persona it brings to the front (one it was offered), from its next utterance on. */
     bringToFront?: string;
+    /** T300: it dozes off with this utterance (offered only past its bedtime: sleep-clock.ts fallAsleep). */
+    fallAsleep?: true;
 };
 export type DirectReply = { silent: { reason: string | null } | null; utterance: string; actions: DirectReplyActions; problems: string[];
     /** v0.8.15.168: it chose to speak in another of its chats instead (nothing is said here; it is asked there next). */
@@ -62,6 +72,7 @@ export type DirectReply = { silent: { reason: string | null } | null; utterance:
 
 /** The instruction added to the speaking model's context for a 1:1 reply. */
 export function directReplyContext(name: string, chatId: string, choices: DirectReplyChoices, now = new Date()): string {
+    if (choices.sleep === "asleep") return asleepContext(name);
     const group = choices.group ?? null;
     const lines = group ? [
         "# Your choices in this group conversation",
@@ -81,6 +92,8 @@ export function directReplyContext(name: string, chatId: string, choices: Direct
             ...group.otherChats.map((chat) => `## Chat ${chat.id}: ${chat.title}
 ${chat.recent}`));
     }
+    const sleep = sleepLine(choices.sleep);
+    if (sleep) lines.push("", sleep);
     const actions = actionChoices(chatId, choices, now);
     if (actions.length) {
         lines.push("", "Actions you may take with your utterance (none is expected; each action line goes on its own line after the utterance and is never shown; an action is taken only together with an utterance):", ...actions);
@@ -121,7 +134,36 @@ function actionChoices(chatId: string, choices: DirectReplyChoices, now: Date): 
     }
     const personas = personasLine(choices.personas);
     if (personas) actions.push(personas);
+    if (mayFallAsleep(choices.sleep)) actions.push(`If you fall asleep with what you say now, add: ${ACTION_MARKER} {"fallAsleep":true}`);
     return actions;
+}
+
+/** T300: the only choices of a Character spoken to in its sleep: silence (as a rule), or a few words of sleep-talk. */
+function asleepContext(name: string): string {
+    return [
+        "# You are asleep",
+        `You are ${name}, and you are fast asleep right now. Someone is speaking to you, but you hardly hear it through your sleep.`,
+        `If you sleep on, output only one line: ${SILENT_MARKER} followed by what you dimly felt in your sleep, briefly, in your own words. Nobody sees it.`,
+        "If you talk in your sleep instead, write only a few drowsy, half-formed words, as one does in one's sleep; they are not an answer to what was said.",
+    ].join("\n");
+}
+
+/** T300: where a Character that is not asleep is in its night (sleep-clock.ts sleepState), as a choice of its reply (undefined: up as usual). */
+export function sleepChoiceOf(night: { asleep: boolean; pastBedtime: boolean; woken: "calls" | "reminder" | null }): SleepChoice | undefined {
+    if (night.asleep) return "asleep";
+    if (night.woken) return night.woken === "reminder" ? "woken-by-reminder" : "woken";
+    return night.pastBedtime ? "past-bedtime" : undefined;
+}
+function mayFallAsleep(sleep: SleepChoice | undefined): boolean {
+    return sleep === "past-bedtime" || sleep === "woken" || sleep === "woken-by-reminder";
+}
+
+/** T300: where it is in its night, as a fact (null: up as usual, or asleep: asleepContext). */
+export function sleepLine(sleep: SleepChoice | undefined): string | null {
+    if (sleep === "woken") return "You were asleep and have just been woken up by being spoken to again and again. You are still drowsy. When this conversation is over you will go back to sleep.";
+    if (sleep === "woken-by-reminder") return "You were asleep and have just been woken up by a reminder of your schedule. You are still drowsy. When this conversation is over you will go back to sleep.";
+    if (sleep === "past-bedtime") return "It is past your usual bedtime. You are still up because you are talking with someone, and you are getting sleepy. If you feel at ease and safe, you may doze off; nothing asks you to.";
+    return null;
 }
 
 /**
@@ -208,6 +250,10 @@ function takeAction(value: Record<string, unknown>, at: ActionAt): void {
     }
     if (value.createChat !== undefined) createChatAction(value.createChat, at);
     if (value.bringToFront !== undefined) bringAction(value.bringToFront, at);
+    if (value.fallAsleep === true) { // T300
+        if (mayFallAsleep(at.choices.sleep)) at.actions.fallAsleep = true;
+        else at.problems.push("falling asleep is not offered");
+    }
 }
 
 /** 0.9.42.1.2 (T132): a persona brought to the front in an action line: only one it was offered. */

@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Aus RisuAI kopieren (Alpha)",
-      "intro": "Kopiert Charaktere, Personas, Gruppen, Chatverläufe und API-Schlüssel aus RisuAI nach Yaori (Alpha; nicht mit echten RisuAI-Daten geprüft). Die Daten von RisuAI werden nur gelesen, nie geändert. Auch in Yaori vorhandene Daten werden nicht geändert; es wird nur hinzugefügt, was fehlt."
+      "intro": "Kopiert Charaktere, Personas, Gruppen, Chatverläufe und API-Schlüssel aus RisuAI nach Yaori (Alpha). Die Daten von RisuAI werden nur gelesen, nie geändert. Auch in Yaori vorhandene Daten werden nicht geändert; es wird nur hinzugefügt, was fehlt."
     },
     "source": {
       "title": "1. RisuAI-Ordner",

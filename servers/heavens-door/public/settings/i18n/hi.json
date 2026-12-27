@@ -222,7 +222,18 @@
     "none": "कोई त्रुटि नहीं",
     "times": "{count} बार। पहली {first} (v{firstVersion}) · आख़िरी {last} (v{lastVersion})",
     "more": "और पुरानी त्रुटियाँ भी हैं (सबसे नई {count} दिखाई गई हैं)।",
-    "selected": "चुना गया। अपने उपकरण के मेनू से इसे कॉपी करें।"
+    "selected": "चुना गया। अपने उपकरण के मेनू से इसे कॉपी करें।",
+    "archive": "संग्रहित करें और खाली करें",
+    "archiving": "संग्रहित किया जा रहा है…",
+    "nothingToArchive": "संग्रहित करने के लिए कोई त्रुटि नहीं है।",
+    "archiveFailed": "संग्रहित नहीं हो सका: {message}",
+    "totalSinceArchive": "त्रुटियाँ: {count} ({at} पर खाली करने के बाद से)",
+    "allClearSinceArchive": "कोई त्रुटि नहीं ({at} पर खाली करने के बाद से)।",
+    "timesAfterArchive": "खाली करने के बाद से {count} बार। अंतिम {last} (v{lastVersion})। संग्रह में भी {archived} बार",
+    "archives": "संग्रह ({count}; रखे जाते हैं, हटाए नहीं जाते)",
+    "archiveSummary": "{at} पर खाली किया गया — त्रुटियाँ: {count} ({names})",
+    "archiveUnreadable": "संग्रह {name} नहीं पढ़ा जा सका: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "{url} से जुड़ गया। {models} के लिए सेट किया गया।",

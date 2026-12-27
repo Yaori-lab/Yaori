@@ -2,7 +2,7 @@ import "./fetch-limits.ts"; // v0.8.19.64: Node's fetch no longer gives up after
 import { openStartPage } from "./open-start-page.ts"; // v0.8.19.168
 import { unlimitedFetch, stopDrawing, type ImageCallRecorder } from "./image-generation.ts"; // T200: stopDrawing; // v0.8.19.180: what is relayed to Akane Chat may take longer than Node's fetch waits
 import { imageChatRecorder, llmActivityPost } from "./image-chat-activity.ts"; // T189: the same file as Akane Chat's
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync } from "node:fs";
 import { storedRegistryOf } from "./registration-shape.ts"; // v0.8.22.18
 import { sayStoredDataErrors, StoredDataError } from "./stored-file.ts";
 import { VenueSettingsError, connectCharacterVenue, readCharacterVenues, saveCharacterVenue } from "./character-venues.ts"; // v0.8.18.10
@@ -51,12 +51,12 @@ import { gestaltView, viewExpectations, viewGrounds } from "./gestalt-view.ts"; 
 import { interestTopicsView } from "./interest-topics-view.ts"; // 0.9.45 (T47)
 import { characterLogFolders, characterRagSetting, forkSource, independentCharactersRoot } from "./character-store.ts";
 import { createMemorySettle, MemorySettleError } from "./memory-settle.ts"; // T169
-import { recentErrors } from "./recent-errors.ts"; // v0.8.22.1
+import { archiveByName, archiveSummary, errorArchiveDir, newArchive, recentErrors } from "./recent-errors.ts"; // v0.8.22.1, T294
 import { addRagDocument, listRag, RagError, readRag, removeRag, setRagMode } from "./rag-store.ts";
 import { neighbourPort } from "./neighbour-settings.ts";
 import { SERVER_DIRS, characterSourceDir, installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { createLocalSetupRunner, handleLocalSetupRoutes } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
-import { removeLeftoverTempFiles } from "./durable-file.ts";
+import { removeLeftoverTempFiles, replaceFileDurableSync } from "./durable-file.ts";
 import { ModelDetailsError, characterModelsView, readCharacterModelDetails, saveCharacterModelDetails } from "./character-model-details.ts";
 import { createCustomModel, deleteCustomModel, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11
 import { budgetValues, cardBudget } from "./card-budget.ts";
@@ -79,7 +79,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.73.6";
+const VERSION = "0.9.74";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -909,12 +909,37 @@ async function putCharacter(req: IncomingMessage, res: ServerResponse, id: strin
 /**
  * v0.8.22.1: "Recent errors" of the Settings page, read here (recent-errors.ts, the same file as Akane Chat's): every program's
  * and every Character's data/log/errors.txt (v0.8.22.97; the console files until then). It was forwarded to Akane Chat, so nothing could be looked at while Akane Chat
- * did not run, which is when it is needed most.
+ * did not run, which is when it is needed most. T294: and its archives (POST .../archive makes one, GET .../archives/<name> reads one).
  */
-function routeRecentErrors(req: IncomingMessage, res: ServerResponse): boolean {
-    if (!(req.method === "GET" && requestPath(req) === "/api/admin/recent-errors")) return false;
-    json(res, 200, { generatedAt: new Date().toISOString(), ...recentErrors(INSTALL_ROOT, characterLogFolders()) });
+async function routeRecentErrors(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    const pathname = requestPath(req), archive = /^\/api\/admin\/recent-errors\/archives\/([^/]+)$/u.exec(pathname);
+    if (req.method === "GET" && pathname === "/api/admin/recent-errors") json(res, 200, { generatedAt: new Date().toISOString(), ...recentErrors(INSTALL_ROOT, characterLogFolders()) });
+    else if (req.method === "POST" && pathname === "/api/admin/recent-errors/archive") await archiveErrors(req, res);
+    else if (req.method === "GET" && archive) answerArchive(res, archive[1]!); // a name of letters, digits and "-" only (else 404): nothing to decode
+    else return false;
     return true;
+}
+/** T294: [Archive and clear]: the errors shown now into a new archive (recent-errors.ts); `archive` null when there was none. */
+async function archiveErrors(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (!mutationAllowed(req, res)) return;
+    const { formatConsoleTimestamp } = await import("./console-log.ts");
+    try { json(res, 200, { archive: writeArchive(newArchive(INSTALL_ROOT, characterLogFolders(), formatConsoleTimestamp().slice(1, -1))) }); }
+    catch (error) { console.error(`[RecentErrors] the errors could not be archived: ${messageText(error)}`); json(res, 500, { error: messageText(error) }); }
+}
+/** T294: a new archive into its folder (a new file, named by the time, written whole; none is removed); its summary, or null for none. */
+function writeArchive(made: ReturnType<typeof newArchive>): ReturnType<typeof archiveSummary> | null {
+    if (!made) return null;
+    const dir = errorArchiveDir(INSTALL_ROOT);
+    mkdirSync(dir, { recursive: true });
+    replaceFileDurableSync(path.join(dir, made.name), `${JSON.stringify(made.archive, null, 2)}\n`);
+    return archiveSummary(made);
+}
+/** T294: one archive, as the list shows errors (404: no archive of that name; 500 naming it: one that cannot be read). */
+function answerArchive(res: ServerResponse, name: string): void {
+    try {
+        const found = archiveByName(INSTALL_ROOT, name);
+        json(res, found ? 200 : 404, found ?? { error: "No such archive." });
+    } catch (error) { console.error(`[RecentErrors] the archive ${name} cannot be read: ${messageText(error)}`); json(res, 500, { error: messageText(error) }); }
 }
 // v0.8.19.6: the Settings page reaches Akane Chat's settings (chat-settings-proxy.ts: those APIs only)
 async function routeChatProxy(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

@@ -222,7 +222,18 @@
     "none": "エラーなし",
     "times": "{count} 回。最初 {first}（v{firstVersion}）・最後 {last}（v{lastVersion}）",
     "more": "さらに古いエラーがあります（新しい {count} 件を表示）。",
-    "selected": "選択しました。機器のメニューでコピーしてください。"
+    "selected": "選択しました。機器のメニューでコピーしてください。",
+    "archive": "アーカイブして空にする",
+    "archiving": "アーカイブしています…",
+    "nothingToArchive": "アーカイブするエラーはありません。",
+    "archiveFailed": "アーカイブできません: {message}",
+    "totalSinceArchive": "エラー {count} 件（{at} に空にしてから）",
+    "allClearSinceArchive": "エラーはありません（{at} に空にしてから）。",
+    "timesAfterArchive": "空にしてから {count} 回。最後 {last}（v{lastVersion}）。アーカイブにも {archived} 回",
+    "archives": "アーカイブ（{count} 回分。消さずに残します）",
+    "archiveSummary": "{at} に空にした分 — エラー {count} 件（{names}）",
+    "archiveUnreadable": "アーカイブ {name} を読めません: {message}",
+    "listSeparator": "・"
   },
   "localRemote": {
     "llmOk": "{url} につながりました。{models} に設定しました。",

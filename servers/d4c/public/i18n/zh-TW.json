@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "從 RisuAI 複製（α 版）",
-      "intro": "把 RisuAI 的角色、人設、群組、聊天記錄與 API 金鑰複製到 Yaori（α 版。尚未以實際的 RisuAI 資料驗證）。RisuAI 的資料只會讀取，不會變更。Yaori 中既有的資料也不會變更，只會新增缺少的部分。"
+      "intro": "把 RisuAI 的角色、人設、群組、聊天記錄與 API 金鑰複製到 Yaori（α 版）。RisuAI 的資料只會讀取，不會變更。Yaori 中既有的資料也不會變更，只會新增缺少的部分。"
     },
     "source": {
       "title": "1. RisuAI 的資料夾",

@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "Copiar desde RisuAI (alfa)",
-      "intro": "Copia en Yaori los personajes, personas, grupos, historiales de chat y claves de API de RisuAI (versión alfa; no se ha probado con datos reales de RisuAI). Los datos de RisuAI solo se leen; no se modifican. Tampoco se modifican los datos que ya hay en Yaori: solo se añade lo que falta."
+      "intro": "Copia en Yaori los personajes, personas, grupos, historiales de chat y claves de API de RisuAI (versión alfa). Los datos de RisuAI solo se leen; no se modifican. Tampoco se modifican los datos que ya hay en Yaori: solo se añade lo que falta."
     },
     "source": {
       "title": "1. Carpeta de RisuAI",

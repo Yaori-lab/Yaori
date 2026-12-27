@@ -222,7 +222,18 @@
     "none": "沒有錯誤",
     "times": "{count} 次。第一次 {first}（v{firstVersion}）、最後一次 {last}（v{lastVersion}）",
     "more": "還有更早的錯誤（顯示最新的 {count} 筆）。",
-    "selected": "已選取。請用裝置的選單複製。"
+    "selected": "已選取。請用裝置的選單複製。",
+    "archive": "封存並清空",
+    "archiving": "正在封存…",
+    "nothingToArchive": "沒有可封存的錯誤。",
+    "archiveFailed": "無法封存：{message}",
+    "totalSinceArchive": "錯誤 {count} 筆（自 {at} 清空以來）",
+    "allClearSinceArchive": "沒有錯誤（自 {at} 清空以來）。",
+    "timesAfterArchive": "清空以來 {count} 次。最後 {last}（v{lastVersion}）。封存中另有 {archived} 次",
+    "archives": "封存（{count} 次。保留，不刪除）",
+    "archiveSummary": "{at} 清空的部分 — 錯誤 {count} 筆（{names}）",
+    "archiveUnreadable": "無法讀取封存 {name}：{message}",
+    "listSeparator": "、"
   },
   "localRemote": {
     "llmOk": "已連線到 {url}。已設定給 {models}。",

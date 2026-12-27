@@ -14,8 +14,10 @@
  * the background; that reply looks without them), one picture a request (a picture that fails is said and tried again after
  * PICTURE_VECTOR_RETRY_MS; the others are made). One run at a time. No table is added (R07, R11, R12).
  *
- * T161: the pictures nearest the conversation (`nearest`): each model's ranking of the pictures by the cosine of their vector and
- * the conversation's (the query vector made once per text, query-embedding-cache.ts), put together by rank (rank-fusion.ts).
+ * T161: the pictures nearest the conversation (`nearest`): each model's ranking of the pictures, put together by rank (rank-fusion.ts).
+ * T295 (a picture asked about by what it shows was not found: the messages joined into one text drowned the one that asked): a
+ * model ranks each picture by the message of the conversation it is nearest (the cosine of their vectors; each message's vector
+ * made once, query-embedding-cache.ts), and says which message that is.
  * No floor: they are offered to the Character's Deliberate Look, which chooses whether to look (R09; deliberate-look.ts).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -33,6 +35,9 @@ import { StoredDataError } from "./stored-file.ts";
 
 /** A picture whose vector could not be made is asked again after this long (as a RAG document's: rag-vectors.ts). */
 export const PICTURE_VECTOR_RETRY_MS = RAG_VECTOR_RETRY_MS;
+
+/** T295: a picture found by what it shows, with the message (its place among those asked with) it is nearest. */
+export type NearPicture = RememberedPicture & { nearMessage: number };
 
 /** An Embedding model that embeds pictures, with what embeds them. */
 type PictureClient = { client: EmbeddingClient; embedPictures: EmbedPictures };
@@ -174,35 +179,43 @@ export class PictureVectorIndex {
 
     /**
      * T161: the pictures the Character remembers whose vectors are nearest the conversation, the best first, at most `count`
-     * (none without a model that embeds pictures). A picture still without a vector is not ranked, and its vector is made in the
-     * background. Nothing is thrown: a model whose query cannot be embedded is said and left out; T177: a picture whose record cannot be read is an error in the log (R10) and only it is not offered.
+     * (none without a model that embeds pictures). T295: the conversation is its messages, each asked alone (its last
+     * RAG_QUERY_MAX_CHARS characters); a picture is ranked by the message it is nearest. A picture still without a vector is not
+     * ranked, and its vector is made in the background. Nothing is thrown: a model whose query cannot be embedded is said and left out; T177: a picture whose record cannot be read is an error in the log (R10) and only it is not offered.
      */
-    async nearest(conversation: string, characterId: string, count: number): Promise<RememberedPicture[]> {
-        const text = Array.from(conversation.trim()).slice(-RAG_QUERY_MAX_CHARS).join("");
+    async nearest(messages: readonly string[], characterId: string, count: number): Promise<NearPicture[]> {
+        const texts = messages.map((message) => Array.from(message.trim()).slice(-RAG_QUERY_MAX_CHARS).join(""));
         const clients = this.pictureClients();
-        if (!text || !clients.length || count <= 0) return [];
+        if (!texts.some(Boolean) || !clients.length || count <= 0) return [];
         let pictures: RememberedPicture[];
         try { pictures = this.pictures(); }
         catch (error) { console.error(`[PictureVectors] the pictures are not looked for by what they show: ${messageOf(error)}`); return []; }
         if (!pictures.length) return [];
-        const rankings: RememberedPicture[][] = [];
+        const rankings: NearPicture[][] = [];
         let missing = false;
         for (const { client } of clients) {
             const vectors = pictures.map((picture) => ({ picture, vector: this.vectorOf(picture, client) }));
             missing ||= vectors.some((one) => !one.vector && this.mayTry(one.picture, client));
-            const ranked = vectors.some((one) => one.vector) ? await this.rankingOf(client, vectors, text, characterId, count) : [];
+            const ranked = vectors.some((one) => one.vector) ? await this.rankingOf(client, vectors, texts, characterId, count) : [];
             if (ranked.length) rankings.push(ranked);
         }
         if (missing) void this.make(characterId);
         return reciprocalRankFusion(rankings, (picture) => picture.ref.id).slice(0, count).map((fused) => fused.item);
     }
-    /** One model's ranking of the pictures with a vector, for the conversation; none (said) when its query cannot be embedded. */
-    private async rankingOf(client: EmbeddingClient, vectors: ReadonlyArray<{ picture: RememberedPicture; vector: Float32Array | null }>, text: string, characterId: string, count: number): Promise<RememberedPicture[]> {
-        let made: Awaited<ReturnType<typeof embedQueryTexts>>[number];
-        try { [made] = await embedQueryTexts(client, [text], { characterId, purpose: "picture_query_embedding", fallbackIndex: 0 }); }
+    /** One model's ranking of the pictures with a vector, each by the message it is nearest (T295); none (said) when its queries cannot be embedded. */
+    private async rankingOf(client: EmbeddingClient, vectors: ReadonlyArray<{ picture: RememberedPicture; vector: Float32Array | null }>, texts: readonly string[], characterId: string, count: number): Promise<NearPicture[]> {
+        let made: Awaited<ReturnType<typeof embedQueryTexts>>;
+        try { made = await embedQueryTexts(client, texts, { characterId, purpose: "picture_query_embedding", fallbackIndex: 0 }); }
         catch (error) { console.warn(`[PictureVectors] query embedding of ${sourceOf(client)} unavailable; the pictures are looked for without it: ${messageOf(error)}`); return []; }
-        if (!made?.vector.length) return [];
-        return rankByDense(unitDense(made.vector), vectors, (one) => one.vector, count).map((hit) => hit.item.picture);
+        const nearest = new Map<RememberedPicture, { similarity: number; nearMessage: number }>();
+        made.forEach((query, nearMessage) => {
+            if (!query?.vector.length) return;
+            for (const hit of rankByDense(unitDense(query.vector), vectors, (one) => one.vector, vectors.length)) {
+                const kept = nearest.get(hit.item.picture);
+                if (!kept || hit.similarity > kept.similarity) nearest.set(hit.item.picture, { similarity: hit.similarity, nearMessage });
+            }
+        });
+        return [...nearest].sort((a, b) => b[1].similarity - a[1].similarity).slice(0, count).map(([picture, { nearMessage }]) => ({ ...picture, nearMessage }));
     }
 
     /** The vector files of a model that no longer embeds the Character's pictures are removed. */

@@ -222,7 +222,18 @@
     "none": "Hata yok",
     "times": "{count} kez. İlk {first} (v{firstVersion}), son {last} (v{lastVersion})",
     "more": "Daha eski hatalar var (en yeni {count} hata gösteriliyor).",
-    "selected": "Seçildi. Cihazınızın menüsüyle kopyalayın."
+    "selected": "Seçildi. Cihazınızın menüsüyle kopyalayın.",
+    "archive": "Arşivle ve temizle",
+    "archiving": "Arşivleniyor…",
+    "nothingToArchive": "Arşivlenecek hata yok.",
+    "archiveFailed": "Arşivlenemedi: {message}",
+    "totalSinceArchive": "Hatalar: {count} ({at} tarihinde temizlendiğinden beri)",
+    "allClearSinceArchive": "Hata yok ({at} tarihinde temizlendiğinden beri).",
+    "timesAfterArchive": "Temizlendiğinden beri {count} kez. Son {last} (v{lastVersion}). Arşivlerde de {archived} kez",
+    "archives": "Arşivler ({count}; saklanır, silinmez)",
+    "archiveSummary": "{at} tarihinde temizlenen — hatalar: {count} ({names})",
+    "archiveUnreadable": "{name} arşivi okunamadı: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "{url} adresine bağlanıldı. Şunlar için ayarlandı: {models}.",

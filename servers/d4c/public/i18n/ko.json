@@ -259,7 +259,7 @@
   "risuai": {
     "app": {
       "name": "RisuAI에서 복사(알파)",
-      "intro": "RisuAI의 캐릭터·페르소나·그룹·채팅 기록·API 키를 Yaori에 복사합니다(알파. 실제 RisuAI 데이터로는 확인하지 않았습니다). RisuAI의 데이터는 읽기만 하고 변경하지 않습니다. Yaori에 있는 데이터도 변경하지 않고, 부족한 것만 추가합니다."
+      "intro": "RisuAI의 캐릭터·페르소나·그룹·채팅 기록·API 키를 Yaori에 복사합니다(알파). RisuAI의 데이터는 읽기만 하고 변경하지 않습니다. Yaori에 있는 데이터도 변경하지 않고, 부족한 것만 추가합니다."
     },
     "source": {
       "title": "1. RisuAI 폴더",

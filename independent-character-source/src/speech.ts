@@ -18,7 +18,8 @@ import { didSomething, directReplyDeeds, speechIntentAccountOf, unspokenDeeds, t
 import type { ChatDefinition, StoredMessage } from "./types.ts";
 import type { SelfContinuationContext } from "./speech-self-continuation.ts";
 import { noteSpokenChat, noteWaited, timedStep } from "./reply-timing.ts";
-import { GROUP_OTHER_CHATS_MIN_CONTEXT_TOKENS, OTHER_CHATS_MAX, otherWaitingChat, type DirectReplyActions, type OtherWaitingChat } from "./direct-reply.ts";
+import { CALLS_TO_WAKE, callsInRow, fallAsleep, sleepState, wakeUp } from "./sleep-clock.ts"; // T300
+import { GROUP_OTHER_CHATS_MIN_CONTEXT_TOKENS, OTHER_CHATS_MAX, otherWaitingChat, sleepChoiceOf, type DirectReplyActions, type DirectReplyChoices, type OtherWaitingChat } from "./direct-reply.ts";
 
 /** What became of one public utterance: spoken, or not (refused: an AI service declined to generate it). */
 export type SpeechGenerationOutcome = { spoken: boolean; refused?: boolean; error?: string;
@@ -93,6 +94,33 @@ interface SpeechIntentGiven {
 }
 /** T54 (from Speech.handle): a wake taken up: what woke the Character, and whether something of its own (a reminder, a late recall, a finished action) did */
 interface FreshWake extends Pick<SpeechIntentGiven, "reminders" | "wake" | "externalSchedule"> { ownStimulus: boolean }
+/**
+ * T300 (sleep-clock.ts): how a wake meets the Character's night. Asleep: a reminder wakes it up (an alarm clock); its own late
+ * recall or finished research is not taken up ("unheard"), nor is a message that is not a call (a Character speaking in a
+ * group), nor its own sleep-talk as the last word; the CALLS_TO_WAKE-th call in a row wakes it up; a call before that is answered in its sleep ("asleep"). Up: "woken",
+ * "woken-by-reminder" or "past-bedtime" go to its reply as facts (sleepChoiceOf); undefined: up as usual.
+ */
+function sleepOfWake(stimulus: SpeechStimulus, fresh: FreshWake): DirectReplyChoices["sleep"] | "unheard" {
+    const { characterId, chatId } = stimulus;
+    const night = sleepState(characterId);
+    if (night.asleep) {
+        // no call last (its own sleep-talk, another Character in a group): 0, not taken up; whether to go on is not asked in its sleep
+        const calls = fresh.reminders.length ? CALLS_TO_WAKE : fresh.ownStimulus ? 0 : callsInRow(characterId, stimulus.history, CHATS[chatId]?.kind === "individual");
+        if (calls === 0) return "unheard";
+        if (calls < CALLS_TO_WAKE) return "asleep";
+        const by = fresh.reminders.length ? "reminder" : "calls";
+        wakeUp(characterId, by);
+        return sleepChoiceOf({ ...night, asleep: false, woken: by });
+    }
+    return sleepChoiceOf(night);
+}
+/** T300: a reply in its sleep: nothing but silence or sleep-talk is offered (no calendar, chats, personas or other chats). */
+function asleepDecision(stimulus: SpeechStimulus): SpeechIntentDecision {
+    const { characterId, chatId } = stimulus;
+    return { id: randomUUID(), characterId, action: "speak", targetChatId: chatId, targetMessageId: stimulus.history.at(-1)?.id, topic: "",
+        direct: { schedule: null, cyberization: null, knownPeople: [], pendingChats: [], selfIds: [], sleep: "asleep",
+            group: CHATS[chatId]?.kind !== "individual" ? { title: chatTitle(chatId), otherChats: [] } : null } };
+}
 /** v0.8.19.96 (from Speech.handle): right after its one utterance as the last word, the Character may go on (what it said) */
 function selfContinuationOf(stimulus: SpeechStimulus, state: SpeechTraffic): SelfContinuationContext | undefined {
     const latest = stimulus.history.at(-1);
@@ -290,6 +318,8 @@ export class Speech {
      */
     private async answerWake(stimulus: SpeechStimulus, fresh: FreshWake, revisions: Map<string, string | undefined>): Promise<void> {
         const { reminders, wake, externalSchedule, ownStimulus } = fresh;
+        const sleep = sleepOfWake(stimulus, fresh);
+        if (sleep === "unheard") return;
         const state = await this.state(stimulus.characterId);
         if (ownStimulus) await this.mutate(stimulus.characterId, (traffic) => {
             if (traffic.consecutiveSelfSpeechCount === 0) return false;
@@ -300,8 +330,8 @@ export class Speech {
         if (state.consecutiveSelfSpeechCount >= MAX_CONSECUTIVE_SELF_SPEECH && !awaitsReply(stimulus.history, stimulus.characterId)) return;
         const selfContinuation = selfContinuationOf(stimulus, state);
         const cyberizationRequest = await this.cyberizationRequestOf(stimulus);
-        if (!ownStimulus && answersDirectly(stimulus)) {
-            await this.replyDirectly(stimulus, state, externalSchedule, cyberizationRequest, revisions);
+        if (sleep === "asleep" || (!ownStimulus && answersDirectly(stimulus))) {
+            await this.replyDirectly(stimulus, state, externalSchedule, cyberizationRequest, revisions, sleep);
             return;
         }
         await this.decideAndAct(stimulus, state, { reminders, wake, externalSchedule, cyberizationRequest, selfContinuation }, revisions);
@@ -498,9 +528,9 @@ export class Speech {
      * silence itself (remembered with its own reason); what it asked for with its utterance is done after it spoke.
      */
     private async replyDirectly(stimulus: SpeechStimulus, state: SpeechTraffic, schedule: { document: ScheduleView; timeZone: string } | null,
-        cyberization: CyberizationRequestChoice | null, revisions: Map<string, string | undefined>): Promise<void> {
+        cyberization: CyberizationRequestChoice | null, revisions: Map<string, string | undefined>, sleep?: DirectReplyChoices["sleep"]): Promise<void> {
         const { characterId, chatId } = stimulus;
-        const decision = await this.directDecision(stimulus, schedule, cyberization);
+        const decision = await this.replyDecision(stimulus, schedule, cyberization, sleep);
         const isGroup = Boolean(decision.direct!.group);
         console.log(`[SpeechIntent] ${characterId}: ${isGroup ? `group reply without Speech Intent (${decision.direct!.group!.otherChats.length} other chats shown)` : "1:1 reply without Speech Intent"} -> ${chatId}`);
         const outcome = await this.speak(characterId, state, decision, revisions);
@@ -511,7 +541,16 @@ export class Speech {
         // Its own decision not to speak, in its own words (written by the speaking model itself).
         if (outcome.silent) { await this.rememberDecided(characterId, chatId, outcome.silent.reason); return; }
         if (!outcome.spoken || !outcome.actions) return;
+        if (outcome.actions.fallAsleep) fallAsleep(characterId); // T300: it dozed off with what it said
         await this.doWhatTheReplyAsked(characterId, chatId, decision, outcome);
+    }
+    /** T300 (from replyDirectly, R24): the decision of a reply in its sleep, or of a reply with what it may do and where it is in its night. */
+    private async replyDecision(stimulus: SpeechStimulus, schedule: { document: ScheduleView; timeZone: string } | null,
+        cyberization: CyberizationRequestChoice | null, sleep: DirectReplyChoices["sleep"]): Promise<SpeechIntentDecision> {
+        if (sleep === "asleep") return asleepDecision(stimulus);
+        const decision = await this.directDecision(stimulus, schedule, cyberization);
+        if (sleep) decision.direct!.sleep = sleep;
+        return decision;
     }
     /** v0.8.22.94 (T54, R24: replyDirectly, 48, by its parts): the decision of a reply without Speech Intent, with what the reply may do. */
     private async directDecision(stimulus: SpeechStimulus, schedule: { document: ScheduleView; timeZone: string } | null, cyberization: CyberizationRequestChoice | null): Promise<SpeechIntentDecision> {
@@ -622,6 +661,7 @@ export class Speech {
      */
     async greet(characterId: string, chatId: string, topic: string, onlyIfEmpty = true): Promise<SpeechGenerationOutcome | null> {
         if (this.stopping || !CHATS[chatId]?.participantIds.includes(characterId)) return null;
+        if (onlyIfEmpty && sleepState(characterId).asleep) return null; // T300: asleep, it greets nobody (the chat stays empty)
         const decision: SpeechIntentDecision = { id: randomUUID(), characterId, action: "speak", targetChatId: chatId, topic };
         let generation: Promise<SpeechGenerationOutcome | void> | undefined;
         await this.queue.enqueue(chatId, async () => {

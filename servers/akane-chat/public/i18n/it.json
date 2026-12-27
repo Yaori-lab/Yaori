@@ -514,7 +514,18 @@
     "noLog": "Nessun registro",
     "none": "Nessun errore",
     "times": "{count} volte. Prima {first} (v{firstVersion}), ultima {last} (v{lastVersion})",
-    "more": "Ci sono errori più vecchi (sono mostrati i {count} più recenti)."
+    "more": "Ci sono errori più vecchi (sono mostrati i {count} più recenti).",
+    "archive": "Archivia e svuota",
+    "archiving": "Archiviazione…",
+    "nothingToArchive": "Non ci sono errori da archiviare.",
+    "archiveFailed": "Impossibile archiviare: {message}",
+    "totalSinceArchive": "Errori: {count} (da quando è stato svuotato il {at})",
+    "allClearSinceArchive": "Nessun errore (da quando è stato svuotato il {at}).",
+    "timesAfterArchive": "{count} volta/e da quando è stato svuotato. Ultima {last} (v{lastVersion}). Anche {archived} volta/e negli archivi",
+    "archives": "Archivi ({count}; conservati, non eliminati)",
+    "archiveSummary": "Svuotato il {at} — errori: {count} ({names})",
+    "archiveUnreadable": "Impossibile leggere l'archivio {name}: {message}",
+    "listSeparator": ", "
   },
   "localRemote": {
     "llmOk": "Connesso a {url}. Impostato per {models}.",
