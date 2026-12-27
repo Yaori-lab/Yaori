@@ -20,10 +20,12 @@ const launch = require('./local-launch.js'); // T73 (R13): its question whether 
 const place = require('./ollama-place.js'); // v0.8.19.168: Ollama's program and models inside the product
 const LOCAL_DIR = path.resolve(__dirname, '..');
 
+// T307: `huggingface` is Qwen's own GGUF of the same model on Hugging Face, the same file as Ollama's byte for byte (their SHA-256
+// are one): the model is made from that one when Ollama's server does not give its files (ollama-pull.js madeFromAlternative).
 const MODELS = Object.freeze({
-    '0.6b': Object.freeze({ tag: 'qwen3-embedding:0.6b', label: 'Qwen3-Embedding 0.6B', dimensions: 1024, download: '639 MB' }),
-    '4b': Object.freeze({ tag: 'qwen3-embedding:4b', label: 'Qwen3-Embedding 4B', dimensions: 2560, download: '2.5 GB' }),
-    '8b': Object.freeze({ tag: 'qwen3-embedding:8b', label: 'Qwen3-Embedding 8B', dimensions: 4096, download: '4.7 GB' }),
+    '0.6b': Object.freeze({ tag: 'qwen3-embedding:0.6b', label: 'Qwen3-Embedding 0.6B', dimensions: 1024, download: '639 MB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-0.6B-GGUF', quant: 'Q8_0' }) }),
+    '4b': Object.freeze({ tag: 'qwen3-embedding:4b', label: 'Qwen3-Embedding 4B', dimensions: 2560, download: '2.5 GB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-4B-GGUF', quant: 'Q4_K_M' }) }),
+    '8b': Object.freeze({ tag: 'qwen3-embedding:8b', label: 'Qwen3-Embedding 8B', dimensions: 4096, download: '4.7 GB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-8B-GGUF', quant: 'Q4_K_M' }) }),
 });
 const SIZES = Object.keys(MODELS);
 const DEFAULT_SIZE = '0.6b';
@@ -458,6 +460,7 @@ function setupIo(deps) {
         quiet: deps.run || runQuiet,
         shown: deps.runShown || runShown,
         pull: ollamaPull.pullRunner(deps), // T307: ollama pull, its failure told apart
+        downloadModel: deps.downloadModel || null, // T307: Yaori's download of a model file (downloads.js when null)
         detached: deps.startDetached || startDetached,
         fetchImpl: deps.fetch || fetch,
         sleep: deps.sleep || delay,
@@ -581,9 +584,9 @@ async function pulledAndChecked(run, io) {
     const { log, logError, env } = io;
     log('Downloading ' + model.tag + ' ...');
     // v0.8.19.162: or a profile's own (ollama create); T307: a network failure pulled again, the failure said by its kind
-    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep });
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io), alternative: alternativeOf(model) });
     if (!pulled.ok) {
-        for (const line of ollamaPull.failureLines(model.tag, pulled.kind, updateHint(io.platform))) logError(line);
+        for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;
     }
     log('');
@@ -703,7 +706,7 @@ async function balancerAt(base, fetchImpl = fetch) {
  */
 async function installThroughBalancer(state, io) {
     const { base, model, ollama, profile, options, env, balancer } = state;
-    const { log, logError, shown, fetchImpl } = io;
+    const { log, logError, fetchImpl } = io;
     const servers = balancer.backends.map((backend) => backend.url).join(', ');
     log('This will (the balancer of the GPUs answers at ' + base + '):');
     log('  - download ' + model.tag + ' (' + model.download + ') into the Ollama servers of the GPUs (' + servers + ') unless it is already there');
@@ -717,8 +720,10 @@ async function installThroughBalancer(state, io) {
         return 1;
     }
     log('Downloading ' + model.tag + ' (through ' + server.url + ') ...');
-    if (!shown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') } }).ok) {
-        logError('ERROR: Downloading ' + model.tag + ' failed. See the messages above.');
+    // T307 (audit A722-01): through ollama-pull.js like the setup without a balancer: its cause, its tries and pull or create said
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io), alternative: alternativeOf(model) });
+    if (!pulled.ok) {
+        for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;
     }
     log('');
@@ -740,6 +745,14 @@ async function confirmed(options, io) {
     return null;
 }
 
+/** T307: how the setup's pulls go through Yaori's downloads (ollama-pull.js pullShown `blobs`), in servers/local/llm-files/pull. */
+function blobsOf(io) {
+    return { fetchImpl: io.fetchImpl || fetch, download: io.downloadModel || undefined, workDir: path.join(require('./disk-space.js').foldersOf(LOCAL_DIR).files, 'pull') };
+}
+/** T307: the hf.co tag of a model's same GGUF (null for a model without one). */
+function alternativeOf(model) {
+    return model && model.huggingface ? require('./llm-catalog.js').installTag({ install: model.huggingface }) : null; // R13: the one rule of an hf.co tag
+}
 /** v0.8.19.162: what gives Ollama the model: `ollama pull <tag>`, or the profile's own arguments (setup-catalog-llm.js: `ollama create` of a joined file). */
 function pullArgsOf(profile, model) { return profile.pullArgs ? profile.pullArgs(model) : ['pull', model.tag]; }
 
@@ -829,6 +842,7 @@ const EMBEDDING_PROFILE = Object.freeze({
 });
 
 module.exports = {
+    blobsOf, alternativeOf, // T307
     updateHint, MODELS, SIZES, DEFAULT_SIZE, LINUX_INSTALL, WINGET_ARGS, FIREWALL_RULE, SYSTEMD_DROP_IN, SETTINGS_DROP_IN, EMBEDDING_PROFILE,
     ollamaPrograms, modelsSetting, ollamaApp, windowsInstallerArgs, parseArgs, serverUrl, lanAddresses, findOllama, installPlan, installPlans, installOllama, lanPlan, settingsPlan, runSteps, answering, waitForServer, checkEmbedding, screenSteps, main,
     whyNotAnswering, answeredWith, // v0.8.19.162, v0.8.19.163

@@ -155,15 +155,18 @@ class RateMeter {
     }
 }
 
-const curlBaseArgs = (headers, retries, stallMs) => ['-L', '-sS', '--fail', '--retry', String(retries), '--retry-all-errors', '--retry-delay', '2', '--speed-time', String(Math.max(1, Math.round(stallMs / 1000))), '--speed-limit', '1024', '-A', USER_AGENT, ...Object.entries(headers).flatMap(([key, value]) => ['-H', key + ': ' + value])];
+/** T307: seconds curl waits for a server to answer a connection (its own default is 300: a server that never answers held a setup for hours). */
+const CONNECT_TIMEOUT_S = 30;
+const curlBaseArgs = (headers, retries, stallMs) => ['-L', '-sS', '--fail', '--connect-timeout', String(CONNECT_TIMEOUT_S), '--retry', String(retries), '--retry-all-errors', '--retry-delay', '2', '--speed-time', String(Math.max(1, Math.round(stallMs / 1000))), '--speed-limit', '1024', '-A', USER_AGENT, ...Object.entries(headers).flatMap(([key, value]) => ['-H', key + ': ' + value])];
 
 /**
- * One curl run, IPv4 first: when curl cannot resolve or connect over IPv4 (exit 6 / 7), once more without -4.
- * Resolves to { code, stderr }.
+ * One curl run, IPv4 first: when curl cannot resolve or connect over IPv4 (exit 6 / 7, T307: or 28 while connecting), once more
+ * without -4. Resolves to { code, stderr }.
  */
 async function runCurl(curl, args, { spawnImpl, ipv4 = true }) {
     const first = await runCommand(curl, ipv4 ? ['-4', ...args] : args, { spawnImpl });
-    if (ipv4 && (first.code === 6 || first.code === 7)) return runCommand(curl, args, { spawnImpl });
+    const noConnection = first.code === 6 || first.code === 7 || (first.code === 28 && /failed to connect|connection timed out/iu.test(first.stderr || ''));
+    if (ipv4 && noConnection) return runCommand(curl, args, { spawnImpl }); // a download that stalled (28 too) is not run again here
     return first;
 }
 

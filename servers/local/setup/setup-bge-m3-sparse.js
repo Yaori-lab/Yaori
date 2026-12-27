@@ -453,8 +453,8 @@ async function torchFromWheels(setup, io, deps) {
         const file = path.join(files.wheels, wheel.name);
         if (io.exists(file)) continue; // whole and checked by an earlier run
         io.log('Downloading ' + wheel.name + ' ...');
-        try { await download(wheel.url, file, { sha256: wheel.sha256, onProgress: downloads.progressLogger(io.log) }); }
-        catch (error) {
+        const error = await wheelFromSources(wheel, file, io, download);
+        if (error) {
             io.logError('ERROR: ' + error.message);
             io.logError('Run this again: the download continues where it stopped (' + files.wheels + ').');
             return false;
@@ -464,6 +464,27 @@ async function torchFromWheels(setup, io, deps) {
     if (!io.shown(files.python, ['-m', 'pip', verb, '--no-index', '--find-links', files.wheels, ...requirementsOf(rest), '--disable-pip-version-check']).ok) return false;
     fs.rmSync(files.wheels, { recursive: true, force: true });
     return true;
+}
+/**
+ * T307 (a PC that could not reach PyTorch's Cloudflare R2 storage, download-r2.pytorch.org, which its index links to, three times
+ * over): the places a wheel is at: its own, then the same path on download.pytorch.org (PyTorch's other storage, the same file:
+ * its SHA-256 is checked either way).
+ */
+const PYTORCH_MIRRORS = Object.freeze({ 'download-r2.pytorch.org': 'download.pytorch.org' });
+function wheelSources(url) {
+    const parsed = new URL(url);
+    const other = PYTORCH_MIRRORS[parsed.hostname];
+    return other ? [url, url.replace('//' + parsed.hostname + '/', '//' + other + '/')] : [url];
+}
+/** T307: a wheel downloaded from its places in turn (a part already here is continued from the next one); the last error, or null. */
+async function wheelFromSources(wheel, file, io, download) {
+    let last = null;
+    for (const [index, url] of wheelSources(wheel.url).entries()) {
+        if (index > 0) io.log('Note: ' + new URL(wheel.url).hostname + ' did not give it (' + last.message + '); trying ' + new URL(url).hostname + ' ...');
+        try { await download(url, file, { sha256: wheel.sha256, onProgress: downloads.progressLogger(io.log) }); return null; }
+        catch (error) { last = error; }
+    }
+    return last;
 }
 /** T307: the packages named in pip's arguments (not an option, not an option's value): ['torch'] of ['torch', '--index-url', <url>]. */
 function requirementsOf(args) { return args.filter((arg, i) => !arg.startsWith('--') && !(args[i - 1] || '').startsWith('--')); }
@@ -644,7 +665,7 @@ async function stopOld({ files, base, fetchImpl, readFile, kill, sleep }) {
     await waitUntil(async () => !(await healthy(base, fetchImpl)), { timeoutMs: 10000, intervalMs: 500, sleep });
 }
 
-module.exports = {
+module.exports = { wheelSources,
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
     parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,

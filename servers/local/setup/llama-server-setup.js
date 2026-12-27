@@ -297,11 +297,15 @@ function saidRunning(chosen, io) {
  * T304 (R25): with no build given (a setup from elsewhere than the window's row, such as the AI model's "set it up on this PC"), the
  * build the setup's server runs now when it is a maker's (Vulkan too): an update or a setup again does not change it. Null: none.
  */
+/** 0.9.73.5: the build a server is kept on, from the kind it runs now (launch.json); null: "auto" (the automatic order). keptBuild and the room of [Auto setup] (ui-backend.js buildsTaken) both take it. */
+function keptKind(kind) {
+    return kind === 'auto' ? null : llamaCpp.kindOf(kind);
+}
 function keptBuild(io) {
     if (!('readEarlier' in io)) io.readEarlier = earlierEntry(io); // launchedServer takes it (R16: launch.json read once; onNpu may have read it)
     const now = runningBuild(io.readEarlier, io.platform + '-' + io.arch);
-    if (now.kind === 'auto') return null;
-    const kind = llamaCpp.kindOf(now.kind);
+    const kind = keptKind(now.kind);
+    if (!kind) return null;
     io.log('It stays on the llama.cpp build it runs now (' + kind.id + ').');
     return { kind, device: llamaCpp.deviceOf(kind, now.device) };
 }
@@ -354,4 +358,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan };
+module.exports = { keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan };

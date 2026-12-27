@@ -7,6 +7,7 @@
 // that: the setup is refused before anything is downloaded; less than that and SPARE_BYTES more: it goes on with a warning.
 // T162: Qwen3-VL-Embedding's files too (servers/local/vl-embedding/models; nothing when its model file is there).
 // T73: a shipped speech model on one GPU, llama-server's files (servers/local/speech-llm/models/<size>), not Ollama's.
+// T307: and in llm-files the largest file of a model Ollama pulls (Yaori downloads it there, then hands it to Ollama: handoffItem).
 // Plain JavaScript, English text only.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,11 +24,15 @@ function bytesOf(text) {
     const match = /^([\d.]+)\s*([KMGT])B$/iu.exec(String(text || '').trim());
     return match ? Math.round(Number(match[1]) * { K: 1e3, M: 1e6, G: 1e9, T: 1e12 }[match[2].toUpperCase()]) : 0;
 }
-/** The manifest Ollama keeps for a model it has ("hf.co/<repo>:<quant>", "<name>:<tag>", "<namespace>/<name>"), under its models folder. */
-function manifestOf(tag, modelsDir) {
+/** Where an Ollama tag ("hf.co/<repo>:<quant>", "<name>:<tag>", "<namespace>/<name>") comes from: { where: [server, ...name], version }. */
+function registryOf(tag) {
     const [name, version = 'latest'] = String(tag).split(':');
     const parts = name.split('/');
-    const where = parts[0] === 'hf.co' ? parts : parts.length > 1 ? ['registry.ollama.ai', ...parts] : ['registry.ollama.ai', 'library', name];
+    return { where: parts[0] === 'hf.co' ? parts : parts.length > 1 ? ['registry.ollama.ai', ...parts] : ['registry.ollama.ai', 'library', name], version };
+}
+/** The manifest Ollama keeps for a model it has, under its models folder. */
+function manifestOf(tag, modelsDir) {
+    const { where, version } = registryOf(tag); // T307: the one rule (ollama-blobs.js reads the same manifest from its server)
     return path.join(modelsDir, 'manifests', ...where, version);
 }
 /** The folders a model goes to: Ollama's (`ollama`: of the product, `service`: of this PC's Ollama) and llm-files. */
@@ -102,7 +107,8 @@ function freeOn(dir, statfs) {
 function diskCheck(choices, deps = {}) {
     const exists = deps.exists || fs.existsSync;
     const folders = foldersOf(deps.localDir || LOCAL_DIR, deps.platform || process.platform);
-    const models = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models))).concat(deps.extra || []); // T162: present; T305: `extra`, what else the run downloads ([Auto setup]: llama.cpp's build)
+    const missing = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models)));
+    const models = [...missing, ...handoffItem(missing, folders)].concat(deps.extra || []); // T162: present; T305: `extra`, what else the run downloads ([Auto setup]: llama.cpp's build)
     const disks = new Map();
     for (const model of models) {
         const dir = existingDir(model.dir, exists);
@@ -111,6 +117,16 @@ function diskCheck(choices, deps = {}) {
         disks.get(key).models.push(model);
     }
     return [...disks.values()].map((disk) => answerOf(disk, deps.statfs || fs.statfsSync)).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+}
+/**
+ * T307: a model Ollama pulls has its files downloaded by Yaori into llm-files first (ollama-blobs.js), each removed once Ollama has
+ * its copy: room there for the largest of them, one at a time (none when no such model is missing).
+ */
+function handoffItem(missing, folders) {
+    const pulled = missing.filter((model) => model.tag && model.dir === model.models);
+    if (!pulled.length) return [];
+    const largest = pulled.reduce((big, model) => (model.bytes > big.bytes ? model : big));
+    return [{ label: largest.label, dir: folders.files, bytes: largest.bytes, download: 0 }]; // room only: nothing more is downloaded
 }
 const LEVELS = ['short', 'tight', 'unknown', 'ok'];
 /** A folder's disk (its device; the folder itself when the system does not say). */
@@ -137,4 +153,4 @@ function levelOf(needBytes, freeBytes) {
 /** Bytes as GB with one decimal ("12.3"). */
 function gb(bytes) { return (Math.round(bytes / 1e8) / 10).toFixed(1); }
 
-module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, manifestOf, foldersOf, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };
+module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItem, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };

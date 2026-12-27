@@ -497,9 +497,13 @@ function hfTreeUrl(repo, file) {
     return HF + '/api/models/' + repo + '/tree/main' + (folder ? '/' + folder.split('/').map(encodeURIComponent).join('/') : '');
 }
 
-/** The error to give for a listing that could not be read: what the user does about terms to accept or a repository gone, else the error as it is. */
+/**
+ * The error to give for a listing that could not be read: what the user does about a repository not shown or gone, else the error as
+ * it is. Hugging Face answers 401/403 for a gated repository, a private one and one taken down alike (T307, audit A722-01: the
+ * answer alone is no sign of terms to accept), so the page is the user's to open.
+ */
 function hfListingError(error, repo, file) {
-    if (error.status === 401 || error.status === 403) return new Error(HF + '/' + repo + ' needs you to accept its terms on Hugging Face first (HTTP ' + error.status + '); download ' + file + ' yourself from that page and give it with --model.');
+    if (error.status === 401 || error.status === 403) return new Error(HF + '/' + repo + ' did not show its files (HTTP ' + error.status + '): it is gated (terms to accept), private, or taken down. Open that page to see which; download ' + file + ' yourself from it when you can, and give it with --model.');
     if (error.status === 404) return new Error(HF + '/' + repo + ' was not found (HTTP 404): the repository moved or was taken down. Download the model yourself and give it with --model.');
     return error;
 }

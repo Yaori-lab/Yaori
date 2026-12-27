@@ -212,9 +212,9 @@ async function installModel(model, server, { ollama, env, deps, log, logError, s
     const tag = ready.tag || llmCatalog.installTag(model.entry);
     log('Downloading ' + model.label + ' (' + tag + ') ...');
     const args = ready.modelfile ? ['create', tag, '-f', ready.modelfile] : ['pull', tag];
-    const pulled = await ollamaPull.pullShown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST }, log, run: ollamaPull.pullRunner(deps), sleep }); // T307
+    const pulled = await ollamaPull.pullShown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST }, log, run: ollamaPull.pullRunner(deps), sleep, blobs: qwen.blobsOf({ fetchImpl: deps.fetch, downloadModel: deps.downloadModel }) }); // T307: through Yaori's downloads
     if (!pulled.ok) {
-        for (const line of ollamaPull.failureLines(tag, pulled.kind, qwen.updateHint(platform))) logError(line);
+        for (const line of ollamaPull.failureLines(tag, pulled, qwen.updateHint(platform))) logError(line);
         return null;
     }
     if (ready.joined) require('./setup-catalog-llm.js').removeJoined(ready, deps.fsImpl || fs, log);
