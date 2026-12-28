@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Tambah model",
   "errorDiskShort": "Tidak dipasang karena ruang kosong tidak cukup: drive {dir} memiliki ruang kosong {free} GB, sedangkan yang diperlukan {need} GB ({models}).",
+  "errorGpuRoom": "Tidak dipasang: tidak ada GPU yang punya ruang untuk {parts} di samping AI lokal lainnya. Pilih yang lebih kecil, atau lepaskan.",
   "warningDiskTight": "Peringatan: drive {dir} memiliki ruang kosong {free} GB; setelah memasang {need} GB yang diperlukan, sisanya kurang dari 1 GB ({models}).",
   "foundGpuProblem": "Hasil pemeriksaan: {reason}",
   "diagnosing": "Memeriksa PC ini; ini bisa memakan waktu beberapa menit...",
@@ -441,6 +442,7 @@
   "autoManual": "Pilih sendiri",
   "statusTitle": "AI lokal di PC ini",
   "statusHint": "[Tambah] hanya menyiapkan bagian itu. Yang sudah bisa dipakai tidak perlu dipilih lagi. [Ubah] mengganti model atau ukurannya (yang sudah diunduh tidak diunduh lagi).",
+  "statusLanUrls": "URL untuk dipakai dari PC lain di LAN (masukkan di [Pengaturan lanjutan] model AI pada Yaori di PC itu):",
   "statusUsable": "● Bisa dipakai",
   "statusNone": "○ Belum",
   "statusFailed": "✕ Gagal",
@@ -479,5 +481,6 @@
   "lanApplying": "Menerapkan pengaturan LAN ke yang dapat dipakai ({parts}). Server dihentikan lalu dijalankan lagi, butuh puluhan detik.",
   "lanApplied": "Pengaturan LAN telah diterapkan ({parts}).",
   "lanLeft": "{parts}: siapkan lagi dengan [Ubah] miliknya untuk menerapkan pengaturan LAN.",
+  "lanRetired": "{parts}: modelnya tidak lagi ditawarkan, jadi pengaturan LAN tidak diterapkan padanya (berkas dan pengaturannya tetap). Ganti ke model dari daftar dengan [Ubah] untuk menerapkannya.",
   "lanHint": "Dibiarkan seperti pilihan terakhir Anda. Jika diubah, yang dapat dipakai juga dijalankan lagi dengan pengaturan baru (butuh puluhan detik)."
 }

@@ -357,6 +357,7 @@
   "candidatesAdd": "＋",
   "candidatesAddTitle": "新增模型",
   "errorDiskShort": "可用空間不足，因此不安裝：{dir} 所在磁碟機的可用空間為 {free} GB，需要 {need} GB（{models}）。",
+  "errorGpuRoom": "不進行安裝：沒有 GPU 能在放下其他本機 AI 的同時再放下 {parts}。請選擇更小的，或將其移除。",
   "warningDiskTight": "警告：{dir} 所在磁碟機的可用空間為 {free} GB，放入需要的 {need} GB 後，剩下的空間不到 1 GB（{models}）。",
   "foundGpuProblem": "檢查結果：{reason}",
   "diagnosing": "正在檢查 PC，可能需要幾分鐘...",
@@ -441,6 +442,7 @@
   "autoManual": "自己選擇",
   "statusTitle": "本機的本地 AI",
   "statusHint": "[新增] 只設定該項。可用的不必重新選擇。[變更] 可以更換模型或大小（已下載的不會重新下載）。",
+  "statusLanUrls": "從區域網路內其他電腦使用時的 URL（填入那台電腦上 Yaori 的 AI 模型的 ［進階設定］）：",
   "statusUsable": "● 可用",
   "statusNone": "○ 尚未設定",
   "statusFailed": "✕ 失敗",
@@ -479,5 +481,6 @@
   "lanApplying": "正在將 LAN 設定套用到可用的項目（{parts}）。伺服器會停止後重新啟動，需要數十秒。",
   "lanApplied": "已套用 LAN 設定（{parts}）。",
   "lanLeft": "{parts}：用該項目的 [變更] 重新設定後，LAN 設定才會生效。",
+  "lanRetired": "{parts} 的模型已不在清單中，因此未套用 LAN 設定（檔案與設定保持不變）。用 [變更] 換成清單中的模型即可套用。",
   "lanHint": "保持上次的選擇。變更後，可用的項目也會以新設定重新啟動（需要數十秒）。"
 }

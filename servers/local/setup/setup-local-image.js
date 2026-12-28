@@ -24,6 +24,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const imageServer = require('./image-server.js');
+const placement = require('./gpu-placement.js'); // T309
 const sdRelease = require('./sd-release.js'); // v0.8.15.173
 const catalog = require('./model-catalog.js'); // v0.8.15.173
 const { lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, runQuiet, runOutput, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
@@ -85,6 +86,7 @@ const VALUED = {
     '--remove-model': (o, v) => { o.removeModel = v; },
     '--try-device': (o, v) => { o.tryDevice = v; },
     '--catalog-file': (o, v) => { o.catalogFile = v; }, // v0.8.19.116
+    '--gpu-memory': (o, v) => { o.gpuMemory = placement.readGpusArgument(v, '--gpu-memory'); }, // T309: the GPUs' memory left for the image models (gpu-placement.js gpusArgument)
 };
 
 /**
@@ -105,7 +107,7 @@ function readOptions(argv) {
     const options = { sd: null, model: null, device: null, size: DEFAULT_SIZE, steps: DEFAULT_STEPS, timeout: DEFAULT_TIMEOUT_SECONDS, port: DEFAULT_PORT, lan: false, yes: false,
         // v0.8.15.173: the downloads
         getProgram: false, catalog: null, modelUrl: null, acceptLicense: false, sizeGiven: false,
-        removeModel: null, tryDevice: null /* v0.8.19.4 */, catalogFile: null /* v0.8.19.116 */ };
+        removeModel: null, tryDevice: null /* v0.8.19.4 */, catalogFile: null /* v0.8.19.116 */, gpuMemory: [] /* T309 */ };
     for (let index = 0; index < argv.length; index++) {
         const arg = argv[index];
         const name = arg.replace(/^\//u, '--');
@@ -122,7 +124,7 @@ function readOptions(argv) {
 /** v0.8.19.4: --remove-model or --try-device, each alone (with --port: the image server's port). */
 function serverActionChecked(options) {
     const actions = [options.removeModel !== null, options.tryDevice !== null].filter(Boolean).length;
-    if (actions > 1 || options.sd || options.getProgram || options.model || options.catalog || options.modelUrl || options.device) throw new Error('--remove-model and --try-device each go alone (with --port: the image server\'s port)');
+    if (actions > 1 || options.sd || options.getProgram || options.model || options.catalog || options.modelUrl || options.device || options.gpuMemory.length) throw new Error('--remove-model and --try-device each go alone (with --port: the image server\'s port)');
     if (options.tryDevice !== null) options.tryDevice = parseDevice(options.tryDevice);
     checkPort(options.port, '--port');
     return options;
@@ -285,6 +287,19 @@ function sdServerBeside(program, exists = fs.existsSync, p = path, isDir = isDir
  * carries what the downloads decided: sd-server (v0.8.15.177: `sdServer`), the model's arguments and the device mode ("arg" for
  * a build with --list-devices / --backend, "env" otherwise).
  */
+/**
+ * T309: the GPUs of the settings with the memory each has left for the image models: from the placement (--gpu-memory, each GPU of
+ * the program found by its PCI address or name, not by the diagnosis' number), else as the settings kept it for the same GPU (a model
+ * added later without the placement keeps it), else none (it holds anything).
+ */
+function placedDevices(devices, gpus, existing) {
+    const memory = placement.memoryByIdentity(devices, gpus);
+    const before = (device) => ((existing && Array.isArray(existing.devices) ? existing.devices : []).find((item) => item.index === device.index && item.backend === device.backend && (item.gpu || null) === (device.gpu || null)) || {}).memoryMiB;
+    return devices.map((device) => {
+        const mib = Object.hasOwn(memory, device.index) ? memory[device.index] : gpus.length ? undefined : before(device);
+        return Number.isInteger(mib) ? { ...device, memoryMiB: mib } : device;
+    });
+}
 // v0.8.19.4 (item 1: the models installed are all kept and used): the settings of v0.8.19.4 — `existing` (the image
 // server's settings as image-server.js readConfig read them, or null) keeps its models, one of the same id replaced in its place,
 // and its API key; the GPUs are the ones of this setup (resolved.devices, with their names; else options.devices' numbers).
@@ -293,12 +308,13 @@ function serverConfig(options, bind, resolved = {}, existing = null) {
     if (!sdServer) throw new Error('sd-server was not found beside ' + (resolved.sd || options.sd));
     const models = withModel(existing, setupModel(options, resolved));
     const devices = resolved.devices || (options.devices && options.devices.indexes ? options.devices.indexes : [options.device.index]).map((index) => ({ backend: options.device.backend, index: options.device.backend === 'cpu' ? 0 : index, mode: resolved.deviceMode || 'env' }));
+    const placed = placedDevices(devices, options.gpuMemory || [], existing);
     return JSON.stringify({
         listen: { host: bind, port: options.port },
         sdServer: path.resolve(sdServer),
         sdServerPort: options.sdServerPort,
         models,
-        devices,
+        devices: placed,
         timeoutSeconds: options.timeout,
         ...(existing && existing.apiKey ? { apiKey: existing.apiKey } : {}),
     }, null, 2) + '\n';

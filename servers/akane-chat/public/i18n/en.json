@@ -684,5 +684,8 @@
     "stopped": "A book or in maintenance",
     "asleep": "Asleep",
     "label": "{name}: {state}"
+  },
+  "homeScreenHint": {
+    "text": "Add Yaori to your Home Screen to use it full screen, like an app: in Safari, tap Share (if not shown, \"⋯\" → \"Share\") → \"Add to Home Screen\" (if not shown, \"View More\") → turn on \"Open as Web App\" → \"Add\"."
   }
 }

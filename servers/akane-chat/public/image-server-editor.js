@@ -41,7 +41,7 @@ const FOUND_LOCAL = "__found_local_image_server__"; // v0.8.17.6
  * else closes it). Resolves true on [OK], false on [Cancel] or Esc. One dialog per `id`, made once.
  */
 import { localModelLabel } from "./local-label.js"; // v0.8.19.31
-import { lastOptions } from "./local-llm-choice.js"; // T305: the [Detailed settings] as chosen at the last setup
+import { keptOf, lastOptions } from "./local-llm-choice.js"; // T305: the [Detailed settings] as chosen at the last setup; T309: keptOf
 import { alignModelChoices, COLUMN, priceColumns } from "./model-price.js"; // v0.8.19.133: each with its price
 import { followModelIcons, companyOfEntry } from "./user-icons.js"; // v0.8.19.151: the image models' pictures
 // T143 (v0.8.23.27.2): a local image server's wait when its field is empty, as models-file.ts DEFAULT_LOCAL_IMAGE_TIMEOUT_SECONDS
@@ -264,16 +264,20 @@ export function gpuNumbersOf(text) {
     return items.every((item) => /^\d{1,2}$/u.test(item)) ? items.map(Number) : [];
 }
 /**
- * v0.8.19.207: the catalogue's models that fit every GPU typed (GPU 0 while nothing usable is typed). A74-06 (with "Use every GPU"
+ * v0.8.19.207: the catalogue's models that fit one of the GPUs typed (T309; until then every one of them; GPU 0 while nothing usable is typed). A74-06 (with "Use every GPU"
  * the list was narrowed by GPU 0 alone, the number left in the disabled field): `every`, given while "Use every GPU" is checked, is
  * the diagnosis's imageEvery (the GPUs "all" draws on by backend, as the setup chooses them: image-server.js everyDevice); its
  * backend's GPUs are used when the program listed them, else (no program yet, a build that cannot list) the GPUs typed as before.
+ * T309 (the 0.9.77 audit's A77-04): those numbers are the program's; `numbering` (the diagnosis' imageGpuNumbers) gives each the
+ * diagnosis' number of the same GPU (-1: not found, every model offered for it); without it they are taken as they are.
  */
-export function imageCatalogForGpus(catalog, gpus, backend, text, every = null) {
+export function imageCatalogForGpus(catalog, gpus, backend, text, every = null, numbering = null) {
     const drawn = every && Array.isArray(every[backend]) && every[backend].length ? every[backend] : null;
-    const numbers = drawn ?? gpuNumbersOf(text);
-    const [first, ...others] = (numbers.length ? numbers : [0]).map((number) => imageCatalogFor(catalog, gpus, backend, number));
-    return first.filter((entry) => others.every((list) => list.some((item) => item.id === entry.id)));
+    const theirs = numbering && numbering[backend] ? numbering[backend] : {}; // T309 (A77-04): the program's numbers as the diagnosis numbers its GPUs
+    const numbers = (drawn ?? gpuNumbersOf(text)).map((number) => (Object.hasOwn(theirs, number) ? theirs[number] : number));
+    // T309: the models one of those GPUs holds (the image server draws each only on a GPU that holds it: image-server.js fitsOn)
+    const lists = (numbers.length ? numbers : [0]).map((number) => imageCatalogFor(catalog, gpus, backend, number));
+    return (Array.isArray(catalog) ? catalog : []).filter((entry) => lists.some((list) => list.some((item) => item.id === entry.id)));
 }
 /** v0.8.17.6: the image server on this PC, looked for when the image model's section opens (servers/local's default port). */
 export const THIS_PC_IMAGE_SERVER_URL = "http://127.0.0.1:8070/v1";
@@ -735,7 +739,7 @@ function imageSetupControls({ t, apiJson, setupUrl, found, advice, body, control
     const gpuList = Array.isArray(found.gpus) ? found.gpus : [];
     controls.modelSource = selectOf([], "");
     const fillModels = () => {
-        const fits = imageCatalogForGpus(catalog, gpuList, controls.backend.value, controls.device.value, controls.allGpus.checked ? found.imageEvery : null); // A74-06
+        const fits = imageCatalogForGpus(catalog, gpuList, controls.backend.value, controls.device.value, controls.allGpus.checked ? found.imageEvery : null, found.imageGpuNumbers); // A74-06; T309 (A77-04): the program's numbers as the diagnosis'
         const before = controls.modelSource.value;
         const recommended = fits.find((entry) => entry.recommended) ?? fits[0];
         controls.modelSource.replaceChildren();
@@ -818,6 +822,8 @@ function showSetupResult({ t, progress, result }, state, onUrl) {
     const url = made && Array.isArray(made.urls) && made.urls[0] ? made.urls[0].url : null;
     if (ok && url && onUrl) { onUrl(url); result.textContent += `\n${t("localSetup.urlFilled", { url })}`; }
 }
+/** T309: what is set now (/api/admin/local-current, beside the setups' route); a failure to read it is thrown: the panel then sets nothing up (what is set up already would not be counted, R10). */
+function currentOf(apiJson, setupUrl) { return apiJson(String(setupUrl).replace(/local-setup$/u, "local-current")); }
 /**
  * v0.8.16.3 (the local LLM's installation moved inside its Details): "Install on this PC" — a collapsible inside a model's [Detailed settings] that runs the setup of servers/local for that
  * kind of server on the PC this screen's server runs on (local-setup.ts: `GET <setupUrl>/detect`, `POST <setupUrl>/run`,
@@ -844,8 +850,8 @@ export function localSetupPanel({ t, apiJson, setupUrl, kind, fixed = {}, onUrl 
         loaded = true;
         const wait = el("p", "form-note", t("localSetup.detecting"));
         body.append(wait);
-        let found;
-        try { found = await apiJson(`${setupUrl}/detect`); }
+        let found, current;
+        try { [found, current] = await Promise.all([apiJson(`${setupUrl}/detect`), currentOf(apiJson, setupUrl)]); } // T309: current, the local AI set up already, counted on the GPUs before the part added here
         catch (error) { wait.textContent = t("localSetup.unavailable", { message: error.message }); wait.classList.add("is-error"); return; }
         wait.remove();
         // v0.8.19.28: the GPU line (then nvidia-smi's NVIDIA GPUs only: on a PC with AMD GPUs only it said there was none) was left
@@ -864,7 +870,7 @@ export function localSetupPanel({ t, apiJson, setupUrl, kind, fixed = {}, onUrl 
         const result = el("p", "form-note local-setup-result"); result.hidden = true;
         body.append(actions, progress, log, result);
         const choicesNow = () => {
-            const choices = { lan: controls.lan.checked };
+            const choices = { lan: controls.lan.checked, kept: keptOf(found, current) }; // T309: keptOf, as the window's
             if (kind === "embedding") choices.embedding = { enabled: true, size: controls.size.value };
             if (kind === "sparse") choices.sparse = { enabled: true, cpu: controls.cpu.checked };
             if (kind === "llm") choices.llm = { enabled: true, size: controls.size.value, multiGpu: controls.multiGpu.checked, gpus: controls.gpus.filter((gpu) => gpu.box.checked).map((gpu) => gpu.index) };

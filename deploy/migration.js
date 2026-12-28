@@ -599,6 +599,23 @@ export function diagnosisEveryGpu(root) {
   return kept === null || 'imageEvery' in kept ? [] : [{ text: `take away ${file}, kept before the GPUs of "Use every GPU" were in it; the window makes it again (T306)`, remove: file }];
 }
 
+/**
+ * T312 (Mistral Small 4, shipped from this version, is the Aux model of Mistral Large 4): until this version the only Mistral model
+ * shipped was Mistral Large 4, whose Aux model was itself, the one shipped model it could name. An installed models.json whose
+ * mistral-large-4 still has that Aux model (mistral-large-4) gets mistral-small-4, the release's. An Aux model the user chose
+ * (a Mistral model the user added) is kept as it is; so is a models.json without mistral-large-4. The update then adds the
+ * release's mistral-small-4 entry, which the merged file's start check needs (deploy.js checkMergedModels).
+ */
+export const MISTRAL_SMALL_AUX_IN = '0.9.80';
+export function mistralSmallAux(root) {
+  return modelsFileSteps(root, MISTRAL_SMALL_AUX_IN, (models, file) => {
+    const large = models.models.find((entry) => entry?.id === 'mistral-large-4');
+    if (large?.auxModel !== 'mistral-large-4') return null;
+    large.auxModel = 'mistral-small-4';
+    return `Mistral Large 4's Aux model in ${file}: mistral-large-4 → mistral-small-4 (T312)`;
+  });
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -610,6 +627,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: CLAIM_MEMORIES_IN, plan: claimMemories }),
   Object.freeze({ version: LOREBOOK_V3_IN, plan: lorebookV3Fields }),
   Object.freeze({ version: DIAGNOSIS_EVERY_GPU_IN, plan: diagnosisEveryGpu }),
+  Object.freeze({ version: MISTRAL_SMALL_AUX_IN, plan: mistralSmallAux }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

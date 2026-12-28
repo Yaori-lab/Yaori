@@ -1,6 +1,6 @@
 # دليل إعداد `models.json`
 
-ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat v0.9.79
+ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat v0.9.80
 
 ## 0. قبل أن تبدأ: استخدم الشاشات
 
@@ -484,13 +484,14 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) ليس في `models.json` الم
 - اثنان من Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local)، `qwen3.5:9b`) ونموذج Aux الخاص به `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux)، `selectable: false`). لوحدة GPU بسعة 11 إلى 12 GB. ويُستخدم كما يُستخدم Gemma 4 12B (مع `--multi-gpu`، عنوان موازن الحمل الواحد لكليهما).
 - لتثبيته على هذا الحاسوب (أو على حاسوب آخر في الشبكة المحلية LAN)، استخدم "إضافة نماذج ذكاء اصطناعي محلية" في صفحة الإعدادات في Yaori: النموذج المضمّن على وحدة GPU واحدة يعمل على llama-server من llama.cpp (المنفذ 8096، وطول السياق 32768)؛ والنموذج على كل وحدات GPU والمرشّح غير المضمّن يعملان على Ollama، الذي يحتفظ بطول السياق (المنفذ 11434، `OLLAMA_CONTEXT_LENGTH`، والافتراضي 32768). لنموذج آخر، أضف مُدخلًا يحمل اسم ذلك النموذج في `apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - نماذج Mistral AI. تُستدعى عند `https://api.mistral.ai/v1/chat/completions`، بمفتاح صف Mistral AI في "مفاتيح API" (`MISTRAL_API_KEY`). Mistral شركة فرنسية؛ وتذهب المحادثة إلى خوادم Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (المضمّن: `medium`). لا يُرسل إلا `reasoning_effort`.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (المضمّن: `none`). لا يُرسل إلا `reasoning_effort`.
 - `enabled` و`temperature` خطأ.
 - يقرأ الصور (`vision: true`). البحث على الويب فقط حين يكون لدى الشخصية مفتاح Brave Search API، بالأداة نفسها (`web_search`) التي لدى LLM المحلي.
-- يأتي واحد، `mistral-large-4`: نموذج Aux لنفسه، و`maxTokens` 16384، و`contextWindowTokens` 1048576.
+- يأتي نموذجان: `mistral-large-4` (نموذج Aux له هو `mistral-small-4`، و`contextWindowTokens` 1048576) و`mistral-small-4` (`apiModel: mistral-small-2603`؛ نموذج Aux لنفسه، و`contextWindowTokens` 256000)؛ ولكليهما `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -591,6 +592,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) ليس في `models.json` الم
 | Grok 4.3 | خطأ | خطأ | none/low/medium/high/xhigh | خطأ |
 | Grok 4.7 | خطأ | خطأ | low/medium/high/xhigh | خطأ |
 | Mistral Large 4 | خطأ | خطأ | low/medium/high | خطأ |
+| Mistral Small 4 | خطأ | خطأ | none/high | خطأ |
 | DeepSeek V4 Pro | خطأ | خطأ | none/low/high/max | خطأ |
 | DeepSeek V4.1 Flash | خطأ | خطأ | none/low/high/max | خطأ |
 | Kimi K3.1 Pro | خطأ | خطأ | low/high/max | خطأ |

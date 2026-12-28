@@ -310,10 +310,22 @@ function bandLook(filled, count, colors) {
     return { height: `${(filled / count) * 100}%`, image: `linear-gradient(to top, ${stops.join(", ")})` };
 }
 function showBand(gauge) {
+    if (gauge.fanFill) showFanBand(gauge); // T314: a column of one meter has both, the vertical and the fan (fanMetersFit)
     const look = bandLook(gauge.bandTarget.filled, gauge.count, gauge.bandTarget.colors);
     gauge.fill.style.height = look.height;
     gauge.fill.style.backgroundImage = look.image;
     gauge.bandShown = gauge.bandTarget.key;
+}
+/**
+ * T314 (the fan meter): the band as an arc inside the scale, the models' colors from the left. The arc (where it starts, how wide)
+ * is style.css .edgewise-fan --fan-from and --fan-span alone: the band's stops are fractions of it.
+ */
+function showFanBand(gauge) {
+    const { filled, colors } = gauge.bandTarget, step = 1 / gauge.count;
+    const at = (fraction) => `calc(var(--fan-span) * ${fraction})`;
+    const stops = filled > 0 ? colors.map((color, index) => `${color} ${at(index * step)} ${at((index + 1) * step)}`) : [];
+    gauge.fanFill.style.setProperty("--band-to", String(filled > 0 ? filled * step : 0));
+    gauge.fanFill.style.backgroundImage = stops.length ? `conic-gradient(from var(--fan-from), ${stops.join(", ")}, transparent 0)` : "none";
 }
 /** Each tick of the chronometric band: a band whose value changed jumps to it now (and only now). */
 function tickBands() {
@@ -328,6 +340,57 @@ function showTelltale(gauge) {
     gauge.telltaleShown = gauge.telltalePeak;
 }
 
+/**
+ * T314 (the 70s columns of one meter as an audio VU meter): a wide face, its arc scale at the top (the vertical meter's ticks and red
+ * quarter), the models' band an arc inside it, "Tokens" under the band, the needle's pivot under the straight lower cover that carries
+ * the column's name `name` (style.css .edgewise-fan).
+ */
+function fanGaugeElement(name) {
+    const part = (className, tag = "div") => { const node = document.createElement(tag); node.className = className; return node; };
+    const el = part("edgewise edgewise-fan");
+    el.setAttribute("aria-hidden", "true"); // the LED meter's label says the same (the dark mode's), and the cell's tooltip
+    const face = part("edgewise-face"), fill = part("fan-band-fill"), telltale = part("fan-telltale"), unit = part("fan-unit");
+    const cover = part("fan-cover"), label = part("fan-name", "span");
+    telltale.hidden = true;
+    unit.textContent = "Tokens";
+    label.textContent = name;
+    cover.appendChild(label);
+    face.append(part("fan-band"), fill, part("fan-notches"),
+        part("fan-arc"), part("fan-major"), part("fan-minor"), part("fan-arc fan-red"), part("fan-major fan-red"), part("fan-minor fan-red"),
+        unit, telltale, part("fan-needle"), cover, part("edgewise-glass"));
+    el.appendChild(face);
+    return { el, fill, telltale };
+}
+/**
+ * T314: a column of one meter holds its vertical meter and its fan meter in one box (display: contents) that carries the needle and
+ * the tell-tale (--needle, --telltale) for both; the grid's class fan-meters shows the one or the other in every such column at once
+ * (fanMetersFit). The column's name `name` is printed on the fan's cover.
+ */
+function dualGaugeElement(name) {
+    const vertical = gaugeElement(), fan = fanGaugeElement(name);
+    const el = document.createElement("div");
+    el.className = "meter-dual";
+    el.append(vertical.el, fan.el);
+    return { el, fill: vertical.fill, telltale: vertical.telltale, fanFill: fan.fill, fanTelltale: fan.telltale };
+}
+/**
+ * T314 (the width decides): the fan meters while the grid's narrowest axis column is at least FAN_ON_PX wide, the vertical meters again
+ * under FAN_OFF_PX (between them, as it was: no flicker while the window is resized); on the first measure, FAN_AT_PX. One width for
+ * the grid (from the columns the browser laid out), so the five columns never differ. The widths: the longest name on the cover
+ * (Long-Term Memory, Memory Embedding) at least about 8 px high, at a window of about 980 px.
+ */
+const FAN_AT_PX = 117, FAN_ON_PX = 118, FAN_OFF_PX = 115;
+let fanMeters = null;
+function fanMetersFit() {
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").map(parseFloat).filter((width) => width > 0);
+    if (columns.length < 2) return;
+    const column = Math.min(...columns.slice(1));
+    const next = fanMeters === null ? column >= FAN_AT_PX : fanMeters ? column >= FAN_OFF_PX : column >= FAN_ON_PX;
+    if (next === fanMeters) return;
+    fanMeters = next;
+    grid.classList.toggle("fan-meters", next);
+}
+if (grid && typeof ResizeObserver === "function") new ResizeObserver(fanMetersFit).observe(grid);
 function gaugeElement() {
     const el = document.createElement("div");
     el.className = "edgewise";
@@ -350,11 +413,12 @@ function gaugeElement() {
 /**
  * The gauge of `key` (a Character and an axis), made the first time: its needle's value `level` (0 to 1) and its band's
  * `filled` notches of `count` in `colors` (the models' colors, from the bottom). Its element is put in the cell (meterCell).
+ * T314: with the column's name `fan`, a column of one meter: the vertical meter and the fan meter (dualGaugeElement).
  */
-function edgewiseGauge(key, level, filled, count, colors) {
+function edgewiseGauge(key, level, filled, count, colors, fan = "") {
     let gauge = gauges.get(key);
     if (!gauge) {
-        gauge = { ...gaugeElement(), pos: 0, vel: 0, target: 0, count, bandShown: "", bandTarget: { key: "0", filled: 0, colors: [] }, telltaleShown: null, telltalePeak: 0 };
+        gauge = { ...(fan ? dualGaugeElement(fan) : gaugeElement()), pos: 0, vel: 0, target: 0, count, bandShown: "", bandTarget: { key: "0", filled: 0, colors: [] }, telltaleShown: null, telltalePeak: 0 };
         gauges.set(key, gauge);
         placeNeedle(gauge);
     }
@@ -466,6 +530,7 @@ function telltaleButton(node, key, now) {
 function holdTelltale(meter, key, telltale) {
     const gauge = gauges.get(key), shown = telltale?.level > 0;
     gauge.telltale.hidden = !shown;
+    if (gauge.fanTelltale) gauge.fanTelltale.hidden = !shown; // T314: the fan meter's too
     if (!shown) return;
     gauge.telltalePeak = telltale.level;
     if (gauge.telltaleShown === null || gaugeStill()) showTelltale(gauge);
@@ -610,7 +675,7 @@ function meterCell(character, axis, state, maxToday = 0, maxCalls = 0) {
     if (records.recent.some((record) => record.status !== "completed")) cell.classList.add("error");
     cell.title = reading.today ? todayTooltip(character, axis, reading.day) : tooltip(character, axis, records, state);
     cell.appendChild(ledMeter(character, axis, reading));
-    cell.appendChild(edgewiseGauge(key, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor))); // v0.8.19.228: the light mode's
+    cell.appendChild(edgewiseGauge(key, reading.level, reading.filled, SEGMENT_COUNT, reading.colors.map(modelColor), axisLabel(axis))); // v0.8.19.228: the light mode's (T314: with its fan meter)
     holdTelltale(cell, key, reading.telltale); // T289
     const route = routeStrip(character, axis, records, state);
     if (route) cell.appendChild(route);

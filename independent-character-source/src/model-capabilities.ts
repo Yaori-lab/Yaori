@@ -181,9 +181,10 @@ function xaiCapabilities(apiModel: string): ModelParameterCapabilities {
     if (apiModel === "grok-4.7") return cap({ reasoningEnabled: [], efforts: ["low", "medium", "high", "xhigh"] });
     return cap({ reasoningEnabled: [], efforts: LOW_TO_HIGH, checked: false });
 }
-/** T171: the Mistral models (ChatServiceModel gets reasoning.effort only). */
+/** T171: the Mistral models (ChatServiceModel gets reasoning.effort only). T312: Mistral Small 4 takes none or high (docs.mistral.ai). */
 function mistralCapabilities(apiModel: string): ModelParameterCapabilities {
     if (apiModel === "mistral-large-4") return cap({ reasoningEnabled: [], efforts: LOW_TO_HIGH });
+    if (apiModel === "mistral-small-2603") return cap({ reasoningEnabled: [], efforts: ["none", "high"] });
     return cap({ reasoningEnabled: [], efforts: LOW_TO_HIGH, checked: false });
 }
 /** T172: the DeepSeek models (api-docs.deepseek.com: reasoning_effort none, low, high or max; ChatServiceModel gets reasoning.effort only). */

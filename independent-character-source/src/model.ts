@@ -207,6 +207,18 @@ function localReasoningDelta(choice: { delta?: { reasoning_content?: unknown; re
     const value = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning;
     return typeof value === "string" ? value : "";
 }
+/**
+ * T312: Mistral's reasoning models stream delta.content as a list of chunks while they think (docs.mistral.ai, Reasoning): a
+ * "thinking" chunk, and, where the thinking ends, the closing "thinking" chunk with the answer's first "text" chunk in the same
+ * list; then plain strings. The answer is a string as it is, or the text of a list's "text" chunks. The "thinking" chunks are left
+ * out: they are not sent back (Mistral is not told reasoning_content) and not kept (R07).
+ */
+type ChatContentChunk = { type?: unknown; text?: unknown };
+function contentText(content: unknown): string {
+    if (typeof content === "string") return content;
+    if (!Array.isArray(content)) return "";
+    return content.map((chunk: ChatContentChunk | null) => (chunk?.type === "text" && typeof chunk.text === "string" ? chunk.text : "")).join("");
+}
 
 export abstract class LLMModel {
     readonly provider: ApiKeyProvider;
@@ -2234,7 +2246,7 @@ type LocalUsage = { prompt_tokens?: number; completion_tokens?: number; prompt_t
 type LocalToolCallDelta = { index?: number; id?: string; type?: string; function?: { name?: string; arguments?: string } };
 type LocalStreamChunk = {
     choices?: Array<{
-        delta?: { content?: string | null; tool_calls?: LocalToolCallDelta[]; reasoning_content?: unknown; reasoning?: unknown }; // v0.8.19.122: reasoning
+        delta?: { content?: string | null | ChatContentChunk[]; tool_calls?: LocalToolCallDelta[]; reasoning_content?: unknown; reasoning?: unknown }; // v0.8.19.122: reasoning; T312: content as chunks
         finish_reason?: string | null;
     }>;
     usage?: LocalUsage;
@@ -2734,7 +2746,7 @@ function applyLocalChunk(chunk: LocalStreamChunk, round: LocalRound, usage: Loca
  * v0.8.23.4.3 (T54): from streamText's consume (28).
  */
 function applyLocalChoice(choice: NonNullable<LocalStreamChunk["choices"]>[number] | undefined, round: LocalRound): void {
-    if (typeof choice?.delta?.content === "string") round.text += choice.delta.content;
+    round.text += contentText(choice?.delta?.content); // T312: also a list of chunks
     round.reasoning += localReasoningDelta(choice);
     addLocalToolCallDeltas(round.calls, choice?.delta?.tool_calls);
     if (choice?.finish_reason) round.finishReason = choice.finish_reason;

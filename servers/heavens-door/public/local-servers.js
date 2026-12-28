@@ -33,7 +33,7 @@ import { agreedToTerms, imageCatalogForGpus } from "./image-server-editor.js"; /
 import { loadUserIcons, userIconButton } from "./user-icons.js";
 import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
-import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, SPEECH_STEPS, lastOptions } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
+import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, keptOf, KEEP_LOADED, SPEECH_STEPS, lastOptions } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
 import { itemNames, lanChoices, localStatusBox, openedChoice } from "./local-status.js"; // T305: what is usable, not yet set up or failed, with the button for each
 import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
@@ -84,9 +84,10 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: () => autoBox.start(found, current), close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
         autoBox.start(null);
         controls.manual = el("details", "local-servers-details local-auto-manual"); controls.manual.append(el("summary", "local-servers-section-title", w("autoManual")));
-        controls.manual.addEventListener("toggle", showTopButtons);
+        controls.manual.addEventListener("toggle", () => { showTopButtons(); placeSaid(); });
         controls.statusList = localStatusBox({ w, el, actions: { open: openItem, why: openLogs } }); // T305
-        body.append(title, autoBox.box, controls.statusList.box, controls.manual);
+        controls.saidOutside = el("div", "local-servers-said"); // T305: what a run says, while "Choose yourself" is closed (placeSaid)
+        body.append(title, autoBox.box, controls.statusList.box, controls.saidOutside, controls.manual);
 
         const pc = section("foundLabel");
         // v0.8.19.199: the diagnosis of this PC (kept; [Diagnose this PC again] makes it again) at the top; blinking red while it runs
@@ -189,6 +190,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         logHead.append(el("span", "local-servers-field-title", w("detailsLabel")), controls.openLogs);
         controls.log = el("pre", "local-servers-log");
         state.append(controls.status, controls.message, controls.warnings, logHead, controls.log);
+        controls.saidInside = state;
+        placeSaid();
 
         const bottom = el("div", "dialog-actions");
         controls.cancel2 = button("cancel", "ghost-button danger"); controls.setUp2 = button("setUp", "small-button primary"); controls.close2 = button("close", "ghost-button");
@@ -549,8 +552,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function showMessage(text, error = false) { controls.message.textContent = text; controls.message.hidden = !text; controls.message.classList.toggle("error", error); }
     function showStatus(text, kind = "") { controls.status.textContent = text; controls.status.hidden = !text; for (const name of ["success", "warning", "error"]) controls.status.classList.toggle(name, kind === name); }
 
-    /** v0.8.19.207: the catalogue's models that fit every GPU typed, or (A74-06) every GPU "all" draws on (image-server-editor.js; the same in [Detailed settings]'s "Install on this PC"). */
-    const fittingImageModels = () => imageCatalogForGpus(found?.imageCatalog ?? [], found?.gpus ?? [], controls.backend.value, controls.device.value, controls.allGpus.box.checked ? found?.imageEvery : null); // A74-06: the GPUs "all" draws on
+    /** v0.8.19.207: the catalogue's models that fit one of the GPUs typed (T309; until then every one), or (A74-06) of the GPUs "all" draws on (image-server-editor.js; the same in [Detailed settings]'s "Install on this PC"). */
+    const fittingImageModels = () => imageCatalogForGpus(found?.imageCatalog ?? [], found?.gpus ?? [], controls.backend.value, controls.device.value, controls.allGpus.box.checked ? found?.imageEvery : null, found?.imageGpuNumbers); // A74-06: the GPUs "all" draws on; T309 (A77-04): the program's numbers as the diagnosis'
     /** The catalogue's models that fit the chosen GPU, then a URL and a file at hand. */
     function fillImageModels() {
         const before = controls.modelSource.value;
@@ -796,10 +799,18 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     async function openLogs() {
         try { await request("/api/admin/local-setup/open-logs", { method: "POST", body: "{}" }); } catch (error) { showMessage(error.message, true); }
     }
-    function showTopButtons() { for (const node of [controls.cancel, controls.setUp]) node.hidden = !controls.manual.open; }
+    /** [Set up] at the top with "Choose yourself" open; [Stop] then, and while a run goes on (a part's [Set up this part] runs with it closed). */
+    function showTopButtons() { controls.setUp.hidden = !controls.manual.open; controls.cancel.hidden = !controls.manual.open && !running; }
+    /**
+     * T305: what a run says (its state, its message, its warnings) where it is seen: in "Choose yourself" while it is open, else
+     * under the list (a part's [Set up this part], a change of the LAN box, a failure before a run): until then they were in
+     * "Choose yourself" only, closed, and a failure's reason could not be read.
+     */
+    function placeSaid() { (controls.manual.open ? controls.saidInside : controls.saidOutside).prepend(controls.status, controls.message, controls.warnings); }
     function syncSetUpButtons(ready) {
         for (const node of [controls.setUp, controls.setUp2, openedItem?.go].filter(Boolean)) node.disabled = !ready || !somethingChosen(); // T305: and [Set up this part]
         for (const node of [controls.cancel, controls.cancel2]) node.disabled = !running;
+        showTopButtons();
     }
     /** T162 (out of showFound, R24): the Embedding models' sizes offered first (Qwen3-VL-Embedding's box starts unchecked: chosen when wanted). */
     function showEmbeddingSizes(advice) {
@@ -944,12 +955,26 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (chosen.unknown) { autoBox.done({ title: w("failedTitle"), lines: [w("autoCurrentUnknown", { again: w("autoAgain") })], ok: false }); return; }
         if (chosen.nothing) { autoBox.nothing(); return; }
         if (chosen.cannot) { autoBox.cannot(found); return; }
-        try {
-            const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: chosen.choices, room: true }) });
-            if (typeof answer.plan !== "string") throw new Error(answer.error || w("failedTitle"));
-            auto = { ...chosen, plan: answer.plan, steps: answer.steps ?? [], ended: [], failed: [], runId: "" };
-            autoBox.agree({ ...answer, parts: chosen.parts, found });
-        } catch (error) { autoBox.done({ title: w("failedTitle"), lines: [error.message], ok: false }); }
+        const planned = await autoTerms(chosen);
+        if (mine !== session) return;
+        if (planned.error) { autoBox.done({ title: w("failedTitle"), lines: [planned.error.message], ok: false }); return; }
+        auto = { ...chosen, ...planned.asked, plan: planned.answer.plan, steps: planned.answer.steps ?? [], ended: [], failed: [], runId: "" };
+        autoBox.agree({ ...planned.answer, parts: planned.asked.parts, found });
+    }
+    /**
+     * T309: the terms of [Auto setup]'s choices, and when they do not fit on the GPUs with what is set up already, of the lighter
+     * choices in turn (auto-setup.js lighterOf): { asked, answer } of the first one planned, or { error } (the first one's reason).
+     */
+    async function autoTerms(chosen) {
+        let first = null;
+        for (const asked of [chosen, ...(chosen.lighter ?? [])]) {
+            try {
+                const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: asked.choices, room: true }) });
+                if (typeof answer.plan === "string") return { asked, answer };
+                first ??= new Error(answer.error || w("failedTitle"));
+            } catch (error) { first ??= error; }
+        }
+        return { error: first };
     }
     /** T305: the plan agreed to ([Agree]) run as the window runs its own; its progress and end are shown in the box. */
     async function autoStart() {
@@ -995,6 +1020,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (running || !found) return;
         const here = (kind) => controls.parts[kind].thisPc.checked;
         if (here("image") && !imageReady()) return; // v0.8.19.152: imageReady (and the CivitAI key)
+        current = (await currentRead) ?? await (currentRead = readCurrent()); // T309 (R10): what is set up is counted on the GPUs; not read: nothing is set up
+        if (!current) { showMessage(w("autoCurrentUnknown", { again: w("setUp") }), true); return; }
         const choices = setupChoices(here);
         const agreed = await agreedTo(choices); // v0.8.22.96 (T77); T104: the plan agreed to, the run's `agreed`
         if (!agreed) return;
@@ -1013,12 +1040,17 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (running || openedItem || !found) return;
         const plan = lanChoices(found, current, controls.lan.box.checked);
         if (!plan) return;
-        const left = plan.left.length ? w("lanLeft", { parts: itemNames(w, plan.left) }) : "";
+        const left = lanNotes(plan);
         if (!plan.choices) { showMessage(left); return; }
         const agreed = await agreedTo(plan.choices);
         if (!agreed) { controls.lan.box.checked = !controls.lan.box.checked; return; }
         lanRun = { parts: itemNames(w, plan.ids), left };
         await startRun(plan.choices, agreed, w("lanApplying", { parts: lanRun.parts }));
+    }
+    /** What the window says of the parts a change of the LAN box does not set up again: kept choices missing (lanLeft), only models no longer offered (A78-01: lanRetired). */
+    function lanNotes(plan) {
+        const notes = [["lanLeft", plan.left], ["lanRetired", plan.retired]].filter(([, ids]) => ids.length);
+        return notes.map(([key, ids]) => w(key, { parts: itemNames(w, ids) })).join("\n");
     }
     /** The run of `choices` (agreed to: `agreed`) started and followed, `status` said while it runs. */
     async function startRun(choices, agreed, status) {
@@ -1057,6 +1089,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             lan: controls.lan.box.checked,
             keepLoaded: KEEP_LOADED,
             installer: controls.installer.input.value.trim(),
+            kept: keptOf(found, current), // T309: the local AI set up already on this PC, counted on the GPUs before the parts chosen
         };
         if (controls.allGpus.box.checked && !controls.allGpus.box.disabled) choices.image.device = "all"; // v0.8.19.4: every GPU the program sees
         return choices;

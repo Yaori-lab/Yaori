@@ -21,12 +21,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PRODUCT_LANGUAGES, productLanguageOf } = require('./product-languages.cjs');
 const qwen = require('./setup-qwen-embedding.js');
+/** The size of Qwen3-Embedding the window's choices mean when they name none (planSteps, the URLs and, T309, the placement: one value). */
+const EMBEDDING_DEFAULT_SIZE = '4b';
 const llm = require('./setup-local-llm.js');
 const speechServer = require('./speech-llm-server.js'); // T73: the speech AI of one GPU on llama-server
 const searxng = require('./setup-searxng.js');
 const sparse = require('./setup-bge-m3-sparse.js');
 const vlEmbedding = require('./setup-qwen-vl-embedding.js'); // T162: the Embedding of pictures (Qwen3-VL-Embedding on llama-server)
 const decisionJudge = require('./setup-decision-judge.js'); // T131: the judge of how a Character answers (a decision model on llama-server)
+const gpuPlacement = require('./gpu-placement.js'); // T309: every local AI on a GPU that holds it, decided in one place
 const balancerImages = require('./balancer-images.js'); // v0.8.19.205
 const localLaunch = require('./local-launch.js'); // v0.8.22.15: the list of the local servers, through its own check
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
@@ -322,6 +325,20 @@ function pcFacts(deps = {}) {
         imageProgram: findImageProgram({ platform, env, exists, root: deps.root || PACKAGE_ROOT }) };
 }
 /**
+ * T309 (the 0.9.77 audit's A77-04: the image program numbers its GPUs its own way, Vulkan by the driver, not as the diagnosis does by
+ * PCI): each GPU of the program's list (`imageGpus`) as the diagnosis numbers it, found by its PCI address or name (gpu-placement.js
+ * matchByIdentity). { <backend>: { <the program's number>: <the diagnosis' number, -1 when not found> } }; null without the list. The
+ * window narrows the image models by it ("all": imageEvery's numbers; else the numbers typed, which are the program's).
+ */
+function imageGpuNumbers(facts) {
+    if (!Array.isArray(facts.imageGpus)) return null;
+    const listed = require('./image-server.js').parseDeviceList(facts.imageGpus.map((item) => item.name + '\t' + item.description).join('\n')).filter((item) => item.index >= 0);
+    const found = gpuPlacement.matchByIdentity(listed.map((item, at) => ({ index: at, gpu: item.description, pci: item.pci })), Array.isArray(facts.gpus) ? facts.gpus : []);
+    const numbering = {};
+    listed.forEach((item, at) => { (numbering[item.backend] ??= {})[item.index] = found.has(at) ? found.get(at).index : -1; });
+    return numbering;
+}
+/**
  * `facts` with what is made at each reading from the product's own files and this PC's image server's settings: the lists of
  * the models and sizes, the version, the recommendation. v0.8.22.16: these are not kept with the diagnosis (a kept one went on
  * saying the lists and the version of the product that made it, and the image server's settings of that day).
@@ -329,12 +346,14 @@ function pcFacts(deps = {}) {
 function withProduct(facts, deps = {}) {
     return { ...facts, llmCatalog: llmCatalog.forWindow(facts.memory), version: VERSION, imageBackends: imageBackendsOn(facts.platform), imageCatalog: imageCatalog(), recommended: recommend(facts.gpus, facts.memory),
         gpus: gpusForWindow(facts.gpus, facts.memory), // A61-02: each GPU with the memory a model may take on it (budgetMiB)
+        imageGpuNumbers: imageGpuNumbers(facts), // T309 (the 0.9.77 audit's A77-04): the image program's GPU numbers as the diagnosis numbers them
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
         llama: llamaBuilds(facts.platform, deps, facts.gpus), // T304: the llama.cpp builds this PC may choose, and the one its servers run
         state: setupState.readSetupState(deps.localDir || PACKAGE_ROOT), // T305: the [Detailed settings] of the last run and each part's last run
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
-        sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
-            vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
+        sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download, needMiB: qwen.MODELS[id].needMiB })),
+            vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, model: vlEmbedding.MODELS[id].id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download, needMiB: vlEmbedding.MODELS[id].needMiB })), // T162; T309: model and needMiB (the window counts the size set now)
+            sparse: { needMiB: sparse.NEED_MIB }, // T309
             llm: LLM_SIZES.map((id) => ({ id, tag: llm.MODELS[id].tag, label: llm.MODELS[id].label, download: llm.MODELS[id].download })),
             decision: { label: decisionJudge.MODEL.label, download: decisionJudge.MODEL.download, needMiB: decisionJudge.MODEL.needMiB } } }; // T131: the window offers it when a GPU holds it beside the speech model
 }
@@ -395,28 +414,125 @@ class ChoiceError extends Error {}
 class DiskError extends ChoiceError {
     constructor(text) { super('errorDiskShort'); this.text = text; }
 }
+/** T309: local AI that no GPU holds beside the others chosen and set up: `parts` names them (choiceFailure says it in the window's language). */
+class GpuRoomError extends ChoiceError {
+    constructor(parts) { super('errorGpuRoom'); this.parts = parts; }
+}
+
+/**
+ * T309 (GPUs of different memory: every local AI on a GPU that holds it beside the others): where the parts chosen go, with the
+ * parts set up already that are not chosen again (`c.kept`: [{ role, needMiB }], what the window knows is set up), by
+ * gpu-placement.js (`deps`: keptBalancerGpus'); null when the diagnosis knows no GPU (nothing pinned, as before). A part no GPU holds is a GpuRoomError.
+ */
+function placementOf(c, on, kept, deps = {}) {
+    if (!kept || !Array.isArray(kept.gpus) || !kept.gpus.length || !kept.gpus.some((gpu) => Number.isFinite(gpuBudgetMiB(gpu, kept.memory)))) return null;
+    const gpus = gpusForWindow(kept.gpus, kept.memory).map((gpu) => ({ index: gpu.index, memoryMiB: gpu.budgetMiB, vendor: gpu.vendor, name: gpu.name, pci: gpu.pci }));
+    const chosen = chosenParts(c, on);
+    const behindBalancer = Array.isArray(c.kept) && c.kept.some((part) => part && (part.role === 'llm' || part.role === 'embedding')) ? keptBalancerGpus(deps) : null;
+    const parts = [...keptParts(c, behindBalancer).filter((part) => !chosen.some((item) => item.role === part.role)), ...chosen];
+    const placed = gpuPlacement.place(gpus, parts);
+    if (placed.left.length) throw new GpuRoomError(placed.left.map((part) => ROLE_NAMES[part.role] + ' (' + Math.ceil(part.needMiB / 1024) + ' GB)').join(', '));
+    return placed;
+}
+/** T309: the parts' names in the setup's message (the programs' own names; the same in every language). */
+const ROLE_NAMES = Object.freeze({ llm: 'LLM', embedding: 'Qwen3-Embedding', decision: decisionJudge.MODEL.label, vlEmbedding: 'Qwen3-VL-Embedding', sparse: 'BGE-M3', image: 'stable-diffusion.cpp' });
+/** T309: the parts chosen, each with the memory it takes (the candidates' needMiB, the catalogue's minVramMiB). */
+function chosenParts(c, on) {
+    const multi = Boolean(on('llm') && c.llm.multiGpu);
+    // the speech AI also when only LLMs of the catalogue are chosen (speechNeedMiB); the others when chosen
+    return Object.entries(PART_OF).map(([role, partOf]) => (role === 'llm' || on(role) ? partOf(c, on, multi) : null)).filter((part) => part !== null);
+}
+/** T309: where BGE-M3 may go, chosen now or set up already: an NVIDIA GPU (PyTorch's CUDA), else the CPU. */
+const SPARSE_PLACE = Object.freeze({ nvidia: true, orCpu: true });
+/** T309: each part's memory and where it may go, out of the choice (null: none to place). */
+const PART_OF = Object.freeze({
+    llm: (c, on, multi) => { const need = speechNeedMiB(c, on); return need ? { role: 'llm', needMiB: need, ...(multi ? { gpus: (c.llm.gpus || []).map(Number) } : {}) } : null; },
+    embedding: (c, on, multi) => sizedPart('embedding', qwen.MODELS[c.embedding.size || EMBEDDING_DEFAULT_SIZE], multi ? { everyGpu: true } : {}),
+    decision: () => ({ role: 'decision', needMiB: decisionJudge.MODEL.needMiB }),
+    vlEmbedding: (c) => sizedPart('vlEmbedding', vlEmbedding.MODELS[c.vlEmbedding.size || vlEmbedding.DEFAULT_SIZE], {}),
+    sparse: (c) => (!c.sparse.cpu && (c.sparse.gpu === undefined || c.sparse.gpu === null) ? { role: 'sparse', needMiB: sparse.NEED_MIB, ...SPARSE_PLACE } : null),
+    image: (c) => ({ role: 'image', models: imageNeeds(c.image) }),
+});
+/** T309: a part of a model of known sizes (null for a size not of the list: the step itself refuses it). */
+function sizedPart(role, model, more) { return model ? { role, needMiB: model.needMiB, ...more } : null; }
+/** T309: the speech AI's memory: its largest candidate chosen (one is loaded at a time); 0 when none is chosen. */
+function speechNeedMiB(c, on) {
+    const entries = [];
+    if (on('llm')) entries.push(...(c.llm.multiGpu ? (c.llm.candidates || []).map((id) => llmCatalog.entryOf(String(id))) : [llmCatalog.shippedOf(c.llm.size || llm.DEFAULT_SIZE)]));
+    if (on('catalog')) entries.push(...(Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((id) => llmCatalog.entryOf(String(id))));
+    return entries.filter(Boolean).reduce((most, entry) => Math.max(most, llmCatalog.needMiB(entry)), 0);
+}
+/** T309: the image models' memory: those chosen and those the image server of this PC has (null: not of the catalogue, held anywhere). */
+function imageNeeds(img) {
+    const chosen = Array.isArray(img.models) && img.models.length ? img.models.map((item) => item.modelSource) : [img.modelSource];
+    const installed = (installedImageServer() || { models: [] }).models.map((model) => model.name);
+    return [...new Set([...chosen, ...installed])].map((name) => { const entry = catalog.catalogEntry(String(name)); return entry && Number.isFinite(entry.minVramMiB) ? entry.minVramMiB : null; });
+}
+/**
+ * T309: the parts set up already (`c.kept`, local-llm-choice.js keptOf); a part not of the list, or without its memory, is not
+ * taken (errorChoice). BGE-M3 goes where it may when chosen (SPARSE_PLACE: an NVIDIA GPU, else the CPU). The speech AI behind this PC's load balancer
+ * (`balancerGpus`, keptBalancerGpus) takes one copy on each of its GPUs and Qwen3-Embedding behind it each of them (as when
+ * they were set up), not one GPU's room.
+ */
+function keptParts(c, balancerGpus = null) {
+    const kept = Array.isArray(c.kept) ? c.kept : [];
+    if (!kept.every((part) => part && gpuPlacement.ORDER.includes(part.role) && part.role !== 'image' && Number.isInteger(part.needMiB) && part.needMiB > 0)) throw new ChoiceError('errorChoice');
+    const behind = { llm: balancerGpus ? { gpus: balancerGpus } : {}, embedding: balancerGpus ? { everyGpu: true } : {}, sparse: SPARSE_PLACE };
+    return kept.map((part) => ({ role: part.role, needMiB: part.needMiB, ...(behind[part.role] || {}) }));
+}
+/**
+ * T309: the GPUs (the diagnosis' numbers) of the load balancer set up on this PC: its settings' backends (setup-local-llm.js
+ * balancerFiles, `gpu` of each), when launch.json starts it (balancerHere's reading); null without one. R10: settings that cannot
+ * be read, or a backend without its GPU, are an error, not "no balancer".
+ */
+function keptBalancerGpus({ localDir = PACKAGE_ROOT, readFile } = {}) {
+    const launched = localLaunch.readLaunchFile(localDir, readFile);
+    if (launched === null || !Object.values(launched.servers).some((entry) => entry.dir === llm.BALANCER_FOLDER)) return null;
+    const settings = storedFile.storedJson(llm.balancerFiles(localDir).config, storedFile.storedObject, readFile); // R10: the one entry for stored data; none is an error below
+    const gpus = (Array.isArray(settings && settings.backends) ? settings.backends : []).map((backend) => backend.gpu);
+    if (gpus.length < 2 || !gpus.every((gpu) => Number.isInteger(gpu) && gpu >= 0)) throw new Error('llm-balancer/config.json: its backends must name their GPUs');
+    return gpus;
+}
+/** T309: a llama-server setup's GPUs placed, as llama-server-setup.js takes them (--llama-gpus <number>:<MiB>,...); [] when not placed. */
+function placedArgs(placed, role) {
+    const on = placed && placed.placed[role];
+    return on && on.length ? ['--llama-gpus', gpuPlacement.gpusArgument(on.map((index) => ({ memoryMiB: placed.memoryMiB[index], ...placed.about[index] })))] : [];
+}
+/** T309: BGE-M3 on the NVIDIA GPU placed for it (CUDA's number: its place among the NVIDIA GPUs), else on the CPU. */
+function placedSparse(placed) {
+    const on = placed.placed.sparse;
+    if (!on) return ['--cpu'];
+    return ['--gpu', String(placed.nvidia.indexOf(on[0]))];
+}
+/** T309: the GPUs with the memory left for the image models (--gpu-memory, gpusArgument; the image setup finds each by its PCI address or name): a model goes only where it fits. */
+function imageMemoryArgs(placed) {
+    if (!placed) return [];
+    const room = Object.entries(placed.imageRoomMiB).filter(([, mib]) => Number.isFinite(mib)); // a GPU with no room left is given 0: it draws nothing (left out, it would hold anything)
+    return room.length ? ['--gpu-memory', gpuPlacement.gpusArgument(room.map(([index, mib]) => ({ memoryMiB: Math.max(0, mib), ...placed.about[index] })))] : [];
+}
 
 /**
  * The setups to run for the choices of the window, in order; a choice that cannot be made throws a ChoiceError(key).
  * T104: each step with `terms`, what it installs under which license or terms (stepTerms adds what depends on the PC's system).
  */
-function planSteps(choices) {
+function planSteps(choices, file = DIAGNOSIS_FILE) {
     const c = choices || {};
     const on = (part) => Boolean(c[part] && c[part].enabled);
     if (!STEP_ORDER.some(on)) throw new ChoiceError('errorNothingChosen');
     const lan = lanArgs(c);
+    const placed = placementOf(c, on, keptFor(c, file)); // T309: where each part goes (null: no GPU known, nothing pinned)
     const keep = c.keepLoaded ? ['--keep-loaded'] : []; // v0.8.19.199: the window always asks for it (its choices' keepLoaded: true)
     const installer = typeof c.installer === 'string' && c.installer.trim() ? ['--installer', c.installer.trim()] : [];
     const steps = [];
     const embedding = embeddingPlace(c, on, [...lan, ...keep, ...installer]); // v0.8.19.200: after the speech AI's when the GPUs share the work
     steps.push(...embedding.before);
-    if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse)], terms: [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3] }); // v0.8.19.200: sparseDevice
-    if (on('vlEmbedding')) steps.push(vlEmbeddingStep(c.vlEmbedding, c)); // T162
-    if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer])); // v0.8.19.199: llmStep
+    if (on('sparse')) steps.push({ id: 'sparse', args: [...lan, ...sparseDevice(c.sparse, placed)], terms: [TERMS_OF.python, TERMS_OF.pytorch, TERMS_OF.flagEmbedding, TERMS_OF.bgeM3] }); // v0.8.19.200: sparseDevice
+    if (on('vlEmbedding')) steps.push(vlEmbeddingStep(c.vlEmbedding, c, placed)); // T162
+    if (on('llm')) steps.push(llmStep(c, on, [...lan, ...keep, ...installer], placed)); // v0.8.19.199: llmStep
     steps.push(...embedding.after);
-    steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer])); // v0.8.19.161: the candidates chosen ([] when none)
-    if (on('decision')) steps.push({ id: 'decision', llama: true, args: [...lan, ...llamaArgs(c)], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
-    if (on('image')) steps.push(...imageSteps(c.image, lan)); // v0.8.19.199: one step per image model
+    steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer], placed)); // v0.8.19.161: the candidates chosen ([] when none)
+    if (on('decision')) steps.push({ id: 'decision', llama: true, args: [...lan, ...llamaArgs(c), ...placedArgs(placed, 'decision')], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
+    if (on('image')) steps.push(...imageSteps(c.image, [...lan, ...imageMemoryArgs(placed)])); // v0.8.19.199: one step per image model
     if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
 }
@@ -425,8 +541,8 @@ function planSteps(choices) {
  * v0.8.19.199 (the balancer could be chosen for one shipped model only): the speech AI's step: with --multi-gpu the candidates
  * chosen (`candidates`, any of the list, several) on every GPU's server, else one shipped model of its size.
  */
-function llmStep(c, on, common) {
-    const multi = c.llm.multiGpu ? multiArgs(c) : [];
+function llmStep(c, on, common, placed = null) {
+    const multi = c.llm.multiGpu ? multiArgs(c, placed) : [];
     const candidates = c.llm.multiGpu && Array.isArray(c.llm.candidates) ? [...new Set(c.llm.candidates.map(String))] : null;
     if (candidates) {
         if (!candidates.length || !candidates.every((id) => llmCatalog.entryOf(id) && llmCatalog.installable(llmCatalog.entryOf(id)))) throw new ChoiceError('errorChoice');
@@ -436,13 +552,13 @@ function llmStep(c, on, common) {
     const size = c.llm.size || llm.DEFAULT_SIZE;
     if (!LLM_SIZES.includes(size)) throw new ChoiceError('errorChoice');
     const server = speechServer.serverOf(size, c); // T73 (R13): which server, decided in one place
-    if (server.llamaServer) return speechStep(server, c); // one GPU, llama-server
+    if (server.llamaServer) return speechStep(server, c, placed); // one GPU, llama-server
     return { id: 'llm', args: [size, ...multi, ...common], terms: [TERMS_OF.ollama, ...candidatesTerms([llmCatalog.shippedOf(size)])] }; // R13: the shipped row's license and page
 }
 /** v0.8.19.200: BGE-M3 on the CPU (--cpu), on the NVIDIA GPU chosen (--gpu, CUDA's number), or on PyTorch's first GPU. */
-function sparseDevice(sparse) {
+function sparseDevice(sparse, placed = null) {
     if (sparse.cpu) return ['--cpu'];
-    if (sparse.gpu === undefined || sparse.gpu === null) return [];
+    if (sparse.gpu === undefined || sparse.gpu === null) return placed ? placedSparse(placed) : []; // T309: the NVIDIA GPU placed for it, else the CPU
     if (!Number.isInteger(sparse.gpu) || sparse.gpu < 0 || sparse.gpu > 99) throw new ChoiceError('errorChoice');
     return ['--gpu', String(sparse.gpu)];
 }
@@ -453,16 +569,16 @@ function sparseDevice(sparse) {
  */
 function embeddingPlace(c, on, common) {
     if (!on('embedding')) return { before: [], after: [] };
-    const size = c.embedding.size || '4b';
+    const size = c.embedding.size || EMBEDDING_DEFAULT_SIZE;
     if (!EMBEDDING_SIZES.includes(size)) throw new ChoiceError('errorChoice');
     const step = { id: 'embedding', args: [size, ...common], terms: [TERMS_OF.ollama, TERMS_OF.qwenEmbedding] };
     return on('llm') && c.llm.multiGpu ? { before: [], after: [step] } : { before: [step], after: [] };
 }
-/** T162: Qwen3-VL-Embedding's step (its size), under the licenses its setup names (llama.cpp, the model). */
-function vlEmbeddingStep(choice, c) {
+/** T162: Qwen3-VL-Embedding's step (its size; T316: and --lan, as every server's), under the licenses its setup names (llama.cpp, the model). */
+function vlEmbeddingStep(choice, c, placed = null) {
     const size = choice.size || vlEmbedding.DEFAULT_SIZE;
     if (!vlEmbedding.SIZES.includes(size)) throw new ChoiceError('errorChoice');
-    return { id: 'vlEmbedding', llama: true, args: [size, ...llamaArgs(c)], terms: [...vlEmbedding.licensesOf(size), ...llamaTerms(c)] };
+    return { id: 'vlEmbedding', llama: true, args: [size, ...lanArgs(c), ...llamaArgs(c), ...placedArgs(placed, 'vlEmbedding')], terms: [...vlEmbedding.licensesOf(size), ...llamaTerms(c)] };
 }
 /**
  * T304: the window's llama.cpp build for every llama-server setup (`c.llama`: { kind, device }; "auto": the automatic build; none
@@ -584,9 +700,9 @@ function termsOfBuilds(c, file) {
     const kinds = [...(chosen ? [chosen] : []), ...llamaCpp.autoKinds(kept ? kept.gpus : [], kept ? kept.platform : process.platform, process.arch).map((one) => one.kind)];
     return [...new Set(kinds.filter((kind) => kind.terms).map((kind) => kind.terms))];
 }
-/** v0.8.15.160: --multi-gpu and its GPUs; the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
-function multiArgs(c) {
-    const gpus = Array.isArray(c.llm.gpus) ? c.llm.gpus.map(Number) : [];
+/** v0.8.15.160: --multi-gpu and its GPUs (T309: those the placement kept, `placed`); the balancer takes port 11434 of this PC and every GPU (v0.8.19.200: Qwen3-Embedding behind it too: embeddingPlace). */
+function multiArgs(c, placed = null) {
+    const gpus = placed && placed.placed.llm ? placed.placed.llm : Array.isArray(c.llm.gpus) ? c.llm.gpus.map(Number) : []; // T309: the GPUs of those chosen that hold the model beside the others
     if (gpus.length < 2 || !gpus.every((gpu) => Number.isInteger(gpu) && gpu >= 0) || new Set(gpus).size !== gpus.length) throw new ChoiceError('errorGpus');
     return ['--multi-gpu', '--gpus', gpus.join(',')];
 }
@@ -651,7 +767,7 @@ function imageModelArgs(modelSource, model) {
  * v0.8.19.161: one step per candidate chosen (one or more, each one Ollama can install; v0.8.19.195: as many as the window's [+]
  * adds, until 0.8.19.194 three at most), on the Ollama of this PC (port 11434): not with --multi-gpu, whose balancer holds that port.
  */
-function catalogSteps(c, on, common) {
+function catalogSteps(c, on, common, placed = null) {
     if (!on('catalog')) return [];
     const ids = Array.isArray(c.catalog.ids) ? [...new Set(c.catalog.ids.map(String))] : [];
     if (!ids.length) throw new ChoiceError('errorCatalogCount');
@@ -660,7 +776,7 @@ function catalogSteps(c, on, common) {
     if (!entries.every((entry) => entry && llmCatalog.installable(entry))) throw new ChoiceError('errorChoice');
     return entries.map((entry) => {
         const server = speechServer.serverOf(entry.install.builtin, c); // T73 (R13): a shipped one is llama-server's
-        return server.llamaServer ? speechStep(server, c) : candidateStep(entry, common);
+        return server.llamaServer ? speechStep(server, c, placed) : candidateStep(entry, common);
     });
 }
 /** v0.8.19.162: a candidate's step by setup-catalog-llm.js (Ollama). T73: a shipped one is speechStep's. */
@@ -671,8 +787,8 @@ function candidateStep(entry, common) {
  * T73: a shipped speech model on llama-server (`server`: speechServer.serverOf's answer; setup-local-llm.js), under the licenses
  * its setup names (llama.cpp, the model). `llamaServer` marks the step for stepTerms (R13: the decision is serverOf's, not guessed from the terms).
  */
-function speechStep(server, c) {
-    return { id: 'llm', llamaServer: true, llama: true, args: [server.size, ...lanArgs(c), ...llamaArgs(c)], terms: [...speechServer.licensesOf(llm.MODELS[server.size]), ...llamaTerms(c)] }; // T304: llamaArgs
+function speechStep(server, c, placed = null) {
+    return { id: 'llm', llamaServer: true, llama: true, args: [server.size, ...lanArgs(c), ...llamaArgs(c), ...placedArgs(placed, 'llm')], terms: [...speechServer.licensesOf(llm.MODELS[server.size]), ...llamaTerms(c)] }; // T304: llamaArgs
 }
 /** The window's choice to open the servers to the LAN, as the setups take it. */
 function lanArgs(c) { return c.lan ? ['--lan'] : []; }
@@ -817,9 +933,9 @@ function serverUrls(choices, lan, strings) {
     const on = (part) => Boolean(c[part] && c[part].enabled);
     const host = c.lan && lan.length ? lan[0] : '127.0.0.1';
     const urls = [];
-    if (on('embedding')) urls.push({ label: format(strings.urlEmbedding, { model: qwen.MODELS[c.embedding.size || '4b'].label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' });
+    if (on('embedding')) urls.push({ label: format(strings.urlEmbedding, { model: qwen.MODELS[c.embedding.size || EMBEDDING_DEFAULT_SIZE].label }), url: 'http://' + host + ':' + OLLAMA_PORT + '/v1' });
     if (on('sparse')) urls.push({ label: strings.urlSparse, url: 'http://' + host + ':' + sparse.DEFAULT_PORT });
-    if (on('vlEmbedding')) urls.push({ label: format(strings.urlEmbedding, { model: vlEmbedding.MODELS[c.vlEmbedding.size || vlEmbedding.DEFAULT_SIZE].label }), url: 'http://127.0.0.1:' + vlEmbedding.DEFAULT_PORT + '/v1' }); // T162: this PC only
+    if (on('vlEmbedding')) urls.push({ label: format(strings.urlEmbedding, { model: vlEmbedding.MODELS[c.vlEmbedding.size || vlEmbedding.DEFAULT_SIZE].label }), url: 'http://' + host + ':' + vlEmbedding.DEFAULT_PORT + '/v1' }); // T162; T316: on the LAN with --lan, as the other Embeddings
     if (on('llm')) urls.push(llmUrl(c, host, strings)); // v0.8.19.199: llmUrl
     urls.push(...catalogUrls(c, on, host, strings)); // v0.8.19.161
     if (on('image')) urls.push(...imageUrlsAt(c.image, imageBase(host, balancerHere(c)), strings)); // v0.8.19.199: one per image model; v0.8.19.205: through the balancer when this PC has it
@@ -1078,6 +1194,7 @@ function plannedSteps(choices, strings, appendLog, check, agreedPlan, made = set
 function choiceFailure(error, strings) {
     const key = error instanceof ChoiceError ? error.message : 'errorChoice';
     if (error instanceof DiskError) return { log: key + ': ' + error.text, message: error.text };
+    if (error instanceof GpuRoomError) { const text = format(strings.errorGpuRoom, { parts: error.parts }); return { log: key + ': ' + text, message: text }; } // T309
     if (!(error instanceof ChoiceError)) return { log: key + ': ' + error.message, message: strings.errorChoice }; // 0.9.73.5: an unexpected failure (launch.json not readable…) keeps its cause in the log
     return { log: key, message: strings[key] || strings.errorChoice };
 }
@@ -1208,7 +1325,7 @@ function keptAfter(result, choices, logFile, root = PACKAGE_ROOT) {
     });
 }
 
-module.exports = { keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);

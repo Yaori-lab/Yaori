@@ -125,6 +125,23 @@
     --viz-radius-index: 3px;
     --viz-radius-clock: 2px;
 }
+:root[data-taste="70s"] {
+    /* T314: the 70s fan meter (an audio VU meter): its cream face lit warm from below by the lamp behind its lower cover, the cover
+       (a dark plate lit along its top edge) and the column's name on it; the masks' ink (a mask keeps only the alpha) */
+    --viz-fan-face-top: #F1EAD2;
+    --viz-fan-face-bottom: #F2E0AE;
+    --viz-fan-lamp-core: rgba(255, 184, 52, 0.95);
+    --viz-fan-lamp: rgba(255, 196, 80, 0.70);
+    --viz-fan-lamp-wide: rgba(255, 214, 130, 0.45);
+    --viz-fan-cover-top: #4A3F33;
+    --viz-fan-cover-mid: #2B241D;
+    --viz-fan-cover-bottom: #1C1814;
+    --viz-fan-cover-edge: rgba(255, 220, 150, 0.55);
+    --viz-fan-cover-glow: rgba(255, 170, 40, 0.65);
+    --viz-fan-cover-shine: rgba(255, 235, 190, 0.25);
+    --viz-fan-name: #EFE2BF;
+    --viz-fan-mask: #000000;
+}
 /* T135 (four era tastes; taste.js gives the 80s the dark colors of ui-theme.css, the others the light ones): the 70s and the 80s take
    the palette above (until T135 the light and the dark mode's). The 90s, a CD boombox's monochrome LCD: black (its unlit segments a
    faint shadow of it) on grey, in a dark frame, on the boombox's silver plastic. */
@@ -743,7 +760,9 @@ h1 {
    quarter red), the needle across (its shadow on the face), the glass over it. */
 .edgewise { display: none; }
 :root[data-taste="70s"] .meter-cell .meter { display: none; }
-:root[data-taste="70s"] .meter-cell .edgewise { display: block; }
+:root[data-taste="70s"] .meter-cell :not(.meter-dual) > .edgewise,
+:root[data-taste="70s"] .equalizer-grid:not(.fan-meters) .meter-cell .meter-dual > .edgewise:not(.edgewise-fan),
+:root[data-taste="70s"] .equalizer-grid.fan-meters .meter-cell .meter-dual > .edgewise-fan { display: block; } /* T314: in the five columns of one meter, the fans or the vertical meters in all at once (app.js fanMetersFit) */
 .edgewise {
     --needle: 0;
     width: 50px;
@@ -878,7 +897,8 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
    v0.8.19.193: narrow is measured, not a width (app.js fitHeader: only when the title, the switch and Monthly usage, and the
    POWER button with the panel do not fit one row); 1000px until 0.8.19.190, 800px in 0.8.19.191 and 192 */
 .topbar.narrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title status" "controls controls"; align-items: start; gap: 10px 12px; }
-.topbar.narrow .topbar-left, .topbar.narrow .header-tools { display: contents; }
+.topbar.narrow .topbar-left, .topbar.narrow .header-tools,
+.meter-dual { display: contents; } /* T314: the box of a 70s column's two meters (app.js dualGaugeElement) lays out as its meters */
 .topbar.narrow .topbar-left > div:first-child { grid-area: title; }
 .topbar.narrow .header-controls { grid-area: controls; justify-self: start; } /* v0.8.19.182: the switch above Monthly usage (was usage, then sort) */
 .topbar.narrow .status-area { grid-area: status; justify-self: end; }
@@ -1080,3 +1100,88 @@ html, body { height: 100%; overflow: hidden; }
 :root[data-taste="millennium"] .led-panel .px-ink { fill: var(--viz-phone-ink); }
 :root[data-taste="millennium"] .led-panel .px-bar { fill: var(--viz-phone-bar); }
 :root[data-taste="millennium"] .led-panel .px-cell { fill: var(--viz-phone-cell); }
+
+/* T314: the 70s fan meter as an audio VU meter, for the columns of one meter (Conversation and Autonomous Research keep their
+   vertical Main/Aux pair). A wide face (100 x 64, in the face's own units cqw, so it shrinks with the column): cream, lit from below by
+   a warm lamp behind the lower cover; its scale an arc of 90deg (-45deg to +45deg) near the top about a pivot (50cqw, 74cqw) under the
+   cover; the vertical meter's ticks (4 quarters, 16 notches) and red upper quarter (the right end); the models' band an arc inside
+   the scale; "Tokens" between the band and the cover; a thin black needle and the thin orange tell-tale; the cover's top one straight
+   line across the face, with the column's name on it (app.js fanGaugeElement). Fonts of the system only (no font file). */
+.edgewise.edgewise-fan {
+    --fan-w: min(100%, 150px);
+    width: var(--fan-w);
+    height: auto;
+    margin-top: calc((100px - (var(--fan-w) - 8px) * var(--fan-aspect)) / 2); /* centred on the 108px of the vertical meters beside it */
+}
+.edgewise-fan .edgewise-face {
+    height: auto; aspect-ratio: 1 / var(--fan-aspect); container-type: size;
+    border-radius: var(--viz-radius-dial);
+    background:
+        radial-gradient(ellipse 34% 26% at 50% 74%, var(--viz-fan-lamp-core) 0%, transparent 100%),
+        radial-gradient(ellipse 66% 50% at 50% 80%, var(--viz-fan-lamp) 0%, transparent 100%),
+        radial-gradient(ellipse 130% 80% at 50% 100%, var(--viz-fan-lamp-wide) 0%, transparent 90%),
+        linear-gradient(180deg, var(--viz-fan-face-top), var(--viz-fan-face-bottom));
+}
+.edgewise-fan .edgewise-face > [class^="fan-"] { position: absolute; }
+/* the dial: a square about the pivot (50cqw, 74cqw), its half side 62cqw: the arc at 52cqw, the long ticks out to 62cqw. Each part a
+   ring from --r1 to --r2 of the half side, cut to its ticks (--ticks) and its angles (--span) */
+.edgewise-fan { --fan-from: -45deg; --fan-span: 90deg; --fan-aspect: 0.64; } /* the one place of the arc (the scale, its ticks, the band, the needle's swing; app.js showFanBand reads it) and of the face's height to its width */
+.fan-band, .fan-band-fill, .fan-notches, .fan-arc, .fan-major, .fan-minor {
+    inset-inline-start: -12cqw; top: 12cqw; width: 124cqw; height: 124cqw; /* centred: the same in a right-to-left page */
+    mask-image: radial-gradient(circle closest-side at 50% 50%, transparent calc(var(--r1) - 0.3%), var(--viz-fan-mask) var(--r1) var(--r2), transparent calc(var(--r2) + 0.3%)), var(--ticks), var(--span);
+    mask-composite: intersect;
+}
+.fan-arc, .fan-major, .fan-minor { /* the scale: 1.2deg wider than the arc, so that the end ticks are whole */
+    --span: conic-gradient(from calc(var(--fan-from) - 0.6deg) at 50% 50%, var(--viz-fan-mask) 0 calc(var(--fan-span) + 1.2deg), transparent 0);
+    background: var(--viz-edgewise-ink);
+}
+.fan-arc { --r1: 84%; --r2: 85.6%; --ticks: linear-gradient(var(--viz-fan-mask), var(--viz-fan-mask)); }
+.fan-major { --r1: 84%; --r2: 99.6%; --ticks: repeating-conic-gradient(from calc(var(--fan-from) - 0.5deg) at 50% 50%, var(--viz-fan-mask) 0 1deg, transparent 1deg calc(var(--fan-span) / 4)); }
+.fan-minor { --r1: 84%; --r2: 91.5%; --ticks: repeating-conic-gradient(from calc(var(--fan-from) - 0.4deg) at 50% 50%, var(--viz-fan-mask) 0 0.8deg, transparent 0.8deg calc(var(--fan-span) / 16)); }
+.fan-arc.fan-red, .fan-major.fan-red, .fan-minor.fan-red { background: var(--viz-edgewise-red); --span: conic-gradient(from calc(var(--fan-from) + var(--fan-span) * 0.75 - 0.5deg) at 50% 50%, var(--viz-fan-mask) 0 calc(var(--fan-span) / 4 + 1.1deg), transparent 0); /* the upper quarter */ }
+.fan-arc.fan-red { --r1: 83.4%; --r2: 86.6%; } /* the red end a thicker arc, as on an audio VU meter */
+.fan-band, .fan-band-fill, .fan-notches { --r1: 70%; --r2: 79%; } /* the models' band, inside the scale */
+.fan-band { --ticks: linear-gradient(var(--viz-fan-mask), var(--viz-fan-mask)); --span: conic-gradient(from var(--fan-from) at 50% 50%, var(--viz-fan-mask) 0 var(--fan-span), transparent 0); background: var(--viz-edgewise-band-track); }
+.fan-band-fill { --ticks: linear-gradient(var(--viz-fan-mask), var(--viz-fan-mask)); --span: conic-gradient(from var(--fan-from) at 50% 50%, var(--viz-fan-mask) 0 calc(var(--fan-span) * var(--band-to, 0)), transparent 0); opacity: 0.88; }
+.fan-notches { --ticks: repeating-conic-gradient(from var(--fan-from) at 50% 50%, transparent 0 calc(var(--fan-span) / 16 - 0.8deg), var(--viz-fan-mask) calc(var(--fan-span) / 16 - 0.8deg) calc(var(--fan-span) / 16)); --span: conic-gradient(from var(--fan-from) at 50% 50%, var(--viz-fan-mask) 0 var(--fan-span), transparent 0); background: var(--viz-edgewise-notch); }
+.fan-unit { /* "Tokens" in the free space between the band and the cover, where an audio meter says dB: a thin, squarish sans of the
+   system (ui-theme.css --font-condensed) */
+    inset-inline: 0; top: 37.5cqw; text-align: center;
+    font-family: var(--font-condensed); font-weight: 400; font-size: max(6px, 6cqw); line-height: 1;
+    font-stretch: 87.5%; letter-spacing: 0.12em; text-indent: 0.12em; /* the trailing spacing balanced, so the word stays centred */
+    color: var(--viz-edgewise-ink);
+}
+.fan-needle, .fan-telltale { /* both turn about the pivot under the cover */
+    transform-origin: 50% 100%;
+    border-radius: var(--viz-radius-segment) var(--viz-radius-segment) 0 0;
+}
+.fan-needle {
+    inset-inline-start: calc(50cqw - 0.75px); width: 1.5px; /* centred */
+    top: calc(74cqw - 59cqw); height: 59cqw; /* from the pivot (under the cover) to the middle of the ticks */
+    transform: rotate(calc((var(--needle) - 0.5) * var(--fan-span)));
+    background: var(--viz-edgewise-needle);
+    box-shadow: 1px 2px 2px var(--viz-edgewise-needle-shadow);
+}
+.fan-telltale { /* the thin orange second hand at the peak, under the needle (app.js holdTelltale, tickBands) */
+    inset-inline-start: calc(50cqw - 0.5px); width: 1px; /* centred */
+    top: calc(74cqw - 57cqw); height: 57cqw;
+    transform: rotate(calc((var(--telltale, 0) - 0.5) * var(--fan-span))) scaleX(1.5);
+    background: var(--viz-telltale);
+    box-shadow: 0.67px 0.67px 0.67px var(--viz-edgewise-needle-shadow);
+}
+.fan-cover { /* the lower cover over the pivot as on a consumer audio meter: a dark plate whose top is one straight line across the
+   whole face, edge to edge (no arch, no gap at the sides), lit along its top edge by the lamp behind it; the column's name on it */
+    inset-inline: 0; top: 49cqw; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding-top: 0.5cqw;
+    border-radius: 0 0 var(--viz-radius-dial) var(--viz-radius-dial); /* the face's own corners */
+    background: linear-gradient(180deg, var(--viz-fan-cover-top) 0%, var(--viz-fan-cover-mid) 30%, var(--viz-fan-cover-bottom) 100%);
+    box-shadow: 0 -1px 0 var(--viz-fan-cover-edge), 0 -2px 5px var(--viz-fan-cover-glow), inset 0 1px 0 var(--viz-fan-cover-shine);
+}
+.fan-name {
+    white-space: nowrap;
+    font-family: var(--font-grotesque); font-weight: 500; font-size: max(7px, 8.8cqw); line-height: 1; letter-spacing: 0;
+    color: var(--viz-fan-name);
+}
+/* a column of one meter has both meters in one box (app.js dualGaugeElement, display: contents above), which carries the needle */
+.meter-dual > .edgewise { --needle: inherit; }

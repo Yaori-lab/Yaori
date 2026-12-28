@@ -55,7 +55,7 @@
 //   `denoising_strength`, the request's `strength` or DEFAULT_STRENGTH). The settings' model may say which ("reference": "ref" | "init");
 //   else it is told from the model's file names.
 const statusNotice = require('./status-notice.js'); // v0.8.19.209: what is said of a request while its answer has not begun
-const { catalogBestSize, catalogPromptStyle } = require('./model-catalog.js'); // v0.8.19.77: each catalogue model's best size; v0.8.19.116: its prompt style
+const { catalogBestSize, catalogEntry, catalogPromptStyle } = require('./model-catalog.js'); // v0.8.19.77: each catalogue model's best size; v0.8.19.116: its prompt style
 const http = require('node:http');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 const fs = require('node:fs');
@@ -408,7 +408,9 @@ function readDevice(raw, where) {
 /** What the program listed of a GPU, kept beside its number: its name (`gpu`) and its PCI address (`pci`), each a short text when given. */
 function readDeviceNotes(device, where) {
     for (const key of ['gpu', 'pci']) if (device[key] !== undefined && (typeof device[key] !== 'string' || !device[key].trim() || device[key].length > 200)) throw new Error(where + '.' + key + ' must be a short text when given');
-    return { ...(device.gpu ? { gpu: device.gpu.trim() } : {}), ...(device.pci ? { pci: device.pci.trim().toLowerCase() } : {}) };
+    // T309: the GPU's memory (MiB) when the setup was told it: a model is drawn only on a GPU that holds it (fitsOn)
+    if (device.memoryMiB !== undefined && !(Number.isInteger(device.memoryMiB) && device.memoryMiB >= 0)) throw new Error(where + '.memoryMiB must be a whole number of MiB when given'); // T309: 0, no room left for pictures
+    return { ...(device.gpu ? { gpu: device.gpu.trim() } : {}), ...(device.pci ? { pci: device.pci.trim().toLowerCase() } : {}), ...(device.memoryMiB !== undefined ? { memoryMiB: device.memoryMiB } : {}) };
 }
 
 /**
@@ -958,6 +960,16 @@ async function readAnswer(response, signal) {
 }
 
 /**
+ * T309 (GPUs of different memory): whether `device` holds the model `name`: the catalogue's memory for it (minVramMiB) is no more
+ * than the GPU's (memoryMiB). A model not of the catalogue (a URL, a file of the user's) or a GPU whose memory the setup was not
+ * told is drawn anywhere, as before.
+ */
+function fitsOn(device, name) {
+    const entry = name ? catalogEntry(name) : null;
+    return !(entry && Number.isFinite(entry.minVramMiB) && device && Number.isFinite(device.memoryMiB) && entry.minVramMiB > device.memoryMiB);
+}
+
+/**
  * The queue: the requests in the order they came, each drawn on one GPU (slot) at a time. v0.8.19.4 (items 2 and
  * 3): one slot per GPU of the settings, each with its own sd-server; a request goes to a free slot that has its model loaded,
  * else to a free slot with none, else to a free slot whose model no waiting request wants (it is loaded anew there); with no
@@ -1013,7 +1025,7 @@ class Queue {
         return { model: first.name, device: (this.config.devices || [this.config.device])[0], busy: Boolean(this.running), queued: this.waiting.length, done: this.done, failed: this.failed, cancelled: this.cancelled, defaults: first.defaults, engine: this.sd.status(),
             // v0.8.19.4: every model, every GPU and what each slot does now
             models: (this.config.models || [first]).map((item) => ({ name: item.name, defaults: item.defaults, ...modelNotes(item) })), /* v0.8.19.77: bestSize; v0.8.19.116: promptStyle, source */ devices: (this.config.devices || [this.config.device]).map((device) => ({ ...device })),
-            swaps: this.swaps, slots: this.slots.map((slot) => ({ slot: slot.index, device: deviceName((this.config.devices || [this.config.device])[slot.index] || this.config.device), model: this.loadedOn(slot), busy: Boolean(slot.item), drawing: slot.item ? slot.item.job.model || null : null, startFailed: slot.failed ? { model: slot.failed.model, at: new Date(slot.failed.at).toISOString() } : null /* v0.8.19.5 */, engine: slot.sd.status() })) };
+            swaps: this.swaps, slots: this.slots.map((slot) => ({ slot: slot.index, device: deviceName((this.config.devices || [this.config.device])[slot.index] || this.config.device), ...(Number.isFinite(this.deviceOf(slot)?.memoryMiB) ? { memoryMiB: this.deviceOf(slot).memoryMiB } : {}) /* T309 */, model: this.loadedOn(slot), busy: Boolean(slot.item), drawing: slot.item ? slot.item.job.model || null : null, startFailed: slot.failed ? { model: slot.failed.model, at: new Date(slot.failed.at).toISOString() } : null /* v0.8.19.5 */, engine: slot.sd.status() })) };
     }
     /**
      * Resolves to the pictures (Buffers), or rejects; 429 at once when the queue is full. v0.8.16.5 (an outside review): `signal`
@@ -1022,6 +1034,10 @@ class Queue {
      * is counted as `cancelled`, not as done or failed.
      */
     submit(job, { signal = null } = {}) {
+        if (job.slot === undefined && !this.slots.some((slot) => fitsOn(this.deviceOf(slot), job.model))) {
+            const memory = (this.config.devices || []).map((device) => deviceName(device) + ' ' + device.memoryMiB + ' MiB').join(', ');
+            return Promise.reject(Object.assign(new Error('no GPU of this image server holds the model ' + job.model + ' (it takes ' + catalogEntry(job.model).minVramMiB + ' MiB; the GPUs: ' + memory + ')'), { status: 400 }));
+        }
         if (this.waiting.length >= MAX_QUEUE) return Promise.reject(Object.assign(new Error('the queue is full (' + MAX_QUEUE + ' requests are waiting)'), { status: 429 }));
         return new Promise((resolve, reject) => {
             const item = { job, resolve, reject, cancelled: false, passed: 0 };
@@ -1044,11 +1060,14 @@ class Queue {
      * request may use has not failed it; when every one has, they are used again (the request then fails with the reason).
      */
     freeFor(item) {
-        const mine = this.slots.filter((slot) => item.job.slot === undefined || item.job.slot === slot.index);
+        // T309: a request that names no GPU goes only to the GPUs that hold its model (submit refuses one no GPU holds)
+        const mine = this.slots.filter((slot) => (item.job.slot === undefined ? fitsOn(this.deviceOf(slot), item.job.model) : item.job.slot === slot.index));
         const held = (slot) => slot.failed && slot.failed.model === item.job.model && this.now() - slot.failed.at < FAILED_HOLD_MS;
         const usable = mine.some((slot) => !held(slot)) ? mine.filter((slot) => !held(slot)) : mine;
         return usable.filter((slot) => !slot.item);
     }
+    /** T309: a slot's GPU as the settings give it. */
+    deviceOf(slot) { return (this.config.devices || [this.config.device])[slot.index]; }
     /** v0.8.19.16: of `slots`, the one used longest ago (one never used first; then the settings' order). */
     longestAgo(slots) { return slots.slice().sort((a, b) => (a.usedAt || 0) - (b.usedAt || 0) || a.index - b.index)[0] || null; }
     /**
@@ -1305,7 +1324,7 @@ function main(argv = process.argv.slice(2)) {
     return 0;
 }
 
-module.exports = { everyDevice, everyDeviceByBackend /* A74-06 */, contentFilterPort, readContentFilter, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readModel, readDevice, parseDeviceList, resolveDevice, listDevices, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, fileLog, main };
+module.exports = { everyDevice, everyDeviceByBackend /* A74-06 */, fitsOn /* T309 */, contentFilterPort, readContentFilter, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readModel, readDevice, parseDeviceList, resolveDevice, listDevices, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, fileLog, main };
 
 if (require.main === module) {
     const code = main();

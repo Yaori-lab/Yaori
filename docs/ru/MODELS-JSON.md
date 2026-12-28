@@ -1,6 +1,6 @@
 # Руководство по настройке `models.json`
 
-Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.79
+Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.80
 
 ## 0. Прежде всего: используйте экраны
 
@@ -478,13 +478,14 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 - Две для Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) и её Aux `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Для GPU на 11–12 ГБ. Используются так же, как Gemma 4 12B (с `--multi-gpu` — один URL балансировщика для обеих).
 - Чтобы установить её на этот ПК (или на другой ПК в LAN), используйте «Добавление локальных AI-моделей» на странице «Настройки» Yaori: поставляемая модель на одном GPU работает на llama-server из llama.cpp (порт 8096, длина контекста 32768); модель на всех GPU и непоставляемый кандидат работают на Ollama, который сохраняет длину контекста (порт 11434, `OLLAMA_CONTEXT_LENGTH`, по умолчанию 32768). Для другой модели добавьте запись с именем этой модели в `apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Модели Mistral AI. Они вызываются по адресу `https://api.mistral.ai/v1/chat/completions` с ключом строки Mistral AI в «API-ключах» (`MISTRAL_API_KEY`). Mistral — французская компания; разговор уходит на серверы Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (в поставке: `medium`). Отправляется только `reasoning_effort`.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (в поставке: `none`). Отправляется только `reasoning_effort`.
 - `enabled` и `temperature` — ошибка.
 - Модель читает изображения (`vision: true`). Веб-поиск — только если у персонажа есть ключ API Brave Search, тем же инструментом (`web_search`), что и у локальной LLM.
-- В поставке одна, `mistral-large-4`: сама себе Aux-модель, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- В поставке две: `mistral-large-4` (её Aux-модель — `mistral-small-4`, `contextWindowTokens` 1048576) и `mistral-small-4` (`apiModel: mistral-small-2603`; сама себе Aux-модель, `contextWindowTokens` 256000); у обеих `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 | Grok 4.3 | ошибка | ошибка | none/low/medium/high/xhigh | ошибка |
 | Grok 4.7 | ошибка | ошибка | low/medium/high/xhigh | ошибка |
 | Mistral Large 4 | ошибка | ошибка | low/medium/high | ошибка |
+| Mistral Small 4 | ошибка | ошибка | none/high | ошибка |
 | DeepSeek V4 Pro | ошибка | ошибка | none/low/high/max | ошибка |
 | DeepSeek V4.1 Flash | ошибка | ошибка | none/low/high/max | ошибка |
 | Kimi K3.1 Pro | ошибка | ошибка | low/high/max | ошибка |

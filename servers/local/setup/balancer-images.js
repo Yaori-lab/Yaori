@@ -20,6 +20,7 @@
 // own settings. With them:
 //   - a picture for this PC's image server is sent to a slot that is free, whose GPU answers no speech request now, and that
 //     needs no change of model (it has the picture's model loaded, or none: the image server's own rule, asked of its /health),
+//     and (T309) whose GPU holds the model (its memory, said by /health),
 //     the one used longest ago (the request's "device", the slot's name; the image server takes it from this PC only); when
 //     there is no such slot, the image server chooses and waits as it does on its own;
 //   - the speech requests go to the GPUs no picture is being drawn on first (Balancer.loadOf).
@@ -37,6 +38,7 @@ const imageSettings = require('./image-server.js'); // v0.8.22.15: the image ser
 const IMAGE_PREFIX = '/yaori-images';
 const DRAW_PATHS = new Set(['/v1/images/generations', '/v1/images/edits']);
 /** What is passed to an image server; an image server's other requests (its stop, its status) are for its own PC. */
+const { fitsOn } = require('./image-server.js'); // T309: whether a GPU holds a model, decided in one place
 const PASSED = new Set(['GET /health', 'GET /v1/models', 'POST /v1/images/generations', 'POST /v1/images/edits']);
 /** A picture takes as long as it takes: the image server has each model's own time limit; the balancer adds none (the longest a timer waits). */
 const NO_LIMIT_MS = 2_147_483_647;
@@ -135,7 +137,8 @@ class ImageServers {
     slotFor(server, speechBusy, states, model) {
         if (!this.namesSlots(server) || !Array.isArray(states) || !model) return undefined;
         const stateOf = (slot) => states.find((item) => item && item.device === server.devices[slot]);
-        const fits = (state) => Boolean(state) && !state.busy && !state.startFailed && (!state.model || state.model === model);
+        // T309: only a slot whose GPU holds the model (image-server.js fitsOn, by the memory its /health says)
+        const fits = (state) => Boolean(state) && !state.busy && !state.startFailed && (!state.model || state.model === model) && fitsOn(state, model);
         const free = server.gpus.map((gpu, slot) => ({ gpu, slot })).filter(({ gpu, slot }) => !server.slotBusy[slot] && !speechBusy.has(gpu) && fits(stateOf(slot)));
         if (!free.length) return undefined;
         return free.sort((a, b) => (server.slotUsedAt[a.slot] || 0) - (server.slotUsedAt[b.slot] || 0) || a.slot - b.slot)[0].slot;

@@ -141,9 +141,11 @@ async function imageServersRequest(url, options = {}) {
     if (options.method === "PUT") { creationImageServers = result.servers; formTouched = true; }
     return result.view;
 }
+/** v0.8.16.3: the requests of "Install on this PC" sent to this server for real: the setups' and (T309) what is set up now, which it counts on the GPUs. */
+const askedForReal = (url) => url.startsWith("/api/admin/local-setup") || url === "/api/admin/local-current";
 /** The dialog's requests, by URL: the Embedding model, the image model, the image servers (each kept in the form). */
 function detailsSectionRequest(url, options = {}) {
-    if (url.startsWith("/api/admin/local-setup")) return apiJson(url, options); // v0.8.16.3: "Install on this PC" asks this server for real
+    if (askedForReal(url)) return apiJson(url, options); // v0.8.16.3: "Install on this PC" asks this server for real
     if (url.startsWith("/image-model")) return imageModelRequest(url, options);
     if (url.startsWith("/image-servers")) return imageServersRequest(url, options);
     return embeddingRequest(url, options);
@@ -661,7 +663,7 @@ for (const id of ["#character-description", "#character-personality", "#characte
 let creationModelEntries = [];
 let modelDetailsDialog = null;
 async function modelDetailsRequest(url, options = {}) {
-    if (url.startsWith("/api/admin/local-setup")) return apiJson(url, options); // v0.8.16.3: "Install on this PC" asks this server for real
+    if (askedForReal(url)) return apiJson(url, options); // v0.8.16.3: "Install on this PC" asks this server for real
     // v0.8.18.11: a custom AI model is made from IC-Source's entry with what the form keeps (and written into IC-Source for real)
     if (url.startsWith("/api/custom-models")) return apiJson(url, options.method === "POST" ? { ...options, body: JSON.stringify({ ...JSON.parse(options.body), entries: creationModelEntries, servers: creationImageServers }) } : options);
     const body = { model: new URL(url, location.href).searchParams.get("model") ?? "", entries: creationModelEntries, servers: creationImageServers }; // v0.8.18.11: an entry may name a typed image server

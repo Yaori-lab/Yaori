@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.79
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.80
 
 ## 0. はじめに：設定は画面で
 
@@ -484,13 +484,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 - Qwen3.5 9B の 2 つ：`local-qwen3.5-9b`（Qwen3.5 9B (local)、`qwen3.5:9b`）とその Aux の `local-qwen3.5-9b-aux`（Qwen3.5 9B (local, aux)、`selectable: false`）。11〜12 GB の GPU 向け。使い方は Gemma 4 12B と同じ（`--multi-gpu` なら両方に振り分け役の同じ URL）。
 - この PC（または LAN の別の PC）に入れるには、Yaori の設定のページの「ローカルAIモデルの追加」を使います。1 台の GPU の同梱のモデルは llama.cpp の llama-server（ポート 8096、文脈長 32768）が動かし、複数の GPU に入れたモデルと同梱でない候補は Ollama（ポート 11434。文脈長 `OLLAMA_CONTEXT_LENGTH`、既定 32768 を残します）が動かします。ほかのモデルを使うときは、エントリを足して `apiModel` にそのモデル名を書きます。
 
-### 7.16 Mistral（Mistral Large 4。`provider: mistral`）
+### 7.16 Mistral（Mistral Large 4・Mistral Small 4。`provider: mistral`）
 
 - Mistral AI のモデルです。送り先は `https://api.mistral.ai/v1/chat/completions` で、APIキーは「APIキー」の Mistral AI の行（`MISTRAL_API_KEY`）。Mistral はフランスの会社で、会話は Mistral のサーバに送られます。
 - Mistral Large 4（`apiModel: mistral-large-4`）の `effort`: `low` `medium` `high`（出荷時は `medium`）。送るのは `reasoning_effort` だけです。
+- Mistral Small 4（`apiModel: mistral-small-2603`）の `effort`: `none` `high`（出荷時は `none`）。送るのは `reasoning_effort` だけです。
 - `enabled` と `temperature` は書くとエラーです。
 - 画像を読めます（`vision: true`）。Web 検索は、キャラに Brave Search のAPIキーがあるときだけ、ローカル LLM と同じ道具（`web_search`）で行います。
-- 出荷時は `mistral-large-4` の 1 つで、Aux は自分、`maxTokens` 16384、`contextWindowTokens` 1048576。
+- 出荷時は 2 つです。`mistral-large-4`（Aux は `mistral-small-4`、`contextWindowTokens` 1048576）と `mistral-small-4`（`apiModel: mistral-small-2603`。Aux は自分、`contextWindowTokens` 256000）で、どちらも `maxTokens` 16384。
 
 ### 7.17 DeepSeek（DeepSeek V4 Pro・V4.1 Flash。`provider: deepseek`）
 
@@ -591,6 +592,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 | Grok 4.3 | エラー | エラー | none/low/medium/high/xhigh | エラー |
 | Grok 4.7 | エラー | エラー | low/medium/high/xhigh | エラー |
 | Mistral Large 4 | エラー | エラー | low/medium/high | エラー |
+| Mistral Small 4 | エラー | エラー | none/high | エラー |
 | DeepSeek V4 Pro | エラー | エラー | none/low/high/max | エラー |
 | DeepSeek V4.1 Flash | エラー | エラー | none/low/high/max | エラー |
 | Kimi K3.1 Pro | エラー | エラー | low/high/max | エラー |

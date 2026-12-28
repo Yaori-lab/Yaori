@@ -1,6 +1,6 @@
 # Manual de configuração do `models.json`
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.79
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.80
 
 ## 0. Antes de começar: use as telas
 
@@ -478,13 +478,14 @@ Não existe o campo `thinkingLevel` (é um erro). Use `reasoning.effort`.
 - Dois do Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) e o seu Aux `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Para uma GPU de 11 a 12 GB. Usados como o Gemma 4 12B (com `--multi-gpu`, a única URL do balanceador para os dois).
 - Para instalá-lo neste PC (ou em outro PC da LAN), use "Adicionar modelos de IA locais" na página de Configurações do Yaori: um modelo incluído em uma GPU roda no llama-server do llama.cpp (porta 8096, comprimento de contexto 32768); um modelo em todas as GPUs e um candidato não incluído rodam no Ollama, que mantém o comprimento de contexto (porta 11434, `OLLAMA_CONTEXT_LENGTH`, padrão 32768). Para outro modelo, adicione uma entrada com o nome desse modelo em `apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Os modelos da Mistral AI. São chamados em `https://api.mistral.ai/v1/chat/completions`, com a chave da linha Mistral AI de “Chaves de API” (`MISTRAL_API_KEY`). A Mistral é uma empresa francesa; a conversa vai para os servidores da Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (incluído: `medium`). Só se envia `reasoning_effort`.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (incluído: `none`). Só se envia `reasoning_effort`.
 - `enabled` e `temperature` são erros.
 - Lê imagens (`vision: true`). Pesquisa na Web só quando o personagem tem uma chave da API do Brave Search, com a mesma ferramenta (`web_search`) de um LLM local.
-- Vem um incluído, `mistral-large-4`: o seu próprio modelo Aux, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Vêm dois incluídos: `mistral-large-4` (o seu modelo Aux é `mistral-small-4`, `contextWindowTokens` 1048576) e `mistral-small-4` (`apiModel: mistral-small-2603`; o seu próprio modelo Aux, `contextWindowTokens` 256000); ambos com `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Os vetores são guardados por tipo, modelo e dimensões pedidas: outro modelo de
 | Grok 4.3 | erro | erro | none/low/medium/high/xhigh | erro |
 | Grok 4.7 | erro | erro | low/medium/high/xhigh | erro |
 | Mistral Large 4 | erro | erro | low/medium/high | erro |
+| Mistral Small 4 | erro | erro | none/high | erro |
 | DeepSeek V4 Pro | erro | erro | none/low/high/max | erro |
 | DeepSeek V4.1 Flash | erro | erro | none/low/high/max | erro |
 | Kimi K3.1 Pro | erro | erro | low/high/max | erro |

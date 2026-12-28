@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "모델 추가",
   "errorDiskShort": "여유 공간이 부족해 설치하지 않습니다: {dir} 드라이브의 여유 공간은 {free} GB, 필요한 것은 {need} GB입니다({models}).",
+  "errorGpuRoom": "설치하지 않습니다: 다른 로컬 AI와 함께 {parts}을(를) 넣을 수 있는 GPU가 없습니다. 더 작은 것을 고르거나 빼 주세요.",
   "warningDiskTight": "경고: {dir} 드라이브의 여유 공간은 {free} GB이며, 필요한 {need} GB를 설치하면 1 GB의 여유도 남지 않습니다({models}).",
   "foundGpuProblem": "확인 결과: {reason}",
   "diagnosing": "PC를 확인하는 중입니다. 몇 분 걸릴 수 있습니다...",
@@ -441,6 +442,7 @@
   "autoManual": "직접 선택",
   "statusTitle": "이 PC의 로컬 AI",
   "statusHint": "[추가]는 그 항목만 설치합니다. 사용할 수 있는 것을 다시 고를 필요는 없습니다. [변경]에서는 모델이나 크기를 바꿀 수 있습니다(이미 받은 것은 다시 받지 않습니다).",
+  "statusLanUrls": "LAN의 다른 PC에서 쓸 때의 URL(그 PC의 Yaori에서 AI 모델의 [고급 설정]에 넣습니다):",
   "statusUsable": "● 사용 가능",
   "statusNone": "○ 아직 없음",
   "statusFailed": "✕ 실패",
@@ -479,5 +481,6 @@
   "lanApplying": "LAN 설정을 사용할 수 있는 항목({parts})에 반영하고 있습니다. 서버를 멈추고 다시 시작하므로 수십 초가 걸립니다.",
   "lanApplied": "LAN 설정을 반영했습니다({parts}).",
   "lanLeft": "{parts}: 해당 항목의 [변경]으로 다시 설치하면 LAN 설정이 반영됩니다.",
+  "lanRetired": "{parts}은(는) 더 이상 목록에 없는 모델이라 LAN 설정을 반영하지 않았습니다(파일과 설정은 그대로입니다). [변경]으로 목록의 모델로 바꾸면 반영됩니다.",
   "lanHint": "지난번 선택대로 두었습니다. 바꾸면 사용할 수 있는 항목도 새 설정으로 다시 시작됩니다(수십 초가 걸립니다)."
 }

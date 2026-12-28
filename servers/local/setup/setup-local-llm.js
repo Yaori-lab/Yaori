@@ -146,7 +146,7 @@ function takeCandidates(argv) {
 }
 
 function parseArgs(argv) {
-    const { llama, rest: chosen } = require('./llama-server-setup.js').takeLlamaChoice(argv); // T304: the window's llama.cpp build (one GPU's llama-server only)
+    const { llama, gpus: llamaGpus, rest: chosen } = require('./llama-server-setup.js').takeLlamaChoice(argv); // T304: the window's llama.cpp build (one GPU's llama-server only); T309: its GPUs placed
     const { candidates, rest: given } = takeCandidates(chosen); // v0.8.19.199
     const { multi, rest } = splitMultiArgs(given);
     const options = qwen.parseArgs(rest, PROFILE);
@@ -154,6 +154,7 @@ function parseArgs(argv) {
     else if (multi.gpus) throw new Error('--gpus goes with --multi-gpu');
     if (llama && multi.on) throw new Error('--llama-build goes with one GPU\'s llama-server, not --multi-gpu');
     if (llama) options.llama = llama;
+    if (llamaGpus) { if (multi.on) throw new Error('--llama-gpus goes with one GPU\'s llama-server, not --multi-gpu'); options.llamaGpus = llamaGpus; }
     return options;
 }
 

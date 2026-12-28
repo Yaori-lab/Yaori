@@ -20,6 +20,14 @@
     --font-ui-faces: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
     --font-ui: var(--font-ui-faces);
     --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+    /* T314: the words on AI Model Activity's 70s fan meters (English only): a thin, squarish sans of the system for "Tokens" (Bahnschrift
+       on Windows, Avenir Next Condensed or Helvetica Neue on macOS), a plain grotesque for the name on the cover */
+    --font-condensed: Bahnschrift, "Avenir Next Condensed", "Helvetica Neue", "Roboto Condensed", Inter, Arial, sans-serif;
+    --font-grotesque: "Helvetica Neue", Arial, sans-serif;
+    /* AI Model Activity's 2010s, 2020s and 2030s tastes: the faces their taste-*.css chooses as --font-ui */
+    --font-2010s: Inter, "Segoe UI", Arial, sans-serif;
+    --font-2020s: Inter, "Segoe UI", system-ui, sans-serif;
+    --font-2030s: "Inter Display", Inter, system-ui, sans-serif;
 
     /* 2. Colors: page, text, panels, dialogs */
     --color-page-bg: #dfe1e4;

@@ -32,7 +32,7 @@
     --s-switch: #333;
     --s-knob-shadow: rgba(0, 0, 0, 0.25);
     --s-clock-date: rgba(255, 255, 255, 0.85);
-    --font-ui: Inter, "Segoe UI", Arial, sans-serif;
+    --font-ui: var(--font-2010s);
     --radius-box: 0; --radius-control: 0; --radius-tiny: 0;
     --color-page-bg: var(--s-page);
     --color-text: var(--s-ink);

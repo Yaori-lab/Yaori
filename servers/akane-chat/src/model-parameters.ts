@@ -205,11 +205,15 @@ const NEWEST_OWN_CHECKS: Readonly<Record<string, (c: ParameterCheck) => void>> =
         if (reasoning?.enabled === false && (reasoning.effort === 'xhigh' || reasoning.effort === 'max')) c.fail('Claude Sonnet 5.5 between_tools thinking supports only low, medium or high effort.');
     },
 };
-/** T171: Mistral Large 4 (docs.mistral.ai: reasoning effort low, medium or high; ChatServiceModel sends only reasoning_effort). */
+/**
+ * T171: the Mistral models (ChatServiceModel sends only reasoning_effort), each with its efforts (docs.mistral.ai): Mistral Large 4
+ * low, medium or high; T312: Mistral Small 4 none or high.
+ */
+const MISTRAL_EFFORTS: Readonly<Record<string, readonly ReasoningEffort[]>> = { 'mistral-large-4': ['low', 'medium', 'high'], 'mistral-small-2603': ['none', 'high'] };
 function checkMistral(c: ParameterCheck): void {
     noEnabled(c, 'Mistral models use reasoning.effort; reasoning.enabled must be omitted.');
     noTemperature(c, 'temperature must be omitted for this Mistral model.');
-    effortOneOf(c, ['low', 'medium', 'high']);
+    effortOneOf(c, MISTRAL_EFFORTS[c.config.apiModel]!);
 }
 /** T172: DeepSeek V4 Pro and V4.1 Flash (api-docs.deepseek.com: reasoning_effort none, low, high or max; temperature is ignored while thinking). */
 function checkDeepSeek(c: ParameterCheck): void {
@@ -247,7 +251,7 @@ const FAMILIES_AFTER_VERBOSITY: readonly ModelFamily[] = [
     { when: (provider, apiModel) => provider === 'anthropic' && (OLDER_CLAUDE.includes(apiModel) || apiModel.startsWith('claude-opus-4-5')), check: checkOlderClaude }, // v0.8.19.147
     { when: (provider, apiModel) => provider === 'meta' && (apiModel === 'muse-spark-1.3' || apiModel === 'muse-spark-1.2'), check: checkMuseSpark },
     { when: (provider, apiModel) => NEWEST_MODELS.includes(`${provider}/${apiModel}`), check: checkNewestModels },
-    { when: (provider, apiModel) => provider === 'mistral' && apiModel === 'mistral-large-4', check: checkMistral }, // T171
+    { when: (provider, apiModel) => provider === 'mistral' && MISTRAL_EFFORTS[apiModel] !== undefined, check: checkMistral }, // T171, T312
     { when: (provider, apiModel) => provider === 'deepseek' && (apiModel === 'deepseek-v4-pro' || apiModel === 'deepseek-flash'), check: checkDeepSeek }, // T172
     { when: (provider, apiModel) => provider === 'moonshot' && apiModel === 'kimi-k3.1-pro', check: checkKimi }, // T173
 ];

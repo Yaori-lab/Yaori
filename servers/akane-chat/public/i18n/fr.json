@@ -685,5 +685,8 @@
     "stopped": "Un livre ou en maintenance",
     "asleep": "Endormi",
     "label": "{name} : {state}"
+  },
+  "homeScreenHint": {
+    "text": "Ajoutez Yaori à l’écran d’accueil pour l’utiliser en plein écran, comme une app : dans Safari, touchez Partager (s’il n’est pas visible, « ⋯ » → « Partager ») → « Sur l’écran d’accueil » (s’il n’est pas visible, « En voir plus ») → activez « Ouvrir comme app web » → « Ajouter »."
   }
 }

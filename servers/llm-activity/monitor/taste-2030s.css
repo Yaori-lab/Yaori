@@ -37,7 +37,7 @@
     --h-dir-knowledge: #E0CCFF;
     --h-dir-future: #C8FFE6;
     --h-radius-pill: 999px;
-    --font-ui: "Inter Display", Inter, system-ui, sans-serif;
+    --font-ui: var(--font-2030s);
     --color-page-bg: var(--h-page);
     --color-text: var(--h-ink);
     --color-label: var(--h-ink);

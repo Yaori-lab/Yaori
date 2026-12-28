@@ -685,5 +685,8 @@
     "stopped": "Um livro ou em manutenção",
     "asleep": "Dormindo",
     "label": "{name}: {state}"
+  },
+  "homeScreenHint": {
+    "text": "Adicione o Yaori à Tela de Início para usá-lo em tela cheia, como um app: no Safari, toque em Compartilhar (se não aparecer, \"⋯\" → \"Compartilhar\") → \"Adicionar à Tela de Início\" (se não aparecer, \"Ver Mais\") → ative \"Abrir como App da Web\" → \"Adicionar\"."
   }
 }

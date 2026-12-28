@@ -1,6 +1,6 @@
 # מדריך הגדרות `models.json`
 
-חל על: Yaori (שם זמני), לשעבר AkaneChat v0.9.79
+חל על: Yaori (שם זמני), לשעבר AkaneChat v0.9.80
 
 ## 0. לפני שמתחילים: השתמשו במסכים
 
@@ -484,13 +484,14 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) לא נמצא ב-`models.json` �
 - שניים של Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) ומודל ה-Aux שלו `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). ל-GPU של 11 עד 12 GB. משמשים כמו Gemma 4 12B (עם `--multi-gpu`, הכתובת היחידה של מאזן העומסים לשניהם).
 - כדי להתקין אותו במחשב הזה (או במחשב אחר ב-LAN), השתמשו ב"הוספת מודלי AI מקומיים" בדף ההגדרות של Yaori: מודל מובנה על GPU אחד רץ על llama-server של llama.cpp (פורט 8096, אורך הקשר 32768); מודל על כל ה-GPU ומועמד שאינו מובנה רצים על Ollama, ששומר על אורך ההקשר (פורט 11434, `OLLAMA_CONTEXT_LENGTH`, ברירת מחדל 32768). למודל אחר, הוסיפו רשומה עם שם המודל הזה ב-`apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - המודלים של Mistral AI. הם נקראים ב-`https://api.mistral.ai/v1/chat/completions`, עם המפתח של השורה Mistral AI ב"מפתחות API" (`MISTRAL_API_KEY`). Mistral היא חברה צרפתית; השיחה עוברת לשרתים של Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (מובנה: `medium`). רק `reasoning_effort` נשלח.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (מובנה: `none`). רק `reasoning_effort` נשלח.
 - `enabled` ו-`temperature` הם שגיאות.
 - הוא קורא תמונות (`vision: true`). חיפוש באינטרנט רק כשלדמות יש מפתח Brave Search API, עם אותו כלי (`web_search`) כמו של LLM מקומי.
-- אחד מובנה, `mistral-large-4`: מודל ה-Aux של עצמו, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- שניים מובנים: `mistral-large-4` (מודל ה-Aux שלו הוא `mistral-small-4`, `contextWindowTokens` 1048576) ו-`mistral-small-4` (`apiModel: mistral-small-2603`; מודל ה-Aux של עצמו, `contextWindowTokens` 256000); לשניהם `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -591,6 +592,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) לא נמצא ב-`models.json` �
 | Grok 4.3 | שגיאה | שגיאה | none/low/medium/high/xhigh | שגיאה |
 | Grok 4.7 | שגיאה | שגיאה | low/medium/high/xhigh | שגיאה |
 | Mistral Large 4 | שגיאה | שגיאה | low/medium/high | שגיאה |
+| Mistral Small 4 | שגיאה | שגיאה | none/high | שגיאה |
 | DeepSeek V4 Pro | שגיאה | שגיאה | none/low/high/max | שגיאה |
 | DeepSeek V4.1 Flash | שגיאה | שגיאה | none/low/high/max | שגיאה |
 | Kimi K3.1 Pro | שגיאה | שגיאה | low/high/max | שגיאה |

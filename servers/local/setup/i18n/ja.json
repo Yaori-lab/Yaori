@@ -357,6 +357,7 @@
   "candidatesAdd": "＋",
   "candidatesAddTitle": "モデルを追加",
   "errorDiskShort": "空き容量が足りないため、インストールしません：{dir} のドライブの空きは {free} GB、必要なのは {need} GB です（{models}）。",
+  "errorGpuRoom": "GPU のメモリが足りないため、インストールしません：{parts} を、ほかのローカル AI と一緒に入れられる GPU がありません。小さいものを選ぶか、外してください。",
   "warningDiskTight": "警告：{dir} のドライブの空きは {free} GB で、必要な {need} GB を入れると 1 GB の余裕が残りません（{models}）。",
   "foundGpuProblem": "調べた結果：{reason}",
   "diagnosing": "PC を調べています、数分かかる事があります...",
@@ -441,6 +442,7 @@
   "autoManual": "自分で選ぶ",
   "statusTitle": "この PC のローカル AI",
   "statusHint": "［入れる］はその項目だけを入れます。使えるものを選び直す必要はありません。［変える］では、モデルや大きさを替えられます（ダウンロード済みのものは取り直しません）。",
+  "statusLanUrls": "LAN 内の他の PC から使うときの URL（その PC の Yaori の AIモデルの［詳細設定］に入れます）：",
   "statusUsable": "● 使えます",
   "statusNone": "○ まだです",
   "statusFailed": "✕ 失敗しました",
@@ -479,5 +481,6 @@
   "lanApplying": "LAN の設定を、使えるもの（{parts}）に反映しています。サーバを止めて起動し直すので、数十秒かかります。",
   "lanApplied": "LAN の設定を反映しました（{parts}）。",
   "lanLeft": "{parts} は、その項目の［変える］で入れ直すと、LAN の設定が反映されます。",
+  "lanRetired": "{parts} は、もう一覧に無いモデルなので、LAN の設定を反映していません（ファイルと設定はそのままです）。［変える］で一覧のモデルに替えると反映されます。",
   "lanHint": "前に選んだとおりにしています。変えると、使えるものもその設定で起動し直します（数十秒かかります）。"
 }

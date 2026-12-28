@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Adicionar um modelo",
   "errorDiskShort": "Não instalado por falta de espaço: a unidade de {dir} tem {free} GB livres, e são necessários {need} GB ({models}).",
+  "errorGpuRoom": "Não instalado: nenhuma GPU tem espaço para {parts} junto com as outras IAs locais. Escolha um menor ou retire-o.",
   "warningDiskTight": "Aviso: a unidade de {dir} tem {free} GB livres; com os {need} GB necessários, sobra menos de 1 GB ({models}).",
   "foundGpuProblem": "Resultado da verificação: {reason}",
   "diagnosing": "Examinando o PC; isso pode levar alguns minutos…",
@@ -441,6 +442,7 @@
   "autoManual": "Escolher eu mesmo",
   "statusTitle": "IA local neste PC",
   "statusHint": "[Adicionar] configura só essa parte. Não é preciso escolher de novo o que já pode ser usado. [Alterar] troca o modelo ou o tamanho (o que já foi baixado não é baixado de novo).",
+  "statusLanUrls": "Os URL a usar a partir dos outros PC da LAN (introduza-os nas [Configurações avançadas] dos modelos de IA do Yaori nesse PC):",
   "statusUsable": "● Pode ser usado",
   "statusNone": "○ Ainda não",
   "statusFailed": "✕ Falhou",
@@ -479,5 +481,6 @@
   "lanApplying": "Aplicando a configuração de LAN ao que pode ser usado ({parts}). Os servidores são parados e iniciados de novo, o que leva algumas dezenas de segundos.",
   "lanApplied": "A configuração de LAN foi aplicada ({parts}).",
   "lanLeft": "{parts}: configure de novo com o seu [Alterar] para aplicar a configuração de LAN.",
+  "lanRetired": "{parts}: o seu modelo já não é oferecido, por isso a definição de LAN não lhe foi aplicada (ficheiros e definições ficam como estão). Mude para um modelo da lista com o seu [Alterar] para a aplicar.",
   "lanHint": "Mantido como você escolheu da última vez. Ao mudar, o que pode ser usado é iniciado de novo com a nova configuração (leva algumas dezenas de segundos)."
 }

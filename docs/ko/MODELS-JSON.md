@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.79
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.80
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -478,13 +478,14 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 - Qwen3.5 9B 두 개: `local-qwen3.5-9b`(Qwen3.5 9B (local), `qwen3.5:9b`)와 그 Aux `local-qwen3.5-9b-aux`(Qwen3.5 9B (local, aux), `selectable: false`). 11~12GB GPU용입니다. Gemma 4 12B와 같은 방식으로 씁니다(`--multi-gpu`이면 둘 다 밸런서의 URL 하나).
 - 이 PC(또는 LAN 안의 다른 PC)에 설치하려면 Yaori 설정 페이지의 "로컬 AI 모델 추가"를 사용합니다. GPU 1개의 동봉 모델은 llama.cpp의 llama-server(포트 8096, 컨텍스트 길이 32768)가 실행하고, 모든 GPU에 넣은 모델과 동봉되지 않은 후보는 컨텍스트 길이를 유지하는 Ollama(포트 11434, `OLLAMA_CONTEXT_LENGTH`, 기본값 32768)가 실행합니다. 다른 모델은 그 모델 이름을 `apiModel`에 적은 항목을 추가하세요.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Mistral AI의 모델. `https://api.mistral.ai/v1/chat/completions`에서, 「API 키」의 Mistral AI 행의 키(`MISTRAL_API_KEY`)로 호출합니다. Mistral은 프랑스 회사이며, 대화는 Mistral의 서버로 갑니다.
 - Mistral Large 4(`apiModel: mistral-large-4`) `effort`: `low` `medium` `high`(동봉: `medium`). `reasoning_effort`만 보냅니다.
+- Mistral Small 4(`apiModel: mistral-small-2603`) `effort`: `none` `high`(동봉: `none`). `reasoning_effort`만 보냅니다.
 - `enabled`와 `temperature`는 오류입니다.
 - 이미지를 읽습니다(`vision: true`). 웹 검색은 캐릭터에게 Brave Search API 키가 있을 때만, 로컬 LLM과 같은 도구(`web_search`)로 합니다.
-- 하나를 동봉합니다. `mistral-large-4`: 자신이 자기의 Aux 모델, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- 두 개를 동봉합니다. `mistral-large-4`(Aux 모델은 `mistral-small-4`, `contextWindowTokens` 1048576)와 `mistral-small-4`(`apiModel: mistral-small-2603`. 자신이 자기의 Aux 모델, `contextWindowTokens` 256000)이며, 둘 다 `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 | Grok 4.3 | 오류 | 오류 | none/low/medium/high/xhigh | 오류 |
 | Grok 4.7 | 오류 | 오류 | low/medium/high/xhigh | 오류 |
 | Mistral Large 4 | 오류 | 오류 | low/medium/high | 오류 |
+| Mistral Small 4 | 오류 | 오류 | none/high | 오류 |
 | DeepSeek V4 Pro | 오류 | 오류 | none/low/high/max | 오류 |
 | DeepSeek V4.1 Flash | 오류 | 오류 | none/low/high/max | 오류 |
 | Kimi K3.1 Pro | 오류 | 오류 | low/high/max | 오류 |

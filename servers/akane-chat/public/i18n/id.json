@@ -681,5 +681,8 @@
     "stopped": "Menjadi buku atau dalam pemeliharaan",
     "asleep": "Tidur",
     "label": "{name}: {state}"
+  },
+  "homeScreenHint": {
+    "text": "Tambahkan Yaori ke Layar Utama agar bisa dipakai layar penuh seperti aplikasi: di Safari, ketuk Bagikan (jika tidak terlihat, \"⋯\" → \"Bagikan\") → \"Tambah ke Layar Utama\" (jika tidak terlihat, \"Lihat Lainnya\") → nyalakan \"Buka sebagai App Web\" → \"Tambah\"."
   }
 }

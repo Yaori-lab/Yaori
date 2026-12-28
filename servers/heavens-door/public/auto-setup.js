@@ -6,7 +6,7 @@
 // generation and the Web search (Docker) are not in it (chosen under "Choose yourself"). The run is the window's own (the same
 // terms, plan and run of /api/admin/local-setup): the llama.cpp build is chosen there (llama-server-setup.js: the build for the
 // GPUs found, then the one every GPU runs). Akane Chat and Heaven's Door ship this file byte for byte. Every text is set as text.
-import { embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, lastOptions, recommendedCandidates, SPEECH_STEPS } from "./local-llm-choice.js";
+import { embeddingSizesOf, gpusTaking, judgeFits, judgeSetUp, keptOf, KEEP_LOADED, lastOptions, recommendedCandidates, serversHere, speechNeedOf, SPEECH_STEPS } from "./local-llm-choice.js";
 import { deviceName, kindName } from "./llama-build.js";
 
 /** The speech AI's part of the choices: the first recommended candidate, on every GPU when the window would balance, else alone (null: none fits). */
@@ -47,7 +47,28 @@ function choicesOf(found, current, speech, models, set) {
         search: { enabled: false },
         decision: { enabled: !set.decision && judgeFits(found.gpus ?? [], speechNeed, found.sizes?.decision) }, // the window's rule, beside the speech AI chosen or set now
         ...lastOptions(found), keepLoaded: KEEP_LOADED, // T305: the [Detailed settings] of the last run (lan, installer)
+        kept: keptOf(found, current), // T309: the local AI set up already, counted on the GPUs before the parts chosen
     };
+}
+/**
+ * T309 (every local AI on a GPU that holds it): the lighter choices [Auto setup] asks for, in turn, when the setup says the parts
+ * chosen do not fit on this PC's GPUs with what is set up already (errorGpuRoom): without the judge, then the Embedding models of
+ * the smallest sizes, then without the Embedding of pictures. Each with its parts as the screens list them.
+ */
+function lighterOf(found, speech, models, choices) {
+    const smallest = smallestOf(found.sizes ?? {}, models);
+    const noJudge = { ...choices, decision: { enabled: false } };
+    const small = { ...noJudge, embedding: { ...choices.embedding, size: smallest.embedding.id }, vlEmbedding: { ...choices.vlEmbedding, size: smallest.vl.id } };
+    const noVl = { ...small, vlEmbedding: { ...small.vlEmbedding, enabled: false } };
+    return [[noJudge, models], [small, smallest], [noVl, smallest]]
+        .filter(([lighter]) => JSON.stringify(lighter) !== JSON.stringify(choices))
+        .map(([lighter, named]) => ({ choices: lighter, parts: partsOf(speech, lighter, named, found.sizes?.decision) }))
+        .filter((item) => item.parts.length);
+}
+/** lighterOf: the smallest size of each Embedding the diagnosis offers ({ embedding, vl }: id and label), else the one chosen. */
+function smallestOf(sizes, models) {
+    const first = (list, chosen) => (list?.[0] ? { id: list[0].id, label: list[0].label } : chosen);
+    return { embedding: first(sizes.embedding, models.embedding), vl: first(sizes.vlEmbedding, models.vl) };
 }
 
 /** The steps of the setup each part is set up by (the plan's terms carry their step). */
@@ -94,7 +115,8 @@ export function fractionOf(progress) {
 
 /**
  * What [Auto setup] sets up on this PC (the 0.9.73 audit's A73-01: only the roles not set up, each told apart by setNow): { choices,
- * parts, set } (parts: what the screens list, { kind, label }; set: the roles set up when it was planned), or { unknown: true } when
+ * parts, set, lighter } (parts: what the screens list, { kind, label }; set: the roles set up when it was planned; lighter: T309, the
+ * lighter choices asked for in turn when these do not fit on the GPUs, lighterOf), or { unknown: true } when
  * the current settings are not read (A73-02: nothing is planned), or { cannot: true } when the speech AI is not set and this PC's
  * GPU takes no speech model, or { nothing: true } when every role is set already.
  */
@@ -106,7 +128,7 @@ export function autoChoices(found, current) {
     const models = embeddingsOf(found);
     const choices = choicesOf(found, current, speech, models, set);
     const parts = partsOf(speech, choices, models, found.sizes?.decision);
-    return parts.length ? { choices, parts, set } : { nothing: true };
+    return parts.length ? { choices, parts, set, lighter: lighterOf(found, speech, models, choices) } : { nothing: true };
 }
 
 /**
@@ -116,15 +138,10 @@ export function autoChoices(found, current) {
  */
 export function setNow(found, current) {
     if (!current?.roles || !found) return null;
-    return { ...current.roles, decision: (found.llama?.roles ?? []).some((item) => item.role === "decision") };
+    return { ...current.roles, decision: judgeSetUp(found) };
 }
-/** The memory the speech AI set now takes: its candidates' (local-current names each server's, `candidate`); Infinity when one of them is not a candidate known here. */
-function speechNeedNow(found, current) {
-    return (current?.llm?.servers ?? []).reduce((most, server) => {
-        const entry = server.candidate ? (found.llmCatalog ?? []).find((item) => item.id === server.candidate) : null;
-        return Math.max(most, entry?.needMiB ?? Infinity);
-    }, 0);
-}
+/** The memory the speech AI set now on this PC takes (local-llm-choice.js speechNeedOf and serversHere); Infinity when one of its candidates is not known here. */
+function speechNeedNow(found, current) { return speechNeedOf(found, serversHere(found, current?.llm)) ?? Infinity; }
 
 
 /**

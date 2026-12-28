@@ -6,7 +6,7 @@
 // writes for it (kept aside while the new ones are tried); the server's /health is waited for. Each setup gives its own files, its launch.json entry and its check. Plain JavaScript, English console text only.
 const fs = require('node:fs');
 const path = require('node:path');
-const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, runOutput, waitUntil, writeWithFolder } = require('./local-server-setup.js');
+const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, runOutput, runShown, waitUntil, writeWithFolder } = require('./local-server-setup.js');
 const launch = require('./local-launch.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
@@ -49,20 +49,50 @@ function serverTools(deps, { localDir, launchKey, logError, quiet, platform }) {
  * value is missing or not one of them.
  */
 function takeLlamaChoice(argv) {
-    const rest = [], given = {};
-    for (let index = 0; index < argv.length; index++) {
-        const name = { '--llama-build': 'kind', '--llama-device': 'device' }[argv[index]];
-        if (!name) { rest.push(argv[index]); continue; }
-        if (index + 1 >= argv.length || /^-/u.test(argv[index + 1])) throw new Error(argv[index] + ' needs a value');
-        given[name] = argv[++index];
-    }
-    if (!given.kind) { if (given.device) throw new Error('--llama-device goes with --llama-build'); return { llama: null, rest }; }
-    if (given.kind === 'auto') { if (given.device) throw new Error('--llama-device goes with a build, not auto'); return { llama: 'auto', rest }; } // chosen again in the window
+    const { given, rest } = llamaArguments(argv);
+    const gpus = given.gpus === undefined ? null : require('./gpu-placement.js').readGpusArgument(given.gpus, '--llama-gpus'); // T309: the GPUs placed for this server
+    if (!given.kind) { if (given.device) throw new Error('--llama-device goes with --llama-build'); return { llama: null, gpus, rest }; }
+    if (given.kind === 'auto') { if (given.device) throw new Error('--llama-device goes with a build, not auto'); return { llama: 'auto', gpus, rest }; } // chosen again in the window
     const kind = llamaCpp.kindOf(given.kind);
     if (!kind) throw new Error('--llama-build: ' + given.kind + ' is not one of ' + llamaCpp.KINDS.map((item) => item.id).join(', '));
     const device = llamaCpp.deviceOf(kind, given.device || null);
     if (given.device && !device) throw new Error('--llama-device: ' + given.device + ' is not one of the devices of ' + kind.id);
-    return { llama: { kind, device }, rest };
+    return { llama: { kind, device }, gpus, rest };
+}
+/** takeLlamaChoice's arguments: { given: { kind, device, gpus } (those given), rest: the others in their order }; an Error for a name without its value. */
+function llamaArguments(argv) {
+    const rest = [], given = {};
+    for (let index = 0; index < argv.length; index++) {
+        const name = { '--llama-build': 'kind', '--llama-device': 'device', '--llama-gpus': 'gpus' }[argv[index]];
+        if (!name) { rest.push(argv[index]); continue; }
+        if (index + 1 >= argv.length || /^-/u.test(argv[index + 1])) throw new Error(argv[index] + ' needs a value');
+        given[name] = argv[++index];
+    }
+    return { given, rest };
+}
+/**
+ * T309: the devices of llama-server's list (`listed`: "Vulkan0: <name> (16368 MiB, 16000 MiB free)") for the GPUs placed (`gpus`), each
+ * the one not yet taken whose memory is nearest the GPU's (the diagnosis and llama.cpp count GPUs each their own way; their memory
+ * tells them apart); null when the list has fewer GPUs than placed, or a GPU's nearest is not within an eighth of its memory.
+ */
+function placedDevices(listed, gpus) {
+    const devices = listed.map((line) => /^([^\s:()]+): .*\((\d+) MiB, \d+ MiB free\)$/u.exec(line)).filter(Boolean).map((match) => ({ name: match[1], memoryMiB: Number(match[2]) })).filter((device) => !/^cpu/iu.test(device.name));
+    const taken = [];
+    for (const gpu of gpus) {
+        const nearest = devices.filter((device) => !taken.includes(device)).sort((a, b) => Math.abs(a.memoryMiB - gpu.memoryMiB) - Math.abs(b.memoryMiB - gpu.memoryMiB))[0];
+        if (!nearest || !Number.isFinite(gpu.memoryMiB) || Math.abs(nearest.memoryMiB - gpu.memoryMiB) > gpu.memoryMiB / 8) return null;
+        taken.push(nearest);
+    }
+    return taken.map((device) => device.name);
+}
+/** T309: `run` ({ args, env }) kept to the GPUs placed (io.llamaGpus) with --device; said, and left as it is when they are not told apart, or the device chosen names one already (an NPU). */
+function keptToPlaced(run, devices, io) {
+    if (!io.llamaGpus || run.args.includes('--device')) return run;
+    const names = placedDevices(devices, io.llamaGpus);
+    const said = io.llamaGpus.map((gpu) => (gpu.name || 'GPU') + (Number.isFinite(gpu.memoryMiB) ? ' (' + gpu.memoryMiB + ' MiB)' : '')).join(', ');
+    if (!names) { io.log('The GPUs placed for this server (' + said + ') are not told apart in llama-server\'s list: it uses every GPU it sees.'); return run; }
+    io.log('It runs on ' + names.join(', ') + ' (the GPUs placed for it: ' + said + ')');
+    return { ...run, args: [...run.args, '--device', names.join(',')] };
 }
 /** T304: the devices a llama-server sees with what it is started with (`run`): the lines of its --list-devices (none: []). */
 function listedDevices(program, run, io) {
@@ -104,7 +134,7 @@ async function serverProgram(io) {
     io.log('llama-server of llama.cpp ' + tool.tag + ' (' + (tool.build || 'its build for this PC') + '): ' + tool.program);
     const devices = listedDevices(tool.program, { args: [], env: {} }, io); // T304: the devices it sees said for this build too (none: the CPU)
     for (const line of devices) io.log('It sees: ' + line); // A71-03: what it may use; what it runs on is said once it answers (workingServer)
-    return { program: tool.program, args: [], env: {}, devices };
+    return { program: tool.program, ...keptToPlaced({ args: [], env: {} }, devices, io), devices };
 }
 /** T304 (out of serverProgram): the chosen maker's build when it can be used here, else null (why said). */
 async function chosenProgram(io) {
@@ -122,7 +152,7 @@ async function chosenProgram(io) {
     io.log('llama-server of llama.cpp ' + tool.tag + ' (' + tool.build + '): ' + tool.program);
     for (const line of devices) io.log('It sees: ' + line); // A71-03: what it may use, apart from the device asked for and the one it runs on
     if (device) io.log('The device asked for: ' + device.id.toUpperCase() + ' (' + [...run.args, ...Object.entries(run.env).map(([name, value]) => name + '=' + value)].join(' ') + ')');
-    return { program: tool.program, ...run, devices };
+    return { program: tool.program, ...keptToPlaced(run, devices, io), devices };
 }
 /**
  * T304: the build a launch.json entry of a llama-server setup runs (what withBuild wrote, read back for the window): { kind (an id,
@@ -346,6 +376,16 @@ async function serverAnswers(base, waiting, io) {
  * the LAN only for llama-server (`ruleName`), then its /health asked at the LAN address. 0, or 1 with why. Without --lan, 0.
  * The 0.9.60 audit's A60-05: the speech AI's steps (speech-llm-server.js), now every llama-server setup's (the decision model's too).
  */
+/** T316 (R13): the tools of --lan a llama-server setup's run takes (this PC's, or the tests' `deps`): the firewall's shown step, its capture, the network interfaces. */
+function lanTools(deps) { return { shown: deps.runShown || runShown, capture: deps.capture, interfaces: deps.interfaces }; }
+/** T316 (R13): said before a setup with --lan (`target`) begins: the firewall opened to the LAN only, and that it has no password. */
+function lanSaid(target, io) {
+    if (target.lan.length) io.log('  - for the LAN: the firewall opened to the LAN only (' + target.networks.join(', ') + '). It has no password: every PC of the LAN can use it.');
+}
+/** T316 (R13): a setup's check of a started server (`check`, on this PC) followed by openedToLan: what workingServer is given. */
+function checkedOnLan(check, target, ruleName, io) {
+    return async (started) => (await check(started)) || (await openedToLan(target, started.program, ruleName, io));
+}
 async function openedToLan(target, program, ruleName, io) {
     if (!target.lan.length) return 0;
     const firewall = firewallPlan({ platform: io.platform, port: io.port, networks: target.networks, ruleName, run: io.quiet, programs: [program], capture: io.capture });
@@ -358,4 +398,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan };
+module.exports = { keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, placedDevices /* T309 */, keptToPlaced /* T309 */, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan, lanTools, lanSaid, checkedOnLan };

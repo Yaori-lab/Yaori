@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.79
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.80
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -478,13 +478,14 @@ Không có trường `thinkingLevel` (đó là lỗi). Hãy dùng `reasoning.eff
 - Hai mô hình Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) và mô hình Aux của nó `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Dành cho GPU 11 đến 12 GB. Dùng như Gemma 4 12B (với `--multi-gpu`, một URL của bộ cân bằng tải cho cả hai).
 - Để cài trên máy này (hoặc một máy khác trong mạng LAN), hãy dùng “Thêm mô hình AI cục bộ” trên trang Cài đặt của Yaori: mô hình đi kèm trên một GPU chạy trên llama-server của llama.cpp (cổng 8096, độ dài ngữ cảnh 32768); mô hình trên mọi GPU và ứng viên không đi kèm chạy trên Ollama, nơi đặt độ dài ngữ cảnh (cổng 11434, `OLLAMA_CONTEXT_LENGTH`, mặc định 32768). Với mô hình khác, hãy thêm một mục có tên của mô hình đó trong `apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Các mô hình của Mistral AI. Được gọi tại `https://api.mistral.ai/v1/chat/completions`, bằng khóa của hàng Mistral AI trong "Khóa API" (`MISTRAL_API_KEY`). Mistral là công ty của Pháp; cuộc trò chuyện được gửi đến máy chủ của Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (kèm theo: `medium`). Chỉ gửi `reasoning_effort`.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (kèm theo: `none`). Chỉ gửi `reasoning_effort`.
 - `enabled` và `temperature` là lỗi.
 - Mô hình đọc được hình ảnh (`vision: true`). Tìm kiếm web chỉ khi nhân vật có khóa API Brave Search, bằng cùng công cụ (`web_search`) như LLM cục bộ.
-- Kèm theo một mô hình, `mistral-large-4`: mô hình Aux của chính nó, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Kèm theo hai mô hình: `mistral-large-4` (mô hình Aux của nó là `mistral-small-4`, `contextWindowTokens` 1048576) và `mistral-small-4` (`apiModel: mistral-small-2603`; mô hình Aux của chính nó, `contextWindowTokens` 256000); cả hai đều `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Vectơ được giữ riêng theo loại, mô hình và số chiều yêu cầu:
 | Grok 4.3 | lỗi | lỗi | none/low/medium/high/xhigh | lỗi |
 | Grok 4.7 | lỗi | lỗi | low/medium/high/xhigh | lỗi |
 | Mistral Large 4 | lỗi | lỗi | low/medium/high | lỗi |
+| Mistral Small 4 | lỗi | lỗi | none/high | lỗi |
 | DeepSeek V4 Pro | lỗi | lỗi | none/low/high/max | lỗi |
 | DeepSeek V4.1 Flash | lỗi | lỗi | none/low/high/max | lỗi |
 | Kimi K3.1 Pro | lỗi | lỗi | low/high/max | lỗi |

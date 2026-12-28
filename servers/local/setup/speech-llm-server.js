@@ -173,14 +173,14 @@ function doneLines(model, base) {
  * check). 0 when it works, 1 when it does not (said; an earlier server put back).
  */
 async function main(options, deps, kit) {
-    const io = Object.assign(ioOf(deps), { llama: options.llama || null }); // T304: the window's llama.cpp build
+    const io = Object.assign(ioOf(deps), { llama: options.llama || null, llamaGpus: options.llamaGpus || null }); // T304: the window's llama.cpp build; T309: the GPUs placed for it
     const model = kit.models[options.size];
     const target = lanTarget(options.lan, io.interfaces, 'the server', io.logError); // --lan (R13: local-server-setup.js)
     if (!target) return 1;
     tellPlan(model, options, target, licensesOf(model), io);
     if (!options.yes) { io.logError('Nothing was changed: run it again with --yes to go on.'); return 1; }
     const prepare = (program) => placedServer(program, options.size, kit, target, io);
-    const check = async (started) => (await checkStarted(model, 'http://127.0.0.1:' + io.port, kit, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
+    const check = llamaServer.checkedOnLan(() => checkStarted(model, 'http://127.0.0.1:' + io.port, kit, io), target, FIREWALL_RULE, io);
     const { started, code } = await llamaServer.workingServer(prepare, check, '', io); // T304: the chosen build, else the automatic one
     if (!started) return 1;
     await llamaServer.settled(started, code === 0, '', io);

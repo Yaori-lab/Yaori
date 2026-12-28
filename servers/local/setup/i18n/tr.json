@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Model ekle",
   "errorDiskShort": "Boş alan yetersiz olduğu için kurulmadı: {dir} sürücüsünde {free} GB boş, gereken {need} GB ({models}).",
+  "errorGpuRoom": "Kurulmadı: Hiçbir GPU’da diğer yerel yapay zekâların yanında {parts} için yer yok. Daha küçüğünü seçin ya da çıkarın.",
   "warningDiskTight": "Uyarı: {dir} sürücüsünde {free} GB boş; gereken {need} GB kurulunca 1 GB'tan az yer kalır ({models}).",
   "foundGpuProblem": "İnceleme sonucu: {reason}",
   "diagnosing": "Bilgisayar inceleniyor; birkaç dakika sürebilir...",
@@ -441,6 +442,7 @@
   "autoManual": "Kendim seçeyim",
   "statusTitle": "Bu PC'deki yerel yapay zekâ",
   "statusHint": "[Ekle] yalnızca o bölümü kurar. Kullanılabilenleri yeniden seçmek gerekmez. [Değiştir] modeli ya da boyutu değiştirir (indirilmiş olan yeniden indirilmez).",
+  "statusLanUrls": "LAN’daki diğer bilgisayarlardan kullanılacak URL’ler (o bilgisayardaki Yaori’de yapay zekâ modellerinin [Gelişmiş ayarlar] bölümüne girin):",
   "statusUsable": "● Kullanılabilir",
   "statusNone": "○ Henüz yok",
   "statusFailed": "✕ Başarısız",
@@ -479,5 +481,6 @@
   "lanApplying": "LAN ayarı kullanılabilenlere ({parts}) uygulanıyor. Sunucular durdurulup yeniden başlatılır; bu birkaç on saniye sürer.",
   "lanApplied": "LAN ayarı uygulandı ({parts}).",
   "lanLeft": "{parts}: LAN ayarını uygulamak için kendi [Değiştir] düğmesiyle yeniden kurun.",
+  "lanRetired": "{parts}: modeli artık sunulmuyor, bu yüzden LAN ayarı ona uygulanmadı (dosyaları ve ayarları olduğu gibi kalır). Uygulamak için [Değiştir] ile listeden bir modele geçin.",
   "lanHint": "Son seçtiğiniz gibi bırakıldı. Değiştirirseniz kullanılabilenler de yeni ayarla yeniden başlatılır (birkaç on saniye sürer)."
 }

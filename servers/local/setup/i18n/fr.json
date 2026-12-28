@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Ajouter un modèle",
   "errorDiskShort": "Installation annulée faute d'espace libre : le disque de {dir} a {free} Go libres et {need} Go sont nécessaires ({models}).",
+  "errorGpuRoom": "Non installé : aucun GPU n’a de place pour {parts} à côté des autres IA locales. Choisissez plus petit, ou retirez-le.",
   "warningDiskTight": "Attention : le disque de {dir} a {free} Go libres ; après les {need} Go nécessaires, il restera moins de 1 Go ({models}).",
   "foundGpuProblem": "Résultat de l'examen : {reason}",
   "diagnosing": "Examen de ce PC ; cela peut prendre quelques minutes...",
@@ -441,6 +442,7 @@
   "autoManual": "Choisir moi-même",
   "statusTitle": "IA locale sur ce PC",
   "statusHint": "[Ajouter] configure cette partie seule. Inutile de rechoisir ce qui est utilisable. [Modifier] change son modèle ou sa taille (ce qui est déjà téléchargé ne l'est pas à nouveau).",
+  "statusLanUrls": "Les URL à utiliser depuis les autres PC du LAN (à saisir dans les [Paramètres détaillés] des modèles d’IA de Yaori sur ce PC) :",
   "statusUsable": "● Utilisable",
   "statusNone": "○ Pas encore",
   "statusFailed": "✕ Échec",
@@ -479,5 +481,6 @@
   "lanApplying": "Application du réglage LAN à ce qui est utilisable ({parts}). Les serveurs sont arrêtés puis relancés, ce qui prend quelques dizaines de secondes.",
   "lanApplied": "Le réglage LAN a été appliqué ({parts}).",
   "lanLeft": "{parts} : configurez-le à nouveau avec son [Modifier] pour appliquer le réglage LAN.",
+  "lanRetired": "{parts} : son modèle n’est plus proposé, le réglage LAN ne lui a donc pas été appliqué (ses fichiers et réglages restent). Passez à un modèle de la liste avec son [Modifier] pour l’appliquer.",
   "lanHint": "Conservé comme vous l'avez choisi la dernière fois. Le changer relance ce qui est utilisable avec le nouveau réglage (quelques dizaines de secondes)."
 }

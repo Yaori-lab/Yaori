@@ -22,10 +22,12 @@ const LOCAL_DIR = path.resolve(__dirname, '..');
 
 // T307: `huggingface` is Qwen's own GGUF of the same model on Hugging Face, the same file as Ollama's byte for byte (their SHA-256
 // are one): the model is made from that one when Ollama's server does not give its files (ollama-pull.js madeFromAlternative).
+/** T309: the GPU memory a size takes, as the window counts a model's (llm-catalog.js needMiB of its file). */
+const { needMiB } = require('./llm-catalog.js');
 const MODELS = Object.freeze({
-    '0.6b': Object.freeze({ tag: 'qwen3-embedding:0.6b', label: 'Qwen3-Embedding 0.6B', dimensions: 1024, download: '639 MB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-0.6B-GGUF', quant: 'Q8_0' }) }),
-    '4b': Object.freeze({ tag: 'qwen3-embedding:4b', label: 'Qwen3-Embedding 4B', dimensions: 2560, download: '2.5 GB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-4B-GGUF', quant: 'Q4_K_M' }) }),
-    '8b': Object.freeze({ tag: 'qwen3-embedding:8b', label: 'Qwen3-Embedding 8B', dimensions: 4096, download: '4.7 GB', huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-8B-GGUF', quant: 'Q4_K_M' }) }),
+    '0.6b': Object.freeze({ tag: 'qwen3-embedding:0.6b', label: 'Qwen3-Embedding 0.6B', dimensions: 1024, download: '639 MB', needMiB: needMiB({ sizeGB: 0.639 }) /* T309 */, huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-0.6B-GGUF', quant: 'Q8_0' }) }),
+    '4b': Object.freeze({ tag: 'qwen3-embedding:4b', label: 'Qwen3-Embedding 4B', dimensions: 2560, download: '2.5 GB', needMiB: needMiB({ sizeGB: 2.5 }) /* T309 */, huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-4B-GGUF', quant: 'Q4_K_M' }) }),
+    '8b': Object.freeze({ tag: 'qwen3-embedding:8b', label: 'Qwen3-Embedding 8B', dimensions: 4096, download: '4.7 GB', needMiB: needMiB({ sizeGB: 4.7 }) /* T309 */, huggingface: Object.freeze({ repo: 'Qwen/Qwen3-Embedding-8B-GGUF', quant: 'Q4_K_M' }) }),
 });
 const SIZES = Object.keys(MODELS);
 const DEFAULT_SIZE = '0.6b';

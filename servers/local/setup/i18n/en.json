@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Add a model",
   "errorDiskShort": "Not installed: the disk of {dir} has {free} GB free and {need} GB are needed ({models}).",
+  "errorGpuRoom": "Not installed: no GPU has room for {parts} beside the other local AI. Choose a smaller one, or leave it out.",
   "warningDiskTight": "Warning: the disk of {dir} has {free} GB free; with the {need} GB needed, less than 1 GB is left ({models}).",
   "foundGpuProblem": "What was found: {reason}",
   "diagnosing": "Looking at this PC; this can take a few minutes...",
@@ -441,6 +442,7 @@
   "autoManual": "Choose yourself",
   "statusTitle": "Local AI on this PC",
   "statusHint": "[Add] sets up that part alone. What is usable need not be chosen again. [Change] changes its model or size (what was downloaded is not downloaded again).",
+  "statusLanUrls": "The URLs to use from the other PCs of the LAN (enter them in the [Detailed settings] of the AI models of Yaori on that PC):",
   "statusUsable": "● Usable",
   "statusNone": "○ Not yet",
   "statusFailed": "✕ Failed",
@@ -479,5 +481,6 @@
   "lanApplying": "Applying the LAN setting to what is usable ({parts}). The servers are stopped and started again, which takes tens of seconds.",
   "lanApplied": "The LAN setting was applied ({parts}).",
   "lanLeft": "{parts}: set it up again with its [Change] to apply the LAN setting.",
+  "lanRetired": "{parts}: its model is no longer offered, so the LAN setting was not applied to it (its files and settings stay as they are). Change it to a model of the list with its [Change] to apply it.",
   "lanHint": "Kept as you chose it last. Changing it starts what is usable again with the new setting (it takes tens of seconds)."
 }

@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Thêm mô hình",
   "errorDiskShort": "Không cài vì thiếu dung lượng trống: ổ đĩa của {dir} còn trống {free} GB, cần {need} GB ({models}).",
+  "errorGpuRoom": "Không cài đặt: không GPU nào còn chỗ cho {parts} bên cạnh các AI cục bộ khác. Hãy chọn loại nhỏ hơn hoặc bỏ nó ra.",
   "warningDiskTight": "Cảnh báo: ổ đĩa của {dir} còn trống {free} GB; sau khi cài {need} GB cần thiết sẽ còn lại chưa đến 1 GB ({models}).",
   "foundGpuProblem": "Kết quả kiểm tra: {reason}",
   "diagnosing": "Đang kiểm tra máy tính, có thể mất vài phút...",
@@ -441,6 +442,7 @@
   "autoManual": "Tự chọn",
   "statusTitle": "AI cục bộ trên PC này",
   "statusHint": "[Thêm] chỉ thiết lập mục đó. Không cần chọn lại những gì đã dùng được. [Đổi] thay mô hình hoặc kích thước (những gì đã tải sẽ không tải lại).",
+  "statusLanUrls": "Các URL để dùng từ các PC khác trong mạng LAN (nhập vào [Cài đặt chi tiết] của các mô hình AI trong Yaori trên PC đó):",
   "statusUsable": "● Dùng được",
   "statusNone": "○ Chưa có",
   "statusFailed": "✕ Thất bại",
@@ -479,5 +481,6 @@
   "lanApplying": "Đang áp dụng thiết lập LAN cho những gì dùng được ({parts}). Máy chủ sẽ dừng rồi khởi động lại, mất vài chục giây.",
   "lanApplied": "Đã áp dụng thiết lập LAN ({parts}).",
   "lanLeft": "{parts}: thiết lập lại bằng [Đổi] của mục đó để áp dụng thiết lập LAN.",
+  "lanRetired": "{parts}: mô hình này không còn được cung cấp nên chưa áp dụng cài đặt LAN (tệp và cài đặt vẫn giữ nguyên). Đổi sang một mô hình trong danh sách bằng [Đổi] để áp dụng.",
   "lanHint": "Giữ như lần chọn trước. Khi đổi, những gì dùng được cũng khởi động lại với thiết lập mới (mất vài chục giây)."
 }

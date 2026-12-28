@@ -682,5 +682,8 @@
     "stopped": "Là sách hoặc đang bảo trì",
     "asleep": "Đang ngủ",
     "label": "{name}: {state}"
+  },
+  "homeScreenHint": {
+    "text": "Thêm Yaori vào màn hình chính để dùng toàn màn hình như một ứng dụng: trong Safari, chạm Chia sẻ (nếu không thấy, \"⋯\" → \"Chia sẻ\") → \"Thêm vào Màn hình chính\" (nếu không thấy, \"Xem thêm\") → bật \"Mở dưới dạng ứng dụng web\" → \"Thêm\"."
   }
 }

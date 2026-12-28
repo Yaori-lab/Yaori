@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.79
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.80
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -478,13 +478,14 @@ Tidak ada field `thinkingLevel` (itu galat). Gunakan `reasoning.effort`.
 - Dua untuk Qwen3.5 9B: `local-qwen3.5-9b` (Qwen3.5 9B (local), `qwen3.5:9b`) dan Aux-nya `local-qwen3.5-9b-aux` (Qwen3.5 9B (local, aux), `selectable: false`). Untuk GPU 11 sampai 12 GB. Dipakai seperti Gemma 4 12B (dengan `--multi-gpu`, satu URL balancer untuk keduanya).
 - Untuk memasangnya di PC ini (atau PC lain di LAN), gunakan "Tambah model AI lokal" di halaman Pengaturan Yaori: model bawaan di satu GPU berjalan di llama-server dari llama.cpp (port 8096, panjang konteks 32768); model di setiap GPU dan kandidat yang bukan bawaan berjalan di Ollama, yang mempertahankan panjang konteks (port 11434, `OLLAMA_CONTEXT_LENGTH`, bawaan 32768). Untuk model lain, tambahkan entri dengan nama model itu di `apiModel`.
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Model-model Mistral AI. Dipanggil di `https://api.mistral.ai/v1/chat/completions`, dengan kunci baris Mistral AI pada "Kunci API" (`MISTRAL_API_KEY`). Mistral adalah perusahaan Prancis; percakapan dikirim ke server Mistral.
 - Mistral Large 4 (`apiModel: mistral-large-4`) `effort`: `low` `medium` `high` (bawaan: `medium`). Hanya `reasoning_effort` yang dikirim.
+- Mistral Small 4 (`apiModel: mistral-small-2603`) `effort`: `none` `high` (bawaan: `none`). Hanya `reasoning_effort` yang dikirim.
 - `enabled` dan `temperature` adalah kesalahan.
 - Model ini membaca gambar (`vision: true`). Pencarian web hanya jika Karakter punya kunci API Brave Search, dengan alat yang sama (`web_search`) seperti LLM lokal.
-- Satu disertakan, `mistral-large-4`: model Aux-nya sendiri, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Dua disertakan: `mistral-large-4` (model Aux-nya `mistral-small-4`, `contextWindowTokens` 1048576) dan `mistral-small-4` (`apiModel: mistral-small-2603`; model Aux-nya sendiri, `contextWindowTokens` 256000); keduanya `maxTokens` 16384.
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Vektor disimpan per jenis, model, dan dimensi yang diminta: model lain membiarka
 | Grok 4.3 | galat | galat | none/low/medium/high/xhigh | galat |
 | Grok 4.7 | galat | galat | low/medium/high/xhigh | galat |
 | Mistral Large 4 | galat | galat | low/medium/high | galat |
+| Mistral Small 4 | galat | galat | none/high | galat |
 | DeepSeek V4 Pro | galat | galat | none/low/high/max | galat |
 | DeepSeek V4.1 Flash | galat | galat | none/low/high/max | galat |
 | Kimi K3.1 Pro | galat | galat | low/high/max | galat |

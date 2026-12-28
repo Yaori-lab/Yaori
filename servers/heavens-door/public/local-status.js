@@ -51,8 +51,9 @@ const NOTHING_CHOSEN = Object.freeze({
  * When "Used from other PCs on the LAN" is changed to `lan`: the run that sets this PC's parts up again with it (the parts set
  * whose servers are all this PC's, a part whose last run failed too: A77-01, A77-02), each with the choices it was set up with
  * (setup-state.js keeps them, a failed run those of the run before it: its files are not fetched again, its server is stopped and
- * started again), each llama-server on the build it runs (A77-03). `ids`: the parts set up again; `left`: those whose choices are
- * not kept (set up before they were): those take the change at their own [Change]. null when there is none or what is set now is
+ * started again), each llama-server on the build it runs (A77-03), without the models no longer offered (A78-01). `ids`: the
+ * parts set up again; `left`: those whose choices are not kept (set up before they were): those take the change at their own
+ * [Change]; `retired`: those with only models no longer offered, left as they are. null when there is none or what is set now is
  * not known.
  */
 export function lanChoices(found, current, lan) {
@@ -61,10 +62,40 @@ export function lanChoices(found, current, lan) {
     const parts = set ? STATUS_ITEMS.filter((item) => set[item.role ?? item.id] === true && onThisPc(item.id, current)).map((item) => item.id) : [];
     if (!parts.length) return null;
     const { results } = found.state;
-    const ids = parts.filter((id) => results[id]?.choices), left = parts.filter((id) => !results[id]?.choices);
+    const kept = parts.filter((id) => results[id]?.choices), left = parts.filter((id) => !results[id]?.choices);
+    const offered = Object.fromEntries(kept.map((id) => [id, offeredOnly(results[id].choices, found)]));
+    const ids = kept.filter((id) => offered[id]), retired = kept.filter((id) => !offered[id]); // A78-01
     // A77-03: each llama-server stays on the build it runs ("keep": ui-backend.js llamaArgs gives none), whichever part was set up last
-    const choices = Object.assign({}, NOTHING_CHOSEN, ...ids.map((id) => results[id].choices), { llama: { kind: "keep" }, installer: lastOptions(found).installer, keepLoaded: KEEP_LOADED, lan });
-    return { choices: ids.length ? choices : null, ids, left };
+    const choices = Object.assign({}, NOTHING_CHOSEN, ...ids.map((id) => offered[id]), { llama: { kind: "keep" }, installer: lastOptions(found).installer, keepLoaded: KEEP_LOADED, lan });
+    return { choices: ids.length ? choices : null, ids, left, retired };
+}
+/**
+ * A78-01 (a model set up before it left the lists of what is offered made the whole change refused): a part's kept choices
+ * without the models no longer offered (the Ollama candidates, the balancer's candidates, the picture models) — those the window's detection does not list, the lists ui-backend.js checks a run
+ * against — which are never set up (fetched) again; null when nothing of the part is offered any more (the part is left as it is:
+ * its files, its URL, a picture model's content filter).
+ */
+function offeredOnly(choices, found) {
+    const offeredLlm = (id) => (found.llmCatalog ?? []).some((item) => item.id === id && item.tag);
+    const out = { ...choices };
+    if (out.catalog?.enabled) {
+        const ids = out.catalog.ids.filter(offeredLlm);
+        out.catalog = ids.length ? { ...out.catalog, ids } : { enabled: false, ids: [] };
+    }
+    if (out.llm?.enabled && Array.isArray(out.llm.candidates)) out.llm = offeredBalanced(out.llm, offeredLlm);
+    if (out.image?.enabled) out.image = offeredImage(out.image, found);
+    return Object.values(out).some((choice) => choice?.enabled) ? out : null;
+}
+/** The speech AI on every GPU (the balancer: its `candidates`) with only the candidates still offered; not enabled when none is. */
+function offeredBalanced(llm, offered) {
+    const candidates = llm.candidates.filter(offered);
+    return candidates.length ? { ...llm, candidates } : { enabled: false };
+}
+/** The image choice with only the picture models still offered (a file of one's own and a URL always are); not enabled when none is. */
+function offeredImage(image, found) {
+    const offered = (source) => source === undefined || source === "file" || source === "url" || (found.imageCatalog ?? []).some((item) => item.id === source);
+    const models = (Array.isArray(image.models) && image.models.length ? image.models : [{ modelSource: image.modelSource, model: image.model }]).filter((pick) => offered(pick.modelSource));
+    return models.length ? { ...image, models, modelSource: models[0].modelSource, model: models[0].model } : { enabled: false };
 }
 /** Whether a URL is this PC's (local-label.js: the screens' one rule of the host and of this PC's names). */
 const hereUrl = (url) => isThisPcHost(hostOfUrl(url));
@@ -74,6 +105,25 @@ function onThisPc(id, current) {
     if (id === "search") return hereUrl(current.llm?.searchUrl ?? "");
     const servers = SERVERS_OF[id](current);
     return servers.length > 0 && servers.every((server) => hereUrl(server.baseUrl));
+}
+/**
+ * The URL each usable part of this PC is used at from the other PCs of the LAN ([{ id, url }]: its server's URL with this PC's
+ * first LAN address, as ui-backend.js serverUrls says it after a run), while "Used from other PCs on the LAN" is checked (the
+ * box kept: setup-state.js); none for a part another PC serves, nor for the judge (no URL: the speech AI's server uses it).
+ */
+export function lanUrls(found, current) {
+    const address = found?.lan?.[0];
+    const states = address && found.state?.options?.lan ? itemStates(found, current) : null;
+    if (!states) return [];
+    return LAN_PARTS.filter((id) => states[id] === "usable" && onThisPc(id, current))
+        .flatMap((id) => [...new Set(urlsOf(id, current))].map((url) => ({ id, url: onAddress(url, address) })));
+}
+const LAN_PARTS = Object.freeze(["llm", "text", "vision", "sparse", "image", "search"]);
+const urlsOf = (id, current) => (id === "search" ? [current.llm.searchUrl] : SERVERS_OF[id](current).map((server) => server.baseUrl));
+/** `url` with `address` for its host (its port and path kept). */
+function onAddress(url, address) {
+    const { host, port } = new URL(url);
+    return url.replace(host, port ? `${address}:${port}` : address);
 }
 /** The names of parts of the list (`ids`), as the window says them, joined. */
 export function itemNames(w, ids) {
@@ -113,7 +163,8 @@ export function localStatusBox({ w, el, actions }) {
     const box = el("section", "local-servers-section local-status");
     box.hidden = true;
     const table = el("table", "local-status-table");
-    box.append(el("h3", "local-servers-section-title", w("statusTitle")), table, el("p", "form-note local-servers-hint", w("statusHint")));
+    const lanNote = el("div", "form-note local-status-lan"); // the URLs of the LAN (lanUrls)
+    box.append(el("h3", "local-servers-section-title", w("statusTitle")), table, lanNote, el("p", "form-note local-servers-hint", w("statusHint")));
     const slots = {};
     const act = (key, run) => { const node = el("button", "small-button", w(key)); node.type = "button"; node.addEventListener("click", run); return node; };
     function row(item, state, found, current) {
@@ -149,6 +200,10 @@ export function localStatusBox({ w, el, actions }) {
         box.hidden = !states;
         if (!states) return;
         table.replaceChildren(...STATUS_ITEMS.flatMap((item) => row(item, states[item.id], found, current)));
+        const urls = lanUrls(found, current);
+        lanNote.hidden = !urls.length;
+        const name = (id) => w(STATUS_ITEMS.find((item) => item.id === id).key);
+        lanNote.replaceChildren(...(urls.length ? [el("p", "", w("statusLanUrls")), ...urls.map(({ id, url }) => el("p", "local-status-detail", `${name(id)}: ${url}`))] : []));
     }
     return { box, show, slot: (id) => slots[id] ?? null };
 }

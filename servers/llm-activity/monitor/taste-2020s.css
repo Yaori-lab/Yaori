@@ -47,7 +47,7 @@
     --g-radius-key: 14px;
     --g-radius-field: 10px;
     --g-radius-bar: 4px;
-    --font-ui: Inter, "Segoe UI", system-ui, sans-serif;
+    --font-ui: var(--font-2020s);
     --color-page-bg: var(--g-page);
     --color-text: var(--g-ink);
     --color-label: var(--g-ink);

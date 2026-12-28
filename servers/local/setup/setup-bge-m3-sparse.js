@@ -23,6 +23,8 @@ const DEFAULT_PORT = 8090;
 const MODEL = 'BAAI/bge-m3';
 /** The exit code of the server's --prefetch when the model did not fit in memory (PREFETCH_NO_MEMORY of bge-m3-sparse-server.py). */
 const PREFETCH_NO_MEMORY = 3;
+/** T309: the GPU memory it takes on an NVIDIA GPU: its weights (about 2.3 GB) as the window counts a model's (llm-catalog.js needMiB). */
+const NEED_MIB = require('./llm-catalog.js').needMiB({ sizeGB: 2.3 });
 const FLAG_EMBEDDING = 'FlagEmbedding>=1.4.2';
 const FIREWALL_RULE = 'BgeM3SparseYaori';
 /** v0.8.16.1: the server's folder under servers/local, and its entry in launch.json. */
@@ -669,7 +671,7 @@ function reportSparseSetup(setup, io) {
     }
 }
 
-module.exports = { wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
+module.exports = { NEED_MIB /* T309 */, wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
     parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,

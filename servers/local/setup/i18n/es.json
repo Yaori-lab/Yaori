@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Añadir un modelo",
   "errorDiskShort": "No se instala por falta de espacio libre: la unidad de {dir} tiene {free} GB libres y se necesitan {need} GB ({models}).",
+  "errorGpuRoom": "No se instala: ninguna GPU tiene espacio para {parts} junto a las demás IA locales. Elige uno más pequeño o quítalo.",
   "warningDiskTight": "Advertencia: la unidad de {dir} tiene {free} GB libres; al instalar los {need} GB necesarios, queda menos de 1 GB de margen ({models}).",
   "foundGpuProblem": "Resultado del examen: {reason}",
   "diagnosing": "Examinando el PC; puede tardar unos minutos...",
@@ -441,6 +442,7 @@
   "autoManual": "Elegir yo mismo",
   "statusTitle": "IA local en este PC",
   "statusHint": "[Añadir] configura solo esa parte. No hace falta volver a elegir lo que ya se puede usar. [Cambiar] cambia su modelo o tamaño (lo ya descargado no se vuelve a descargar).",
+  "statusLanUrls": "Las URL para usar desde los otros PC de la LAN (introdúzcalas en los [Configuración avanzada] de los modelos de IA de Yaori en ese PC):",
   "statusUsable": "● Se puede usar",
   "statusNone": "○ Todavía no",
   "statusFailed": "✕ Falló",
@@ -479,5 +481,6 @@
   "lanApplying": "Aplicando el ajuste de LAN a lo que se puede usar ({parts}). Los servidores se detienen y se vuelven a iniciar, lo que tarda unas decenas de segundos.",
   "lanApplied": "Se aplicó el ajuste de LAN ({parts}).",
   "lanLeft": "{parts}: vuelva a configurarlo con su [Cambiar] para aplicar el ajuste de LAN.",
+  "lanRetired": "{parts}: su modelo ya no se ofrece, así que no se le aplicó el ajuste de LAN (sus archivos y ajustes siguen igual). Cámbielo a un modelo de la lista con su [Cambiar] para aplicarlo.",
   "lanHint": "Se mantiene como lo eligió la última vez. Al cambiarlo, lo que se puede usar se vuelve a iniciar con el nuevo ajuste (tarda unas decenas de segundos)."
 }

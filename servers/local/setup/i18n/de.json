@@ -357,6 +357,7 @@
   "candidatesAdd": "+",
   "candidatesAddTitle": "Modell hinzufügen",
   "errorDiskShort": "Nicht installiert, weil nicht genug Platz frei ist: Auf dem Laufwerk von {dir} sind {free} GB frei, benötigt werden {need} GB ({models}).",
+  "errorGpuRoom": "Nicht installiert: Keine GPU hat neben der anderen lokalen KI Platz für {parts}. Wählen Sie etwas Kleineres oder lassen Sie es weg.",
   "warningDiskTight": "Warnung: Auf dem Laufwerk von {dir} sind {free} GB frei; nach den benötigten {need} GB bleibt weniger als 1 GB Reserve ({models}).",
   "foundGpuProblem": "Ergebnis der Untersuchung: {reason}",
   "diagnosing": "Dieser PC wird untersucht; das kann einige Minuten dauern ...",
@@ -441,6 +442,7 @@
   "autoManual": "Selbst auswählen",
   "statusTitle": "Lokale KI auf diesem PC",
   "statusHint": "[Hinzufügen] richtet nur diesen Teil ein. Nutzbares muss nicht neu gewählt werden. [Ändern] ändert Modell oder Größe (bereits Heruntergeladenes wird nicht erneut geladen).",
+  "statusLanUrls": "Die URLs für die anderen PCs im LAN (tragen Sie sie dort in Yaori unter [Erweiterte Einstellungen] der KI-Modelle ein):",
   "statusUsable": "● Nutzbar",
   "statusNone": "○ Noch nicht",
   "statusFailed": "✕ Fehlgeschlagen",
@@ -479,5 +481,6 @@
   "lanApplying": "Die LAN-Einstellung wird auf das Nutzbare angewendet ({parts}). Die Server werden beendet und neu gestartet; das dauert einige Dutzend Sekunden.",
   "lanApplied": "Die LAN-Einstellung wurde angewendet ({parts}).",
   "lanLeft": "{parts}: Richten Sie es mit seinem [Ändern] neu ein, um die LAN-Einstellung anzuwenden.",
+  "lanRetired": "{parts}: Das Modell wird nicht mehr angeboten, daher wurde die LAN-Einstellung nicht angewendet (Dateien und Einstellungen bleiben). Wechseln Sie mit [Ändern] zu einem Modell der Liste, um sie anzuwenden.",
   "lanHint": "So belassen, wie Sie es zuletzt gewählt haben. Eine Änderung startet das Nutzbare mit der neuen Einstellung neu (einige Dutzend Sekunden)."
 }

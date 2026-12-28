@@ -684,5 +684,8 @@
     "stopped": "کتاب یا دیکھ بھال میں",
     "asleep": "سو رہا ہے",
     "label": "{name}: {state}"
+  },
+  "homeScreenHint": {
+    "text": "Yaori کو ہوم اسکرین پر شامل کریں تو یہ ایپ کی طرح پوری اسکرین پر چلتا ہے: Safari میں شیئر پر ٹیپ کریں (نظر نہ آئے تو \"⋯\" ← \"Share\") ← \"Add to Home Screen\" (نظر نہ آئے تو \"View More\") ← \"Open as Web App\" آن کریں ← \"Add\"۔"
   }
 }

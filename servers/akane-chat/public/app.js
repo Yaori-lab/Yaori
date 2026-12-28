@@ -21,6 +21,7 @@ import { installServices } from "./services.js";
 import { installUpdateMenu } from "./update-menu.js"; // v0.8.19.225
 import { installLlmPane } from "./llm-pane.js";
 import { isAppWindow } from "./app-window.js"; // T275
+import { installHomeScreenHint } from "./home-screen-hint.js"; // T315
 import { pngNotes, imageRequestOf } from "./png-notes.js"; // v0.8.19.8
 import { installImageDialog } from "./image-dialog.js"; // T276
 // v0.8.19.23 (the window goes): image-chat.js ([Talk with the image model]) is gone; an image partner is a chat.
@@ -1304,6 +1305,7 @@ async function init() {
     installUpdateMenu({ t, request, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); }); // v0.8.15.156
     llmPane = installLlmPane();
+    installHomeScreenHint(); // T315
     services = installServices({ t, pane: llmPane });
     // v0.8.19.6 (until an API key or a local LLM is set, and again when all are removed, the simple Settings is shown
     // at the start): this tab goes to Heaven's Door's Settings page (simple); when Heaven's Door cannot be started, the menu's

@@ -13,7 +13,7 @@
 // AI's (the 0.9.60 audit's A60-05: llama-server-setup.js openedToLan; before, only 127.0.0.1 was asked). It has no password: said before.
 // Its arguments (ui-backend.js): [--lan] --yes. Plain JavaScript, English console text only.
 const path = require('node:path');
-const { consoleLines, lanTarget, runQuiet, runShown } = require('./local-server-setup.js');
+const { consoleLines, lanTarget, runQuiet } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const catalog = require('./model-catalog.js');
 const launch = require('./local-launch.js');
@@ -46,8 +46,8 @@ function licensesOf() {
 
 /** --lan and --yes (T304: and the window's llama.cpp build, llama-server-setup.js takeLlamaChoice); an unknown argument is an error. */
 function parseArgs(argv) {
-    const { llama, rest } = llamaServer.takeLlamaChoice(argv);
-    const options = { lan: false, yes: false, llama };
+    const { llama, gpus, rest } = llamaServer.takeLlamaChoice(argv);
+    const options = { lan: false, yes: false, llama, llamaGpus: gpus /* T309 */ };
     for (const arg of rest) {
         if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
         else if (arg === '--lan') options.lan = true;
@@ -100,7 +100,7 @@ function ioOf(deps) {
     const platform = deps.platform || process.platform;
     return {
         localDir, log, logError, platform, arch: deps.arch || process.arch,
-        port: deps.port || DEFAULT_PORT, shown: deps.runShown || runShown, capture: deps.capture, interfaces: deps.interfaces,
+        port: deps.port || DEFAULT_PORT, ...llamaServer.lanTools(deps),
         ...llamaServer.serverTools(deps, { localDir, launchKey: LAUNCH_KEY, logError, quiet: deps.quiet || runQuiet, platform }),
     };
 }
@@ -126,6 +126,7 @@ async function main(argv, deps = {}) {
     let options;
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
     io.llama = options.llama; // T304
+    io.llamaGpus = options.llamaGpus; // T309: the GPUs placed for it
     const npu = llamaServer.onNpu(io); // A71-02, A711-01: an NPU chosen or kept is tried (its llama-server says whether it sees it)
     const cpuAlone = 'No GPU was found on this PC. ' + MODEL.label + ' on the CPU alone takes seconds for each answer, too long before a reply; the Characters\' Aux models choose how they answer instead.';
     if (!(await io.gpus()).length) {
@@ -135,11 +136,11 @@ async function main(argv, deps = {}) {
     const target = lanTarget(options.lan, io.interfaces, 'the decision model server', io.logError); // --lan (R13: local-server-setup.js)
     if (!target) return 1;
     io.log('Setting up ' + MODEL.label + ' (the judge of how a Character answers; a download of ' + MODEL.download + ', ' + MODEL.memory + ') on llama.cpp\'s llama-server.');
-    if (target.lan.length) io.log('  - for the LAN: the firewall opened to the LAN only (' + target.networks.join(', ') + '). It has no password: every PC of the LAN can use it.');
+    llamaServer.lanSaid(target, io);
     for (const license of licensesOf()) io.log('  - ' + license.name + ': ' + license.terms + '  ' + license.url);
     const rest = '; nothing else was changed';
     const prepare = async (program) => ({ entry: launchEntry(program, await placedFile(io), io.port, target.bind, io.localDir), files: [] });
-    const check = async (started) => (await checkStarted('http://127.0.0.1:' + io.port, io)) || (await llamaServer.openedToLan(target, started.program, FIREWALL_RULE, io));
+    const check = llamaServer.checkedOnLan(() => checkStarted('http://127.0.0.1:' + io.port, io), target, FIREWALL_RULE, io);
     const { started, code } = await llamaServer.workingServer(prepare, check, rest, io); // T304: the chosen build, else the automatic one
     if (!started) return 1;
     await llamaServer.settled(started, code === 0, rest, io);

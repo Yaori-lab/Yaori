@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.79
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.80
 
 ## 0. 开始之前：请使用界面
 
@@ -478,13 +478,14 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 - Qwen3.5 9B 的两个：`local-qwen3.5-9b`（Qwen3.5 9B (local)，`qwen3.5:9b`）和其 Aux `local-qwen3.5-9b-aux`（Qwen3.5 9B (local, aux)，`selectable: false`）。适用于 11 到 12 GB 的 GPU。用法与 Gemma 4 12B 相同（使用 `--multi-gpu` 时，两者都用负载均衡器的一个 URL）。
 - 要安装到此 PC（或局域网内的其他 PC），请使用 Yaori 设置页面上的“添加本地 AI 模型”：单个 GPU 上的随附模型由 llama.cpp 的 llama-server 运行（端口 8096，上下文长度 32768）；装到每个 GPU 上的模型和非随附的候选由 Ollama 运行，并保持上下文长度（端口 11434，`OLLAMA_CONTEXT_LENGTH`，默认 32768）。使用其他模型时，添加一个在 `apiModel` 中写入该模型名称的条目。
 
-### 7.16 Mistral (Mistral Large 4; `provider: mistral`)
+### 7.16 Mistral (Mistral Large 4, Mistral Small 4; `provider: mistral`)
 
 - Mistral AI 的模型。在 `https://api.mistral.ai/v1/chat/completions` 调用，使用“API 密钥”中 Mistral AI 一行的密钥（`MISTRAL_API_KEY`）。Mistral 是法国公司；对话发送到 Mistral 的服务器。
 - Mistral Large 4（`apiModel: mistral-large-4`）`effort`：`low` `medium` `high`（附带：`medium`）。只发送 `reasoning_effort`。
+- Mistral Small 4（`apiModel: mistral-small-2603`）`effort`：`none` `high`（附带：`none`）。只发送 `reasoning_effort`。
 - `enabled` 和 `temperature` 是错误。
 - 能读取图片（`vision: true`）。只有当角色有 Brave Search API 密钥时才进行网页搜索，使用与本地 LLM 相同的工具（`web_search`）。
-- 附带一个，`mistral-large-4`：自己的 Aux 模型就是它自己，`maxTokens` 16384，`contextWindowTokens` 1048576。
+- 附带两个：`mistral-large-4`（Aux 模型是 `mistral-small-4`，`contextWindowTokens` 1048576）和 `mistral-small-4`（`apiModel: mistral-small-2603`；自己的 Aux 模型就是它自己，`contextWindowTokens` 256000）；两者的 `maxTokens` 都是 16384。
 
 ### 7.17 DeepSeek (DeepSeek V4 Pro, V4.1 Flash; `provider: deepseek`)
 
@@ -585,6 +586,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附带的 `models.json` 
 | Grok 4.3 | 错误 | 错误 | none/low/medium/high/xhigh | 错误 |
 | Grok 4.7 | 错误 | 错误 | low/medium/high/xhigh | 错误 |
 | Mistral Large 4 | 错误 | 错误 | low/medium/high | 错误 |
+| Mistral Small 4 | 错误 | 错误 | none/high | 错误 |
 | DeepSeek V4 Pro | 错误 | 错误 | none/low/high/max | 错误 |
 | DeepSeek V4.1 Flash | 错误 | 错误 | none/low/high/max | 错误 |
 | Kimi K3.1 Pro | 错误 | 错误 | low/high/max | 错误 |
