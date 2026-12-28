@@ -6,9 +6,12 @@
   "license": {
     "title": "Yaori'yi başlat",
     "intro": "Yaori'yi kullanmak için aşağıdaki lisansı kabul etmeniz gerekir. Seçmeden önce lütfen tamamını okuyun.",
+    "changed": "Lisans metni, onayladığınızdan bu yana değişti. Lütfen yeni metni okuyup yeniden seçin.",
     "node": "Yaori Node.js ile çalışır. Bu cihazda yok; bu yüzden Node.js {version}, nodejs.org'dan Yaori klasörüne indirilir (SHA-256 ile denetlenir). Node.js lisansı:",
     "agree": "Kabul et ve başlat",
     "refuse": "Kabul etme (çık)",
-    "note": "Kabul ederseniz lisansın tam metni ve kabul zamanı kaydedilir ve bir daha sorulmaz."
+    "note": "Kabul ederseniz lisansın tam metni ve kabul zamanı kaydedilir ve bir daha sorulmaz.",
+    "notRecorded": "Yaori başlatılmadı: bu cihazda lisansa onayınızın kaydı yok. Okumak ve onaylamak için start-all'u çalıştırın.",
+    "refused": "Lisansı onaylamadınız, bu yüzden Yaori başlatılmadı. Onay kaydedilmedi. Başlatmak için start-all'u çalıştırın."
   }
 }

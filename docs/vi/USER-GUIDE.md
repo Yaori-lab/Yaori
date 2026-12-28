@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.75 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.76.2 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 
@@ -72,7 +72,7 @@ Chương trình và dữ liệu của nhân vật (ký ức, hội thoại, th�
 
 1. Giải nén tệp ZIP phát hành vào nơi bạn thích (ví dụ: `C:\Yaori`).
 2. Nhấp đúp vào `start-all.cmd` (trên Linux / macOS là `./start-all.sh`; nếu mất quyền thực thi thì dùng `sh start-all.sh`).
-   Trước tiên, toàn văn giấy phép của Yaori được hiển thị (cửa sổ trên Windows, terminal trên Linux / macOS). Nếu bạn đồng ý, Yaori khởi động; nếu không, nó kết thúc mà không chạy gì. Sự đồng ý được ghi lại bằng toàn văn giấy phép đã đồng ý kèm thời điểm đồng ý (có múi giờ) vào thư mục của người dùng đó trên thiết bị đó (`%LOCALAPPDATA%\Yaori` trên Windows, `~/Library/Application Support/Yaori` trên macOS, `~/.local/share/yaori` trên Linux), và bên trong thư mục Yaori (`launcher/data`) cũng để lại dấu của bản ghi đó cho từng người dùng (không ghi tên hay thông tin tương tự). Sẽ không hỏi lại cho đến khi giấy phép thay đổi. Khi khởi động từ bản sao lưu thì dù vị trí thay đổi cũng không hỏi lại. Khi chuyển thư mục Yaori sang thiết bị khác, khi người dùng khác sử dụng, khi cài mới từ ZIP, hoặc khi bản ghi bị sửa đổi hay bị xóa, sẽ hỏi lại.
+   Trước tiên, toàn văn giấy phép của Yaori được hiển thị (cửa sổ trên Windows, terminal trên Linux / macOS). Nếu bạn đồng ý, Yaori khởi động; nếu không, nó kết thúc mà không chạy gì. Sự đồng ý được ghi lại bằng toàn văn giấy phép đã đồng ý kèm thời điểm đồng ý (có múi giờ) vào thư mục của người dùng đó trên thiết bị đó (`%LOCALAPPDATA%\Yaori` trên Windows, `~/Library/Application Support/Yaori` trên macOS, `~/.local/share/yaori` trên Linux), và bên trong thư mục Yaori (`launcher/data`) cũng để lại dấu của bản ghi đó cho từng người dùng (không ghi tên hay thông tin tương tự). Sẽ không hỏi lại cho đến khi giấy phép thay đổi. Khi khởi động từ bản sao lưu thì dù vị trí thay đổi cũng không hỏi lại. Khi chuyển thư mục Yaori sang thiết bị khác, khi người dùng khác sử dụng, khi cài mới từ ZIP, hoặc khi bản ghi bị sửa đổi hay bị xóa, sẽ hỏi lại. Sau khi cập nhật từ màn hình, nếu không có bản ghi (hoặc giấy phép đã thay đổi), Windows hỏi trong một cửa sổ và khởi động Yaori khi bạn đồng ý. Khi không có câu trả lời, và trên Linux / macOS, Yaori khởi động và `start-all` lần sau sẽ hỏi.
    Akane Chat và các nhân vật khởi động, và màn hình Akane Chat (`http://127.0.0.1:8010/`) mở trong trình duyệt.
    Trên Linux, khi trình duyệt không tự mở (môi trường không có màn hình, không có `xdg-open`), hãy mở `http://127.0.0.1:8010/` bằng trình duyệt của máy đã khởi động. Khi đã đổi cổng, hãy dùng giá trị trong `servers\akane-chat\config\settings.json`.
 3. **Trước tiên, hãy sao chép từ SillyTavern hoặc RisuAI, hoặc cài đặt khóa API (hay LLM cục bộ).**
@@ -1054,7 +1054,7 @@ Khi làm thủ công, hãy dừng Yaori bằng `stop-all.cmd` rồi sao chép to
 | Cửa sổ hiện lên trong chốc lát rồi biến mất, không khởi động | “Lỗi gần đây” ở cuối “Cài đặt”. Khi start-all không khởi động được gì, trang Cài đặt tự động mở ra và hiện “Lỗi gần đây”. Nếu trang Cài đặt cũng không mở, xem `data\log\console.txt` trong thư mục của hệ thống đó |
 | Khởi động, dừng không suôn sẻ | `launcher\data\log\launcher-latest.log`, `launcher\data\log\console.txt` |
 | Màn hình Akane Chat không mở | `servers\akane-chat\data\log\console.txt`, xem cổng 8010 có đang bị phần mềm khác dùng không |
-| Khi cập nhật hiện “Không cập nhật được.” | Nguyên nhân và đường dẫn nhật ký mà [Sao chép] trên màn hình cập nhật sao chép (`launcher\data\log\update-<thời điểm bắt đầu>.log`, giữ lại cho mỗi lần cập nhật; lần cuối cũng có trong `update-latest.log`). Câu bên dưới cho biết là chưa có gì thay đổi, đã được khôi phục, hay đã cập nhật xong và chỉ việc khởi động thất bại ([8. Cập nhật](#8-cập-nhật)) |
+| Khi cập nhật hiện “Không cập nhật được.” | Nguyên nhân và đường dẫn nhật ký mà [Sao chép] trên màn hình cập nhật sao chép (`launcher\data\log\update-<thời điểm bắt đầu>.log`, giữ lại cho mỗi lần cập nhật; lần cuối cũng có trong `update-latest.log`). Câu bên dưới cho biết là chưa có gì thay đổi hay đã được khôi phục. Khi đã cập nhật xong và chỉ việc khởi động thất bại, tiêu đề sẽ nói điều đó thay cho thông báo này ([8. Cập nhật](#8-cập-nhật)) |
 | Hiện “ERROR: Node.js was not found.” | Cài Node.js (26.13 trở lên; khuyên dùng bản LTS mới nhất của 26.x) rồi khởi động lại máy (với Node.js cũ hơn 26.13, `start-all` khuyên cập nhật (bằng tiếng Anh) và hỏi có tải bản mới vào thư mục Yaori rồi chạy bằng bản đó, hay tiếp tục với bản đang có. Cũ hơn 22.18 thì không chạy được nên chỉ đề nghị tải về như bên dưới). Trên Linux / macOS, hoặc khi dùng node không có trong PATH, hãy đặt `NODE_EXE=/path/to/node`. Hoặc chạy `start-all` từ cửa sổ dòng lệnh và trả lời `y` để tải Node.js vào thư mục Yaori. |
 
 ---

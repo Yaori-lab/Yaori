@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.75 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.76.2 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 
@@ -72,7 +72,7 @@ Akane Chat'ten bu şekilde bağımsız (Independent) olduklarını belirtmek iç
 
 1. Dağıtım ZIP dosyasını istediğiniz yere açın (örnek: `C:\Yaori`).
 2. `start-all.cmd` dosyasına çift tıklayın (Linux / macOS'ta `./start-all.sh`; çalıştırma izni kaybolmuşsa `sh start-all.sh`).
-   İlk olarak Yaori lisansının tam metni gösterilir (Windows'ta bir pencere, Linux / macOS'ta terminal). Kabul ederseniz Yaori başlar; etmezseniz hiçbir şey başlatmadan kapanır. Onay, lisansın tam metni ve onay zamanı (saat dilimiyle) olarak o cihazdaki o kullanıcının klasörüne kaydedilir (Windows'ta `%LOCALAPPDATA%\Yaori`, macOS'ta `~/Library/Application Support/Yaori`, Linux'ta `~/.local/share/yaori`); Yaori klasörünün içinde de (`launcher/data`) her kullanıcı için bu kaydın bir izi bırakılır (ad gibi bilgiler yazılmaz). Lisans değişene kadar yeniden sorulmaz. Bir yedekten başlattığınızda, yeri değişmiş olsa da sorulmaz. Yaori klasörü başka bir cihaza taşındığında, başka bir kullanıcı kullandığında, ZIP'ten yeniden kurulduğunda ya da kayıt değiştirildiğinde veya silindiğinde yeniden sorulur.
+   İlk olarak Yaori lisansının tam metni gösterilir (Windows'ta bir pencere, Linux / macOS'ta terminal). Kabul ederseniz Yaori başlar; etmezseniz hiçbir şey başlatmadan kapanır. Onay, lisansın tam metni ve onay zamanı (saat dilimiyle) olarak o cihazdaki o kullanıcının klasörüne kaydedilir (Windows'ta `%LOCALAPPDATA%\Yaori`, macOS'ta `~/Library/Application Support/Yaori`, Linux'ta `~/.local/share/yaori`); Yaori klasörünün içinde de (`launcher/data`) her kullanıcı için bu kaydın bir izi bırakılır (ad gibi bilgiler yazılmaz). Lisans değişene kadar yeniden sorulmaz. Bir yedekten başlattığınızda, yeri değişmiş olsa da sorulmaz. Yaori klasörü başka bir cihaza taşındığında, başka bir kullanıcı kullandığında, ZIP'ten yeniden kurulduğunda ya da kayıt değiştirildiğinde veya silindiğinde yeniden sorulur. Ekrandan güncellemeden sonra kayıt yoksa (ya da lisans değiştiyse), Windows bir pencerede sorar ve onayladığınızda Yaori'yi başlatır. Yanıt yoksa ve Linux / macOS'ta Yaori başlar, bir sonraki `start-all` sorar.
    Akane Chat ve Karakterler başlar ve tarayıcıda Akane Chat ekranı (`http://127.0.0.1:8010/`) açılır.
    Linux'ta tarayıcı kendiliğinden açılmazsa (ekranı olmayan ortamlar, `xdg-open` bulunmayan ortamlar), başlattığınız bilgisayarın tarayıcısında `http://127.0.0.1:8010/` adresini açın. Bağlantı noktasını değiştirdiyseniz `servers\akane-chat\config\settings.json` içindeki değeri kullanın.
 3. **İlk olarak SillyTavern ya da RisuAI'dan kopyalayın veya bir API anahtarı (veya yerel LLM) ayarlayın.**
@@ -1054,7 +1054,7 @@ Elle yapmak için Yaori'yi `stop-all.cmd` ile durdurduktan sonra Yaori klasörü
 | Pencere bir an görünüp kayboluyor / başlamıyor | “Ayarlar”ın en altındaki “Son hatalar”. start-all hiçbir şeyi başlatamadığında Ayarlar sayfası otomatik olarak açılır ve “Son hatalar” gösterilir. Ayarlar sayfası da açılmıyorsa o sistemin klasöründeki `data\log\console.txt` |
 | Başlatma ya da durdurma düzgün çalışmıyor | `launcher\data\log\launcher-latest.log`, `launcher\data\log\console.txt` |
 | Akane Chat ekranı açılmıyor | `servers\akane-chat\data\log\console.txt`, 8010 numaralı portu başka bir yazılımın kullanıp kullanmadığı |
-| Güncellemede “Güncelleme yapılamadı.” gösteriliyor | Güncelleme ekranındaki [Kopyala] düğmesinin kopyaladığı neden ve günlüğün yolu (`launcher\data\log\update-<başlama zamanı>.log`, her güncelleme için saklanır; sonuncusu `update-latest.log` dosyasında da). Altındaki cümle, hiçbir şeyin değişmediğini mi, geri alındığını mı, yoksa güncellemenin tamamlanıp yalnızca başlatmanın mı başarısız olduğunu söyler ([8. Güncelleme](#8-güncelleme)) |
+| Güncellemede “Güncelleme yapılamadı.” gösteriliyor | Güncelleme ekranındaki [Kopyala] düğmesinin kopyaladığı neden ve günlüğün yolu (`launcher\data\log\update-<başlama zamanı>.log`, her güncelleme için saklanır; sonuncusu `update-latest.log` dosyasında da). Altındaki cümle, hiçbir şeyin değişmediğini mi yoksa geri alındığını mı söyler. Güncelleme tamamlanıp yalnızca başlatma başarısız olduysa, bu ileti yerine başlık bunu söyler ([8. Güncelleme](#8-güncelleme)) |
 | “ERROR: Node.js was not found.” gösteriliyor | Node.js'i (26.13 veya üzeri; önerilen 26.x'in en son LTS sürümü) kurun ve bilgisayarı yeniden başlatın (26.13'ten eski Node.js ile `start-all` İngilizce olarak güncellemeyi önerir ve yeni sürümü Yaori klasörüne indirip onunla mı çalışacağını, yoksa mevcut olanla mı devam edeceğini sorar; 22.18'den eskiyse çalışamadığı için yalnızca aşağıdaki indirmeyi önerir). Linux / macOS'ta ya da PATH'te olmayan bir node kullanırken `NODE_EXE=/path/to/node` ayarlayın. Ya da `start-all`'ı bir konsoldan çalıştırıp `y` yanıtını vererek Node.js'i Yaori klasörüne indirin. |
 
 ---

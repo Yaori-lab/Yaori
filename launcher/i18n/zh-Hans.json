@@ -6,9 +6,12 @@
   "license": {
     "title": "启动 Yaori",
     "intro": "要使用 Yaori，需要同意以下许可证。请在选择前阅读全文。",
+    "changed": "自您同意以来，许可证的文本已经更改。请阅读新的全文并重新选择。",
     "node": "Yaori 运行在 Node.js 上。本设备没有 Node.js，因此会从 nodejs.org 下载 Node.js {version} 到 Yaori 文件夹（用 SHA-256 校验）。Node.js 的许可证：",
     "agree": "同意并启动",
     "refuse": "不同意（退出）",
-    "note": "同意后，将记录所同意的许可证全文和同意的时间，以后不再询问。"
+    "note": "同意后，将记录所同意的许可证全文和同意的时间，以后不再询问。",
+    "notRecorded": "Yaori 未启动：此设备上没有您同意许可证的记录。请运行 start-all，阅读全文并同意。",
+    "refused": "您没有同意许可证，因此 Yaori 未启动。未记录任何同意。要启动，请运行 start-all。"
   }
 }

@@ -6,9 +6,12 @@
   "license": {
     "title": "Iniciar o Yaori",
     "intro": "Para usar o Yaori, você precisa concordar com a licença a seguir. Leia-a por inteiro antes de escolher.",
+    "changed": "O texto da licença mudou desde que você concordou. Leia o novo texto e escolha novamente.",
     "node": "O Yaori roda em Node.js. Este dispositivo não tem, então o Node.js {version} é baixado de nodejs.org para a pasta do Yaori (verificado com SHA-256). A licença do Node.js:",
     "agree": "Concordar e iniciar",
     "refuse": "Não concordar (sair)",
-    "note": "Ao concordar, o texto completo da licença e o horário da concordância são registrados, e não se pergunta de novo."
+    "note": "Ao concordar, o texto completo da licença e o horário da concordância são registrados, e não se pergunta de novo.",
+    "notRecorded": "O Yaori não foi iniciado: não há registro do seu consentimento à licença neste dispositivo. Execute start-all para lê-la e concordar.",
+    "refused": "Você não concordou com a licença, então o Yaori não foi iniciado. Nenhum consentimento foi registrado. Execute start-all para iniciá-lo."
   }
 }

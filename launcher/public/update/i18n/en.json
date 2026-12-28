@@ -22,6 +22,7 @@
     "fromDownloads": "GitHub could not be reached: updated from the ZIP in the Downloads folder: {file}",
     "notAnswering": "The chat does not answer yet. Wait a little and press [Open the chat], or start it with start-all in the folder you have been using.",
     "failed": "The update could not be done.",
+    "updatedNotStarted": "Updated (Yaori has not started)",
     "log": "Log: {path}",
     "copy": "Copy",
     "copied": "Copied.",

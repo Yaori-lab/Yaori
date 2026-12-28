@@ -22,6 +22,7 @@
   "fromDownloads": "GitHub'a bağlanılamadığı için İndirilenler klasöründeki ZIP ile güncellendi: {file}",
   "notAnswering": "Sohbet henüz yanıt vermiyor. Biraz bekleyip [Sohbeti aç] düğmesine basın ya da şimdiye kadar kullandığınız klasördeki start-all ile başlatın.",
   "failed": "Güncelleme yapılamadı.",
+  "updatedNotStarted": "Güncellendi (Yaori başlatılmadı)",
   "log": "Kayıt: {path}",
   "copy": "Kopyala",
   "copied": "Kopyalandı.",

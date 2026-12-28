@@ -22,6 +22,7 @@
     "fromDownloads": "GitHub につながらなかったため、ダウンロードフォルダの ZIP で更新しました：{file}",
     "notAnswering": "チャットがまだ答えません。しばらく待ってから［チャットを開く］を押すか、今まで使っていたフォルダの start-all で起動してください。",
     "failed": "更新できませんでした。",
+    "updatedNotStarted": "更新は済みました（Yaori は起動していません）",
     "log": "記録：{path}",
     "copy": "コピー",
     "copied": "コピーしました。",

@@ -27,7 +27,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.75';
+export const TOOL_VERSION = '0.9.76.2';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -578,11 +578,24 @@ function launcherCommand(root, action, from = root, screens = []) {
 }
 /**
  * T287: a start here follows the update's stop: the screens that stop found running (AI Model Activity, Heaven's Door, D4C) start too.
- * T305: it is the restart of a Yaori that ran (YAORI_AFTER_UPDATE): the Launcher does not stop it for want of a license consent record.
+ * T305: it is Deploy's own start of an update (YAORI_AFTER_UPDATE=deploy): with no record of the license consent the Launcher asks
+ * (Windows) and, refused, starts nothing but ends 0 (the update is done; it is not undone for that), keeping the answer for the next
+ * start of the same update (launcher.js startRefusal).
  */
 function startAgainEnv(screens, action) {
   if (action === 'stop') return {};
-  return { env: { ...process.env, YAORI_AFTER_UPDATE: '1', ...(screens.length ? { YAORI_START_AGAIN: screens.join(',') } : {}) } };
+  return { env: { ...process.env, YAORI_AFTER_UPDATE: 'deploy', ...(screens.length ? { YAORI_START_AGAIN: screens.join(',') } : {}) } };
+}
+/**
+ * T305 (an update from the screen did not start Yaori again: the update is run by the Launcher of the version before, whose start of
+ * the updated Yaori names no update, and the start was refused for want of a consent record): a Yaori updated here gets the mark of
+ * an update's start, which its Launcher takes at its next start, Deploy's own or the update window's (launcher.js updateStart: the
+ * window asks on Windows; not answered, it starts and the next start-all asks).
+ */
+function markUpdateStart(root) {
+  const file = path.join(launcherDir(root), releaseLauncher().AFTER_UPDATE_FILE);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileWhole(file, `${new Date().toISOString()}\n`); // the time it was left, as text
 }
 /**
  * T287: the Launcher of this release, which reads a stop's output (stopFoundRunning: whether anything ran, and the screens among it). The stop before
@@ -965,6 +978,7 @@ function updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fs
   swapPrograms(staged, journalFile, journal, fsOps);
   journal.state = 'applied';
   writeAtomicJson(journalFile, journal);
+  markUpdateStart(root); // T305: before the start, Deploy's own or whoever updates it
   if (restart) lifecycle.start(root, screensAgain(stopResult, migrated.stop));
   journal.state = 'committed';
   writeAtomicJson(journalFile, journal);

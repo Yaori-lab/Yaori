@@ -22,6 +22,7 @@
     "fromDownloads": "无法连接到 GitHub，已使用下载文件夹中的 ZIP 更新：{file}",
     "notAnswering": "聊天尚未响应。请稍等片刻后点击［打开聊天］，或在一直使用的文件夹中用 start-all 启动。",
     "failed": "无法更新。",
+    "updatedNotStarted": "已更新（Yaori 尚未启动）",
     "log": "日志：{path}",
     "copy": "复制",
     "copied": "已复制。",

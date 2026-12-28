@@ -6,9 +6,12 @@
   "license": {
     "title": "Khởi động Yaori",
     "intro": "Để dùng Yaori, bạn cần đồng ý với giấy phép sau. Hãy đọc hết trước khi chọn.",
+    "changed": "Nội dung giấy phép đã thay đổi kể từ khi bạn đồng ý. Hãy đọc nội dung mới và chọn lại.",
     "node": "Yaori chạy trên Node.js. Thiết bị này chưa có, nên Node.js {version} được tải từ nodejs.org vào thư mục Yaori (kiểm tra bằng SHA-256). Giấy phép của Node.js:",
     "agree": "Đồng ý và bắt đầu",
     "refuse": "Không đồng ý (thoát)",
-    "note": "Khi bạn đồng ý, toàn văn giấy phép và thời điểm đồng ý được ghi lại, và sẽ không hỏi lại."
+    "note": "Khi bạn đồng ý, toàn văn giấy phép và thời điểm đồng ý được ghi lại, và sẽ không hỏi lại.",
+    "notRecorded": "Yaori chưa được khởi động: thiết bị này không có bản ghi bạn đồng ý với giấy phép. Hãy chạy start-all để đọc và đồng ý.",
+    "refused": "Bạn không đồng ý với giấy phép nên Yaori chưa được khởi động. Không có sự đồng ý nào được ghi lại. Hãy chạy start-all để khởi động."
   }
 }

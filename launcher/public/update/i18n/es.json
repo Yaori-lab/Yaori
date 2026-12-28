@@ -22,6 +22,7 @@
     "fromDownloads": "No se pudo conectar con GitHub, así que se actualizó con el ZIP de la carpeta de descargas: {file}",
     "notAnswering": "El chat todavía no responde. Espere un poco y pulse [Abrir el chat], o inícielo con start-all en la carpeta que usaba hasta ahora.",
     "failed": "No se pudo actualizar.",
+    "updatedNotStarted": "Actualizado (Yaori no se ha iniciado)",
     "log": "Registro: {path}",
     "copy": "Copiar",
     "copied": "Copiado.",

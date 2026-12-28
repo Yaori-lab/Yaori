@@ -22,6 +22,7 @@
     "fromDownloads": "GitHub tidak bisa dihubungi, jadi pembaruan dilakukan dari ZIP di folder Unduhan: {file}",
     "notAnswering": "Chat belum merespons. Tunggu sebentar lalu tekan [Buka chat], atau jalankan dengan start-all di folder yang selama ini dipakai.",
     "failed": "Pembaruan tidak bisa dilakukan.",
+    "updatedNotStarted": "Diperbarui (Yaori belum dimulai)",
     "log": "Log: {path}",
     "copy": "Salin",
     "copied": "Disalin.",

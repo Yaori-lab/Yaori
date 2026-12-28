@@ -57,7 +57,8 @@ function failedResult(status, translate) {
     // T266: the Node.js update's own failures (nodeSystem, nodeDownload, nodeUnpack, nodeStart, nodeStartWaiting, nodeStartBack) are under node.errors
     const key = code.startsWith("node") ? `node.errors.${code}` : `errors.${code}`;
     const text = translate(key, lookedIn(status));
-    return { ok: false, title: translate("failed"), text: text === key ? translate("errors.other") : text,
+    // T305: updated, only its start failed (the old Launcher's update starting this one, refused say): not "the update failed"
+    return { ok: false, title: translate(code === "start" ? "updatedNotStarted" : "failed"), text: text === key ? translate("errors.other") : text,
         detail: [status.error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n"),
         link: failedLink(status, translate) };
 }

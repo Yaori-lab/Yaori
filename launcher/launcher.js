@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.75';
+const VERSION = '0.9.76.2';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -1301,8 +1301,8 @@ const SUPPORTED_PLATFORMS = ['win32', 'linux', 'darwin'];
 
 /**
  * T305: whether this device's user agreed to Yaori's LICENSE as it is now (license.sh / license.ps1 check: the one place that reads
- * the records). start-all asks first; a start that did not pass it starts nothing without it, except the restart of a Yaori that ran,
- * by an update (YAORI_AFTER_UPDATE): its user is asked at the next start-all.
+ * the records). start-all asks first; a start that did not pass it starts nothing without it. An update's start is asked otherwise
+ * (startRefusal, askAfterUpdate).
  */
 function licenseAgreed({ platform = process.platform, run = spawnSync, dir = __dirname } = {}) {
     const [command, args] = platform === 'win32'
@@ -1314,17 +1314,106 @@ function licenseAgreed({ platform = process.platform, run = spawnSync, dir = __d
 
 /**
  * T305: whether this start needs no check of the consent: start-all checked it just before (YAORI_LICENSE_CHECKED: one check a
- * start), or it is an update's restart of the Yaori it stopped (YAORI_AFTER_UPDATE: deploy.js, update.js). Read once: the programs
- * started do not inherit them.
+ * start). Read once: the programs started do not inherit it.
  */
 function checkedBefore(env = process.env) {
-    const checked = env.YAORI_LICENSE_CHECKED === '1' || env.YAORI_AFTER_UPDATE === '1';
-    delete env.YAORI_LICENSE_CHECKED; delete env.YAORI_AFTER_UPDATE;
+    const checked = env.YAORI_LICENSE_CHECKED === '1';
+    delete env.YAORI_LICENSE_CHECKED;
     return checked;
 }
 
-/** T305: a start goes on with a record of the consent, checked here or before (checkedBefore), or as a dry run. */
-function mayStart(options) { return options.dryRun || checkedBefore() || licenseAgreed(); }
+/**
+ * T305 (an update from the screen did not start Yaori again: the update is run by the Launcher of the version before, whose start
+ * named no update): the mark of an update's start, which this release's Deploy leaves when it updated a Yaori it did not start
+ * itself (deploy.js AFTER_UPDATE_FILE; the Launcher that starts it is the older version's own). Taken once; one older than an hour is
+ * not an update's start (a Deploy whose starter never came).
+ */
+const AFTER_UPDATE_FILE = path.join('data', 'after-update.txt');
+const AFTER_UPDATE_HOURS = 1;
+/**
+ * T305: the answer of an update's start, for the next start of the same update (the update window of the version before starts the
+ * Launcher again after the Deploy that started it itself; a Node.js update starts it again on the Node.js before when the new one
+ * failed): that start neither asks again nor starts what was refused. Ten minutes: that next start comes as soon as the first ends.
+ */
+const UPDATE_ANSWER_FILES = { start: path.join('data', 'after-update-started.txt'), refused: path.join('data', 'after-update-refused.txt') };
+const UPDATE_ANSWER_MINUTES = 10;
+/** T305: whether a mark is there and left less than `minutes` before; taken either way. Its content is not read: its time is the file's own. */
+function freshMarkTaken(file, minutes, now) {
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat) return false;
+    fs.rmSync(file, { force: true });
+    const age = now - stat.mtimeMs; // a file's time may be a little after the clock's (its rounding): a minute is allowed
+    return age > -60 * 1000 && age < minutes * 60 * 1000;
+}
+/**
+ * T305: an update's start, and how it was named: 'deploy' (Deploy's own start of what it stopped: YAORI_AFTER_UPDATE=deploy), 'named'
+ * (update.js of this release and later: YAORI_AFTER_UPDATE=1) or 'marked' (Deploy's mark, for update.js of a version before, which
+ * names none); its answer when an earlier start of the same update asked ('start' or 'refused'); null: not an update's start. The
+ * marks are taken, the name read once: the programs started do not inherit it.
+ */
+function updateStart(baseDir, env = process.env, now = Date.now()) {
+    const name = env.YAORI_AFTER_UPDATE;
+    delete env.YAORI_AFTER_UPDATE;
+    const marked = freshMarkTaken(path.join(baseDir, AFTER_UPDATE_FILE), AFTER_UPDATE_HOURS * 60, now);
+    const answered = Object.keys(UPDATE_ANSWER_FILES).filter((answer) => freshMarkTaken(path.join(baseDir, UPDATE_ANSWER_FILES[answer]), UPDATE_ANSWER_MINUTES, now));
+    const how = name === 'deploy' ? 'deploy' : name === '1' ? 'named' : marked || answered.length ? 'marked' : null;
+    return how && { how, answered: answered.includes('refused') ? 'refused' : answered[0] || null };
+}
+/** T305: the answer kept for the next start of the same update (updateStart). */
+function keepUpdateAnswer(baseDir, answer) {
+    const file = path.join(baseDir, UPDATE_ANSWER_FILES[answer]);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${new Date().toISOString()}\n`);
+}
+/** T305: how long the consent window of an update's start waits for its answer: then Yaori starts and the next start-all asks. */
+const UPDATE_ASK_MS = 10 * 60 * 1000;
+/**
+ * T305: an update's start with no record of the consent: on Windows the window asks (license.ps1 update: the screen may be on a
+ * phone, so it waits UPDATE_ASK_MS); agreed, Yaori starts; refused, it does not. Not answered, or no window to show (and on Linux and
+ * macOS, which have no terminal under an update), it starts as the Yaori that ran before the update did, and the next start-all asks.
+ * The window's script checks the record first (no second check here). 'start', 'refused', or 'failed' (the record could not be read
+ * or written: the script said why; nothing starts, R10).
+ */
+function askAfterUpdate({ platform = process.platform, run = spawnSync, dir = __dirname } = {}) {
+    if (platform !== 'win32') return 'start';
+    const result = run('powershell.exe', ['-NoLogo', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(dir, 'license.ps1'), 'update'],
+        { stdio: ['ignore', 'inherit', 'inherit'], timeout: UPDATE_ASK_MS });
+    if (result.status === 1) return 'refused';
+    return result.status === 2 ? 'failed' : 'start'; // 0 agreed before, 3 now; 5 no window; null not answered in time
+}
+/**
+ * T305: whether a start goes on: a dry run, a start start-all checked, a record of the consent, or an update's start that was not
+ * refused (askAfterUpdate, once an update: an earlier start's answer is followed). null: it goes on; else { words, code }: why not, in
+ * the words of this PC's language (launcher/i18n license), and the exit code: 1, but 0 for Deploy's own start refused (the update is
+ * done and is not undone for it; the update window's next start says why).
+ */
+function startRefusal(options, deps = {}) {
+    if (options.dryRun) return null;
+    const env = deps.env || process.env;
+    const baseDir = deps.baseDir || __dirname;
+    const checked = checkedBefore(env);
+    const update = updateStart(baseDir, env, deps.now); // taken even when checked: one mark, one start
+    if (checked) return null;
+    if (!update) return (deps.agreed || licenseAgreed)(deps) ? null : { words: licenseWords(deps.locale).notRecorded, code: 1 };
+    return updateRefusal(update, baseDir, deps);
+}
+/** T305: startRefusal of an update's start: asked once an update (an earlier start's answer followed); the asker checks (R16). */
+function updateRefusal(update, baseDir, deps) {
+    const answer = update.answered || (deps.ask || askAfterUpdate)(deps);
+    if (answer === 'failed') return { words: licenseWords(deps.locale).notRecorded, code: 1 };
+    if (!update.answered && update.how !== 'marked') keepUpdateAnswer(baseDir, answer); // for the next start of the same update (after Deploy's, or a Node.js update's start back); the older update.js's start is its last
+    if (answer !== 'refused') return null;
+    return { words: licenseWords(deps.locale).refused, code: update.how === 'deploy' ? 0 : 1 };
+}
+/**
+ * T305: the words of the license's answers in this PC's language (launcher/i18n/<language>.json license), the product's language
+ * chosen by the product's one rule (servers/local/setup/product-languages.cjs, R13); English when it has none.
+ */
+function licenseWords(locale = Intl.DateTimeFormat().resolvedOptions().locale) {
+    const { productLanguageOf } = require('../servers/local/setup/product-languages.cjs');
+    const language = productLanguageOf(String(locale)) || 'en';
+    return storedFile.requiredStoredObject(path.join(__dirname, 'i18n', language + '.json')).license;
+}
 
 async function main() {
     let options;
@@ -1350,9 +1439,10 @@ async function main() {
             return;
         }
 
-        if (!mayStart(options)) {
-            console.error('Yaori was not started: there is no record of your consent to its license on this device. Run start-all to read it and agree.');
-            process.exitCode = 1;
+        const refusal = startRefusal(options);
+        if (refusal) {
+            console.error(refusal.words);
+            process.exitCode = refusal.code;
             return;
         }
         const result = await launchAll({ ...options, ...startAgainAsked(), baseDir: options.baseDir || __dirname }); // T287: startAgainAsked
@@ -1371,7 +1461,7 @@ module.exports = {
     VERSION,
     localServersDir, startLocalServers, stopLocalServers, launchAll, // v0.8.16.1
     showErrorsPage, // v0.8.22.1
-    licenseAgreed, checkedBefore, // T305
+    licenseAgreed, checkedBefore, updateStart, askAfterUpdate, startRefusal, licenseWords, AFTER_UPDATE_FILE, // T305
     keptLocalServer, // v0.8.19.163
     markStopAllFinished, // v0.8.19.191
     parseArgs,

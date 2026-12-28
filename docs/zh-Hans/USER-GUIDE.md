@@ -1,6 +1,6 @@
 # Yaori（暂定名），旧称 AkaneChat：使用指南
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.75（Windows、Linux、macOS）。
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.76.2（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-Hans/)
 
@@ -72,7 +72,7 @@ Akane Chat 不会改写角色的记忆或人格。
 
 1. 把发布的 ZIP 解压到任意位置（例：`C:\Yaori`）。
 2. 双击 `start-all.cmd`（在 Linux / macOS 上为 `./start-all.sh`。如果执行权限丢失了，则用 `sh start-all.sh`）。
-   最先会显示 Yaori 许可证的全文（Windows 为窗口，Linux / macOS 为终端）。同意则启动，不同意则不启动任何东西就结束。同意会以所同意的许可证全文和同意的时间（带时区）记录在该设备上该用户的文件夹中（Windows 为 `%LOCALAPPDATA%\Yaori`，macOS 为 `~/Library/Application Support/Yaori`，Linux 为 `~/.local/share/yaori`），并在 Yaori 文件夹中（`launcher/data`）也为每个用户留下该记录的标记（不写入名字等）。在许可证改变之前不会再次询问。从备份启动时，即使位置改变了也不会询问。把 Yaori 文件夹移到其他设备、由其他用户使用、从 ZIP 重新安装，或记录被改写或删除时，会再次询问。
+   最先会显示 Yaori 许可证的全文（Windows 为窗口，Linux / macOS 为终端）。同意则启动，不同意则不启动任何东西就结束。同意会以所同意的许可证全文和同意的时间（带时区）记录在该设备上该用户的文件夹中（Windows 为 `%LOCALAPPDATA%\Yaori`，macOS 为 `~/Library/Application Support/Yaori`，Linux 为 `~/.local/share/yaori`），并在 Yaori 文件夹中（`launcher/data`）也为每个用户留下该记录的标记（不写入名字等）。在许可证改变之前不会再次询问。从备份启动时，即使位置改变了也不会询问。把 Yaori 文件夹移到其他设备、由其他用户使用、从 ZIP 重新安装，或记录被改写或删除时，会再次询问。从画面更新后若没有记录（或许可证已更改），Windows 会在窗口中询问，您同意后即启动 Yaori。没有回答时以及在 Linux / macOS 上，Yaori 会启动，下一次 `start-all` 时询问。
    Akane Chat 和角色启动，浏览器中会打开 Akane Chat 的界面（`http://127.0.0.1:8010/`）。
    在 Linux 上浏览器没有自动打开时（没有屏幕的环境、没有 `xdg-open` 的环境），请在启动它的电脑的浏览器中打开 `http://127.0.0.1:8010/` 这个地址。更改了端口时，使用 `servers\akane-chat\config\settings.json` 中的值。
 3. **首先，从 SillyTavern 或 RisuAI 复制，或设置 API 密钥（或本地 LLM）。**
@@ -1054,7 +1054,7 @@ Português、Русский、Türkçe、اردو、Tiếng Việt、简体中�
 | 窗口一闪就消失、无法启动 | “设置”最下方的“最近的错误”。start-all 什么都无法启动时，设置页面会自动打开并显示“最近的错误”。设置页面也打不开时，查看该系统文件夹中的 `data\log\console.txt` |
 | 启动或停止不顺利 | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat 的界面打不开 | `servers\akane-chat\data\log\console.txt`、端口 8010 是否被其他软件占用 |
-| 更新时显示“无法更新。” | 更新界面上 [复制] 复制的原因和日志路径（`launcher\data\log\update-<开始时间>.log`，每次更新都会保留；最后一次也写在 `update-latest.log`）。下面的句子会说明是什么都没有改变、已经恢复，还是更新已完成只是启动失败（[8. 更新](#8-更新)） |
+| 更新时显示“无法更新。” | 更新界面上 [复制] 复制的原因和日志路径（`launcher\data\log\update-<开始时间>.log`，每次更新都会保留；最后一次也写在 `update-latest.log`）。下面的句子会说明是什么都没有改变，还是已经恢复。更新已完成只是启动失败时，标题会说明这一点，而不是显示这条消息（[8. 更新](#8-更新)） |
 | 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语建议更新，并询问是把新版本下载到 Yaori 文件夹中并用它运行，还是继续使用现有的 Node.js。比 22.18 旧则无法运行，因此只询问下面的下载）。在 Linux / macOS 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。也可以在控制台中运行 `start-all` 并回答 `y`，将 Node.js 下载到 Yaori 文件夹中。 |
 
 ---

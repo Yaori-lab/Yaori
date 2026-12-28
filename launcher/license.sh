@@ -61,6 +61,7 @@ agreed_before() {
         [ -f "$record" ] || continue
         [ -r "$record" ] || { echo "ERROR: the records of your consent cannot be read ($record)" >&2; return 2; }
         [ "$(sha256_hex < "$record")" = "$hash" ] || continue
+        AGREED_BEFORE=1 # T305: this user agreed here to a LICENSE: one not this text is a changed one (the question says so)
         # a record of another LICENSE text (or of another shape) is not this consent; the next start asks again
         if head -c "$size" "$record" | cmp -s - "$LICENSE_FILE" && [ "$(tail -c "+$((size + 1))" "$record" | head -c "$((${#MARK} + 2))" | tr '\n' '|')" = "||$MARK" ]; then return 0; fi
     done
@@ -101,6 +102,7 @@ if ! mkdir -p data 2>/dev/null || ! [ -w data ]; then
     echo "ERROR: Yaori cannot write the record of your consent to launcher/data. Make that folder writable and run start-all.sh again." >&2
     exit 2
 fi
+if [ -n "${AGREED_BEFORE:-}" ]; then echo "Yaori's license has changed since you agreed to it. Please read the new text and agree to it again."; fi
 echo "To use Yaori, please read its license and agree to it. The license follows."
 echo
 ${PAGER:-more} "$LICENSE_FILE"

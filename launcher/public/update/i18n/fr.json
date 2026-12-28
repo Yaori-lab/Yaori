@@ -22,6 +22,7 @@
   "fromDownloads": "Impossible de joindre GitHub : la mise à jour a été faite à partir du ZIP du dossier Téléchargements : {file}",
   "notAnswering": "La discussion ne répond pas encore. Patientez un peu puis cliquez sur [Ouvrir la discussion], ou démarrez-la avec start-all dans le dossier que vous utilisiez jusqu'ici.",
   "failed": "La mise à jour a échoué.",
+  "updatedNotStarted": "Mis à jour (Yaori n'a pas démarré)",
   "log": "Journal : {path}",
   "copy": "Copier",
   "copied": "Copié.",

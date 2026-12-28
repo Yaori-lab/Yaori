@@ -22,6 +22,7 @@
     "fromDownloads": "GitHub에 연결할 수 없어 다운로드 폴더의 ZIP으로 업데이트했습니다: {file}",
     "notAnswering": "채팅이 아직 응답하지 않습니다. 잠시 기다린 뒤 [채팅 열기]를 누르거나, 지금까지 사용하던 폴더의 start-all로 시작하세요.",
     "failed": "업데이트하지 못했습니다.",
+    "updatedNotStarted": "업데이트됨 (Yaori는 시작되지 않았습니다)",
     "log": "기록: {path}",
     "copy": "복사",
     "copied": "복사했습니다.",

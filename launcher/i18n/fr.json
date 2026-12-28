@@ -6,9 +6,12 @@
   "license": {
     "title": "Démarrer Yaori",
     "intro": "Pour utiliser Yaori, vous devez accepter la licence suivante. Lisez-la en entier avant de choisir.",
+    "changed": "Le texte de la licence a changé depuis votre accord. Lisez le nouveau texte et choisissez à nouveau.",
     "node": "Yaori fonctionne avec Node.js. Cet appareil n'en a pas : Node.js {version} est téléchargé depuis nodejs.org dans le dossier de Yaori (vérifié par SHA-256). La licence de Node.js :",
     "agree": "Accepter et démarrer",
     "refuse": "Refuser (quitter)",
-    "note": "Si vous acceptez, le texte complet de la licence et l'heure de votre accord sont enregistrés, et la question n'est plus posée."
+    "note": "Si vous acceptez, le texte complet de la licence et l'heure de votre accord sont enregistrés, et la question n'est plus posée.",
+    "notRecorded": "Yaori n'a pas démarré : aucun enregistrement de votre accord à la licence sur cet appareil. Lancez start-all pour la lire et l'accepter.",
+    "refused": "Vous n'avez pas accepté la licence, Yaori n'a donc pas démarré. Aucun accord n'a été enregistré. Lancez start-all pour le démarrer."
   }
 }

@@ -6,9 +6,12 @@
   "license": {
     "title": "Mulai Yaori",
     "intro": "Untuk memakai Yaori, Anda perlu menyetujui lisensi berikut. Bacalah sampai habis sebelum memilih.",
+    "changed": "Teks lisensi telah berubah sejak Anda menyetujuinya. Baca teks barunya dan pilih lagi.",
     "node": "Yaori berjalan di Node.js. Perangkat ini tidak memilikinya, jadi Node.js {version} diunduh dari nodejs.org ke folder Yaori (diperiksa dengan SHA-256). Lisensi Node.js:",
     "agree": "Setuju dan mulai",
     "refuse": "Tidak setuju (keluar)",
-    "note": "Jika Anda setuju, teks lengkap lisensi dan waktu persetujuan dicatat, dan Anda tidak akan ditanya lagi."
+    "note": "Jika Anda setuju, teks lengkap lisensi dan waktu persetujuan dicatat, dan Anda tidak akan ditanya lagi.",
+    "notRecorded": "Yaori tidak dimulai: tidak ada catatan persetujuan Anda atas lisensinya di perangkat ini. Jalankan start-all untuk membacanya dan menyetujuinya.",
+    "refused": "Anda tidak menyetujui lisensi, jadi Yaori tidak dimulai. Tidak ada persetujuan yang dicatat. Jalankan start-all untuk memulainya."
   }
 }

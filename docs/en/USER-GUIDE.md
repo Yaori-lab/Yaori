@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.75 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.76.2 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 
@@ -71,7 +71,7 @@ Because of this independence from Akane Chat, folder names and technical documen
 
 1. Extract the release ZIP to a folder of your choice (for example `C:\Yaori`).
 2. Double-click `start-all.cmd` (on Linux / macOS run `./start-all.sh`, or `sh start-all.sh` if it lost its executable bit).
-   First of all, the full text of Yaori's license is shown (a window on Windows, the terminal on Linux / macOS). If you agree, Yaori starts; if not, it quits without starting anything. Your consent is recorded as the full text of the license with the time you agreed (with its time zone), in that device's folder of that user (`%LOCALAPPDATA%\Yaori` on Windows, `~/Library/Application Support/Yaori` on macOS, `~/.local/share/yaori` on Linux), and the Yaori folder keeps a mark of that record for each user too (`launcher/data`; no name is written). You are not asked again until the license changes, nor when you start Yaori from a backup, wherever it is. When the Yaori folder is moved to another device, another user uses it, it is newly unpacked from the ZIP, or the record was changed or removed, you are asked again.
+   First of all, the full text of Yaori's license is shown (a window on Windows, the terminal on Linux / macOS). If you agree, Yaori starts; if not, it quits without starting anything. Your consent is recorded as the full text of the license with the time you agreed (with its time zone), in that device's folder of that user (`%LOCALAPPDATA%\Yaori` on Windows, `~/Library/Application Support/Yaori` on macOS, `~/.local/share/yaori` on Linux), and the Yaori folder keeps a mark of that record for each user too (`launcher/data`; no name is written). You are not asked again until the license changes, nor when you start Yaori from a backup, wherever it is. When the Yaori folder is moved to another device, another user uses it, it is newly unpacked from the ZIP, or the record was changed or removed, you are asked again. After an update from the screen, if there is no record (or the license changed), Windows asks in a window and starts Yaori once you agree. With no answer, and on Linux / macOS, Yaori starts and the next `start-all` asks.
    Akane Chat and the Characters start, and Akane Chat (`http://127.0.0.1:8010/`) opens in your browser.
    When the browser does not open by itself on Linux (no screen, no `xdg-open`), open `http://127.0.0.1:8010/` in a browser of the PC that started it. With another port, use the value of `servers\akane-chat\config\settings.json`.
 3. **First, copy from SillyTavern or RisuAI, or set an API key (or a local LLM).**
@@ -1066,7 +1066,7 @@ To do it by hand, stop Yaori with `stop-all.cmd` and copy the whole Yaori folder
 | A window flashes and closes, or something does not start | "Recent errors" at the bottom of "Settings". When start-all could start nothing, the Settings page opens by itself with "Recent errors" shown. When the Settings page does not open either, `data\log\console.txt` in that system's folder |
 | Starting or stopping fails | `launcher\data\log\launcher-latest.log`, `launcher\data\log\console.txt` |
 | Akane Chat's screen does not open | `servers\akane-chat\data\log\console.txt`; whether another program uses port 8010 |
-| The update says "The update could not be done." | The cause and the log path that [Copy] on the update's screen copies (`launcher\data\log\update-<start time>.log`, kept for each update; the last one also in `update-latest.log`). The sentence under it tells whether nothing was changed, it was rolled back, or the update is done and only the start failed ([8. Updating](#8-updating)) |
+| The update says "The update could not be done." | The cause and the log path that [Copy] on the update's screen copies (`launcher\data\log\update-<start time>.log`, kept for each update; the last one also in `update-latest.log`). The sentence under it tells whether nothing was changed or it was rolled back. When the update is done and only the start failed, the title says so instead of this message ([8. Updating](#8-updating)) |
 | "ERROR: Node.js was not found." is shown | Install Node.js (26.13 or later; the newest 26.x LTS recommended) and restart the PC (with a Node.js older than 26.13, `start-all` recommends updating (in English) and asks whether to download the newer one into the Yaori folder and run on it, or to go on with the one you have; older than 22.18 it cannot run, so it offers only the download below). On Linux / macOS, or to use a node outside PATH, set `NODE_EXE=/path/to/node`. Or run `start-all` from a console and answer `y` to download Node.js into the Yaori folder. |
 
 ---

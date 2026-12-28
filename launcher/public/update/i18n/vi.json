@@ -22,6 +22,7 @@
     "fromDownloads": "Không kết nối được GitHub nên đã cập nhật bằng tệp ZIP trong thư mục Tải xuống: {file}",
     "notAnswering": "Cuộc trò chuyện chưa phản hồi. Hãy chờ một lát rồi nhấn [Mở cuộc trò chuyện], hoặc khởi động bằng start-all trong thư mục bạn vẫn dùng.",
     "failed": "Không cập nhật được.",
+    "updatedNotStarted": "Đã cập nhật (Yaori chưa khởi động)",
     "log": "Nhật ký: {path}",
     "copy": "Sao chép",
     "copied": "Đã sao chép.",

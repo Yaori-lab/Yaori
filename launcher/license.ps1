@@ -10,8 +10,9 @@
 #     license.cmd            asks when there is no record of the LICENSE as it is now
 #     license.cmd node       the same, and Node.js (node-runtime.txt) is to be downloaded: its license is in the same window
 #     license.cmd check    asks nothing; exit 0 only when a record of the LICENSE as it is now is there
+#     license.ps1 update   asks as with none, for the start after an update (launcher.js askAfterUpdate): no window to show is exit 5
 # Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 1 not agreed (refused or the window closed), 2 the record
-# cannot be read or written.
+# cannot be read or written, 5 (update only) no window could be shown (Yaori starts, and the next start-all asks).
 param([string]$Mode = '')
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -63,6 +64,7 @@ function AgreedBefore([byte[]]$license) {
     foreach ($record in Get-ChildItem -LiteralPath $records -Filter 'agreed-*.txt' -File) {
         $bytes = [System.IO.File]::ReadAllBytes($record.FullName)
         if ((Sha256Hex $bytes) -ne $hash) { continue }
+        $script:agreedBefore = $true # T305: this user agreed here to a LICENSE: one not this text is a changed one (the window says so)
         if ($bytes.Length -lt $license.Length + $markBytes.Length) { continue }
         $same = $true
         for ($i = 0; $i -lt $license.Length; $i++) { if ($bytes[$i] -ne $license[$i]) { $same = $false; break } }
@@ -127,7 +129,7 @@ function Ask([string]$licenseText, [bool]$node) {
     $layout.Dock = 'Fill'; $layout.Padding = New-Object System.Windows.Forms.Padding(16); $layout.ColumnCount = 1
     $form.Controls.Add($layout)
     $intro = New-Object System.Windows.Forms.Label
-    $intro.Text = $w.intro; $intro.AutoSize = $true; $intro.MaximumSize = $wrap
+    $intro.Text = if ($script:agreedBefore) { $w.changed + "`n" + $w.intro } else { $w.intro }; $intro.AutoSize = $true; $intro.MaximumSize = $wrap
     $layout.Controls.Add($intro)
     $box = New-Object System.Windows.Forms.TextBox
     $box.Multiline = $true; $box.ReadOnly = $true; $box.ScrollBars = 'Vertical'; $box.Dock = 'Fill'; $box.BackColor = [System.Drawing.Color]::White
@@ -168,8 +170,9 @@ try { New-Item -ItemType Directory -Force -Path $records | Out-Null; New-Item -I
 }
 # no desktop to show the window on (a service, a remote shell): said, nothing recorded
 $noWindow = "Yaori needs your consent to its license, and its window cannot be shown here. Run start-all.cmd on the desktop."
-if (-not [Environment]::UserInteractive) { [Console]::Error.WriteLine($noWindow); exit 1 }
-try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit 1 }
+$noWindowExit = if ($Mode -eq 'update') { 5 } else { 1 } # T305: an update's start goes on without the window, start-all's does not
+if (-not [Environment]::UserInteractive) { [Console]::Error.WriteLine($noWindow); exit $noWindowExit }
+try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit $noWindowExit }
 if (-not $agreed) {
     [Console]::Error.WriteLine('You did not agree, so Yaori does not start. No consent was recorded.'); exit 1
 }
