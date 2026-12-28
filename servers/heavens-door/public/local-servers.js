@@ -918,7 +918,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
 
     async function open() {
         const mine = ++session;
-        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; auto = null;
+        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; auto = null; lanRun = null; // no run goes on (close stopped it)
         try { words = await request("/api/admin/local-setup/strings"); }
         catch (error) { words = {}; body.replaceChildren(el("p", "form-note error", error.message)); const close = button("close", "ghost-button"); close.textContent = t("common.close"); close.addEventListener("click", () => dialog.close()); body.append(close); dialog.showModal(); return; }
         build();
@@ -1000,6 +1000,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (!agreed) return;
         await startRun(choices, agreed, w("running"));
     }
+    /** The parts a run's end sets in Yaori at once: none after the run that sets this PC's parts up again with the LAN box (A77-02). */
+    const registeredNow = () => (lanRun ? [] : ["llm", "embedding", "image"]);
     let lanRun = null; // T305: { parts, left } of the run that sets the usable parts up again with "Used from other PCs on the LAN"
     /**
      * T305 (sample 07: a change of "Used from other PCs on the LAN" is applied to what is usable): the usable parts set up again
@@ -1072,7 +1074,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (state.running) { showMessage(state.progress ?? ""); await new Promise((resolve) => setTimeout(resolve, POLL_MS)); continue; }
             if (state.lines.length) continue; // the rest of the log first
             running = false;
-            const said = await finished(state); // with the choices of the run (a part opened in its row: its own)
+            const said = await finished(state, registeredNow()); // with the choices of the run (a part opened in its row: its own)
             closeItem(); showStatusList(); // T305: then the part opened goes back, and the list shows its state again
             if (auto?.runId === runId) void autoEnded(state, said); // T305
             if (lanRun) lanEnded(said);
@@ -1101,8 +1103,12 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.warnings.textContent = [controls.warnings.textContent, ...found].filter(Boolean).join("\n");
         controls.warnings.hidden = false;
     }
-    /** The result shown; and a local LLM's URL saved for its model (as the panel of v0.8.18.0 did). */
-    async function finished(state) {
+    /**
+     * The result shown; and a local LLM's URL saved for its model (as the panel of v0.8.18.0 did). `kinds`: the parts set in Yaori
+     * at once; none after the run that set this PC's parts up again with the LAN box (T305, A77-02: a part used from another PC's
+     * server keeps its URL, this PC's parts keep theirs: 127.0.0.1).
+     */
+    async function finished(state, kinds) {
         if (state.cancelled) { showStatus(w("cancelledTitle"), "warning"); showMessage([w("cancelledMessage"), w("logFileLabel", { logFile: state.result?.logFile ?? "" })].join("\n")); return; }
         const result = state.result;
         if (!result) { showStatus(w("failedTitle"), "error"); showMessage(state.error || `exit code ${state.exitCode}`, true); return; }
@@ -1111,7 +1117,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         // v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC)
         const steps = result.steps ?? [];
         const done = new Set(steps.filter((step) => step.ok).map((step) => step.id));
-        for (const kind of ["llm", "embedding", "image"]) {
+        for (const kind of kinds) {
             if (!partDone(kind, done)) continue; // v0.8.19.161: out of finished, with the candidates
             lines.push(...(await checkRemote(controls.parts[kind], "127.0.0.1")).lines);
         }

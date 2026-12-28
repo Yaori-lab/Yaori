@@ -667,11 +667,12 @@ export function termLineCounts(dir: string, terms: readonly string[]): Map<strin
  * indexedLinesByRowid fetched every matching line, as many as the record had, on every turn.
  * T295: only those older than the line `before` (its rowid), where a narrower look ended, so a wider look reads no line again.
  */
-export function newestLinesHolding(dir: string, text: string, kind: string, notChatId: string, limit: number, before = Number.MAX_SAFE_INTEGER): IndexedLine[] {
+export function newestLinesHolding(dir: string, text: string, kind: string, notChatId: string, limit: number, before = Number.MAX_SAFE_INTEGER, inChatIds?: readonly string[]): IndexedLine[] {
     const term = compactSearchText(text);
     if (Array.from(term).length < 3) return [];
-    const rows = openChatIndex(dir).prepare(`${SELECT} WHERE kind = ? AND chat_id <> ? AND rowid < ? AND rowid IN (SELECT rowid FROM line_text WHERE line_text MATCH ?) ORDER BY rowid DESC LIMIT ?`)
-        .all(kind, notChatId, before, `"${term.replace(/"/gu, "\"\"")}"`, Math.max(0, Math.trunc(limit))) as Record<string, unknown>[];
+    // T295 (A77-05): `inChatIds` = only those chats' lines (the chats the conversation names)
+    const rows = openChatIndex(dir).prepare(`${SELECT} WHERE kind = ? AND chat_id <> ?${inChatIds === undefined ? "" : ` AND chat_id IN (${inChatIds.map(() => "?").join(",")})`} AND rowid < ? AND rowid IN (SELECT rowid FROM line_text WHERE line_text MATCH ?) ORDER BY rowid DESC LIMIT ?`)
+        .all(kind, notChatId, ...(inChatIds === undefined ? [] : inChatIds), before, `"${term.replace(/"/gu, "\"\"")}"`, Math.max(0, Math.trunc(limit))) as Record<string, unknown>[];
     return rows.map(toLine);
 }
 /** The lines whose text (messages, unspoken decisions) holds this text (a substring search for a screen). chatId null = every chat. */

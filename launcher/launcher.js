@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.78';
+const VERSION = '0.9.79';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -287,12 +287,21 @@ function launchEntrypoint(entrypoint, platform = process.platform) {
     return /\.cmd$/iu.test(entrypoint) ? entrypoint.replace(/\.cmd$/iu, '.sh') : entrypoint;
 }
 
-function buildLaunchPlan(config, platform = process.platform) {
+/**
+ * T313 (a phone on the LAN could not open AI Model Activity after an update: the screens this start starts listened on this PC only,
+ * while Akane Chat gave the phone their LAN address): `lanHosts` are the LAN addresses Akane Chat serves (lanHostsServed); a screen
+ * served on the LAN that this start starts is given them as Akane Chat gives them to the screens it starts (YAORI_LAN_HOSTS; none:
+ * this PC only, also over a value this Launcher inherited).
+ */
+function lanScreenItem(item, lanHosts) {
+    return { ...item, env: { YAORI_LAN_HOSTS: lanHosts.join(',') } };
+}
+function buildLaunchPlan(config, platform = process.platform, lanHosts = []) {
     const warnings = [];
     const items = [];
     const entrypoint = launchEntrypoint(config.entrypoint, platform);
 
-    if (config.autoStart.llmActivity) items.push(makeModuleItem('llmActivity', 'AI Model Activity', config.paths.llmActivity, entrypoint));
+    if (config.autoStart.llmActivity) items.push(lanScreenItem(makeModuleItem('llmActivity', 'AI Model Activity', config.paths.llmActivity, entrypoint), lanHosts));
     items.push(makeModuleItem('akaneChat', 'Akane Chat', config.paths.akaneChat, entrypoint));
 
     const independent = enumerateIndependentCharacters(config.paths.independentCharacters, entrypoint);
@@ -303,7 +312,7 @@ function buildLaunchPlan(config, platform = process.platform) {
         items.push({ ...item, available: true });
     }
 
-    if (config.autoStart.heavensDoor) items.push(makeModuleItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, entrypoint));
+    if (config.autoStart.heavensDoor) items.push(lanScreenItem(makeModuleItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, entrypoint), lanHosts));
     if (config.autoStart.d4c) items.push(makeModuleItem('d4c', 'D4C', config.paths.d4c, entrypoint)); // T287: only started again after an update
 
     for (const item of items) {
@@ -471,7 +480,7 @@ function launchItem(item, options = {}) {
     const platform = options.platform || process.platform;
     // v0.8.10.5: a hidden console tells start.cmd not to wait for a key press on errors (YAORI_HIDDEN_CONSOLE).
     const hidden = consoleHiddenFor(item, options.consoleWindows);
-    const env = { ...process.env, ...options.itemEnv }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added)
+    const env = { ...process.env, ...options.itemEnv, ...item.env }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added); T313: the item's own
     if (hidden) env.YAORI_HIDDEN_CONSOLE = '1';
     else delete env.YAORI_HIDDEN_CONSOLE;
     if (platform !== 'win32') return launchOnLinux(item, env, options);
@@ -741,7 +750,25 @@ async function stopLocalServers(options = {}) {
 function launchPlanFor(options, read) {
     const baseDir = options.baseDir || __dirname;
     const config = read.config = loadConfig(baseDir, options.configPath || null); // read.config: the settings, when it is the registration that stops the plan
-    return { baseDir, config, plan: buildLaunchPlan(withScreensAgain(config, options.startAgain), options.platform || process.platform) };
+    const lanHosts = (options.lanHostsFn || lanHostsServed)(config, baseDir);
+    return { baseDir, config, plan: buildLaunchPlan(withScreensAgain(config, options.startAgain), options.platform || process.platform, lanHosts) };
+}
+/**
+ * T313: the LAN addresses Akane Chat serves when it starts: with its [Use from other devices on the LAN] on (config/settings.json
+ * lanAccess), this PC's LAN addresses as the local servers' --lan finds them (servers/local's lanAddresses, which Akane Chat's
+ * lan-access.ts asks too); off, or no settings file yet: none.
+ */
+function lanHostsServed(config, baseDir) {
+    const settings = storedFile.storedJson(path.join(config.paths.akaneChat, 'config', 'settings.json'), lanAccessOf);
+    if (settings === null || !settings.lanAccess) return [];
+    const { lanAddresses } = require(path.join(localServersDir(baseDir), 'setup', 'local-server-setup.js'));
+    return lanAddresses().map((entry) => entry.address);
+}
+/** For the entry: Akane Chat's settings, whose lanAccess is true or false (the reason is thrown). */
+function lanAccessOf(value) {
+    const settings = storedFile.storedObject(value);
+    if (typeof settings.lanAccess !== 'boolean') throw new Error('"lanAccess" is not true or false');
+    return { lanAccess: settings.lanAccess };
 }
 /**
  * T287 (after an update only the chat and the Characters came back: the start after it is start-all, which starts the other screens
@@ -1470,6 +1497,7 @@ module.exports = {
     bannedCharacterIds,
     alwaysOnCharacterIds, screenlessAsked, shutdownPlanFor, // v0.8.19.158
     startAgainAsked, stopFoundRunning, writeJsonWhole, // T287
+    lanHostsServed, lanScreenItem, // T313
     buildLaunchPlan,
     launchEntrypoint,
     servicePort, // v0.8.19.114: the backup's screen links back to Heaven's Door's Settings page

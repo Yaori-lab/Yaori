@@ -6,11 +6,14 @@
  */
 /** This PC's own names (an address of a URL or of a page, without its brackets). T275: the one rule of the screens (app-window.js, local-servers.js). */
 export function isThisPcHost(host) { return host === "127.0.0.1" || host === "localhost" || host === "::1"; }
+/** The host of a URL without its brackets ("" when it is not a URL). T305 (R13): the one rule of the screens (localModelLabel, local-status.js). */
+export function hostOfUrl(url) {
+    try { return new URL(url).hostname.replace(/^\[|\]$/gu, ""); } catch { return ""; } // not a URL: no host
+}
 
 export function localModelLabel(label, baseUrl) {
     const url = typeof baseUrl === "string" ? baseUrl.trim() : "";
-    let host = "";
-    if (url) { try { host = new URL(url).hostname.replace(/^\[|\]$/gu, ""); } catch { host = ""; } }
+    const host = url ? hostOfUrl(url) : "";
     const place = host || "n/a";
     let name = String(label ?? "").trim();
     let aux = false;

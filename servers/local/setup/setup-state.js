@@ -25,7 +25,7 @@ const WHY_KINDS = Object.freeze(['memory', 'disk', 'docker', 'port', 'refused', 
 const CHOICES_OF_PART = Object.freeze({ llm: ['llm', 'catalog', 'llama'], text: ['embedding'], vision: ['vlEmbedding'], sparse: ['sparse'], judge: ['decision', 'llama'], image: ['image'], search: ['search'] });
 /** A part's last run, as keepRun writes it: ended well with the choices that set it up, or failed with the kind of its failure and the line that said it. */
 const ENDED_RUN = storedFile.storedShape({ ok: 'boolean', at: storedFile.storedTime, log: 'string', choices: { '*': {} } }); // choices: each key the window's choice of a part (an object; the run that uses them checks them)
-const FAILED_RUN = storedFile.storedShape({ ok: 'boolean', at: storedFile.storedTime, log: 'string', why: storedFile.storedOneOf(...WHY_KINDS), detail: 'string' });
+const FAILED_RUN = storedFile.storedShape({ ok: 'boolean', at: storedFile.storedTime, log: 'string', why: storedFile.storedOneOf(...WHY_KINDS), detail: 'string', 'choices?': { '*': {} } }); // choices: those of the part's run before it that ended well (A77-01)
 function RUN(value, where) {
     try { (value && value.ok === false ? FAILED_RUN : ENDED_RUN)(value); return null; } catch (error) { return `"${where}": ${error.message}`; }
 }
@@ -43,9 +43,14 @@ const stateShape = storedFile.storedShape(STATE_PARTS);
 function readSetupState(localDir) {
     return storedFile.storedJson(path.join(localDir, STATE_FILE), stateShape) ?? { options: { lan: false, installer: '' }, results: {} };
 }
-/** A part's run as kept: ended well with the choices that set it up, or failed with the kind of its failure and the line that said it. */
-function partRun(step, choices, part, when) {
-    return step.ok ? { ok: true, ...when, choices: choicesOfPart(choices, part) } : { ok: false, ...when, why: step.why ?? 'unknown', detail: step.detail ?? '' };
+/**
+ * A part's run as kept: ended well with the choices that set it up, or failed with the kind of its failure and the line that said
+ * it, and the choices it was set up with before (`prior`: its kept run before this one; A77-01: a part that fails when set up again
+ * with the LAN box is set up again at the next change too).
+ */
+function partRun(step, choices, part, when, prior) {
+    if (step.ok) return { ok: true, ...when, choices: choicesOfPart(choices, part) };
+    return { ok: false, ...when, why: step.why ?? 'unknown', detail: step.detail ?? '', ...(prior?.choices ? { choices: prior.choices } : {}) };
 }
 /**
  * The state after a run: its options, and each part's result of its steps (a part of several steps failed when one failed); the
@@ -58,7 +63,7 @@ function stateAfterRun(state, choices, results, { at, log }) {
         if (!part) continue;
         const before = kept[part]?.at === at ? kept[part] : null; // a step of this run already kept for the part
         if (before && !before.ok) continue; // a part of several steps failed when one did (its first failure said)
-        kept[part] = partRun(step, choices, part, { at, log: log ?? '' });
+        kept[part] = partRun(step, choices, part, { at, log: log ?? '' }, state.results[part]);
     }
     // a setup that has no such field (an image model's or the web search's [Install on this PC]: no installer) keeps the last one
     const options = { lan: typeof choices.lan === 'boolean' ? choices.lan : state.options.lan, installer: typeof choices.installer === 'string' ? choices.installer : state.options.installer };

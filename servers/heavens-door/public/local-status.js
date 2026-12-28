@@ -4,6 +4,7 @@
 // (the window's local-servers.js openItem); the other parts are not touched. The same file in Akane Chat and Heaven's Door.
 import { setNow } from "./auto-setup.js";
 import { KEEP_LOADED, lastOptions } from "./local-llm-choice.js";
+import { hostOfUrl, isThisPcHost } from "./local-label.js";
 import { formatLocale } from "./i18n-core.js"; // T291: the one rule of dates on the screens
 
 /** The parts listed, in their order: each with the role it is set by (auto-setup.js setNow) and the note said while it is not set. */
@@ -19,7 +20,7 @@ export const STATUS_ITEMS = Object.freeze([
 
 /**
  * Each part's state by what is set now (local-current's roles, the diagnosis' llama.roles for the judge) and the last run kept
- * (the diagnosis' `state.results`): "usable", "failed" (not usable, its last run failed) or "none". null when what is set now is
+ * (the diagnosis' `state.results`): "failed" (its last run failed, set or not: A77-01), "usable" (set) or "none". null when what is set now is
  * not known (nothing is listed then).
  */
 /**
@@ -36,8 +37,8 @@ export function itemStates(found, current) {
     if (!set) return null;
     const { results } = found.state; // setup-state.js: {} when nothing is kept
     return Object.fromEntries(STATUS_ITEMS.map((item) => {
-        const usable = set[item.role ?? item.id] === true;
-        return [item.id, usable ? "usable" : results[item.id]?.ok === false ? "failed" : "none"];
+        if (results[item.id]?.ok === false) return [item.id, "failed"]; // A77-01: its last run failed, set before or not (its reason shown)
+        return [item.id, set[item.role ?? item.id] === true ? "usable" : "none"];
     }));
 }
 
@@ -47,34 +48,51 @@ const NOTHING_CHOSEN = Object.freeze({
     catalog: { enabled: false, ids: [] }, image: { enabled: false }, search: { enabled: false }, decision: { enabled: false },
 });
 /**
- * When "Used from other PCs on the LAN" is changed to `lan`: the run that sets the usable parts up again with it, each with the
- * choices it was set up with (setup-state.js keeps them: its files are not fetched again, its server is stopped and started
- * again). `ids`: the parts set up again; `left`: the usable parts whose choices are not kept (set up before they were): those
- * take the change at their own [Change]. null when nothing is usable or what is set now is not known.
+ * When "Used from other PCs on the LAN" is changed to `lan`: the run that sets this PC's parts up again with it (the parts set
+ * whose servers are all this PC's, a part whose last run failed too: A77-01, A77-02), each with the choices it was set up with
+ * (setup-state.js keeps them, a failed run those of the run before it: its files are not fetched again, its server is stopped and
+ * started again), each llama-server on the build it runs (A77-03). `ids`: the parts set up again; `left`: those whose choices are
+ * not kept (set up before they were): those take the change at their own [Change]. null when there is none or what is set now is
+ * not known.
  */
 export function lanChoices(found, current, lan) {
-    const states = itemStates(found, current);
-    const usable = states ? STATUS_ITEMS.filter((item) => states[item.id] === "usable").map((item) => item.id) : [];
-    if (!usable.length) return null;
+    const set = setNow(found, current);
+    // A77-01: a part set whose last run failed is set up again too; A77-02: only the parts whose servers are this PC's
+    const parts = set ? STATUS_ITEMS.filter((item) => set[item.role ?? item.id] === true && onThisPc(item.id, current)).map((item) => item.id) : [];
+    if (!parts.length) return null;
     const { results } = found.state;
-    const ids = usable.filter((id) => results[id]?.choices), left = usable.filter((id) => !results[id]?.choices);
-    const kept = ids.map((id) => results[id]).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)); // the newest last: its llama.cpp build
-    const choices = Object.assign({}, NOTHING_CHOSEN, ...kept.map((run) => run.choices), { installer: lastOptions(found).installer, keepLoaded: KEEP_LOADED, lan });
+    const ids = parts.filter((id) => results[id]?.choices), left = parts.filter((id) => !results[id]?.choices);
+    // A77-03: each llama-server stays on the build it runs ("keep": ui-backend.js llamaArgs gives none), whichever part was set up last
+    const choices = Object.assign({}, NOTHING_CHOSEN, ...ids.map((id) => results[id].choices), { llama: { kind: "keep" }, installer: lastOptions(found).installer, keepLoaded: KEEP_LOADED, lan });
     return { choices: ids.length ? choices : null, ids, left };
+}
+/** Whether a URL is this PC's (local-label.js: the screens' one rule of the host and of this PC's names). */
+const hereUrl = (url) => isThisPcHost(hostOfUrl(url));
+/** A77-02 (a part used from another PC's server was set up here again over its URL): whether every server part `id` is set with is this PC's. */
+function onThisPc(id, current) {
+    if (id === "judge") return true; // set by this PC's launch.json (the diagnosis' llama.roles)
+    if (id === "search") return hereUrl(current.llm?.searchUrl ?? "");
+    const servers = SERVERS_OF[id](current);
+    return servers.length > 0 && servers.every((server) => hereUrl(server.baseUrl));
 }
 /** The names of parts of the list (`ids`), as the window says them, joined. */
 export function itemNames(w, ids) {
     return new Intl.ListFormat(formatLocale(), { type: "conjunction" }).format(ids.map((id) => w(STATUS_ITEMS.find((item) => item.id === id).key)));
 }
 
+/** The servers a part of local-current is set with now, by part (the judge is set by launch.json, the Web search by a URL). */
+const embeddingServers = (role) => (current) => (current?.embedding?.servers ?? []).filter((server) => server.role === role);
+const SERVERS_OF = Object.freeze({
+    llm: (current) => current?.llm?.servers ?? [],
+    text: embeddingServers("text"), vision: embeddingServers("vision"), sparse: embeddingServers("sparse"),
+    image: (current) => current?.image?.servers ?? [],
+});
 /** What a usable part is set with, as the window says it (its models, its server), by part. */
-const labels = (servers) => (servers ?? []).map((server) => server.label).join(", ");
-const embeddingLabels = (role) => (found, current) => labels((current?.embedding?.servers ?? []).filter((server) => server.role === role));
+const labels = (servers) => servers.map((server) => server.label).join(", ");
+const serverLabels = (id) => (found, current) => labels(SERVERS_OF[id](current));
 const USABLE_TEXT = Object.freeze({
-    llm: (found, current) => labels(current?.llm?.servers),
-    text: embeddingLabels("text"), vision: embeddingLabels("vision"), sparse: embeddingLabels("sparse"),
+    llm: serverLabels("llm"), text: serverLabels("text"), vision: serverLabels("vision"), sparse: serverLabels("sparse"), image: serverLabels("image"),
     judge: (found) => found?.sizes?.decision?.label ?? "",
-    image: (found, current) => labels(current?.image?.servers),
     search: (found, current) => current?.llm?.searchUrl ?? "",
 });
 function usableText(item, found, current) { return USABLE_TEXT[item.id](found, current); }

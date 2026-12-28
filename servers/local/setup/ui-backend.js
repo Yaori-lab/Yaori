@@ -1199,9 +1199,9 @@ function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(ro
  * ended meanwhile is kept too); a run refused before its steps changes nothing. Not kept (the file cannot be read or written): the
  * run is not shown as ended well, with the reason, and the reason goes to the console as every error of the command.
  */
-function keptAfter(result, choices, logFile) {
+function keptAfter(result, choices, logFile, root = PACKAGE_ROOT) {
     if (!result.steps.length) return Promise.resolve(result);
-    return Promise.resolve().then(() => setupState.keepRun(PACKAGE_ROOT, choices, result.steps, { at: new Date().toISOString(), log: logFile })).then(() => result, (error) => {
+    return Promise.resolve().then(() => setupState.keepRun(root, choices, result.steps, { at: new Date().toISOString(), log: logFile })).then(() => result, (error) => {
         const reason = String(error && error.message ? error.message : error);
         console.error(reason);
         return { ...result, ok: false, message: `${result.message}\n\n${reason}` };

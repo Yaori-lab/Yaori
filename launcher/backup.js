@@ -307,19 +307,20 @@ async function stopForBackup(config, logLines, options, ran) {
     return ran;
 }
 
-/** The item that starts a screen that start-all does not start (Heaven's Door, D4C: Akane Chat starts them when asked). */
+/** The item that starts a screen that start-all does not start (Heaven's Door, D4C: Akane Chat starts them when asked); T313: Heaven's Door is given the LAN addresses (launcher.js lanScreenItem). */
 function screenItem(kind, label, cwd, config, platform) {
     const entrypoint = launcher.launchEntrypoint(config.entrypoint, platform);
     return { kind, name: label, cwd, entrypoint, available: fs.existsSync(path.join(cwd, entrypoint)) };
 }
 /** 5. Akane Chat and the Characters as start-all starts them, then Heaven's Door and D4C when they ran; what failed. */
 function startAgain(config, logLines, options = {}, ran = new Set()) {
-    return itemsToStart(config, options.platform || process.platform, ran).filter((item) => !startItem(item, config, logLines, options)).map((item) => item.name);
+    const lanHosts = launcher.lanHostsServed(config, options.baseDir || __dirname); // T313: as start-all gives them (R10: Akane Chat's settings unreadable: nothing started)
+    return itemsToStart(config, options.platform || process.platform, ran, lanHosts).filter((item) => !startItem(item, config, logLines, options)).map((item) => item.name);
 }
 function restartable(entry) { return RESTARTED_KINDS.includes(entry.kind) && entry.available !== false; }
-function itemsToStart(config, platform, ran) {
-    const items = launcher.buildLaunchPlan(config, platform).items.filter(restartable);
-    if (ran.has('heavensDoor') && !items.some((item) => item.kind === 'heavensDoor')) items.push(screenItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, config, platform));
+function itemsToStart(config, platform, ran, lanHosts) {
+    const items = launcher.buildLaunchPlan(config, platform, lanHosts).items.filter(restartable);
+    if (ran.has('heavensDoor') && !items.some((item) => item.kind === 'heavensDoor')) items.push(launcher.lanScreenItem(screenItem('heavensDoor', "Heaven's Door", config.paths.heavensDoor, config, platform), lanHosts));
     if (ran.has('d4c')) items.push(screenItem('d4c', 'D4C', config.paths.d4c, config, platform));
     return items;
 }
