@@ -584,7 +584,7 @@ async function pulledAndChecked(run, io) {
     const { log, logError, env } = io;
     log('Downloading ' + model.tag + ' ...');
     // v0.8.19.162: or a profile's own (ollama create); T307: a network failure pulled again, the failure said by its kind
-    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io), alternative: alternativeOf(model) });
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model) });
     if (!pulled.ok) {
         for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;
@@ -721,7 +721,7 @@ async function installThroughBalancer(state, io) {
     }
     log('Downloading ' + model.tag + ' (through ' + server.url + ') ...');
     // T307 (audit A722-01): through ollama-pull.js like the setup without a balancer: its cause, its tries and pull or create said
-    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io), alternative: alternativeOf(model) });
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model) });
     if (!pulled.ok) {
         for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;
@@ -745,9 +745,9 @@ async function confirmed(options, io) {
     return null;
 }
 
-/** T307: how the setup's pulls go through Yaori's downloads (ollama-pull.js pullShown `blobs`), in servers/local/llm-files/pull. */
-function blobsOf(io) {
-    return { fetchImpl: io.fetchImpl || fetch, download: io.downloadModel || undefined, workDir: path.join(require('./disk-space.js').foldersOf(LOCAL_DIR).files, 'pull') };
+/** T307: how the setup's pulls go through Yaori's downloads (ollama-pull.js pullShown `blobs`), in servers/local/llm-files/pull; A736-02: `key`, the tag of `model` the disk check counts its folder by. */
+function blobsOf(io, model = {}) {
+    return { fetchImpl: io.fetchImpl || fetch, download: io.downloadModel || undefined, key: model.counted || (model.entry ? require('./llm-catalog.js').installTag(model.entry) : model.tag), workDir: require('./disk-space.js').pullRootOf(require('./disk-space.js').foldersOf(LOCAL_DIR)) }; // R13: the one place, also counted by the disk check
 }
 /** T307: the hf.co tag of a model's same GGUF (null for a model without one). */
 function alternativeOf(model) {

@@ -9,6 +9,7 @@ import { sanitizeParticipants, type ChatParticipantInfo } from "./akane-chat-sta
 import type { PendingChat } from "./speech-intent.ts";
 import { saveStoreState } from "./store-state.ts";
 import { DAY_MS } from "./days.ts";
+import { sleepState } from "./sleep-clock.ts"; // T300 (A74-05)
 
 /**
  * Invitations to group chats, decided by the Character itself. Akane Chat delivers chat.invitation; the Character
@@ -389,6 +390,7 @@ export async function runOpeningPass(deps: OpeningPassDeps): Promise<void> {
         const history = await deps.history(item.chatId);
         if (history.some((message) => deps.selfIds.has(message.speakerId))) { await deps.store.markOpened(item.chatId); continue; }
         if (Date.parse(item.nextAttemptAt) > (deps.now?.() ?? Date.now())) continue;
+        if (sleepState(owner).asleep) continue; // T300 (A74-05): asleep, it opens nothing; tried once it is up, not pushed back
         await attemptOpening(deps, item, owner);
     }
 }

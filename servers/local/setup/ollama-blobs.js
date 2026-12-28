@@ -9,7 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
-const { downloadFile, progressLogger } = require('./downloads.js');
+const { downloadFile, progressLogger, fileSha256, leftOf } = require('./downloads.js');
 
 /** The servers a tag's manifest and files are read from (Hugging Face's: model-catalog.js HF, asked for when used). */
 const servers = () => ({ 'registry.ollama.ai': 'https://registry.ollama.ai', 'hf.co': require('./model-catalog.js').HF });
@@ -57,6 +57,10 @@ async function giveOllama(base, digest, file, fetchImpl) {
     if (!response.ok) throw new Error('Ollama did not take ' + digest.slice(0, 19) + ' (HTTP ' + response.status + ')');
 }
 
+/** A736-02: the name a download of the file `digest` has in its folder (placeFiles takes it there, notContinued keeps it). */
+function fileNameOf(digest) {
+    return digest.replace(':', '-');
+}
 /**
  * Each of `files` ({ digest, size, url }) that Ollama lacks: downloaded into `workDir` (a .part continued by the next try or run),
  * up to `tries` times `wait` ms apart (`retries`: those of each download, downloads.js's when not given), handed to Ollama, then
@@ -64,10 +68,12 @@ async function giveOllama(base, digest, file, fetchImpl) {
  */
 async function placeFiles(files, { base, workDir, fetchImpl, download = downloadFile, log, sleep, tries, wait, retries }) {
     let handed = 0;
-    for (const file of files) {
-        if (await ollamaHasFile(base, file.digest, fetchImpl)) continue;
-        const dest = path.join(workDir, file.digest.replace(':', '-'));
-        for (let attempt = 1; ; attempt++) {
+    const lacking = [];
+    for (const file of files) if (!(await ollamaHasFile(base, file.digest, fetchImpl))) lacking.push(file);
+    notContinued(workDir, lacking); // A736-02: before anything is downloaded (also what is left of a file Ollama has), so that the disk check may take off every file left there
+    for (const file of lacking) {
+        const dest = path.join(workDir, fileNameOf(file.digest));
+        for (let attempt = 1; !(await wholeAlready(dest, file)); attempt++) {
             try {
                 await download(file.url, dest, { expectedSize: file.size, sha256: file.digest.slice(7), onProgress: progressLogger(log), ...(retries === undefined ? {} : { retries }) });
                 break;
@@ -85,6 +91,30 @@ async function placeFiles(files, { base, workDir, fetchImpl, download = download
     return handed;
 }
 
+/**
+ * A736-02: the files in `workDir` no download of `files` continues (another file's: the server's list changed since, or Ollama has it) removed. Every
+ * file left there is then continued, handed as it is (wholeAlready) or removed before the downloads (downloads.js removes a joined
+ * file it does not continue), so
+ * the disk check counts all of them as on the disk already (disk-space.js handoffItems).
+ */
+function notContinued(workDir, files) {
+    const names = files.map((file) => fileNameOf(file.digest));
+    let items;
+    try { items = fs.readdirSync(workDir); } catch { return; } // no folder yet: nothing left
+    const continued = (name) => names.some((own) => name === own || ['part', 'segment'].includes(leftOf(own, name))); // downloads.js's one rule of the names it leaves
+    for (const name of items) if (!continued(name)) fs.rmSync(path.join(workDir, name), { recursive: true, force: true });
+}
+/**
+ * A736-02: whether `dest` is the whole file of `file` already (a run stopped while handing it to Ollama left it): then it is handed
+ * as it is, not taken again. A file there that is not it is removed, so what the disk check took off is free again.
+ */
+async function wholeAlready(dest, file) {
+    let size;
+    try { size = fs.statSync(dest).size; } catch { return false; } // not there: taken
+    if (size === file.size && (await fileSha256(dest)) === file.digest.slice(7)) return true;
+    fs.rmSync(dest, { force: true });
+    return false;
+}
 /** The model `tag` made in Ollama from one GGUF it keeps (`digest`, named `name`): POST /api/create; an Error when refused. */
 async function createFrom(base, tag, name, digest, fetchImpl) {
     const response = await fetchImpl(base + '/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: tag, files: { [name]: digest }, stream: false }) });
@@ -92,4 +122,4 @@ async function createFrom(base, tag, name, digest, fetchImpl) {
     if (!response.ok || /"error"/u.test(text)) throw new Error('Ollama could not make ' + tag + ': ' + text.slice(0, 300));
 }
 
-module.exports = { sourceOf, filesOf, ollamaHasModel, ollamaHasFile, giveOllama, placeFiles, createFrom };
+module.exports = { fileNameOf, notContinued, wholeAlready, sourceOf, filesOf, ollamaHasModel, ollamaHasFile, giveOllama, placeFiles, createFrom };

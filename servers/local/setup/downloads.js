@@ -180,7 +180,11 @@ async function downloadWithCurl(curl, url, dest, { expectedSize, headers, fsImpl
     const base = curlBaseArgs(headers, retries, stallMs);
     const meter = new RateMeter(now);
     let resumed = false;
-    const count = segmentCount(expectedSize, segments);
+    // A736-02: a .part left (fetch's after curl failed, or a join that stopped) is the start of the file: continued in one stream, and
+    // the segment files it does not continue are removed first, so that what is left on the disk is only what is continued
+    const continuing = sizeOf(part, fsImpl) > 0;
+    if (continuing) dropSegments(dest, fsImpl);
+    const count = continuing ? 1 : segmentCount(expectedSize, segments);
     const files = count > 1 ? Array.from({ length: count }, (_, i) => dest + '.part' + i) : [part];
     const total = expectedSize;
     let stop = false;
@@ -199,9 +203,9 @@ async function downloadWithCurl(curl, url, dest, { expectedSize, headers, fsImpl
             const result = await runCurl(curl, [...base, '-C', '-', '-o', part, url], { spawnImpl });
             if (result.code !== 0) throw Object.assign(new Error('curl could not download ' + url + ' (exit ' + result.code + (result.stderr.trim() ? ': ' + result.stderr.trim().split('\n').pop() : '') + ').'), { code: result.code });
         } else {
+            let appending = Promise.resolve();
             const jobs = files.map(async (file, i) => {
-                const start = Math.floor(expectedSize * i / count);
-                const end = i === count - 1 ? expectedSize - 1 : Math.floor(expectedSize * (i + 1) / count) - 1;
+                const { start, end } = segmentRange(expectedSize, i, count);
                 const length = end - start + 1;
                 const fresh = file + '.new';
                 fsImpl.rmSync(fresh, { force: true });
@@ -211,17 +215,23 @@ async function downloadWithCurl(curl, url, dest, { expectedSize, headers, fsImpl
                 if (have === length) return;
                 const result = await runCurl(curl, [...base, '-r', (start + have) + '-' + end, '-o', fresh, url], { spawnImpl });
                 if (result.code !== 0) throw Object.assign(new Error('curl could not download ' + url + ' (segment ' + (i + 1) + ' of ' + count + ', exit ' + result.code + (result.stderr.trim() ? ': ' + result.stderr.trim().split('\n').pop() : '') + ').'), { code: result.code });
-                if (have > 0) await appendFile(fresh, file, fsImpl); else fsImpl.renameSync(fresh, file);
+                if (have > 0) { // A736-02: one append at a time, so that at most one segment is on the disk twice (disk-space.js peakOf)
+                    const turn = appending.then(() => appendFile(fresh, file, fsImpl));
+                    appending = turn.catch(() => {});
+                    await turn;
+                } else fsImpl.renameSync(fresh, file);
                 const got = sizeOf(file, fsImpl);
                 if (got !== length) { fsImpl.rmSync(file, { force: true }); throw new Error(url + ': segment ' + (i + 1) + ' of ' + count + ' is ' + got + ' bytes; ' + length + ' were expected. It was removed; run the setup again.'); }
             });
-            await Promise.all(jobs);
-            fsImpl.rmSync(part, { force: true });
+            // A736-02: every segment's curl ended before a failure is said, so that nothing writes into the segment files when fetch
+            // takes the file in their place (transferBy removes them)
+            const failed = (await Promise.allSettled(jobs)).find((job) => job.status === 'rejected');
+            if (failed) throw failed.reason;
             for (const file of files) await appendFile(file, part, fsImpl);
         }
     } finally { stop = true; await ticker; }
     report();
-    return { received: sizeOf(part, fsImpl), resumed, hash: await fileSha256(part, fsImpl) };
+    return { received: sizeOf(part, fsImpl), resumed, hash: await fileSha256(part, fsImpl), segments: count }; // A736-02: the segments it took (1 when it continued a .part)
 }
 
 /** Where the fetch download continues in `part`: the bytes on disk, or 0 (the part removed) when it is longer than the known size. */
@@ -364,7 +374,31 @@ async function downloadFile(url, dest, options = {}) {
     checkDownloaded(url, part, result, { expectedSize: transfer.expectedSize, sha256: options.sha256, fsImpl: transfer.fsImpl });
     const renameRetries = await renameWhenFree(part, dest, transfer);
     const byCurl = Boolean(method.command) && !curlFailed;
-    return { bytes: result.received, sha256: result.hash, resumed: result.resumed, method: byCurl ? 'curl' : 'fetch', segments: byCurl ? segmentCount(transfer.expectedSize, method.segments) : 1, curlFailed, renameRetries };
+    return { bytes: result.received, sha256: result.hash, resumed: result.resumed, method: byCurl ? 'curl' : 'fetch', segments: byCurl ? result.segments : 1, curlFailed, renameRetries };
+}
+
+/** A736-02: the segment files of `dest` (.partN, and .partN.new a curl left) removed: when the file is taken in one stream from its .part, nothing continues them. */
+function dropSegments(dest, fsImpl) {
+    let names;
+    try { names = fsImpl.readdirSync(path.dirname(dest)); } catch { return; } // no folder: none
+    for (const name of names) if (['segment', 'new'].includes(leftOf(path.basename(dest), name))) fsImpl.rmSync(path.join(path.dirname(dest), name), { force: true });
+}
+/**
+ * A736-02, the one rule of the names a download of the file named `base` leaves beside it: 'part' (<base>.part, continued), 'segment'
+ * (<base>.part0.., continued while it is taken in segments), 'new' (<base>.part0.new..: what a segment's curl wrote, never continued);
+ * null for a name of another file. ollama-blobs.js notContinued keeps by it.
+ */
+function leftOf(base, name) {
+    if (!name.startsWith(base + '.part')) return null;
+    const rest = name.slice(base.length + 5);
+    if (rest === '') return 'part';
+    if (/^\d+$/u.test(rest)) return 'segment';
+    return /^\d+\.new$/u.test(rest) ? 'new' : null;
+}
+/** The bytes `start`..`end` of segment `i` of `count` of a file of `size` bytes (the one rule of the split; disk-space.js peakOf counts by it). */
+function segmentRange(size, i, count) {
+    const start = Math.floor(size * i / count);
+    return { start, end: i === count - 1 ? size - 1 : Math.floor(size * (i + 1) / count) - 1 };
 }
 
 /**
@@ -376,6 +410,7 @@ async function transferBy(method, url, dest, settings) {
     if (!method.command) return { result: await downloadWithFetch(url, dest, settings), curlFailed: null };
     try { return { result: await downloadWithCurl(method.command, url, dest, settings), curlFailed: null }; }
     catch (curlError) {
+        dropSegments(dest, settings.fsImpl || fs); // A736-02: fetch takes the file in one stream, from the .part: the segment files are not continued
         try { return { result: await downloadWithFetch(url, dest, settings), curlFailed: curlError.message }; }
         catch (fetchError) { throw new Error(curlError.message + ' Then with Node\'s fetch: ' + fetchError.message, { cause: fetchError }); }
     }
@@ -420,4 +455,4 @@ function findFile(dir, names, { fsImpl = fs, maxDepth = 4 } = {}) {
     return null;
 }
 
-module.exports = { USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile };
+module.exports = { USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, segmentCount, segmentRange, leftOf, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile };

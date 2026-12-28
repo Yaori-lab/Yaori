@@ -661,7 +661,7 @@ export class Speech {
      */
     async greet(characterId: string, chatId: string, topic: string, onlyIfEmpty = true): Promise<SpeechGenerationOutcome | null> {
         if (this.stopping || !CHATS[chatId]?.participantIds.includes(characterId)) return null;
-        if (onlyIfEmpty && sleepState(characterId).asleep) return null; // T300: asleep, it greets nobody (the chat stays empty)
+        if (sleepState(characterId).asleep) return null; // T300: asleep, it greets nobody and opens no chat it created (A74-05)
         const decision: SpeechIntentDecision = { id: randomUUID(), characterId, action: "speak", targetChatId: chatId, topic };
         let generation: Promise<SpeechGenerationOutcome | void> | undefined;
         await this.queue.enqueue(chatId, async () => {

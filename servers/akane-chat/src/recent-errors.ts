@@ -75,7 +75,11 @@ function unarchivedErrors(system: LogSystem, installRoot: string, archived: Arch
 /** A system's different errors not archived, the one that came last first (at most `limit`). */
 export function systemErrors(system: LogSystem, installRoot: string, limit = ERRORS_PER_SYSTEM, archived: ArchivedTimes = new Map()): SystemErrors {
     const { log, found, errors } = unarchivedErrors(system, installRoot, archived);
-    return { id: system.id, name: system.name, kind: system.kind, log, found, errors: errors.slice(0, limit).map(shownEntry), more: errors.length > limit };
+    return newestErrors({ id: system.id, name: system.name, kind: system.kind, log, found, errors: errors.map(shownEntry), more: false }, limit);
+}
+/** A system's errors as Settings shows them: the newest `limit` (the one place of that rule; error-notices.ts takes them from all). */
+export function newestErrors(system: SystemErrors, limit = ERRORS_PER_SYSTEM): SystemErrors {
+    return { ...system, errors: system.errors.slice(0, limit), more: system.more || system.errors.length > limit };
 }
 
 /** The recent errors (those after the archives), and the archives, newest first (one that cannot be read is in `archiveProblems`); `read`: the archives when the caller has read them already (read once in a request, R16). */

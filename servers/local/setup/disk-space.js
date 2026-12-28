@@ -7,12 +7,13 @@
 // that: the setup is refused before anything is downloaded; less than that and SPARE_BYTES more: it goes on with a warning.
 // T162: Qwen3-VL-Embedding's files too (servers/local/vl-embedding/models; nothing when its model file is there).
 // T73: a shipped speech model on one GPU, llama-server's files (servers/local/speech-llm/models/<size>), not Ollama's.
-// T307: and in llm-files the largest file of a model Ollama pulls (Yaori downloads it there, then hands it to Ollama: handoffItem).
+// T307: and in llm-files the largest file of a model Ollama pulls (Yaori downloads it there, then hands it to Ollama: handoffItems; the 0.9.73.6 audit A736-02: at its peak, less what an interrupted run left).
 // Plain JavaScript, English text only.
 const fs = require('node:fs');
 const path = require('node:path');
 const llmCatalog = require('./llm-catalog.js');
 const place = require('./ollama-place.js');
+const downloads = require('./downloads.js'); // A736-02: how it takes a large file (SEGMENT_MIN_BYTES, SEGMENTS)
 const speechServer = require('./speech-llm-server.js'); // T73 (R13): which server a model is on (serverOf)
 
 const LOCAL_DIR = path.resolve(__dirname, '..');
@@ -108,7 +109,8 @@ function diskCheck(choices, deps = {}) {
     const exists = deps.exists || fs.existsSync;
     const folders = foldersOf(deps.localDir || LOCAL_DIR, deps.platform || process.platform);
     const missing = chosenModels(choices, deps.embeddingModels || require('./setup-qwen-embedding.js').MODELS, folders).filter((model) => !exists(model.present || manifestOf(model.tag, model.models)));
-    const models = [...missing, ...handoffItem(missing, folders)].concat(deps.extra || []); // T162: present; T305: `extra`, what else the run downloads ([Auto setup]: llama.cpp's build)
+    const keptOf = deps.keptOf || ((model) => bytesIn(pullDirOf(pullRootOf(folders), model.tag))); // A736-02: what an interrupted run left of it
+    const models = handoffItems(missing, folders, keptOf).concat(deps.extra || []); // T162: present; T305: `extra`, what else the run downloads ([Auto setup]: llama.cpp's build)
     const disks = new Map();
     for (const model of models) {
         const dir = existingDir(model.dir, exists);
@@ -116,17 +118,56 @@ function diskCheck(choices, deps = {}) {
         if (!disks.has(key)) disks.set(key, { dir, models: [] });
         disks.get(key).models.push(model);
     }
+    for (const disk of disks.values()) { // A736-02: the room in llm-files on the disk of Ollama's copy (handoffItems); the answer without the links
+        disk.models = disk.models.map((item) => roomOn(item, disk.models));
+    }
     return [...disks.values()].map((disk) => answerOf(disk, deps.statfs || fs.statfsSync)).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 }
 /**
  * T307: a model Ollama pulls has its files downloaded by Yaori into llm-files first (ollama-blobs.js), each removed once Ollama has
- * its copy: room there for the largest of them, one at a time (none when no such model is missing).
+ * its copy, one model at a time: room there for the model that takes the most (none when no such model is missing). The 0.9.73.6
+ * audit's A736-02: at its peak, a file taken in segments (downloads.js) is the file and one segment (each segment is added to it,
+ * then removed); what an interrupted run left in the model's own folder (`keptOf`: llm-files/pull/<its tag>, continued by the next
+ * run) is on the disk already: it is taken off that model, there and from its download. On the disk of Ollama's copy too, the peak
+ * is the file and that copy: there the file alone is added, model by model (`each`, diskCheck).
  */
-function handoffItem(missing, folders) {
+function handoffItems(missing, folders, keptOf = () => 0) {
     const pulled = missing.filter((model) => model.tag && model.dir === model.models);
-    if (!pulled.length) return [];
-    const largest = pulled.reduce((big, model) => (model.bytes > big.bytes ? model : big));
-    return [{ label: largest.label, dir: folders.files, bytes: largest.bytes, download: 0 }]; // room only: nothing more is downloaded
+    if (!pulled.length) return missing;
+    const kept = new Map(pulled.map((model) => [model, Math.min(model.bytes, keptOf(model))]));
+    const most = (bytesOf) => Math.max(...pulled.map((model) => Math.max(0, bytesOf(model) - kept.get(model))));
+    const shown = missing.map((model) => (kept.get(model) ? { ...model, download: model.bytes - kept.get(model) } : model));
+    // each model's most: its peak, or on the disk of its own copy the file alone (diskCheck chooses, disk by disk)
+    const each = pulled.map((model) => ({ model: shown[missing.indexOf(model)], peak: Math.max(0, peakOf(model.bytes) - kept.get(model)), file: Math.max(0, model.bytes - kept.get(model)) }));
+    return [...shown, { label: each.reduce((big, one) => (one.peak > big.peak ? one : big)).model.label, dir: folders.files, bytes: most((model) => peakOf(model.bytes)), download: 0, each }]; // room only: nothing more is downloaded
+}
+/** A736-02: an item as it counts on a disk with `models` on it: llm-files' room (`each`) is, model by model, the file where its own copy is there too, else its peak; the most of them. */
+function roomOn(item, models) {
+    if (!item.each) return item;
+    const { each, ...room } = item;
+    const counted = each.map((one) => ({ label: one.model.label, bytes: models.includes(one.model) ? one.file : one.peak }));
+    const top = counted.reduce((big, one) => (one.bytes > big.bytes ? one : big)); // named by the model that takes the most there
+    return { ...room, label: top.label, bytes: top.bytes };
+}
+/** A736-02: the most a file of `bytes` takes while downloads.js takes it (in segments, segmentCount: the file and one segment). */
+function peakOf(bytes) {
+    const count = downloads.segmentCount(bytes, downloads.SEGMENTS);
+    if (count < 2) return bytes;
+    let segment = 0;
+    for (let i = 0; i < count; i++) { const { start, end } = downloads.segmentRange(bytes, i, count); segment = Math.max(segment, end - start + 1); }
+    return bytes + segment;
+}
+/** T307, A736-02: the one place of the downloads the setup hands to Ollama (llm-files/pull), under `folders` (foldersOf). */
+function pullRootOf(folders) {
+    return path.join(folders.files, 'pull');
+}
+/** A736-02: the folder in which Yaori downloads a model's files before handing them to Ollama (`under`: llm-files/pull). */
+function pullDirOf(under, tag) {
+    return path.join(under, String(tag).replace(/[^A-Za-z0-9._-]/gu, '_'));
+}
+/** A736-02: the bytes of the files in a folder (0: none, or no folder). */
+function bytesIn(dir, listDir = (where) => fs.readdirSync(where, { withFileTypes: true }).filter((item) => item.isFile()).map((item) => fs.statSync(path.join(where, item.name)).size)) {
+    try { return listDir(dir).reduce((sum, size) => sum + size, 0); } catch { return 0; }
 }
 const LEVELS = ['short', 'tight', 'unknown', 'ok'];
 /** A folder's disk (its device; the folder itself when the system does not say). */
@@ -153,4 +194,4 @@ function levelOf(needBytes, freeBytes) {
 /** Bytes as GB with one decimal ("12.3"). */
 function gb(bytes) { return (Math.round(bytes / 1e8) / 10).toFixed(1); }
 
-module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItem, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };
+module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItems, roomOn, peakOf, pullRootOf, pullDirOf, bytesIn, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };

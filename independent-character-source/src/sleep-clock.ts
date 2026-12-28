@@ -112,6 +112,7 @@ export function sleepState(characterId: string, now = new Date()): SleepState {
 /**
  * The calls in a row at the end of a chat since the Character last fell asleep (people's messages; in a 1:1 chat anyone else's).
  * The newest message must be a call: after its own sleep-talk, or another Character speaking in a group, there is none (0).
+ * Each call is less than CONVERSATION_PAUSE_MS after the call before it (messages between them that are no calls do not count).
  */
 export function callsInRow(characterId: string, history: readonly StoredMessage[], individual: boolean): number {
     const isCall = (message: StoredMessage): boolean => individual ? !isSelfSpeech(message, characterId) : isUserMessage(message);
@@ -122,9 +123,10 @@ export function callsInRow(characterId: string, history: readonly StoredMessage[
     let calls = 0, after: number | null = null;
     for (let index = history.length - 1; index >= 0; index--) {
         const message = history[index]!, at = Date.parse(message.timestamp);
-        if (!Number.isFinite(at) || at < since || (after !== null && after - at >= CONVERSATION_PAUSE_MS)) break;
-        after = at;
-        if (isCall(message)) calls++;
+        if (!Number.isFinite(at) || at < since) break;
+        if (!isCall(message)) continue; // A74-04: what others say between calls does not join them: the pause is between the calls
+        if (after !== null && after - at >= CONVERSATION_PAUSE_MS) break;
+        after = at; calls++;
     }
     return calls;
 }

@@ -98,9 +98,16 @@ async function runTries(ollama, args, tries, { env, log, run, sleep }) {
  * files. When Yaori cannot read the manifest, Ollama downloads as before.
  */
 async function pullThroughYaori(ollama, tag, alternative, how) {
-    const placing = { ...how, tries: DOWNLOAD_TRIES, wait: PULL_WAIT_MS };
+    try { return await pullFromFiles(ollama, tag, alternative, how); }
+    finally { try { require('node:fs').rmdirSync(how.workDir); } catch { /* not there, or another model's files left: kept */ } } // A736-02: the folder of the models' folders, once empty
+}
+async function pullFromFiles(ollama, tag, alternative, how) {
+    // A736-02: each model's files in a folder of its own (disk-space.js pullDirOf), so that the disk check knows whose an interrupted run's are
+    const placing = { ...how, workDir: require('./disk-space.js').pullDirOf(how.workDir, how.key || tag), // `key`: the tag the disk check counts it by (a candidate's pulled tag may name its file)
+        tries: DOWNLOAD_TRIES, wait: PULL_WAIT_MS };
     if (await ollamaBlobs.ollamaHasModel(how.base, tag, how.fetchImpl)) {
         how.log(tag + ' is in Ollama already: nothing is downloaded.');
+        require('node:fs').rmSync(placing.workDir, { recursive: true, force: true }); // A736-02: what an earlier run left of it is not needed
         return { ok: true, kind: null, tries: 0, action: 'pull' };
     }
     let files;

@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { charactersDir } from "./install-layout.ts";
 import { withoutCredentials } from "./credential-text.ts";
-import { ERRORS_PER_SYSTEM, characterFolderNames, readArchives, recentErrors, shownArchive, type ArchiveProblem, type ErrorArchive, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
+import { ERRORS_PER_SYSTEM, characterFolderNames, newestErrors, readArchives, recentErrors, shownArchive, type ArchiveProblem, type ErrorArchive, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
 import { wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import type { AttachmentRef } from "./types.ts";
 
@@ -34,7 +34,10 @@ import type { AttachmentRef } from "./types.ts";
  *   marked told until the Character has taken the event. While the teller is not connected nothing is made: the errors that
  *   came while Yaori was stopped are told when it is connected again.
  * - T294: the errors the user put in an archive from Settings are not among the recent errors (recent-errors.ts): they are not
- *   told as new; one that comes again is told with its times after the archives. And the Concierge or the Butler reads the
+ *   told as new; one that comes again is told with its times after the archives. Audit A74-01: such an error is told again
+ *   even when it was told before the archive (it is told for its program, its message and how many times the archives hold:
+ *   toldKey), and a notice that waits is sent only while every error it tells is still told the same way now (else it is
+ *   made again from now: the archive took its errors away, or one came again). And the Concierge or the Butler reads the
  *   whole record whenever it replies in its individual chat, not only with a notice (tellerRecord): the errors of now, all of
  *   them with their details, and every archive.
  */
@@ -61,14 +64,22 @@ export type ErrorNoticeDeps = {
 };
 /**
  * One different error of a program or a Character (v0.8.22.97: an entry of its errors.txt, with its count and its first and
- * last times and versions): its key, the error, and whether it has not been told yet (`fresh`).
+ * last times and versions): its key, the key it is told by (`told`, toldKey), the error, and whether it has not been told yet (`fresh`).
  */
-export type ErrorGroup = { key: string; system: SystemErrors; error: RecentError; fresh: boolean };
+export type ErrorGroup = { key: string; told: string; system: SystemErrors; error: RecentError; fresh: boolean };
 
 const HASH = /^[a-f0-9]{64}$/u;
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 /** An error's key: its program (or Character) and its message. The time and the details are not part of it. */
 export function errorKey(systemId: string, message: string): string { return createHash("sha256").update(`${systemId}\n${message}`).digest("hex"); }
+
+/**
+ * T294 (audit A74-01): the key an error is told by: its key, and when the archives hold some of its times, with how many (an
+ * error that comes again after an archive is told again, once; after another archive, again).
+ */
+export function toldKey(systemId: string, error: Pick<RecentError, "message" | "archived">): string {
+    return error.archived ? errorKey(systemId, `${error.message}\narchived ${error.archived}`) : errorKey(systemId, error.message);
+}
 
 /** The record as its stored shape (for the entry: the reason is thrown). */
 function stateOf(value: unknown): ErrorNoticeState {
@@ -100,8 +111,8 @@ function writeState(file: string, state: ErrorNoticeState): void { replaceFileDu
 /** The recent errors, each with its key: in the order of the systems and, within a system, the one that came last first. */
 export function groupedErrors(systems: readonly SystemErrors[], told: ReadonlySet<string>): ErrorGroup[] {
     return systems.flatMap((system) => system.errors.map((error) => {
-        const key = errorKey(system.id, error.message);
-        return { key, system, error, fresh: !told.has(key) };
+        const key = errorKey(system.id, error.message), toldBy = toldKey(system.id, error);
+        return { key, told: toldBy, system, error, fresh: !told.has(toldBy) };
     }));
 }
 /** Of the Concierges and Butlers, the one the user mainly talks with: the largest chat file (the first by ID among equals); null when there is none. */
@@ -235,12 +246,16 @@ function noticeReminder(keys: readonly string[], summary: string, timeZone: stri
     return { entryId: `yaori-errors-${errorKey("notice", keys.join("\n")).slice(0, 16)}`, date, time, timeZone, scheduledAt: new Date(at).toISOString(), summary };
 }
 
-/** A notice that waits is sent again; delivered, its errors are told. True when nothing waits any more. */
-async function deliverPending(deps: ErrorNoticeDeps, state: ErrorNoticeState, tellers: ReadonlyArray<{ instanceId: string }>): Promise<boolean> {
+/**
+ * A notice that waits is sent again; delivered, its errors are told. True when nothing waits any more. `now`: the keys the
+ * errors of now are told by (toldKey).
+ */
+async function deliverPending(deps: ErrorNoticeDeps, state: ErrorNoticeState, tellers: ReadonlyArray<{ instanceId: string }>, now: ReadonlySet<string>): Promise<boolean> {
     const pending = state.pending;
     if (!pending) return true;
-    if (!tellers.some((teller) => teller.instanceId === pending.instanceId)) {
-        // its Character is no longer a Concierge or a Butler with a chat: the errors are told anew, to whoever is the teller now
+    if (!tellers.some((teller) => teller.instanceId === pending.instanceId) || !pending.keys.every((key) => now.has(key))) {
+        // its Character is no longer a Concierge or a Butler with a chat, or (audit A74-01) an error it tells was put in an archive
+        // since (or came again after one): the errors are told anew from now, to whoever is the teller now
         writeState(deps.stateFile, { version: 1, told: state.told }); delete state.pending;
         return true;
     }
@@ -318,16 +333,19 @@ export function unreadableArchives(problems: ReadonlyArray<ArchiveProblem>): str
 export async function tellNewErrors(deps: ErrorNoticeDeps): Promise<ErrorNotice | null> {
     const state = readErrorNoticeState(deps.stateFile);
     const tellers = deps.tellers(); // asked once in a look
-    if (!await deliverPending(deps, state, tellers)) return null;
+    // read once in a look: every error (a waiting notice is checked against them all, so one that has left the newest is still
+    // there), and the newest ERRORS_PER_SYSTEM of each system for the notice, as Settings shows them
+    const all = recentErrors(deps.installRoot, charactersWithLogs(deps.installRoot, deps.characters()), Number.MAX_SAFE_INTEGER);
+    const recent = { ...all, systems: all.systems.map((system) => newestErrors(system)) };
+    if (!await deliverPending(deps, state, tellers, new Set(groupedErrors(all.systems, new Set()).map((group) => group.told)))) return null;
     const instanceId = mainTeller(tellers);
     if (instanceId === null || !deps.connected(instanceId)) return null;
     const told = state.told;
-    const recent = recentErrors(deps.installRoot, charactersWithLogs(deps.installRoot, deps.characters()));
     const groups = groupedErrors(recent.systems, new Set(told));
     if (!groups.some((group) => group.fresh)) return null;
     const notice0 = noticeText(groups, deps.installRoot), held = notice0.held;
     const text = notice0.text + unreadableArchives(recent.archiveProblems);
-    const keys = held.map((item) => item.key);
+    const keys = held.map((item) => item.told);
     const attachment = await deps.storeAttachment(ERROR_NOTICE_FILE, "text/plain", Buffer.from(text, "utf8"), instanceId);
     const notice: ErrorNotice = { instanceId, chatId: instanceId, keys, reminder: noticeReminder(keys, noticeSummary(groups), deps.timeZone(instanceId), (deps.now ?? (() => new Date()))()), attachment };
     writeState(deps.stateFile, { version: 1, told, pending: notice });

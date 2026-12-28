@@ -36,8 +36,8 @@ function screenSteps(model, base) {
 }
 
 /** The profile of one candidate (its tag as resolved; v0.8.19.162: `modelfile`, a joined file given with ollama create), for setup-qwen-embedding.js main. */
-function profileFor(entry, tag, modelfile) {
-    const model = Object.freeze({ tag, label: entry.name + ' (local)', download: gb(entry.sizeGB), memory: 'about ' + Math.ceil(catalog.needMiB(entry) / 1024) + ' GB of GPU memory with the context' });
+function profileFor(entry, tag, modelfile) { // A736-02: `counted`, the tag the disk check counts its downloads by (the tag pulled may name the file)
+    const model = Object.freeze({ tag, counted: catalog.installTag(entry), label: entry.name + ' (local)', download: gb(entry.sizeGB), memory: 'about ' + Math.ceil(catalog.needMiB(entry) / 1024) + ' GB of GPU memory with the context' });
     return Object.freeze({
         ...llm.PROFILE,
         what: entry.name,
