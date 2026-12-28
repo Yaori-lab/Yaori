@@ -1,6 +1,6 @@
 # Yaori(仮) AkaneChat(旧称) 利用ガイド
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.77（Windows・Linux・macOS）。
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.78（Windows・Linux・macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/ja/)
 
@@ -58,15 +58,23 @@ Akane Chat が、キャラの記憶や人格を書き換えることはありま
 
 ---
 
-## 2. 必要なもの
+## 2. 必要なもの （ 動作要件 ）
 
-- Windows 10 / 11 または Linux
-- macOS
+- デバイス：Windows / Linux / macOS
 - メモリ：8GB 以上（ローカル AI を使う場合は 16GB 以上）
 - SSD / HDD：1GB 以上の空き（ローカル AI を使う場合は、モデルの重みの 3 倍の空き）
 - [Node.js](https://nodejs.org/)：26.13 以上（推奨は 26.x の最新の LTS。それより古い Node.js には見つかっている脆弱性があります。古くても 22.18 以上なら、警告のうえで動かせます）
   - 入っていない（または 22.18 より古い）ときは、初めて起動したとき `start-all` が、Yaori の決めた版の Node.js を nodejs.org から Yaori のフォルダの中（`servers/local/node`）にダウンロードします。そのライセンスは、Yaori のライセンスと同じ問いで示し、同意したときだけダウンロードし、ファイルの SHA-256 を確かめ、それからはその Node.js で動きます。更新で新しい版が決められたときも、同じように聞きます。26.13 より古い（22.18 以上の）Node.js のときは更新を勧め、新しい版を Yaori のフォルダの中にダウンロードしてそれで動くか、PC の Node.js のまま続けるかを選べます。
-- 使う AI サービスのAPIキー（OpenAI、Anthropic、Google Gemini、Sakana など。少なくとも1つ）。ローカル LLM だけを使うなら、APIキーの代わりにそのサーバ（[既定のAIモデル](#既定のaiモデル)の「ローカルのサーバの用意」）
+- AI：次のどちらか 1 つ
+  - クラウド AI の API キー
+  - 10GB 以上のメモリを使える GPU / NPU（ローカル AI） — [既定のAIモデル](#既定のaiモデル)
+
+**推奨**
+
+- メモリ：32GB 以上
+- SSD：1TB 以上
+- クラウド AI：2 社以上の API キー（1 社が止まっても会話を続けられます）
+- ローカル AI：24GB 以上の GPU / NPU
 
 ---
 
@@ -226,23 +234,23 @@ Embeddingモデル（AIモデルの［詳細設定］の「▶ Embeddingモデ�
 
 | 言語 | ローカル LLM の候補 |
 |---|---|
-| 多言語 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
+| 多言語 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
 | ベンガル語 | Sarvam-M 24B、TigerLLM-9B-it、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| ドイツ語 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 70B (Q8_0)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
-| スペイン語 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| フランス語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| ヒンディー語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
+| ドイツ語 | Teuken-7B-instruct-commercial-v0.4、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M) |
+| スペイン語 | Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| フランス語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| ヒンディー語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M) |
 | インドネシア語 | Gemma2 9B CPT Sahabat-AI v1 Instruct、Gemma-SEA-LION-v4-27B-IT、Apertus-SEA-LION-v4-8B-IT、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
-| イタリア語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 日本語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE)、Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)、Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0) |
-| 韓国語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、A.X 4.0 abliterated (Q8_0)、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
-| ポルトガル語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
-| ロシア語 | GigaChat 3.1 Lightning (10B-A1.8B)、YandexGPT-5-Lite-8B-instruct、Saiga YandexGPT 8B、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、GigaChat 3.5 (432B-A28B, Q6_K, MoE) |
+| イタリア語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 日本語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE) |
+| 韓国語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
+| ポルトガル語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
+| ロシア語 | GigaChat 3.1 Lightning (10B-A1.8B)、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、GigaChat 3.5 (432B-A28B, Q6_K, MoE) |
 | トルコ語 | Kumru-2B、Sungur-9B、Turkish-LLM-14B-Instruct、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
 | ベトナム語 | Gemma-SEA-LION-v4-27B-IT、Vistral-7B-ChatML、Arcee-VyLinh (3B)、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
 | 中国語（簡体字） | Qwen3.8 27B mrfakename Abliterated (UD-Q4_K_XL)、Gemma-SEA-LION-v4-27B-IT、Qwen3.8 27B RANA Abliterated (Q4_K_M)、Huihui Qwen3.5 122B-A10B abliterated (Q4_K, MoE)、Huihui Qwen3.5 397B-A17B abliterated (Q3_K, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| 中国語（繁体字） | Llama-Breeze2-8B-Instruct (text only)、Llama-3.1-TAIDE-LX-8B-Chat、Breeze-7B-Instruct-v1_0、Llama-3-Taiwan-70B-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+| 中国語（繁体字） | Breeze-7B-Instruct-v1_0、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
 
 次の候補は、一覧に出るだけで入れられません（「全て」をオンにすると理由付きで一覧に出ますが、無効で選べず、セットアップでも入れられません）：
 
@@ -274,8 +282,8 @@ AI サービスが内容を理由に**拒否**したとき（HTTP 451、Gemini �
 - **ローカルのサーバの用意**：いちばん上の［自動セットアップ］を押せば、選ぶものはなく、合うものを選んで最後まで入れます（上の「ローカル LLM だけを使うとき」）。ここから下は、その下の「自分で選ぶ」を開いて自分で選ぶときのことです。Qwen3-Embedding・BGE-M3 sparse・画像の Embedding（Qwen3-VL-Embedding）・発話のローカル LLM（Qwen3.5・Gemma 4 などの例のほか、[候補](#同梱のaiモデルとローカル-llm-の候補)のどれでも）・Web 検索の SearXNG・画像サーバは、サーバを動かす PC に Yaori を展開して起動し、設定のページの「ローカルAIモデルの追加」を開いて入れます（入れる画面はこれと、AIモデルの［詳細設定］の中の「▶ この PC に入れる」（下）です）。調べて入れる先は、画面を出している Yaori が動く PC です（どの PC のブラウザから開いても同じです）。画面がその PC の GPU・Ollama・Docker・LAN のアドレスを調べて表示するので、動かすもの（Embedding の大きさ、発話のモデルと使う GPU）と設定（「LAN内の他のPCから使います。」、Ollama のインストーラの場所）にチェックを付けて「セットアップ」を押します。足りないもの（llama.cpp・Ollama・Python・PyTorch・Docker Desktop など）を入れ、モデルを取り、それぞれ答えるかを確かめます。数 GB を取るので時間がかかり、途中で管理者の承認を求められます。終わると、窓にそのサーバの URL が出て、この PC の Yaori にはその場で設定されます（URL を写して入れる必要はありません。ほかの PC のサーバは、その PC のアドレスで登録します：下の「ローカルサーバ／別 PC」と［接続を確認］）。Docker Desktop を入れたときや、Docker が答えないときは、Docker Desktop を開いて、初めての起動の同意（Accept）や WSL 2・再起動の求めを済ませ、「Engine running」と出てから、もう一度「セットアップ」を押します。「セットアップの表示」に、Docker が何と言ったかと、すること（サインインし直す、`wsl --update`、BIOS で仮想化をオンにする など）が出ます。画面が小さい PC では、窓の大きさを変えるかスクロールして「セットアップ」を押します。「LAN内の他のPCから使います。」では、Windows が以前の「アクセスを許可しますか」を（キャンセルなどで）断ったままになっていて Ollama・llama-server・Docker Desktop を止めている規則があれば、管理者の承認を求めて、その規則からそのサーバのポートだけを外します（ほかのポートを止めたまま。ほかの規則がそのポートを LAN の外にも許していれば、何も変えずに止まり、その規則の名前を出します。Windows はこの問いを二度と出さないため）。この PC での確かめはファイアウォールを通らないので、Yaori を動かす PC からも確かめてください（その PC の「ローカルAIモデルの追加」で、その欄の「ローカルサーバ／別 PC」を選び、サーバの PC のアドレスを入れて［接続を確認］）。画面の無い（SSH だけで使う）サーバの PC では、手元の PC から `ssh -L <ポート>:127.0.0.1:<ポート> <サーバ>` でつなぎ（`<ポート>` はそのサーバの Yaori のポート。手元の側も同じ番号にします）、手元のブラウザで `http://127.0.0.1:<ポート>` を開くと、そのサーバの Yaori の画面を使えます。サーバは自動では起動しません（Yaori はポータブル版なので、`%LOCALAPPDATA%` にも、スタートアップにも何も置きません。ライセンスの同意の記録だけは例外です（「3. はじめて使う」））：その PC の `start-all.cmd` が、用意したサーバ（`servers\local\launch.json` に書かれたもの）を Yaori と一緒に立ち上げ、`stop-all.cmd` が止めます。サーバを別の PC で動かすときも、その PC で `start-all.cmd` を実行します。SearXNG は Docker（Windows は Docker Desktop）が動いていることが前提です。各サーバの設定・記録・モデルは `servers\local\` の中（`image-server\`・`llm-balancer\`・`bge-m3-sparse\`・`searxng\`・`speech-llm\`・`vl-embedding\`・`decision-judge\`）にあり、Yaori のフォルダごと移せます。キャラの答え方の判定役（NVIDIA Nemotron 3.5 Decision）も、同じ画面の「キャラの答え方の判定役」で入れられます（GPU / NPU が要ります）。
 - **画像サーバの複数のモデルと GPU**：画像サーバは PC に 1 つで、入れたモデルはすべて残ります。もう 1 つのモデルを入れると一覧に足され（同じ名前なら置き換え）、キャラは画像モデルで選んだモデルで描きます。窓の画像生成で「すべての GPU を使う」にチェックを付けると、GPU ごとに 1 枚ずつ並べて描きます。そのモデルを読み込んでいる GPU があればそこで描き、無ければ空いている GPU にそのモデルを読み込みます（描いている途中の GPU のモデルは替えません。読み込みにはモデルの大きさに応じて時間がかかります）。［GPU を調べる］で、stable-diffusion.cpp が数えた GPU の番号と名前が分かります（タスクマネージャーの番号とは違うことがあります）。セットアップの試し描きは GPU ごとに、描く前にその GPU を名指しするので、タスクマネージャーで動く GPU を確かめられます。GPU は名前でも覚えていて、PC の再起動で番号が入れ替わっても同じ GPU で描きます（見つからなければ描かずにエラーになります）。入っているモデルと使っている GPU は、「ローカルAIモデルの追加」の「画像生成」の［詳細］に出ます。モデルの行の［外す］で画像サーバから外せます（ファイルは残ります。最後の 1 つは外せません。外したあと、Yaori の画像モデルの一覧からは AIモデルの［詳細設定］で外します）。GPU の行の［試しに描く］は、その GPU を名指しして小さな絵を 1 枚描きます。一部の GPU だけを使うときは、「すべての GPU を使う」のチェックを外し、「GPU 番号」にカンマで区切って入れます（例：0,2）。Mac（Apple シリコン）では、画像サーバに stable-diffusion.cpp の Metal の入った版を入れ、Mac の GPU で描きます（GPU は 1 つなので、GPU 番号は選びません）。自動で取れるのはこの版だけです（Intel の Mac や CPU では、自分で用意したプログラムを指定します）。「ローカルAIモデルの追加」の画像生成で選べる画像モデルと最初に選ばれるモデルは、選んだ GPU のメモリ（Mac ではユニファイドメモリのうち GPU が使える分、約 4 分の 3）に入るものだけで、入らないモデルは一覧に出ません。バックエンドに CPU を選んだときと、GPU のメモリが分からないときは、すべて出ます。
   - 「すべての GPU を使う」が最初から選ばれています。GPU を選ぶのは一部だけを使いたいときです。2 枚目からの GPU は、同時に依頼が来たときにだけモデルを読み込みます。内蔵 GPU（PC のメモリを共有する GPU）は、ほかに GPU があれば「すべて」から外します。モデルを読み込めなかった GPU には、ほかの GPU が描けるあいだ 5 分そのモデルを回しません。同じ型の GPU が 2 枚あると、プログラムには同じ名前に見え区別できないので、「すべての GPU を使う」のままにしておくのが確実です。
-  - モデルごとに要る GPU のメモリ：`16 GB: Qwen-Image 2.1 / Krea 2 Turbo; 12 GB: Z-Image Turbo / Z-Image Turbo + Z-Image-Engineer-V6 / Z-Image / FLUX.3 Image Klein; 10 GB: FLUX.2 [klein] 4B / Anima-Expanded 3.8B; 8 GB: Stable Diffusion XL 1.0 base / WAI-illustrious-SDXL / JANKU Trained + NoobAI + RouWei Illustrious XL / Nova Anime XL, Illustrious / IllustMixLuminous v1; 6 GB: Anima Turbo 2B / Anima Aesthetic 2B / JANIMA v1.0; 4 GB: Stable Diffusion 1.5`。キャラの「画像モデル」の一覧に出るローカルのモデルは、画像サーバに入れたものだけです。使いたいモデルが一覧に無いときは、「ローカルAIモデルの追加」の「この PC」で GPU のメモリを確かめます。足りなければ、メモリの大きい GPU のある PC に画像サーバを用意するか、バックエンドに CPU を選ぶ（遅くなります）か、クラウドの画像モデルを使います。
-- **Krea 2 Turbo と内容フィルタ**：「ローカルAIモデルの追加」の画像生成で Krea 2 Turbo（写真と絵。約 18.2 GB、VRAM 16 GB 以上）を選べます。API キーは要りません。Krea 2 のライセンスは、使う人に、作るものの内容フィルタを求めます。そのため、このモデルを入れると、確かめ役（Qwen3-VL 4B と llama.cpp の llama-server。約 0.8 GB を足して取ります）も入り、画像サーバがプロンプトを描く前に、絵を描いた後に確かめます。止めるのは、ライセンスと Krea の安全の案内が違法として挙げる 3 つ（子どもの性的な絵、本人の同意の無い性的な絵、実在の人の性的な絵）だけです。架空の大人の性的な絵は止めません。止めたときは描かない・渡さないで、理由をキャラに伝え、キャラは画像モデルのフォールバックの次のモデルを試します。確かめ役は GPU を使わず CPU で動くので、1 枚ごとに確かめる時間がかかります。確かめ役が動かないとき・答えないときは、確かめていない絵は渡さず、描けなかったことになります。商用に使えるのは年商 100 万米ドル未満のときだけです（ライセンス）。
+  - モデルごとに要る GPU のメモリ：`16 GB: Qwen-Image 2.1; 12 GB: Z-Image Turbo / Z-Image Turbo + Z-Image-Engineer-V6 / Z-Image; 10 GB: FLUX.2 [klein] 4B / Anima-Expanded 3.8B; 8 GB: Stable Diffusion XL 1.0 base / WAI-illustrious-SDXL / JANKU Trained + NoobAI + RouWei Illustrious XL / Nova Anime XL, Illustrious / IllustMixLuminous v1; 6 GB: Anima Turbo 2B / Anima Aesthetic 2B / JANIMA v1.0; 4 GB: Stable Diffusion 1.5`。キャラの「画像モデル」の一覧に出るローカルのモデルは、画像サーバに入れたものだけです。使いたいモデルが一覧に無いときは、「ローカルAIモデルの追加」の「この PC」で GPU のメモリを確かめます。足りなければ、メモリの大きい GPU のある PC に画像サーバを用意するか、バックエンドに CPU を選ぶ（遅くなります）か、クラウドの画像モデルを使います。
+- **Krea 2 Turbo と内容フィルタ**：ライセンスが商用の売上や利用量に上限を設けているモデル（Krea 2 Turbo、FLUX.3 Image Klein など）は、「ローカルAIモデルの追加」の一覧に出ません。画像サーバにすでに入っているものは、そのまま使えます。Krea 2 Turbo は、そのライセンスが求める内容フィルタ（Qwen3-VL 4B と llama.cpp の llama-server。CPU で動きます）で、プロンプトを描く前に、絵を描いた後に確かめます。止めるのは、子どもの性的な絵、本人の同意の無い性的な絵、実在の人の性的な絵だけです。止めたときは理由をキャラに伝え、キャラは画像モデルのフォールバックの次のモデルを試します。
 - **［詳細設定］の中から入れる（「この PC に入れる」）**：上の窓を開かなくても、AIモデルの［詳細設定］の中の、ローカルのものの欄（Embeddingモデルの一覧のローカル LLM の［詳細設定］、ローカルの画像サーバの［詳細設定］、ローカル LLM の URL・検索の URL の下）にある「▶ この PC に入れる」を開くと、その画面を出しているプログラム（Akane Chat・Heaven's Door・キャラの追加）が、自分の動く PC にあるもの（GPU・Ollama・Docker・LAN）を調べて表示します（ブラウザを別の PC から開いていても、調べて入れる先はそのプログラムの PC です）。上の窓と同じ選択（モデルはその行のもの。発話のモデルは大きさとメモリに載せたままにするか、画像はバックエンド・GPU・大きさとライセンスの承諾、検索は「ほかの PC の Yaori から使う（LAN に開く）」）にチェックを付けて［この PC に入れる］を押すと、同じセットアップが動き、進み具合がその場に流れます。終わると URL がその行の URL の欄に入るので、［接続を確認］を押して［保存］します。記録は `servers\local\logs\` に残ります（上の窓と同じ場所）。1 つのプログラムで同時に動くのは 1 つです。入れる前に、入れるもの（llama.cpp・Ollama・モデルなど）と、それぞれの規約・ライセンスの名前と URL を並べた確認が出ます（上の窓でも同じです）。この一覧は実際に入れるものそのままで、複数の GPU で動かす候補や［＋］で足した画像モデルも、それぞれのライセンスで並びます。同意して［OK］を押したときだけ、確認した一覧のとおりに入れ、キャンセルでは何も入れません。確認のあとで入れる内容が変わったときは何も入れず、もう一度始めるよう表示します。選べないもの（この PC で動かすものが無いなど）は、確認を出さずに理由を表示します。
 - 一覧の Qwen3-Embedding を使うには、上の画面で入れたあと、出た URL（`http://<その PC のアドレス>:11434/v1`。同じ PC なら `http://127.0.0.1:11434/v1`）を、「既定を使う」を外した一覧のその Qwen の行の［詳細設定］に入れ、チェックして［接続を確認］してから保存します。0.6B は GPU が無くても動きます。
 - サーバを LAN の別の PC で動かすときは、その PC の画面で「LAN内の他のPCから使います。」にチェックを付けます（すべてのアドレスで待ち受け、ファイアウォールを LAN にだけ開けます）。Ollama と llama-server にはパスワードが無いので、LAN のどの PC からも使えます。サーバの PC のアドレスは、ルーターの DHCP の予約などで固定してください（変わるとつながらなくなります）。Windows でネットワークが「パブリック」になっていると開けた規則が効かないので、「プライベート」にしてください。このチェックと Ollama のインストーラの場所は、次に窓を開いたときも前回選んだとおりです（更新しても残ります）。このチェックを変えると、使えるものはその設定で起動し直します（数十秒かかります。ダウンロードはしません）。

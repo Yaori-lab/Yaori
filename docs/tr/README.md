@@ -35,7 +35,7 @@ Yaori'nin Karakterleri konuştuklarını, araştırdıklarını ve kendi düşü
 - Bellek: 32 GB veya daha fazla
 - SSD: 1 TB veya daha fazla
 - Bulut yapay zekâsı: iki veya daha fazla şirketin API anahtarları (biri durursa da sohbet sürer)
-- Yerel yapay zekâ: 24 GB veya daha fazla belleği olan bir GPU
+- Yerel yapay zekâ: 24 GB veya daha fazla belleği olan bir GPU / NPU
 
 ## Başlarken
 

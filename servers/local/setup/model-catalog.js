@@ -18,7 +18,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fetchJson, downloadFile, formatBytes, progressLogger, fileSha256, USER_AGENT } = require('./downloads.js');
-const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
 
 const HF = 'https://huggingface.co';
 /** v0.8.19.116: CivitAI's two addresses (one API and one account behind both). */
@@ -42,8 +41,6 @@ const PROMPT_STYLES = Object.freeze(['danbooru-tags', 'tags-and-text']);
  */
 const QWEN3_4B_INSTRUCT = Object.freeze({ repo: 'unsloth/Qwen3-4B-Instruct-2507-GGUF', file: 'Qwen3-4B-Instruct-2507-Q8_0.gguf', saveAs: 'Qwen3-4B-Instruct-2507-Q8_0.gguf' });
 const QWEN3_4B = Object.freeze({ repo: 'Qwen/Qwen3-4B-GGUF', file: 'Qwen3-4B-Q8_0.gguf', saveAs: 'Qwen3-4B-Q8_0.gguf' });
-/** T157: Qwen3-VL 4B Instruct (Unsloth's Q8_0): the text encoder of FLUX.3 Image Klein and Krea 2 Turbo, and Krea 2's content filter. */
-const QWEN3_VL_4B = Object.freeze({ repo: 'unsloth/Qwen3-VL-4B-Instruct-GGUF', file: 'Qwen3-VL-4B-Instruct-Q8_0.gguf', saveAs: 'Qwen3-VL-4B-Instruct-Q8_0.gguf' });
 /** v0.8.19.116: the SDXL VAE that works in fp16 (SDXL 1.0's entry and the anime SDXL checkpoints share the one file). */
 const SDXL_VAE_FIX = Object.freeze({ repo: 'madebyollin/sdxl-vae-fp16-fix', file: 'sdxl_vae.safetensors', saveAs: 'sdxl_vae-fp16-fix.safetensors', argName: '--vae' });
 const SDXL_VAE_LICENSE = Object.freeze({ name: 'MIT License (madebyollin)', url: HF + '/madebyollin/sdxl-vae-fp16-fix', applies: 'sdxl_vae-fp16-fix.safetensors' });
@@ -157,65 +154,6 @@ const CATALOG = Object.freeze([
             Object.freeze({ name: 'Apache License 2.0 (Qwen3-VL 8B Instruct, Qwen)', url: HF + '/Qwen/Qwen3-VL-8B-Instruct-GGUF', applies: 'Qwen3VL-8B-Instruct-Q4_K_M.gguf' }),
             Object.freeze({ name: 'Apache License 2.0 (the vision part of Qwen3-VL 8B Instruct, Qwen)', url: HF + '/Qwen/Qwen3-VL-8B-Instruct-GGUF', applies: 'mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf' }),
             Object.freeze({ name: 'Qwen Research License Agreement (the Qwen-Image 2.1 VAE, as Comfy-Org packs it)', url: HF + '/Comfy-Org/Qwen-Image-2.1', applies: 'qwen_image_2.1_vae_bf16.safetensors' }),
-        ]),
-    }),
-    // v0.8.17.6 (FLUX.3 Image Klein among the first choices): stable-diffusion.cpp runs it from its master of 2026-10-15
-    // (PR 2143, docs/flux3.md): the GGUF transformer (leejet's), the Qwen3-VL 4B Instruct text encoder (--llm) and the FLUX.2 VAE;
-    // cfg-scale 1.0, 16 steps, euler. Its weights are under the FLUX Kommunity License (non-commercial, and commercial output for
-    // small businesses); the text encoder and the VAE are Apache 2.0.
-    Object.freeze({
-        id: 'flux-3-image-klein',
-        label: 'FLUX.3 Image Klein (photographs and pictures; 1024x1024, 16 steps; about 10.8 GB; 12 GB of VRAM or more; FLUX Kommunity License)',
-        recommended: false,
-        minVramMiB: 12 * 1024,
-        defaults: { size: '1024x1024', steps: 16, cfgScale: 1 },
-        // v0.8.19.77 (the largest it draws is the size it is best at): Black Forest Labs, FLUX 3 Image Klein: native 4K, as the full FLUX 3 Image
-        bestSize: '4096x4096',
-        serverArgs: Object.freeze(['--cfg-scale', '1.0', '--sampling-method', 'euler', '--diffusion-fa']),
-        files: Object.freeze([
-            Object.freeze({ repo: 'leejet/flux-3-image-klein-GGUF', file: 'flux3-image-klein-Q8_0.gguf', saveAs: 'flux3-image-klein-Q8_0.gguf', argName: '--diffusion-model' }),
-            Object.freeze({ ...QWEN3_VL_4B, argName: '--llm' }),
-            Object.freeze({ repo: 'unsloth/FLUX.2-VAE', file: 'split_files/vae/flux2-vae.safetensors', saveAs: 'flux2-vae.safetensors', argName: '--vae' }),
-        ]),
-        licenses: Object.freeze([
-            Object.freeze({ name: 'FLUX Kommunity License v1.0 (FLUX.3 Image Klein, Black Forest Labs: non-commercial use, and commercial output for those under US$5M a year; GGUF by leejet)', url: HF + '/black-forest-labs/flux-3-image-klein', applies: 'flux3-image-klein-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (Qwen3-VL 4B Instruct; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-VL-4B-Instruct-GGUF', applies: 'Qwen3-VL-4B-Instruct-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (the FLUX.2 VAE, Black Forest Labs)', url: HF + '/unsloth/FLUX.2-VAE', applies: 'flux2-vae.safetensors' }),
-        ]),
-    }),
-    // T157 (Krea 2 Turbo on this PC, not by an API key): Krea's open weights, as stable-diffusion.cpp's docs/models/krea2.md runs
-    // them (Krea2 since its 2026-06-25 release): the Turbo GGUF that guide links (realrebelai's quantization of krea/Krea-2-Turbo;
-    // Krea's own repository is gated), the Qwen3-VL 4B Instruct text encoder (--llm; FLUX.3 Image Klein's file, not downloaded
-    // twice) and the Wan 2.1 VAE; cfg-scale 1 (no guidance), 8 steps, euler (its recipe krea2-turbo). Its card: 1024 to 2048 on a
-    // side. The diffusion model is 13.6 GB: --offload-to-cpu as Qwen-Image 2.1, the parts wait in the PC's memory.
-    // contentFilter: the Krea 2 Community License (4.2) has whoever deploys the model filter what it makes (content-filter.js):
-    // the same Qwen3-VL 4B with its vision part, run on the CPU by llama.cpp's llama-server, checks every prompt and picture.
-    Object.freeze({
-        id: 'krea-2-turbo',
-        label: 'Krea 2 Turbo (photographs and pictures; 1024x1024, 8 steps; about 18.2 GB and 0.8 GB for its content filter; 16 GB of VRAM or more; Krea 2 Community License; every picture is checked on the CPU)',
-        recommended: false,
-        minVramMiB: 15 * 1024, // a 16 GB card reports a little under 16384 MiB
-        defaults: { size: '1024x1024', steps: 8, cfgScale: 1 },
-        // v0.8.19.77 (the largest it draws is the size it is best at): Krea 2's card (T157): the Turbo model draws from 1k to 2k
-        bestSize: '2048x2048',
-        serverArgs: Object.freeze(['--cfg-scale', '1.0', '--sampling-method', 'euler', '--diffusion-fa', '--offload-to-cpu']),
-        files: Object.freeze([
-            Object.freeze({ repo: 'realrebelai/KREA-2_GGUFs', file: 'TURBO/Krea-2-Turbo-Q8_0.gguf', saveAs: 'Krea-2-Turbo-Q8_0.gguf', argName: '--diffusion-model' }),
-            Object.freeze({ ...QWEN3_VL_4B, argName: '--llm' }),
-            Object.freeze({ repo: 'Comfy-Org/Wan-2.1', file: 'split_files/vae/wan_2.1_vae.safetensors', saveAs: 'wan_2.1_vae.safetensors', argName: '--vae' }),
-        ]),
-        contentFilter: Object.freeze({
-            model: QWEN3_VL_4B,
-            mmproj: Object.freeze({ repo: 'unsloth/Qwen3-VL-4B-Instruct-GGUF', file: 'mmproj-F16.gguf', saveAs: 'mmproj-Qwen3-VL-4B-Instruct-F16.gguf' }),
-            licenses: Object.freeze([
-                Object.freeze({ name: 'Apache License 2.0 (the vision part of Qwen3-VL 4B Instruct; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-VL-4B-Instruct-GGUF', applies: 'mmproj-Qwen3-VL-4B-Instruct-F16.gguf' }),
-                Object.freeze({ name: llamaCpp.LICENSE.terms + ' (llama.cpp, ggml-org: its llama-server runs the filter on the CPU)', url: llamaCpp.LICENSE.url, applies: 'llama-server' }),
-            ]),
-        }),
-        licenses: Object.freeze([
-            Object.freeze({ name: 'Krea 2 Community License Agreement v.1 (Krea 2 Turbo, Krea; GGUF by realrebelai): commercial use only under US$1M of yearly revenue; you must filter prohibited, harmful or unlawful content (this setup adds a filter)', url: 'https://github.com/krea-ai/krea-2/blob/main/docs/KREA-2-COMMUNITY-LICENSE', applies: 'Krea-2-Turbo-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (Qwen3-VL 4B Instruct; GGUF by Unsloth)', url: HF + '/unsloth/Qwen3-VL-4B-Instruct-GGUF', applies: 'Qwen3-VL-4B-Instruct-Q8_0.gguf' }),
-            Object.freeze({ name: 'Apache License 2.0 (the Wan 2.1 VAE, as Comfy-Org packs it)', url: HF + '/Comfy-Org/Wan-2.1', applies: 'wan_2.1_vae.safetensors' }),
         ]),
     }),
     // v0.8.17.6: FLUX.2 [klein] 4B, as stable-diffusion.cpp's docs/flux2.md runs it: the GGUF model, Qwen3 4B (--llm) and
@@ -457,20 +395,28 @@ const CATALOG = Object.freeze([
     }),
 ]);
 
+/**
+ * T310 (no model whose license caps revenue or use is offered): models the catalogue offered before, whose licenses cap the
+ * revenue of those who use them commercially (FLUX.3 Image Klein's FLUX Kommunity License, Krea 2 Turbo's Krea 2 Community
+ * License). No setup, list or recommendation takes them; a copy installed before stays in the image server's settings (with its
+ * content filter) and keeps the size it is best at here.
+ */
+const WITHDRAWN_BEST_SIZES = Object.freeze({ 'flux-3-image-klein': '4096x4096', 'krea-2-turbo': '2048x2048' });
+
 function catalogEntry(id) {
     return CATALOG.find((entry) => entry.id === id) || null;
 }
 
-/** Every license an entry's download is under: its files', and its content filter's (T157), in that order. The one list of the command line and the window. */
+/** Every license an entry's download is under. The one list of the command line and the window. */
 function entryLicenses(entry) {
-    return [...entry.licenses, ...(entry.contentFilter ? entry.contentFilter.licenses : [])];
+    return [...entry.licenses];
 }
 
 /** The lines that show a catalogue entry's licenses (the user agrees to them before anything is downloaded). */
 function licenseLines(entry) {
     return [
         'The model "' + entry.id + '" is distributed under:',
-        ...entryLicenses(entry).map((license) => '  - ' + license.name + ' (' + license.applies + '): ' + license.url), // T157: and its content filter's
+        ...entryLicenses(entry).map((license) => '  - ' + license.name + ' (' + license.applies + '): ' + license.url),
         ...civitaiLicenseLines(entry), // v0.8.19.116
         'Read them. Downloading means you agree to them (--accept-license, or the check box in the window).',
     ];
@@ -530,17 +476,15 @@ async function wholeFile(dest, published, { fsImpl, verifyExisting }) {
 
 /**
  * Downloads a catalogue entry's files into `dir` (a file already there with the published size and SHA-256 is kept).
- * Resolves to { modelArgs, modelName, defaults, serverArgs, files: [{ path, downloaded }], sources?, contentFilter? }.
+ * Resolves to { modelArgs, modelName, defaults, serverArgs, files: [{ path, downloaded }], sources? }.
  * v0.8.19.116: a CivitAI file (`civitaiKey` for the files that need it; `catalogFile`, the file downloaded in the browser
  * instead), and `sources`: what was taken from CivitAI (its site, model, version and file).
- * T157: an entry with a content filter has its checker's files placed too: `contentFilter: { model, mmproj }`, their paths.
  */
 async function downloadCatalogModel(entry, dir, { fetchImpl = fetch, log = () => {}, fsImpl = fs, verifyExisting = true, download = {}, civitaiKey = '', catalogFile = '' } = {}) {
     fsImpl.mkdirSync(dir, { recursive: true });
     const how = { fetchImpl, log, fsImpl, verifyExisting, download, civitaiKey: String(civitaiKey || '').trim(), catalogFile: String(catalogFile || '').trim() };
     const { modelArgs, files, sources } = await placeEntryFiles(entry, dir, how);
-    const contentFilter = entry.contentFilter ? { contentFilter: await placeContentFilter(entry.contentFilter, dir, how, files) } : {};
-    return { modelArgs, modelName: entry.id, defaults: { ...entry.defaults }, serverArgs: catalogServerArgs(entry), files, ...(sources.length ? { sources } : {}), ...contentFilter };
+    return { modelArgs, modelName: entry.id, defaults: { ...entry.defaults }, serverArgs: catalogServerArgs(entry), files, ...(sources.length ? { sources } : {}) };
 }
 
 /** An entry's files placed in `dir` (Hugging Face or CivitAI): sd-server's arguments that name them, the files, what was taken from CivitAI. */
@@ -553,17 +497,6 @@ async function placeEntryFiles(entry, dir, how) {
         if (placed.source) sources.push(placed.source);
     }
     return { modelArgs, files, sources };
-}
-
-/** T157: the content filter's model and vision part (the model is the entry's own text encoder, so it is here already). */
-async function placeContentFilter(filter, dir, how, files) {
-    const placed = {};
-    for (const part of ['model', 'mmproj']) {
-        const file = await placeHfFile(filter[part], dir, how);
-        if (!files.some((item) => item.path === file.dest)) files.push({ path: file.dest, downloaded: file.downloaded });
-        placed[part] = file.dest;
-    }
-    return placed;
 }
 
 /** v0.8.19.116: sd-server's start arguments of an entry (its own, then --prediction for a v-prediction checkpoint). */
@@ -724,7 +657,7 @@ async function downloadUrlModel(url, dir, { fetchImpl = fetch, log = () => {}, f
 /** v0.8.19.77: the size a catalogue model is best at (its area is the most it draws), or null for a model not in the catalogue. */
 function catalogBestSize(name) {
     const entry = CATALOG.find((item) => item.id === name);
-    return entry && entry.bestSize ? entry.bestSize : null;
+    return entry && entry.bestSize ? entry.bestSize : WITHDRAWN_BEST_SIZES[name] || null; // T310: a model installed before
 }
 /** v0.8.19.116: how a catalogue model reads a prompt (PROMPT_STYLES), or null (a model not in the catalogue, or one that reads plain sentences). */
 function catalogPromptStyle(name) {

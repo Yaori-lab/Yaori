@@ -1,6 +1,6 @@
 # Yaori（暫定名），AkaneChat（舊名）使用指南
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.77（Windows、Linux、macOS）。
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.78（Windows、Linux、macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/zh-TW/)
 
@@ -58,15 +58,23 @@ Akane Chat 不會改寫角色的記憶或人格。
 
 ---
 
-## 2. 所需環境
+## 2. 需要的東西 （ 系統需求 ）
 
-- Windows 10 / 11 或 Linux
-- macOS
+- 裝置：Windows・Linux・macOS
 - 記憶體：8GB 以上（使用本機 AI 時為 16GB 以上）
 - SSD / HDD：至少 1GB 可用空間（使用本機 AI 時，需要模型權重 3 倍的可用空間）
 - [Node.js](https://nodejs.org/)：26.13 以上（建議使用 26.x 最新的 LTS。比它舊的 Node.js 有已知的安全漏洞。即使較舊，只要是 22.18 以上，就能在顯示警告後執行）
   - 若未安裝（或早於 22.18），首次啟動時 `start-all` 會詢問是否從 nodejs.org 將 Yaori 指定版本的 Node.js 下載到 Yaori 資料夾（`servers/local/node`）中：顯示授權，僅在您同意時下載，檢查檔案的 SHA-256，之後便以該 Node.js 執行。Node.js 的授權與 Yaori 的授權在同一個問題中顯示。更新指定了較新的版本時，也會同樣詢問。Node.js 比 26.13 舊（22.18 以上）時，會建議更新，並讓你選擇：把新版本下載到 Yaori 資料夾中並用它執行，或繼續使用電腦上的 Node.js。
-- 要使用的 AI 服務的 API 金鑰（OpenAI、Anthropic、Google Gemini、Sakana 等。至少 1 個）。只使用本機 LLM 時，以該伺服器代替 API 金鑰（[預設的 AI 模型](#預設的-ai-模型)中的「準備本機的伺服器」）
+- AI：以下任選其一
+  - 雲端 AI 的 API 金鑰
+  - 可使用 10GB 以上記憶體的 GPU / NPU（本機 AI） — [預設的 AI 模型](#預設的-ai-模型)
+
+**建議**
+
+- 記憶體：32GB 以上
+- SSD：1TB 以上
+- 雲端 AI：兩家以上公司的 API 金鑰（即使一家停止服務，對話也能繼續）
+- 本機 AI：24GB 以上的 GPU / NPU
 
 ---
 
@@ -226,23 +234,23 @@ Embedding 模型（在 AI 模型［進階設定］的「▶ Embedding 模型」�
 
 | 語言 | 本機 LLM 候選 |
 |---|---|
-| 多語言 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Llama 3 ELYZA JP 8B Heretic (Q6_K)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、Llama 3.1 8B Abliterated (Q6_K)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、Hermes 4 405B (Q3_K_M)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
+| 多語言 | Qwen3.5 35B-A3B、Qwen3.5 27B、Qwen3.5 9B、Gemma 4 12B、Gemma 4 12B Uncensored (Q4_K_M)、Qwen3.8 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 27B Huihui Abliterated (Q4_K_M)、Qwen3.5 9B Abliterated (Q4_K_M)、Qwen3 14B Abliterated (Q4_K_M)、Josiefied DeepSeek R1-0528 Qwen3 8B Abliterated (Q6_K)、Phi-4 14B Abliterated (Q4_K_M)、gpt-oss 20B Abliterated (Q4_K_M)、Aya Expanse 8B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)、Qwen3 8B Abliterated by mlabonne (Q4_K_M)、Qwen3.8 9B Abliterated-25 (Q4_K_M)、Aya Expanse 32B Abliterated (Q4_K_M)、DeepSeek R1 Distill Qwen 32B Abliterated (Q4_K_M)、Gemma 4 31B it Heretic (Q4_K_M)、gpt-oss 120B (MXFP4)、gpt-oss 120B Heretic (MXFP4_MOE)、Qwen3.5 122B-A10B (Q4_K_M, MoE)、Mistral Large Instruct 2411 123B (Q4_K_M)、GLM 5.3 Flash abliterated (UD-Q2_K_XL, MoE)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、Qwen3.5 397B-A17B (Q3_K_M, MoE)、GLM 5.3 Flash abliterated (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE)、GLM 5.3 Flash abliterated (Q8_0, MoE) |
 | 孟加拉語 | Sarvam-M 24B、TigerLLM-9B-it、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| 德語 | Teuken-7B-instruct-commercial-v0.4、Llama-3.1-SauerkrautLM-8b-Instruct、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 70B (Q8_0)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
-| 西班牙語 | Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)、Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 法語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 印地語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M)、Hermes 4 405B (Q3_K_M)、Hermes 4 405B (Q8_0) |
+| 德語 | Teuken-7B-instruct-commercial-v0.4、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 英語 | Hermes 4 14B、Hermes 4.3 36B (Q4_K_M)、Gemma 4 26B-A4B Uncensored (Q4_K_M) |
+| 西班牙語 | Salamandra-7B-Instruct (Q4_K_M)、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 法語 | Lucie-7B-Instruct-v1.1、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Ministral 3 14B Absolute Heresy (Q4_K_M)、Mistral Large Instruct 2411 123B (Q4_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 印地語 | Sarvam-M 24B、Gemma 4 26B-A4B Uncensored (Q4_K_M) |
 | 印尼語 | Gemma2 9B CPT Sahabat-AI v1 Instruct、Gemma-SEA-LION-v4-27B-IT、Apertus-SEA-LION-v4-8B-IT、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
-| 義大利語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
-| 日語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE)、Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)、Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0) |
-| 韓語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、A.X 4.0 abliterated (Q8_0)、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
-| 葡萄牙語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
-| 俄語 | GigaChat 3.1 Lightning (10B-A1.8B)、YandexGPT-5-Lite-8B-instruct、Saiga YandexGPT 8B、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、GigaChat 3.5 (432B-A28B, Q6_K, MoE) |
+| 義大利語 | Minerva-7B-instruct-v1.0、Velvet-14B、Mistral Small 3.2 24B Ultra Uncensored Heretic (Q4_K_M)、Apertus-70B-Instruct-2509 (Q8_0)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE)、Dolphin Mistral 24B Venice Edition (Q4_K_M) |
+| 日語 | Shisa V2.1 14B (shisa-v2.1-unphi4-14b)、GPT-OSS Swallow 20B RL v0.1、Shisa v2 Mistral Nemo 12B Abliterated (Q4_K_M)、GPT-OSS Swallow 120B RL v0.1 (MXFP4_MOE) |
+| 韓語 | Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)、EXAONE 3.5 32B Instruct abliterated、EXAONE 4.0 32B、K-EXAONE 236B-A23B (Q4_K_M, MoE)、K-EXAONE 236B-A23B (BF16, MoE) |
+| 葡萄牙語 | AMALIA 9B、Amadeus-Verbo-FI-Qwen2.5-14B-PT-BR-Instruct、GAIA (Gemma-3-Gaia-PT-BR-4b-it)、Mistral Large 3 675B Instruct 2512 (Q4_K_M, MoE) |
+| 俄語 | GigaChat 3.1 Lightning (10B-A1.8B)、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、GigaChat 3.5 (432B-A28B, Q6_K, MoE) |
 | 土耳其語 | Kumru-2B、Sungur-9B、Turkish-LLM-14B-Instruct、gpt-oss 120B (MXFP4)、DeepSeek V4 Flash (UD-Q4_K_XL, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
 | 越南語 | Gemma-SEA-LION-v4-27B-IT、Vistral-7B-ChatML、Arcee-VyLinh (3B)、Nemotron-SEA-LION-v4.8-120B-A12B (Q4_K_M, MoE)、Nemotron-SEA-LION-v4.8-120B-A12B (Q8_0, MoE)、Qwen3.5 397B-A17B (Q8_0, MoE) |
 | 中文（簡體） | Qwen3.8 27B mrfakename Abliterated (UD-Q4_K_XL)、Gemma-SEA-LION-v4-27B-IT、Qwen3.8 27B RANA Abliterated (Q4_K_M)、Huihui Qwen3.5 122B-A10B abliterated (Q4_K, MoE)、Huihui Qwen3.5 397B-A17B abliterated (Q3_K, MoE)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
-| 中文（繁體） | Llama-Breeze2-8B-Instruct (text only)、Llama-3.1-TAIDE-LX-8B-Chat、Breeze-7B-Instruct-v1_0、Llama-3-Taiwan-70B-Instruct (Q8_0)、Hermes 4 405B (Q3_K_M)、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
+| 中文（繁體） | Breeze-7B-Instruct-v1_0、R1 1776 (DeepSeek-R1 with its censorship removed, Q4_K_M, MoE) |
 
 以下候選只會出現在列表中，無法安裝（打開「全部」後會附上理由出現在列表中，但它們是無效的，不能選擇，安裝時也不會安裝它們）：
 
@@ -274,8 +282,8 @@ Embedding 模型（在 AI 模型［進階設定］的「▶ Embedding 模型」�
 - **本機伺服器的準備**：按最上面的［自動設定］，不需選擇，它會選好合適的並裝到最後（見上文的「只使用本機 LLM 時」）。以下是在其下方的「自己選擇」中自己選擇時的說明。Qwen3-Embedding、BGE-M3 sparse、圖片 Embedding（Qwen3-VL-Embedding）、發話用的本機 LLM（除了 Qwen3.5、Gemma 4 等例子，[候選](#附帶的-ai-模型與本機-llm-候選)中的任何一個都可以）、網頁搜尋用的 SearXNG、圖片伺服器，要在執行伺服器的 PC 上解壓縮 Yaori 並啟動，再開啟設定頁面的「新增本機 AI 模型」來安裝（安裝用的畫面就是這個，以及 AI 模型［進階設定］中的「▶ 安裝到這台 PC」（見下文））。檢查與安裝的目標，是顯示畫面的 Yaori 所運作的 PC（不論從哪台 PC 的瀏覽器開啟都一樣）。畫面會檢查並顯示那台 PC 的 GPU、Ollama、Docker、LAN 位址，請勾選要執行的項目（Embedding 的大小、發話模型與使用的 GPU）與設定（「從 LAN 內的其他 PC 使用。」、Ollama 安裝程式的位置），然後按「安裝」。會安裝缺少的東西（llama.cpp、Ollama、Python、PyTorch、Docker Desktop 等），下載模型，並確認每一項都能回應。因為要下載數 GB，需要一些時間，途中也會要求系統管理員的核准。完成後，視窗會顯示伺服器的 URL，並立即設定到這台 PC 的 Yaori 中（沒有需要複製輸入的 URL；其他 PC 的伺服器用那台 PC 的位址登錄：見下文的「本機伺服器／其他 PC」與［確認連線］）。安裝了 Docker Desktop 時，或 Docker 沒有回應時，請開啟 Docker Desktop，完成首次啟動的同意（Accept）以及 WSL 2、重新開機等要求，等出現「Engine running」後，再按一次「安裝」。「安裝過程的輸出」中會顯示 Docker 說了什麼，以及該做的事（重新登入、`wsl --update`、在 BIOS 中開啟虛擬化等）。在螢幕較小的 PC 上，請調整視窗大小或捲動畫面來按「安裝」。勾選「從 LAN 內的其他 PC 使用。」時，若 Windows 之前詢問的「是否允許存取」被拒絕（按了取消等）後一直維持原狀，留有阻擋 Ollama、llama-server 或 Docker Desktop 的規則，就會要求系統管理員的核准，只把該伺服器的連接埠從那條規則中排除（其他連接埠維持阻擋。若有其他規則也允許從 LAN 以外存取該連接埠，就不做任何變更而停止，並顯示那條規則的名稱。因為 Windows 不會再次詢問這個問題）。在這台 PC 上的確認不會經過防火牆，所以也請從執行 Yaori 的 PC 確認（在那台 PC 的「新增本機 AI 模型」中，於該欄位選擇「本機伺服器／其他 PC」，輸入伺服器 PC 的位址後按［確認連線］）。在沒有畫面（只透過 SSH 使用）的伺服器 PC 上，從手邊的 PC 用 `ssh -L <連接埠>:127.0.0.1:<連接埠> <伺服器>` 連線（`<連接埠>` 是那台伺服器上 Yaori 的連接埠。手邊這一側也用相同的號碼），再在手邊的瀏覽器開啟 `http://127.0.0.1:<連接埠>`，就能使用那台伺服器上 Yaori 的畫面。伺服器不會自動啟動（Yaori 是可攜版，因此不會在 `%LOCALAPPDATA%` 或啟動資料夾中放任何東西。只有授權同意的紀錄是例外（見「3. 第一次使用」））：那台 PC 的 `start-all.cmd` 會把準備好的伺服器（寫在 `servers\local\launch.json` 中的伺服器）與 Yaori 一起啟動，`stop-all.cmd` 則會停止它們。在其他 PC 上執行伺服器時，也要在那台 PC 上執行 `start-all.cmd`。SearXNG 的前提是 Docker（Windows 為 Docker Desktop）正在運作。各伺服器的設定、記錄、模型都位於 `servers\local\` 中（`image-server\`、`llm-balancer\`、`bge-m3-sparse\`、`searxng\`、`speech-llm\`、`vl-embedding\`、`decision-judge\`），可以連同 Yaori 的資料夾整個移動。角色回答方式的判定器（NVIDIA Nemotron 3.5 Decision）也可以在同一視窗的「角色回答方式的判定器」中安裝（需要 GPU / NPU）。
 - **圖片伺服器的多個模型與 GPU**：圖片伺服器每台 PC 只有 1 個，安裝過的模型會全部保留。再安裝另一個模型時，會加入列表（同名則取代），角色會用在圖片模型中選擇的模型作畫。在視窗的圖片生成中勾選「使用所有 GPU」，每個 GPU 會各畫 1 張，同時進行。若有已載入該模型的 GPU 就在那裡畫，沒有的話就把模型載入空閒的 GPU（不會替換正在作畫之 GPU 的模型。載入所需的時間視模型大小而定）。用［檢查 GPU］可以知道 stable-diffusion.cpp 所計算的 GPU 編號與名稱（可能與工作管理員的編號不同）。安裝時的試畫會逐一針對每個 GPU，在作畫前指名該 GPU，所以可以在工作管理員中確認是哪個 GPU 在運作。GPU 也會以名稱記住，即使 PC 重新開機後編號互換，也會用同一個 GPU 作畫（找不到時不會作畫，而是出現錯誤）。已安裝的模型與使用中的 GPU，會顯示在「新增本機 AI 模型」中「圖片生成」的［詳細］。用模型那一列的［移除］可以從圖片伺服器移除（檔案會保留。最後 1 個無法移除。移除後，請在 AI 模型的［進階設定］中，把它從 Yaori 的圖片模型列表移除）。GPU 那一列的［試畫］會指名該 GPU 畫 1 張小圖。只使用部分 GPU 時，請取消勾選「使用所有 GPU」，並在「GPU 編號」中以逗號分隔輸入（例如：0,2）。在 Mac（Apple 晶片）上，影像伺服器會裝入含 Metal 的 stable-diffusion.cpp 版本，並以 Mac 的 GPU 繪製（只有一個 GPU，因此不選 GPU 編號）。Yaori 只會自動下載這個版本（在 Intel Mac 或使用 CPU 時，請指定自己準備的程式）。在「新增本機 AI 模型」的影像生成中，可選的影像模型和最先選中的模型，只有能放進所選 GPU 記憶體的模型（在 Mac 上是統一記憶體中 GPU 可用的部分，約四分之三）；放不進的模型不會出現在清單中。後端選擇 CPU 時，或不知道 GPU 的記憶體時，會全部列出。
   - 「使用所有 GPU」一開始就是選取狀態。只有想使用部分 GPU 時才需要選擇 GPU。第 2 張以後的 GPU，只有在同時收到請求時才會載入模型。內建 GPU（共用 PC 記憶體的 GPU），若還有其他 GPU，就會從「所有」中排除。無法載入模型的 GPU，在其他 GPU 能作畫的期間，5 分鐘內不會再把該模型分配給它。若有 2 張同型號的 GPU，程式看起來會是同一個名稱而無法區分，所以維持「使用所有 GPU」最為可靠。
-  - 每個模型需要的 GPU 記憶體：`16 GB: Qwen-Image 2.1 / Krea 2 Turbo; 12 GB: Z-Image Turbo / Z-Image Turbo + Z-Image-Engineer-V6 / Z-Image / FLUX.3 Image Klein; 10 GB: FLUX.2 [klein] 4B / Anima-Expanded 3.8B; 8 GB: Stable Diffusion XL 1.0 base / WAI-illustrious-SDXL / JANKU Trained + NoobAI + RouWei Illustrious XL / Nova Anime XL, Illustrious / IllustMixLuminous v1; 6 GB: Anima Turbo 2B / Anima Aesthetic 2B / JANIMA v1.0; 4 GB: Stable Diffusion 1.5`。角色的「圖片模型」清單中出現的本機模型，只有已裝入影像伺服器的模型。想用的模型不在清單中時，請在「新增本機 AI 模型」的「這台 PC」中確認 GPU 的記憶體。不夠時，請在 GPU 記憶體更大的 PC 上準備影像伺服器，或將後端選為 CPU（會變慢），或使用雲端的影像模型。
-- **Krea 2 Turbo 與內容過濾**：在「新增本機 AI 模型」的圖片生成中可以選擇 Krea 2 Turbo（照片與繪圖；約 18.2 GB，需要 16 GB 以上的 VRAM）。不需要 API 金鑰。Krea 2 的授權條款要求使用者對所產生的內容進行內容過濾。因此安裝此模型時，也會安裝一個檢查器（Qwen3-VL 4B 與 llama.cpp 的 llama-server；另外下載約 0.8 GB），圖片伺服器會在繪製前檢查提示詞，在繪製後檢查圖片。只攔截授權條款與 Krea 的安全指南列為違法的 3 類內容：涉及未成年人的性內容、未經本人同意的性內容、真實可辨識人物的性內容。虛構成年人的性內容不攔截。被攔截時不繪製、不傳送，並把原因告訴角色，角色會嘗試圖片模型的備援中的下一個模型。檢查器不使用 GPU，而是在 CPU 上執行，所以每張圖都要花時間檢查。檢查器無法執行或沒有回應時，不會傳送未經檢查的圖片，視為畫圖失敗。只有年營業額低於 100 萬美元時才能用於商業用途（授權條款）。
+  - 每個模型需要的 GPU 記憶體：`16 GB: Qwen-Image 2.1; 12 GB: Z-Image Turbo / Z-Image Turbo + Z-Image-Engineer-V6 / Z-Image; 10 GB: FLUX.2 [klein] 4B / Anima-Expanded 3.8B; 8 GB: Stable Diffusion XL 1.0 base / WAI-illustrious-SDXL / JANKU Trained + NoobAI + RouWei Illustrious XL / Nova Anime XL, Illustrious / IllustMixLuminous v1; 6 GB: Anima Turbo 2B / Anima Aesthetic 2B / JANIMA v1.0; 4 GB: Stable Diffusion 1.5`。角色的「圖片模型」清單中出現的本機模型，只有已裝入影像伺服器的模型。想用的模型不在清單中時，請在「新增本機 AI 模型」的「這台 PC」中確認 GPU 的記憶體。不夠時，請在 GPU 記憶體更大的 PC 上準備影像伺服器，或將後端選為 CPU（會變慢），或使用雲端的影像模型。
+- **Krea 2 Turbo 與內容過濾**：授權條款對商業營收或使用量設有上限的模型（Krea 2 Turbo、FLUX.3 Image Klein 等）不會出現在「新增本機 AI 模型」的清單中。已經裝在圖片伺服器中的模型可以照常使用。Krea 2 Turbo 會用其授權條款要求的內容過濾（Qwen3-VL 4B 與 llama.cpp 的 llama-server，在 CPU 上執行）在繪製前檢查提示詞、繪製後檢查圖片。只攔截涉及未成年人的性內容、未經本人同意的性內容與真實可辨識人物的性內容；攔截時會把原因告訴角色，角色會嘗試圖片模型備援清單中的下一個模型。
 - **從［進階設定］中安裝（「安裝到這台 PC」）**：即使不開啟上述視窗，只要展開 AI 模型［進階設定］中本機項目之欄位（Embedding 模型列表中本機 LLM 的［進階設定］、本機圖片伺服器的［進階設定］、本機 LLM 的 URL 與搜尋的 URL 下方）裡的「▶ 安裝到這台 PC」，顯示該畫面的程式（Akane Chat、Heaven's Door、新增角色）就會檢查並顯示自己所運作之 PC 上的東西（GPU、Ollama、Docker、LAN）（即使從其他 PC 開啟瀏覽器，檢查與安裝的目標仍是那個程式的 PC）。勾選與上述視窗相同的選項（模型為該列的模型。發話模型為大小以及是否常駐記憶體，圖片為後端、GPU、大小與授權的同意，搜尋為「從其他 PC 的 Yaori 使用（對 LAN 開放）」）後按［安裝到這台 PC］，就會執行相同的安裝，進度會即時顯示在該處。完成後 URL 會填入該列的 URL 欄位，請按［確認連線］後再［儲存］。記錄會留在 `servers\local\logs\`（與上述視窗相同的位置）。1 個程式同時只能執行 1 個安裝。安裝之前，會出現一個確認框，列出要安裝的內容（llama.cpp、Ollama、模型等）以及各自的條款或授權條款的名稱與 URL（上面的視窗也一樣）。這份清單就是實際要安裝的內容本身，在多個 GPU 上執行的候選以及用［＋］新增的圖片模型，也會依各自的授權列出。只有同意並按［OK］時，才會完全依照確認過的清單安裝；按取消則什麼都不安裝。確認之後要安裝的內容有所變化時，不會安裝任何內容，並提示重新開始。無法選擇的項目（例如沒有要在這台 PC 上執行的項目）不會顯示確認，而是顯示原因。
 - 要使用列表中的 Qwen3-Embedding，請在上述畫面安裝後，把顯示的 URL（`http://<該 PC 的位址>:11434/v1`。同一台 PC 則為 `http://127.0.0.1:11434/v1`）輸入到取消勾選「使用預設」後之列表中該 Qwen 那一列的［進階設定］，勾選並［確認連線］後再儲存。0.6B 沒有 GPU 也能執行。
 - 在 LAN 中的其他 PC 上執行伺服器時，請在那台 PC 的畫面勾選「從 LAN 內的其他 PC 使用。」（會在所有位址上等待連線，並只對 LAN 開放防火牆）。Ollama 和 llama-server 沒有密碼，所以 LAN 中的任何 PC 都能使用。請用路由器的 DHCP 保留等方式固定伺服器 PC 的位址（位址改變就會連不上）。Windows 的網路若為「公用」，開放的規則不會生效，請改為「私人」。此核取方塊和 Ollama 安裝程式的位置，下次開啟視窗時仍保持上次的選擇（更新後也會保留）。變更此勾選後，可用的項目會以新設定重新啟動（需要數十秒，不會重新下載）。

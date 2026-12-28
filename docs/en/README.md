@@ -35,7 +35,7 @@ A Yaori Character carries on into the next conversation still remembering what i
 - Memory: 32 GB or more
 - SSD: 1 TB or more
 - Cloud AI: API keys from two or more companies (the conversation goes on even if one of them stops)
-- Local AI: a GPU with 24 GB or more
+- Local AI: a GPU / NPU with 24 GB or more
 
 ## Getting started
 

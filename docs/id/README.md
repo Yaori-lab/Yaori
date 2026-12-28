@@ -35,7 +35,7 @@ Karakter Yaori melanjutkan percakapan berikutnya sambil tetap mengingat apa yang
 - Memori: 32 GB atau lebih
 - SSD: 1 TB atau lebih
 - AI cloud: kunci API dari dua perusahaan atau lebih (percakapan tetap berlanjut walau salah satunya berhenti)
-- AI lokal: GPU 24 GB atau lebih
+- AI lokal: GPU / NPU 24 GB atau lebih
 
 ## Cara memulai
 

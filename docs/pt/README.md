@@ -35,7 +35,7 @@ Os personagens do Yaori continuam a próxima conversa lembrando do que conversar
 - Memória: 32 GB ou mais
 - SSD: 1 TB ou mais
 - IA na nuvem: chaves de API de duas ou mais empresas (a conversa continua mesmo que uma pare)
-- IA local: uma GPU de 24 GB ou mais
+- IA local: uma GPU / NPU de 24 GB ou mais
 
 ## Como começar
 

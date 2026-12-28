@@ -35,7 +35,7 @@ Nhân vật của Yaori vẫn nhớ những gì đã nói, đã tìm hiểu và 
 - Bộ nhớ: 32 GB trở lên
 - SSD: 1 TB trở lên
 - AI đám mây: khóa API của từ hai công ty trở lên (cuộc trò chuyện vẫn tiếp tục dù một bên ngừng)
-- AI cục bộ: GPU 24 GB trở lên
+- AI cục bộ: GPU / NPU 24 GB trở lên
 
 ## Bắt đầu
 

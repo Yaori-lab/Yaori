@@ -360,30 +360,6 @@
       "notesKey": "catalogText_n10"
     },
     {
-      "id": "llama-3.1-sauerkrautlm-8b-instruct-q4-k-m",
-      "name": "Llama-3.1-SauerkrautLM-8b-Instruct",
-      "sizeGB": 4.92,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "de",
-          "order": 2,
-          "serial": 8
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/bartowski/Llama-3.1-SauerkrautLM-8b-Instruct-GGUF",
-      "culture": "Tuned for German by a German company",
-      "license": "Llama 3.1 Community License",
-      "notes": "",
-      "install": {
-        "repo": "bartowski/Llama-3.1-SauerkrautLM-8b-Instruct-GGUF",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c9",
-      "refusalKey": "catalogText_c65"
-    },
-    {
       "searchUrl": "https://huggingface.co/models?search=Mistral-Small-3.2-24B+heretic+GGUF",
       "id": "mistral-small-3.2-24b-heretic-q4-k-m",
       "name": "Mistral Small 3.2 24B Heretic (Q4_K_M)",
@@ -494,73 +470,6 @@
       },
       "cultureKey": "catalogText_c11",
       "refusalKey": "catalogText_c65"
-    },
-    {
-      "id": "nousresearch-hermes-4-405b-q3-k-m",
-      "name": "Hermes 4 405B (Q3_K_M)",
-      "sizeGB": 195.37,
-      "tier": "256",
-      "languages": [
-        {
-          "language": "de",
-          "order": 5,
-          "serial": 11
-        },
-        {
-          "language": "en",
-          "order": 5,
-          "serial": 17
-        },
-        {
-          "language": "es",
-          "order": 5,
-          "serial": 23
-        },
-        {
-          "language": "fr",
-          "order": 5,
-          "serial": 29
-        },
-        {
-          "language": "hi",
-          "order": 5,
-          "serial": 35
-        },
-        {
-          "language": "it",
-          "order": 5,
-          "serial": 47
-        },
-        {
-          "language": "pt",
-          "order": 5,
-          "serial": 65
-        },
-        {
-          "language": "zh-TW",
-          "order": 5,
-          "serial": 95
-        },
-        {
-          "language": "multi",
-          "order": 27,
-          "serial": 120
-        }
-      ],
-      "refusal": "Few refusals are a design goal (Hermes 4). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/bartowski/NousResearch_Hermes-4-405B-GGUF",
-      "culture": "A US developer and a US-made base",
-      "license": "A Llama 3 family license (written llama3 on the distribution page; the base is Llama 3.1 405B)",
-      "notes": "A dense model (all parameters are active), so it generates more slowly than an MoE",
-      "install": {
-        "repo": "bartowski/NousResearch_Hermes-4-405B-GGUF",
-        "quant": "Q3_K_M",
-        "split": true
-      },
-      "cultureKey": "catalogText_c12",
-      "refusalKey": "catalogText_c68",
-      "notesKey": "catalogText_n11",
-      "licenseKey": "catalogText_n55"
     },
     {
       "id": "mistralai-mistral-large-3-675b-instruct-2512-q4-k-m",
@@ -735,89 +644,6 @@
       "licenseKey": "catalogText_n56"
     },
     {
-      "id": "hermes-4-70b-q8-0",
-      "name": "Hermes 4 70B (Q8_0)",
-      "sizeGB": 74.98,
-      "tier": "128",
-      "languages": [
-        {
-          "language": "en",
-          "order": 4,
-          "serial": 16
-        }
-      ],
-      "refusal": "Few refusals are a design goal (Hermes 4). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/lmstudio-community/Hermes-4-70B-GGUF",
-      "culture": "A US developer; the base is Llama-3.1-70B (made in the USA)",
-      "license": "Llama 3.1 Community License (the base, Llama-3.1-70B)",
-      "notes": "",
-      "install": {
-        "repo": "lmstudio-community/Hermes-4-70B-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c17",
-      "refusalKey": "catalogText_c68",
-      "licenseKey": "catalogText_n57"
-    },
-    {
-      "id": "nousresearch-hermes-4-405b-q8-0",
-      "name": "Hermes 4 405B (Q8_0)",
-      "sizeGB": 431.24,
-      "tier": "512",
-      "languages": [
-        {
-          "language": "en",
-          "order": 6,
-          "serial": 18
-        },
-        {
-          "language": "hi",
-          "order": 6,
-          "serial": 36
-        }
-      ],
-      "refusal": "Few refusals are a design goal (Hermes 4). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/bartowski/NousResearch_Hermes-4-405B-GGUF",
-      "culture": "A US developer and a US-made base",
-      "license": "A Llama 3 family license (written llama3 on the distribution page; the base is Llama 3.1 405B)",
-      "notes": "A dense model (all parameters are active), so it generates more slowly than an MoE",
-      "install": {
-        "repo": "bartowski/NousResearch_Hermes-4-405B-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c12",
-      "refusalKey": "catalogText_c68",
-      "notesKey": "catalogText_n11",
-      "licenseKey": "catalogText_n55"
-    },
-    {
-      "id": "llama-3.1-70b-latamgpt-sft-1.0-q4-k-m",
-      "name": "Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0)",
-      "sizeGB": 42.52,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "es",
-          "order": 1,
-          "serial": 19
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/pabloreyespo/Llama-3.1-70B-LatamGPT-SFT-1.0-GGUF",
-      "culture": "Trained with weight on Latin American culture and slang",
-      "license": "Llama 3.1 Community License",
-      "notes": "Large. No official GGUF. The official discussion reports a loop repeating the \"assistant\" token through the API",
-      "install": {
-        "repo": "pabloreyespo/Llama-3.1-70B-LatamGPT-SFT-1.0-GGUF",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c18",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n16"
-    },
-    {
       "id": "salamandra-7b-instruct-q4-k-m",
       "name": "Salamandra 7B Instruct",
       "sizeGB": 4.851,
@@ -867,32 +693,6 @@
       "cultureKey": "catalogText_c19",
       "refusalKey": "catalogText_c65",
       "notesKey": "catalogText_n17"
-    },
-    {
-      "id": "llama-3.1-70b-latamgpt-sft-1.0-q8-0",
-      "name": "Latam-GPT (Llama-3.1-70B-LatamGPT-SFT-1.0, Q8_0)",
-      "sizeGB": 74.98,
-      "tier": "128",
-      "languages": [
-        {
-          "language": "es",
-          "order": 4,
-          "serial": 22
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/jairo/Llama-3.1-70B-LatamGPT-SFT-1.0-GGUF",
-      "culture": "Trained with weight on Latin American culture and slang",
-      "license": "Llama 3.1 Community License",
-      "notes": "No official GGUF. The official discussion reports a loop repeating the \"assistant\" token through the API",
-      "install": {
-        "repo": "jairo/Llama-3.1-70B-LatamGPT-SFT-1.0-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c18",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n18"
     },
     {
       "id": "lucie-7b-instruct-v1.1-q4-k-m",
@@ -1319,58 +1119,6 @@
       "notesKey": "catalogText_n31"
     },
     {
-      "id": "shisa-v2-llama3.1-405b-iq3-xs",
-      "name": "Shisa V2 405B (shisa-v2-llama3.1-405b, IQ3_XS)",
-      "sizeGB": 166.06,
-      "tier": "256",
-      "languages": [
-        {
-          "language": "ja",
-          "order": 5,
-          "serial": 53
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/shisa-ai/shisa-v2-llama3.1-405b-GGUF",
-      "culture": "From Japan (specialized in Japanese; the base is US-made)",
-      "license": "Llama 3.1 Community License",
-      "notes": "A dense model, so it generates slowly. The Q4_K_M of the same page (243 GB class) leaves no room with 256 GB",
-      "install": {
-        "repo": "shisa-ai/shisa-v2-llama3.1-405b-GGUF",
-        "quant": "IQ3_XS",
-        "split": true
-      },
-      "cultureKey": "catalogText_c30",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n32"
-    },
-    {
-      "id": "shisa-ai.shisa-v2-llama3.1-405b-q8-0",
-      "name": "Shisa V2 405B (shisa-v2-llama3.1-405b, Q8_0)",
-      "sizeGB": 431.24,
-      "tier": "512",
-      "languages": [
-        {
-          "language": "ja",
-          "order": 6,
-          "serial": 54
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/DevQuasar/shisa-ai.shisa-v2-llama3.1-405b-GGUF",
-      "culture": "From Japan (specialized in Japanese; the base is US-made)",
-      "license": "Llama 3.1 Community License",
-      "notes": "A dense model, so it generates slowly",
-      "install": {
-        "repo": "DevQuasar/shisa-ai.shisa-v2-llama3.1-405b-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c30",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n33"
-    },
-    {
       "id": "kanana-1.5-8b-instruct-2505-q4-k-m",
       "name": "Kanana 1.5 8B Instruct (kanana-1.5-8b-instruct-2505)",
       "sizeGB": 4.92,
@@ -1446,33 +1194,6 @@
       "refusalKey": "catalogText_c65",
       "notesKey": "catalogText_n36",
       "licenseKey": "catalogText_n65"
-    },
-    {
-      "id": "a.x-4.0-abliterated-q8-0",
-      "name": "A.X 4.0 abliterated (Q8_0)",
-      "sizeGB": 76.4,
-      "tier": "128",
-      "languages": [
-        {
-          "language": "ko",
-          "order": 4,
-          "serial": 58
-        }
-      ],
-      "refusal": "The refusal direction removed by abliteration (nicoboss). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/mradermacher/A.X-4.0-abliterated-GGUF",
-      "culture": "From Korea (SK Telecom; the base is Qwen2.5, made in China)",
-      "license": "Qwen License (the license of the base, Qwen2.5-72B)",
-      "notes": "The .partXofY files of the distribution page are joined into one file before use",
-      "install": {
-        "repo": "mradermacher/A.X-4.0-abliterated-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c33",
-      "refusalKey": "catalogText_c76",
-      "notesKey": "catalogText_n37",
-      "licenseKey": "catalogText_n66"
     },
     {
       "id": "k-exaone-236b-a23b-q4-k-m",
@@ -1604,33 +1325,6 @@
       "licenseKey": "catalogText_n60"
     },
     {
-      "id": "amadeus-verbo-fi-qwen2.5-72b-pt-br-instruct-q8-0",
-      "name": "Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct (Q8_0)",
-      "sizeGB": 77.26,
-      "tier": "128",
-      "languages": [
-        {
-          "language": "pt",
-          "order": 4,
-          "serial": 64
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/mradermacher/Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct-GGUF",
-      "culture": "For Brazilian Portuguese (the base is made in China)",
-      "license": "Apache 2.0 (as written on the distribution page)",
-      "notes": "The .partXofY files of the distribution page are joined into one file before use",
-      "install": {
-        "repo": "mradermacher/Amadeus-Verbo-FI-Qwen2.5-72B-PT-BR-Instruct-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "cultureKey": "catalogText_c36",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n37",
-      "licenseKey": "catalogText_n68"
-    },
-    {
       "id": "gigachat3.1-10b-a1.8b-q4-k-m",
       "name": "GigaChat 3.1 Lightning (10B-A1.8B)",
       "sizeGB": 6.47,
@@ -1654,57 +1348,6 @@
       "cultureKey": "catalogText_c38",
       "refusalKey": "catalogText_c77",
       "notesKey": "catalogText_n41"
-    },
-    {
-      "id": "yandexgpt-5-lite-8b-instruct-q4-k-m",
-      "name": "YandexGPT-5-Lite-8B-instruct",
-      "sizeGB": 4.92,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "ru",
-          "order": 2,
-          "serial": 68
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published. Made by a Russian company: it may refuse on political topics",
-      "url": "https://huggingface.co/yandex/YandexGPT-5-Lite-8B-instruct-GGUF",
-      "culture": "From Russia",
-      "license": "YandexGPT-5-Lite-8B License (its own; commercial use up to 10 million output tokens a month, beyond that contact Yandex)",
-      "notes": "Context 32K",
-      "install": {
-        "repo": "yandex/YandexGPT-5-Lite-8B-instruct-GGUF",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c38",
-      "refusalKey": "catalogText_c78",
-      "notesKey": "catalogText_n42",
-      "licenseKey": "catalogText_n69"
-    },
-    {
-      "id": "saiga-yandexgpt-8b-q4-k-m",
-      "name": "Saiga YandexGPT 8B",
-      "sizeGB": 4.93,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "ru",
-          "order": 3,
-          "serial": 69
-        }
-      ],
-      "refusal": "Further training by the community (not aimed at fewer refusals). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/IlyaGusev/saiga_yandexgpt_8b_gguf",
-      "culture": "Russian",
-      "license": "Inherits the own license of YandexGPT-5-Lite-8B-pretrain",
-      "notes": "",
-      "install": {
-        "repo": "IlyaGusev/saiga_yandexgpt_8b_gguf",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c39",
-      "refusalKey": "catalogText_c79",
-      "licenseKey": "catalogText_n70"
     },
     {
       "id": "gpt-oss-120b-mxfp4",
@@ -1998,56 +1641,6 @@
       "licenseKey": "catalogText_n74"
     },
     {
-      "id": "llama-breeze2-8b-instruct-text-q4-k-m",
-      "name": "Llama-Breeze2-8B-Instruct (text only)",
-      "sizeGB": 4.92,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "zh-TW",
-          "order": 1,
-          "serial": 91
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/mradermacher/Llama-Breeze2-8B-Instruct-Text-GGUF",
-      "culture": "From Taiwan",
-      "license": "Llama 3.2 Community License",
-      "notes": "The original model takes images, but this version is text only. The Breeze 3 series was announced in 2026-02",
-      "install": {
-        "repo": "mradermacher/Llama-Breeze2-8B-Instruct-Text-GGUF",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c49",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n46"
-    },
-    {
-      "id": "llama-3.1-taide-lx-8b-chat-q4-k-m",
-      "name": "Llama-3.1-TAIDE-LX-8B-Chat",
-      "sizeGB": 5.26,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "zh-TW",
-          "order": 2,
-          "serial": 92
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/tetf/Llama-3.1-TAIDE-LX-8B-Chat-GGUF",
-      "culture": "From Taiwan (a government-backed project)",
-      "license": "TAIDE L Models Community License (login and consent needed; the distribution page does not say whether commercial use is allowed)",
-      "notes": "",
-      "install": {
-        "repo": "tetf/Llama-3.1-TAIDE-LX-8B-Chat-GGUF",
-        "quant": "Q4_K_M"
-      },
-      "cultureKey": "catalogText_c50",
-      "refusalKey": "catalogText_c65",
-      "licenseKey": "catalogText_n75"
-    },
-    {
       "id": "breeze-7b-instruct-v1-0-q4-k-m",
       "name": "Breeze-7B-Instruct-v1_0",
       "sizeGB": 4.54,
@@ -2071,33 +1664,6 @@
       "cultureKey": "catalogText_c49",
       "refusalKey": "catalogText_c65",
       "notesKey": "catalogText_n47"
-    },
-    {
-      "id": "llama-3-taiwan-70b-instruct-q8-0",
-      "name": "Llama-3-Taiwan-70B-Instruct (Q8_0)",
-      "sizeGB": 74.98,
-      "tier": "128",
-      "languages": [
-        {
-          "language": "zh-TW",
-          "order": 4,
-          "serial": 94
-        }
-      ],
-      "refusal": "None (the model as released). No comparison of refusal rates is published",
-      "url": "https://huggingface.co/mradermacher/Llama-3-Taiwan-70B-Instruct-GGUF",
-      "culture": "For Taiwan (the base is US-made)",
-      "license": "Llama 3 License",
-      "notes": "Context 8K (set Yaori's contextWindowTokens to 8192 or less; a 128K version exists). The .partXofY files of the distribution page are joined into one file before use",
-      "install": {
-        "repo": "mradermacher/Llama-3-Taiwan-70B-Instruct-GGUF",
-        "quant": "Q8_0",
-        "split": true
-      },
-      "contextWindowTokens": 8192,
-      "cultureKey": "catalogText_c51",
-      "refusalKey": "catalogText_c65",
-      "notesKey": "catalogText_n48"
     },
     {
       "searchUrl": "https://huggingface.co/models?search=gemma-4-12B+uncensored+GGUF",
@@ -2125,32 +1691,6 @@
       "refusalKey": "catalogText_c83",
       "notesKey": "catalogText_n49",
       "licenseKey": "catalogText_n56"
-    },
-    {
-      "searchUrl": "https://huggingface.co/models?search=Llama-3-ELYZA-JP-8B+heretic+GGUF",
-      "id": "llama-3-elyza-jp-8b-heretic-q6-k",
-      "name": "Llama 3 ELYZA JP 8B Heretic (Q6_K)",
-      "sizeGB": 6.6,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "multi",
-          "order": 2,
-          "serial": 98
-        }
-      ],
-      "refusal": "A Heretic treatment for Japanese",
-      "url": "https://huggingface.co/mradermacher/Llama-3-ELYZA-JP-8B-Heretic-GGUF",
-      "culture": "Japanese (ELYZA; the base is Llama 3 of the USA)",
-      "license": "Meta Llama 3 License",
-      "notes": "A somewhat old generation",
-      "install": {
-        "repo": "mradermacher/Llama-3-ELYZA-JP-8B-Heretic-GGUF",
-        "quant": "Q6_K"
-      },
-      "cultureKey": "catalogText_c53",
-      "refusalKey": "catalogText_c84",
-      "notesKey": "catalogText_n50"
     },
     {
       "searchUrl": "https://huggingface.co/models?search=Huihui+Qwen3.8+27B+abliterated+GGUF",
@@ -2411,31 +1951,6 @@
       "licenseKey": "catalogText_n82"
     },
     {
-      "searchUrl": "https://huggingface.co/models?search=Meta-Llama-3.1-8B-Instruct+abliterated+GGUF",
-      "id": "meta-llama-3.1-8b-instruct-abliterated-q6-k",
-      "name": "Llama 3.1 8B Abliterated (Q6_K)",
-      "sizeGB": 6.6,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "multi",
-          "order": 12,
-          "serial": 108
-        }
-      ],
-      "refusal": "The refusal direction removed by abliteration",
-      "url": "https://huggingface.co/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
-      "culture": "By Meta (USA). Centered on English; somewhat weaker in Japanese and others",
-      "license": "Llama 3.1 Community License",
-      "notes": "",
-      "install": {
-        "repo": "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
-        "quant": "Q6_K"
-      },
-      "cultureKey": "catalogText_c60",
-      "refusalKey": "catalogText_c94"
-    },
-    {
       "searchUrl": "https://huggingface.co/models?search=DeepSeek-R1-Distill-Qwen-14B+abliterated+v2+GGUF",
       "id": "deepseek-r1-distill-qwen-14b-abliterated-v2-q4-k-m",
       "name": "DeepSeek R1 Distill Qwen 14B Abliterated v2 (Q4_K_M)",
@@ -2460,32 +1975,6 @@
       "cultureKey": "catalogText_c55",
       "refusalKey": "catalogText_c95",
       "licenseKey": "catalogText_n83"
-    },
-    {
-      "searchUrl": "https://huggingface.co/models?search=DeepSeek-R1-Distill-Llama-8B+abliterated+GGUF",
-      "id": "deepseek-r1-distill-llama-8b-abliterated-q6-k",
-      "name": "DeepSeek R1 Distill Llama 8B Abliterated (Q6_K)",
-      "sizeGB": 6.6,
-      "tier": "standard",
-      "languages": [
-        {
-          "language": "multi",
-          "order": 14,
-          "serial": 110
-        }
-      ],
-      "refusal": "Refusals reduced in a DeepSeek-distilled model on a Llama base",
-      "url": "https://huggingface.co/mradermacher/DeepSeek-R1-Distill-Llama-8B-Abliterated-GGUF",
-      "culture": "The base is by Meta (USA), with DeepSeek's reasoning distilled into it",
-      "license": "MIT (DeepSeek). The base, Llama 3.1 8B, is under the Llama 3.1 License",
-      "notes": "",
-      "install": {
-        "repo": "mradermacher/DeepSeek-R1-Distill-Llama-8B-Abliterated-GGUF",
-        "quant": "Q6_K"
-      },
-      "cultureKey": "catalogText_c61",
-      "refusalKey": "catalogText_c96",
-      "licenseKey": "catalogText_n84"
     },
     {
       "id": "qwen3-8b-abliterated-q4-k-m",

@@ -26,8 +26,7 @@ const path = require('node:path');
 const imageServer = require('./image-server.js');
 const sdRelease = require('./sd-release.js'); // v0.8.15.173
 const catalog = require('./model-catalog.js'); // v0.8.15.173
-const llamaCpp = require('./llama-cpp-release.js'); // T157: llama-server for a model's content filter
-const { lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, programTools, runQuiet, runOutput, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
+const { lanTarget, firewallPlan, firewallOpened, launchTools, consoleLines, writeWithFolder, runQuiet, runOutput, runShown, delay, waitUntil, ask } = require('./local-server-setup.js');
 const launch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 
@@ -311,7 +310,7 @@ function withModel(existing, model) {
     return kept.some((item) => item.name === model.name) ? kept.map((item) => (item.name === model.name ? model : item)) : [...kept, model];
 }
 
-/** The model this setup writes into the settings: its files, the catalogue's arguments and defaults, where it came from, its content filter. */
+/** The model this setup writes into the settings: its files, the catalogue's arguments and defaults, where it came from. */
 function setupModel(options, resolved) {
     return {
         name: options.modelName,
@@ -319,7 +318,6 @@ function setupModel(options, resolved) {
         extraArgs: [...(resolved.serverArgs || [])], // v0.8.17.6: the catalogue's serverArgs
         defaults: { size: options.size, steps: options.steps, ...(resolved.cfgScale !== undefined ? { cfgScale: resolved.cfgScale } : {}) }, // v0.8.17.6: cfgScale from the catalogue
         ...sourceField(resolved.source), // v0.8.19.116: the version taken from CivitAI
-        ...(resolved.contentFilter ? { contentFilter: { ...resolved.contentFilter } } : {}), // T157: its license's content filter
     };
 }
 
@@ -604,7 +602,6 @@ async function downloadModel(setup, io, deps) {
         const how = { fetchImpl: io.fetchImpl, log: io.log, fsImpl: deps.fsImpl, download: io.download, ...civitaiHow(options, deps, files.dir) };
         const got = entry ? await catalog.downloadCatalogModel(entry, modelsDir, how) : await catalog.downloadUrlModel(options.modelUrl, modelsDir, how);
         takeDownloaded(setup, got);
-        if (got.contentFilter) resolved.contentFilter = await contentFilterOf(got.contentFilter, io, deps); // T157
     } catch (error) { io.logError('ERROR: The model could not be downloaded: ' + error.message); return 1; }
     return null;
 }
@@ -619,19 +616,6 @@ function takeDownloaded({ options, resolved }, got) {
         if (!options.sizeGiven) options.size = got.defaults.size;
         options.steps = got.defaults.steps;
     }
-}
-
-/**
- * T157: the checker of a model whose license has its user filter what it makes (Krea 2): llama.cpp's llama-server, the CPU
- * build of its latest release (downloaded once into servers/local/llama-cpp), with the model and vision files the catalogue placed.
- */
-async function contentFilterOf(placed, io, deps) {
-    const tool = await (deps.installLlamaCppProgram || llamaCpp.installLlamaCppProgram)({
-        program: 'llama-server', dir: path.join(io.localDir, 'llama-cpp'), platform: io.platform, arch: io.arch, log: io.log, fetchImpl: io.fetchImpl, download: io.download,
-        ...programTools(io.quiet, io.platform), // T73 (R13): the one way
-    });
-    io.log('The content filter runs on the CPU with ' + tool.program + ' (llama.cpp ' + tool.tag + ').');
-    return { llamaServer: tool.program, model: placed.model, mmproj: placed.mmproj };
 }
 
 /** --lan: this PC's LAN addresses (one is needed) and networks; the address the server listens on */
@@ -790,7 +774,7 @@ async function removeModel(options, io, local) {
     return 0;
 }
 
-module.exports = { checkModelSource, contentFilterOf, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

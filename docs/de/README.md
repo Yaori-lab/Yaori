@@ -35,7 +35,7 @@ Die Charaktere von Yaori führen das nächste Gespräch fort und erinnern sich d
 - Arbeitsspeicher: 32 GB oder mehr
 - SSD: 1 TB oder mehr
 - Cloud-KI: API-Schlüssel von zwei oder mehr Anbietern (das Gespräch geht weiter, auch wenn einer ausfällt)
-- Lokale KI: eine GPU mit 24 GB oder mehr
+- Lokale KI: eine GPU / NPU mit 24 GB oder mehr
 
 ## Erste Schritte
 
