@@ -29,7 +29,7 @@
 // v0.8.19.149 (an icon for the local LLMs, shown and changed as the cloud AIs'): [Icon picture] at the bottom left (UI-GUIDELINES
 // 4.5.1), the picture of the company "local" (user-icons.js): the row "Local LLM" of [API keys / local LLM settings] and the local LLMs'
 // AI models without their own show it, as a cloud AI's key dialog sets its company's.
-import { agreedToTerms, imageCatalogForGpus } from "./image-server-editor.js"; // v0.8.19.207: for every GPU typed (until 0.8.19.206 imageCatalogFor, one GPU); T195: agreedToTerms, the one question before a setup
+import { agreedToTerms, imageCatalogForGpus, LOCAL_SERVERS_CLOSED } from "./image-server-editor.js"; // v0.8.19.207: for every GPU typed (until 0.8.19.206 imageCatalogFor, one GPU); T195: agreedToTerms, the one question before a setup
 import { loadUserIcons, userIconButton } from "./user-icons.js";
 import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
@@ -1174,5 +1174,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         dialog.close();
     }
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); void close(); });
+    dialog.addEventListener("close", () => { window.dispatchEvent(new CustomEvent(LOCAL_SERVERS_CLOSED)); }); // T320: a [Detailed settings] under it reads what was set
     return { open };
 }

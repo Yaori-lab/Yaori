@@ -18,6 +18,11 @@ const ADD_LOCAL = "__add_local_image_server__";
 export const OPEN_LOCAL_SERVERS = "yaori-open-local-servers";
 function openLocalServers() { window.dispatchEvent(new CustomEvent(OPEN_LOCAL_SERVERS)); }
 /**
+ * T320: the event that says that window closed (on this page: local-servers.js; over Heaven's Door's editor in a frame:
+ * local-ai-models.js): what it set (the servers' URLs) is in models.json, and a [Detailed settings] still open reads it again.
+ */
+export const LOCAL_SERVERS_CLOSED = "yaori-local-servers-closed";
+/**
  * v0.8.19.152: a button of the AI model's [Detailed settings] that opens the window of the local AI models: [+ Add] of the Aux
  * model, [Add local LLM] of the Embedding model, [Add a local image model] of the image model. The page opens it (the Settings page
  * its own, Heaven's Door's editor and form the Settings page's over them: local-ai-models.js).

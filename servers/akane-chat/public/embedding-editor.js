@@ -22,8 +22,9 @@
 // the same dialog for a new one.
 // v0.8.19.152 (that dialog was the old way): [Add local LLM] opens the window of the local AI models (local-servers.js,
 // "Add local AI models", image-server-editor.js localAddButton); a local LLM is no longer typed in here (a URL, a model name, a key
-// variable); one set up there is in the list the next time the details are opened.
+// variable); one set up there is in the list once that window closes (T320: LOCAL_SERVERS_CLOSED, takeSaved).
 import { localAddButton, openSubDialog, subField, localSetupPanel } from "./image-server-editor.js";
+import { LOCAL_SERVERS_CLOSED } from "./image-server-editor.js"; // T320: the window of the local AI models closed
 import { localModelLabel } from "./local-label.js"; // v0.8.19.31
 import { priceText } from "./model-price.js"; // v0.8.19.133: each with its price
 import { iconElement, loadUserIcons, companyOfEntry, onUserIconsChange, userIconUrl } from "./user-icons.js"; // v0.8.19.151
@@ -100,10 +101,15 @@ const isLocal = (entry) => entry.provider === "openai-compatible" || isSparse(en
 const DEFAULT_EMBEDDING_TIMEOUT_SECONDS = 300;
 const DEFAULT_RECALL_FLOOR = 0.22;
 
+/** The answer about AI model `model`'s Embedding models (from `url`), and its list as saved: the one waiting for the next start, else the one in use. */
+const savedList = async (apiJson, url, model) => {
+    const data = await apiJson(`${url}?model=${encodeURIComponent(model)}`);
+    return { data, list: data.pending ?? data.current };
+};
+
 /** Reads the Embedding models of AI model `model` (from `url`), then gives model-details.js its section. */
 export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = null }) {
-    const data = await apiJson(`${url}?model=${encodeURIComponent(model)}`);
-    const start = data.pending ?? data.current;
+    const { data, list: start } = await savedList(apiJson, url, model);
     return {
         /** `stale()` (v0.8.15.128): true once the dialog showing this section has closed or been opened again. */
         render(box, { stale = () => false } = {}) {
@@ -318,6 +324,30 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                 if (hideResult) result.hidden = true;
             };
             const sync = (hideResult = true) => refresh(hideResult);
+            /**
+             * T320 (a server set in the window of the local AI models, opened from here, stayed "not registered" until the dialog was
+             * opened again, and [Save] wrote the old rows back over its URL): once that window closes, the URLs saved meanwhile are read
+             * again; a local model whose URL on the screen is still the one read when the dialog opened takes the saved one. A URL typed
+             * here is kept. Read while this dialog shows the section; a failure is said where [Check connection] says its result, and
+             * [Save] is refused with it until a read succeeds (the rows on the screen may be older than the saved URLs).
+             */
+            let unread = null;
+            const takeSaved = async () => {
+                if (stale()) { window.removeEventListener(LOCAL_SERVERS_CLOSED, takeSaved); return; }
+                let now;
+                try { now = (await savedList(apiJson, url, model)).list; }
+                catch (error) { unread = error; show(error.message, false); return; }
+                unread = null;
+                if (stale()) return;
+                for (const item of locals) {
+                    const saved = now.entries.find((entry) => entry.id === item.entry.id);
+                    if (!saved || item.baseUrl.value.trim() !== (item.entry.baseUrl ?? "").trim()) continue;
+                    item.baseUrl.value = saved.baseUrl ?? "";
+                    item.entry = { ...item.entry, baseUrl: saved.baseUrl };
+                }
+                sync(false);
+            };
+            window.addEventListener(LOCAL_SERVERS_CLOSED, takeSaved);
             for (const box of boxes.values()) box.onchange = () => sync();
             useDefault.addEventListener("change", () => sync());
             // v0.8.16.2: the section is a collapsible, like ▶ Cognition / Memory of the Character's editor (closed at first; its title is the summary).
@@ -341,6 +371,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                  * it was saved; v0.8.15.138 (SA137-01): what was saved is then the starting point.
                  */
                 async save({ keepChoice = false } = {}) {
+                    if (unread) throw unread; // T320: the URLs saved by the window were not read
                     // v0.8.18.11: a custom AI model being made takes the choice (values()); the AI model it is made from keeps its own
                     const body = keepChoice ? { ...typed(), embedding: JSON.parse(initial).embedding } : typed();
                     const text = JSON.stringify(body);

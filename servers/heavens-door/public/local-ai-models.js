@@ -6,6 +6,7 @@
 // that it is above the [Detailed settings] dialog (style.css .local-ai-models-frame); the page in it says { yaoriPopup: { closed } } when the
 // window closes (settings/app.js leaveSingleLocal, giveBackLocal), and the frame goes. Every text is set as text, never HTML.
 import { OPEN_LOCAL_SERVERS } from "./image-server-editor.js";
+import { LOCAL_SERVERS_CLOSED } from "./image-server-editor.js"; // T320: said when the window closes
 import { FRAME_MAY } from "./popup-frame.js"; // v0.8.22.49
 
 let current = null; // { box, frame } while the window is over this page
@@ -39,5 +40,6 @@ function onAnswer(event) {
     current.box.close();
     current.box.remove();
     current = null;
+    window.dispatchEvent(new CustomEvent(LOCAL_SERVERS_CLOSED)); // T320: a [Detailed settings] under it reads what was set
     if (answer.error && answer.message) alert(answer.message);
 }
