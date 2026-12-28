@@ -1166,8 +1166,9 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         try { await request("/api/admin/local-setup/cancel", { method: "POST", body: JSON.stringify({ id: runId }) }); } catch (error) { showMessage(error.message, true); }
         return true;
     }
+    /** T317: the stop is asked for and the window closes without waiting for its answer (a setup's server that does not answer kept it open). */
     async function close() {
-        if (running) { if (!confirm(w("closeWhileRunning"))) return; await stop(false); }
+        if (running) { if (!confirm(w("closeWhileRunning"))) return; void stop(false); }
         session++; running = false;
         closeItem(); // T305: a part opened in its row goes back, so the window opens with its list again
         dialog.close();

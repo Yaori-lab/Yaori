@@ -701,13 +701,18 @@ async function startImageServer(setup, io, deps) {
 
 /**
  * the test picture; v0.8.19.4 (the report's fix 4): with several GPUs, one test picture on each in turn, its GPU named
- * first, so that the one working in the Task Manager (or nvtop, radeontop) can be seen to be that one
+ * first, so that the one working in the Task Manager (or nvtop, radeontop) can be seen to be that one. The 0.9.80 audit's A80-02:
+ * only on the GPUs that hold the model (image-server.js fitsOn, with the memory placedDevices gives each, as in the settings).
  */
 async function drawTestPictures(setup, io) {
     const { options, resolved, files } = setup;
     const local = 'http://127.0.0.1:' + options.port;
-    const several = resolved.devices.length > 1;
-    for (const device of several ? resolved.devices : [null]) {
+    // A80-02: the GPUs with the memory each has left for pictures, as the settings get them (placedDevices: one rule)
+    const devices = placedDevices(resolved.devices, options.gpuMemory || [], setup.existing && setup.existing.config);
+    const several = devices.length > 1;
+    for (const device of several ? devices : [null]) {
+        // A80-02: a GPU the model does not fit on (its memory left for pictures, T309) is passed over: the image server does not draw it there
+        if (device && !imageServer.fitsOn(device, options.modelName)) { io.log(gpuText(device) + ' does not hold ' + options.modelName + ' (' + device.memoryMiB + ' MiB for pictures): no test picture there; the image server draws this model on the other GPUs.'); continue; }
         if (device) io.log('Drawing a test picture on ' + gpuText(device) + ' now: the GPU that works in the Task Manager in the next moments is this one ...');
         else io.log('Drawing a test picture ' + TEST_SIZE + ' with ' + TEST_STEPS + ' steps (the first picture starts sd-server and loads the model, which takes a while) ...');
         try {
@@ -790,7 +795,7 @@ async function removeModel(options, io, local) {
     return 0;
 }
 
-module.exports = { checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { drawTestPictures /* A80-02 */, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

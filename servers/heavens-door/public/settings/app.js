@@ -171,12 +171,34 @@ function afterHeavensDoor(answer) { if (answer?.chat) leaveSettings(); }
 /**
  * v0.8.23.35.2 (T158: the update and the power off from the Settings page too): over the chat page this page has
  * the chat's burger button left of its title, and the burger menu's update and power icons at the left of the bottom row. They do
- * what the chat page's do (popup-frame.js { menu } / { menuAction }); not over the chat page (the first start) there is nothing to ask.
+ * what the chat page's do (popup-frame.js { menu } / { menuAction }).
+ * T317 (a first start whose setup failed could neither quit nor update): on the first-start page (?setup=1, in the chat's tab, not over it)
+ * the two icons stay in the window's bottom corners, the update at the start and the power at the end (body.page-corners), and a press
+ * goes back to the chat page, which opens that icon's dialog (?menuIcon=, Akane Chat's app.js); with Akane Chat not answering, it says so. Another page not over the chat page shows none.
  */
-for (const id of ["#chat-menu-open", "#menu-update", "#menu-shutdown"]) $(id).hidden = !SCREEN;
+const FIRST_START = !SCREEN && params.get("setup") === "1";
+$("#chat-menu-open").hidden = !SCREEN;
+for (const id of ["#menu-update", "#menu-shutdown"]) $(id).hidden = !SCREEN && !FIRST_START;
+document.body.classList.toggle("page-corners", FIRST_START);
+// the corner icons in a row of their own after the bottom row, which sticks to the bottom of the page that scrolls inside the column: placed
+// by the window's width (position: fixed), a scroll bar that takes room from the page moved them out of line with the column
+if (FIRST_START) {
+    const corners = document.createElement("div");
+    corners.className = "page-corner-icons";
+    corners.append($("#menu-update"), $("#menu-shutdown"));
+    $(".page-bottom-actions").after(corners);
+}
 $("#chat-menu-open").addEventListener("click", (event) => { tellPopupHost({ menu: menuPlaceUnder(event.currentTarget) }); });
-$("#menu-update").addEventListener("click", () => { tellPopupHost({ menuAction: "update" }); });
-$("#menu-shutdown").addEventListener("click", () => { tellPopupHost({ menuAction: "shutdown" }); });
+async function pressMenuIcon(action) {
+    if (SCREEN) { tellPopupHost({ menuAction: action }); return; }
+    // asked when pressed: Akane Chat may have stopped since the page was opened
+    try { await request("/api/info"); } catch (error) { showMessage(error.status === 502 ? t("settings.chatNotRunning") : error.message, true); return; }
+    if (!chatUrl) { showMessage(t("settings.chatNotRunning"), true); return; }
+    const url = new URL(chatUrl); url.searchParams.set("menuIcon", action);
+    window.location.assign(url.href);
+}
+$("#menu-update").addEventListener("click", () => { void pressMenuIcon("update"); });
+$("#menu-shutdown").addEventListener("click", () => { void pressMenuIcon("shutdown"); });
 
 // the screen settings shared with Akane Chat: the UI language and "Show descriptions"
 const showHints = {

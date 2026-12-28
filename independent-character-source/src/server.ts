@@ -12,7 +12,7 @@ import { shutdownStage } from "./shutdown-stage.ts"; // T297
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path"; // v0.8.18.10
-import { recognizeCanonicalIndependentCharacterMessage, nudgeCanonicalIndependentCharacterSpeech, attachSpeechIntentIndependentCharacter, trialCharacterReply, greetEmptyIndividualChat, openEstablishedChat, cancelCanonicalIndependentCharacterSpeech, beginSpeechIntentShutdown, waitForSpeechQueuesIdle, forgetSpeechChat, type ExternalSpeechCommitDraft } from "./chat.ts";
+import { recognizeCanonicalIndependentCharacterMessage, speechBusy, nudgeCanonicalIndependentCharacterSpeech, attachSpeechIntentIndependentCharacter, trialCharacterReply, greetEmptyIndividualChat, openEstablishedChat, cancelCanonicalIndependentCharacterSpeech, beginSpeechIntentShutdown, waitForSpeechQueuesIdle, forgetSpeechChat, type ExternalSpeechCommitDraft } from "./chat.ts";
 import { CognitionLaneCoordinator } from "./cognition-lanes.ts";
 import {
     updateCharacterCardInPng,
@@ -1633,10 +1633,11 @@ function requestName(req: IncomingMessage): string {
     return `${req.method ?? "?"} ${(req.url ?? "").split("?", 1)[0]}`;
 }
 
-/** T301: what this Character is doing now, said in /info for the dot on its icon in Akane Chat (presence.ts; asleep and in a conversation as sleep-clock.ts counts them). */
+/** T301: what this Character is doing now, said in /info for the dot on its icon in Akane Chat (presence.ts; asleep as sleep-clock.ts counts it, replying while it answers a wake or speaks: chat.ts speechBusy, chatActivity). */
 function presenceNow(): CharacterPresence {
-    const sleep = sleepState(independentCharacterOwnerId), research = autonomousResearchScheduler.status();
-    return characterPresence({ asleep: sleep.asleep, conversing: sleep.conversing, researching: research.state === "running" && research.characterId === independentCharacterOwnerId });
+    const research = autonomousResearchScheduler.status();
+    return characterPresence({ asleep: sleepState(independentCharacterOwnerId).asleep, replying: speechBusy() || chatActivity.isBusy(independentCharacterOwnerId),
+        researching: research.state === "running" && research.characterId === independentCharacterOwnerId });
 }
 const server = createServer(async (req, res) => {
     if (refusedOrLlmCalls(req, res)) return;

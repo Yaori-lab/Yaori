@@ -3177,6 +3177,8 @@ async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
 
 const speeches = new WeakMap<CognitionLaneCoordinator, Speech>();
 let activeSpeech: Speech | null = null;
+/** T301: the Character is answering a wake or speaking now (presence.ts replying). */
+export function speechBusy(): boolean { return activeSpeech?.busy() ?? false; }
 let typingHurry = new AbortController();
 let independentCharacterEventNotifier: ((chatId: ChatId, event: StreamEvent) => void) | undefined;
 let canonicalAttachmentLoader: ((chatId: ChatId, ref: AttachmentRef) => Promise<LoadedAttachment>) | undefined;

@@ -215,6 +215,7 @@ export class Speech {
     private readonly decisionsAbort = new AbortController();
     private stopping = false;
     private readonly inFlight = new Set<Promise<unknown>>();
+    private answering = 0; // T301: the wakes being answered now (handle)
     constructor(lanes: CognitionLaneCoordinator, hooks: SpeechHooks) {
         this.lanes = lanes; this.hooks = hooks; this.store = hooks.store ?? new SpeechTrafficStore();
     }
@@ -285,12 +286,17 @@ export class Speech {
      */
     async handle(stimulus: SpeechStimulus): Promise<void> {
         if (this.outOfChat(stimulus)) return;
-        // Recognition was already recorded at the committed-message boundary. A coalesced
-        // or stale lane snapshot must never rewind that cursor or reset the counter twice.
-        const revisions = this.revisionsOf(stimulus.characterId);
-        const fresh = await this.freshWake(stimulus, revisions);
-        if (fresh) await this.answerWake(stimulus, fresh, revisions);
+        this.answering += 1;
+        try {
+            // Recognition was already recorded at the committed-message boundary. A coalesced
+            // or stale lane snapshot must never rewind that cursor or reset the counter twice.
+            const revisions = this.revisionsOf(stimulus.characterId);
+            const fresh = await this.freshWake(stimulus, revisions);
+            if (fresh) await this.answerWake(stimulus, fresh, revisions);
+        } finally { this.answering -= 1; }
     }
+    /** T301: a wake is being answered (whether and what to say is being decided) or an utterance is being made, now. */
+    busy(): boolean { return this.answering > 0 || this.inFlight.size > 0; }
     /**
      * T54 (from handle, by role): what woke the Character in this chat, or undefined when the wake is not taken up: the chat
      * is not one Akane Chat has given it, it left the chat meanwhile, or this revision of the chat was already handled and

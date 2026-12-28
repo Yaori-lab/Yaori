@@ -18,7 +18,7 @@
 .menu-api-key-row .icon-select-button { min-height: 40px; } /* as tall as the <select> (padding 9px) and the buttons beside it */
 .menu-api-key-row .small-button.danger { min-width: auto; } /* v0.8.19.131: [Remove] as wide as the other [Remove] (its text), not the 118px of the button beside it */
 .menu-api-key-row .small-button.active { background: var(--color-button-bg); font-weight: inherit; border-color: var(--color-success-border); color: var(--color-success-text); } /* v0.8.19.13: dark, as in Akane Chat (Heaven's Door's .small-button.active is white) */
-.menu-api-key-row .small-button.active:hover { background: var(--color-button-hover); }
+.menu-api-key-row .small-button.active:hover, body.page-corners :is(#menu-update, #menu-shutdown):hover { background: var(--color-button-hover); } /* T317: the corner icons too */
 .menu-api-key-row .small-button.partial { border-color: var(--color-warning-border); color: var(--color-warning-text); }
 #api-key-result { margin-top: 6px; }
 #api-key-missing { margin-top: 4px; color: var(--color-warning-text); }
@@ -276,6 +276,16 @@ html.in-popup, html.in-popup body.settings-page { background: transparent; }
 body.setup-only .settings-body .manage-section:not(#migration-section):not(#api-key-section) { display: none; }
 /* v0.8.19.225: [Update Yaori] under the first-run note and only with it (0.8.19.224 had a picture of the steps here) */
 body:not(.setup-only) #update-box { display: none; }
+/* T317: the first start (not over the chat page): the update and power icons at the window's bottom, on the page's colour, over what
+   scrolls under them; their pictures in line with the page's column (.settings-app, 820px at most, centred), as the title and [Chat] at
+   its top are: 14px inside it, less the 6px around the 30px picture in its 42px button. Their own row (app.js) comes after the bottom
+   row and sticks to the bottom of the page that scrolls (body), inside the column, so a scroll bar that takes room does not move them */
+body.page-corners .page-corner-icons { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: space-between; margin-top: auto; padding: 18px 8px 0; pointer-events: none; }
+/* a page shorter than the window: the column fills the window's height and the row goes to its bottom (margin-top: auto in a column of boxes) */
+body.page-corners .settings-app { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; padding-bottom: 12px; }
+body.page-corners .settings-body { flex: 1 0 auto; display: flex; flex-direction: column; }
+body.page-corners .settings-body > * { flex: none; }
+body.page-corners .page-corner-icons > button { pointer-events: auto; background: var(--color-page-bg); }
 .settings-update-box { white-space: normal; display: grid; gap: 6px; }
 .settings-update-box p { margin: 0; }
 .update-box-title { font-weight: 700; }

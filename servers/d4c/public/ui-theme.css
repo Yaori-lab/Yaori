@@ -12,6 +12,9 @@
  * data-surface="dark" (a panel that stays dark in both modes) takes the dark block in the light mode too.
  * T241: four more blocks at the end, the system's contrast ("more", "less") in each mode, over the words and the lines only.
  * T291: after the light block, the faces and the line height of an Urdu screen (Nastaliq).
+ * T318 (the lines of the dark mode could hardly be seen): in the dark block every line (the borders, the divider) is 3:1 or
+ * more on the page, a panel, a dialog and an input (WCAG 1.4.11), a button's border on the button too; the focus brighter than an
+ * input's border.
  */
 :root {
     color-scheme: light;
@@ -141,31 +144,31 @@
     --color-text: #ececec;
     --color-label: #aeb3ba;
     --color-panel-bg: #171a1f;
-    --color-panel-border: #30353c;
+    --color-panel-border: #606a78;
     --color-dialog-bg: #191c21;
-    --color-dialog-border: #3c424a;
-    --color-divider: #2a2e33;
+    --color-dialog-border: #66707e;
+    --color-divider: #5f6873;
     --color-row-hover: #1d2024;
     --color-backdrop: rgba(0, 0, 0, 0.65);
     --color-shadow: rgba(0, 0, 0, 0.45);
 
     /* 2. Colors: inputs */
     --color-input-bg: #101216;
-    --color-input-border: #383d45;
+    --color-input-border: #656e7c;
     --color-input-text: #eef0f3;
-    --color-focus: #626975;
+    --color-focus: #9aa2ad;
     --color-focus-visible: #8eb9f1;
 
     /* 2. Colors: buttons */
     --color-button-bg: #24282e;
-    --color-button-border: #59616c; /* v0.8.19.148: a little lighter, so that a button looks like one (was #3c424a) */
+    --color-button-border: #707985;
     --color-button-text: #edf0f3;
     --color-button-hover: #30353c;
     --color-ghost-hover: #24282e;
     --color-primary-bg: #e8ecf0;
     --color-primary-text: #17191c;
     --color-accent-bg: #1c2633;
-    --color-accent-border: #3d5a7a;
+    --color-accent-border: #486a8f;
     --color-accent-text: #cfe4ff;
     --color-accent-hover: #22303f;
     --color-danger-text: #ffb9b9;
@@ -175,7 +178,7 @@
     --color-status: #9aa1aa;
     --color-error-text: #ffb9b9;
     --color-error-bg: #311e1e;
-    --color-error-border: #7a4040;
+    --color-error-border: #9b5151;
     --color-success-text: #bff0cf;
     /* v0.8.19.121: a running server's lamp (LLM Activity's), the same in light and dark. v0.8.19.138: unlit
        (shut down) #555733 (85, 87, 51). v0.8.19.148: lit, an 80s red LED (not a high-brightness one) right after it is on,
@@ -195,13 +198,13 @@
     --color-led-on-halo: transparent;
     --color-led-on-shine: var(--color-led-shine); /* v0.8.19.148: the LED's own light, in both modes */
     --color-success-bg: #23301f;
-    --color-success-border: #3f5a37;
+    --color-success-border: #4e7044;
     --color-warning-text: #f3e3a6;
     --color-warning-bg: #2a2618;
     --color-warning-border: #8a7a3a;
     --color-banner-text: #cfe4ff;
     --color-banner-bg: #1c2633;
-    --color-banner-border: #3d5a7a;
+    --color-banner-border: #486a8f;
     --color-required: #ff6b6b;
     --color-badge-bg: #d52638;
     --color-badge-text: #ffffff;
@@ -250,12 +253,12 @@
     --color-note: #c4c9cf;
     --color-status: #c4c9cf;
     --color-input-text: #ffffff;
-    --color-panel-border: #6a727c;
-    --color-dialog-border: #77808a;
-    --color-divider: #59616b;
-    --color-input-border: #77808a;
-    --color-button-border: #8a939e;
-    --color-focus: #9aa2ad;
+    --color-panel-border: #7a838e;
+    --color-dialog-border: #868f9a;
+    --color-divider: #737c87;
+    --color-input-border: #868f9a;
+    --color-button-border: #949da8;
+    --color-focus: #b8c0ca;
     --color-bubble-own-note: #c4c9cf;
 }
 :root[data-contrast="less"] {

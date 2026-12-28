@@ -14,19 +14,27 @@
 // anything, as before (nothing of it is counted). Plain JavaScript (Node.js only), no text for people.
 
 const ORDER = Object.freeze(['llm', 'embedding', 'decision', 'vlEmbedding', 'sparse', 'image']);
+/** The 0.9.80 audit's A80-01: the launch.json environment entry in which a llama-server setup records the GPUs it was kept to (gpusArgument; llama-server does not read it). */
+const PLACED_ENV = 'YAORI_PLACED_GPUS';
 
 /**
  * Where the parts go: { placed: { <role>: [GPU numbers] }, image: [GPU numbers], left: [{ role, needMiB }], roomMiB: { <GPU>: MiB left },
  * imageRoomMiB: { <GPU>: MiB left for the image models }, memoryMiB: { <GPU>: its memory }, nvidia: [the NVIDIA GPUs' numbers],
  * about: { <GPU>: { name, pci } (the diagnosis' words for it, null when not known) } }.
- * `gpus`: [{ index, memoryMiB (null: not known), vendor, name?, pci? }]; `parts`: [{ role, needMiB, gpus?, everyGpu?, nvidia?, orCpu?, models? }]
- * (image: `models`, the memory of each image model, null for one held anywhere; the others `needMiB`).
+ * `gpus`: [{ index, memoryMiB (null: not known), vendor, name?, pci? }]; `parts`: [{ role, needMiB, gpus?, everyGpu?, anyGpu?, at?, nvidia?, orCpu?, models?, chosen? }]
+ * (image: `models`, the memory of each image model, null for one held anywhere, and `chosen` [{ name, needMiB }], those asked for now,
+ * each of which must fit one GPU; the others `needMiB`). A80-01: a part set up already names where it is (`at`: { gpus, how: "each",
+ * a copy on each, or "split", across them in the share of their room }); those are counted first and never moved, and the parts
+ * added go into the room left. `anyGpu`: a part its server places itself (Ollama), counted on each GPU that holds it.
  */
 function place(gpus, parts) {
     const room = new Map(gpus.map((gpu) => [gpu.index, Number.isFinite(gpu.memoryMiB) ? gpu.memoryMiB : Infinity]));
     const state = { gpus, room, placed: {}, left: [], image: [], imageRoomMiB: null };
-    for (const part of [...parts].sort((a, b) => ORDER.indexOf(a.role) - ORDER.indexOf(b.role))) {
-        if (part.role === 'image') placeImage(state, part.models || []);
+    const rank = (part) => (part.at ? 0 : ORDER.length) + ORDER.indexOf(part.role); // A80-01: the parts where they are, first
+    for (const part of [...parts].sort((a, b) => rank(a) - rank(b))) {
+        if (part.at) placeAt(state, part);
+        else if (part.role === 'image') placeImage(state, part);
+        else if (part.anyGpu) placeOnAny(state, part);
         else if (Array.isArray(part.gpus) || part.everyGpu) placeOnEach(state, part);
         else placeOnOne(state, part);
     }
@@ -36,11 +44,32 @@ function place(gpus, parts) {
     const { placed, image, left } = state;
     return { placed, image, left, roomMiB: Object.fromEntries(room), imageRoomMiB: state.imageRoomMiB || Object.fromEntries(room), memoryMiB, nvidia, about };
 }
-/** The image models: the room before them is kept (imageRoomMiB), and the GPUs that hold one of them are the image server's. */
-function placeImage(state, models) {
+/**
+ * The image models: the room before them is kept (imageRoomMiB), and the GPUs that hold one of them are the image server's. A80-02:
+ * each model chosen now that no GPU holds is left by its name (until then only "none of them fits" was).
+ */
+function placeImage(state, part) {
+    const models = part.models || [];
     state.imageRoomMiB = Object.fromEntries(state.room);
+    const before = [...state.room.values()];
     state.image = imageGpus(state.gpus, state.room, models);
-    if (models.length && !state.image.length) state.left.push({ role: 'image', needMiB: Math.min(...models.filter(Number.isFinite)) });
+    const unheld = (part.chosen || []).filter((model) => Number.isFinite(model.needMiB) && !before.some((mib) => mib >= model.needMiB));
+    for (const model of unheld) state.left.push({ role: 'image', needMiB: model.needMiB, name: model.name });
+    if (!unheld.length && models.length && !state.image.length) state.left.push({ role: 'image', needMiB: Math.min(...models.filter(Number.isFinite)) });
+}
+/** A80-01: a part set up already, where it is (`at`): its memory taken there, never moved and never left (it runs). */
+function placeAt(state, part) {
+    const on = part.at.gpus.filter((index) => state.room.has(index));
+    if (part.at.how === 'split' && on.length > 1) spread(state.gpus.filter((gpu) => on.includes(gpu.index)), state.room, part.needMiB, true);
+    else on.forEach((index) => state.room.set(index, state.room.get(index) - part.needMiB));
+    state.placed[part.role] = on;
+}
+/** A80-01: a part its server places itself (Ollama chooses the GPU): counted on each GPU that holds it, as it may go to any of them. */
+function placeOnAny(state, part) {
+    const on = state.gpus.filter((gpu) => state.room.get(gpu.index) >= part.needMiB).map((gpu) => gpu.index);
+    if (!on.length) { state.left.push({ role: part.role, needMiB: part.needMiB }); return; }
+    on.forEach((index) => state.room.set(index, state.room.get(index) - part.needMiB));
+    state.placed[part.role] = on;
 }
 /** A part with one copy on each of its GPUs (the load balancer's speech AI, `gpus`: those that hold it; Qwen3-Embedding behind it, `everyGpu`). */
 function placeOnEach(state, part) {
@@ -60,10 +89,10 @@ function placeOnOne(state, part) {
     if (part.role === 'llm' && spread(gpus, room, need)) { state.placed.llm = gpus.map((gpu) => gpu.index); return; }
     if (!part.orCpu) state.left.push({ role: part.role, needMiB: need }); // BGE-M3 runs on the CPU when no NVIDIA GPU holds it
 }
-/** One speech server across every GPU in the share of their memory (llama.cpp splits a model so): taken when the room left takes it. */
-function spread(gpus, room, needMiB) {
+/** One speech server across every GPU in the share of their memory (llama.cpp splits a model so): taken when the room left takes it (`running`: it runs so already, taken however little room is left). */
+function spread(gpus, room, needMiB, running = false) {
     const total = gpus.reduce((sum, gpu) => sum + room.get(gpu.index), 0);
-    if (!(total >= needMiB) || !Number.isFinite(total)) return false;
+    if (!Number.isFinite(total) || !(total > 0) || (!running && !(total >= needMiB))) return false;
     for (const gpu of gpus) room.set(gpu.index, room.get(gpu.index) - needMiB * (room.get(gpu.index) / total));
     return true;
 }
@@ -125,4 +154,4 @@ function memoryByIdentity(devices, gpus) {
     return memory;
 }
 
-module.exports = { ORDER, place, gpusArgument, readGpusArgument, matchByIdentity, memoryByIdentity };
+module.exports = { ORDER, PLACED_ENV, place, gpusArgument, readGpusArgument, matchByIdentity, memoryByIdentity };

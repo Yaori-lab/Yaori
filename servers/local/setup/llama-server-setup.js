@@ -4,6 +4,7 @@
 // into servers/local/llama-cpp; the server is written into launch.json (start-all starts it, stop-all stops it); an earlier entry of the
 // same key is stopped first and, when the new one does not work, written back and started again (T209) with the files the setup
 // writes for it (kept aside while the new ones are tried); the server's /health is waited for. Each setup gives its own files, its launch.json entry and its check. Plain JavaScript, English console text only.
+const placement = require('./gpu-placement.js'); // T309: the GPUs placed (A80-01: recorded in launch.json)
 const fs = require('node:fs');
 const path = require('node:path');
 const { answersHealth, checkFromAkaneChat, firewallOpened, firewallPlan, launchTools, programTools, runOutput, runShown, waitUntil, writeWithFolder } = require('./local-server-setup.js');
@@ -50,7 +51,7 @@ function serverTools(deps, { localDir, launchKey, logError, quiet, platform }) {
  */
 function takeLlamaChoice(argv) {
     const { given, rest } = llamaArguments(argv);
-    const gpus = given.gpus === undefined ? null : require('./gpu-placement.js').readGpusArgument(given.gpus, '--llama-gpus'); // T309: the GPUs placed for this server
+    const gpus = given.gpus === undefined ? null : placement.readGpusArgument(given.gpus, '--llama-gpus'); // T309: the GPUs placed for this server
     if (!given.kind) { if (given.device) throw new Error('--llama-device goes with --llama-build'); return { llama: null, gpus, rest }; }
     if (given.kind === 'auto') { if (given.device) throw new Error('--llama-device goes with a build, not auto'); return { llama: 'auto', gpus, rest }; } // chosen again in the window
     const kind = llamaCpp.kindOf(given.kind);
@@ -85,14 +86,14 @@ function placedDevices(listed, gpus) {
     }
     return taken.map((device) => device.name);
 }
-/** T309: `run` ({ args, env }) kept to the GPUs placed (io.llamaGpus) with --device; said, and left as it is when they are not told apart, or the device chosen names one already (an NPU). */
+/** T309: `run` ({ args, env }) kept to the GPUs placed (io.llamaGpus) with --device (A80-01: and those GPUs recorded in its environment, PLACED_ENV, for launch.json); said, and left as it is when they are not told apart, or the device chosen names one already (an NPU). */
 function keptToPlaced(run, devices, io) {
     if (!io.llamaGpus || run.args.includes('--device')) return run;
     const names = placedDevices(devices, io.llamaGpus);
     const said = io.llamaGpus.map((gpu) => (gpu.name || 'GPU') + (Number.isFinite(gpu.memoryMiB) ? ' (' + gpu.memoryMiB + ' MiB)' : '')).join(', ');
     if (!names) { io.log('The GPUs placed for this server (' + said + ') are not told apart in llama-server\'s list: it uses every GPU it sees.'); return run; }
     io.log('It runs on ' + names.join(', ') + ' (the GPUs placed for it: ' + said + ')');
-    return { ...run, args: [...run.args, '--device', names.join(',')] };
+    return { ...run, args: [...run.args, '--device', names.join(',')], env: { ...run.env, [placement.PLACED_ENV]: placement.gpusArgument(io.llamaGpus) } }; // A80-01: recorded in launch.json, where a later setup counts it
 }
 /** T304: the devices a llama-server sees with what it is started with (`run`): the lines of its --list-devices (none: []). */
 function listedDevices(program, run, io) {
@@ -189,6 +190,17 @@ async function placeModel(files, dir, io) {
     const placed = {};
     for (const part of Object.keys(files)) placed[part] = (await io.placeHfFile(files[part], dir, how)).dest; // T131: a model alone too (the decision model has no vision part)
     return placed;
+}
+/**
+ * The 0.9.80 audit's A80-01: the GPUs a llama-server setup's launch.json entry (`key`) recorded when it was kept to them (PLACED_ENV,
+ * keptToPlaced: [{ memoryMiB, name, pci }]); null when it recorded none (set up before, or the GPUs not told apart: it runs on every
+ * GPU it sees), undefined without the entry. R10: a record that cannot be read is an error.
+ */
+function recordedGpus(launched, key) {
+    const entry = launched && launched.servers[key];
+    if (!entry) return undefined;
+    const text = entry.start[0] && entry.start[0].env[placement.PLACED_ENV];
+    return text === undefined ? null : placement.readGpusArgument(text, 'launch.json ' + key + ' ' + placement.PLACED_ENV);
 }
 /** The entry of an earlier setup in launch.json under the setup's key (null: none), put back if the new one does not work (T209). */
 function earlierEntry(io) {
@@ -398,4 +410,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, placedDevices /* T309 */, keptToPlaced /* T309 */, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan, lanTools, lanSaid, checkedOnLan };
+module.exports = { recordedGpus /* A80-01 */, keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, placedDevices /* T309 */, keptToPlaced /* T309 */, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan, lanTools, lanSaid, checkedOnLan };

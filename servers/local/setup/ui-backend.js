@@ -428,10 +428,9 @@ function placementOf(c, on, kept, deps = {}) {
     if (!kept || !Array.isArray(kept.gpus) || !kept.gpus.length || !kept.gpus.some((gpu) => Number.isFinite(gpuBudgetMiB(gpu, kept.memory)))) return null;
     const gpus = gpusForWindow(kept.gpus, kept.memory).map((gpu) => ({ index: gpu.index, memoryMiB: gpu.budgetMiB, vendor: gpu.vendor, name: gpu.name, pci: gpu.pci }));
     const chosen = chosenParts(c, on);
-    const behindBalancer = Array.isArray(c.kept) && c.kept.some((part) => part && (part.role === 'llm' || part.role === 'embedding')) ? keptBalancerGpus(deps) : null;
-    const parts = [...keptParts(c, behindBalancer).filter((part) => !chosen.some((item) => item.role === part.role)), ...chosen];
+    const parts = [...keptParts(c, gpus, deps).filter((part) => !chosen.some((item) => item.role === part.role)), ...chosen];
     const placed = gpuPlacement.place(gpus, parts);
-    if (placed.left.length) throw new GpuRoomError(placed.left.map((part) => ROLE_NAMES[part.role] + ' (' + Math.ceil(part.needMiB / 1024) + ' GB)').join(', '));
+    if (placed.left.length) throw new GpuRoomError(placed.left.map((part) => (part.name || ROLE_NAMES[part.role]) + ' (' + Math.ceil(part.needMiB / 1024) + ' GB)').join(', ')); // A80-02: an image model by its name
     return placed;
 }
 /** T309: the parts' names in the setup's message (the programs' own names; the same in every language). */
@@ -442,16 +441,16 @@ function chosenParts(c, on) {
     // the speech AI also when only LLMs of the catalogue are chosen (speechNeedMiB); the others when chosen
     return Object.entries(PART_OF).map(([role, partOf]) => (role === 'llm' || on(role) ? partOf(c, on, multi) : null)).filter((part) => part !== null);
 }
-/** T309: where BGE-M3 may go, chosen now or set up already: an NVIDIA GPU (PyTorch's CUDA), else the CPU. */
+/** T309: where BGE-M3 may go when it is chosen: an NVIDIA GPU (PyTorch's CUDA), else the CPU (set up already: keptWhere). */
 const SPARSE_PLACE = Object.freeze({ nvidia: true, orCpu: true });
 /** T309: each part's memory and where it may go, out of the choice (null: none to place). */
 const PART_OF = Object.freeze({
-    llm: (c, on, multi) => { const need = speechNeedMiB(c, on); return need ? { role: 'llm', needMiB: need, ...(multi ? { gpus: (c.llm.gpus || []).map(Number) } : {}) } : null; },
-    embedding: (c, on, multi) => sizedPart('embedding', qwen.MODELS[c.embedding.size || EMBEDDING_DEFAULT_SIZE], multi ? { everyGpu: true } : {}),
+    llm: (c, on, multi) => { const need = speechNeedMiB(c, on); return need ? { role: 'llm', needMiB: need, ...(multi ? { gpus: (c.llm.gpus || []).map(Number) } : on('llm') ? {} : { anyGpu: true }) } : null; }, // A80-01: the catalogue's LLMs alone run on Ollama, which chooses the GPU
+    embedding: (c, on, multi) => sizedPart('embedding', qwen.MODELS[c.embedding.size || EMBEDDING_DEFAULT_SIZE], multi ? { everyGpu: true } : { anyGpu: true }), // A80-01: alone, on Ollama
     decision: () => ({ role: 'decision', needMiB: decisionJudge.MODEL.needMiB }),
     vlEmbedding: (c) => sizedPart('vlEmbedding', vlEmbedding.MODELS[c.vlEmbedding.size || vlEmbedding.DEFAULT_SIZE], {}),
     sparse: (c) => (!c.sparse.cpu && (c.sparse.gpu === undefined || c.sparse.gpu === null) ? { role: 'sparse', needMiB: sparse.NEED_MIB, ...SPARSE_PLACE } : null),
-    image: (c) => ({ role: 'image', models: imageNeeds(c.image) }),
+    image: (c) => ({ role: 'image', ...imageNeeds(c.image) }),
 });
 /** T309: a part of a model of known sizes (null for a size not of the list: the step itself refuses it). */
 function sizedPart(role, model, more) { return model ? { role, needMiB: model.needMiB, ...more } : null; }
@@ -462,31 +461,65 @@ function speechNeedMiB(c, on) {
     if (on('catalog')) entries.push(...(Array.isArray(c.catalog.ids) ? c.catalog.ids : []).map((id) => llmCatalog.entryOf(String(id))));
     return entries.filter(Boolean).reduce((most, entry) => Math.max(most, llmCatalog.needMiB(entry)), 0);
 }
-/** T309: the image models' memory: those chosen and those the image server of this PC has (null: not of the catalogue, held anywhere). */
+/**
+ * T309: the image models' memory (`models`): those chosen and those the image server of this PC has (null: not of the catalogue, held
+ * anywhere). A80-02: `chosen`, those asked for now with their names ({ name, needMiB }), each of which must fit one GPU.
+ */
 function imageNeeds(img) {
     const chosen = Array.isArray(img.models) && img.models.length ? img.models.map((item) => item.modelSource) : [img.modelSource];
     const installed = (installedImageServer() || { models: [] }).models.map((model) => model.name);
-    return [...new Set([...chosen, ...installed])].map((name) => { const entry = catalog.catalogEntry(String(name)); return entry && Number.isFinite(entry.minVramMiB) ? entry.minVramMiB : null; });
+    const needOf = (name) => { const entry = catalog.catalogEntry(String(name)); return entry && Number.isFinite(entry.minVramMiB) ? entry.minVramMiB : null; };
+    return { models: [...new Set([...chosen, ...installed])].map(needOf), chosen: [...new Set(chosen)].map((name) => ({ name: String(name), needMiB: needOf(name) })) };
 }
 /**
  * T309: the parts set up already (`c.kept`, local-llm-choice.js keptOf); a part not of the list, or without its memory, is not
- * taken (errorChoice). BGE-M3 goes where it may when chosen (SPARSE_PLACE: an NVIDIA GPU, else the CPU). The speech AI behind this PC's load balancer
- * (`balancerGpus`, keptBalancerGpus) takes one copy on each of its GPUs and Qwen3-Embedding behind it each of them (as when
- * they were set up), not one GPU's room.
+ * taken (errorChoice). The 0.9.80 audit's A80-01: each where it is (`at`), counted before the parts added and never moved:
+ * keptWhere. `gpus`: the diagnosis' GPUs; `deps`: { localDir, readFile } of launch.json.
  */
-function keptParts(c, balancerGpus = null) {
+function keptParts(c, gpus, deps = {}) {
     const kept = Array.isArray(c.kept) ? c.kept : [];
     if (!kept.every((part) => part && gpuPlacement.ORDER.includes(part.role) && part.role !== 'image' && Number.isInteger(part.needMiB) && part.needMiB > 0)) throw new ChoiceError('errorChoice');
-    const behind = { llm: balancerGpus ? { gpus: balancerGpus } : {}, embedding: balancerGpus ? { everyGpu: true } : {}, sparse: SPARSE_PLACE };
-    return kept.map((part) => ({ role: part.role, needMiB: part.needMiB, ...(behind[part.role] || {}) }));
+    if (!kept.length) return [];
+    const where = keptWhere(gpus, deps);
+    return kept.map((part) => ({ role: part.role, needMiB: part.needMiB, at: where[part.role]() })).filter((part) => part.at.gpus.length);
+}
+/**
+ * A80-01: where each part set up already is ({ gpus, how }, gpu-placement.js `at`): the speech AI and Qwen3-Embedding behind this
+ * PC's load balancer, a copy on each of its GPUs (keptBalancerGpus); a llama-server (the speech AI of one server, the judge,
+ * Qwen3-VL-Embedding) on the GPUs it recorded when it was kept to them (PLACED_ENV of its launch.json entry); where it is not
+ * known (a llama-server that recorded none, set up before 0.9.80's fix or across every GPU; what Ollama runs, Qwen3-Embedding alone
+ * and the catalogue's LLMs, as Ollama chooses the GPU) on each GPU, its whole memory on each (large rather than too little);
+ * BGE-M3 on each NVIDIA GPU (none: the CPU, nothing counted). R10: launch.json, the balancer's settings and a record that cannot be
+ * read are errors.
+ */
+function keptWhere(gpus, deps) {
+    const launched = localLaunch.readLaunchFile(deps.localDir || PACKAGE_ROOT, deps.readFile);
+    const balancer = keptBalancerGpus(launched, deps);
+    const every = gpus.map((gpu) => gpu.index);
+    const unknown = { gpus: every, how: 'each' }; // where it is not known: on each GPU it may be on (large, not split)
+    const llamaAt = (key) => recordedAt(llamaServer.recordedGpus(launched, key), gpus) || unknown;
+    return {
+        llm: () => (balancer ? { gpus: balancer, how: 'each' } : llamaServer.recordedGpus(launched, LLAMA_ROLES.llm) !== undefined ? llamaAt(LLAMA_ROLES.llm) : unknown),
+        embedding: () => (balancer ? { gpus: balancer, how: 'each' } : unknown),
+        decision: () => llamaAt(LLAMA_ROLES.decision),
+        vlEmbedding: () => llamaAt(LLAMA_ROLES.vlEmbedding),
+        sparse: () => ({ gpus: gpus.filter(isNvidia).map((gpu) => gpu.index), how: 'each' }),
+    };
+}
+/** A80-01: the diagnosis' GPUs of those a llama-server recorded (llama-server-setup.js recordedGpus) found by their PCI address or name; null without a record or when one of them is not found. */
+function recordedAt(recorded, gpus) {
+    if (!recorded) return null;
+    const found = gpuPlacement.matchByIdentity(recorded.map((gpu, index) => ({ index, gpu: gpu.name, pci: gpu.pci })), gpus);
+    if (found.size !== recorded.length) return null;
+    const on = recorded.map((gpu, index) => found.get(index).index);
+    return { gpus: on, how: on.length > 1 ? 'split' : 'each' };
 }
 /**
  * T309: the GPUs (the diagnosis' numbers) of the load balancer set up on this PC: its settings' backends (setup-local-llm.js
- * balancerFiles, `gpu` of each), when launch.json starts it (balancerHere's reading); null without one. R10: settings that cannot
- * be read, or a backend without its GPU, are an error, not "no balancer".
+ * balancerFiles, `gpu` of each), when launch.json (`launched`, read once by keptWhere) starts it; null without one. R10: settings
+ * that cannot be read, or a backend without its GPU, are an error, not "no balancer".
  */
-function keptBalancerGpus({ localDir = PACKAGE_ROOT, readFile } = {}) {
-    const launched = localLaunch.readLaunchFile(localDir, readFile);
+function keptBalancerGpus(launched, { localDir = PACKAGE_ROOT, readFile } = {}) {
     if (launched === null || !Object.values(launched.servers).some((entry) => entry.dir === llm.BALANCER_FOLDER)) return null;
     const settings = storedFile.storedJson(llm.balancerFiles(localDir).config, storedFile.storedObject, readFile); // R10: the one entry for stored data; none is an error below
     const gpus = (Array.isArray(settings && settings.backends) ? settings.backends : []).map((backend) => backend.gpu);

@@ -886,7 +886,10 @@ function connectEvents() {
     eventSource.addEventListener("fork-consent-updated", (event) => { void (async () => { const value = JSON.parse(event.data || "{}"); if (currentChat && currentChat.id === value.chatId) await refreshForkConsentBar(); })().catch(console.error); });
     eventSource.addEventListener("cyberization-updated", (event) => { void (async () => { const value = JSON.parse(event.data || "{}"); if (currentChat && currentChat.id === value.chatId) await refreshCyberizationBar(); })().catch(console.error); });
     eventSource.addEventListener("chat-stream", (event) => { try { const value = JSON.parse(event.data || "{}"); if (value.event) receiveSpeechStream(value.chatId, value.event); } catch (error) { console.error(error); } });
+    let openedBefore = false;
     eventSource.addEventListener("open", () => { void (async () => {
+        if (openedBefore) await refreshInfo(); // T301: what changed while the stream was away (the window in the background, a network gap): the Characters' states too (the first open follows the page's own read)
+        openedBefore = true;
         await refreshChats(); if (currentChat) { await refreshCurrentChat(); await restoreSpeechPresentations(currentChat.id); await refreshCyberizationBar(); await refreshForkConsentBar(); }
         window.dispatchEvent(new CustomEvent("yaori-schedule-updated"));
         window.dispatchEvent(new CustomEvent("yaori-schedule-reminders-updated"));
@@ -898,7 +901,7 @@ function connectEvents() {
     // A Character connected, went offline or reports another model: refresh the header line and the connection summary.
     eventSource.addEventListener("character-status-updated", () => { void (async () => { await refreshInfo(); await refreshChats(); })().catch(console.error); });
     // A key was saved (in this menu, another tab or by D4C): refresh the key status; the first-run setup ends with it.
-    eventSource.addEventListener("api-keys-updated", () => { void apiKeys?.refresh().then((status) => { if (needsApiKeySetup(status)) void openFirstRunSettings(); }); }); // v0.8.19.6: every key and local LLM removed
+    eventSource.addEventListener("api-keys-updated", () => { void firstRunIfNothingSet(); }); // v0.8.19.6: every key and local LLM removed
     eventSource.addEventListener("shutdown-start", () => { showShutdownProgress(); });
     eventSource.addEventListener("shutdown-all-failed", (event) => {
         let logPath = ""; try { logPath = JSON.parse(event.data).logPath || ""; } catch { /* no details */ }
@@ -1310,7 +1313,9 @@ async function init() {
     // v0.8.19.6 (until an API key or a local LLM is set, and again when all are removed, the simple Settings is shown
     // at the start): this tab goes to Heaven's Door's Settings page (simple); when Heaven's Door cannot be started, the menu's
     // first-run state of before (api-keys.js) is the way in.
-    void apiKeys.refresh().then((status) => (needsApiKeySetup(status) ? openFirstRunSettings() : undefined)).then(() => offerConcierges());
+    // T317: an icon of the first-start page asked for its dialog: that dialog first
+    if (menuAsked) openAskedMenuDialog(menuAsked);
+    void firstRunIfNothingSet().then(() => offerConcierges());
     void services.restorePane();
     void services.refresh();
     // v0.8.19.130 (the menu's [+ Add] has Cognition / Memory and Detailed settings too): Heaven's Door's form that adds a Character over the
@@ -1326,6 +1331,28 @@ async function init() {
 }
 void init().catch((error) => { console.error(error); $("#split-status").textContent = String(error?.message || error); });
 
+/**
+ * T317: the first-start Settings page in this tab (not over it) has the two icons too: it comes back here with ?menuIcon=update|shutdown,
+ * taken out of the address at once (the update's page comes back to this address). That icon's dialog opens instead of the first-start
+ * page; closed without quitting or updating, the first-start page opens again while nothing is set. Anything else is not done.
+ */
+const MENU_DIALOGS = { update: "#update-dialog", shutdown: "#shutdown-dialog" };
+function menuAskedOnOpen() {
+    const url = new URL(window.location.href), action = url.searchParams.get("menuIcon");
+    if (action === null) return null;
+    url.searchParams.delete("menuIcon"); window.history.replaceState(window.history.state, "", url.href);
+    return Object.hasOwn(SCREEN_MENU_ACTIONS, action) ? action : null;
+}
+const menuAsked = menuAskedOnOpen();
+let menuDialogFromFirstRun = false;
+function openAskedMenuDialog(action) {
+    menuDialogFromFirstRun = true;
+    $(MENU_DIALOGS[action]).addEventListener("close", () => {
+        menuDialogFromFirstRun = false;
+        if (!shutdownScope) void firstRunIfNothingSet();
+    }, { once: true });
+    $(SCREEN_MENU_ACTIONS[action]).click();
+}
 /** T275: Settings opened in the app on an iPhone or iPad says so (?app=1): its [Start] of AI Model Activity shows it in the chat page. */
 const APP_QUERY = "&app=1";
 /**
@@ -1333,8 +1360,13 @@ const APP_QUERY = "&app=1";
  * [Chats] comes back here. When Heaven's Door does not start, the menu's first-run state (api-keys.js checkSetup).
  */
 let firstRunOpening = false;
+/** T317 (R13: one place for the four callers): the key status read again, and the first-start page opened while nothing is set. */
+async function firstRunIfNothingSet() {
+    const status = await apiKeys?.refresh();
+    if (needsApiKeySetup(status)) await openFirstRunSettings();
+}
 async function openFirstRunSettings() {
-    if (firstRunOpening) return;
+    if (firstRunOpening || menuDialogFromFirstRun) return; // T317: not over a dialog the first-start page asked for
     firstRunOpening = true;
     let failed = false;
     // T275: the app on an iPhone or iPad cannot come back from another page (no Back of Safari): there Settings is drawn over the chat
@@ -1350,7 +1382,7 @@ async function openFirstRunSettings() {
 function afterFirstRunScreen(answer) {
     afterSettingsScreen(answer);
     firstRunOpening = false;
-    void apiKeys.refresh().then((status) => (needsApiKeySetup(status) ? openFirstRunSettings() : undefined));
+    void firstRunIfNothingSet();
 }
 /** v0.8.19.6: Settings (API keys, AI models, UI language, the migration, recent errors) is Heaven's Door's page. */
 function openSettingsPage() {

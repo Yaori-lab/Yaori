@@ -124,6 +124,12 @@
     --viz-radius-chip: 4px;
     --viz-radius-index: 3px;
     --viz-radius-clock: 2px;
+    /* T318: the lines the dark tastes and the dark panels had before T318 (the theme file's dark lines were made brighter for the other screens) */
+    --viz-dark-line-input: #383d45;
+    --viz-dark-line-button: #59616c;
+    --viz-dark-line-accent: #3d5a7a;
+    --viz-dark-more-line-input: #77808a;
+    --viz-dark-more-line-button: #8a939e;
 }
 :root[data-taste="70s"] {
     /* T314: the 70s fan meter (an audio VU meter): its cream face lit warm from below by the lamp behind its lower cover, the cover
@@ -236,6 +242,19 @@
     --viz-radius-clock: 0;
 }
 /* end ui-guidelines exception */
+/* T318 made the lines of the dark mode brighter in the one theme file of every screen; AI Model Activity is not in the dark mode of
+   the other screens but in its tastes (T135), and T318 leaves the tastes as they were: its dark tastes (the 80s, the 2020s, the 2030s)
+   and its dark panels keep the lines they had before T318 (the palette's --viz-dark-line-*): the lines it draws, an input's, a button's and the accent's. The same selectors as the theme file's,
+   before every other rule of this file: a rule of this file or of a taste file that gave a taste its own lines still wins */
+[data-surface="dark"], :root[data-theme="dark"] {
+    --color-input-border: var(--viz-dark-line-input);
+    --color-button-border: var(--viz-dark-line-button);
+    --color-accent-border: var(--viz-dark-line-accent);
+}
+:root[data-theme="dark"][data-contrast="more"] {
+    --color-input-border: var(--viz-dark-more-line-input);
+    --color-button-border: var(--viz-dark-more-line-button);
+}
 
 :root {
     font-family: var(--font-ui);
