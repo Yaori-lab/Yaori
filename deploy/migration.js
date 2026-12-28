@@ -584,6 +584,21 @@ export function lorebookV3Fields(root) {
   return steps;
 }
 
+/**
+ * T306 (the audit of 0.9.74, A74-06): from this version the kept diagnosis of this PC (servers/local/data/pc-diagnosis.json) holds
+ * imageEvery, the GPUs "Use every GPU" draws on (image-server.js everyDevice), and the setup reads none without it (R10). The
+ * diagnosis is what looking at this PC found, made again by [PC re-diagnosis] and after each setup; the image program's list it
+ * needs is not at hand here, so a diagnosis kept before is taken away (kept in the backup), and the window makes it again when it
+ * is next opened (made once by itself when none is kept). A diagnosis that cannot be read, or is no object, stops the update naming
+ * it (R10), as it would stop the window.
+ */
+export const DIAGNOSIS_EVERY_GPU_IN = '0.9.77';
+export function diagnosisEveryGpu(root) {
+  const file = path.join(serverDir(root, SERVER_DIRS.local), 'data', 'pc-diagnosis.json');
+  const kept = storedJson(file, storedObject);
+  return kept === null || 'imageEvery' in kept ? [] : [{ text: `take away ${file}, kept before the GPUs of "Use every GPU" were in it; the window makes it again (T306)`, remove: file }];
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -594,6 +609,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: SCHEDULE_OPERATIONS_IN, plan: scheduleOperations }),
   Object.freeze({ version: CLAIM_MEMORIES_IN, plan: claimMemories }),
   Object.freeze({ version: LOREBOOK_V3_IN, plan: lorebookV3Fields }),
+  Object.freeze({ version: DIAGNOSIS_EVERY_GPU_IN, plan: diagnosisEveryGpu }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -695,11 +711,13 @@ export function recoverMigrationBackups(root, committedDir = null) {
   }
 }
 
-// What a step may do: write a file (the others of the frame of 0.8.19.211 were never used and are gone), or (T220, 0.9.9.1.3) add
+// What a step may do: write a file (the others of the frame of 0.8.19.211 were never used and are gone), take one away (T306), or (T220, 0.9.9.1.3) add
 // topic names to a Character's memory database, in one transaction, with the table made when it is not there. With a backup, each
 // file as it was is kept first (a database with the files SQLite keeps beside it: put back together, or removed when not there).
 const STEP_ACTIONS = Object.freeze({
   write: ([file, content], backup) => { if (backup) keepOriginal(backup, file); writeFileWhole(file, content); },
+  // T306: a file taken away (diagnosisEveryGpu), kept first as above, so a restore puts it back
+  remove: (file, backup) => { if (backup) keepOriginal(backup, file); rmSync(file, { force: true }); },
   // 0.9.55.7 (A556-01): the keys of a Character's views (gestaltPerPerson), in one transaction, each database kept first as above
   gestaltKeys: ([file, keys], backup) => {
     if (backup) for (const kept of [file, `${file}-wal`, `${file}-shm`]) keepOriginal(backup, kept);

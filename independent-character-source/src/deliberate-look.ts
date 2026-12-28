@@ -23,7 +23,7 @@ import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
 import { boundedPromptText, dataBlock, promptField, promptRecord, promptTrustBoundary, recordsBlock } from "./prompt-trust.ts";
 import { chatRecordDir, isUserMessage, storedSpeakerName } from "./storage.ts";
-import { chatRecordPath, newestLinesHolding, readIndexedLines, type IndexedLine } from "./chat-index.ts"; // v0.8.19.134 (v0.8.19.137: newestLinesHolding)
+import { chatRecordPath, hasChatIndex, indexedLastMessageBySpeaker, indexedSpeakerNames, newestLinesHolding, readIndexedLines, type IndexedLine } from "./chat-index.ts"; // v0.8.19.134 (v0.8.19.137: newestLinesHolding)
 import { parseRecordLine } from "./record-line.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { attachmentNameAliases, isImageAttachmentName, normalizeReferenceText, SUPPORTED_ATTACHMENT_EXTENSIONS, type LoadedAttachment } from "./attachments.ts";
@@ -125,6 +125,7 @@ function attachmentsOfLines(dir: string, lines: readonly IndexedLine[], input: R
 /**
  * v0.8.19.134: the pictures and files of its records of its other chats (its memory of them): the newest
  * DELIBERATE_LOOK_REMEMBERED, and up to as many again whose name the conversation mentions. None without a chat index.
+ * T295: and up to as many again of the chats the conversation names (placesNamed).
  */
 export function rememberedAttachmentCandidates(input: RememberedInput): LookCandidate[] {
     const dir = input.dir ?? chatRecordDir();
@@ -133,7 +134,28 @@ export function rememberedAttachmentCandidates(input: RememberedInput): LookCand
     const found = attachmentsOfLines(dir, recent, input);
     const said = normalizeReferenceText(input.conversation);
     const named = found.filter((item) => attachmentNameAliases(item.ref.name).some((alias) => said.includes(alias)));
-    return [...new Set([...found.slice(0, DELIBERATE_LOOK_REMEMBERED), ...named.slice(0, DELIBERATE_LOOK_REMEMBERED)])];
+    const places = placesNamed(dir, found, input.chatId, input.selfId, said);
+    const placed = found.filter((item) => item.chatId && places.has(item.chatId));
+    return [...new Set([...found.slice(0, DELIBERATE_LOOK_REMEMBERED), ...named.slice(0, DELIBERATE_LOOK_REMEMBERED), ...placed.slice(0, DELIBERATE_LOOK_REMEMBERED)])];
+}
+/**
+ * T295 (pictures asked about by where they were shown, "the ones from the talk with …", were not offered: only what they show or
+ * their file name found them): the chats of these attachments that the conversation (normalized, `said`) names, by their title or
+ * by someone who spoke there; not by someone who speaks in this chat too (the Character itself and the others of every talk of it).
+ */
+function placesNamed(dir: string, found: readonly LookCandidate[], chatId: string, selfId: string, said: string): Set<string> {
+    const chats = [...new Set(found.flatMap((item) => (item.chatId ? [item.chatId] : [])))];
+    const indexed = hasChatIndex(dir, chatId); // a chat not indexed yet has no one (the others come from the index)
+    const here = new Set((indexed ? indexedSpeakerNames(dir, chatId) : []).map(normalizeReferenceText));
+    // the Character's own names, also before it has spoken here: as its last message of each of those chats gives them
+    for (const place of indexed ? [chatId, ...chats] : chats) { const own = indexedLastMessageBySpeaker(dir, place, { is: selfId })?.speakerName; if (own) here.add(normalizeReferenceText(own)); }
+    const mentioned = (name: string | undefined) => { const words = name ? normalizeReferenceText(name) : ""; return Boolean(words) && said.includes(words); };
+    const places = new Set<string>();
+    for (const place of chats) {
+        const title = found.find((item) => item.chatId === place)?.chatTitle;
+        if (mentioned(title) || indexedSpeakerNames(dir, place).some((name) => !here.has(normalizeReferenceText(name)) && mentioned(name))) places.add(place);
+    }
+    return places;
 }
 /** v0.8.22.2: who a file of a notice comes from, in the list. */
 export const NOTICE_FILE_FROM = "Yaori (with its notice to you, not from a user)";
@@ -160,14 +182,14 @@ export function allLookCandidates(input: Omit<RememberedInput, "conversation"> &
  * chat's; one whose line is not found there is not offered). Whether to look stays its own (R09).
  */
 export async function nearPictureCandidates(input: Omit<RememberedInput, "conversation"> & { history: readonly StoredMessage[]; listed: readonly LookCandidate[];
-    nearest?: (messages: readonly string[], characterId: string, count: number) => Promise<NearPicture[]> }): Promise<LookCandidate[]> {
+    nearest?: (messages: readonly string[], characterId: string, count: number, skip: ReadonlySet<string>) => Promise<NearPicture[]> }): Promise<LookCandidate[]> {
     if (!input.seesImages) return [];
     const conversation = lookConversation(input.history);
     // T295: each of the messages the conversation is chosen by, asked alone (one that asks about a picture is not drowned by the rest)
     const messages = input.history.slice(-DELIBERATE_LOOK_MESSAGES);
     const skip = new Set([...input.exclude, ...input.listed.map((item) => item.ref.id)]);
-    const found = (await (input.nearest ?? ((...args) => pictureVectorIndex.nearest(...args)))(messages.map((message) => message.content), input.selfId, DELIBERATE_LOOK_REMEMBERED + skip.size))
-        .filter((picture) => !skip.has(picture.ref.id)).slice(0, DELIBERATE_LOOK_REMEMBERED);
+    // T295: those listed or given are left out of the ranking (a message whose nearest one is among them brings its next)
+    const found = await (input.nearest ?? ((...args) => pictureVectorIndex.nearest(...args)))(messages.map((message) => message.content), input.selfId, DELIBERATE_LOOK_REMEMBERED, skip);
     if (!found.length) return [];
     const dir = input.dir ?? chatRecordDir();
     let where: Map<string, LookCandidate>;

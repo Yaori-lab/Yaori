@@ -1,6 +1,7 @@
 // T288: the 2020s taste, a dark page of rounded glass tiles of different sizes (taste-2020s.css). At the top: Now (what runs now, in
 // one sentence; the calls of the last minute and the last reply), Today (today's tokens and calls, a bar for each Character) and Models
-// today (each model's share of today's tokens; its heading opens [Model colors], whose legend this taste does not show). Then a row
+// today (each model's share of today's tokens; T298: [Model colors] beside its heading, as a small glass button, and each model's row
+// a button that opens the list at its picker: this taste does not show the legend panel). Then a row
 // for each Character: its tile (today's tokens by function, its total, In and Out), a big Conversation tile and a small tile for each
 // other function. A function's tile says the tokens of the mode shown (today's, or the last 60 seconds') and draws its graph
 // (era-kit.js: Tokens today the minutes of the last hour, smooth and filled; Most recent the seconds, input above and output below).
@@ -141,10 +142,8 @@
     }
     function modelsTile(state) {
         const tile = el("div", "bt-tile bt-models"), list = modelsToday(state), sum = ERA.sum(list.map(([, tokens]) => tokens)) || 1;
-        const heading = el("button", "bt-kicker bt-colors", "Models today");
-        heading.type = "button";
-        heading.title = "Choose each model's color";
-        heading.addEventListener("click", () => showColorPanel(colorsPanel.hidden));
+        const heading = el("div", "bt-kicker bt-models-head");
+        heading.append(el("span", "", "Models today"), colorsOpener("bt-colors"));
         const stack = el("div", "bt-stack"), rows = el("div", "bt-model-list"), { shown, more } = ERA.firstOf(list, MODEL_ROWS);
         for (const [id, tokens] of list) {
             const part = el("span");
@@ -153,7 +152,7 @@
             stack.append(part);
         }
         for (const [id, tokens] of shown) {
-            const row = el("div", "bt-model-row");
+            const row = modelColorButton("bt-model-row", id);
             row.style.setProperty("--c", ERA.ink(id));
             row.append(el("i"), el("span", "bt-model-name", id), el("span", "bt-model-pct", `${Math.round((tokens / sum) * 100)}%`));
             rows.append(row);

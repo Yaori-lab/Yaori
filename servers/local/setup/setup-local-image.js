@@ -368,10 +368,10 @@ function listedDevices(devices, probe, notes, mode) {
     const seen = probe.devices.map((item) => item.name + (item.description ? ' (' + item.description + ')' : '')).join(', ') || 'nothing';
     if (!listed.length) throw new Error('the program sees no ' + devices.backend + ' GPU. It sees: ' + seen + '.');
     const shared = probe.shared instanceof Set ? probe.shared : new Set();
-    const own = listed.filter((item) => !shared.has(item.index));
-    const every = own.length ? own : listed;
-    if (!devices.indexes && every.length < listed.length) notes.push('Left out of "all": ' + listed.filter((item) => !every.includes(item)).map((item) => item.name + (item.description ? ' (' + item.description + ')' : '')).join(', ') + ' (it shares the PC\'s memory, an integrated GPU; give its number in --device to use it)');
-    const chosen = devices.indexes ? devices.indexes.map((index) => listed.find((item) => item.index === index) || index) : every.slice(0, imageServer.MAX_DEVICES);
+    const every = imageServer.everyDevice(listed, shared); // A74-06: the windows narrow the image models by the same GPUs
+    const left = listed.filter((item) => !every.includes(item) && shared.has(item.index));
+    if (!devices.indexes && left.length) notes.push('Left out of "all": ' + left.map((item) => item.name + (item.description ? ' (' + item.description + ')' : '')).join(', ') + ' (it shares the PC\'s memory, an integrated GPU; give its number in --device to use it)');
+    const chosen = devices.indexes ? devices.indexes.map((index) => listed.find((item) => item.index === index) || index) : every;
     const missing = chosen.filter((item) => typeof item === 'number');
     if (missing.length) throw new Error('the program sees no device ' + missing.map((index) => '"' + devices.backend + index + '"').join(', ') + '. It sees: ' + seen + '. Give --device accordingly (the backend of the build and its GPU numbers).');
     return chosen.map((item) => ({ backend: devices.backend, index: item.index, mode, ...(item.description ? { gpu: item.description } : {}), ...(item.pci ? { pci: item.pci } : {}) }));

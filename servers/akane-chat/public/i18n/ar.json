@@ -686,5 +686,13 @@
     "waiting": "في انتظار رد {name}…",
     "failed": "تعذّر ذلك: {message}",
     "unread": "كتب إليك {name} وحدك"
+  },
+  "presence": {
+    "free": "متاح للحديث",
+    "research": "منشغل بنشاطه الذاتي (بحث وغيره)",
+    "talking": "في محادثة",
+    "stopped": "كتاب أو قيد الصيانة",
+    "asleep": "نائم",
+    "label": "{name}: {state}"
   }
 }

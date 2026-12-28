@@ -9,7 +9,7 @@
  * reported, as before. Nothing here throws or waits: the call's text and result never depend on it (what could not be told is an
  * error in the log).
  */
-import { tellLlmCallProgress, type LlmCallProgress } from "./llm-call-telemetry.ts";
+import { llmCallProgressHeard, tellLlmCallProgress, type LlmCallProgress } from "./llm-call-telemetry.ts";
 import { estimatedRealTokens } from "./token-calibration.ts";
 import { promptShares, type PromptShares, type PromptSource } from "./prompt-sources.ts"; // T290
 
@@ -21,8 +21,10 @@ export const PROGRESS_INTERVAL_MS = 1_000;
  * an error in the log, and the input told without its parts); search(results) tells a Web search whose results came in while the
  * call runs (its estimate when the results are Yaori's own, a local model's; else only that it searched).
  */
-export type CallProgress = { input(prompt: string, sources?: () => readonly PromptSource[]): void; output(text: string): void; search(results?: string): void };
-const SILENT: CallProgress = { input() {}, output() {}, search() {} };
+// heard(): whether anything hears the call's progress now (llm-call-telemetry.ts llmCallProgressHeard: what is made only to be told is
+// not made when nothing hears it)
+export type CallProgress = { input(prompt: string, sources?: () => readonly PromptSource[]): void; output(text: string): void; search(results?: string): void; heard(): boolean };
+const SILENT: CallProgress = { input() {}, output() {}, search() {}, heard: () => false };
 
 /** The progress of the call `callId` (none: its telemetry was not begun) of the model `modelId`. */
 export function callProgress(callId: string | null, modelId: string, now: () => number = Date.now): CallProgress {
@@ -33,6 +35,7 @@ export function callProgress(callId: string | null, modelId: string, now: () => 
     };
     const estimate = (text: string): number => estimatedRealTokens(modelId, text);
     return {
+        heard: () => llmCallProgressHeard(callId),
         input(prompt, sources) {
             tell(() => { const total = estimate(prompt); return { callId, kind: "input", estimatedTokens: total, at: now(), ...sharesOf(prompt, total, sources, estimate, now(), modelId) }; });
         },

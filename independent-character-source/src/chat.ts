@@ -629,11 +629,12 @@ class ReplyRun {
     shownByActiveContext = new Set<string>();
     /** v0.8.19.106 (S104-01, S104-02): Complete Memory as given before the input budget, and the message of each of its records. */
     completeGiven: { text: string | null; ids: string[] } = { text: null, ids: [] };
-    /** T290: what AI Model Activity's 2030s tells of the reply's prompt by where it comes from (replySources): the excerpts of Complete Memory, the offer to deliberate, the schedule and Active Context as given. */
+    /** T290: what AI Model Activity's 2030s tells of the reply's prompt by where it comes from (replySources): the excerpts of Complete Memory, the offer to deliberate, the schedule and Active Context as given; A69-02: and the attachments as given (whole, or each from its beginning). */
     archiveExcerpts: readonly DirectArchiveExcerpt[] = [];
     deliberationOffer: string | null = null;
     scheduleSource: PromptSource | null = null;
     activeGiven: string | null = null;
+    attachmentGiven: string | null = null;
     /** v0.8.19.106 (S104-01): each memory given as its original conversation: those messages (none in the live conversation). */
     originalIds: Record<string, string[]> = {};
     system = "";
@@ -1414,6 +1415,7 @@ async function oneVoice(run: ReplyRun, base: string, modelId: string, instructio
         allowWebSearch: false, signal: run.signal, logLabel: `${run.character.name} (inner voice)`,
         languageContext: llmLanguageContextForChat(run.chatId),
         telemetry: { characterId: run.character.id, purpose: "deliberation_voice", requestId: createLlmTelemetryRequestId() },
+        promptSourcesFor: async () => () => replySources(input.view, `\n\n${instruction}`), // A69-02: the parts of the input made for this voice
         conversationKey: run.chatId, onText() {}, onRetry() {},
     });
     if (!text.trim()) throw new Error("it answered nothing");
@@ -1430,9 +1432,9 @@ async function voiceInput(run: ReplyRun, base: string, model: ConfiguredFallback
 // v0.9.8 (T49, R15): and with the voice's instruction (run.systemAdded): fitted again when the two do not fit together
 async function voiceSystem(run: ReplyRun, base: string, model: ConfiguredFallbackModel): Promise<ModelInput> {
     const budget = Math.min(cognitionInputBudget(model), run.inputBudget);
-    if (budget === run.inputBudget && promptRoom(budget, base, run.systemAdded, run.messages[0]!.content) >= 0) return { system: `${base}${run.systemAdded}`, leftOut: 0, budget, over: false };
+    if (budget === run.inputBudget && promptRoom(budget, base, run.systemAdded, run.messages[0]!.content) >= 0) return { system: `${base}${run.systemAdded}`, leftOut: 0, budget, over: false, view: run };
     const view = await refittedView(run, (own) => { own.inputBudget = budget; });
-    return { system: `${view.system}${run.systemAdded}`, leftOut: run.images.length - view.images.length, budget, over: view.inputOver };
+    return { system: `${view.system}${run.systemAdded}`, leftOut: run.images.length - view.images.length, budget, over: view.inputOver, view };
 }
 /** After the reply is kept: the inner talk in its own chat file, and what it weighed and decided in its memory (acted record). */
 // v0.8.19.122: or the reasoning its AI model gave back (the Character shows its inner talk), kept the same way.
@@ -1692,7 +1694,8 @@ async function replySystemFor(run: ReplyRun, route: readonly ModelConfig[], conf
 }
 /** v0.8.22.99 (T31): the input made for one model: its system prompt, and how many of the reply's first pictures it left out. */
 // v0.9.8 (T49, R15): and the input budget it was fitted to, and whether what it always gives is over it (fitReplyInput inputOver)
-type ModelInput = { system: string; leftOut: number; budget: number; over: boolean };
+// A69-02: and the view it was made in (its sections as given to that model: replySources tells its parts from them)
+type ModelInput = { system: string; leftOut: number; budget: number; over: boolean; view: ReplyRun };
 // v0.9.8 (T49, R15): `added`, the section of a step counted among what is always given ("": none)
 async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }, added: string): Promise<ModelInput> {
     const view = await refittedView(run, async (own) => {
@@ -1702,13 +1705,30 @@ async function replySystemMadeFor(run: ReplyRun, route: readonly ModelConfig[], 
         fitRagToModel(own, route, route.find((entry) => entry.id === config.id));
         await searchRagForReply(own);
     });
-    return { system: view.system, leftOut: run.images.length - view.images.length, budget: view.inputBudget, over: view.inputOver };
+    return { system: view.system, leftOut: run.images.length - view.images.length, budget: view.inputBudget, over: view.inputOver, view };
 }
 /** The reply's calls of the Character's own model: each model of its route gets the input made for it (v0.8.22.99: and its pictures). */
 // T131: of `model`'s route (the Aux model's, the deliberation model's), the Character's AI model's when none is named.
-function replySystemOfRoute(run: ReplyRun, model: CharacterDefinition["model"] = run.character.model): Pick<Parameters<CharacterDefinition["model"]["streamText"]>[0], "systemFor" | "imagesLeftOutFor"> {
-    const route = replyRoute(model);
-    return { systemFor: async (config) => (await replySystemFor(run, route, config))?.system, imagesLeftOutFor: async (config) => (await replySystemFor(run, route, config))?.leftOut };
+// A69-02: and the parts of that input by where they come from (AI Model Activity's 2030s), told from the sections of the input that
+// model gets (the reply's own, or the one made for it: its attachments, documents and layers as fitted to it), not the reply's own
+// R16: the input made for one model once for this call (its system prompt, its pictures and its parts are of the same input; made again
+// only after it could not be made)
+function replySystemOfRoute(run: ReplyRun, model: CharacterDefinition["model"] = run.character.model): Pick<Parameters<CharacterDefinition["model"]["streamText"]>[0], "systemFor" | "imagesLeftOutFor" | "promptSourcesFor"> {
+    const route = replyRoute(model), made = new Map<string, Promise<ModelInput | undefined>>();
+    const inputOf = (config: { id: string; contextWindowTokens?: number }): Promise<ModelInput | undefined> => {
+        let input = made.get(config.id);
+        if (!input) {
+            input = replySystemFor(run, route, config);
+            made.set(config.id, input);
+            input.catch(() => made.delete(config.id));
+        }
+        return input;
+    };
+    return {
+        systemFor: async (config) => (await inputOf(config))?.system,
+        imagesLeftOutFor: async (config) => (await inputOf(config))?.leftOut,
+        promptSourcesFor: async (config) => { const view = (await inputOf(config))?.view ?? run, added = run.systemAdded; return () => replySources(view, added); },
+    };
 }
 
 /**
@@ -2234,6 +2254,7 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     sections.newest = conversation.newest;
     // the attachments as fitted (again only when the newest message's left them: leaveOutNewestOutOfConversation)
     const given = sections.attachment === attachments ? attachment : attachmentsThatFit(run, sections.attachment, others);
+    run.attachmentGiven = given; // A69-02
     run.system = [run.baseSystem, ...orderedSpeechSections({ ...sections, attachment: given })].join("\n\n");
     logReplyLayers(run, fittedNow, conversation);
 }
@@ -2519,7 +2540,6 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
         logLabel: character.name,
         languageContext: llmLanguageContextForChat(chatId),
         telemetry: { characterId: character.id, purpose: "speech", requestId: telemetryRequestId },
-        promptSources: () => replySources(run), // T290
         conversationKey: chatId,
         ...reasoningListener(run), // v0.8.19.122
         onText(text) {
@@ -2539,12 +2559,13 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
 }
 
 /** T290: the parts of the reply's prompt by where they come from, as it is now (reply-prompt-sources.ts); asked only when AI Model Activity is told of the call. */
-function replySources(run: ReplyRun): PromptSource[] {
+// A69-02: of the view `run` an input was made in (replySystemOfRoute), with `added` the step's section given after it
+function replySources(run: ReplyRun, added: string): PromptSource[] {
     const { sections } = run;
     const deliberateNote = run.deliberateNoteAt >= 0 ? sections.durable[run.deliberateNoteAt] ?? null : null;
     const tagged: PromptSource[] = [
         ...[run.identityAmbiguity?.context, run.acquiredIdentityContext].flatMap((text) => (text ? [{ kind: "Identity" as const, text }] : [])),
-        ...[deliberateNote, run.deliberationOffer, run.systemAdded].flatMap((text) => (text ? [{ kind: "Deliberation" as const, text }] : [])),
+        ...[deliberateNote, run.deliberationOffer, added].flatMap((text) => (text ? [{ kind: "Deliberation" as const, text }] : [])),
         ...(run.scheduleSource ? [run.scheduleSource] : []),
     ];
     return replyPromptSources({
@@ -2552,7 +2573,7 @@ function replySources(run: ReplyRun): PromptSource[] {
         characterParts: run.characterParts, // made once (prepareRag): its Acquired Identity is not read again
         rag: [run.ragAlways?.text ?? null, sections.ragSearch],
         conversation: [sections.conversation, sections.newest],
-        attachment: sections.attachment, lorebook: sections.lorebook,
+        attachment: run.attachmentGiven, lorebook: sections.lorebook,
         recentEpisodic: sections.cognition.find((text) => text !== run.activeGiven) ?? null, activeContext: run.activeGiven,
         unified: { text: sections.unifiedRecall, candidates: run.unifiedBeforeRemoval?.candidates ?? [] },
         complete: { text: sections.completeMemory, excerpts: run.archiveExcerpts },

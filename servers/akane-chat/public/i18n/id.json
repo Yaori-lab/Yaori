@@ -673,5 +673,13 @@
     "waiting": "Menunggu jawaban {name}…",
     "failed": "Tidak bisa: {message}",
     "unread": "{name} menghubungi Anda secara pribadi"
+  },
+  "presence": {
+    "free": "Bisa diajak bicara",
+    "research": "Sibuk dengan aktivitas sendiri (riset, dll.)",
+    "talking": "Sedang mengobrol",
+    "stopped": "Menjadi buku atau dalam pemeliharaan",
+    "asleep": "Tidur",
+    "label": "{name}: {state}"
   }
 }

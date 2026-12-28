@@ -47,10 +47,12 @@ function learnedAt(candidate: Extract<UnifiedRecallCandidate, { source: "semanti
     return times.length ? Math.max(...times) : null;
 }
 
+/** A69-02: a record of Unified Recall is of the kind its header says (a learned Claim's "SEMANTIC", else a long-term memory's); its detail is of a candidate of that kind only. */
 function unifiedDetail(candidates: readonly UnifiedRecallCandidate[]) {
     return (record: string): { kind?: PromptSourceKind; at?: number | null; relevance?: number | null } => {
-        const found = candidates.find((candidate) => holds(record, candidate.source === "long-memory" ? candidate.memory.memoryText : candidate.claim.claimText));
-        if (!found) return { kind: record.startsWith(promptRecordHeader(["SEMANTIC"])) ? "SemanticK" : "LongTerm" };
+        const semantic = record.startsWith(promptRecordHeader(["SEMANTIC"]));
+        const found = candidates.find((candidate) => (candidate.source === "semantic-knowledge") === semantic && holds(record, candidate.source === "long-memory" ? candidate.memory.memoryText : candidate.claim.claimText));
+        if (!found) return { kind: semantic ? "SemanticK" : "LongTerm" };
         if (found.source === "long-memory") return { kind: "LongTerm", at: timeOf(found.memory.occurredAt, "occurredAt"), relevance: found.rankScore };
         return { kind: "SemanticK", at: learnedAt(found), relevance: found.claim.rankScore ?? found.claim.score };
     };

@@ -556,8 +556,11 @@ h1 {
     display: grid;
     width: 100%;
     /* v0.8.10.22: narrow enough for a Full HD portrait screen at 150% scaling (720 CSS px) without scrolling.
-       v0.8.15.175: seven axes (+ Image Generation): 112 + 7 × 80 = 672 CSS px. */
-    grid-template-columns: minmax(112px, 1.1fr) repeat(7, minmax(80px, 1fr));
+       v0.8.15.175: seven axes (+ Image Generation): 112 + 7 × 80 = 672 CSS px.
+       T298 (a phone on the LAN: under about 860 CSS px "Conversation" and "Tokens / Day 2.18M" ran out of their 80px columns): an
+       axis at least 96px (112 + 7 × 96 = 784), the panel scrolls across below that (min-content under 820px); from 880px the
+       columns are wider than that, as before. */
+    grid-template-columns: minmax(112px, 1.1fr) repeat(7, minmax(96px, 1fr));
     min-width: 0;
 }
 
@@ -879,12 +882,18 @@ body:has(.power-button[data-state="disconnected"]) .edgewise-face::before { opac
 .topbar.narrow .topbar-left > div:first-child { grid-area: title; }
 .topbar.narrow .header-controls { grid-area: controls; justify-self: start; } /* v0.8.19.182: the switch above Monthly usage (was usage, then sort) */
 .topbar.narrow .status-area { grid-area: status; justify-self: end; }
+/* T298 (a phone on the LAN, 360 CSS px: in 2010s and 2020s POWER, the connection and the clock lay over the title): under the title
+   when beside it they leave the title's words no room (app.js fitHeader) */
+.topbar.narrow.stacked { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "status" "controls"; }
+.topbar.narrow.stacked .status-area { justify-self: start; }
 
 @media (max-width: 820px) {
     /* Keep meters readable when narrow, scrolling the panel rather than the browser window. */
-    .equalizer-grid { min-width: 600px; }
+    .equalizer-grid { min-width: min-content; } /* T298: its columns' least (600px until then, narrower than the columns) */
     .status-area { flex-wrap: wrap; justify-content: flex-end; white-space: normal; }
 }
+/* T298: a column's tokens today under its words, on two lines, when the column is too narrow for one (as 2010s at any width) */
+@media (max-width: 879.98px) { .axis-token-total { white-space: normal; } }
 
 @media (max-width: 480px) {
     .page-shell { padding: 10px 8px 24px; }

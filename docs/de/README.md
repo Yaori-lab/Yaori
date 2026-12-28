@@ -21,11 +21,21 @@ Die Charaktere von Yaori führen das nächste Gespräch fort und erinnern sich d
 - **Aus SillyTavern und RisuAI**: Sie können Ihre bisherigen Charaktere und Chats kopieren.
 - **Sprachen lassen sich hinzufügen**: 20 Sprachen sind enthalten und werden automatisch umgeschaltet (darunter Sprachen, die von rechts nach links geschrieben werden, wie Arabisch). Auch für andere Sprachen gilt: Wenn Ihre KI sie unterstützt, übersetzt diese KI die Oberfläche in wenigen Minuten. Fragen zur Bedienung beantwortet der Concierge in Ihrer Sprache.
 
-## Voraussetzungen
+## Voraussetzungen ( Systemanforderungen )
 
 - Gerät: Windows, Linux oder macOS
-- SSD / HDD: mindestens 1 GB frei (wenn Sie ein lokales KI-Modell nutzen, das Dreifache der Größe seiner Gewichte frei)
-- KI: entweder ein API-Schlüssel (Cloud-KI) oder eine GPU / NPU mit 10 GB oder mehr (lokale KI)
+- Arbeitsspeicher: 8 GB oder mehr (16 GB oder mehr bei lokaler KI)
+- SSD / HDD: mindestens 1 GB frei (bei lokaler KI das Dreifache der Gewichte des Modells frei)
+- KI: eines davon
+  - Ein API-Schlüssel für eine Cloud-KI
+  - Eine GPU / NPU, die 10 GB oder mehr Speicher nutzen kann (lokale KI)
+
+**Empfohlen**
+
+- Arbeitsspeicher: 32 GB oder mehr
+- SSD: 1 TB oder mehr
+- Cloud-KI: API-Schlüssel von zwei oder mehr Anbietern (das Gespräch geht weiter, auch wenn einer ausfällt)
+- Lokale KI: eine GPU mit 24 GB oder mehr
 
 ## Erste Schritte
 

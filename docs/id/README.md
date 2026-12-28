@@ -21,11 +21,21 @@ Karakter Yaori melanjutkan percakapan berikutnya sambil tetap mengingat apa yang
 - **Dari SillyTavern dan RisuAI**: Karakter dan chat yang Anda pakai bisa disalin.
 - **Bahasa bisa ditambah**: 20 bahasa disertakan dan berganti secara otomatis (termasuk bahasa yang ditulis dari kanan ke kiri seperti bahasa Arab). Bahasa lain pun, jika didukung oleh AI yang Anda pakai, AI tersebut akan menerjemahkan layarnya dalam beberapa menit. Soal cara memakainya, Concierge akan menjawab dalam bahasa Anda.
 
-## Yang dibutuhkan
+## Yang Anda butuhkan ( Persyaratan sistem )
 
 - Perangkat: Windows, Linux, macOS
-- SSD / HDD: minimal 1 GB ruang kosong (jika memakai model AI lokal, ruang kosong tiga kali ukuran bobotnya)
-- AI: salah satu dari kunci API (AI cloud) atau GPU / NPU 10 GB atau lebih (AI lokal)
+- Memori: 8 GB atau lebih (16 GB atau lebih jika memakai AI lokal)
+- SSD / HDD: minimal 1 GB ruang kosong (jika memakai AI lokal, ruang kosong tiga kali bobot model)
+- AI: salah satu dari ini
+  - Kunci API untuk AI cloud
+  - GPU / NPU yang dapat memakai memori 10 GB atau lebih (AI lokal)
+
+**Disarankan**
+
+- Memori: 32 GB atau lebih
+- SSD: 1 TB atau lebih
+- AI cloud: kunci API dari dua perusahaan atau lebih (percakapan tetap berlanjut walau salah satunya berhenti)
+- AI lokal: GPU 24 GB atau lebih
 
 ## Cara memulai
 

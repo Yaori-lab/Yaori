@@ -109,7 +109,7 @@
 :root[data-taste="2020s"] .led-panel #connection-text { height: auto; padding: 0; }
 :root[data-taste="2020s"] .led-panel #updated-at { display: flex; align-items: baseline; gap: 8px; height: auto; padding: 0; background: transparent; border: 0; }
 :root[data-taste="2020s"] .clock-time { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--g-ink); }
-:root[data-taste="2020s"] .clock-date { font-size: 12px; color: var(--g-sub); }
+:root[data-taste="2020s"] .clock-date, :root[data-taste="2020s"] .model-colors-heading { font-size: 12px; color: var(--g-sub); } /* T298: and the words of Model colors' list */
 :root[data-taste="2020s"] .conn-badge { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding-block: 0; padding-inline: 10px 12px; border-radius: var(--g-radius-pill); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 :root[data-taste="2020s"] .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent), 0 0 10px currentColor; }
 :root[data-taste="2020s"] .conn-connected { color: var(--g-green); background: var(--g-green-12); }
@@ -122,13 +122,14 @@
 /* bento */
 :root[data-taste="2020s"] .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
 :root[data-taste="2020s"] .bt-block { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 104px 104px; gap: 12px; }
-:root[data-taste="2020s"] .bt-tile {
-    position: relative; min-width: 0; padding: 14px 16px; border-radius: var(--g-radius-tile);
+/* the glass of a tile, and of the list of Model colors (T298: a glass tile of the page) */
+:root[data-taste="2020s"] .bt-tile, :root[data-taste="2020s"] .model-colors-panel {
+    padding: 14px 16px; border-radius: var(--g-radius-tile);
     background: linear-gradient(160deg, var(--g-tile-hi), var(--g-glass-3-5));
     border: 1px solid var(--g-edge); backdrop-filter: blur(20px) saturate(140%);
     box-shadow: inset 0 1px 0 var(--g-glass-6);
-    overflow: hidden; color: var(--g-ink);
 }
+:root[data-taste="2020s"] .bt-tile { position: relative; min-width: 0; overflow: hidden; color: var(--g-ink); }
 :root[data-taste="2020s"] .bt-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--g-sub); letter-spacing: 0.01em; }
 :root[data-taste="2020s"] .bt-num { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
 :root[data-taste="2020s"] .bt-num.xl { font-size: 36px; }
@@ -160,7 +161,7 @@
 :root[data-taste="2020s"] .bt-model-list { display: grid; gap: 3px; }
 :root[data-taste="2020s"] .bt-model-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 7px; font-size: 11.5px; color: var(--g-sub); }
 :root[data-taste="2020s"] .bt-model-row i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-:root[data-taste="2020s"] .bt-model-name, :root[data-taste="2020s"] .bt-share-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-taste="2020s"] .bt-model-name, :root[data-taste="2020s"] .bt-share-name, :root[data-taste="2020s"] .bt-models-head > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-taste="2020s"] .bt-model-pct { color: var(--g-ink); font-variant-numeric: tabular-nums; }
 
 /* a Character */
@@ -231,9 +232,16 @@
 :root[data-taste="2020s"] .bt-mix-bar.zero { background: var(--g-glass-9); }
 :root[data-taste="2020s"] .bt-mix-caption { font-size: 10.5px; color: var(--g-mute); margin-top: -8px; }
 
-/* the heading of Models today opens [Model colors] (the legend is not shown) */
-:root[data-taste="2020s"] .bt-colors { border: 0; padding: 0; background: none; font-family: inherit; cursor: pointer; }
-:root[data-taste="2020s"] .bt-colors:hover { color: var(--g-ink); }
+/* T298: [Model colors] at the right of Models today's heading, a small glass pill (the legend panel is not shown), and each model's row
+   a button that opens the list at its picker (taste-2020s.js modelsTile) */
+:root[data-taste="2020s"] .bt-models-head { justify-content: space-between; }
+:root[data-taste="2020s"] .bt-models-head > span { min-width: 0; } /* one line (cut short with the models' names): the top row keeps its height */
+:root[data-taste="2020s"] .bt-colors { margin-block: -3px; padding: 2px 10px; border: 1px solid var(--g-edge); border-radius: var(--g-radius-pill); background: var(--g-glass-6); color: var(--g-sub); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; flex: none; }
+:root[data-taste="2020s"] .bt-colors:hover, :root[data-taste="2020s"] .bt-colors[aria-expanded="true"] { background: var(--g-glass-12); color: var(--g-ink); }
+:root[data-taste="2020s"] button.bt-model-row { width: 100%; margin: 0; padding: 0 4px; margin-inline: -4px; box-sizing: content-box; border: 0; border-radius: var(--g-radius-bar); background: none; font: inherit; font-size: 11.5px; text-align: start; cursor: pointer; }
+:root[data-taste="2020s"] button.bt-model-row:hover { background: var(--g-glass-7); color: var(--g-ink); }
+:root[data-taste="2020s"] .model-color-row { font-size: 12.5px; color: var(--g-ink); }
+:root[data-taste="2020s"] .model-color-row input[type="color"] { border-radius: var(--g-radius-field); border-color: var(--g-edge); }
 /* Most recent's graph (era-kit.js streamSvg): the middle line, the input's rise above it, the output below it, a wait dotted on it (boldly
    enough to be seen) */
 :root[data-taste="2020s"] .bt-svg .plot-fill { fill: color-mix(in srgb, var(--c) 22%, transparent); }
@@ -247,3 +255,15 @@
 /* T289: the tell-tale (taste-2020s.js peakCap): a small glowing cap at the right end of the tile's graph, at the peak */
 :root[data-taste="2020s"] .bt-peak { position: absolute; top: var(--y); right: 9px; width: 14px; height: 2px; margin-top: -1px; border-radius: var(--g-radius-pill); background: var(--c, var(--g-ink)); box-shadow: 0 0 6px color-mix(in srgb, var(--c, var(--g-ink)) 70%, transparent); pointer-events: none; }
 :root[data-taste="2020s"] .bt-peak::after { content: ""; position: absolute; right: 6px; top: 2px; width: 2px; height: 3px; background: color-mix(in srgb, var(--c, var(--g-ink)) 55%, transparent); }
+/* T298 (a phone or tablet on the LAN: under about 820 CSS px the small tiles of 12 columns were too narrow for their numbers): under
+   880px the tiles on 6 columns (Now across, Today and Models today side by side; in a Character's block the Character and
+   Conversation side by side, the other axes three to a row), and under 480px those two each across, the other axes two to a row */
+@media (max-width: 879.98px) {
+    :root[data-taste="2020s"] .bento, :root[data-taste="2020s"] .bt-block { grid-template-columns: repeat(6, 1fr); }
+    :root[data-taste="2020s"] .bt-block { grid-template-rows: none; grid-auto-rows: 104px; }
+    :root[data-taste="2020s"] .bt-now { grid-column: 1 / -1; }
+}
+@media (max-width: 479.98px) {
+    :root[data-taste="2020s"] :is(.bt-chara, .bt-axis.bt-big) { grid-column: 1 / -1; }
+    :root[data-taste="2020s"] .bt-axis { grid-column: span 3; }
+}

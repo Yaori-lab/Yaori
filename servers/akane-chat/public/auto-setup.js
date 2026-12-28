@@ -6,7 +6,7 @@
 // generation and the Web search (Docker) are not in it (chosen under "Choose yourself"). The run is the window's own (the same
 // terms, plan and run of /api/admin/local-setup): the llama.cpp build is chosen there (llama-server-setup.js: the build for the
 // GPUs found, then the one every GPU runs). Akane Chat and Heaven's Door ship this file byte for byte. Every text is set as text.
-import { embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, recommendedCandidates, SPEECH_STEPS } from "./local-llm-choice.js";
+import { embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, lastOptions, recommendedCandidates, SPEECH_STEPS } from "./local-llm-choice.js";
 import { deviceName, kindName } from "./llama-build.js";
 
 /** The speech AI's part of the choices: the first recommended candidate, on every GPU when the window would balance, else alone (null: none fits). */
@@ -46,7 +46,7 @@ function choicesOf(found, current, speech, models, set) {
         image: { enabled: false },
         search: { enabled: false },
         decision: { enabled: !set.decision && judgeFits(found.gpus ?? [], speechNeed, found.sizes?.decision) }, // the window's rule, beside the speech AI chosen or set now
-        lan: false, keepLoaded: KEEP_LOADED, installer: "",
+        ...lastOptions(found), keepLoaded: KEEP_LOADED, // T305: the [Detailed settings] of the last run (lan, installer)
     };
 }
 
@@ -144,10 +144,13 @@ export function autoSetupBox({ w, el, actions }) {
     /** This PC's GPUs with their memory ("" when none was found). */
     const gpusOf = (found) => (found?.gpus ?? []).map((gpu) => (gpu.memoryMiB ? `${gpu.name} (${w("autoGb", { gb: Math.round(gpu.memoryMiB / 1024) })})` : gpu.name)).join(", ");
 
-    function start(found) {
-        const go = primary("autoSetUp");
+    /** The start: [Auto setup], or [Set up the rest automatically] once something is set (T305: `current`, what is set now). */
+    function start(found, current = null) {
+        const set = setNow(found, current);
+        const some = Boolean(set && Object.values(set).some(Boolean));
+        const go = primary(some ? "autoSetUpRest" : "autoSetUp");
         const text = el("div", "local-auto-text");
-        text.append(el("p", "form-note", w("autoIntro")));
+        text.append(el("p", "form-note", w(some ? "autoIntroRest" : "autoIntro")));
         const build = found?.llama?.system && found.llama.auto ? kindName(found.llama.auto) : ""; // T304's automatic order, its first
         if (found) text.append(el("p", "form-note", w(build ? "autoThisPcBuild" : "autoThisPc", { gpu: gpusOf(found) || w("autoNoGpu"), build })));
         go.disabled = !found;

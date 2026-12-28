@@ -147,7 +147,8 @@ import { ConceptMapStores } from "./concept-map-db.ts";
 import { setGestaltStores } from "./gestalt.ts"; // v0.8.19.239
 import { GestaltStores } from "./gestalt-db.ts";
 import { forgetCountedMeetings } from "./deliberation.ts"; // 0.9.9.1.3 (T219): the meetings counted for the voices it made
-import { noteConversation, setSleepClock } from "./sleep-clock.ts"; // T300
+import { noteConversation, setSleepClock, sleepState } from "./sleep-clock.ts"; // T300
+import { characterPresence, type CharacterPresence } from "./presence.ts"; // T301
 import { getConfiguredTimeZone } from "./time-zone.ts"; // T300
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
@@ -1632,13 +1633,18 @@ function requestName(req: IncomingMessage): string {
     return `${req.method ?? "?"} ${(req.url ?? "").split("?", 1)[0]}`;
 }
 
+/** T301: what this Character is doing now, said in /info for the dot on its icon in Akane Chat (presence.ts; asleep and in a conversation as sleep-clock.ts counts them). */
+function presenceNow(): CharacterPresence {
+    const sleep = sleepState(independentCharacterOwnerId), research = autonomousResearchScheduler.status();
+    return characterPresence({ asleep: sleep.asleep, conversing: sleep.conversing, researching: research.state === "running" && research.characterId === independentCharacterOwnerId });
+}
 const server = createServer(async (req, res) => {
     if (refusedOrLlmCalls(req, res)) return;
     let completeRequest!: () => void;
     const requestCompletion = new Promise<void>((resolve) => { completeRequest = resolve; });
     activeRequestCompletions.set(requestCompletion, requestName(req));
     try {
-        if (await handleIndependentCharacterHandshakeRequest(req, res, VERSION, { chatConnection: independentCharacterPhase2.connectionSnapshot() })) return;
+        if (await handleIndependentCharacterHandshakeRequest(req, res, VERSION, { chatConnection: independentCharacterPhase2.connectionSnapshot(), presence: presenceNow() })) return;
         if (independentCharacterPhase3 && await independentCharacterPhase3.handleRequest(req, res)) return;
         if (await handleIndependentCharacterManagementRequest(req, res, characterManagementHooks)) return;
         if (await independentCharacterPhase2.handleInbox(req, res)) return;

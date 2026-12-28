@@ -226,11 +226,16 @@ export function independentCharacterBirthDate(birthDate: unknown): { birthDate?:
     return typeof birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(birthDate) ? { birthDate } : {};
 }
 
+/** What /info says of the Character's server beyond its card: its connection to Akane Chat, what it is doing now (T301: presence.ts); each only when given. */
+function reportedExternalState(externalState: { chatConnection?: unknown; presence?: string } | undefined): { chatConnection?: unknown; presence?: string } {
+    return { ...(externalState?.chatConnection !== undefined ? { chatConnection: externalState.chatConnection } : {}), ...(externalState?.presence !== undefined ? { presence: externalState.presence } : {}) };
+}
+
 export async function handleIndependentCharacterHandshakeRequest(
     req: IncomingMessage,
     res: ServerResponse,
     characterVersion: string,
-    externalState?: { chatConnection?: unknown },
+    externalState?: { chatConnection?: unknown; presence?: string },
 ): Promise<boolean> {
     const pathname = (req.url ?? "").split("?", 1)[0] ?? "";
     if (pathname !== "/api/independent-character/v1/info" && pathname !== "/api/independent-character/v1/avatar") return false;
@@ -264,7 +269,7 @@ export async function handleIndependentCharacterHandshakeRequest(
             characterVersion,
             instanceId: config.instanceId,
             state: lifecycleState,
-            ...(externalState?.chatConnection !== undefined ? { chatConnection: externalState.chatConnection } : {}),
+            ...reportedExternalState(externalState),
             character: {
                 id: character.id,
                 name: character.name,

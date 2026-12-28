@@ -50,6 +50,7 @@ const { OLLAMA_PORT } = speechServer; // T73 (R13): the port beside llama-server
 const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'decision', 'image', 'search']; // T131: decision; v0.8.15.172: image; v0.8.19.161: catalog (the candidates chosen, one step each); T162: vlEmbedding
 const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', decision: 'setup-decision-judge.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
 const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
+const setupState = require('./setup-state.js'); // T305: the options and each part's last run, kept for the window
 
 /** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
 function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
@@ -231,7 +232,7 @@ function imageDevicesAnswer(sd, listed, strings) {
     if (!listed.canList) return { ok: false, program: sd, devices: [], text: strings.imageGpusNoList || 'This build of the program cannot list its GPUs: give their numbers.' };
     const devices = listed.devices;
     if (!devices.length) return { ok: false, program: sd, devices: [], text: format(strings.imageGpusFailed || 'The GPUs could not be listed: {message}', { message: listed.output.split(/\r?\n/u).filter(Boolean).at(-1) || 'no output' }) };
-    return { ok: true, program: sd, devices, text: format(strings.imageGpusFound || 'The GPUs the program sees: {list}', { list: devices.map((item) => item.name + (item.description ? ' ' + item.description : '')).join(', ') }) };
+    return { ok: true, program: sd, devices, every: require('./image-server.js').everyDeviceByBackend(listed.output) /* A74-06 */, text: format(strings.imageGpusFound || 'The GPUs the program sees: {list}', { list: devices.map((item) => item.name + (item.description ? ' ' + item.description : '')).join(', ') }) };
 }
 
 /** v0.8.19.161: the memory a local LLM may take on this PC (llm-catalog.js memoryOf; deps.arch and deps.totalBytes for the tests). */
@@ -258,7 +259,7 @@ const DIAGNOSIS_FILE = path.join(__dirname, '..', 'data', 'pc-diagnosis.json');
 function diagnosis({ refresh = false, file = DIAGNOSIS_FILE, now = () => new Date(), deps = {} } = {}) {
     const kept = refresh ? null : readDiagnosis(file);
     if (kept) return { ...withProduct(kept, deps), kept: true };
-    const found = { ...pcFacts(deps), imageGpus: imageGpusOf(deps), diagnosedAt: now().toISOString() };
+    const found = { ...pcFacts(deps), ...imageListingOf(deps), diagnosedAt: now().toISOString() };
     try { writeWithFolder(file, JSON.stringify(found, null, 2), 'utf8'); } catch { /* not kept: the next opening looks again */ }
     return { ...withProduct(found, deps), kept: false };
 }
@@ -281,6 +282,7 @@ const DIAGNOSIS_PARTS = {
     ollama: 'boolean', docker: 'boolean', dockerTooOld: storedFile.storedOrNull('number'),
     lan: ['string'], installer: storedFile.storedOrNull('string'), imageProgram: storedFile.storedOrNull('string'),
     imageGpus: storedFile.storedOrNull([{ name: 'string', description: 'string' }]),
+    imageEvery: storedFile.storedOrNull({ '*': [storedFile.storedCount] }), // A74-06: the GPUs "all" draws on, by backend (the update takes away a diagnosis without it: deploy diagnosisEveryGpu)
     diagnosedAt: storedFile.storedTime,
 };
 const STORED_DIAGNOSIS = storedFile.storedShape(DIAGNOSIS_PARTS);
@@ -290,9 +292,11 @@ function namedDiagnosis(value) {
     return Object.fromEntries(Object.keys(DIAGNOSIS_PARTS).map((key) => [key, kept[key]]));
 }
 /** v0.8.19.199: the GPUs the image server's program sees (until 0.8.19.198 the window's [Find GPUs]); null without the program. */
-function imageGpusOf(deps) {
+function imageGpusOf(deps) { return imageListingOf(deps).imageGpus; }
+/** A74-06: what the diagnosis keeps of the image program's list: its GPUs (imageGpus) and those "all" draws on by backend (imageEvery, image-server.js everyDeviceByBackend); null without the program. */
+function imageListingOf(deps) {
     const answer = (deps.imageDevices || imageDevices)('', {}, deps); // v0.8.20.14 (R10): no catch around it: the image server's settings that cannot be read are an error (every failure was "no program")
-    return answer.ok ? answer.devices : null;
+    return answer.ok ? { imageGpus: answer.devices, imageEvery: answer.every || null } : { imageGpus: null, imageEvery: null };
 }
 
 /** What this PC has now; nothing is changed. */
@@ -327,6 +331,7 @@ function withProduct(facts, deps = {}) {
         gpus: gpusForWindow(facts.gpus, facts.memory), // A61-02: each GPU with the memory a model may take on it (budgetMiB)
         imageServer: installedImageServer({ localDir: deps.localDir || PACKAGE_ROOT, readFile: deps.readFile }), // v0.8.19.4
         llama: llamaBuilds(facts.platform, deps, facts.gpus), // T304: the llama.cpp builds this PC may choose, and the one its servers run
+        state: setupState.readSetupState(deps.localDir || PACKAGE_ROOT), // T305: the [Detailed settings] of the last run and each part's last run
         // v0.8.16.3: the sizes the setups know, for a screen that is not the window (Yaori's [Detailed settings] "Install on this PC")
         sizes: { embedding: EMBEDDING_SIZES.map((id) => ({ id, tag: qwen.MODELS[id].tag, label: qwen.MODELS[id].label, download: qwen.MODELS[id].download })),
             vlEmbedding: vlEmbedding.SIZES.map((id) => ({ id, label: vlEmbedding.MODELS[id].label, download: vlEmbedding.MODELS[id].download })), // T162
@@ -1023,8 +1028,28 @@ function localTime(date) {
 /** v0.8.19.161: a step's title: its words, a candidate's with its name. */
 function stepTitle(step, strings) { return step.model ? format(strings.step_catalog, { model: step.name }) : strings['step_' + step.id]; }
 /** A step's result (v0.8.19.161: out of runPlan, with the candidate's id): ok, and again (the Web search's "run it again"). */
-function stepResult(step, title, code) {
-    return { id: step.id, ...(step.model ? { model: step.model } : {}), title, ok: code === 0, again: step.id === 'search' && code === searxng.AGAIN_EXIT, code };
+function stepResult(step, title, code, lines = []) {
+    const result = { id: step.id, ...(step.model ? { model: step.model } : {}), title, ok: code === 0, again: step.id === 'search' && code === searxng.AGAIN_EXIT, code };
+    return result.ok ? result : { ...result, ...failureOf(lines) };
+}
+/**
+ * T305 (the window's [See why]: the reason of a failed setup in words a user reads, not the log's): the kind of failure the
+ * step's own lines say (the first kind whose words are in them; none: "unknown"), and the line that said it (for the curious).
+ */
+const FAILURE_KINDS = [
+    ['memory', /out of memory|not enough memory|insufficient memory|failed to allocate|cudaMalloc|OutOfDeviceMemory|PREFETCH_NO_MEMORY|MemoryError|paging file is too small|WinError 1455|cannot allocate memory|bad_alloc/iu],
+    ['disk', /ENOSPC|no space left|disk is full|not enough space/iu],
+    ['docker', /docker daemon|docker desktop is not running|cannot connect to the docker|docker: not found|docker engine/iu],
+    ['port', /EADDRINUSE|address already in use|port is already/iu],
+    ['refused', /EPERM|EACCES|access is denied|cancel+ed by the user|elevation|not elevated/iu],
+    ['network', /ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|fetch failed|getaddrinfo|socket hang up|HTTP 5\d\d|network/iu],
+];
+function failureOf(lines) {
+    const said = lines.map((line) => line.trim()).filter((line) => line && !line.startsWith('====='));
+    const text = said.join('\n');
+    const kind = (FAILURE_KINDS.find(([, words]) => words.test(text)) ?? ['unknown'])[0];
+    const detail = [...said].reverse().find((line) => /error|failed/iu.test(line)) ?? said.at(-1) ?? '';
+    return { why: kind, detail: detail.slice(0, 300) };
 }
 
 /** v0.8.19.195: one disk's answer as the window's words (its folder, GB free and needed, the models). */
@@ -1087,9 +1112,11 @@ async function runSteps(steps, strings, logFile, { appendLog, progress, spawn, n
         appendLog('');
         appendLog('===== ' + step.script + ' ' + step.args.join(' '));
         if (logFile) { try { fs.writeFileSync(logFile + '.progress', title, 'utf8'); } catch { /* shown later */ } }
-        const code = await runStep(step, { appendLog, progress, ...(spawn ? { spawn } : {}), ...(node ? { node } : {}), ...(env ? { env } : {}) });
+        const lines = []; // T305: the step's own lines (what it failed of, when it does)
+        const stepLog = (line) => { lines.push(String(line)); appendLog(line); };
+        const code = await runStep(step, { appendLog: stepLog, progress, ...(spawn ? { spawn } : {}), ...(node ? { node } : {}), ...(env ? { env } : {}) });
         appendLog('===== exit code ' + code);
-        results.push(stepResult(step, title, code));
+        results.push(stepResult(step, title, code, lines.slice(-200)));
     }
     return results;
 }
@@ -1167,7 +1194,21 @@ function planAnswer(plan, strings, found) {
 /** Where the window keeps its logs: servers/local/logs. */
 function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
-module.exports = { llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+/**
+ * T305: a run kept for the window (its options, each part's last run; read again as it is now, so that the other program's run that
+ * ended meanwhile is kept too); a run refused before its steps changes nothing. Not kept (the file cannot be read or written): the
+ * run is not shown as ended well, with the reason, and the reason goes to the console as every error of the command.
+ */
+function keptAfter(result, choices, logFile) {
+    if (!result.steps.length) return Promise.resolve(result);
+    return Promise.resolve().then(() => setupState.keepRun(PACKAGE_ROOT, choices, result.steps, { at: new Date().toISOString(), log: logFile })).then(() => result, (error) => {
+        const reason = String(error && error.message ? error.message : error);
+        console.error(reason);
+        return { ...result, ok: false, message: `${result.message}\n\n${reason}` };
+    });
+}
+
+module.exports = { keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);
@@ -1188,10 +1229,12 @@ if (require.main === module) {
     } else if (mode === 'run' && rest[2]) {
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^﻿/u, ''));
         // T104: node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]
-        runPlan(choices, { logFile: rest[1], language: rest[3], agreedPlan: rest[4] }).then((result) => {
-            write(rest[2], result);
-            process.exitCode = result.ok ? 0 : 1;
-        }, (error) => {
+        // T305: the window's kept state is read before anything starts (R10: one that cannot be read refuses the run, with its reason)
+        Promise.resolve().then(() => setupState.readSetupState(PACKAGE_ROOT)).then(() => runPlan(choices, { logFile: rest[1], language: rest[3], agreedPlan: rest[4] }))
+            .then((result) => keptAfter(result, choices, rest[1])).then((result) => {
+                write(rest[2], result);
+                process.exitCode = result.ok ? 0 : 1;
+            }).catch((error) => {
             write(rest[2], { ok: false, again: false, steps: [], urls: [], title: 'ERROR', message: String(error && error.message ? error.message : error), logFile: rest[1] });
             process.exitCode = 1;
         });

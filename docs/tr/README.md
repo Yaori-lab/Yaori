@@ -21,11 +21,21 @@ Yaori'nin Karakterleri konuştuklarını, araştırdıklarını ve kendi düşü
 - **SillyTavern ve RisuAI'dan**: Kullandığınız Karakterleri ve sohbetleri kopyalayabilirsiniz.
 - **Dil eklenebilir**: 20 dil birlikte gelir ve otomatik olarak değişir (Arapça gibi sağdan sola yazılan diller dahil). Bunların dışındaki diller de, kullandığınız yapay zekâ destekliyorsa, o yapay zekâ ekranı birkaç dakikada çevirir. Nasıl kullanılacağına dair sorularınızı Konsiyerj sizin dilinizde yanıtlar.
 
-## Gerekenler
+## Gerekenler ( Sistem gereksinimleri )
 
 - Cihaz: Windows, Linux, macOS
-- SSD / HDD: en az 1 GB boş alan (yerel bir yapay zekâ modeli kullanılacaksa ağırlıklarının üç katı boş alan)
-- Yapay zekâ: bir API anahtarı (bulut yapay zekâ) veya 10 GB ya da daha fazla GPU / NPU (yerel yapay zekâ); bunlardan biri
+- Bellek: 8 GB veya daha fazla (yerel yapay zekâ kullanırken 16 GB veya daha fazla)
+- SSD / HDD: en az 1 GB boş alan (yerel yapay zekâ kullanırken modelin ağırlıklarının üç katı boş alan)
+- Yapay zekâ: bunlardan biri
+  - Bir bulut yapay zekâsının API anahtarı
+  - 10 GB veya daha fazla bellek kullanabilen bir GPU / NPU (yerel yapay zekâ)
+
+**Önerilen**
+
+- Bellek: 32 GB veya daha fazla
+- SSD: 1 TB veya daha fazla
+- Bulut yapay zekâsı: iki veya daha fazla şirketin API anahtarları (biri durursa da sohbet sürer)
+- Yerel yapay zekâ: 24 GB veya daha fazla belleği olan bir GPU
 
 ## Başlarken
 

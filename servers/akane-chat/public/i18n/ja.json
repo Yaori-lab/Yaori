@@ -667,5 +667,13 @@
     "waiting": "{name} の返事を待っています…",
     "failed": "できませんでした：{message}",
     "unread": "{name} から個別の連絡があります"
+  },
+  "presence": {
+    "free": "会話できます",
+    "research": "自律活動中（研究など）",
+    "talking": "会話中",
+    "stopped": "本・メンテナンス中",
+    "asleep": "寝ています",
+    "label": "{name}・{state}"
   }
 }

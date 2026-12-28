@@ -88,3 +88,12 @@ export const SPEECH_STEPS = Object.freeze(["llm", "catalog"]);
 /** T305: whether the setups keep a model loaded (v0.8.19.199: always), in the window's choices and [Auto setup]'s. */
 export const KEEP_LOADED = true;
 export function largestGpuMiB(gpus) { return gpus.reduce((most, gpu) => Math.max(most, gpu.memoryMiB ?? 0), 0); }
+
+/**
+ * T305: the [Detailed settings] a setup starts with, the one rule of the window, [Auto setup] and [Install on this PC]: as chosen at
+ * the last setup (the diagnosis' `state`: setup-state.js says what it is when nothing is kept); no installer chosen: the one found.
+ */
+export function lastOptions(found) {
+    const { lan, installer } = found.state.options;
+    return { lan, installer: installer || (found.installer ?? "") };
+}

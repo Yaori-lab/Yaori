@@ -674,5 +674,13 @@
     "waiting": "Đang chờ {name} trả lời…",
     "failed": "Không thực hiện được: {message}",
     "unread": "{name} có lời nhắn riêng cho bạn"
+  },
+  "presence": {
+    "free": "Có thể trò chuyện",
+    "research": "Đang bận hoạt động riêng (nghiên cứu, v.v.)",
+    "talking": "Đang trò chuyện",
+    "stopped": "Là sách hoặc đang bảo trì",
+    "asleep": "Đang ngủ",
+    "label": "{name}: {state}"
   }
 }

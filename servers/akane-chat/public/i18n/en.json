@@ -676,5 +676,13 @@
     "waiting": "Waiting for {name}'s answer…",
     "failed": "Could not: {message}",
     "unread": "{name} has written to you alone"
+  },
+  "presence": {
+    "free": "Free to talk",
+    "research": "Busy with own activity (research, etc.)",
+    "talking": "In a conversation",
+    "stopped": "A book or in maintenance",
+    "asleep": "Asleep",
+    "label": "{name}: {state}"
   }
 }

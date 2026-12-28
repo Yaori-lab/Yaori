@@ -678,5 +678,13 @@
     "waiting": "ממתין לתשובה של {name}…",
     "failed": "לא ניתן היה: {message}",
     "unread": "{name} כתבה לך באופן אישי"
+  },
+  "presence": {
+    "free": "פנוי לשיחה",
+    "research": "עסוק בפעילות עצמית (מחקר וכו׳)",
+    "talking": "בשיחה",
+    "stopped": "ספר או בתחזוקה",
+    "asleep": "ישן",
+    "label": "{name}: {state}"
   }
 }

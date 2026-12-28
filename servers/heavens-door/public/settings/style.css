@@ -304,6 +304,17 @@ body:not(.setup-only) #update-box { display: none; }
 /* T305: [Auto setup] at the top of "Add local AI models" (auto-setup.js), the window's own choices under "Choose yourself" */
 .local-auto { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 12px 14px; background: var(--color-panel-bg); }
 .local-auto-text { flex: 1 1 18em; min-width: 0; display: grid; gap: 4px; }
+/* T305: "Local AI on this PC": each part, its state and its button; a part's choices opened in its row */
+.local-status-table { width: 100%; border-collapse: collapse; }
+.local-status-table td { padding: 6px 4px; border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+.local-status-state { white-space: nowrap; font-weight: bold; color: var(--local-status-color); }
+.local-status-usable { --local-status-color: var(--color-success-text); }
+.local-status-failed { --local-status-color: var(--color-error-text); }
+.local-status-none { --local-status-color: var(--color-label); }
+.local-status-actions { text-align: end; white-space: nowrap; }
+.local-status-actions button + button { margin-inline-start: 4px; }
+.local-status-open > td, .local-status-why > td { background: var(--color-panel-bg); }
+.local-status-detail { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .local-auto-button { font-size: 16px; padding: 10px 18px; }
 /* the list while it runs */
 .local-auto-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }

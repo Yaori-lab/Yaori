@@ -3,7 +3,8 @@
  * Character tells of a running call for that drawing (POST /api/call-progress, external-telemetry.ts ingestCallProgress): with the
  * estimate of its input, the shares of the prompt's parts by kind (the 14 directions; for each, its estimated tokens and where it
  * has them how many minutes ago it was, minus: until, and how relevant it was found, 0 to 1) and Other, adding up to the input's
- * estimate; when its first output came; and the Web searches whose results came in while it ran (their estimate, or null: only
+ * estimate; when its first output came and how much output it told so far (the sum of its output estimates: A69-03, the call's own,
+ * so that two calls of one axis do not count each other's); and the Web searches whose results came in while it ran (their estimate, or null: only
  * that it searched). Nothing of a part's text, name or ID is taken: a source with any other field is refused.
  *
  * Kept in memory only, for /api/state's `breath` (by call ID, the calls the screen shows: telemetry.active and telemetry.recent):
@@ -21,11 +22,11 @@ export const BREATH_SOURCE_KINDS = [
 ] as const;
 export type BreathSourceKind = typeof BREATH_SOURCE_KINDS[number];
 export type BreathSource = { kind: BreathSourceKind; estimatedTokens: number; minutes?: number; relevance?: number };
-export type CallBreath = { sources: BreathSource[]; otherTokens: number; firstOutputAt: number | null; searches: Array<{ at: number; estimatedTokens: number | null }> };
+export type CallBreath = { sources: BreathSource[]; otherTokens: number; firstOutputAt: number | null; streamedTokens: number; searches: Array<{ at: number; estimatedTokens: number | null }> };
 /** What one progress adds to a call's breath (parseBreath). */
 export type BreathNote =
     | { kind: "input"; sources: BreathSource[]; otherTokens: number }
-    | { kind: "output"; at: number }
+    | { kind: "output"; at: number; tokens: number }
     | { kind: "search"; at: number; estimatedTokens: number | null };
 
 const SOURCE_FIELDS = new Set(["kind", "estimatedTokens", "minutes", "relevance"]);
@@ -52,7 +53,7 @@ function detailOf(item: Record<string, unknown>, index: number): { minutes?: num
  */
 export function parseBreath(body: Record<string, unknown>, kind: "input" | "output" | "search", at: number): BreathNote | null {
     if (kind === "search") return { kind, at, estimatedTokens: nullableNonNegativeInteger(body.estimatedTokens, "estimatedTokens") };
-    if (kind === "output") return { kind, at };
+    if (kind === "output") return { kind, at, tokens: nonNegativeInteger(body.estimatedTokens, "estimatedTokens") };
     if (body.sources === undefined) return null;
     if (!Array.isArray(body.sources)) fail("sources must be an array");
     const sources = body.sources.map(sourceOf), otherTokens = nonNegativeInteger(body.otherTokens, "otherTokens");
@@ -64,10 +65,10 @@ export function parseBreath(body: Record<string, unknown>, kind: "input" | "outp
 export function noteBreath(callId: string, note: BreathNote, now = Date.now()): void {
     forgetOld(now);
     let breath = breaths.get(callId);
-    if (!breath) { breath = { sources: [], otherTokens: 0, firstOutputAt: null, searches: [], touchedAt: now }; breaths.set(callId, breath); }
+    if (!breath) { breath = { sources: [], otherTokens: 0, firstOutputAt: null, streamedTokens: 0, searches: [], touchedAt: now }; breaths.set(callId, breath); }
     breath.touchedAt = now;
     if (note.kind === "input") { breath.sources = note.sources; breath.otherTokens = note.otherTokens; }
-    else if (note.kind === "output") breath.firstOutputAt ??= note.at;
+    else if (note.kind === "output") { breath.firstOutputAt ??= note.at; breath.streamedTokens += note.tokens; }
     else breath.searches.push({ at: note.at, estimatedTokens: note.estimatedTokens });
 }
 

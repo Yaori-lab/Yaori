@@ -280,6 +280,20 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 /* v0.8.19.225 (the calendar's mark as the chat list's): the calendar and the update icon wear .speech-unread-badge;
    until 0.8.19.224 the calendar's was a speech bubble of its own (a tail, a full-width exclamation mark) */
 .speech-unread-badge[hidden] { display: none; }
+/* T301: the dot at the top right of a Character's icon (presence-dot.js; colours in ui-theme.css), so the unread "!" on a Character's
+   icon is at its lower right (its pointed corner towards the icon) */
+.avatar.has-presence .avatar-image { border-radius: inherit; }
+.presence-dot { position: absolute; z-index: 4; inset-inline-end: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--color-page-bg); }
+.presence-dot::before { content: ""; position: absolute; inset: -6px; } /* a larger place for the mouse to show the name */
+.message-avatar > .presence-dot { width: 11px; height: 11px; border-width: 2px; inset-inline-end: -3px; top: -3px; }
+.group-avatar > .presence-dot { width: 10px; height: 10px; }
+.talk-avatar > .presence-dot { width: 12px; height: 12px; }
+.presence-dot[data-presence="free"] { background: var(--color-presence-free); }
+.presence-dot[data-presence="research"] { background: var(--color-presence-research); }
+.presence-dot[data-presence="talking"] { background: var(--color-presence-talking); }
+.presence-dot[data-presence="stopped"] { background: var(--color-presence-stopped); }
+.presence-dot[data-presence="asleep"] { background: var(--color-presence-asleep); }
+.talk-avatar-notice > .speech-unread-badge, .avatar > .speech-unread-badge { top: auto; bottom: -5px; border-end-start-radius: var(--radius-box); border-start-start-radius: var(--radius-tiny); }
 .schedule-notices, .schedule-notice, #schedule-list > div { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 9px; margin: 6px 0; }
 .schedule-notice p { margin: 5px 0 0; }
 .schedule-dialog { width: min(760px, calc(100vw - 28px)); }
@@ -490,7 +504,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .side-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .side-chat-input { resize: none; min-height: 38px; max-height: 120px; border: 1px solid var(--color-input-border); border-radius: var(--radius-panel); background: var(--color-input-bg); color: var(--color-input-text); padding: 8px 12px; font: inherit; }
 .message-avatar.side-chat-avatar { cursor: pointer; -webkit-touch-callout: none; user-select: none; }
-.avatar.side-chat-unread { overflow: visible; }
+.avatar.side-chat-unread, .avatar.has-presence { overflow: visible; } /* T301: the state dot (presence-dot.js) is outside the icon's corner too */
 .message-avatar.side-chat-unread .avatar-image { border-radius: var(--radius-control); } /* the avatar's own corners, its overflow being visible */
 .cyberization-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--color-divider); background: var(--color-panel-bg); }
 .cyberization-actions { display: flex; gap: 8px; }
@@ -838,6 +852,17 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 /* T305: [Auto setup] at the top of "Add local AI models" (auto-setup.js), the window's own choices under "Choose yourself" */
 .local-auto { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 12px 14px; background: var(--color-panel-bg); }
 .local-auto-text { flex: 1 1 18em; min-width: 0; display: grid; gap: 4px; }
+/* T305: "Local AI on this PC": each part, its state and its button; a part's choices opened in its row */
+.local-status-table { width: 100%; border-collapse: collapse; }
+.local-status-table td { padding: 6px 4px; border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+.local-status-state { white-space: nowrap; font-weight: bold; color: var(--local-status-color); }
+.local-status-usable { --local-status-color: var(--color-success-text); }
+.local-status-failed { --local-status-color: var(--color-error-text); }
+.local-status-none { --local-status-color: var(--color-label); }
+.local-status-actions { text-align: end; white-space: nowrap; }
+.local-status-actions button + button { margin-inline-start: 4px; }
+.local-status-open > td, .local-status-why > td { background: var(--color-panel-bg); }
+.local-status-detail { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .local-auto-button { font-size: 16px; padding: 10px 18px; }
 /* the list while it runs */
 .local-auto-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }

@@ -41,6 +41,7 @@ const FOUND_LOCAL = "__found_local_image_server__"; // v0.8.17.6
  * else closes it). Resolves true on [OK], false on [Cancel] or Esc. One dialog per `id`, made once.
  */
 import { localModelLabel } from "./local-label.js"; // v0.8.19.31
+import { lastOptions } from "./local-llm-choice.js"; // T305: the [Detailed settings] as chosen at the last setup
 import { alignModelChoices, COLUMN, priceColumns } from "./model-price.js"; // v0.8.19.133: each with its price
 import { followModelIcons, companyOfEntry } from "./user-icons.js"; // v0.8.19.151: the image models' pictures
 // T143 (v0.8.23.27.2): a local image server's wait when its field is empty, as models-file.ts DEFAULT_LOCAL_IMAGE_TIMEOUT_SECONDS
@@ -262,9 +263,15 @@ export function gpuNumbersOf(text) {
     const items = String(text ?? "").split(",").map((item) => item.trim());
     return items.every((item) => /^\d{1,2}$/u.test(item)) ? items.map(Number) : [];
 }
-/** v0.8.19.207: the catalogue's models that fit every GPU typed (GPU 0 while nothing usable is typed). */
-export function imageCatalogForGpus(catalog, gpus, backend, text) {
-    const numbers = gpuNumbersOf(text);
+/**
+ * v0.8.19.207: the catalogue's models that fit every GPU typed (GPU 0 while nothing usable is typed). A74-06 (with "Use every GPU"
+ * the list was narrowed by GPU 0 alone, the number left in the disabled field): `every`, given while "Use every GPU" is checked, is
+ * the diagnosis's imageEvery (the GPUs "all" draws on by backend, as the setup chooses them: image-server.js everyDevice); its
+ * backend's GPUs are used when the program listed them, else (no program yet, a build that cannot list) the GPUs typed as before.
+ */
+export function imageCatalogForGpus(catalog, gpus, backend, text, every = null) {
+    const drawn = every && Array.isArray(every[backend]) && every[backend].length ? every[backend] : null;
+    const numbers = drawn ?? gpuNumbersOf(text);
     const [first, ...others] = (numbers.length ? numbers : [0]).map((number) => imageCatalogFor(catalog, gpus, backend, number));
     return first.filter((entry) => others.every((list) => list.some((item) => item.id === entry.id)));
 }
@@ -687,7 +694,7 @@ function modelSizeControls(kind, { found, advice, fixed, body, controls, check, 
     if (own) controls.size.disabled = true;
     body.append(field("localSetup.size", controls.size));
     const keep = check(false, "localSetup.keepLoaded"); body.append(keep.label); controls.keepLoaded = keep.box;
-    controls.installer = input(found.installer ?? "", "OllamaSetup.exe"); body.append(field("localSetup.installer", controls.installer, "localSetup.installerHint"));
+    controls.installer = input(lastOptions(found).installer, "OllamaSetup.exe"); body.append(field("localSetup.installer", controls.installer, "localSetup.installerHint"));
 }
 /** v0.8.19.x: a local LLM on several GPUs (each GPU checked, shown when several are wanted). */
 function llmGpuControls({ t, found, advice, body, controls, check }) {
@@ -728,7 +735,7 @@ function imageSetupControls({ t, apiJson, setupUrl, found, advice, body, control
     const gpuList = Array.isArray(found.gpus) ? found.gpus : [];
     controls.modelSource = selectOf([], "");
     const fillModels = () => {
-        const fits = imageCatalogForGpus(catalog, gpuList, controls.backend.value, controls.device.value);
+        const fits = imageCatalogForGpus(catalog, gpuList, controls.backend.value, controls.device.value, controls.allGpus.checked ? found.imageEvery : null); // A74-06
         const before = controls.modelSource.value;
         const recommended = fits.find((entry) => entry.recommended) ?? fits[0];
         controls.modelSource.replaceChildren();
@@ -741,7 +748,7 @@ function imageSetupControls({ t, apiJson, setupUrl, found, advice, body, control
     const licenses = el("p", "form-note local-setup-licenses");
     const showLicenses = () => { const entry = catalog.find((item) => item.id === controls.modelSource.value); licenses.textContent = entry ? entry.licenses.map((license) => `${license.name}: ${license.url}`).join("\n") : ""; licenses.hidden = !entry; };
     controls.modelSource.addEventListener("change", showLicenses); showLicenses();
-    for (const control of [controls.backend, controls.device]) control.addEventListener("change", () => { fillModels(); showLicenses(); });
+    for (const control of [controls.backend, controls.device, controls.allGpus /* A74-06 */]) control.addEventListener("change", () => { fillModels(); showLicenses(); });
     body.append(licenses);
     const accept = check(false, "localSetup.acceptLicense"); body.append(accept.label); controls.acceptLicense = accept.box;
     // v0.8.22.65: a width and a height, as every screen takes a picture's size (image-size.js); in grey the size of the model
@@ -749,7 +756,7 @@ function imageSetupControls({ t, apiJson, setupUrl, found, advice, body, control
     controls.imageSize = sizeFields({ width: t("imageServer.width"), height: t("imageServer.height") }, { max: 4096 }); // a catalogue model may be best beyond 2048 (the setup checks the size against it)
     const showModelSize = () => showSizeDefault(controls.imageSize, catalogImageSize(catalog, controls.modelSource.value, advice));
     controls.modelSource.addEventListener("change", showModelSize); showModelSize();
-    for (const control of [controls.backend, controls.device]) control.addEventListener("change", showModelSize); // after fillModels: the model it left chosen
+    for (const control of [controls.backend, controls.device, controls.allGpus]) control.addEventListener("change", showModelSize); // after fillModels: the model it left chosen
     body.append(field("localSetup.imageSize", controls.imageSize.row, "localSetup.imageSizeHint"));
 }
 /** v0.8.22.65: the size a setup draws with for a model of the image catalogue (`id`; its own size), else the setup's (`advice`). */
@@ -847,7 +854,7 @@ export function localSetupPanel({ t, apiJson, setupUrl, kind, fixed = {}, onUrl 
         for (const line of found.summary ?? []) body.append(el("p", "form-note local-setup-summary", line));
         const advice = found.recommended ?? {}; // the window's starting point for this PC
         const controls = {};
-        const lan = check(false, "localSetup.lan"); body.append(lan.label); controls.lan = lan.box;
+        const lan = check(lastOptions(found).lan, "localSetup.lan"); body.append(lan.label); controls.lan = lan.box; // T305: as chosen at the last setup (setup-state.js)
         // v0.8.22.65 (R24: this function was worked on, at 35; split by role): the controls of the kind of server set up
         kindSetupControls(kind, { t, apiJson, setupUrl, found, advice, fixed, body, controls, check, selectOf, field });
         const run = el("button", "small-button primary", t("localSetup.run")); run.type = "button";

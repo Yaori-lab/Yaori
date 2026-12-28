@@ -97,12 +97,15 @@ export type StreamTextOptions = {
     /**
      * T290: the parts of this call's prompt by where they come from (prompt-sources.ts), asked once when the call tells AI Model
      * Activity of its input (call-progress.ts); their texts never leave the process. Absent: the whole prompt is Other.
+     * A69-02: for one model of a route, as `systemFor`: the parts of the input made for that model (the view it was made in), so that
+     * what is told is what that model is sent (a fallback's own documents and layers, the attachments as fitted to it).
      */
-    promptSources?: () => readonly PromptSource[];
+    promptSourcesFor?: (model: { id: string; contextWindowTokens?: number }) => Promise<() => readonly PromptSource[]>;
     /**
      * T290: a Web search's results came in while the call runs, for AI Model Activity only (call-progress.ts): the text of the results
      * as given to the model when Yaori made the search (a local model's), else nothing (a provider's own search: only that it searched).
-     * It never changes generation behavior.
+     * A69-04: told only when results came: not for a search that failed, found none or had no room in the context (nor a provider's
+     * search result that is an error). It never changes generation behavior.
      */
     onWebSearch?: (results?: string) => void;
     /**
@@ -594,7 +597,7 @@ function anthropicBlockStart(event: AnthropicStreamEvent, { state, invalid, onTe
     state.blocks.push({ value, json: '', stopped: false });
     if (value.type === 'text' && value.text) onText(value.text);
     if (value.type === 'server_tool_use' && value.name === 'web_search') onWebSearchRequested();
-    if (value.type === 'web_search_tool_result') onWebSearchCompleted();
+    if (value.type === 'web_search_tool_result' && Array.isArray(value.content) && value.content.length) onWebSearchCompleted(); // A69-04: not its error (content web_search_tool_result_error), nor a search that found nothing
 }
 /** The deltas of a block, each added to what the block holds; one of another kind than its block is a malformed stream. */
 const ANTHROPIC_DELTAS = new Map<string, (entry: AnthropicBlockEntry, delta: AnthropicDelta, context: AnthropicEventContext) => void>([
@@ -2273,6 +2276,10 @@ function webSearchLimitOf(options: StreamTextOptions): number {
 }
 /** T210 (R15; R09: a fact, not an order): the tool's answer when the next search's results do not fit in the model's context. */
 const LOCAL_CONTEXT_FULL = "the context of this model is full: no more search results fit in it, so the answer is made from what has been found so far";
+/** A95-01 (R09: a fact, not an order; what to answer is the model's): the tool's answer once LOCAL_FAILED_SEARCHES searches of this answer brought nothing. */
+const LOCAL_SEARCHES_FAILING = "the searches of this answer kept failing: no results came, and no more searches are made in this answer";
+/** R09 (a fact, not an order): the tool's answer once the answer's searches reached its limit. */
+const LOCAL_SEARCH_LIMIT = "the search limit of this answer was reached: no more searches are made in this answer";
 /**
  * v0.8.15.158 (T210: from LocalModel.calibrateRound, R13): the conversation as its size is estimated: each message's text and its tool
  * calls. T216 (A95-03): and the reasoning a round goes back with (reasoning_content), which the next request carries too.
@@ -2285,7 +2292,7 @@ function localRequestText(messages: readonly LocalChatMessage[], tool: boolean):
     return tool ? `${localMessagesText(messages)}\n\n${JSON.stringify(LOCAL_WEB_SEARCH_TOOL)}` : localMessagesText(messages);
 }
 /** v0.8.19.209 (T210: a type of its own): what a round that called the tool goes on with (full: no more results fit in the model's context). */
-type LocalToolTurn = { messages: LocalChatMessage[]; sources: Map<string, string>; round: number; roundText: string; roundReasoning: string; searches: number; limit: number; full: boolean; searchName: string; braveKey: string | null };
+type LocalToolTurn = { messages: LocalChatMessage[]; sources: Map<string, string>; round: number; roundText: string; roundReasoning: string; searches: number; attempts: number; limit: number; full: boolean; searchName: string; braveKey: string | null };
 /**
  * v0.8.15.156: the rounds a local LLM's answer may offer the search tool in (its searches and room for two more), and the wrong
  * calls it may make. T210: the searches are the answer's webSearchLimit.
@@ -2294,6 +2301,16 @@ export function localToolRounds(searches: number): number {
     return searches + 2;
 }
 export const LOCAL_INVALID_TOOL_CALLS = 2;
+/**
+ * A95-01 (the card's number is the searches of one utterance that completed successfully): the searches of one
+ * answer that may bring no results (failed, found none, no room for them) before no more are made. They are the "two more" rounds
+ * of localToolRounds, as the wrong calls are; the searches sent to the search service are at most the limit and these.
+ */
+export const LOCAL_FAILED_SEARCHES = 2;
+/** A95-01: whether one answer's searches that brought no results reached LOCAL_FAILED_SEARCHES (attempts: every search sent to the search service; searches: those whose results were given). */
+function searchesKeptFailing(attempts: number, searches: number): boolean {
+    return attempts - searches >= LOCAL_FAILED_SEARCHES;
+}
 
 /**
  * v0.8.15.152 (the speech model and the Web search on a local LLM too): a local LLM server
@@ -2396,11 +2413,14 @@ export class LocalModel extends LLMModel {
      * each call is answered there: a search's results (its sources kept), or why there are none (no query, an unknown tool, the
      * limit of this answer, a context with no room for more results (T210), a search that failed). Returns the searches made so
      * far, the wrong calls of this round, and whether the context is full.
+     * A95-01: a search counts toward the limit only when it succeeded: its results were given to the model, the same as what is told
+     * as results that came (onWebSearch, A69-04: one place). The searches sent to the search service (attempts) are kept apart, and
+     * once LOCAL_FAILED_SEARCHES of them brought nothing, no more are made; the results already given stay in the conversation.
      * T216 (A95-03): the round's reasoning goes with its message before the calls are answered, so that the results are fitted beside it.
      */
-    private async answerToolCalls(toolCalls: LocalToolCall[], turn: LocalToolTurn, options: StreamTextOptions): Promise<{ searches: number; invalid: number; full: boolean }> {
+    private async answerToolCalls(toolCalls: LocalToolCall[], turn: LocalToolTurn, options: StreamTextOptions): Promise<{ searches: number; attempts: number; invalid: number; full: boolean }> {
         const { messages } = turn;
-        let searches = turn.searches, invalidCalls = 0, full = turn.full;
+        let searches = turn.searches, attempts = turn.attempts, invalidCalls = 0, full = turn.full;
         messages.push({ role: "assistant", content: turn.roundText, tool_calls: toolCalls.map((call, index) => ({ id: call.id || `call_${turn.round}_${index}`, type: "function" as const, function: { name: call.name, arguments: call.arguments || "{}" } })) });
         this.keepRoundReasoning(messages, turn.roundReasoning); // T172; T216: before the results are fitted
         for (const [index, call] of toolCalls.entries()) {
@@ -2408,12 +2428,18 @@ export class LocalModel extends LLMModel {
             const query = call.name === "web_search" ? searchQueryOf(call.arguments) : null;
             let content: string;
             if (!query) { invalidCalls++; content = searchToolContent("", { error: call.name === "web_search" ? "no query was given" : `there is no tool ${call.name}` }); }
-            else if (searches >= turn.limit) content = searchToolContent(query, { error: "the search limit of this answer was reached; answer with what you have" });
+            else if (searches >= turn.limit) content = searchToolContent(query, { error: LOCAL_SEARCH_LIMIT });
+            else if (searchesKeptFailing(attempts, searches)) content = searchToolContent(query, { error: LOCAL_SEARCHES_FAILING }); // A95-01
             else if (full) content = searchToolContent(query, { error: LOCAL_CONTEXT_FULL }); // T210
-            else { const found = await this.fittedSearch(query, turn, options); searches += found.searched ? 1 : 0; full = found.full; content = found.content; }
+            else {
+                const found = await this.fittedSearch(query, turn, options);
+                attempts += found.searched ? 1 : 0;
+                if (found.given) { searches++; options.onWebSearch?.(found.content); } // A95-01, A69-04: the one place of a search that succeeded
+                full = found.full; content = found.content;
+            }
             messages.push({ role: "tool", tool_call_id: id, content });
         }
-        return { searches, invalid: invalidCalls, full };
+        return { searches, attempts, invalid: invalidCalls, full };
     }
     /** T210 (R15): what this model's context leaves for a request beside its answer (token-calibration.ts contextInputRoom, as the input budgets count it). */
     private contextRoom(): number {
@@ -2439,18 +2465,21 @@ export class LocalModel extends LLMModel {
      * searches are offered in this answer: the model answers with what it has.
      * T216 (A95-03): a single result given with its text cut is told so too (itemsForCall gives it as a new item: beginning).
      */
-    private async fittedSearch(query: string, turn: LocalToolTurn, options: StreamTextOptions): Promise<{ content: string; searched: boolean; full: boolean }> {
+    private async fittedSearch(query: string, turn: LocalToolTurn, options: StreamTextOptions): Promise<{ content: string; searched: boolean; given: boolean; full: boolean }> {
         const call = this.searchResultsCall(turn.messages, query);
-        const contextFull = { content: searchToolContent(query, { error: LOCAL_CONTEXT_FULL }), full: true };
+        const contextFull = { content: searchToolContent(query, { error: LOCAL_CONTEXT_FULL }), given: false, full: true };
         if (promptRoom(call.budget, call.system, call.input([])) < 0) return { ...contextFull, searched: false };
         const found = await this.searchedResults(query, turn, options);
-        const told = (searched: { content: string; searched: true; full: boolean }): typeof searched => { options.onWebSearch?.(searched.content); return searched; }; // T290: the results as the model gets them
-        if (typeof found === "string") return told({ content: found, searched: true, full: false });
+        if (typeof found === "string") return { content: found, searched: true, given: false, full: false }; // a search that failed: no results came (A69-04)
         const kept = itemsForCall(found, call);
-        if (kept === null) return told({ ...contextFull, searched: true });
+        if (kept === null) return { ...contextFull, searched: true };
         keepSources(turn.sources, kept);
         const full = kept.length < found.length || kept[0] !== found[0];
-        return told({ content: searchToolContent(query, { results: kept, ...(full ? { note: LOCAL_CONTEXT_FULL } : {}) }), searched: true, full });
+        const content = searchToolContent(query, { results: kept, ...(full ? { note: LOCAL_CONTEXT_FULL } : {}) });
+        // T290: the results as the model gets them (given). A69-04, A95-01: only results that came and are given make a search that
+        // succeeded; a failed search, one that found none and one whose results the context had no room for are answered to the
+        // model but are neither told as results that came nor counted toward the limit (answerToolCalls)
+        return { content, searched: true, given: kept.length > 0, full };
     }
     /**
      * T210 (from answerToolCalls, R24: it was 20; then from searchedContent, so that its results are fitted): one search of the
@@ -2524,7 +2553,8 @@ export class LocalModel extends LLMModel {
         const limit = webSearchLimitOf(options); // T210
         const messages = this.requestMessages(options);
         const sources = new Map<string, string>();
-        let searches = 0;
+        let searches = 0; // A95-01: the searches whose results were given (the limit counts these)
+        let attempts = 0; // A95-01: every search sent to the search service, failed or not
         let invalidCalls = 0;
         let full = false; // T210 (R15): no more search results fit in the model's context
         const usage: LocalUsageTotals = { seen: false, input: 0, output: 0, reused: null, reusedUnsaid: false, partial: false };
@@ -2536,8 +2566,9 @@ export class LocalModel extends LLMModel {
                 // rounds, not only of searches: a model that keeps calling it wrongly (no query, an unknown tool) never
                 // searched, so it was offered the tool again and again. After localToolRounds(limit) rounds, or two wrong calls,
                 // the next round has no tool and the model answers with what it has. T210: nor once the context is full.
+                // A95-01: nor once LOCAL_FAILED_SEARCHES searches brought nothing.
                 full = this.fullAfterFitting(messages, sources, searching, full); // T216 (R15)
-                const offerTool = searching && !full && searches < limit && round < localToolRounds(limit) && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
+                const offerTool = searching && !full && searches < limit && !searchesKeptFailing(attempts, searches) && round < localToolRounds(limit) && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
                 diagnostic.requestBody = JSON.stringify(this.requestBody(messages, offerTool, routing));
                 const reader = await this.openStream(endpoint, key, diagnostic, options);
                 const { text: roundText, reasoning: roundReasoning, finishReason, input: roundInput, calls } = await this.readRound(reader, diagnostic, usage, options);
@@ -2545,15 +2576,16 @@ export class LocalModel extends LLMModel {
                 const toolCalls = [...calls.values()].filter((call) => call.name);
                 if (toolCalls.length && offerTool) {
                     // A round that calls the tool: its text is not speech; each call is answered and the model goes on.
-                    const answered = await this.answerToolCalls(toolCalls, { messages, sources, round, roundText, roundReasoning, searches, limit, full, searchName, braveKey }, options);
+                    const answered = await this.answerToolCalls(toolCalls, { messages, sources, round, roundText, roundReasoning, searches, attempts, limit, full, searchName, braveKey }, options);
                     searches = answered.searches;
+                    attempts = answered.attempts;
                     full = answered.full;
                     invalidCalls += answered.invalid;
                     continue;
                 }
                 const text = this.finalText(roundText, finishReason, sources);
                 options.onText(text);
-                this.reportAnswer(text, { searches, sources: sources.size, usage }, options);
+                this.reportAnswer(text, { searches, attempts, sources: sources.size, usage }, options);
                 reportReasoning(options, [roundReasoning.trim(), localThinkingText(roundText)].filter(Boolean).join("\n\n")); // v0.8.19.122
                 return text;
             }
@@ -2647,10 +2679,10 @@ export class LocalModel extends LLMModel {
      * Role: log the finished answer (its size, searches and sources, and the tokens of all its rounds) and report its tokens.
      * v0.8.23.4.3 (T54): from streamText.
      */
-    private reportAnswer(text: string, answer: { searches: number; sources: number; usage: LocalUsageTotals }, options: StreamTextOptions): void {
+    private reportAnswer(text: string, answer: { searches: number; attempts: number; sources: number; usage: LocalUsageTotals }, options: StreamTextOptions): void {
         const { usage } = answer;
         const known = usage.seen && !usage.partial; // audit A553-01: the totals only when every round told its counts
-        console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${text.length} searches=${answer.searches} sources=${answer.sources}` +
+        console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${text.length} searches=${answer.searches} attempts=${answer.attempts} sources=${answer.sources}` +
             (known ? ` input=${usage.input}${reusedTotal(usage) === null ? "" : ` reused=${reusedTotal(usage)}`} output=${usage.output}` : ""));
         // T73: what the server did not read again is told for a local LLM only (llama-server; a router or an AI service of the
         // same API that says it is not read: this measures the local speech)

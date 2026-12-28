@@ -12,7 +12,7 @@
 | 0.8.x | Personajes y chats separados / compatibilidad con redes sociales y foros / compatibilidad con imágenes fijas |
 | 0.9.x | Versión preliminar pública en Git; conexión con redes sociales y foros |
 | 1.0.x | Primera versión (completa como chat de texto) |
-| 1.x.x | Aplicación para smartphone (en el primer inicio de la app se pide aceptar la licencia en cada dispositivo y para cada usuario) |
+| 1.x.x | Aplicación para smartphone |
 | 2.x.x | Crecimiento autónomo de la personalidad / conversación por voz |
 | 3.x.x | Presencia visual para los personajes, animación 2D |
 | 4.x.x | RV 3D |

@@ -78,6 +78,7 @@ type IndependentCharacterInfo = {
     characterVersion: string;
     instanceId: string;
     state: string;
+    presence?: unknown;
     character: { id: string; name: string; avatarRevision: string; model?: unknown; activeContextHover?: unknown; showInnerTalk?: unknown; birthDate?: unknown; producer?: unknown };
     capabilities: string[];
 };
@@ -98,6 +99,8 @@ type IndependentCharacterStatus = IndependentCharacterFileEntry & {
     showInnerTalk?: boolean;
     /** The Character's own birth date as it reports it in /info (kept while Akane Chat runs, also when it goes offline). */
     birthDate?: string;
+    /** T301: what the Character last reported it is doing in /info (the dot on its icon; read only while it is connected). */
+    presence?: CharacterPresence;
     capabilities: string[];
     lastError?: string;
     lastSeenAt?: string;
@@ -436,6 +439,11 @@ function inboxError(body: unknown): { code: string; message: string; retryable?:
     return { code: typeof error.code === "string" ? error.code : "", message: typeof error.message === "string" ? error.message : "", ...(typeof error.retryable === "boolean" ? { retryable: error.retryable } : {}) };
 }
 
+/** T301: what a Character can report it is doing now (its presence.ts); another value is not shown. */
+const CHARACTER_PRESENCES = ["asleep", "talking", "research", "free"] as const;
+type CharacterPresence = typeof CHARACTER_PRESENCES[number];
+export function reportedPresence(value: unknown): CharacterPresence | undefined { return CHARACTER_PRESENCES.find((item) => item === value); }
+
 /** Record what a probed Character reports about itself in its connection status. */
 function applyReportedInfo(status: IndependentCharacterStatus, info: IndependentCharacterInfo): void {
     Object.assign(status, { connected: true, state: info.state, characterVersion: info.characterVersion, characterId: info.character.id, characterName: info.character.name, avatarRevision: info.character.avatarRevision, capabilities: Array.isArray(info.capabilities) ? [...info.capabilities] : [], lastSeenAt: new Date().toISOString() });
@@ -445,12 +453,14 @@ function applyReportedInfo(status: IndependentCharacterStatus, info: Independent
     if (typeof info.character.birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(info.character.birthDate)) status.birthDate = info.character.birthDate; else delete status.birthDate;
     const model = reportedModelInfo(info.character.model);
     if (model) status.model = model; else delete status.model;
+    const presence = reportedPresence(info.presence);
+    if (presence) status.presence = presence; else delete status.presence;
     delete status.lastError;
 }
 
-/** What the chat header shows for a Character (connected, name, model, the Active Context hover, the inner talk: v0.8.19.122). */
+/** What the chat header shows for a Character (connected, name, model, the Active Context hover, the inner talk: v0.8.19.122, what it is doing: T301). */
 function headerKey(status: IndependentCharacterStatus): string {
-    return JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true]);
+    return JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true, status.presence ?? null]);
 }
 export class IndependentCharacterInterfaceManager {
     private readonly serverInstanceId = randomUUID();

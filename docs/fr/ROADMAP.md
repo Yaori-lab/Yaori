@@ -12,7 +12,7 @@
 | 0.8.x | Personnages et discussions séparés / prise en charge des réseaux sociaux et des forums / prise en charge des images fixes |
 | 0.9.x | Pré-version publique sur Git ; connexion aux divers réseaux sociaux et forums |
 | 1.0.x | Première version (complète en tant que discussion textuelle) |
-| 1.x.x | Application pour smartphone (au premier lancement de l'application, l'accord à la licence est demandé sur chaque appareil et pour chaque utilisateur) |
+| 1.x.x | Application pour smartphone |
 | 2.x.x | Évolution autonome de la personnalité / conversation vocale |
 | 3.x.x | Présence visuelle des personnages, animation 2D |
 | 4.x.x | VR 3D |

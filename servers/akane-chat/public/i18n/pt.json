@@ -677,5 +677,13 @@
     "waiting": "Aguardando a resposta de {name}…",
     "failed": "Não foi possível: {message}",
     "unread": "{name} enviou uma mensagem só para você"
+  },
+  "presence": {
+    "free": "Livre para conversar",
+    "research": "Ocupado com atividade própria (pesquisa etc.)",
+    "talking": "Em uma conversa",
+    "stopped": "Um livro ou em manutenção",
+    "asleep": "Dormindo",
+    "label": "{name}: {state}"
   }
 }

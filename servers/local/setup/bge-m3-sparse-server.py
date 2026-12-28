@@ -89,11 +89,26 @@ def import_torch():
     try:
         import torch
     except OSError as error:
+        if out_of_memory(error):
+            raise  # memory, not the runtime: --prefetch says it as memory
         if os.name == "nt":
             raise SystemExit("ERROR: PyTorch could not be loaded (%s). Install the latest Microsoft Visual C++ Redistributable "
                              "(https://aka.ms/vc14/vc_redist.x64.exe), then run setup-bge-m3-sparse again." % error)
         raise
     return torch
+
+
+PREFETCH_NO_MEMORY = 3  # the exit code of --prefetch when the model did not fit in memory (setup-bge-m3-sparse.js says so)
+
+
+def out_of_memory(error):
+    """Whether `error` says that memory ran out: MemoryError, torch's CUDA out-of-memory error, Windows' error 1455, or a RuntimeError of PyTorch's allocators (memory, with alloc… or out of)."""
+    if isinstance(error, MemoryError) or type(error).__name__ == "OutOfMemoryError":
+        return True
+    if isinstance(error, OSError) and (getattr(error, "winerror", None) == 1455 or "os error 1455" in str(error).lower()):  # Windows: the paging file is too small
+        return True
+    text = str(error).lower()
+    return isinstance(error, RuntimeError) and "memory" in text and ("alloc" in text or "out of" in text)
 
 
 def load_model(name):
@@ -402,8 +417,14 @@ def main(argv=None):
     options = parser.parse_args(argv)
     log = Log(options.log)
     if options.prefetch:
-        model = load_model(options.model)
-        sparse_weights(model, ["Yaori sparse check"])
+        try:
+            model = load_model(options.model)
+            sparse_weights(model, ["Yaori sparse check"])
+        except Exception as error:  # a memory error is said as one (it was said as a download that failed), anything else is raised
+            if not out_of_memory(error):
+                raise
+            sys.stderr.write("ERROR: the model did not fit in memory: " + (str(error).strip().splitlines() or [type(error).__name__])[-1] + "\n")
+            return PREFETCH_NO_MEMORY
         print("The model is ready: " + options.model)
         return 0
     try:

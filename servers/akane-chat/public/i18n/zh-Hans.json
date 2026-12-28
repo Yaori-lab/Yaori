@@ -673,5 +673,13 @@
     "waiting": "正在等待 {name} 的回复…",
     "failed": "无法完成：{message}",
     "unread": "{name} 单独给你发来了消息"
+  },
+  "presence": {
+    "free": "可以聊天",
+    "research": "正在自主活动（研究等）",
+    "talking": "对话中",
+    "stopped": "书本・维护中",
+    "asleep": "睡觉中",
+    "label": "{name}・{state}"
   }
 }

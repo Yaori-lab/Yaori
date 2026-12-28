@@ -443,6 +443,22 @@ function sharedMemoryGpus(text) {
 }
 
 /**
+ * A74-06 (R13: one rule for the setup and the windows): the GPUs "all" draws on, of the GPUs a program lists for one backend
+ * (`listed`: parseDeviceList's): without those that share the PC's memory (`shared`: sharedMemoryGpus, integrated GPUs) when there
+ * is a GPU of its own memory besides (v0.8.19.5); a PC with integrated GPUs only uses them. At most MAX_DEVICES.
+ */
+function everyDevice(listed, shared) {
+    const own = listed.filter((item) => !shared.has(item.index));
+    return (own.length ? own : listed).slice(0, MAX_DEVICES);
+}
+/** A74-06: everyDevice's GPU numbers for each backend a program's --list-devices output names ({ vulkan: [0, 1] }): the windows narrow the image models of "all" by them. */
+function everyDeviceByBackend(output) {
+    const listed = parseDeviceList(output).filter((item) => item.index >= 0);
+    const shared = sharedMemoryGpus(output);
+    return Object.fromEntries([...new Set(listed.map((item) => item.backend))].map((backend) => [backend, everyDevice(listed.filter((item) => item.backend === backend), shared).map((item) => item.index)]));
+}
+
+/**
  * v0.8.19.4 (the report's fix 2: Vulkan's numbers follow the driver and may name the other GPU after a restart of the PC):
  * the number the GPU of the settings has now among `listed` (parseDeviceList). By its PCI address when both have one; else
  * the number of the settings when the GPU there has the same name; else the one GPU of that name. Returns { index, moved,
@@ -1289,7 +1305,7 @@ function main(argv = process.argv.slice(2)) {
     return 0;
 }
 
-module.exports = { contentFilterPort, readContentFilter, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readModel, readDevice, parseDeviceList, resolveDevice, listDevices, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, fileLog, main };
+module.exports = { everyDevice, everyDeviceByBackend /* A74-06 */, contentFilterPort, readContentFilter, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readModel, readDevice, parseDeviceList, resolveDevice, listDevices, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, fileLog, main };
 
 if (require.main === module) {
     const code = main();

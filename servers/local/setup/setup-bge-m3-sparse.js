@@ -21,6 +21,8 @@ const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one en
 
 const DEFAULT_PORT = 8090;
 const MODEL = 'BAAI/bge-m3';
+/** The exit code of the server's --prefetch when the model did not fit in memory (PREFETCH_NO_MEMORY of bge-m3-sparse-server.py). */
+const PREFETCH_NO_MEMORY = 3;
 const FLAG_EMBEDDING = 'FlagEmbedding>=1.4.2';
 const FIREWALL_RULE = 'BgeM3SparseYaori';
 /** v0.8.16.1: the server's folder under servers/local, and its entry in launch.json. */
@@ -200,14 +202,13 @@ function launchEntry(platform, bind, port, keyFile, gpu) {
 }
 
 /**
- * How the server is started now and by start-all (bind = 127.0.0.1, or 0.0.0.0 with --lan): the steps { stopOld } (the
- * running one stopped), { launch: entry } (launch.json written) and { start: entry } (started as start-all starts it); and
- * notes. Nothing of it is run here.
+ * How the server is started now and by start-all (bind = 127.0.0.1, or 0.0.0.0 with --lan): the steps { launch: entry }
+ * (launch.json written) and { start: entry } (started as start-all starts it); and notes (the server started before is stopped
+ * earlier, by stopOldServer). Nothing of it is run here.
  */
 function servicePlan({ platform = process.platform, bind, port, keyFile = false, gpu } = {}) {
     const entry = launchEntry(platform, bind, port, keyFile, gpu); // v0.8.19.200: gpu
     return { steps: [
-        { text: 'stop the server started before, if it runs', stopOld: true },
         { text: 'have start-all start it and stop-all stop it: ' + launch.LAUNCH_FILE + ' "' + LAUNCH_KEY + '"', launch: entry },
         { text: 'start the server', start: entry },
     ], notes: [] };
@@ -279,7 +280,7 @@ async function main(argv, deps = {}) {
         if (code !== null) return code;
     }
     describeSparseSetup(setup, io);
-    for (const step of [confirmSparseSetup, installPython, installPackages, installVcRuntime, prefetchModel, startSparseServer, checkSparseServer]) {
+    for (const step of [confirmSparseSetup, installPython, installPackages, installVcRuntime, stopOldServer, prefetchModel, startSparseServer, checkSparseServer]) {
         const code = await step(setup, io, deps);
         if (code !== null) return code;
     }
@@ -315,7 +316,6 @@ function sparseWorldIo(deps, own) {
         exists: deps.exists || fs.existsSync,
         writeFile: deps.writeFile || ((file, content, mode) => { writeWithFolder(file, content, mode ? { mode } : undefined); if (mode) fs.chmodSync(file, mode); }),
         readFile: deps.readFile || ((file) => fs.readFileSync(file, 'utf8')),
-        kill: deps.kill || ((pid) => process.kill(pid)),
         interactive: deps.interactive !== undefined ? deps.interactive : Boolean(process.stdin.isTTY),
         askUser: deps.ask || ask,
         waitMs: deps.serverWaitMs || 600000,
@@ -562,16 +562,41 @@ async function installVcRuntime(setup, io, deps) {
     return null;
 }
 
-/** the model downloaded and loaded once (the first time only) */
+/**
+ * The server this setup started before stopped before the model is loaded here (a run again, for example to open it to the LAN):
+ * with it running, the model was in memory twice and the load ran out of memory.
+ */
+async function stopOldServer(setup, io) {
+    const earlier = require('./llama-server-setup.js').earlierEntry(io); // T73 (R13): the one read of the earlier entry
+    if (!earlier) return null;
+    io.log('  - stop the server started before, if it runs');
+    await io.stopEntry(earlier); // the one stop (local-launch.js): its recorded processes, numbers from before this PC started left out
+    setup.stopped = earlier; // started again if the model then cannot be loaded (prefetchModel)
+    return null;
+}
+/** A failed load ends the setup: the server stopped for it (stopOldServer) is started again as it was, as llama-server's setups put the earlier one back. */
+function failedLoad(setup, io) {
+    if (!setup.stopped) return 1;
+    io.startEntry(setup.stopped);
+    io.logError('The server started before was started again as it was.');
+    return 1;
+}
+
+/** the model downloaded (the first time only) and loaded once, to see that it loads */
 function prefetchModel(setup, io) {
     const { files } = setup;
     io.log('');
     io.log('Downloading the model ' + MODEL + ' into ' + files.hfHome + ' (the first time only; about 2.3 GB) ...');
     // v0.8.19.202: on the GPU chosen for the server (gpuEnv). The model is loaded and used once here, and without it PyTorch
     // took its first GPU: a setup for a GPU with room failed when that first GPU was full.
-    if (!io.shown(files.python, [files.server, '--prefetch'], { env: { ...io.env, HF_HOME: files.hfHome, ...gpuEnv(setup.options.gpu) } }).ok) {
+    const loaded = io.shown(files.python, [files.server, '--prefetch'], { env: { ...io.env, HF_HOME: files.hfHome, ...gpuEnv(setup.options.gpu) } });
+    if (loaded.status === PREFETCH_NO_MEMORY) {
+        io.logError('ERROR: This PC did not have the memory free to load the model. Quit programs that use much memory, or let Ollama free the models it keeps loaded, then run this again.');
+        return failedLoad(setup, io);
+    }
+    if (!loaded.ok) {
         io.logError('ERROR: The model could not be downloaded or loaded. See the messages above (Hugging Face must be reachable).');
-        return 1;
+        return failedLoad(setup, io);
     }
     io.log('');
     return null;
@@ -592,11 +617,10 @@ async function startSparseServer(setup, io) {
     return null;
 }
 
-/** one step of the service or the firewall (an old server stopped, launch.json, started, or a command; a firewall rule verified) */
+/** one step of the service or the firewall (launch.json, started, or a command; a firewall rule verified) */
 async function runServiceStep(step, setup, io) {
     const { files, base, options } = setup;
     io.log('  - ' + step.text);
-    if (step.stopOld) { await stopOld({ files, base, fetchImpl: io.fetchImpl, readFile: io.readFile, kill: io.kill, sleep: io.sleep }); return null; }
     if (step.launch) { io.writeLaunch(step.launch); return null; }
     if (step.start) { io.startEntry(step.start); return null; }
     const error = stepError(step, io.shown(step.command, step.args, {}), io.quiet, ruleRefused(options.port)); // T73 (R13): the one judge
@@ -645,27 +669,7 @@ function reportSparseSetup(setup, io) {
     }
 }
 
-/**
- * v0.8.20.14 (R10): the process ID this setup recorded for its server; null only when there is no record (no server of this setup
- * runs). A record that cannot be read, or holds something that is not a process ID, is an error naming it (it was "none", and
- * the server started before ran on beside the new one).
- */
-function recordedPid(file, readFile) {
-    const text = storedFile.storedText(file, readFile);
-    if (text === null) return null;
-    const pid = Number(text.trim());
-    if (!Number.isInteger(pid) || pid <= 0) throw new storedFile.StoredDataError(file, 'not a process ID');
-    return pid;
-}
-/** Stops the server this setup started before: only when its process ID is known and the port answers /health. */
-async function stopOld({ files, base, fetchImpl, readFile, kill, sleep }) {
-    const pid = recordedPid(files.pid, readFile);
-    if (pid === null || !(await healthy(base, fetchImpl))) return;
-    try { kill(pid); } catch { return; }
-    await waitUntil(async () => !(await healthy(base, fetchImpl)), { timeoutMs: 10000, intervalMs: 500, sleep });
-}
-
-module.exports = { wheelSources,
+module.exports = { wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
     parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,

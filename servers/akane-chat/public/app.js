@@ -27,6 +27,7 @@ import { installImageDialog } from "./image-dialog.js"; // T276
 import { installCognitionHover } from "./cognition-hover.js";
 import { installSideChat, sendsOnEnter } from "./side-chat.js"; // v0.8.19.237
 import { installIconSelect } from "./icon-select.js";
+import { addPresenceDot, presenceOf, presenceText, syncPresenceDots } from "./presence-dot.js"; // T301
 import { correctionMark, installMessageCorrection, keptAttachmentIds, messageBody } from "./message-correction.js"; // v0.8.23.65 (T193)
 
 const $ = (selector) => document.querySelector(selector);
@@ -96,7 +97,9 @@ function chatStatusText(chat) {
 // The connection summary stays available as the header line's tooltip.
 function updateChatStatus() {
     if (!currentChat) return;
-    const status = $("#chat-status"); status.textContent = chatStatusText(currentChat); status.title = independentCharacterStatusText();
+    // T301: a 1:1 chat's Character's state in words first (the dot's colour is not the only sign)
+    const presence = currentChat.participantIds.length === 1 ? presenceText(t, characterPresence(currentChat.participantIds[0])) : "";
+    const status = $("#chat-status"); status.textContent = [presence, chatStatusText(currentChat)].filter(Boolean).join(" / "); status.title = independentCharacterStatusText();
 }
 /** The screen's words for an answer's code (the other refusals say the server's own words). */
 const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid" });
@@ -197,8 +200,12 @@ function createCharacterAvatar(instanceId, fallbackName, className = "") {
     }
     const revision = characterAvatarRevision(instanceId);
     const src = `/characters/${encodeURIComponent(instanceId)}.png${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
-    return createAvatar(fallbackName || instanceId, src, className);
+    const avatar = createAvatar(fallbackName || instanceId, src, className);
+    addPresenceDot(avatar, instanceId, characterPresence, t, characterNameOf); // T301
+    return avatar;
 }
+/** T301: what a registered Character is doing now, for the dot on its icon and the chat header (presence-dot.js). */
+function characterPresence(instanceId) { return presenceOf(info?.independentCharacters?.instances, instanceId); }
 // v0.8.15.118: the icons of the USER, Character and group pull-downs of the menu and the settings
 // screen (icon-select.js). A USER's is its avatar, a Character's its card image, a group's its first two Characters
 // (as in the talk list); without an image, the first letter of the name.
@@ -259,6 +266,7 @@ async function refreshInfo(known = null) {
     applySettingsMode(info.settingsMode);
     $("#app-version").textContent = `Akane Chat ${info.version}`;
     $("#split-status").textContent = independentCharacterStatusText(); updateChatStatus(); syncCognitionHoverAvatars();
+    syncPresenceDots(document, characterPresence, t, characterNameOf); // T301
     renderUserPickers(); renderCharacterPicker();
 }
 // v0.8.13.20: the menu's Character picker chooses which Character "Edit" opens (it changes nothing else).

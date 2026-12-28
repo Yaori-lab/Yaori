@@ -1,5 +1,5 @@
 /**
- * T288 (the 2010s and 2020s tastes draw the meters as graphs over time; T290: the 2030s petals read "recent" too): the tokens
+ * T288 (the 2010s and 2020s tastes draw the meters as graphs over time; T303: the 2030s Tell Tale reads "recent" too): the tokens
  * of the calls, per time step, as the screen's graphs draw them. Two spans: "recent", the last 60 seconds in steps of 1 second (the graphs of Most recent), and
  * "minutes", the last 60 minutes in steps of 1 minute (the graphs of Tokens today). Each series is one Character's, one axis's
  * (and its Main or Aux half), one model's, its input and output apart.

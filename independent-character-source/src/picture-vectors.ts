@@ -180,10 +180,11 @@ export class PictureVectorIndex {
     /**
      * T161: the pictures the Character remembers whose vectors are nearest the conversation, the best first, at most `count`
      * (none without a model that embeds pictures). T295: the conversation is its messages, each asked alone (its last
-     * RAG_QUERY_MAX_CHARS characters); each message's nearest picture first (rankingOf). A picture still without a vector is not
+     * RAG_QUERY_MAX_CHARS characters); each message's nearest picture first (rankingOf). Those of `skip` (listed or given already)
+     * are not ranked, so they take no message's place. A picture still without a vector is not
      * ranked, and its vector is made in the background. Nothing is thrown: a model whose query cannot be embedded is said and left out; T177: a picture whose record cannot be read is an error in the log (R10) and only it is not offered.
      */
-    async nearest(messages: readonly string[], characterId: string, count: number): Promise<NearPicture[]> {
+    async nearest(messages: readonly string[], characterId: string, count: number, skip: ReadonlySet<string> = new Set()): Promise<NearPicture[]> {
         const texts = messages.map((message) => Array.from(message.trim()).slice(-RAG_QUERY_MAX_CHARS).join(""));
         const clients = this.pictureClients();
         if (!texts.some(Boolean) || !clients.length || count <= 0) return [];
@@ -196,7 +197,8 @@ export class PictureVectorIndex {
         for (const { client } of clients) {
             const vectors = pictures.map((picture) => ({ picture, vector: this.vectorOf(picture, client) }));
             missing ||= vectors.some((one) => !one.vector && this.mayTry(one.picture, client));
-            const ranked = vectors.some((one) => one.vector) ? await this.rankingOf(client, vectors, texts, characterId, count) : [];
+            const ranking = vectors.filter((one) => !skip.has(one.picture.ref.id)); // T295: those listed or given are not ranked
+            const ranked = ranking.some((one) => one.vector) ? await this.rankingOf(client, ranking, texts, characterId, count) : [];
             if (ranked.length) rankings.push(ranked);
         }
         if (missing) void this.make(characterId);
@@ -212,13 +214,18 @@ export class PictureVectorIndex {
         try { made = await embedQueryTexts(client, texts, { characterId, purpose: "picture_query_embedding", fallbackIndex: 0 }); }
         catch (error) { console.warn(`[PictureVectors] query embedding of ${sourceOf(client)} unavailable; the pictures are looked for without it: ${messageOf(error)}`); return []; }
         const byMessage = made.map((query) => (query?.vector.length ? rankByDense(unitDense(query.vector), vectors, (one) => one.vector, vectors.length) : []));
-        const ranked = new Map<RememberedPicture, number>();
+        // T295 (A75-01): the place a message takes is one thing, the message a picture is near another: a picture is always told
+        // with its nearest message (it was the message that took its place, which may be another talk). The same words said again take no second place.
+        const order = nearestMessageOrder(byMessage), nearOf = new Map(order.map((one) => [one.picture, one.nearMessage]));
+        const ranked = new Set<RememberedPicture>(), said = new Set<string>();
         for (let message = byMessage.length - 1; message >= 0; message--) {
+            if (said.has(texts[message]!)) continue;
+            said.add(texts[message]!);
             const first = byMessage[message]!.find((hit) => !ranked.has(hit.item.picture));
-            if (first) ranked.set(first.item.picture, message);
+            if (first) ranked.add(first.item.picture);
         }
-        for (const { picture, nearMessage } of nearestMessageOrder(byMessage)) if (!ranked.has(picture)) ranked.set(picture, nearMessage);
-        return [...ranked].slice(0, count).map(([picture, nearMessage]) => ({ ...picture, nearMessage }));
+        for (const { picture } of order) ranked.add(picture);
+        return [...ranked].slice(0, count).map((picture) => ({ ...picture, nearMessage: nearOf.get(picture)! }));
     }
 
     /** The vector files of a model that no longer embeds the Character's pictures are removed. */
@@ -232,13 +239,13 @@ export class PictureVectorIndex {
     }
 }
 
-/** T295: every picture ranked by any message, by its nearest message (the cosine of their vectors), the nearest first. */
+/** T295: every picture ranked by any message, by its nearest message (the cosine of their vectors; the newer of two as near), the nearest first. */
 function nearestMessageOrder(byMessage: ReadonlyArray<ReadonlyArray<{ item: { picture: RememberedPicture }; similarity: number }>>): Array<{ picture: RememberedPicture; nearMessage: number }> {
     const nearest = new Map<RememberedPicture, { similarity: number; nearMessage: number }>();
     byMessage.forEach((hits, nearMessage) => {
         for (const hit of hits) {
             const kept = nearest.get(hit.item.picture);
-            if (!kept || hit.similarity > kept.similarity) nearest.set(hit.item.picture, { similarity: hit.similarity, nearMessage });
+            if (!kept || hit.similarity >= kept.similarity) nearest.set(hit.item.picture, { similarity: hit.similarity, nearMessage });
         }
     });
     return [...nearest].sort((a, b) => b[1].similarity - a[1].similarity).map(([picture, { nearMessage }]) => ({ picture, nearMessage }));

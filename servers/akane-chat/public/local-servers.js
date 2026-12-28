@@ -33,8 +33,9 @@ import { agreedToTerms, imageCatalogForGpus } from "./image-server-editor.js"; /
 import { loadUserIcons, userIconButton } from "./user-icons.js";
 import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this PC's names
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
-import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, SPEECH_STEPS } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
+import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, KEEP_LOADED, SPEECH_STEPS, lastOptions } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
+import { itemNames, lanChoices, localStatusBox, openedChoice } from "./local-status.js"; // T305: what is usable, not yet set up or failed, with the button for each
 import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -80,11 +81,12 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         actions.append(controls.cancel, controls.close, controls.setUp); // v0.8.19.155: [Stop] [Close] [Set up], as [Cancel] [Save]
         title.append(controls.title, hints, actions);
         // T305: [Auto setup] first; everything the window chose by hand before is under "Choose yourself" (folded)
-        autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: () => autoBox.start(found), close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
+        autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: () => autoBox.start(found, current), close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
         autoBox.start(null);
         controls.manual = el("details", "local-servers-details local-auto-manual"); controls.manual.append(el("summary", "local-servers-section-title", w("autoManual")));
         controls.manual.addEventListener("toggle", showTopButtons);
-        body.append(title, autoBox.box, controls.manual);
+        controls.statusList = localStatusBox({ w, el, actions: { open: openItem, why: openLogs } }); // T305
+        body.append(title, autoBox.box, controls.statusList.box, controls.manual);
 
         const pc = section("foundLabel");
         // v0.8.19.199: the diagnosis of this PC (kept; [Diagnose this PC again] makes it again) at the top; blinking red while it runs
@@ -111,7 +113,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         // T131: the judge of how a Character answers, on this PC's GPU beside the speech model (checked while it fits, until chosen by hand)
         controls.decision = check("decision"); controls.decisionNote = hint(w("decisionNote"));
         controls.decision.box.addEventListener("change", () => { controls.decisionByHand = true; });
-        llm.here.append(candidatesPart(), controls.search.label, controls.decision.label, controls.decisionNote);
+        llm.here.append(itemNode(candidatesPart(), "llm"), itemNode(controls.search.label, "search"), itemNode(controls.decision.label, "judge"), itemNode(controls.decisionNote, "judge"));
         // v0.8.19.64 (Brave Search was in this window once and is not to go from it; not in the pull-down): the
         // Brave Search key of the speech AI's Web search, its state and [Settings] (the key dialog of the page; the key is never shown)
         controls.brave = el("div", "local-servers-brave"); controls.brave.hidden = true;
@@ -130,8 +132,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         // T162: the Embedding of pictures too (Qwen3-VL-Embedding on llama.cpp's llama-server), its box and size on a line of their own
         controls.vlEmbedding = check("vlEmbedding"); controls.vlEmbeddingSize = select(VL_EMBEDDING_SIZES.map((size) => [size, size.toUpperCase()]));
         controls.vlEmbeddingSize.setAttribute("aria-label", w("vlEmbeddingSize"));
-        embedding.here.append(line(controls.embedding.label, controls.embeddingSize), line(controls.sparse.label, controls.sparseMode, controls.sparseDevice), hint(w("sparseColbertNote")), controls.sparseNote,
-            line(controls.vlEmbedding.label, controls.vlEmbeddingSize), hint(w("vlEmbeddingNote")));
+        embedding.here.append(itemNode(line(controls.embedding.label, controls.embeddingSize), "text"), itemNode(line(controls.sparse.label, controls.sparseMode, controls.sparseDevice), "sparse"),
+            itemNode(hint(w("sparseColbertNote")), "sparse"), itemNode(controls.sparseNote, "sparse"), itemNode(line(controls.vlEmbedding.label, controls.vlEmbeddingSize), "vision"), itemNode(hint(w("vlEmbeddingNote")), "vision"));
 
         const image = part("image", "image");
         // v0.8.19.199: the model pull-downs (more with [+]) and the licenses first; the program, the GPU and the size under [Details]
@@ -173,7 +175,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const options = el("details", "local-servers-section local-servers-details"); options.append(el("summary", "local-servers-section-title", w("optionsDetails")));
         controls.lan = check("lan");
         controls.installer = pathInput("installer");
-        options.append(controls.lan.label, field("installerLabel", controls.installer.row));
+        options.append(controls.lan.label, hint(w("lanHint")) /* T305: as chosen last; a change sets the usable parts up again */, field("installerLabel", controls.installer.row));
         // v0.8.19.201: no box of URLs and no [Copy the URLs] (of the time URLs were typed into the AI models' details): what is set up here is
         // set at once, and another PC's servers are set by their address ("Local server / another PC", [Check connection])
 
@@ -195,14 +197,15 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         showTopButtons();
 
         for (const box of [controls.embedding.box, controls.sparse.box, controls.vlEmbedding.box /* T162 */, controls.sparseMode, controls.sparseDevice, controls.gpus, controls.search.box, controls.decision.box /* T131 */, controls.lan.box, controls.programSource, controls.modelSource, controls.backend, controls.device, controls.allGpus.box, ...controls.llama.controls /* T304: an NPU makes the judge possible without a GPU */]) box.addEventListener("change", update);
+        controls.lan.box.addEventListener("change", () => { void applyLan(); }); // T305: the usable parts set up again with it
         controls.diagnose.addEventListener("click", () => { void diagnose(true); }); // v0.8.19.199: [Diagnose this PC again]
         controls.addImageModel.addEventListener("click", () => { addImagePick(""); showLicense(); update(); }); // v0.8.19.199
-        for (const control of [controls.backend, controls.device]) control.addEventListener("change", () => { fillImageModels(); showLicense(); update(); });
+        for (const control of [controls.backend, controls.device, controls.allGpus.box /* A74-06 */]) control.addEventListener("change", () => { fillImageModels(); showLicense(); update(); });
         controls.modelSource.addEventListener("change", () => { showLicense(); openImageFile(); update(); });
         for (const node of [controls.setUp, controls.setUp2]) node.addEventListener("click", () => { void setUp(); });
         for (const node of [controls.cancel, controls.cancel2]) node.addEventListener("click", () => { void stop(true); });
         for (const node of [controls.close, controls.close2]) node.addEventListener("click", () => { void close(); });
-        controls.openLogs.addEventListener("click", async () => { try { await request("/api/admin/local-setup/open-logs", { method: "POST", body: "{}" }); } catch (error) { showMessage(error.message, true); } });
+        controls.openLogs.addEventListener("click", () => { void openLogs(); });
         controls.hints.addEventListener("change", () => { applyHints(controls.hints.checked); showHints.set(controls.hints.checked).then(applyHints).catch(() => undefined); });
         update();
     }
@@ -443,6 +446,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (mine !== session || !controls.parts) return;
         current = answer;
         showCurrent(choose);
+        showStatusList(); // T305
+        if (!running && !auto && found) autoBox.start(found, current); // T305: [Set up the rest automatically] once something is set
     }
     /** What is set now (/api/admin/local-current), null when it cannot be read. */
     async function readCurrent() { try { return await request("/api/admin/local-current"); } catch { return null; } }
@@ -544,8 +549,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function showMessage(text, error = false) { controls.message.textContent = text; controls.message.hidden = !text; controls.message.classList.toggle("error", error); }
     function showStatus(text, kind = "") { controls.status.textContent = text; controls.status.hidden = !text; for (const name of ["success", "warning", "error"]) controls.status.classList.toggle(name, kind === name); }
 
-    /** v0.8.19.207: the catalogue's models that fit every GPU typed (image-server-editor.js; the same in [Detailed settings]'s "Install on this PC"). */
-    const fittingImageModels = () => imageCatalogForGpus(found?.imageCatalog ?? [], found?.gpus ?? [], controls.backend.value, controls.device.value);
+    /** v0.8.19.207: the catalogue's models that fit every GPU typed, or (A74-06) every GPU "all" draws on (image-server-editor.js; the same in [Detailed settings]'s "Install on this PC"). */
+    const fittingImageModels = () => imageCatalogForGpus(found?.imageCatalog ?? [], found?.gpus ?? [], controls.backend.value, controls.device.value, controls.allGpus.box.checked ? found?.imageEvery : null); // A74-06: the GPUs "all" draws on
     /** The catalogue's models that fit the chosen GPU, then a URL and a file at hand. */
     function fillImageModels() {
         const before = controls.modelSource.value;
@@ -712,9 +717,88 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** [Set up] (when something is chosen) and [Cancel] (while a setup runs), at the top and the bottom. */
     /** T305: the title row's [Stop] and [Set up] are "Choose yourself"'s: shown while it is open. */
+    /** T305: a node of a part that belongs to one of the list's parts (local-status.js), shown alone when that part is opened in its row. */
+    function itemNode(node, id) { node.dataset.item = id; return node; }
+    /** T305: the [Detailed settings] of the last run (setup-state.js): "used from other PCs on the LAN" and the installer, as chosen then. */
+    function rememberedOptions() {
+        const last = lastOptions(found);
+        controls.lan.box.checked = last.lan;
+        controls.installer.value = last.installer;
+    }
+    /** T305: the list, while no part is opened in its row (a setup of one part runs from there). */
+    function showStatusList() { if (!openedItem) controls.statusList.show(found, current); }
+    let openedItem = null; // T305: { id, entry, home, next, hidden, slot } of the part opened in its row
+    /**
+     * T305: [Add], [Change] or [Again] of a part of the list: its part of the window's choices moved into its row, with only that
+     * part's lines and boxes; the other parts are not chosen (only it is set up), then [Set up this part] or [Cancel].
+     */
+    function openItem(id) {
+        if (running) return;
+        closeItem();
+        const choice = openedChoice(id), entry = controls.parts[choice.part], slot = controls.statusList.slot(id);
+        if (!entry || !slot) return;
+        const before = choicesNow(); // put back by closeItem: "Choose yourself" as it was
+        openedItem = { id, entry, slot, before, home: entry.box.parentNode, next: entry.box.nextSibling, hidden: hideOthers(entry, id) };
+        chooseOnly(choice);
+        const cancel = button("statusCancelItem", "ghost-button"), go = button("statusSetUpItem", "small-button primary");
+        cancel.addEventListener("click", () => { closeItem(); showStatusList(); });
+        go.addEventListener("click", () => { void setUp(); });
+        openedItem.go = go;
+        const actions = el("div", "dialog-actions"); actions.append(cancel, go);
+        slot.place.replaceChildren(entry.box, actions);
+        slot.row.hidden = false;
+        update();
+    }
+    /**
+     * T305: the part opened shows only that item's lines; the other parts are not chosen; on this PC, not the part's title, what is
+     * set now, nor "This PC / another PC" either (as in sample 08). Returns the nodes hidden (shown again by closeItem).
+     */
+    function hideOthers(entry, id) {
+        for (const other of Object.values(controls.parts)) if (other !== entry) { other.thisPc.checked = false; other.remotePc.checked = false; }
+        if (!entry.thisPc.checked && !entry.remotePc.checked) entry.thisPc.checked = true;
+        const nodes = [...entry.box.querySelectorAll("[data-item]")].filter((node) => node.dataset.item !== id);
+        if (entry.thisPc.checked) nodes.push(entry.box.querySelector(".local-servers-section-title"), entry.now, entry.thisPc.closest(".local-servers-places"));
+        const hidden = nodes.filter((node) => node && !node.hidden);
+        for (const node of hidden) node.hidden = true;
+        return hidden;
+    }
+    /** T305: in the part opened, only its own box checked (the speech AI's candidates only for the speech AI). */
+    function chooseOnly(choice) {
+        for (const [name, checked] of Object.entries(choice.boxes)) controls[name].box.checked = checked;
+        controls.decisionByHand = true;
+        if (!choice.candidates) { chosenCandidates = [""]; showChosen(); }
+    }
+    /** T305: what "Choose yourself" has chosen now (each part's place, the boxes an item opened changes, the speech AI's candidates). */
+    function choicesNow() {
+        return {
+            places: Object.values(controls.parts).map((part) => [part, part.thisPc.checked, part.remotePc.checked]),
+            boxes: ["search", "decision", "embedding", "sparse", "vlEmbedding"].map((name) => [name, controls[name].box.checked]),
+            candidates: [...chosenCandidates], byHand: controls.decisionByHand,
+        };
+    }
+    function putBackChoices({ places, boxes, candidates, byHand }) {
+        for (const [part, here, remote] of places) { part.thisPc.checked = here; part.remotePc.checked = remote; }
+        for (const [name, checked] of boxes) controls[name].box.checked = checked;
+        chosenCandidates = candidates; controls.decisionByHand = byHand; showChosen();
+    }
+    /** T305: the part opened goes back where it was in "Choose yourself", its lines shown again. */
+    function closeItem() {
+        if (!openedItem) return;
+        const { entry, slot, home, next, hidden, before } = openedItem;
+        openedItem = null;
+        home.insertBefore(entry.box, next);
+        for (const node of hidden) node.hidden = false;
+        putBackChoices(before);
+        slot.place.replaceChildren(); slot.row.hidden = true;
+        update();
+    }
+    /** [Open the log folder], and (T305) the one in [See why]'s row of a part whose last setup failed: the folder of the setups' logs. */
+    async function openLogs() {
+        try { await request("/api/admin/local-setup/open-logs", { method: "POST", body: "{}" }); } catch (error) { showMessage(error.message, true); }
+    }
     function showTopButtons() { for (const node of [controls.cancel, controls.setUp]) node.hidden = !controls.manual.open; }
     function syncSetUpButtons(ready) {
-        for (const node of [controls.setUp, controls.setUp2]) node.disabled = !ready || !somethingChosen();
+        for (const node of [controls.setUp, controls.setUp2, openedItem?.go].filter(Boolean)) node.disabled = !ready || !somethingChosen(); // T305: and [Set up this part]
         for (const node of [controls.cancel, controls.cancel2]) node.disabled = !running;
     }
     /** T162 (out of showFound, R24): the Embedding models' sizes offered first (Qwen3-VL-Embedding's box starts unchecked: chosen when wanted). */
@@ -736,7 +820,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             const label = el("label", "checkbox-label"); const box = el("input"); box.type = "checkbox"; box.value = String(gpu.index); box.checked = true; // v0.8.19.201: every GPU unless one is taken out (for another program, say)
             label.append(box, el("span", "", `${gpu.index}: ${gpu.name}`)); controls.gpus.append(label); return box;
         });
-        if (found.installer) controls.installer.value = found.installer;
+        rememberedOptions(); // T305: the [Detailed settings] of the last run, else the installer found
         if (found.imageProgram) controls.program.value = found.imageProgram;
         controls.programSource.value = found.imageProgram ? "file" : "download";
         controls.backend.replaceChildren(...(found.imageBackends ?? []).map((name) => { const option = el("option", null, name); option.value = name; return option; }));
@@ -764,7 +848,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const mine = session;
         diagnosing = true; controls.diagnose.textContent = w("diagnosing");
         controls.found.replaceChildren(el("p", "local-servers-diagnosing", w("diagnosingNote"))); update();
-        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); if (!running && !auto) autoBox.start(found); }
+        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); showStatusList(); if (!running && !auto) autoBox.start(found, current); }
         catch (error) { if (mine !== session) return; controls.found.replaceChildren(el("p", "form-note error", error.message)); }
         finally { diagnosing = false; controls.diagnose.textContent = w("rediagnose"); update(); }
     }
@@ -914,12 +998,34 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const choices = setupChoices(here);
         const agreed = await agreedTo(choices); // v0.8.22.96 (T77); T104: the plan agreed to, the run's `agreed`
         if (!agreed) return;
+        await startRun(choices, agreed, w("running"));
+    }
+    let lanRun = null; // T305: { parts, left } of the run that sets the usable parts up again with "Used from other PCs on the LAN"
+    /**
+     * T305 (sample 07: a change of "Used from other PCs on the LAN" is applied to what is usable): the usable parts set up again
+     * with it, each with the choices it was set up with (local-status.js lanChoices): their servers are stopped, then started
+     * again (tens of seconds; nothing is fetched again). Not agreed to: the box goes back. Not while a run or a part's row is open
+     * (it is then a choice of that setup).
+     */
+    async function applyLan() {
+        if (running || openedItem || !found) return;
+        const plan = lanChoices(found, current, controls.lan.box.checked);
+        if (!plan) return;
+        const left = plan.left.length ? w("lanLeft", { parts: itemNames(w, plan.left) }) : "";
+        if (!plan.choices) { showMessage(left); return; }
+        const agreed = await agreedTo(plan.choices);
+        if (!agreed) { controls.lan.box.checked = !controls.lan.box.checked; return; }
+        lanRun = { parts: itemNames(w, plan.ids), left };
+        await startRun(plan.choices, agreed, w("lanApplying", { parts: lanRun.parts }));
+    }
+    /** The run of `choices` (agreed to: `agreed`) started and followed, `status` said while it runs. */
+    async function startRun(choices, agreed, status) {
         const mine = session;
         controls.log.textContent = "";
         controls.warnings.textContent = ""; controls.warnings.hidden = true;
-        showStatus(w("running")); showMessage("");
+        showStatus(status); showMessage("");
         try { await saveTypedCivitaiKey(); ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); } // v0.8.19.152: the typed key first
-        catch (error) { showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
+        catch (error) { lanRun = null; showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
         running = true; from = 0; update();
         await followRun(mine);
     }
@@ -966,11 +1072,21 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (state.running) { showMessage(state.progress ?? ""); await new Promise((resolve) => setTimeout(resolve, POLL_MS)); continue; }
             if (state.lines.length) continue; // the rest of the log first
             running = false;
-            const said = await finished(state);
+            const said = await finished(state); // with the choices of the run (a part opened in its row: its own)
+            closeItem(); showStatusList(); // T305: then the part opened goes back, and the list shows its state again
             if (auto?.runId === runId) void autoEnded(state, said); // T305
+            if (lanRun) lanEnded(said);
             update();
             return;
         }
+    }
+    /** T305: the end of the run that set the usable parts up again with the LAN box: said so when it ended well (its failure as any run's). */
+    function lanEnded(said) {
+        const { parts, left } = lanRun;
+        lanRun = null;
+        if (!said?.ok) return;
+        showStatus(w("lanApplied", { parts }), "success");
+        showMessage([...said.lines, left].filter(Boolean).join("\n"));
     }
     /** T305: a state of the run of [Auto setup]: the steps that ended, the llama.cpp builds that did not work, and the box while it runs. */
     function autoFollow(state) {
@@ -1014,6 +1130,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     async function close() {
         if (running) { if (!confirm(w("closeWhileRunning"))) return; await stop(false); }
         session++; running = false;
+        closeItem(); // T305: a part opened in its row goes back, so the window opens with its list again
         dialog.close();
     }
     dialog.addEventListener("cancel", (event) => { event.preventDefault(); void close(); });

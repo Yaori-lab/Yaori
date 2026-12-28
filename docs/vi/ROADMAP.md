@@ -12,7 +12,7 @@
 | 0.8.x | Tách riêng nhân vật và trò chuyện / hỗ trợ SNS và diễn đàn / hỗ trợ ảnh tĩnh |
 | 0.9.x | Công khai trên Git dưới dạng bản phát hành trước (pre-release); kết nối với các SNS và diễn đàn |
 | 1.0.x | Bản phát hành đầu tiên (hoàn chỉnh dưới dạng trò chuyện văn bản) |
-| 1.x.x | Ứng dụng điện thoại thông minh (khi khởi động ứng dụng lần đầu, xin đồng ý giấy phép trên từng thiết bị và cho từng người dùng) |
+| 1.x.x | Ứng dụng điện thoại thông minh |
 | 2.x.x | Tính cách tự phát triển / trò chuyện bằng giọng nói |
 | 3.x.x | Hiện diện trực quan cho nhân vật, hoạt ảnh 2D |
 | 4.x.x | 3D VR |

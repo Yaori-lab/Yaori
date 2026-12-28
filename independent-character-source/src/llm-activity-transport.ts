@@ -213,13 +213,18 @@ export class LlmActivityTransport {
     handleProgress(progress: LlmCallProgress): void {
         try {
             const current = this.active.get(progress.callId);
-            if (!current || this.deliveryAvailable === false) return;
+            if (!current || !this.hears(progress.callId)) return;
             for (const characterId of current.characterIds) {
                 this.enqueue("/api/call-progress", { characterId, requestId: progress.callId, ...progressBody(progress) }, current.started);
             }
         } catch (error) {
             this.noteDeliveryFailure(error);
         }
+    }
+
+    /** T290 (R16): whether a progress of the call `callId` would be sent now (a call it sends, while AI Model Activity is not known not to answer). */
+    hears(callId: string): boolean {
+        return this.active.has(callId) && this.deliveryAvailable !== false;
     }
 
     /** T122: one wake's timing, shown by AI Model Activity (it is also in the chat's process log). */
@@ -300,7 +305,7 @@ export function sendCallsToLlmActivity(config: LlmActivityTransportConfig): { tr
 export function sendCalls(config: LlmActivityTransportConfig): { transport: LlmActivityTransport; unsubscribe: () => void } {
     const transport = new LlmActivityTransport(config);
     const unsubscribeCalls = subscribeLlmCallTelemetry((event) => transport.handleTelemetryEvent(event));
-    const unsubscribeProgress = subscribeLlmCallProgress((progress) => transport.handleProgress(progress)); // T288
+    const unsubscribeProgress = subscribeLlmCallProgress((progress) => transport.handleProgress(progress), (callId) => transport.hears(callId)); // T288
     return { transport, unsubscribe: () => { unsubscribeCalls(); unsubscribeProgress(); } };
 }
 /**

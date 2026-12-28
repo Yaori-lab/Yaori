@@ -14,14 +14,15 @@ export type LocalCurrentPart<T> = { host: string; servers: T[] } | null;
 export type LocalCurrent = {
     // T305 (A73-01): `candidate`, the list's candidate the server's model is (local-llm-catalog.ts candidateIdOf), or null
     llm: { host: string; servers: Array<{ id: string; label: string; baseUrl: string; searchUrl: string; candidate: string | null }>; searchUrl: string } | null;
-    embedding: LocalCurrentPart<{ label: string; model: string; baseUrl: string }>;
+    embedding: LocalCurrentPart<{ label: string; model: string; baseUrl: string; role: "text" | "vision" | "sparse" }>; // T305: `role`, the window's part it is
     image: LocalCurrentPart<{ id: string; label: string; model: string; baseUrl: string }>;
     /**
      * T305 (the 0.9.73 audit's A73-01): each role set now, by models.json: the speech AI (a local LLM with a server URL), the
      * Embedding of words (a local one that reads no pictures), of pictures (`vision`) and the sparse one. [Auto setup] sets up
-     * only the roles that are not set (the judge's is launch.json's: the diagnosis' llama.roles).
+     * only the roles that are not set (the judge's is launch.json's: the diagnosis' llama.roles). T305: and the image server and
+     * the speech AI's Web search, for the window's list of what is usable.
      */
-    roles: { llm: boolean; text: boolean; vision: boolean; sparse: boolean };
+    roles: { llm: boolean; text: boolean; vision: boolean; sparse: boolean; image: boolean; search: boolean };
 };
 
 /** The host of a URL ("192.168.0.2", "127.0.0.1"), or "" when it is none. */
@@ -35,6 +36,12 @@ const partOf = <T extends { baseUrl: string }>(servers: T[]): { host: string; se
     if (!servers.length) return null;
     return { host: hostOfUrl(servers[0]!.baseUrl), servers };
 };
+
+/** T305: the window's part a local Embedding entry is: the sparse one, of pictures (`vision`) or of words. */
+function embeddingRole(entry: Record<string, unknown>): "text" | "vision" | "sparse" {
+    if (entry.provider === "sparse") return "sparse";
+    return entry.vision === true ? "vision" : "text";
+}
 
 export function localCurrent(sourceDir: string, defaultModel = "", localDir = ""): LocalCurrent {
     const { models } = storedModelsOf(sourceDir).checked; // v0.8.20.13 (R10): the one entry; v0.8.22.14: the file as its check returns it
@@ -52,7 +59,7 @@ export function localCurrent(sourceDir: string, defaultModel = "", localDir = ""
             const entries = (readSourceEmbedding(sourceDir, choiceModel).current as { entries?: Array<Record<string, unknown>> }).entries ?? [];
             local = entries.filter((entry) => (entry.provider === "openai-compatible" || entry.provider === "sparse") && text(entry.baseUrl));
             embedding = partOf(local
-                .map((entry) => ({ label: localModelLabel(String(entry.label ?? entry.model ?? ""), entry.baseUrl), model: text(entry.model), baseUrl: text(entry.baseUrl) })));
+                .map((entry) => ({ label: localModelLabel(String(entry.label ?? entry.model ?? ""), entry.baseUrl), model: text(entry.model), baseUrl: text(entry.baseUrl), role: embeddingRole(entry) })));
         } catch (error) {
             // v0.8.20.13 (R10): "none" is only that models.json has no such AI model (the default one is gone); a models.json that
             // cannot be read or does not pass its check is an error (it was shown as "no Embedding server", and the image servers too).
@@ -62,11 +69,10 @@ export function localCurrent(sourceDir: string, defaultModel = "", localDir = ""
     }
     const image: LocalCurrent["image"] = partOf(readSourceImageModels(sourceDir).current.local.filter((entry) => text(entry.baseUrl))
         .map((entry) => ({ id: entry.id, label: localModelLabel(entry.label, entry.baseUrl), model: entry.model, baseUrl: text(entry.baseUrl) })));
-    const roles = {
-        llm: llm !== null,
-        text: local.some((entry) => entry.provider === "openai-compatible" && entry.vision !== true),
-        vision: local.some((entry) => entry.provider === "openai-compatible" && entry.vision === true),
-        sparse: local.some((entry) => entry.provider === "sparse"),
-    };
-    return { llm, embedding, image, roles };
+    return { llm, embedding, image, roles: rolesOf(llm, local, image) };
+}
+/** Each role set or not (A73-01): the speech AI, each Embedding by its role, and (T305) the image server and the web search. */
+function rolesOf(llm: LocalCurrent["llm"], local: Array<Record<string, unknown>>, image: LocalCurrent["image"]): LocalCurrent["roles"] {
+    const has = (role: string) => local.some((entry) => embeddingRole(entry) === role);
+    return { llm: llm !== null, text: has("text"), vision: has("vision"), sparse: has("sparse"), image: image !== null, search: Boolean(llm?.searchUrl) };
 }

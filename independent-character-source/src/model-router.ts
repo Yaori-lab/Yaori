@@ -357,7 +357,10 @@ async function streamOnceWithIdleTimeout(
     try {
         const system = await systemOfModel(options, config);
         const progress = callProgress(telemetryCallId, config.id); // T288: AI Model Activity's graph of a running call
-        progress.input(promptText(system, options.messages), options.promptSources); // T290: and by where its parts come from
+        // T290: and by where its parts come from (A69-02: of the input made for this model; a call that tells none goes on at once;
+        // R16: asked only while AI Model Activity hears the call)
+        const sources = options.promptSourcesFor && progress.heard() ? await options.promptSourcesFor(config) : undefined;
+        progress.input(promptText(system, options.messages), sources);
         const text = await model.streamText({
             ...options,
             system,

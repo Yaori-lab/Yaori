@@ -42,16 +42,31 @@ export function promptShares(prompt: string, total: number, sources: readonly Pr
 }
 
 type RawShare = { kind: PromptSourceKind; tokens: number; minutes?: number; relevance?: number };
-/** The parts found in the prompt, each item with its share of its part's estimate. */
+/**
+ * The parts found in the prompt, each item with its share of its part's estimate. A69-02: each place of the prompt is counted
+ * once: a part is found where the prompt holds its text and no part found before took that place (the longer parts first), so
+ * that a text given by two parts (the same passage of two layers) or found inside a longer part is not counted twice; a text
+ * the prompt holds twice is found twice.
+ */
 function partsFound(prompt: string, sources: readonly PromptSource[], tokensOf: (text: string) => number, now: number): RawShare[] {
-    const raw: RawShare[] = [];
-    for (const source of sources) {
-        if (!source.text || !prompt.includes(source.text)) continue;
+    const raw: RawShare[] = [], taken: Array<[number, number]> = [];
+    for (const source of [...sources].sort((a, b) => b.text.length - a.text.length)) {
+        if (!source.text || !takePlace(prompt, source.text, taken)) continue;
         const tokens = tokensOf(source.text), items = source.items?.length ? source.items : [{ weight: 1, at: source.at, relevance: source.relevance }];
         const weights = items.reduce((sum, item) => sum + Math.max(0, item.weight), 0);
         for (const item of items) raw.push({ kind: source.kind, tokens: weights > 0 ? (tokens * Math.max(0, item.weight)) / weights : tokens / items.length, ...detailOf(item, now) });
     }
     return raw;
+}
+/** Where in `prompt` the text `text` is, at a place no part took (`taken`, the places taken: the one found is added); false: none. */
+function takePlace(prompt: string, text: string, taken: Array<[number, number]>): boolean {
+    for (let at = prompt.indexOf(text); at >= 0; at = prompt.indexOf(text, at + 1)) {
+        const end = at + text.length;
+        if (taken.some(([from, to]) => at < to && from < end)) continue;
+        taken.push([at, end]);
+        return true;
+    }
+    return false;
 }
 /** The shares as told: scaled down to `whole` when they come to more, the same kind, time and relevance once, whole tokens. */
 function mergedShares(raw: readonly RawShare[], whole: number): SourceShare[] {

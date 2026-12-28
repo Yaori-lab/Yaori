@@ -345,15 +345,27 @@ export function finishLlmCallTelemetry(
 export type LlmCallProgress = { callId: string; kind: "input" | "output"; estimatedTokens: number; at: number; sources?: SourceShare[]; otherTokens?: number }
     // T290: a Web search's results came in (estimatedTokens null: a provider's own search, only that it searched)
     | { callId: string; kind: "search"; estimatedTokens: number | null; at: number };
-const progressListeners = new Set<(progress: LlmCallProgress) => void>();
-export function subscribeLlmCallProgress(listener: (progress: LlmCallProgress) => void): () => void {
-    progressListeners.add(listener);
+// T290 (R16): each listener with whether it hears a call's progress now (AI Model Activity's transport: not while it is known not to answer)
+const progressListeners = new Map<(progress: LlmCallProgress) => void, (callId: string) => boolean>();
+export function subscribeLlmCallProgress(listener: (progress: LlmCallProgress) => void, hears: (callId: string) => boolean = () => true): () => void {
+    progressListeners.set(listener, hears);
     return () => progressListeners.delete(listener);
+}
+/**
+ * T290 (R16): whether a progress of the running call `callId` is heard by something now; what is told only for it (the input's parts by
+ * where they come from) is not made when nothing hears it. Never throws.
+ */
+export function llmCallProgressHeard(callId: string): boolean {
+    if (!isMainThread || !active.has(callId)) return false;
+    for (const hears of progressListeners.values()) {
+        try { if (hears(callId)) return true; } catch { /* best-effort only */ }
+    }
+    return false;
 }
 /** Never throws: a call's result never depends on it. */
 export function tellLlmCallProgress(progress: LlmCallProgress): void {
     if (!isMainThread || !active.has(progress.callId)) return;
-    for (const listener of progressListeners) {
+    for (const listener of progressListeners.keys()) {
         try { listener(progress); } catch { /* best-effort only */ }
     }
 }

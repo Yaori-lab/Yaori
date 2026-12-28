@@ -677,5 +677,13 @@
     "waiting": "In attesa della risposta di {name}…",
     "failed": "Non riuscito: {message}",
     "unread": "{name} ti ha scritto in privato"
+  },
+  "presence": {
+    "free": "Libero di parlare",
+    "research": "Impegnato in un'attività propria (ricerca, ecc.)",
+    "talking": "In una conversazione",
+    "stopped": "Un libro o in manutenzione",
+    "asleep": "Dorme",
+    "label": "{name}: {state}"
   }
 }

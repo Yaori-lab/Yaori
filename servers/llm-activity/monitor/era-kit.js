@@ -162,14 +162,14 @@ const ERA = {
      * T289: the tell-tale of a Most recent graph of the parts `parts` and their series `series` in the answer `state` (null in
      * Tokens today, or before any input): the highest input of a second since it was put back (app.js pushTelltale; a click on the
      * graph puts it back to the value now, a new operational date to 0), its key, the model that reached it, and the value now `now`
-     * ({ level, modelId }: the highest input the graph draws, of its seconds of the operational day, app.js telltaleInputs). Its own
+     * ({ level, modelId }: the highest input the graph draws, of its seconds of the operational day, app.js telltaleSeconds). Its own
      * keys ("graph" first): its value is tokens a second, not a meter's level.
      */
     peakOf(state, character, axis, parts, series) {
         if (ERA.today()) return null;
         const key = ["graph", character.id, axis.id, ...parts.map((part) => part.role ?? "")].join("\u0000");
         const now = series.reduce((most, item) => {
-            const level = Math.max(0, ...telltaleInputs(ERA.span(state), item.input));
+            const level = Math.max(0, ...telltaleSeconds(ERA.span(state), item.input));
             return level > most.level ? { level, modelId: item.modelId } : most;
         }, { level: 0, modelId: null });
         const peak = pushTelltale(key, now.level, now.modelId);

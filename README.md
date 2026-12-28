@@ -21,11 +21,21 @@ A Yaori Character carries on into the next conversation still remembering what i
 - **From SillyTavern and RisuAI**: you can copy the Characters and chats you use.
 - **You can add languages**: 20 languages are included and it switches automatically (including right-to-left languages such as Arabic). For other languages too, if your AI supports them, that AI translates the screens in a few minutes. For how to use it, the Concierge answers in your language.
 
-## Requirements
+## What you need ( System requirements )
 
 - Device: Windows, Linux or macOS
-- SSD / HDD: at least 1 GB free (when you use a local AI model, free space of three times its weights)
-- AI: either an API key (cloud AI) or a GPU / NPU with 10 GB or more (local AI)
+- Memory: 8 GB or more (16 GB or more when you use local AI)
+- SSD / HDD: at least 1 GB free (when you use local AI, free space of three times the model's weights)
+- AI: either one of these
+  - An API key for a cloud AI
+  - A GPU / NPU that can use 10 GB or more of memory (local AI)
+
+**Recommended**
+
+- Memory: 32 GB or more
+- SSD: 1 TB or more
+- Cloud AI: API keys from two or more companies (the conversation goes on even if one of them stops)
+- Local AI: a GPU with 24 GB or more
 
 ## Getting started
 

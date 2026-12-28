@@ -673,5 +673,13 @@
     "waiting": "{name}의 답을 기다리는 중…",
     "failed": "하지 못했습니다: {message}",
     "unread": "{name}에게서 개별 연락이 있습니다"
+  },
+  "presence": {
+    "free": "대화 가능",
+    "research": "자율 활동 중(연구 등)",
+    "talking": "대화 중",
+    "stopped": "책·유지 보수 중",
+    "asleep": "자는 중",
+    "label": "{name} · {state}"
   }
 }

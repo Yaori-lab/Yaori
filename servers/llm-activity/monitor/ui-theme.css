@@ -92,6 +92,12 @@
     --color-required: #d32f2f;
     --color-badge-bg: #d52638;
     --color-badge-text: #ffffff;
+    /* T301: the dot on a Character's icon for what it is doing now (presence-dot.js) */
+    --color-presence-free: #14843f;
+    --color-presence-research: #2468c8;
+    --color-presence-talking: #8b4fd8;
+    --color-presence-stopped: #e0313f;
+    --color-presence-asleep: #6b7179;
 
     /* 2. Colors: conversation */
     --color-bubble-bg: #f4f5f6;
@@ -191,6 +197,11 @@
     --color-required: #ff6b6b;
     --color-badge-bg: #d52638;
     --color-badge-text: #ffffff;
+    --color-presence-free: #34c46b;
+    --color-presence-research: #4c95f5;
+    --color-presence-talking: #a774f0;
+    --color-presence-stopped: #f04a57;
+    --color-presence-asleep: #7d838b;
 
     /* 2. Colors: conversation */
     --color-bubble-bg: #20242a;

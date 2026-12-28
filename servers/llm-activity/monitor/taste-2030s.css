@@ -1,14 +1,10 @@
-/* T290: the 2030s taste (taste-2030s.js), the night: no tables, no frames; each Character a shape of light, the numbers of the one
-   chosen (or under the pointer); thin type, words in lower case. */
+/* T290 / T303: the 2030s taste (taste-2030s.js), the night: no tables, no frames; each Character a cloud of light, the numbers of the
+   one chosen beside it; thin type, words in lower case. */
 :root[data-taste="2030s"] {
     color-scheme: dark;
     /* the palette: every colour of this taste is written here once (R13); the rules below and the canvas (taste-2030s.js, by name) use these variables */
     --h-page: #04050A;
-    --h-page-95: rgba(4, 5, 10, 0.95);
-    --h-page-80: rgba(4, 5, 10, 0.8);
     --h-white: #FFFFFF;
-    --h-white-85: rgba(255, 255, 255, 0.85);
-    --h-white-75: rgba(255, 255, 255, 0.75);
     --h-ink: rgba(236, 242, 255, 0.92);
     --h-sub: rgba(214, 226, 255, 0.58);
     --h-mute: rgba(214, 226, 255, 0.36);
@@ -19,8 +15,6 @@
     --h-line-30: rgba(214, 226, 255, 0.3);
     --h-line-50: rgba(214, 226, 255, 0.5);
     --h-line-55: rgba(214, 226, 255, 0.55);
-    --h-spoke: rgba(200, 220, 255, 0.4);
-    --h-key-number: rgba(220, 235, 255, 0.75);
     --h-sky-blue: rgba(60, 80, 160, 0.16);
     --h-sky-teal: rgba(30, 120, 140, 0.08);
     --h-knob: #CFE0FF;
@@ -29,12 +23,15 @@
     --h-green-70: rgba(124, 242, 200, 0.7);
     --h-amber: #FFD27A;
     --h-amber-60: rgba(255, 210, 122, 0.6);
-    /* the canvas's light (taste-2030s.js): a petal or the core without a model, the veil and threads, the haze of Other, the dots of a
-       Character not chosen, and the tints of the four groups of the directions where a prompt's parts come from */
+    /* the canvas's light (taste-2030s.js): a nucleus without a model, the shells of time, the haze of Other, the ring of the Character
+       Card, the words on the canvas, the Tell Tale's tick, and the tints of the four groups of the directions where a prompt's parts come from */
     --h-light: #9FB4D8;
     --h-veil: #BED2FF;
     --h-haze: #AFC0E0;
-    --h-dot: #BFD4FF;
+    --h-card: #FFEBCC;
+    --h-text-sub: #D6E2FF;
+    --h-telltale: var(--h-dir-self); /* the self group's light */
+    --h-telltale-60: rgba(255, 231, 196, 0.6);
     --h-dir-self: #FFE7C4;
     --h-dir-memory: #C9DCFF;
     --h-dir-knowledge: #E0CCFF;
@@ -95,58 +92,77 @@
 :root[data-taste="2030s"] .conn-connecting .conn-dot, :root[data-taste="2030s"] .conn-stopping .conn-dot { background: var(--h-amber); box-shadow: 0 0 6px var(--h-amber), 0 0 16px var(--h-amber-60); }
 :root[data-taste="2030s"] .conn-disconnected .conn-dot { background: var(--h-line-30); box-shadow: none; }
 
-/* no lamp (POWER is its glyph), no legend (the models are named under the Characters: .aura-models, a button that opens Model colors) */
+/* no lamp (POWER is its glyph), no legend (under the Characters: .aura-models, [Model colors] and the models' names, each opening Model colors) */
 :root[data-taste="2030s"] .power-led, :root[data-taste="2030s"] .legend-panel { display: none; }
 :root[data-taste="2030s"] .equalizer-panel { border: 0; background: transparent; padding: 0; }
 :root[data-taste="2030s"] .equalizer-grid { display: block; min-width: 0; }
 
-/* the beings: the light of the Characters not shown steps back; their names and what they do stay readable */
-:root[data-taste="2030s"] .aura-beings { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); justify-items: center; margin-top: 4px; padding-inline: 30px; } /* room for the directions' names round the first and last */
-:root[data-taste="2030s"] .being { position: relative; direction: ltr; width: 400px; padding-bottom: 6px; cursor: pointer; }
+/* the beings (taste-2030s.js): each Character a cloud of light; the one chosen large and first, its directions' names round it and
+   its numbers beside it (.being-panel); the others small with their total. A picture is in its own coordinates (direction: ltr) */
+:root[data-taste="2030s"] .aura-beings { container-type: inline-size; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 4px 8px; margin-top: 4px; }
+:root[data-taste="2030s"] .being { position: relative; direction: ltr; width: 236px; padding-bottom: 8px; cursor: pointer; }
+:root[data-taste="2030s"] .being.chosen { order: -1; width: calc(580px * var(--fit, 1) + 150px); padding-inline-end: 150px; } /* the numbers beside it (.being-panel); --fit: taste-2030s.js fitOf */
 :root[data-taste="2030s"] :is(.being, .timing-divider):focus-visible { outline: 1px solid var(--color-focus-visible); outline-offset: -2px; } /* .being: a button (app.js telltaleButton): it chooses the Character and puts its Tell Tale back */
-:root[data-taste="2030s"] .being-light { display: block; width: 400px; height: 480px; transition: filter 0.4s; }
-:root[data-taste="2030s"] .aura.focused .being:not(.shown) :is(.being-light, .being-directions) { filter: opacity(0.3) saturate(0.6); }
-:root[data-taste="2030s"] .aura.focused .being:not(.shown) :is(.being-name, .being-line) { filter: opacity(0.8); }
-:root[data-taste="2030s"] .being-name { margin-top: -40px; text-align: center; font-size: 22px; font-weight: 200; letter-spacing: 0.08em; color: var(--h-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter 0.4s; }
-:root[data-taste="2030s"] .being.chosen .being-name { color: var(--h-white); }
-:root[data-taste="2030s"] .being-line { margin-top: 6px; text-align: center; font-size: 12px; font-weight: 300; letter-spacing: 0.06em; color: var(--h-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter 0.4s; }
+:root[data-taste="2030s"] .being-light { display: block; width: 236px; height: 236px; }
+:root[data-taste="2030s"] .being.chosen .being-light { width: calc(580px * var(--fit, 1)); height: calc(490px * var(--fit, 1)); }
+:root[data-taste="2030s"] .being-name { margin-top: 2px; text-align: center; font-size: 17px; font-weight: 200; letter-spacing: 0.08em; color: var(--h-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .being.chosen .being-name { margin-top: -6px; font-size: 21px; color: var(--h-white); }
+:root[data-taste="2030s"] .being-line { margin-top: 5px; text-align: center; font-size: 11px; font-weight: 300; letter-spacing: 0.06em; color: var(--h-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .being.chosen .being-line { font-size: 12px; }
 :root[data-taste="2030s"] .being-line .live { display: inline-flex; align-items: center; gap: 8px; color: var(--c); }
 :root[data-taste="2030s"] :is(.being-line .live, .aura-models) i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+:root[data-taste="2030s"] .being-total { margin-top: 3px; text-align: center; font-size: 10.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-mute); white-space: nowrap; }
 :root[data-taste="2030s"] .aura-ink { color: var(--c); } /* empty: nothing drawn */
-:root[data-taste="2030s"] .being-labels { position: absolute; inset-inline-start: 0; top: 0; width: 400px; height: 480px; pointer-events: none; transition: opacity 0.5s; }
-/* the 14 directions round the chosen Character, small; while its prompt is drawn in they come forward and the numbers step back */
-:root[data-taste="2030s"] .being-directions { position: absolute; inset-inline-start: 0; top: 0; width: 400px; height: 480px; pointer-events: none; opacity: 0.55; transition: opacity 0.5s, filter 0.4s; }
-:root[data-taste="2030s"] .being-direction { position: absolute; display: grid; white-space: nowrap; text-shadow: 0 0 8px var(--h-page); transition: opacity 0.5s; }
-:root[data-taste="2030s"] .being-direction.under-number { opacity: 0; }
-:root[data-taste="2030s"] .bd-name { font-size: 9.5px; font-weight: 300; letter-spacing: 0.03em; color: var(--h-mute); }
-:root[data-taste="2030s"] .bd-num { font-size: 9px; font-weight: 300; color: var(--h-mute); }
-:root[data-taste="2030s"] .being.inhaling .being-directions, :root[data-taste="2030s"] .being.inhaling .being-direction.under-number { opacity: 1; }
-:root[data-taste="2030s"] .being.inhaling .being-labels { opacity: 0.3; }
-:root[data-taste="2030s"] .being-label { position: absolute; display: grid; gap: 1px; white-space: nowrap; text-shadow: 0 0 10px var(--h-page), 0 0 4px var(--h-page); animation: aura-in 0.35s ease-out both; }
-:root[data-taste="2030s"] .bl-name { font-size: 10.5px; font-weight: 300; letter-spacing: 0.05em; color: var(--h-sub); text-transform: lowercase; }
-:root[data-taste="2030s"] .bl-num { font-size: 19px; font-weight: 200; letter-spacing: 0.02em; color: var(--h-white); font-variant-numeric: tabular-nums; line-height: 1.05; }
-:root[data-taste="2030s"] .bl-roles { font-size: 10px; font-weight: 300; color: var(--h-sub); letter-spacing: 0.03em; }
-:root[data-taste="2030s"] .being-center { position: absolute; inset-inline: 0; top: 240px; transform: translateY(-50%); display: grid; justify-items: center; pointer-events: none; text-shadow: 0 0 6px var(--h-page-95), 0 0 14px var(--h-page-80); }
-:root[data-taste="2030s"] .bc-num { font-size: 30px; font-weight: 200; color: var(--h-white); letter-spacing: 0.02em; line-height: 1; }
-:root[data-taste="2030s"] .bc-unit { font-size: 9.5px; font-weight: 300; letter-spacing: 0.1em; color: var(--h-white-85); margin-top: 3px; text-transform: lowercase; }
-:root[data-taste="2030s"] .bc-io { font-size: 10px; font-weight: 300; color: var(--h-white-75); margin-top: 2px; }
-:root[data-taste="2030s"] .being.shown .being-center { animation: aura-in 0.35s ease-out both; }
-@keyframes aura-in { from { opacity: 0; } to { opacity: 1; } }
+/* the 14 directions round the chosen Character, small, in their group's tint; brighter where its cloud has a part (.told), and a
+   direction whose grains fly in comes forward (.lit) */
+:root[data-taste="2030s"] .being.chosen .being-directions { display: block; position: absolute; inset-inline-start: 0; top: 0; width: calc(580px * var(--fit, 1)); height: calc(490px * var(--fit, 1)); pointer-events: none; }
+:root[data-taste="2030s"] .being-direction { position: absolute; display: grid; justify-items: center; font-weight: 300; white-space: nowrap; text-shadow: 0 0 8px var(--h-page); opacity: 0.3; transition: opacity 0.3s; }
+:root[data-taste="2030s"] .being-direction[data-group="self"] { color: var(--h-dir-self); }
+:root[data-taste="2030s"] .being-direction[data-group="memory"] { color: var(--h-dir-memory); }
+:root[data-taste="2030s"] .being-direction[data-group="knowledge"] { color: var(--h-dir-knowledge); }
+:root[data-taste="2030s"] .being-direction[data-group="future"] { color: var(--h-dir-future); }
+:root[data-taste="2030s"] .being-direction.told { opacity: 0.62; }
+:root[data-taste="2030s"] .being-direction.lit { opacity: 1; font-weight: 400; }
+:root[data-taste="2030s"] .bd-name { font-size: 9.5px; letter-spacing: 0.03em; }
+:root[data-taste="2030s"] .bd-num { font-size: 9px; opacity: 0.7; }
+/* the chosen one's numbers beside it: its tokens, each function's, its Tell Tale's peak and speed now (quiet words, no frames) */
+:root[data-taste="2030s"] .being.chosen .being-panel { position: absolute; inset-inline-start: calc(580px * var(--fit, 1) + 10px); top: 92px; width: 140px; display: grid; gap: 1px; pointer-events: none; }
+/* T303: a row narrower than the picture and its numbers (730 px: .being.chosen's width at its own size) has the numbers under the
+   name and its line, in two columns, the picture as wide as the row (taste-2030s.js fitOf) */
+@container (max-width: 729.98px) {
+    :root[data-taste="2030s"] .being.chosen { width: calc(580px * var(--fit, 1)); padding-inline-end: 0; display: flex; flex-direction: column; }
+    :root[data-taste="2030s"] .being.chosen .being-panel { position: static; order: 1; width: auto; margin-top: 10px; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+    :root[data-taste="2030s"] .being.chosen :is(.bp-title, .bp-total, .bp-telltale) { grid-column: 1 / -1; }
+}
+/* the one under the pointer (not chosen) shows the same numbers meanwhile over its picture, its light behind them (0.9.69's) */
+:root[data-taste="2030s"] .being.shown:not(.chosen) .being-panel { position: absolute; inset-inline-start: 0; top: 0; width: 236px; height: 236px; box-sizing: border-box; padding: 6px 30px; display: grid; align-content: center; gap: 0; pointer-events: none; text-shadow: 0 0 10px var(--h-page), 0 0 4px var(--h-page); }
+:root[data-taste="2030s"] .being.shown:not(.chosen) .bp-total { font-size: 20px; margin-bottom: 3px; }
+:root[data-taste="2030s"] .being.shown:not(.chosen) .bp-row { grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 0; }
+:root[data-taste="2030s"] .being.shown:not(.chosen) .bp-num { font-size: 11px; }
+:root[data-taste="2030s"] .being.shown:not(.chosen) .bp-telltale { margin-top: 3px; }
+:root[data-taste="2030s"] .bp-title, :root[data-taste="2030s"] .bp-name { font-size: 9.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-mute); text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .bp-total { font-size: 28px; font-weight: 200; color: var(--h-ink); line-height: 1.15; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+:root[data-taste="2030s"] .bp-row { display: grid; margin-bottom: 3px; }
+:root[data-taste="2030s"] .bp-num, :root[data-taste="2030s"] .bp-tt-num { font-size: 13px; font-weight: 250; color: var(--h-ink); font-variant-numeric: tabular-nums; }
+:root[data-taste="2030s"] .bp-telltale { display: grid; margin-top: 8px; }
+:root[data-taste="2030s"] .bp-tt-title { font-size: 9.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-telltale-60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .bp-tt-now { font-size: 9px; font-weight: 300; color: var(--h-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* the key: the functions and the models, as quiet words */
-:root[data-taste="2030s"] .aura-foot { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin: 26px 18px 0; }
-:root[data-taste="2030s"] .aura-key { display: flex; align-items: center; gap: 14px; }
-:root[data-taste="2030s"] .aura-key-glyph { width: 46px; height: 46px; flex: none; }
-:root[data-taste="2030s"] .aura-key-spokes { fill: none; stroke: var(--h-spoke); stroke-width: 1; }
-:root[data-taste="2030s"] .aura-key-number { font-size: 7.5px; font-weight: 300; text-anchor: middle; fill: var(--h-key-number); }
-:root[data-taste="2030s"] .aura-key-body { display: grid; gap: 5px; }
-:root[data-taste="2030s"] .aura-key-list { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11.5px; font-weight: 300; letter-spacing: 0.03em; color: var(--h-sub); text-transform: lowercase; }
-:root[data-taste="2030s"] .aura-key-list b { font-weight: 400; color: var(--h-mute); margin-inline-end: 5px; font-size: 10px; }
-:root[data-taste="2030s"] .aura-key-lead { font-size: 10.5px; font-weight: 300; letter-spacing: 0.03em; color: var(--h-mute); }
-/* the models: a button (it opens Model colors) */
-:root[data-taste="2030s"] .aura-models { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; max-width: 470px; border: 0; padding: 0; background: none; font-family: inherit; cursor: pointer; font-size: 11.5px; font-weight: 300; letter-spacing: 0.02em; color: var(--h-sub); }
-:root[data-taste="2030s"] .aura-models:hover { color: var(--h-ink); }
-:root[data-taste="2030s"] .aura-models span { display: inline-flex; align-items: center; gap: 7px; }
+/* the key: how to read a cloud, and the models, as quiet words */
+:root[data-taste="2030s"] .aura-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 40px; margin: 26px 18px 0; }
+:root[data-taste="2030s"] .aura-key { font-size: 10.5px; font-weight: 300; letter-spacing: 0.03em; color: var(--h-mute); }
+/* T298: the models: [Model colors] (a word on a hairline, as the taste's other controls) and the models' names, each a button that
+   opens Model colors at its picker */
+:root[data-taste="2030s"] .aura-models { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 16px; max-width: 470px; font-size: 11.5px; font-weight: 300; letter-spacing: 0.02em; color: var(--h-sub); }
+:root[data-taste="2030s"] .aura-model-names { display: contents; }
+:root[data-taste="2030s"] :is(.aura-model, .aura-colors) { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 0; padding: 2px 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+:root[data-taste="2030s"] .aura-colors { border-bottom: 1px solid var(--h-line-20); text-transform: lowercase; }
+:root[data-taste="2030s"] :is(.aura-model, .aura-colors):hover, :root[data-taste="2030s"] .aura-colors[aria-expanded="true"] { color: var(--h-ink); }
+/* the list of Model colors: no frame, a hairline above and below, the taste's thin words */
+:root[data-taste="2030s"] .model-colors-panel { border: 0; border-block: 1px solid var(--h-line-10); border-radius: 0; background: transparent; box-shadow: none; padding: 12px 18px; }
+:root[data-taste="2030s"] .model-colors-heading { font-size: 11px; font-weight: 300; color: var(--h-mute); }
+:root[data-taste="2030s"] .model-color-row { font-size: 12px; font-weight: 300; color: var(--h-sub); }
+:root[data-taste="2030s"] .model-color-row input[type="color"] { border: 0; border-bottom: 1px solid var(--h-line-20); border-radius: 0; }
 
 /* Reply timing: threads of light, no frames */
 :root[data-taste="2030s"] .timing-panel { border: 0; background: transparent; padding: 18px 18px 10px; margin-top: 18px; box-shadow: none; }
@@ -162,8 +178,8 @@
 :root[data-taste="2030s"] .reply-timing > summary .timing-calls { color: var(--h-mute); font-size: 11.5px; }
 :root[data-taste="2030s"] .reply-timing > summary .timing-total { font-weight: 200; font-size: 15px; }
 :root[data-taste="2030s"] .timing-rows { font-size: 11px; font-weight: 300; gap: 8px 14px; padding: 2px 0 8px; }
-:root[data-taste="2030s"] .timing-label, :root[data-taste="2030s"] .being-direction.told .bd-name { color: var(--h-sub); }
-:root[data-taste="2030s"] .timing-label.is-call, :root[data-taste="2030s"] .reply-timing > summary::before, :root[data-taste="2030s"] .being-label.zero .bl-num { color: var(--h-mute); }
+:root[data-taste="2030s"] .timing-label, :root[data-taste="2030s"] .being-direction.told .bd-name, :root[data-taste="2030s"] .bp-row.live .bp-name { color: var(--h-sub); }
+:root[data-taste="2030s"] .timing-label.is-call, :root[data-taste="2030s"] .reply-timing > summary::before, :root[data-taste="2030s"] .bp-row.zero .bp-num { color: var(--h-mute); }
 :root[data-taste="2030s"] .timing-track { height: 1px; border-radius: 0; background: var(--h-line-10); overflow: visible; }
 :root[data-taste="2030s"] .timing-bar { top: -1px; bottom: -1px; border-radius: var(--h-radius-pill); background: var(--bar-color, var(--h-line-55)); box-shadow: 0 0 6px var(--bar-color, var(--h-line-50)), 0 0 14px var(--bar-color, var(--h-line-25)); }
 :root[data-taste="2030s"] .timing-seconds { color: var(--h-sub); font-weight: 300; }

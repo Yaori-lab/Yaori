@@ -21,11 +21,21 @@ Los personajes de Yaori continúan la siguiente conversación recordando lo que 
 - **Desde SillyTavern y RisuAI**: puede copiar los personajes y chats que ya usa.
 - **Se pueden añadir idiomas**: incluye 20 idiomas y cambia de idioma automáticamente (incluidos idiomas que se escriben de derecha a izquierda, como el árabe). Para otros idiomas, si la IA que usa los admite, esa IA traduce la pantalla en unos minutos. Sobre cómo usarlo, la Conserje le responde en su idioma.
 
-## Requisitos
+## Lo que necesitas ( Requisitos del sistema )
 
 - Dispositivo: Windows, Linux o macOS
-- SSD / HDD: al menos 1 GB libre (si usa un modelo de IA local, el triple del tamaño de sus pesos libre)
-- IA: una clave de API (IA en la nube) o una GPU / NPU de 10 GB o más (IA local), con una de las dos basta
+- Memoria: 8 GB o más (16 GB o más si usas IA local)
+- SSD / HDD: al menos 1 GB libre (si usas IA local, espacio libre equivalente a tres veces los pesos del modelo)
+- IA: una de estas dos
+  - Una clave de API de una IA en la nube
+  - Una GPU / NPU que pueda usar 10 GB o más de memoria (IA local)
+
+**Recomendado**
+
+- Memoria: 32 GB o más
+- SSD: 1 TB o más
+- IA en la nube: claves de API de dos o más empresas (la conversación sigue aunque una se detenga)
+- IA local: una GPU de 24 GB o más
 
 ## Primeros pasos
 

@@ -397,10 +397,17 @@ function pushTelltale(key, level, modelId) {
     telltales.set(key, peak);
     return peak;
 }
-/** The meter's reading with its tell-tale (`null` in "Tokens today"). */
+/**
+ * The meter's reading with its tell-tale (`null` in "Tokens today"). A69-01: its value is the meter's level of the operational day's
+ * calls (ofTelltaleDay): a call that ended before the new date, still fading in the meter, does not bring its peak back; its model is
+ * the one of the top lamp those calls alone would light (as before the fix: the meter's own top lamp, which the day before's calls may
+ * still light, only without them).
+ */
 function telltaleReading(key, reading) {
     if (reading.today) return { ...reading, telltale: null };
-    const now = { level: reading.level, modelId: reading.colors[reading.filled - 1] ?? reading.contributions[0]?.modelId ?? null };
+    const dayRecords = { ...reading.records, recent: reading.records.recent.filter((record) => ofTelltaleDay(record.completedAt)) };
+    const day = recordContributions(dayRecords), dayLevel = meterLevel(false, false, day.reduce((sum, item) => sum + item.weight, 0), 0, 0);
+    const now = { level: dayLevel, modelId: dayLevel > 0 ? segmentModels(day, notchesOf(dayLevel)).at(-1) ?? day[0]?.modelId ?? null : null };
     const peak = pushTelltale(key, now.level, now.modelId);
     return { ...reading, telltale: { level: peak.level, at: notchesOf(peak.level), modelId: peak.modelId, now } };
 }
@@ -411,15 +418,20 @@ function telltalesOfDate(dayWindow) {
     Object.assign(telltaleDay, { date, startedAt: dayWindow?.startedAt ?? null });
 }
 /**
- * The inputs a graph's tell-tale reads of a series `input` of the span `span` (Most recent): every second the graph draws (its 60
- * seconds), so that no input drawn stands above the tell-tale, also one the server put in a second that an earlier drawing read
- * before it was there (a call's input is drawn at its start: its reported input, which an Embedding call has only once it ended)
- * and the seconds between two drawings far apart (a page in the background). A65-01: a second that began before the operational
- * day is not read: after a new date put the tell-tales back to 0, the input of the day before does not bring its peak back.
+ * A65-01, A69-01: the one rule of the operational day for the tell-tales of every era (the meters, the 2010s and 2020s graphs, the
+ * 2030s ring round the nucleus): a moment `at` (a second's start, a call's end) counts when it is not before the day began. After a new date put
+ * the tell-tales back to 0 (telltalesOfDate), what was of the day before, though still drawn, does not bring a peak back.
  */
-function telltaleInputs(span, input) {
-    const firstSecond = span.endAt - input.length * span.stepMs;
-    return input.filter((_, index) => telltaleDay.startedAt === null || firstSecond + index * span.stepMs >= telltaleDay.startedAt);
+function ofTelltaleDay(at) { return telltaleDay.startedAt === null || at >= telltaleDay.startedAt; }
+/**
+ * The values a tell-tale reads of a series `values` of the span `span` (Most recent): every second the graph draws (its 60 seconds),
+ * so that no input drawn stands above the tell-tale, also one the server put in a second that an earlier drawing read before it was
+ * there (a call's input is drawn at its start: its reported input, which an Embedding call has only once it ended) and the seconds
+ * between two drawings far apart (a page in the background); a second of the day before is read as 0 (ofTelltaleDay).
+ */
+function telltaleSeconds(span, values) {
+    const firstSecond = span.endAt - values.length * span.stepMs;
+    return values.map((value, index) => (ofTelltaleDay(firstSecond + index * span.stepMs) ? value : 0));
 }
 /** The LED meter's segment at the tell-tale, when it is above the lit ones (the 80s, the 90s, the millennium). */
 function markPeakSegment(meter, reading) {
@@ -432,8 +444,8 @@ function markPeakSegment(meter, reading) {
 /**
  * A meter or a graph that shows a tell-tale made a button that puts it back to the value now `now`: a click, or Enter or Space when
  * it has the focus; it gets the focus back after a drawing of the grid if it had it (telltaleFocusBefore). The eras' meters
- * (holdTelltale) and the 2010s and 2020s graphs (era-kit.js resettable); T290: a 2030s Character (taste-2030s.js), whose `now`
- * has its petals' values by their keys (`parts`) and is read at the press.
+ * (holdTelltale) and the 2010s and 2020s graphs (era-kit.js resettable); T290, T303: a 2030s Character (taste-2030s.js), whose
+ * `now` (its output speed now) is read at the press.
  */
 function telltaleButton(node, key, now) {
     node.setAttribute("role", "button");
@@ -462,10 +474,9 @@ function holdTelltale(meter, key, telltale) {
 /**
  * A click on a meter or a graph: its tell-tale back to the value now `now` ({ level, modelId }), with the model of that value (the
  * 90s draws the mark in its color when the value falls later), shown at once (the 70s second hand too, not at the next tick).
- * T290: and the tell-tales of its parts (`now.parts`, a Map of their keys to their values now: a 2030s Character's petals).
  */
 function resetTelltale(key, now) {
-    for (const [one, value] of [[key, now], ...(now.parts ?? [])]) telltales.set(one, { level: value.level, modelId: value.modelId });
+    telltales.set(key, { level: now.level, modelId: now.modelId });
     const gauge = gauges.get(key);
     if (gauge) gauge.telltaleShown = null; // holdTelltale shows it in this drawing
     if (lastState) renderGrid(lastState);
@@ -943,7 +954,7 @@ const TASTE_LOOKS = {
     "80s": { connection: "dots", hours: 12 },
     "90s": { connection: "lcd", hours: 12 },
     millennium: { connection: "antenna", hours: 24 },
-    // T288: the 2010s (flat, a graph in each cell of the table), the 2020s (dark tiles), T290: the 2030s (each Character a shape of light):
+    // T288: the 2010s (flat, a graph in each cell of the table), the 2020s (dark tiles), T290: the 2030s (each Character a cloud of light):
     // the connection as a word with a dot ("badge", styled by the taste), the clock in plain digits, the models' colors brighter as
     // the taste is darker; cell or grid: the drawing of era-kit.js's tables that draws the cells or the whole grid.
     "2010s": { connection: "badge", hours: 24, clock: "plain", dateJoin: ", ", modelShade: { s: 62, l: 50 }, cell: "graph" },
@@ -1223,6 +1234,7 @@ function colorRow(modelId) {
     const meta = modelMetadata(lastState ?? {}, modelId);
     const row = document.createElement("label");
     row.className = "model-color-row";
+    row.dataset.modelId = modelId; // T298: showModelColor opens the list at this row
     row.title = `${meta.label} | ${meta.provider} | ${modelId}`;
     const swatch = document.createElement("span");
     swatch.className = "legend-swatch";
@@ -1251,10 +1263,50 @@ function colorRow(modelId) {
 }
 function showColorPanel(open) {
     colorsPanel.hidden = !open;
-    colorsButton.setAttribute("aria-expanded", open ? "true" : "false");
+    for (const opener of document.querySelectorAll("[aria-controls='model-colors-panel'][aria-expanded]")) opener.setAttribute("aria-expanded", open ? "true" : "false"); // T298: the tastes' own too
     if (open) { colorsError.hidden = true; renderColorList(); }
 }
-colorsButton?.addEventListener("click", () => showColorPanel(colorsPanel.hidden));
+// T298 (the 2020s showed no way to change a model's color): the tastes that do not show the legend panel (2020s,
+// 2030s) open the same list from their own places, with these: [Model colors] in the taste's own look, and a model's name as a
+// button that opens the list at that model's picker
+/** [Model colors] for a taste's own place: the legend's button, its words and what it does. */
+function colorsOpener(className) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = colorsButton.textContent;
+    button.title = colorsButton.title;
+    button.setAttribute("aria-controls", "model-colors-panel");
+    button.setAttribute("aria-expanded", colorsPanel.hidden ? "false" : "true");
+    button.addEventListener("click", toggleColorPanel);
+    return button;
+}
+/** A model's name as a button: it opens [Model colors] at the model's picker. */
+function modelColorButton(className, modelId) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.dataset.modelId = modelId;
+    button.title = `Choose the color of ${modelId}`;
+    button.setAttribute("aria-controls", "model-colors-panel");
+    button.addEventListener("click", () => showModelColor(modelId));
+    return button;
+}
+/** Every opener of [Model colors] (the legend's, colorsOpener's): open the list in sight, or close it. */
+function toggleColorPanel() {
+    if (colorsPanel.hidden) showModelColor(null); else showColorPanel(false);
+}
+/** The list opened (or kept open) in sight, with the focus in it: at a model's row and its picker when a model is given, else the
+ * first model's picker ([Close] with no model). T298 review: the 2030s opener is below the Characters, far under the list near
+ * the top of the page, so the list opened out of the window and nothing seemed to happen; so here, for every opener and taste.
+ * Scrolled smoothly unless the person asks for less motion (gaugeStill: prefers-reduced-motion). */
+function showModelColor(modelId) {
+    if (colorsPanel.hidden) showColorPanel(true);
+    const row = modelId === null ? null : [...colorsList.querySelectorAll(".model-color-row")].find((item) => item.dataset.modelId === modelId);
+    (row ?? colorsPanel).scrollIntoView({ block: "nearest", behavior: gaugeStill() ? "auto" : "smooth" });
+    ((row ?? colorsList).querySelector("input[type='color']") ?? document.getElementById("model-colors-close"))?.focus({ preventScroll: true });
+}
+colorsButton?.addEventListener("click", toggleColorPanel);
 document.getElementById("model-colors-close")?.addEventListener("click", () => showColorPanel(false));
 
 void poll();
@@ -1272,10 +1324,12 @@ document.addEventListener?.("visibilitychange", () => { if (!document.hidden) vo
  */
 const topbar = document.querySelector(".topbar");
 function fitHeader() {
-    topbar.classList.remove("narrow");
-    const title = topbar.querySelector(".topbar-left > div").getBoundingClientRect();
+    topbar.classList.remove("narrow", "stacked");
+    const titleBox = topbar.querySelector(".topbar-left > div"), title = titleBox.getBoundingClientRect();
     const wrapped = [".header-controls", ".status-area"].some((selector) => topbar.querySelector(selector).getBoundingClientRect().top >= title.bottom);
     topbar.classList.toggle("narrow", wrapped);
+    // T298: the status area under the title when, beside it, the title's words run out of the room left to them
+    topbar.classList.toggle("stacked", wrapped && titleBox.scrollWidth > titleBox.clientWidth + 1);
 }
 let headerFitAsked = false;
 function askFitHeader() {

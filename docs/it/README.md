@@ -21,11 +21,21 @@ I personaggi di Yaori continuano la conversazione successiva ricordando ciò di 
 - **Da SillyTavern e RisuAI**: puoi copiare i personaggi e le chat che usi.
 - **Si possono aggiungere lingue**: include 20 lingue e cambia lingua automaticamente (comprese le lingue che si scrivono da destra a sinistra, come l'arabo). Anche per le altre lingue, se la tua IA le supporta, quell'IA traduce la schermata in pochi minuti. Sull'uso, la concierge ti risponde nella tua lingua.
 
-## Requisiti
+## Cosa serve ( Requisiti di sistema )
 
 - Dispositivo: Windows, Linux o macOS
-- SSD / HDD: almeno 1 GB libero (se usi un modello di IA locale, uno spazio libero pari a tre volte la dimensione dei suoi pesi)
-- IA: una chiave API (IA cloud) oppure una GPU / NPU da 10 GB o più (IA locale); ne basta una
+- Memoria: 8 GB o più (16 GB o più se usi un'IA locale)
+- SSD / HDD: almeno 1 GB libero (se usi un'IA locale, uno spazio libero pari a tre volte i pesi del modello)
+- IA: una delle due
+  - Una chiave API di un'IA nel cloud
+  - Una GPU / NPU che possa usare 10 GB o più di memoria (IA locale)
+
+**Consigliato**
+
+- Memoria: 32 GB o più
+- SSD: 1 TB o più
+- IA nel cloud: chiavi API di due o più aziende (la conversazione continua anche se una si ferma)
+- IA locale: una GPU da 24 GB o più
 
 ## Per iniziare
 

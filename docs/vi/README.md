@@ -21,11 +21,21 @@ Nhân vật của Yaori vẫn nhớ những gì đã nói, đã tìm hiểu và 
 - **Từ SillyTavern, RisuAI**: Có thể sao chép các nhân vật và cuộc trò chuyện bạn đang dùng.
 - **Thêm được ngôn ngữ**: Đi kèm 20 ngôn ngữ và tự động chuyển đổi (bao gồm các ngôn ngữ viết từ phải sang trái như tiếng Ả Rập). Với các ngôn ngữ khác, nếu AI bạn đang dùng hỗ trợ, AI đó sẽ dịch màn hình trong vài phút. Về cách dùng, Lễ tân sẽ trả lời bằng ngôn ngữ của bạn.
 
-## Cần có
+## Những gì bạn cần ( Yêu cầu hệ thống )
 
 - Thiết bị: Windows, Linux, macOS
-- SSD / HDD: trống tối thiểu 1 GB (khi dùng mô hình AI cục bộ, cần trống gấp 3 lần dung lượng trọng số của nó)
-- AI: khóa API (AI đám mây) hoặc GPU / NPU từ 10 GB trở lên (AI cục bộ), chỉ cần một trong hai
+- Bộ nhớ: 8 GB trở lên (16 GB trở lên khi dùng AI cục bộ)
+- SSD / HDD: trống ít nhất 1 GB (khi dùng AI cục bộ, trống gấp ba lần trọng số của mô hình)
+- AI: một trong hai
+  - Khóa API của một AI đám mây
+  - GPU / NPU dùng được từ 10 GB bộ nhớ trở lên (AI cục bộ)
+
+**Khuyến nghị**
+
+- Bộ nhớ: 32 GB trở lên
+- SSD: 1 TB trở lên
+- AI đám mây: khóa API của từ hai công ty trở lên (cuộc trò chuyện vẫn tiếp tục dù một bên ngừng)
+- AI cục bộ: GPU 24 GB trở lên
 
 ## Bắt đầu
 

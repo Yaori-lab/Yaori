@@ -246,19 +246,23 @@ async function waitForOllama({ platform, env, run, exists, sleep, timeoutMs = 60
     return found;
 }
 
+/** What OLLAMA_HOST listens on: every address (--lan), or this PC only (lanPlan's thisPcOnly). */
+const LAN_BIND = Object.freeze({ false: '0.0.0.0:', true: '127.0.0.1:' });
 /**
  * What --lan does on this platform (v0.8.15.146): the steps, each { text, command, args, input?, shell? } run in turn
- * (`detached` ones are started and not waited for), and notes. Nothing of it is run here.
+ * (`detached` ones are started and not waited for), and notes. Nothing of it is run here. T305 (a change of the window's LAN
+ * box sets the usable parts up again): with `thisPcOnly`, the same steps with OLLAMA_HOST=127.0.0.1:<port> and no firewall step
+ * set an Ollama opened to the LAN before back to this PC only (closedToLan).
  */
-function lanPlan({ platform = process.platform, port = OLLAMA_PORT, networks = [], run = runQuiet, exists = fs.existsSync, env = process.env, ollama = 'ollama', extraEnv = {}, capture } = {}) {
-    const c = { platform, port, networks, run, exists, env, ollama, extraEnv, capture, bind: '0.0.0.0:' + port, steps: [], notes: [] };
+function lanPlan({ platform = process.platform, port = OLLAMA_PORT, networks = [], run = runQuiet, exists = fs.existsSync, env = process.env, ollama = 'ollama', extraEnv = {}, capture, thisPcOnly = false } = {}) {
+    const c = { platform, port, networks, run, exists, env, ollama, extraEnv, capture, bind: LAN_BIND[thisPcOnly] + port, firewall: !thisPcOnly, steps: [], notes: [] };
     if (platform === 'win32') return lanPlanWindows(c);
     if (platform === 'darwin') return lanPlanMac(c);
     return lanPlanLinux(c);
 }
 
 /** T54 (R24): lanPlan on Windows: OLLAMA_HOST kept, Ollama restarted, the firewall opened for the local subnet. */
-function lanPlanWindows({ platform, port, networks, run, exists, env, ollama, extraEnv, capture, bind, steps, notes }) {
+function lanPlanWindows({ platform, port, networks, run, exists, env, ollama, extraEnv, capture, bind, firewall: open, steps, notes }) {
     steps.push({ text: 'keep OLLAMA_HOST=' + bind + ' for Ollama (setx)', command: 'setx', args: ['OLLAMA_HOST', bind] });
     steps.push({ text: 'stop Ollama to restart it', command: 'taskkill', args: ['/F', '/IM', 'ollama app.exe', '/IM', 'ollama.exe'], mayFail: true, quiet: true });
     const app = ollamaApp(env, exists);
@@ -267,12 +271,13 @@ function lanPlanWindows({ platform, port, networks, run, exists, env, ollama, ex
     else steps.push({ text: 'start the Ollama server again', command: ollama, args: ['serve'], detached: true, env: { ...extraEnv, OLLAMA_HOST: bind } });
     // Allowed from the local subnet only, on private and domain networks (an administrator's approval is asked).
     // v0.8.15.157: and the rules that block Ollama changed first, when Windows has them (v0.8.15.161: the port taken out of them).
+    if (!open) return { steps, notes };
     const firewall = firewallPlan({ platform, port, networks, ruleName: FIREWALL_RULE, run, programs: ollamaPrograms(env, ollama), ...(capture ? { capture } : {}) });
     return { steps: [...steps, ...firewall.steps], notes: [...notes, ...firewall.notes] };
 }
 
 /** T54 (R24): lanPlan on macOS: launchctl setenv and the app (or the Homebrew service, or a server) started again. */
-function lanPlanMac({ run, exists, ollama, extraEnv, bind, steps, notes }) {
+function lanPlanMac({ run, exists, ollama, extraEnv, bind, firewall: open, steps, notes }) {
     steps.push({ text: 'set OLLAMA_HOST=' + bind + ' for apps started from now on (launchctl)', command: 'launchctl', args: ['setenv', 'OLLAMA_HOST', bind] });
     if (exists('/Applications/Ollama.app')) {
         steps.push({ text: 'quit the Ollama app', command: 'osascript', args: ['-e', 'quit app "Ollama"'], mayFail: true });
@@ -282,23 +287,28 @@ function lanPlanMac({ run, exists, ollama, extraEnv, bind, steps, notes }) {
     } else {
         steps.push({ text: 'start the Ollama server', command: ollama, args: ['serve'], detached: true, env: { ...extraEnv, OLLAMA_HOST: bind } });
     }
+    if (!open) return { steps, notes }; // back to this PC only: after a restart OLLAMA_HOST is not set (this PC only) either
     notes.push('launchctl setenv lasts until the Mac restarts: run this with --lan again after a restart.');
     notes.push('If macOS asks whether Ollama may accept incoming connections, allow it.');
     return { steps, notes };
 }
 
 /** T54 (R24): lanPlan on Linux: the systemd service of Ollama's install.sh gets a drop-in; without it, the server is started here. */
-function lanPlanLinux({ platform, port, networks, run, ollama, extraEnv, bind, steps, notes }) {
+function lanPlanLinux({ platform, port, networks, run, ollama, extraEnv, bind, firewall: open, steps, notes }) {
+    const who = open ? 'the other PCs of the LAN may use this Ollama' : 'this Ollama is used from this PC only';
     if (run('systemctl', ['cat', 'ollama.service']).ok) {
         steps.push({ text: 'make the folder of the service settings', command: 'sudo', args: ['mkdir', '-p', path.posix.dirname(SYSTEMD_DROP_IN)] });
         steps.push({ text: 'write ' + SYSTEMD_DROP_IN + ' (OLLAMA_HOST=' + bind + ')', command: 'sudo', args: ['tee', SYSTEMD_DROP_IN],
-            input: '# Written by Yaori setup-qwen-embedding --lan: the other PCs of the LAN may use this Ollama.\n[Service]\nEnvironment="OLLAMA_HOST=' + bind + '"\n', quietOutput: true });
+            input: '# Written by Yaori setup-qwen-embedding: ' + who + '.\n[Service]\nEnvironment="OLLAMA_HOST=' + bind + '"\n', quietOutput: true });
         steps.push({ text: 'reload the service settings', command: 'sudo', args: ['systemctl', 'daemon-reload'] });
         steps.push({ text: 'restart Ollama', command: 'sudo', args: ['systemctl', 'restart', 'ollama'] });
     } else {
-        steps.push({ text: 'start the Ollama server for the LAN', command: ollama, args: ['serve'], detached: true, env: { ...extraEnv, OLLAMA_HOST: bind }, needsStopped: true });
-        notes.push('Without the systemd service the server runs until the PC restarts: start it with OLLAMA_HOST=' + bind + ' ollama serve, or run this with --lan again.');
+        // T305: the server of this user running is stopped first (it was asked of the user before; another user's is not touched), then started with OLLAMA_HOST
+        steps.push({ text: 'stop the Ollama server to restart it', command: 'pkill', args: ['-x', '-u', String(process.getuid()), 'ollama'], mayFail: true, quiet: true });
+        steps.push({ text: 'start the Ollama server (OLLAMA_HOST=' + bind + ')', command: ollama, args: ['serve'], detached: true, env: { ...extraEnv, OLLAMA_HOST: bind }, delayMs: 1000 });
+        if (open) notes.push('Without the systemd service the server runs until the PC restarts: start it with OLLAMA_HOST=' + bind + ' ollama serve, or run this with --lan again.');
     }
+    if (!open) return { steps, notes };
     const firewall = firewallPlan({ platform, port, networks, ruleName: FIREWALL_RULE, run });
     return { steps: [...steps, ...firewall.steps], notes: [...notes, ...firewall.notes] };
 }
@@ -665,7 +675,10 @@ async function setupWithServer(run, deps, io) {
     if (notKept !== null) return notKept;
     const notWorking = await pulledAndChecked(run, io);
     if (notWorking !== null) return notWorking;
-    if (!run.options.lan) return toldScreenSteps(run, server.startedHere, io);
+    if (!run.options.lan) {
+        const notClosed = await closedToLan(run, deps, io); // T305: opened to the LAN before: back to this PC only
+        return notClosed ?? toldScreenSteps(run, server.startedHere, io);
+    }
     const { port, lan, networks, model, ollama, base, profile, settings } = run;
     const { platform, env, log, logError, quiet, shown, detached, fetchImpl, sleep, exists, waitMs } = io;
     return openToLan({ platform, env, port, lan, networks, model, ollama, base, profile, settings }, { log, logError, quiet, shown, detached, fetchImpl, sleep, exists, waitMs, capture: deps.capture });
@@ -778,14 +791,36 @@ async function openToLan(state, io) {
     explainLan({ lan, lanBase, model, profile, notes }, log);
     return 0;
 }
+/**
+ * T305 (the window's LAN box unchecked sets the usable parts up again without --lan, and Ollama kept listening on the LAN): an
+ * Ollama that answers on this PC's LAN address is set back to this PC only (OLLAMA_HOST=127.0.0.1:<port> kept, Ollama restarted:
+ * lanPlan with that bind and no firewall step), then checked: answering here, not on the LAN. Null when done or nothing to do,
+ * else the exit code (the error said).
+ */
+async function closedToLan(run, deps, io) {
+    const { port, base, ollama, settings } = run;
+    const { platform, env, log, logError, quiet, fetchImpl, sleep, exists, waitMs } = io;
+    const lan = lanAddresses(deps.interfaces);
+    const lanBase = lan.length ? 'http://' + lan[0].address + ':' + port : null;
+    if (!lanBase || !(await answering(lanBase, fetchImpl))) return null; // it listens on this PC only
+    log('Ollama answers on ' + lanBase + ': it is set back to this PC only (OLLAMA_HOST=127.0.0.1:' + port + ') and restarted ...');
+    const { steps } = lanPlan({ platform, port, run: quiet, exists, env, ollama, extraEnv: settings, thisPcOnly: true });
+    for (const step of steps) if (await runLanStep(step, { port, base, env }, io)) return 1;
+    if (!(await waitForServer(base, { fetchImpl, timeoutMs: waitMs, sleep }))) {
+        logError('ERROR: Ollama does not answer at ' + base + ' after the restart (' + await whyNotAnswering(base, fetchImpl) + '). Start Ollama (the app, or: ollama serve) and run this again.');
+        return 1;
+    }
+    if (await answering(lanBase, fetchImpl)) {
+        logError('ERROR: Ollama still answers on ' + lanBase + ' after the restart (OLLAMA_HOST may be set elsewhere). Remove OLLAMA_HOST from its settings, restart Ollama and run this again.');
+        return 1;
+    }
+    log('Ollama is used from this PC only now.');
+    log('');
+    return null;
+}
 /** One step of the LAN plan: true when it failed (the error said). */
 async function runLanStep(step, { port, base, env }, io) {
-    const { log, logError, quiet, shown, detached, fetchImpl, sleep } = io;
-    if (step.needsStopped && await answering(base, fetchImpl)) {
-        logError('ERROR: An Ollama server listening on this PC only is running (not as a systemd service). Stop it, then run this with --lan again,');
-        logError('or start it yourself with: OLLAMA_HOST=0.0.0.0:' + port + ' ollama serve');
-        return true;
-    }
+    const { log, logError, quiet, shown, detached, sleep } = io;
     log('  - ' + step.text);
     if (step.delayMs) await sleep(step.delayMs);
     if (step.detached) { detached(step.command, step.args, step.env); return false; }

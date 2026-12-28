@@ -674,5 +674,13 @@
     "waiting": "{name} yanıtı bekleniyor…",
     "failed": "Yapılamadı: {message}",
     "unread": "{name} size özel bir mesaj gönderdi"
+  },
+  "presence": {
+    "free": "Konuşmaya müsait",
+    "research": "Kendi etkinliğiyle meşgul (araştırma vb.)",
+    "talking": "Sohbette",
+    "stopped": "Kitap veya bakımda",
+    "asleep": "Uyuyor",
+    "label": "{name}: {state}"
   }
 }
