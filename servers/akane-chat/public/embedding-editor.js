@@ -25,6 +25,7 @@
 // variable); one set up there is in the list once that window closes (T320: readAgainWhenLocalServersClose, takeSaved).
 import { localAddButton, openSubDialog, subField, localSetupPanel } from "./image-server-editor.js";
 import { readAgainWhenLocalServersClose } from "./image-server-editor.js"; // T320: the window of the local AI models closed
+import { mergedWithSaved } from "./image-server-editor.js"; // A85-03: the one rule of a list read again
 import { localModelLabel } from "./local-label.js"; // v0.8.19.31
 import { priceText } from "./model-price.js"; // v0.8.19.133: each with its price
 import { iconElement, loadUserIcons, companyOfEntry, onUserIconsChange, userIconUrl } from "./user-icons.js"; // v0.8.19.151
@@ -106,6 +107,9 @@ const savedList = async (apiJson, url, model) => {
     const data = await apiJson(`${url}?model=${encodeURIComponent(model)}`);
     return { data, list: data.pending ?? data.current };
 };
+
+/** v0.8.15.140 (SA139-03): the default ones as the server worked them out for this AI model (also when it names its own). */
+const defaultIdsOf = (list) => (Array.isArray(list.defaultIds) ? list.defaultIds : list.defaulted ? list.ids : []);
 
 /** Reads the Embedding models of AI model `model` (from `url`), then gives model-details.js its section. */
 export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = null }) {
@@ -289,7 +293,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
             const check = el("button", "small-button", t("embedding.check")); check.type = "button";
             /** The ones tried by [Check connection]: the checked ones, or the default ones in use. */
             // v0.8.15.140 (SA139-03): the default as the server worked it out for this AI model (also when it names its own).
-            const defaultIds = Array.isArray(start.defaultIds) ? start.defaultIds : start.defaulted ? start.ids : [];
+            let defaultIds = defaultIdsOf(start); // A85-03: taken again when the window of the local AI models closes
             const tried = () => (useDefault.checked ? entries().filter((entry) => defaultIds.includes(entry.id)) : entries().filter((entry) => boxes.get(entry.id)?.checked));
             check.addEventListener("click", async () => {
                 const list = tried();
@@ -331,22 +335,53 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
              * here is kept. Read while this dialog shows the section; a failure is said where [Check connection] says its result, and
              * [Save] waits for a read on its way and is refused while the last one failed (readAgainWhenLocalServersClose).
              */
+            const pendingNote = el("p", "form-note model-details-pending", t("embedding.pendingNote")); pendingNote.hidden = !data.pending;
             let lastRead = { ids: new Set(start.ids), defaulted: start.defaulted }; // T311 (A831-03): the choice as last read
-            const takeSaved = (now) => {
+            // not changed here since it was read: what the screen sends of it is what it sends of the entry read (mergedWithSaved)
+            const asRead = (item) => JSON.stringify(localEntryOf(item)) === JSON.stringify(localEntryOf(localItem(item.entry)));
+            /**
+             * T320: a local model's URL saved meanwhile, where the URL on the screen is still the one read (also when another field of
+             * it, as its number of dimensions, was changed here: the server set up in the window is its URL).
+             */
+            const takeUrls = (now) => {
                 for (const item of locals) {
                     const saved = now.entries.find((entry) => entry.id === item.entry.id);
                     if (!saved || item.baseUrl.value.trim() !== (item.entry.baseUrl ?? "").trim()) continue;
                     item.baseUrl.value = saved.baseUrl ?? "";
                     item.entry = { ...item.entry, baseUrl: saved.baseUrl };
                 }
-                // A831-03: the choice saved meanwhile (a model removed in that window): a box left here as it was read takes the
-                // saved one; one changed here keeps what was chosen; the saved one is what is compared next time
+            };
+            /**
+             * A85-03 (what the section was opened with, all of it, as a new opening would read it): first the saved URLs (takeUrls); then
+             * local models saved meanwhile come in (in the saved order), one not changed here at all takes what is saved or goes when no
+             * longer saved, one changed here keeps the rest of what is on the screen; the others (their keys); each with its box.
+             */
+            const takeEntries = (now) => {
+                takeUrls(now);
+                locals.splice(0, locals.length, ...mergedWithSaved(locals, now.entries.filter(isLocal), { idOf: (item) => item.entry.id, unchanged: asRead, make: localItem }));
+                others.splice(0, others.length, ...now.entries.filter((entry) => !isLocal(entry)));
+                for (const id of [...boxes.keys()]) if (!entries().some((entry) => entry.id === id)) boxes.delete(id);
+                for (const entry of entries()) if (!boxes.has(entry.id)) { const box = checkbox(now.ids.includes(entry.id)); box.onchange = () => sync(); boxes.set(entry.id, box); }
+            };
+            /**
+             * A831-03: the choice saved meanwhile (a model removed in that window): a box left here as it was read takes the saved one;
+             * one changed here keeps what was chosen; the saved one is what is compared next time. A85-03: the default ones.
+             */
+            const takeChoice = (now) => {
                 for (const [id, box] of boxes) if (box.checked === lastRead.ids.has(id)) box.checked = now.ids.includes(id);
                 if (useDefault.checked === lastRead.defaulted) useDefault.checked = now.defaulted;
                 lastRead = { ids: new Set(now.ids), defaulted: now.defaulted };
+                defaultIds = defaultIdsOf(now);
+            };
+            const takeSaved = ({ data: read, list: now }) => {
+                pendingNote.hidden = !read.pending; // "used from the next start" as a new opening would say it
+                const untouched = JSON.stringify(typed()) === initial; // nothing changed here since the last read: that is what was saved
+                takeEntries(now);
+                takeChoice(now);
+                if (untouched) initial = JSON.stringify(typed());
                 sync(false);
             };
-            const again = readAgainWhenLocalServersClose({ stale, read: async () => (await savedList(apiJson, url, model)).list, take: takeSaved, said: (error) => show(error.message, false) });
+            const again = readAgainWhenLocalServersClose({ stale, read: () => savedList(apiJson, url, model), take: takeSaved, said: (error) => show(error.message, false) });
             for (const box of boxes.values()) box.onchange = () => sync();
             useDefault.addEventListener("change", () => sync());
             // v0.8.16.2: the section is a collapsible, like ▶ Cognition / Memory of the Character's editor (closed at first; its title is the summary).
@@ -357,7 +392,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
             heading.append(el("span", "form-note model-details-help", t("embedding.note")), el("span", "form-note model-details-help", t("embedding.chooseNote")), el("span", "form-note model-details-help", t("embedding.noneNote")),
                 el("span", "form-note model-details-help", t("modelPrice.embeddingNote"))); // v0.8.19.133: what the prices are
             inner.append(heading);
-            if (data.pending) inner.append(el("p", "form-note model-details-pending", t("embedding.pendingNote")));
+            inner.append(pendingNote); // A85-03: made always, shown while there is a change waiting (taken again by takeSaved)
             const defaultLabel = el("label", "embedding-choice"); defaultLabel.append(useDefault, el("span", "", t("embedding.useDefault")));
             const actions = el("div", "embedding-actions"); actions.append(check);
             inner.append(defaultLabel, defaultLine, listBox, actions, result);

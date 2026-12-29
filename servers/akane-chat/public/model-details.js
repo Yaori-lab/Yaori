@@ -86,6 +86,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
     // nothing more, and a slow open shows nothing.
     let dialogRun = 0;
     dialog.addEventListener("close", () => { dialogRun++; });
+    let pendingNote = null; // A85-03: "used from the next start" (renderTitle)
     let choicesAgain = null; // A82-02: the read of the entry after the window of the local AI models closed (takeChoicesOnClose)
 
     /** The options of pull-down `node` made from `options` ([value, label]), `value` chosen (A82-02: also to make them again). */
@@ -164,7 +165,8 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         help.append(helpBox, el("span", "", t("modelDetails.showHelp")));
         title.append(titleActions(t, dialog, help)); // v0.8.19.155: [Cancel] [Save] at the top right too
         form.append(title, el("p", "form-note", note || t("modelDetails.restartNote")));
-        if (details.pending) form.append(el("p", "form-note model-details-pending", t("modelDetails.pendingNote")));
+        pendingNote = el("p", "form-note model-details-pending", t("modelDetails.pendingNote")); pendingNote.hidden = !details.pending;
+        form.append(pendingNote); // A85-03: made always, shown while there is a change waiting (taken again by takeChoicesOnClose)
         return helpBox;
     }
     /** v0.8.18.11: the name shown in the pull-downs; another name makes a custom AI model (only where the screen offers it). */
@@ -358,6 +360,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
             stale: () => run !== dialogRun,
             read: () => request(endpoint),
             take: (now) => {
+                pendingNote.hidden = !now.pending; // A85-03: as a new opening would say it
                 // in place: the pull-downs' pictures (followModelIcons) look in these lists
                 for (const key of ["auxChoices", "fallbackChoices"]) details[key].splice(0, details[key].length, ...now[key]);
                 const saved = { auxModel: String(now.fields.auxModel ?? ""), imageModel: now.fields.imageModel ?? null };

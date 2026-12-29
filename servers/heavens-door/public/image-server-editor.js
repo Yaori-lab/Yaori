@@ -235,16 +235,21 @@ function readTexts(items) {
     return new Map((items ?? []).filter((item) => item.id).map((item) => [item.id, JSON.stringify(localEntryOf(item))]));
 }
 /**
- * A82-02: the local servers on the screen once the saved ones (`saved`) are read again: a server saved meanwhile is added, one not changed
- * here since it was read (`lastRead`) takes what is saved, one no longer saved and not changed here goes; one added, changed or removed
- * here stays as it is on the screen.
+ * A82-02, A85-03: the one rule of a list on the screen once what is saved (`saved`, entries with an id) is read again after the window
+ * of the local AI models closed (the image models' local servers, the Embedding models' local ones): one saved meanwhile is added, one
+ * not changed here since it was read (`unchanged`) takes what is saved (`make`) or goes when no longer saved; one added, changed or
+ * removed here stays as it is on the screen. In the saved order, the ones not saved after them. `idOf(item)`: "" for one not saved yet.
  */
+export function mergedWithSaved(items, saved, { idOf, unchanged, make }) {
+    const savedOf = (item) => saved.find((entry) => entry.id === idOf(item));
+    const kept = items.filter((item) => !idOf(item) || !unchanged(item) || savedOf(item)).map((item) => (idOf(item) && unchanged(item) ? make(savedOf(item)) : item));
+    const added = saved.filter((entry) => !items.some((item) => idOf(item) === entry.id)).map(make);
+    const order = (item) => { const at = saved.findIndex((entry) => entry.id === idOf(item)); return at < 0 ? saved.length : at; };
+    return [...kept, ...added].sort((one, other) => order(one) - order(other));
+}
+/** A82-02: the local image servers on the screen once the saved ones are read again (mergedWithSaved; `lastRead`: as they were read). */
 function mergedLocals(t, items, saved, lastRead) {
-    const unchanged = (item) => !item.removed && lastRead.get(item.id) === JSON.stringify(localEntryOf(item));
-    const kept = items.filter((item) => !item.id || !unchanged(item) || saved.some((entry) => entry.id === item.id))
-        .map((item) => { const entry = item.id && unchanged(item) ? saved.find((one) => one.id === item.id) : null; return entry ? localItem(t, entry) : item; });
-    const added = saved.filter((entry) => !items.some((item) => item.id === entry.id)).map((entry) => localItem(t, entry));
-    return [...kept, ...added];
+    return mergedWithSaved(items, saved, { idOf: (item) => item.id, unchanged: (item) => !item.removed && lastRead.get(item.id) === JSON.stringify(localEntryOf(item)), make: (entry) => localItem(t, entry) });
 }
 /** The image model the AI model chose, and its default one. */
 function imageChoiceStart(entry) {
@@ -457,7 +462,8 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
             row.append(heading);
             const noOptions = el("p", "form-note", t("imageModel.noOptions"));
             row.append(noOptions);
-            if (servers?.pending) row.append(el("p", "form-note model-details-pending", t("imageServer.pendingNote")));
+            const pendingNote = el("p", "form-note model-details-pending", t("imageServer.pendingNote")); pendingNote.hidden = !servers?.pending;
+            if (servers) row.append(pendingNote); // A85-03: made always, shown while there is a change waiting (taken again by takeSavedLocals)
             box.append(row);
 
             // v0.8.18.12: the image fallback (null: the default order, the field left out)
@@ -535,6 +541,7 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
             row.append(readError);
             let lastRead = readTexts(locals);
             const takeSavedLocals = (view) => {
+                pendingNote.hidden = !view.pending; // A85-03: as a new opening would say it
                 const now = serversNow(view);
                 const chosenItem = chosen.startsWith("new:") ? localOf(chosen) : null; // one added here: by its place, which the merge moves
                 locals.splice(0, locals.length, ...mergedLocals(t, locals, now.local, lastRead));
