@@ -2913,7 +2913,7 @@ function localRemovalDeps(): RemovalDeps {
     const failed = (base: ModelResultBase, error: string): ModelResult => { console.error(`[ERROR] [LocalModels] the AI model of ${base.instanceId} could not be switched: ${error}`); return { ...base, result: "failed", error }; };
     const characters = independentCharacterInterface.publicSummary().instances.map((item) => ({ instanceId: item.instanceId, name: item.characterName || item.instanceId, dir: characterDir(INSTALL_ROOT, item.instanceId), model: item.model?.id ?? null, connected: item.connected }));
     return {
-        sourceDir: independentCharacterSourceDir(INSTALL_ROOT), characters, defaultModel: getDefaultModel(),
+        sourceDir: independentCharacterSourceDir(INSTALL_ROOT), characters, defaultModel: getDefaultModel(), here: lanAddressesOfThisPc(INSTALL_ROOT), // A83-03
         setDefaultModel: (model) => { setDefaultModel(model); },
         switchModel: (character, model) => { const base = { instanceId: character.instanceId, name: character.name }; return character.connected ? savedModelResult(base, model, failed) : Promise.resolve(pendingModelResult(base, model, failed)); },
         manage: (instanceId, request) => independentCharacterInterface.manageCharacter(instanceId, request),

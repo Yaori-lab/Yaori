@@ -23,6 +23,35 @@ function openLocalServers() { window.dispatchEvent(new CustomEvent(OPEN_LOCAL_SE
  */
 export const LOCAL_SERVERS_CLOSED = "yaori-local-servers-closed";
 /**
+ * A82-02 (T320's list of the Embedding models was not the only one: the image models' list and the Aux model's pull-down stayed as read
+ * too): what an open [Detailed settings] does when that window closes, the one way for every list there that a [+ Add] of the window
+ * feeds. `read()` what is saved now and `take(it)`: only the newest read's answer, and only while the dialog shows the list
+ * (`stale()`); a failed read is `said(error)`. `ready()`, awaited by a save before it sends anything: the read still on its way ends
+ * first, and a failed one refuses the save with its reason (the rows on the screen may be older than what is saved).
+ */
+export function readAgainWhenLocalServersClose({ stale, read, take, said }) {
+    let newest = 0, unread = null, reading = Promise.resolve();
+    const listener = () => {
+        if (stale()) { window.removeEventListener(LOCAL_SERVERS_CLOSED, listener); return; }
+        const run = ++newest;
+        reading = (async () => {
+            let now;
+            try { now = await read(); }
+            catch (error) { if (run === newest) { unread = error; if (!stale()) said(error); } return; }
+            if (run !== newest) return;
+            unread = null;
+            if (!stale()) take(now);
+        })();
+    };
+    window.addEventListener(LOCAL_SERVERS_CLOSED, listener);
+    return {
+        async ready() {
+            for (let waited = null; waited !== reading;) { waited = reading; await waited; }
+            if (unread) throw unread;
+        },
+    };
+}
+/**
  * v0.8.19.152: a button of the AI model's [Detailed settings] that opens the window of the local AI models: [+ Add] of the Aux
  * model, [Add local LLM] of the Embedding model, [Add a local image model] of the image model. The page opens it (the Settings page
  * its own, Heaven's Door's editor and form the Settings page's over them: local-ai-models.js).
@@ -189,7 +218,7 @@ function imageSectionStart(t, data, servers, entry) {
 }
 /** The image models of the section: the cloud ones, the local servers to edit, the servers as saved, the cloud ones' sizes and comments. */
 function imageModelsStart(t, data, servers) {
-    const view = servers ? (servers.pending ?? servers.current) : null;
+    const view = servers ? serversNow(servers) : null;
     const others = view?.others ?? [];
     return {
         cloud: (data.options ?? []).filter((item) => item.provider !== "local"),
@@ -198,6 +227,24 @@ function imageModelsStart(t, data, servers) {
         cloudSizes: new Map(others.map((item) => [item.id, item.size])),
         cloudComments: new Map(others.map((item) => [item.id, commentText(item)])),
     };
+}
+/** The local image servers as saved: the ones waiting for the next start, else the ones in use. */
+const serversNow = (view) => view.pending ?? view.current;
+/** A82-02: each saved local server's fields as the screen sends them, by its id, as they were read (what "not changed here" is told by). */
+function readTexts(items) {
+    return new Map((items ?? []).filter((item) => item.id).map((item) => [item.id, JSON.stringify(localEntryOf(item))]));
+}
+/**
+ * A82-02: the local servers on the screen once the saved ones (`saved`) are read again: a server saved meanwhile is added, one not changed
+ * here since it was read (`lastRead`) takes what is saved, one no longer saved and not changed here goes; one added, changed or removed
+ * here stays as it is on the screen.
+ */
+function mergedLocals(t, items, saved, lastRead) {
+    const unchanged = (item) => !item.removed && lastRead.get(item.id) === JSON.stringify(localEntryOf(item));
+    const kept = items.filter((item) => !item.id || !unchanged(item) || saved.some((entry) => entry.id === item.id))
+        .map((item) => { const entry = item.id && unchanged(item) ? saved.find((one) => one.id === item.id) : null; return entry ? localItem(t, entry) : item; });
+    const added = saved.filter((entry) => !items.some((item) => item.id === entry.id)).map((entry) => localItem(t, entry));
+    return [...kept, ...added];
 }
 /** The image model the AI model chose, and its default one. */
 function imageChoiceStart(entry) {
@@ -483,17 +530,33 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
             const addLocalRow = el("div", "model-details-row image-model-add-local-row"); addLocalRow.append(localAddButton(t, "imageServer.addLocalModel")); // v0.8.19.152: at the bottom
             box.append(addLocalRow);
             renderFallback();
+            // A82-02: the servers the window saved meanwhile (readAgainWhenLocalServersClose)
+            const readError = el("p", "form-note error"); readError.hidden = true;
+            row.append(readError);
+            let lastRead = readTexts(locals);
+            const takeSavedLocals = (view) => {
+                const now = serversNow(view);
+                const chosenItem = chosen.startsWith("new:") ? localOf(chosen) : null; // one added here: by its place, which the merge moves
+                locals.splice(0, locals.length, ...mergedLocals(t, locals, now.local, lastRead));
+                lastRead = readTexts(now.local.map((entry) => localItem(t, entry)));
+                savedLocals = savedLocalsText(now);
+                if (chosenItem) chosen = localValue(chosenItem);
+                readError.hidden = true;
+                renderOptions();
+            };
+            const again = locals ? readAgainWhenLocalServersClose({ stale, read: () => apiJson(serversUrl), take: takeSavedLocals, said: (error) => { readError.textContent = error.message; readError.hidden = false; } }) : null;
 
             /** The local servers written (PUT); the ids the server gave are taken over, so a new one can be chosen and tested. */
             const saveLocals = async () => {
+                await again?.ready(); // A82-02: the servers the window saved are read first (a failed read refuses the save)
                 const kept = locals.filter((item) => !item.removed);
                 const body = JSON.stringify({ local: kept.map(localEntryOf), cloud: [...cloudSizes].map(([id, size]) => ({ id, size, comment: cloudComments.get(id) })) }); // v0.8.19.14: cloud; v0.8.22.64: comments
                 if (body === savedLocals) return false;
                 const chosenItem = chosen.startsWith("new:") ? localOf(chosen) : null; // before the ids change what the choice is called
                 const view = await apiJson(serversUrl, { method: "PUT", body });
-                const saved = (view.pending ?? view.current).local;
+                const saved = serversNow(view).local;
                 kept.forEach((item, index) => { if (saved[index]) { item.id = saved[index].id; item.saved = true; } });
-                savedLocals = savedLocalsText(view.pending ?? view.current);
+                savedLocals = savedLocalsText(serversNow(view));
                 if (chosenItem) chosen = chosenItem.id;
                 return true;
             };
@@ -644,6 +707,11 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                 async save() { const saved = locals ? await saveLocals() : false; renderFallback(); return saved; },
                 /** v0.8.18.11: the AI model's image model ("" = the default: null, the field left out). */
                 values() { return { imageModel: chosen && !chosen.startsWith("new:") ? chosen : null, imageFallback: fallback === null ? null : shown() }; }, // v0.8.18.12: imageFallback
+                /**
+                 * A82-02: the AI model's image model as saved changed from `before` to `after` (the window of the local AI models switched
+                 * the users of a removed one): taken when the one chosen here is still `before` (null: the default).
+                 */
+                followChosen(before, after) { if (chosen === (before ?? "") && chosen !== (after ?? "")) { chosen = after ?? ""; renderOptions(); } },
             };
         },
     };
@@ -676,6 +744,7 @@ export function combineSections(...sections) {
             return {
                 async save(saveOptions = {}) { let saved = false; for (const part of rendered) if (await part.save(saveOptions)) saved = true; return saved; },
                 values() { return Object.assign({}, ...rendered.map((part) => part.values?.() ?? {})); },
+                followChosen(...change) { for (const part of rendered) part.followChosen?.(...change); }, // A82-02: the image model's
             };
         },
     };

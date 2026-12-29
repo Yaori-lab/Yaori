@@ -10,6 +10,7 @@ import { localModelLabel } from "./models-file.ts";
 import { readSourceEmbedding, readSourceImageModels } from "./model-details.ts";
 import { allCandidates, candidateIdOf } from "./local-llm-catalog.ts";
 import { embeddingIdsOf } from "./embedding-summary.ts";
+import { isLoopbackName } from "./loopback-host.ts";
 import type { ModelsFile } from "./models-file.ts";
 
 export type LocalCurrentPart<T> = { host: string; servers: T[] } | null;
@@ -91,12 +92,21 @@ export type LocalUser = { kind: "character" | "setting"; name: string; instanceI
 export type LocalCharacter = { instanceId: string; name: string; dir: string; model: string | null; connected: boolean };
 type UseFile = Pick<ModelsFile, "models" | "embeddingModels" | "imageModels">;
 
-/** The ids of a models.json's entries a use names. */
-export function entriesOfUse(file: UseFile, use: LocalUse): string[] {
-    if (use.kind === "llm") return file.models.filter((model) => model.provider === "local" && model.apiModel === use.key).map((model) => model.id);
-    if (use.kind === "image") return (file.imageModels ?? []).filter((entry) => entry.provider === "local" && entry.model === use.key).map((entry) => entry.id);
+/**
+ * T311 (A83-03): whether an entry's server URL is this PC's: a loopback name, or one of this PC's addresses (`here`, as the LAN
+ * gives them). Another PC's server of the same model is not this PC's item (nor is an entry without a URL: it uses no server).
+ */
+export function servedHere(url: unknown, here: readonly string[]): boolean {
+    const host = hostOfUrl(url).toLowerCase();
+    return host !== "" && (isLoopbackName(host) || isLoopbackName(`[${host}]`) || here.some((address) => address.toLowerCase().replace(/^\[|\]$/gu, "") === host));
+}
+/** The ids of a models.json's entries a use names, served by this PC (`here`: this PC's addresses; servedHere). */
+export function entriesOfUse(file: UseFile, use: LocalUse, here: readonly string[]): string[] {
+    const ours = (entry: { baseUrl?: string }) => servedHere(entry.baseUrl, here);
+    if (use.kind === "llm") return file.models.filter((model) => model.provider === "local" && model.apiModel === use.key && ours(model)).map((model) => model.id);
+    if (use.kind === "image") return (file.imageModels ?? []).filter((entry) => entry.provider === "local" && entry.model === use.key && ours(entry)).map((entry) => entry.id);
     const embedding = (entry: { provider: string; model: string }) => (use.kind === "sparse" ? entry.provider === "sparse" : entry.provider === "openai-compatible" && entry.model === use.key);
-    return file.embeddingModels.filter(embedding).map((entry) => entry.id);
+    return file.embeddingModels.filter((entry) => embedding(entry) && ours(entry)).map((entry) => entry.id);
 }
 /**
  * How the AI model `modelId` of a models.json uses one of the entries `ids` of the use's kind: "llm" (the model itself), "aux" (only
@@ -113,15 +123,15 @@ export function useAs(file: UseFile, modelId: string, kind: string, ids: readonl
 export function modelUses(file: UseFile, modelId: string, kind: string, ids: readonly string[]): boolean {
     return useAs(file, modelId, kind, ids) !== null;
 }
-/** Who uses one of `uses`: the Characters and the default AI model of the settings (`source`: IC-Source's models.json). */
-export function usersOf(uses: readonly LocalUse[], source: UseFile, characters: readonly LocalCharacter[], defaultModel: string, ownOf: (character: LocalCharacter) => UseFile | null): LocalUser[] {
+/** Who uses one of `uses` on this PC (`here`: its addresses; entriesOfUse): the Characters and the default AI model of the settings (`source`: IC-Source's models.json). */
+export function usersOf(uses: readonly LocalUse[], source: UseFile, characters: readonly LocalCharacter[], defaultModel: string, ownOf: (character: LocalCharacter) => UseFile | null, here: readonly string[]): LocalUser[] {
     const users: LocalUser[] = [];
     for (const use of uses) {
-        const settingUse = defaultModel ? useAs(source, defaultModel, use.kind, entriesOfUse(source, use)) : null;
+        const settingUse = defaultModel ? useAs(source, defaultModel, use.kind, entriesOfUse(source, use, here)) : null;
         if (settingUse) users.push({ kind: "setting", name: "defaultModel", model: defaultModel, use: settingUse });
         for (const character of characters) {
             const own = character.model ? ownOf(character) : null;
-            const as = own ? useAs(own, character.model!, use.kind, entriesOfUse(own, use)) : null;
+            const as = own ? useAs(own, character.model!, use.kind, entriesOfUse(own, use, here)) : null;
             if (as) users.push({ kind: "character", name: character.name, instanceId: character.instanceId, model: character.model!, use: as });
         }
     }

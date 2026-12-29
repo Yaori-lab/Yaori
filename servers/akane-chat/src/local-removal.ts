@@ -20,6 +20,8 @@ export type ShownItem = InstalledItem & { users: LocalUser[]; replacements: Repl
 export type Manage = (instanceId: string, request: { method: "GET" | "PUT"; subpath: string; query?: string; body?: Buffer; contentType?: string }) => Promise<{ status: number; body: Buffer }>;
 export type RemovalDeps = {
     sourceDir: string; characters: LocalCharacter[]; defaultModel: string;
+    /** T311 (A83-03): this PC's addresses (its LAN ones): an entry served at another PC's is not a user of this PC's item (local-current.ts servedHere). */
+    here: string[];
     setDefaultModel: (model: string) => void;
     /** A Character's AI model changed (now when it runs, else on its next start): its result ("now", "pending", "unchanged", or "failed" with error). */
     switchModel: (character: LocalCharacter, model: string) => Promise<{ result: string; error?: string }>;
@@ -70,9 +72,9 @@ function replacementsOf(item: InstalledItem, users: readonly LocalUser[], items:
 }
 
 /** The list as the window shows it: each item with its users and its replacements (`gone`: the items being removed with it; `source`: IC-Source's models.json, when read already). */
-export function shownItems(items: readonly InstalledItem[], deps: Pick<RemovalDeps, "sourceDir" | "characters" | "defaultModel">, gone: ReadonlySet<string> = new Set(), source: ModelsFile = storedModelsOf(deps.sourceDir).checked, ownOf: OwnOf = ownModelsOnce()): ShownItem[] {
+export function shownItems(items: readonly InstalledItem[], deps: Pick<RemovalDeps, "sourceDir" | "characters" | "defaultModel" | "here">, gone: ReadonlySet<string> = new Set(), source: ModelsFile = storedModelsOf(deps.sourceDir).checked, ownOf: OwnOf = ownModelsOnce()): ShownItem[] {
     return items.map((item) => {
-        const users = usersOf(item.uses, source, deps.characters, deps.defaultModel, ownOf);
+        const users = usersOf(item.uses, source, deps.characters, deps.defaultModel, ownOf, deps.here);
         return { ...item, users, replacements: replacementsOf(item, users, items, source, gone) };
     });
 }
@@ -124,8 +126,8 @@ async function switchedSpeech(user: LocalUser, to: string, deps: RemovalDeps): P
 }
 
 /** The Embedding entries of IC-Source's and the Characters' models.json an item's uses name (by the entry's id, which is the same in every copy). */
-function embeddingIdsOfItem(item: InstalledItem, source: ModelsFile): string[] {
-    return [...new Set(item.uses.filter((use) => use.kind === "embedding" || use.kind === "sparse").flatMap((use) => entriesOfUse(source, use)))]; // local-current.ts: the one rule of what a use names
+function embeddingIdsOfItem(item: InstalledItem, source: ModelsFile, here: readonly string[]): string[] {
+    return [...new Set(item.uses.filter((use) => use.kind === "embedding" || use.kind === "sparse").flatMap((use) => entriesOfUse(source, use, here)))]; // local-current.ts: the one rule of what a use names
 }
 /** The uses whose users are switched to a replacement before a removal (they speak or draw with the item). */
 const SWITCHED_USES: ReadonlySet<string> = new Set(["llm", "image"]);
@@ -141,17 +143,31 @@ export async function switchedBeforeRemoval(items: readonly InstalledItem[], ids
     const switches = (item: ShownItem) => item.users.some((user) => SWITCHED_USES.has(user.use));
     for (const item of shown) if (switches(item) && !item.replacements.some((choice) => choice.id === replace[item.id])) throw new LocalRemovalError(400, `Choose what to use instead of ${item.id}.`);
     const switched: Switched[] = [];
+    const recalling: Recalling = new Map(); // A83-04: each user's Embedding taken out once, of every item removed
     for (const item of shown) {
         const to = typeof replace[item.id] === "string" ? replace[item.id] as string : null;
         for (const user of item.users) {
-            const done = await switchedUser(user, item, to, source, ownOf, deps);
+            if (recalls(recalling, user, embeddingIdsOfItem(item, source, deps.here))) { switched.push({ name: user.name, item: item.id, to: null }); continue; }
+            const done = await switchedUser(user, item, to, deps);
             if (done) switched.push({ name: user.name, item: item.id, ...done });
         }
     }
+    for (const { user, ids } of recalling.values()) await withoutEmbedding(user, [...ids], source, ownOf, deps);
     return switched;
 }
-/** One user of an item switched to `to` (speaking, drawing) or its Embedding taken out; null when it neither speaks, draws nor recalls with it. */
-async function switchedUser(user: LocalUser, item: ShownItem, to: string | null, source: ModelsFile, ownOf: OwnOf, deps: RemovalDeps): Promise<{ to: string | null; aux?: true } | null> {
+/** A83-04: the Embedding models to take out of each user's list (by the user: the settings or a Character, and its AI model). */
+type Recalling = Map<string, { user: LocalUser; ids: Set<string> }>;
+/** Whether `user` recalls with an item (its Embedding): then its entries `ids` are noted, to be taken out with the other items'. */
+function recalls(recalling: Recalling, user: LocalUser, ids: readonly string[]): boolean {
+    if (user.use !== "embedding" && user.use !== "sparse") return false;
+    const key = `${user.kind}\u0000${user.instanceId ?? ""}\u0000${user.model}`;
+    const one = recalling.get(key) ?? { user, ids: new Set<string>() };
+    for (const id of ids) one.ids.add(id);
+    recalling.set(key, one);
+    return true;
+}
+/** One user of an item switched to `to` (speaking, drawing, its Aux); null when it neither speaks nor draws with it (an Embedding: switchedBeforeRemoval takes it out once for every item). */
+async function switchedUser(user: LocalUser, item: ShownItem, to: string | null, deps: RemovalDeps): Promise<{ to: string | null; aux?: true } | null> {
     if (user.use === "llm" && to) { await switchedSpeech(user, to, deps); return { to }; }
     if (user.use === "image" && to) { await switchedField(user, "imageModel", to, deps); return { to }; }
     if (user.use === "aux") { // only its Aux: the local one chosen, else the AI model itself writes what the Aux wrote
@@ -159,7 +175,5 @@ async function switchedUser(user: LocalUser, item: ShownItem, to: string | null,
         await switchedField(user, "auxModel", aux, deps);
         return { to: aux, aux: true };
     }
-    if (user.use !== "embedding" && user.use !== "sparse") return null;
-    await withoutEmbedding(user, embeddingIdsOfItem(item, source), source, ownOf, deps);
-    return { to: null };
+    return null;
 }

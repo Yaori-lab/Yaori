@@ -34,6 +34,8 @@ export function listenHost(loopback = "127.0.0.1"): string { return lanNames.siz
 /** T192: CSP sources of the LAN addresses served, each on `port` ("*": any): " http://192.168.0.20:*", or "" when none. */
 export function lanSources(port: number | "*" = "*"): string { return [...lanNames].map((address) => ` http://${address}:${port}`).join(""); }
 
+/** T311 (A83-03): whether a host name (no port) is a loopback name of this computer. */
+export function isLoopbackName(hostname: string): boolean { return LOOPBACK_NAMES.has(hostname.trim().toLowerCase()); }
 /** Whether a host name (no port) names this computer: a loopback name, or a LAN address served (T192). */
 export function isThisComputerName(hostname: string): boolean {
     const name = hostname.trim().toLowerCase();

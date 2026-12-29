@@ -22,9 +22,9 @@
 // the same dialog for a new one.
 // v0.8.19.152 (that dialog was the old way): [Add local LLM] opens the window of the local AI models (local-servers.js,
 // "Add local AI models", image-server-editor.js localAddButton); a local LLM is no longer typed in here (a URL, a model name, a key
-// variable); one set up there is in the list once that window closes (T320: LOCAL_SERVERS_CLOSED, takeSaved).
+// variable); one set up there is in the list once that window closes (T320: readAgainWhenLocalServersClose, takeSaved).
 import { localAddButton, openSubDialog, subField, localSetupPanel } from "./image-server-editor.js";
-import { LOCAL_SERVERS_CLOSED } from "./image-server-editor.js"; // T320: the window of the local AI models closed
+import { readAgainWhenLocalServersClose } from "./image-server-editor.js"; // T320: the window of the local AI models closed
 import { localModelLabel } from "./local-label.js"; // v0.8.19.31
 import { priceText } from "./model-price.js"; // v0.8.19.133: each with its price
 import { iconElement, loadUserIcons, companyOfEntry, onUserIconsChange, userIconUrl } from "./user-icons.js"; // v0.8.19.151
@@ -329,16 +329,9 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
              * opened again, and [Save] wrote the old rows back over its URL): once that window closes, the URLs saved meanwhile are read
              * again; a local model whose URL on the screen is still the one read when the dialog opened takes the saved one. A URL typed
              * here is kept. Read while this dialog shows the section; a failure is said where [Check connection] says its result, and
-             * [Save] is refused with it until a read succeeds (the rows on the screen may be older than the saved URLs).
+             * [Save] waits for a read on its way and is refused while the last one failed (readAgainWhenLocalServersClose).
              */
-            let unread = null;
-            const takeSaved = async () => {
-                if (stale()) { window.removeEventListener(LOCAL_SERVERS_CLOSED, takeSaved); return; }
-                let now;
-                try { now = (await savedList(apiJson, url, model)).list; }
-                catch (error) { unread = error; show(error.message, false); return; }
-                unread = null;
-                if (stale()) return;
+            const takeSaved = (now) => {
                 for (const item of locals) {
                     const saved = now.entries.find((entry) => entry.id === item.entry.id);
                     if (!saved || item.baseUrl.value.trim() !== (item.entry.baseUrl ?? "").trim()) continue;
@@ -347,7 +340,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                 }
                 sync(false);
             };
-            window.addEventListener(LOCAL_SERVERS_CLOSED, takeSaved);
+            const again = readAgainWhenLocalServersClose({ stale, read: async () => (await savedList(apiJson, url, model)).list, take: takeSaved, said: (error) => show(error.message, false) });
             for (const box of boxes.values()) box.onchange = () => sync();
             useDefault.addEventListener("change", () => sync());
             // v0.8.16.2: the section is a collapsible, like ▶ Cognition / Memory of the Character's editor (closed at first; its title is the summary).
@@ -371,7 +364,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                  * it was saved; v0.8.15.138 (SA137-01): what was saved is then the starting point.
                  */
                 async save({ keepChoice = false } = {}) {
-                    if (unread) throw unread; // T320: the URLs saved by the window were not read
+                    await again.ready(); // T320: the URLs saved by the window read first (a failed read refuses the save)
                     // v0.8.18.11: a custom AI model being made takes the choice (values()); the AI model it is made from keeps its own
                     const body = keepChoice ? { ...typed(), embedding: JSON.parse(initial).embedding } : typed();
                     const text = JSON.stringify(body);

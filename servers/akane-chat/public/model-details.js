@@ -20,6 +20,7 @@
 // The image model is a field of the entry (the section's value, sent with the fields); the sections give their values.
 // Every text is set as text, never HTML.
 import { localAddButton, localSetupPanel } from "./image-server-editor.js"; // v0.8.16.3: "Install on this PC" under a local LLM's URLs; v0.8.19.152: [+ Add]
+import { readAgainWhenLocalServersClose } from "./image-server-editor.js"; // A82-02: [+ Add]'s window closed
 import { companyIn, followModelIcons, modelIconButton } from "./user-icons.js"; // v0.8.19.121: the model's own picture (v0.8.19.125: one button); v0.8.19.151: the pull-downs' pictures
 import { alignModelChoices, modelChoiceLabel } from "./model-price.js"; // v0.8.19.51: the choices named as the pull-downs (price or contract; v0.8.19.53: lined up)
 
@@ -85,13 +86,16 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
     // nothing more, and a slow open shows nothing.
     let dialogRun = 0;
     dialog.addEventListener("close", () => { dialogRun++; });
+    let choicesAgain = null; // A82-02: the read of the entry after the window of the local AI models closed (takeChoicesOnClose)
 
-    const select = (options, value) => {
-        const node = el("select");
+    /** The options of pull-down `node` made from `options` ([value, label]), `value` chosen (A82-02: also to make them again). */
+    const fillOptions = (node, options, value) => {
+        node.replaceChildren();
         for (const [optionValue, label] of options) { const option = el("option", "", label); option.value = optionValue; node.append(option); }
         node.value = value;
         return node;
     };
+    const select = (options, value) => fillOptions(el("select"), options, value);
     const numberInput = (value, limits) => {
         const node = el("input"); node.type = "number"; node.min = String(limits.min); node.max = String(limits.max);
         node.step = limits.max <= 2 ? "0.05" : "1"; node.value = value === undefined || value === null ? "" : String(value);
@@ -128,9 +132,10 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         const verbositySelect = renderVerbosity(params);
         const numbers = renderNumbers(params);
         const visionBox = renderVision(params);
-        const fallback = renderFallbackGroup();
+        const { fallback, refill: refillFallback } = renderFallbackGroup();
         const message = el("div", "dialog-message"); message.hidden = true;
         const aux = renderAuxGroup(message);
+        takeChoicesOnClose(aux, refillFallback, message);
         // Values the file has that this screen does not offer for this model: said, and removed on save.
         for (const [key, value] of notOffered(details.capabilities, details.fields, reasoning)) params.append(el("p", "form-note model-details-removed", t("modelDetails.notOffered", { field: t(`modelDetails.fields.${key}`), value })));
         renderExtra();
@@ -318,7 +323,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
             if (!fallback.length) fallbackList.append(el("li", "form-note", t("modelDetails.noFallback")));
         };
         renderFallback();
-        const addSelect = select(details.fallbackChoices.map((item) => [item.id, choiceName(item)]), details.fallbackChoices[0]?.id ?? "");
+        const addSelect = select(choiceRows(details.fallbackChoices), details.fallbackChoices[0]?.id ?? "");
         alignModelChoices(addSelect); // v0.8.19.53: lined up once it is on the page
         followModelIcons(addSelect, companyIn(details.fallbackChoices)); // v0.8.19.151: the pictures
         const addButton = el("button", "small-button", t("modelDetails.add")); addButton.type = "button";
@@ -327,7 +332,42 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         const fallbackBox = el("div"); fallbackBox.append(fallbackList, addRow);
         jurisdictionRows = jurisdiction ? renderJurisdiction(fallbackBox) : null;
         group("fallback").append(row("fallback", fallbackBox));
-        return fallback;
+        // A82-02: the choices read again (the list itself stays as it is on the screen)
+        const refill = () => { refillChoices(addSelect, details.fallbackChoices, addSelect.value || (details.fallbackChoices[0]?.id ?? "")); renderFallback(); };
+        return { fallback, refill };
+    }
+    /** The options of a pull-down of AI models: [id, name] of each (made here only: the first fill and refillChoices). */
+    function choiceRows(choices) { return choices.map((item) => [item.id, choiceName(item)]); }
+    /** A82-02: a pull-down's options made again from `choices`, keeping `value` (shown as it is when no longer among them). */
+    function refillChoices(node, choices, value) {
+        const kept = value && !choices.some((item) => item.id === value) ? [[value, value]] : [];
+        fillOptions(node, [...choiceRows(choices), ...kept], value);
+        alignModelChoices(node);
+    }
+    /**
+     * A82-02 (a local LLM set up in the window that [+ Add] of the Aux model opens was not offered until the dialog was opened again): once
+     * that window closes, the entry is read again and the Aux model's and the fallback's choices take what it offers now. The window
+     * can also write the entry's Aux model and image model (a removal switches their users): one not changed on this screen since it was
+     * read takes the saved one (the image model's section by followChosen); one chosen here stays. [Save] waits for the read and is
+     * refused while the last one failed (it would send the values read before).
+     */
+    function takeChoicesOnClose(aux, refillFallback, message) {
+        const run = dialogRun;
+        let read = { auxModel: String(details.fields.auxModel ?? ""), imageModel: details.fields.imageModel ?? null };
+        choicesAgain = readAgainWhenLocalServersClose({
+            stale: () => run !== dialogRun,
+            read: () => request(endpoint),
+            take: (now) => {
+                // in place: the pull-downs' pictures (followModelIcons) look in these lists
+                for (const key of ["auxChoices", "fallbackChoices"]) details[key].splice(0, details[key].length, ...now[key]);
+                const saved = { auxModel: String(now.fields.auxModel ?? ""), imageModel: now.fields.imageModel ?? null };
+                refillChoices(aux, details.auxChoices, aux.value === read.auxModel ? saved.auxModel : aux.value);
+                refillFallback();
+                extraSection?.followChosen?.(read.imageModel, saved.imageModel);
+                read = saved;
+            },
+            said: (error) => { message.textContent = error.message; message.hidden = false; },
+        });
     }
     /**
      * v0.8.23.21 (T130): under [Add] of the fallback, the Character's jurisdictionSwitch (a checkbox), then the AI model that makes a
@@ -362,7 +402,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
      * Returns its pull-down; `message` shows why its [Detailed settings] could not open.
      */
     function renderAuxGroup(message) {
-        const aux = select(details.auxChoices.map((item) => [item.id, choiceName(item)]), String(details.fields.auxModel ?? ""));
+        const aux = select(choiceRows(details.auxChoices), String(details.fields.auxModel ?? ""));
         alignModelChoices(aux);
         followModelIcons(aux, companyIn(details.auxChoices)); // v0.8.19.151 (the Aux model's pull-down had none)
         // v0.8.19.152: [+ Add] right of the pull-down (the window of the local AI models), then [Detailed settings]
@@ -434,6 +474,8 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
     /** [Save]: the section first, then the entry (PUT) or, under another name, a custom AI model (POST). */
     async function submit(event, collect, nameInput, message) {
         event.preventDefault();
+        // A82-02: the entry read again after the window of the local AI models closed, before what is sent is collected
+        try { await choicesAgain?.ready(); } catch (error) { message.textContent = error.message; message.hidden = false; return; }
         const next = collect();
         message.hidden = true; savingButtons(form, true); // v0.8.19.155: both [Save]
         // The place, the section and what follows a save are the ones this save began with (SA125-01).
