@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en" data-taste="70s"><!-- v0.8.19.153: served with lang in the UI language (src/page-language.ts); the words stay English. T135: and data-taste, the taste Akane Chat keeps -->
+<html lang="en" data-taste="70s" data-tastes=""><!-- v0.8.19.153: served with lang in the UI language (src/page-language.ts); the words stay English. T135: and data-taste, the taste Akane Chat keeps; T319: data-tastes, the tastes to choose from -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yaori - AI Model Activity</title>
 <link rel="stylesheet" href="/ui-theme.css">
 <script src="/taste.js"></script><!-- T135: the era taste decides the brightness (not the light or dark mode of the other screens) -->
+<script src="/come-back.js"></script><!-- T319: one ask for one return to the page (taste.js uses it once the page is read) -->
 <script src="/screen-beat.js"></script><!-- v0.8.19.158: this page is open (src/screen-presence.ts) -->
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/taste-2010s.css"><!-- T288: the tastes since the 2010s, each in its own file -->
@@ -23,12 +24,16 @@
             <!-- v0.8.19.182: the row order switch above Monthly usage and [Download CSV], two rows, next to the title -->
             <div class="header-controls">
             <!-- Row order switch (off: most tokens today, on: most recent LLM activity), at the left next to the title, away from the connection lamp. Remembered per browser; v0.8.15.123: on (most recent) by default. -->
-            <label class="sort-switch" for="sort-toggle" title="Row order: most tokens today, or most recent LLM activity first">
-                <span class="sort-switch-option" data-order="tokens">Tokens today</span>
-                <input id="sort-toggle" class="sort-switch-input" type="checkbox" role="switch" aria-label="Sort rows by most recent LLM activity">
-                <span class="sort-switch-track" aria-hidden="true"></span>
-                <span class="sort-switch-option" data-order="recent">Most recent</span>
-            </label>
+            <!-- T319: the taste's pull-down right of the switch, a little apart (taste.js; the same taste as Settings, kept by Akane Chat) -->
+            <div class="order-row">
+                <label class="sort-switch" for="sort-toggle" title="Row order: most tokens today, or most recent LLM activity first">
+                    <span class="sort-switch-option" data-order="tokens">Tokens today</span>
+                    <input id="sort-toggle" class="sort-switch-input" type="checkbox" role="switch" aria-label="Sort rows by most recent LLM activity">
+                    <span class="sort-switch-track" aria-hidden="true"></span>
+                    <span class="sort-switch-option" data-order="recent">Most recent</span>
+                </label>
+                <span class="taste-pick"><select id="taste-choice" aria-label="Taste" title="Taste (the same as in Settings)"></select></span>
+            </div>
             <!-- v0.8.15.123: a month's usage from the call log, as a CSV file. -->
             <div class="usage-download">
                 <label for="usage-month">Monthly usage</label>

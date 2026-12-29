@@ -12,10 +12,11 @@
     function idleSvg() { return ERA.totalSvg([{ values: [0, 0], color: "var(--s-idle-line)" }], 1, "pf-svg", false); }
 
     /** T289: the tell-tale, a thin dashed line across the graph at the highest input of a second since it was put back, its value at the right. */
-    function peakLine(frame, peak, scale) {
+    function peakLine(frame, peak, scale, modelId) {
         if (!peak) return;
         const y = ERA.peakY(peak, scale, STREAM_UP), line = el("div", "pf-peak"), label = el("span", "pf-peak-label", `peak ${formatCompactTokens(peak.level)}`);
         for (const node of [line, label]) node.style.setProperty("--y", `${y}%`);
+        if (modelId) label.style.setProperty("--w", ERA.ink(modelId, "var(--era-word-lightest)")); // the word in the model's ink, held darker
         label.classList.toggle("under", y < 30); // under the line near the top, else above it
         frame.append(line, label);
         ERA.resettable(frame, peak);
@@ -30,7 +31,7 @@
         if (modelId) frame.style.setProperty("--c", ERA.ink(modelId));
         if (!series.length) {
             frame.append(idleSvg());
-            if (!today) peakLine(frame, ERA.peakOf(state, character, axis, [part], series), 0); // held after the calls left the 60 seconds
+            if (!today) peakLine(frame, ERA.peakOf(state, character, axis, [part], series), 0, modelId); // held after the calls left the 60 seconds
         } else if (today) {
             const { lines, top: most } = ERA.totalLines(series, ERA.ink);
             const scale = ERA.niceMax(most * 1.08);
@@ -41,7 +42,7 @@
             if (scales.input) maxLabel.textContent = `in ${formatCompactTokens(scales.input)}`;
             if (scales.output) endLabel.textContent = `out ${formatCompactTokens(scales.output)}`;
             frame.append(ERA.streamSvg(series, scales, "pf-svg", ERA.ink, STREAM_UP));
-            peakLine(frame, ERA.peakOf(state, character, axis, [part], series), scales.input);
+            peakLine(frame, ERA.peakOf(state, character, axis, [part], series), scales.input, modelId);
         }
         return [top, frame, bottom];
     }

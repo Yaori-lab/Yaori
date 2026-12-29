@@ -213,7 +213,7 @@ async function installModel(model, server, { ollama, env, deps, log, logError, s
     const tag = ready.tag || llmCatalog.installTag(model.entry);
     log('Downloading ' + model.label + ' (' + tag + ') ...');
     const args = ready.modelfile ? ['create', tag, '-f', ready.modelfile] : ['pull', tag];
-    const pulled = await ollamaPull.pullShown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST }, log, run: ollamaPull.pullRunner(deps), sleep, blobs: qwen.blobsOf({ fetchImpl: deps.fetch, downloadModel: deps.downloadModel }, model) }); // A736-02: its folder named by the tag the disk check counts (blobsOf) // T307: through Yaori's downloads
+    const pulled = await ollamaPull.pullShown(ollama, args, { env: { ...env, OLLAMA_HOST: server.env.OLLAMA_HOST }, log, run: ollamaPull.pullRunner(deps), sleep, blobs: qwen.blobsOf({ fetchImpl: deps.fetch, downloadModel: deps.downloadModel }, model), pulledIn: ollamaPull.recordFolder(deps, LOCAL_DIR) }); // A736-02: its folder named by the tag the disk check counts (blobsOf) // T307: through Yaori's downloads
     if (!pulled.ok) {
         for (const line of ollamaPull.failureLines(tag, pulled, qwen.updateHint(platform))) logError(line);
         return null;

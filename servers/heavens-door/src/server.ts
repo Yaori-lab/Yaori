@@ -69,7 +69,7 @@ import { createScreenPresence } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
 import { createMigrationGuard, MIGRATION_ALLOWED_PATHS } from "./migration-guard.ts";
 import { CharacterApiError, LEVEL_HEADER, levelOf, readCharacter, saveCharacter, SIDE_ROUTES, sideLevelOf, sideRoadOf, type CharacterApiDeps } from "./character-api.ts"; // v0.8.19.2; v0.8.19.3: the requests beside them
-import { chatSettingsTarget, chatTimeoutMs } from "./chat-settings-proxy.ts"; // v0.8.19.6: the Settings page
+import { chatSettingsTarget, chatTimeoutMs, localChangeRefused } from "./chat-settings-proxy.ts"; // v0.8.19.6: the Settings page
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
@@ -79,7 +79,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.82";
+const VERSION = "0.9.83";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -268,6 +268,13 @@ const characterApiDeps: CharacterApiDeps = {
  * v0.8.19.3 (one editor): a request beside the settings, passed as it came (its query, body and type) to the running
  * Character's own management API through Akane Chat, and its answer passed back as it is.
  */
+/** T311: the list an update's run brings, as the window is shown it: Akane Chat names who uses each item (POST /api/admin/local-installed/shown; nothing measured again). */
+async function shownByChat(list: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const response = await unlimitedFetch(`${chatUrl()}/api/admin/local-installed/shown`, { method: "POST", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ list }), signal: AbortSignal.timeout(chatTimeoutMs("/api/admin/local-installed/shown")) });
+    const answer = await response.json() as Record<string, unknown>;
+    if (!response.ok) throw new Error(String(answer.error ?? `Akane Chat answered ${response.status}`));
+    return answer;
+}
 /** v0.8.19.6: a request of the Settings page to Akane Chat (chat-settings-proxy.ts), its answer as it is. */
 async function forwardToChat(req: IncomingMessage, res: ServerResponse, target: string): Promise<void> {
     const query = new URL(req.url ?? "/", "http://127.0.0.1").search;
@@ -947,6 +954,8 @@ async function routeChatProxy(req: IncomingMessage, res: ServerResponse): Promis
     const target = chatSettingsTarget(req.method ?? "GET", requestPath(req));
     if (!target) { json(res, 404, { error: "Not found" }); return true; }
     if (req.method !== "GET" && !mutationAllowed(req, res)) return true;
+    const refused = localChangeRefused(target, localSetup); // T311: not while this window's own setup runs
+    if (refused) { json(res, refused.status, { error: refused.error }); return true; }
     await forwardToChat(req, res, target);
     return true;
 }
@@ -983,7 +992,7 @@ async function routeUiLocaleAuto(req: IncomingMessage, res: ServerResponse): Pro
 // v0.8.16.3: "Install on this PC" (local-setup.ts). v0.8.19.53: in the language the page is in
 async function routeLocalSetup(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (req.url?.startsWith("/api/admin/local-setup/")) localSetupLanguage = (await sharedUiLocaleState(chatUrl(), ownLocale(), String(req.headers["accept-language"] ?? "*"))).resolved;
-    return handleLocalSetupRoutes(req, res, new URL(req.url ?? "/", "http://127.0.0.1").pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never });
+    return handleLocalSetupRoutes(req, res, new URL(req.url ?? "/", "http://127.0.0.1").pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList: shownByChat });
 }
 async function routeUiLocale(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (!(req.method === "PUT" && req.url === "/api/ui/locale")) return false;

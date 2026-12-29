@@ -9,10 +9,17 @@
 //   node ui-backend.js run <choices.json> <log file> <result.json> [ui language]
 //   node ui-backend.js devices <program|""> <result.json> [ui language]   (v0.8.19.4: the GPUs the stable-diffusion.cpp program sees; "" = the image server's)
 //   node ui-backend.js image-server <remove|try> <model|GPU> <result.json> [ui language]   (v0.8.19.207: a model out of this PC's image server; a test picture on one of its GPUs)
+//   node ui-backend.js installed <result.json> [ui language]   (what Yaori's setups put on this PC, installed.js installedList)
+//   node ui-backend.js remove <choices.json> <result.json> [ui language]   ({ ids, list }: those items off the disk and out of their servers, installed.js removeItems)
+//   node ui-backend.js updates <result.json> [ui language]   (T311: each thing's version now and the latest, updates.js checkUpdates; nothing is changed)
+//   node ui-backend.js recover <result.json>   (T311: after an update that did not end, the model files kept beside put back, updates.js recoverKept)
+//   node ui-backend.js rollback <id> <result.json> [ui language]   (T311: a program back to its previous version, updates.js rollBack)
 //
 // detect: { platform, gpus[{index,name,memoryMiB}], ollama, docker, lan[], installer, recommended{...}, summary[] }
 // devices: { ok, program, devices[{name,description}], text } (v0.8.19.4; nothing is changed)
 // image-server: { ok, action, lines[] } (v0.8.19.207; the lines are what the image server's setup said)
+// updates: { at, rows[], needBytes, freeBytes }; rollback: { ok, key?, from, to, list }; a run with choices.update: also updated[{ id, ok, from, to, restored }] and list (the list after it)
+// installed: { items[], disks[], totalBytes }; remove: { ok, removed[], failed[{ id, key }], lines[], list } (key: the window's word of why)
 // run:    { ok, again, steps[{id,title,ok,again,code}], urls[{label,url}], title, message, logFile }. While it runs, the log file
 //         gets every line the setups print, and <log file>.progress the line a download is updating (overwritten).
 const childProcess = require('node:child_process');
@@ -54,6 +61,9 @@ const STEP_ORDER = ['embedding', 'sparse', 'vlEmbedding', 'llm', 'catalog', 'dec
 const SCRIPTS = { embedding: 'setup-qwen-embedding.js', sparse: 'setup-bge-m3-sparse.js', vlEmbedding: 'setup-qwen-vl-embedding.js', llm: 'setup-local-llm.js', catalog: 'setup-catalog-llm.js', decision: 'setup-decision-judge.js', image: 'setup-local-image.js', search: 'setup-searxng.js' };
 const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
 const setupState = require('./setup-state.js'); // T305: the options and each part's last run, kept for the window
+const installed = require('./installed.js'); // what is on this PC, and its removal
+const ollamaPull = require('./ollama-pull.js'); // T311: the Ollama models an update fetches again (UPDATE_ENV)
+const updates = require('./updates.js'); // T311: [Check for updates], an update's run, [Go back to the previous version]
 
 /** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
 function loadStrings(language, i18nDir = path.join(HERE, 'i18n')) {
@@ -566,8 +576,13 @@ function planSteps(choices, file = DIAGNOSIS_FILE) {
     steps.push(...catalogSteps(c, on, [...lan, ...keep, ...installer], placed)); // v0.8.19.161: the candidates chosen ([] when none)
     if (on('decision')) steps.push({ id: 'decision', llama: true, args: [...lan, ...llamaArgs(c), ...placedArgs(placed, 'decision')], terms: [...decisionJudge.licensesOf(), ...llamaTerms(c)] }); // T131: after the speech AI's (its GPU memory is counted first)
     if (on('image')) steps.push(...imageSteps(c.image, [...lan, ...imageMemoryArgs(placed)])); // v0.8.19.199: one step per image model
-    if (on('search')) steps.push({ id: 'search', args: [...lan], terms: [TERMS_OF.searxng] });
+    if (on('search')) steps.push(searchStep(c.search, lan));
     return steps.map((step) => ({ ...step, script: SCRIPTS[step.id], args: [...step.args, '--yes'] }));
+}
+
+/** SearXNG's step (T311: with --pull, the window's update: the newest image, the previous one back when it does not answer). */
+function searchStep(search, lan) {
+    return { id: 'search', args: [...lan, ...(search.pull === true ? ['--pull'] : [])], terms: [TERMS_OF.searxng] };
 }
 
 /**
@@ -590,6 +605,7 @@ function llmStep(c, on, common, placed = null) {
 }
 /** v0.8.19.200: BGE-M3 on the CPU (--cpu), on the NVIDIA GPU chosen (--gpu, CUDA's number), or on PyTorch's first GPU. */
 function sparseDevice(sparse, placed = null) {
+    if (sparse.upgrade === true) return ['--upgrade', ...sparseDevice({ ...sparse, upgrade: false }, placed)]; // T311: the window's update
     if (sparse.cpu) return ['--cpu'];
     if (sparse.gpu === undefined || sparse.gpu === null) return placed ? placedSparse(placed) : []; // T309: the NVIDIA GPU placed for it, else the CPU
     if (!Number.isInteger(sparse.gpu) || sparse.gpu < 0 || sparse.gpu > 99) throw new ChoiceError('errorChoice');
@@ -1113,7 +1129,7 @@ class LineCleaner {
 /**
  * v0.8.19.207 (what only the commands of servers/local/command-line did is in the window; the commands are gone): the
  * arguments of one action on this PC's image server, as its setup takes them (setup-local-image.js):
- *   "remove", a model the server holds:              --remove-model (the model out of the server; its file stays; the server starts again)
+ *   "remove", a model the server holds:              --remove-model (the model out of the server, with its files no other model uses; the server starts again)
  *   "try", a GPU the server uses, by name ("vulkan1"): --try-device (a small test picture on that GPU of the running server)
  * Only a model and a GPU of the server's own settings are passed on; anything else is a ChoiceError(key).
  */
@@ -1142,6 +1158,22 @@ async function imageServerAction(action, value, deps = {}) {
     const lines = [];
     const code = await (deps.runStep || runStep)({ script: SCRIPTS.image, args }, { appendLog: (line) => lines.push(line), progress: () => {} });
     return { ok: code === 0, action, lines };
+}
+
+/** The removal of the window's list (installed.js removeItems); a choice it refuses (not there, shared, a program in use) is answered with its key. */
+async function removedAnswer({ ids, list } = {}, deps = {}) {
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) throw new Error('The items to remove must be a list of their ids.');
+    try { return await installed.removeItems(ids, deps, list && Array.isArray(list.items) ? list : null); }
+    catch (error) {
+        if (!(error instanceof installed.RemoveError)) throw error;
+        return { ok: false, removed: [], failed: [{ id: error.id, key: error.key }], lines: [], list: installed.installedList(deps) };
+    }
+}
+
+/** T311: the ids an update's run names (choices.update: { ids }), checked. */
+function updateIds(update) {
+    if (!update || !Array.isArray(update.ids) || !update.ids.every((id) => typeof id === 'string' && id)) throw new Error('choices.update must be { ids: [the ids of the items updated] }.');
+    return update.ids;
 }
 
 /** One setup, its output into the log; its exit code. */
@@ -1222,6 +1254,17 @@ function plannedSteps(choices, strings, appendLog, check, agreedPlan, made = set
     for (const line of warnings) appendLog('WARNING: ' + line);
     for (const disk of disks.filter((item) => item.level === 'unknown')) appendLog('Note: the free space of ' + disk.dir + ' is not known (' + diskSpace.gb(disk.needBytes) + ' GB are needed there).');
     return { steps, warnings };
+}
+/**
+ * T311: an update's room (updates.js updatedRun): the disks that have not the room for what it downloads (`extra`, diskCheck's), as
+ * the window's answer of a run refused (the words of a run whose disk is short), or null.
+ */
+function updateRoom(strings, check = diskSpace.diskCheck) {
+    return (extra) => {
+        const short = check({}, { extra }).filter((disk) => disk.level === 'short');
+        if (!short.length) return null;
+        return { ok: false, again: false, steps: [], urls: [], title: strings.failedTitle, message: short.map((disk) => diskText('errorDiskShort', disk, strings)).join('\n') };
+    };
 }
 /** v0.8.19.195: what the log and the window say of choices that cannot be set up. */
 function choiceFailure(error, strings) {
@@ -1358,7 +1401,7 @@ function keptAfter(result, choices, logFile, root = PACKAGE_ROOT) {
     });
 }
 
-module.exports = { placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { llamaArgs /* T311 */, placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, updateIds, updateRoom, removedAnswer, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);
@@ -1380,8 +1423,11 @@ if (require.main === module) {
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^﻿/u, ''));
         // T104: node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]
         // T305: the window's kept state is read before anything starts (R10: one that cannot be read refuses the run, with its reason)
-        Promise.resolve().then(() => setupState.readSetupState(PACKAGE_ROOT)).then(() => runPlan(choices, { logFile: rest[1], language: rest[3], agreedPlan: rest[4] }))
-            .then((result) => keptAfter(result, choices, rest[1])).then((result) => {
+        // T311: an update (choices.update: the ids of the window's list) keeps what it replaces until it works (updates.js updatedRun)
+        const runOf = (c, { ollamaUpdate = [] } = {}) => runPlan(c, { logFile: rest[1], language: rest[3], agreedPlan: rest[4], env: ollamaUpdate.length ? { ...process.env, [ollamaPull.UPDATE_ENV]: ollamaUpdate.join(' ') } : undefined });
+        const { update, ...plain } = choices;
+        Promise.resolve().then(() => setupState.readSetupState(PACKAGE_ROOT)).then(() => (update ? updates.updatedRun(updateIds(update), plain, runOf, { roomShort: updateRoom(loadStrings(rest[3])) }) : runOf(plain)))
+            .then((result) => keptAfter(result, updates.keptChoices(plain), rest[1])).then((result) => {
                 write(rest[2], result);
                 process.exitCode = result.ok ? 0 : 1;
             }).catch((error) => {
@@ -1403,6 +1449,18 @@ if (require.main === module) {
             write(rest[2], { ok: false, action: rest[0], lines: [String(error && error.message ? error.message : error)] });
             process.exitCode = 1;
         });
+    } else if (mode === 'installed' && rest[0]) {
+        try { write(rest[0], installed.installedList()); }
+        catch (error) { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; }
+    } else if (mode === 'updates' && rest[0]) {
+        updates.checkUpdates().then((answer) => write(rest[0], answer), (error) => { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; });
+    } else if (mode === 'recover' && rest[0]) {
+        updates.recoverKept().then((kinds) => write(rest[0], { ok: true, restored: kinds }), (error) => { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; });
+    } else if (mode === 'rollback' && rest[1]) {
+        updates.rollBack(rest[0]).then((answer) => { write(rest[1], answer); process.exitCode = answer.ok ? 0 : 1; }, (error) => { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; });
+    } else if (mode === 'remove' && rest[1]) {
+        removedAnswer(JSON.parse(fs.readFileSync(rest[0], 'utf8'))).then((answer) => { write(rest[1], answer); process.exitCode = answer.ok ? 0 : 1; },
+            (error) => { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; });
     } else if (mode === 'devices' && rest[1]) {
         // v0.8.19.4: node ui-backend.js devices <program or ""> <result.json> [language]
         try { write(rest[1], imageDevices(rest[0], loadStrings(rest[2]))); }
@@ -1413,6 +1471,10 @@ if (require.main === module) {
         console.error('       node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]');
         console.error('       node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]');
         console.error('       node ui-backend.js terms <choices.json> <result.json> [language]');
+        console.error('       node ui-backend.js installed <result.json> [language]');
+        console.error('       node ui-backend.js remove <ids.json> <result.json> [language]');
+        console.error('       node ui-backend.js updates <result.json> [language]');
+        console.error('       node ui-backend.js rollback <id> <result.json> [language]');
         process.exitCode = 2;
     }
 }

@@ -120,7 +120,7 @@ export function writePendingFields(characterDir: string, modelId: string, fields
  * list of Embedding models and its local LLMs.
  */
 export type SourceEmbedding = { current: EmbeddingView; pending: null };
-const sourceModelsPathOf = (sourceDir: string): string => path.join(sourceDir, "config", "models.json");
+export const sourceModelsPathOf = (sourceDir: string): string => path.join(sourceDir, "config", "models.json");
 function validated(raw: RawModels, where: string): ModelsFile {
     try { return validateModels(structuredClone(raw) as unknown as ModelsFile); }
     catch (error) { throw new ModelDetailsError(500, `${where} does not pass the startup check (${error instanceof Error ? error.message : String(error)}).`); }

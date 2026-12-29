@@ -95,8 +95,10 @@ function existingDir(dir, exists) {
     return at;
 }
 /** The bytes free for this user on the disk of `dir` (null when the system does not say). */
-function freeOn(dir, statfs) {
-    try { const stat = statfs(dir); return Number(stat.bavail) * Number(stat.bsize); } catch { return null; }
+function freeOn(dir, statfs) { return diskRoom(dir, statfs).freeBytes; }
+/** T311: the disk of `dir`, asked once: the bytes free for this user and its size (null each when the system does not say). */
+function diskRoom(dir, statfs) {
+    try { const stat = statfs(dir); return { freeBytes: Number(stat.bavail) * Number(stat.bsize), sizeBytes: Number(stat.blocks) * Number(stat.bsize) }; } catch { return { freeBytes: null, sizeBytes: null }; }
 }
 
 /**
@@ -165,9 +167,19 @@ function pullRootOf(folders) {
 function pullDirOf(under, tag) {
     return path.join(under, String(tag).replace(/[^A-Za-z0-9._-]/gu, '_'));
 }
-/** A736-02: the bytes of the files in a folder (0: none, or no folder). */
-function bytesIn(dir, listDir = (where) => fs.readdirSync(where, { withFileTypes: true }).filter((item) => item.isFile()).map((item) => fs.statSync(path.join(where, item.name)).size)) {
-    try { return listDir(dir).reduce((sum, size) => sum + size, 0); } catch { return 0; }
+/** A736-02: the bytes of the files in a folder, not in its folders (0: none, no folder, or not readable; `listDir`: the sizes, for the tests). */
+function bytesIn(dir, listDir = null) {
+    try { return listDir ? listDir(dir).reduce((sum, size) => sum + size, 0) : bytesUnder(dir, 1); } catch { return 0; }
+}
+/**
+ * The one count of bytes on the disk (R13): the files under `dir` down to `depth` folders (a file: its own; nothing there: 0).
+ * Links are not followed; an error other than "not there" is thrown (T311: the list says a folder it cannot read, R10).
+ */
+function bytesUnder(dir, depth = Infinity) {
+    let stat;
+    try { stat = fs.lstatSync(dir); } catch (error) { if (error.code === 'ENOENT') return 0; throw error; }
+    if (!stat.isDirectory()) return stat.isFile() ? stat.size : 0;
+    return depth > 0 ? fs.readdirSync(dir).reduce((sum, name) => sum + bytesUnder(path.join(dir, name), depth - 1), 0) : 0;
 }
 const LEVELS = ['short', 'tight', 'unknown', 'ok'];
 /** A folder's disk (its device; the folder itself when the system does not say). */
@@ -194,4 +206,4 @@ function levelOf(needBytes, freeBytes) {
 /** Bytes as GB with one decimal ("12.3"). */
 function gb(bytes) { return (Math.round(bytes / 1e8) / 10).toFixed(1); }
 
-module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItems, roomOn, peakOf, pullRootOf, pullDirOf, bytesIn, catalogItem, chosenModels, existingDir, freeOn, diskCheck, deviceOf, answerOf, levelOf, gb };
+module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItems, roomOn, peakOf, pullRootOf, pullDirOf, bytesIn, bytesUnder, catalogItem, chosenModels, existingDir, freeOn, diskRoom, diskCheck, deviceOf, answerOf, levelOf, gb };

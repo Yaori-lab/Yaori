@@ -62,6 +62,7 @@ function parseArgs(all) {
         if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
         else if (arg === '--lan' || arg === '/lan') options.lan = true;
         else if (arg === '--cpu' || arg === '/cpu') options.cpu = true;
+        else if (arg === '--upgrade') options.upgrade = true; // T311: the window's update: PyPI's newest FlagEmbedding
         else throw new Error('Unknown argument: ' + arg);
     }
     return options;
@@ -284,16 +285,39 @@ async function main(argv, deps = {}) {
     describeSparseSetup(setup, io);
     for (const step of [confirmSparseSetup, installPython, installPackages, installVcRuntime, stopOldServer, prefetchModel, startSparseServer, checkSparseServer]) {
         const code = await step(setup, io, deps);
-        if (code !== null) return code;
+        if (code !== null) return setup.before ? backToBefore(setup, io, deps, code) : code;
     }
     reportSparseSetup(setup, io);
     return 0;
+}
+
+/** The version of FlagEmbedding in BGE-M3 sparse's environment (its dist-info folder), or null. */
+function flagEmbeddingHere(venv) {
+    const found = (dir, depth) => {
+        let names;
+        try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+        const own = names.find((one) => one.isDirectory() && /^flagembedding-[\d.]+\.dist-info$/iu.test(one.name));
+        if (own) return /-([\d.]+)\.dist-info$/u.exec(own.name)[1];
+        return depth ? names.filter((one) => one.isDirectory()).reduce((hit, one) => hit || found(path.join(dir, one.name), depth - 1), null) : null;
+    };
+    return found(venv, 4);
 }
 
 /** v0.8.19.94 (from main): what the setup does to the world, from `deps` (the tests give their own) or the real ones. */
 function sparseIo(deps) {
     const own = sparseProcessIo(deps);
     return { ...own, ...sparseWorldIo(deps, own) };
+}
+/**
+ * T311 (--upgrade, the window's update): the newest FlagEmbedding did not work: the version that was there before installed again
+ * and the server started with it, so that it works as before; the run's code stays the failure's (not updated).
+ */
+async function backToBefore(setup, io, deps, code, steps = [stopOldServer, startSparseServer, checkSparseServer]) {
+    io.logError('The newest FlagEmbedding does not work: going back to ' + setup.before + '.');
+    if (!io.shown(setup.files.python, ['-m', 'pip', 'install', 'FlagEmbedding==' + setup.before, '--disable-pip-version-check']).ok) return code;
+    for (const step of steps) if ((await step(setup, io, deps)) !== null) return code;
+    io.log('BGE-M3 sparse works again with FlagEmbedding ' + setup.before + '.');
+    return code;
 }
 
 /** this process: the OS, its folders, its output and the programs it runs */
@@ -522,7 +546,10 @@ async function installPackages(setup, io, deps = {}) {
         const fromWheels = await torchFromWheels(setup, io, deps); // T307
         return fromWheels === null ? pip(torch.args, 'pip downloads it itself ...') : fromWheels;
     };
-    if (!pip(['install', '--upgrade', 'pip'], 'Updating pip ...') || !(await torchInstalled()) || !pip(['install', FLAG_EMBEDDING], 'Installing ' + FLAG_EMBEDDING + ' ...')) {
+    const upgrade = Boolean(setup.options?.upgrade); // T311: an update's run (--upgrade)
+    setup.before = upgrade ? flagEmbeddingHere(files.venv) : null; // the version to go back to
+    const flag = upgrade ? ['install', '--upgrade', FLAG_EMBEDDING] : ['install', FLAG_EMBEDDING];
+    if (!pip(['install', '--upgrade', 'pip'], 'Updating pip ...') || !(await torchInstalled()) || !pip(flag, 'Installing ' + FLAG_EMBEDDING + ' ...')) {
         io.logError('ERROR: Installing the Python packages failed. See the messages above.');
         return 1;
     }
@@ -671,7 +698,7 @@ function reportSparseSetup(setup, io) {
     }
 }
 
-module.exports = { NEED_MIB /* T309 */, wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
+module.exports = { NEED_MIB /* T309 */, flagEmbeddingHere, backToBefore, wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
     parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,

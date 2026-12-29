@@ -42,6 +42,7 @@ function parseArgs(argv) {
     for (const arg of argv) {
         if (arg === '-y' || arg === '--yes' || arg === '/y') options.yes = true;
         else if (arg === '--lan' || arg === '/lan') options.lan = true;
+        else if (arg === '--pull') options.pull = true; // T311: the window's update: Docker Hub's newest image first
         else throw new Error('Unknown argument: ' + arg);
     }
     return options;
@@ -388,6 +389,25 @@ async function runContainer(docker, net, places, t) {
     t.log('');
     return true;
 }
+/** The id of the image here (none: ''). */
+function imageId(docker, t) {
+    const said = t.output(docker.command, [...docker.prefix, 'image', 'inspect', IMAGE, '--format', '{{.Id}}']);
+    return said.ok ? said.output.trim() : '';
+}
+/**
+ * T311 (--pull, the window's update): Docker Hub's newest image pulled, then started as runContainer does; when it does not work,
+ * the image that was here before is named again and started, so that the search works as before (the run still fails: not updated).
+ */
+async function updatedContainer(docker, net, places, t) {
+    const before = imageId(docker, t);
+    t.log('Pulling the newest ' + IMAGE + ' ...');
+    if (!t.shown(docker.command, [...docker.prefix, 'pull', IMAGE], {}).ok) { t.logError('ERROR: ' + IMAGE + ' could not be pulled. See the messages above; SearXNG stays as it was.'); return false; }
+    if (await runContainer(docker, net, places, t)) return true;
+    if (!before || before === imageId(docker, t)) return false;
+    t.logError('The newest image does not work: going back to the one before (' + before.slice(0, 19) + ').');
+    if (t.shown(docker.command, [...docker.prefix, 'tag', before, IMAGE], {}).ok) await runContainer(docker, net, places, t);
+    return false;
+}
 /** One step of the firewall done and, when it has a check, checked. False: said why not. */
 function firewallStep(step, port, t) {
     t.log('  - ' + step.text);
@@ -446,7 +466,7 @@ async function main(argv, deps = {}) {
     const ended = installDocker(state, t) ?? await startDocker(state, t);
     if (ended !== null) return ended;
     if (!settingsReady(places.settingsFile, files, t, deps)) return 1;
-    if (!(await runContainer(state.docker, net, places, t))) return 1;
+    if (!(await (options.pull ? updatedContainer : runContainer)(state.docker, net, places, t))) return 1;
 
     const shownBase = options.lan ? await lanReady(net, t, deps) : places.base;
     if (shownBase === null) return 1;
@@ -454,7 +474,7 @@ async function main(argv, deps = {}) {
     return 0;
 }
 
-module.exports = { DOCKER_DESKTOP_WINDOWS_10, DOCKER_DESKTOP_WINDOWS_11, dockerDesktopTooOld, AGAIN_EXIT, DEFAULT_PORT, IMAGE, CONTAINER, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, dockerPrograms, parseArgs, installDir, launchEntry, settingsYaml, jsonFormatOn, dockerCommand, dockerCli, dockerTrouble, dockerInstallPlan, checkSearch, screenSteps, main };
+module.exports = { DOCKER_DESKTOP_WINDOWS_10, DOCKER_DESKTOP_WINDOWS_11, dockerDesktopTooOld, AGAIN_EXIT, DEFAULT_PORT, IMAGE, CONTAINER, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, dockerPrograms, parseArgs, updatedContainer, installDir, launchEntry, settingsYaml, jsonFormatOn, dockerCommand, dockerCli, dockerTrouble, dockerInstallPlan, checkSearch, screenSteps, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

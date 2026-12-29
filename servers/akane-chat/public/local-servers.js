@@ -35,8 +35,9 @@ import { isThisPcHost } from "./local-label.js"; // T275: the one rule of this P
 import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
 import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, keptOf, KEEP_LOADED, SPEECH_STEPS, lastOptions } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
-import { itemNames, lanChoices, localStatusBox, openedChoice } from "./local-status.js"; // T305: what is usable, not yet set up or failed, with the button for each
+import { itemNames, itemStates, lanChoices, localStatusBox, openedChoice, updateBatches, updateChoices } from "./local-status.js"; // T305: what is usable, not yet set up or failed, with the button for each
 import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
+import { localInstalledBox } from "./local-installed.js"; // "On this PC": what the setups put here, its removal
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const format = (text, values = {}) => String(text ?? "").replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
@@ -87,7 +88,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.manual.addEventListener("toggle", () => { showTopButtons(); placeSaid(); });
         controls.statusList = localStatusBox({ w, el, actions: { open: openItem, why: openLogs } }); // T305
         controls.saidOutside = el("div", "local-servers-said"); // T305: what a run says, while "Choose yourself" is closed (placeSaid)
-        body.append(title, autoBox.box, controls.statusList.box, controls.saidOutside, controls.manual);
+        controls.installed = localInstalledBox({ w, el, request, showMessage, changed: () => { void loadCurrent(false, false); } /* R16: the list is the one the removal brought */, update: runUpdate });
+        body.append(title, autoBox.box, controls.statusList.box, controls.saidOutside, controls.installed.box, controls.manual);
 
         const pc = section("foundLabel");
         // v0.8.19.199: the diagnosis of this PC (kept; [Diagnose this PC again] makes it again) at the top; blinking red while it runs
@@ -416,7 +418,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
                 : entry.kind === "embedding" ? t("localRemote.embeddingOk", { models: answer.models.join(", ") }) : t("localRemote.imageOk", { url: answer.baseUrl, model: answer.model }));
             if (answer.searchUrl) lines.push(t("localRemote.searchOk", { url: answer.searchUrl }));
             if (answer.linked?.length) lines.push(t("localRemote.linked", { models: answer.linked.join(", ") }));
-            if (answer.ok) { onDone(); void loadCurrent(false); } // v0.8.19.64: what is set now, again
+            if (answer.ok) { onDone(); void loadCurrent(false, false); } // v0.8.19.64: what is set now, again (T311, R16: "On this PC" not: a run reads it once at its end)
         } catch (error) { lines.push(error.message); }
         finally { entry.checking = false; }
         entry.result.classList.toggle("success", ok); entry.result.classList.toggle("error", !ok);
@@ -441,8 +443,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.brave.replaceChildren(el("span", "local-servers-field-title", t("characterEditor.modelDetails.fields.braveKey")), hint(t("characterEditor.modelDetails.help.braveKey")), line);
         controls.brave.hidden = false;
     }
-    /** v0.8.19.64: what IC-Source has for the local servers now (null when it cannot be read). */
-    async function loadCurrent(choose) {
+    /** v0.8.19.64: what IC-Source has for the local servers now (null when it cannot be read); T311: and "On this PC" read again unless `installed` is false (a removal brought it). */
+    async function loadCurrent(choose, installed = true) {
         const mine = session;
         currentRead = readCurrent(); // T305 (A73-02): [Auto setup] waits for it
         const answer = await currentRead;
@@ -450,6 +452,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         current = answer;
         showCurrent(choose);
         showStatusList(); // T305
+        if (installed) void controls.installed.refresh(); // "On this PC", as it is now
         if (!running && !auto && found) autoBox.start(found, current); // T305: [Set up the rest automatically] once something is set
     }
     /** What is set now (/api/admin/local-current), null when it cannot be read. */
@@ -741,7 +744,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const choice = openedChoice(id), entry = controls.parts[choice.part], slot = controls.statusList.slot(id);
         if (!entry || !slot) return;
         const before = choicesNow(); // put back by closeItem: "Choose yourself" as it was
-        openedItem = { id, entry, slot, before, home: entry.box.parentNode, next: entry.box.nextSibling, hidden: hideOthers(entry, id) };
+        openedItem = { id, entry, slot, before, home: entry.box.parentNode, next: entry.box.nextSibling, hidden: hideOthers(entry, id, ["none", "failed"].includes(itemStates(found, current)?.[id])) };
         chooseOnly(choice);
         const cancel = button("statusCancelItem", "ghost-button"), go = button("statusSetUpItem", "small-button primary");
         cancel.addEventListener("click", () => { closeItem(); showStatusList(); });
@@ -754,10 +757,13 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /**
      * T305: the part opened shows only that item's lines; the other parts are not chosen; on this PC, not the part's title, what is
-     * set now, nor "This PC / another PC" either (as in sample 08). Returns the nodes hidden (shown again by closeItem).
+     * set now, nor "This PC / another PC" either (as in sample 08). `adding` ([Add], [Again]: the item is not usable): on "This
+     * PC", where it is set up, though its part is set from another PC's server (the judge and the Web search in the speech AI's
+     * part, the Embeddings in one part); [Change] keeps the place the part is set at. Returns the nodes hidden (shown again by closeItem).
      */
-    function hideOthers(entry, id) {
+    function hideOthers(entry, id, adding) {
         for (const other of Object.values(controls.parts)) if (other !== entry) { other.thisPc.checked = false; other.remotePc.checked = false; }
+        if (adding) entry.remotePc.checked = false;
         if (!entry.thisPc.checked && !entry.remotePc.checked) entry.thisPc.checked = true;
         const nodes = [...entry.box.querySelectorAll("[data-item]")].filter((node) => node.dataset.item !== id);
         if (entry.thisPc.checked) nodes.push(entry.box.querySelector(".local-servers-section-title"), entry.now, entry.thisPc.closest(".local-servers-places"));
@@ -865,7 +871,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /**
      * v0.8.19.207 (what only the commands of servers/local/command-line did; the commands are gone): the image server of this
-     * PC, a line for each model it holds with [Remove] (the model out of the server; its file stays) and a line for each GPU it uses
+     * PC, a line for each model it holds with [Remove] (the model out of the server, with its files no other model uses) and a line for each GPU it uses
      * with [Draw a test picture] (a small test picture on that GPU, so the GPU that works can be seen in the Task Manager), and under them
      * what the action said. Until 0.8.19.206 one line named the models and the GPUs.
      */
@@ -883,7 +889,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         };
         if (server) {
             nodes.push(el("span", "local-servers-field-title", w("imageServerModels")));
-            for (const model of server.models) nodes.push(item(imageModelText(model), "imageServerRemove", server.models.length < 2 ? w("imageServerKeepsOne") : "", () => imageServerAction("remove", model.name, w("imageServerRemoveConfirm", { model: model.name }))));
+            for (const model of server.models) nodes.push(item(imageModelText(model), "imageServerRemove", "", () => imageServerAction("remove", model.name, w("imageServerRemoveConfirm", { model: model.name }))));
             nodes.push(el("span", "local-servers-field-title", w("imageServerGpus")));
             for (const device of server.devices) nodes.push(item(`${device.name} ${device.gpu ?? ""}`.trim(), "imageServerTry", "", () => imageServerAction("try", device.name, "")));
             controls.imageServerResult = el("pre", "local-servers-log local-servers-image-server-result"); controls.imageServerResult.hidden = true;
@@ -1053,6 +1059,51 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         return notes.map(([key, ids]) => w(key, { parts: itemNames(w, ids) })).join("\n");
     }
     /** The run of `choices` (agreed to: `agreed`) started and followed, `status` said while it runs. */
+    /**
+     * T311 ([Update] of the window's updates, local-updates.js): the parts of `rows` set up again with the choices each was set up
+     * with (local-status.js updateChoices; what they install agreed to first; two models of one part in two runs, one after
+     * another), then each run followed as every run: their `updated` (what works now, what went back), or null when none started.
+     */
+    async function runUpdate(rows) {
+        if (running || openedItem || !found) return null;
+        const updated = [], batches = updateBatches(rows); // two models of one part: one run each (local-status.js updateBatches)
+        laterRuns = batches.length > 1 ? { steps: [], kinds: [], more: true } : null;
+        for (const [at, batch] of batches.entries()) {
+            if (laterRuns) laterRuns.more = at < batches.length - 1; // the last run's end sets in Yaori and diagnoses for all of them
+            const plan = updateChoices(found, batch);
+            if (!plan.choices) { showMessage(w("updatesNoChoices", { names: itemNames(w, plan.missing) }), true); break; }
+            const agreed = await agreedTo(plan.choices);
+            if (!agreed) break;
+            const said = await startRun(plan.choices, agreed, w("updatesRunning", { names: batch.map((row) => (row.nameKey ? w(row.nameKey) : row.name)).join(", ") }));
+            if (!said?.updated) break;
+            updated.push(...said.updated);
+        }
+        await settledLaterRuns();
+        return updated.length ? updated : null;
+    }
+    /**
+     * T311 (R16): the runs of one [Update] (runUpdate) before its last: what they set up is set in Yaori and this PC diagnosed once,
+     * after the last (not after each). null: no [Update] of several runs.
+     */
+    let laterRuns = null;
+    /** What a run's end sets in Yaori (setHere of `steps`): its lines and whether this PC is diagnosed now; nothing yet for a run of an [Update] before its last. */
+    async function settledHere(steps, kinds) {
+        if (laterRuns && laterRuns.more) { laterRuns.steps.push(...steps); laterRuns.kinds.push(...kinds); return { lines: [], diagnose: false }; }
+        const all = laterRuns ? { steps: [...laterRuns.steps, ...steps], kinds: [...new Set([...laterRuns.kinds, ...kinds])] } : { steps, kinds };
+        laterRuns = null;
+        return { lines: await setHere(all.steps, all.kinds), diagnose: true };
+    }
+    /** An [Update] that stopped before its last run: what its runs set up, set in Yaori and diagnosed now (settledHere). */
+    async function settledLaterRuns() {
+        if (!laterRuns) return;
+        const left = laterRuns;
+        laterRuns = null;
+        if (!left.steps.length) return;
+        const lines = await setHere(left.steps, [...new Set(left.kinds)]);
+        if (lines.length) showMessage([controls.message.textContent, ...lines].filter(Boolean).join("\n"));
+        void diagnose(true);
+    }
+    /** The run of `choices` (agreed to: `agreed`) started and followed, `status` said while it runs; what its end said (followRun). */
     async function startRun(choices, agreed, status) {
         const mine = session;
         controls.log.textContent = "";
@@ -1061,7 +1112,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         try { await saveTypedCivitaiKey(); ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); } // v0.8.19.152: the typed key first
         catch (error) { lanRun = null; showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
         running = true; from = 0; update();
-        await followRun(mine);
+        return followRun(mine);
     }
     /**
      * v0.8.22.96 (T77: the terms of what a setup installs, agreed to before it starts, were lost with the old windows in 0.8.19.204):
@@ -1094,7 +1145,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (controls.allGpus.box.checked && !controls.allGpus.box.disabled) choices.image.device = "all"; // v0.8.19.4: every GPU the program sees
         return choices;
     }
-    /** The run followed until it ends (its log, its warnings, its progress), while this window's session is the same (`mine`). */
+    /** The run followed until it ends (its log, its warnings, its progress), while this window's session is the same (`mine`): what its end said (null: the window went on). */
     async function followRun(mine) {
         while (mine === session) {
             let state;
@@ -1112,8 +1163,9 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (auto?.runId === runId) void autoEnded(state, said); // T305
             if (lanRun) lanEnded(said);
             update();
-            return;
+            return said;
         }
+        return null;
     }
     /** T305: the end of the run that set the usable parts up again with the LAN box: said so when it ended well (its failure as any run's). */
     function lanEnded(said) {
@@ -1136,28 +1188,40 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.warnings.textContent = [controls.warnings.textContent, ...found].filter(Boolean).join("\n");
         controls.warnings.hidden = false;
     }
+    /** v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC), of the parts `kinds`; the lines it says. */
+    async function setHere(steps, kinds) {
+        const done = new Set(steps.filter((step) => step.ok).map((step) => step.id));
+        const lines = [];
+        for (const kind of kinds) {
+            if (!partDone(kind, done)) continue; // v0.8.19.161: out of finished, with the candidates
+            lines.push(...(await checkRemote(controls.parts[kind], "127.0.0.1")).lines);
+        }
+        return lines;
+    }
+    /** T311 (R16): "On this PC" read once at the end of every run (what it installed, or left); an update's run brings it (not read again). */
+    function installedAfter(result) {
+        if (!controls.installed) return;
+        if (result && result.list) controls.installed.show(result.list); else void controls.installed.refresh();
+    }
     /**
      * The result shown; and a local LLM's URL saved for its model (as the panel of v0.8.18.0 did). `kinds`: the parts set in Yaori
      * at once; none after the run that set this PC's parts up again with the LAN box (T305, A77-02: a part used from another PC's
      * server keeps its URL, this PC's parts keep theirs: 127.0.0.1).
      */
     async function finished(state, kinds) {
+        installedAfter(state.result);
         if (state.cancelled) { showStatus(w("cancelledTitle"), "warning"); showMessage([w("cancelledMessage"), w("logFileLabel", { logFile: state.result?.logFile ?? "" })].join("\n")); return; }
         const result = state.result;
         if (!result) { showStatus(w("failedTitle"), "error"); showMessage(state.error || `exit code ${state.exitCode}`, true); return; }
         showStatus(result.title, result.ok ? "success" : result.again ? "warning" : "error");
         const lines = [result.message, ...(result.logFile ? [w("logFileLabel", { logFile: result.logFile })] : [])];
-        // v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC)
         const steps = result.steps ?? [];
-        const done = new Set(steps.filter((step) => step.ok).map((step) => step.id));
-        for (const kind of kinds) {
-            if (!partDone(kind, done)) continue; // v0.8.19.161: out of finished, with the candidates
-            lines.push(...(await checkRemote(controls.parts[kind], "127.0.0.1")).lines);
-        }
+        const here = await settledHere(steps, kinds);
+        lines.push(...here.lines);
         showMessage(lines.join("\n"), !result.ok && !result.again);
         onDone();
-        const diagnosed = diagnose(true); // v0.8.19.199: what this PC has changed (Ollama, the image server)
-        return { title: result.title, lines, ok: result.ok, steps, diagnosed }; // T305: what [Auto setup]'s box says too (after the diagnosis: the build)
+        const diagnosed = here.diagnose ? diagnose(true) : null; // v0.8.19.199: what this PC has changed (Ollama, the image server)
+        return { title: result.title, lines, ok: result.ok, steps, diagnosed, updated: result.updated ?? null }; // T305: what [Auto setup]'s box says too (after the diagnosis: the build); T311: an update's `updated`
     }
     /** [Stop]: asked first; the run and every process it started stop (a .part stays for the next run). */
     async function stop(ask) {

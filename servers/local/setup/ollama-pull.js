@@ -17,8 +17,35 @@
 //   other    none of these: the cause is not known, the messages above are the user's to read
 // (v0.9.72.2's audit A722-01: a bare 401/403 was told as gated, and "file does not exist" as an old Ollama.)
 // Plain JavaScript, English text only.
+const fs = require('node:fs');
+const path = require('node:path');
 const { runShownTail, delay } = require('./local-server-setup.js');
 const ollamaBlobs = require('./ollama-blobs.js'); // T307: a model's files taken by Yaori
+const storedFile = require('./stored-file.cjs');
+
+/**
+ * The record of the Ollama models Yaori put there (servers/local/ollama-pulled.json: { version: 1, tags: [...] }): a pull or a
+ * create of a setup that ended well adds its tag; the window's list of what is on this PC (installed.js) tells by it a model
+ * Yaori put there from one that was there before (another program's, or the user's own: asked twice before it is removed), and a
+ * removal takes the tag out. There was no record before it: a model pulled earlier has none.
+ */
+const PULLED_FILE = 'ollama-pulled.json';
+const pulledShape = storedFile.storedShape({ version: storedFile.storedOneOf(1), tags: ['string'] });
+/** The tags Yaori put into Ollama (none when nothing was recorded yet). */
+function pulledTags(localDir) {
+    const kept = storedFile.storedJson(path.join(localDir, PULLED_FILE), pulledShape);
+    return kept ? kept.tags : [];
+}
+/** The record written whole (a temporary file, then renamed) with `change` applied to its tags (`current`: as read already; R16). */
+function changePulled(localDir, change, current = null) {
+    const file = path.join(localDir, PULLED_FILE);
+    const tags = [...new Set(change(current || pulledTags(localDir)))].sort();
+    fs.mkdirSync(localDir, { recursive: true });
+    fs.writeFileSync(file + '.tmp', JSON.stringify({ version: 1, tags }, null, 2) + '\n', 'utf8');
+    fs.renameSync(file + '.tmp', file);
+}
+function keepPulled(localDir, tag) { changePulled(localDir, (tags) => [...tags, String(tag)]); }
+function forgetPulled(localDir, tag, current = null) { const gone = [].concat(tag); changePulled(localDir, (tags) => tags.filter((item) => !gone.includes(item)), current); } // T311: one tag or several, in one write
 
 /**
  * How many times a pull that failed on the network is run: Ollama already tries each part again before it gives up ("max retries
@@ -70,6 +97,15 @@ function failureLines(tag, { kind, tries = 1, action = 'pull' } = {}, updateHint
  * What runs the program for pullShown: `deps.runShownTail`, else a given `deps.runShown` (the setups' other programs run there too;
  * it keeps no messages, so its failures are "other"), else runShownTail.
  */
+/**
+ * T311: the folder of the record of a setup's pulls (pullShown's `pulledIn`): the folder it names (`deps.localDir`), else `localDir`
+ * (servers/local); none when a run is given in place of Ollama's (`runShownTail`, `runShown`: nothing was put into Ollama) and no
+ * folder is named.
+ */
+function recordFolder(deps, localDir) {
+    if (deps.localDir) return deps.localDir;
+    return deps.runShownTail || deps.runShown ? null : localDir;
+}
 function pullRunner(deps = {}) {
     if (deps.runShownTail) return deps.runShownTail;
     if (deps.runShown) return async (command, args, options) => ({ ...deps.runShown(command, args, options), tail: '' });
@@ -92,7 +128,8 @@ async function runTries(ollama, args, tries, { env, log, run, sleep }) {
 }
 
 /**
- * T307: a pull through Yaori's downloads (ollama-blobs.js): nothing when Ollama has the model; else the files of its manifest that
+ * T307: a pull through Yaori's downloads (ollama-blobs.js): nothing when Ollama has the model (T311: unless an update fetches it
+ * again, UPDATE_ENV: the files of the manifest published now that Ollama lacks, then the pull); else the files of its manifest that
  * Ollama lacks downloaded by Yaori and handed to Ollama, then `ollama pull` (it finds them all: it reads the manifest only). A model
  * with `alternative` (the hf.co tag of the same GGUF: Qwen3-Embedding) is made from that one when its own server did not give its
  * files. When Yaori cannot read the manifest, Ollama downloads as before.
@@ -101,11 +138,17 @@ async function pullThroughYaori(ollama, tag, alternative, how) {
     try { return await pullFromFiles(ollama, tag, alternative, how); }
     finally { try { require('node:fs').rmdirSync(how.workDir); } catch { /* not there, or another model's files left: kept */ } } // A736-02: the folder of the models' folders, once empty
 }
+/** T311: the Ollama models an update fetches again (their tags, space-separated; updates.js updatedRun sets it for the setups it runs). */
+const UPDATE_ENV = 'YAORI_OLLAMA_UPDATE';
+/** Whether `tag` is one an update fetches again (UPDATE_ENV in the setup's environment). */
+function updatedNow(tag, env = {}) {
+    return String(env[UPDATE_ENV] ?? process.env[UPDATE_ENV] ?? '').split(/\s+/u).includes(tag);
+}
 async function pullFromFiles(ollama, tag, alternative, how) {
     // A736-02: each model's files in a folder of its own (disk-space.js pullDirOf), so that the disk check knows whose an interrupted run's are
     const placing = { ...how, workDir: require('./disk-space.js').pullDirOf(how.workDir, how.key || tag), // `key`: the tag the disk check counts it by (a candidate's pulled tag may name its file)
         tries: DOWNLOAD_TRIES, wait: PULL_WAIT_MS };
-    if (await ollamaBlobs.ollamaHasModel(how.base, tag, how.fetchImpl)) {
+    if (!updatedNow(tag, how.env) && await ollamaBlobs.ollamaHasModel(how.base, tag, how.fetchImpl)) { // T311: an update takes its manifest as published now
         how.log(tag + ' is in Ollama already: nothing is downloaded.');
         require('node:fs').rmSync(placing.workDir, { recursive: true, force: true }); // A736-02: what an earlier run left of it is not needed
         return { ok: true, kind: null, tries: 0, action: 'pull' };
@@ -151,11 +194,15 @@ async function madeFromAlternative(tag, alternative, placing) {
  * ({ fetchImpl, workDir, download }), a pull goes through Yaori's downloads (pullThroughYaori). Resolves to
  * { ok, kind, tries, action } (kind: null when it worked; tries: the runs made).
  */
-async function pullShown(ollama, args, { env = {}, log, run = runShownTail, sleep = delay, blobs = null, alternative = null } = {}) {
-    const how = { env, log, run, sleep };
+async function pullShown(ollama, args, { env = {}, log, run = runShownTail, sleep = delay, blobs = null, alternative = null, pulledIn = null } = {}) {
+    const result = await pulledOnce(ollama, args, { env, log, run, sleep }, blobs, alternative);
+    if (result.ok && pulledIn) keepPulled(pulledIn, args[1]); // `pulledIn`: the folder of the record (servers/local)
+    return result;
+}
+function pulledOnce(ollama, args, how, blobs, alternative) {
     if (args[0] !== 'pull') return runTries(ollama, args, 1, how);
     if (!blobs) return runTries(ollama, args, PULL_TRIES, how);
-    return pullThroughYaori(ollama, args[1], alternative, { ...how, ...blobs, base: require('./setup-qwen-embedding.js').serverUrl(env) }); // R13: the one rule of OLLAMA_HOST (asked for when used)
+    return pullThroughYaori(ollama, args[1], alternative, { ...how, ...blobs, base: require('./setup-qwen-embedding.js').serverUrl(how.env) }); // R13: the one rule of OLLAMA_HOST (asked for when used)
 }
 
-module.exports = { PULL_TRIES, PULL_WAIT_MS, DOWNLOAD_TRIES, failureKind, failureLines, pullRunner, pullShown };
+module.exports = { UPDATE_ENV, PULLED_FILE, pulledTags, keepPulled, forgetPulled, recordFolder, PULL_TRIES, PULL_WAIT_MS, DOWNLOAD_TRIES, failureKind, failureLines, pullRunner, pullShown };

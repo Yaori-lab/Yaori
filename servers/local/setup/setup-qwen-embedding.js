@@ -472,6 +472,7 @@ function setupIo(deps) {
         quiet: deps.run || runQuiet,
         shown: deps.runShown || runShown,
         pull: ollamaPull.pullRunner(deps), // T307: ollama pull, its failure told apart
+        pulledIn: ollamaPull.recordFolder(deps, LOCAL_DIR), // T311: the record of what Yaori put into Ollama
         downloadModel: deps.downloadModel || null, // T307: Yaori's download of a model file (downloads.js when null)
         detached: deps.startDetached || startDetached,
         fetchImpl: deps.fetch || fetch,
@@ -596,7 +597,7 @@ async function pulledAndChecked(run, io) {
     const { log, logError, env } = io;
     log('Downloading ' + model.tag + ' ...');
     // v0.8.19.162: or a profile's own (ollama create); T307: a network failure pulled again, the failure said by its kind
-    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model) });
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: base }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model), pulledIn: io.pulledIn }); // the record of what Yaori put into Ollama
     if (!pulled.ok) {
         for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;
@@ -736,7 +737,7 @@ async function installThroughBalancer(state, io) {
     }
     log('Downloading ' + model.tag + ' (through ' + server.url + ') ...');
     // T307 (audit A722-01): through ollama-pull.js like the setup without a balancer: its cause, its tries and pull or create said
-    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model) });
+    const pulled = await ollamaPull.pullShown(ollama, pullArgsOf(profile, model), { env: { ...env, OLLAMA_HOST: server.url.replace(/^https?:\/\//u, '') }, log, run: io.pull, sleep: io.sleep, blobs: blobsOf(io, model), alternative: alternativeOf(model), pulledIn: io.pulledIn }); // the record of what Yaori put into Ollama
     if (!pulled.ok) {
         for (const line of ollamaPull.failureLines(model.tag, pulled, updateHint(io.platform))) logError(line);
         return 1;

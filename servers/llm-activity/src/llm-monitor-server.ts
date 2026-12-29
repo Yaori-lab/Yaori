@@ -17,7 +17,7 @@ import { appendLlmActivityDebugLog } from "./debug-log.ts";
 import { llmActivitySettings, monitorOrigin } from "./service-settings.ts";
 import { callLogMonth, isCallLogMonth, type CallLog } from "./call-log.ts";
 import { loadPriceBook, type PriceBook } from "./model-prices.ts";
-import { servedPage, tasteAnswer, akaneChatUrl } from "./page-language.ts"; // v0.8.19.153: <html lang> in the UI language; T135: and the taste
+import { servedPage, tasteAnswer, keptTasteAnswer, akaneChatUrl } from "./page-language.ts"; // v0.8.19.153: <html lang> in the UI language; T135: and the taste
 import { browserHostName, isOwnOrigin, listenHost, refuseForeignHost } from "./loopback-host.ts";
 import { MONITOR_ROOT, SECURITY_HEADERS, STATIC_FILES } from "./monitor-files.ts"; // v0.8.19.167: shared with standby.ts
 import { createScreenPresence } from "./screen-presence.ts"; // v0.8.19.158
@@ -407,6 +407,12 @@ async function answerModelColors(req: IncomingMessage, res: ServerResponse, url:
     }
     return false;
 }
+/** T319: PUT /api/taste (the page's pull-down): kept by Akane Chat, as Settings keeps it (this page's own address only: a phone on the LAN too, T192). True when it was it. */
+async function answerTasteChosen(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+    if (url.pathname !== "/api/taste" || req.method !== "PUT") return false;
+    if (mutationAllowed(req, res)) json(res, ...(await keptTasteAnswer(await readJsonBody(req))));
+    return true;
+}
 /** GET /api/usage/months and /api/usage.csv. True when the path was one of them. */
 function answerUsage(res: ServerResponse, url: URL, options: LlmMonitorServerOptions): boolean {
     // v0.8.15.123 (totals per month, downloadable as a CSV file): the months logged, and a
@@ -460,7 +466,7 @@ export function createLlmMonitorServer(options: LlmMonitorServerOptions = {}): S
         if (refusedOrScreen(req, res)) return;
         try {
             const url = new URL(req.url ?? "/", monitorOrigin());
-            if (await answerIngest(req, res, url) || answerShutdown(req, res, url, options) || await answerModelColors(req, res, url, modelColors)) return;
+            if (await answerIngest(req, res, url) || answerShutdown(req, res, url, options) || await answerModelColors(req, res, url, modelColors) || await answerTasteChosen(req, res, url)) return;
             if (req.method !== "GET") {
                 json(res, 405, { error: "Method not allowed" });
                 return;

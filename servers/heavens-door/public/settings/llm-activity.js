@@ -3,9 +3,11 @@
 // asked to show it in its pane (services.js, "yaori-settings-open-llm-activity"; Akane Chat checks that the message comes from
 // Heaven's Door), and this tab goes back to it as [Chats] does. A separate tab, or no Akane Chat page to show it in: LLM Activity
 // is started through Akane Chat (/api/admin/services, as the migration's D4C) and opened in a new tab from here.
-// T135: the row is its taste's pull-down (Akane Chat keeps it: /api/ui/llm-activity-taste; AI Model Activity asks it when it is shown),
+// T135: the row is its taste's pull-down (Akane Chat keeps it: /api/ui/llm-activity-taste; AI Model Activity asks it when it is shown;
+// T319: AI Model Activity's own pull-down changes the same one),
 // then "In the chat [switch] Separate tab" (the switch on: a separate tab; it replaced the pull-down of where), then [Start].
 import { focusOpened, keepTab, openedTab } from "../open-once.js"; // v0.8.19.125
+import "../come-back.js"; // T319 (R16): yaoriComeBack, one read for one return to this page
 /** v0.8.19.157 (the hourglass while a server starts, everywhere): the tab shows it until AI Model Activity is there. */
 function waitInTab(tab, text) {
     try { tab?.document.write(`<!doctype html><title>AI Model Activity</title><link rel="stylesheet" href="/ui-theme.css"><link rel="stylesheet" href="/settings/style.css"><body class="placeholder-tab"><div class="popup-waiting" role="status"><div class="popup-waiting-card"><span class="popup-waiting-glass" aria-hidden="true">⏳</span><span>${text.replace(/[<>&]/gu, "")}</span></div></div></body>`); } catch { /* the tab may already be elsewhere */ }
@@ -44,10 +46,18 @@ export function installLlmActivity({ t, request, backToChat, app = false }) {
     });
     // T135: the taste Akane Chat keeps is shown (the pull-down is disabled until it answers: nothing else is known); a choice is kept there
     taste.disabled = true;
-    void request("/api/ui/llm-activity-taste").then((saved) => { taste.value = saved.taste; taste.disabled = false; }).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
+    let choices = 0; // T319: a taste read while one was chosen here is not shown over it
+    const readTaste = () => { const at = choices; return request("/api/ui/llm-activity-taste").then((saved) => { if (at === choices) taste.value = saved.taste; taste.disabled = false; }); };
+    // T319: a taste chosen meanwhile in AI Model Activity's own pull-down (the same one setting) is shown when this page is seen or used
+    // again: read once for one return (come-back.js: the tab to the front fires visibilitychange and focus both). R16: the first read
+    // goes through the same, as AI Model Activity's (taste.js): the page opened over the chat is focused right after (popup-frame.js),
+    // one action, one read. Until a read succeeded, its failure is said (the pull-down stays disabled); later the taste shown stays.
+    let tasteRead = false;
+    globalThis.yaoriComeBack(() => readTaste().then(() => { tasteRead = true; }, (error) => { if (!tasteRead) report(t("llmActivity.tasteFailed", { message: error.message }), true); }))();
     // T239: the taste's saving, which [Start] waits for (AI Model Activity, loaded at [Start], shows the taste just chosen)
     let saving = Promise.resolve();
     taste.addEventListener("change", () => {
+        choices += 1;
         saving = request("/api/ui/llm-activity-taste", { method: "PUT", body: JSON.stringify({ taste: taste.value }) }).then(() => report("")).catch((error) => report(t("llmActivity.tasteFailed", { message: error.message }), true));
     });
     /**
@@ -95,10 +105,10 @@ export function installLlmActivity({ t, request, backToChat, app = false }) {
         button.classList.toggle("ready", ready);
         if (running && !ready && !readyTimer) readyTimer = setTimeout(() => { readyTimer = 0; void lamp(); }, READY_EVERY_MS);
     }
-    void lamp();
     setInterval(() => { if (document.visibilityState === "visible") void lamp(); }, LAMP_EVERY_MS);
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void lamp(); });
-    window.addEventListener("focus", () => void lamp());
+    // once when this page comes back (T319, R16: not once for each of its two events), and the first ask through the same (the
+    // page opened is focused right after: one action, one ask)
+    globalThis.yaoriComeBack(lamp)();
     button.addEventListener("click", () => {
         const chat = chatPage();
         if (place() === "inline" && chat) {

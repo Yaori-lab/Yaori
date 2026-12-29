@@ -19,7 +19,7 @@
  *   POST <route>/devices { program } → { ok, program, devices, text } (v0.8.19.4: the window's [Find GPUs]: the GPUs the stable-diffusion.cpp
  *                                    program sees, ui-backend.js devices; "" = the image server's own program; nothing is changed)
  *   POST <route>/image-server { action, value } → { ok, action, lines } (v0.8.19.207: this PC's image server: action "remove" takes the
- *                                    model `value` out of it (its file stays; the server starts again), "try" draws a small test picture on its
+ *                                    model `value` out of it (with its files no other model uses; the server starts again), "try" draws a small test picture on its
  *                                    GPU `value` ("vulkan1"); ui-backend.js image-server; 409 while a setup runs)
  *
  * The log and the choices go where the window puts them (servers/local/logs/setup-<time>.log, the choices beside it). One
@@ -62,6 +62,11 @@ function wordsOf(file: string): Record<string, string> | null {
     try { return storedJson(file, storedObject) as Record<string, string> | null; }
     catch (error) { throw new LocalSetupError(500, `The words of the local servers' setup cannot be read: ${(error as Error).message}`); }
 }
+/** The ids of the items to remove as sent (a list of their ids), or a refusal (400): the one check of a removal's request. */
+export function removalIdsOf(value: unknown): string[] {
+    if (!Array.isArray(value) || !value.length || !value.every((id) => typeof id === "string" && id.trim())) throw new LocalSetupError(400, "ids must be a list of the items to remove.");
+    return value as string[];
+}
 export class LocalSetupError extends Error {
     status: number;
     constructor(status: number, message: string) { super(message); this.status = status; }
@@ -103,7 +108,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
      */
     async function imageServer(action: unknown, value: unknown): Promise<Record<string, unknown>> {
         if ((action !== "remove" && action !== "try") || typeof value !== "string" || !value.trim()) throw new LocalSetupError(400, 'action must be "remove" (value: a model of the image server) or "try" (value: one of its GPUs).');
-        if (current && current.exitCode === null && !current.error) throw new LocalSetupError(409, `A setup is running (started ${current.startedAt}); wait until it ends.`);
+        notWhileRunning();
         return ask("image-server", [action, value.trim()]);
     }
     /**
@@ -122,6 +127,34 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
             if (typeof answer.error === "string") throw new LocalSetupError(400, answer.error);
             return answer;
         } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+    }
+    /** What the setups put on this PC (ui-backend.js installed: installed.js installedList): its items, the disks' room. */
+    async function installed(): Promise<Record<string, unknown>> { return ask("installed", []); }
+    /**
+     * Those items (their ids) off the disk and out of their servers (ui-backend.js remove: installed.js removeItems): { ok, removed,
+     * failed, lines, list }. Not while a setup runs (it may be putting them there).
+     */
+    async function remove(ids: unknown, list: Record<string, unknown> | null = null): Promise<Record<string, unknown>> {
+        const chosen = removalIdsOf(ids);
+        notWhileRunning();
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "akanechat-local-remove-"));
+        try {
+            const file = path.join(folder, "ids.json");
+            fs.writeFileSync(file, JSON.stringify({ ids: chosen, list })); // `list`: the one just made (installed), not made again
+            return await ask("remove", [file]);
+        } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+    }
+    /** T311 [Check for updates]: each thing's version now and the latest (ui-backend.js updates: updates.js checkUpdates; nothing is changed). */
+    async function updates(): Promise<Record<string, unknown>> { return ask("updates", []); }
+    /** T311 [Go back to the previous version]: a program's servers switched back to its folder kept (ui-backend.js rollback). Not while a setup runs. */
+    async function rollBack(id: unknown): Promise<Record<string, unknown>> {
+        if (typeof id !== "string" || !id.trim()) throw new LocalSetupError(400, "id must be the item of the previous version.");
+        notWhileRunning();
+        return ask("rollback", [id]);
+    }
+    /** The changes of this PC's servers wait while a setup runs (it may be setting them up): 409. Akane Chat asks it before a removal switches who uses the items. */
+    function notWhileRunning(): void {
+        if (current && current.exitCode === null && !current.error) throw new LocalSetupError(409, `A setup is running (started ${current.startedAt}); wait until it ends.`);
     }
     /** ui-backend.js <mode> <args...> <result.json> <language>, the result file read. */
     async function ask(mode: string, args: string[]): Promise<Record<string, unknown>> {
@@ -153,7 +186,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
     function start(choices: unknown, plan: string): { id: string; logFile: string } {
         requireBackend();
         setupChoicesOf(choices); // v0.8.22.96 (R13)
-        if (current && current.exitCode === null && !current.error) throw new LocalSetupError(409, `A setup is running (started ${current.startedAt}); wait until it ends.`);
+        notWhileRunning();
         fs.mkdirSync(logsDir, { recursive: true });
         const started = now();
         // a second run within the same second (the tests, a quick retry) keeps its own log: a suffix when the stamp repeats
@@ -171,7 +204,11 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
             // of each piece, so all of a long setup's output stayed in memory until the next setup.
             child.stderr?.on("data", (chunk) => { stderr = (stderr + String(chunk)).slice(-2000); });
             child.on("error", (error) => { run.error = `ui-backend.js run could not be started: ${error.message}`; run.exitCode = 1; });
-            child.on("close", (code) => { run.exitCode = code === null ? 1 : code; if (code !== 0 && code !== 1 && stderr.trim()) run.error = stderr.trim().split(/\r?\n/u).at(-1) ?? null; });
+            child.on("close", (code) => {
+                run.exitCode = code === null ? 1 : code;
+                if (code !== 0 && code !== 1 && stderr.trim()) run.error = stderr.trim().split(/\r?\n/u).at(-1) ?? null;
+                if (run.cancelled) recoverAfterStop(); // T311: an update stopped in the middle leaves its model files kept beside
+            });
         } catch (error) {
             run.error = `ui-backend.js run could not be started: ${error instanceof Error ? error.message : String(error)}`;
             run.exitCode = 1;
@@ -218,6 +255,11 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         return bundle ? { ...english, ...bundle } : english;
     }
 
+    /** T311: after a run stopped from the window, the model files an update kept beside put back and their servers started (ui-backend.js recover). */
+    function recoverAfterStop(): void {
+        ask("recover", []).then((said) => { if ((said.restored as string[] | undefined)?.length) console.log(`[LocalSetup] the update was stopped: put back the files before it (${(said.restored as string[]).join(", ")}).`); },
+            (error: Error) => console.error(`[LocalSetup] the files before the stopped update could not be put back: ${error.message}`));
+    }
     /** v0.8.18.5: the window's [Stop]: the run and every process it started (taskkill /T on Windows); a .part stays for the next run. */
     function cancel(id: string): { cancelled: boolean } {
         if (!current || current.id !== id) throw new LocalSetupError(404, "No such setup run (this server was started again, or the id is wrong).");
@@ -240,7 +282,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         catch { return { opened: false, folder: logsDir }; }
     }
 
-    return { detect, devices, imageServer, terms, start, status, currentRun, strings, cancel, openLogs, localDir, backend };
+    return { detect, devices, imageServer, installed, remove, notWhileRunning, updates, rollBack, terms, start, status, currentRun, strings, cancel, openLogs, localDir, backend };
 }
 
 export type LocalSetupRunner = ReturnType<typeof createLocalSetupRunner>;
@@ -308,6 +350,8 @@ type LocalSetupTools = {
     mutationAllowed: (req: never, res: never) => boolean;
     readJsonBody: (req: never) => Promise<Record<string, unknown>>;
     json: (res: never, status: number, body: unknown) => void;
+    /** T311: the list an update's run brings, as the window is shown it (Akane Chat's server.ts shownList; Heaven's Door asks Akane Chat for it). */
+    shownList?: (list: Record<string, unknown>) => Record<string, unknown> | Promise<Record<string, unknown>>;
 };
 type LocalSetupJson = (res: unknown, status: number, body: unknown) => void;
 
@@ -331,6 +375,15 @@ async function answerOrFail(res: unknown, json: LocalSetupJson, answer: () => un
     try { await answer(); } catch (error) { answerLocalSetupError(res, json, error); }
 }
 
+/**
+ * T311: the result of an update's run with the list after it, as the window is shown it (tools.shownList: Akane Chat's own, or
+ * Heaven's Door's asking Akane Chat). When it cannot be shown, without it: the window reads the list then.
+ */
+async function shownResult(result: Record<string, unknown>, tools: LocalSetupTools): Promise<Record<string, unknown>> {
+    const { list, ...rest } = result;
+    try { return tools.shownList ? { ...rest, list: await tools.shownList(list as Record<string, unknown>) } : rest; }
+    catch (error) { console.error(`[LocalSetup] the list after the update could not be shown (the window reads it): ${error instanceof Error ? error.message : String(error)}`); return rest; }
+}
 /** v0.8.23.1 (T54): GET detect, POST run and GET status: the diagnosis of this PC and the setup's run (this PC's browser only). */
 async function handleSetupRunRoute(req: { method?: string; url?: string }, res: unknown, route: string, runner: LocalSetupRunner, tools: LocalSetupTools): Promise<boolean> {
     const json = tools.json as LocalSetupJson;
@@ -353,10 +406,11 @@ async function handleSetupRunRoute(req: { method?: string; url?: string }, res: 
     }
     if (route === LOCAL_SETUP_STATUS && req.method === "GET") {
         if (!localSetupAllowed(req, res, tools)) return true;
-        await answerOrFail(res, json, () => {
+        await answerOrFail(res, json, async () => {
             const query = new URL(req.url ?? "/", "http://127.0.0.1").searchParams;
             const from = Number(query.get("from") ?? "0");
-            json(res, 200, runner.status(String(query.get("id") ?? ""), Number.isInteger(from) && from >= 0 ? from : 0));
+            const said = runner.status(String(query.get("id") ?? ""), Number.isInteger(from) && from >= 0 ? from : 0);
+            json(res, 200, said.result?.list ? { ...said, result: await shownResult(said.result, tools) } : said);
         });
         return true;
     }

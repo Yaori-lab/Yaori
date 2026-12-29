@@ -452,6 +452,7 @@ function launchTools(deps, { localDir, launchKey, logError, node }) {
         stopEntry: deps.stopEntry || ((entry) => launch.stopEntry(launch.resolveEntry(entry, { localDir, node }))),
         startEntry: deps.startEntry || ((entry) => launch.startEntry(launch.resolveEntry(entry, { localDir, node }), { log: logError })),
         writeLaunch: deps.writeLaunchEntry || ((entry) => launch.writeLaunchEntry(localDir, launchKey, entry)),
+        writeLaunchAll: deps.writeLaunchEntries || ((entries, options) => launch.writeLaunchEntries(localDir, entries, options)), // T311: several set (and some out) in one write
         readLaunch: deps.readLaunchFile || (() => launch.readLaunchFile(localDir)),
         removeLaunch: deps.removeLaunchEntry || (() => launch.removeLaunchEntry(localDir, launchKey)), // A60-04: a first setup that failed
     };

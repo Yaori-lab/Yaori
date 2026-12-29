@@ -12,11 +12,11 @@
     --s-line: #DADADA;
     --s-ink: #1A1A1A;
     --s-sub: #666666;
-    --s-mute: #9A9A9A;
+    --s-mute: #6B6B6B; /* T303: 4.5:1 on white and the graphs' light fill (was #9A9A9A, 2.8:1) */
     --s-neutral: #9E9E9E;
     --s-accent: #1B6FD1;
     --s-live: #EEF4FC;
-    --s-green: #2E9B4E;
+    --s-green: #23803E; /* T303: Connected's white word 4.5:1 on it (was #2E9B4E) */
     --s-amber: #C77700;
     --s-amber-tile: #E08A00;
     --s-grey-soft: #EEF0F2;
@@ -31,7 +31,7 @@
     --s-chip: #F2F2F2;
     --s-switch: #333;
     --s-knob-shadow: rgba(0, 0, 0, 0.25);
-    --s-clock-date: rgba(255, 255, 255, 0.85);
+    --s-clock-date: var(--s-white); /* T303: 4.5:1 on the accent (was 85% white) */
     --font-ui: var(--font-2010s);
     --radius-box: 0; --radius-control: 0; --radius-tiny: 0;
     --color-page-bg: var(--s-page);
@@ -65,6 +65,7 @@
     --viz-route-index-text: var(--s-sub);
     --viz-radius-swatch: 0; --viz-radius-chip: 0; --viz-radius-index: 0;
     --era-ink-lightest: 0.6; /* a model's lines and marks no lighter (era-kit.js ink): 3:1 with the white ground */
+    --era-word-lightest: 0.5; /* T303: a word in a model's ink no lighter (era-kit.js ink): 4.5:1 with the white ground */
     -webkit-font-smoothing: antialiased;
 }
 :root[data-taste="2010s"] [data-surface="dark"] {
@@ -85,13 +86,13 @@
 :root[data-taste="2010s"] .topbar { padding: 0 2px; }
 :root[data-taste="2010s"] h1 { font-size: 30px; font-weight: 300; letter-spacing: -0.01em; text-transform: lowercase; color: var(--s-ink); }
 :root[data-taste="2010s"] .topbar p { text-transform: lowercase; letter-spacing: 0; font-size: 12px; color: var(--s-sub); margin-top: 2px; }
-:root[data-taste="2010s"] .sort-switch, :root[data-taste="2010s"] .usage-download { font-size: 12.5px; color: var(--s-sub); }
+:root[data-taste="2010s"] .sort-switch, :root[data-taste="2010s"] .usage-download, :root[data-taste="2010s"] .taste-pick { font-size: 12.5px; color: var(--s-sub); }
 :root[data-taste="2010s"] .sort-switch-track { width: 36px; height: 16px; border: 1px solid var(--s-switch); background: var(--s-white); }
 :root[data-taste="2010s"] .sort-switch-track::after { top: 2px; inset-inline-start: 2px; width: 10px; height: 10px; background: var(--s-switch) !important; box-shadow: 0 1px 2px var(--s-knob-shadow); }
 :root[data-taste="2010s"] .sort-switch-input:checked + .sort-switch-track { background: var(--s-accent); border-color: var(--s-accent); }
 :root[data-taste="2010s"] .sort-switch-input:checked + .sort-switch-track::after { inset-inline-start: 22px; background: var(--s-white) !important; }
-:root[data-taste="2010s"] :is(.usage-download select, .small-button) { border: 1px solid var(--s-select-line); background: var(--s-white); }
-:root[data-taste="2010s"] .usage-download select { min-width: 96px; padding: 5px 8px; }
+:root[data-taste="2010s"] :is(.usage-download select, .taste-pick select, .small-button) { border: 1px solid var(--s-select-line); background: var(--s-white); }
+:root[data-taste="2010s"] :is(.usage-download, .taste-pick) select { min-width: 96px; padding: 5px 8px; }
 :root[data-taste="2010s"] .small-button { padding: 5px 12px; }
 
 /* POWER: a solid tile with the power glyph, its color the state's */
@@ -213,5 +214,5 @@
 /* T289: the tell-tale (taste-2010s.js peakLine): a thin dashed line across the graph at the peak (--y from the top), in the model's
    colour, its value at the end above the line (under it near the top); flat: no shadow */
 :root[data-taste="2010s"] .pf-peak { position: absolute; inset-inline: 0; top: var(--y); height: 0; border-top: 1px dashed var(--c); opacity: 0.9; pointer-events: none; }
-:root[data-taste="2010s"] .pf-peak-label { position: absolute; inset-inline-end: 2px; top: calc(var(--y) - 11px); padding: 0 2px; font-size: 8.5px; line-height: 10px; color: var(--c); background: color-mix(in srgb, var(--s-panel) 85%, transparent); pointer-events: none; font-variant-numeric: tabular-nums; }
+:root[data-taste="2010s"] .pf-peak-label { position: absolute; inset-inline-end: 2px; top: calc(var(--y) - 11px); padding: 0 2px; font-size: 8.5px; line-height: 10px; color: var(--w); background: color-mix(in srgb, var(--s-panel) 85%, transparent); pointer-events: none; font-variant-numeric: tabular-nums; }
 :root[data-taste="2010s"] .pf-peak-label.under { top: var(--y); }

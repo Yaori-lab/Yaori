@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHATS, chatHasUser, isChatId, reloadChats } from "./chats.ts";
 import { registeredCharacterProducers } from "./producer-users.ts";
-import { llmActivityTasteOf, type LlmActivityTaste } from "./settings-file.ts"; // T135: the one check of a taste
+import { llmActivityTasteOf, LLM_ACTIVITY_TASTES, type LlmActivityTaste } from "./settings-file.ts"; // T135: the one check of a taste; T319: and the one list
 import {
     addUsersToGroup, answerInvitation, configPaths, deleteGroup, deleteUser, leaveGroupsOnBan, formerGroupsOf, getActiveUserProfile, getChatPort, getGroupConfigs, getUiLocale, getUiLocaleSetting, setUiAutoLocale, uiLocaleKnown, UI_LOCALE_AUTO, getUiTimeZone, getUiTimeZoneSetting,
     getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
@@ -85,8 +85,9 @@ import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps,
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
 import { SERVER_DIRS, characterSourceDir, installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { localCurrent } from "./local-current.ts"; // v0.8.19.64
+import { shownItems, switchedBeforeRemoval, unheardOf, type InstalledItem, type RemovalDeps } from "./local-removal.ts"; // the list "On this PC", its removal
 import { sourceEnvValues, writePendingFields, handNewImageModels, moveImageServerUrl /* v0.8.19.205 */, editableDefaultModel, defaultModelDetailsFailure /* v0.9.62 T54 */ } from "./model-details.ts"; // v0.8.19.64; v0.8.19.177: handNewImageModels
-import { createLocalSetupRunner, handleLocalSetupRoutes } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
+import { createLocalSetupRunner, handleLocalSetupRoutes, removalIdsOf } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
 import { setDefaultResultOrder } from "node:dns";
 setDefaultResultOrder("ipv4first");
 
@@ -901,10 +902,10 @@ async function requestsForLlmActivityMode(req: IncomingMessage, res: ServerRespo
     }
     return false;
 }
-/** T135: answers GET, PUT /api/ui/llm-activity-taste: AI Model Activity's look (its server passes it on to its page; Settings changes it). */
+/** T135: answers GET, PUT /api/ui/llm-activity-taste: AI Model Activity's look (its server passes it on to its page; Settings changes it; T319: and the page's own pull-down through its server, GET also answering the tastes, LLM_ACTIVITY_TASTES). */
 async function requestsForLlmActivityTaste(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     if (pathname !== "/api/ui/llm-activity-taste") return false;
-    if (req.method === "GET") { json(res, 200, { taste: getUiLlmActivityTaste() }); return true; }
+    if (req.method === "GET") { json(res, 200, { taste: getUiLlmActivityTaste(), tastes: LLM_ACTIVITY_TASTES }); return true; }
     if (req.method === "PUT") { if (!mutationAllowed(req, res)) return true; const body = await readJsonBody(req) as { taste?: unknown }; keptTaste(res, body.taste); return true; }
     return false;
 }
@@ -2755,10 +2756,37 @@ async function postAdminDefaultModelImageModelsCheck(req: IncomingMessage, res: 
 /** v0.8.19.83: answers the requests under /api/admin/local-setup/ (local-setup.ts). */
 async function localSetupRequests(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // v0.8.16.3: "Install on this PC" (the setups of servers/local, run and watched from [Detailed settings]; the same routes in Heaven's Door and Gold Experience)
-    if (await handleLocalSetupRoutes(req, res, pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never })) return true; // v0.8.19.116: with the CivitAI API key's
+    if (await handleLocalSetupRoutes(req, res, pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList })) return true; // v0.8.19.116: with the CivitAI API key's
     return false;
 }
 
+// The list "On this PC" of the window "Add local AI models": GET /api/admin/local-installed (what the setups put on this PC,
+// servers/local/setup/installed.js, with who uses each item and its replacements), POST /api/admin/local-installed/remove
+// { ids, replace } (the users switched first, local-removal.ts switchedBeforeRemoval; then the items removed: { ok, removed, failed,
+// lines, switched, list }), T311: GET /api/admin/local-installed/updates (each thing's version now and the latest; an update is a
+// run of the window's setups, POST /api/admin/local-setup/run with choices.update) and POST /api/admin/local-installed/rollback { id }.
+/** T311: answers GET /api/admin/local-installed, POST /api/admin/local-installed/remove, GET /api/admin/local-installed/updates, POST /api/admin/local-installed/rollback and POST /api/admin/local-installed/shown. */
+async function localInstalledRequests(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    const asked = INSTALLED_ROUTES.get(`${req.method} ${pathname}`);
+    if (asked) {
+        if (!mutationAllowed(req, res)) return true; // this PC's browser only, GET too: what this PC has (as GET detect of the setup)
+        try { json(res, 200, await installedAnswer(asked, req)); }
+        catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.error(`[ERROR] [LocalModels] ${INSTALLED_FAILURES[asked]}: ${message}`);
+            json(res, (error as { status?: number }).status ?? 500, { error: message });
+        }
+        return true;
+    }
+    return false;
+}
+/** The answer to one request of the list "On this PC" (INSTALLED_ROUTES). */
+async function installedAnswer(asked: string, req: IncomingMessage): Promise<Record<string, unknown>> {
+    if (asked === "list") return shownList(await localSetup.installed());
+    if (asked === "updates") return localSetup.updates();
+    if (asked === "shown") return shownLocal(req);
+    return asked === "remove" ? removedLocal(req) : rolledBackLocal(req);
+}
 /** v0.8.19.83: answers POST /api/admin/default-model/embedding/check. */
 async function postAdminDefaultModelEmbeddingCheck(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     if (pathname === "/api/admin/default-model/embedding/check" && req.method === "POST") {
@@ -2880,6 +2908,51 @@ async function getAdminCharacters(req: IncomingMessage, res: ServerResponse, pat
     return false;
 }
 
+/** What the list "On this PC" needs to name and switch the users of a local AI model (local-removal.ts): IC-Source, the Characters (each AI model as it reported it), the settings. */
+function localRemovalDeps(): RemovalDeps {
+    const failed = (base: ModelResultBase, error: string): ModelResult => { console.error(`[ERROR] [LocalModels] the AI model of ${base.instanceId} could not be switched: ${error}`); return { ...base, result: "failed", error }; };
+    const characters = independentCharacterInterface.publicSummary().instances.map((item) => ({ instanceId: item.instanceId, name: item.characterName || item.instanceId, dir: characterDir(INSTALL_ROOT, item.instanceId), model: item.model?.id ?? null, connected: item.connected }));
+    return {
+        sourceDir: independentCharacterSourceDir(INSTALL_ROOT), characters, defaultModel: getDefaultModel(),
+        setDefaultModel: (model) => { setDefaultModel(model); },
+        switchModel: (character, model) => { const base = { instanceId: character.instanceId, name: character.name }; return character.connected ? savedModelResult(base, model, failed) : Promise.resolve(pendingModelResult(base, model, failed)); },
+        manage: (instanceId, request) => independentCharacterInterface.manageCharacter(instanceId, request),
+    };
+}
+/** The list of the setups' answer with each item's users and replacements. */
+function shownList(list: Record<string, unknown>): Record<string, unknown> {
+    const deps = localRemovalDeps();
+    const { settings: _settings, ...shown } = list; // the settings read for a removal stay here (installed.js installedList)
+    return { ...shown, items: shownItems(list.items as InstalledItem[], deps), unheard: unheardOf(deps.characters) };
+}
+const INSTALLED_ROUTES = new Map<string, string>([["GET /api/admin/local-installed", "list"], ["POST /api/admin/local-installed/remove", "remove"], ["GET /api/admin/local-installed/updates", "updates"], ["POST /api/admin/local-installed/rollback", "rollback"], ["POST /api/admin/local-installed/shown", "shown"]]);
+const INSTALLED_FAILURES: Record<string, string> = { list: "the list of what is on this PC could not be made", remove: "the removal failed", updates: "the updates could not be checked", rollback: "going back to the previous version failed", shown: "the list after an update could not be shown" };
+/** POST .../shown { list }: a list made already (Heaven's Door's run of an update brings it) as the window is shown it: nothing measured or read again (R16). */
+async function shownLocal(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const { list } = await readJsonBody(req) as { list?: { items?: unknown; disks?: unknown } };
+    if (!list || !Array.isArray(list.items) || !Array.isArray(list.disks)) throw Object.assign(new Error("list must be a list of what is on this PC ({ items, disks })."), { status: 400 });
+    return shownList(list as Record<string, unknown>);
+}
+/** POST .../remove { ids, replace }: the users switched first (local-removal.ts switchedBeforeRemoval), then the items removed. */
+async function removedLocal(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const body = await readJsonBody(req) as { ids?: unknown; replace?: unknown };
+    const ids = removalIdsOf(body.ids);
+    const replace = body.replace && typeof body.replace === "object" && !Array.isArray(body.replace) ? body.replace as Record<string, unknown> : {};
+    localSetup.notWhileRunning(); // refused before anyone is switched
+    const list = await localSetup.installed();
+    const switched = await switchedBeforeRemoval(list.items as InstalledItem[], ids, replace, localRemovalDeps());
+    for (const one of switched) console.log(`[LocalModels] ${one.name}: ${one.to === null ? `${one.item} taken out of its Embedding models` : `switched${one.aux ? " its Aux" : ""} from ${one.item} to ${one.to}`} before the removal.`);
+    const answer = await localSetup.remove(ids, list);
+    console.log(`[LocalModels] removed from this PC: ${(answer.removed as string[]).join(", ") || "nothing"}${(answer.failed as unknown[]).length ? `; not removed: ${JSON.stringify(answer.failed)}` : ""}.`);
+    return { ...answer, switched, list: shownList(answer.list as Record<string, unknown>) };
+}
+/** POST .../rollback { id }: a program back to its previous version (T311), the list as it is after. */
+async function rolledBackLocal(req: IncomingMessage): Promise<Record<string, unknown>> {
+    const body = await readJsonBody(req) as { id?: unknown };
+    const answer = await localSetup.rollBack(body.id);
+    console.log(`[LocalModels] ${answer.ok ? `went back from ${String(answer.from)} to ${String(answer.to)}` : `could not go back (${String(answer.key)})`}.`);
+    return { ...answer, list: shownList(answer.list as Record<string, unknown>) };
+}
 /** v0.8.19.83: a checked request for a Character's settings passed on to it through Akane Chat, and its answer given back. */
 async function manageCharacterRequest(req: IncomingMessage, res: ServerResponse, instanceId: string, subpath: string): Promise<void> {
     const contentType = String(req.headers["content-type"] ?? "").split(";", 1)[0]!.trim().toLowerCase();
@@ -3521,6 +3594,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     postAdminDefaultModelImageModelsCheck,
     // Characters, services and this PC's local servers
     localSetupRequests,
+    localInstalledRequests,
     // API keys, the default AI model and image partners
     postAdminDefaultModelEmbeddingCheck,
     postAdminDefaultModelApplyAll,

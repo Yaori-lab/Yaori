@@ -125,9 +125,42 @@ function onAddress(url, address) {
     const { host, port } = new URL(url);
     return url.replace(host, port ? `${address}:${port}` : address);
 }
+/** The choices that set the parts `ids` up again, each with the choices it was set up with (the newest run last: its llama.cpp build), with "Used from other PCs on the LAN" `lan`. */
+function keptChoicesOf(found, ids, lan) {
+    const kept = ids.map((id) => found.state.results[id]).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    return Object.assign({}, NOTHING_CHOSEN, ...kept.map((run) => run.choices), { installer: lastOptions(found).installer, keepLoaded: KEEP_LOADED, lan });
+}
+/**
+ * T311: the rows of one [Update all] in runs one after another: a run sets up one model of a part (its own size or image model,
+ * row.choices), so two models of the same part (the speech AI's 9B and 27B) go in two runs.
+ */
+export function updateBatches(rows) {
+    const batches = [];
+    for (const row of rows) {
+        const parts = Object.keys(row.choices ?? {});
+        const batch = batches.find((one) => !one.some((other) => Object.keys(other.choices ?? {}).some((part) => parts.includes(part))));
+        if (batch) batch.push(row); else batches.push([row]);
+    }
+    return batches;
+}
+/**
+ * T311 ([Update] of the window's updates, local-updates.js): the run that updates `rows`: the parts they belong to set up again with
+ * the choices each was set up with and the LAN as it was chosen, what only an update asks (row.choices: SearXNG's pull, BGE-M3's
+ * upgrade) and `update` (the rows' ids: what the run keeps until it works). { choices } or, when a part has no choices kept, { missing }.
+ */
+export function updateChoices(found, rows) {
+    const parts = [...new Set(rows.flatMap((row) => row.parts))];
+    const missing = parts.filter((id) => !found?.state?.results[id]?.choices);
+    if (missing.length || !parts.length) return { missing };
+    const choices = keptChoicesOf(found, parts, lastOptions(found).lan === true);
+    for (const row of rows) for (const [part, more] of Object.entries(row.choices)) choices[part] = { ...choices[part], ...more };
+    return { choices: { ...choices, update: { ids: rows.map((row) => row.id) } } };
+}
+/** Names joined as the screen's language joins them ("A, B and C"; formatLocale). */
+export const namesJoined = (names) => new Intl.ListFormat(formatLocale(), { type: "conjunction" }).format(names);
 /** The names of parts of the list (`ids`), as the window says them, joined. */
 export function itemNames(w, ids) {
-    return new Intl.ListFormat(formatLocale(), { type: "conjunction" }).format(ids.map((id) => w(STATUS_ITEMS.find((item) => item.id === id).key)));
+    return namesJoined(ids.map((id) => w(STATUS_ITEMS.find((item) => item.id === id).key)));
 }
 
 /** The servers a part of local-current is set with now, by part (the judge is set by launch.json, the Web search by a URL). */
@@ -148,11 +181,11 @@ const USABLE_TEXT = Object.freeze({
 function usableText(item, found, current) { return USABLE_TEXT[item.id](found, current); }
 /** The kind of a failed run (setup-state.js keeps it with every failed run) as the words' keys name it ("Memory", ...). */
 function whyKind(result) { return result.why[0].toUpperCase() + result.why.slice(1); }
-/** The time of a part's last run, in the screen's language (formatLocale: Gregorian, ASCII digits); "" when not known. */
-function runTime(at) {
+/** A time (a part's last run, an update's check) in the screen's language (formatLocale: Gregorian, ASCII digits), month-day and, `withTime`, hour:minute; "" when not known. */
+export function runTime(at, withTime = true) {
     const time = new Date(at ?? "");
     if (Number.isNaN(time.getTime())) return "";
-    return new Intl.DateTimeFormat(formatLocale(), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(time);
+    return new Intl.DateTimeFormat(formatLocale(), { month: "2-digit", day: "2-digit", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(time);
 }
 
 /**

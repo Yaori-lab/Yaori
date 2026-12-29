@@ -36,6 +36,10 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     { path: "/api/admin/groups", prefix: true, methods: ["POST", "PUT", "DELETE"] },
     { path: "/api/admin/characters", prefix: true, suffix: "/ban", methods: ["POST"] }, // [BAN] only (editing is Heaven's Door's own)
     { path: "/api/admin/characters", prefix: true, suffix: "/always-on", methods: ["GET", "PUT"] }, // v0.8.19.158: the editor's [Always on] (Akane Chat keeps it with the registration)
+    { path: "/api/admin/local-installed", methods: ["GET"] }, // the list "On this PC" of the window (Akane Chat names who uses each item)
+    { path: "/api/admin/local-installed/remove", methods: ["POST"] }, // its removal, the users switched first
+    { path: "/api/admin/local-installed/updates", methods: ["GET"] }, // T311: [Check for updates]
+    { path: "/api/admin/local-installed/rollback", methods: ["POST"] }, // T311: [Go back to the previous version]
     { path: "/api/admin/image-partners", prefix: true, methods: ["GET", "POST", "PUT", "DELETE"] }, // v0.8.19.19: the image partners (Akane Chat keeps them); v0.8.19.26: PUT /{id}, [Edit]
     // v0.8.19.64: the time-outs of the AI models, and what the local servers are set to now ([Key set] of "Local LLM")
     { path: "/api/admin/local-current", methods: ["GET"] },
@@ -67,8 +71,20 @@ export function chatSettingsTarget(method: string, pathname: string): string | n
     return route && route.methods.includes(method) ? target : null;
 }
 
+/**
+ * T311: the requests that change what is on this PC (a removal, [Go back to the previous version]). Akane Chat refuses them while its
+ * own setup runs; a setup this window runs is Heaven's Door's own (local-setup.ts), so Heaven's Door refuses them while it runs.
+ */
+export const LOCAL_CHANGE_TARGETS: readonly string[] = ["/api/admin/local-installed/remove", "/api/admin/local-installed/rollback"];
+/** The refusal of `target` while `runner`'s setup runs (local-setup.ts notWhileRunning: 409), or null when it may go to Akane Chat. */
+export function localChangeRefused(target: string, runner: { notWhileRunning: () => void }): { status: number; error: string } | null {
+    if (!LOCAL_CHANGE_TARGETS.includes(target)) return null;
+    try { runner.notWhileRunning(); return null; }
+    catch (error) { return { status: (error as { status?: number }).status ?? 409, error: error instanceof Error ? error.message : String(error) }; }
+}
+
 /** How long Akane Chat may take for the request (a test picture of an image model as long as Akane Chat waits for it). */
-const LONG_TARGETS = ["/api/admin/default-model/apply-all", "/api/admin/router", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/backup/folder", "/api/admin/update/folder", "/api/admin/lan-access"];
+const LONG_TARGETS = ["/api/admin/default-model/apply-all", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/router", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/backup/folder", "/api/admin/update/folder", "/api/admin/lan-access"];
 export function chatTimeoutMs(target: string): number {
     if (target.endsWith("/image-model/test")) return 2_147_483_000; // v0.8.19.64: as long as Akane Chat waits (IMAGE_TEST_TIMEOUT_MS; no 30-minute limit since 0.8.19.63)
     return LONG_TARGETS.includes(target) ? 600_000 : 130_000;

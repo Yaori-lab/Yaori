@@ -9,6 +9,7 @@ export const STATIC_FILES = new Map<string, { file: string; contentType: string 
     ["/", { file: "index.html", contentType: "text/html; charset=utf-8" }],
     ["/app.js", { file: "app.js", contentType: "text/javascript; charset=utf-8" }],
     ["/ui-theme.css", { file: "ui-theme.css", contentType: "text/css; charset=utf-8" }],
+    ["/come-back.js", { file: "come-back.js", contentType: "text/javascript; charset=utf-8" }], // T319: one ask for one return to the page
     ["/taste.js", { file: "taste.js", contentType: "text/javascript; charset=utf-8" }], // T135: the era taste (it replaced ui-theme.js: the light or dark mode of the other screens)
     ["/style.css", { file: "style.css", contentType: "text/css; charset=utf-8" }],
     ["/screen-beat.js", { file: "screen-beat.js", contentType: "text/javascript; charset=utf-8" }], // v0.8.19.158: the page is open

@@ -410,4 +410,4 @@ async function openedToLan(target, program, ruleName, io) {
     return 0;
 }
 
-module.exports = { recordedGpus /* A80-01 */, keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, placedDevices /* T309 */, keptToPlaced /* T309 */, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan, lanTools, lanSaid, checkedOnLan };
+module.exports = { oneRelease /* T311 */, recordedGpus /* A80-01 */, keptKind, ASIDE, underLocal, serverTools, takeLlamaChoice, placedDevices /* T309 */, keptToPlaced /* T309 */, listedDevices, serverProgram, withBuild, runningBuild, runningBuilds, placeModel, earlierEntry, startServer, restoreEarlier, launchedServer, workingServer, onNpu, settled, serverAnswers, openedToLan, lanTools, lanSaid, checkedOnLan };

@@ -9,6 +9,8 @@ import { storedModelsOf } from "./stored-object.ts";
 import { localModelLabel } from "./models-file.ts";
 import { readSourceEmbedding, readSourceImageModels } from "./model-details.ts";
 import { allCandidates, candidateIdOf } from "./local-llm-catalog.ts";
+import { embeddingIdsOf } from "./embedding-summary.ts";
+import type { ModelsFile } from "./models-file.ts";
 
 export type LocalCurrentPart<T> = { host: string; servers: T[] } | null;
 export type LocalCurrent = {
@@ -75,4 +77,53 @@ export function localCurrent(sourceDir: string, defaultModel = "", localDir = ""
 function rolesOf(llm: LocalCurrent["llm"], local: Array<Record<string, unknown>>, image: LocalCurrent["image"]): LocalCurrent["roles"] {
     const has = (role: string) => local.some((entry) => embeddingRole(entry) === role);
     return { llm: llm !== null, text: has("text"), vision: has("vision"), sparse: has("sparse"), image: image !== null, search: Boolean(llm?.searchUrl) };
+}
+
+/**
+ * What uses a local AI model of this PC (the list "On this PC" of the window, servers/local/setup/installed.js): an item names its
+ * uses ({ kind, key }: "llm" by its tag, the models.json apiModel; "embedding" by the model an Embedding server answers with;
+ * "image" by the image server's model; "sparse" for BGE-M3 sparse). The entries of models.json those name, and who uses them: each
+ * Character (by the AI model it reported, its own models.json for that model's Aux, image model and Embedding models) and the
+ * settings' default AI model (IC-Source's entry). A Character whose AI model this server has not heard of is not named.
+ */
+export type LocalUse = { kind: string; key: string };
+export type LocalUser = { kind: "character" | "setting"; name: string; instanceId?: string; model: string; use: string /* how it uses it (useAs): llm, aux, image, embedding, sparse */ };
+export type LocalCharacter = { instanceId: string; name: string; dir: string; model: string | null; connected: boolean };
+type UseFile = Pick<ModelsFile, "models" | "embeddingModels" | "imageModels">;
+
+/** The ids of a models.json's entries a use names. */
+export function entriesOfUse(file: UseFile, use: LocalUse): string[] {
+    if (use.kind === "llm") return file.models.filter((model) => model.provider === "local" && model.apiModel === use.key).map((model) => model.id);
+    if (use.kind === "image") return (file.imageModels ?? []).filter((entry) => entry.provider === "local" && entry.model === use.key).map((entry) => entry.id);
+    const embedding = (entry: { provider: string; model: string }) => (use.kind === "sparse" ? entry.provider === "sparse" : entry.provider === "openai-compatible" && entry.model === use.key);
+    return file.embeddingModels.filter(embedding).map((entry) => entry.id);
+}
+/**
+ * How the AI model `modelId` of a models.json uses one of the entries `ids` of the use's kind: "llm" (the model itself), "aux" (only
+ * as its Aux), "image" (its image model), the kind (its Embedding models, its own or the default), or null (not at all).
+ */
+export function useAs(file: UseFile, modelId: string, kind: string, ids: readonly string[]): string | null {
+    const model = file.models.find((item) => item.id === modelId);
+    if (!model || !ids.length) return null;
+    if (kind === "llm") return ids.includes(model.id) ? "llm" : ids.includes(model.auxModel) ? "aux" : null;
+    if (kind === "image") return model.imageModel !== undefined && ids.includes(model.imageModel) ? "image" : null;
+    return embeddingIdsOf(file, modelId, () => false).ids.some((id) => ids.includes(id)) ? kind : null; // a key's default is not this PC's
+}
+/** Whether the AI model `modelId` of a models.json uses one of the entries `ids` of the use's kind (useAs: the model or its Aux; its image model; its Embedding models). */
+export function modelUses(file: UseFile, modelId: string, kind: string, ids: readonly string[]): boolean {
+    return useAs(file, modelId, kind, ids) !== null;
+}
+/** Who uses one of `uses`: the Characters and the default AI model of the settings (`source`: IC-Source's models.json). */
+export function usersOf(uses: readonly LocalUse[], source: UseFile, characters: readonly LocalCharacter[], defaultModel: string, ownOf: (character: LocalCharacter) => UseFile | null): LocalUser[] {
+    const users: LocalUser[] = [];
+    for (const use of uses) {
+        const settingUse = defaultModel ? useAs(source, defaultModel, use.kind, entriesOfUse(source, use)) : null;
+        if (settingUse) users.push({ kind: "setting", name: "defaultModel", model: defaultModel, use: settingUse });
+        for (const character of characters) {
+            const own = character.model ? ownOf(character) : null;
+            const as = own ? useAs(own, character.model!, use.kind, entriesOfUse(own, use)) : null;
+            if (as) users.push({ kind: "character", name: character.name, instanceId: character.instanceId, model: character.model!, use: as });
+        }
+    }
+    return users.filter((user, index) => users.findIndex((other) => other.kind === user.kind && other.instanceId === user.instanceId && other.use === user.use) === index);
 }

@@ -28,7 +28,8 @@
        plate a brownish black, lighter at the top, its word faintly readable; a lit plate brighter at its middle (core) than
        around it (mid) and at its edges (edge), its word a pale tint of its color, glowing. v0.8.23.48 (T176): each plate under a clear cover, its
        frame's edge and a thin reflection inside it (since T238 below), a faint sheen on its upper half (glass); T225: the cover
-       clear again (a brighter sheen) and a lit plate bright at its middle (until then subdued) */
+       clear again (a brighter sheen) and a lit plate bright at its middle (until then subdued). T303 (every word read 4.5:1 with
+       what is under it: the lit words were 2.6 to 3.6): a lit plate's middle deeper and its word paler, so that the word keeps 4.5:1 (the amber's ring deeper too: its middle still the brightest) */
     /* T238 (as the picture): the cover square-cornered, its edge the thin cut edge of the acrylic (cut) and a thin reflection
        just inside it (glint): on an unlit lamp dark and faint (off), on a lit one in the color of the light inside it */
     --viz-lamp-off-cut: rgba(120, 104, 88, 0.55);
@@ -46,18 +47,18 @@
     --viz-lamp-off-top: #24201C;
     --viz-lamp-off-bottom: #141210;
     --viz-lamp-off-text: #4A4038;
-    --viz-lamp-red-core: #D8603E;
+    --viz-lamp-red-core: #B8452A;
     --viz-lamp-red-mid: #78200F;
     --viz-lamp-red-edge: #380C04;
-    --viz-lamp-red-text: #F9C2AC;
-    --viz-lamp-amber-core: #E0A040;
-    --viz-lamp-amber-mid: #71430A;
+    --viz-lamp-red-text: #FFEDE6;
+    --viz-lamp-amber-core: #9A6418;
+    --viz-lamp-amber-mid: #5E3808;
     --viz-lamp-amber-edge: #301B03;
-    --viz-lamp-amber-text: #FFE0A2;
-    --viz-lamp-green-core: #4FB050;
+    --viz-lamp-amber-text: #FFF4DC;
+    --viz-lamp-green-core: #2A7F30;
     --viz-lamp-green-mid: #16501A;
     --viz-lamp-green-edge: #072209;
-    --viz-lamp-green-text: #D2FBC4;
+    --viz-lamp-green-text: #F0FFE8;
     /* T225 (the cover clear again, as the picture: brighter rim, reflection and sheen, a lit plate brighter at its middle): a lit
        lamp's light spreads a little around its plate in its color (halo), and its word shines faintly white */
     --viz-lamp-red-halo: rgba(255, 90, 50, 0.55);
@@ -231,7 +232,7 @@
     --viz-active-glow: rgba(0, 0, 0, 0);
     --viz-route-border-base: #003399;
     --viz-route-bg-base: #FFFFFF;
-    --viz-route-index-base: #3366CC;
+    --viz-route-index-base: #1F4A9E; /* T303: darker (was #3366CC), so that the white number is 4.5:1 on it with a pale model's colour mixed in */
     --viz-route-text: #000033;
     --viz-route-index-text: #FFFFFF;
     --viz-radius-swatch: 0;
@@ -241,6 +242,24 @@
     --viz-radius-index: 0;
     --viz-radius-clock: 0;
 }
+/* T303 (borders were almost unseen in the dark tastes): the 80s' frames, the lines between its cells and round its meters, and its
+   controls' edges 3:1 with the dark (until T303 about 1.2:1); the 70s keep the palette above */
+:root[data-taste="80s"] {
+    --viz-panel-border: #646C7C;
+    --viz-grid-line: #5C6474;
+    --viz-divider: #5C6474;
+    --viz-meter-border: #636B7B;
+    --viz-meter-active-border: #8A93A6;
+    --viz-route-border-base: #A2AABA;
+    --viz-power-key-dark-edge-right: #8A9098;
+    --viz-power-key-dark-edge-bottom: #7A8088;
+    --viz-control-border: #6E7684; /* the edges of the select and the row order switch (--color-input-border, --color-accent-border) */
+    --viz-accent-border: #5F84AE;
+    --viz-timing-track: #232835; /* Reply timing's track stays dark (it took --viz-panel-border's colour, now a line's) */
+}
+/* T303: the small words of the 70s and the 90s (the subtitle, Monthly usage, the row order switch's words: --color-status) 4.5:1 on
+   their grey (the light mode's #5b6169 was 3.9:1 on the 70s') */
+:root[data-taste="70s"], :root[data-taste="90s"] { --viz-status-text: #464B52; }
 /* end ui-guidelines exception */
 /* T318 made the lines of the dark mode brighter in the one theme file of every screen; AI Model Activity is not in the dark mode of
    the other screens but in its tastes (T135), and T318 leaves the tastes as they were: its dark tastes (the 80s, the 2020s, the 2030s)
@@ -255,6 +274,10 @@
     --color-input-border: var(--viz-dark-more-line-input);
     --color-button-border: var(--viz-dark-more-line-button);
 }
+/* T303: the palette's colours above for the 80s' controls and Reply timing's track, and the 70s' and 90s' small words */
+:root[data-taste="80s"] { --color-input-border: var(--viz-control-border); --color-accent-border: var(--viz-accent-border); }
+:root[data-taste="80s"] .timing-track { background: var(--viz-timing-track); }
+:root[data-taste="70s"], :root[data-taste="90s"] { --color-status: var(--viz-status-text); }
 
 :root {
     font-family: var(--font-ui);
@@ -320,7 +343,7 @@ h1 {
 
 /* v0.8.15.123: the month's usage as a CSV file. */
 .usage-download { display: inline-flex; align-items: center; gap: 8px; color: var(--color-status); font-size: 12px; white-space: nowrap; }
-.usage-download select { border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); padding: 6px 8px; font: inherit; }
+:is(.usage-download, .taste-pick) select { border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); color: var(--color-input-text); padding: 6px 8px; font: inherit; }
 .usage-download .small-button { padding: 6px 10px; text-decoration: none; }
 .usage-download .small-button[aria-disabled="true"] { opacity: var(--opacity-disabled); pointer-events: none; }
 
@@ -516,6 +539,9 @@ h1 {
 
 /* v0.8.19.182: the row order switch above Monthly usage, its month and [Download CSV] */
 .header-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+/* T319: the taste's pull-down right of the order switch, a little apart; under it when a narrow window leaves it no room */
+.order-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.taste-pick { display: inline-flex; font-size: 12px; }
 
 .legend-panel,
 .equalizer-panel {

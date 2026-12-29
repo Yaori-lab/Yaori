@@ -85,9 +85,18 @@ function readLaunchFile(localDir, readFile) {
 
 /** Writes one entry (the others stay; the file is made when there is none). Returns the file's path. */
 function writeLaunchEntry(localDir, key, entry) {
-    validateEntry(key, entry);
-    const current = readLaunchFile(localDir) || { version: LAUNCH_VERSION, servers: {} };
-    current.servers[key] = entry;
+    return writeLaunchEntries(localDir, { [key]: entry });
+}
+/**
+ * T311: several entries (`entries`: key → entry) set and the keys `remove` taken out in one write of the file (a program's folder
+ * switched in all of them; the servers of one removal). `current`: the file as the caller read it already (not read again); it is
+ * changed as written. Returns the file's path.
+ */
+function writeLaunchEntries(localDir, entries, { remove = [], current: read = null } = {}) {
+    for (const [key, entry] of Object.entries(entries)) validateEntry(key, entry);
+    const current = read || readLaunchFile(localDir) || { version: LAUNCH_VERSION, servers: {} };
+    Object.assign(current.servers, entries);
+    for (const key of remove) delete current.servers[key];
     fs.mkdirSync(localDir, { recursive: true });
     fs.writeFileSync(launchFilePath(localDir), JSON.stringify(current, null, 2) + '\n');
     return launchFilePath(localDir);
@@ -177,7 +186,7 @@ async function state(resolved, deps = {}) {
 const MADE_FOLDER_FLAGS = ['--cache-disk'];
 function madeFolders(resolved, step) {
     const named = step.args.filter((arg, index) => MADE_FOLDER_FLAGS.includes(step.args[index - 1])).map((arg) => path.resolve(resolved.dir, arg));
-    return named.filter((folder) => { const inside = path.relative(resolved.dir, folder); return inside !== '' && !inside.startsWith('..') && !path.isAbsolute(inside); });
+    return named.filter((folder) => isInside(folder, resolved.dir));
 }
 
 /** Starts every command of the entry, detached and hidden; records the processes. Returns the pids. */
@@ -358,4 +367,10 @@ async function waitStopped(resolved, { fetchImpl, sleep, timeoutMs, intervalMs, 
     while (readPids(resolved).some(alive) && Date.now() < grace) await sleep(intervalMs);
 }
 
-module.exports = { madeFolders, startHidden, hiddenStartPowerShell, windowsArg, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, removeLaunchEntry, resolveEntry, fillTokens, readPids, isPidAlive, isHealthy, state, startEntry, spawnStep, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };
+/** Whether `file` is under the folder `dir` (not the folder itself, not outside it). The one rule of "inside a folder" (T311, R13). */
+function isInside(file, dir) {
+    const relative = path.relative(dir, file);
+    return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+module.exports = { isInside, madeFolders, startHidden, hiddenStartPowerShell, windowsArg, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, writeLaunchEntries, removeLaunchEntry, resolveEntry, fillTokens, readPids, isPidAlive, isHealthy, state, startEntry, spawnStep, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };

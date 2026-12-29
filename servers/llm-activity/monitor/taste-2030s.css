@@ -6,13 +6,10 @@
     --h-page: #04050A;
     --h-white: #FFFFFF;
     --h-ink: rgba(236, 242, 255, 0.92);
-    --h-sub: rgba(214, 226, 255, 0.58);
-    --h-mute: rgba(214, 226, 255, 0.36);
-    --h-line-10: rgba(214, 226, 255, 0.1);
-    --h-line-16: rgba(214, 226, 255, 0.16);
-    --h-line-20: rgba(214, 226, 255, 0.2);
+    --h-sub: rgba(214, 226, 255, 0.8); /* T303: was 0.58; the words 4.5:1 and more with the night (monitor-contrast test) */
+    --h-mute: rgba(214, 226, 255, 0.64); /* T303: was 0.36 */
+    --h-line: rgba(214, 226, 255, 0.56); /* T303: every hairline (until T303 --h-line-10, -16, -20 and -30: 0.1 to 0.3, almost unseen), 3:1 with the night */
     --h-line-25: rgba(214, 226, 255, 0.25);
-    --h-line-30: rgba(214, 226, 255, 0.3);
     --h-line-50: rgba(214, 226, 255, 0.5);
     --h-line-55: rgba(214, 226, 255, 0.55);
     --h-sky-blue: rgba(60, 80, 160, 0.16);
@@ -43,9 +40,9 @@
     --color-label: var(--h-ink);
     --color-status: var(--h-sub);
     --color-input-bg: transparent;
-    --color-input-border: var(--h-line-16);
+    --color-input-border: var(--h-line);
     --color-button-bg: transparent;
-    --color-button-border: var(--h-line-16);
+    --color-button-border: var(--h-line);
     --color-button-text: var(--h-sub);
     --viz-panel-border: transparent;
     --viz-panel-bg: transparent;
@@ -66,12 +63,12 @@
 :root[data-taste="2030s"] h1 { font-size: 21px; font-weight: 200; letter-spacing: 0.06em; text-transform: lowercase; color: var(--h-ink); }
 :root[data-taste="2030s"] .topbar p { font-size: 11.5px; font-weight: 300; letter-spacing: 0.04em; text-transform: lowercase; color: var(--h-mute); margin-top: 4px; }
 :root[data-taste="2030s"] .header-controls { opacity: 0.8; }
-:root[data-taste="2030s"] .sort-switch, :root[data-taste="2030s"] .usage-download { font-size: 11.5px; font-weight: 300; color: var(--h-sub); text-transform: lowercase; }
-:root[data-taste="2030s"] .sort-switch-track { width: 28px; height: 14px; border-radius: var(--h-radius-pill); border: 1px solid var(--h-line-30); background: transparent; }
+:root[data-taste="2030s"] .sort-switch, :root[data-taste="2030s"] .usage-download, :root[data-taste="2030s"] .taste-pick { font-size: 11.5px; font-weight: 300; color: var(--h-sub); text-transform: lowercase; }
+:root[data-taste="2030s"] .sort-switch-track { width: 28px; height: 14px; border-radius: var(--h-radius-pill); border: 1px solid var(--h-line); background: transparent; }
 :root[data-taste="2030s"] .sort-switch-track::after { top: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--h-knob); box-shadow: 0 0 8px var(--h-knob-glow); }
 :root[data-taste="2030s"] .sort-switch-input:checked + .sort-switch-track { background: transparent; }
 :root[data-taste="2030s"] .sort-switch-input:checked + .sort-switch-track::after { inset-inline-start: 16px; }
-:root[data-taste="2030s"] .usage-download select, :root[data-taste="2030s"] .small-button { border: 0; border-bottom: 1px solid var(--h-line-20); border-radius: 0; background: transparent; color: var(--h-sub); font-weight: 300; padding: 3px 4px; text-transform: lowercase; box-shadow: none; }
+:root[data-taste="2030s"] .usage-download select, :root[data-taste="2030s"] .taste-pick select, :root[data-taste="2030s"] .small-button { border: 0; border-bottom: 1px solid var(--h-line); border-radius: 0; background: transparent; color: var(--h-sub); font-weight: 300; padding: 3px 4px; text-transform: lowercase; box-shadow: none; }
 :root[data-taste="2030s"] .status-area { gap: 22px; }
 /* POWER: only its glyph, a hairline (/power-glyph-thin.svg: the shape of /power-glyph.svg in the taste's thin line), its color the state's */
 :root[data-taste="2030s"] .power-button { height: 34px; padding: 0; }
@@ -90,7 +87,7 @@
 :root[data-taste="2030s"] .conn-badge { display: inline-flex; align-items: center; gap: 9px; text-transform: lowercase; font-size: 12px; font-weight: 300; letter-spacing: 0.08em; color: var(--h-sub); white-space: nowrap; }
 :root[data-taste="2030s"] .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--h-green); box-shadow: 0 0 6px var(--h-green), 0 0 16px var(--h-green-70); }
 :root[data-taste="2030s"] .conn-connecting .conn-dot, :root[data-taste="2030s"] .conn-stopping .conn-dot { background: var(--h-amber); box-shadow: 0 0 6px var(--h-amber), 0 0 16px var(--h-amber-60); }
-:root[data-taste="2030s"] .conn-disconnected .conn-dot { background: var(--h-line-30); box-shadow: none; }
+:root[data-taste="2030s"] .conn-disconnected .conn-dot { background: var(--h-line); box-shadow: none; }
 
 /* no lamp (POWER is its glyph), no legend (under the Characters: .aura-models, [Model colors] and the models' names, each opening Model colors) */
 :root[data-taste="2030s"] .power-led, :root[data-taste="2030s"] .legend-panel { display: none; }
@@ -105,26 +102,25 @@
 :root[data-taste="2030s"] :is(.being, .timing-divider):focus-visible { outline: 1px solid var(--color-focus-visible); outline-offset: -2px; } /* .being: a button (app.js telltaleButton): it chooses the Character and puts its Tell Tale back */
 :root[data-taste="2030s"] .being-light { display: block; width: 236px; height: 236px; }
 :root[data-taste="2030s"] .being.chosen .being-light { width: calc(580px * var(--fit, 1)); height: calc(490px * var(--fit, 1)); }
-:root[data-taste="2030s"] .being-name { margin-top: 2px; text-align: center; font-size: 17px; font-weight: 200; letter-spacing: 0.08em; color: var(--h-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root[data-taste="2030s"] .being.chosen .being-name { margin-top: -6px; font-size: 21px; color: var(--h-white); }
+:root[data-taste="2030s"] .being-name { margin-top: 2px; text-align: center; font-size: 17px; font-weight: 200; letter-spacing: 0.08em; color: var(--h-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .being.chosen .being-name { margin-top: -6px; font-size: 21px; }
 :root[data-taste="2030s"] .being-line { margin-top: 5px; text-align: center; font-size: 11px; font-weight: 300; letter-spacing: 0.06em; color: var(--h-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-taste="2030s"] .being.chosen .being-line { font-size: 12px; }
-:root[data-taste="2030s"] .being-line .live { display: inline-flex; align-items: center; gap: 8px; color: var(--c); }
+:root[data-taste="2030s"] .being-line .live { display: inline-flex; align-items: center; gap: 8px; } /* T303: its words as at rest (until T303 in the model's ink); the dot in the ink */
 :root[data-taste="2030s"] :is(.being-line .live, .aura-models) i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
 :root[data-taste="2030s"] .being-total { margin-top: 3px; text-align: center; font-size: 10.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-mute); white-space: nowrap; }
 :root[data-taste="2030s"] .aura-ink { color: var(--c); } /* empty: nothing drawn */
-/* the 14 directions round the chosen Character, small, in their group's tint; brighter where its cloud has a part (.told), and a
-   direction whose grains fly in comes forward (.lit) */
+/* the 14 directions round the chosen Character, small, in their group's tint. T303 (they were hard to read, and the
+   lights going on and off hard to watch): as bright while the Character speaks as at rest (until T303 0.3, 0.62 where its cloud had a
+   part (.told) and 1 while its grains flew in); where its cloud has a part the number shows, and the mark on the horizon lights */
 :root[data-taste="2030s"] .being.chosen .being-directions { display: block; position: absolute; inset-inline-start: 0; top: 0; width: calc(580px * var(--fit, 1)); height: calc(490px * var(--fit, 1)); pointer-events: none; }
-:root[data-taste="2030s"] .being-direction { position: absolute; display: grid; justify-items: center; font-weight: 300; white-space: nowrap; text-shadow: 0 0 8px var(--h-page); opacity: 0.3; transition: opacity 0.3s; }
+:root[data-taste="2030s"] .being-direction { position: absolute; display: grid; justify-items: center; font-weight: 300; white-space: nowrap; text-shadow: 0 0 8px var(--h-page); }
 :root[data-taste="2030s"] .being-direction[data-group="self"] { color: var(--h-dir-self); }
 :root[data-taste="2030s"] .being-direction[data-group="memory"] { color: var(--h-dir-memory); }
 :root[data-taste="2030s"] .being-direction[data-group="knowledge"] { color: var(--h-dir-knowledge); }
 :root[data-taste="2030s"] .being-direction[data-group="future"] { color: var(--h-dir-future); }
-:root[data-taste="2030s"] .being-direction.told { opacity: 0.62; }
-:root[data-taste="2030s"] .being-direction.lit { opacity: 1; font-weight: 400; }
 :root[data-taste="2030s"] .bd-name { font-size: 9.5px; letter-spacing: 0.03em; }
-:root[data-taste="2030s"] .bd-num { font-size: 9px; opacity: 0.7; }
+:root[data-taste="2030s"] .bd-num { font-size: 9px; }
 /* the chosen one's numbers beside it: its tokens, each function's, its Tell Tale's peak and speed now (quiet words, no frames) */
 :root[data-taste="2030s"] .being.chosen .being-panel { position: absolute; inset-inline-start: calc(580px * var(--fit, 1) + 10px); top: 92px; width: 140px; display: grid; gap: 1px; pointer-events: none; }
 /* T303: a row narrower than the picture and its numbers (730 px: .being.chosen's width at its own size) has the numbers under the
@@ -140,7 +136,7 @@
 :root[data-taste="2030s"] .being.shown:not(.chosen) .bp-row { grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 0; }
 :root[data-taste="2030s"] .being.shown:not(.chosen) .bp-num { font-size: 11px; }
 :root[data-taste="2030s"] .being.shown:not(.chosen) .bp-telltale { margin-top: 3px; }
-:root[data-taste="2030s"] .bp-title, :root[data-taste="2030s"] .bp-name { font-size: 9.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-mute); text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-taste="2030s"] .bp-title, :root[data-taste="2030s"] .bp-name { font-size: 9.5px; font-weight: 300; letter-spacing: 0.04em; color: var(--h-sub); text-transform: lowercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-taste="2030s"] .bp-total { font-size: 28px; font-weight: 200; color: var(--h-ink); line-height: 1.15; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 :root[data-taste="2030s"] .bp-row { display: grid; margin-bottom: 3px; }
 :root[data-taste="2030s"] .bp-num, :root[data-taste="2030s"] .bp-tt-num { font-size: 13px; font-weight: 250; color: var(--h-ink); font-variant-numeric: tabular-nums; }
@@ -156,13 +152,13 @@
 :root[data-taste="2030s"] .aura-models { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 16px; max-width: 470px; font-size: 11.5px; font-weight: 300; letter-spacing: 0.02em; color: var(--h-sub); }
 :root[data-taste="2030s"] .aura-model-names { display: contents; }
 :root[data-taste="2030s"] :is(.aura-model, .aura-colors) { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 0; padding: 2px 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
-:root[data-taste="2030s"] .aura-colors { border-bottom: 1px solid var(--h-line-20); text-transform: lowercase; }
+:root[data-taste="2030s"] .aura-colors { border-bottom: 1px solid var(--h-line); text-transform: lowercase; }
 :root[data-taste="2030s"] :is(.aura-model, .aura-colors):hover, :root[data-taste="2030s"] .aura-colors[aria-expanded="true"] { color: var(--h-ink); }
 /* the list of Model colors: no frame, a hairline above and below, the taste's thin words */
-:root[data-taste="2030s"] .model-colors-panel { border: 0; border-block: 1px solid var(--h-line-10); border-radius: 0; background: transparent; box-shadow: none; padding: 12px 18px; }
+:root[data-taste="2030s"] .model-colors-panel { border: 0; border-block: 1px solid var(--h-line); border-radius: 0; background: transparent; box-shadow: none; padding: 12px 18px; }
 :root[data-taste="2030s"] .model-colors-heading { font-size: 11px; font-weight: 300; color: var(--h-mute); }
 :root[data-taste="2030s"] .model-color-row { font-size: 12px; font-weight: 300; color: var(--h-sub); }
-:root[data-taste="2030s"] .model-color-row input[type="color"] { border: 0; border-bottom: 1px solid var(--h-line-20); border-radius: 0; }
+:root[data-taste="2030s"] .model-color-row input[type="color"] { border: 0; border-bottom: 1px solid var(--h-line); border-radius: 0; }
 
 /* Reply timing: threads of light, no frames */
 :root[data-taste="2030s"] .timing-panel { border: 0; background: transparent; padding: 18px 18px 10px; margin-top: 18px; box-shadow: none; }
@@ -178,9 +174,9 @@
 :root[data-taste="2030s"] .reply-timing > summary .timing-calls { color: var(--h-mute); font-size: 11.5px; }
 :root[data-taste="2030s"] .reply-timing > summary .timing-total { font-weight: 200; font-size: 15px; }
 :root[data-taste="2030s"] .timing-rows { font-size: 11px; font-weight: 300; gap: 8px 14px; padding: 2px 0 8px; }
-:root[data-taste="2030s"] .timing-label, :root[data-taste="2030s"] .being-direction.told .bd-name, :root[data-taste="2030s"] .bp-row.live .bp-name { color: var(--h-sub); }
-:root[data-taste="2030s"] .timing-label.is-call, :root[data-taste="2030s"] .reply-timing > summary::before, :root[data-taste="2030s"] .bp-row.zero .bp-num { color: var(--h-mute); }
-:root[data-taste="2030s"] .timing-track { height: 1px; border-radius: 0; background: var(--h-line-10); overflow: visible; }
+:root[data-taste="2030s"] .timing-label { color: var(--h-sub); }
+:root[data-taste="2030s"] .timing-label.is-call, :root[data-taste="2030s"] .reply-timing > summary::before { color: var(--h-mute); } /* T303: a function's number as bright at 0 as above (until T303 .bp-row.zero muted, .live names brighter) */
+:root[data-taste="2030s"] .timing-track { height: 1px; border-radius: 0; background: var(--h-line); overflow: visible; }
 :root[data-taste="2030s"] .timing-bar { top: -1px; bottom: -1px; border-radius: var(--h-radius-pill); background: var(--bar-color, var(--h-line-55)); box-shadow: 0 0 6px var(--bar-color, var(--h-line-50)), 0 0 14px var(--bar-color, var(--h-line-25)); }
 :root[data-taste="2030s"] .timing-seconds { color: var(--h-sub); font-weight: 300; }
 :root[data-taste="2030s"] .timing-tokens { color: var(--h-mute); font-weight: 300; }

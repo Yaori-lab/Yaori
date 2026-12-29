@@ -6,9 +6,9 @@
     --g-page: #0B0D12;
     --g-white: #FFFFFF;
     --g-ink: #F2F4F8;
-    --g-sub: rgba(235, 240, 250, 0.62);
+    --g-sub: rgba(235, 240, 250, 0.76); /* T303 (the small words were hard to read, after 0.9.66 a second time): was 0.62; every word 4.5:1 and more on its tile (monitor-contrast test) */
     --g-ink-60: rgba(235, 240, 250, 0.6);
-    --g-mute: rgba(235, 240, 250, 0.38);
+    --g-mute: rgba(235, 240, 250, 0.62); /* T303: was 0.38 */
     --g-glass-3: rgba(255, 255, 255, 0.03);
     --g-glass-3-5: rgba(255, 255, 255, 0.035);
     --g-glass-4: rgba(255, 255, 255, 0.04);
@@ -23,12 +23,12 @@
     --g-glass-12: rgba(255, 255, 255, 0.12);
     --g-glass-14: rgba(255, 255, 255, 0.14);
     --g-glass-32: rgba(255, 255, 255, 0.32);
-    --g-edge: var(--g-glass-9);
+    --g-edge: rgba(255, 255, 255, 0.36); /* T303 (borders were almost unseen): every frame and line 3:1 with the page (was --g-glass-9) */
     --g-indigo: #6366F1;
     --g-indigo-22: rgba(99, 102, 241, 0.22);
     --g-indigo-26: rgba(99, 102, 241, 0.26);
     --g-indigo-light: #818CF8;
-    --g-indigo-light-30: rgba(129, 140, 248, 0.3);
+    --g-indigo-light-70: rgba(129, 140, 248, 0.7); /* T303: Now's frame (was 0.3) */
     --g-indigo-pale: #A5B4FC;
     --g-purple: #C084FC;
     --g-pink-14: rgba(236, 72, 153, 0.14);
@@ -37,7 +37,7 @@
     --g-green-12: rgba(74, 222, 128, 0.12);
     --g-green-14: rgba(74, 222, 128, 0.14);
     --g-green-20: rgba(74, 222, 128, 0.2);
-    --g-green-35: rgba(74, 222, 128, 0.35);
+    --g-green-70: rgba(74, 222, 128, 0.7); /* T303: a speaking Character's frame (was 0.35) */
     --g-amber: #FBBF24;
     --g-amber-12: rgba(251, 191, 36, 0.12);
     --g-in: var(--g-indigo-light); /* a call's input (IN) */
@@ -79,13 +79,13 @@
 :root[data-taste="2020s"] .topbar { align-items: center; }
 :root[data-taste="2020s"] h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--g-ink); text-transform: none; }
 :root[data-taste="2020s"] .topbar p { font-size: 12.5px; color: var(--g-sub); text-transform: none; letter-spacing: 0; margin-top: 3px; }
-:root[data-taste="2020s"] .sort-switch, :root[data-taste="2020s"] .usage-download { font-size: 12.5px; color: var(--g-sub); }
+:root[data-taste="2020s"] .sort-switch, :root[data-taste="2020s"] .usage-download, :root[data-taste="2020s"] .taste-pick { font-size: 12.5px; color: var(--g-sub); }
 :root[data-taste="2020s"] .sort-switch-track { width: 34px; height: 20px; border-radius: var(--g-radius-pill); background: var(--g-glass-14); border: 0; }
 :root[data-taste="2020s"] .sort-switch-track::after { top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--g-white); }
 :root[data-taste="2020s"] .sort-switch-input:checked + .sort-switch-track { background: var(--g-indigo); }
 :root[data-taste="2020s"] .sort-switch-input:checked + .sort-switch-track::after { inset-inline-start: 17px; }
-:root[data-taste="2020s"] .usage-download select, :root[data-taste="2020s"] .small-button { border-radius: var(--g-radius-field); border: 1px solid var(--g-edge); background: var(--g-glass-6); color: var(--g-ink); padding: 6px 12px; }
-:root[data-taste="2020s"] .usage-download select { min-width: 96px; }
+:root[data-taste="2020s"] .usage-download select, :root[data-taste="2020s"] .taste-pick select, :root[data-taste="2020s"] .small-button { border-radius: var(--g-radius-field); border: 1px solid var(--g-edge); background: var(--g-glass-6); color: var(--g-ink); padding: 6px 12px; }
+:root[data-taste="2020s"] :is(.usage-download, .taste-pick) select { min-width: 96px; }
 
 :root[data-taste="2020s"] .status-area { gap: 10px; }
 :root[data-taste="2020s"] .power-button { height: 44px; padding: 0; }
@@ -138,7 +138,7 @@
 
 /* Now (wide) */
 :root[data-taste="2020s"] .bt-now { grid-column: span 6; min-height: 132px; display: flex; flex-direction: column; justify-content: space-between;
-    background: linear-gradient(135deg, var(--g-indigo-26), var(--g-glass-4) 60%); border-color: var(--g-indigo-light-30); }
+    background: linear-gradient(135deg, var(--g-indigo-26), var(--g-glass-4) 60%); border-color: var(--g-indigo-light-70); }
 :root[data-taste="2020s"] .bt-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--g-green); box-shadow: 0 0 0 4px var(--g-green-20), 0 0 12px var(--g-green); }
 :root[data-taste="2020s"] .bt-pulse.off { background: var(--g-mute); box-shadow: none; }
 :root[data-taste="2020s"] .bt-sentence { font-size: 25px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; margin-top: 6px; }
@@ -166,13 +166,13 @@
 
 /* a Character */
 :root[data-taste="2020s"] .bt-chara { grid-column: span 3; grid-row: span 2; display: flex; flex-direction: column; gap: 14px; }
-:root[data-taste="2020s"] .bt-chara.live { border-color: var(--g-green-35); background: linear-gradient(160deg, var(--g-green-12), var(--g-glass-3-5) 55%); }
+:root[data-taste="2020s"] .bt-chara.live { border-color: var(--g-green-70); background: linear-gradient(160deg, var(--g-green-12), var(--g-glass-3-5) 55%); }
 :root[data-taste="2020s"] .bt-chara-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 /* the name on one line (a long one ends with an ellipsis), the state's pill on one line at its own width */
 :root[data-taste="2020s"] .bt-chara-name { min-width: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-taste="2020s"] .bt-state { flex: none; max-width: 72%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 500; padding: 3px 10px; border-radius: var(--g-radius-pill); color: var(--g-sub); background: var(--g-glass-7); }
-:root[data-taste="2020s"] .bt-state.live { color: var(--g-green); background: var(--g-green-14); }
-:root[data-taste="2020s"] .bt-state.live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; box-shadow: 0 0 8px currentColor; }
+:root[data-taste="2020s"] .bt-state.live { background: var(--g-green-14); } /* T303: its words as at rest (until T303 green); the pill and its dot green */
+:root[data-taste="2020s"] .bt-state.live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 6px; border-radius: 50%; background: var(--g-green); vertical-align: 1px; box-shadow: 0 0 8px var(--g-green); }
 :root[data-taste="2020s"] .bt-chara-total { display: flex; align-items: baseline; margin-top: auto; }
 :root[data-taste="2020s"] .bt-io { display: grid; gap: 7px; }
 :root[data-taste="2020s"] .bt-io-bar { display: flex; height: 8px; border-radius: var(--g-radius-pill); overflow: hidden; background: var(--g-glass-8); gap: 2px; }
@@ -186,16 +186,15 @@
 /* an axis: big (Conversation, 3 x 2) or small (2 x 1) */
 :root[data-taste="2020s"] .bt-axis { grid-column: span 2; padding: 11px 14px 0; display: flex; flex-direction: column; }
 :root[data-taste="2020s"] .bt-axis.bt-big { grid-column: span 3; grid-row: span 2; padding: 14px 16px 12px; }
-:root[data-taste="2020s"] .bt-axis:not(.idle) { border-color: color-mix(in srgb, var(--c) 30%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 13%, transparent), var(--g-glass-3) 60%); }
-:root[data-taste="2020s"] .bt-axis.live { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 0 28px color-mix(in srgb, var(--c) 22%, transparent), inset 0 1px 0 var(--g-glass-6); }
+:root[data-taste="2020s"] .bt-axis:not(.idle) { border-color: color-mix(in srgb, var(--c) 70%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 13%, transparent), var(--g-glass-3) 60%); }
+:root[data-taste="2020s"] .bt-axis.live { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 var(--g-glass-6); } /* T303 (light going on and off was hard to watch): its ring only, no glow round the tile (until T303 28px) */
 :root[data-taste="2020s"] .bt-axis-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 :root[data-taste="2020s"] .bt-axis-label { font-size: 12px; font-weight: 500; color: var(--g-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-taste="2020s"] .bt-live { font-size: 10px; font-weight: 600; color: var(--g-page); background: var(--c); padding: 1px 7px; border-radius: var(--g-radius-pill); }
 :root[data-taste="2020s"] .bt-axis .bt-value { margin-top: 4px; }
 :root[data-taste="2020s"] .bt-axis .bt-num { font-size: 22px; }
 :root[data-taste="2020s"] .bt-axis.bt-big .bt-num { font-size: 32px; }
-:root[data-taste="2020s"] .bt-axis.idle .bt-num { color: var(--g-mute); font-weight: 500; }
-:root[data-taste="2020s"] .bt-axis.idle .bt-unit, :root[data-taste="2020s"] .bt-role.zero { color: var(--g-mute); }
+/* T303: a function's number, unit and roles as bright at 0 as with tokens (until T303 muted while idle) */
 :root[data-taste="2020s"] .bt-roles { display: flex; gap: 10px; margin-top: 3px; font-size: 10.5px; color: var(--g-sub); }
 :root[data-taste="2020s"] .bt-role { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 :root[data-taste="2020s"] .bt-role i { width: 10px; height: 0; border-top: 2px solid var(--rc); }
@@ -203,7 +202,7 @@
 :root[data-taste="2020s"] .bt-plot { position: relative; flex: 1; min-height: 16px; margin: 4px -14px 0; }
 :root[data-taste="2020s"] .bt-big .bt-plot { margin: 10px -16px 8px; }
 :root[data-taste="2020s"] .bt-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-:root[data-taste="2020s"] .bt-flat { position: absolute; inset-inline: 14px; bottom: 12px; border-top: 1px dashed var(--g-glass-12); }
+:root[data-taste="2020s"] .bt-flat { position: absolute; inset-inline: 14px; bottom: 12px; border-top: 1px dashed var(--g-edge); }
 :root[data-taste="2020s"] .bt-foot { display: flex; flex-wrap: wrap; gap: 6px; }
 :root[data-taste="2020s"] .bt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: var(--g-radius-pill); background: var(--g-glass-7); font-size: 11px; color: var(--g-ink); }
 :root[data-taste="2020s"] .bt-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
@@ -217,7 +216,7 @@
 }
 :root[data-taste="2020s"] .timing-head { margin-bottom: 6px; }
 :root[data-taste="2020s"] .timing-head .legend-title { font-size: 12px; font-weight: 500; color: var(--g-sub); text-transform: none; letter-spacing: 0.01em; }
-:root[data-taste="2020s"] .reply-timing { border-top: 1px solid var(--g-glass-7); }
+:root[data-taste="2020s"] .reply-timing { border-top: 1px solid var(--g-edge); }
 :root[data-taste="2020s"] .reply-timing:first-child { border-top: 0; }
 :root[data-taste="2020s"] .reply-timing > summary { font-size: 13px; padding: 8px 0; color: var(--g-ink); }
 :root[data-taste="2020s"] .reply-timing > summary .timing-calls { color: var(--g-indigo-pale); }

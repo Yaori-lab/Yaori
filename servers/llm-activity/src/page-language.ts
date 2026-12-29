@@ -65,31 +65,50 @@ export function withPageLanguage(body: Buffer, lang: string): Buffer {
  * T135 (AI Model Activity no longer follows the light or dark mode of the other screens): its look is the era taste Akane Chat keeps
  * (config/settings.json ui.llmActivityTaste, chosen in Settings; Akane Chat checks it is one of its tastes). Asked of Akane Chat
  * (GET /api/ui/llm-activity-taste) for the page (data-taste on its <html>) and for the page's own question (GET /api/taste, when it
- * comes back to the front). Akane Chat not answering, or answering no taste: "" (the page keeps the taste it shows; the file's is
- * the 70s, Akane Chat's default).
+ * comes back to the front, and in Akane Chat's pane when its Settings was closed). Akane Chat not answering, or answering no taste: "" (the page keeps the taste it shows; the file's is
+ * the 70s, Akane Chat's default). T319: Akane Chat also answers the tastes to choose from (its one list), which the page's pull-down
+ * offers (served in the page with its taste, from the same answer: opening the page asks Akane Chat once), and keeps the one chosen there (PUT /api/taste, passed on): this server holds no list and no check of its own.
  */
 const TASTE_WORD = /^[a-z0-9]{1,20}$/u;
-export async function pageTaste(settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 1500): Promise<string> {
-    const port = akaneChatPort(settingsFile);
+const isTasteWord = (value: unknown): value is string => typeof value === "string" && TASTE_WORD.test(value);
+const tasteAddress = (settingsFile: string) => `http://127.0.0.1:${akaneChatPort(settingsFile)}/api/ui/llm-activity-taste`;
+/** T319: the taste and the tastes to choose from, as Akane Chat answers them; { taste: "", tastes: [] } when it does not answer, or answers no taste. */
+export async function pageTaste(settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 1500): Promise<{ taste: string; tastes: string[] }> {
+    const address = tasteAddress(settingsFile);
     try {
-        const response = await fetch(`http://127.0.0.1:${port}/api/ui/llm-activity-taste`, { signal: AbortSignal.timeout(timeoutMs) });
-        const taste = ((await response.json()) as { taste?: unknown }).taste;
-        if (response.ok && typeof taste === "string" && TASTE_WORD.test(taste)) return taste;
+        const response = await fetch(address, { signal: AbortSignal.timeout(timeoutMs) });
+        const body = (await response.json()) as { taste?: unknown; tastes?: unknown };
+        if (response.ok && isTasteWord(body.taste)) return { taste: body.taste, tastes: Array.isArray(body.tastes) ? body.tastes.filter(isTasteWord) : [] };
     } catch { /* Akane Chat does not run (or has no port) */ }
-    return "";
+    return { taste: "", tastes: [] };
 }
-/** The page with data-taste on its <html> set to `taste` ("": as the file has it). */
-export function withPageTaste(body: Buffer, taste: string): Buffer {
+/**
+ * The page with data-taste on its <html> set to the taste ("": as the file has it) and, T319 (R16: the page opened asks nothing
+ * more), data-tastes set to the tastes to choose from, separated by spaces (the pull-down's; none answered: the file's "", and the
+ * page asks when it comes back to the front). Only taste words ([a-z0-9]) are written: nothing to escape.
+ */
+export function withPageTaste(body: Buffer, { taste, tastes }: { taste: string; tastes: string[] }): Buffer {
     if (!TASTE_WORD.test(taste)) return body;
-    return Buffer.from(body.toString("utf8").replace(/(<html [^>]*)data-taste="[^"]*"/u, `$1data-taste="${taste}"`), "utf8");
+    const offered = tastes.filter(isTasteWord).join(" ");
+    return Buffer.from(body.toString("utf8").replace(/(<html [^>]*)data-taste="[^"]*"/u, `$1data-taste="${taste}"`)
+        .replace(/(<html [^>]*)data-tastes="[^"]*"/u, `$1data-tastes="${offered}"`), "utf8");
 }
-/** The page as it is served (by this server and by its standby): in the UI language and the taste, both asked of Akane Chat at once. */
+/** The page as it is served (by this server and by its standby): in the UI language and the taste (with the tastes), both asked of Akane Chat at once. */
 export async function servedPage(body: Buffer, acceptLanguage: string): Promise<Buffer> {
     const [lang, taste] = await Promise.all([pageLanguage(acceptLanguage), pageTaste()]);
     return withPageTaste(withPageLanguage(body, lang), taste);
 }
-/** T135: the answer of GET /api/taste: [status, body]. */
-export async function tasteAnswer(): Promise<[number, Record<string, string>]> {
-    const taste = await pageTaste();
-    return taste ? [200, { taste }] : [503, { error: "Akane Chat did not answer the taste of AI Model Activity." }];
+/** T135: the answer of GET /api/taste: [status, body]; T319: with the tastes to choose from. */
+export async function tasteAnswer(settingsFile = AKANE_CHAT_SETTINGS): Promise<[number, Record<string, unknown>]> {
+    const asked = await pageTaste(settingsFile, 1500);
+    return asked.taste ? [200, asked] : [503, { error: "Akane Chat did not answer the taste of AI Model Activity." }];
+}
+/** T319: the answer of PUT /api/taste: the taste chosen on the page, kept by Akane Chat (which checks it), its answer passed on; 503 when it does not answer. */
+export async function keptTasteAnswer(body: unknown, settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 5000): Promise<[number, Record<string, unknown>]> {
+    const address = tasteAddress(settingsFile);
+    const taste = typeof body === "object" && body !== null ? (body as { taste?: unknown }).taste : undefined;
+    try {
+        const response = await fetch(address, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ taste }), signal: AbortSignal.timeout(timeoutMs) });
+        return [response.status, (await response.json()) as Record<string, unknown>];
+    } catch { return [503, { error: "Akane Chat did not answer; the taste was not kept." }]; }
 }

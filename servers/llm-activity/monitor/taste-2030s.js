@@ -5,11 +5,15 @@
 // clock, grouped), at a distance from the nucleus by the time since it was recorded (log, 1 minute to 2 years; faint shells at 1h,
 // 1d, 1mo and 1y) or its kind's fixed place; the Character Card a ring at the nucleus, Other a faint haze near it. A call breathes:
 // IN, each part's grains (as many as its tokens, brighter the more relevant) appear at its place and are drawn from there into the
-// nucleus, which swells with the share drawn in; the cloud comes out where they appeared (its density the part's tokens) and stays
-// until the Character's next utterance (the cloud of before thins where it is during the new one's IN); WAIT, while no output came,
-// only the nucleus pulses; OUT, the cloud ripples outward while the reply streams (as much as it streams), then calms and settles to
-// the input the model reported; a reply that does not stream: one release at its end. A Web search whose results came in flies in
-// from outside, leaving a tuft at its place. Nothing moves but for a call (at rest the drawing is still).
+// nucleus, which swells with the share drawn in; the cloud comes out where they appeared (its density the part's tokens); WAIT, while
+// no output came, only the nucleus pulses; OUT, the cloud ripples outward while the reply streams (as much as it streams), then calms
+// and settles to the input the model reported; a reply that does not stream: one release at its end. A Web search whose results came
+// in flies in from outside, leaving a tuft at its place. T303 (the cloud stood still while the model thought and after the call,
+// and looked frozen): in WAIT the cloud wavers gently the whole time (each particle drifts round its place within its part's
+// spread, on its own slow phase: a probability cloud's look, no wave function), coming in and going out smoothly; once the call
+// ended the cloud shrinks into a point at the nucleus (SHRINK_FROM, SHRINK_MS) and is gone, leaving the quiet nucleus of a
+// Character at rest (the cloud of before also thins where it is during a new utterance's IN). Frames are asked for only while a
+// Character moves (a call, its shrinking): at rest nothing is drawn again but what an answer changed.
 // One Character is always chosen (the one clicked, else the one speaking: its call running, of several the one whose call started
 // last; else the one most recently active): large, with the 14 directions' names
 // round it and its numbers beside it (the 7 functions' tokens in the mode shown, a running call's input as far as it was drawn in,
@@ -39,8 +43,22 @@
     const TPP = 1.3, MAX_PARTS = 4000, WEB_TOKENS = 700, GAIN = 0.9, GLOW = 0.16;
     /** T290's breath, the same: IN's length, a call's settling after its end, how long an ended call is kept, the release of a reply that did not stream. */
     const IN_MS = 3_600, SETTLE_MS = 1_200, KEEP_MS = 8_000, RELEASE_MS = 900;
+    /**
+     * T303: after its call ended a cloud shrinks into a point at the nucleus: once it settled to the input the model reported and
+     * a reply that did not stream was released (SHRINK_FROM), over SHRINK_MS, then it is gone. While a call waits for its output the cloud wavers, coming in and going out over WAVER_MS (no jump,
+     * also when the page learnt of a phase late).
+     */
+    const SHRINK_FROM = RELEASE_MS, SHRINK_MS = 2_400, SHRINK_END = SHRINK_FROM + SHRINK_MS, WAVER_MS = 700;
+    /**
+     * T303: light however long the model thinks: while only the wavering moves a cloud (a slow drift) its layer is rendered anew at
+     * most every WAVER_FRAME_MS (a small one's half as often: its drift is half as far), and while every Character that moves only
+     * waits (its nucleus pulsing) a frame is drawn at most every CALM_FRAME_MS.
+     */
+    const WAVER_FRAME_MS = 66, CALM_FRAME_MS = 33;
     /** The Tell Tale's ring: its radius (just outside the card's ring) and the output speed of a full ring (tokens a second). */
     const TT_R = 27, TT_FULL = 150;
+    /** T303: the opacity of the canvas's thin lines (the shells, the groups' arcs, the Tell Tale's track) and of its words (the shells' names) on the night. */
+    const LINE_ALPHA = 0.42, WORD_ALPHA = 0.62;
     /** The two sizes of a Character's picture (CSS px) and its nucleus there: the chosen one large, the others small. */
     const SIZES = { large: { s: 1, w: 580, h: 490, cx: 272, cy: 240 }, small: { s: 0.52, w: 236, h: 236, cx: 118, cy: 118 } };
     let scene = null, chosen = null, clicked = null, hovered = null, latest = null;
@@ -235,6 +253,7 @@
         if (made.card > 0) cardParts(made.card, count(made.card), seeded(`${call.id}|card`), model, cloud);
         made.groups.forEach((group, index) => lobeParts(group, made.grains, count(group.source.estimatedTokens), seeded(`${call.id}|${index}`), model, cloud));
         made.searches.forEach((search, index) => tuftParts(search, count(breath.searches[index].estimatedTokens ?? WEB_TOKENS), seeded(`${call.id}|search|${index}`), model, cloud));
+        cloud.parts.forEach((p, i) => { p.j1 = (i * 0.618034) % 1; p.j2 = (i * 0.754878) % 1; }); // T303: each particle's own phases of the wavering (spread evenly, the same each time)
         return cloud;
     }
 
@@ -308,16 +327,38 @@
         const most = Math.max(1, ...out.output), index = out.output.length - 1 - Math.floor((now - out.endAt + out.stepMs) / out.stepMs);
         return Math.max(out.output[index] ?? 0, out.output[index - 1] ?? 0) / most;
     }
-    /** How the reply moves the cloud now: OUT's ripple (its strength the stream's), its calming as the call settles, a release of a reply that did not stream. */
+    /** T303: how far a cloud has shrunk into the nucleus (0 to 1): none until its call ended, then over SHRINK_MS after SHRINK_FROM. */
+    const shrinkOf = (cloud, now) => (cloud.call.endAt === null ? 0 : ease(clamp((now - cloud.call.endAt - SHRINK_FROM) / SHRINK_MS)));
+    /** T303: whether a call's cloud is gone (it shrank into the nucleus). */
+    const shrunk = (call, now) => call.endAt !== null && now - call.endAt >= SHRINK_END;
+    /**
+     * T303: a motion's strength as shown (0 to 1): it follows its target by at most 1 in `ms` either way, so that it comes in and goes
+     * out smoothly, also when the page learnt late that a phase began (an answer comes every 400 ms); kept per call.
+     */
+    function envelope(item, name, target, now, ms) {
+        const was = item.env.get(name) ?? { v: 0, at: now }, step = Math.max(0, now - was.at) / ms;
+        const v = was.v < target ? Math.min(target, was.v + step) : Math.max(target, was.v - step);
+        item.env.set(name, { v, at: now });
+        return v;
+    }
+    /**
+     * How the call moves the cloud now: OUT's ripple (its strength the stream's, coming in over its first 600 ms), its calming as the
+     * call settles, a release of a reply that did not stream; T303: WAIT's wavering (J, 0 to 1).
+     */
     function waveOf(item, now) {
-        const call = item.motion, none = { A: 0, W: 0, front: null };
-        if (!call || item.quiet) return none;
-        const phase = phaseOf(call, now), W = call.firstOutputAt === null ? 0 : ((now - call.firstOutputAt) / 1000) * 7.5;
-        if (phase === "out") { item.lastA = (2.2 + 4.2 * streaming(item.out, now)) * Math.min(1, (now - call.firstOutputAt) / 600); return { A: item.lastA, W, front: null }; }
-        if (phase !== "settle") return none;
-        if (call.firstOutputAt !== null) return { A: (item.lastA ?? 3) * Math.exp(((call.endAt - now) / 1000) * 3), W, front: null };
+        const call = item.motion, none = { A: 0, W: 0, front: null, J: 0 };
+        if (item.quiet || !call) return none;
+        const phase = phaseOf(call, now), W = call.firstOutputAt == null ? 0 : ((now - call.firstOutputAt) / 1000) * 7.5;
+        const J = envelope(item, `${call.id}|wait`, phase === "wait" ? 1 : 0, now, WAVER_MS);
+        if (phase === "out") {
+            const rise = envelope(item, `${call.id}|out`, Math.min(1, (now - call.firstOutputAt) / 600), now, 600);
+            item.lastA = (2.2 + 4.2 * streaming(item.out, now)) * rise;
+            return { A: item.lastA, W, front: null, J };
+        }
+        if (phase !== "settle") return { ...none, J };
+        if (call.firstOutputAt !== null) return { A: (item.lastA ?? 3) * Math.exp(((call.endAt - now) / 1000) * 3), W, front: null, J };
         const s = (now - call.endAt) / RELEASE_MS;
-        return { A: 0, W: 0, front: s < 1 ? ease(s) * 260 : null };
+        return { A: 0, W: 0, front: s < 1 ? ease(s) * 260 : null, J };
     }
     /** The cloud's density against its estimate: once its call ended, the input the model reported (as the call settles). */
     function densityOf(cloud, now, quiet) {
@@ -331,8 +372,12 @@
         const b = clamp((now - call.t0 - p.born) / 500);
         return ease(call.firstOutputAt !== null && now > call.firstOutputAt ? Math.max(b, clamp((now - call.firstOutputAt) / 400)) : b);
     }
-    /** Where a particle of the utterance's cloud is now: coming out from its grain's place, the card's ring closing in, the ripple, the release. */
+    /**
+     * Where a particle of the utterance's cloud is now: coming out from its grain's place, the card's ring closing in, the ripple, the
+     * release; T303: WAIT's wavering (each particle on its own slow phases, j1 and j2: cloudOf) and the shrinking into the nucleus.
+     */
     function placer(cloud, now, dim, wave, quiet) {
+        const sh = quiet ? 0 : shrinkOf(cloud, now), t = now / 1000;
         return (p) => {
             const b = quiet ? 1 : bloomOf(p, cloud.call, now);
             if (b <= 0) return null;
@@ -341,33 +386,45 @@
             if (p.kind === "CharaCard") r = p.r + 18 * (1 - b);
             if (wave.A > 0) { const wv = Math.sin(r * 0.12 - wave.W); r += wave.A * wv * clamp(r / 30); a += wave.A * 0.005 * Math.sin(2 * a + now * 0.0031); al *= 1 + (0.6 * wv * wave.A) / 6.4; }
             if (wave.front !== null) { const dd = r - wave.front, k = Math.exp((-dd * dd) / 300); r += 7 * k; al *= 1 + 0.8 * k; }
-            return [r, a, al];
+            if (wave.J > 0) {
+                const s1 = Math.sin(TAU * (t * (0.22 + 0.4 * p.j1) + p.j2)), s2 = Math.sin(TAU * (t * (0.18 + 0.35 * p.j2) + p.j1));
+                r += wave.J * (1.6 + 0.045 * r) * s1 * clamp(r / 24); a += (wave.J * (1.2 + 0.03 * r) * s2) / Math.max(r, 12); al *= 1 + 0.35 * wave.J * s1 * s2;
+            }
+            return sh > 0 ? [toNucleus(r, sh), a, al * (1 - sh * sh)] : [r, a, al];
         };
     }
+    /** T303: a distance from the nucleus as a cloud shrinks into it (`sh`: 0 to 1), to a point there. */
+    const toNucleus = (r, sh) => r * (1 - sh) + 2 * sh;
     /** How far the cloud of before has faded (0 to 1): it thins where it is while the new utterance's prompt is drawn in (IN). */
     const fadeOf = (item, now) => (item.prev && item.cloud && !item.quiet ? ease(clamp((now - item.cloud.call.t0) / IN_MS)) : 1);
-    /** Whether the layer changes from one frame to the next (else it is kept as it was drawn): only while IN, a search's tuft, OUT or the settling move it. */
+    /**
+     * Whether the layer changes from one frame to the next (else it is kept as it was drawn): only while IN, a search's tuft, WAIT's
+     * wavering ("waver" when it is all that moves it), OUT, the settling or the shrinking move it.
+     */
     function moving(item, now, wave) {
         if (item.quiet || !item.cloud) return false;
         const call = item.cloud.call, inhaling = now - call.t0 < IN_MS && phaseOf(call, now) !== "done"; // every particle is out by IN's end
         const searching = item.cloud.parts.some((p) => p.bornAt !== undefined && now - p.bornAt >= -100 && now - p.bornAt < 600);
-        return Boolean(inhaling || searching || wave.A > 0.01 || wave.front !== null);
+        const shrinking = call.endAt !== null && now >= call.endAt && !shrunk(call, now);
+        if (inhaling || searching || shrinking || wave.A > 0.01 || wave.front !== null) return true;
+        return wave.J > 0 ? "waver" : false;
     }
-    /** The layer rendered anew: the cloud of before thinning where it is, the utterance's as `placer` puts each particle. */
+    /** The layer rendered anew: the cloud of before thinning where it is (as much as was left of it), the utterance's as `placer` puts each particle. */
     function renderLayer(item, { now, dim, wave, density }) {
         const k = fadeOf(item, now);
-        if (k < 1) scatter(item.layer, item.prev, (p) => [p.r, p.a, (1 - k) * dim], 1);
+        const sp = item.quiet || !item.prev ? 0 : shrinkOf(item.prev, now);
+        if (k < 1) scatter(item.layer, item.prev, (p) => [toNucleus(p.r, sp), p.a, (1 - k) * dim * (1 - sp * sp)], 1);
         if (item.cloud) scatter(item.layer, item.cloud, placer(item.cloud, now, dim, wave, item.quiet), density);
         expose(item.layer);
     }
     /** The layer of a Character's clouds now: the one of before fading, the utterance's coming out and moving. */
     function drawClouds(item, now, dim) {
         const cloud = item.cloud, wave = waveOf(item, now);
-        const density = cloud ? densityOf(cloud, now, item.quiet) : 1, key = `${cloud?.id}|${cloud?.key}|${item.sizeName}|${dim}|${density.toFixed(3)}|${item.prev ? fadeOf(item, now) : 1}`;
-        const moves = moving(item, now, wave);
-        if (moves || item.layerKey !== key) {
+        const density = cloud ? densityOf(cloud, now, item.quiet) : 1, key = `${cloud?.id}|${cloud?.key}|${item.sizeName}|${dim}|${density.toFixed(3)}|${item.prev ? fadeOf(item, now) : 1}|${cloud && shrunk(cloud.call, now)}`;
+        const moves = moving(item, now, wave), due = moves !== "waver" || !(now - item.renderedAt < WAVER_FRAME_MS / Math.min(1, item.size.s));
+        if ((moves && due) || (!moves && item.layerKey !== key)) {
             renderLayer(item, { now, dim, wave, density });
-            item.layerKey = moves ? null : key;
+            Object.assign(item, { layerKey: moves ? null : key, renderedAt: now });
         }
         const { ctx, size, layer } = item, x = size.cx - layer.half, y = size.cy - layer.half;
         ctx.imageSmoothingEnabled = true;
@@ -382,36 +439,53 @@
         g.addColorStop(0, rgba(color, alpha)); g.addColorStop(0.4, rgba(color, alpha * 0.35)); g.addColorStop(1, rgba(color, 0));
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     }
-    /** The faint shells of time (1h, 1d, 1mo, 1y; named round the chosen Character) and an arc over each group of the directions. */
+    /**
+     * The shells of time (1h, 1d, 1mo, 1y; named round the chosen Character) and an arc over each group of the directions. T303 (they
+     * were hardly seen): dotted and thin as before, 3:1 with the night, their names 4.5:1 (monitor-contrast test).
+     */
     function drawShells(item) {
         const { ctx, size } = item, { cx, cy, s } = size, named = item.sizeName === "large";
         ctx.lineWidth = 1;
         for (const [minutes, label] of SHELLS) {
             const r = timeR(minutes) * s;
-            ctx.strokeStyle = rgba("--h-veil", 0.045); ctx.setLineDash([2, 5]);
+            ctx.strokeStyle = rgba("--h-veil", LINE_ALPHA); ctx.setLineDash([2, 5]);
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
             if (!named) continue;
-            ctx.font = `300 8px ${scene.font}`; ctx.fillStyle = rgba("--h-text-sub", 0.3); ctx.textAlign = "center";
+            ctx.font = `300 8px ${scene.font}`; ctx.fillStyle = rgba("--h-text-sub", WORD_ALPHA); ctx.textAlign = "center";
             ctx.fillText(label, cx + Math.cos(Math.PI / 3) * r, cy + Math.sin(Math.PI / 3) * r + 3);
         }
         for (const group of GROUPS) {
             const a0 = ((group.kinds[0][1] - 98) * Math.PI) / 180, a1 = ((group.kinds[group.kinds.length - 1][1] - 82) * Math.PI) / 180;
-            ctx.strokeStyle = rgba(group.tint, 0.12); ctx.lineWidth = 1.1;
+            ctx.strokeStyle = rgba(group.tint, LINE_ALPHA); ctx.lineWidth = 1.1;
             ctx.beginPath(); ctx.arc(cx, cy, HORIZON * s + 2, a0, a1); ctx.stroke();
         }
     }
-    /** The 14 directions' marks on the horizon of the chosen Character: brighter where its cloud has a part, lit while its calls draw their parts in (T290's). */
-    function drawMarks(item, lit) {
-        const { ctx, size } = item, kinds = item.cloud?.kinds ?? {};
+    /**
+     * The 14 directions' marks on the horizon of the chosen Character: brighter where its cloud has a part (as much as the cloud is
+     * left), lit while its calls draw their parts in (T290's). T303 (lights going on and off were hard to watch): a
+     * mark lights and goes out over a moment (`lit`: 0 to 1), not at once.
+     */
+    function drawMarks(item, lit, now) {
+        const { ctx, size } = item, kinds = item.cloud?.kinds ?? {}, left = item.cloud ? 1 - shrinkOf(item.cloud, now) : 0;
         for (const kind of Object.keys(DIR)) {
-            const dir = DIR[kind], on = lit.has(kind);
-            glowDot(ctx, size.cx + Math.cos(dir.a) * HORIZON * size.s, size.cy + Math.sin(dir.a) * HORIZON * size.s, on ? 6 : 3, dir.tint, on ? 0.7 : kinds[kind] ? 0.34 : 0.18);
+            const dir = DIR[kind], on = lit.get(kind) ?? 0, base = 0.18 + (kinds[kind] ? 0.16 * left : 0);
+            glowDot(ctx, size.cx + Math.cos(dir.a) * HORIZON * size.s, size.cy + Math.sin(dir.a) * HORIZON * size.s, 3 + 3 * on, dir.tint, base + (0.7 - base) * on);
         }
     }
-    /** The kinds lit now (T290's): those of the calls in IN, and WebSearch while a search's results come in. */
+    /**
+     * How lit each kind is now (0 to 1; T290's lit kinds): those of the calls whose prompt is drawn in (IN's time from the call's
+     * start: coming on over its first 400 ms, going out over its last 600; by the time, not the phase, so that a reply coming before
+     * IN's end does not put them out at once), and WebSearch while a search's results come in.
+     */
     function litOf(item, now) {
-        const lit = new Set(item.calls.filter((call) => phaseOf(call, now) === "in").flatMap((call) => call.breath?.sources.map((source) => source.kind) ?? []));
-        for (const call of item.calls) for (const search of call.breath?.searches ?? []) if (now - search.at < 1600) lit.add("WebSearch");
+        const lit = new Map(), light = (kind, value) => lit.set(kind, Math.max(lit.get(kind) ?? 0, value));
+        for (const call of item.calls) {
+            const since = now - call.t0;
+            if (since < 0 || since >= IN_MS) continue;
+            const value = ease(clamp(since / 400)) * ease(clamp((IN_MS - since) / 600));
+            for (const source of call.breath?.sources ?? []) light(source.kind, value);
+        }
+        for (const call of item.calls) for (const search of call.breath?.searches ?? []) { const since = now - search.at; if (since >= 0 && since < 1600) light("WebSearch", ease(clamp(since / 300)) * ease(clamp((1600 - since) / 500))); }
         return lit;
     }
     /** A grain on its way in: at `r` from the nucleus (the cloud's units), a faint trail behind it from `r2`. */
@@ -458,11 +532,17 @@
         }
         return { swell, waiting };
     }
-    /** The nucleus: it swells as the prompt is drawn in, pulses only while a call waits for its output (else it is still), and falls back as the reply goes out. */
+    /**
+     * The nucleus: it swells as the prompt is drawn in, pulses only while a call waits for its output (else it is still), and falls
+     * back as the reply goes out; T303: it takes the shrinking cloud in (a little swell that is gone with it) and its colour goes
+     * back to a resting nucleus's.
+     */
     function drawNucleus(item, now, swellFrom, dim) {
-        const { ctx, size } = item, { swell: drawn, waiting } = swellOf(item.calls, now), swell = Math.min(1.4, drawn + swellFrom), lit = Math.min(1, swell);
+        const { ctx, size } = item, sh = item.cloud && !item.quiet ? shrinkOf(item.cloud, now) : 0, { swell: drawn, waiting } = swellOf(item.calls, now);
+        const swell = Math.min(1.4, drawn + swellFrom + 0.3 * Math.sin(Math.PI * sh)), lit = Math.min(1, swell);
         const pulse = waiting && !item.quiet ? 0.9 + 0.12 * Math.sin((now / 1000) * (TAU / 1.6)) : 1, sw = 1 + 0.75 * swell;
-        glowDot(ctx, size.cx, size.cy, 20 * pulse * sw * size.s, item.cloud?.color ?? "--h-light", (0.5 + 0.25 * lit) * dim);
+        const color = item.cloud ? mixed(rgbOf(item.cloud.color), rgbOf("--h-light"), sh) : "--h-light";
+        glowDot(ctx, size.cx, size.cy, 20 * pulse * sw * size.s, color, (0.5 + 0.25 * lit) * dim);
         glowDot(ctx, size.cx, size.cy, (7 + 4 * lit) * pulse * size.s, "--h-white", (0.85 + 0.15 * lit) * dim);
     }
     /** The Tell Tale's key of a Character (its button): "light" first. */
@@ -472,7 +552,7 @@
         const { ctx, size } = item, R = TT_R * size.s, a0 = -Math.PI / 2, now = item.telltaleNow, peak = telltales.get(telltaleKey(item.character.id));
         const angle = (level) => a0 + TAU * Math.min(1, level / TT_FULL);
         ctx.lineCap = "round";
-        ctx.strokeStyle = rgba("--h-text-sub", 0.07 * dim); ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba("--h-text-sub", LINE_ALPHA); ctx.lineWidth = 1; // T303: its track 3:1 with the night, as the shells
         ctx.beginPath(); ctx.arc(size.cx, size.cy, R, 0, TAU); ctx.stroke();
         if (now.level > 0) { ctx.strokeStyle = rgba(now.modelId ? inkOf(now.modelId) : "--h-light", 0.75); ctx.lineWidth = 1.8 * size.s; ctx.beginPath(); ctx.arc(size.cx, size.cy, R, a0, angle(now.level)); ctx.stroke(); }
         if (peak?.level > 0) {
@@ -484,13 +564,13 @@
         }
         ctx.lineCap = "butt";
     }
-    /** How bright a Character is drawn: the chosen one fully, the others lower (lower still at rest). */
-    function dimOf(item, now) {
-        if (item.sizeName === "large") return 1;
-        return item.motion && phaseOf(item.motion, now) !== "done" ? 0.9 : 0.55;
-    }
+    /**
+     * How bright a Character is drawn: the chosen one fully, the others lower. T303 (light going on and off was hard
+     * to watch): the same while it speaks and at rest (until T303 0.9 and 0.55); its call shows in its cloud and nucleus.
+     */
+    const dimOf = (item) => (item.sizeName === "large" ? 1 : 0.75);
     function drawBeing(item, now) {
-        const { ctx } = item, dim = dimOf(item, now);
+        const { ctx } = item, dim = dimOf(item);
         ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
         ctx.clearRect(0, 0, item.size.w, item.size.h);
         ctx.globalCompositeOperation = "lighter";
@@ -498,25 +578,51 @@
         drawClouds(item, now, dim);
         let swell = 0;
         if (!item.quiet) for (const call of item.calls) { drawGrains(item, call, now, dim); swell += drawSearches(item, call, now, dim); }
-        if (item.sizeName === "large") { const lit = litOf(item, now); drawMarks(item, lit); showLit(item, lit); }
+        if (item.sizeName === "large") drawMarks(item, litOf(item, now), now);
         drawNucleus(item, now, swell, dim);
         drawTelltale(item, dim);
         ctx.globalCompositeOperation = "source-over";
     }
-    /** Whether a Character moves now (a call of it not done, or its layer moving): else it is not drawn again until the next answer. */
+    /** Whether a Character moves now (a call of it not done, or its layer moving: its cloud shrinking too): else it is not drawn again until an answer changes it. */
     const busy = (item, now) => item.calls.some((call) => phaseOf(call, now) !== "done") || item.layerKey === null;
-    function drawAll(all = false) {
+    /** T303: what a Character shows while it does not move (at an answer it is drawn again only when this changed): its size, clouds, Tell Tale. */
+    const lookOf = (item) => JSON.stringify([item.sizeKey, item.quiet, item.cloud?.id, item.cloud?.key, item.prev?.id, item.telltaleNow.level, item.telltaleNow.modelId && inkOf(item.telltaleNow.modelId),
+        telltales.get(telltaleKey(item.character.id))?.level ?? 0]);
+    /** T303: whether a Character that moves only waits for its output (no prompt drawn in, no reply, no cloud shrinking): a calm frame rate is enough. */
+    const waitingOnly = (item, now) => item.calls.every((call) => ["wait", "done"].includes(phaseOf(call, now))) && !(item.cloud && item.cloud.call.endAt !== null && !shrunk(item.cloud.call, now));
+    /** Draws the Characters that move (all of them: `all`; and those whose look changed: `looks`); whether one still moves (and whether all those only wait: scene.calm). */
+    function drawAll({ all = false, looks = false } = {}) {
         const now = clockTime().getTime();
+        let moves = false, calm = true;
         for (const item of scene.items.values()) {
             item.quiet = still();
-            if (all || busy(item, now)) drawBeing(item, now);
+            const look = lookOf(item);
+            if (all || busy(item, now) || (looks && item.look !== look)) { drawBeing(item, now); item.look = look; }
+            if (busy(item, now)) { moves = true; calm &&= waitingOnly(item, now); }
         }
+        scene.calm = calm;
+        return moves;
     }
-    function frame() {
+    /**
+     * A frame: asked for only while a Character moves (T303: at rest no frames), at most every CALM_FRAME_MS while those only wait,
+     * none while the page is hidden (the next answer, polled when shown, starts them again).
+     */
+    function frame(at) {
         scene.raf = 0;
-        if (!grid.contains(scene.wrap) || still() || document.hidden) return; // no work while hidden: the next answer (polled when shown) starts it again
-        drawAll();
-        scene.raf = requestAnimationFrame(frame);
+        if (!grid.contains(scene.wrap) || still() || document.hidden) return;
+        if (scene.calm && at - scene.drawnAt < CALM_FRAME_MS - 4) { scene.raf = requestAnimationFrame(frame); return; }
+        scene.drawnAt = at;
+        if (drawAll()) scene.raf = requestAnimationFrame(frame);
+        else rest();
+    }
+    /**
+     * T303: as the last one stops, a cloud that shrank into the nucleus is gone now (drawn so, as the next answer would draw it: that
+     * answer then draws nothing) and the words say so (the state line "resting"), not at the next answer.
+     */
+    function rest() {
+        const now = clockTime().getTime();
+        for (const item of scene.items.values()) if (dropShrunk(item, now)) { drawBeing(item, now); item.look = lookOf(item); }
+        showWords();
     }
 
     // ---- the words: the directions' names, the chosen one's numbers (and the one's under the pointer), each one's name, state and total ----
@@ -534,7 +640,7 @@
         // is placed again when its own size changes (its font came later: placeDirection keeps it inside the picture by its width)
         const watch = typeof ResizeObserver === "function";
         if (watch) new ResizeObserver(() => { if (latest && beings.isConnected) refreshSizes(); }).observe(beings);
-        scene = { wrap, beings, models: names, ink, items: new Map(), raf: 0, labels: watch ? new ResizeObserver((seen) => { for (const one of seen) placed.get(one.target)?.(); }) : null, font: getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "system-ui" };
+        scene = { wrap, beings, models: names, ink, items: new Map(), raf: 0, calm: false, drawnAt: -Infinity, labels: watch ? new ResizeObserver((seen) => { for (const one of seen) placed.get(one.target)?.(); }) : null, font: getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "system-ui" };
     }
     function beingOf(character) {
         let item = scene.items.get(character.id);
@@ -546,7 +652,7 @@
         directions.hidden = panel.hidden = true; // the chosen Character's (sizeBeing) and the one under the pointer's numbers (panelOf)
         // the Tell Tale's value now (app.js telltaleButton): the output speed now and its model, read at the press
         const telltaleNow = { level: 0, modelId: null };
-        item = { box, canvas, ctx: canvas.getContext("2d"), directions, panel, name, line, total, character, telltaleNow, cloud: null, prev: null, motion: null,
+        item = { box, canvas, ctx: canvas.getContext("2d"), directions, panel, name, line, total, character, telltaleNow, cloud: null, prev: null, motion: null, env: new Map(),
             calls: [], out: { output: [], endAt: 0, stepMs: 1000 }, sizeName: null, words: {} };
         box.addEventListener("mouseenter", () => { hovered = character.id; if (latest) showWords(); });
         const choose = () => { chosen = clicked = character.id; if (latest) refreshSizes(); };
@@ -572,13 +678,14 @@
         if (item.sizeKey === key) return;
         const base = SIZES[name], size = { s: base.s * fit, w: Math.round(base.w * fit), h: Math.round(base.h * fit), cx: base.cx * fit, cy: base.cy * fit };
         item.box.style.setProperty("--fit", fit.toFixed(3)); // the picture's boxes in taste-2030s.css
-        Object.assign(item, { sizeName: name, sizeKey: key, size, layer: layerOf(size), layerKey: null, words: {} });
+        Object.assign(item, { sizeName: name, sizeKey: key, size, layer: layerOf(size), layerKey: null, renderedAt: -Infinity, words: {} });
         item.canvas.width = size.w * devicePixelRatio; item.canvas.height = size.h * devicePixelRatio;
     }
-    function refreshSizes() {
+    /** The Characters' sizes and words, and their pictures: all of them (a click, a new width), or at an answer those that changed (`answer`); whether one moves. */
+    function refreshSizes(answer = false) {
         for (const [id, item] of scene.items) sizeBeing(item, id === chosen);
         showWords();
-        drawAll(true);
+        return !document.hidden && drawAll(answer ? { looks: true } : { all: true });
     }
     /** Whether a part of the words changed (drawn again only then: the page is measured for the directions' names). */
     function changed(item, part, value) {
@@ -592,10 +699,9 @@
         const kinds = item.cloud?.kinds ?? {};
         if (!changed(item, "directions", [item.sizeName, kinds])) return;
         item.directions.replaceChildren();
-        item.lit = "";
         if (item.sizeName !== "large") return;
         for (const kind of Object.keys(DIR)) {
-            const dir = DIR[kind], has = kinds[kind], label = el("div", `being-direction${has ? " told" : ""}`);
+            const dir = DIR[kind], has = kinds[kind], label = el("div", "being-direction");
             Object.assign(label.dataset, { kind, group: dir.group });
             label.append(el("span", "bd-name", kind));
             if (has) label.append(el("span", "bd-num", kind === "WebSearch" ? `${has.searches} search${has.searches === 1 ? "" : "es"}` : `~${fmt(has.tokens)}`));
@@ -614,13 +720,6 @@
         const inside = (value, room) => Math.max(0, Math.min(room, value));
         label.style.insetInlineStart = `${inside(cx + ux * r - w * (ux > 0.25 ? 0 : ux < -0.25 ? 1 : 0.5), width - w).toFixed(1)}px`;
         label.style.top = `${inside(cy + uy * r - h * (uy < -0.8 ? 1 : uy > 0.8 ? 0 : 0.5), height - h).toFixed(1)}px`;
-    }
-    /** The directions whose grains fly in now come forward. */
-    function showLit(item, lit) {
-        const key = [...lit].sort().join();
-        if (item.lit === key) return;
-        item.lit = key;
-        for (const label of item.directions.children) label.classList.toggle("lit", lit.has(label.dataset.kind));
     }
     /**
      * Each function's tokens in the mode shown, and whether it is an estimate: a running call's input only as far as it was drawn in
@@ -659,7 +758,7 @@
         const sum = ERA.sum(amounts.map((one) => one.amount)), estimate = amounts.some((one) => one.estimate) ? "~" : "";
         item.panel.append(el("span", "bp-title", `tokens ${spanWords()}`), el("span", "bp-total", estimate + fmt(sum)));
         latest.monitor.axes.forEach((axis, i) => {
-            const row = el("span", `bp-row${amounts[i].amount > 0 ? "" : " zero"}${amounts[i].estimate ? " live" : ""}`);
+            const row = el("span", "bp-row");
             row.append(el("span", "bp-name", axisLabel(axis)), el("span", "bp-num", (amounts[i].estimate ? "~" : "") + fmt(amounts[i].amount)));
             item.panel.append(row);
         });
@@ -672,8 +771,8 @@
     /** The line under a Character's name: what its call does now (its input's estimate; OUT: its output's), what the model reported, or at rest. */
     function stateLine(item, now) {
         const call = item.motion, phase = call ? phaseOf(call, now) : "done", record = call?.record;
-        if (call && (phase === "settle" || phase === "done")) return { text: `in ${counted(record.inputTokens)} · out ${counted(record.outputTokens)} reported` };
-        if (!call) return { text: item.cloud ? "resting · last utterance's cloud" : "resting" };
+        if (call && (phase === "settle" || phase === "done") && !shrunk(call, now)) return { text: `in ${counted(record.inputTokens)} · out ${counted(record.outputTokens)} reported` };
+        if (!call || phase === "done") return { text: "resting" }; // T303: once its cloud shrank into the nucleus
         return { text: `${ERA.verbOf(record.purpose)} · ${record.modelId}${estimateWords(call, phase, now)}`, modelId: record.modelId };
     }
     /** A running call's estimate in its state line: IN and WAIT its input (as far as drawn in), OUT the reply streamed so far (the call's own: its breath's streamedTokens). */
@@ -733,9 +832,16 @@
         const level = Math.max(...sums), modelId = [...models].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
         return { level, modelId: level > 0 ? modelId : null };
     }
-    /** The utterance's cloud of this answer: a new one when a newer utterance told its prompt (the one before fades where it is), made again when what it is made of changed. */
+    /** T303: a cloud that shrank into the nucleus is gone (its utterance not taken again); whether it went now. */
+    const dropShrunk = (item, now) => Boolean(item.cloud && shrunk(item.cloud.call, now) && Object.assign(item, { gone: item.cloud.id, cloud: null, prev: null }));
+    /**
+     * The utterance's cloud of this answer: a new one when a newer utterance told its prompt (the one before fades where it is), made
+     * again when what it is made of changed. T303: a cloud that shrank into the nucleus is gone (and its utterance is not taken again).
+     */
     function takeCloud(item, utterance, now) {
-        if (!utterance) return;
+        const over = (call) => shrunk(call, now);
+        dropShrunk(item, now);
+        if (!utterance || utterance.id === item.gone || over(utterance)) return;
         if (!item.cloud || (utterance.id !== item.cloud.id && utterance.t0 >= item.cloud.call.t0)) { item.prev = item.cloud; item.cloud = cloudOf(utterance); }
         else if (utterance.id === item.cloud.id) item.cloud = cloudKey(utterance) === item.cloud.key ? Object.assign(item.cloud, { call: utterance }) : cloudOf(utterance);
         if (item.prev && now - item.cloud.call.t0 > IN_MS) item.prev = null; // faded
@@ -743,6 +849,7 @@
     /** A Character's calls of this answer: its utterance's cloud, the call that moves it, and its Tell Tale (app.js pushTelltale). */
     function refreshBeing(state, character, now) {
         const item = beingOf(character), { calls, utterance } = callsOf(state, character, now), motion = latestOf(calls);
+        if (motion?.id !== item.motion?.id) item.env.clear(); // T303: the strengths of the call that moved it (envelope)
         Object.assign(item, { character, calls, motion, out: outputOf(state, character, motion) });
         takeCloud(item, utterance, now);
         const speed = outputSpeed(state, character);
@@ -770,7 +877,6 @@
         forgetGone(state, order);
         drawModels(state);
         chosen = chosenOf(state, order);
-        refreshSizes();
-        if (!still() && !scene.raf) scene.raf = requestAnimationFrame(frame);
+        if (refreshSizes(true) && !still() && !scene.raf) scene.raf = requestAnimationFrame(frame); // T303: frames only while one moves
     });
 })();

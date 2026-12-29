@@ -355,7 +355,9 @@ function storedModel(item) {
  * used to write them anew with its model only (and say so): what is stored and cannot be read is not written over.
  */
 function readExisting(file, readFile) {
-    return { config: storedFile.storedJson(file, (value) => imageServer.readConfig(value), readFile) };
+    let raw = null; // T311 (R16): the settings as written too, every field kept (`config` is readConfig's, made anew), for a writer of them
+    const config = storedFile.storedJson(file, (value) => { raw = value; return imageServer.readConfig(value); }, readFile);
+    return config ? { config, raw } : { config };
 }
 
 /**
@@ -495,7 +497,7 @@ async function main(argv, deps = {}) {
     let options;
     try { options = parseArgs(argv); } catch (error) { io.logError('ERROR: ' + error.message); return 2; }
     // v0.8.19.4: --remove-model, --try-device (the image server of this PC)
-    if (options.removeModel !== null || options.tryDevice !== null) return serverAction(options, { log: io.log, logError: io.logError, fetchImpl: io.fetchImpl, sleep: io.sleep, localDir: io.localDir, readFile: deps.readFile, writeFile: io.writeFile, startEntry: io.startEntry, stopServer: deps.stopServer || stopServer, waitMs: io.waitMs });
+    if (options.removeModel !== null || options.tryDevice !== null) return serverAction(options, removalIo(deps, io));
     if (!['win32', 'linux', 'darwin'].includes(io.platform)) { io.logError('ERROR: setup-local-image runs on Windows, Linux and macOS (where start-all starts the server).'); return 1; } // T267: macOS too
     const setup = { options, files: serverFiles(io.localDir), resolved: {}, devices: null, existing: null, lan: [], networks: [], bind: '127.0.0.1', lanBase: null };
     for (const step of [findProgram, checkModelFile, probeProgram, chooseImageDevices, downloadModel, lanOf]) {
@@ -745,12 +747,16 @@ async function openToLan(setup, io, deps) {
 }
 
 /**
- * v0.8.19.4: --remove-model (a model out of the image server of this PC; its file stays; the
- * server is started again) and --try-device (a small test picture on one GPU of the running server: the report's fix 4).
+ * v0.8.19.4: --remove-model (a model out of the image server of this PC, with its files that no other model uses; the server
+ * starts again) and --try-device (a small test picture on one GPU of the running server: the report's fix 4).
  */
 async function serverAction(options, io) {
     const local = 'http://127.0.0.1:' + options.port;
-    return options.tryDevice !== null ? tryDevice(options, io, local) : removeModel(options, io, local);
+    return options.tryDevice !== null ? tryDevice(options, io, local) : removeModels([options.removeModel], io);
+}
+/** The tools of --remove-model and the window's removal (installed.js): the setup's (setupIo) with the reading, removing and stopping of `deps`. */
+function removalIo(deps, io = setupIo(deps)) {
+    return { ...io, readFile: deps.readFile, imageRead: deps.imageRead || null, stopServer: deps.stopServer || stopServer, deleteFile: deps.deleteFile || ((file) => fs.rmSync(file, { force: true })) };
 }
 /** v0.8.20.14 (serverAction, 16, in units of meaning): --try-device, a small test picture on one GPU of the running server. */
 async function tryDevice(options, io, local) {
@@ -769,33 +775,64 @@ async function tryDevice(options, io, local) {
         return 0;
     } catch (error) { logError('ERROR: The test picture failed: ' + error.message); return 1; }
 }
-/** v0.8.20.14: --remove-model, a model out of the image server of this PC (its file stays; the server is started again). Settings that cannot be read are said, and nothing is written (R10). */
-async function removeModel(options, io, local) {
-    const { log, logError, fetchImpl, sleep, localDir, readFile, writeFile, startEntry, stopServer: stop, waitMs } = io;
-    const files = serverFiles(localDir);
-    let existing;
-    try { existing = readExisting(files.config, readFile); }
-    catch (error) { logError('ERROR: ' + error.message); return 1; }
-    if (!existing.config) { logError('ERROR: The image server of this PC has no settings to read at ' + files.config + '. Set it up first.'); return 1; }
-    const config = existing.config;
-    const name = options.removeModel;
-    if (!config.models.some((model) => model.name === name)) { logError('ERROR: The image server has no model "' + name + '"; it has ' + config.models.map((model) => '"' + model.name + '"').join(', ') + '.'); return 1; }
-    if (config.models.length === 1) { logError('ERROR: "' + name + '" is the image server\'s only model; it keeps one. Set up another model first (or stop the server with stop-all).'); return 1; }
-    const raw = storedFile.requiredStoredObject(files.config, readFile);
-    const models = config.models.filter((model) => model.name !== name).map(storedModel);
-    const kept = { listen: config.listen, sdServer: config.sdServer, sdServerPort: config.sdServerPort, models, devices: Array.isArray(raw.devices) ? raw.devices : [raw.device], timeoutSeconds: config.timeoutSeconds, ...(config.apiKey ? { apiKey: config.apiKey } : {}) };
-    imageServer.readConfig(kept);
-    writeFile(files.config, JSON.stringify(kept, null, 2) + '\n');
-    log('Took "' + name + '" out of the image server (its file stays); it keeps ' + models.map((model) => '"' + model.name + '"').join(', ') + '.');
-    log('Starting the server again ...');
-    await stop(config.listen.port, fetchImpl, sleep);
-    startEntry(launchEntry(config.listen.port));
-    if (!(await waitUntil(async () => Boolean(await health(local, fetchImpl)), { timeoutMs: waitMs, intervalMs: 1000, sleep }))) { logError('ERROR: The server does not answer at ' + local + '. Its log is ' + files.log + '.'); return 1; }
-    log('The server answers at ' + local + '. A Character whose image model is "' + name + '" goes on to its image fallback; remove it in the AI model\'s Details too.');
+/**
+ * The files of a model of the image server's settings that are Yaori's: those its arguments and its content filter name inside the
+ * server's models folder (a file the user gave from elsewhere is theirs and is never removed).
+ */
+function modelFiles(model, modelsDir) {
+    const filter = model.contentFilter ? [model.contentFilter.model, model.contentFilter.mmproj] : [];
+    return [...new Set([...model.modelArgs, ...filter].filter((arg) => typeof arg === 'string' && path.isAbsolute(arg) && launch.isInside(arg, modelsDir)))];
+}
+/** What removing the models `names` takes away: the models kept, and the files only the removed ones use (a file another model uses stays). */
+function removalOf(config, names, modelsDir) {
+    const kept = config.models.filter((model) => !names.includes(model.name));
+    const used = new Set(kept.flatMap((model) => modelFiles(model, modelsDir)));
+    const files = [...new Set(config.models.filter((model) => names.includes(model.name)).flatMap((model) => modelFiles(model, modelsDir)))].filter((file) => !used.has(file));
+    return { kept, files };
+}
+/**
+ * The one removal of image models (--remove-model, the window's list of what is on this PC): the models `names` out of the image
+ * server of this PC and their files that no model kept uses off the disk (Krea 2 Turbo's Qwen3-VL 4B stays while FLUX.3 Image Klein
+ * uses it). The server is stopped first (a file in use cannot be removed on Windows) and started again if it ran and keeps a model;
+ * with no model left, its settings and its start-all entry go too. Settings that cannot be read are said, and nothing is changed (R10). 0, or 1 with why.
+ */
+async function removeModels(names, io) {
+    const files = serverFiles(io.localDir);
+    let config, raw;
+    try { ({ config, raw } = io.imageRead || readExisting(files.config, io.readFile)); } // `imageRead`: as the caller read them already (R16)
+    catch (error) { io.logError('ERROR: ' + error.message); return 1; }
+    if (!config) { io.logError('ERROR: The image server of this PC has no settings to read at ' + files.config + '. Set it up first.'); return 1; }
+    const unknown = names.filter((name) => !config.models.some((model) => model.name === name));
+    if (unknown.length) { io.logError('ERROR: The image server has no model "' + unknown.join('", "') + '"; it has ' + config.models.map((model) => '"' + model.name + '"').join(', ') + '.'); return 1; }
+    const local = 'http://127.0.0.1:' + config.listen.port;
+    const ran = Boolean(await health(local, io.fetchImpl));
+    const { kept, files: gone } = removalOf(config, names, path.join(files.dir, 'models'));
+    await io.stopServer(config.listen.port, io.fetchImpl, io.sleep);
+    if (kept.length) writeKept(config, raw, kept, files, io);
+    else { io.removeLaunch(); io.deleteFile(files.config); if (io.imageRead) Object.assign(io.imageRead, { config: null, raw: null }); }
+    for (const file of gone) io.deleteFile(file);
+    io.log('Removed "' + names.join('", "') + '" from the image server' + (gone.length ? ' and ' + gone.map((file) => path.basename(file)).join(', ') + ' from the disk' : '') + '.');
+    if (!kept.length) { io.log('The image server has no model left: start-all no longer starts it.'); return 0; }
+    io.log('It keeps ' + kept.map((model) => '"' + model.name + '"').join(', ') + '.');
+    return ran ? startedAgain(local, files, io) : 0;
+}
+/** The settings with the models `kept` only, checked as the server reads them, written. */
+function writeKept(config, raw, kept, files, io) {
+    const next = { listen: config.listen, sdServer: config.sdServer, sdServerPort: config.sdServerPort, models: kept.map(storedModel), devices: Array.isArray(raw.devices) ? raw.devices : [raw.device], timeoutSeconds: config.timeoutSeconds, ...(config.apiKey ? { apiKey: config.apiKey } : {}) };
+    const written = imageServer.readConfig(next);
+    io.writeFile(files.config, JSON.stringify(next, null, 2) + '\n');
+    if (io.imageRead) Object.assign(io.imageRead, { config: written, raw: next }); // the caller goes on with them as written (R16)
+}
+/** The server started again after a removal, until it answers: 0, or 1 with why. */
+async function startedAgain(local, files, io) {
+    io.log('Starting the server again ...');
+    io.startEntry(launchEntry(Number(new URL(local).port)));
+    if (!(await waitUntil(async () => Boolean(await health(local, io.fetchImpl)), { timeoutMs: io.waitMs, intervalMs: 1000, sleep: io.sleep }))) { io.logError('ERROR: The server does not answer at ' + local + '. Its log is ' + files.log + '.'); return 1; }
+    io.log('The server answers at ' + local + '.');
     return 0;
 }
 
-module.exports = { drawTestPictures /* A80-02 */, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { drawTestPictures /* A80-02 */, removeModels, removalIo, modelFiles, removalOf, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

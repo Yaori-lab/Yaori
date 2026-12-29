@@ -20,9 +20,10 @@ const ERA = {
      * A model's colour as these tastes draw it on their ground (its lines, marks and name; the legend and the color picker keep the
      * colour itself): the same hue and chroma, its lightness held between the taste's --era-ink-darkest and --era-ink-lightest (the
      * OKLCH lightness that keeps 3:1 with its ground, WCAG 2 for graphics and large text), so that a dark model colour is seen on the
-     * 2020s' dark ground and a pale one on the 2010s' white. The one place that says it.
+     * 2020s' dark ground and a pale one on the 2010s' white. The one place that says it. A small word in the ink is held lighter
+     * no more than `lightest` (T303: the 2010s' peak label, var(--era-word-lightest): 4.5:1 with the white ground).
      */
-    ink(modelId) { return `oklch(from ${modelColor(modelId)} clamp(var(--era-ink-darkest, 0), l, var(--era-ink-lightest, 1)) c h)`; },
+    ink(modelId, lightest = "var(--era-ink-lightest, 1)") { return `oklch(from ${modelColor(modelId)} clamp(var(--era-ink-darkest, 0), l, ${lightest}) c h)`; },
     /** The first `count` of a list, and how many more there are: a tile lists its largest few and keeps its height. */
     firstOf(list, count) { return { shown: list.slice(0, count), more: Math.max(0, list.length - count) }; },
     /** A number of tokens as the tastes write it: compact, "0" for none. */
