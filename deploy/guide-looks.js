@@ -114,9 +114,10 @@ export function butlerWhoLine(description) {
 
 /**
  * Run in a child Node.js with the URLs of the release's character-card.ts (the Character's), provision-card.ts (Heaven's Door's),
- * this file and stored-card.ts (the Character's entry for a stored card) as arguments and the cards ([{ file, image, pictures, wanted }]) as JSON on stdin: writes [[file, base64], ...] for
+ * this file, stored-card.ts (the Character's entry for a stored card) and Akane Chat's concierge.ts (guidePicture: the release's
+ * picture, shipped as a JPEG, as a PNG) as arguments and the cards ([{ file, assets, pictures, wanted }]) as JSON on stdin: writes [[file, base64], ...] for
  * each card that changes. The installed card is read through the entry first (requiredCharacterCard: a card that is no PNG,
- * has no card data or no name stops the update, naming the file). The card is made in a temporary copy by the release's code: its picture replaced by `image` when it is
+ * has no card data or no name stops the update, naming the file). The card is made in a temporary copy by the release's code: its picture replaced by the release's (guidePicture of `assets`) when it is
  * one of `pictures` (replaceCardPicture), its name and description updated (updateCharacterCardInPng, both card data chunks);
  * an error is written as one line on stderr.
  */
@@ -125,6 +126,7 @@ const { parsePngChunks, rawCardMetadata, decodeJson, cardData, loadCharacterCard
 const { replaceCardPicture } = await import(process.argv[2]);
 const { checkCardFields, cardUpdate } = await import(process.argv[3]);
 const { requiredCharacterCard } = await import(process.argv[4]);
+const { guidePicture } = await import(process.argv[5]);
 const { createHash } = await import('node:crypto');
 const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
 const { tmpdir } = await import('node:os');
@@ -132,14 +134,14 @@ const { join } = await import('node:path');
 let text = ''; for await (const chunk of process.stdin) text += chunk;
 const pictureOf = (png) => { const hash = createHash('sha256'); for (const c of parsePngChunks(png)) if (c.type === 'IHDR' || c.type === 'IDAT') hash.update(png.subarray(c.dataStart, c.dataEnd)); return hash.digest('hex'); };
 const out = [];
-for (const { file, image, pictures, wanted } of JSON.parse(text)) {
+for (const { file, assets, pictures, wanted } of JSON.parse(text)) {
   requiredCharacterCard(file);
   const card = readFileSync(file);
   for (const [keyword, encoded] of rawCardMetadata(card)) checkCardFields(cardData(decodeJson(encoded, file + '#' + keyword).payload), file + '#' + keyword);
   const dir = mkdtempSync(join(tmpdir(), 'yaori-guide-looks-')), copy = join(dir, 'card.png');
   try {
     const newPicture = pictures.includes(pictureOf(card));
-    writeFileSync(copy, newPicture ? replaceCardPicture(card, readFileSync(image)) : card);
+    writeFileSync(copy, newPicture ? replaceCardPicture(card, guidePicture(assets)) : card);
     let update;
     try {
       update = cardUpdate(loadCharacterCardFromPng(copy), wanted);
@@ -163,20 +165,20 @@ function releaseWords(assets, kind) {
 /** The card job of one offered Concierge or Butler, or null (not installed, no card, or no release picture for the language). */
 function guideJob(releaseRoot, kind, locale, file, past) {
   const assets = path.join(serverDir(releaseRoot, SERVER_DIRS.akaneChat), 'assets', kind.asset, locale);
-  const image = path.join(assets, 'image.png');
-  if (!file || !existsSync(file) || !existsSync(image)) return null;
+  if (!file || !existsSync(file) || !existsSync(path.join(assets, 'image.jpg'))) return null; // the release's picture (concierge.ts guidePicture)
   const words = releaseWords(assets, kind.asset), key = `${kind.asset}/${locale}`;
   const from = kind.asset === 'butler' ? pastAt(past.butlerLines, locale, 'Butler line') : null;
   const to = from === null ? null : butlerWhoLine(words.description);
-  return { file, image, pictures: past.pictures, kind: kind.asset, locale, wanted: { name: words.name, description: words.description, names: pastAt(past.names, key, 'names'),
+  return { file, assets, pictures: past.pictures, kind: kind.asset, locale, wanted: { name: words.name, description: words.description, names: pastAt(past.names, key, 'names'),
     descriptions: pastAt(past.descriptions, key, 'descriptions'), formerLine: pastAt(past.formerLines, locale, 'line on the old name'), line: to && to !== from ? { from, to } : null } };
 }
 /** The cards written anew by the release's card code (CARD_LOOKS): [[file, bytes], ...]; a release without it, or a run that fails, stops the update. */
 function cardsAnew(releaseRoot, jobs) {
   const src = path.join(characterSourceDir(releaseRoot), 'src');
   const rules = [path.join(src, 'character-card.ts'), path.join(serverDir(releaseRoot, SERVER_DIRS.heavensDoor), 'src', 'provision-card.ts')], entry = path.join(src, 'stored-card.ts');
-  for (const rule of [...rules, entry]) if (!existsSync(rule)) throw new Error(`The release has no ${rule} (how a card is read and written); nothing was changed`);
-  const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', CARD_LOOKS, ...rules.map((rule) => pathToFileURL(rule).href), import.meta.url, pathToFileURL(entry).href],
+  const picture = path.join(serverDir(releaseRoot, SERVER_DIRS.akaneChat), 'src', 'concierge.ts');
+  for (const rule of [...rules, entry, picture]) if (!existsSync(rule)) throw new Error(`The release has no ${rule} (how a card is read and written); nothing was changed`);
+  const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', CARD_LOOKS, ...rules.map((rule) => pathToFileURL(rule).href), import.meta.url, pathToFileURL(entry).href, pathToFileURL(picture).href],
     { input: JSON.stringify(jobs), encoding: 'utf8', windowsHide: true, maxBuffer: Infinity });
   if (run.status !== 0) throw new Error(`${(run.error?.message ?? run.stderr).trim().split('\n').pop()} (the Concierges' and Butlers' cards were not made the mascots'; nothing was changed)`);
   return JSON.parse(run.stdout).map(([file, base64]) => [file, Buffer.from(base64, 'base64')]);

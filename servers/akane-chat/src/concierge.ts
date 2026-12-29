@@ -5,6 +5,8 @@ import { storedJson, storedObject } from "./stored-file.ts";
 import { requiredStoredObject, requiredStoredText } from "./stored-object.ts";
 import { docsDir } from "./install-layout.ts";
 import { PRODUCT_LANGUAGES } from "./product-languages.ts";
+import { decodeJpeg } from "./jpeg-image.ts";
+import { encodePng } from "./png-image.ts";
 
 /**
  * v0.8.14.0: the Concierge, a Character that shows the user how to use Yaori.
@@ -39,7 +41,7 @@ import { PRODUCT_LANGUAGES } from "./product-languages.ts";
 // Chinese (Hong Kong) are no longer UI languages: a dialect or regional variety is how the Character speaks, chosen as
 // the chat's conversation language ({{speech_language}} in independent-character-source/src/speech-language.ts).
 // T291: the product's languages (product-languages.ts), sorted; the picture of a language that has none of its own yet is a copy
-// of the English one (assets/<kind>/<locale>/image.png; replacing the file is enough).
+// of the English one (assets/<kind>/<locale>/image.jpg; replacing the file is enough).
 export const CONCIERGE_LOCALES: readonly string[] = Object.freeze([...PRODUCT_LANGUAGES].sort());
 export const DEFAULT_CONCIERGE_LOCALE = "en";
 export const conciergeId = (locale: string): string => `concierge-${locale}`;
@@ -67,6 +69,19 @@ export function guideDocuments(installRoot: string, locale: string): { guide: st
 }
 
 
+/**
+ * T168: the picture of a language's Concierge or Butler as the PNG its card takes, or null when the release has none. The release
+ * ships it as a JPEG (assets/<kind>/<locale>/image.jpg, quality 90, the size it was drawn at: the product is that much smaller)
+ * and it becomes a PNG here with Akane Chat's own decoder and encoder (jpeg-image.ts, png-image.ts), with no screen open;
+ * Deploy's migration makes it the same way (deploy/guide-looks.js runs this function of the release).
+ */
+export function guidePicture(dir: string): Buffer | null {
+    const file = path.join(dir, "image.jpg");
+    if (!existsSync(file)) return null;
+    try { return encodePng(decodeJpeg(readFileSync(file))); }
+    catch (error) { throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`); }
+}
+
 /** What a language's Concierge is made of (throws when this release lacks it). */
 export function conciergeMaterial(assetsDir: string, locale: string, installRoot: string): ConciergeMaterial {
     if (!CONCIERGE_LOCALES.includes(locale)) throw new Error(`No Concierge for ${locale}.`);
@@ -77,11 +92,10 @@ export function conciergeMaterial(assetsDir: string, locale: string, installRoot
     }
     // v0.8.15.43: "guideLocale" (v0.8.15.15, the Japanese dialects' pointer to the Japanese guide) is gone with the dialect UI languages
     if (card.guideLocale !== undefined) throw new Error(`Concierge ${locale}: concierge.json has guideLocale, which v0.8.15.43 no longer supports.`);
-    const image = path.join(dir, "image.png");
     return {
         name: (card.name as string).trim(), description: card.description as string, firstMes: card.firstMes as string,
         ...guideDocuments(installRoot, locale),
-        image: existsSync(image) ? readFileSync(image) : null,
+        image: guidePicture(dir),
     };
 }
 
@@ -93,11 +107,10 @@ export function butlerMaterial(assetsDir: string, locale: string, installRoot: s
     for (const key of ["name", "description", "firstMes"]) {
         if (typeof card[key] !== "string" || !(card[key] as string).trim()) throw new Error(`Butler ${locale}: butler.json has no ${key}.`);
     }
-    const image = path.join(dir, "image.png");
     return {
         name: (card.name as string).trim(), description: card.description as string, firstMes: card.firstMes as string,
         ...guideDocuments(installRoot, locale), // the Concierge's guide of the same language
-        image: existsSync(image) ? readFileSync(image) : null,
+        image: guidePicture(dir),
     };
 }
 /** A Butler's creation request: the Concierge's (an AI with the guide), under its own ID, name, card and picture. */

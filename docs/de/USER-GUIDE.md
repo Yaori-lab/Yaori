@@ -1,6 +1,6 @@
 # Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.89.1 (Windows, Linux, macOS).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.90 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/de/)
 
