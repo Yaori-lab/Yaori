@@ -191,6 +191,13 @@
     "includeLocalHint": "Off by default: they are large (often tens of GB) and some of them may not be passed on under their licenses. Their settings are backed up either way; without the files, set the local servers up again after restoring.",
     "includeLocalWarning": "The files the local servers' setups downloaded (the programs and models of the local LLM, the local Embedding and the local image model) will be copied into the backups.\n\nThey are large, and some of them may not be passed on under their licenses: never copy or give such a backup to anyone else.\n\nPress OK to include them."
   },
+  "mermaid": {
+    "enabled": "Show diagrams (Mermaid) in chats",
+    "hint": "A diagram in a message (wrapped in ```mermaid), written by a Character or by you, is shown as a diagram. The first time one appears, the part that draws diagrams (Mermaid) is downloaded once from the internet (a few MB). Nothing of your conversations is sent. When this is off, the diagram's text is shown as it is.",
+    "ready": "Using Mermaid {version}.",
+    "notYet": "Not downloaded yet. It is downloaded the first time a diagram appears.",
+    "failed": "Mermaid could not be downloaded ({error}). It is tried again the next time a diagram appears."
+  },
   "lanAccess": {
     "title": "Use from other devices on the LAN",
     "enabled": "Use the chat from phones and tablets on this PC's LAN (home network)",

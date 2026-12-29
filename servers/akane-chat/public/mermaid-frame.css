@@ -1,0 +1,5 @@
+/* T322: the frame a Mermaid diagram is drawn in (mermaid-frame.html): no margin, no background of its own (the bubble's shows), the
+   diagram no wider than the bubble. Its font is the chat's, sent with the diagram (mermaid-frame.js). */
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+#diagram svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+:root { color-scheme: light; } :root.dark { color-scheme: dark; }

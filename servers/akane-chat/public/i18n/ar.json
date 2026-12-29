@@ -54,7 +54,8 @@
     "cyberizationYes": "نعم",
     "cyberizationNo": "لا",
     "forkConsentQuestion": "يريد {user} استنساخ {name}. هل توافق؟",
-    "newChat": "دردشة جديدة"
+    "newChat": "دردشة جديدة",
+    "mermaidPreparing": "جارٍ تجهيز المخطط…"
   },
   "manage": {
     "title": "الإعدادات",
@@ -150,12 +151,15 @@
     "handAgain": "التسليم مجددًا",
     "nodeInside": "يعمل Yaori على Node.js v{running} الموجود داخل مجلد Yaori.",
     "nodePc": "يعمل Yaori على Node.js v{running} الخاص بهذا الحاسوب.",
-    "nodeNewer": "يمكن تحديثه إلى v{version}، الإصدار الذي اختُبر عليه Yaori.",
     "nodeNewerPc": "يمكن وضع v{version}، الإصدار الذي اختُبر عليه Yaori، في مجلد Yaori وتشغيل Yaori عليه (لا يتغير Node.js الخاص بهذا الحاسوب).",
     "nodeNoDownload": "لا يوجد Node.js قابل للتنزيل لهذا الحاسوب.",
-    "nodeUpdate": "تحديث Node.js",
     "nodeSwitch": "وضعه في مجلد Yaori والتبديل إليه",
-    "nodeLicense": "يُنزَّل الملف الرسمي من nodejs.org ويُتحقق منه (SHA-256). الضغط على الزر يعني موافقتك على ترخيص Node.js:",
+    "nodeLicense": "يُنزَّل الملف الرسمي من nodejs.org ويُتحقق منه (SHA-256). الضغط على [{button}] يعني موافقتك على ترخيص Node.js:",
+    "nodeNewerWithUpdate": "يحدّثه [تحديث] إلى v{version}، الإصدار الذي جُرِّب عليه Yaori.",
+    "nodeWithYaori": "عندما يستخدم الإصدار الجديد من Yaori إصدارًا أحدث من Node.js، يحدّثه [تحديث] معه.",
+    "notes": "ما الذي يتغيّر:",
+    "notesLatest": "ملاحظات إصدار v{latest}",
+    "notesAll": "كل الإصدارات",
     "modelRetired": "لم يعد {label} متوفرًا. لم يعد بالإمكان اختياره، ويحل {successor} محله في النماذج الاحتياطية. الشخصيات التي تستخدمه: {characters} (لم يتغير نموذج الذكاء الاصطناعي الخاص بها؛ اختر نموذجًا آخر).",
     "modelRetiredNone": "لم يعد {label} متوفرًا. لم يعد بالإمكان اختياره وأُزيل من النماذج الاحتياطية. الشخصيات التي تستخدمه: {characters} (لم يتغير نموذج الذكاء الاصطناعي الخاص بها؛ اختر نموذجًا آخر)."
   },

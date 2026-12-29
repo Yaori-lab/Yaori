@@ -191,6 +191,13 @@
     "includeLocalHint": "No se incluyen de forma predeterminada: son grandes (a veces decenas de GB) y algunos no se pueden redistribuir según sus licencias. Su configuración se incluye de todos modos. Si no los incluye, vuelva a configurar los servidores locales después de restaurar.",
     "includeLocalWarning": "Los archivos que descargó la configuración de los servidores locales (los programas y modelos del LLM local, del Embedding local y del modelo de dibujo local) también se copiarán en la copia de seguridad.\n\nSon grandes, y algunos no se pueden redistribuir según sus licencias. No copie ni entregue esta copia de seguridad a otras personas.\n\nPulse [OK] para incluirlos."
   },
+  "mermaid": {
+    "enabled": "Mostrar diagramas (Mermaid) en los chats",
+    "hint": "Un diagrama en un mensaje (entre ```mermaid), lo escriba un personaje o usted, se muestra como diagrama. La primera vez que aparece uno, la pieza que dibuja diagramas (Mermaid) se descarga una sola vez de internet (unos pocos MB). No se envía nada de tus conversaciones. Si está desactivado, el texto del diagrama se muestra tal cual.",
+    "ready": "Usando Mermaid {version}.",
+    "notYet": "Aún no se ha descargado. Se descarga la primera vez que aparece un diagrama.",
+    "failed": "No se pudo descargar Mermaid ({error}). Se volverá a intentar la próxima vez que aparezca un diagrama."
+  },
   "lanAccess": {
     "title": "Usar desde otros dispositivos de la LAN",
     "enabled": "Usar el chat desde teléfonos y tabletas de la LAN de este PC (red doméstica)",

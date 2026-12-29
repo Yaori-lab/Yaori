@@ -98,3 +98,5 @@ Tutto ciò che riguarda l'uso si trova nella [guida utente](USER-GUIDE.md). Qui 
 ## Licenza
 
 Licenza Yaori (nome provvisorio) 0.8 (bozza). È una licenza a sorgente disponibile, limitata all'uso non commerciale, con clausole copyleft. Per l'uso commerciale esiste un'altra versione, che richiede un contratto separato (ciò che è distribuito al pubblico non si può usare a fini commerciali). Vedi [LICENSE](../../LICENSE). Questa licenza è una bozza in esame e sarà sostituita in seguito dalla versione definitiva. Licenziante: [Yaori Lab](https://yaori-lab.com/).
+
+I diagrammi della chat sono disegnati con [Mermaid](https://mermaid.js.org/) (licenza MIT). Non è incluso nel prodotto; viene scaricato automaticamente la prima volta che si mostra un diagramma.

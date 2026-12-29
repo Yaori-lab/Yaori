@@ -1,3 +1,6 @@
+import { codePieces, fenceName } from "./code-colors.js";
+import { latexToMath } from "./math-format.js";
+
 export function escapeHtml(text) {
     return String(text)
         .replaceAll("&", "&amp;")
@@ -44,6 +47,28 @@ function trimBareUrl(url) {
 // (`https://example.org/wiki/Name_(word)`).
 const MARKDOWN_LINK = /\[([^\[\]\n]+)\]\((https:\/\/(?:[^\s<>()]|\([^\s<>()]*\))+)\)/gu;
 
+// T321: a formula inside a line: $$…$$ (shown on its own line), \(…\) (on one line), and $…$ (\[…\] only on lines of its own:
+// a bracket written \[ like this\] in a sentence stays text). A $ opens a formula only before a
+// character that is not blank and closes it only after one, and not right before a digit or a letter, so that amounts of
+// money ("$5 and $10", "US$5") stay text. A formula LaTeX math in this file cannot turn into MathML stays text as written.
+const INLINE_MATH = /\$\$((?:\\[\s\S]|[^$\\])+?)\$\$|\\\(([^\n]+?)\\\)|(?<![\\$\w])\$(?![\s$])((?:\\.|[^$\\\n])*?[^\s\\$])\$(?![\w$])/gu;
+// A formula opened and not closed: $$ (to the next empty line), \( and $ (to the end of the line). A $ or $$ counts only when
+// a sign of a formula follows in that text (\ ^ {, or a single letter before _): "use $PATH and **this**" and "$5 for *all*"
+// are sentences and keep their emphasis and links.
+const MATH_SIGN = String.raw`(?:[\\^{]|(?<![\p{L}\p{N}_])\p{L}_)`;
+const UNCLOSED_SIGN = new RegExp(MATH_SIGN, "u");
+// The sign is looked for once in what a mark takes (not from every $ again: a long line of amounts of money stays quick). A
+// mark without a sign takes the rest of its line or paragraph as it is: no later mark there has a sign either.
+const UNCLOSED_MATH = /\$\$(?:(?!\n[ \t]*\n)[\s\S])*|\\\([^\n]*|(?<![\\$\w])\$(?![\s$])[^\n]*/gu;
+const unclosedFormula = (match) => match.startsWith("\\(") || UNCLOSED_SIGN.test(match.slice(match.startsWith("$$") ? 2 : 1));
+/** The HTML of a formula's MathML tree (every text escaped), or "" for none. */
+function mathHtml(tree) {
+    if (!tree) return "";
+    const attrs = Object.entries(tree.attrs ?? {}).map(([name, value]) => ` ${name}="${escapeHtml(value)}"`).join("");
+    const inner = tree.text !== undefined ? escapeHtml(tree.text) : tree.children.map(mathHtml).join("");
+    return `<${tree.tag}${attrs}>${inner}</${tree.tag}>`;
+}
+
 const TOKEN = /(\d+)/gu;
 function renderInlineHtml(text) {
     // Code spans and links are taken out first and put back last, so that no later pattern (emphasis, the colour of
@@ -54,6 +79,15 @@ function renderInlineHtml(text) {
     // point at a token, or at the token that holds it, and putting it back would not end).
     let source = String(text).replace(/[]/gu, "�");
     source = source.replace(/`([^`\n]+)`/gu, (_match, code) => keep(`<code>${escapeHtml(code)}</code>`));
+    source = source.replace(INLINE_MATH, (match, ...groups) => {
+        // A formula holding a code span already taken out (its marks) stays text, so that the code is put back whole.
+        if (/[\uE000\uE001]/u.test(match)) return match;
+        const [dollars, parentheses, dollar] = groups;
+        // A formula that cannot be shown is its text as written: kept out like code, so no emphasis reaches into it.
+        return keep(mathHtml(latexToMath(dollars ?? parentheses ?? dollar, dollars !== undefined)) || escapeHtml(match));
+    });
+    // A formula opened and not closed (the message is still being typed) is its text as written too, to the end of its line.
+    source = source.replace(UNCLOSED_MATH, (match) => (unclosedFormula(match) ? keep(escapeHtml(match)) : match));
     source = source.replace(MARKDOWN_LINK, (match, label, url) => {
         const href = label.length <= LABEL_MAX ? linkHref(url) : null;
         return href ? keep(linkHtml(href, formatInline(label))) : match;
@@ -189,13 +223,68 @@ function fenceAt(lines, start) {
     const mark = open[1][0], size = open[1].length;
     let index = start + 1;
     const code = [];
+    let closed = false;
     for (; index < lines.length; index++) {
         const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u.exec(lines[index]);
-        if (close && close[1][0] === mark && close[1].length >= size) { index++; break; }
+        if (close && close[1][0] === mark && close[1].length >= size) { index++; closed = true; break; }
         code.push(lines[index]);
     }
     // An unclosed fence runs to the end of the message (also while the message is still being typed).
-    return { nextIndex: index, html: `<pre class="markdown-code"><code>${escapeHtml(code.join("\n"))}</code></pre>` };
+    const html = `<pre class="markdown-code"><code>${codeHtml(code.join("\n"), open[2])}</code></pre>`;
+    // T322: a closed ```mermaid block is the place of a diagram, its text inside (no language of colours, so as written):
+    // the chat draws the diagram over it in a frame of its own (mermaid-diagram.js), and the text stays when it cannot.
+    // An unclosed one is still being written: code.
+    if (closed && fenceName(open[2]) === "mermaid") return { nextIndex: index, html: `<div class="markdown-mermaid">${html}</div>` };
+    return { nextIndex: index, html };
+}
+/** T321: a code block's text in the colours of the language its fence names (code-colors.js); no colour for another. */
+function codeHtml(code, info) {
+    return codePieces(code, info).map(({ text, kind }) => (kind ? `<span class="code-${kind}">${escapeHtml(text)}</span>` : escapeHtml(text))).join("");
+}
+// T321: a formula on lines of its own: $$ … $$, \[ … \], or \begin{equation|align|gather}…\end{…}, on one line or several.
+// A formula not yet closed (the message still being typed) or not known is its text as written.
+const DISPLAY_OPEN = /^ {0,3}(\$\$|\\\[|\\begin\{(equation|align|gather|multline)(\*?)\})/u;
+/** The opening of a formula block on a line: its closing mark, where the formula starts, where to look for the closing mark. */
+function displayOpen(line) {
+    const open = DISPLAY_OPEN.exec(line);
+    if (!open) return null;
+    const indent = open[0].length - open[1].length;
+    if (open[2]) return { close: `\\end{${open[2]}${open[3]}}`, from: indent, after: open[1].length };
+    return { close: open[1] === "$$" ? "$$" : "\\]", from: open[0].length, after: 0 };
+}
+function displayMathAt(lines, start) {
+    const open = displayOpen(lines[start]);
+    if (!open) return null;
+    const { close } = open, environment = close.startsWith("\\end");
+    const text = [];
+    for (let index = start; index < lines.length; index++) {
+        const line = index === start ? lines[index].slice(open.from) : lines[index];
+        const at = line.indexOf(close, index === start ? open.after : 0);
+        if (at < 0) { text.push(line); continue; }
+        const trailing = Boolean(line.slice(at + close.length).trim());
+        if (trailing && index === start) return null; // "$$x$$ and more" on one line: a formula inside the line
+        text.push(line.slice(0, environment ? at + close.length : at));
+        const html = trailing ? "" : mathHtml(latexToMath(text.join("\n"), true));
+        return { nextIndex: index + 1, html: `<div class="markdown-math-block">${html || writtenBlock(lines, start, index)}</div>` };
+    }
+    return unclosedMathAt(lines, start, close);
+}
+/**
+ * A formula block not closed (the message is still being typed): as written up to the next empty line, so no emphasis reaches
+ * into it. "$$ is the number of this shell, **really**" is a sentence: without a sign of a formula the lines are ordinary text.
+ */
+function unclosedMathAt(lines, start, close) {
+    let end = start;
+    while (end + 1 < lines.length && lines[end + 1].trim()) end++;
+    if (close === "$$" && !UNCLOSED_SIGN.test(lines.slice(start, end + 1).join("\n"))) return null;
+    return { nextIndex: end + 1, html: `<div class="markdown-math-block">${writtenBlock(lines, start, end)}</div>` };
+}
+/**
+ * The lines of a formula block that cannot be shown or is not closed, as written: kept apart, so that its closing mark is not read as
+ * the opening of a formula after it, and no other formatting reaches into it.
+ */
+function writtenBlock(lines, start, end) {
+    return escapeHtml(lines.slice(start, end + 1).join("\n"));
 }
 function listAt(lines, start) {
     const { items, nextIndex } = listItemsAt(lines, start);
@@ -295,6 +384,8 @@ function renderBlocks(text, depth) {
         const line = lines[index];
         const fence = fenceAt(lines, index);
         if (fence) { block(fence.html); index = fence.nextIndex; continue; }
+        const math = displayMathAt(lines, index);
+        if (math) { block(math.html); index = math.nextIndex; continue; }
         const heading = HEADING.exec(line);
         if (heading) {
             const level = heading[1].length, title = headingTitle(heading[2]);

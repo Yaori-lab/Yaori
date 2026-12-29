@@ -49,7 +49,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     const body = document.querySelector("#local-servers-body");
     let words = {}, found = null, runId = "", from = 0, running = false, session = 0, current = null, currentRead = null;
     let auto = null, autoBox = null; // T305: what [Auto setup] runs ({ choices, parts, plan }) and its box
-    let civitaiConfigured = false; // v0.8.19.152: whether a CivitAI key is saved (the state the window shows)
     // v0.8.19.161: whether every candidate is offered; v0.8.19.162: the candidate of each pull-down ("": none) and what they offer
     // v0.8.19.195: one pull-down at first, more with [+] (until 0.8.19.194 three)
     let chosenCandidates = [""], allCandidates = false, candidateList = [];
@@ -150,9 +149,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.license = el("p", "form-note local-servers-license");
         controls.accept = check("imageLicense");
         image.here.append(controls.license, controls.accept.label);
-        // v0.8.19.116: a model from CivitAI: the CivitAI API key, and its file downloaded in the browser when CivitAI's download does not work
-        controls.civitai = civitaiPart();
-        image.here.append(controls.civitai.box);
         const imageMore = el("details", "local-servers-details"); imageMore.append(el("summary", "", w("imageDetails")));
         controls.imageMore = imageMore;
         imageMore.append(field("imageModelLabel", controls.model.row)); // v0.8.19.201: the model's own file or URL in the details (opened when the pull-down asks for it)
@@ -489,68 +485,18 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function remoteNotes(kind) { return kind === "llm" ? [el("p", "form-note", w("remoteSearchNote"))] : []; }
     /** v0.8.19.201: one line that does not break: a box with its name, then its pull-downs. */
     function line(...children) { const node = el("div", "local-servers-line"); node.append(...children); return node; }
-    /**
-     * v0.8.19.116: the CivitAI part of the image section: the key's state, a field to type a new key (never filled from the
-     * server), [Save] and [Remove] (/api/admin/local-setup/civitai-key), and the file at hand ([Browse...]).
-     */
-    function civitaiPart() {
-        const box = el("div", "local-servers-civitai");
-        const state = el("span", "form-note");
-        const key = el("input"); key.type = "password"; key.autocomplete = "off"; key.spellcheck = false;
-        const save = button("imageCivitaiKeySave", "small-button");
-        const clear = button("imageCivitaiKeyClear", "ghost-button");
-        const file = pathInput("model");
-        const keyRow = el("div", "local-servers-civitai-row"); keyRow.append(state, key, save, clear);
-        box.append(el("span", "local-servers-field-title", w("imageCivitaiKeyTitle")), hint(w("imageCivitaiKeyHint")), keyRow, field("imageCatalogFileLabel", file.row));
-        const send = async (value) => {
-            try { await storeCivitaiKey(value); }
-            catch (error) { showMessage(error.message, true); }
-        };
-        save.addEventListener("click", () => { if (key.value.trim()) void send(key.value.trim()); });
-        clear.addEventListener("click", () => { void send(""); });
-        return { box, state, key, save, clear, file };
-    }
-    function showCivitaiState(configured) { civitaiConfigured = configured === true; controls.civitai.state.textContent = w(configured ? "imageCivitaiKeyConfigured" : "imageCivitaiKeyNotConfigured"); }
-    /** v0.8.19.152: the CivitAI key saved (an empty one: removed); the field emptied, the state shown. A refusal is thrown. */
-    async function storeCivitaiKey(value) {
-        const answer = await request("/api/admin/local-setup/civitai-key", { method: "PUT", body: JSON.stringify({ key: value }) });
-        controls.civitai.key.value = "";
-        showCivitaiState(answer.configured);
-    }
-    /** v0.8.19.152 (a key typed in but not saved was not used): [Set up] saves the key in the field before the setup starts. */
-    async function saveTypedCivitaiKey() {
-        const typed = controls.civitai.key.value.trim();
-        if (typed && controls.parts.image.thisPc.checked && civitaiChosen()) await storeCivitaiKey(typed);
-    }
-    /** v0.8.19.152: a CivitAI model with no key (saved or typed) and no file at hand is said before anything starts. */
-    function civitaiReady() {
-        if (!civitaiChosen() || civitaiConfigured || controls.civitai.key.value.trim() || controls.civitai.file.value.trim()) return true;
-        alert(w("errorCivitaiKey"));
-        return false;
-    }
-    /** [Set up]'s checks of the image part (v0.8.19.152: out of setUp, with the CivitAI one); false: said, not started. */
+    /** [Set up]'s checks of the image part (v0.8.19.152: out of setUp); false: said, not started. */
     function imageReady() {
         const source = controls.modelSource.value;
         if ((controls.programSource.value === "file" && !controls.program.value.trim()) || ((source === "file" || source === "url") && !controls.model.value.trim())) { alert(w("errorImageProgram")); return false; }
         if (needsLicense() && !controls.accept.box.checked) { alert(w("errorImageLicense")); return false; } // v0.8.19.199: the added models' too
         if (!imageSizeTyped()) { alert(w("errorImageSize")); return false; }
-        return civitaiReady();
+        return true;
     }
     /** v0.8.22.65: the size the fields stand for (a side alone, or both empty, takes the size in grey) has the setup's form; the setup checks it again. */
     function imageSizeTyped() { return /^\d{2,4}x\d{2,4}$/u.test(sizeUsed(controls.sizeFields)); }
-    /** v0.8.19.116: the CivitAI key's state, read when the window opens. */
-    async function loadCivitai() {
-        try { showCivitaiState((await request("/api/admin/local-setup/civitai-key")).configured === true); } catch { controls.civitai.state.textContent = ""; }
-    }
-    /** v0.8.19.116: whether the model chosen comes from CivitAI (the window's catalogue says it). */
-    function civitaiChosen() { return Boolean((found?.imageCatalog ?? []).find((item) => item.id === controls.modelSource.value)?.civitai); }
-    /** v0.8.19.116: the CivitAI part shown for such a model only; its controls inactive while a setup runs. */
-    function updateCivitai(ready) {
-        controls.civitai.box.hidden = !civitaiChosen();
-        for (const node of [controls.civitai.key, controls.civitai.save, controls.civitai.clear, controls.civitai.file.browse]) node.disabled = !ready;
-    }
-    /** v0.8.19.116: the `model` of the image choices: the file at hand of a CivitAI model, else the window's path or URL. */
-    function imageModelChoice() { return civitaiChosen() ? controls.civitai.file.value.trim() : controls.model.value.trim(); }
+    /** The `model` of the image choices: the window's path or URL (a file of the user's, or an address). */
+    function imageModelChoice() { return controls.model.value.trim(); }
     function applyHints(show) { dialog.classList.toggle("hints-off", !show); if (controls.hints) controls.hints.checked = show; }
     function showMessage(text, error = false) { controls.message.textContent = text; controls.message.hidden = !text; controls.message.classList.toggle("error", error); }
     function showStatus(text, kind = "") { controls.status.textContent = text; controls.status.hidden = !text; for (const name of ["success", "warning", "error"]) controls.status.classList.toggle(name, kind === name); }
@@ -662,7 +608,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (found?.dockerTooOld) { controls.search.box.checked = false; controls.search.box.disabled = true; }
         updateCandidates(ready); // v0.8.19.161
         syncSetUpButtons(ready);
-        updateCivitai(ready); // v0.8.19.116
     }
     /**
      * T131: the judge of how a Character answers (a decision model on llama-server): only with a GPU; checked while the largest GPU
@@ -876,7 +821,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      * what the action said. Until 0.8.19.206 one line named the models and the GPUs.
      */
     let imageServerBusy = false, imageServerSaid = null;
-    /** v0.8.19.208: a model's line: its id, its size, and where it came from when the image server says so (CivitAI's version). */
+    /** v0.8.19.208: a model's line: its id, its size, and where it came from when the image server says so. */
     const imageModelText = (model) => `${model.name} (${model.size})${model.source ? ` — ${model.source}` : ""}`;
     function showImageServer() {
         const server = found?.imageServer;
@@ -943,7 +888,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         dialog.showModal();
         void loadCurrent(true); // v0.8.19.64: what is set now
         void showBrave(); // v0.8.19.64: the Brave Search key
-        void loadCivitai(); // v0.8.19.116: the CivitAI API key
         if (mine === session) await diagnose(false); // v0.8.19.199: the kept diagnosis (the first opening makes it)
     }
 
@@ -1025,7 +969,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     async function setUp() {
         if (running || !found) return;
         const here = (kind) => controls.parts[kind].thisPc.checked;
-        if (here("image") && !imageReady()) return; // v0.8.19.152: imageReady (and the CivitAI key)
+        if (here("image") && !imageReady()) return; // v0.8.19.152: imageReady
         current = (await currentRead) ?? await (currentRead = readCurrent()); // T309 (R10): what is set up is counted on the GPUs; not read: nothing is set up
         if (!current) { showMessage(w("autoCurrentUnknown", { again: w("setUp") }), true); return; }
         const choices = setupChoices(here);
@@ -1109,7 +1053,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.log.textContent = "";
         controls.warnings.textContent = ""; controls.warnings.hidden = true;
         showStatus(status); showMessage("");
-        try { await saveTypedCivitaiKey(); ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); } // v0.8.19.152: the typed key first
+        try { ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); }
         catch (error) { lanRun = null; showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
         running = true; from = 0; update();
         return followRun(mine);
@@ -1133,7 +1077,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             vlEmbedding: { enabled: here("embedding") && controls.vlEmbedding.box.checked, size: controls.vlEmbeddingSize.value }, // T162
             llm: balancedChoice(), // v0.8.19.162: a shipped model alone on every GPU; else the candidates' steps
             catalog: candidatesChoice(), // v0.8.19.161: the candidates chosen
-            image: { enabled: here("image"), models: imageModelsChoice() /* v0.8.19.199 */, programSource: controls.programSource.value, sd: controls.program.value.trim(), modelSource: controls.modelSource.value, model: imageModelChoice() /* v0.8.19.116 */, acceptLicense: controls.accept.box.checked, backend: controls.backend.value, device: controls.device.value.trim() || "0" /* v0.8.19.207: one number or several ("0,2") */, size: sizeUsed(controls.sizeFields) /* v0.8.22.65: both empty: the size in grey */ },
+            image: { enabled: here("image"), models: imageModelsChoice() /* v0.8.19.199 */, programSource: controls.programSource.value, sd: controls.program.value.trim(), modelSource: controls.modelSource.value, model: imageModelChoice(), acceptLicense: controls.accept.box.checked, backend: controls.backend.value, device: controls.device.value.trim() || "0" /* v0.8.19.207: one number or several ("0,2") */, size: sizeUsed(controls.sizeFields) /* v0.8.22.65: both empty: the size in grey */ },
             search: { enabled: here("llm") && controls.search.box.checked },
             decision: { enabled: here("llm") && controls.decision.box.checked }, // T131
             llama: controls.llama.choice(), // T304: the llama.cpp build of the llama-server setups

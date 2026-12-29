@@ -55,7 +55,7 @@
 //   `denoising_strength`, the request's `strength` or DEFAULT_STRENGTH). The settings' model may say which ("reference": "ref" | "init");
 //   else it is told from the model's file names.
 const statusNotice = require('./status-notice.js'); // v0.8.19.209: what is said of a request while its answer has not begun
-const { catalogBestSize, catalogEntry, catalogPromptStyle } = require('./model-catalog.js'); // v0.8.19.77: each catalogue model's best size; v0.8.19.116: its prompt style
+const { catalogBestSize, catalogNeedMiB, catalogPromptStyle } = require('./model-catalog.js'); // v0.8.19.77: each catalogue model's best size; v0.8.19.116: its prompt style; T309: the GPU memory it takes
 const http = require('node:http');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.14 (R10): the one entry for reading stored data
 const fs = require('node:fs');
@@ -295,7 +295,7 @@ function readCfgScale(defaults, field) {
     return cfgScale;
 }
 
-/** v0.8.19.116: a model's "source" (what the setup took from CivitAI: the model, its version and file), a line of text when given. */
+/** v0.8.19.116: a model's "source" (where a setup took its file from, when that was not the catalogue's own repository), a line of text when given. */
 function readSource(source, name) {
     if (source === undefined) return {};
     if (typeof source !== 'string' || !source.trim() || /[\r\n]/u.test(source)) throw new Error(name + ' must be one line of text (where the model came from)');
@@ -965,8 +965,8 @@ async function readAnswer(response, signal) {
  * told is drawn anywhere, as before.
  */
 function fitsOn(device, name) {
-    const entry = name ? catalogEntry(name) : null;
-    return !(entry && Number.isFinite(entry.minVramMiB) && device && Number.isFinite(device.memoryMiB) && entry.minVramMiB > device.memoryMiB);
+    const need = name ? catalogNeedMiB(name) : null;
+    return !(need !== null && device && Number.isFinite(device.memoryMiB) && need > device.memoryMiB);
 }
 
 /**
@@ -1036,7 +1036,7 @@ class Queue {
     submit(job, { signal = null } = {}) {
         if (job.slot === undefined && !this.slots.some((slot) => fitsOn(this.deviceOf(slot), job.model))) {
             const memory = (this.config.devices || []).map((device) => deviceName(device) + ' ' + device.memoryMiB + ' MiB').join(', ');
-            return Promise.reject(Object.assign(new Error('no GPU of this image server holds the model ' + job.model + ' (it takes ' + catalogEntry(job.model).minVramMiB + ' MiB; the GPUs: ' + memory + ')'), { status: 400 }));
+            return Promise.reject(Object.assign(new Error('no GPU of this image server holds the model ' + job.model + ' (it takes ' + catalogNeedMiB(job.model) + ' MiB; the GPUs: ' + memory + ')'), { status: 400 }));
         }
         if (this.waiting.length >= MAX_QUEUE) return Promise.reject(Object.assign(new Error('the queue is full (' + MAX_QUEUE + ' requests are waiting)'), { status: 429 }));
         return new Promise((resolve, reject) => {

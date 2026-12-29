@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { CHATS, reloadChats } from "./chats.ts";
 import { recordDeclaredProducer, registeredCharacterProducers } from "./producer-users.ts";
-import { answerInvitation, ChatCreateError, type GroupConfig, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
+import { answerInvitation, ChatCreateError, type GroupConfig, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getMermaidDiagrams, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
 import { chatTimeZone } from "./chat-time-zone.ts"; // v0.8.18.0: each chat's time zone
 import { chatSchedules } from "./chat-schedule-runtime.ts";
 import { chatLorebooks } from "./chat-lorebook-runtime.ts";
@@ -395,6 +395,8 @@ async function atomicState(value: InterfaceState): Promise<void> {
 }
 
 /** v0.8.10.6: the USER currently selected in Akane Chat travels with every committed message (switching USER included). */
+/** T322: what the chat window does with what a Character writes, told with the USER: whether it draws ```mermaid blocks as diagrams. */
+function chatWindowSnapshot(): { diagrams: boolean } { return { diagrams: getMermaidDiagrams() }; }
 function activeUserSnapshot(): { id: string; name: string; birthDate?: string; sex?: string; profile?: string; multipleUsers: boolean; users: { name: string; birthDate?: string; sex?: string }[] } | undefined {
     // v0.8.10.8: with every USER's name / birth date / sex, so a Character can tell people with the same name apart.
     try { const user = getActiveUserProfile(); const users = getUsersConfig().users; return { id: user.id, name: user.name, ...(user.birthDate ? { birthDate: user.birthDate } : {}), multipleUsers: users.length > 1, // v0.8.19.48: a birth date only when the USER has one
@@ -937,7 +939,7 @@ export class IndependentCharacterInterfaceManager {
             const participants = await this.participantsOf(chat);
             const accepted = group.invitations.filter((item) => item.state === "accepted").map((item) => participants.find((person) => person.id === item.inviteeId)).filter((item): item is ChatParticipant => Boolean(item)).map((item) => ({ id: item.id, name: item.name }));
             const message = group.invitations.find((item) => item.inviterId === group.creatorId && item.message)?.message;
-            const payload = { reason: "chat-established", opening: { title: group.title, ...(message ? { message } : {}), accepted }, activeUser: activeUserSnapshot() };
+            const payload = { reason: "chat-established", opening: { title: group.title, ...(message ? { message } : {}), accepted }, activeUser: activeUserSnapshot(), chatWindow: chatWindowSnapshot() };
             const result = await this.sendEventDetailed(group.creatorId, "turn.nudge", payload, { chatId: group.id, turnId: randomUUID(), eventId: canonicalMessageDeliveryEventId(group.creatorId, `opening\0${group.id}`) });
             if (result.ok) markOpeningDelivered(group.id);
             else detailedDiagnostic("IndependentCharacterIF", `opening nudge pending / character=${group.creatorId} / chat=${group.id} / ${result.error ?? "unknown error"}`);
@@ -1057,7 +1059,7 @@ export class IndependentCharacterInterfaceManager {
             console.warn(`[IndependentCharacterIF] dropping pending delivery whose canonical message no longer exists / character=${delivery.instanceId} / chat=${delivery.chatId} / message=${delivery.messageId}`);
             const result = { ok: true, retryable: false } satisfies EventDeliveryResult; await this.updatePendingMessageDelivery(delivery, result, true); return result;
         }
-        const send = (payloadMessage: StoredMessage) => this.sendEventDetailed(delivery.instanceId, "message.committed", { message: payloadMessage, conversationLanguage: getConversationLanguageState(message.chatId), activeUser: activeUserSnapshot() }, { chatId: message.chatId, turnId: message.turnId, eventId: canonicalMessageDeliveryEventId(delivery.instanceId, message.id) });
+        const send = (payloadMessage: StoredMessage) => this.sendEventDetailed(delivery.instanceId, "message.committed", { message: payloadMessage, conversationLanguage: getConversationLanguageState(message.chatId), activeUser: activeUserSnapshot(), chatWindow: chatWindowSnapshot() }, { chatId: message.chatId, turnId: message.turnId, eventId: canonicalMessageDeliveryEventId(delivery.instanceId, message.id) });
         const result = await send(message);
         if (!result.ok && !result.retryable) return this.deliverUndeliverableNotice(delivery, message, result, send);
         await this.updatePendingMessageDelivery(delivery, result);
@@ -1159,7 +1161,7 @@ export class IndependentCharacterInterfaceManager {
         const turnId = randomUUID();
         await Promise.all(chat.participantIds.map(async (instanceId) => {
             // v0.8.10.9.2: with the current USER, so "Speak" right after switching USER is heard as the new USER.
-            result.set(instanceId, await this.sendEvent(instanceId, "turn.nudge", { reason, activeUser: activeUserSnapshot() }, { chatId, turnId }));
+            result.set(instanceId, await this.sendEvent(instanceId, "turn.nudge", { reason, activeUser: activeUserSnapshot(), chatWindow: chatWindowSnapshot() }, { chatId, turnId }));
         }));
         return result;
     }
@@ -1291,7 +1293,7 @@ export class IndependentCharacterInterfaceManager {
             const history = storedHistory(chat.id); const schedule = await chatSchedules.list(chat.id);
             chats.push({ id: chat.id, title: chat.title, kind: chat.kind, participantIds: [...chat.participantIds], participants: await this.participantsOf(chat), historyCursor: canonicalMessageCursor(history), scheduleRevision: schedule.revision, conversationLanguage: getConversationLanguageState(chat.id) });
         }
-        json(res, 200, { protocol: YAORI_INDEPENDENT_CHARACTER_PROTOCOL, serverInstanceId: this.serverInstanceId, instanceId: auth.entry.instanceId, activeUser: activeUserSnapshot(), chats }); return true;
+        json(res, 200, { protocol: YAORI_INDEPENDENT_CHARACTER_PROTOCOL, serverInstanceId: this.serverInstanceId, instanceId: auth.entry.instanceId, activeUser: activeUserSnapshot(), chatWindow: chatWindowSnapshot(), chats }); return true;
     }
     /**
      * GET a chat's messages. v0.8.13.58: the Character keeps no copy of the chat and no cursor; it asks for what follows the latest

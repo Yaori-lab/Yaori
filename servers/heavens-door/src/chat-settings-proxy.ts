@@ -47,6 +47,7 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     { path: "/api/admin/backup/folder", methods: ["POST"] }, // [Settings]: Akane Chat shows this PC's folder dialog
     { path: "/api/admin/backup/run", methods: ["POST"] },
     { path: "/api/admin/lan-access", methods: ["GET", "PUT"] }, // T192: [Use from other devices on the LAN] (Akane Chat keeps it; turned on, Windows' firewall)
+    { path: "/api/admin/mermaid", methods: ["GET", "PUT"] }, // T322: [Show diagrams (Mermaid) in chats] (Akane Chat keeps it and gets Mermaid)
     // v0.8.19.225: [Update Yaori] of the first-run page (Akane Chat finds the folders, shows the folder dialog, starts the Launcher's update)
     { path: "/api/admin/update/candidates", methods: ["GET"] },
     { path: "/api/admin/update/folder", methods: ["POST"] },

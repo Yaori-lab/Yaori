@@ -7,7 +7,7 @@ body { margin: 0; background: var(--color-page-bg); color: var(--color-text); fo
 .update-bar::-webkit-progress-bar { background: var(--color-page-bg); }
 .update-bar::-webkit-progress-value { background: var(--color-accent-border); }
 .update-bar::-moz-progress-bar { background: var(--color-accent-border); }
-.update-note { margin: .4rem 0; color: var(--color-note); }
+.update-note { margin: .4rem 0; color: var(--color-note); white-space: pre-line; }
 .update-result { margin: 1rem 0; padding: .8rem 1rem; border-radius: var(--radius-box); border: 1px solid var(--color-success-border); background: var(--color-success-bg); color: var(--color-success-text); }
 .update-result.error { border-color: var(--color-error-border); background: var(--color-error-bg); color: var(--color-error-text); }
 .update-result p { margin: .3rem 0; overflow-wrap: anywhere; }

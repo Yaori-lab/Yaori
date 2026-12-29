@@ -124,16 +124,32 @@ export function unhandedText(model, t, locale) {
     return t("update.modelUnhanded", { label: model.label, characters: namesOf(model.characters.map(withReason), locale) });
 }
 /**
- * T266: the window's Node.js (GET /api/admin/update/node): its line, and its button (null: none) — [Update Node.js] for an older one
- * inside the Yaori folder, [Put it in the Yaori folder and switch] for an older one of this PC (whose Node.js is not changed).
+ * T266: the window's Node.js (GET /api/admin/update/node): its line, its button (null: none) and the button its license line names
+ * (null: no license line). T323: the Node.js inside the Yaori folder goes with [Update] (no button of its own): an older one is
+ * updated by it (`withUpdate`: [Update] may run for it alone), and one in step is put in step with a newer Yaori (`yaoriNewer`)
+ * when that one names a newer Node.js. An older one of this PC keeps [Put it in the Yaori folder and switch] (its Node.js is not
+ * changed), which [Update] does not do.
  */
-export function nodeView(node, t) {
+export function nodeView(node, t, yaoriNewer = false) {
     if (!node) return null;
-    const where = node.inside ? "update.nodeInside" : "update.nodePc";
-    const text = t(where, { running: node.running, version: node.version });
-    if (node.current || !node.older) return { text, button: null }; // older: the server compares the versions (update.ts)
-    if (!node.installed && !node.download) return { text: `${text} ${t("update.nodeNoDownload")}`, button: null };
-    return { text: `${text} ${t(node.inside ? "update.nodeNewer" : "update.nodeNewerPc", { version: node.version })}`, button: t(node.inside ? "update.nodeUpdate" : "update.nodeSwitch") };
+    const text = t(node.inside ? "update.nodeInside" : "update.nodePc", { running: node.running, version: node.version });
+    const none = { text, button: null, license: null, withUpdate: false };
+    if (node.current || !node.older) return node.inside && yaoriNewer ? { ...none, text: `${text} ${t("update.nodeWithYaori")}`, license: t("update.run") } : none; // older: the server compares the versions (update.ts)
+    if (!node.installed && !node.download) return { ...none, text: `${text} ${t("update.nodeNoDownload")}` };
+    if (node.inside) return { ...none, text: `${text} ${t("update.nodeNewerWithUpdate", { version: node.version })}`, license: t("update.run"), withUpdate: true };
+    return { ...none, text: `${text} ${t("update.nodeNewerPc", { version: node.version })}`, button: t("update.nodeSwitch"), license: t("update.nodeSwitch") };
+}
+/** T323: the release notes of the newer version (GET /api/admin/update `notes`, update.ts): its page's words and address, and the list's; null: none newer. */
+export function notesView(state, t) {
+    return state?.available && state.notes ? { latest: [t("update.notesLatest", { latest: state.latest }), state.notes.latest], all: [t("update.notesAll"), state.notes.all] } : null;
+}
+/**
+ * T323: what [Update] does: "yaori" (the newer version, and with it the Node.js inside when the new one names a newer one: the
+ * Launcher's update), "node" (only the Node.js inside, older, with no newer version) or "" (nothing: the button is off).
+ */
+export function runsWith(state, view) {
+    if (state?.available) return "yaori";
+    return view?.withUpdate ? "node" : "";
 }
 /** A newer version: from GitHub, or (v0.8.19.226) a ZIP of the Downloads folder. */
 function availableText(state, t) {
@@ -156,15 +172,22 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     const message = (text, done = false) => { $("#update-dialog-message").textContent = text || ""; $("#update-dialog-message").hidden = !text; $("#update-dialog-message").classList.toggle("error", !done); };
     let catalog = null; // T191: GET /api/admin/model-catalog
     let node = null; // T266: GET /api/admin/update/node
-    function renderNode() {
-        const view = nodeView(node, t);
+    function renderNode(view) {
         $("#update-node").hidden = !view;
         if (!view) return;
         $("#update-node-text").textContent = view.text;
         $("#update-node-run").hidden = !view.button;
         $("#update-node-run").textContent = view.button ?? "";
-        $("#update-node-license").hidden = !view.button;
+        $("#update-node-license").hidden = !view.license;
+        $("#update-node-license-text").textContent = view.license ? t("update.nodeLicense", { button: view.license }) : "";
         $("#update-node-license-link").href = $("#update-node-license-link").textContent = node.license;
+    }
+    /** T323: the release notes' line, while a newer version is there. */
+    function renderNotes() {
+        const view = notesView(state, t);
+        $("#update-notes").hidden = !view;
+        if (!view) return;
+        for (const [id, [words, href]] of [["#update-notes-latest", view.latest], ["#update-notes-all", view.all]]) Object.assign($(id), { textContent: words, href });
     }
     function renderModels() {
         const list = $("#update-models-list"), note = catalogNote(catalog, t, locale());
@@ -199,10 +222,12 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     function render() {
         $("#update-badge").hidden = !state?.available && !catalogAsks(catalog);
         renderModels();
-        renderNode();
+        const nodeNow = nodeView(node, t, Boolean(state?.available));
+        renderNode(nodeNow);
+        renderNotes();
         $("#update-dialog-text").textContent = updatingOnPc || updateText(state, t);
         $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: new Date(state.checkedAt).toLocaleString(formatLocale(locale())) }) : "";
-        $("#update-run").disabled = Boolean(updatingOnPc) || !state?.available;
+        $("#update-run").disabled = Boolean(updatingOnPc) || !runsWith(state, nodeNow);
     }
     async function refresh() {
         try { state = await request("/api/admin/update"); } catch { /* the mark stays as it was */ }
@@ -217,8 +242,9 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-check").disabled = false;
         render();
     }
-    // T266: `nodeToo` is [Update Node.js] / [Put it in the Yaori folder and switch]: the Launcher's update of the Node.js
-    async function run(nodeToo = false) {
+    // T266: `nodeToo` is [Put it in the Yaori folder and switch], and (T323) [Update] while only the Node.js inside is older
+    // (runsWith): the Launcher's update of the Node.js
+    async function run(nodeToo = runsWith(state, nodeView(node, t, Boolean(state?.available))) === "node") {
         message(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-run").disabled = true;
         $("#update-dialog-text").textContent = t("update.starting");
         try {
@@ -249,7 +275,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     // the last check (at the start or at 5:00) was not found until [Check again]
     $("#update-open").addEventListener("click", () => { closeMenu(); render(); dialog.showModal(); void checkAgain(); });
     $("#update-check").addEventListener("click", () => { void checkAgain(); });
-    $("#update-run").addEventListener("click", () => { void run(); });
+    $("#update-run").addEventListener("click", () => { void run(); }); // T323: what it runs, from runsWith
     $("#update-node-run").addEventListener("click", () => { void run(true); });
     void refresh();
     void followRunning().catch((error) => { console.error(`The update on the PC could not be followed: ${error.message}`); });

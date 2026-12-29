@@ -43,13 +43,15 @@
         "title": "עדכון Node.js",
         "fromTo": "Node.js v{from} → v{to} (בתוך תיקיית Yaori)",
         "done": "Yaori פועל כעת על Node.js v{to}.",
+        "notUpdated": "לא ניתן היה לעדכן את Node.js.",
         "errors": {
             "nodeSystem": "אין גרסת Node.js להורדה עבור המחשב הזה (node-runtime.txt). לא שונה דבר.",
             "nodeDownload": "לא ניתן היה להוריד את Node.js, או שהקובץ לא היה זה שנרשם (SHA-256). בדקו את הרשת ונסו שוב. לא שונה דבר.",
             "nodeUnpack": "לא ניתן היה לחלץ את Node.js שהורד. לא שונה דבר.",
             "nodeStart": "לא ניתן היה להפעיל את Yaori על Node.js החדש, ולכן הוא הופעל שוב על Node.js שעליו פעל קודם. החדש הוסר; הקודם נשמר.",
             "nodeStartWaiting": "Yaori לא הופעל על Node.js החדש והופעל שוב על Node.js הקודם, אך הצ'אט עדיין לא מגיב. Node.js הקודם נשמר. המתינו מעט ולחצו על [פתיחת הצ'אט], או הפעילו את Yaori באמצעות start-all.",
-            "nodeStartBack": "לא ניתן היה להפעיל את Yaori על Node.js החדש, וגם לא שוב על הקודם. Node.js הקודם נשמר: הפעילו את Yaori באמצעות start-all."
+            "nodeStartBack": "לא ניתן היה להפעיל את Yaori על Node.js החדש, וגם לא שוב על הקודם. Node.js הקודם נשמר: הפעילו את Yaori באמצעות start-all.",
+            "stopThis": "לא ניתן היה לעצור את Yaori כדי להחליף את Node.js. ייתכן שהוא עצור בחלקו: הפעילו אותו מחדש עם start-all."
         }
     }
 }

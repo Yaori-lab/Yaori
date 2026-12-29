@@ -66,6 +66,8 @@ export type IndependentCharacterBootstrapSnapshot = {
     serverInstanceId: string;
     instanceId: string;
     activeUser: AkaneChatActiveUser;
+    /** T322: what Akane Chat's chat window does with what the Character writes ({ diagrams }: ```mermaid blocks drawn as diagrams). */
+    chatWindow?: unknown;
     chats: IndependentCharacterChatSnapshot[];
 };
 
@@ -130,6 +132,7 @@ export class AkaneChatState {
     private readonly instanceId: string;
     private readonly chats = new Map<string, KnownChat>();
     private user: AkaneChatActiveUser | null = null;
+    private diagrams = false; // T322
     /**
      * Events already taken in during this run: Akane Chat may deliver an event again when its answer was lost. Every
      * handler is also safe to run twice (what it records is keyed by IDs); this only spares the Character a second
@@ -143,6 +146,7 @@ export class AkaneChatState {
         this.validateBootstrap(snapshot);
         this.replaceChats(snapshot.chats);
         this.user = sanitizeActiveUser(snapshot.activeUser);
+        this.applyChatWindow(snapshot.chatWindow);
     }
 
     /** Checks the whole bootstrap before anything of it is taken in. */
@@ -195,6 +199,12 @@ export class AkaneChatState {
     }
 
     activeUser(): AkaneChatActiveUser | null { return this.user ? structuredClone(this.user) : null; }
+    /** T322: Akane Chat's chat window as it last said (bootstrap, message.committed, turn.nudge): whether it draws diagrams. */
+    applyChatWindow(value: unknown): void {
+        const diagrams = (value as { diagrams?: unknown } | null | undefined)?.diagrams;
+        if (typeof diagrams === "boolean") this.diagrams = diagrams;
+    }
+    drawsDiagrams(): boolean { return this.diagrams; }
     chat(chatId: string): KnownChat | null { const chat = this.chats.get(chatId); return chat ? structuredClone(chat) : null; }
     /** Every chat told about in this run, including ones the Character left or that were deleted (active=false). */
     allChats(): KnownChat[] { return [...this.chats.values()].map((chat) => structuredClone(chat)); }

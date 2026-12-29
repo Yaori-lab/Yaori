@@ -16,7 +16,7 @@
 | 2.x.x | Özerk kişilik gelişimi / sesli konuşma |
 | 3.x.x | Karakterler için görsel varlık, 2D animasyon |
 | 4.x.x | 3D VR |
-| 5.x.x | Beş duyunun ön uygulaması |
+| 5.x.x | Beş duyunun ön uygulaması / İşlemsel belleğin uygulanması |
 | 6.x.x | Protez bedenle fiziksel bağlantı |
 
 ## Karakter türlerine göre kapsam

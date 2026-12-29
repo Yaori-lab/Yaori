@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user} ingin mengkloning {name}. Setuju?",
-    "newChat": "Chat baru"
+    "newChat": "Chat baru",
+    "mermaidPreparing": "Menyiapkan diagram…"
   },
   "manage": {
     "title": "Pengaturan",
@@ -150,12 +151,15 @@
     "handAgain": "Berikan lagi",
     "nodeInside": "Yaori berjalan dengan Node.js v{running} di folder Yaori.",
     "nodePc": "Yaori berjalan dengan Node.js v{running} milik PC ini.",
-    "nodeNewer": "Bisa diperbarui ke v{version}, versi yang dipakai menguji Yaori.",
     "nodeNewerPc": "v{version}, versi yang dipakai menguji Yaori, bisa ditaruh di folder Yaori dan Yaori dijalankan dengannya (Node.js PC ini tidak diubah).",
     "nodeNoDownload": "Tidak ada Node.js untuk diunduh bagi PC ini.",
-    "nodeUpdate": "Perbarui Node.js",
     "nodeSwitch": "Taruh di folder Yaori dan beralih",
-    "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan tombol, Anda menyetujui lisensi Node.js:",
+    "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan [{button}], Anda menyetujui lisensi Node.js:",
+    "nodeNewerWithUpdate": "[Perbarui] memperbaruinya ke v{version}, versi tempat Yaori diuji.",
+    "nodeWithYaori": "Jika versi baru Yaori memakai Node.js yang lebih baru, [Perbarui] juga memperbaruinya.",
+    "notes": "Apa yang berubah:",
+    "notesLatest": "catatan rilis v{latest}",
+    "notesAll": "semua versi",
     "modelRetired": "{label} tidak lagi disediakan. Model ini tidak bisa dipilih lagi dan {successor} menggantikannya sebagai cadangan. Karakter yang memakainya: {characters} (model AI mereka tidak diubah; pilih yang lain).",
     "modelRetiredNone": "{label} tidak lagi disediakan. Model ini tidak bisa dipilih lagi dan dikeluarkan dari cadangan. Karakter yang memakainya: {characters} (model AI mereka tidak diubah; pilih yang lain)."
   },

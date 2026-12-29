@@ -54,7 +54,8 @@
     "cyberizationYes": "SÌ",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user} vuole clonare {name}. Acconsenti?",
-    "newChat": "Nuova chat"
+    "newChat": "Nuova chat",
+    "mermaidPreparing": "Preparazione del diagramma…"
   },
   "manage": {
     "title": "Impostazioni",
@@ -150,12 +151,15 @@
     "handAgain": "Consegna di nuovo",
     "nodeInside": "Yaori funziona con il Node.js v{running} nella cartella di Yaori.",
     "nodePc": "Yaori funziona con il Node.js v{running} di questo PC.",
-    "nodeNewer": "Si può aggiornare a v{version}, la versione con cui Yaori è stato provato.",
     "nodeNewerPc": "v{version}, la versione con cui Yaori è stato provato, può essere messa nella cartella di Yaori per farlo funzionare con essa (il Node.js di questo PC non cambia).",
     "nodeNoDownload": "Non c'è un Node.js da scaricare per questo PC.",
-    "nodeUpdate": "Aggiorna Node.js",
     "nodeSwitch": "Mettilo nella cartella di Yaori e passa a quello",
-    "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo il pulsante accetti la licenza di Node.js:",
+    "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo [{button}] accetti la licenza di Node.js:",
+    "nodeNewerWithUpdate": "[Aggiorna] lo aggiorna a v{version}, la versione su cui è stato provato Yaori.",
+    "nodeWithYaori": "Se la nuova versione di Yaori usa un Node.js più recente, [Aggiorna] aggiorna anche quello.",
+    "notes": "Cosa cambia:",
+    "notesLatest": "note di rilascio di v{latest}",
+    "notesAll": "tutte le versioni",
     "modelRetired": "{label} non è più offerto. Non si può più scegliere e {successor} ne prende il posto tra i modelli di riserva. Personaggi che lo usano: {characters} (il loro modello di IA non è stato cambiato; scegline un altro).",
     "modelRetiredNone": "{label} non è più offerto. Non si può più scegliere ed è stato tolto dai modelli di riserva. Personaggi che lo usano: {characters} (il loro modello di IA non è stato cambiato; scegline un altro)."
   },

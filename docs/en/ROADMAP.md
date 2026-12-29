@@ -16,7 +16,7 @@
 | 2.x.x | Autonomous personality growth / voice conversation |
 | 3.x.x | Visual presence for Characters, 2D animation |
 | 4.x.x | 3D VR |
-| 5.x.x | Early implementation of the five senses |
+| 5.x.x | Early implementation of the five senses / Implementation of procedural memory |
 | 6.x.x | Physical connection to a prosthetic body |
 
 ## What each type of Character reaches

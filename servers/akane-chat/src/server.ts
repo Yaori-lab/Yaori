@@ -9,7 +9,7 @@ import { registeredCharacterProducers } from "./producer-users.ts";
 import { llmActivityTasteOf, LLM_ACTIVITY_TASTES, type LlmActivityTaste } from "./settings-file.ts"; // T135: the one check of a taste; T319: and the one list
 import {
     answerInvitation, configPaths, deleteGroup, deleteUser, leaveGroupsOnBan, formerGroupsOf, getActiveUserProfile, getChatPort, getGroupConfigs, getUiLocale, getUiLocaleSetting, setUiAutoLocale, uiLocaleKnown, UI_LOCALE_AUTO, getUiTimeZone, getUiTimeZoneSetting,
-    getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
+    getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getMermaidDiagrams, setMermaidDiagrams, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
     type GroupInput, type UserProfile,
 } from "./config.ts";
 import { appendImportedHistory, appendIndependentCharacterMessage, appendMessage, chatDigest, CorrectionError, fileSize, findStoredGeneration, forgetChatDigest, HistoryImportError, listStoredChatIds, loadMessages, storedSpeakerName, storedHistory } from "./storage.ts";
@@ -77,6 +77,7 @@ import { folderSummary, followUpChatTitle } from "./chat-folders.ts";
 import { removeLeftoverTempFiles } from "./durable-file.ts";
 import { browserHostName, isOwnOrigin, lanSources, listenHost, refuseForeignHost, servedLanHosts } from "./loopback-host.ts";
 import { lanAddressesOfThisPc, lanNetworkCheck, openLanFirewall, openMissingLanRules, startLanAccess } from "./lan-access.ts"; // T192
+import { createMermaidLibrary, MERMAID, mermaidFramePolicy } from "./mermaid-library.ts"; // T322
 import { createScreenPresence, screenSeenLately } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
 import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps, type CreationResult } from "./concierge.ts";
@@ -87,7 +88,7 @@ import { SERVER_DIRS, characterSourceDir, installRootFrom, serverDir, type Serve
 import { localCurrent } from "./local-current.ts"; // v0.8.19.64
 import { shownItems, switchedBeforeRemoval, unheardOf, type InstalledItem, type RemovalDeps } from "./local-removal.ts"; // the list "On this PC", its removal
 import { sourceEnvValues, writePendingFields, handNewImageModels, moveImageServerUrl /* v0.8.19.205 */, editableDefaultModel, defaultModelDetailsFailure /* v0.9.62 T54 */ } from "./model-details.ts"; // v0.8.19.64; v0.8.19.177: handNewImageModels
-import { createLocalSetupRunner, handleLocalSetupRoutes, removalIdsOf } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
+import { createLocalSetupRunner, handleLocalSetupRoute, removalIdsOf } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
 import { setDefaultResultOrder } from "node:dns";
 setDefaultResultOrder("ipv4first");
 
@@ -348,11 +349,26 @@ async function chatSummary(chatId: string) {
  * that opens it: this page, or Heaven's Door's Character editor (another port). Only it may be framed, by pages of this computer.
  */
 const FRAMED_PAGES: readonly string[] = ["compare.html"];
-function pageHeaders(relative: string): Record<string, string> {
-    if (!FRAMED_PAGES.includes(relative)) return SECURITY_HEADERS;
+/**
+ * T322: the frame a Mermaid diagram is drawn in (mermaid-diagram.js), framed by the chat's pages in a sandbox without an origin, with a
+ * policy of its own (mermaid-library.ts mermaidFramePolicy). The frame being of no origin, its scripts and its style sheet are served
+ * to any origin (they hold nothing of the user).
+ */
+const MERMAID_FRAME = "mermaid-frame.html";
+const MERMAID_FRAME_FILES: readonly string[] = ["mermaid-frame.js", "mermaid-frame.css"];
+/** The headers of a page other pages of this PC (and of the LAN while it is let in) may frame: `policy` gives its Content-Security-Policy from those sources. */
+function framedHeaders(policy: (ancestors: string) => string): Record<string, string> {
     const { "x-frame-options": denied, ...others } = SECURITY_HEADERS;
     void denied;
-    return { ...others, "content-security-policy": others["content-security-policy"]!.replace("frame-ancestors 'none'", `frame-ancestors 'self' http://127.0.0.1:* http://localhost:*${lanSources()}`) };
+    return { ...others, "content-security-policy": policy(`'self' http://127.0.0.1:* http://localhost:*${lanSources()}`) };
+}
+/** T322: the headers of what the diagrams' frame loads: a frame of no origin may load them. */
+const ANY_ORIGIN_HEADERS: Record<string, string> = { ...SECURITY_HEADERS, "cross-origin-resource-policy": "cross-origin" };
+function pageHeaders(relative: string): Record<string, string> {
+    if (relative === MERMAID_FRAME) return framedHeaders(mermaidFramePolicy);
+    if (MERMAID_FRAME_FILES.includes(relative)) return ANY_ORIGIN_HEADERS;
+    if (!FRAMED_PAGES.includes(relative)) return SECURITY_HEADERS;
+    return framedHeaders((ancestors) => SECURITY_HEADERS["content-security-policy"]!.replace("frame-ancestors 'none'", `frame-ancestors ${ancestors}`));
 }
 /** v0.8.19.110 ([Compare AI models] was English while [UI language] was Auto): the pages served in the screen language. */
 const PAGES_IN_UI_LANGUAGE: readonly string[] = ["index.html", "compare.html"];
@@ -1038,7 +1054,7 @@ async function pickedUpdateFolder(req: IncomingMessage): Promise<Record<string, 
 async function startedUpdate(req: IncomingMessage): Promise<Record<string, unknown>> {
     const body = await readJsonBody(req) as { target?: unknown; node?: unknown; back?: unknown };
     const back = typeof body.back === "string" && /^https?:\/\//u.test(body.back) ? body.back : `http://127.0.0.1:${PORT}/`;
-    if (body.node === true) return { url: await startUpdate(INSTALL_ROOT, { node: true, back }) }; // T266: [Update Node.js]
+    if (body.node === true) return { url: await startUpdate(INSTALL_ROOT, { node: true, back }) }; // T323: [Update] with only the Node.js inside older; T266: [Put it in the Yaori folder and switch]
     if (body.target === undefined) return { url: await startUpdate(INSTALL_ROOT, { back }) };
     const problem = updateTargetProblem(INSTALL_ROOT, body.target);
     if (problem) throw problem;
@@ -1100,6 +1116,35 @@ async function answerDeliberation(res: ServerResponse, speakerId: string, chatId
     try { payload = JSON.parse(result.body.toString("utf8")) as { deliberation?: unknown }; } catch { /* reported below */ }
     if (result.status >= 400 || !payload) { json(res, result.status >= 400 ? result.status : 502, { error: "The Character did not answer." }); return; }
     json(res, payload.deliberation ? 200 : 404, payload.deliberation ? { deliberation: payload.deliberation } : { error: "No inner talk for this message." });
+}
+
+/** T322: Mermaid for the chats' diagrams (mermaid-library.ts), got the first time one is drawn, kept in data/mermaid. */
+const mermaid = createMermaidLibrary(path.resolve("data/mermaid"), getMermaidDiagrams);
+void mermaid.catchUp(); // an update that changed the pin: the new version now, in the background (T322)
+/** T322: answers POST /api/mermaid/prepare (Mermaid got when not there; whether it can be used), GET /mermaid/mermaid.min.js (the diagrams' frame's script), GET, PUT /api/admin/mermaid (Settings). */
+async function requestsForMermaid(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    if (pathname === "/api/mermaid/prepare" && req.method === "POST") { if (mutationAllowed(req, res)) json(res, 200, await mermaid.ready()); return true; }
+    if (pathname === "/mermaid/mermaid.min.js" && req.method === "GET") { serveMermaidScript(req, res); return true; }
+    if (pathname === "/api/admin/mermaid" && req.method === "GET") { json(res, 200, mermaid.state()); return true; }
+    if (pathname === "/api/admin/mermaid" && req.method === "PUT") { if (mutationAllowed(req, res)) await savedMermaidSetting(req, res); return true; }
+    return false;
+}
+/** T322: the script of the diagrams' frame (any origin may load it: the frame has none), or 404 while there is none or it is off. */
+function serveMermaidScript(req: IncomingMessage, res: ServerResponse): void {
+    const script = mermaid.script();
+    if (!script) { text(res, 404, "Not found"); return; }
+    // each diagram's frame asks for it: a browser that has this version is told so (304) instead of being sent its megabytes again
+    const headers = { ...ANY_ORIGIN_HEADERS, "content-type": CONTENT_TYPES[".js"]!, "cache-control": "no-cache", etag: `"${MERMAID.files.script.sha256}"` };
+    if (req.headers["if-none-match"] === headers.etag) { res.writeHead(304, headers); res.end(); return; }
+    res.writeHead(200, headers); res.end(script);
+}
+/** T322: PUT /api/admin/mermaid { enabled }: saved, used at once; the answer is the state. */
+async function savedMermaidSetting(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    try {
+        const body = await readJsonBody(req) as { enabled?: unknown };
+        console.log(`[Mermaid] Diagrams in chats are ${setMermaidDiagrams(body.enabled) ? "on" : "off"}.`);
+        json(res, 200, mermaid.state());
+    } catch (error) { json(res, 400, { error: error instanceof Error ? error.message : String(error) }); }
 }
 
 /** v0.8.19.83: answers POST /api/admin/migration-completed. */
@@ -2731,7 +2776,7 @@ async function postAdminDefaultModelImageModelsCheck(req: IncomingMessage, res: 
 /** v0.8.19.83: answers the requests under /api/admin/local-setup/ (local-setup.ts). */
 async function localSetupRequests(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // v0.8.16.3: "Install on this PC" (the setups of servers/local, run and watched from [Detailed settings]; the same routes in Heaven's Door and Gold Experience)
-    if (await handleLocalSetupRoutes(req, res, pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList })) return true; // v0.8.19.116: with the CivitAI API key's
+    if (await handleLocalSetupRoute(req, res, pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList })) return true;
     return false;
 }
 
@@ -3521,6 +3566,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     requestsForLanAccess,
     requestsForUpdate,
     requestsForChatDeliberation,
+    requestsForMermaid,
     // Characters, services and this PC's local servers
     postAdminMigrationCompleted,
     // the screens' events and settings

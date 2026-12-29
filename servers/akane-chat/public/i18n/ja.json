@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user}が{name}のクローンを希望しています。承諾しますか？",
-    "newChat": "新しいチャット"
+    "newChat": "新しいチャット",
+    "mermaidPreparing": "図を準備しています…"
   },
   "manage": {
     "title": "設定",
@@ -150,12 +151,15 @@
     "handAgain": "もう一度渡す",
     "nodeInside": "Yaori のフォルダの Node.js v{running} で動いています。",
     "nodePc": "この PC の Node.js v{running} で動いています。",
-    "nodeNewer": "Yaori が試した v{version} に更新できます。",
     "nodeNewerPc": "Yaori が試した v{version} を Yaori のフォルダに入れて、そちらで動かせます（この PC の Node.js は変えません）。",
     "nodeNoDownload": "この PC 用の Node.js はダウンロードできません。",
-    "nodeUpdate": "Node.js を更新",
     "nodeSwitch": "Yaori のフォルダに入れて切り替える",
-    "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。ボタンを押すと、Node.js のライセンスに同意したことになります：",
+    "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。［{button}］を押すと、Node.js のライセンスに同意したことになります：",
+    "nodeNewerWithUpdate": "［更新する］で、Yaori が試した v{version} に更新します。",
+    "nodeWithYaori": "新しい版の Yaori が新しい Node.js を使うときは、［更新する］で一緒に更新します。",
+    "notes": "何が変わるか：",
+    "notesLatest": "v{latest} のリリースノート",
+    "notesAll": "これまでの版",
     "modelRetired": "{label} は提供が終わりました。選べないようにし、予備は {successor} にしました。使っているキャラ：{characters}（キャラのAIモデルは変えていません。選び直してください）",
     "modelRetiredNone": "{label} は提供が終わりました。選べないようにし、予備から外しました。使っているキャラ：{characters}（キャラのAIモデルは変えていません。選び直してください）"
   },

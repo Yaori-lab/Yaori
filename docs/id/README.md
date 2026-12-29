@@ -98,3 +98,5 @@ Semua cara memakainya ada di [Panduan Pengguna](USER-GUIDE.md). Di sini hanya di
 ## Lisensi
 
 Lisensi Yaori (nama sementara) 0.8 (draf). Lisensi yang kode sumbernya dibuka, khusus untuk penggunaan nonkomersial, dan memuat ketentuan copyleft. Untuk penggunaan komersial ada versi lain, yang memerlukan kontrak tersendiri (versi yang didistribusikan untuk umum tidak bisa dipakai secara komersial). Lihat [LICENSE](../../LICENSE). Lisensi ini masih draf yang sedang dipertimbangkan dan nanti akan diganti dengan versi final. Pemberi lisensi: [Yaori Lab](https://yaori-lab.com/).
+
+Diagram di obrolan digambar dengan [Mermaid](https://mermaid.js.org/) (Lisensi MIT). Mermaid tidak disertakan dalam produk; ia diunduh otomatis saat diagram pertama kali ditampilkan.

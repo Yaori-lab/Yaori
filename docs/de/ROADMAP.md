@@ -16,7 +16,7 @@
 | 2.x.x | Autonomes Wachstum der Persönlichkeit / Sprachgespräche |
 | 3.x.x | Visuelle Präsenz für Charaktere, 2D-Animation |
 | 4.x.x | 3D-VR |
-| 5.x.x | Erste Umsetzung der fünf Sinne |
+| 5.x.x | Erste Umsetzung der fünf Sinne / Umsetzung des prozeduralen Gedächtnisses |
 | 6.x.x | Physische Verbindung mit einem Prothesenkörper |
 
 ## Was jeder Charaktertyp erreicht

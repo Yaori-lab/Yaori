@@ -98,3 +98,5 @@ Mọi cách dùng đều có trong [Hướng dẫn sử dụng](USER-GUIDE.md). 
 ## Giấy phép
 
 Giấy phép Yaori (tên tạm) 0.8 (dự thảo). Giấy phép công khai mã nguồn chỉ cho mục đích phi thương mại, có điều khoản copyleft. Dành cho sử dụng thương mại có một phiên bản khác, cần hợp đồng riêng (không thể sử dụng thương mại bản đang phân phối rộng rãi). Xem [LICENSE](../../LICENSE). Giấy phép này là bản dự thảo đang được xem xét và sau này sẽ được thay bằng bản chính thức. Bên cấp phép: [Yaori Lab](https://yaori-lab.com/).
+
+Sơ đồ trong trò chuyện được vẽ bằng [Mermaid](https://mermaid.js.org/) (Giấy phép MIT). Nó không có trong sản phẩm; nó được tự động tải về khi sơ đồ được hiển thị lần đầu.

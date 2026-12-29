@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user} хочет клонировать {name}. Вы согласны?",
-    "newChat": "Новый чат"
+    "newChat": "Новый чат",
+    "mermaidPreparing": "Подготовка диаграммы…"
   },
   "manage": {
     "title": "Настройки",
@@ -150,12 +151,15 @@
     "handAgain": "Передать снова",
     "nodeInside": "Yaori работает на Node.js v{running} из папки Yaori.",
     "nodePc": "Yaori работает на Node.js v{running} этого ПК.",
-    "nodeNewer": "Его можно обновить до v{version} — версии, на которой проверен Yaori.",
     "nodeNewerPc": "v{version}, версию, на которой проверен Yaori, можно поместить в папку Yaori и запускать Yaori на ней (Node.js этого ПК не меняется).",
     "nodeNoDownload": "Для этого ПК нет Node.js для скачивания.",
-    "nodeUpdate": "Обновить Node.js",
     "nodeSwitch": "Поместить в папку Yaori и переключиться",
-    "nodeLicense": "Скачивается официальный файл с nodejs.org и проверяется (SHA-256). Нажимая кнопку, вы принимаете лицензию Node.js:",
+    "nodeLicense": "Скачивается официальный файл с nodejs.org и проверяется (SHA-256). Нажимая [{button}], вы принимаете лицензию Node.js:",
+    "nodeNewerWithUpdate": "[Обновить] обновит его до v{version} — версии, на которой проверен Yaori.",
+    "nodeWithYaori": "Если новой версии Yaori нужен более новый Node.js, [Обновить] обновит и его.",
+    "notes": "Что изменится:",
+    "notesLatest": "примечания к выпуску v{latest}",
+    "notesAll": "все версии",
     "modelRetired": "{label} больше не предоставляется. Её больше нельзя выбрать, а среди резервных её заменяет {successor}. Персонажи, которые её используют: {characters} (их модель ИИ не изменена; выберите другую).",
     "modelRetiredNone": "{label} больше не предоставляется. Её больше нельзя выбрать, и она убрана из резервных. Персонажи, которые её используют: {characters} (их модель ИИ не изменена; выберите другую)."
   },

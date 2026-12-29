@@ -22,6 +22,12 @@ import { PUBLIC_REPOSITORY } from "./yaori-github.ts";
 /** Yaori's public repository on GitHub (its releases; 0.9.7, T212: its Issues; T53: the only repository a Character writes on): yaori-github.ts. */
 export { PUBLIC_REPOSITORY };
 export const RELEASES_API = `https://api.github.com/repos/${PUBLIC_REPOSITORY}/releases/latest`;
+/** T323: the public pages of Yaori's release notes: a version's (its Release, tag v<version>) and all versions' (the list). */
+export const RELEASES_PAGE = `https://github.com/${PUBLIC_REPOSITORY}/releases`;
+/** T323: the release notes of a newer version, for the update window (null: none newer). */
+export function releaseNotesOf(state: Pick<UpdateCheckState, "available" | "latest">): { latest: string; all: string } | null {
+    return state.available && state.latest ? { latest: `${RELEASES_PAGE}/tag/v${state.latest}`, all: RELEASES_PAGE } : null;
+}
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)
 const CHECK_HOUR = 5; // every day at 5:00 while it runs
 const RUNNING_FOR_AT_MOST_MS = 2 * 60 * 60 * 1000; // a "running" record older than this is one cut by a power cut
@@ -82,6 +88,8 @@ export function newestZipIn(folder: string): { version: string; file: string } |
 
 /** `from`: where the newer version is (GitHub's Releases, or a ZIP of the Downloads folder: `file`, v0.8.19.226). */
 export type UpdateCheckState = { current: string; latest: string | null; available: boolean; checkedAt: string | null; error: string | null; from: "github" | "downloads" | null; file: string | null };
+/** What the update window is answered: the state, and (T323) the release notes of the newer version. */
+export type UpdateCheckAnswer = UpdateCheckState & { notes: { latest: string; all: string } | null };
 /** The last 5:00 at or before `now` (the PC's time). */
 export function lastCheckHour(now: Date): Date {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), CHECK_HOUR, 0, 0, 0);
@@ -96,7 +104,7 @@ type UpdateCheckDeps = { current: string; fetchImpl?: typeof fetch; now?: () => 
 /** The newest ZIP of the user's Downloads folder (v0.8.19.226). */
 async function downloadedZip(): Promise<{ version: string; file: string } | null> { return newestZipIn(await downloadsFolder()); }
 /** The check of the latest release: its state, a check now, and the schedule (at the start, then each day at 5:00). */
-export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateCheckState; check: () => Promise<UpdateCheckState>; schedule: (everyMs?: number) => void } {
+export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateCheckAnswer; check: () => Promise<UpdateCheckAnswer>; schedule: (everyMs?: number) => void } {
     const now = deps.now ?? (() => new Date());
     const state: UpdateCheckState = { current: deps.current, latest: null, available: false, checkedAt: null, error: null, from: null, file: null };
     /** GitHub could not say: a newer ZIP of the Downloads folder is the update (the error is kept: it says why). */
@@ -105,7 +113,7 @@ export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateC
         const newer = Boolean(zip && compareVersions(zip.version, state.current) > 0);
         Object.assign(state, { available: newer, latest: newer ? zip!.version : null, from: newer ? "downloads" : null, file: newer ? zip!.file : null });
     };
-    const run = async (): Promise<UpdateCheckState> => {
+    const run = async (): Promise<UpdateCheckAnswer> => {
         try {
             state.latest = await latestVersion(deps.fetchImpl);
             Object.assign(state, { available: compareVersions(state.latest, state.current) > 0, error: null, from: "github", file: null });
@@ -114,11 +122,12 @@ export function createUpdateCheck(deps: UpdateCheckDeps): { state: () => UpdateC
             await fromDownloads();
         }
         state.checkedAt = now().toISOString();
-        return { ...state };
+        return answer();
     };
+    const answer = (): UpdateCheckAnswer => ({ ...state, notes: releaseNotesOf(state) });
     // check() keeps its error in the state: nothing of the schedule throws out of it
     const { check, schedule } = dailyCheck(run, () => state.checkedAt, now, () => {});
-    return { state: () => ({ ...state }), check, schedule };
+    return { state: answer, check, schedule };
 }
 /**
  * T191 (the model catalog is checked at the same times: model-catalog.ts): a check run one at a time, and its schedule (at the
@@ -203,7 +212,8 @@ function refuseWhileRunning(installRoot: string, now: number): void {
 function updateEnv(how: UpdateHow): Record<string, string> {
     // T266: the Node.js running (A58-01: and its program, to start Yaori on again when the new one fails)
     if (how.node) return { YAORI_UPDATE_NODE: process.versions.node, YAORI_UPDATE_NODE_FROM: process.execPath, YAORI_UPDATE_BACK: how.back };
-    return how.target ? { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back } : { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_BACK: how.back };
+    // T323: the latest release with the Node.js running, which the update puts in step with the new release when it is inside the folder
+    return how.target ? { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back } : { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_NODE_FROM: process.execPath, YAORI_UPDATE_BACK: how.back };
 }
 /** What the update does: the latest release (nothing given), this release into the folder `target`, or (T266) the Node.js. */
 type UpdateHow = { target?: string; node?: boolean; back: string };

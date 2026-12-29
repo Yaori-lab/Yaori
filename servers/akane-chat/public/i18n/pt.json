@@ -54,7 +54,8 @@
     "cyberizationYes": "SIM",
     "cyberizationNo": "NÃO",
     "forkConsentQuestion": "{user} deseja clonar {name}. Você aceita?",
-    "newChat": "Novo chat"
+    "newChat": "Novo chat",
+    "mermaidPreparing": "Preparando o diagrama…"
   },
   "manage": {
     "title": "Configurações",
@@ -150,12 +151,15 @@
     "handAgain": "Entregar de novo",
     "nodeInside": "O Yaori roda no Node.js v{running} da pasta do Yaori.",
     "nodePc": "O Yaori roda no Node.js v{running} deste PC.",
-    "nodeNewer": "Pode ser atualizado para v{version}, a versão com que o Yaori foi testado.",
     "nodeNewerPc": "A v{version}, versão com que o Yaori foi testado, pode ser colocada na pasta do Yaori para rodá-lo nela (o Node.js deste PC não é alterado).",
     "nodeNoDownload": "Não há Node.js para baixar para este PC.",
-    "nodeUpdate": "Atualizar o Node.js",
     "nodeSwitch": "Colocar na pasta do Yaori e trocar",
-    "nodeLicense": "O arquivo oficial do nodejs.org é baixado e verificado (SHA-256). Ao apertar o botão, você aceita a licença do Node.js:",
+    "nodeLicense": "O arquivo oficial do nodejs.org é baixado e verificado (SHA-256). Ao apertar [{button}], você aceita a licença do Node.js:",
+    "nodeNewerWithUpdate": "[Atualizar] o atualiza para v{version}, a versão em que o Yaori foi testado.",
+    "nodeWithYaori": "Quando a nova versão do Yaori usa um Node.js mais novo, [Atualizar] também o atualiza.",
+    "notes": "O que muda:",
+    "notesLatest": "notas da versão v{latest}",
+    "notesAll": "todas as versões",
     "modelRetired": "{label} não é mais oferecido. Não pode mais ser escolhido e {successor} ocupa o lugar dele nas reservas. Personagens que o usam: {characters} (o modelo de IA deles não foi alterado; escolha outro).",
     "modelRetiredNone": "{label} não é mais oferecido. Não pode mais ser escolhido e foi retirado das reservas. Personagens que o usam: {characters} (o modelo de IA deles não foi alterado; escolha outro)."
   },

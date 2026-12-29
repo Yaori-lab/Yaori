@@ -16,6 +16,7 @@ import { installImagePartners } from "./image-partners.js"; // v0.8.19.19: the i
 import { installLlmActivity } from "./llm-activity.js"; // v0.8.19.26: LLM Activity, moved from Akane Chat's menu
 import { installBackup } from "./backup.js"; // v0.8.19.112: the backup
 import { installLanAccess } from "./lan-access.js"; // T192: [Use from other devices on the LAN]
+import { installMermaid } from "./mermaid.js"; // T322: [Show diagrams (Mermaid) in chats]
 import { installUpdateBox } from "./update-box.js"; // v0.8.19.225: [Update Yaori] of the first-run page
 import { installTranslateRest } from "./translate-rest.js"; // T246: [Translate the rest], only for an added language with English words
 import { setUserIconBase } from "../user-icons.js";
@@ -39,7 +40,7 @@ let apiKeys = null, defaultModel = null, people = null, imagePartners = null; //
 let migrationLower = false; // v0.8.19.198: Akane Chat's migrationInSettings (the move goes low once five Characters are there)
 
 /** The paths that are Akane Chat's (reached through /api/chat); the others are this program's. As chat-settings-proxy.ts. */
-const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
+const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/mermaid", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
 export function chatPathOf(url) {
     const pathname = url.split("?", 1)[0];
     return CHAT_PATHS.some((item) => pathname === item || pathname.startsWith(`${item}/`)) ? `/api/chat${url}` : url;
@@ -290,6 +291,7 @@ async function init() {
     defaultModel = installDefaultModel({ t, request });
     void installBackup({ t, request, showMessage }).reload(); // v0.8.19.112
     void installLanAccess({ t, request }).reload(); // T192
+    void installMermaid({ t, request }).reload(); // T322
     void installUpdateBox({ t, request }).load(); // v0.8.19.225
     people = installPeople({ t, request, level: () => mode ?? "simple", showMessage });
     imagePartners = installImagePartners({ t, request, showMessage }); void imagePartners.reload(); // v0.8.19.19

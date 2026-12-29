@@ -30,8 +30,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { serverDir, SERVER_DIRS } from "./install-layout.ts";
-import { writeFileDurableSync } from "./durable-file.ts"; // v0.8.19.117: the CivitAI key's file
-import { storedJson, storedObject, storedText } from "./stored-file.ts";
+import { storedJson, storedObject } from "./stored-file.ts";
 import { productLanguageOf } from "./product-languages.ts";
 
 export const LOCAL_SETUP_ROUTE = "/api/admin/local-setup";
@@ -48,7 +47,6 @@ const LOCAL_SETUP_OPEN_LOGS = "/api/admin/local-setup/open-logs";
 const LOCAL_SETUP_DEVICES = "/api/admin/local-setup/devices"; // v0.8.19.4
 const LOCAL_SETUP_IMAGE_SERVER = "/api/admin/local-setup/image-server"; // v0.8.19.207
 const LOCAL_SETUP_TERMS = "/api/admin/local-setup/terms"; // v0.8.22.96 (T77)
-const LOCAL_SETUP_CIVITAI_KEY = "/api/admin/local-setup/civitai-key"; // v0.8.19.116
 const LOCAL_SETUP_ROUTES = [LOCAL_SETUP_DETECT, LOCAL_SETUP_RUN, LOCAL_SETUP_STATUS, LOCAL_SETUP_STRINGS, LOCAL_SETUP_CANCEL, LOCAL_SETUP_OPEN_LOGS, LOCAL_SETUP_DEVICES, LOCAL_SETUP_IMAGE_SERVER, LOCAL_SETUP_TERMS];
 export const LOCAL_SETUP_DETECT_TIMEOUT_MS = 600_000; // v0.8.19.199: a diagnosis may take minutes (until 0.8.19.198 two)
 /** The lines sent per status answer at most (the screen asks again with `from`). */
@@ -299,51 +297,6 @@ const LOCAL_SETUP_ASKED: Record<string, (runner: LocalSetupRunner, body: Record<
     [LOCAL_SETUP_IMAGE_SERVER]: (runner, body) => runner.imageServer(body.action, body.value),
     [LOCAL_SETUP_TERMS]: (runner, body) => runner.terms(body.choices, body.room === true), // v0.8.22.96 (T77): what [Set up] is about to install, under its terms
 };
-
-/**
- * v0.8.19.116 (models of the image catalogue from CivitAI; some need the user's CivitAI API key): the key is kept on this PC
- * in the image server's folder (servers/local/image-server/.env, CIVITAI_API_KEY, mode 0600), where the setup
- * (setup-local-image.js) reads it; a page is only told whether it is set.
- */
-export function civitaiKeyFile(localDir: string): string { return path.join(localDir, "image-server", ".env"); }
-/** v0.8.19.116: whether the CivitAI API key is set. */
-export function civitaiKeyConfigured(localDir: string): boolean {
-    return /^CIVITAI_API_KEY="[^"\r\n]+"\s*$/mu.test(storedText(civitaiKeyFile(localDir)) ?? ""); // v0.8.20.12: a file that cannot be read is an error (it was "not set")
-}
-/** v0.8.19.116: saves the CivitAI API key (an empty key removes it); a key is one line of printable characters without a quotation mark. */
-export function saveCivitaiKey(localDir: string, key: string): boolean {
-    const value = key.trim();
-    if (!/^[\x21\x23-\x7e]{0,4096}$/u.test(value)) throw new LocalSetupError(400, "The CivitAI API key must be one line of at most 4096 letters, digits and signs (no spaces or quotation marks).");
-    const file = civitaiKeyFile(localDir);
-    if (!value) { fs.rmSync(file, { force: true }); return false; }
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const temp = `${file}.${process.pid}.tmp`;
-    writeFileDurableSync(temp, `# The CivitAI API key of the image catalogue's downloads (Heaven's Door's local servers window).\nCIVITAI_API_KEY="${value}"\n`, { encoding: "utf8", mode: 0o600 });
-    fs.chmodSync(temp, 0o600);
-    fs.renameSync(temp, file);
-    return true;
-}
-
-/** v0.8.19.116: GET (whether it is set) and PUT { key } of the CivitAI API key; this PC's browser only. */
-export async function handleCivitaiKeyRoute(req: { method?: string }, res: unknown, pathname: string, runner: LocalSetupRunner, tools: Parameters<typeof handleLocalSetupRoute>[4]): Promise<boolean> {
-    if (pathname.split("?")[0] !== LOCAL_SETUP_CIVITAI_KEY || (req.method !== "GET" && req.method !== "PUT")) return false;
-    const json = tools.json as (res: unknown, status: number, body: unknown) => void;
-    if (!(tools.mutationAllowed as (a: unknown, b: unknown) => boolean)(req, res)) return true;
-    try {
-        if (req.method === "PUT") {
-            const body = await (tools.readJsonBody as (r: unknown) => Promise<Record<string, unknown>>)(req);
-            if (typeof body.key !== "string") throw new LocalSetupError(400, "key must be a string (empty: remove the key).");
-            saveCivitaiKey(runner.localDir, body.key);
-        }
-        json(res, 200, { configured: civitaiKeyConfigured(runner.localDir) });
-    } catch (error) { json(res, error instanceof LocalSetupError ? error.status : 500, { error: error instanceof Error ? error.message : String(error) }); }
-    return true;
-}
-
-/** v0.8.19.116: every route under /api/admin/local-setup/: the CivitAI API key's, then the setups' (handleLocalSetupRoute). */
-export async function handleLocalSetupRoutes(req: { method?: string; url?: string }, res: unknown, pathname: string, runner: LocalSetupRunner, tools: Parameters<typeof handleLocalSetupRoute>[4]): Promise<boolean> {
-    return await handleCivitaiKeyRoute(req, res, pathname, runner, tools) || handleLocalSetupRoute(req, res, pathname, runner, tools);
-}
 
 /** The tools of the setups' routes: the server's own loopback check for writes, its JSON body reader and its JSON writer. */
 type LocalSetupTools = {

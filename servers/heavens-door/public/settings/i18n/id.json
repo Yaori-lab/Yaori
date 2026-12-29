@@ -191,6 +191,13 @@
     "includeLocalHint": "Secara bawaan tidak disertakan, karena ukurannya besar (sering puluhan GB) dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Pengaturannya tetap dicadangkan. Jika tidak disertakan, atur ulang server lokal setelah pemulihan.",
     "includeLocalWarning": "Berkas yang diunduh saat pengaturan server lokal (program dan model LLM lokal, Embedding lokal, dan model gambar lokal) juga akan disalin ke cadangan.\n\nBerkas ini besar, dan sebagian tidak boleh didistribusikan ulang menurut lisensinya. Jangan salin atau berikan cadangan ini kepada orang lain.\n\nTekan [OK] untuk menyertakannya."
   },
+  "mermaid": {
+    "enabled": "Tampilkan diagram (Mermaid) di obrolan",
+    "hint": "Diagram dalam pesan (diapit ```mermaid), yang ditulis Karakter maupun Anda, ditampilkan sebagai diagram. Saat diagram pertama kali muncul, komponen yang menggambar diagram (Mermaid) diunduh sekali dari internet (beberapa MB). Tidak ada isi percakapan Anda yang dikirim. Jika dimatikan, teks diagram ditampilkan apa adanya.",
+    "ready": "Menggunakan Mermaid {version}.",
+    "notYet": "Belum diunduh. Akan diunduh saat diagram pertama kali muncul.",
+    "failed": "Mermaid tidak dapat diunduh ({error}). Akan dicoba lagi saat diagram berikutnya muncul."
+  },
   "lanAccess": {
     "title": "Gunakan dari perangkat lain di LAN",
     "enabled": "Gunakan obrolan dari ponsel dan tablet di LAN PC ini (jaringan rumah)",

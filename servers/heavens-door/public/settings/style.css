@@ -184,11 +184,6 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .local-servers-current { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
 .local-servers-current p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .local-servers-brave { display: grid; gap: 4px; }
-/* v0.8.19.116: the CivitAI API key and the file at hand of a model from CivitAI */
-.local-servers-civitai { display: grid; gap: 6px; margin-top: 8px; }
-.local-servers-civitai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.local-servers-civitai-row input[type="password"] { flex: 1 1 16em; min-width: 12em; }
-.local-servers-civitai[hidden] { display: none !important; }
 .local-servers-brave-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 /* v0.8.19.161: the local LLM candidates of the speech AI's "This PC" (local-servers.js candidatesPart): a framed list,
    the switch at the right of its title (.switch of the page), each candidate a box and its text; one that cannot be installed or does not fit in the warning color */

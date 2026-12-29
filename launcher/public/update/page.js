@@ -34,7 +34,10 @@ function clock(ms) {
 export function versionsText(status, translate = t) {
     if (status.mode === "node") return translate("node.fromTo", { from: status.fromVersion ?? "", to: status.toVersion ?? "" }); // T266
     if (status.mode === "target") return translate("target", { target: status.target ?? "", to: status.toVersion ?? "" });
-    return status.toVersion ? translate("fromTo", { from: status.fromVersion ?? "", to: status.toVersion }) : "";
+    const lines = [status.toVersion ? translate("fromTo", { from: status.fromVersion ?? "", to: status.toVersion }) : ""];
+    // T323: the Node.js inside the folder put in step with the new release, after it
+    if (status.nodeToVersion) lines.push(translate("node.fromTo", { from: status.nodeFromVersion ?? "", to: status.nodeToVersion }));
+    return lines.filter(Boolean).join("\n");
 }
 /** The result: title, text and the link (where it goes, its words), from the state at the end. */
 export function resultOf(status, translate = t) {
@@ -42,8 +45,21 @@ export function resultOf(status, translate = t) {
 }
 function doneResult(status, translate) {
     if (status.upToDate) return { ok: true, title: translate("upToDate", { version: status.fromVersion ?? "" }), text: "", link: status.backUrl ? [status.backUrl, translate("back")] : null };
+    if (status.nodeError) return nodeFailedAfter(status, translate);
     return { ok: true, title: translate(status.mode === "node" ? "node.done" : "done", { to: status.toVersion ?? "" }), text: translate(status.appReady ? "moving" : "notAnswering"), link: status.appUrl ? [status.appUrl, translate("openChat")] : null,
-        detail: sourceDetail(status, translate) };
+        detail: [sourceDetail(status, translate), status.nodeToVersion ? translate("node.done", { to: status.nodeToVersion }) : ""].filter(Boolean).join("\n") };
+}
+/**
+ * T323: Yaori updated, the Node.js after it not (status.nodeError): the result says why, and the tab stays on it (moves()) for the
+ * user to read it; [Open the chat] only while Yaori runs on the Node.js before (not after a stop that failed or nodeStartBack).
+ */
+function nodeFailedAfter(status, translate) {
+    return { ok: false, title: translate("done", { to: status.toVersion ?? "" }), text: [translate("node.notUpdated"), causeText(`node.errors.${status.nodeError.code}`, status, translate)].join(" "),
+        detail: failureDetail(status.nodeError, status, translate), link: failedLink(status, translate) }; // the chat, while Yaori runs on the Node.js before (backToChat)
+}
+/** Whether the tab moves to the chat by itself at the end: done, the chat answering, and (T323) nothing left to read. */
+export function moves(status) {
+    return status.state === "done" && Boolean(status.appReady && status.appUrl) && !status.nodeError;
 }
 /** v0.8.19.226: where the version came from, when not GitHub (the ZIP of the Downloads folder). */
 function sourceDetail(status, translate) {
@@ -56,11 +72,18 @@ function failedResult(status, translate) {
     const code = status.error?.code ?? "other";
     // T266: the Node.js update's own failures (nodeSystem, nodeDownload, nodeUnpack, nodeStart, nodeStartWaiting, nodeStartBack) are under node.errors
     const key = code.startsWith("node") ? `node.errors.${code}` : `errors.${code}`;
-    const text = translate(key, lookedIn(status));
     // T305: updated, only its start failed (the old Launcher's update starting this one, refused say): not "the update failed"
-    return { ok: false, title: translate(code === "start" ? "updatedNotStarted" : "failed"), text: text === key ? translate("errors.other") : text,
-        detail: [status.error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n"),
-        link: failedLink(status, translate) };
+    return { ok: false, title: translate(code === "start" ? "updatedNotStarted" : "failed"), text: causeText(key, status, translate),
+        detail: failureDetail(status.error, status, translate), link: failedLink(status, translate) };
+}
+/** A failure's cause in the screen's words (the key's; a code without words: "errors.other"). */
+function causeText(key, status, translate) {
+    const text = translate(key, lookedIn(status));
+    return text === key ? translate("errors.other") : text;
+}
+/** A failure's detail: what the program said, and the log's place. */
+function failureDetail(error, status, translate) {
+    return [error?.detail ?? "", status.logFile ? translate("log", { path: status.logFile }) : ""].filter(Boolean).join("\n");
 }
 /** The way back only while nothing was stopped; A582-02: the chat, once Yaori started again on the Node.js before. */
 function failedLink(status, translate) {
@@ -90,7 +113,7 @@ function showEnd(status) {
     $("go").hidden = !end.link;
     if (end.link) { $("go").href = end.link[0]; $("go").textContent = end.link[1]; }
     $("bar").hidden = true; $("note").hidden = true; $("stage").hidden = true;
-    if (status.state === "done" && status.appReady && status.appUrl) setTimeout(() => { window.location.replace(status.appUrl); }, 1500);
+    if (moves(status)) setTimeout(() => { window.location.replace(status.appUrl); }, 1500);
 }
 /** v0.8.22.56: the stages of an update, in their order (update.js); the bar goes through them. */
 const STAGES = ["starting-page", "finding", "downloading", "unpacking", "checking", "stopping-this", "updating", "starting", "waiting-app"];

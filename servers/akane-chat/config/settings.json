@@ -26,5 +26,6 @@
     "keep": 7,
     "includeLocalDownloads": false
   },
-  "lanAccess": false
+  "lanAccess": false,
+  "mermaidDiagrams": true
 }

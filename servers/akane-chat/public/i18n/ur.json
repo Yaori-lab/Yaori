@@ -54,7 +54,8 @@
     "cyberizationYes": "ہاں",
     "cyberizationNo": "نہیں",
     "forkConsentQuestion": "{user} {name} کا کلون بنانا چاہتا ہے۔ کیا آپ رضامند ہیں؟",
-    "newChat": "نئی چیٹ"
+    "newChat": "نئی چیٹ",
+    "mermaidPreparing": "خاکہ تیار کیا جا رہا ہے…"
   },
   "manage": {
     "title": "ترتیبات",
@@ -150,12 +151,15 @@
     "handAgain": "دوبارہ حوالے کریں",
     "nodeInside": "Yaori، Yaori فولڈر کے اندر موجود Node.js v{running} پر چلتا ہے۔",
     "nodePc": "Yaori اس PC کے Node.js v{running} پر چلتا ہے۔",
-    "nodeNewer": "اسے v{version} پر اپ ڈیٹ کیا جا سکتا ہے، وہ ورژن جس پر Yaori کی جانچ کی گئی۔",
     "nodeNewerPc": "v{version}، وہ ورژن جس پر Yaori کی جانچ کی گئی، Yaori فولڈر میں رکھ کر Yaori کو اس پر چلایا جا سکتا ہے (اس PC کا Node.js تبدیل نہیں ہوتا)۔",
     "nodeNoDownload": "اس PC کے لیے ڈاؤن لوڈ کرنے کو کوئی Node.js نہیں ہے۔",
-    "nodeUpdate": "Node.js اپ ڈیٹ کریں",
     "nodeSwitch": "Yaori فولڈر میں رکھیں اور اس پر منتقل ہوں",
-    "nodeLicense": "nodejs.org کی سرکاری فائل ڈاؤن لوڈ کر کے جانچی جاتی ہے (SHA-256)۔ بٹن دبانے کا مطلب ہے کہ آپ Node.js کے لائسنس سے متفق ہیں:",
+    "nodeLicense": "nodejs.org کی سرکاری فائل ڈاؤن لوڈ کر کے جانچی جاتی ہے (SHA-256)۔ [{button}] دبانے کا مطلب ہے کہ آپ Node.js کے لائسنس سے متفق ہیں:",
+    "nodeNewerWithUpdate": "[اپ ڈیٹ کریں] اسے v{version} پر اپ ڈیٹ کرتا ہے، وہ ورژن جس پر Yaori آزمایا گیا۔",
+    "nodeWithYaori": "جب Yaori کا نیا ورژن نیا Node.js استعمال کرے تو [اپ ڈیٹ کریں] اسے بھی اپ ڈیٹ کرتا ہے۔",
+    "notes": "کیا بدلے گا:",
+    "notesLatest": "v{latest} کے ریلیز نوٹس",
+    "notesAll": "تمام ورژن",
     "modelRetired": "{label} اب فراہم نہیں کیا جاتا۔ اسے اب منتخب نہیں کیا جا سکتا، اور فال بیک میں اس کی جگہ {successor} لے لیتا ہے۔ اسے استعمال کرنے والے کردار: {characters} (ان کا AI ماڈل تبدیل نہیں کیا گیا؛ کوئی اور منتخب کریں)۔",
     "modelRetiredNone": "{label} اب فراہم نہیں کیا جاتا۔ اسے اب منتخب نہیں کیا جا سکتا اور فال بیک سے نکال دیا گیا۔ اسے استعمال کرنے والے کردار: {characters} (ان کا AI ماڈل تبدیل نہیں کیا گیا؛ کوئی اور منتخب کریں)۔"
   },

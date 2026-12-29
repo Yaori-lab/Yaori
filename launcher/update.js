@@ -12,11 +12,15 @@
  * installation, replaces its programs and rolls them back on a failure: the installation then stays stopped), and the installation
  * is started (start-all). The screen moves to the chat when it answers. --back <url>: where the screen's link goes when the
  * update stopped before anything was stopped. The state: launcher/data/update-latest.json (its `url` is the screen's).
- * T266: --node <version> (YAORI_UPDATE_NODE=<version>: the Node.js running, from the update window's [Update Node.js]): the Node.js of node-runtime.txt is put inside this
+ * T266: --node <version> (YAORI_UPDATE_NODE=<version>: the Node.js running, from the update window): the Node.js of node-runtime.txt is put inside this
  * folder (servers/local/node/v<version>/: the official file downloaded, checked against its SHA-256 and unpacked) unless it is
  * there and answers that version (A58-01), this installation is stopped and started again on it; the other versions there are
  * removed once its chat answers on it, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM; A582-02: and waits for
  * its chat). The PC's Node.js is not touched.
+ * T323: --download with the Node.js running inside this folder (YAORI_UPDATE_NODE_FROM, Akane Chat's): once the new release runs and
+ * its chat answers, the Node.js of the new release's node-runtime.txt is put in the same way when it is newer than that one. Its
+ * failure does not undo the update (Yaori runs on: the new release on the Node.js before) and is the state's `nodeError`. A Node.js
+ * of the PC is not touched.
  * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
  * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
  * T274 (a download failed and the reason was gone: update-latest.log is written again by every update): each update's log is also
@@ -240,10 +244,7 @@ async function putNodeInside(run, state) {
 }
 /** A58-01: whether a node program answers the version expected (`--version`): a folder whose node is another is not used. */
 async function runsAs(run, node, version) {
-    if (!fs.existsSync(node)) return false;
-    const answer = await (run.deps.runNode || runNode)(['--version'], { command: node });
-    run.logLines.push(`== ${node} --version (exit ${answer.code}): ${answer.output.trim()}`);
-    return answer.code === 0 && answer.output.trim() === `v${version}`;
+    return fs.existsSync(node) && await versionOf(run, node) === version;
 }
 /**
  * A58-01: Yaori started again on the Node.js it ran on before (the new one's folder removed, the old ones kept). A582-02: the code
@@ -279,11 +280,44 @@ async function nodeUpdate(run) {
     run.screensAgain = launcher.stopFoundRunning(stopped.output).screens; // T287: kept for the start on the Node.js before, too
     const started = await launcherOn(run, 'starting', node, []);
     status.stage = 'waiting-app';
-    status.appUrl = chatUrl(run.target);
+    status.appUrl ??= chatUrl(run.target); // T323 (R16): after --download the chat's address is read already (update)
     status.appReady = started.code === 0 && await answers(status.appUrl, run.deps, ON_PINNED);
     if (!status.appReady) throw await startedBack(run, state, started.code !== 0 ? errorOf(started.output) : `the chat did not answer on Node.js v${state.version}`);
     // one still in use (Windows: the node.exe this update runs on) is left: start-all removes it (node-settled.js)
     for (const left of nodeRuntime.removeOthers(run.ownRoot, state.version)) run.logLines.push(`== ${left} left (in use)`);
+}
+/** T323: the Node.js failures before anything is stopped (putNodeInside, runsAs). */
+const NOTHING_STOPPED = ['nodeSystem', 'nodeDownload', 'nodeUnpack'];
+/**
+ * T323: after --download, the Node.js inside this folder that Yaori ran on (run.nodeFrom; none of the PC) put in step with the new
+ * release's node-runtime.txt when that one is newer (nodeUpdate). A failure is said (status.nodeError), not thrown: Yaori runs on.
+ * backToChat: Yaori runs on the Node.js before (nothing was stopped, or startedBack started it again), for the screen's link.
+ */
+async function nodeAfterYaori(run) {
+    const { status } = run.state;
+    if (!nodeRuntime.runsInside(run.ownRoot, run.nodeFrom)) return;
+    const running = await versionOf(run, run.nodeFrom);
+    if (!running) return;
+    try {
+        // the new release's node-runtime.txt: one that cannot be read is said as the Node.js not updated (R10), Yaori runs on
+        const state = nodeRuntime.nodeState(run.ownRoot, { execPath: run.nodeFrom, running });
+        if (compareVersions(running, state.version) >= 0) return;
+        Object.assign(run, { nodeState: state });
+        Object.assign(status, { nodeFromVersion: running, nodeToVersion: state.version });
+        await nodeUpdate(run);
+    } catch (error) {
+        status.nodeError = failureOf(error);
+        run.logLines.push(`NODE.JS NOT UPDATED ${status.nodeError.code} (stage ${status.stage}): ${status.nodeError.detail}`);
+        // nothing stopped (the Node.js not put): the chat answers as before; else only nodeStart says it answers again (a stop that failed, nodeStartWaiting, nodeStartBack)
+        if (NOTHING_STOPPED.includes(status.nodeError.code)) status.backToChat = true; else status.appReady = status.nodeError.code === 'nodeStart';
+    }
+}
+/** T323: the version a node program answers (`--version`, without its "v"; logged), or null when it does not answer. */
+async function versionOf(run, node) {
+    const answer = await (run.deps.runNode || runNode)(['--version'], { command: node });
+    run.logLines.push(`== ${node} --version (exit ${answer.code}): ${answer.output.trim()}`);
+    const version = /^v(\d+\.\d+\.\d+)$/u.exec(answer.output.trim())?.[1];
+    return answer.code === 0 && version ? version : null;
 }
 /** The update itself: the release found, checked, this folder stopped (--target), the installation updated and started. */
 async function update(run) {
@@ -300,6 +334,7 @@ async function update(run) {
     status.stage = 'waiting-app';
     status.appUrl = chatUrl(run.target);
     status.appReady = await answers(status.appUrl, run.deps);
+    if (run.download && status.appReady) await nodeAfterYaori(run); // T323
 }
 /** The chat of an installation (its Akane Chat's port), or null when it has no settings of Akane Chat. */
 function chatUrl(root) {
@@ -380,7 +415,7 @@ function checkedArgs(options) {
     return options;
 }
 /** What the screen shows (public/update/page.js): not its own address. */
-const SHOWN = ['state', 'stage', 'mode', 'fromVersion', 'toVersion', 'target', 'source', 'zipFile', 'downloadsFolder', 'upToDate', 'stopped', 'appUrl', 'appReady', 'backToChat', 'backUrl', 'error', 'logFile', 'startedAt', 'finishedAt'];
+const SHOWN = ['state', 'stage', 'mode', 'fromVersion', 'toVersion', 'nodeFromVersion', 'nodeToVersion', 'nodeError', 'target', 'source', 'zipFile', 'downloadsFolder', 'upToDate', 'stopped', 'appUrl', 'appReady', 'backToChat', 'backUrl', 'error', 'logFile', 'startedAt', 'finishedAt'];
 function updateRun(options) {
     const baseDir = options.baseDir || __dirname;
     const ownRoot = path.resolve(baseDir, '..');
@@ -402,11 +437,15 @@ function modeOf(args, nodeState) {
     if (args.node) return { mode: 'node', fromVersion: args.node, toVersion: nodeState.version };
     return args.download ? { mode: 'download', fromVersion: launcher.VERSION, toVersion: null } : { mode: 'target', fromVersion: null, toVersion: launcher.VERSION };
 }
+/** A failure as the state says it: an UpdateFailure's code and detail, anything else as "other". */
+function failureOf(error) {
+    return error instanceof UpdateFailure ? { code: error.code, detail: error.message } : { code: 'other', detail: error instanceof Error ? error.message : String(error) };
+}
 function finish(run, error) {
     const { status } = run.state;
     if (error) {
         status.state = 'failed';
-        status.error = error instanceof UpdateFailure ? { code: error.code, detail: error.message } : { code: 'other', detail: error instanceof Error ? error.message : String(error) };
+        status.error = failureOf(error);
         run.logLines.push(`ERROR ${status.error.code} (stage ${status.stage}): ${status.error.detail}`);
     } else status.state = 'done';
     // A592-06 (T274): the clean-up after the update is a step of its own: when it fails (a file held by an antivirus on Windows),

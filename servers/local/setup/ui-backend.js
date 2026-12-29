@@ -173,12 +173,7 @@ function findImageProgram({ platform = process.platform, env = process.env, exis
 
 /** v0.8.15.173: the model catalogue for the window (id, label, defaults, licenses). v0.8.19.77: bestSize (v0.8.22.65: the sizes offered within it are gone: every screen takes a width and a height, checked against it). */
 function imageCatalog() {
-    return catalog.CATALOG.map((entry) => ({ id: entry.id, label: entry.label, recommended: entry.recommended, minVramMiB: entry.minVramMiB, size: entry.defaults.size, steps: entry.defaults.steps, bestSize: entry.bestSize, licenses: catalog.entryLicenses(entry).map((license) => ({ name: license.name, url: license.url })), civitai: catalog.catalogFromCivitai(entry) /* v0.8.19.116 */ }));
-}
-
-/** v0.8.19.116: a CivitAI model's file downloaded in the browser (the window's path, when one is given) for --catalog-file. */
-function catalogFileArgs(modelSource, model) {
-    return model && catalog.catalogFromCivitai(catalog.catalogEntry(modelSource)) ? ['--catalog-file', model] : [];
+    return catalog.CATALOG.map((entry) => ({ id: entry.id, label: entry.label, recommended: entry.recommended, minVramMiB: entry.minVramMiB, size: entry.defaults.size, steps: entry.defaults.steps, bestSize: entry.bestSize, licenses: catalog.entryLicenses(entry).map((license) => ({ name: license.name, url: license.url })) }));
 }
 
 /**
@@ -200,7 +195,7 @@ function imageCatalogFor(list, gpus, backendName, device) {
  * v0.8.19.4 (the report's fix 7: the image server is one on this PC and keeps every model installed): what the image server of
  * this PC holds — { program, models[{name,size}], devices[{name,gpu}] } — or null when it is not set up (v0.8.20.14: settings that cannot be read are an error).
  */
-/** v0.8.19.208 (--list-models went with the commands): a model of the image server for the window: its id, its size, and what was taken from CivitAI when it says so. */
+/** v0.8.19.208 (--list-models went with the commands): a model of the image server for the window: its id, its size, and where its file came from when its settings say so. */
 function installedImageModel(model) {
     return { name: model.name, size: model.defaults.size, ...(model.source ? { source: model.source } : {}) };
 }
@@ -478,7 +473,7 @@ function speechNeedMiB(c, on) {
 function imageNeeds(img) {
     const chosen = Array.isArray(img.models) && img.models.length ? img.models.map((item) => item.modelSource) : [img.modelSource];
     const installed = (installedImageServer() || { models: [] }).models.map((model) => model.name);
-    const needOf = (name) => { const entry = catalog.catalogEntry(String(name)); return entry && Number.isFinite(entry.minVramMiB) ? entry.minVramMiB : null; };
+    const needOf = (name) => catalog.catalogNeedMiB(String(name));
     return { models: [...new Set([...chosen, ...installed])].map(needOf), chosen: [...new Set(chosen)].map((name) => ({ name: String(name), needMiB: needOf(name) })) };
 }
 /**
@@ -786,7 +781,7 @@ function imageStep(img, lan) {
     const best = catalog.catalogEntry(modelSource) ? catalog.catalogBestSize(modelSource) : null;
     try { require('./image-server.js').parseSize(size, best ? best.split('x').map(Number) : null); } catch { throw new ChoiceError('errorImageSize'); }
     const program = programSource === 'download' ? ['--get-program'] : ['--sd', sd];
-    const args = [...program, ...imageModelArgs(modelSource, model), ...catalogFileArgs(modelSource, model), '--device', backend === 'cpu' ? 'cpu' : backend + ':' + device, '--size', size, ...lan];
+    const args = [...program, ...imageModelArgs(modelSource, model), '--device', backend === 'cpu' ? 'cpu' : backend + ':' + device, '--size', size, ...lan];
     return { id: 'image', args, terms: imageTerms({ programSource, modelSource, model }) }; // T104: each image model's own (the first and those added)
 }
 /**

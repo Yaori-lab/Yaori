@@ -80,14 +80,17 @@ function modelPath(size, model, localDir = LOCAL_DIR) { return path.join(modelDi
 
 /**
  * The router's presets: a section per size whose two files are here, named as the Characters ask for it (its tag), with the files
- * relative to the server's folder (the router runs there; the folder can be moved).
+ * relative to the server's folder (the router runs there; the folder can be moved). The tag is the section's alias too: llama.cpp
+ * renames a section whose name has a ":" (what follows it is kept from its last "-" or "." on, in capitals: "qwen3.5:9b" is served
+ * as "qwen3.5:9B", "qwen3.5:35b-a3b" as "qwen3.5:A3B") and answers a request by a model's name or alias as written, so without
+ * the alias no shipped model answered by its tag.
  */
 function presetText(sizes, models, { localDir = LOCAL_DIR, exists = fs.existsSync } = {}) {
     const lines = ['version = 1', ''];
     for (const size of sizes) {
         const files = filesOf(models[size]);
         if (!exists(path.join(modelDir(size, localDir), files.model.saveAs)) || !exists(path.join(modelDir(size, localDir), files.mmproj.saveAs))) continue;
-        lines.push('[' + models[size].tag + ']', 'model = models/' + size + '/' + files.model.saveAs, 'mmproj = models/' + size + '/' + files.mmproj.saveAs, '');
+        lines.push('[' + models[size].tag + ']', 'model = models/' + size + '/' + files.model.saveAs, 'mmproj = models/' + size + '/' + files.mmproj.saveAs, 'alias = ' + models[size].tag, '');
     }
     return lines.join('\n');
 }

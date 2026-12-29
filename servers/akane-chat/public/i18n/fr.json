@@ -54,7 +54,8 @@
     "cyberizationYes": "OUI",
     "cyberizationNo": "NON",
     "forkConsentQuestion": "{user} souhaite dupliquer {name}. Acceptez-vous ?",
-    "newChat": "Nouvelle discussion"
+    "newChat": "Nouvelle discussion",
+    "mermaidPreparing": "Préparation du diagramme…"
   },
   "manage": {
     "title": "Paramètres",
@@ -150,12 +151,15 @@
     "handAgain": "Remettre à nouveau",
     "nodeInside": "Yaori fonctionne avec le Node.js v{running} du dossier de Yaori.",
     "nodePc": "Yaori fonctionne avec le Node.js v{running} de ce PC.",
-    "nodeNewer": "Il peut être mis à jour vers v{version}, la version avec laquelle Yaori a été testé.",
     "nodeNewerPc": "v{version}, la version avec laquelle Yaori a été testé, peut être placée dans le dossier de Yaori pour y faire fonctionner Yaori (le Node.js de ce PC n'est pas modifié).",
     "nodeNoDownload": "Aucun Node.js à télécharger pour ce PC.",
-    "nodeUpdate": "Mettre à jour Node.js",
     "nodeSwitch": "Le placer dans le dossier de Yaori et basculer",
-    "nodeLicense": "Le fichier officiel de nodejs.org est téléchargé et vérifié (SHA-256). En appuyant sur le bouton, vous acceptez la licence de Node.js :",
+    "nodeLicense": "Le fichier officiel de nodejs.org est téléchargé et vérifié (SHA-256). En appuyant sur [{button}], vous acceptez la licence de Node.js :",
+    "nodeNewerWithUpdate": "[Mettre à jour] le met à jour vers v{version}, la version sur laquelle Yaori a été testé.",
+    "nodeWithYaori": "Si la nouvelle version de Yaori utilise un Node.js plus récent, [Mettre à jour] le met aussi à jour.",
+    "notes": "Ce qui change :",
+    "notesLatest": "notes de version de v{latest}",
+    "notesAll": "toutes les versions",
     "modelRetired": "{label} n'est plus proposé. Il ne peut plus être choisi et {successor} le remplace dans les modèles de secours. Personnages qui l'utilisent : {characters} (leur modèle d'IA n'a pas été changé ; choisissez-en un autre).",
     "modelRetiredNone": "{label} n'est plus proposé. Il ne peut plus être choisi et a été retiré des modèles de secours. Personnages qui l'utilisent : {characters} (leur modèle d'IA n'a pas été changé ; choisissez-en un autre)."
   },

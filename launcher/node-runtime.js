@@ -33,6 +33,8 @@ function removeOthers(root, version) {
         try { fs.rmSync(path.join(insideDir(root), name), { recursive: true, force: true }); return false; } catch { return true; }
     });
 }
+/** T323: whether a node program is one inside the Yaori folder (servers/local/node/), not one of the PC. */
+function runsInside(root, execPath) { return path.resolve(execPath).startsWith(path.resolve(insideDir(root)) + path.sep); }
 /** node-runtime.txt: { version, files: { <system>: { file, sha256 } } }. */
 function readRuntime(root) {
     const text = fs.readFileSync(path.join(root, 'launcher', 'node-runtime.txt'), 'utf8');
@@ -52,7 +54,7 @@ function readRuntime(root) {
 function nodeState(root, { execPath = process.execPath, running = process.versions.node, platform = process.platform, system = systemOf() } = {}) {
     const runtime = readRuntime(root);
     const entry = runtime.files[system];
-    const inside = path.resolve(execPath).startsWith(path.resolve(insideDir(root)) + path.sep);
+    const inside = runsInside(root, execPath);
     return {
         running, inside, version: runtime.version,
         installed: fs.existsSync(nodeOf(root, runtime.version, platform)),
@@ -62,4 +64,4 @@ function nodeState(root, { execPath = process.execPath, running = process.versio
     };
 }
 
-module.exports = { insideDir, systemOf, nodeOf, readRuntime, nodeState, othersInside, removeOthers };
+module.exports = { runsInside, insideDir, systemOf, nodeOf, readRuntime, nodeState, othersInside, removeOthers };

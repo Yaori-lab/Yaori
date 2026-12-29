@@ -312,6 +312,12 @@ export function setLanAccess(on: unknown): boolean {
     if (typeof on !== "boolean") throw new Error("lanAccess must be true or false.");
     commitSettings({ ...settingsFile, lanAccess: on }); return on;
 }
+/** T322: [Show diagrams (Mermaid) in chats] (mermaid-library.ts; the Characters are told it while it is on). */
+export function getMermaidDiagrams(): boolean { return settingsFile.mermaidDiagrams; }
+export function setMermaidDiagrams(on: unknown): boolean {
+    if (typeof on !== "boolean") throw new Error("mermaidDiagrams must be true or false.");
+    commitSettings({ ...settingsFile, mermaidDiagrams: on }); return on;
+}
 export function setBackupSettings(next: BackupSettings): BackupSettings { commitSettings({ ...settingsFile, backup: next }); return next; }
 /** T241: the light or dark mode of every screen, or the system's ("system", the default) (ui.theme), chosen right of [UI language]. */
 export function getUiTheme(): UiTheme { return settingsFile.ui.theme; }

@@ -16,7 +16,7 @@
 | 2.x.x | Crescita autonoma della personalità / conversazione vocale |
 | 3.x.x | Presenza visiva dei personaggi, animazione 2D |
 | 4.x.x | VR 3D |
-| 5.x.x | Implementazione preliminare dei cinque sensi |
+| 5.x.x | Implementazione preliminare dei cinque sensi / Implementazione della memoria procedurale |
 | 6.x.x | Collegamento fisico a un corpo protesico |
 
 ## Fin dove arriva ogni tipo di personaggio

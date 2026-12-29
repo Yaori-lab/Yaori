@@ -98,3 +98,5 @@ Kullanımla ilgili her şey [Kullanım kılavuzu](USER-GUIDE.md)'nda. Burada yal
 ## Lisans
 
 Yaori (geçici ad) Lisansı 0.8 (taslak). Yalnızca ticari olmayan kullanım için, kopyasol hükümleri içeren, kaynağı açık bir lisans. Ticari kullanım için ayrı bir sürüm vardır ve ayrı bir sözleşme gerekir (genele dağıtılan sürüm ticari amaçla kullanılamaz). [LICENSE](../../LICENSE) dosyasına bakın. Bu lisans değerlendirilmekte olan bir taslaktır ve daha sonra kesin sürümüyle değiştirilecektir. Lisans veren: [Yaori Lab](https://yaori-lab.com/).
+
+Sohbetteki diyagramlar [Mermaid](https://mermaid.js.org/) (MIT Lisansı) ile çizilir. Ürüne dahil değildir; ilk kez bir diyagram gösterildiğinde otomatik olarak indirilir.

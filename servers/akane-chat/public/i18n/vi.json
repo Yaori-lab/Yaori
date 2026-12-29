@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user} muốn nhân bản {name}. Bạn có đồng ý không?",
-    "newChat": "Cuộc trò chuyện mới"
+    "newChat": "Cuộc trò chuyện mới",
+    "mermaidPreparing": "Đang chuẩn bị sơ đồ…"
   },
   "manage": {
     "title": "Cài đặt",
@@ -150,12 +151,15 @@
     "handAgain": "Giao lại",
     "nodeInside": "Yaori đang chạy bằng Node.js v{running} trong thư mục Yaori.",
     "nodePc": "Yaori đang chạy bằng Node.js v{running} của máy này.",
-    "nodeNewer": "Có thể cập nhật lên v{version}, bản Yaori đã được thử.",
     "nodeNewerPc": "Có thể đặt v{version}, bản Yaori đã được thử, vào thư mục Yaori và chạy Yaori bằng nó (Node.js của máy này không bị thay đổi).",
     "nodeNoDownload": "Không có Node.js để tải cho máy này.",
-    "nodeUpdate": "Cập nhật Node.js",
     "nodeSwitch": "Đặt vào thư mục Yaori và chuyển sang",
-    "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn nút nghĩa là bạn đồng ý với giấy phép của Node.js:",
+    "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn [{button}] nghĩa là bạn đồng ý với giấy phép của Node.js:",
+    "nodeNewerWithUpdate": "[Cập nhật] sẽ cập nhật nó lên v{version}, phiên bản Yaori đã được thử.",
+    "nodeWithYaori": "Khi phiên bản mới của Yaori dùng Node.js mới hơn, [Cập nhật] cũng cập nhật nó.",
+    "notes": "Có gì thay đổi:",
+    "notesLatest": "ghi chú phát hành v{latest}",
+    "notesAll": "tất cả phiên bản",
     "modelRetired": "{label} không còn được cung cấp. Mô hình này không thể chọn nữa và {successor} thay thế nó trong các mô hình dự phòng. Nhân vật đang dùng: {characters} (mô hình AI của họ không bị thay đổi; hãy chọn mô hình khác).",
     "modelRetiredNone": "{label} không còn được cung cấp. Mô hình này không thể chọn nữa và đã được bỏ khỏi các mô hình dự phòng. Nhân vật đang dùng: {characters} (mô hình AI của họ không bị thay đổi; hãy chọn mô hình khác)."
   },

@@ -85,7 +85,6 @@ const VALUED = {
     '--port': (o, v) => { o.port = Number(v); },
     '--remove-model': (o, v) => { o.removeModel = v; },
     '--try-device': (o, v) => { o.tryDevice = v; },
-    '--catalog-file': (o, v) => { o.catalogFile = v; }, // v0.8.19.116
     '--gpu-memory': (o, v) => { o.gpuMemory = placement.readGpusArgument(v, '--gpu-memory'); }, // T309: the GPUs' memory left for the image models (gpu-placement.js gpusArgument)
 };
 
@@ -107,7 +106,7 @@ function readOptions(argv) {
     const options = { sd: null, model: null, device: null, size: DEFAULT_SIZE, steps: DEFAULT_STEPS, timeout: DEFAULT_TIMEOUT_SECONDS, port: DEFAULT_PORT, lan: false, yes: false,
         // v0.8.15.173: the downloads
         getProgram: false, catalog: null, modelUrl: null, acceptLicense: false, sizeGiven: false,
-        removeModel: null, tryDevice: null /* v0.8.19.4 */, catalogFile: null /* v0.8.19.116 */, gpuMemory: [] /* T309 */ };
+        removeModel: null, tryDevice: null /* v0.8.19.4 */, gpuMemory: [] /* T309 */ };
     for (let index = 0; index < argv.length; index++) {
         const arg = argv[index];
         const name = arg.replace(/^\//u, '--');
@@ -135,7 +134,6 @@ function setupChecked(options) {
     if (options.sd && options.getProgram) throw new Error('give either --sd <program> or --get-program, not both');
     if (!options.sd && !options.getProgram) throw new Error('--sd <the stable-diffusion.cpp program> is required, or --get-program to download the latest release');
     checkModelSource(options);
-    checkCatalogFile(options); // v0.8.19.116
     if (!options.device) throw new Error('--device is required: vulkan:0, cuda:0, rocm:0 ... or cpu');
     // v0.8.19.4: one GPU, several (vulkan:0,1) or every GPU the program lists (vulkan:all); options.device is the first
     options.devices = parseDevices(options.device);
@@ -167,37 +165,7 @@ function checkModelUrl(modelUrl) {
     try { const url = new URL(modelUrl); if (!/^https?:$/u.test(url.protocol)) throw new Error('x'); } catch { throw new Error('--model-url must be an http(s) URL'); }
 }
 
-/** v0.8.19.116: --catalog-file only with --catalog of a model whose file comes from CivitAI. */
-function checkCatalogFile(options) {
-    if (options.catalogFile === null) return;
-    if (!options.catalog || !catalog.catalogFromCivitai(catalog.catalogEntry(options.catalog))) throw new Error('--catalog-file goes with --catalog of a model from CivitAI');
-}
-
-/**
- * v0.8.19.116: what downloadCatalogModel needs for CivitAI: the key (the environment's CIVITAI_API_KEY, else the one the
- * window keeps in the image server's folder, .env) and the file at hand.
- */
-function civitaiHow(options, deps, dir) {
-    const env = deps.env || process.env;
-    return { civitaiKey: env[catalog.CIVITAI_KEY_ENV] || savedCivitaiKey(dir, deps.readFile), catalogFile: options.catalogFile || '' };
-}
-/** v0.8.19.116: the CivitAI API key the window saved (servers/local/image-server/.env), or ''. */
-function savedCivitaiKey(dir, readFile) {
-    const text = storedFile.storedText(path.join(dir, '.env'), readFile) ?? ''; // v0.8.20.14 (R10): one that cannot be read is an error (it was "no key")
-    const match = /^CIVITAI_API_KEY="([^"\r\n]+)"\s*$/mu.exec(text);
-    return match ? match[1] : '';
-}
-
-/** v0.8.19.116: the model's "source" in the image server's settings: what was taken from CivitAI (none: nothing). */
-function modelSource(got) {
-    const parts = (got.sources || []).map(sourceText);
-    return parts.length ? { source: parts.join('; ') } : {};
-}
-/** v0.8.19.116: one file taken from CivitAI (or given at hand) as text. */
-function sourceText(item) {
-    return item.atHand ? 'a file at hand: ' + item.atHand : item.modelName + ' ' + item.versionName + ' (CivitAI model ' + item.modelId + ', version ' + item.versionId + ', ' + item.site + ', ' + item.file + ')';
-}
-/** v0.8.19.116: the "source" field of a model of the settings (none: nothing). */
+/** v0.8.19.116: the "source" field of a model of the settings, kept as it was read (none: nothing). */
 function sourceField(source) { return typeof source === 'string' && source ? { source } : {}; }
 
 /** v0.8.19.91 (from parseArgs): the size and the two ports (the image server's, and stable-diffusion.cpp's: the next one, v0.8.15.177). */
@@ -326,14 +294,13 @@ function withModel(existing, model) {
     return kept.some((item) => item.name === model.name) ? kept.map((item) => (item.name === model.name ? model : item)) : [...kept, model];
 }
 
-/** The model this setup writes into the settings: its files, the catalogue's arguments and defaults, where it came from. */
+/** The model this setup writes into the settings: its files, the catalogue's arguments and defaults. */
 function setupModel(options, resolved) {
     return {
         name: options.modelName,
         modelArgs: resolved.modelArgs ? resolved.modelArgs : options.model ? ['-m', path.resolve(options.model)] : [],
         extraArgs: [...(resolved.serverArgs || [])], // v0.8.17.6: the catalogue's serverArgs
         defaults: { size: options.size, steps: options.steps, ...(resolved.cfgScale !== undefined ? { cfgScale: resolved.cfgScale } : {}) }, // v0.8.17.6: cfgScale from the catalogue
-        ...sourceField(resolved.source), // v0.8.19.116: the version taken from CivitAI
     };
 }
 
@@ -617,17 +584,16 @@ async function downloadModel(setup, io, deps) {
         const entry = options.catalog ? catalog.catalogEntry(options.catalog) : null;
         if (entry) for (const line of catalog.licenseLines(entry)) io.log(line);
         io.log('You agreed with --accept-license.');
-        const how = { fetchImpl: io.fetchImpl, log: io.log, fsImpl: deps.fsImpl, download: io.download, ...civitaiHow(options, deps, files.dir) };
+        const how = { fetchImpl: io.fetchImpl, log: io.log, fsImpl: deps.fsImpl, download: io.download };
         const got = entry ? await catalog.downloadCatalogModel(entry, modelsDir, how) : await catalog.downloadUrlModel(options.modelUrl, modelsDir, how);
         takeDownloaded(setup, got);
     } catch (error) { io.logError('ERROR: The model could not be downloaded: ' + error.message); return 1; }
     return null;
 }
 
-/** What the download gives the setup: the model's files and source, the catalogue's arguments, guidance scale, size and steps. */
+/** What the download gives the setup: the model's files, the catalogue's arguments, guidance scale, size and steps. */
 function takeDownloaded({ options, resolved }, got) {
     resolved.modelArgs = got.modelArgs;
-    Object.assign(resolved, modelSource(got)); // v0.8.19.116
     if (got.serverArgs && got.serverArgs.length) resolved.serverArgs = got.serverArgs; // v0.8.17.6
     if (got.defaults && got.defaults.cfgScale !== undefined) resolved.cfgScale = got.defaults.cfgScale;
     if (got.defaults) {
@@ -832,7 +798,7 @@ async function startedAgain(local, files, io) {
     return 0;
 }
 
-module.exports = { drawTestPictures /* A80-02 */, removeModels, removalIo, modelFiles, removalOf, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main, civitaiHow, savedCivitaiKey, modelSource /* v0.8.19.116 */ };
+module.exports = { drawTestPictures /* A80-02 */, removeModels, removalIo, modelFiles, removalOf, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

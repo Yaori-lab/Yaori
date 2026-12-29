@@ -16,7 +16,7 @@
 | 2.x.x | Pertumbuhan kepribadian secara otonom / percakapan suara |
 | 3.x.x | Wujud visual untuk Karakter, animasi 2D |
 | 4.x.x | VR 3D |
-| 5.x.x | Implementasi awal kelima indra |
+| 5.x.x | Implementasi awal kelima indra / Implementasi memori prosedural |
 | 6.x.x | Koneksi fisik ke tubuh prostetik |
 
 ## Cakupan per jenis Karakter

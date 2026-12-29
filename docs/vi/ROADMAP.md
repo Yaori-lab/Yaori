@@ -16,7 +16,7 @@
 | 2.x.x | Tính cách tự phát triển / trò chuyện bằng giọng nói |
 | 3.x.x | Hiện diện trực quan cho nhân vật, hoạt ảnh 2D |
 | 4.x.x | 3D VR |
-| 5.x.x | Triển khai sơ bộ ngũ quan |
+| 5.x.x | Triển khai sơ bộ ngũ quan / Triển khai ký ức thủ tục |
 | 6.x.x | Kết nối vật lý với cơ thể nhân tạo |
 
 ## Phạm vi theo từng loại nhân vật

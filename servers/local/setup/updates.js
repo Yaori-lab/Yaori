@@ -90,7 +90,7 @@ function filesOfItem(item) {
     if (item.kind === 'judge') return [judge.MODEL.file];
     const entry = item.kind === 'image' ? catalog.catalogEntry(key) : null;
     if (!entry) return [];
-    return [...entry.files.filter((spec) => !spec.civitai), ...(entry.contentFilter ? [entry.contentFilter.model, entry.contentFilter.mmproj] : [])];
+    return [...entry.files, ...(entry.contentFilter ? [entry.contentFilter.model, entry.contentFilter.mmproj] : [])];
 }
 /** The files of an item that differ from the published ones: [{ file, bytes }] (a file not on the disk is not this item's to update). */
 async function changedFiles(item, deps) {

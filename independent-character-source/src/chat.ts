@@ -441,6 +441,8 @@ type CharacterReplyIo = {
     uploadAttachment?: (chatId: string, name: string, mimeType: string, bytes: Buffer) => Promise<AttachmentRef>;
     /** v0.8.15.170: the original bytes of an attachment the chat's history refers to (fetched from Akane Chat when not remembered). */
     attachmentBytes?: (chatId: string, ref: AttachmentRef) => Promise<Buffer>;
+    /** T322: whether Akane Chat's chat window draws a ```mermaid block as a diagram now (its setting; absent: a venue's chat, or a comparison). */
+    drawsDiagrams?: () => boolean;
 };
 /** A chat Akane Chat has not given this Character is not spoken in, and is never read from anywhere else instead. */
 /**
@@ -1653,6 +1655,8 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
     // v0.8.19.105 (S68-06): the explanation of images, the same every turn, follows the base system prompt.
     // v0.8.19.109: and what it can do with links (Deliberate Open), the same every turn.
     run.baseSystem = [ragAlways?.text, run.characterSystem, imageRulesFor(run), linkRulesFor(run)].filter(Boolean).join("\n\n");
+    const diagramRules = diagramRulesFor(run); // T322: that the chat window draws diagrams, while it does
+    if (diagramRules) run.baseSystem += `\n\n${diagramRules}`;
     const issueRules = issueRulesFor(run); // 0.9.7 (T212): the same text while it holds, after the rest of the base system prompt
     if (issueRules) run.baseSystem += `\n\n${issueRules}`;
     run.inputBudget = cognitionInputBudget(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model);
@@ -1831,6 +1835,14 @@ function issueRulesFor(run: ReplyRun): string | null {
 }
 function linkRulesFor(run: ReplyRun): string | null {
     return opensLinks(run) ? deliberateOpenRules() : null;
+}
+/**
+ * T322: in an Akane Chat chat whose window draws diagrams (Mermaid, Akane Chat's setting), one sentence says so: what the window does,
+ * not when to draw one (R09). Not in a venue's chat or a comparison, which show the text.
+ */
+export const DIAGRAM_RULE = "This chat window shows a code block marked ```mermaid as a diagram (Mermaid syntax).";
+function diagramRulesFor(run: ReplyRun): string | null {
+    return !isVenueChatId(run.chatId) && run.io.drawsDiagrams?.() === true ? DIAGRAM_RULE : null;
 }
 
 /** v0.8.19.109: whether a model of the speaking route sees images (models.json vision), as for the pictures of a USER's message. */
@@ -3586,6 +3598,8 @@ export async function attachSpeechIntentIndependentCharacter(
         externalUploadAttachment?: (chatId: ChatId, name: string, mimeType: string, bytes: Buffer) => Promise<AttachmentRef>;
         /** v0.8.15.170: the original bytes of an attachment of the chat (the source of an edit) when it is not remembered. */
         externalAttachmentBytes?: (chatId: ChatId, ref: AttachmentRef) => Promise<Buffer>;
+        /** T322: whether Akane Chat draws ```mermaid blocks as diagrams (its setting, as it last said). */
+        externalDrawsDiagrams?: () => boolean;
         externalSchedule?: (chatId: ChatId) => Promise<{ document: ScheduleView; timeZone: string } | null>;
         externalScheduleChange?: (characterId: CharacterId, plan: SchedulePlan) => Promise<ScheduleOutcome>;
         /** v0.8.19.238: the chat's lorebook (Akane Chat's). */
@@ -3610,7 +3624,8 @@ export async function attachSpeechIntentIndependentCharacter(
     independentCharacterEventNotifier = hooks.stream; canonicalAttachmentLoader = hooks.externalAttachment;
     // v0.8.15.19: the only transport (there is no local chat).
     const io: CharacterReplyIo = { history: hooks.history, commit: hooks.externalCommit, schedule: hooks.externalSchedule, lorebook: hooks.externalLorebook,
-        ...(hooks.externalUploadAttachment ? { uploadAttachment: hooks.externalUploadAttachment } : {}), ...(hooks.externalAttachmentBytes ? { attachmentBytes: hooks.externalAttachmentBytes } : {}) }; // v0.8.15.170
+        ...(hooks.externalUploadAttachment ? { uploadAttachment: hooks.externalUploadAttachment } : {}), ...(hooks.externalAttachmentBytes ? { attachmentBytes: hooks.externalAttachmentBytes } : {}), // v0.8.15.170
+        ...(hooks.externalDrawsDiagrams ? { drawsDiagrams: hooks.externalDrawsDiagrams } : {}) }; // T322
     const runtime = new Speech(lanes, {
         history: hooks.history,
         externalChat: hooks.externalChat,

@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user} wants to clone {name}. Do you agree?",
-    "newChat": "New chat"
+    "newChat": "New chat",
+    "mermaidPreparing": "Preparing the diagram…"
   },
   "manage": {
     "title": "Settings",
@@ -150,12 +151,15 @@
     "handAgain": "Hand again",
     "nodeInside": "Yaori runs on the Node.js v{running} inside the Yaori folder.",
     "nodePc": "Yaori runs on this PC's Node.js v{running}.",
-    "nodeNewer": "It can be updated to v{version}, the version Yaori was tested on.",
     "nodeNewerPc": "v{version}, the version Yaori was tested on, can be put in the Yaori folder and Yaori run on it (this PC's Node.js is not changed).",
     "nodeNoDownload": "There is no Node.js to download for this PC.",
-    "nodeUpdate": "Update Node.js",
     "nodeSwitch": "Put it in the Yaori folder and switch",
-    "nodeLicense": "The official file of nodejs.org is downloaded and checked (SHA-256). Pressing the button means you agree to the Node.js license:",
+    "nodeLicense": "The official file of nodejs.org is downloaded and checked (SHA-256). Pressing [{button}] means you agree to the Node.js license:",
+    "nodeNewerWithUpdate": "[Update] updates it to v{version}, the version Yaori was tested on.",
+    "nodeWithYaori": "When the new version of Yaori uses a newer Node.js, [Update] updates it too.",
+    "notes": "What changes:",
+    "notesLatest": "release notes of v{latest}",
+    "notesAll": "all versions",
     "modelRetired": "{label} is no longer served. It can no longer be chosen, and {successor} takes its place in the fallbacks. Characters using it: {characters} (their AI model was not changed; choose another).",
     "modelRetiredNone": "{label} is no longer served. It can no longer be chosen and was taken out of the fallbacks. Characters using it: {characters} (their AI model was not changed; choose another)."
   },

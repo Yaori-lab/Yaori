@@ -231,12 +231,14 @@
 <!-- v0.8.19.225: the update icon's window (update-menu.js): the version here and the latest one; [Update] starts the Launcher's update -->
 <dialog id="update-dialog" class="editor-dialog"><form class="editor-form" method="dialog"><h2 data-i18n="update.title"></h2>
 <p id="update-dialog-text"></p>
+<!-- T323: the newer version's release notes on Yaori's public GitHub, and all versions' (update-menu.js) -->
+<p id="update-notes" class="form-note" hidden><span data-i18n="update.notes"></span> <a id="update-notes-latest" target="_blank" rel="noopener"></a> · <a id="update-notes-all" target="_blank" rel="noopener"></a></p>
 <p class="form-note" data-i18n="update.note"></p>
 <p id="update-dialog-checked" class="form-note"></p>
 <!-- T191: the AI models of Yaori Lab's model catalog this installation has not (update-menu.js), each with [Add] -->
 <section id="update-models" class="update-models" hidden><h3 data-i18n="update.modelsTitle"></h3><p class="form-note" data-i18n="update.modelsNote"></p><ul id="update-models-list" class="update-models-list"></ul><p id="update-models-refused" class="form-note" hidden></p></section>
-<!-- T266: the Node.js Yaori runs on, and [Update Node.js] / [Put it in the Yaori folder and switch] (update-menu.js) -->
-<section id="update-node" class="update-models" hidden><h3>Node.js</h3><p id="update-node-text"></p><p id="update-node-license" class="form-note" hidden><span data-i18n="update.nodeLicense"></span> <a id="update-node-license-link" target="_blank" rel="noopener"></a></p><div class="dialog-actions"><button id="update-node-run" type="button" class="small-button" hidden></button></div></section>
+<!-- T266: the Node.js Yaori runs on, and [Put it in the Yaori folder and switch] for one of this PC (T323: the one inside goes with [Update]) (update-menu.js) -->
+<section id="update-node" class="update-models" hidden><h3>Node.js</h3><p id="update-node-text"></p><p id="update-node-license" class="form-note" hidden><span id="update-node-license-text"></span> <a id="update-node-license-link" target="_blank" rel="noopener"></a></p><div class="dialog-actions"><button id="update-node-run" type="button" class="small-button" hidden></button></div></section>
 <p id="update-dialog-message" class="form-message error" hidden></p>
 <div class="dialog-actions"><button id="update-check" type="button" class="ghost-button" data-i18n="update.checkAgain"></button><span class="dialog-action-spacer"></span><button type="button" class="ghost-button" data-close-dialog="update-dialog" data-i18n="common.close"></button><button id="update-run" type="button" class="small-button primary" data-i18n="update.run"></button></div></form></dialog>
 <dialog id="shutdown-dialog" class="editor-dialog shutdown-dialog"><form id="shutdown-form" class="editor-form"><h2 data-i18n="shutdown.title"></h2><p data-i18n="shutdown.confirm"></p>

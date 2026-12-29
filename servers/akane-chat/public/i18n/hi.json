@@ -54,7 +54,8 @@
     "cyberizationYes": "YES",
     "cyberizationNo": "NO",
     "forkConsentQuestion": "{user}, {name} का क्लोन बनाना चाहता है। क्या आप सहमति देते हैं?",
-    "newChat": "नई चैट"
+    "newChat": "नई चैट",
+    "mermaidPreparing": "आरेख तैयार किया जा रहा है…"
   },
   "manage": {
     "title": "सेटिंग्स",
@@ -150,12 +151,15 @@
     "handAgain": "फिर से दें",
     "nodeInside": "Yaori, Yaori फ़ोल्डर के Node.js v{running} पर चल रहा है।",
     "nodePc": "Yaori इस PC के Node.js v{running} पर चल रहा है।",
-    "nodeNewer": "इसे v{version} पर अपडेट किया जा सकता है, जिस संस्करण पर Yaori को परखा गया है।",
     "nodeNewerPc": "Yaori को परखा गया संस्करण v{version} Yaori फ़ोल्डर में रखकर Yaori को उस पर चलाया जा सकता है (इस PC का Node.js नहीं बदलता)।",
     "nodeNoDownload": "इस PC के लिए डाउनलोड करने को कोई Node.js नहीं है।",
-    "nodeUpdate": "Node.js अपडेट करें",
     "nodeSwitch": "Yaori फ़ोल्डर में रखकर बदलें",
-    "nodeLicense": "nodejs.org की आधिकारिक फ़ाइल डाउनलोड करके जाँची जाती है (SHA-256)। बटन दबाने का अर्थ है कि आप Node.js के लाइसेंस से सहमत हैं:",
+    "nodeLicense": "nodejs.org की आधिकारिक फ़ाइल डाउनलोड करके जाँची जाती है (SHA-256)। [{button}] दबाने का अर्थ है कि आप Node.js के लाइसेंस से सहमत हैं:",
+    "nodeNewerWithUpdate": "[अपडेट करें] इसे v{version} पर अपडेट करता है, जिस संस्करण पर Yaori को परखा गया।",
+    "nodeWithYaori": "जब Yaori का नया संस्करण नया Node.js इस्तेमाल करे, तो [अपडेट करें] उसे भी अपडेट करता है।",
+    "notes": "क्या बदलेगा:",
+    "notesLatest": "v{latest} के रिलीज़ नोट्स",
+    "notesAll": "सभी संस्करण",
     "modelRetired": "{label} अब उपलब्ध नहीं है। इसे अब चुना नहीं जा सकता, और फ़ॉलबैक में इसकी जगह {successor} है। इसे इस्तेमाल करने वाले कैरेक्टर: {characters} (उनका AI मॉडल नहीं बदला गया; कोई दूसरा चुनें)।",
     "modelRetiredNone": "{label} अब उपलब्ध नहीं है। इसे अब चुना नहीं जा सकता, और इसे फ़ॉलबैक से हटा दिया गया। इसे इस्तेमाल करने वाले कैरेक्टर: {characters} (उनका AI मॉडल नहीं बदला गया; कोई दूसरा चुनें)।"
   },

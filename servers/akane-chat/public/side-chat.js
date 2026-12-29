@@ -5,6 +5,7 @@
 // (LONG_PRESS_MS), and a tap does not give the icon the focus (which would open that window too).
 // When the Character writes in its 1:1 chat and it is not read yet, its icons in the group chat wear the red "!" (as the talk list's).
 import { renderMessageHtml } from "./message-format.js";
+import { drawDiagrams } from "./mermaid-diagram.js"; // T322
 
 export const LONG_PRESS_MS = 500;
 export const SHEET_MESSAGES = 30; // the 1:1 chat's last messages in the sheet
@@ -36,6 +37,7 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
         item.className = `side-chat-message${typeof message.userId === "string" ? " user" : ""}`;
         const speaker = doc.createElement("div"); speaker.className = "side-chat-speaker"; speaker.textContent = message.speakerName || message.speakerId || "";
         const bubble = doc.createElement("div"); bubble.className = "bubble"; bubble.innerHTML = renderMessageHtml(message.content || "");
+        drawDiagrams(bubble, t); // T322
         item.append(speaker, bubble);
         return item;
     }

@@ -1,4 +1,5 @@
 import { renderMessageHtml } from "./message-format.js";
+import { drawDiagrams } from "./mermaid-diagram.js"; // T322
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
 import { isIssueReport, issueReportCard } from "./issue-report.js"; // 0.9.7 (T212)
 import { attachmentShown, messageFileLink } from "./message-file.js"; // T277
@@ -528,6 +529,7 @@ function createMessageRow(message) {
     const meta = document.createElement("div"); meta.className = "message-meta"; meta.append(writtenText(message.speakerName || message.speakerId), ` ·${formatTime(message.timestamp, currentChat?.timeZone)}`); // T291: the name isolated
     meta.append(...correctionMark(t, message)); // v0.8.23.65 (T193)
     const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.innerHTML = renderMessageHtml(message.content || "");
+    drawDiagrams(bubble, t); // T322: a written message's diagrams (not while it is typed: drawStreamText)
     appendMessageAttachments(bubble, message, user);
     content.append(meta, bubble, ...deliberationFoldOf(message)); row.append(avatar, content); return row;
 }

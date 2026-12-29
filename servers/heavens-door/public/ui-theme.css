@@ -23,6 +23,8 @@
     --font-ui-faces: "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
     --font-ui: var(--font-ui-faces);
     --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+    /* T321: formulas (MathML): a face with the tables that stretch brackets and size big operators (Windows: Cambria Math, Apple: STIX Two Math) */
+    --font-math: math, "Cambria Math", "STIX Two Math", "Latin Modern Math", "STIX Math", serif;
     /* T314: the words on AI Model Activity's 70s fan meters (English only): a thin, squarish sans of the system for "Tokens" (Bahnschrift
        on Windows, Avenir Next Condensed or Helvetica Neue on macOS), a plain grotesque for the name on the cover */
     --font-condensed: Bahnschrift, "Avenir Next Condensed", "Helvetica Neue", "Roboto Condensed", Inter, Arial, sans-serif;
@@ -117,6 +119,11 @@
     --color-dialogue: #1c4f86;
     --color-parenthetical: #565c64;
     --color-code-bg: rgba(0, 0, 0, 0.06);
+    /* T321: the colours of a code block (code-colors.js), 4.5:1 or more on a bubble's code and on the user's own */
+    --color-code-keyword: #702a98;
+    --color-code-string: #245a19;
+    --color-code-number: #823e00;
+    --color-code-comment: #4f545a;
     --color-link: #1f5fa8;
     --color-sunday: #c42f3d;
     --color-saturday: #2a5fae;
@@ -221,6 +228,11 @@
     --color-dialogue: #c9e6ff;
     --color-parenthetical: #cfd5dc;
     --color-code-bg: rgba(255, 255, 255, 0.06);
+    /* T321: the colours of a code block, 4.5:1 or more on a bubble's code and on the user's own */
+    --color-code-keyword: #dcbaf7;
+    --color-code-string: #a6dba0;
+    --color-code-number: #f2bb7d;
+    --color-code-comment: #bcc2ca;
     --color-link: #8eb9f1;
     --color-sunday: #f2a0a8;
     --color-saturday: #9fc2f2;

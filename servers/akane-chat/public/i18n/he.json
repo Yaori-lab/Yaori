@@ -54,7 +54,8 @@
     "cyberizationYes": "כן",
     "cyberizationNo": "לא",
     "forkConsentQuestion": "{user} רוצה לשכפל את {name}. האם את/ה מסכים/ה?",
-    "newChat": "צ'אט חדש"
+    "newChat": "צ'אט חדש",
+    "mermaidPreparing": "מכין את התרשים…"
   },
   "manage": {
     "title": "הגדרות",
@@ -150,12 +151,15 @@
     "handAgain": "העברה חוזרת",
     "nodeInside": "Yaori פועל על Node.js v{running} שבתוך תיקיית Yaori.",
     "nodePc": "Yaori פועל על Node.js v{running} של המחשב הזה.",
-    "nodeNewer": "אפשר לעדכן אותו ל-v{version}, הגרסה שעליה Yaori נבדק.",
     "nodeNewerPc": "אפשר להציב את v{version}, הגרסה שעליה Yaori נבדק, בתיקיית Yaori ולהפעיל עליה את Yaori (ה-Node.js של המחשב הזה לא משתנה).",
     "nodeNoDownload": "אין Node.js להורדה עבור המחשב הזה.",
-    "nodeUpdate": "עדכון Node.js",
     "nodeSwitch": "הצבה בתיקיית Yaori ומעבר",
-    "nodeLicense": "הקובץ הרשמי של nodejs.org מורד ונבדק (SHA-256). לחיצה על הכפתור פירושה הסכמה לרישיון של Node.js:",
+    "nodeLicense": "הקובץ הרשמי של nodejs.org מורד ונבדק (SHA-256). לחיצה על [{button}] פירושה הסכמה לרישיון של Node.js:",
+    "nodeNewerWithUpdate": "[עדכון] מעדכן אותו ל-v{version}, הגרסה ש-Yaori נבדק עליה.",
+    "nodeWithYaori": "כשהגרסה החדשה של Yaori משתמשת ב-Node.js חדש יותר, [עדכון] מעדכן גם אותו.",
+    "notes": "מה משתנה:",
+    "notesLatest": "הערות השחרור של v{latest}",
+    "notesAll": "כל הגרסאות",
     "modelRetired": "{label} כבר אינו מוגש. אי אפשר לבחור בו עוד, ו-{successor} תופס את מקומו במודלי הגיבוי. דמויות שמשתמשות בו: {characters} (מודל ה-AI שלהן לא שונה; יש לבחור מודל אחר).",
     "modelRetiredNone": "{label} כבר אינו מוגש. אי אפשר לבחור בו עוד, והוא הוצא ממודלי הגיבוי. דמויות שמשתמשות בו: {characters} (מודל ה-AI שלהן לא שונה; יש לבחור מודל אחר)."
   },

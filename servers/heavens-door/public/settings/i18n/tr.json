@@ -191,6 +191,13 @@
     "includeLocalHint": "Varsayılan olarak dahil edilmez: boyutları büyüktür (onlarca GB olabilir) ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Ayarları dahil edilmese de yedeklenir. Dahil edilmezse geri yükledikten sonra yerel sunucuları yeniden kurun.",
     "includeLocalWarning": "Yerel sunucuların kurulumunda indirilen dosyalar (yerel LLM, yerel Embedding ve yerel resim modelinin programları ve modelleri) de yedeğe kopyalanacak.\n\nBunlar büyüktür ve bazıları kendi lisansları gereği yeniden dağıtılamaz. Bu yedeği başkasına kopyalamayın ya da vermeyin.\n\nDahil etmek için [Tamam] düğmesine basın."
   },
+  "mermaid": {
+    "enabled": "Sohbetlerde diyagramları (Mermaid) göster",
+    "hint": "Mesajdaki diyagram (```mermaid ile çevrili), ister bir Karakter ister siz yazın, diyagram olarak gösterilir. İlk diyagram göründüğünde, diyagramları çizen parça (Mermaid) internetten bir kez indirilir (birkaç MB). Konuşmalarınızdan hiçbir şey gönderilmez. Kapalıyken diyagramın metni olduğu gibi gösterilir.",
+    "ready": "Mermaid {version} kullanılıyor.",
+    "notYet": "Henüz indirilmedi. İlk diyagram göründüğünde indirilir.",
+    "failed": "Mermaid indirilemedi ({error}). Bir sonraki diyagram göründüğünde yeniden denenecek."
+  },
   "lanAccess": {
     "title": "LAN'daki diğer cihazlardan kullan",
     "enabled": "Sohbeti bu PC'nin LAN'ındaki (ev ağı) telefon ve tabletlerden kullan",

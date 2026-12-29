@@ -630,6 +630,18 @@ function guideLooks(root, releaseRoot) {
   return guideLooksOf(root, releaseRoot, new Map(installedCharacters(root).map(({ dir, card }) => [path.basename(dir), card])));
 }
 
+/**
+ * T326 (nothing is taken from CivitAI): until this version the local servers window kept the user's CivitAI API key on this PC
+ * (servers/local/image-server/.env), read by the image setup for the catalogue's models from there. Nothing reads it from this
+ * version, and no screen is left that removes it, so a key kept before is taken away (kept in the backup). No file: nothing; one
+ * that cannot be read stops the update naming it (R10).
+ */
+export const CIVITAI_KEY_GONE_IN = '0.9.91';
+export function civitaiKeyGone(root) {
+  const file = path.join(serverDir(root, SERVER_DIRS.local), 'image-server', '.env');
+  return storedText(file) === null ? [] : [{ text: `take away ${file}, the CivitAI API key kept before; nothing uses it (T326)`, remove: file }];
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -643,6 +655,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: DIAGNOSIS_EVERY_GPU_IN, plan: diagnosisEveryGpu }),
   Object.freeze({ version: MISTRAL_SMALL_AUX_IN, plan: mistralSmallAux }),
   Object.freeze({ version: GUIDE_LOOKS_IN, plan: guideLooks }),
+  Object.freeze({ version: CIVITAI_KEY_GONE_IN, plan: civitaiKeyGone }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });
@@ -749,7 +762,7 @@ export function recoverMigrationBackups(root, committedDir = null) {
 // file as it was is kept first (a database with the files SQLite keeps beside it: put back together, or removed when not there).
 const STEP_ACTIONS = Object.freeze({
   write: ([file, content], backup) => { if (backup) keepOriginal(backup, file); writeFileWhole(file, content); },
-  // T306: a file taken away (diagnosisEveryGpu), kept first as above, so a restore puts it back
+  // T306: a file taken away (diagnosisEveryGpu, civitaiKeyGone), kept first as above, so a restore puts it back
   remove: (file, backup) => { if (backup) keepOriginal(backup, file); rmSync(file, { force: true }); },
   // 0.9.55.7 (A556-01): the keys of a Character's views (gestaltPerPerson), in one transaction, each database kept first as above
   gestaltKeys: ([file, keys], backup) => {

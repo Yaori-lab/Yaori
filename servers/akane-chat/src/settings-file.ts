@@ -19,6 +19,7 @@ import { checkedBackup, type BackupSettings } from "./backup.ts"; // v0.8.19.112
  * which also decide its brightness; it does not follow `ui.theme`); `defaultModel` is the default AI model ("" = none): new Characters start
  * with it, and a Character uses it while its own model cannot be used; `backup` is the backup folder and the schedule
  * (backup.ts). T192: `lanAccess` is [Use from other devices on the LAN] (false: this PC only): read when Akane Chat starts (lan-access.ts).
+ * T322: `mermaidDiagrams` is [Show diagrams (Mermaid) in chats] (true as shipped): Mermaid is got the first time a diagram is drawn (mermaid-library.ts).
  */
 export type SettingsFile = {
     version: 1;
@@ -29,6 +30,7 @@ export type SettingsFile = {
     defaultModel: string;
     backup: BackupSettings;
     lanAccess: boolean;
+    mermaidDiagrams: boolean;
 };
 
 export const SETTINGS_PATH = path.resolve("config/settings.json");
@@ -49,7 +51,7 @@ export function llmActivityTasteOf(value: unknown, where: string): LlmActivityTa
     return value as LlmActivityTaste;
 }
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/u;
-const SETTINGS_FIELDS = { version: true, activeUserId: true, detailedLogs: true, ui: true, ports: true, defaultModel: true, backup: true, lanAccess: true } satisfies Record<keyof SettingsFile, true>;
+const SETTINGS_FIELDS = { version: true, activeUserId: true, detailedLogs: true, ui: true, ports: true, defaultModel: true, backup: true, lanAccess: true, mermaidDiagrams: true } satisfies Record<keyof SettingsFile, true>;
 const SETTINGS_UI_FIELDS = { locale: true, timeZone: true, showHints: true, settingsMode: true, migrationInSettings: true, autoLocale: true, theme: true, llmActivityMode: true, llmActivityTaste: true } satisfies Record<keyof SettingsFile["ui"], true>;
 const SETTINGS_PORT_FIELDS = { akaneChat: true } satisfies Record<keyof SettingsFile["ports"], true>;
 
@@ -98,7 +100,7 @@ export function validateSettings(raw: unknown): SettingsFile {
     assertKnownFields(raw, SETTINGS_FIELDS, "config/settings.json");
     if (raw.version !== 1) throw new Error("config/settings.json: version must be 1.");
     return { version: 1, activeUserId: activeUserIdOf(raw.activeUserId), detailedLogs: booleanOf(raw.detailedLogs, "detailedLogs"), ui: uiOf(raw.ui), ports: portsOf(raw.ports),
-        defaultModel: defaultModelOf(raw.defaultModel), backup: checkedBackup(raw.backup, "config/settings.json backup"), lanAccess: booleanOf(raw.lanAccess, "lanAccess") };
+        defaultModel: defaultModelOf(raw.defaultModel), backup: checkedBackup(raw.backup, "config/settings.json backup"), lanAccess: booleanOf(raw.lanAccess, "lanAccess"), mermaidDiagrams: booleanOf(raw.mermaidDiagrams, "mermaidDiagrams") };
 }
 
 export function readSettingsFile(): SettingsFile {

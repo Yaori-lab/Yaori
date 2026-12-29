@@ -43,13 +43,15 @@
         "title": "تحديث Node.js",
         "fromTo": "Node.js v{from} → v{to} (داخل مجلد Yaori)",
         "done": "يعمل Yaori الآن على Node.js v{to}.",
+        "notUpdated": "تعذّر تحديث Node.js.",
         "errors": {
             "nodeSystem": "لا يوجد Node.js متاح للتنزيل لهذا الحاسوب (node-runtime.txt). لم يُغيَّر شيء.",
             "nodeDownload": "تعذّر تنزيل Node.js، أو لم يكن الملف هو المدوَّن (SHA-256). تحقق من الشبكة وحاول مرة أخرى. لم يُغيَّر شيء.",
             "nodeUnpack": "تعذّر فك ضغط Node.js الذي نُزِّل. لم يُغيَّر شيء.",
             "nodeStart": "تعذّر تشغيل Yaori على Node.js الجديد، فأُعيد تشغيله على Node.js الذي كان يعمل عليه سابقًا. أُزيل الجديد، واحتُفظ بالسابق.",
             "nodeStartWaiting": "لم يبدأ Yaori على Node.js الجديد وأُعيد تشغيله على Node.js السابق، لكن الدردشة لا تستجيب بعد. احتُفظ بـ Node.js السابق. انتظر قليلًا ثم اضغط [فتح الدردشة]، أو شغّل Yaori باستخدام start-all.",
-            "nodeStartBack": "تعذّر تشغيل Yaori على Node.js الجديد، ولا على السابق مرة أخرى. احتُفظ بـ Node.js السابق: شغّل Yaori باستخدام start-all."
+            "nodeStartBack": "تعذّر تشغيل Yaori على Node.js الجديد، ولا على السابق مرة أخرى. احتُفظ بـ Node.js السابق: شغّل Yaori باستخدام start-all.",
+            "stopThis": "تعذّر إيقاف Yaori لتبديل Node.js. ربما توقف جزئيًا: أعد تشغيله بـ start-all."
         }
     }
 }

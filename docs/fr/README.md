@@ -98,3 +98,5 @@ Tout ce qui concerne l'utilisation se trouve dans le [guide d'utilisation](USER-
 ## Licence
 
 Licence Yaori (nom provisoire) 0.8 (projet). Une licence à source disponible, réservée à un usage non commercial, avec des clauses copyleft. Pour un usage commercial, il existe une autre version, qui nécessite un contrat séparé (la version distribuée au public ne peut pas être utilisée à des fins commerciales). Voir [LICENSE](../../LICENSE). Cette licence est un projet à l'étude et sera remplacée plus tard par une version définitive. Concédant : [Yaori Lab](https://yaori-lab.com/).
+
+Les diagrammes de la discussion sont dessinés avec [Mermaid](https://mermaid.js.org/) (licence MIT). Il n'est pas inclus dans le produit ; il est téléchargé automatiquement la première fois qu'un diagramme s'affiche.

@@ -418,6 +418,7 @@ export class IndependentCharacterPhase2Controller {
         if (!envelope.chatId) throw Object.assign(new Error("message.committed requires chatId."), { status: 400, code: "invalid_chat_id" });
         requireActiveChat(state, envelope.chatId);
         state.applyActiveUser(envelope.payload.activeUser);
+        state.applyChatWindow(envelope.payload.chatWindow); // T322
         const message = envelope.payload.message;
         if (!message || typeof message !== "object" || Array.isArray(message)) throw new Error("message.committed payload.message is invalid.");
         const record = message as Record<string, unknown>;
@@ -446,6 +447,7 @@ export class IndependentCharacterPhase2Controller {
         requireActiveChat(state, envelope.chatId);
         if (!this.hooks.onTurnNudge) throw Object.assign(new Error("turn.nudge handler is not ready."), { status: 503, code: "turn_nudge_not_ready", retryable: true });
         // v0.8.10.9.2: the USER may have been switched without a message in between.
+        state.applyChatWindow(envelope.payload?.chatWindow); // T322
         state.applyActiveUser(envelope.payload?.activeUser);
         await this.hooks.onTurnNudge(envelope);
     }
@@ -531,6 +533,10 @@ export class IndependentCharacterPhase2Controller {
         return this.state?.chat(chatId) ?? null;
     }
 
+    /** T322: whether Akane Chat draws ```mermaid blocks as diagrams, as it last said (false before it said). */
+    drawsDiagrams(): boolean {
+        return this.state?.drawsDiagrams() ?? false;
+    }
     activeUser(): AkaneChatActiveUser | null {
         return this.state?.activeUser() ?? null;
     }

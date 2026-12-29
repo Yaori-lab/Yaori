@@ -98,3 +98,5 @@ Everything about how to use it is in the [User guide](docs/en/USER-GUIDE.md). He
 ## License
 
 Yaori (working title) License 0.8 (draft). A source-available license for noncommercial use only, with copyleft terms. There is a separate version for commercial use, which needs a separate agreement (the version distributed to the public cannot be used commercially). See [LICENSE](LICENSE). This license is a draft under consideration and will be replaced by a final version later. Licensor: [Yaori Lab](https://yaori-lab.com/).
+
+Diagrams in the chat are drawn with [Mermaid](https://mermaid.js.org/) (MIT License). It is not included in the product; it is downloaded automatically the first time a diagram is shown.

@@ -55,7 +55,7 @@ import { archiveByName, archiveSummary, errorArchiveDir, newArchive, recentError
 import { addRagDocument, listRag, RagError, readRag, removeRag, setRagMode } from "./rag-store.ts";
 import { neighbourPort } from "./neighbour-settings.ts";
 import { SERVER_DIRS, characterSourceDir, installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
-import { createLocalSetupRunner, handleLocalSetupRoutes } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
+import { createLocalSetupRunner, handleLocalSetupRoute } from "./local-setup.ts"; // v0.8.16.3: "Install on this PC" from inside [Detailed settings]
 import { removeLeftoverTempFiles, replaceFileDurableSync } from "./durable-file.ts";
 import { ModelDetailsError, characterModelsView, readCharacterModelDetails, saveCharacterModelDetails } from "./character-model-details.ts";
 import { createCustomModel, deleteCustomModel, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11
@@ -79,7 +79,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.90";
+const VERSION = "0.9.91";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -992,7 +992,7 @@ async function routeUiLocaleAuto(req: IncomingMessage, res: ServerResponse): Pro
 // v0.8.16.3: "Install on this PC" (local-setup.ts). v0.8.19.53: in the language the page is in
 async function routeLocalSetup(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (req.url?.startsWith("/api/admin/local-setup/")) localSetupLanguage = (await sharedUiLocaleState(chatUrl(), ownLocale(), String(req.headers["accept-language"] ?? "*"))).resolved;
-    return handleLocalSetupRoutes(req, res, new URL(req.url ?? "/", "http://127.0.0.1").pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList: shownByChat });
+    return handleLocalSetupRoute(req, res, new URL(req.url ?? "/", "http://127.0.0.1").pathname, localSetup, { mutationAllowed: mutationAllowed as never, readJsonBody: readJsonBody as never, json: json as never, shownList: shownByChat });
 }
 async function routeUiLocale(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (!(req.method === "PUT" && req.url === "/api/ui/locale")) return false;

@@ -54,7 +54,8 @@
     "cyberizationYes": "EVET",
     "cyberizationNo": "HAYIR",
     "forkConsentQuestion": "{user}, {name} adlı Karakteri klonlamak istiyor. Onaylıyor musunuz?",
-    "newChat": "Yeni sohbet"
+    "newChat": "Yeni sohbet",
+    "mermaidPreparing": "Diyagram hazırlanıyor…"
   },
   "manage": {
     "title": "Ayarlar",
@@ -150,12 +151,15 @@
     "handAgain": "Yeniden ver",
     "nodeInside": "Yaori, Yaori klasöründeki Node.js v{running} ile çalışıyor.",
     "nodePc": "Yaori bu bilgisayarın Node.js v{running} sürümüyle çalışıyor.",
-    "nodeNewer": "Yaori'nin test edildiği v{version} sürümüne güncellenebilir.",
     "nodeNewerPc": "Yaori'nin test edildiği v{version} Yaori klasörüne konup Yaori onunla çalıştırılabilir (bu bilgisayarın Node.js'i değişmez).",
     "nodeNoDownload": "Bu bilgisayar için indirilecek Node.js yok.",
-    "nodeUpdate": "Node.js'i güncelle",
     "nodeSwitch": "Yaori klasörüne koy ve geç",
-    "nodeLicense": "nodejs.org'un resmî dosyası indirilip doğrulanır (SHA-256). Düğmeye basarak Node.js lisansını kabul etmiş olursunuz:",
+    "nodeLicense": "nodejs.org'un resmî dosyası indirilip doğrulanır (SHA-256). [{button}] düğmesine basarak Node.js lisansını kabul etmiş olursunuz:",
+    "nodeNewerWithUpdate": "[Güncelle], onu Yaori'nin denendiği sürüm olan v{version} sürümüne günceller.",
+    "nodeWithYaori": "Yaori'nin yeni sürümü daha yeni bir Node.js kullanıyorsa, [Güncelle] onu da günceller.",
+    "notes": "Neler değişiyor:",
+    "notesLatest": "v{latest} sürüm notları",
+    "notesAll": "tüm sürümler",
     "modelRetired": "{label} artık sunulmuyor. Artık seçilemez ve yedeklerde yerini {successor} aldı. Onu kullanan karakterler: {characters} (yapay zekâ modelleri değiştirilmedi; başka birini seçin).",
     "modelRetiredNone": "{label} artık sunulmuyor. Artık seçilemez ve yedeklerden çıkarıldı. Onu kullanan karakterler: {characters} (yapay zekâ modelleri değiştirilmedi; başka birini seçin)."
   },

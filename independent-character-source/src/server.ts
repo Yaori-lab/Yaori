@@ -1148,6 +1148,7 @@ async function connectSpeechIntent(): Promise<void> {
             if (!independentCharacterPhase5 || !independentCharacterPhase4Chat(chatId)) throw new Error("Independent Character attachment transport is unavailable for this chat.");
             return await independentCharacterPhase5.attachmentBytes(chatId, ref);
         },
+        externalDrawsDiagrams: () => independentCharacterPhase2.drawsDiagrams(), // T322
         externalSchedule: async (chatId) => await independentCharacterPhase6?.scheduleForChat(chatId) ?? null,
         externalLorebook: async (chatId) => await chatLorebooks.entries(chatId), // v0.8.19.238
         externalErrorRecord: async (chatId) => await errorRecords.take(chatId), // T294
