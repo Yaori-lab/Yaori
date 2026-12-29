@@ -348,14 +348,16 @@ function multiDoneLines(models, tags, base) {
     ]));
 }
 function multiScreenSteps(model, base) {
+    // T208 (the review of 0.9.86.3): the window's setup registers the balancer's URL for the AI model and its Aux model when it ends
+    // (local-servers.js setHere, Akane Chat's remoteLocalLlm), and the steps say so.
     return [
         'To use them in Yaori (Akane Chat or Heaven\'s Door):',
-        '  1. Choose the AI model "' + model.label + '" (in a Character\'s "Edit", or as the default AI model in Akane Chat\'s settings).',
-        '  2. Open "Details" beside it and enter the server URL ' + base + '/v1.',
-        '  3. Its Aux model is "' + model.auxLabel + '": press "Details" beside the Aux model there and enter the same URL ' + base + '/v1.',
-        '     For Web search, enter the SearXNG URL in the first "Details" too (setup-searxng installs SearXNG),',
+        '  1. Set up from Yaori\'s window, the server URL ' + base + '/v1 is registered for the AI model "' + model.label + '" and its Aux model "' + model.auxLabel + '" when the setup ends.',
+        '     From another PC: choose "Local server / other PC" in the window, enter this PC\'s address and press "Check connection".',
+        '  2. Choose the AI model "' + model.label + '" (in a Character\'s "Edit", or as the default AI model in Akane Chat\'s settings) and save.',
+        '     For Web search, SearXNG set up together with it is registered in its "Details" too (setup-searxng installs SearXNG),',
         '     or, with nothing to install, a Brave Search API key in the menu\'s API keys ("Brave Search (Web search)").',
-        '  4. Save. The Character uses it from its next start; the balancer gives each request to a free GPU.',
+        '  3. The Character uses it from its next start; the balancer gives each request to a free GPU.',
     ];
 }
 

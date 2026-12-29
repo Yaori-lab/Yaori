@@ -583,6 +583,7 @@
     "running": "Đang cài… (phải tải vài GB nên sẽ mất thời gian; nếu được hỏi quyền quản trị viên, hãy chấp thuận)",
     "failed": "Không cài được: {message}",
     "urlFilled": "Đã điền URL {url} vào ô phía trên. Hãy kiểm tra bằng [Kiểm tra kết nối] rồi lưu.",
+    "urlFilledSave": "Đã điền URL {url} vào ô phía trên. Bấm [Lưu] để dùng.",
     "introImage": "Cài mô hình hình ảnh này vào máy này.",
     "introSearch": "Cài máy chủ tìm kiếm này vào máy này.",
     "introHint": "Cài vào máy đang chạy chương trình hiển thị màn hình này (cùng cách xử lý với màn hình chuẩn bị máy chủ cục bộ). Khi xong, URL được điền vào ô phía trên. Những gì đã cài sẽ được khởi động bằng start-all.",

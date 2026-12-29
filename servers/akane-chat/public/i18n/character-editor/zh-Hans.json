@@ -583,6 +583,7 @@
     "running": "正在安装…（需要下载数 GB，因此需要一些时间。如果要求管理员批准，请予以批准）",
     "failed": "无法安装：{message}",
     "urlFilled": "已将 URL {url} 填入上方的栏中。请点击［确认连接］确认后再保存。",
+    "urlFilledSave": "已将 URL {url} 填入上方的栏中。点击［保存］即可使用。",
     "introImage": "将此图像模型安装到此 PC。",
     "introSearch": "将此搜索服务器安装到此 PC。",
     "introHint": "安装到显示此界面的程序所在的 PC（与准备本地服务器的界面相同的处理）。完成后，URL 会填入上方的栏中。安装的内容会由 start-all 启动。",

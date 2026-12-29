@@ -583,6 +583,7 @@
     "running": "Memasang… (beberapa GB diunduh, jadi perlu waktu; jika diminta persetujuan administrator, setujui)",
     "failed": "Tidak bisa dipasang: {message}",
     "urlFilled": "URL {url} sudah dimasukkan ke kolom di atas. Periksa dengan [Periksa koneksi], lalu simpan.",
+    "urlFilledSave": "URL {url} sudah dimasukkan ke kolom di atas. Tekan [Simpan] untuk memakainya.",
     "introImage": "Memasang model gambar ini di PC ini.",
     "introSearch": "Memasang server pencarian ini di PC ini.",
     "introHint": "Dipasang di PC tempat program yang menampilkan layar ini berjalan (proses yang sama dengan layar penyiapan server lokal). Setelah selesai, URL dimasukkan ke kolom di atas. Yang dipasang akan dijalankan oleh start-all.",

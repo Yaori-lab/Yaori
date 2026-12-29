@@ -583,6 +583,7 @@
     "running": "正在安裝…（要下載數 GB，需要一些時間。若要求系統管理員核准，請核准）",
     "failed": "無法安裝：{message}",
     "urlFilled": "已把 URL {url} 填入上方的欄位。請用［確認連線］確認後再儲存。",
+    "urlFilledSave": "已把 URL {url} 填入上方的欄位。按［儲存］即可使用。",
     "introImage": "把這個圖片模型安裝到這台 PC。",
     "introSearch": "把這個搜尋伺服器安裝到這台 PC。",
     "introHint": "會安裝到顯示這個畫面的程式所在的 PC（與本機伺服器的準備畫面相同的處理）。完成後，URL 會填入上方的欄位。安裝的項目會由 start-all 啟動。",

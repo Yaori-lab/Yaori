@@ -584,6 +584,7 @@
     "running": "Installazione in corso… (vengono scaricati diversi GB, quindi richiede tempo; se viene chiesta l'autorizzazione dell'amministratore, concedila)",
     "failed": "Impossibile installare: {message}",
     "urlFilled": "L'URL {url} è stato inserito nel campo qui sopra. Verificalo con [Verifica la connessione], poi salva.",
+    "urlFilledSave": "L'URL {url} è stato inserito nel campo qui sopra. Con [Salva] viene usato.",
     "introImage": "Installa questo modello di immagini su questo PC.",
     "introSearch": "Installa questo server di ricerca su questo PC.",
     "introHint": "Viene installato sul PC del programma che mostra questa schermata (come nella finestra di preparazione dei server locali). Al termine l'URL viene inserito nel campo qui sopra. Ciò che è stato installato viene avviato da start-all.",

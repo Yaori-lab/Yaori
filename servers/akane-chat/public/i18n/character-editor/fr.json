@@ -584,6 +584,7 @@
     "running": "Installation… (plusieurs Go sont téléchargés, cela prend du temps ; si une autorisation d'administrateur est demandée, accordez-la)",
     "failed": "Installation impossible : {message}",
     "urlFilled": "L'URL {url} a été saisie dans le champ ci-dessus. Vérifiez la connexion avec [Vérifier la connexion], puis enregistrez.",
+    "urlFilledSave": "L'URL {url} a été saisie dans le champ ci-dessus. Avec [Enregistrer], elle est utilisée.",
     "introImage": "Installe ce modèle d'image sur ce PC.",
     "introSearch": "Installe ce serveur de recherche sur ce PC.",
     "introHint": "L'installation se fait sur le PC du programme qui affiche cet écran (même traitement que l'écran de préparation des serveurs locaux). À la fin, l'URL est saisie dans le champ ci-dessus. Ce qui est installé est démarré par start-all.",

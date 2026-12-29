@@ -878,7 +878,7 @@ async function startedSetup({ apiJson, setupUrl }, view, choices) {
     catch (error) { showSetupFailure(view, error.message); return null; }
 }
 /** T195 (R24: out of the panel's [Install on this PC], by role): the run `id` followed until it ends (its log from where it left off, its progress), then its result. */
-async function followSetupRun({ apiJson, setupUrl, onUrl }, view, id) {
+async function followSetupRun({ apiJson, setupUrl, onUrl, kind }, view, id) {
     const { t, progress, log } = view;
     let from = 0;
     for (;;) {
@@ -889,19 +889,23 @@ async function followSetupRun({ apiJson, setupUrl, onUrl }, view, id) {
         from = state.next;
         if (state.running) { progress.textContent = state.progress || t("localSetup.running"); await new Promise((resolve) => setTimeout(resolve, 1500)); continue; }
         if (state.next > from || state.lines.length) continue; // the rest of the log
-        showSetupResult(view, state, onUrl);
+        showSetupResult(view, state, onUrl, kind);
         return;
     }
 }
-/** The run's result under the panel; done, the URL the setup names goes into the field (`onUrl`). */
-function showSetupResult({ t, progress, result }, state, onUrl) {
+/**
+ * The run's result under the panel; done, the URL the setup names goes into the field (`onUrl`).
+ * T208 (audit A863-G01 of 0.9.86.3): the speech LLM's and the search's fields (model-details.js) have no [Check connection]: their line
+ * says to save; the Embedding's and the image server's rows have it and say to check, then save.
+ */
+function showSetupResult({ t, progress, result }, state, onUrl, kind) {
     progress.hidden = true; result.hidden = false;
     const made = state.result;
     const ok = Boolean(made && made.ok);
     result.classList.toggle("is-error", !ok);
     result.textContent = made ? `${made.title}\n${made.message}` : t("localSetup.failed", { message: state.error || `exit code ${state.exitCode}` });
     const url = made && Array.isArray(made.urls) && made.urls[0] ? made.urls[0].url : null;
-    if (ok && url && onUrl) { onUrl(url); result.textContent += `\n${t("localSetup.urlFilled", { url })}`; }
+    if (ok && url && onUrl) { onUrl(url); result.textContent += `\n${t(SAVE_ONLY_KINDS.has(kind) ? "localSetup.urlFilledSave" : "localSetup.urlFilled", { url })}`; }
 }
 /** T309: what is set now (/api/admin/local-current, beside the setups' route); a failure to read it is thrown: the panel then sets nothing up (what is set up already would not be counted, R10). */
 function currentOf(apiJson, setupUrl) { return apiJson(String(setupUrl).replace(/local-setup$/u, "local-current")); }
@@ -913,6 +917,8 @@ function currentOf(apiJson, setupUrl) { return apiJson(String(setupUrl).replace(
  * (Qwen3-Embedding, `fixed.size`), "sparse" (BGE-M3 sparse), "llm" (the speech model, `fixed.size`), "image", "search".
  * `setupUrl` null: no panel (a screen that cannot run setups). Every text is set as text, never HTML.
  */
+/** T208 (A863-G01): the kinds whose field has no [Check connection] (model-details.js: the speech LLM's URL and the search's URL). */
+export const SAVE_ONLY_KINDS = new Set(["llm", "search"]);
 export function localSetupPanel({ t, apiJson, setupUrl, kind, fixed = {}, onUrl = null }) {
     if (!setupUrl) return null;
     const section = el("details", "settings-details local-setup");
@@ -968,7 +974,7 @@ export function localSetupPanel({ t, apiJson, setupUrl, kind, fixed = {}, onUrl 
         run.addEventListener("click", async () => {
             run.disabled = true; result.hidden = true;
             const id = await startedSetup({ apiJson, setupUrl }, view, choicesNow()); // T195: the terms asked first
-            if (id !== null) await followSetupRun({ apiJson, setupUrl, onUrl }, view, id);
+            if (id !== null) await followSetupRun({ apiJson, setupUrl, onUrl, kind }, view, id);
             run.disabled = false;
         });
     });

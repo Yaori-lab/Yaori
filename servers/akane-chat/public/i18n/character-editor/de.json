@@ -583,6 +583,7 @@
     "running": "Wird installiert … (es werden mehrere GB heruntergeladen, das dauert; bestätigen Sie die Administratorabfrage, wenn sie erscheint)",
     "failed": "Installation nicht möglich: {message}",
     "urlFilled": "Die URL {url} wurde in das Feld oben eingetragen. Prüfen Sie mit [Verbindung prüfen] und speichern Sie dann.",
+    "urlFilledSave": "Die URL {url} wurde in das Feld oben eingetragen. Mit [Speichern] wird sie verwendet.",
     "introImage": "Installiert dieses Bildmodell auf diesem PC.",
     "introSearch": "Installiert diesen Suchserver auf diesem PC.",
     "introHint": "Es wird auf dem PC des Programms installiert, das diesen Bildschirm anzeigt (wie im Fenster zur Einrichtung der lokalen Server). Danach wird die URL in das Feld oben eingetragen. Was installiert wird, startet mit start-all.",

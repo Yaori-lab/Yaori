@@ -583,6 +583,7 @@
     "running": "Installing… (several GB are downloaded, so it takes time; approve the administrator's prompt when it appears)",
     "failed": "Could not install: {message}",
     "urlFilled": "The URL {url} was put into the field above. Check the connection, then save.",
+    "urlFilledSave": "The URL {url} was put into the field above. Save to use it.",
     "introImage": "Installs this image model on this PC.",
     "introSearch": "Installs this search server on this PC.",
     "introHint": "It goes on the PC of the program that shows this screen (as the local servers' window does). When done, the URL is put into the field above. What is installed is started by start-all.",

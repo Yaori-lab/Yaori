@@ -583,6 +583,7 @@
     "running": "Kuruluyor… (birkaç GB indirildiği için zaman alır; yönetici onayı istenirse onaylayın)",
     "failed": "Kurulamadı: {message}",
     "urlFilled": "{url} URL'si yukarıdaki alana girildi. [Bağlantıyı denetle] ile denetledikten sonra kaydedin.",
+    "urlFilledSave": "{url} URL'si yukarıdaki alana girildi. [Kaydet] ile kullanılır.",
     "introImage": "Bu resim modelini bu bilgisayara kurar.",
     "introSearch": "Bu arama sunucusunu bu bilgisayara kurar.",
     "introHint": "Bu ekranı gösteren programın çalıştığı bilgisayara kurulur (yerel sunucuların hazırlık ekranıyla aynı işlem). Bitince URL yukarıdaki alana girilir. Kurulanlar start-all ile başlatılır.",
