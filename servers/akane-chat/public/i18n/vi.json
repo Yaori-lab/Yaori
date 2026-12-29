@@ -326,7 +326,7 @@
     "unreachable": "Không kết nối được {vendor}. Khóa API chưa được lưu. {message}",
     "unchecked": "Không kiểm tra được khóa API của {vendor}. Khóa API chưa được lưu. {message}",
     "empty": "Hãy nhập khóa API.",
-    "setupPrompt": "Trước tiên, hãy nhập khóa API hoặc cài đặt LLM cục bộ (chọn “Local LLM” trong danh sách thả xuống “Khóa API / cài đặt LLM cục bộ” bên dưới rồi nhấn nút bên phải). Khi xong một trong hai, mọi chức năng đều dùng được.",
+    "setupPrompt": "Trước tiên, hãy nhập khóa API hoặc cài đặt LLM cục bộ (chọn “Local LLM” trong danh sách thả xuống “Khóa API / cài đặt LLM cục bộ” bên dưới rồi nhấn nút bên cạnh). Khi xong một trong hai, mọi chức năng đều dùng được.",
     "localGroup": "Local LLM",
     "localSaved": "Đã lưu URL máy chủ của {model}: {url}",
     "localDefault": "Đã đặt {model} làm mô hình AI mặc định (LLM đầu tiên).",

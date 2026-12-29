@@ -325,7 +325,7 @@
     "unreachable": "{vendor} tidak bisa dihubungi. Kunci API tidak disimpan. {message}",
     "unchecked": "Kunci API {vendor} tidak bisa diperiksa. Kunci API tidak disimpan. {message}",
     "empty": "Masukkan kunci API.",
-    "setupPrompt": "Pertama, masukkan kunci API atau atur LLM lokal (pilih \"Local LLM\" di menu tarik-turun \"Kunci API / pengaturan LLM lokal\" di bawah, lalu tekan tombol di sebelah kanannya). Setelah salah satunya selesai, semua fitur bisa dipakai.",
+    "setupPrompt": "Pertama, masukkan kunci API atau atur LLM lokal (pilih \"Local LLM\" di menu tarik-turun \"Kunci API / pengaturan LLM lokal\" di bawah, lalu tekan tombol di sebelahnya). Setelah salah satunya selesai, semua fitur bisa dipakai.",
     "localGroup": "Local LLM",
     "localSaved": "URL server {model} sudah disimpan: {url}",
     "localDefault": "{model} sekarang menjadi model AI bawaan (LLM pertama).",

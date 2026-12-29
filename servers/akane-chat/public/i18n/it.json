@@ -329,7 +329,7 @@
     "unreachable": "Impossibile connettersi a {vendor}. La chiave API non è stata salvata. {message}",
     "unchecked": "Impossibile verificare la chiave API di {vendor}. La chiave API non è stata salvata. {message}",
     "empty": "Inserisci una chiave API.",
-    "setupPrompt": "Per prima cosa inserisci una chiave API o configura un LLM locale (scegli \"Local LLM\" nel menu a discesa \"Chiavi API / impostazioni dell'LLM locale\" qui sotto e premi il pulsante alla sua destra). Una volta fatto l'uno o l'altro, potrai usare tutte le funzioni.",
+    "setupPrompt": "Per prima cosa inserisci una chiave API o configura un LLM locale (scegli \"Local LLM\" nel menu a discesa \"Chiavi API / impostazioni dell'LLM locale\" qui sotto e premi il pulsante accanto). Una volta fatto l'uno o l'altro, potrai usare tutte le funzioni.",
     "localGroup": "Local LLM",
     "localSaved": "URL del server di {model} salvato: {url}",
     "localDefault": "{model} è ora il modello IA predefinito (il primo LLM).",

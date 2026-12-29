@@ -319,7 +319,7 @@
     "unreachable": "{vendor} に接続できませんでした。APIキーは保存していません。{message}",
     "unchecked": "{vendor} のAPIキーを確かめられませんでした。APIキーは保存していません。{message}",
     "empty": "APIキーを入力してください。",
-    "setupPrompt": "最初に APIキーを入力するか、ローカルLLMを設定してください（下の「APIキー／ローカルLLM設定」のプルダウンで「Local LLM」を選び、右のボタンを押します）。どちらかが済むと、すべての機能が使えるようになります。",
+    "setupPrompt": "最初に APIキーを入力するか、ローカルLLMを設定してください（下の「APIキー／ローカルLLM設定」のプルダウンで「Local LLM」を選び、隣のボタンを押します）。どちらかが済むと、すべての機能が使えるようになります。",
     "localGroup": "Local LLM",
     "localSaved": "{model} のサーバの URL を保存しました: {url}",
     "localDefault": "{model} を既定の AIモデルにしました（最初の LLM）。",

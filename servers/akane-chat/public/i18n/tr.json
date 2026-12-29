@@ -326,7 +326,7 @@
     "unreachable": "{vendor} hizmetine bağlanılamadı. API anahtarı kaydedilmedi. {message}",
     "unchecked": "{vendor} API anahtarı doğrulanamadı. API anahtarı kaydedilmedi. {message}",
     "empty": "Bir API anahtarı girin.",
-    "setupPrompt": "Önce bir API anahtarı girin ya da yerel LLM'i ayarlayın (aşağıdaki “API anahtarları / yerel LLM ayarları” açılır listesinden “Local LLM”i seçip sağındaki düğmeye basın). İkisinden biri yapıldığında tüm özellikler kullanılabilir.",
+    "setupPrompt": "Önce bir API anahtarı girin ya da yerel LLM'i ayarlayın (aşağıdaki “API anahtarları / yerel LLM ayarları” açılır listesinden “Local LLM”i seçip yanındaki düğmeye basın). İkisinden biri yapıldığında tüm özellikler kullanılabilir.",
     "localGroup": "Local LLM",
     "localSaved": "{model} sunucusunun URL'si kaydedildi: {url}",
     "localDefault": "{model} varsayılan AI modeli yapıldı (ilk LLM).",

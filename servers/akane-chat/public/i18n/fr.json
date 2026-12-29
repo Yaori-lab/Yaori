@@ -329,7 +329,7 @@
     "unreachable": "Impossible de joindre {vendor}. La clé API n'a pas été enregistrée. {message}",
     "unchecked": "Impossible de vérifier la clé API {vendor}. La clé API n'a pas été enregistrée. {message}",
     "empty": "Saisissez une clé API.",
-    "setupPrompt": "Commencez par saisir une clé API ou par configurer un LLM local (choisissez « Local LLM » dans la liste déroulante « Clés API / paramètres du LLM local » ci-dessous, puis cliquez sur le bouton à sa droite). Une fois l'un des deux fait, toutes les fonctions sont disponibles.",
+    "setupPrompt": "Commencez par saisir une clé API ou par configurer un LLM local (choisissez « Local LLM » dans la liste déroulante « Clés API / paramètres du LLM local » ci-dessous, puis cliquez sur le bouton à côté). Une fois l'un des deux fait, toutes les fonctions sont disponibles.",
     "localGroup": "Local LLM",
     "localSaved": "L'URL du serveur de {model} a été enregistrée : {url}",
     "localDefault": "{model} est désormais le modèle d'IA par défaut (premier LLM).",

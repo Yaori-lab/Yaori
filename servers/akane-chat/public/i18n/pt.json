@@ -329,7 +329,7 @@
     "unreachable": "Não foi possível conectar a {vendor}. A chave de API não foi salva. {message}",
     "unchecked": "Não foi possível verificar a chave de API de {vendor}. A chave de API não foi salva. {message}",
     "empty": "Digite a chave de API.",
-    "setupPrompt": "Primeiro, digite uma chave de API ou configure um LLM local (escolha “Local LLM” na lista suspensa “Chaves de API / configurações de LLM local” abaixo e pressione o botão à direita). Quando qualquer um dos dois estiver feito, todas as funções poderão ser usadas.",
+    "setupPrompt": "Primeiro, digite uma chave de API ou configure um LLM local (escolha “Local LLM” na lista suspensa “Chaves de API / configurações de LLM local” abaixo e pressione o botão ao lado). Quando qualquer um dos dois estiver feito, todas as funções poderão ser usadas.",
     "localGroup": "Local LLM",
     "localSaved": "A URL do servidor de {model} foi salva: {url}",
     "localDefault": "{model} agora é o modelo de IA padrão (o primeiro LLM).",

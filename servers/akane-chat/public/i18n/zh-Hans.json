@@ -325,7 +325,7 @@
     "unreachable": "无法连接到 {vendor}。API 密钥未保存。{message}",
     "unchecked": "无法确认 {vendor} 的 API 密钥。API 密钥未保存。{message}",
     "empty": "请输入 API 密钥。",
-    "setupPrompt": "请先输入 API 密钥，或设置本地 LLM（在下方“API 密钥／本地 LLM 设置”的下拉菜单中选择“Local LLM”，然后点击右侧的按钮）。完成其中之一后，即可使用所有功能。",
+    "setupPrompt": "请先输入 API 密钥，或设置本地 LLM（在下方“API 密钥／本地 LLM 设置”的下拉菜单中选择“Local LLM”，然后点击旁边的按钮）。完成其中之一后，即可使用所有功能。",
     "localGroup": "Local LLM",
     "localSaved": "已保存 {model} 的服务器 URL：{url}",
     "localDefault": "已将 {model} 设为默认 AI 模型（第一个 LLM）。",
