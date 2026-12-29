@@ -8,7 +8,7 @@ import { CHATS, chatHasUser, isChatId, reloadChats } from "./chats.ts";
 import { registeredCharacterProducers } from "./producer-users.ts";
 import { llmActivityTasteOf, LLM_ACTIVITY_TASTES, type LlmActivityTaste } from "./settings-file.ts"; // T135: the one check of a taste; T319: and the one list
 import {
-    addUsersToGroup, answerInvitation, configPaths, deleteGroup, deleteUser, leaveGroupsOnBan, formerGroupsOf, getActiveUserProfile, getChatPort, getGroupConfigs, getUiLocale, getUiLocaleSetting, setUiAutoLocale, uiLocaleKnown, UI_LOCALE_AUTO, getUiTimeZone, getUiTimeZoneSetting,
+    answerInvitation, configPaths, deleteGroup, deleteUser, leaveGroupsOnBan, formerGroupsOf, getActiveUserProfile, getChatPort, getGroupConfigs, getUiLocale, getUiLocaleSetting, setUiAutoLocale, uiLocaleKnown, UI_LOCALE_AUTO, getUiTimeZone, getUiTimeZoneSetting,
     getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
     type GroupInput, type UserProfile,
 } from "./config.ts";
@@ -535,31 +535,6 @@ function conciergeDeps(kind: "concierge" | "butler" = "concierge"): ConciergeDep
         hasLlm: () => { const sourceDir = sourceDirIfThere(); return sourceDir !== null && sourceHasLlm(sourceDir); },
         registeredIds: () => readRegistry(characterLifecycleDeps().paths).instances.map((entry) => entry.instanceId),
         askCreation: (input) => createWithHeavensDoor(input, "full"), // v0.8.19.2: a Concierge or Butler comes with its settings and RAG documents
-        groups: () => getGroupConfigs(),
-        createGroup: (title, members, message) => {
-            const { invited: _invited, ...group } = upsertGroup({ id: "", title, members, message });
-            reloadChats(false); void independentCharacterInterface.broadcastChatSync(group.id, group.members); void independentCharacterInterface.enqueueInvitationDelivery();
-            publishEvent("chat-updated", { chatId: group.id, source: "group" });
-            return group;
-        },
-        inviteToGroup: (groupId, members) => {
-            const before = getGroupConfigs().find((item) => item.id === groupId);
-            if (!before) return;
-            // Everyone already in it or invited stays so (a pending invitation left out of the request would be withdrawn).
-            const userIds = new Set(getUsersConfig().users.map((user) => user.id));
-            const pending = before.invitations.filter((invitation) => invitation.state === "pending").map((invitation) => invitation.inviteeId);
-            const wanted = { members: [...new Set([...before.members, ...pending.filter((id) => !userIds.has(id)), ...members])], userIds: [...new Set([...before.userIds, ...pending.filter((id) => userIds.has(id))])] };
-            const { invited: _invited, ...group } = upsertGroup({ id: groupId, title: before.title, ...wanted }, groupId);
-            reloadChats(false); void independentCharacterInterface.broadcastChatSync(group.id, group.members); void independentCharacterInterface.enqueueInvitationDelivery();
-            publishEvent("chat-updated", { chatId: group.id, source: "group" });
-        },
-        // v0.8.19.48: every USER is in the Concierge Counter (concierge.ts puts each in once)
-        users: () => getUsersConfig().users.map((user) => user.id),
-        addUsersToGroup: (groupId, userIds) => {
-            const group = addUsersToGroup(groupId, userIds);
-            reloadChats(false); void independentCharacterInterface.broadcastChatSync(group.id, group.members);
-            publishEvent("chat-updated", { chatId: group.id, source: "group" });
-        },
     };
 }
 type DefaultModelHanded = { instanceId: string; name: string; applied: boolean; pending?: true; error?: string };

@@ -19,7 +19,8 @@ import {
 } from './migration.js';
 // v0.8.20.18 (R10): what is stored is read through the one entry (the same file as the Launcher's): "none" is only a file that is
 // not there; one that cannot be read, is not JSON or has another shape is an error naming it.
-import { storedText, storedJson, storedObject, storedShape, requiredStoredObject, requiredStoredText } from './stored-file.cjs';
+import { storedText, storedJson, storedShape, requiredStoredObject, requiredStoredText } from './stored-file.cjs';
+import { GUIDE_KINDS, LOCALE_FOLDER_PATTERN, offeredOf } from './guide-looks.js';
 
 // Yaori Deploy re-deployment. It never provisions, renames or deletes a Character.
 // The root start-all.cmd and stop-all.cmd are release files, not generated output.
@@ -27,7 +28,7 @@ import { storedText, storedJson, storedObject, storedShape, requiredStoredObject
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.88';
+export const TOOL_VERSION = '0.9.89';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -615,17 +616,6 @@ const GUIDE_RAG_FILES = { 'akanechat-user-guide': 'USER-GUIDE.md', 'akanechat-ro
  * docs/<locale>/, install-layout docsDir; there is no copy under akane-chat/assets).
  * Only Deploy gives a Character its new guide: it replaces their RAG documents of these IDs; nothing else changes.
  */
-// A language folder name (a BCP 47 tag; v0.8.15.43: the Japanese dialect folders are gone, the pattern still allows the shape).
-const LOCALE_FOLDER_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$/u;
-/** For the entry: the Concierges a record offers, by language (the reason is thrown). */
-function offeredOf(value) {
-  const { offered } = storedObject(value);
-  if (jsonKind(offered) !== 'object') throw new Error('"offered" is not an object');
-  for (const [locale, entry] of Object.entries(offered)) {
-    if (jsonKind(entry) !== 'object' || typeof entry.instanceId !== 'string') throw new Error(`"offered.${locale}.instanceId" is not a Character's ID`);
-  }
-  return offered;
-}
 /** For the entry: the documents of a Character's RAG index (the reason is thrown). */
 // v0.8.22.3: each document's ID and file too (one whose ID or file was of another type was passed over: its guide was not renewed)
 const ragIndexOf = storedShape({ documents: [{ id: 'string', file: 'string' }] });
@@ -633,7 +623,7 @@ function ragDocumentsOf(value) { return ragIndexOf(value).documents; }
 export function conciergeGuides(root, releaseRoot) {
   const guides = new Map();
   const offered = [];
-  for (const record of ['concierges.json', 'butlers.json']) {
+  for (const { record } of GUIDE_KINDS) {
     // v0.8.20.18 (R10): none only when Akane Chat has no such record; one that cannot be read stops the update (it was "no Concierge")
     offered.push(...Object.entries(storedJson(path.join(serverDir(root, SERVER_DIRS.akaneChat), 'data', record), offeredOf) ?? {}));
   }

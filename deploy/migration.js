@@ -23,6 +23,7 @@ import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, o
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
+import { guideLooks as guideLooksOf } from './guide-looks.js';
 import { storedJson, storedJsonOf, storedObject, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
 
 const exists = (p) => existsSync(p);
@@ -483,7 +484,7 @@ for (const { id, db: file } of characters) {
 }
 process.stdout.write(JSON.stringify(out));
 } catch (error) { process.stderr.write('\\n' + String(error?.message ?? error).replace(/\\s+/gu, ' ')); process.exit(1); }`;
-/** Every installed Character: { id, card, db } (its card data/characters/<id>.png; db its memory database, or null). */
+/** Every installed Character: { id, dir, card, db } (its folder; its card data/characters/<id>.png; db its memory database, or null). */
 function installedCharacters(root) {
   return characterProgramDirs(root).flatMap((dir) => {
     const localFile = path.join(dir, 'character-local.json');
@@ -491,7 +492,7 @@ function installedCharacters(root) {
     const id = readJsonSoft(localFile)?.characterId;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/u.test(id)) throw new Error(`The Character's ID cannot be read: ${localFile}`);
     const db = path.join(dir, 'data', 'memory', `${id}.sqlite`);
-    return [{ id, card: path.join(dir, 'data', 'characters', `${id}.png`), db: isFile(db) ? db : null }];
+    return [{ id, dir, card: path.join(dir, 'data', 'characters', `${id}.png`), db: isFile(db) ? db : null }];
   });
 }
 export function forkOwners(root, releaseRoot) {
@@ -616,6 +617,17 @@ export function mistralSmallAux(root) {
   });
 }
 
+/**
+ * T168 (the Concierges and Butlers are Yaori's mascots, both named Yaori Ai): a Concierge's or Butler's card gets the release's
+ * picture, name and description where they are still ones shipped before (a renamed one is told its old name), and a rewritten
+ * Butler description the release's line on how he looks where that line is still shipped; what the user changed is kept (guide-looks.js).
+ */
+export const GUIDE_LOOKS_IN = '0.9.89';
+/** T168's step (guide-looks.js), given each installed Character's card by its folder name (the instance ID the records name). */
+function guideLooks(root, releaseRoot) {
+  return guideLooksOf(root, releaseRoot, new Map(installedCharacters(root).map(({ dir, card }) => [path.basename(dir), card])));
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -628,6 +640,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: LOREBOOK_V3_IN, plan: lorebookV3Fields }),
   Object.freeze({ version: DIAGNOSIS_EVERY_GPU_IN, plan: diagnosisEveryGpu }),
   Object.freeze({ version: MISTRAL_SMALL_AUX_IN, plan: mistralSmallAux }),
+  Object.freeze({ version: GUIDE_LOOKS_IN, plan: guideLooks }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

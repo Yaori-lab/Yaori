@@ -434,16 +434,6 @@ function keptOfBefore(before: GroupConfig | null, invitations: GroupConfig["invi
     return { ...(before?.establishedAt ? { establishedAt: before.establishedAt } : {}), invitations,
         ...(before?.creationRequestId ? { creationRequestId: before.creationRequestId } : {}), ...(before?.openingDeliveredAt ? { openingDeliveredAt: before.openingDeliveredAt } : {}) };
 }
-/**
- * v0.8.19.48 (the Concierge Counter is for every USER): USERs put in a group at once, without an invitation
- * (concierge.ts). USERs that do not exist or are in it already are skipped.
- */
-export function addUsersToGroup(groupId: string, userIds: readonly string[]): GroupConfig {
-    const group = groupsFile.groups.find((item) => item.id === groupId);
-    if (!group) throw new Error(`Group ${groupId} does not exist.`);
-    for (const userId of userIds) if (usersFile.users.some((user) => user.id === userId) && !group.userIds.includes(userId)) group.userIds.push(userId);
-    saveGroups(); return structuredClone(group);
-}
 function saveGroups(): void {
     groupsFile.groups.sort((a, b) => a.title.localeCompare(b.title, "ja") || a.id.localeCompare(b.id));
     atomicWrite(GROUPS_PATH, groupsFile); syncMembershipHistory();

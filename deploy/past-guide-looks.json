@@ -1,0 +1,387 @@
+{
+ "pictures": [
+  "01696da823bcf86b229700f7507258483ca2c3757d666328591b958236596065",
+  "2197d8d4844289211644c4c35f62ed45c9f746be8e7e2f892a47e7771e28fafe",
+  "3243f21ed9fdf81de1ca81576097f6dd0d7e7a2c63c10c036ee76d7feab8528d",
+  "32a6787df839c7f68d4c37a2801527fca3a5b89b09dfece43438b1a9ebfc3beb",
+  "3f6acf566b83ce62f97cc63948afe68d8110a94492a474d4e61715e657b3ecd4",
+  "423f80abe2c2003e6e44adbc351f88e5ee4957ae6df13b21a26a7aba1ac4c75a",
+  "69cbfe202802c3ed1452a82f984dc8a121505e803d41434144cd2530e947a1df",
+  "712d77311a900e2ec1c3aae2cf5e80965ca5ef6aa973c65e0d8965fc0bb228af",
+  "741d9b0a5073acdec952c531afa3ba9af92546884cbf23610939c6bc8ad907ba",
+  "78f2c1dd1e65b3c0bb4061b720107f9983622c4b825a874c356198d451303ba0",
+  "8977a3db2bfeaa73610efcff737fad330b9a15a29f6d86ad6c2a45cc6284a2cc",
+  "89f5198340c4d298425f4fdd86101e9ec193cdcf77b1ad79f9fb2073f9624e45",
+  "979a132578a26536a469461763555452b54055a32092a91a9b091c5e720cadfe",
+  "9b621209e05d8fa27613c7ad78d7705681660a7d01daa9671682ad341e2899db",
+  "9d4c5d74211e2955cce971b35af107c2e00df8dad48afe3bd4b606b0cd0de823",
+  "a6c8f78bb5a278039c124ce2abd51751519471910af304f1c6b8fa9beea7f1f7",
+  "a7c11714a68c1e1c779919dd0e50f7f8a26d1ffe79a397c0aaf8cf8b8ab2f2f5",
+  "a8406b00b045579bdcaf1509bc362bf8943bd3437fe5f21073d367f5c49a88da",
+  "a908470d49471bd114778e4ae6010cbc7922351c6d37fee4c4a26de9cf08c853",
+  "aef949d9360fcc8b676c7737be79eac8c07e4571d8b505f49b55116d457841b7",
+  "afeb91ab6b096726deeef4f223cc7f5bc026641640941ff5b4780df9f48c4a5f",
+  "b970b2d1e6dde9947ebc910d1e6cfa520298cf1eaafba5ae883018d60d50984c",
+  "c09863bdd6821c120d933c0eef67decfd7af878fd627b3e7bb2456eb133258ef",
+  "c12b812e64f15dd67fa25528ac6f3712b1017bd946e3ef04e5eb1412557d1ce8",
+  "c30d7c025826b879c2e74bcb8b9760daf134b2a926dd12536d971ebfe498780e",
+  "c7d4e84c6e7908223bd28f30872bfb758306dc7b52bcd67d0f216c054bf5550f",
+  "d05c481236ccf12eebd8470008f21dfc0ccb373672180c02df7f4e66384245ad",
+  "dd9e637444f10863460cab4ea06dcec7d0188ee60332c83b8010b82823e40235",
+  "defd0ff6fb2a647a2e3915035090cd22dc984e765d1faac0850eb20be65b1e17",
+  "e15abb9cf712dd3803004d87663e41c6175051e2d7e4d549f6aeb170edf3a3dc",
+  "e2460bec5fe52d12ca458e6d69f489d60cf05cac067e58f97184a058f51419f1",
+  "f58fa3b4549f4b2a802d78d53621ce39ce25b5a1bb1a42e01f8dd66cbc2cb477"
+ ],
+ "butlerLines": {
+  "ar": "كبير خدم في خدمة {{USER}}. في نحو الخمسين من عمره، شعره المخطّط بالفضة مصفّف بعناية دائمًا، ويرتدي دائمًا معطفًا أسود ذا ذيل (تايلكوت) في أبهى هندام.",
+  "bn": "{{USER}}-এর সেবায় নিয়োজিত একজন বাটলার। বয়স পঞ্চাশের কাছাকাছি, রুপালি ছোপ ধরা চুল সবসময় পরিপাটি করে আঁচড়ানো, আর কালো টেইলকোটে তিনি সর্বদা নিখুঁত।",
+  "de": "Ein Butler im Dienst von {{USER}}. Um die fünfzig, das silbergraue Haar stets sorgfältig frisiert, immer tadellos im schwarzen Frack.",
+  "en": "A butler in the service of {{USER}}. Around fifty, his silver-streaked hair always neatly groomed, always immaculate in a black tailcoat.",
+  "es": "Un mayordomo al servicio de {{USER}}. Ronda los cincuenta años, lleva el cabello entrecano siempre bien peinado y viste siempre un impecable frac negro.",
+  "fa": "پیشکاری در خدمت {{USER}}. حدوداً پنجاه‌ساله، با موهای جوگندمی که همیشه مرتب آراسته شده‌اند، و همیشه در فراکی مشکی و بی‌نقص.",
+  "fr": "Un majordome au service de {{USER}}. La cinquantaine, les cheveux argentés toujours soigneusement coiffés, toujours impeccable dans son habit noir à queue-de-pie.",
+  "he": "באטלר בשירות {{USER}}. כבן חמישים, שערו המאפיר תמיד מסורק בקפידה, והוא תמיד לבוש ללא רבב בפראק שחור.",
+  "hi": "{{USER}} जी की सेवा में रहने वाला एक बटलर। उम्र लगभग पचास वर्ष, चाँदी-सी सफ़ेदी लिए बाल हमेशा करीने से सँवरे हुए, और काले टेलकोट में हमेशा बेदाग़।",
+  "id": "Seorang kepala pelayan yang mengabdi kepada {{USER}}. Usianya sekitar lima puluh tahun, rambutnya yang beruban keperakan selalu tersisir rapi, dan ia selalu tampil sempurna dengan jas berekor hitam.",
+  "it": "Un maggiordomo al servizio di {{USER}}. Sulla cinquantina, i capelli striati d'argento sempre ben pettinati, sempre impeccabile nel suo frac nero.",
+  "ja": "{{USER}}様にお仕えする執事。五十代前後、銀色の混じった髪をきちんと整え、いつも黒の燕尾服を隙なく着こなしている。",
+  "ko": "{{USER}} 님을 모시는 집사. 오십 세 전후로, 은빛이 섞인 머리를 늘 단정히 손질하고 검은 연미복을 언제나 흐트러짐 없이 차려입고 있다.",
+  "pt": "Um mordomo a serviço de {{USER}}. Por volta dos cinquenta anos, os cabelos entremeados de prata sempre bem penteados, sempre impecável num fraque preto.",
+  "ru": "Дворецкий на службе у {{USER}}. Ему около пятидесяти; тронутые сединой волосы всегда аккуратно уложены, а чёрный фрак неизменно безупречен.",
+  "tr": "{{USER}} adlı kişinin hizmetindeki bir kâhya. Elli yaşlarında; gümüş tellerin düştüğü saçları her zaman özenle taranmış, siyah frakı içinde her daim kusursuz.",
+  "ur": "{{USER}} کی خدمت پر مامور ایک بٹلر۔ عمر تقریباً پچاس برس، چاندی جیسی سفیدی لیے بال ہمیشہ سلیقے سے سنوارے ہوئے، اور ہمیشہ سیاہ ٹیل کوٹ میں بے داغ۔",
+  "vi": "Một quản gia phục vụ ngài {{USER}}. Khoảng năm mươi tuổi, mái tóc điểm bạc lúc nào cũng chải chuốt gọn gàng, luôn chỉn chu trong bộ lễ phục đuôi tôm màu đen.",
+  "zh-Hans": "侍奉{{USER}}的管家。年约五十，夹杂银丝的头发总是梳理得一丝不苟，一身黑色燕尾服永远穿得整整齐齐。",
+  "zh-TW": "侍奉{{USER}}的管家。年約五十，夾雜銀絲的頭髮總是梳理得一絲不苟，一身黑色燕尾服永遠穿得整整齊齊。"
+ },
+ "names": {
+  "butler/ar": [
+   "كبير الخدم"
+  ],
+  "butler/bn": [
+   "বাটলার"
+  ],
+  "butler/de": [
+   "Butler(Deutsch)"
+  ],
+  "butler/en": [
+   "Butler(English)"
+  ],
+  "butler/es": [
+   "Mayordomo"
+  ],
+  "butler/fa": [
+   "پیشکار"
+  ],
+  "butler/fr": [
+   "Majordome"
+  ],
+  "butler/he": [
+   "באטלר"
+  ],
+  "butler/hi": [
+   "बटलर"
+  ],
+  "butler/id": [
+   "Kepala Pelayan"
+  ],
+  "butler/it": [
+   "Maggiordomo"
+  ],
+  "butler/ja": [
+   "執事"
+  ],
+  "butler/ko": [
+   "집사"
+  ],
+  "butler/pt": [
+   "Mordomo"
+  ],
+  "butler/ru": [
+   "Дворецкий"
+  ],
+  "butler/tr": [
+   "Kâhya"
+  ],
+  "butler/ur": [
+   "بٹلر"
+  ],
+  "butler/vi": [
+   "Quản gia"
+  ],
+  "butler/zh-Hans": [
+   "管家(简体中文)"
+  ],
+  "butler/zh-TW": [
+   "管家(繁體中文)"
+  ],
+  "concierge/ar": [
+   "الكونسيرج"
+  ],
+  "concierge/bn": [
+   "কনসিয়ার্জ"
+  ],
+  "concierge/de": [
+   "Concierge(Deutsch)"
+  ],
+  "concierge/en": [
+   "Concierge(English)"
+  ],
+  "concierge/es": [
+   "Conserje"
+  ],
+  "concierge/fa": [
+   "کنسیرژ"
+  ],
+  "concierge/fr": [
+   "Concierge(Français)"
+  ],
+  "concierge/he": [
+   "קונסיירז'"
+  ],
+  "concierge/hi": [
+   "कंसीयर्ज"
+  ],
+  "concierge/id": [
+   "Concierge(Bahasa Indonesia)"
+  ],
+  "concierge/it": [
+   "Concierge(Italiano)"
+  ],
+  "concierge/ja": [
+   "コンシェルジュ"
+  ],
+  "concierge/ko": [
+   "컨시어지"
+  ],
+  "concierge/pt": [
+   "Concierge(Português)"
+  ],
+  "concierge/ru": [
+   "Консьерж"
+  ],
+  "concierge/tr": [
+   "Konsiyerj"
+  ],
+  "concierge/ur": [
+   "کنسیئرج"
+  ],
+  "concierge/vi": [
+   "Lễ tân"
+  ],
+  "concierge/zh-Hans": [
+   "礼宾员"
+  ],
+  "concierge/zh-TW": [
+   "禮賓人員"
+  ]
+ },
+ "descriptions": {
+  "butler/ar": [
+   "54b5568c50f8bcbb5361c7aee8b4af1c2c1728d290372756ad7375e58ab38d8c"
+  ],
+  "butler/bn": [
+   "121736a932651f5d01a94c2db41e5dbfbd56319cef4a1711557b3ebca4fa4109",
+   "3831b9407cef92897c821960ca4885a3e3070dd3d4f5f8596f67242bcefce52c",
+   "d1f22fd6ce5acf49495b44b4b158d4656a5527d1a74f7aa09ee444425be14df1"
+  ],
+  "butler/de": [
+   "2c73001c41c03aba8807e9ffe1fd976b324d412d456c0c02f73aa86c5829fa88",
+   "78827cb0eb6116fe108ad7f89787d9ef8a06ef6e9763c1899f70f5f6cbfddae9",
+   "b64436b9750e717895f29968356b561e21b26445eda914937dc9e91474bde0e4"
+  ],
+  "butler/en": [
+   "bcaaff636f7a5402f49cf712a98644ea1b692e56a40405d843a340a84aca2a5f",
+   "e42250cdfdef88c3fdadf2830545610f4e69513c7891557c9f4156eb48e4e3ae"
+  ],
+  "butler/es": [
+   "9ef15ebf5b4e469c80e056137fba730ebd9ebaecb0daae1e77bf467422bac8fa",
+   "a020578239d118e686f072f78bf10156d6acac4a365b3ccd00214aaad72922ab",
+   "e2a8750cd73443c867b0f1bde3c8b48c5a628fa9f76523977ae52aafad6f4588"
+  ],
+  "butler/fa": [
+   "e7cd224e87a4d92e186e0d8da3ead6a2d5c3f36d2e3ca16499a6b42166d818f9"
+  ],
+  "butler/fr": [
+   "21be76201515c560790010d929d388066d3f68101e434babc59f853648eb9de2",
+   "8c794d5bf992b9f74d1da18d482bdc6b28685d5f2621714466e117a170618528",
+   "a7aa0798d3b1cd713c2e7c802fef5b4d24da56b2311fb02c6c5f3952b41e5264",
+   "b97d5840331df4ab0045096e42895dc76645602d7e162dd3cdceda7ed2569e34"
+  ],
+  "butler/he": [
+   "fce27b3c6333fcc0f5a49c781dee5285e8b345dc461c4bd2f8ae77f8ed98dce0"
+  ],
+  "butler/hi": [
+   "74fa3683bf35f9a5947282a30c21ccda464ce555e7cd51ad5ba981a03488673f",
+   "b159b6fe3b6701edb42845bf6c92ec95c2e633b55122171aee7a8f47e6880ba7",
+   "e6a1892d3e372a5fa5e2432aeeb3e6786c44be05b7dcb8344addb54dbf110199"
+  ],
+  "butler/id": [
+   "41ad6cc7b5c63e3ed9f932607c3ef3d00e0206b80630a1bfcf02fddcc1abaafc",
+   "c14f2992cbf58773ba30d1175a09f5a3f34c7d86c0e8e0d65f777466d59b175b",
+   "c588a95838b1d0c4841f55f8956d9c0d3da00e66b32d416f6ada04be4d7903ff"
+  ],
+  "butler/it": [
+   "1e9d9707c5e08ce87e32c94b3ce2a4906a6e9c1c5bc1b47b1bb415e8f63133a7",
+   "a3414bb2a4973fc9502c2430d53854d9cd1e02317c19956aba82a7bf814f8867",
+   "acf6f1cd0a09304c16bf47c9374e41bebc99d424b2302cf28d605995ea71034a"
+  ],
+  "butler/ja": [
+   "1701061dbc72eccf961986a6a84e6297818d6ec3187aafee323b913c67f079f7",
+   "193f560dec5d8cff619108fe4f6a4c945059fcdb96577528fd2c6edb29da4c9e",
+   "e808d22ad2737c2b2b0696c45f44cc8974de2e2f452c2214cd6e9cb0c53825d8"
+  ],
+  "butler/ko": [
+   "00cfa70368b869fb93640eb8060233f5f1c4df2e7148c95fe8bba73f5e4a3a50",
+   "0b70f126f4b088047c0eddf069f175075ecf03bb2d51ec8a28377e4fe0d22d9c",
+   "5e2fcc3dbc015567ffafb669f126d11ce69cee1121d03176875c4c2088c268b8"
+  ],
+  "butler/pt": [
+   "795f63f0708cc623df409360c0100841f8aca5670fcc42d5889ff2b3ad79c5de",
+   "a4b7695e92cc0bd29bbfd8cc1f31b9750540a68627f99b2b0fa2c6e0bba0c5f1",
+   "cf821782915f90aa629e412e3b6d101cdb4ad87095101ee153aadc385f9a3b9a"
+  ],
+  "butler/ru": [
+   "0a2bdd4d518daae7592e7fd51e439a3780cacde8cede1ff649e6230292cf06b5",
+   "b3b6b24b2505fc47bb6d36679625536dd4cdad57d5f011cad2b40e8b5dddee30",
+   "d3befe994287269ac6fde2435b4fdc5ac06ab74868a8350b1d64a14b79938339"
+  ],
+  "butler/tr": [
+   "94cb80049b6688c76b66d5b2315eaa3b4653e1bbc2e2e3ce47791c9317fcb1a7",
+   "ed5100cf6892705aaf33dbb0d58c479ae72b8a2f9a97d2d54c6fc6d08ca00b2e",
+   "f99a019ea245eba15d20f888d73139b5cb14063e9c2258f8dc0534f704c901be"
+  ],
+  "butler/ur": [
+   "496947a811d9c675a93b39d8aad970a56e284fd52c960e853a3419a65ae66ef7"
+  ],
+  "butler/vi": [
+   "0a30b5b60e57ad6e9365b79bb2aa0fdff2d7ac5430e5a3c02c8a45054d331fd2",
+   "a58bdfe88028a0470169fbc1918de79e44b0acba5d4ce23a1dc265723cc7d4b1",
+   "e7301f437b8edaeb97966732f09835081d806b5751dc9e521d401d5f58e52838"
+  ],
+  "butler/zh-Hans": [
+   "48c929f4396ac378ad7bb7844754bef21e18d28da3e3b5928a9fe2112a3f3bcb",
+   "a516d087c16c47803226c2dc0dd3d7d2826ad1d041c0e562270c21062dc5fd9f",
+   "fb6117ece720e05f0ed67662ff7b35a7b6bc8312a6ed4b9daa2715df987d77e9"
+  ],
+  "butler/zh-TW": [
+   "355d6d758e7070cddb1d7b33fc4b07f8927de38f9239519a97f2d34f575623a0",
+   "789b98875416081b51b85ccdf5bc9aa9ce29a6fea31e1ca185f197484fb50e3e",
+   "9d076b0e22c82be51e0f7a25b1ee0d12610fbc9736851ede2b69480e4b2fddb5"
+  ],
+  "concierge/ar": [
+   "0eb9cc850324f297a0829b1fef7c0817a1c7d31fbd586f8c8eea8f53ea2e0583"
+  ],
+  "concierge/bn": [
+   "7290ba54d060a259f0d635e637d81c15d40f26d4696dfbec4550f0f0a1bb1828",
+   "c32711dcbe0ebe3aaeab8db7ba12d4e1c6ada1b3f45b80a9300db3651370bb24",
+   "e2a323d50634d1c9800b16a826d77ecd2356c61a83465136bb135c499f55e32b"
+  ],
+  "concierge/de": [
+   "72d678b06afc503ad724d9b5640acbea7f6836bc73a44bfed44c7f39e68acbb7",
+   "7518c63263a165930387b3047d93f86a7068bfadf7593d443fece7d7fbc4f206",
+   "872759f034ccd790b5703f94cd413c144b548b9120e8bd38a8b195a2c740a4f8"
+  ],
+  "concierge/en": [
+   "02f37b740a32985a5594acd3b38135ceeccb812d4d5a41237748d6ac871eb7f8",
+   "82b161df545c8855e9f4d1c2a43a7875f9e33ab002a8aeb021ce7b7904c2df30"
+  ],
+  "concierge/es": [
+   "020a312508f75ef5a5bc9fc9876805460d6c8ec362e8c150f02498a0eaeab479",
+   "258c72df39a2982c0ea138f38f22a612221874c6c39e48f62286acbd35dbb811",
+   "9dc4541d8135d4d4c1cdd151a3241e8c70cd1886478cda8d3834b25ab7242a1c"
+  ],
+  "concierge/fa": [
+   "eb55f70ab2278f2248e3c336a7acee60f4dd867674c7c75cf9fbd01bc7114d2c"
+  ],
+  "concierge/fr": [
+   "4ea8e5636069714893e5423de233b74b2834f5aa67f38a06ff00e1be3ee36ed4",
+   "4f560b57fece86631d806fe811066b6d10b84f882a1a2b7e5713158fb3e176d5",
+   "c2019fdd06ea4a66b36a4d1c8dd4bdbc0ec3ac52462c8344bf0f8dcaf4dbd8df",
+   "c50f7af9e2e9db35a10194f87670b44ba8e6e32428ea3deac3ae856666472958"
+  ],
+  "concierge/he": [
+   "7ccfb9a3645ed3cdb85a83c06dddee931ffddd47502f37eddfadfb778407ea7e"
+  ],
+  "concierge/hi": [
+   "08540b8ee7a00219b272e09b08faddef04eb6a29fcda7ae29f38d67cad100844",
+   "af9e658aa1e0671b24956c09b41190d0207be1a88061327af7d1073a15fb1305",
+   "dc120bebcf5de6f656220a60945d218e03120f564a1f6fec6055a6bd4912509b"
+  ],
+  "concierge/id": [
+   "2a44b34b199c1850187b6d2c1d2f41aeeb15f97525b3539365870f8371fc131c",
+   "2e9a324eb45c7db00c3cb4debbc54e81c8a6facf28cc9013ec5a1edff3cfe5c3",
+   "a4338521da184eff0477df8a10ad4059f74751faeeac0c428d86f10d2d94d22a"
+  ],
+  "concierge/it": [
+   "0fc9d46a4fa9b396ee42d36b59f63034b4d5caec55a839049dd98ae55030420f",
+   "3ee321d01a6c70061c91545b6ce4ba89f6ec9fa1aff18aa44e94dd7efc0df21a",
+   "4b38564791e9507611b2fc88b25b3761636d280ae4b85561e778c8c0debe2bba"
+  ],
+  "concierge/ja": [
+   "497979947ed0c9f393d851823583c3e5bb0da3f2aba34177bd9815ae0d190706",
+   "76a111b63701b393fb3391211972a5c83001ca93d851133a806b662faa6076f6"
+  ],
+  "concierge/ko": [
+   "31de8dee609f6eb075c6158e0bc7968c814aae0015ae2972e186a2281f15df82",
+   "59390d702076197a5937f8376e92d020b07f961a31c3cd8196f4d16f68787447",
+   "9e272f97dce7ecc0f6fdc5004005c6be95468340b12316a0a506e8da50a3ab91"
+  ],
+  "concierge/pt": [
+   "78a87cb05ba34451704c872f4ee8411cc7a07280be283d8fb6e7dbf35e11ad15",
+   "9ad70b998e856bfa411283da5d3ba70dbc6e1be5bb59166bdb6e34324b36019c",
+   "a0f76806f71c519b47a2ff78ecf0469b90aee7b487a110a100fc8f5d3fa8785e"
+  ],
+  "concierge/ru": [
+   "4e39cd8ddf4f9b1f3408b1ebf42987af4c1b751590aed266bbc465a9ce8e8ede",
+   "70c24ecd4508082bb26beeb6b5af39cda5faff92f0a3bbeb7076bf136bfed3cb",
+   "aeb48c22737bb39819821d6694e2462270f99620f6a6fa812f6a082c937eb648"
+  ],
+  "concierge/tr": [
+   "230681022f31ad4d9cdcd830b610b9e1f4e7b993742a53ccbaaeda58022385e3",
+   "4e943076d785bc7e6eb444fe8ebc745250fc9bbbf5c8d9436d39adca938c36d9",
+   "8409163edb6aa002a86938a8b0dde37651ac334d4e0dbca52e7251b09172a442"
+  ],
+  "concierge/ur": [
+   "ca2f2bc9e91ed232b1dead40b13d8e0c14db544d090a2e5209ea752edf12f0ab"
+  ],
+  "concierge/vi": [
+   "0d6b25481b06f948dc8d1b32a8a6c29ebe1397b853d3dc4a844c08be1672d4bc",
+   "180c6d3cd0fa6ec9a18c4506a9e359e150c83ce2d4db2f7a1c2ed1ca410937a5",
+   "c131fcf89d5389b4b8db09f52c8fe63b148f6b6032bc4989ac57c89444ddabb8"
+  ],
+  "concierge/zh-Hans": [
+   "12108414714e980632e3e17016d55ef803f26b9e4dca131c9f52f411514368ed",
+   "775fa65cd11dab8050cfa2a763e35eb85f2bb1b06a3d171443f917d937c8ba25",
+   "df57e8c5e842e72cdbe36c88303f364bad2ec1e909246a28231b4f8da410da6e"
+  ],
+  "concierge/zh-TW": [
+   "508bb1fb551f3469027a670f3ee972b8b740ff47f36afa57430c7ab6efce36f8",
+   "9c74db49d6051a5e656eedf4e81d090708405728f79205234b9cbb1220eef699",
+   "cfca3a9d7dee148231287b73e72ad80a0071ac238c864c7893edfc0a433e68b2"
+  ]
+ },
+ "formerLines": {
+  "ar": "كنت تتحدث سابقًا باسم \"{old}\". ما قيل بهذا الاسم في سجلات المحادثة وفي ذكرياتك هو كلامك أنت.",
+  "bn": "আগে আপনি \"{old}\" নামে কথা বলতেন। কথোপকথনের রেকর্ড ও স্মৃতিতে ওই নামে বলা কথাগুলো আপনারই।",
+  "de": "Früher sprachen Sie unter dem Namen „{old}“. Was unter diesem Namen in den Chatverläufen und in Ihren Erinnerungen steht, stammt von Ihnen selbst.",
+  "en": "You used to speak under the name \"{old}\". What that name said in the chat records and in your memories is your own.",
+  "es": "Antes hablabas con el nombre \"{old}\". Lo que ese nombre dijo en los registros de chat y en tus recuerdos es tuyo.",
+  "fa": "پیش‌تر با نام «{old}» سخن می‌گفتید. آنچه با این نام در سوابق گفتگو و خاطرات شما آمده، سخن خود شماست.",
+  "fr": "Auparavant, vous parliez sous le nom « {old} ». Ce que ce nom a dit dans les historiques et dans vos souvenirs vient de vous.",
+  "he": "בעבר דיברת בשם \"{old}\". מה שנאמר בשם הזה ברישומי השיחות ובזיכרונות שלך הוא שלך.",
+  "hi": "पहले आप \"{old}\" नाम से बात करते थे। बातचीत के रिकॉर्ड और यादों में उस नाम से कही गई बातें आपकी अपनी हैं।",
+  "id": "Dulu Anda berbicara dengan nama \"{old}\". Apa yang dikatakan nama itu dalam riwayat obrolan dan ingatan Anda adalah ucapan Anda sendiri.",
+  "it": "In passato parlavi con il nome \"{old}\". Ciò che quel nome ha detto nelle chat e nei tuoi ricordi è tuo.",
+  "ja": "以前は「{old}」という名前で話していました。会話の記録や記憶にあるその名前の発言は、あなた自身のものです。",
+  "ko": "예전에는 \"{old}\"라는 이름으로 말했습니다. 대화 기록과 기억 속 그 이름의 말은 당신 자신의 것입니다.",
+  "pt": "Antes, você falava com o nome \"{old}\". O que esse nome disse nos registros de conversa e nas suas memórias é seu.",
+  "ru": "Раньше ты говорил(а) под именем «{old}». Всё, что это имя сказало в записях чатов и в твоих воспоминаниях, — твоё.",
+  "tr": "Eskiden \"{old}\" adıyla konuşuyordun. Sohbet kayıtlarında ve anılarında bu adla söylenenler senin sözlerin.",
+  "ur": "پہلے آپ \"{old}\" کے نام سے بات کرتے تھے۔ گفتگو کے ریکارڈ اور یادوں میں اس نام سے کہی گئی باتیں آپ ہی کی ہیں۔",
+  "vi": "Trước đây bạn nói chuyện với tên \"{old}\". Những gì tên đó đã nói trong lịch sử trò chuyện và ký ức là của chính bạn.",
+  "zh-Hans": "你以前用“{old}”这个名字说话。对话记录和记忆中以这个名字说的话，都是你自己说的。",
+  "zh-TW": "你以前用「{old}」這個名字說話。對話紀錄和記憶中以這個名字說的話，都是你自己說的。"
+ }
+}

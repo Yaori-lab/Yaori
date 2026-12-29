@@ -20,15 +20,17 @@ import { PRODUCT_LANGUAGES } from "./product-languages.ts";
  *   only; no English one when the screen is not English (wantedConciergeLocales).
  * - A Concierge is an ordinary Character created by Gold Experience (the same path as "Add character"); it keeps its
  *   own memories. A language whose Concierge was offered once is never offered again (the user removes one by banning
- *   it), so Akane Chat records only which languages it has offered and the Concierge Counter it created.
- * - The Concierge Counter: a group of all the Concierges, created (once) when there are two, with the USER active then as
- *   its creator. Each Concierge is invited and decides by itself whether to join; one added later is invited too.
+ *   it), so Akane Chat records only which languages it has offered.
+ * - T168: no group is made for them (until T168 a "Concierge Counter" group of them all was made once there were two, and
+ *   those added later were invited to it). The user talks with one in its own chat, or invites them to a group like any
+ *   Character; who answers there is in their cards. A group made before stays as the user left it.
  * - An update (Deploy) replaces each offered Concierge's guide and roadmap with the new release's (deploy.js); its
  *   memories, description and settings stay.
  *
  * v0.8.14.8: the Butler, a second default Character, offered the same way (one per language, the
- * English one and the one of the screen language). The user chooses whom to talk with. v0.8.15.0: they join the
- * Concierge Counter (no group of their own). Its card and picture are assets/butler/<locale>/.
+ * English one and the one of the screen language). The user chooses whom to talk with. Its card and picture are
+ * assets/butler/<locale>/. T168: they look like Yaori's mascots (both named Yaori Ai; their names say the
+ * work in brackets, in every language), and an update gives the ones still as shipped the new picture, name and words (deploy/guide-looks.js).
  * v0.8.15.0: the Butler has the Concierge's role (it shows the user how to use Yaori), so it is
  * an AI with the Concierge's settings and the same guide (docs/<locale>/); that it is a
  * male butler is in its card description (it plays one). Deploy gives it the new guide like a Concierge.
@@ -40,8 +42,6 @@ import { PRODUCT_LANGUAGES } from "./product-languages.ts";
 // of the English one (assets/<kind>/<locale>/image.png; replacing the file is enough).
 export const CONCIERGE_LOCALES: readonly string[] = Object.freeze([...PRODUCT_LANGUAGES].sort());
 export const DEFAULT_CONCIERGE_LOCALE = "en";
-export const CONCIERGE_COUNTER_TITLE = "Concierge Counter";
-export const CONCIERGE_COUNTER_MESSAGE = "The Concierge Counter: the Concierges and Butlers of every language help the user here together.";
 export const conciergeId = (locale: string): string => `concierge-${locale}`;
 
 export type ConciergeMaterial = { name: string; description: string; firstMes: string; guide: string; roadmap: string; image: Buffer | null };
@@ -50,8 +50,8 @@ export const GUIDE_RAG_ID = "akanechat-user-guide";
 export const ROADMAP_RAG_ID = "akanechat-roadmap";
 export const butlerId = (locale: string): string => `butler-${locale}`;
 export type ButlerMaterial = ConciergeMaterial;
-// v0.8.19.48: counter.users: the USERs already put in the Counter (each once; one who leaves it is not put back)
-export type ConciergeState = { version: 1; offered: Record<string, { instanceId: string; at: string }>; counter?: { groupId: string; at: string; invited: string[]; users?: string[] } };
+// T168: the record holds the languages offered (`offered`) and nothing more
+export type ConciergeState = { version: 1; offered: Record<string, { instanceId: string; at: string }> };
 
 // v0.8.20.13 (R10): the cards, the guides and the records are read through the one entry (stored-object.ts); one that is not there is an error naming it
 const text = requiredStoredText;
@@ -107,7 +107,7 @@ export function butlerCreationInput(locale: string, material: ButlerMaterial): R
 
 /**
  * v0.8.15.19 (B16, no silent reset): no file yet is "nothing offered"; a file of another shape is an error naming it
- * (before, it was silently read as empty and the Counter group could be made twice).
+ * (before, it was silently read as empty and a Concierge could be offered twice).
  */
 export function readConciergeState(file: string): ConciergeState {
     // v0.8.20.13 (R10): through the one entry (null only when there is no file); and in units of meaning (it was one function of 21)
@@ -115,8 +115,11 @@ export function readConciergeState(file: string): ConciergeState {
     if (raw === null) return { version: 1, offered: {} };
     const invalid = (what: string) => new Error(`${file}: ${what}.`);
     if (raw.version !== 1) throw invalid("not a version 1 state with offered");
+    // T168 (R10): the record is version and offered only; another key is another shape
+    const other = Object.keys(raw).filter((key) => key !== "version" && key !== "offered");
+    if (other.length) throw invalid(`not this version's shape (${other.join(", ")})`);
     const offered = storedOffered(raw.offered, invalid);
-    return raw.counter === undefined ? { version: 1, offered } : { version: 1, offered, counter: storedCounter(raw.counter, invalid) };
+    return { version: 1, offered };
 }
 /** The languages offered, as the record holds them: each with its Character's ID and the time. */
 function storedOffered(value: unknown, invalid: (what: string) => Error): ConciergeState["offered"] {
@@ -128,18 +131,8 @@ function storedOffered(value: unknown, invalid: (what: string) => Error): Concie
     }
     return offered;
 }
-/** The Concierge Counter, as the record holds it: its group, the time, the Characters invited and (v0.8.19.48) the USERs put in. */
-function storedCounter(value: unknown, invalid: (what: string) => Error): NonNullable<ConciergeState["counter"]> {
-    const counter = value as Partial<NonNullable<ConciergeState["counter"]>> | null;
-    if (!counter || typeof counter.groupId !== "string" || typeof counter.at !== "string" || !Array.isArray(counter.invited) || !counter.invited.every((id) => typeof id === "string")) {
-        throw invalid("counter needs groupId, at and invited (a list of IDs)");
-    }
-    if (counter.users !== undefined && (!Array.isArray(counter.users) || !counter.users.every((id) => typeof id === "string"))) throw invalid("counter.users must be a list of USER IDs");
-    return { groupId: counter.groupId, at: counter.at, invited: [...counter.invited], ...(counter.users ? { users: [...counter.users] } : {}) };
-}
-
 /**
- * v0.8.19.48 (the Concierge, the Butler and the Concierge Counter are for every USER; their producer was the USER active when they were made, so only that USER saw their chats): the
+ * v0.8.19.48 (the Concierge and the Butler are for every USER; their producer was the USER active when they were made, so only that USER saw their chats): the
  * Concierges and Butlers offered (data/concierges.json and data/butlers.json). Their individual chats are every USER's
  * (chats.ts), and being their producer does not stop a USER from being deleted (config.ts deleteUser). A record that cannot
  * be read is left out (logged once until it changes).
@@ -190,7 +183,6 @@ export function conciergeCreationInput(locale: string, material: ConciergeMateri
 
 /** v0.8.18.2: `created` is Gold Experience's answer (instanceId, started, startError); `problems` its reasons. */
 export type CreationResult = { ok: true; created?: Record<string, unknown> } | { ok: false; status: number; codes: string[]; error: string; problems?: Array<{ code: string; params?: Record<string, unknown> }> };
-export type ConciergeGroup = { id: string; members: string[]; userIds?: string[]; invitations?: Array<{ inviteeId: string }> };
 export type ConciergeDeps = {
     stateFile: string;
     assetsDir: string;
@@ -205,14 +197,6 @@ export type ConciergeDeps = {
     registeredIds(): string[];
     /** v0.8.19.1: Heaven's Door's creation API (askGoldExperience until v0.8.19.0). */
     askCreation(input: Record<string, unknown>): Promise<CreationResult>;
-    groups(): ConciergeGroup[];
-    /** A new group by the USER active now (its creator), inviting these Characters. */
-    createGroup(title: string, members: string[], message: string): { id: string };
-    /** Invites more Characters to an existing group (its other people are kept). */
-    inviteToGroup(groupId: string, members: string[]): void;
-    /** v0.8.19.48: every USER (their IDs), and putting USERs in a group at once (no invitation). Without them, USERs are not added. */
-    users?(): string[];
-    addUsersToGroup?(groupId: string, userIds: string[]): void;
     now?(): Date;
     error?(line: string): void;
 };
@@ -232,38 +216,29 @@ export const BUTLER_KIND: DefaultCharacterKind = {
     tag: "[Butler]", label: "Butler", idOf: butlerId,
     input: (assetsDir, locale, installRoot) => butlerCreationInput(locale, butlerMaterial(assetsDir, locale, installRoot)),
 };
-type EnsureResult = { created: string[]; counter: "created" | "invited" | null };
+type EnsureResult = { created: string[] };
 
 /**
- * v0.8.15.0: the Concierges, then the Butlers (with their own record, butlerDeps.stateFile), and
- * one Concierge Counter for them all (recorded with the Concierges). Who answers there first (a Butler for a woman, a
- * Concierge otherwise) is in their cards.
+ * v0.8.15.0: the Concierges, then the Butlers (with their own record, butlerDeps.stateFile). T168: no group is made for them
+ * (see the head of this file); when the user puts several in one group, who answers first is in their cards.
  */
 export async function ensureDefaultCharacters(deps: ConciergeDeps, butlerDeps?: ConciergeDeps): Promise<EnsureResult> {
-    const result: EnsureResult = { created: [], counter: null };
+    const result: EnsureResult = { created: [] };
     if (!deps.hasLlm()) return result;
     const now = () => (deps.now?.() ?? new Date()).toISOString();
     const report = deps.error ?? ((line: string) => console.error(line));
-    const offered: string[] = [];
     for (const [kind, kindDeps] of [[CONCIERGE_KIND, deps], ...(butlerDeps ? [[BUTLER_KIND, butlerDeps]] : [])] as Array<[DefaultCharacterKind, ConciergeDeps]>) {
-        offered.push(...await offerDefaultCharacters(kind, kindDeps, result, now, report));
+        await offerDefaultCharacters(kind, kindDeps, result, now, report);
     }
-    const state = readConciergeState(deps.stateFile);
-    const registered = new Set(deps.registeredIds());
-    const members = offered.filter((id) => registered.has(id));
-    if (!state.counter) {
-        if (members.length >= 2 && createConciergeCounter(deps, state, members, now, report)) result.counter = "created";
-    } else if (inviteToConciergeCounter(deps, state, state.counter, members, report)) result.counter = "invited";
-    if (state.counter) putUsersInConciergeCounter(deps, state, state.counter, report);
     return result;
 }
 
 /**
  * Offers one kind's Characters for the languages wanted and not yet offered (each language once), recording each
- * offered one; the IDs of all the offered ones of this kind are returned. Gold Experience busy or not reachable: the
+ * offered one. Gold Experience busy or not reachable: the
  * remaining languages wait for the next time.
  */
-async function offerDefaultCharacters(kind: DefaultCharacterKind, kindDeps: ConciergeDeps, result: EnsureResult, now: () => string, report: (line: string) => void): Promise<string[]> {
+async function offerDefaultCharacters(kind: DefaultCharacterKind, kindDeps: ConciergeDeps, result: EnsureResult, now: () => string, report: (line: string) => void): Promise<void> {
     const kindState = readConciergeState(kindDeps.stateFile);
     for (const locale of wantedConciergeLocales(kindDeps.uiLocale())) {
         if (kindState.offered[locale]) continue;
@@ -275,7 +250,6 @@ async function offerDefaultCharacters(kind: DefaultCharacterKind, kindDeps: Conc
         kindState.offered[locale] = { instanceId: id, at: now() };
         writeConciergeState(kindDeps.stateFile, kindState);
     }
-    return Object.values(kindState.offered).map((entry) => entry.instanceId);
 }
 
 /**
@@ -292,50 +266,4 @@ async function addDefaultCharacter(kind: DefaultCharacterKind, kindDeps: Concier
     if (created.status === 409 && created.codes.includes("idInUse")) return "present";
     report(`${kind.tag} ${locale}: the ${kind.label} could not be added (${created.status}): ${created.error}`);
     return "stop";
-}
-
-/** Creates the Concierge Counter with these members and records it; false (reported) when it could not be created. */
-function createConciergeCounter(deps: ConciergeDeps, state: ConciergeState, members: string[], now: () => string, report: (line: string) => void): boolean {
-    try {
-        const group = deps.createGroup(CONCIERGE_COUNTER_TITLE, members, CONCIERGE_COUNTER_MESSAGE);
-        state.counter = { groupId: group.id, at: now(), invited: [...members] };
-        writeConciergeState(deps.stateFile, state);
-        return true;
-    } catch (error) { report(`[Concierge] the ${CONCIERGE_COUNTER_TITLE} could not be created: ${error instanceof Error ? error.message : String(error)}`); return false; }
-}
-
-/**
- * Invites to the Concierge Counter the members it has not known; true when some were invited (and recorded).
- * Deleted by the user: it is not created again. Each one is invited once (one the user took out of the group, or
- * one that declined, is not invited again).
- */
-function inviteToConciergeCounter(deps: ConciergeDeps, state: ConciergeState, counter: NonNullable<ConciergeState["counter"]>, members: string[], report: (line: string) => void): boolean {
-    const group = deps.groups().find((item) => item.id === counter.groupId);
-    if (!group) return false;
-    const known = new Set([...counter.invited, ...group.members, ...(group.invitations ?? []).map((invitation) => invitation.inviteeId)]);
-    const missing = members.filter((id) => !known.has(id));
-    if (!missing.length) return false;
-    try {
-        deps.inviteToGroup(group.id, missing);
-        counter.invited = [...counter.invited, ...missing];
-        writeConciergeState(deps.stateFile, state);
-        return true;
-    }
-    catch (error) { report(`[Concierge] the ${CONCIERGE_COUNTER_TITLE} could not invite ${missing.join(", ")}: ${error instanceof Error ? error.message : String(error)}`); return false; }
-}
-
-/**
- * v0.8.19.48 (the Concierge Counter is for every USER; it had only the USER active when it was made): each USER is
- * put in it once, at once (a USER is not invited); one who leaves it is not put back. A Counter the user deleted stays deleted.
- */
-function putUsersInConciergeCounter(deps: ConciergeDeps, state: ConciergeState, counter: NonNullable<ConciergeState["counter"]>, report: (line: string) => void): void {
-    if (!deps.users || !deps.addUsersToGroup) return;
-    const group = deps.groups().find((item) => item.id === counter.groupId);
-    if (!group) return;
-    const done = counter.users ?? [], fresh = deps.users().filter((id) => !done.includes(id));
-    const missing = fresh.filter((id) => !(group.userIds ?? []).includes(id));
-    try {
-        if (missing.length) deps.addUsersToGroup(group.id, missing);
-        if (fresh.length) { counter.users = [...done, ...fresh]; writeConciergeState(deps.stateFile, state); }
-    } catch (error) { report(`[Concierge] the ${CONCIERGE_COUNTER_TITLE} could not take in ${missing.join(", ")}: ${error instanceof Error ? error.message : String(error)}`); }
 }
