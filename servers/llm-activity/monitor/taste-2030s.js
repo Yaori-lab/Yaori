@@ -3,25 +3,28 @@
 // only (/api/state: its start, its first output and end, and its breath, src/call-breath.ts). T290's breath is kept as it was, its
 // directions and distances the same: each part of the prompt is at the direction of where it comes from (14 directions round the
 // clock, grouped), at a distance from the nucleus by the time since it was recorded (log, 1 minute to 2 years; faint shells at 1h,
-// 1d, 1mo and 1y) or its kind's fixed place; the Character Card a ring at the nucleus, Other a faint haze near it. A call breathes:
-// IN, each part's grains (as many as its tokens, brighter the more relevant) appear at its place and are drawn from there into the
-// nucleus, which swells with the share drawn in; the cloud comes out where they appeared (its density the part's tokens); WAIT, while
-// no output came, only the nucleus pulses; OUT, the cloud ripples outward while the reply streams (as much as it streams), then calms
-// and settles to the input the model reported; a reply that does not stream: one release at its end. A Web search whose results came
-// in flies in from outside, leaving a tuft at its place. T303 (the cloud stood still while the model thought and after the call,
-// and looked frozen): in WAIT the cloud wavers gently the whole time (each particle drifts round its place within its part's
-// spread, on its own slow phase: a probability cloud's look, no wave function), coming in and going out smoothly; once the call
-// ended the cloud shrinks into a point at the nucleus (SHRINK_FROM, SHRINK_MS) and is gone, leaving the quiet nucleus of a
-// Character at rest (the cloud of before also thins where it is during a new utterance's IN). Frames are asked for only while a
-// Character moves (a call, its shrinking): at rest nothing is drawn again but what an answer changed.
+// 1d, 1mo and 1y) or its kind's fixed place; the Character Card a ring at the nucleus, Other a faint haze near it. T303
+// (an atom has not so many electrons, and many points cost CPU): a cloud is a few grains to a few dozen (GRAINS: 40 at most for the
+// chosen Character, 16 for the small ones; their number grows with the log of the prompt's tokens), each a soft glow (one
+// pre-rendered picture per colour, drawn scaled: no blur at each frame). Each part has at least one grain and the others by its
+// share of the tokens; a grain's glow is the larger the more tokens it stands for (so the amount reads by the number and the size
+// of the grains), its brightness the part's relevance. A call breathes: IN, each grain appears at its part's place and a spark of
+// it is drawn from there into the nucleus, which swells with the share drawn in; WAIT, while no output came, the nucleus pulses;
+// OUT, the cloud ripples outward while the reply streams (as much as it streams), then calms and settles to the input the model
+// reported; a reply that does not stream: one release at its end. A Web search whose results came in flies in from outside,
+// leaving a tuft at its place. T303 (the cloud stood still while the model thought and after the call, and looked frozen): in WAIT
+// the cloud wavers gently the whole time (each grain drifts round its place within its part's spread, on its own slow phase, its
+// glow breathing: a probability cloud's look, no wave function), coming in and going out smoothly; once the call ended the cloud
+// shrinks into a point at the nucleus (SHRINK_FROM, SHRINK_MS) and is gone, leaving the quiet nucleus of a Character at rest (the
+// cloud of before also thins where it is during a new utterance's IN). Frames are asked for only while a Character moves (a call,
+// its shrinking): at rest nothing is drawn again but what an answer changed.
 // One Character is always chosen (the one clicked, else the one speaking: its call running, of several the one whose call started
 // last; else the one most recently active): large, with the 14 directions' names
 // round it and its numbers beside it (the 7 functions' tokens in the mode shown, a running call's input as far as it was drawn in,
 // and its Tell Tale's); the others small with their total, and the one under the pointer shows its numbers meanwhile. The Tell Tale (app.js's, kept by the page): a thin ring round the
 // nucleus, its arc the output speed now (tokens a second of the operational day's seconds) and a tick and faint arc at its highest
-// since it was put back (a click on the Character, Enter or Space; a new operational date). Drawn light: a cloud is a few thousand
-// particles at most, rendered into a density at the Character's size and a glow at a quarter of it, kept as it is while nothing
-// moves; no frames while the page is hidden or the system asks for reduced motion (then drawn once at each answer, settled). Its
+// since it was put back (a click on the Character, Enter or Space; a new operational date). No frames while the page is hidden or
+// the system asks for reduced motion (then drawn once at each answer, settled). Its
 // colours are the taste's variables (taste-2030s.css: the canvas reads them by name) and the models' inks (era-kit.js ERA.ink).
 (() => {
     const { el, fmt } = ERA;
@@ -40,21 +43,25 @@
     const timeR = (minutes) => 66 + (112 * Math.log10(1 + Math.max(0, minutes))) / Math.log10(1 + MAX_MINUTES);
     const NEAR = { CharaCard: R0 + 6, Identity: 44, Deliberation: 56, ActiveContext: 58, RAG: 150, Lorebook: 138, WebSearch: 205 };
     const SHELLS = [[60, "1h"], [1440, "1d"], [43_200, "1mo"], [525_600, "1y"]];
-    const TPP = 1.3, MAX_PARTS = 4000, WEB_TOKENS = 700, GAIN = 0.9, GLOW = 0.16;
+    /**
+     * T303: a cloud's grains: 10 a decade of the prompt's tokens (from 40 tokens), at least GRAINS_LEAST and at most GRAINS for the
+     * chosen (large) Character, SMALL_SHARE of that for a small one (at least 4); each part has one at least. A grain's glow: its
+     * radius GLOW_R at its picture's size, the larger the more tokens it stands for (GLOW_SCALE: 0.75 at 100 tokens, +0.25 a decade).
+     */
+    const GRAINS = 40, GRAINS_LEAST = 6, SMALL_SHARE = 0.4, WEB_TOKENS = 700, GLOW_R = 28, SPRITE = 32;
+    const GLOW_SCALE = (tokens) => clamp(0.75 + 0.25 * Math.log10(Math.max(1, tokens) / 100), 0.55, 1.6);
     /** T290's breath, the same: IN's length, a call's settling after its end, how long an ended call is kept, the release of a reply that did not stream. */
     const IN_MS = 3_600, SETTLE_MS = 1_200, KEEP_MS = 8_000, RELEASE_MS = 900;
+    /** T303 (few grains): how fast OUT's ripple calms after the end (e^-SETTLE_DECAY a second; T290's was 3). */
+    const SETTLE_DECAY = 4.5;
     /**
      * T303: after its call ended a cloud shrinks into a point at the nucleus: once it settled to the input the model reported and
      * a reply that did not stream was released (SHRINK_FROM), over SHRINK_MS, then it is gone. While a call waits for its output the cloud wavers, coming in and going out over WAVER_MS (no jump,
      * also when the page learnt of a phase late).
      */
     const SHRINK_FROM = RELEASE_MS, SHRINK_MS = 2_400, SHRINK_END = SHRINK_FROM + SHRINK_MS, WAVER_MS = 700;
-    /**
-     * T303: light however long the model thinks: while only the wavering moves a cloud (a slow drift) its layer is rendered anew at
-     * most every WAVER_FRAME_MS (a small one's half as often: its drift is half as far), and while every Character that moves only
-     * waits (its nucleus pulsing) a frame is drawn at most every CALM_FRAME_MS.
-     */
-    const WAVER_FRAME_MS = 66, CALM_FRAME_MS = 33;
+    /** T303: light however long the model thinks: while every Character that moves only waits (its nucleus pulsing, its cloud wavering) a frame is drawn at most every CALM_FRAME_MS. */
+    const CALM_FRAME_MS = 33;
     /** The Tell Tale's ring: its radius (just outside the card's ring) and the output speed of a full ring (tokens a second). */
     const TT_R = 27, TT_FULL = 150;
     /** T303: the opacity of the canvas's thin lines (the shells, the groups' arcs, the Tell Tale's track) and of its words (the shells' names) on the night. */
@@ -90,7 +97,7 @@
         return inks.get(ink);
     }
     const still = () => gaugeStill(); // app.js: the reduced motion the system asks for
-    /** Numbers from a text, the same each time (a call's grains and a part's particles keep their places from one answer to the next). */
+    /** Numbers from a text, the same each time (a call's grains keep their places from one answer to the next). */
     function seeded(text) {
         let h = 2166136261;
         for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -112,10 +119,14 @@
     const inputOf = (breath) => breath.sources.reduce((sum, source) => sum + source.estimatedTokens, breath.otherTokens);
     const told = (call) => Boolean(call.breath && (call.breath.sources.length || call.breath.otherTokens > 0));
     const latestOf = (calls) => calls.reduce((best, call) => (best === null || call.t0 > best.t0 ? call : best), null);
-    /** A Character's calls that breathe now (running, or ended a moment ago: settling) and its latest utterance whose prompt was told (its cloud). */
+    /**
+     * A Character's calls that breathe now (running, or ended a moment ago: settling), its latest utterance whose prompt was told (its
+     * cloud), and all its utterances whose prompt was told (T303: its cloud's call as this answer tells it).
+     */
     function callsOf(state, character, now) {
         const own = [...state.telemetry.active, ...state.telemetry.recent].filter((record) => record.characterId === character.id && axisOf(state, record.purpose) !== null).map((record) => callOf(state, record));
-        return { calls: own.filter((call) => call.endAt === null || now - call.endAt <= KEEP_MS), utterance: latestOf(own.filter(told)) };
+        const utterances = own.filter(told);
+        return { calls: own.filter((call) => call.endAt === null || now - call.endAt <= KEEP_MS), utterance: latestOf(utterances), utterances };
     }
     /** The phase of a call at `now`: in (its prompt drawn in), wait, out (streaming), settle, done. */
     function phaseOf(call, now) {
@@ -124,65 +135,95 @@
         return now - call.t0 < IN_MS ? "in" : "wait";
     }
     /**
-     * A grain's times, as shares of IN_MS (the one constant): it sets off by 0.55 of IN and travels at most 0.44 of it (the farther,
-     * the later and the longer), so every grain is in before IN ends; in WAIT nothing but the nucleus moves.
+     * A grain's times, as shares of IN_MS (the one constant): it appears at its place early in IN, its spark sets off by 0.55 of IN
+     * and travels at most 0.44 of it (the farther, the later and the longer), so every spark is in before IN ends.
      */
     function timing(r, rand) {
         const far = Math.min(1, r / 214);
         return { appear: IN_MS * (0.1 * rand() + 0.07 * far), delay: IN_MS * (0.07 + 0.38 * rand() + 0.1 * far), dur: IN_MS * (0.24 + 0.12 * far + 0.08 * rand()), size: 1.1 + rand() * 1.1 };
     }
     /**
-     * Where a part's grains start: its kind's fixed place, else by its time; a part that told no time is not put at any time (not
+     * Where a part's grains are: its kind's fixed place, else by its time; a part that told no time is not put at any time (not
      * at the newest): its grains are spread along its whole direction.
      */
     function distanceOf(source) {
         const r0 = NEAR[source.kind] ?? (source.minutes === undefined ? null : timeR(Math.abs(source.minutes)));
         return r0 === null ? (rand) => timeR(0) + rand() * (timeR(MAX_MINUTES) - timeR(0)) : (rand) => r0 * (0.95 + rand() * 0.1);
     }
-    /** One part's grains: as many as its tokens (each grain a share of `unit`), its place by its kind and time, its brightness by its relevance. */
-    function grainsOf(source, unit, rand) {
-        const dir = DIR[source.kind], n = Math.max(1, Math.round(source.estimatedTokens / unit)), grains = [], place = distanceOf(source);
-        const alpha = source.relevance === undefined ? 0.7 : 0.35 + 0.65 * source.relevance;
+    /** T303: how many grains a cloud of `tokens` has at a size (10 a decade from 40 tokens, GRAINS_LEAST to GRAINS; a small picture SMALL_SHARE of it). */
+    function grainsFor(tokens, sizeName) {
+        const n = clamp(Math.round(10 * Math.log10(Math.max(1, tokens) / 40)), GRAINS_LEAST, GRAINS);
+        return sizeName === "small" ? Math.max(4, Math.round(n * SMALL_SHARE)) : n;
+    }
+    /** T303: `n` grains shared among the parts: one each, the rest by their tokens (the largest remainders first). */
+    function share(parts, n) {
+        const counts = parts.map(() => 1), rest = Math.max(0, n - parts.length), sum = parts.reduce((all, part) => all + part.tokens, 0) || 1;
+        const quotas = parts.map((part) => (part.tokens / sum) * rest);
+        quotas.forEach((q, i) => { counts[i] += Math.floor(q); });
+        let left = rest - quotas.reduce((all, q) => all + Math.floor(q), 0);
+        for (const i of quotas.map((q, i) => i).sort((a, b) => quotas[b] % 1 - quotas[a] % 1 || a - b)) { if (left-- <= 0) break; counts[i]++; }
+        return counts;
+    }
+    /**
+     * A kind's grains: `n` of them, each standing for an equal share of the kind's tokens, at the source where that share falls (the
+     * sources in their order, a seeded start: a large source has more of them), its place by the source's time and its brightness by
+     * the source's relevance.
+     */
+    function kindGrains(kind, sources, n, rand) {
+        const dir = DIR[kind], tokens = sources.reduce((sum, source) => sum + source.estimatedTokens, 0), grains = [], start = rand();
         for (let i = 0; i < n; i++) {
-            const r = place(rand);
-            grains.push({ a: dir.a + (rand() - 0.5) * 0.16, r, tokens: source.estimatedTokens / n, tint: dir.tint, alpha, ...timing(r, rand) });
+            let at = ((i + start) / n) * tokens, source = sources[0];
+            for (const one of sources) { source = one; if ((at -= one.estimatedTokens) < 0) break; }
+            const r = distanceOf(source)(rand);
+            grains.push({ kind, a: dir.a + (rand() - 0.5) * 0.16, r, tokens: tokens / n, tint: dir.tint, alpha: source.relevance === undefined ? 0.75 : 0.35 + 0.65 * source.relevance, fly: true, ...timing(r, rand) });
         }
         return grains;
     }
-    /** Other: a faint haze near the core, no direction. */
-    function hazeOf(tokens, unit, rand) {
-        const n = tokens > 0 ? Math.max(1, Math.round(tokens / unit)) : 0, grains = [];
-        for (let i = 0; i < n; i++) { const r = 38 + rand() * 30; grains.push({ a: rand() * TAU, r, tokens: tokens / n, tint: "--h-haze", alpha: 0.25, ...timing(r, rand) }); }
-        return grains;
+    /** The ring of the Character Card at the core (no direction, no time; evenly round it): it lights and closes in while the prompt is drawn in, and stays. */
+    function cardGrains(tokens, n, rand) {
+        const turn = rand() * TAU;
+        return Array.from({ length: n }, (_, i) => ({ kind: "CharaCard", a: turn + ((i + 0.3 * rand()) / n) * TAU, r: NEAR.CharaCard + gauss(rand) * 1.5, tokens: tokens / n, tint: "--h-card", alpha: 0.75, fly: false, born: 200 + rand() * 600 }));
     }
-    function searchGrains(searches, unit, rand) {
-        return searches.map((search) => {
-            const n = search.estimatedTokens === null ? 14 : Math.max(3, Math.round(search.estimatedTokens / unit)), grains = [];
-            for (let i = 0; i < n; i++) grains.push({ a: DIR.WebSearch.a + (rand() - 0.5) * 0.1, off: rand() * 250, r: 205 + rand() * 40, size: 1 + rand() * 1.4 });
-            return { at: search.at, grains };
-        });
+    /** Other: a faint haze near the core, no direction (evenly round it). */
+    function hazeGrains(tokens, n, rand) {
+        const turn = rand() * TAU;
+        return Array.from({ length: n }, (_, i) => { const r = 42 + rand() * 24; return { kind: "Other", a: turn + ((i + 0.5 * rand()) / n) * TAU, r, tokens: tokens / n, tint: "--h-haze", alpha: 0.45, fly: true, ...timing(r, rand) }; });
+    }
+    /** A Web search's grains: a tuft at WebSearch's place, out past the horizon; each flies in from outside as its results came (`bornAt`). */
+    function searchGrains(search, tokens, n, rand) {
+        return Array.from({ length: n }, () => ({ kind: "WebSearch", a: DIR.WebSearch.a + (rand() - 0.5) * 0.1, r: NEAR.WebSearch + gauss(rand) * 4, from: 205 + rand() * 40, tokens: tokens / n,
+            tint: DIR.WebSearch.tint, alpha: 0.75, fly: false, bornAt: search.at + rand() * 250, size: 1 + rand() * 1.4 }));
     }
     /**
-     * A call's grains, made once for its breath, and which of them each part has (its cloud is drawn round where they start). A grain
-     * is a share of the tokens (`unit`): at least 60, and more for a large prompt, so that a frame draws a few hundred grains at most
-     * however large the prompt is (the drawing's budget, not a limit of the amount).
+     * T303: a call's grains at a size, made once for its breath (each part keeps its places: seeded by the call): the parts (the card,
+     * each kind, Other, each Web search) share the grains (`share`), and each grain has its own slow phases of the wavering (j1, j2).
      */
     const grainCache = new Map();
-    function grainsOfCall(call) {
+    function grainsOfCall(call, sizeName = "large") {
         const breath = call.breath;
-        if (!breath) return { grains: [], groups: [], card: 0, total: 0, searches: [] };
-        const key = `${call.id}|${breath.sources.length}|${breath.otherTokens}|${breath.searches.length}`;
-        if (grainCache.get(call.id)?.key === key) return grainCache.get(call.id);
-        const rand = seeded(call.id), total = inputOf(breath), grains = [], groups = [];
-        const unit = Math.max(60, total / 420), card = breath.sources.filter((source) => source.kind === "CharaCard").reduce((sum, source) => sum + source.estimatedTokens, 0);
-        const add = (kind, source, made) => { groups.push({ kind, source, from: grains.length, to: grains.length + made.length }); grains.push(...made); };
-        for (const source of breath.sources) if (source.kind !== "CharaCard" && DIR[source.kind]) add(source.kind, source, grainsOf(source, unit, rand));
-        if (breath.otherTokens > 0) add("Other", { kind: "Other", estimatedTokens: breath.otherTokens }, hazeOf(breath.otherTokens, unit, rand));
-        const made = { key, grains, groups, card, total, searches: searchGrains(breath.searches, unit, rand) };
-        grainCache.set(call.id, made);
+        if (!breath) return { grains: [], card: 0, total: 0 };
+        const total = inputOf(breath), n = grainsFor(total, sizeName), id = `${call.id}|${n}`;
+        const key = `${breath.sources.length}|${breath.otherTokens}|${breath.searches.length}`;
+        if (grainCache.get(id)?.key === key) return grainCache.get(id);
+        const kinds = new Map(), parts = [];
+        for (const source of breath.sources) if (DIR[source.kind]) (kinds.get(source.kind) ?? kinds.set(source.kind, []).get(source.kind)).push(source);
+        for (const [kind, sources] of kinds) parts.push({ kind, sources, tokens: sources.reduce((sum, source) => sum + source.estimatedTokens, 0) });
+        if (breath.otherTokens > 0) parts.push({ kind: "Other", tokens: breath.otherTokens });
+        breath.searches.forEach((search) => parts.push({ kind: "search", search, tokens: search.estimatedTokens ?? WEB_TOKENS }));
+        const counts = share(parts, n), grains = [];
+        parts.forEach((part, i) => {
+            const rand = seeded(`${call.id}|${part.kind}|${part.search?.at ?? ""}|${counts[i]}`);
+            if (part.kind === "CharaCard") grains.push(...cardGrains(part.tokens, counts[i], rand));
+            else if (part.kind === "Other") grains.push(...hazeGrains(part.tokens, counts[i], rand));
+            else if (part.kind === "search") grains.push(...searchGrains(part.search, part.tokens, counts[i], rand));
+            else grains.push(...kindGrains(part.kind, part.sources, counts[i], rand));
+        });
+        grains.forEach((grain, i) => { grain.j1 = (i * 0.618034) % 1; grain.j2 = (i * 0.754878) % 1; });
+        const made = { key, callId: call.id, grains, card: kinds.has("CharaCard") ? parts.find((part) => part.kind === "CharaCard").tokens : 0, total };
+        grainCache.set(id, made);
         return made;
     }
-    /** How far a grain has come (0 to 1): by its own time, and all of it soon after the output began (the prompt was read). */
+    /** How far a grain's spark has come (0 to 1): by its own time, and all of it soon after the output began (the prompt was read). */
     function progressOf(grain, call, now) {
         const q = clamp((now - call.t0 - grain.delay) / grain.dur);
         return call.firstOutputAt !== null && now > call.firstOutputAt ? Math.max(q, clamp((now - call.firstOutputAt) / 400)) : q;
@@ -191,16 +232,16 @@
     function ringShare(call, now) {
         return call.firstOutputAt !== null && now > call.firstOutputAt ? 1 : clamp((now - call.t0 - 900) / 1400);
     }
-    /** The share of the call's input already drawn in (0 to 1). */
+    /** The share of the call's input already drawn in (0 to 1; the chosen size's grains, the same for every picture). */
     function absorbed(call, now) {
         const made = grainsOfCall(call);
         if (!made.total) return call.endAt !== null || call.firstOutputAt !== null ? 1 : 0;
         let sum = made.card * ringShare(call, now);
-        for (const grain of made.grains) if (progressOf(grain, call, now) >= 1) sum += grain.tokens;
+        for (const grain of made.grains) if (grain.fly && progressOf(grain, call, now) >= 1) sum += grain.tokens;
         return sum / made.total;
     }
 
-    // ---- a cloud: particles round where the prompt's parts come from (a lobe at each part's grains, a ring for the card, a haze for Other) ----
+    // ---- a cloud: its grains, each a soft glow in its part's colour ----
     /** The parts of each kind the cloud holds, for the directions' names: their tokens (a Web search: how many). */
     function kindsOf(breath) {
         const kinds = {};
@@ -208,113 +249,49 @@
         if (breath.searches.length) (kinds.WebSearch ??= { tokens: 0, searches: 0 }).searches = breath.searches.length;
         return kinds;
     }
-    /** The ring of the Character Card at the core (no direction, no time): it lights and closes in while the prompt is drawn in, and stays. */
-    function cardParts(tokens, n, rand, model, cloud) {
-        const col = mixed(model, unit("--h-card"), 0.45);
-        for (let i = 0; i < n; i++) cloud.parts.push({ kind: "CharaCard", a: rand() * TAU, r: NEAR.CharaCard + gauss(rand) * 3.2, w: 0.7, col, born: 200 + rand() * 600 });
-    }
     /**
-     * A part's particles round where its grains start (each at one of them: their direction and distance, T290's): most about that
-     * distance, some on the way to the core (pinched toward it), and for a part with a place a faint shell there. Each comes out as its
-     * grain appears there, before the grain is drawn in. Other's (no direction): a haze round its grains near the core.
+     * T303: a grain's glow, made once for each colour (a picture SPRITE px round, drawn scaled: no blur at each frame): a small white
+     * heart, its colour round it, fading softly far out.
      */
-    function lobeParts(group, grains, n, rand, model, cloud) {
-        const tokens = group.source.estimatedTokens, haze = group.kind === "Other", dir = DIR[group.kind];
-        const width = haze ? 0.5 : Math.min(0.24, 0.05 + 0.055 * Math.sqrt(tokens / 600)), tint = unit(haze ? "--h-haze" : dir.tint);
-        const bright = haze ? 0.45 : group.source.relevance === undefined ? 0.75 : 0.35 + 0.65 * group.source.relevance, placed = !haze && (NEAR[group.kind] !== undefined || group.source.minutes !== undefined);
-        for (let i = 0; i < n; i++) {
-            const g = grains[group.from + Math.floor(rand() * (group.to - group.from))], u = rand(), jit = rand();
-            let r, a, w = bright;
-            if (placed && u < 0.1) { r = g.r + gauss(rand) * 2.2; a = rand() * TAU; w *= 0.28; }
-            else { r = haze || u < 0.62 ? g.r + gauss(rand) * (3.5 + 0.05 * g.r) : g.r * (0.22 + 0.78 * Math.sqrt(rand())); a = g.a + gauss(rand) * width * (0.3 + 0.7 * clamp(r / g.r)); }
-            const col = haze ? mixed(model, tint, 0.6) : mixed(mixed(model, tint, 0.28), [1, 1, 1], clamp(1 - r / 40) * 0.35);
-            cloud.parts.push({ kind: group.kind, a, r: Math.max(4, r), w, col, grain: g, born: g.appear + jit * Math.max(0, g.delay - g.appear) });
-        }
+    const sprites = new Map();
+    function spriteOf(col) {
+        const [r, g, b] = col.map((v) => Math.round(clamp(v) * 255)), key = `${r},${g},${b}`;
+        if (sprites.has(key)) return sprites.get(key);
+        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"), glow = ctx.createRadialGradient(SPRITE, SPRITE, 0, SPRITE, SPRITE, SPRITE);
+        canvas.width = canvas.height = SPRITE * 2;
+        const white = unit("--h-white").map((v) => v * 255), at = (alpha, whiten = 0) => rgba(mixed([r, g, b], white, whiten), alpha);
+        [[0, 1, 0.75], [0.05, 0.95, 0.35], [0.14, 0.5], [0.3, 0.2], [0.55, 0.07], [1, 0]].forEach(([offset, alpha, whiten]) => glow.addColorStop(offset, at(alpha, whiten)));
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, SPRITE * 2, SPRITE * 2);
+        sprites.set(key, canvas);
+        return canvas;
     }
-    /** A Web search's tuft at WebSearch's place, out past the horizon: it comes out as its grains set off from outside (when its results came). */
-    function tuftParts(search, n, rand, model, cloud) {
-        const R = NEAR.WebSearch, width = 0.1, col = mixed(model, unit(DIR.WebSearch.tint), 0.28);
-        for (let i = 0; i < n; i++) {
-            const g = search.grains[Math.floor(rand() * search.grains.length)];
-            cloud.parts.push({ kind: "WebSearch", a: DIR.WebSearch.a + gauss(rand) * width, r: R + gauss(rand) * (3.5 + 0.05 * R), w: 0.75, col, grain: { a: g.a, r: R }, bornAt: search.at + g.off });
-        }
+    /** A grain's colour: the model's ink tinted by its direction's group (whiter near the core), the card's and Other's their own. */
+    function colourOf(grain, model) {
+        if (grain.kind === "CharaCard") return mixed(model, unit("--h-card"), 0.45);
+        if (grain.kind === "Other") return mixed(model, unit("--h-haze"), 0.6);
+        return mixed(mixed(model, unit(grain.tint), 0.28), unit("--h-white"), clamp(1 - grain.r / 40) * 0.35);
     }
-    /** What a cloud is made of: when it changes (its prompt told, a search came in, its model's ink), the cloud is made again. */
-    const cloudKey = (call) => `${call.breath.sources.length}|${call.breath.otherTokens}|${call.breath.searches.length}|${call.record.modelId ? inkOf(call.record.modelId) : ""}`;
-    /**
-     * An utterance's cloud, made once for its breath (again when a search came in: each part keeps its particles, seeded by the call
-     * and the part). A particle stands for TPP tokens, fewer when the prompt is large (at most MAX_PARTS: the drawing's budget, not
-     * a limit of the amount; each then weighs more, so the density is the same).
-     */
-    function cloudOf(call) {
-        const breath = call.breath, made = grainsOfCall(call), color = call.record.modelId ? inkOf(call.record.modelId) : "--h-light", model = unit(color);
-        const share = Math.min(1, MAX_PARTS / Math.max(1, inputOf(breath) / TPP)), count = (tokens) => Math.max(1, Math.round((tokens / TPP) * share));
-        const cloud = { id: call.id, key: cloudKey(call), call, color, est: inputOf(breath), weight: 1 / share, parts: [], kinds: kindsOf(breath) };
-        if (made.card > 0) cardParts(made.card, count(made.card), seeded(`${call.id}|card`), model, cloud);
-        made.groups.forEach((group, index) => lobeParts(group, made.grains, count(group.source.estimatedTokens), seeded(`${call.id}|${index}`), model, cloud));
-        made.searches.forEach((search, index) => tuftParts(search, count(breath.searches[index].estimatedTokens ?? WEB_TOKENS), seeded(`${call.id}|search|${index}`), model, cloud));
-        cloud.parts.forEach((p, i) => { p.j1 = (i * 0.618034) % 1; p.j2 = (i * 0.754878) % 1; }); // T303: each particle's own phases of the wavering (spread evenly, the same each time)
-        return cloud;
+    /** What a cloud is made of: when it changes (its prompt told, a search came in, its model's ink, its picture's size), the cloud is made again. */
+    const cloudKey = (call, sizeName) => `${call.breath.sources.length}|${call.breath.otherTokens}|${call.breath.searches.length}|${call.record.modelId ? inkOf(call.record.modelId) : ""}|${sizeName}`;
+    /** An utterance's cloud at a size: its grains (grainsOfCall), each with its glow's picture and size. */
+    function cloudOf(call, sizeName) {
+        const breath = call.breath, color = call.record.modelId ? inkOf(call.record.modelId) : "--h-light", model = unit(color);
+        const grains = grainsOfCall(call, sizeName).grains.map((grain) => ({ grain, sprite: spriteOf(colourOf(grain, model)), glow: GLOW_SCALE(grain.tokens) }));
+        return { id: call.id, key: cloudKey(call, sizeName), size: sizeName, call, color, est: inputOf(breath), grains, kinds: kindsOf(breath) };
     }
-
-    // ---- a Character's light: a density at its size and a glow at a quarter of it, kept while nothing moves ----
-    function layerOf(size) {
-        const half = Math.ceil((NEAR.WebSearch + 45) * size.s), side = half * 2, quarter = Math.ceil(side / 4);
-        const off = document.createElement("canvas"), qoff = document.createElement("canvas");
-        off.width = off.height = side; qoff.width = qoff.height = quarter;
-        const octx = off.getContext("2d"), qctx = qoff.getContext("2d");
-        return { s: size.s, half, side, quarter, acc: new Float32Array(side * side * 3), q: new Float32Array(quarter * quarter * 3), tmp: new Float32Array(quarter * quarter * 3),
-            off, octx, img: octx.createImageData(side, side), qoff, qctx, qimg: qctx.createImageData(quarter, quarter) };
-    }
-    /** One particle's light at (x, y) from the nucleus (px), shared by its four pixels, and in the glow's pixel. */
-    function splat(L, x, y, w, col) {
-        const fx = x + L.half - 0.5, fy = y + L.half - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), S = L.side;
-        if (ix < 0 || iy < 0 || ix >= S - 1 || iy >= S - 1) return;
-        const dx = fx - ix, dy = fy - iy, at = (iy * S + ix) * 3;
-        const spots = [[at, (1 - dx) * (1 - dy)], [at + 3, dx * (1 - dy)], [at + S * 3, (1 - dx) * dy], [at + S * 3 + 3, dx * dy]];
-        for (const [o, k] of spots) { L.acc[o] += col[0] * w * k; L.acc[o + 1] += col[1] * w * k; L.acc[o + 2] += col[2] * w * k; }
-        const qo = (Math.floor((y + L.half) / 4) * L.quarter + Math.floor((x + L.half) / 4)) * 3;
-        L.q[qo] += col[0] * w; L.q[qo + 1] += col[1] * w; L.q[qo + 2] += col[2] * w;
-    }
-    /** A box blur of the glow (two passes, across then down). */
-    function blur(src, dst, n, rad) {
-        const run = (from, to, at) => {
-            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let c = 0; c < 3; c++) {
-                let sum = 0;
-                for (let k = Math.max(0, j - rad); k <= Math.min(n - 1, j + rad); k++) sum += from[at(i, k) * 3 + c];
-                to[at(i, j) * 3 + c] = sum / (2 * rad + 1);
-            }
-        };
-        for (let pass = 0; pass < 2; pass++) { run(src, dst, (i, k) => i * n + k); run(dst, src, (i, k) => k * n + i); }
-    }
-    /**
-     * The density and its glow made pictures (a light's exposure: 1 - e^-x), the sums cleared for the next. A pixel's opacity is its
-     * brightest channel, so that the picture adds light where it is drawn ("lighter") and nothing elsewhere (no dark square).
-     */
-    function expose(L) {
-        const tone = (sums, data, gain) => {
-            for (let i = 0, j = 0; i < sums.length; i += 3, j += 4) {
-                if (sums[i] + sums[i + 1] + sums[i + 2] <= 0) { data[j + 3] = 0; continue; } // no light here (most of the picture)
-                const r = 1 - Math.exp(-sums[i] * gain), g = 1 - Math.exp(-sums[i + 1] * gain), b = 1 - Math.exp(-sums[i + 2] * gain), a = Math.max(r, g, b);
-                data[j] = (255 * r) / a; data[j + 1] = (255 * g) / a; data[j + 2] = (255 * b) / a; data[j + 3] = 255 * a;
-            }
-        };
-        tone(L.acc, L.img.data, GAIN);
-        L.octx.putImageData(L.img, 0, 0);
-        blur(L.q, L.tmp, L.quarter, 3);
-        tone(L.q, L.qimg.data, GLOW);
-        L.qctx.putImageData(L.qimg, 0, 0);
-        L.acc.fill(0); L.q.fill(0);
-    }
-    /** A cloud's particles into the layer, each where `place(p)` puts it ([r, a, alpha], or null: not yet). */
-    function scatter(L, cloud, place, density) {
-        for (const p of cloud.parts) {
-            const v = place(p);
+    /** A cloud's grains drawn, each where `place(grain)` puts it ([r, a, alpha, scale], or null: not yet). */
+    function drawGlows(item, cloud, place) {
+        const { ctx, size } = item;
+        for (const one of cloud.grains) {
+            const v = place(one.grain);
             if (!v || v[2] <= 0.003) continue;
-            splat(L, Math.cos(v[1]) * v[0] * L.s, Math.sin(v[1]) * v[0] * L.s, 0.5 * p.w * v[2] * density * cloud.weight, p.col);
+            const R = GLOW_R * one.glow * v[3] * size.s, x = size.cx + Math.cos(v[1]) * v[0] * size.s, y = size.cy + Math.sin(v[1]) * v[0] * size.s;
+            ctx.globalAlpha = clamp(v[2]);
+            ctx.drawImage(one.sprite, x - R, y - R, R * 2, R * 2);
         }
+        ctx.globalAlpha = 1;
     }
-
     /** The output of a call's function (its series, any model and part) in each second of the last minute (T290's petal output). */
     function outputOf(state, character, call) {
         const span = state.history?.recent, output = new Array(span?.points ?? 0).fill(0), axis = call ? state.monitor.axes[axisOf(state, call.record.purpose)] : null;
@@ -343,22 +320,24 @@
     }
     /**
      * How the call moves the cloud now: OUT's ripple (its strength the stream's, coming in over its first 600 ms), its calming as the
-     * call settles, a release of a reply that did not stream; T303: WAIT's wavering (J, 0 to 1).
+     * call settles, a release of a reply that did not stream; T303: WAIT's wavering (J, 0 to 1). T303 (few grains: a grain's light
+     * moves where the cloud's light is): the ripple's light (L) goes out over the first 300 ms of the calming, and the calming is
+     * quicker (SETTLE_DECAY a second), so that the cloud is calm before it shrinks into the nucleus.
      */
     function waveOf(item, now) {
-        const call = item.motion, none = { A: 0, W: 0, front: null, J: 0 };
+        const call = item.motion, none = { A: 0, L: 0, W: 0, front: null, J: 0 };
         if (item.quiet || !call) return none;
         const phase = phaseOf(call, now), W = call.firstOutputAt == null ? 0 : ((now - call.firstOutputAt) / 1000) * 7.5;
         const J = envelope(item, `${call.id}|wait`, phase === "wait" ? 1 : 0, now, WAVER_MS);
         if (phase === "out") {
             const rise = envelope(item, `${call.id}|out`, Math.min(1, (now - call.firstOutputAt) / 600), now, 600);
             item.lastA = (2.2 + 4.2 * streaming(item.out, now)) * rise;
-            return { A: item.lastA, W, front: null, J };
+            return { A: item.lastA, L: item.lastA, W, front: null, J };
         }
         if (phase !== "settle") return { ...none, J };
-        if (call.firstOutputAt !== null) return { A: (item.lastA ?? 3) * Math.exp(((call.endAt - now) / 1000) * 3), W, front: null, J };
+        if (call.firstOutputAt !== null) { const A = (item.lastA ?? 3) * Math.exp(((call.endAt - now) / 1000) * SETTLE_DECAY); return { A, L: A * clamp(1 - (now - call.endAt) / 300), W, front: null, J }; }
         const s = (now - call.endAt) / RELEASE_MS;
-        return { A: 0, W: 0, front: s < 1 ? ease(s) * 260 : null, J };
+        return { A: 0, L: 0, W: 0, front: s < 1 ? ease(s) * 260 : null, J };
     }
     /** The cloud's density against its estimate: once its call ended, the input the model reported (as the call settles). */
     function densityOf(cloud, now, quiet) {
@@ -366,72 +345,50 @@
         if (call.endAt === null || now < call.endAt || !(reported > 0) || !(cloud.est > 0)) return 1;
         return 1 + (reported / cloud.est - 1) * (quiet ? 1 : ease(clamp((now - call.endAt) / RELEASE_MS)));
     }
-    /** How far a particle has come out (0 to 1): from its grain's appearing (all of it soon after the output began), or since its search came. */
-    function bloomOf(p, call, now) {
-        if (p.bornAt !== undefined) return ease(clamp((now - p.bornAt) / 500));
-        const b = clamp((now - call.t0 - p.born) / 500);
+    /** How far a grain has come out (0 to 1): from its appearing (all of it soon after the output began), or since its search came. */
+    function bloomOf(grain, call, now) {
+        if (grain.bornAt !== undefined) return ease(clamp((now - grain.bornAt) / 500));
+        const b = clamp((now - call.t0 - (grain.born ?? grain.appear)) / 500);
         return ease(call.firstOutputAt !== null && now > call.firstOutputAt ? Math.max(b, clamp((now - call.firstOutputAt) / 400)) : b);
     }
     /**
-     * Where a particle of the utterance's cloud is now: coming out from its grain's place, the card's ring closing in, the ripple, the
-     * release; T303: WAIT's wavering (each particle on its own slow phases, j1 and j2: cloudOf) and the shrinking into the nucleus.
+     * Where a grain of the utterance's cloud is now and how it shines: coming out at its place, the card's ring closing in, the
+     * ripple, the release; T303: WAIT's wavering (each grain on its own slow phases, j1 and j2: grainsOfCall; its glow breathing
+     * with them) and the shrinking into the nucleus. The density (the reported input against the estimate) is the glows' area.
      */
-    function placer(cloud, now, dim, wave, quiet) {
-        const sh = quiet ? 0 : shrinkOf(cloud, now), t = now / 1000;
-        return (p) => {
-            const b = quiet ? 1 : bloomOf(p, cloud.call, now);
+    function placer(cloud, now, dim, wave, quiet, density) {
+        const sh = quiet ? 0 : shrinkOf(cloud, now), t = now / 1000, grow = Math.sqrt(clamp(density, 0.25, 4));
+        return (g) => {
+            const b = quiet ? 1 : bloomOf(g, cloud.call, now);
             if (b <= 0) return null;
-            let r = p.r, a = p.a, al = b * dim;
-            if (p.grain && b < 1) { r = p.grain.r + (p.r - p.grain.r) * b; a = p.grain.a + (p.a - p.grain.a) * b; }
-            if (p.kind === "CharaCard") r = p.r + 18 * (1 - b);
-            if (wave.A > 0) { const wv = Math.sin(r * 0.12 - wave.W); r += wave.A * wv * clamp(r / 30); a += wave.A * 0.005 * Math.sin(2 * a + now * 0.0031); al *= 1 + (0.6 * wv * wave.A) / 6.4; }
-            if (wave.front !== null) { const dd = r - wave.front, k = Math.exp((-dd * dd) / 300); r += 7 * k; al *= 1 + 0.8 * k; }
+            let r = g.r, a = g.a, al = b * dim * g.alpha, k = grow * (0.6 + 0.4 * b);
+            if (g.kind === "CharaCard") r = g.r + 18 * (1 - b);
+            if (wave.A > 0) { const wv = Math.sin(r * 0.12 - wave.W); r += wave.A * wv * clamp(r / 30); a += wave.A * 0.005 * Math.sin(2 * a + now * 0.0031); al *= 1 + (0.3 * wv * wave.L) / 6.4; }
+            if (wave.front !== null) { const dd = r - wave.front, f = Math.exp((-dd * dd) / 300); r += 7 * f; al *= 1 + 0.8 * f; }
             if (wave.J > 0) {
-                const s1 = Math.sin(TAU * (t * (0.22 + 0.4 * p.j1) + p.j2)), s2 = Math.sin(TAU * (t * (0.18 + 0.35 * p.j2) + p.j1));
-                r += wave.J * (1.6 + 0.045 * r) * s1 * clamp(r / 24); a += (wave.J * (1.2 + 0.03 * r) * s2) / Math.max(r, 12); al *= 1 + 0.35 * wave.J * s1 * s2;
+                const s1 = Math.sin(TAU * (t * (0.22 + 0.4 * g.j1) + g.j2)), s2 = Math.sin(TAU * (t * (0.18 + 0.35 * g.j2) + g.j1));
+                r += wave.J * (2 + 0.05 * r) * s1 * clamp(r / 24); a += (wave.J * (1.6 + 0.035 * r) * s2) / Math.max(r, 12); k *= 1 + 0.1 * wave.J * s2;
             }
-            return sh > 0 ? [toNucleus(r, sh), a, al * (1 - sh * sh)] : [r, a, al];
+            return sh > 0 ? [toNucleus(r, sh), a, al * (1 - sh * sh), k] : [r, a, al, k];
         };
     }
     /** T303: a distance from the nucleus as a cloud shrinks into it (`sh`: 0 to 1), to a point there. */
     const toNucleus = (r, sh) => r * (1 - sh) + 2 * sh;
     /** How far the cloud of before has faded (0 to 1): it thins where it is while the new utterance's prompt is drawn in (IN). */
     const fadeOf = (item, now) => (item.prev && item.cloud && !item.quiet ? ease(clamp((now - item.cloud.call.t0) / IN_MS)) : 1);
-    /**
-     * Whether the layer changes from one frame to the next (else it is kept as it was drawn): only while IN, a search's tuft, WAIT's
-     * wavering ("waver" when it is all that moves it), OUT, the settling or the shrinking move it.
-     */
-    function moving(item, now, wave) {
+    /** Whether a Character's cloud moves on its own now (its call aside): while IN draws its prompt in, a search's tuft comes out, or it shrinks. */
+    function cloudMoves(item, now) {
         if (item.quiet || !item.cloud) return false;
-        const call = item.cloud.call, inhaling = now - call.t0 < IN_MS && phaseOf(call, now) !== "done"; // every particle is out by IN's end
-        const searching = item.cloud.parts.some((p) => p.bornAt !== undefined && now - p.bornAt >= -100 && now - p.bornAt < 600);
-        const shrinking = call.endAt !== null && now >= call.endAt && !shrunk(call, now);
-        if (inhaling || searching || shrinking || wave.A > 0.01 || wave.front !== null) return true;
-        return wave.J > 0 ? "waver" : false;
+        const call = item.cloud.call, inhaling = now - call.t0 < IN_MS && phaseOf(call, now) !== "done"; // every grain is out by IN's end
+        const searching = item.cloud.grains.some(({ grain }) => grain.bornAt !== undefined && now - grain.bornAt >= -100 && now - grain.bornAt < 600);
+        return inhaling || searching || (call.endAt !== null && now >= call.endAt && !shrunk(call, now));
     }
-    /** The layer rendered anew: the cloud of before thinning where it is (as much as was left of it), the utterance's as `placer` puts each particle. */
-    function renderLayer(item, { now, dim, wave, density }) {
-        const k = fadeOf(item, now);
-        const sp = item.quiet || !item.prev ? 0 : shrinkOf(item.prev, now);
-        if (k < 1) scatter(item.layer, item.prev, (p) => [toNucleus(p.r, sp), p.a, (1 - k) * dim * (1 - sp * sp)], 1);
-        if (item.cloud) scatter(item.layer, item.cloud, placer(item.cloud, now, dim, wave, item.quiet), density);
-        expose(item.layer);
-    }
-    /** The layer of a Character's clouds now: the one of before fading, the utterance's coming out and moving. */
+    /** A Character's clouds now (drawn at each of its drawings: a few dozen glows): the one of before thinning where it is, the utterance's as `placer` puts each grain. */
     function drawClouds(item, now, dim) {
-        const cloud = item.cloud, wave = waveOf(item, now);
-        const density = cloud ? densityOf(cloud, now, item.quiet) : 1, key = `${cloud?.id}|${cloud?.key}|${item.sizeName}|${dim}|${density.toFixed(3)}|${item.prev ? fadeOf(item, now) : 1}|${cloud && shrunk(cloud.call, now)}`;
-        const moves = moving(item, now, wave), due = moves !== "waver" || !(now - item.renderedAt < WAVER_FRAME_MS / Math.min(1, item.size.s));
-        if ((moves && due) || (!moves && item.layerKey !== key)) {
-            renderLayer(item, { now, dim, wave, density });
-            Object.assign(item, { layerKey: moves ? null : key, renderedAt: now });
-        }
-        const { ctx, size, layer } = item, x = size.cx - layer.half, y = size.cy - layer.half;
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(layer.qoff, x, y, layer.quarter * 4, layer.quarter * 4);
-        ctx.drawImage(layer.off, x, y);
+        const k = fadeOf(item, now), sp = item.quiet || !item.prev ? 0 : shrinkOf(item.prev, now);
+        if (k < 1) drawGlows(item, item.prev, (g) => [toNucleus(g.r, sp), g.a, (1 - k) * dim * g.alpha * (1 - sp * sp), 1]);
+        if (item.cloud) drawGlows(item, item.cloud, placer(item.cloud, now, dim, waveOf(item, now), item.quiet, densityOf(item.cloud, now, item.quiet)));
     }
-
     // ---- the drawing round the cloud ----
     function glowDot(ctx, x, y, r, color, alpha) {
         if (r <= 0 || alpha <= 0) return;
@@ -494,11 +451,11 @@
         if (r2 !== null) { ctx.strokeStyle = rgba(tint, alpha * 0.4); ctx.lineWidth = size * s; ctx.beginPath(); ctx.moveTo(box.cx + Math.cos(a) * r2 * s, box.cy + Math.sin(a) * r2 * s); ctx.lineTo(x, y); ctx.stroke(); }
         glowDot(ctx, x, y, (3 + size * 2) * s, tint, alpha * 0.8); glowDot(ctx, x, y, 1.2 * s, "--h-white", alpha);
     }
-    /** IN (T290's, the same): each grain appears at its part's place (its direction and distance) and is drawn from there into the nucleus. */
+    /** IN (T290's places): a spark of each grain, from its part's place (its direction and distance), is drawn into the nucleus (the grain stays: its cloud). */
     function drawGrains(item, call, now, dim) {
         const sinceStart = now - call.t0;
-        for (const grain of grainsOfCall(call).grains) {
-            if (sinceStart < grain.appear) continue;
+        for (const grain of grainsOfCall(call, item.sizeName).grains) {
+            if (!grain.fly || sinceStart < grain.appear) continue;
             const q = progressOf(grain, call, now);
             if (q >= 1) continue;
             const e = q * q * (1.6 - 0.6 * q), alpha = grain.alpha * clamp((sinceStart - grain.appear) / 400) * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim;
@@ -508,13 +465,14 @@
     /** A Web search's results, flying in from outside at the second they came (T290's, the same); returns the nucleus's swell from them. */
     function drawSearches(item, call, now, dim) {
         let swell = 0;
-        for (const search of grainsOfCall(call).searches) {
-            for (const grain of search.grains) {
-                const q = clamp((now - search.at - grain.off) / 1400);
-                if (q <= 0 || q >= 1) continue;
-                const e = q * q;
-                grainAt(item, grain.a, grain.r + (6 - grain.r) * e, grain.r + (6 - grain.r) * Math.max(0, e - 0.12), DIR.WebSearch.tint, grain.size, 0.85 * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim);
-            }
+        for (const grain of grainsOfCall(call, item.sizeName).grains) {
+            if (grain.bornAt === undefined) continue;
+            const q = clamp((now - grain.bornAt) / 1400);
+            if (q <= 0 || q >= 1) continue;
+            const e = q * q;
+            grainAt(item, grain.a, grain.from + (6 - grain.from) * e, grain.from + (6 - grain.from) * Math.max(0, e - 0.12), DIR.WebSearch.tint, grain.size, 0.85 * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim);
+        }
+        for (const search of call.breath?.searches ?? []) {
             const since = now - search.at;
             if (since > 900 && since < 1600) swell += 0.08 * Math.sin(((since - 900) / 700) * Math.PI);
         }
@@ -583,8 +541,8 @@
         drawTelltale(item, dim);
         ctx.globalCompositeOperation = "source-over";
     }
-    /** Whether a Character moves now (a call of it not done, or its layer moving: its cloud shrinking too): else it is not drawn again until an answer changes it. */
-    const busy = (item, now) => item.calls.some((call) => phaseOf(call, now) !== "done") || item.layerKey === null;
+    /** Whether a Character moves now (a call of it not done, or its cloud moving: shrinking too): else it is not drawn again until an answer changes it. */
+    const busy = (item, now) => item.calls.some((call) => phaseOf(call, now) !== "done") || cloudMoves(item, now);
     /** T303: what a Character shows while it does not move (at an answer it is drawn again only when this changed): its size, clouds, Tell Tale. */
     const lookOf = (item) => JSON.stringify([item.sizeKey, item.quiet, item.cloud?.id, item.cloud?.key, item.prev?.id, item.telltaleNow.level, item.telltaleNow.modelId && inkOf(item.telltaleNow.modelId),
         telltales.get(telltaleKey(item.character.id))?.level ?? 0]);
@@ -670,15 +628,16 @@
         const room = scene.beings.clientWidth;
         return name === "large" && room > 0 ? Math.min(1, room / SIZES.large.w) : 1;
     }
-    /** A Character's picture at its size (large: the chosen one, as wide as the row lets it): the canvas and its layer made again when the size changed. */
+    /** A Character's picture at its size (large: the chosen one, as wide as the row lets it): the canvas made again when the size changed (its clouds' grains at its size). */
     function sizeBeing(item, large) {
         const name = large ? "large" : "small", fit = fitOf(name), key = `${name} ${fit.toFixed(3)}`;
         item.box.classList.toggle("chosen", large);
         item.directions.hidden = !large; item.total.hidden = large;
+        for (const which of ["cloud", "prev"]) if (item[which] && item[which].size !== name) item[which] = cloudOf(item[which].call, name); // T303: its grains at its size
         if (item.sizeKey === key) return;
         const base = SIZES[name], size = { s: base.s * fit, w: Math.round(base.w * fit), h: Math.round(base.h * fit), cx: base.cx * fit, cy: base.cy * fit };
         item.box.style.setProperty("--fit", fit.toFixed(3)); // the picture's boxes in taste-2030s.css
-        Object.assign(item, { sizeName: name, sizeKey: key, size, layer: layerOf(size), layerKey: null, renderedAt: -Infinity, words: {} });
+        Object.assign(item, { sizeName: name, sizeKey: key, size, words: {} });
         item.canvas.width = size.w * devicePixelRatio; item.canvas.height = size.h * devicePixelRatio;
     }
     /** The Characters' sizes and words, and their pictures: all of them (a click, a new width), or at an answer those that changed (`answer`); whether one moves. */
@@ -835,33 +794,43 @@
     /** T303: a cloud that shrank into the nucleus is gone (its utterance not taken again); whether it went now. */
     const dropShrunk = (item, now) => Boolean(item.cloud && shrunk(item.cloud.call, now) && Object.assign(item, { gone: item.cloud.id, cloud: null, prev: null }));
     /**
-     * The utterance's cloud of this answer: a new one when a newer utterance told its prompt (the one before fades where it is), made
-     * again when what it is made of changed. T303: a cloud that shrank into the nucleus is gone (and its utterance is not taken again).
+     * T303 (the Characters but the one speaking kept large still clouds after the page was hidden): the cloud's call as this answer tells it,
+     * its end too (the page did not see it end while hidden, or its answers came late), made again when what it is made of changed; a
+     * cloud whose call the answer no longer tells (it ended long ago) is gone.
      */
-    function takeCloud(item, utterance, now) {
-        const over = (call) => shrunk(call, now);
+    function renewCloud(item, utterances) {
+        if (!item.cloud) return;
+        const call = utterances.find((one) => one.id === item.cloud.id);
+        if (!call) Object.assign(item, { gone: item.cloud.id, cloud: null, prev: null });
+        else item.cloud = cloudKey(call, item.cloud.size) === item.cloud.key ? Object.assign(item.cloud, { call }) : cloudOf(call, item.cloud.size);
+    }
+    /**
+     * The utterance's cloud of this answer: a new one when a newer utterance told its prompt (the one before fades where it is). T303:
+     * a cloud that shrank into the nucleus is gone (and its utterance is not taken again).
+     */
+    function takeCloud(item, { utterance, utterances }, now) {
+        renewCloud(item, utterances);
         dropShrunk(item, now);
-        if (!utterance || utterance.id === item.gone || over(utterance)) return;
-        if (!item.cloud || (utterance.id !== item.cloud.id && utterance.t0 >= item.cloud.call.t0)) { item.prev = item.cloud; item.cloud = cloudOf(utterance); }
-        else if (utterance.id === item.cloud.id) item.cloud = cloudKey(utterance) === item.cloud.key ? Object.assign(item.cloud, { call: utterance }) : cloudOf(utterance);
+        if (!utterance || utterance.id === item.gone || shrunk(utterance, now)) return;
+        if (!item.cloud || (utterance.id !== item.cloud.id && utterance.t0 >= item.cloud.call.t0)) { item.prev = item.cloud; item.cloud = cloudOf(utterance, item.sizeName ?? "small"); }
         if (item.prev && now - item.cloud.call.t0 > IN_MS) item.prev = null; // faded
     }
     /** A Character's calls of this answer: its utterance's cloud, the call that moves it, and its Tell Tale (app.js pushTelltale). */
     function refreshBeing(state, character, now) {
-        const item = beingOf(character), { calls, utterance } = callsOf(state, character, now), motion = latestOf(calls);
+        const item = beingOf(character), heard = callsOf(state, character, now), { calls } = heard, motion = latestOf(calls);
         if (motion?.id !== item.motion?.id) item.env.clear(); // T303: the strengths of the call that moved it (envelope)
         Object.assign(item, { character, calls, motion, out: outputOf(state, character, motion) });
-        takeCloud(item, utterance, now);
+        takeCloud(item, heard, now);
         const speed = outputSpeed(state, character);
         pushTelltale(telltaleKey(character.id), speed.level, speed.modelId);
         Object.assign(item.telltaleNow, speed);
         item.name.textContent = character.name;
         return item;
     }
-    /** The Characters no longer shown and the breaths no longer told are forgotten (a cloud keeps its own particles). */
+    /** The Characters no longer shown and the breaths no longer told are forgotten (a cloud keeps its own grains). */
     function forgetGone(state, order) {
         for (const id of [...scene.items.keys()]) if (!order.some((character) => character.id === id)) scene.items.delete(id);
-        for (const id of [...grainCache.keys()]) if (!state.breath?.[id]) grainCache.delete(id);
+        for (const [id, made] of [...grainCache]) if (!state.breath?.[made.callId]) grainCache.delete(id);
     }
     /** The beings in the answer's order (put again only when it changed). */
     function placeBeings(boxes) {

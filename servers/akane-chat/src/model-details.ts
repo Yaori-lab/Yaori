@@ -20,7 +20,7 @@ import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withCustomModels 
 import { ModelDetailsError, PENDING_MODEL_ENTRY_FILE, detailsOf, parsePendingEntries, pendingAfterSave, pendingEntriesText, requestFieldsOf, withEntryFields, type ModelDetails, type RawModels } from "./model-entry.ts";
 import { IMAGE_KEY_ENVS, imageDrawingSettingsOf, routerKeyOfEntry, localModelLabel, validateModels, type ImageDrawingSettings, type ImageModelEntry, type ModelPricing, type ModelsFile, imageSizeFits } from "./models-file.ts"; // v0.8.19.70: drawing
 import { serverEmbedding, serverEmbeddingRegistered } from "./embedding-summary.ts";
-import { PENDING_EMBEDDING_FILE, embeddingChangeOf, embeddingView, mergedPendingEmbedding, parsePendingEmbedding, pendingEmbeddingText, withEmbeddingChange,
+import { PENDING_EMBEDDING_FILE, embeddingChangeOf, embeddingView, mergedPendingEmbedding, parsePendingEmbedding, pendingEmbeddingText, withEmbeddingChange, withPendingEmbedding,
     type EmbeddingChange, type EmbeddingUsable, type EmbeddingView, type PendingEmbedding } from "./embedding-choice.ts";
 import { apiKeySlotEnv, envValues, isUsableKey } from "./source-api-keys.ts";
 import { routerKeyOfModel } from "./router-slots.ts"; // v0.8.22.61: a router's Embedding model by its own router's key
@@ -257,16 +257,40 @@ export function moveImageServerUrl(characterDir: string, from: string, to: strin
     return moved === waiting.local ? "unchanged" : writePendingImageModels(characterDir, { ...waiting, local: moved });
 }
 
-export function writePendingEmbedding(characterDir: string, change: EmbeddingChange): "pending" | "unchanged" {
-    const ownPath = path.join(characterDir, "config", "models.json");
-    if (!existsSync(ownPath)) throw new ModelDetailsError(500, "The Character's config/models.json was not found.");
-    const own = validated(readRaw(ownPath), "The Character's config/models.json");
+/**
+ * T311 (A831-02): a stopped Character's Embedding as at its next start: its models.json as read (`own`), the request waiting for its
+ * next start (`waiting`; null: none, or one that does not apply to it, which the Character drops at its start), and the two applied
+ * (`models`): what a change made before it starts again (a removal, a server's URL) is kept by the next one. One that cannot be read
+ * is an error (waitingRequest, R10).
+ */
+export type WaitingEmbedding = { own: ModelsFile; waiting: PendingEmbedding | null; models: ModelsFile };
+export function waitingEmbeddingOf(characterDir: string, own: ModelsFile): WaitingEmbedding {
+    const waiting = waitingRequest(characterDir, PENDING_EMBEDDING_FILE, parsePendingEmbedding);
+    if (!waiting) return { own, waiting: null, models: own };
+    try { return { own, waiting, models: validateModels(withPendingEmbedding(own, waiting)) }; }
+    catch (error) {
+        console.error(`[ERROR] [Embedding] ${path.join(characterDir, PENDING_EMBEDDING_FILE)} does not apply to the Character's models.json (${error instanceof Error ? error.message : String(error)}): the Character drops it at its start; a new change is not added to it.`);
+        return { own, waiting: null, models: own };
+    }
+}
+/**
+ * A change saved for a stopped Character's next start, added to the request waiting there. `known` (T311, R16): its models.json and
+ * the request as read already in the same operation (waitingEmbeddingOf; a request that does not apply is replaced, not added to).
+ */
+export function writePendingEmbedding(characterDir: string, change: EmbeddingChange, known: Pick<WaitingEmbedding, "own" | "waiting"> | null = null): "pending" | "unchanged" {
+    const own = known ? known.own : ownModelsOf(characterDir);
     const file = path.join(characterDir, PENDING_EMBEDDING_FILE);
     const changed = withEmbeddingChange(own, change); // refused with its reason when its own file cannot take it
     if (!existsSync(file) && JSON.stringify(validateModels(changed)) === JSON.stringify(own)) return "unchanged";
-    const previous: PendingEmbedding | null = waitingRequest(characterDir, PENDING_EMBEDDING_FILE, parsePendingEmbedding);
+    const previous: PendingEmbedding | null = known ? known.waiting : waitingRequest(characterDir, PENDING_EMBEDDING_FILE, parsePendingEmbedding);
     replaceFileDurableSync(file, pendingEmbeddingText(mergedPendingEmbedding(previous, change)), "utf8");
     return "pending";
+}
+/** A Character's config/models.json as checked (an error when it is not there). */
+function ownModelsOf(characterDir: string): ModelsFile {
+    const ownPath = path.join(characterDir, "config", "models.json");
+    if (!existsSync(ownPath)) throw new ModelDetailsError(500, "The Character's config/models.json was not found.");
+    return validated(readRaw(ownPath), "The Character's config/models.json");
 }
 
 /**

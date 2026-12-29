@@ -9,7 +9,7 @@
  */
 import { storedModelsIfThere, storedModelsOf } from "./stored-object.ts";
 import { entriesOfUse, usersOf, type LocalCharacter, type LocalUse, type LocalUser } from "./local-current.ts";
-import { readModelDetails, saveModelDetails, saveSourceEmbedding, sourceModelsPathOf, writePendingEmbedding, writePendingFields } from "./model-details.ts";
+import { readModelDetails, saveModelDetails, saveSourceEmbedding, sourceModelsPathOf, waitingEmbeddingOf, writePendingEmbedding, writePendingFields, type WaitingEmbedding } from "./model-details.ts";
 import { embeddingChangeOf } from "./embedding-choice.ts";
 import type { ModelsFile } from "./models-file.ts";
 
@@ -34,14 +34,25 @@ export class LocalRemovalError extends Error {
     constructor(status: number, message: string) { super(message); this.status = status; }
 }
 
-/** The Characters' own models.json as checked (none there: null), each read once for a list or a removal. */
-type OwnOf = (character: LocalCharacter) => ModelsFile | null;
+/**
+ * The Characters' own models.json as checked (none there: null), each read once for a list or a removal; a stopped one's with its
+ * waiting Embedding request applied (A831-02: a second removal before it starts keeps the first one and a URL saved meanwhile).
+ */
+type OwnOf = ((character: LocalCharacter) => ModelsFile | null) & {
+    /** A stopped Character's files as read for it (its models.json and the request waiting; R16: written from them, not read again). */
+    waiting: (character: LocalCharacter) => WaitingEmbedding | null;
+};
 function ownModelsOnce(): OwnOf {
-    const owns = new Map<string, ModelsFile | null>();
-    return (character) => {
-        if (!owns.has(character.instanceId)) owns.set(character.instanceId, storedModelsIfThere(character.dir)?.checked ?? null);
+    const owns = new Map<string, { models: ModelsFile | null; waiting: WaitingEmbedding | null }>();
+    const read = (character: LocalCharacter) => {
+        if (!owns.has(character.instanceId)) {
+            const own = storedModelsIfThere(character.dir)?.checked ?? null;
+            const waiting = own && !character.connected ? waitingEmbeddingOf(character.dir, own) : null;
+            owns.set(character.instanceId, { models: waiting ? waiting.models : own, waiting });
+        }
         return owns.get(character.instanceId)!;
     };
+    return Object.assign((character: LocalCharacter) => read(character).models, { waiting: (character: LocalCharacter) => read(character).waiting });
 }
 /** The keys of a kind that the items other than `skip` (and those being removed) still serve. */
 function keysLeft(items: readonly InstalledItem[], kind: string, gone: ReadonlySet<string>): Set<string> {
@@ -115,7 +126,7 @@ async function withoutEmbedding(user: LocalUser, ids: readonly string[], source:
     const input = { model: user.model, embedding: rest.length ? rest : "default" };
     if (!character) saveSourceEmbedding(deps.sourceDir, input);
     else if (character.connected) await managed(deps, character.instanceId, { method: "PUT", subpath: "embedding", ...jsonBody(input) });
-    else writePendingEmbedding(character.dir, embeddingChangeOf(models, input));
+    else writePendingEmbedding(character.dir, embeddingChangeOf(models, input), ownOf.waiting(character)); // as read for this removal (R16)
 }
 /** A user of a speech AI switched to `to`: the settings' default AI model, or the Character's AI model. */
 async function switchedSpeech(user: LocalUser, to: string, deps: RemovalDeps): Promise<void> {

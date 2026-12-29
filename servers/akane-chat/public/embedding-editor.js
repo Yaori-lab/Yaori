@@ -331,6 +331,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
              * here is kept. Read while this dialog shows the section; a failure is said where [Check connection] says its result, and
              * [Save] waits for a read on its way and is refused while the last one failed (readAgainWhenLocalServersClose).
              */
+            let lastRead = { ids: new Set(start.ids), defaulted: start.defaulted }; // T311 (A831-03): the choice as last read
             const takeSaved = (now) => {
                 for (const item of locals) {
                     const saved = now.entries.find((entry) => entry.id === item.entry.id);
@@ -338,6 +339,11 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                     item.baseUrl.value = saved.baseUrl ?? "";
                     item.entry = { ...item.entry, baseUrl: saved.baseUrl };
                 }
+                // A831-03: the choice saved meanwhile (a model removed in that window): a box left here as it was read takes the
+                // saved one; one changed here keeps what was chosen; the saved one is what is compared next time
+                for (const [id, box] of boxes) if (box.checked === lastRead.ids.has(id)) box.checked = now.ids.includes(id);
+                if (useDefault.checked === lastRead.defaulted) useDefault.checked = now.defaulted;
+                lastRead = { ids: new Set(now.ids), defaulted: now.defaulted };
                 sync(false);
             };
             const again = readAgainWhenLocalServersClose({ stale, read: async () => (await savedList(apiJson, url, model)).list, take: takeSaved, said: (error) => show(error.message, false) });
