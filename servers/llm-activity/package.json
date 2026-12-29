@@ -1,6 +1,6 @@
 {
   "name": "yaori-llm-activity",
-  "version": "0.9.85",
+  "version": "0.9.86",
   "license": "SEE LICENSE IN ../LICENSE",
   "private": true,
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "yaori-launcher",
-  "version": "0.9.85",
+  "version": "0.9.86",
   "license": "SEE LICENSE IN ../LICENSE",
   "private": true,
   "description": "Short-lived launcher and graceful shutdown orchestrator for Akane Chat independent modules",
