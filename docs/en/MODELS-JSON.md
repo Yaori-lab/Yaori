@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.83.1
+Applies to: Yaori (working title), formerly AkaneChat v0.9.84
 
 ## 0. Before you start: use the screens
 
@@ -501,17 +501,18 @@ There is no field `thinkingLevel` (it is an error). Use `reasoning.effort`.
 - Flash reads images (`vision: true`); Pro reads text only. Web search only when the Character has a Brave Search API key, with the same tool (`web_search`) as a local LLM.
 - Two are shipped: `deepseek-v4-pro` (its Aux model `deepseek-flash`) and `deepseek-flash` (its own Aux model), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Moonshot AI's Kimi models. They are called at `https://api.moonshot.ai/v1/chat/completions`, with the key of the Moonshot AI Kimi row of "API keys" (`MOONSHOT_API_KEY`). Moonshot AI is a Chinese company; the conversation goes to Moonshot AI's servers.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) always thinks. `effort`: `low` `high` `max` (shipped: `high`). Only `reasoning_effort` is sent.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) also always thinks. `effort`: `low` `medium` `high` `xhigh` `max` (shipped: `high`). This range is written in its entry's `capabilities` (7.19).
 - `enabled` and `temperature` are errors.
-- It reads images (`vision: true`). Web search only when the Character has a Brave Search API key, with the same tool (`web_search`) as a local LLM.
-- One is shipped: `kimi-k3.1-pro` (its own Aux model), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Both read images (`vision: true`). Web search only when the Character has a Brave Search API key, with the same tool (`web_search`) as a local LLM.
+- Two are shipped: `kimi-k3.1-pro` and `kimi-k3.2-flash` (each its own Aux model), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 What a model's entry states it takes (`capabilities`)
 
-- For a new model the product's tables (7.1 to 7.18) do not name, its entry can state in `capabilities` what it takes. For a model that states them, Details offers these values in place of the product's table, and the startup check and the requests are held to them (a value outside them is an error).
+- For a new model the product's tables (7.1 to 7.18) do not name, its entry can state in `capabilities` what it takes. For a model that states them, Details offers these values in place of the product's table, and the startup check and the requests are held to them (a value outside them is an error). The shipped Kimi K3.2 Flash (7.18) states its range this way too.
 - Written as `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. All four are written. `effortsWhenDisabled` and `effortsWhenEnabled` (some of `efforts`) are optional: the levels with thinking off or on.
 - Only what the provider's request sends can be stated: `reasoningEnabled` for `anthropic` and `sakana`, `temperature: true` for `meta`; `verbosity` is empty (`[]`) for every provider. `efforts` can be stated for every provider. `local` and `router` take none (an error).
 - `capabilities` of another shape (an unknown field or level, a value written twice, a setting that cannot be stated) is a startup error.
@@ -596,6 +597,7 @@ Vectors are kept per kind, model and dimensions asked for: another model leaves 
 | DeepSeek V4 Pro | error | error | none/low/high/max | error |
 | DeepSeek V4.1 Flash | error | error | none/low/high/max | error |
 | Kimi K3.1 Pro | error | error | low/high/max | error |
+| Kimi K3.2 Flash | error | error | low/medium/high/xhigh/max | error |
 | Claude Haiku 5.5 | error | false is an error | low/medium/high/xhigh/max | error |
 | Gemini 4 Carbon | error | error | low/medium/high | error |
 | Muse Wonder, Muse Ember | error | error | minimal to max (no none) | error |

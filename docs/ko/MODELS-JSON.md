@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.83.1
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.84
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -495,17 +495,18 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 - Flash는 이미지를 읽습니다(`vision: true`). Pro는 글자만 읽습니다. 웹 검색은 캐릭터에게 Brave Search API 키가 있을 때만, 로컬 LLM과 같은 도구(`web_search`)로 합니다.
 - 둘을 동봉합니다. `deepseek-v4-pro`(Aux는 `deepseek-flash`)와 `deepseek-flash`(Aux는 자신), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Moonshot AI의 Kimi 모델. `https://api.moonshot.ai/v1/chat/completions`에서, 「API 키」의 Moonshot AI Kimi 행의 키(`MOONSHOT_API_KEY`)로 호출합니다. Moonshot AI는 중국 회사이며, 대화는 Moonshot AI의 서버로 갑니다.
 - Kimi K3.1 Pro(`apiModel: kimi-k3.1-pro`)는 항상 생각합니다. `effort`: `low` `high` `max`(동봉: `high`). `reasoning_effort`만 보냅니다.
+- Kimi K3.2 Flash(`apiModel: kimi-k3.2-flash`)도 항상 생각합니다. `effort`: `low` `medium` `high` `xhigh` `max`(동봉: `high`). 이 범위는 그 모델 항목의 `capabilities`(7.19)에 적혀 있습니다.
 - `enabled`와 `temperature`는 쓰면 오류입니다.
-- 이미지를 읽습니다(`vision: true`). 웹 검색은 캐릭터에게 Brave Search API 키가 있을 때만, 로컬 LLM과 같은 도구(`web_search`)로 합니다.
-- 동봉은 `kimi-k3.1-pro`(Aux는 자기 자신) 1개이며, `maxTokens` 16384, `contextWindowTokens` 1048576.
+- 둘 다 이미지를 읽습니다(`vision: true`). 웹 검색은 캐릭터에게 Brave Search API 키가 있을 때만, 로컬 LLM과 같은 도구(`web_search`)로 합니다.
+- 동봉은 `kimi-k3.1-pro`와 `kimi-k3.2-flash`(둘 다 Aux는 자기 자신) 2개이며, `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 모델 항목이 받는다고 적는 설정(`capabilities`)
 
-- 제품의 표(7.1~7.18)에 없는 새 모델을 위해, 그 모델 항목의 `capabilities`에 받는 설정을 쓸 수 있습니다. 쓴 모델은 제품의 표 대신 이 값으로 [상세 설정]의 선택지를 내고, 시작할 때의 확인과 보내는 요청도 이 값으로 확인합니다(밖의 값은 오류).
+- 제품의 표(7.1~7.18)에 없는 새 모델을 위해, 그 모델 항목의 `capabilities`에 받는 설정을 쓸 수 있습니다. 쓴 모델은 제품의 표 대신 이 값으로 [상세 설정]의 선택지를 내고, 시작할 때의 확인과 보내는 요청도 이 값으로 확인합니다(밖의 값은 오류). 동봉된 Kimi K3.2 Flash(7.18)도 이 형식으로 범위를 적습니다.
 - 쓰는 법: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. 네 가지 모두 씁니다. `effortsWhenDisabled`·`effortsWhenEnabled`(`efforts`의 일부)는 선택이며, 사고를 껐을 때·켰을 때의 단계입니다.
 - 쓸 수 있는 것은 그 회사의 요청이 보내는 설정뿐입니다: `reasoningEnabled`는 `anthropic`·`sakana`, `temperature: true`는 `meta`, `verbosity`는 모든 회사에서 빈 값(`[]`). `efforts`는 모든 회사에서 쓸 수 있습니다. `local`과 `router`에는 쓸 수 없습니다(오류).
 - 형태가 다른 `capabilities`(모르는 항목·모르는 단계·같은 값의 중복·쓸 수 없는 설정)는 시작 오류입니다.
@@ -590,6 +591,7 @@ Gemini 3.1 Flash-Lite(`gemini-3.1-flash-lite`)는 동봉된 `models.json`에 없
 | DeepSeek V4 Pro | 오류 | 오류 | none/low/high/max | 오류 |
 | DeepSeek V4.1 Flash | 오류 | 오류 | none/low/high/max | 오류 |
 | Kimi K3.1 Pro | 오류 | 오류 | low/high/max | 오류 |
+| Kimi K3.2 Flash | 오류 | 오류 | low/medium/high/xhigh/max | 오류 |
 | Claude Haiku 5.5 | 오류 | false는 오류 | low/medium/high/xhigh/max | 오류 |
 | Gemini 4 Carbon | 오류 | 오류 | low/medium/high | 오류 |
 | Muse Wonder, Muse Ember | 오류 | 오류 | minimal~max(none 없음) | 오류 |

@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.83.1
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.84
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -495,17 +495,18 @@ Tidak ada field `thinkingLevel` (itu galat). Gunakan `reasoning.effort`.
 - Flash membaca gambar (`vision: true`); Pro hanya teks. Pencarian web hanya jika Karakter punya kunci API Brave Search, dengan alat yang sama (`web_search`) seperti LLM lokal.
 - Dua disertakan: `deepseek-v4-pro` (model Aux-nya `deepseek-flash`) dan `deepseek-flash` (model Aux-nya sendiri), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Model Kimi dari Moonshot AI. Dipanggil di `https://api.moonshot.ai/v1/chat/completions`, dengan kunci baris Moonshot AI Kimi pada "Kunci API" (`MOONSHOT_API_KEY`). Moonshot AI adalah perusahaan Tiongkok; percakapan dikirim ke server Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) selalu bernalar. `effort`: `low` `high` `max` (bawaan: `high`). Hanya `reasoning_effort` yang dikirim.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) juga selalu bernalar. `effort`: `low` `medium` `high` `xhigh` `max` (bawaan: `high`). Rentang ini tertulis di `capabilities` entrinya (7.19).
 - `enabled` dan `temperature` adalah kesalahan.
-- Dapat membaca gambar (`vision: true`). Pencarian web hanya bila karakter punya kunci API Brave Search, dengan alat yang sama (`web_search`) seperti LLM lokal.
-- Satu disertakan: `kimi-k3.1-pro` (model Aux-nya sendiri), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Keduanya dapat membaca gambar (`vision: true`). Pencarian web hanya bila karakter punya kunci API Brave Search, dengan alat yang sama (`web_search`) seperti LLM lokal.
+- Dua disertakan: `kimi-k3.1-pro` dan `kimi-k3.2-flash` (masing-masing model Aux-nya sendiri), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Apa yang dinyatakan entri model dapat diterimanya (`capabilities`)
 
-- Untuk model baru yang tidak disebut tabel produk (7.1 sampai 7.18), entrinya dapat menyatakan di `capabilities` apa yang diterimanya. Untuk model yang menyatakannya, Detail menawarkan nilai-nilai ini sebagai ganti tabel produk, dan pemeriksaan saat mulai serta permintaan berpegang padanya (nilai di luar itu adalah galat).
+- Untuk model baru yang tidak disebut tabel produk (7.1 sampai 7.18), entrinya dapat menyatakan di `capabilities` apa yang diterimanya. Untuk model yang menyatakannya, Detail menawarkan nilai-nilai ini sebagai ganti tabel produk, dan pemeriksaan saat mulai serta permintaan berpegang padanya (nilai di luar itu adalah galat). Kimi K3.2 Flash bawaan (7.18) juga menulis rentangnya dengan cara ini.
 - Ditulis sebagai `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Keempatnya ditulis. `effortsWhenDisabled` dan `effortsWhenEnabled` (sebagian dari `efforts`) opsional: tingkat saat penalaran mati atau hidup.
 - Hanya yang dikirim permintaan penyedia yang dapat dinyatakan: `reasoningEnabled` untuk `anthropic` dan `sakana`, `temperature: true` untuk `meta`; `verbosity` kosong (`[]`) untuk setiap penyedia. `efforts` dapat dinyatakan untuk semua. `local` dan `router` tidak menerima apa pun (galat).
 - `capabilities` dengan bentuk lain (bidang atau tingkat yang tidak dikenal, nilai yang ditulis dua kali, pengaturan yang tidak dapat dinyatakan) adalah galat saat mulai.
@@ -590,6 +591,7 @@ Vektor disimpan per jenis, model, dan dimensi yang diminta: model lain membiarka
 | DeepSeek V4 Pro | galat | galat | none/low/high/max | galat |
 | DeepSeek V4.1 Flash | galat | galat | none/low/high/max | galat |
 | Kimi K3.1 Pro | galat | galat | low/high/max | galat |
+| Kimi K3.2 Flash | galat | galat | low/medium/high/xhigh/max | galat |
 | Claude Haiku 5.5 | galat | false adalah galat | low/medium/high/xhigh/max | galat |
 | Gemini 4 Carbon | galat | galat | low/medium/high | galat |
 | Muse Wonder, Muse Ember | galat | galat | minimal sampai max (tanpa none) | galat |

@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.83.1
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.84
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -495,17 +495,18 @@ Bunların dışındaki her değer (`none`, `xhigh`, `max` ya da desteklenmediği
 - Flash görselleri okur (`vision: true`); Pro yalnızca metin. Web araması yalnızca Karakter'in Brave Search API anahtarı varsa, yerel LLM ile aynı araçla (`web_search`) yapılır.
 - İki tane birlikte gelir: `deepseek-v4-pro` (Aux modeli `deepseek-flash`) ve `deepseek-flash` (kendi Aux modeli kendisidir), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Moonshot AI'ın Kimi modelleri. `https://api.moonshot.ai/v1/chat/completions` adresinde, "API anahtarları"ndaki Moonshot AI Kimi satırının anahtarıyla (`MOONSHOT_API_KEY`) çağrılır. Moonshot AI bir Çin şirketidir; konuşma Moonshot AI'ın sunucularına gider.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) her zaman düşünür. `effort`: `low` `high` `max` (birlikte gelen: `high`). Yalnızca `reasoning_effort` gönderilir.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) da her zaman düşünür. `effort`: `low` `medium` `high` `xhigh` `max` (birlikte gelen: `high`). Bu aralık, girdisinin `capabilities` alanında (7.19) yazılıdır.
 - `enabled` ve `temperature` hatadır.
-- Görüntü okur (`vision: true`). Web araması yalnızca karakterin Brave Search API anahtarı varsa, yerel LLM ile aynı araçla (`web_search`) yapılır.
-- Bir tane gelir: `kimi-k3.1-pro` (Aux kendisi), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- İkisi de görüntü okur (`vision: true`). Web araması yalnızca karakterin Brave Search API anahtarı varsa, yerel LLM ile aynı araçla (`web_search`) yapılır.
+- İki tane gelir: `kimi-k3.1-pro` ve `kimi-k3.2-flash` (her birinin Aux'ı kendisi), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Bir modelin girdisinin aldığını bildirdiği ayarlar (`capabilities`)
 
-- Ürünün tablolarının (7.1–7.18) adını vermediği yeni bir model için, girdisi `capabilities` içinde ne aldığını bildirebilir. Bildiren bir modelde Ayrıntılar ürünün tablosu yerine bu değerleri sunar; başlangıç denetimi ve istekler de bunlara bağlı kalır (dışındaki bir değer hatadır).
+- Ürünün tablolarının (7.1–7.18) adını vermediği yeni bir model için, girdisi `capabilities` içinde ne aldığını bildirebilir. Bildiren bir modelde Ayrıntılar ürünün tablosu yerine bu değerleri sunar; başlangıç denetimi ve istekler de bunlara bağlı kalır (dışındaki bir değer hatadır). Birlikte gelen Kimi K3.2 Flash (7.18) da aralığını bu şekilde yazar.
 - Şöyle yazılır: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Dördü de yazılır. `effortsWhenDisabled` ve `effortsWhenEnabled` (`efforts` içinden) isteğe bağlıdır: düşünme kapalı ya da açıkken düzeyler.
 - Yalnızca sağlayıcının isteğinin gönderdiği bildirilebilir: `reasoningEnabled` `anthropic` ve `sakana` için, `temperature: true` `meta` için; `verbosity` her sağlayıcı için boştur (`[]`). `efforts` her sağlayıcı için bildirilebilir. `local` ve `router` hiçbirini almaz (hata).
 - Başka biçimde `capabilities` (bilinmeyen bir alan ya da düzey, iki kez yazılmış bir değer, bildirilemeyen bir ayar) bir başlangıç hatasıdır.
@@ -590,6 +591,7 @@ Vektörler tür, model ve istenen boyut sayısına göre ayrı tutulur: başka b
 | DeepSeek V4 Pro | hata | hata | none/low/high/max | hata |
 | DeepSeek V4.1 Flash | hata | hata | none/low/high/max | hata |
 | Kimi K3.1 Pro | hata | hata | low/high/max | hata |
+| Kimi K3.2 Flash | hata | hata | low/medium/high/xhigh/max | hata |
 | Claude Haiku 5.5 | hata | false hatadır | low/medium/high/xhigh/max | hata |
 | Gemini 4 Carbon | hata | hata | low/medium/high | hata |
 | Muse Wonder, Muse Ember | hata | hata | minimal'den max'a (none yok) | hata |

@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.83.1
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.84
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -495,17 +495,18 @@ Không có trường `thinkingLevel` (đó là lỗi). Hãy dùng `reasoning.eff
 - Flash đọc được hình ảnh (`vision: true`); Pro chỉ đọc văn bản. Tìm kiếm web chỉ khi nhân vật có khóa API Brave Search, bằng cùng công cụ (`web_search`) như LLM cục bộ.
 - Kèm theo hai mô hình: `deepseek-v4-pro` (mô hình Aux là `deepseek-flash`) và `deepseek-flash` (mô hình Aux của chính nó), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Các mô hình Kimi của Moonshot AI. Được gọi tại `https://api.moonshot.ai/v1/chat/completions`, bằng khóa của hàng Moonshot AI Kimi trong "Khóa API" (`MOONSHOT_API_KEY`). Moonshot AI là công ty của Trung Quốc; cuộc trò chuyện được gửi đến máy chủ của Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) luôn suy luận. `effort`: `low` `high` `max` (kèm theo: `high`). Chỉ gửi `reasoning_effort`.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) cũng luôn suy luận. `effort`: `low` `medium` `high` `xhigh` `max` (kèm theo: `high`). Phạm vi này được ghi trong `capabilities` của mục của nó (7.19).
 - `enabled` và `temperature` là lỗi.
-- Đọc được hình ảnh (`vision: true`). Tìm kiếm web chỉ khi nhân vật có khóa API Brave Search, bằng cùng công cụ (`web_search`) như LLM cục bộ.
-- Kèm theo một mô hình: `kimi-k3.1-pro` (Aux là chính nó), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Cả hai đều đọc được hình ảnh (`vision: true`). Tìm kiếm web chỉ khi nhân vật có khóa API Brave Search, bằng cùng công cụ (`web_search`) như LLM cục bộ.
+- Kèm theo hai mô hình: `kimi-k3.1-pro` và `kimi-k3.2-flash` (Aux của mỗi mô hình là chính nó), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Những gì mục của mô hình khai báo là nhận được (`capabilities`)
 
-- Với một mô hình mới mà các bảng của sản phẩm (7.1 đến 7.18) không nêu tên, mục của nó có thể khai báo trong `capabilities` những gì nó nhận. Với mô hình đã khai báo, Chi tiết đưa ra các giá trị này thay cho bảng của sản phẩm, và việc kiểm tra khi khởi động cũng như các yêu cầu đều tuân theo chúng (giá trị ngoài chúng là lỗi).
+- Với một mô hình mới mà các bảng của sản phẩm (7.1 đến 7.18) không nêu tên, mục của nó có thể khai báo trong `capabilities` những gì nó nhận. Với mô hình đã khai báo, Chi tiết đưa ra các giá trị này thay cho bảng của sản phẩm, và việc kiểm tra khi khởi động cũng như các yêu cầu đều tuân theo chúng (giá trị ngoài chúng là lỗi). Kimi K3.2 Flash kèm theo (7.18) cũng ghi phạm vi của nó theo cách này.
 - Viết như sau: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Ghi cả bốn. `effortsWhenDisabled` và `effortsWhenEnabled` (một phần của `efforts`) là tùy chọn: các mức khi tắt hoặc bật suy luận.
 - Chỉ khai báo được những gì yêu cầu của nhà cung cấp gửi đi: `reasoningEnabled` cho `anthropic` và `sakana`, `temperature: true` cho `meta`; `verbosity` để trống (`[]`) với mọi nhà cung cấp. `efforts` khai báo được cho mọi nhà cung cấp. `local` và `router` không nhận gì (lỗi).
 - `capabilities` có dạng khác (trường hoặc mức không biết, giá trị ghi hai lần, thiết lập không khai báo được) là lỗi khi khởi động.
@@ -590,6 +591,7 @@ Vectơ được giữ riêng theo loại, mô hình và số chiều yêu cầu:
 | DeepSeek V4 Pro | lỗi | lỗi | none/low/high/max | lỗi |
 | DeepSeek V4.1 Flash | lỗi | lỗi | none/low/high/max | lỗi |
 | Kimi K3.1 Pro | lỗi | lỗi | low/high/max | lỗi |
+| Kimi K3.2 Flash | lỗi | lỗi | low/medium/high/xhigh/max | lỗi |
 | Claude Haiku 5.5 | lỗi | false là lỗi | low/medium/high/xhigh/max | lỗi |
 | Gemini 4 Carbon | lỗi | lỗi | low/medium/high | lỗi |
 | Muse Wonder, Muse Ember | lỗi | lỗi | minimal đến max (không có none) | lỗi |

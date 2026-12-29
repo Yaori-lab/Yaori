@@ -1,6 +1,6 @@
 # מדריך הגדרות `models.json`
 
-חל על: Yaori (שם זמני), לשעבר AkaneChat v0.9.83.1
+חל על: Yaori (שם זמני), לשעבר AkaneChat v0.9.84
 
 ## 0. לפני שמתחילים: השתמשו במסכים
 
@@ -501,17 +501,18 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) לא נמצא ב-`models.json` �
 - Flash קורא תמונות (`vision: true`); Pro קורא טקסט בלבד. חיפוש באינטרנט רק כשלדמות יש מפתח Brave Search API, עם אותו כלי (`web_search`) כמו של LLM מקומי.
 - שניים מובנים: `deepseek-v4-pro` (מודל ה-Aux שלו `deepseek-flash`) ו-`deepseek-flash` (מודל ה-Aux של עצמו), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - מודלי Kimi של Moonshot AI. הם נקראים ב-`https://api.moonshot.ai/v1/chat/completions`, עם המפתח של השורה Moonshot AI Kimi ב"מפתחות API" (`MOONSHOT_API_KEY`). Moonshot AI היא חברה סינית; השיחה עוברת לשרתים של Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) תמיד חושב. `effort`: `low` `high` `max` (מובנה: `high`). רק `reasoning_effort` נשלח.
+- גם Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) תמיד חושב. `effort`: `low` `medium` `high` `xhigh` `max` (מובנה: `high`). הטווח הזה כתוב ב-`capabilities` של הרשומה שלו (7.19).
 - `enabled` ו-`temperature` הם שגיאות.
-- הוא קורא תמונות (`vision: true`). חיפוש באינטרנט רק כשלדמות יש מפתח Brave Search API, עם אותו כלי (`web_search`) כמו של LLM מקומי.
-- אחד מובנה: `kimi-k3.1-pro` (מודל ה-Aux של עצמו), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- שניהם קוראים תמונות (`vision: true`). חיפוש באינטרנט רק כשלדמות יש מפתח Brave Search API, עם אותו כלי (`web_search`) כמו של LLM מקומי.
+- שניים מובנים: `kimi-k3.1-pro` ו-`kimi-k3.2-flash` (כל אחד מודל ה-Aux של עצמו), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 מה שהרשומה של מודל מצהירה שהוא מקבל (`capabilities`)
 
-- למודל חדש שהטבלאות של המוצר (7.1 עד 7.18) אינן מזכירות, הרשומה שלו יכולה להצהיר ב-`capabilities` מה הוא מקבל. במודל שמצהיר עליהם, [פרטים] מציע את הערכים האלה במקום הטבלה של המוצר, ובדיקת העלייה והבקשות כפופות להם (ערך שמחוץ להם הוא שגיאה).
+- למודל חדש שהטבלאות של המוצר (7.1 עד 7.18) אינן מזכירות, הרשומה שלו יכולה להצהיר ב-`capabilities` מה הוא מקבל. במודל שמצהיר עליהם, [פרטים] מציע את הערכים האלה במקום הטבלה של המוצר, ובדיקת העלייה והבקשות כפופות להם (ערך שמחוץ להם הוא שגיאה). גם Kimi K3.2 Flash המובנה (7.18) כותב כך את הטווח שלו.
 - נכתב כ-`{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. כותבים את כל הארבעה. `effortsWhenDisabled` ו-`effortsWhenEnabled` (חלק מ-`efforts`) אופציונליים: הרמות כשהחשיבה כבויה או פועלת.
 - אפשר להצהיר רק על מה שהבקשה של הספק שולחת: `reasoningEnabled` ל-`anthropic` ול-`sakana`, `temperature: true` ל-`meta`; `verbosity` ריק (`[]`) לכל ספק. על `efforts` אפשר להצהיר לכל ספק. `local` ו-`router` אינם מקבלים אף אחד (שגיאה).
 - `capabilities` בצורה אחרת (שדה או רמה לא מוכרים, ערך שנכתב פעמיים, הגדרה שאי אפשר להצהיר עליה) היא שגיאת עלייה.
@@ -596,6 +597,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) לא נמצא ב-`models.json` �
 | DeepSeek V4 Pro | שגיאה | שגיאה | none/low/high/max | שגיאה |
 | DeepSeek V4.1 Flash | שגיאה | שגיאה | none/low/high/max | שגיאה |
 | Kimi K3.1 Pro | שגיאה | שגיאה | low/high/max | שגיאה |
+| Kimi K3.2 Flash | שגיאה | שגיאה | low/medium/high/xhigh/max | שגיאה |
 | Claude Haiku 5.5 | שגיאה | false הוא שגיאה | low/medium/high/xhigh/max | שגיאה |
 | Gemini 4 Carbon | שגיאה | שגיאה | low/medium/high | שגיאה |
 | Muse Wonder, Muse Ember | שגיאה | שגיאה | מ-minimal עד max (אין none) | שגיאה |

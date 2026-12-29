@@ -1,6 +1,6 @@
 # Handbuch zur Konfiguration von `models.json`
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.83.1
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.84
 
 ## 0. Vorab: die Bildschirme verwenden
 
@@ -495,17 +495,18 @@ Es gibt kein Feld `thinkingLevel` (es ist ein Fehler). Verwenden Sie `reasoning.
 - Flash liest Bilder (`vision: true`), Pro nur Text. Websuche nur, wenn der Charakter einen Brave-Search-API-Schlüssel hat, mit demselben Werkzeug (`web_search`) wie ein lokales LLM.
 - Mitgeliefert werden zwei: `deepseek-v4-pro` (Aux-Modell `deepseek-flash`) und `deepseek-flash` (sein eigenes Aux-Modell), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Die Kimi-Modelle von Moonshot AI. Sie werden unter `https://api.moonshot.ai/v1/chat/completions` aufgerufen, mit dem Schlüssel der Zeile Moonshot AI Kimi in „API-Schlüssel“ (`MOONSHOT_API_KEY`). Moonshot AI ist ein chinesisches Unternehmen; das Gespräch geht an die Server von Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) denkt immer. `effort`: `low` `high` `max` (mitgeliefert: `high`). Gesendet wird nur `reasoning_effort`.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) denkt ebenfalls immer. `effort`: `low` `medium` `high` `xhigh` `max` (mitgeliefert: `high`). Dieser Bereich steht in den `capabilities` seines Eintrags (7.19).
 - `enabled` und `temperature` sind Fehler.
-- Es liest Bilder (`vision: true`). Websuche nur, wenn der Charakter einen Brave-Search-API-Schlüssel hat, mit demselben Werkzeug (`web_search`) wie ein lokales LLM.
-- Eines wird mitgeliefert: `kimi-k3.1-pro` (sein eigenes Aux-Modell), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Beide lesen Bilder (`vision: true`). Websuche nur, wenn der Charakter einen Brave-Search-API-Schlüssel hat, mit demselben Werkzeug (`web_search`) wie ein lokales LLM.
+- Zwei werden mitgeliefert: `kimi-k3.1-pro` und `kimi-k3.2-flash` (jedes sein eigenes Aux-Modell), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Was der Eintrag eines Modells als annehmbar angibt (`capabilities`)
 
-- Für ein neues Modell, das die Tabellen des Produkts (7.1 bis 7.18) nicht nennen, kann sein Eintrag in `capabilities` angeben, was es annimmt. Für ein solches Modell bieten die Details diese Werte statt der Tabelle des Produkts an, und die Startprüfung und die Anfragen halten sich an sie (ein Wert außerhalb ist ein Fehler).
+- Für ein neues Modell, das die Tabellen des Produkts (7.1 bis 7.18) nicht nennen, kann sein Eintrag in `capabilities` angeben, was es annimmt. Für ein solches Modell bieten die Details diese Werte statt der Tabelle des Produkts an, und die Startprüfung und die Anfragen halten sich an sie (ein Wert außerhalb ist ein Fehler). Auch das mitgelieferte Kimi K3.2 Flash (7.18) gibt seinen Bereich so an.
 - Geschrieben als `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Alle vier werden geschrieben. `effortsWhenDisabled` und `effortsWhenEnabled` (ein Teil von `efforts`) sind optional: die Stufen bei ausgeschaltetem oder eingeschaltetem Denken.
 - Angeben lässt sich nur, was die Anfrage des Anbieters sendet: `reasoningEnabled` für `anthropic` und `sakana`, `temperature: true` für `meta`; `verbosity` ist bei jedem Anbieter leer (`[]`). `efforts` lässt sich für jeden Anbieter angeben. `local` und `router` nehmen keine an (ein Fehler).
 - `capabilities` in anderer Form (ein unbekanntes Feld oder eine unbekannte Stufe, ein doppelt geschriebener Wert, eine Einstellung, die sich nicht angeben lässt) ist ein Startfehler.
@@ -590,6 +591,7 @@ Vektoren werden pro Art, Modell und angeforderten Dimensionen gespeichert: Ein a
 | DeepSeek V4 Pro | Fehler | Fehler | none/low/high/max | Fehler |
 | DeepSeek V4.1 Flash | Fehler | Fehler | none/low/high/max | Fehler |
 | Kimi K3.1 Pro | Fehler | Fehler | low/high/max | Fehler |
+| Kimi K3.2 Flash | Fehler | Fehler | low/medium/high/xhigh/max | Fehler |
 | Claude Haiku 5.5 | Fehler | false ist ein Fehler | low/medium/high/xhigh/max | Fehler |
 | Gemini 4 Carbon | Fehler | Fehler | low/medium/high | Fehler |
 | Muse Wonder, Muse Ember | Fehler | Fehler | minimal bis max (kein none) | Fehler |

@@ -1,6 +1,6 @@
 # `models.json` 設定手冊
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.83.1
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.84
 
 ## 0. 開始之前：請使用畫面
 
@@ -495,17 +495,18 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 - Flash 能讀取圖片（`vision: true`）；Pro 只讀文字。只有角色有 Brave Search API 金鑰時才進行網頁搜尋，使用與本機 LLM 相同的工具（`web_search`）。
 - 附帶兩個：`deepseek-v4-pro`（Aux 模型是 `deepseek-flash`）與 `deepseek-flash`（自己的 Aux 模型就是它自己），`maxTokens` 16384，`contextWindowTokens` 1048576。
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Moonshot AI 的 Kimi 模型。在 `https://api.moonshot.ai/v1/chat/completions` 呼叫，使用「API 金鑰」中 Moonshot AI Kimi 一列的金鑰（`MOONSHOT_API_KEY`）。Moonshot AI 是中國公司；對話會傳送到 Moonshot AI 的伺服器。
 - Kimi K3.1 Pro（`apiModel: kimi-k3.1-pro`）總是思考。`effort`：`low` `high` `max`（附帶：`high`）。只傳送 `reasoning_effort`。
+- Kimi K3.2 Flash（`apiModel: kimi-k3.2-flash`）也總是思考。`effort`：`low` `medium` `high` `xhigh` `max`（附帶：`high`）。這一範圍寫在該模型項目的 `capabilities`（7.19）中。
 - 寫入 `enabled` 與 `temperature` 會出錯。
-- 可讀取圖像（`vision: true`）。僅當角色有 Brave Search 的 API 金鑰時，以與本機 LLM 相同的工具（`web_search`）進行網頁搜尋。
-- 附帶一個：`kimi-k3.1-pro`（Aux 為自身），`maxTokens` 16384，`contextWindowTokens` 1048576。
+- 兩者都可讀取圖像（`vision: true`）。僅當角色有 Brave Search 的 API 金鑰時，以與本機 LLM 相同的工具（`web_search`）進行網頁搜尋。
+- 附帶兩個：`kimi-k3.1-pro` 與 `kimi-k3.2-flash`（Aux 皆為自身），`maxTokens` 16384，`contextWindowTokens` 1048576。
 
 ### 7.19 模型項目宣告的可接受設定（`capabilities`）
 
-- 對於產品的表（7.1～7.18）沒有列出的新模型，可以在該模型項目的 `capabilities` 中寫出它接受的設定。寫了的模型，「詳細設定」用這些值代替產品的表提供選項，啟動檢查與送出的請求也依這些值檢查（超出的值為錯誤）。
+- 對於產品的表（7.1～7.18）沒有列出的新模型，可以在該模型項目的 `capabilities` 中寫出它接受的設定。寫了的模型，「詳細設定」用這些值代替產品的表提供選項，啟動檢查與送出的請求也依這些值檢查（超出的值為錯誤）。附帶的 Kimi K3.2 Flash（7.18）也以這種形式寫出其範圍。
 - 寫法：`{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`。四項都要寫。`effortsWhenDisabled`、`effortsWhenEnabled`（`efforts` 的一部分）為選填，是關閉或開啟思考時的層級。
 - 只能寫該公司請求會送出的設定：`reasoningEnabled` 用於 `anthropic`、`sakana`，`temperature: true` 用於 `meta`；`verbosity` 對所有公司都為空（`[]`）。`efforts` 所有公司都可寫。`local` 與 `router` 不能寫（錯誤）。
 - 形式不對的 `capabilities`（未知欄位、未知層級、重複的值、不能寫的設定）是啟動錯誤。
@@ -590,6 +591,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）不在附帶的 `models.json` 
 | DeepSeek V4 Pro | 錯誤 | 錯誤 | none/low/high/max | 錯誤 |
 | DeepSeek V4.1 Flash | 錯誤 | 錯誤 | none/low/high/max | 錯誤 |
 | Kimi K3.1 Pro | 錯誤 | 錯誤 | low/high/max | 錯誤 |
+| Kimi K3.2 Flash | 錯誤 | 錯誤 | low/medium/high/xhigh/max | 錯誤 |
 | Claude Haiku 5.5 | 錯誤 | false 是錯誤 | low/medium/high/xhigh/max | 錯誤 |
 | Gemini 4 Carbon | 錯誤 | 錯誤 | low/medium/high | 錯誤 |
 | Muse Wonder、Muse Ember | 錯誤 | 錯誤 | minimal 到 max（沒有 none） | 錯誤 |

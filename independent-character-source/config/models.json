@@ -2426,6 +2426,54 @@
       "vision": true
     },
     {
+      "id": "kimi-k3.2-flash",
+      "label": "Kimi K3.2 Flash",
+      "provider": "moonshot",
+      "apiModel": "kimi-k3.2-flash",
+      "auxModel": "kimi-k3.2-flash",
+      "apiKeyEnv": "MOONSHOT_API_KEY",
+      "fallback": [
+        "fugu",
+        "gpt-5.6-sol",
+        "claude-opus-4-8",
+        "namazu",
+        "gpt-5.5",
+        "muse-spark-1.3",
+        "gemini-4-carbon",
+        "gemini-3.1-pro",
+        "grok-4.7",
+        "claude-opus-4-7"
+      ],
+      "selectable": true,
+      "maxTokens": 16384,
+      "contextWindowTokens": 1048576,
+      "idleTimeoutSeconds": 900,
+      "reasoning": {
+        "effort": "high"
+      },
+      "capabilities": {
+        "reasoningEnabled": [],
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "temperature": false,
+        "verbosity": []
+      },
+      "pricing": {
+        "usdPer1MTokens": [
+          {
+            "input": 0.3,
+            "output": 1.2
+          }
+        ]
+      },
+      "vision": true
+    },
+    {
       "id": "mistral-large-4",
       "label": "Mistral Large 4",
       "provider": "mistral",

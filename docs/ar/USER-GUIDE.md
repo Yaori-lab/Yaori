@@ -1,6 +1,6 @@
 # Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat: دليل المستخدم
 
-ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat، الإصدار v0.9.83.1 (Windows وLinux وmacOS).
+ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat، الإصدار v0.9.84 (Windows وLinux وmacOS).
 
 🌐 [yaori.ai](https://yaori.ai/ar/)
 
@@ -208,7 +208,7 @@ Yaori محمول (portable): فكّ ضغطه في أي مجلد وشغّل `star
 | Google Gemini | Gemini 4 Neon; Gemini 4 Carbon; Gemini Helium; Gemini 4 Hydrogen; Gemini 3.1 Pro; Gemini 3.8 Flash; Gemini 3.7 Flash (لـ Aux); Gemini 3.6 Flash; Gemini 3.5 Flash (لـ Aux); Gemini 3.5 Flash Lite; Gemini 3 Flash Preview (لـ Aux) |
 | Meta Model API | Muse Wonder; Muse Spark 1.3; Muse Spark 1.2; Muse Ember |
 | Mistral AI | Mistral Large 4; Mistral Small 4 |
-| Moonshot AI Kimi | Kimi K3.1 Pro |
+| Moonshot AI Kimi | Kimi K3.1 Pro; Kimi K3.2 Flash |
 | OpenAI ChatGPT | ChatGPT 6.3 Astra; ChatGPT 6.2 Astra; ChatGPT 6.2 Sol; ChatGPT 6 Astra; ChatGPT 6.1 Sol; ChatGPT 6 Sol; ChatGPT 5.6 Sol; ChatGPT 6.1 Terra; ChatGPT 5.6 Terra; ChatGPT 6 Luna; ChatGPT 5.6 Luna; ChatGPT 5.5 |
 | Sakana.AI | Sakana Fugu Ultra; Sakana Fugu Ultra v2.0; Sakana Fugu Ultra v1.1; Sakana Fugu Ultra v1.0; Sakana Fugu Max; Sakana Fugu Max v2.0; Sakana Fugu Max v1.0; Sakana Namazu; Sakana Fugu |
 | SpaceXAI | XAI Grok 4.7; XAI Grok 4.3 |

@@ -1,6 +1,6 @@
 # Руководство по настройке `models.json`
 
-Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.83.1
+Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.84
 
 ## 0. Прежде всего: используйте экраны
 
@@ -495,17 +495,18 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 - Flash читает изображения (`vision: true`), Pro — только текст. Веб-поиск — только если у персонажа есть ключ API Brave Search, тем же инструментом (`web_search`), что и у локальной LLM.
 - В поставке две: `deepseek-v4-pro` (Aux-модель `deepseek-flash`) и `deepseek-flash` (сама себе Aux-модель), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Модели Kimi от Moonshot AI. Они вызываются по адресу `https://api.moonshot.ai/v1/chat/completions` с ключом строки Moonshot AI Kimi в «API-ключах» (`MOONSHOT_API_KEY`). Moonshot AI — китайская компания; разговор уходит на серверы Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) всегда рассуждает. `effort`: `low` `high` `max` (в поставке: `high`). Отправляется только `reasoning_effort`.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) тоже всегда рассуждает. `effort`: `low` `medium` `high` `xhigh` `max` (в поставке: `high`). Этот диапазон записан в `capabilities` его записи (7.19).
 - `enabled` и `temperature` — ошибка.
-- Читает изображения (`vision: true`). Веб-поиск — только если у персонажа есть API-ключ Brave Search, тем же инструментом (`web_search`), что и у локальной LLM.
-- В поставке одна: `kimi-k3.1-pro` (сама себе Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Обе читают изображения (`vision: true`). Веб-поиск — только если у персонажа есть API-ключ Brave Search, тем же инструментом (`web_search`), что и у локальной LLM.
+- В поставке две: `kimi-k3.1-pro` и `kimi-k3.2-flash` (каждая сама себе Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Что запись модели объявляет допустимым (`capabilities`)
 
-- Для новой модели, которой нет в таблицах продукта (7.1–7.18), её запись может объявить в `capabilities`, что она принимает. Для такой модели «Подробные настройки» предлагают эти значения вместо таблицы продукта, а проверка при запуске и запросы придерживаются их (значение вне них — ошибка).
+- Для новой модели, которой нет в таблицах продукта (7.1–7.18), её запись может объявить в `capabilities`, что она принимает. Для такой модели «Подробные настройки» предлагают эти значения вместо таблицы продукта, а проверка при запуске и запросы придерживаются их (значение вне них — ошибка). Kimi K3.2 Flash из поставки (7.18) тоже записывает свой диапазон так.
 - Пишется так: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Пишутся все четыре. `effortsWhenDisabled` и `effortsWhenEnabled` (часть `efforts`) необязательны: уровни при выключенном или включённом рассуждении.
 - Объявить можно только то, что отправляет запрос поставщика: `reasoningEnabled` для `anthropic` и `sakana`, `temperature: true` для `meta`; `verbosity` пуст (`[]`) для всех поставщиков. `efforts` можно объявить для всех. `local` и `router` не принимают ничего (ошибка).
 - `capabilities` другой формы (неизвестное поле или уровень, значение, записанное дважды, настройка, которую нельзя объявить) — ошибка при запуске.
@@ -590,6 +591,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) нет в поставляемо
 | DeepSeek V4 Pro | ошибка | ошибка | none/low/high/max | ошибка |
 | DeepSeek V4.1 Flash | ошибка | ошибка | none/low/high/max | ошибка |
 | Kimi K3.1 Pro | ошибка | ошибка | low/high/max | ошибка |
+| Kimi K3.2 Flash | ошибка | ошибка | low/medium/high/xhigh/max | ошибка |
 | Claude Haiku 5.5 | ошибка | false — ошибка | low/medium/high/xhigh/max | ошибка |
 | Gemini 4 Carbon | ошибка | ошибка | low/medium/high | ошибка |
 | Muse Wonder, Muse Ember | ошибка | ошибка | от minimal до max (без none) | ошибка |

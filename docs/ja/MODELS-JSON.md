@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.83.1
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.84
 
 ## 0. はじめに：設定は画面で
 
@@ -501,17 +501,18 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 - Flash は画像を読めます（`vision: true`）。Pro は文字だけです。Web 検索は、キャラに Brave Search のAPIキーがあるときだけ、ローカル LLM と同じ道具（`web_search`）で行います。
 - 出荷時は `deepseek-v4-pro`（Aux は `deepseek-flash`）と `deepseek-flash`（Aux は自分）の 2 つで、`maxTokens` 16384、`contextWindowTokens` 1048576。
 
-### 7.18 Moonshot AI（Kimi K3.1 Pro。`provider: moonshot`）
+### 7.18 Moonshot AI（Kimi K3.1 Pro・K3.2 Flash。`provider: moonshot`）
 
 - Moonshot AI の Kimi のモデルです。送り先は `https://api.moonshot.ai/v1/chat/completions` で、APIキーは「APIキー」の Moonshot AI Kimi の行（`MOONSHOT_API_KEY`）。Moonshot AI は中国の会社で、会話は Moonshot AI のサーバに送られます。
 - Kimi K3.1 Pro（`apiModel: kimi-k3.1-pro`）はいつも考えます。`effort`: `low` `high` `max`（出荷時は `high`）。送るのは `reasoning_effort` だけです。
+- Kimi K3.2 Flash（`apiModel: kimi-k3.2-flash`）もいつも考えます。`effort`: `low` `medium` `high` `xhigh` `max`（出荷時は `high`）。この範囲は、そのモデルの項目の `capabilities`（7.19）に書いてあります。
 - `enabled` と `temperature` は書くとエラーです。
-- 画像を読めます（`vision: true`）。Web 検索は、キャラに Brave Search のAPIキーがあるときだけ、ローカル LLM と同じ道具（`web_search`）で行います。
-- 出荷時は `kimi-k3.1-pro`（Aux は自分）の 1 つで、`maxTokens` 16384、`contextWindowTokens` 1048576。
+- どちらも画像を読めます（`vision: true`）。Web 検索は、キャラに Brave Search のAPIキーがあるときだけ、ローカル LLM と同じ道具（`web_search`）で行います。
+- 出荷時は `kimi-k3.1-pro` と `kimi-k3.2-flash`（どちらも Aux は自分）の 2 つで、`maxTokens` 16384、`contextWindowTokens` 1048576。
 
 ### 7.19 モデルの項目が書く設定の範囲（`capabilities`）
 
-- 製品の表（7.1〜7.18）に無い新しいモデルのために、そのモデルの項目の `capabilities` に、受け取る設定を書けます。書いたモデルは、製品の表の代わりにこの値で［詳細設定］の選択肢を出し、起動の確かめと送る要求もこの値で確かめます（外の値はエラー）。
+- 製品の表（7.1〜7.18）に無い新しいモデルのために、そのモデルの項目の `capabilities` に、受け取る設定を書けます。書いたモデルは、製品の表の代わりにこの値で［詳細設定］の選択肢を出し、起動の確かめと送る要求もこの値で確かめます（外の値はエラー）。出荷の Kimi K3.2 Flash（7.18）も、この形で範囲を書いています。
 - 書き方：`{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`。4 つとも書きます。`effortsWhenDisabled`・`effortsWhenEnabled`（`efforts` の一部）は任意で、思考を切った・入れたときの段階です。
 - 書けるのは、その会社の要求が送る設定だけです：`reasoningEnabled` は `anthropic`・`sakana`、`temperature: true` は `meta`、`verbosity` はどの会社も空（`[]`）。`efforts` はどの会社も書けます。`local` と `router` には書けません（エラー）。
 - 形の違う `capabilities`（知らない項目・知らない段階・同じ値の重なり・書けない設定）は起動のエラーです。
@@ -596,6 +597,7 @@ Gemini 3.1 Flash-Lite（`gemini-3.1-flash-lite`）は出荷時の `models.json` 
 | DeepSeek V4 Pro | エラー | エラー | none/low/high/max | エラー |
 | DeepSeek V4.1 Flash | エラー | エラー | none/low/high/max | エラー |
 | Kimi K3.1 Pro | エラー | エラー | low/high/max | エラー |
+| Kimi K3.2 Flash | エラー | エラー | low/medium/high/xhigh/max | エラー |
 | Claude Haiku 5.5 | エラー | false はエラー | low/medium/high/xhigh/max | エラー |
 | Gemini 4 Carbon | エラー | エラー | low/medium/high | エラー |
 | Muse Wonder・Muse Ember | エラー | エラー | minimal〜max（none 不可） | エラー |

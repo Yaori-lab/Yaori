@@ -1,6 +1,6 @@
 # `models.json` কনফিগারেশন নির্দেশিকা
 
-প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.83.1
+প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.84
 
 ## 0. শুরুর আগে: স্ক্রিন ব্যবহার করুন
 
@@ -495,17 +495,18 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) সঙ্গে দেওয়�
 - Flash ছবি পড়ে (`vision: true`); Pro কেবল লেখা পড়ে। ওয়েব অনুসন্ধান কেবল তখনই, যখন ক্যারেক্টারের Brave Search API কী থাকে, লোকাল LLM-এর মতো একই টুল (`web_search`) দিয়ে।
 - দুটি সঙ্গে দেওয়া হয়: `deepseek-v4-pro` (Aux মডেল `deepseek-flash`) ও `deepseek-flash` (নিজেই নিজের Aux), `maxTokens` 16384, `contextWindowTokens` 1048576।
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Moonshot AI-এর Kimi মডেল। এগুলি `https://api.moonshot.ai/v1/chat/completions`-এ ডাকা হয়, "API কী"-এর Moonshot AI Kimi সারির কী (`MOONSHOT_API_KEY`) দিয়ে। Moonshot AI একটি চীনা কোম্পানি; কথোপকথন Moonshot AI-এর সার্ভারে যায়।
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) সবসময় চিন্তা করে। `effort`: `low` `high` `max` (সঙ্গে আসে: `high`)। শুধু `reasoning_effort` পাঠানো হয়।
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`)-ও সবসময় চিন্তা করে। `effort`: `low` `medium` `high` `xhigh` `max` (সঙ্গে আসে: `high`)। এই পরিসর তার এন্ট্রির `capabilities`-এ (7.19) লেখা আছে।
 - `enabled` ও `temperature` লিখলে ত্রুটি।
-- এটি ছবি পড়তে পারে (`vision: true`)। ওয়েব অনুসন্ধান কেবল তখনই, যখন ক্যারেক্টারের Brave Search API কী থাকে, লোকাল LLM-এর একই টুল (`web_search`) দিয়ে।
-- একটি সঙ্গে আসে: `kimi-k3.1-pro` (Aux নিজেই), `maxTokens` 16384, `contextWindowTokens` 1048576।
+- দুটিই ছবি পড়তে পারে (`vision: true`)। ওয়েব অনুসন্ধান কেবল তখনই, যখন ক্যারেক্টারের Brave Search API কী থাকে, লোকাল LLM-এর একই টুল (`web_search`) দিয়ে।
+- দুটি সঙ্গে আসে: `kimi-k3.1-pro` ও `kimi-k3.2-flash` (প্রতিটির Aux নিজেই), `maxTokens` 16384, `contextWindowTokens` 1048576।
 
 ### 7.19 মডেলের এন্ট্রি যা নেয় বলে জানায় (`capabilities`)
 
-- যে নতুন মডেলের নাম পণ্যের সারণিতে (7.1 থেকে 7.18) নেই, তার এন্ট্রি `capabilities`-এ জানাতে পারে সে কী নেয়। এমন মডেলের জন্য বিস্তারিত (Details) পণ্যের সারণির বদলে এই মানগুলো দেখায়, আর চালুর সময়ের যাচাই ও অনুরোধ এগুলোই মেনে চলে (এর বাইরের মান ত্রুটি)।
+- যে নতুন মডেলের নাম পণ্যের সারণিতে (7.1 থেকে 7.18) নেই, তার এন্ট্রি `capabilities`-এ জানাতে পারে সে কী নেয়। এমন মডেলের জন্য বিস্তারিত (Details) পণ্যের সারণির বদলে এই মানগুলো দেখায়, আর চালুর সময়ের যাচাই ও অনুরোধ এগুলোই মেনে চলে (এর বাইরের মান ত্রুটি)। সঙ্গে আসা Kimi K3.2 Flash (7.18)-ও এভাবেই তার পরিসর লেখে।
 - এভাবে লেখা হয়: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`। চারটিই লেখা হয়। `effortsWhenDisabled` ও `effortsWhenEnabled` (`efforts`-এর অংশ) ঐচ্ছিক: চিন্তা বন্ধ বা চালু থাকলে স্তর।
 - শুধু প্রদানকারীর অনুরোধ যা পাঠায় তা-ই জানানো যায়: `reasoningEnabled` `anthropic` ও `sakana`-র জন্য, `temperature: true` `meta`-র জন্য; `verbosity` সব প্রদানকারীর জন্য খালি (`[]`)। `efforts` সবার জন্য জানানো যায়। `local` ও `router` কিছুই নেয় না (ত্রুটি)।
 - অন্য আকারের `capabilities` (অজানা ফিল্ড বা স্তর, দুবার লেখা মান, জানানো যায় না এমন সেটিং) চালুর ত্রুটি।
@@ -590,6 +591,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) সঙ্গে দেওয়�
 | DeepSeek V4 Pro | ত্রুটি | ত্রুটি | none/low/high/max | ত্রুটি |
 | DeepSeek V4.1 Flash | ত্রুটি | ত্রুটি | none/low/high/max | ত্রুটি |
 | Kimi K3.1 Pro | ত্রুটি | ত্রুটি | low/high/max | ত্রুটি |
+| Kimi K3.2 Flash | ত্রুটি | ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
 | Claude Haiku 5.5 | ত্রুটি | false ত্রুটি | low/medium/high/xhigh/max | ত্রুটি |
 | Gemini 4 Carbon | ত্রুটি | ত্রুটি | low/medium/high | ত্রুটি |
 | Muse Wonder, Muse Ember | ত্রুটি | ত্রুটি | minimal থেকে max (none নেই) | ত্রুটি |

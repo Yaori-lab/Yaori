@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.83.1
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.84
 
 ## 0. Avant de commencer : utilisez les écrans
 
@@ -495,17 +495,18 @@ Il n'existe pas de champ `thinkingLevel` (c'est une erreur). Utilisez `reasoning
 - Flash lit les images (`vision: true`) ; Pro seulement le texte. Recherche Web seulement quand le personnage a une clé de l'API Brave Search, avec le même outil (`web_search`) qu'un LLM local.
 - Deux sont fournis : `deepseek-v4-pro` (son modèle Aux est `deepseek-flash`) et `deepseek-flash` (son propre modèle Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - Les modèles Kimi de Moonshot AI. Ils sont appelés à `https://api.moonshot.ai/v1/chat/completions`, avec la clé de la ligne Moonshot AI Kimi de « Clés API » (`MOONSHOT_API_KEY`). Moonshot AI est une entreprise chinoise ; la conversation va aux serveurs de Moonshot AI.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) raisonne toujours. `effort` : `low` `high` `max` (fourni : `high`). Seul `reasoning_effort` est envoyé.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) raisonne lui aussi toujours. `effort` : `low` `medium` `high` `xhigh` `max` (fourni : `high`). Cette plage est écrite dans les `capabilities` de son entrée (7.19).
 - `enabled` et `temperature` sont des erreurs.
-- Il lit les images (`vision: true`). Recherche web seulement si le personnage a une clé API Brave Search, avec le même outil (`web_search`) qu'un LLM local.
-- Un seul est fourni : `kimi-k3.1-pro` (son propre modèle Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
+- Les deux lisent les images (`vision: true`). Recherche web seulement si le personnage a une clé API Brave Search, avec le même outil (`web_search`) qu'un LLM local.
+- Deux sont fournis : `kimi-k3.1-pro` et `kimi-k3.2-flash` (chacun son propre modèle Aux), `maxTokens` 16384, `contextWindowTokens` 1048576.
 
 ### 7.19 Ce que l’entrée d’un modèle déclare accepter (`capabilities`)
 
-- Pour un nouveau modèle que les tables du produit (7.1 à 7.18) ne nomment pas, son entrée peut déclarer dans `capabilities` ce qu’il accepte. Pour un modèle qui les déclare, les Détails proposent ces valeurs à la place de la table du produit, et la vérification au démarrage et les requêtes s’y tiennent (une valeur hors de celles-ci est une erreur).
+- Pour un nouveau modèle que les tables du produit (7.1 à 7.18) ne nomment pas, son entrée peut déclarer dans `capabilities` ce qu’il accepte. Pour un modèle qui les déclare, les Détails proposent ces valeurs à la place de la table du produit, et la vérification au démarrage et les requêtes s’y tiennent (une valeur hors de celles-ci est une erreur). Le Kimi K3.2 Flash fourni (7.18) écrit lui aussi sa plage ainsi.
 - Écrit ainsi : `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. Les quatre sont écrits. `effortsWhenDisabled` et `effortsWhenEnabled` (une partie de `efforts`) sont facultatifs : les niveaux avec la réflexion désactivée ou activée.
 - Seul ce que la requête du fournisseur envoie peut être déclaré : `reasoningEnabled` pour `anthropic` et `sakana`, `temperature: true` pour `meta` ; `verbosity` est vide (`[]`) pour tous les fournisseurs. `efforts` peut être déclaré pour tous. `local` et `router` n’en acceptent aucun (une erreur).
 - Des `capabilities` d’une autre forme (un champ ou un niveau inconnu, une valeur écrite deux fois, un réglage qui ne peut pas être déclaré) sont une erreur au démarrage.
@@ -590,6 +591,7 @@ Les vecteurs sont conservés par type, modèle et dimensions demandées : un aut
 | DeepSeek V4 Pro | erreur | erreur | none/low/high/max | erreur |
 | DeepSeek V4.1 Flash | erreur | erreur | none/low/high/max | erreur |
 | Kimi K3.1 Pro | erreur | erreur | low/high/max | erreur |
+| Kimi K3.2 Flash | erreur | erreur | low/medium/high/xhigh/max | erreur |
 | Claude Haiku 5.5 | erreur | false est une erreur | low/medium/high/xhigh/max | erreur |
 | Gemini 4 Carbon | erreur | erreur | low/medium/high | erreur |
 | Muse Wonder, Muse Ember | erreur | erreur | de minimal à max (pas de none) | erreur |

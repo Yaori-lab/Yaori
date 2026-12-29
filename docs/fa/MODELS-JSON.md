@@ -1,6 +1,6 @@
 # راهنمای پیکربندی `models.json`
 
-نسخهٔ مربوط: Yaori (نام موقت)، با نام پیشین AkaneChat v0.9.83.1
+نسخهٔ مربوط: Yaori (نام موقت)، با نام پیشین AkaneChat v0.9.84
 
 ## 0. پیش از شروع: از صفحه‌ها استفاده کنید
 
@@ -501,17 +501,18 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) در `models.json` همراه ن
 - Flash تصویر می‌خواند (`vision: true`)؛ Pro فقط متن می‌خواند. جست‌وجوی وب فقط وقتی کاراکتر کلید Brave Search API داشته باشد، با همان ابزاری (`web_search`) که LLM محلی دارد.
 - دو مدل همراه است: `deepseek-v4-pro` (مدل Aux آن `deepseek-flash`) و `deepseek-flash` (مدل Aux خودش)، `maxTokens` برابر 16384، `contextWindowTokens` برابر 1048576.
 
-### 7.18 Moonshot AI (Kimi K3.1 Pro; `provider: moonshot`)
+### 7.18 Moonshot AI (Kimi K3.1 Pro, K3.2 Flash; `provider: moonshot`)
 
 - مدل‌های Kimi از Moonshot AI. در `https://api.moonshot.ai/v1/chat/completions` و با کلید ردیف Moonshot AI Kimi در «کلیدهای API» (`MOONSHOT_API_KEY`) فراخوانی می‌شوند. Moonshot AI یک شرکت چینی است؛ گفت‌وگو به سرورهای Moonshot AI می‌رود.
 - Kimi K3.1 Pro (`apiModel: kimi-k3.1-pro`) همیشه فکر می‌کند. `effort`: `low` `high` `max` (همراه: `high`). فقط `reasoning_effort` فرستاده می‌شود.
+- Kimi K3.2 Flash (`apiModel: kimi-k3.2-flash`) هم همیشه فکر می‌کند. `effort`: `low` `medium` `high` `xhigh` `max` (همراه: `high`). این بازه در `capabilities` مدخل آن (7.19) نوشته شده است.
 - `enabled` و `temperature` خطا هستند.
-- تصویر می‌خواند (`vision: true`). جست‌وجوی وب فقط وقتی کاراکتر کلید Brave Search API داشته باشد، با همان ابزاری (`web_search`) که LLM محلی دارد.
-- یک مدل همراه است: `kimi-k3.1-pro` (مدل Aux خودش)، `maxTokens` برابر 16384، `contextWindowTokens` برابر 1048576.
+- هر دو تصویر می‌خوانند (`vision: true`). جست‌وجوی وب فقط وقتی کاراکتر کلید Brave Search API داشته باشد، با همان ابزاری (`web_search`) که LLM محلی دارد.
+- دو مدل همراه است: `kimi-k3.1-pro` و `kimi-k3.2-flash` (هر کدام مدل Aux خودش)، `maxTokens` برابر 16384، `contextWindowTokens` برابر 1048576.
 
 ### 7.19 آنچه مدخل یک مدل اعلام می‌کند که می‌پذیرد (`capabilities`)
 
-- برای مدل تازه‌ای که جدول‌های محصول (7.1 تا 7.18) آن را نام نمی‌برند، مدخل آن می‌تواند در `capabilities` اعلام کند چه چیزهایی را می‌پذیرد. برای مدلی که آن‌ها را اعلام کند، «جزئیات» این مقدارها را به‌جای جدول محصول پیشنهاد می‌کند، و بررسیِ هنگام اجرا و درخواست‌ها به آن‌ها پایبندند (مقداری بیرون از آن‌ها خطاست).
+- برای مدل تازه‌ای که جدول‌های محصول (7.1 تا 7.18) آن را نام نمی‌برند، مدخل آن می‌تواند در `capabilities` اعلام کند چه چیزهایی را می‌پذیرد. برای مدلی که آن‌ها را اعلام کند، «جزئیات» این مقدارها را به‌جای جدول محصول پیشنهاد می‌کند، و بررسیِ هنگام اجرا و درخواست‌ها به آن‌ها پایبندند (مقداری بیرون از آن‌ها خطاست). Kimi K3.2 Flash همراه (7.18) هم بازه‌اش را همین‌گونه می‌نویسد.
 - به این شکل نوشته می‌شود: `{ "reasoningEnabled": [true, false], "efforts": ["low", "medium", "high"], "temperature": false, "verbosity": [] }`. هر چهار مورد نوشته می‌شوند. `effortsWhenDisabled` و `effortsWhenEnabled` (بخشی از `efforts`) اختیاری‌اند: سطح‌ها هنگام خاموش یا روشن بودن تفکر.
 - فقط چیزی را می‌توان اعلام کرد که درخواستِ ارائه‌دهنده می‌فرستد: `reasoningEnabled` برای `anthropic` و `sakana`، `temperature: true` برای `meta`؛ `verbosity` برای همهٔ ارائه‌دهنده‌ها خالی (`[]`) است. `efforts` را برای همهٔ ارائه‌دهنده‌ها می‌توان اعلام کرد. `local` و `router` هیچ‌کدام را نمی‌پذیرند (خطا).
 - `capabilities` با شکلی دیگر (فیلد یا سطح ناشناخته، مقداری که دو بار نوشته شده، تنظیمی که نمی‌توان اعلام کرد) خطای هنگام اجراست.
@@ -596,6 +597,7 @@ Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`) در `models.json` همراه ن
 | DeepSeek V4 Pro | خطا | خطا | none/low/high/max | خطا |
 | DeepSeek V4.1 Flash | خطا | خطا | none/low/high/max | خطا |
 | Kimi K3.1 Pro | خطا | خطا | low/high/max | خطا |
+| Kimi K3.2 Flash | خطا | خطا | low/medium/high/xhigh/max | خطا |
 | Claude Haiku 5.5 | خطا | false خطاست | low/medium/high/xhigh/max | خطا |
 | Gemini 4 Carbon | خطا | خطا | low/medium/high | خطا |
 | Muse Wonder, Muse Ember | خطا | خطا | minimal تا max (بدون none) | خطا |
