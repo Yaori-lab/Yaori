@@ -605,7 +605,7 @@
   "issueReport": {
     "heading": "Kiriman ke GitHub Yaori (Issue baru)",
     "loading": "Memuat laporan…",
-    "note": "GitHub Yaori bersifat publik. Hal pribadi sudah dihapus, tetapi baca laporan sebelum membukanya. Tombol ini memberikan judul dan teks ini ke GitHub, lalu halaman Issue baru GitHub terbuka dengan isinya sudah tertulis (bila galat punya kunci, Yaori lebih dulu menanyakan ke GitHub apakah sudah ada Issue untuk galat yang sama). Isinya baru menjadi publik saat Anda mengirim Issue di GitHub.",
+    "note": "GitHub Yaori bersifat publik. Hal pribadi sudah dihapus, tetapi baca laporan sebelum membukanya. Tombol ini memberikan judul dan teks ini ke GitHub, lalu halaman Issue baru GitHub terbuka dengan isinya sudah tertulis (bila galat punya Report ID, Yaori lebih dulu menanyakan ke GitHub apakah sudah ada Issue untuk galat yang sama). Isinya baru menjadi publik saat Anda mengirim Issue di GitHub.",
     "open": "Buka sebagai Issue GitHub",
     "failed": "Laporan tidak dapat dibaca: {error}",
     "commentHeading": "Kiriman ke GitHub Yaori (komentar)",

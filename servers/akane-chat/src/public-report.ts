@@ -138,7 +138,7 @@ export function noticeApart(body: string): { body: string; notice: string } {
     const notice = Object.values(SYNTHETIC_NOTICES).find((line) => trimmed === line || trimmed.endsWith(`\n${line}`)) ?? "";
     return notice ? { body: trimmed.slice(0, trimmed.length - notice.length).trimEnd(), notice } : { body, notice: "" };
 }
-/** The error's key a report carries (error-notices.ts writes it for each error: `Key: <KEY_CHARS characters>`), or "". */
+/** The error's key a report carries (error-notices.ts writes it for each error: `Report ID: <KEY_CHARS characters>`), or "". */
 export function issueKeyOf(report: IssueReportText): string { return (`${report.title}\n${report.body}`.match(KEY) ?? [""])[0]!; }
 
 const pageOf = (repository: string, text: IssueReportText): string => `https://github.com/${repository}/issues/new?${new URLSearchParams({ title: text.title, body: text.body })}`;

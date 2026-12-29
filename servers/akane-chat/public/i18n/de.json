@@ -606,7 +606,7 @@
   "issueReport": {
     "heading": "Beitrag auf Yaoris GitHub (neues Issue)",
     "loading": "Bericht wird geladen…",
-    "note": "Yaoris GitHub ist öffentlich. Persönliches wurde entfernt, aber lies den Bericht, bevor du ihn öffnest. Die Schaltfläche übergibt diesen Titel und Text an GitHub, und dessen Seite für ein neues Issue öffnet sich damit ausgefüllt (mit dem Schlüssel des Fehlers fragt Yaori GitHub zuerst nach einem Issue zum selben Fehler). Öffentlich werden sie erst, wenn du das Issue auf GitHub sendest.",
+    "note": "Yaoris GitHub ist öffentlich. Persönliches wurde entfernt, aber lies den Bericht, bevor du ihn öffnest. Die Schaltfläche übergibt diesen Titel und Text an GitHub, und dessen Seite für ein neues Issue öffnet sich damit ausgefüllt (mit der Report ID des Fehlers fragt Yaori GitHub zuerst nach einem Issue zum selben Fehler). Öffentlich werden sie erst, wenn du das Issue auf GitHub sendest.",
     "open": "Als GitHub-Issue öffnen",
     "failed": "Der Bericht konnte nicht gelesen werden: {error}",
     "commentHeading": "Beitrag auf Yaoris GitHub (Kommentar)",

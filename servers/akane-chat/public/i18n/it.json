@@ -609,7 +609,7 @@
   "issueReport": {
     "heading": "Post sul GitHub di Yaori (nuova Issue)",
     "loading": "Caricamento della segnalazione…",
-    "note": "Il GitHub di Yaori è pubblico. Le cose personali sono state rimosse, ma leggi la segnalazione prima di aprirla. Il pulsante passa questo titolo e questo testo a GitHub, e si apre la sua pagina di un nuovo Issue già compilata (con la chiave dell'errore, Yaori chiede prima a GitHub se c'è un Issue dello stesso errore). Diventano pubblici solo quando invii l'Issue su GitHub.",
+    "note": "Il GitHub di Yaori è pubblico. Le cose personali sono state rimosse, ma leggi la segnalazione prima di aprirla. Il pulsante passa questo titolo e questo testo a GitHub, e si apre la sua pagina di un nuovo Issue già compilata (con il Report ID dell'errore, Yaori chiede prima a GitHub se c'è un Issue dello stesso errore). Diventano pubblici solo quando invii l'Issue su GitHub.",
     "open": "Apri come Issue GitHub",
     "failed": "Impossibile leggere la segnalazione: {error}",
     "commentHeading": "Post sul GitHub di Yaori (commento)",

@@ -605,7 +605,7 @@
   "issueReport": {
     "heading": "Yaori의 GitHub에 올리기 (새 Issue)",
     "loading": "보고를 불러오는 중…",
-    "note": "Yaori의 GitHub는 공개되어 있습니다. 개인적인 내용은 제거했지만, 열기 전에 내용을 읽어 주세요. 버튼을 누르면 이 제목과 본문이 GitHub에 전달되고, 그것이 적힌 새 Issue 페이지가 열립니다(오류의 키가 있으면 먼저 GitHub에서 같은 오류의 Issue를 찾습니다). 공개되는 것은 GitHub에서 직접 보냈을 때뿐입니다.",
+    "note": "Yaori의 GitHub는 공개되어 있습니다. 개인적인 내용은 제거했지만, 열기 전에 내용을 읽어 주세요. 버튼을 누르면 이 제목과 본문이 GitHub에 전달되고, 그것이 적힌 새 Issue 페이지가 열립니다(오류의 Report ID가 있으면 먼저 GitHub에서 같은 오류의 Issue를 찾습니다). 공개되는 것은 GitHub에서 직접 보냈을 때뿐입니다.",
     "open": "GitHub Issue로 열기",
     "failed": "보고를 읽을 수 없습니다: {error}",
     "commentHeading": "Yaori의 GitHub에 올리기 (댓글)",

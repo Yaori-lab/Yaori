@@ -606,7 +606,7 @@
   "issueReport": {
     "heading": "Bài đăng lên GitHub của Yaori (Issue mới)",
     "loading": "Đang tải báo cáo…",
-    "note": "GitHub của Yaori là công khai. Thông tin cá nhân đã được loại bỏ, nhưng hãy đọc báo cáo trước khi mở. Nút này đưa tiêu đề và nội dung này cho GitHub, và trang Issue mới của GitHub sẽ mở với chúng đã được điền sẵn (nếu lỗi có khóa, Yaori trước tiên hỏi GitHub xem đã có Issue của cùng lỗi chưa). Chúng chỉ trở nên công khai khi bạn gửi Issue trên GitHub.",
+    "note": "GitHub của Yaori là công khai. Thông tin cá nhân đã được loại bỏ, nhưng hãy đọc báo cáo trước khi mở. Nút này đưa tiêu đề và nội dung này cho GitHub, và trang Issue mới của GitHub sẽ mở với chúng đã được điền sẵn (nếu lỗi có Report ID, Yaori trước tiên hỏi GitHub xem đã có Issue của cùng lỗi chưa). Chúng chỉ trở nên công khai khi bạn gửi Issue trên GitHub.",
     "open": "Mở dưới dạng GitHub Issue",
     "failed": "Không thể đọc báo cáo: {error}",
     "commentHeading": "Bài đăng lên GitHub của Yaori (bình luận)",

@@ -605,7 +605,7 @@
   "issueReport": {
     "heading": "發到 Yaori 的 GitHub（新 Issue）",
     "loading": "正在載入報告…",
-    "note": "Yaori 的 GitHub 是公開的。個人資訊已移除，但請在開啟前閱讀內容。按下按鈕後，這個標題與內文會交給 GitHub，並開啟已填入它們的新 Issue 頁面（如果有錯誤的鍵，會先在 GitHub 上尋找同一錯誤的 Issue）。只有在你於 GitHub 上送出時，它們才會公開。",
+    "note": "Yaori 的 GitHub 是公開的。個人資訊已移除，但請在開啟前閱讀內容。按下按鈕後，這個標題與內文會交給 GitHub，並開啟已填入它們的新 Issue 頁面（如果有錯誤的 Report ID，會先在 GitHub 上尋找同一錯誤的 Issue）。只有在你於 GitHub 上送出時，它們才會公開。",
     "open": "在 GitHub 上開啟 Issue",
     "failed": "無法讀取報告：{error}",
     "commentHeading": "發到 Yaori 的 GitHub（留言）",

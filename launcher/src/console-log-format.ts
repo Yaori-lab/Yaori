@@ -91,7 +91,8 @@ export function consoleLogErrors(text: string): ConsoleEntry[] {
  *     at ...
  *   first: [2026/12/10 09:00:00 JST] v0.8.22.97 / last: [2026/12/10 09:30:00 JST] v0.8.22.98 / count: 3
  * an empty line after each, the error that came last at the top. Two errors with the same first line are the same error: its
- * count grows, and its last time, version and details are the newest. The file is never rotated: it goes on over restarts and
+ * count grows, and its last time, version and details are the newest. T294: "the same" without what a service makes anew for
+ * each call (errorIdentity: a request's ID), so an AI service's answer that names its request is one error, not one a call. The file is never rotated: it goes on over restarts and
  * versions, so an error's first time and version stay.
  */
 export const ERROR_RECORD_FILE = "errors.txt";
@@ -142,12 +143,23 @@ export function errorRecordOf(text: string): ErrorRecordEntry[] {
 }
 
 /**
+ * What a service makes anew for each call, in an error's first line: a request's ID (`req_…`, as OpenAI and Anthropic name it).
+ * (Not any UUID: Yaori's own, such as an attachment's, tell different errors apart.)
+ */
+const PER_CALL = [/\breq_[A-Za-z0-9]{8,}\b/gu];
+/** A time as the logs write it (`2026/12/10 09:00:00 JST`), comparable as text: its date and time (the logs have one zone). */
+export const wallTime = (at: string): string => at.slice(0, 19);
+/** T294: an error's first line as the same error has it at every call (what PER_CALL matches is "…"): two errors are the same when theirs are. */
+export function errorIdentity(message: string): string { return PER_CALL.reduce((text, pattern) => text.replace(pattern, "…"), message); }
+/**
  * The entries after one more error: `logged` is the [ERROR] entry as console.txt has it after its timestamp. The same error
- * (its first line) is counted, given its newest time, version and details, and moved to the top; a new one goes to the top.
+ * (errorIdentity of its first line) is counted, given its newest first line, time, version and details, and moved to the top;
+ * a new one goes to the top. T294: entries of the same error written apart before (one a request's ID) become one here, their
+ * counts added, the first time the earliest of theirs (wallTime).
  */
 export function withError(entries: readonly ErrorRecordEntry[], logged: string, moment: ErrorMoment): ErrorRecordEntry[] {
     const [first = "", ...rest] = (logged.startsWith(ERROR_TAG) ? logged.slice(ERROR_TAG.length) : logged).split("\n");
-    const before = entries.find((entry) => entry.message === first);
-    const entry = { message: first, detail: rest.join("\n").replace(/\s+$/u, ""), first: before?.first ?? moment, last: moment, count: (before?.count ?? 0) + 1 };
-    return [entry, ...entries.filter((item) => item !== before)];
+    const same = errorIdentity(first), before = entries.filter((entry) => errorIdentity(entry.message) === same);
+    const entry = { message: first, detail: rest.join("\n").replace(/\s+$/u, ""), first: before.reduce<ErrorMoment>((earliest, item) => wallTime(item.first.at) < wallTime(earliest.at) ? item.first : earliest, before[0]?.first ?? moment), last: moment, count: before.reduce((sum, item) => sum + item.count, 0) + 1 };
+    return [entry, ...entries.filter((item) => !before.includes(item))];
 }

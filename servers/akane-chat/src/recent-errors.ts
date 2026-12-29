@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { SERVER_DIRS, characterDirOf, launcherDir, serverDir } from "./install-layout.ts"; // v0.8.16.0
 import path from "node:path";
-import { ERROR_RECORD_FILE, errorRecordOf, type ErrorRecordEntry } from "./console-log-format.ts";
+import { ERROR_RECORD_FILE, errorIdentity, errorRecordOf, wallTime, type ErrorRecordEntry } from "./console-log-format.ts";
 import { storedCount, storedJson, storedOneOf, storedShape, storedTextAs } from "./stored-file.ts";
 
 /**
@@ -141,7 +141,7 @@ export const archiveSummary = ({ name, archive }: { name: string; archive: Error
  */
 type Archived = { count: number; byRecord: ReadonlyMap<string, number> };
 export type ArchivedTimes = ReadonlyMap<string, Archived>;
-const archiveKey = (systemId: string, message: string): string => `${systemId}\n${message}`;
+const archiveKey = (systemId: string, message: string): string => `${systemId}\n${errorIdentity(message)}`; // T294: the same error at every call
 function archivedTimes(archives: readonly ErrorArchive[]): ArchivedTimes {
     const times = new Map<string, { count: number; byRecord: Map<string, number> }>();
     for (const archive of archives) for (const system of archive.systems) for (const entry of system.errors) {
@@ -154,11 +154,14 @@ function archivedTimes(archives: readonly ErrorArchive[]): ArchivedTimes {
 /**
  * An entry after the archives: as it is when they do not hold it; else the times of its record (errors.txt) the archives do
  * not hold, with how many times they hold in all; nothing when there are none. A record started anew (an errors.txt that could
- * not be read is kept under another name) has another first time: none of its times are archived yet.
+ * not be read is kept under another name) has a first time later than the archived ones: none of its times are archived yet.
  */
 function afterArchives(entry: ErrorRecordEntry, archived: Archived | undefined): RecentError[] {
     if (!archived) return [entry];
-    const held = archived.byRecord.get(entry.first.at) ?? 0;
+    // the archived times of its record: of the records begun when it was or later (T294: entries of the same error written apart
+    // before, one a request's ID, become one entry of the earliest first time; a record started anew begins after all archived)
+    const since = wallTime(entry.first.at);
+    const held = [...archived.byRecord].reduce((sum, [first, count]) => wallTime(first) >= since ? sum + count : sum, 0);
     return entry.count > held ? [{ ...entry, count: entry.count - held, archived: archived.count }] : [];
 }
 

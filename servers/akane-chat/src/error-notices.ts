@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { charactersDir } from "./install-layout.ts";
 import { withoutCredentials } from "./credential-text.ts";
+import { errorIdentity } from "./console-log-format.ts";
 import { ERRORS_PER_SYSTEM, characterFolderNames, newestErrors, readArchives, recentErrors, shownArchive, type ArchiveProblem, type ErrorArchive, type LogCharacter, type RecentError, type SystemErrors } from "./recent-errors.ts";
 import { wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import type { AttachmentRef } from "./types.ts";
@@ -70,8 +71,11 @@ export type ErrorGroup = { key: string; told: string; system: SystemErrors; erro
 
 const HASH = /^[a-f0-9]{64}$/u;
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
-/** An error's key: its program (or Character) and its message. The time and the details are not part of it. */
-export function errorKey(systemId: string, message: string): string { return createHash("sha256").update(`${systemId}\n${message}`).digest("hex"); }
+/**
+ * An error's key: its program (or Character) and its message. The time and the details are not part of it, nor (T294) what a
+ * service makes anew for each call (errorIdentity: a request's ID), so the same error has the same key at every call.
+ */
+export function errorKey(systemId: string, message: string): string { return createHash("sha256").update(`${systemId}\n${errorIdentity(message)}`).digest("hex"); }
 
 /**
  * T294 (audit A74-01): the key an error is told by: its key, and when the archives hold some of its times, with how many (an
@@ -136,7 +140,7 @@ export const KEY_CHARS = 12;
  * service than the one a key in a log is for: an error's text and details are written without keys and secrets (credential-text.ts,
  * the one rule); the source lines are Yaori's own installed files, as they are.
  */
-const briefText = (group: ErrorGroup): string => [`## ${whoseOf(group.system)} (${group.system.log})`, `Key: ${group.key.slice(0, KEY_CHARS)}`, occurrences(group), withoutCredentials(group.error.message)].join("\n");
+const briefText = (group: ErrorGroup): string => [`## ${whoseOf(group.system)} (${group.system.log})`, `Report ID: ${group.key.slice(0, KEY_CHARS)}`, occurrences(group), withoutCredentials(group.error.message)].join("\n");
 function entryText(group: ErrorGroup, installRoot: string): string {
     const source = sourceNear(group.error.detail, installRoot);
     return `${briefText(group)}${group.error.detail ? `\n${withoutCredentials(group.error.detail)}` : ""}${source ? `\n${source}` : ""}`;
@@ -176,11 +180,21 @@ function sourceLines(root: string, relative: string, line: number): string {
     const numbered = lines.slice(from - 1, to).map((text, index) => `${String(from + index).padStart(5)}${from + index === line ? ">" : " "} ${text}`);
     return `--- ${relative.split(path.sep).join("/")}:${line}\n${numbered.join("\n")}`;
 }
+/**
+ * What a notice and the record say of their errors, the same in both (T294: a Concierge told the user an error's "key", read as
+ * an API key, and the errors may be an AI service's own answers): what was taken out, what the Report ID is and whom it is for,
+ * and that an AI service's answer is not a fault in Yaori. Facts, no command (R09).
+ */
+const ABOUT_ERRORS = "API keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out. "
+    + "Each error's Report ID is Yaori's own number for that error (made from its program and its text; it is no API key, password or request ID): "
+    + "it is for a report of the error to Yaori's developers only, where it finds the same error; it means nothing to the USER. "
+    + "An error that is an AI service's answer to a request (its safety system refused the request, a limit or a quota of the account, a key the service did not accept) "
+    + "is that service's decision or the state of the account, not a fault in Yaori.";
 const HEADER = "Errors recorded in the logs of Yaori's programs and Characters (collected by Akane Chat; each entry is a program's own log text, not a person's words).\n"
     + `This is what Settings > Recent errors shows now (the ${ERRORS_PER_SYSTEM} different errors that came last in each program's and each Character's log): `
     + "each different error of a program or a Character is here once, with how many times it came and when the first and the last were. "
     + "The errors the user put in an archive from Settings ([Archive and clear]) are not counted here. "
-    + "Keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out.";
+    + ABOUT_ERRORS;
 /**
  * v0.8.22.49: the Characters whose logs are read: every folder of the Characters' folder, as the Settings page reads them
  * (a Character that is BANned or not registered has a log too), each by the name Akane Chat knows it by (`known`), or else by
@@ -277,7 +291,7 @@ async function deliverPending(deps: ErrorNoticeDeps, state: ErrorNoticeState, te
 const RECORD_HEADER = "Yaori's record of errors, as Settings > Recent errors has it now (collected by Akane Chat; each entry is a program's own log text, not a person's words): "
     + "first the errors of now, every different error of each program and each Character once, with how many times it came and when; "
     + "then the archives, made when the user pressed [Archive and clear] in Settings (each holds the errors shown then; they are kept, never deleted). "
-    + "Keys, passwords, tokens and the secret parts of web addresses in the errors' text were taken out.";
+    + ABOUT_ERRORS;
 /** An archive's part of the record: when it was made and its errors (without details). */
 function archivedPart(name: string, stored: ErrorArchive): string {
     const archive = shownArchive(name, stored);

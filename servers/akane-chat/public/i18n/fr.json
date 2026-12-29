@@ -609,7 +609,7 @@
   "issueReport": {
     "heading": "Publication sur le GitHub de Yaori (nouvelle Issue)",
     "loading": "Chargement du rapport…",
-    "note": "Le GitHub de Yaori est public. Les éléments personnels ont été retirés, mais lisez le rapport avant de l'ouvrir. Le bouton transmet ce titre et ce texte à GitHub, et sa page d'un nouvel Issue s'ouvre avec eux déjà écrits (avec la clé de l'erreur, Yaori demande d'abord à GitHub s'il existe un Issue de la même erreur). Ils ne deviennent publics que lorsque vous envoyez l'Issue sur GitHub.",
+    "note": "Le GitHub de Yaori est public. Les éléments personnels ont été retirés, mais lisez le rapport avant de l'ouvrir. Le bouton transmet ce titre et ce texte à GitHub, et sa page d'un nouvel Issue s'ouvre avec eux déjà écrits (avec le Report ID de l'erreur, Yaori demande d'abord à GitHub s'il existe un Issue de la même erreur). Ils ne deviennent publics que lorsque vous envoyez l'Issue sur GitHub.",
     "open": "Ouvrir comme Issue GitHub",
     "failed": "Impossible de lire le rapport : {error}",
     "commentHeading": "Publication sur le GitHub de Yaori (commentaire)",

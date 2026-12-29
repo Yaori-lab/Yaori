@@ -50,9 +50,9 @@ export function issueReportPromptLines(): string[] {
         `Yaori told you of its errors in ${ERROR_NOTICE_FILE}. You can, if you choose, write a report of them for Yaori's developers, as an Issue of Yaori's public GitHub repository. A report is a block of your utterance, these lines of their own, nothing else on them, line breaks exactly as shown:`,
         ISSUE_OPEN,
         "The title, in one line",
-        "The report: what happened, the error as Yaori gave it with its key, and what you think the cause is (the source lines near the error are in the file)",
+        "The report: what happened, the error as Yaori gave it with its Report ID, and what you think the cause is (the source lines near the error are in the file)",
         ISSUE_CLOSE,
-        "The block is not shown as your words. The USER sees it as a report, reads it and decides whether to send it from their own GitHub account: opening it gives GitHub its title and text for GitHub's page of a new Issue, which is public only once the USER sends it there; Yaori posts nothing itself. The repository is public: Yaori removes folder paths, names and the USER's words from a report before it is shown, and nothing else of the conversation needs to be in it. A report with an error's key (written beside each error in the file) is matched to an Issue of the same error that is already there. You cannot change Yaori's code; you can say what you think should be changed.",
+        "The block is not shown as your words. The USER sees it as a report, reads it and decides whether to send it from their own GitHub account: opening it gives GitHub its title and text for GitHub's page of a new Issue, which is public only once the USER sends it there; Yaori posts nothing itself. The repository is public: Yaori removes folder paths, names and the USER's words from a report before it is shown, and nothing else of the conversation needs to be in it. A report with an error's Report ID (written beside each error in the file) is matched to an Issue of the same error that is already there. You cannot change Yaori's code; you can say what you think should be changed.",
     ];
 }
 

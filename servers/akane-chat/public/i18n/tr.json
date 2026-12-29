@@ -606,7 +606,7 @@
   "issueReport": {
     "heading": "Yaori'nin GitHub'ına gönderi (yeni Issue)",
     "loading": "Rapor yükleniyor…",
-    "note": "Yaori'nin GitHub'ı herkese açıktır. Kişisel bilgiler çıkarıldı, ancak açmadan önce raporu okuyun. Düğme bu başlığı ve metni GitHub'a verir ve GitHub'ın yeni Issue sayfası bunlar yazılmış olarak açılır (hatanın anahtarı varsa Yaori önce GitHub'a aynı hatanın Issue'su olup olmadığını sorar). Bunlar yalnızca Issue'yu GitHub'da gönderdiğinizde herkese açık olur.",
+    "note": "Yaori'nin GitHub'ı herkese açıktır. Kişisel bilgiler çıkarıldı, ancak açmadan önce raporu okuyun. Düğme bu başlığı ve metni GitHub'a verir ve GitHub'ın yeni Issue sayfası bunlar yazılmış olarak açılır (hatanın Report ID'si varsa Yaori önce GitHub'a aynı hatanın Issue'su olup olmadığını sorar). Bunlar yalnızca Issue'yu GitHub'da gönderdiğinizde herkese açık olur.",
     "open": "GitHub Issue olarak aç",
     "failed": "Rapor okunamadı: {error}",
     "commentHeading": "Yaori'nin GitHub'ına gönderi (yorum)",

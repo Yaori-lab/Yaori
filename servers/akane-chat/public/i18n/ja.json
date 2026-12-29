@@ -599,7 +599,7 @@
   "issueReport": {
     "heading": "Yaori の GitHub への投稿（新しい Issue）",
     "loading": "報告を読み込んでいます…",
-    "note": "Yaori の GitHub は公開されています。個人的なことは取り除いてありますが、開く前に中身を読んでください。ボタンを押すと、この題と本文が GitHub に渡り、それを書き込んだ新しい Issue のページが開きます（エラーの鍵があれば、先に同じエラーの Issue を GitHub で探します）。公開されるのは、GitHub であなたが送ったときだけです。",
+    "note": "Yaori の GitHub は公開されています。個人的なことは取り除いてありますが、開く前に中身を読んでください。ボタンを押すと、この題と本文が GitHub に渡り、それを書き込んだ新しい Issue のページが開きます（エラーの Report ID があれば、先に同じエラーの Issue を GitHub で探します）。公開されるのは、GitHub であなたが送ったときだけです。",
     "open": "GitHub で Issue を開く",
     "failed": "報告を読めませんでした：{error}",
     "commentHeading": "Yaori の GitHub への投稿（コメント）",

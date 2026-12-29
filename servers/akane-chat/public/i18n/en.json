@@ -608,7 +608,7 @@
   "issueReport": {
     "heading": "Post to Yaori's GitHub (new Issue)",
     "loading": "Loading the report…",
-    "note": "Yaori's GitHub is public. Personal things were taken out, but read the report before you open it. The button gives GitHub this title and text, and its page of a new Issue opens with them written in (with the error's key, Yaori first asks GitHub for an Issue of the same error). They become public only when you send the Issue on GitHub.",
+    "note": "Yaori's GitHub is public. Personal things were taken out, but read the report before you open it. The button gives GitHub this title and text, and its page of a new Issue opens with them written in (with the error's Report ID, Yaori first asks GitHub for an Issue of the same error). They become public only when you send the Issue on GitHub.",
     "open": "Open as a GitHub Issue",
     "failed": "The report could not be read: {error}",
     "commentHeading": "Post to Yaori's GitHub (comment)",
