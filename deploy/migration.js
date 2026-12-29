@@ -621,8 +621,10 @@ export function mistralSmallAux(root) {
  * T168 (the Concierges and Butlers are Yaori's mascots, both named Yaori Ai): a Concierge's or Butler's card gets the release's
  * picture, name and description where they are still ones shipped before (a renamed one is told its old name), and a rewritten
  * Butler description the release's line on how he looks where that line is still shipped; what the user changed is kept (guide-looks.js).
+ * A89-01: the step belongs to the version that ships the pictures at the size they were drawn (887px), so that an installation
+ * of the version with the 256px ones gets them too (those are among the shipped pictures of past-guide-looks.json).
  */
-export const GUIDE_LOOKS_IN = '0.9.89';
+export const GUIDE_LOOKS_IN = '0.9.89.1';
 /** T168's step (guide-looks.js), given each installed Character's card by its folder name (the instance ID the records name). */
 function guideLooks(root, releaseRoot) {
   return guideLooksOf(root, releaseRoot, new Map(installedCharacters(root).map(({ dir, card }) => [path.basename(dir), card])));
