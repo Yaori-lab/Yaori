@@ -265,7 +265,7 @@ function displayMathAt(lines, start) {
         if (trailing && index === start) return null; // "$$x$$ and more" on one line: a formula inside the line
         text.push(line.slice(0, environment ? at + close.length : at));
         const html = trailing ? "" : mathHtml(latexToMath(text.join("\n"), true));
-        return { nextIndex: index + 1, html: `<div class="markdown-math-block">${html || writtenBlock(lines, start, index)}</div>` };
+        return { nextIndex: index + 1, html: html ? `<div class="markdown-math-block">${html}</div>` : writtenBlock(lines, start, index) };
     }
     return unclosedMathAt(lines, start, close);
 }
@@ -277,14 +277,15 @@ function unclosedMathAt(lines, start, close) {
     let end = start;
     while (end + 1 < lines.length && lines[end + 1].trim()) end++;
     if (close === "$$" && !UNCLOSED_SIGN.test(lines.slice(start, end + 1).join("\n"))) return null;
-    return { nextIndex: end + 1, html: `<div class="markdown-math-block">${writtenBlock(lines, start, end)}</div>` };
+    return { nextIndex: end + 1, html: writtenBlock(lines, start, end) };
 }
 /**
  * The lines of a formula block that cannot be shown or is not closed, as written: kept apart, so that its closing mark is not read as
- * the opening of a formula after it, and no other formatting reaches into it.
+ * the opening of a formula after it, and no other formatting reaches into it. Its class keeps its lines as they were written
+ * (a formula the browser lays out has no lines of text to keep).
  */
 function writtenBlock(lines, start, end) {
-    return escapeHtml(lines.slice(start, end + 1).join("\n"));
+    return `<div class="markdown-math-block markdown-math-written">${escapeHtml(lines.slice(start, end + 1).join("\n"))}</div>`;
 }
 function listAt(lines, start) {
     const { items, nextIndex } = listItemsAt(lines, start);

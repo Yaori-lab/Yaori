@@ -454,6 +454,9 @@ const COMMANDS = Object.assign(Object.create(null), {
         const [open, close] = DIRAC[name];
         return row([operator(open, { stretchy: "false" }), this.argument(), operator(close, { stretchy: "false" })]);
     },
+    // \boxed{…} (amsmath): a frame around its argument, the answer of a calculation. MathML Core has no element for a frame:
+    // a row with a class, its border is the style sheet's.
+    boxed() { return node("mrow", [this.argument()], { class: "math-boxed" }); },
     overset() { const over = this.argument(); return node("mover", [this.argument(), over]); },
     underset() { const under = this.argument(); return node("munder", [this.argument(), under]); },
     xarrow(name) {

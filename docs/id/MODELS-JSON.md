@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.91
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.92
 
 ## 0. Sebelum mulai: gunakan layar
 

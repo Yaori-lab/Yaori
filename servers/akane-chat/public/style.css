@@ -209,6 +209,7 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .markdown-math mtable.math-aligned mtd, .markdown-math mtable.math-cases mtd { padding-inline: 0 0.5em; }
 .markdown-math mtable.math-aligned mtd.math-left { padding-inline: 0 1em; }
 .markdown-math mtable.math-small { font-size: 0.75em; }
+.markdown-math .math-boxed { border: 1px solid currentColor; padding: 0.2em 0.35em; } /* \boxed: a frame in the colour of the formula */
 .bubble .markdown-heading { margin: 8px 0 4px; line-height: 1.35; font-weight: 800; }
 .bubble h1.markdown-heading { font-size: 1.3em; }
 .bubble h2.markdown-heading { font-size: 1.2em; }
@@ -476,7 +477,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .cognition-hover-list li { padding-block: 7px; padding-inline: 0 3px; border-top: 1px solid var(--color-panel-border); }
 .cognition-hover-list li::marker { color: var(--color-status); font-variant-numeric: tabular-nums; }
 .cognition-hover-score { font-variant-numeric: tabular-nums; font-weight: 600; margin-inline-end: 8px; color: var(--color-text); }
-.cognition-hover-topic { white-space: pre-wrap; }
 .cognition-hover-badge { display: inline-block; margin-inline-start: 6px; padding: 0 5px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-tiny); color: var(--color-accent-text); font-size: 10px; }
 .cognition-hover-empty { list-style: none; color: var(--color-status); }
 .cognition-hover-section { margin-top: 8px; font-weight: 600; color: var(--color-text); }
@@ -486,7 +486,8 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .cognition-hover-stamp, .cognition-hover-note { font-size: 10px; color: var(--color-status); margin-top: 5px; }
 
 /* v0.8.10.9: paced live speech is plain visible text until the message is committed. */
-.bubble.plain-stream { white-space: pre-wrap; }
+/* T321: a formula block shown as written keeps its lines (after .markdown-math-block, whose formulas the browser lays out). */
+.cognition-hover-topic, .bubble.plain-stream, .markdown-math-written { white-space: pre-wrap; }
 
 /* v0.8.10.10: values shown in the character settings screen but changed in Heaven's Door. */
 
