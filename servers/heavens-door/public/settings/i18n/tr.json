@@ -36,6 +36,12 @@
     "refused": "{vendor} bu API anahtarını kabul etmedi (HTTP {status}). API anahtarı kaydedilmedi. {message}",
     "unreachable": "{vendor} hizmetine bağlanılamadı. API anahtarı kaydedilmedi. {message}",
     "unchecked": "{vendor} API anahtarı doğrulanamadı. API anahtarı kaydedilmedi. {message}",
+    "stoppedAt": {
+      "name": "adı çözümlenemedi",
+      "connect": "adı çözümlendi, ancak bağlantı kurulamadı",
+      "tls": "bağlanıldı, ancak şifreleme (TLS) doğrulanamadı",
+      "answer": "bağlanıldı, ancak yanıt gelmedi"
+    },
     "empty": "Bir API anahtarı girin.",
     "setupPrompt": "Önce bir API anahtarı girin ya da yerel LLM'i ayarlayın (aşağıdaki “API anahtarları / yerel LLM ayarları” açılır listesinden “Local LLM”i seçip yanındaki düğmeye basın). İkisinden biri yapıldığında tüm özellikler kullanılabilir.",
     "localGroup": "Local LLM",

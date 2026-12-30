@@ -36,6 +36,12 @@
     "refused": "{vendor} が、このAPIキーを受け付けませんでした（HTTP {status}）。APIキーは保存していません。{message}",
     "unreachable": "{vendor} に接続できませんでした。APIキーは保存していません。{message}",
     "unchecked": "{vendor} のAPIキーを確かめられませんでした。APIキーは保存していません。{message}",
+    "stoppedAt": {
+      "name": "名前を引けませんでした",
+      "connect": "名前は引けましたが、接続できませんでした",
+      "tls": "接続できましたが、暗号化（TLS）を確かめられませんでした",
+      "answer": "接続できましたが、返事がありませんでした"
+    },
     "empty": "APIキーを入力してください。",
     "setupPrompt": "最初に APIキーを入力するか、ローカルLLMを設定してください（下の「APIキー／ローカルLLM設定」のプルダウンで「Local LLM」を選び、隣のボタンを押します）。どちらかが済むと、すべての機能が使えるようになります。",
     "localGroup": "Local LLM",

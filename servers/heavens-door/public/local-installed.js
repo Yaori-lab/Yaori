@@ -170,6 +170,7 @@ export function localInstalledBox({ w, el, request, showMessage, changed = () =>
         const aux = item.users.filter((user) => user.use === "aux"); // only as their Aux (local-removal.ts switchedUser)
         if (aux.length) blocks.push(el("p", "form-note", w("installedAuxBy", { name: itemName(w, item), names: userNames(w, aux) })));
         if (item.inUse && !item.users.length) blocks.push(el("p", "form-note", w("installedConfirmInUse", { name: itemName(w, item) })));
+        if (item.kept.length) blocks.push(el("p", "form-note", w("installedConfirmKept", { name: itemName(w, item), files: item.kept.join(", ") }))); // T329: files of the user's own a setup kept there
         return blocks;
     }
     /**

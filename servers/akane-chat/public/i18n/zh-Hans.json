@@ -328,6 +328,12 @@
     "refused": "{vendor} 不接受此 API 密钥（HTTP {status}）。API 密钥未保存。{message}",
     "unreachable": "无法连接到 {vendor}。API 密钥未保存。{message}",
     "unchecked": "无法确认 {vendor} 的 API 密钥。API 密钥未保存。{message}",
+    "stoppedAt": {
+      "name": "无法解析其名称",
+      "connect": "名称已解析，但无法建立连接",
+      "tls": "已连接，但无法验证加密（TLS）",
+      "answer": "已连接，但没有收到应答"
+    },
     "empty": "请输入 API 密钥。",
     "setupPrompt": "请先输入 API 密钥，或设置本地 LLM（在下方“API 密钥／本地 LLM 设置”的下拉菜单中选择“Local LLM”，然后点击旁边的按钮）。完成其中之一后，即可使用所有功能。",
     "localGroup": "Local LLM",

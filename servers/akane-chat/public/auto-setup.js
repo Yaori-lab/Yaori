@@ -132,6 +132,26 @@ export function autoChoices(found, current) {
 }
 
 /**
+ * T329: [Auto setup]'s choices (autoChoices) without the steps that take from a place not reached now (`steps`: their ids): those
+ * steps are not chosen, and a part all of whose chosen steps are among them is not listed. The lighter choices alike.
+ */
+export function withoutSteps(chosen, steps) {
+    const off = (asked) => ({
+        ...asked,
+        choices: { ...asked.choices, ...Object.fromEntries(steps.filter((id) => asked.choices[id]).map((id) => [id, { ...asked.choices[id], enabled: false }])) },
+        parts: asked.parts.filter((part) => !STEPS_OF[part.kind].filter((id) => asked.choices[id]?.enabled).every((id) => steps.includes(id))),
+    });
+    return { ...off(chosen), lighter: (chosen.lighter ?? []).map(off) };
+}
+
+/** T329: [Auto setup]'s choices (and its lighter ones) taking the AI model files from another source (`source`: its address; "" for none). */
+export function withSource(chosen, source) {
+    if (!source) return chosen;
+    const from = (asked) => ({ ...asked, choices: { ...asked.choices, otherSource: source } });
+    return { ...from(chosen), lighter: (chosen.lighter ?? []).map(from) };
+}
+
+/**
  * T305 (the 0.9.73 audit's A73-01): each role set now, by its own source: the speech AI, the Embedding of words, of pictures and
  * the sparse one by models.json (local-current's `roles`), the judge by launch.json (the diagnosis' llama.roles). null: not known
  * (what is set now could not be read): [Auto setup] plans nothing then.
@@ -144,6 +164,50 @@ export function setNow(found, current) {
 function speechNeedNow(found, current) { return speechNeedOf(found, serversHere(found, current?.llm)) ?? Infinity; }
 
 
+/** T329: what is taken from a place, in the window's words: the programs that run the AI, or the AI models or the parts of its steps (ui-backend.js PLACES' kind). */
+export function reachTakesOf(place, w) {
+    return place.kind === "program" ? w("reachTakes_program") : w(`reachTakes_${place.kind}`, { steps: place.takes.join(", ") });
+}
+/**
+ * T329: a place's result in the window's words, { ok, result, why }: reached; reached but refused (its status) or without the
+ * file; or not reached, with where the request stopped as `why` (a line of its own).
+ */
+export function reachResultOf(place, w) {
+    if (place.reached && place.noFile) return { ok: false, result: `✗ ${w("reachNoFile", { status: place.status })}`, why: null };
+    if (place.reached) return place.refused ? { ok: false, result: `✗ ${w("reachRefused", { status: place.status })}`, why: null } : { ok: true, result: `✓ ${w("reachOk")}`, why: null };
+    return { ok: false, result: `✗ ${w("reachNo")}`, why: w(`reachAt_${place.stoppedAt}`) };
+}
+/**
+ * T329: what [Auto setup with what can be reached] still installs, each as "<what is taken> from <place>": the places that can
+ * be used, with the steps left once the steps of the places that cannot be used are left out.
+ */
+export function reachLeftOf(reach, w) {
+    const off = new Set(reach.filter((place) => place.unusable).flatMap((place) => place.steps));
+    return reach.filter((place) => !place.unusable)
+        .map((place) => ({ ...place, takes: [...new Set(place.taken.filter((one) => !off.has(one.step)).map((one) => one.title))] }))
+        .filter((place) => place.takes.length)
+        .map((place) => w("reachLeft", { place: place.name, takes: reachTakesOf(place, w) }));
+}
+/**
+ * T329: a place that cannot be used, stage by stage, as the rows [what was checked, its result] of "Details": the name, the
+ * connection (its port), TLS, the HTTPS answer, and where the place sends the request on for the files. ✓ before where it
+ * stopped (the name with the count of its addresses), ✗ there with why, – after it (not checked).
+ */
+export function reachStageRows(place, w) {
+    const order = ["name", "connect", "tls", "answer"];
+    const at = place.sentOn ? order.length : place.reached ? order.indexOf("answer") : order.indexOf(place.stoppedAt);
+    const why = place.reached ? `HTTP ${place.status}` : place.stoppedAt === "answer" ? w("reachAt_answer") : place.code === "ETIMEDOUT" ? w("reachTimedOut", { seconds: place.waited }) : w("reachStageFailed", { code: place.code });
+    const after = (index) => `– ${w(index === at + 1 ? "reachNotChecked" : "reachSame")}`;
+    const result = (stage, index) => (index > at ? after(index) : index === at ? `✗ ${why}` : stage === "name" && place.v4 !== null ? `✓ ${w("reachAddresses", { v4: place.v4, v6: place.v6 })}` : "✓");
+    const rows = order.map((stage, index) => [w(`reachStage_${stage}`, { port: place.port }), result(stage, index)]);
+    return [...rows, [w("reachStage_sentOn"), place.sentOn ? `✗ ${place.host}: ${why}` : after(order.length)]];
+}
+/** T329: [Copy the result]'s text: each place with its result, then the stages of each place that cannot be used. */
+export function reachCopied(reach, unusable, w) {
+    const said = reach.map((place) => { const { result, why } = reachResultOf(place, w); return `${place.name}: ${why === null ? result : `${result}: ${why}`}`; });
+    const stages = unusable.flatMap((place) => ["", w("reachDetailOf", { name: place.name, host: place.asked }), ...reachStageRows(place, w).map((row) => row.join(": "))]);
+    return [...said, ...stages].join("\n");
+}
 /**
  * The box at the top of the window: [Auto setup], what it does and what this PC has. `w` is the window's words, `el` its maker of elements; `actions` the window's
  * ({ plan, start, apiKeys }). Its views: the start, what it installs with the licenses (one [Agree]), running, done, cannot.
@@ -184,6 +248,75 @@ export function autoSetupBox({ w, el, actions }) {
         const system = found?.memory?.systemMiB;
         view.replaceChildren(el("h3", "local-servers-status", w("autoCannotTitle")),
             el("p", "form-note", w("autoCannotMessage", { gpu: gpusOf(found) || w("autoGpuNone"), memory: system ? Math.round(system / 1024) : "?" })), buttons(close, keys));
+    }
+    /**
+     * T329: a place the plan takes from cannot be used now (`reach`: each place asked, `at`: when): which, what is taken from it,
+     * where the request stopped. [Check again] plans again (nothing is remembered). What can be done: `only` (when something is
+     * left) plans without the steps of those places; another source of the same AI model files (`source`: the address in use;
+     * offered when the place is Hugging Face or that source) plans with the address typed; a local LLM of the user's own, with the
+     * way to its settings. Under "Details", each stage of the request to each such place, and [Copy the result].
+     */
+    function unreached({ reach, at, seconds, only, source = "" }) {
+        const unusable = reach.filter((place) => place.unusable); // ui-backend.js placeShown says which (R13)
+        const table = el("table", "local-auto-table");
+        table.append(reachRow(w("reachPlace"), w("reachTakes"), w("reachResult")));
+        let above = null;
+        for (const place of reach) {
+            const takes = reachTakesOf(place, w);
+            table.append(reachRow(place.name, takes === above ? w("reachSame") : takes, reachCell(place)));
+            above = takes;
+        }
+        const close = plain("close"), again = plain("reachAgain"), more = el("button", "ghost-button", `${w("reachDetail")} ▾`);
+        const detail = reachDetail(reach, unusable);
+        more.type = "button"; more.setAttribute("aria-expanded", "false");
+        more.addEventListener("click", () => { detail.hidden = !detail.hidden; more.setAttribute("aria-expanded", String(!detail.hidden)); });
+        close.addEventListener("click", () => actions.close());
+        again.addEventListener("click", () => { void actions.plan([], source); });
+        const checked = el("div", "dialog-title-row local-auto-row");
+        checked.append(again, more, el("span", "form-note", w("reachChecked", { time: new Date(at).toLocaleTimeString(), seconds })));
+        view.replaceChildren(el("h3", "local-servers-status error", w("reachTitle")),
+            el("p", "form-note warning local-servers-warnings", w("reachSome", { count: unusable.length, total: reach.length })), table, checked,
+            el("h3", "local-servers-status", w("reachDo")), reachCanDo({ reach, unusable, only, source }), detail, buttons(close));
+    }
+    /** "Details" (closed until its button is pressed): each place that cannot be used, stage by stage in a table, the note, and [Copy the result]. */
+    function reachDetail(reach, unusable) {
+        const detail = el("div"), copy = plain("reachCopy");
+        detail.hidden = true;
+        for (const place of unusable) {
+            const stages = el("table", "local-auto-table");
+            stages.append(reachRow(w("reachStageHead"), w("reachResult")), ...reachStageRows(place, w).map((row) => reachRow(...row)));
+            detail.append(el("h3", "local-servers-status", w("reachDetailOf", { name: place.name, host: place.asked })), stages);
+        }
+        copy.addEventListener("click", () => { void navigator.clipboard?.writeText(reachCopied(reach, unusable, w)); });
+        detail.append(el("p", "form-note", w("reachNote")), copy);
+        return detail;
+    }
+    /** What can be done about the places not reached, numbered: only what is reached, another source of the AI model files, a local LLM of one's own. */
+    function reachCanDo({ reach, unusable, only, source }) {
+        const list = el("ol", "local-auto-do");
+        const item = (text, ...children) => { const li = el("li"); li.append(el("p", "form-note", text), ...children); list.append(li); };
+        if (only) { const go = primary("reachOnly"); go.addEventListener("click", () => { void only(); }); item(w("reachOnlyLine", { left: reachLeftOf(reach, w).join(", ") }), go); }
+        if (unusable.some((place) => place.id === "huggingface" || place.id === "other")) item(w("reachOther"), reachSourceRow(source), el("p", "form-note", w("reachOtherNote")));
+        const keys = plain("reachOwnUrl");
+        keys.addEventListener("click", () => actions.apiKeys());
+        item(w("reachOwn"), keys);
+        return list;
+    }
+    /** The address of another source and [Check and use]: the plan again with it (an empty address: without one). */
+    function reachSourceRow(source) {
+        const input = el("input", "local-auto-source"), use = plain("reachOtherUse");
+        input.type = "url"; input.placeholder = "https://"; input.value = source; input.setAttribute("aria-label", w("reachOther"));
+        use.addEventListener("click", () => { void actions.plan([], input.value.trim()); });
+        const node = el("div", "dialog-title-row local-auto-row"); node.append(input, use);
+        return node;
+    }
+    const reachRow = (...cells) => { const row = el("tr"); row.append(...cells.map((cell) => { const td = el("td"); td.append(cell); return td; })); return row; };
+    /** A place's result as the table's cell: reached, or not with why on a line of its own. */
+    function reachCell(place) {
+        const { ok, result, why } = reachResultOf(place, w), cell = el("div");
+        cell.append(el("strong", ok ? "" : "local-servers-message error", result));
+        if (why !== null) cell.append(el("div", "form-note local-servers-message error", why));
+        return cell;
     }
     /**
      * What it installs (`parts`), the licenses and terms of the plan (`terms`: name, terms, url, ifMissing, text), the disks (`disks`),
@@ -283,7 +416,8 @@ export function autoSetupBox({ w, el, actions }) {
         const close = plain("close"), again = primary("autoAgain");
         close.addEventListener("click", () => actions.close());
         again.addEventListener("click", () => { void actions.plan(); });
-        view.replaceChildren(...doneShown({ title, lines, ok }, doneItems(parts, steps, builds, planned), failed, builds), buttons(...(ok ? [close] : [close, again])));
+        const kept = steps.flatMap((step) => step.kept ?? []); // T329: files of this device that were not the published ones, kept beside by the run
+        view.replaceChildren(...doneShown({ title, lines, ok }, doneItems(parts, steps, builds, planned), failed, builds), ...(kept.length ? [el("p", "form-note", w("updatesKeptOwn", { files: kept.join(", ") }))] : []), buttons(...(ok ? [close] : [close, again])));
     }
     /** What the end shows above its buttons: its title, the note when it finished, the parts (`items`), the builds that did not work, the run's lines when it did not finish. */
     function doneShown({ title, lines, ok }, items, failed, builds) {
@@ -303,5 +437,5 @@ export function autoSetupBox({ w, el, actions }) {
     }
     /** Whether a part was set up by a step of the run that a llama-server runs (`planned`: the plan's steps, `llama` marking those; the balancer's is Ollama's). */
     const byLlama = (part, steps, planned) => steps.some((step) => step.ok && STEPS_OF[part.kind].includes(step.id) && planned.some((item) => item.id === step.id && item.llama));
-    return { box, start, nothing, cannot, agree, running, done };
+    return { box, start, nothing, cannot, unreached, agree, running, done };
 }

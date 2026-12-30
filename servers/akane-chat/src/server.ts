@@ -50,7 +50,7 @@ import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages 
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
 import { linkLocalEmbedding } from "./local-set.ts"; // v0.8.18.7: the local LLM's set (its Embedding)
 import { SpeechPresentations, speechStreamEvent } from "./chat-stream.ts";
-import { checkApiKey, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
+import { checkApiKey, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
 import { noAnswerReason, serviceSaid, sparseServerLoading } from "./service-said.ts"; // v0.8.22.41; v0.8.22.95 sparseServerLoading
 import { apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
 import { characterDir, firstDefaultModel, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
@@ -2362,8 +2362,10 @@ function routerPictureModel(stored: StoredModels | null, slot: string): ImageMod
  */
 async function checkedKey(stored: () => StoredModels | null, slot: string, key: string): Promise<ApiKeyRefusal | null> {
     const calls = akaneChatCallsOf(); // T189: one reading for the check (R16)
-    return checkApiKey(slot, key, () => keyModels(stored(), slot), () => routerPicture(stored(), slot, key, calls.picture), calls.check);
+    return checkApiKey(slot, key, () => keyModels(stored(), slot), () => routerPicture(stored(), slot, key, calls.picture), calls.check, whereStopped);
 }
+/** T329: where a request that got no answer stopped, looked for at that time by the one place that does (servers/local/setup/reach.js). */
+const whereStopped = whereStoppedOf(INSTALL_ROOT);
 /**
  * v0.8.22.55: why the key of a PUT is not saved; null when it is taken. The router's key that the router's save just before
  * proved (api-key-check.ts takeRouterKeyProven: a model typed by name answered with it at the saved router's URL) is not

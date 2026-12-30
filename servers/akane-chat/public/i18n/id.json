@@ -328,6 +328,12 @@
     "refused": "{vendor} tidak menerima kunci API ini (HTTP {status}). Kunci API tidak disimpan. {message}",
     "unreachable": "{vendor} tidak bisa dihubungi. Kunci API tidak disimpan. {message}",
     "unchecked": "Kunci API {vendor} tidak bisa diperiksa. Kunci API tidak disimpan. {message}",
+    "stoppedAt": {
+      "name": "namanya tidak dapat ditemukan",
+      "connect": "namanya ditemukan, tetapi tidak dapat tersambung",
+      "tls": "tersambung, tetapi enkripsi (TLS) tidak dapat diperiksa",
+      "answer": "tersambung, tetapi tidak ada jawaban"
+    },
     "empty": "Masukkan kunci API.",
     "setupPrompt": "Pertama, masukkan kunci API atau atur LLM lokal (pilih \"Local LLM\" di menu tarik-turun \"Kunci API / pengaturan LLM lokal\" di bawah, lalu tekan tombol di sebelahnya). Setelah salah satunya selesai, semua fitur bisa dipakai.",
     "localGroup": "Local LLM",

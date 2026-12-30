@@ -12,7 +12,8 @@ const { Readable } = require('node:stream');
 const { downloadFile, progressLogger, fileSha256, leftOf } = require('./downloads.js');
 
 /** The servers a tag's manifest and files are read from (Hugging Face's: model-catalog.js HF, asked for when used). */
-const servers = () => ({ 'registry.ollama.ai': 'https://registry.ollama.ai', 'hf.co': require('./model-catalog.js').HF });
+const REGISTRY = 'https://registry.ollama.ai';
+const servers = () => ({ 'registry.ollama.ai': REGISTRY, 'hf.co': require('./model-catalog.js').HF });
 const MODEL_LAYER = 'application/vnd.ollama.image.model'; // the GGUF among a manifest's files
 const ACCEPT = 'application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json';
 
@@ -122,4 +123,4 @@ async function createFrom(base, tag, name, digest, fetchImpl) {
     if (!response.ok || /"error"/u.test(text)) throw new Error('Ollama could not make ' + tag + ': ' + text.slice(0, 300));
 }
 
-module.exports = { fileNameOf, notContinued, wholeAlready, sourceOf, filesOf, ollamaHasModel, ollamaHasFile, giveOllama, placeFiles, createFrom };
+module.exports = { REGISTRY /* T329: the address the window asks before a setup */, fileNameOf, notContinued, wholeAlready, sourceOf, filesOf, ollamaHasModel, ollamaHasFile, giveOllama, placeFiles, createFrom };

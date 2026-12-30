@@ -332,6 +332,12 @@
     "refused": "{vendor} não aceitou esta chave de API (HTTP {status}). A chave de API não foi salva. {message}",
     "unreachable": "Não foi possível conectar a {vendor}. A chave de API não foi salva. {message}",
     "unchecked": "Não foi possível verificar a chave de API de {vendor}. A chave de API não foi salva. {message}",
+    "stoppedAt": {
+      "name": "não foi possível resolver o nome",
+      "connect": "o nome foi resolvido, mas não foi possível conectar",
+      "tls": "conectado, mas não foi possível verificar a criptografia (TLS)",
+      "answer": "conectado, mas não chegou resposta"
+    },
     "empty": "Digite a chave de API.",
     "setupPrompt": "Primeiro, digite uma chave de API ou configure um LLM local (escolha “Local LLM” na lista suspensa “Chaves de API / configurações de LLM local” abaixo e pressione o botão ao lado). Quando qualquer um dos dois estiver feito, todas as funções poderão ser usadas.",
     "localGroup": "Local LLM",

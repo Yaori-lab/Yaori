@@ -9,6 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { fetchJson, downloadFile, formatBytes, progressLogger, fileSha256 } = require('./downloads.js');
+const storedFile = require('./stored-file.cjs');
 
 const HF = 'https://huggingface.co';
 /** v0.8.19.116: how a model reads the prompt the Character writes (image-edit.ts says it to the Character). */
@@ -303,8 +304,44 @@ function licenseLines(entry) {
     ];
 }
 
-/** Hugging Face's listing of a repository: each file's size and SHA-256 (from Git LFS). */
-async function hfFile(repo, file, { fetchImpl = fetch } = {}) {
+/**
+ * T329: another place that hands out the same AI model files (the address a user gave: YAORI_MODEL_SOURCE, set by the window for
+ * the setups it runs). A file is taken from it only when it is the one of the list Yaori shipped with (model-files.json: each
+ * file's size and SHA-256, as Hugging Face published them when this version was made): the place's own word of a file is not asked.
+ * Programs are never taken from it. Without it everything is as Hugging Face publishes it now, whatever the list says.
+ */
+const SOURCE_ENV = 'YAORI_MODEL_SOURCE';
+const FILES_LIST = path.join(__dirname, 'model-files.json');
+/** The address of another place as it is used (https, as every place the setups take from; no query, no slash at its end); an Error for anything else. */
+function sourceOf(text) {
+    let url;
+    try { url = new URL(String(text).trim()); } catch { throw new Error('The address of another source must be an https URL.'); }
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('The address of another source must be an https URL without a name, a password or a query.');
+    return url.origin + url.pathname.replace(/\/+$/u, '');
+}
+/** The other place the setups of this process take AI model files from (null: none, Hugging Face). */
+function otherSource(env = process.env) { return env[SOURCE_ENV] ? sourceOf(env[SOURCE_ENV]) : null; }
+/** The files Yaori shipped with: { '<repository>/<file>': { size, sha256 } }. */
+function shippedFiles(file = FILES_LIST, readFile) {
+    const data = storedFile.requiredStoredObject(file, readFile);
+    if (data.version !== 1 || !data.files || typeof data.files !== 'object') throw new Error(file + ' is not a list of files of version 1.');
+    return data.files;
+}
+/** The shipped list read once by this process (R16: a setup asks it for each of its files; it does not change while Yaori runs). */
+let shippedRead = null;
+function shippedOnce() { shippedRead = shippedRead || shippedFiles(); return shippedRead; }
+/** Where a file is at a place that hands out Hugging Face's files (Hugging Face itself: HF, or another): the path Hugging Face gives it. The one copy of that rule (R13). */
+function sourceUrl(source, repo, file) { return source + '/' + repo + '/resolve/main/' + file.split('/').map(encodeURIComponent).join('/'); }
+/** A file as another place hands it out: its address there, the shipped size and SHA-256; an Error for a file the list has not. */
+function sourceFile(source, repo, file, files = shippedOnce()) {
+    const shipped = files[repo + '/' + file];
+    if (!shipped) throw new Error(repo + '/' + file + ' is not in the list of files this version of Yaori can check (model-files.json), so it is taken from ' + HF + ' only, not from ' + source + '.');
+    return { url: sourceUrl(source, repo, file), size: shipped.size, sha256: shipped.sha256, other: true };
+}
+
+/** Hugging Face's listing of a repository: each file's size and SHA-256 (from Git LFS). T329: with another source, the shipped list's (sourceFile). */
+async function hfFile(repo, file, { fetchImpl = fetch, source = otherSource() } = {}) {
+    if (source) return sourceFile(source, repo, file);
     let listing;
     try { listing = await fetchJson(hfTreeUrl(repo, file), { fetchImpl }); }
     catch (error) { throw hfListingError(error, repo, file); }
@@ -339,15 +376,20 @@ function hfPublished(item) {
 
 /**
  * v0.8.19.116: a file on disk that is the published one: its size when published, its SHA-256 when published and asked
- * (a file with no published size is told by its SHA-256 alone).
+ * (a file with no published size is told by its SHA-256 alone). `sha256`: the file's SHA-256 when the caller compares it again (sha256Once).
  */
-async function wholeFile(dest, published, { fsImpl, verifyExisting }) {
+async function wholeFile(dest, published, { fsImpl, verifyExisting, sha256 = () => fileSha256(dest, fsImpl) }) {
     try {
         const stat = fsImpl.statSync(dest);
-        if (published.size === null) return Boolean(published.sha256) && await fileSha256(dest, fsImpl) === published.sha256;
+        if (published.size === null) return Boolean(published.sha256) && await sha256() === published.sha256;
         if (stat.size !== published.size) return false;
-        return !verifyExisting || !published.sha256 || await fileSha256(dest, fsImpl) === published.sha256;
+        return !verifyExisting || !published.sha256 || await sha256() === published.sha256;
     } catch { return false; }
+}
+/** T329 (R16): the SHA-256 of `file`, read from the disk once however many comparisons of one operation ask for it (a model file is many GB). */
+function sha256Once(file, fsImpl = fs) {
+    let read = null;
+    return () => { if (!read) read = fileSha256(file, fsImpl); return read; };
 }
 
 /**
@@ -376,7 +418,8 @@ async function placeHfFile(spec, dir, how) {
     const { fetchImpl, log, fsImpl, download } = how;
     let dest = path.join(dir, spec.saveAs);
     const published = await hfFile(spec.repo, spec.file, { fetchImpl });
-    let keep = await wholeFile(dest, published, how);
+    const sha256 = sha256Once(dest, fsImpl);
+    let keep = await wholeFile(dest, published, { ...how, sha256 });
     // v0.8.19.9: one that may stand in for it, when it is here and this one is not
     if (!keep) for (const alternative of spec.alternatives || []) {
         const other = path.join(dir, alternative.saveAs);
@@ -391,11 +434,62 @@ async function placeHfFile(spec, dir, how) {
     else {
         log('Downloading ' + spec.repo + '/' + spec.file + (published.size !== null ? ' (' + formatBytes(published.size) + ')' : '') + ' ...');
         // v0.8.15.175: curl (IPv4 first, four segments for a big file) when the PC has it; the progress with the speed and the time left
-        const result = await downloadFile(published.url, dest, { fetchImpl, expectedSize: published.size, sha256: published.sha256, fsImpl, ...download, onProgress: progressLogger(log, { name: spec.saveAs, live: download.live }) });
+        const result = await keepingOwn(spec, dest, how, sha256, () => fromItsPlace(published, () => downloadFile(published.url, dest, { fetchImpl, expectedSize: published.size, sha256: published.sha256, fsImpl, ...download, onProgress: progressLogger(log, { name: spec.saveAs, live: download.live }) })));
         log(spec.saveAs + ': ' + formatBytes(result.bytes) + (published.sha256 ? ', SHA-256 checked' : '') + (result.resumed ? ' (continued an earlier download)' : '') + ' (' + result.method + (result.segments > 1 ? ', ' + result.segments + ' segments' : '') + ')');
     }
     return { dest, downloaded: !keep };
 }
+
+/**
+ * T329: `download` (of the published file to `dest`) with a file at `dest` that is not the published one (changed here, or an
+ * earlier one) kept beside: never written over, the log says under which name once the published one is here. A download that
+ * fails puts it back under its name, so that what worked before goes on working. `sha256`: the file's, as already compared (sha256Once).
+ */
+async function keepingOwn(spec, dest, { fsImpl, log, shippedFiles }, sha256, download) {
+    const beside = fsImpl.existsSync(dest) && !(await shippedHere(spec, dest, fsImpl, shippedFiles, sha256)) ? keptBeside(dest, fsImpl) : null;
+    let result;
+    try { result = await download(); }
+    catch (error) {
+        if (beside && !fsImpl.existsSync(dest)) fsImpl.renameSync(beside, dest);
+        throw error;
+    }
+    if (beside) log(spec.saveAs + ' here was not the published file (changed on this device, or an earlier one). ' + keptSaid(path.basename(beside)));
+    return result;
+}
+/**
+ * T329: whether the file at `here` is one Hugging Face published for `spec` as far as Yaori can tell: the shipped list's file of that
+ * name (model-files.json), by its SHA-256. Such a file is replaced by a newer one without a trace; any other (changed on this
+ * device, or published before the list was made: not told apart, so kept) stays beside.
+ */
+async function shippedHere(spec, here, fsImpl = fs, files = shippedOnce(), sha256 = () => fileSha256(here, fsImpl)) {
+    const shipped = files[spec.repo + '/' + spec.file];
+    return Boolean(shipped) && fsImpl.statSync(here).size === shipped.size && await sha256() === shipped.sha256;
+}
+/** T329: the file at `from` moved beside `dest` ("<dest>.replaced", then ".replaced-2" ...), so that nothing writes over it: where it is now. */
+function keptBeside(dest, fsImpl = fs, from = dest) {
+    let beside = dest + REPLACED;
+    for (let n = 2; fsImpl.existsSync(beside); n++) beside = dest + REPLACED + '-' + n;
+    fsImpl.renameSync(from, beside);
+    return beside;
+}
+const REPLACED = '.replaced';
+/** Whether a file's name is one keptBeside gave ("<name>.replaced", "<name>.replaced-2" ...). */
+const isKept = (name) => /^(-\d+)?$/u.test(name.slice(name.lastIndexOf(REPLACED) + REPLACED.length)) && name.includes(REPLACED);
+/** T329: the log's words of a file kept beside, and the names read back from a setup's lines (the window says them under the step: ui-backend.js). */
+const keptSaid = (name) => 'It was kept as ' + name + '; the published one is downloaded.';
+const keptNames = (lines) => lines.flatMap((line) => { const found = /It was kept as (.+?); the published one is downloaded\./u.exec(String(line)); return found ? [found[1]] : []; });
+/**
+ * T329: a download from another source (sourceFile: `other`) that is not the shipped list's file (its size or SHA-256; downloads.js
+ * removed it): said as what it is, a file that is not Hugging Face's, with what a user of a model of their own does. Any other failure as it is.
+ */
+async function fromItsPlace(published, download) {
+    try { return await download(); }
+    catch (error) {
+        if (!published.other || !/bytes; \d+ were expected|is not the published/u.test(String(error && error.message))) throw error;
+        throw new Error(published.url + ': ' + NOT_THE_LISTED_FILE + ' It is not used. A model changed by you is set up as a model of your own (an image model: its file or URL; a speech or Embedding model: the URL of your own server), not as this one.');
+    }
+}
+const NOT_THE_LISTED_FILE = 'the file at the other source is not the one Hugging Face publishes (its size or SHA-256 differs from Yaori\'s list).';
 
 /** A model from any URL (the user's own choice and license): the file's name from the URL, size from the answer. */
 async function downloadUrlModel(url, dir, { fetchImpl = fetch, log = () => {}, fsImpl = fs, download = {} } = {}) {
@@ -432,4 +526,4 @@ function catalogNeedMiB(name) {
     return known && Number.isFinite(known.minVramMiB) ? known.minVramMiB : null;
 }
 
-module.exports = { HF, CATALOG, catalogEntry, catalogBestSize, catalogPromptStyle, catalogNeedMiB, catalogServerArgs, entryLicenses, licenseLines, hfFile, wholeFile /* T311: the updates' check */, placeHfFile /* T162 */, downloadCatalogModel, downloadUrlModel, fileSha256, PROMPT_STYLES };
+module.exports = { NOT_THE_LISTED_FILE /* T329 */, shippedOnce /* T329 */, keptNames /* T329 */, keptBeside /* T329 */, isKept /* T329 */, shippedHere /* T329 */, sha256Once /* T329 */, SOURCE_ENV /* T329 */, sourceOf /* T329 */, otherSource /* T329 */, shippedFiles /* T329 */, sourceUrl /* T329 */, sourceFile /* T329 */, HF, CATALOG, catalogEntry, catalogBestSize, catalogPromptStyle, catalogNeedMiB, catalogServerArgs, entryLicenses, licenseLines, hfFile, wholeFile /* T311: the updates' check */, placeHfFile /* T162 */, downloadCatalogModel, downloadUrlModel, fileSha256, PROMPT_STYLES };

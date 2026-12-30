@@ -65,6 +65,7 @@ export async function checkUpdates({ w, el, request, showMessage, list, show, up
     }
     /** Its note: a program's previous version kept, or what went back. */
     function afterNote(row, result) {
+        if (result.ok && result.kept?.length) return w("updatesKeptOwn", { files: result.kept.join(", ") }); // T329: a file that was not the published one stays beside
         if (result.ok) return isProgram(row) ? w("updatesKeptPrevious") : "";
         return w(result.restored ? (result.from ? "updatesRestored" : "updatesRestoredPlain") : "updatesNotRestored", { version: result.from ?? "" });
     }

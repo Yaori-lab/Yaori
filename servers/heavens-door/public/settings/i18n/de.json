@@ -36,6 +36,12 @@
     "refused": "{vendor} hat diesen API-Schlüssel nicht akzeptiert (HTTP {status}). Der API-Schlüssel wurde nicht gespeichert. {message}",
     "unreachable": "{vendor} war nicht erreichbar. Der API-Schlüssel wurde nicht gespeichert. {message}",
     "unchecked": "Der API-Schlüssel von {vendor} konnte nicht geprüft werden. Der API-Schlüssel wurde nicht gespeichert. {message}",
+    "stoppedAt": {
+      "name": "der Name konnte nicht aufgelöst werden",
+      "connect": "der Name wurde aufgelöst, aber es kam keine Verbindung zustande",
+      "tls": "verbunden, aber die Verschlüsselung (TLS) konnte nicht geprüft werden",
+      "answer": "verbunden, aber es kam keine Antwort"
+    },
     "empty": "Geben Sie einen API-Schlüssel ein.",
     "setupPrompt": "Geben Sie zuerst einen API-Schlüssel ein oder richten Sie ein lokales LLM ein (wählen Sie unten im Auswahlmenü „API-Schlüssel / lokale LLM-Einstellungen“ den Eintrag „Local LLM“ und klicken Sie auf die Schaltfläche daneben). Sobald eines davon erledigt ist, stehen alle Funktionen zur Verfügung.",
     "localGroup": "Local LLM",

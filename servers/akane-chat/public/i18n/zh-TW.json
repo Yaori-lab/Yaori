@@ -328,6 +328,12 @@
     "refused": "{vendor} 不接受這個 API 金鑰（HTTP {status}）。API 金鑰未儲存。{message}",
     "unreachable": "無法連線到 {vendor}。API 金鑰未儲存。{message}",
     "unchecked": "無法確認 {vendor} 的 API 金鑰。API 金鑰未儲存。{message}",
+    "stoppedAt": {
+      "name": "無法解析其名稱",
+      "connect": "名稱已解析，但無法建立連線",
+      "tls": "已連線，但無法驗證加密（TLS）",
+      "answer": "已連線，但沒有收到回應"
+    },
     "empty": "請輸入 API 金鑰。",
     "setupPrompt": "請先輸入 API 金鑰，或設定本機 LLM（在下方「API 金鑰／本機 LLM 設定」的下拉選單選擇「Local LLM」，再按旁邊的按鈕）。完成其中之一後，所有功能都能使用。",
     "localGroup": "Local LLM",

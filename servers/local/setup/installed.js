@@ -58,9 +58,11 @@ const shortLabel = (label) => String(label).replace(/ \(local\)$/u, '');
 /** A catalogue label's name ("Z-Image Turbo (photographs; ...)" → "Z-Image Turbo"). */
 const catalogName = (label) => String(label).replace(/ \(.*$/u, '');
 
+/** T329: the files in a model's folder that a setup kept beside the published ones (model-catalog.js keptBeside): removed with the folder, so the window names them first. */
+const keptIn = (dir) => filesIn(dir).filter(catalog.isKept);
 /** One item of the list: what it is, its size and where it is (`dir`: the folder its bytes are on, for its disk), and what uses it. */
 function itemOf(id, kind, fields) {
-    return { id, kind, name: '', nameKey: null, role: kind, bytes: 0, dir: '', uses: [], recorded: true, listed: true, inUse: false, version: null, parts: [], sharedBy: [], ...fields };
+    return { id, kind, name: '', nameKey: null, role: kind, bytes: 0, dir: '', uses: [], recorded: true, listed: true, inUse: false, version: null, parts: [], sharedBy: [], kept: [], ...fields };
 }
 
 /** The speech AI's models of llama-server: one per size folder (its name and tag from the shipped sizes, else the folder's name). */
@@ -69,7 +71,7 @@ function speechItems(localDir) {
     return foldersIn(root).map((size) => {
         const model = llm.MODELS[size] || null;
         const dir = path.join(root, size);
-        return itemOf('speech:' + size, 'speech', { name: model ? shortLabel(model.label) : size, role: 'speech', bytes: bytesUnder(dir), dir, uses: model ? [{ kind: 'llm', key: model.tag }] : [], listed: Boolean(model) });
+        return itemOf('speech:' + size, 'speech', { name: model ? shortLabel(model.label) : size, role: 'speech', bytes: bytesUnder(dir), dir, kept: keptIn(dir), uses: model ? [{ kind: 'llm', key: model.tag }] : [], listed: Boolean(model) });
     });
 }
 
@@ -151,7 +153,7 @@ function vlItems(localDir, servers) {
 function judgeItems(localDir, servers) {
     const dir = path.join(localDir, judge.SERVER_FOLDER, 'models');
     if (!filesIn(dir).length) return [];
-    return [itemOf('judge', 'judge', { name: judge.MODEL.label, role: 'judge', bytes: bytesUnder(dir), dir, inUse: Boolean(servers[judge.LAUNCH_KEY]) })];
+    return [itemOf('judge', 'judge', { name: judge.MODEL.label, role: 'judge', bytes: bytesUnder(dir), dir, kept: keptIn(dir), inUse: Boolean(servers[judge.LAUNCH_KEY]) })];
 }
 /** The environment of BGE-M3 sparse (its Python and its model's cache), used by the Characters' sparse Embedding. */
 function sparseItems(localDir) {

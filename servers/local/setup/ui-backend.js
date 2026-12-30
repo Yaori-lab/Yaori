@@ -47,6 +47,7 @@ const catalog = require('./model-catalog.js'); // v0.8.15.173
 const llmCatalog = require('./llm-catalog.js');
 const llamaCpp = require('./llama-cpp-release.js'); // T73 (R13): llama.cpp's license, one place
 const llamaServer = require('./llama-server-setup.js'); // T304: the build a llama-server setup runs, read back for the window
+const reach = require('./reach.js'); // T329: whether the places a plan takes from are reached now
 const licenseTexts = require('./license-texts.js'); // T305: the full texts of the licenses, for [Auto setup]
 const diskSpace = require('./disk-space.js'); // v0.8.19.195 // v0.8.19.161: the local LLM candidates of each language
 const { lanAddresses, networkInterfaces, neutralFolder, proxySettings, runCapture, runQuiet, writeWithFolder } = require('./local-server-setup.js');
@@ -63,6 +64,7 @@ const IMAGE_BACKENDS = require('./image-server.js').BACKENDS;
 const setupState = require('./setup-state.js'); // T305: the options and each part's last run, kept for the window
 const installed = require('./installed.js'); // what is on this PC, and its removal
 const ollamaPull = require('./ollama-pull.js'); // T311: the Ollama models an update fetches again (UPDATE_ENV)
+const ollamaBlobs = require('./ollama-blobs.js'); // T329: Ollama's registry, the address its downloads use
 const updates = require('./updates.js'); // T311: [Check for updates], an update's run, [Go back to the previous version]
 
 /** UI strings: i18n/<lang>.json over English; lang may be "ja-JP", "pt-BR", "zh-Hant-TW"... (as the update window). */
@@ -672,14 +674,167 @@ function autoKindOf(c, file = DIAGNOSIS_FILE) {
     return auto.length ? auto[0].kind : null;
 }
 /**
+ * T329: the places the setups take from, each asked by a request its setup makes (a list of releases, the first byte of a model's
+ * file, the registry), at the address its setup holds (R13: no copy here). `kind`: what is taken there (the programs that run
+ * the AI, AI models, or parts of a step: the window's words). Who can use a place is not kept anywhere: each is asked when a plan is about to start.
+ */
+const PLACES = Object.freeze({
+    github: { name: 'GitHub', kind: 'program', url: llamaCpp.RELEASES_API },
+    huggingface: { name: 'Hugging Face', kind: 'model', url: catalog.sourceUrl(catalog.HF, sparse.MODEL, 'pytorch_model.bin') },
+    ollama: { name: 'Ollama', kind: 'model', url: ollamaBlobs.REGISTRY + '/v2/' },
+    pytorch: { name: 'PyTorch', kind: 'part', url: sparse.PYTORCH_INDEX.cpu + '/' },
+    pypi: { name: 'Python (PyPI)', kind: 'part', url: 'https://pypi.org/simple/pip/' }, // pip's own index: no setup of Yaori's writes this address
+    docker: { name: 'Docker Hub', kind: 'part', url: updates.DOCKER_REGISTRY },
+});
+/** The places a step of each script takes from; a step a llama-server runs (`llama`) takes the program from GitHub and its model from Hugging Face. */
+const PLACES_OF_STEP = Object.freeze({ embedding: ['ollama'], llm: ['ollama'], catalog: ['ollama'], sparse: ['pytorch', 'pypi', 'huggingface'], search: ['docker'] });
+const LLAMA_PLACES = Object.freeze(['github', 'huggingface']);
+/** An image model's places: the program when it is downloaded, the catalogue's model (a file at an address of yours is asked by the setup itself). */
+function imagePlaces(image) {
+    const model = catalog.catalogEntry(String(image.modelSource)) ? ['huggingface'] : [];
+    return [...(image.programSource === 'download' ? ['github'] : []), ...model];
+}
+/** The speech LLM candidates a step sets up through Ollama (a "catalog" step's one; a multi-GPU "llm" step's --candidates), or null for any other step. */
+function candidatesOf(step) {
+    if (step.id === 'catalog') return [step.model];
+    const at = step.id === 'llm' && !step.llama ? step.args.indexOf('--candidates') : -1;
+    return at < 0 ? null : step.args[at + 1].split(',');
+}
+/**
+ * Where candidates are taken from: one of split files as a llama-server's (Yaori downloads the parts from Hugging Face and the
+ * program that joins them from GitHub: setup-catalog-llm.js), one of a repository of Hugging Face there (Ollama pulls hf.co/…),
+ * else Ollama's registry (llm-catalog.js installTag's kinds).
+ */
+function candidatePlaces(ids) {
+    const placesOf = ({ install }) => (install.split ? LLAMA_PLACES : [!install.builtin && install.repo ? 'huggingface' : 'ollama']);
+    return [...new Set(ids.flatMap((id) => placesOf(llmCatalog.entryOf(id))))];
+}
+/** Whether a step sets up a candidate of split files: those files Yaori downloads itself (the other candidates are Ollama's to pull). */
+function splitCandidates(step) {
+    const ids = candidatesOf(step);
+    return ids !== null && ids.some((id) => Boolean(llmCatalog.entryOf(id).install.split));
+}
+/** The steps whose program and model files Yaori downloads itself (llama.cpp or the image program from GitHub, the models from Hugging Face). */
+const ownFiles = (step) => step.id === 'image' || step.llama === true || step.id === 'decision' || step.id === 'vlEmbedding';
+const BY_YAORI = Object.freeze(['github', 'huggingface', 'other']);
+function placesOfStep(step, choices) {
+    const own = ownFiles(step);
+    const candidates = own ? null : candidatesOf(step);
+    const places = step.id === 'image' ? imagePlaces(choices.image || {}) : own ? LLAMA_PLACES : candidates ? candidatePlaces(candidates) : PLACES_OF_STEP[step.id] || [];
+    // another source of AI model files (choices.otherSource): only the steps whose files Yaori downloads itself take them there; a step whose program fetches its model (Ollama, sparse) asks its own place still
+    return own && sourceOfChoices(choices) ? places.map((id) => (id === 'huggingface' ? OTHER_SOURCE : id)) : places;
+}
+/**
+ * Another place that hands out the same AI model files (choices.otherSource: the address typed in the window), as the setups use
+ * it (model-catalog.js sourceOf); null without one. An address that is none: the window's words (errorSource).
+ */
+const OTHER_SOURCE = 'other';
+function sourceOfChoices(choices) {
+    if (choices.otherSource === undefined || choices.otherSource === null || choices.otherSource === '') return null;
+    try { return catalog.sourceOf(choices.otherSource); } catch { throw new ChoiceError('errorSource'); }
+}
+/** The first model file ({ repo, file }) a step whose files Yaori downloads takes, as its own setup names it; null when none is known before it runs. */
+function firstFileOf(step, choices) {
+    if (step.id === 'decision') return decisionJudge.MODEL.file;
+    if (step.id === 'image') { const entry = catalog.catalogEntry(String((choices.image || {}).modelSource)); return entry ? entry.files[0] : null; }
+    if (step.id === 'vlEmbedding') { const model = vlEmbedding.MODELS[step.args[0]]; return model ? model.files.model : null; }
+    if (step.id === 'llm') { const model = llm.MODELS[step.args[0]]; return model ? model.gguf : null; }
+    return null;
+}
+/**
+ * The file asked of another source to see that it hands out the plan's files: the first file of the plan's steps that take from
+ * it which the shipped list holds (never a file the plan does not take); null when no such file is known (the source is then
+ * asked at its address, and only for an answer).
+ */
+function sourceProbe(source, steps, choices) {
+    const files = catalog.shippedOnce();
+    const first = steps.map((step) => firstFileOf(step, choices)).find((file) => file && files[file.repo + '/' + file.file]);
+    return first ? catalog.sourceUrl(source, first.repo, first.file) : null;
+}
+/** The places asked for a plan: the fixed ones, and another source when the choices name one (by its host; asked for a file it must hand out). */
+function placesFor(plan, choices) {
+    const source = sourceOfChoices(choices);
+    if (!source) return PLACES;
+    const steps = plan.steps.filter((step) => placesOfStep(step, choices).includes(OTHER_SOURCE));
+    const probe = sourceProbe(source, steps, choices);
+    return { ...PLACES, [OTHER_SOURCE]: { name: new URL(source).host, kind: 'model', url: probe || source, file: probe !== null } }; // `file`: the answer must hand out that file
+}
+/** The places of a plan, in PLACES' order: [{ id, name, kind, url, steps: the ids of the steps that take from it, takes: their titles, taken }]. */
+function planPlaces(plan, choices, strings) {
+    const all = placesFor(plan, choices);
+    return Object.keys(all).map((id) => {
+        const steps = plan.steps.filter((step) => placesOfStep(step, choices).includes(id));
+        // `byYaori`: a step takes from it by Yaori's own request (BY_YAORI); any other place is fetched by another program with its own network settings (Ollama, Docker, pip)
+        return { id, ...all[id], byYaori: BY_YAORI.includes(id) && steps.some((step) => ownFiles(step) || splitCandidates(step)), steps: [...new Set(steps.map((step) => step.id))], takes: [...new Set(steps.map((step) => stepTitle(step, strings)))],
+            taken: steps.map((step) => ({ step: step.id, title: stepTitle(step, strings) })) }; // `taken`: each step with its title (the window names what is left without some steps)
+    }).filter((place) => place.steps.length);
+}
+/**
+ * What the window's "Details" say of the request to a place: the host and the port asked first, whether the place sent the
+ * request on to another host (`sentOn`: `host` is then that one, where the files are handed out), and how long a stage (the name, the connection, TLS) that
+ * did not answer was waited for (seconds; reach.js's limit).
+ */
+function askedOf(place, found) {
+    const first = new URL(place.url);
+    return { asked: first.hostname, port: Number(first.port) || 443, sentOn: found.host !== first.hostname, waited: reach.STEP_MS / 1000 };
+}
+/** One place asked, as the window shows it: reached or where it stopped (the count of addresses, not the addresses). */
+function placeShown(place, found) {
+    const { reached, refused, status, stoppedAt, code, host, addresses } = found;
+    const noFile = Boolean(place.file) && reached && !refused && status !== 200 && status !== 206; // another source that answers, but not with the file asked
+    // The one place that says it (R13; the windows read it). `failed`: not reached, refusing, or another source without the file.
+    // `unusable`: failed, and Yaori itself takes from it, so its steps cannot work now; a place only another program takes from
+    // (with a proxy or a mirror of its own, which Yaori's request does not use) stops nothing beforehand.
+    const failed = !reached || refused || noFile;
+    return { id: place.id, name: place.name, kind: place.kind, steps: place.steps, takes: place.takes, taken: place.taken, ...askedOf(place, found), reached, refused, noFile, failed, unusable: failed && place.byYaori === true, status, stoppedAt, code, host, v4: addresses ? addresses.v4.length : null, v6: addresses ? addresses.v6.length : null };
+}
+/** The words of a place that cannot be used now: "Hugging Face (…where it stopped…)". */
+function placeSaid(place, strings) {
+    return place.name + ' (' + (place.reached ? format(place.noFile ? strings.reachNoFile : strings.reachRefused, { status: place.status }) : strings['reachAt_' + place.stoppedAt]) + ')';
+}
+/**
+ * T329: the places of a plan asked now ({ reach: each place, at: when, seconds: how long it took }); with one not reached or refusing, `error` too: the
+ * words every screen that asks the terms shows (nothing is planned or started on it). Asked again each time: nothing is remembered.
+ */
+async function reachedAnswer(plan, choices, strings, ask = reach.reachAll) {
+    const places = planPlaces(plan, choices, strings);
+    const started = Date.now();
+    const found = await ask(places.map(({ id, url }) => ({ id, url })));
+    const shown = places.map((place, index) => placeShown(place, found[index]));
+    const unusable = shown.filter((place) => place.unusable);
+    const answer = { reach: shown, at: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 1000) }; // `seconds`: how long asking took
+    return unusable.length ? { ...answer, error: format(strings.reachError, { places: unusable.map((place) => placeSaid(place, strings)).join(', ') }) } : answer;
+}
+/**
+ * T329: the terms of choices once their places are reached (`terms(plan)`: the answer to give then, of the plan made here once,
+ * R16); the reason and the places (`reach`, `at`) when one is not. `reached` (the window's lighter choices of one press, whose
+ * places were asked a moment ago): not asked again. An answer of terms that is a refusal carries no places: only a place that
+ * cannot be used is answered with `reach`.
+ */
+async function termsWhenReached(asked, strings, terms, ask) {
+    const { room, reached: asked_, ...choices } = asked;
+    let plan;
+    try { sourceOfChoices(choices); plan = setupPlan(choices); } // an address of another source that is none: refused here
+    catch (error) {
+        if (!(error instanceof ChoiceError)) throw error;
+        return { error: choiceFailure(error, strings).message };
+    }
+    if (asked_ === true) return terms(plan);
+    const reached = await reachedAnswer(plan, choices, strings, ask);
+    if (reached.error) return reached;
+    const answer = await terms(plan);
+    return answer.error ? { ...answer, reached: true } : { ...answer, reach: reached.reach }; // `reached`: refused after its places were asked (the window's next, lighter choice does not ask them again)
+}
+
+/**
  * T305: the terms answer asked with room ([Auto setup], before its [Agree]): each thing with its full text (license-texts.js) and,
  * when a llama-server runs a step, the llama.cpp build it downloads first counted with the models (in the table and on its disk);
  * `program`: { build } of it, or { why } when its size cannot be told (the table says "-").
  */
-async function roomAnswer(asked, strings, { download = llamaCpp.buildDownload, texts = licenseTexts.withTexts, check = diskSpace.diskCheck, running } = {}) {
+async function roomAnswer(asked, strings, { download = llamaCpp.buildDownload, texts = licenseTexts.withTexts, check = diskSpace.diskCheck, running, made } = {}) {
     const { room, ...choices } = asked;
     let plan = null;
-    const refused = answered(choices, strings, (made) => { plan = made; return []; }); // the plan made once (R16)
+    const refused = answered(choices, strings, (one) => { plan = one; return []; }, made); // the plan made once (R16; T329: `made`, the one termsWhenReached made)
     if (!plan) return refused;
     let counted;
     try { counted = await llamaRoom(choices, plan.steps, download, running); }
@@ -1213,6 +1368,7 @@ function stepResult(step, title, code, lines = []) {
  * step's own lines say (the first kind whose words are in them; none: "unknown"), and the line that said it (for the curious).
  */
 const FAILURE_KINDS = [
+    ['source', /the file at the other source is not the one Hugging Face publishes|is not in the list of files this version of Yaori can check/u], // T329: model-catalog.js's two refusals of another source
     ['memory', /out of memory|not enough memory|insufficient memory|failed to allocate|cudaMalloc|OutOfDeviceMemory|PREFETCH_NO_MEMORY|MemoryError|paging file is too small|WinError 1455|cannot allocate memory|bad_alloc/iu],
     ['disk', /ENOSPC|no space left|disk is full|not enough space/iu],
     ['docker', /docker daemon|docker desktop is not running|cannot connect to the docker|docker: not found|docker engine/iu],
@@ -1242,6 +1398,7 @@ function plannedSteps(choices, strings, appendLog, check, agreedPlan, made = set
     const { steps, id } = made;
     appendLog('Plan: ' + id + ', agreed to: ' + (typeof agreedPlan === 'string' && agreedPlan ? agreedPlan : 'none'));
     if (agreedPlan !== id) throw new ChoiceError('errorPlanNotAgreed');
+    sourceOfChoices(choices); // T329: an address of another source that is none sets up nothing
     const disks = (check || diskSpace.diskCheck)(choices);
     const short = disks.filter((disk) => disk.level === 'short');
     if (short.length) throw new DiskError(short.map((disk) => diskText('errorDiskShort', disk, strings)).join('\n'));
@@ -1293,7 +1450,7 @@ function logHeader(appendLog, choices, now, env) {
     appendLog('Node: ' + process.version + ', proxy settings: ' + proxySettings(env)); // v0.8.19.162: what fetch goes through
 }
 /** Runs the steps one after another (each one even when one before it failed), logging each, and returns their results. */
-async function runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env }) {
+async function runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env, choices = {}, reachAsk }) {
     const results = [];
     for (const step of steps) {
         const title = stepTitle(step, strings); // v0.8.19.161: a candidate by its name
@@ -1304,15 +1461,34 @@ async function runSteps(steps, strings, logFile, { appendLog, progress, spawn, n
         const stepLog = (line) => { lines.push(String(line)); appendLog(line); };
         const code = await runStep(step, { appendLog: stepLog, progress, ...(spawn ? { spawn } : {}), ...(node ? { node } : {}), ...(env ? { env } : {}) });
         appendLog('===== exit code ' + code);
-        results.push(stepResult(step, title, code, lines.slice(-200)));
+        const kept = catalog.keptNames(lines); // T329: the files here that were not the published ones, kept beside (said under the step)
+        results.push(await withStopped({ ...stepResult(step, title, code, lines.slice(-200)), ...(kept.length ? { kept } : {}) }, step, { choices, strings, appendLog, ask: reachAsk }));
     }
     return results;
+}
+/**
+ * T329: a step that failed of the network (failureOf): its places asked now, and what the window says of it (`detail`) is where
+ * the request stops (the places that cannot be used), or, when every place answers now, that they are reached (the run's next
+ * try goes on from what is here). Any other result as it is.
+ */
+async function withStopped(result, step, { choices, strings, appendLog, ask = reach.reachAll }) {
+    if (result.ok || result.why !== 'network') return result;
+    const places = planPlaces({ steps: [step] }, choices, strings);
+    if (!places.length) return result;
+    const found = await ask(places.map(({ id, url }) => ({ id, url })));
+    const shown = places.map((place, index) => placeShown(place, found[index]));
+    const unusable = shown.filter((place) => place.failed); // after a failure: every place of the step that does not answer
+    const detail = unusable.length ? format(strings.reachStopped, { places: unusable.map((place) => placeSaid(place, strings)).join(', ') }) : format(strings.reachBack, { places: shown.map((place) => place.name).join(', ') });
+    appendLog('Reach: ' + shown.map((place) => place.host + ' ' + (place.reached ? 'HTTP ' + place.status : place.stoppedAt + ' ' + place.code)).join(', '));
+    return { ...result, detail, stopped: true };
 }
 /** The window's answer to the steps' results: ok, again (only "run it again" failures), the lines, the URLs and the title. */
 function planOutcome(choices, results, warnings, addresses, strings) {
     const ok = results.every((step) => step.ok);
     const again = !ok && results.every((step) => step.ok || step.again);
-    const lineOf = (step) => format(step.ok ? strings.stepDone : step.again ? strings.stepAgain : strings.stepFailed, { step: step.title });
+    // T329: under a step that failed of the network, where its request stops now (withStopped's words); under one whose setup kept a file of this device beside, its name
+    const under = (step) => [...(step.stopped ? [step.detail] : []), ...(step.kept ? [format(strings.updatesKeptOwn, { files: step.kept.join(', ') })] : [])].map((line) => '\n  ' + line).join('');
+    const lineOf = (step) => format(step.ok ? strings.stepDone : step.again ? strings.stepAgain : strings.stepFailed, { step: step.title }) + under(step);
     const urls = serverUrls(choices, addresses, strings);
     const message = [
         ...warnings, // v0.8.19.195: a disk nearly full
@@ -1327,7 +1503,7 @@ function planOutcome(choices, results, warnings, addresses, strings) {
  * Runs the setups of the choices one after another (each one even when one before it failed) and reports each.
  * T104: `agreedPlan`, the id of the plan agreed to (the terms' `plan`); a run without it, or of other choices, sets up nothing.
  */
-async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck, agreedPlan, llamaDownload, llamaRunning } = {}) {
+async function runPlan(choices, { logFile, language, lan, now = new Date(), spawn, node, env, onLine, onProgress, diskCheck, agreedPlan, llamaDownload, llamaRunning, reachAsk } = {}) {
     const strings = loadStrings(language);
     const { appendLog, progress } = setupLog(logFile, onLine, onProgress);
     logHeader(appendLog, choices, now, env);
@@ -1343,7 +1519,7 @@ async function runPlan(choices, { logFile, language, lan, now = new Date(), spaw
         return { ok: false, again: false, steps: [], urls: [], title: strings.failedTitle, message: failure.message, logFile: logFile || '' };
     }
     const addresses = lan || lanAddresses(networkInterfaces()).map((item) => item.address);
-    const results = await runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env });
+    const results = await runSteps(steps, strings, logFile, { appendLog, progress, spawn, node, env, choices, reachAsk });
     const outcome = planOutcome(choices, results, warnings, addresses, strings);
     if (logFile) { try { fs.rmSync(logFile + '.progress', { force: true }); } catch { /* left behind: harmless */ } }
     return { ...outcome, logFile: logFile || '' };
@@ -1357,15 +1533,15 @@ function stamp(date = new Date()) {
  * T104: the answer of `terms`: the question, the lines of what the plan of the choices installs and the plan's id
  * ({ question, lines, plan }; T305: with `terms`, the same things as data, and `disks`, the room each disk has (diskCheck) when `room` is asked with the choices, else none), or, when the choices cannot be set up, why ({ error }: the window's words, as a run would say).
  */
-function termsAnswer(asked, strings, check = diskSpace.diskCheck) {
+function termsAnswer(asked, strings, check = diskSpace.diskCheck, made) {
     const { room, ...choices } = asked;
     // T305: asked (`room`: [Auto setup], before its [Agree]), the room on each disk; [Set up]'s one press is checked once, by the run (which refuses a short disk)
-    return answered(choices, strings, () => (room ? check(choices) : []));
+    return answered(choices, strings, () => (room ? check(choices) : []), made);
 }
 /** T305 (out of termsAnswer): the answer of choices (without `room`) with the disks `disksOf(plan)` finds, or why they cannot be set up. */
-function answered(choices, strings, disksOf) {
+function answered(choices, strings, disksOf, made) { // T329: `made`, the plan of the choices when the caller made it already (R16)
     try {
-        const plan = setupPlan(choices);
+        const plan = made || setupPlan(choices);
         return planAnswer(plan, strings, disksOf(plan));
     } catch (error) {
         if (!(error instanceof ChoiceError)) throw error;
@@ -1396,7 +1572,17 @@ function keptAfter(result, choices, logFile, root = PACKAGE_ROOT) {
     });
 }
 
-module.exports = { llamaArgs /* T311 */, placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, updateIds, updateRoom, removedAnswer, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+module.exports = { withStopped /* T329 */, planOutcome /* T329 */, useSource /* T329 */, sourceOfChoices /* T329 */, planPlaces /* T329 */, reachedAnswer /* T329 */, termsWhenReached /* T329 */, llamaArgs /* T311 */, placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, updateIds, updateRoom, removedAnswer, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, imageModelArgs, llmUrl, imageUrls, imageUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, DiskError, diskText, plannedSteps, choiceFailure, loadStrings, format, recommend, isNvidia, gpuText, noGpuText, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan, newLogFile, localTime };
+
+/**
+ * T329: the other source of the choices given to this process and to the setups it runs (model-catalog.js reads it where a file of
+ * Hugging Face is asked for); an address that is none is left to the plan, which refuses it in the window's words.
+ */
+function useSource(choices, env = process.env) {
+    let source = null;
+    try { source = sourceOfChoices(choices); } catch { /* refused by the plan (termsWhenReached, plannedSteps) */ }
+    if (source) env[catalog.SOURCE_ENV] = source; else delete env[catalog.SOURCE_ENV];
+}
 
 if (require.main === module) {
     const [mode, ...rest] = process.argv.slice(2);
@@ -1419,6 +1605,7 @@ if (require.main === module) {
         // T104: node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]
         // T305: the window's kept state is read before anything starts (R10: one that cannot be read refuses the run, with its reason)
         // T311: an update (choices.update: the ids of the window's list) keeps what it replaces until it works (updates.js updatedRun)
+        useSource(choices); // T329
         const runOf = (c, { ollamaUpdate = [] } = {}) => runPlan(c, { logFile: rest[1], language: rest[3], agreedPlan: rest[4], env: ollamaUpdate.length ? { ...process.env, [ollamaPull.UPDATE_ENV]: ollamaUpdate.join(' ') } : undefined });
         const { update, ...plain } = choices;
         Promise.resolve().then(() => setupState.readSetupState(PACKAGE_ROOT)).then(() => (update ? updates.updatedRun(updateIds(update), plain, runOf, { roomShort: updateRoom(loadStrings(rest[3])) }) : runOf(plain)))
@@ -1435,9 +1622,12 @@ if (require.main === module) {
         // T104: and the plan's id (`plan`), which the run is given once they are agreed to; choices that cannot be set up: their reason (`error`)
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^\uFEFF/u, ''));
         const strings = loadStrings(rest[2]);
+        useSource(choices); // T329
         // T305: asked with room ([Auto setup]), each thing with its full text and llama.cpp's download (roomAnswer), read in the box before its [Agree]
-        if (choices.room === true) roomAnswer(choices, strings).then((answer) => write(rest[1], answer), (error) => { write(rest[1], { error: String(error && error.message ? error.message : error) }); process.exitCode = 1; });
-        else write(rest[1], termsAnswer(choices, strings));
+        // T329: the places the plan takes from asked first; one not reached: its reason, nothing planned
+        const { reached, ...asked } = choices;
+        const terms = (made) => (asked.room === true ? roomAnswer(asked, strings, { made }) : termsAnswer(asked, strings, undefined, made));
+        termsWhenReached(choices, strings, terms).then((answer) => write(rest[1], answer), (error) => { write(rest[1], { error: String(error && error.message ? error.message : error) }); process.exitCode = 1; });
     } else if (mode === 'image-server' && rest[2]) {
         // v0.8.19.207: node ui-backend.js image-server <remove|try> <model or GPU> <result.json> [language]
         imageServerAction(rest[0], rest[1], { language: rest[3] }).then((result) => { write(rest[2], result); process.exitCode = result.ok ? 0 : 1; }, (error) => {

@@ -328,6 +328,12 @@
     "refused": "{vendor}이(가) 이 API 키를 받아들이지 않았습니다(HTTP {status}). API 키는 저장하지 않았습니다. {message}",
     "unreachable": "{vendor}에 연결하지 못했습니다. API 키는 저장하지 않았습니다. {message}",
     "unchecked": "{vendor}의 API 키를 확인하지 못했습니다. API 키는 저장하지 않았습니다. {message}",
+    "stoppedAt": {
+      "name": "이름을 찾지 못했습니다",
+      "connect": "이름은 찾았지만 연결하지 못했습니다",
+      "tls": "연결했지만 암호화(TLS)를 확인하지 못했습니다",
+      "answer": "연결했지만 응답이 없었습니다"
+    },
     "empty": "API 키를 입력하세요.",
     "setupPrompt": "먼저 API 키를 입력하거나 로컬 LLM을 설정하세요(아래 \"API 키/로컬 LLM 설정\"의 드롭다운에서 \"Local LLM\"을 선택하고 옆 버튼을 누릅니다). 둘 중 하나가 끝나면 모든 기능을 사용할 수 있습니다.",
     "localGroup": "Local LLM",

@@ -329,6 +329,12 @@
     "refused": "{vendor} đã không chấp nhận khóa API này (HTTP {status}). Khóa API chưa được lưu. {message}",
     "unreachable": "Không kết nối được {vendor}. Khóa API chưa được lưu. {message}",
     "unchecked": "Không kiểm tra được khóa API của {vendor}. Khóa API chưa được lưu. {message}",
+    "stoppedAt": {
+      "name": "không phân giải được tên",
+      "connect": "đã phân giải được tên nhưng không kết nối được",
+      "tls": "đã kết nối nhưng không xác minh được mã hóa (TLS)",
+      "answer": "đã kết nối nhưng không có phản hồi"
+    },
     "empty": "Hãy nhập khóa API.",
     "setupPrompt": "Trước tiên, hãy nhập khóa API hoặc cài đặt LLM cục bộ (chọn “Local LLM” trong danh sách thả xuống “Khóa API / cài đặt LLM cục bộ” bên dưới rồi nhấn nút bên cạnh). Khi xong một trong hai, mọi chức năng đều dùng được.",
     "localGroup": "Local LLM",

@@ -36,6 +36,12 @@
     "refused": "{vendor} did not accept this API key (HTTP {status}). The key was not saved. {message}",
     "unreachable": "{vendor} could not be reached. The key was not saved. {message}",
     "unchecked": "The {vendor} API key could not be checked. The API key was not saved. {message}",
+    "stoppedAt": {
+      "name": "its name could not be resolved",
+      "connect": "its name resolved, but no connection could be made",
+      "tls": "connected, but the encryption (TLS) could not be verified",
+      "answer": "connected, but no answer came"
+    },
     "empty": "Enter an API key.",
     "setupPrompt": "First enter an API key or set up a local LLM (choose \"Local LLM\" in the \"API keys / local LLM settings\" pull-down below and press the button next to it). Once either is done, everything can be used.",
     "localGroup": "Local LLM",

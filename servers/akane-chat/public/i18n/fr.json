@@ -332,6 +332,12 @@
     "refused": "{vendor} n'a pas accepté cette clé API (HTTP {status}). La clé API n'a pas été enregistrée. {message}",
     "unreachable": "Impossible de joindre {vendor}. La clé API n'a pas été enregistrée. {message}",
     "unchecked": "Impossible de vérifier la clé API {vendor}. La clé API n'a pas été enregistrée. {message}",
+    "stoppedAt": {
+      "name": "son nom n’a pas pu être résolu",
+      "connect": "son nom a été résolu, mais la connexion n’a pas pu être établie",
+      "tls": "connecté, mais le chiffrement (TLS) n’a pas pu être vérifié",
+      "answer": "connecté, mais aucune réponse n’est arrivée"
+    },
     "empty": "Saisissez une clé API.",
     "setupPrompt": "Commencez par saisir une clé API ou par configurer un LLM local (choisissez « Local LLM » dans la liste déroulante « Clés API / paramètres du LLM local » ci-dessous, puis cliquez sur le bouton à côté). Une fois l'un des deux fait, toutes les fonctions sont disponibles.",
     "localGroup": "Local LLM",

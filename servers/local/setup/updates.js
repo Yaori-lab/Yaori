@@ -99,7 +99,9 @@ async function changedFiles(item, deps) {
         const file = path.join(item.dir, spec.saveAs);
         if (!fs.existsSync(file)) continue;
         const published = await catalog.hfFile(spec.repo, spec.file, { fetchImpl: deps.fetchImpl });
-        if (!(await catalog.wholeFile(file, published, { fsImpl: fs, verifyExisting: true }))) changed.push({ file, bytes: published.size || 0 });
+        // T329: `own`: not a file Hugging Face published as far as Yaori can tell (changed on this device): kept beside when the update replaces it
+        const sha256 = catalog.sha256Once(file); // R16: read once for both comparisons
+        if (!(await catalog.wholeFile(file, published, { fsImpl: fs, verifyExisting: true, sha256 }))) changed.push({ file, bytes: published.size || 0, own: !(await catalog.shippedHere(spec, file, fs, deps.shippedFiles, sha256)) });
     }
     return changed;
 }
@@ -161,11 +163,12 @@ async function ollamaSelfRow(deps) {
     } catch { return []; }
 }
 
+const DOCKER_REGISTRY = 'https://registry-1.docker.io/v2/';
 /** The digest of SearXNG's image as Docker Hub publishes it now (its token, then the manifest's digest). */
 async function searxngLatest(fetchImpl) {
     const repo = searxng.IMAGE.split(':')[0];
     const token = await fetchJson('https://auth.docker.io/token?service=registry.docker.io&scope=repository:' + repo + ':pull', { fetchImpl, timeoutMs: 30000 });
-    const response = await fetchImpl('https://registry-1.docker.io/v2/' + repo + '/manifests/' + searxng.IMAGE.split(':')[1], {
+    const response = await fetchImpl(DOCKER_REGISTRY + repo + '/manifests/' + searxng.IMAGE.split(':')[1], {
         method: 'HEAD', headers: { Authorization: 'Bearer ' + token.token, Accept: 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' }, signal: AbortSignal.timeout(30000) });
     const digest = response.headers.get('docker-content-digest');
     if (!response.ok || !digest) throw new Error('Docker Hub did not give the digest of ' + searxng.IMAGE + ' (HTTP ' + response.status + ')');
@@ -266,9 +269,11 @@ async function planned(ids, list, context, io) {
 /** A model's files after its part's run: the kept ones removed when it ended well and put each of them there again, else put back and its server started again. */
 async function settledFiles(one, ok, io) {
     if (ok && one.moved.every((file) => fs.existsSync(file))) { // the run fetched each of them again (else: put back, not updated)
-        for (const file of one.moved) io.remove(file + KEPT);
+        // T329: a file that was not Hugging Face's (changedFiles' `own`) is not removed: it stays beside under a name of its own, and the window says so
+        const own = new Set(one.files.filter((item) => item.own).map((item) => item.file)), kept = [];
+        for (const file of one.moved) { if (own.has(file)) kept.push(path.basename(catalog.keptBeside(file, fs, file + KEPT))); else io.remove(file + KEPT); }
         if (one.ran) await serverOf(LAUNCH_OF_KIND[one.kind], io)?.started(); // the server stopped for the move runs again
-        return { id: one.id, ok: true };
+        return { id: one.id, ok: true, ...(kept.length ? { kept } : {}) };
     }
     for (const file of one.moved) { if (fs.existsSync(file + KEPT)) { if (fs.existsSync(file)) io.remove(file); fs.renameSync(file + KEPT, file); } }
     if (one.moved.length) await restarted(LAUNCH_OF_KIND[one.kind], io);
@@ -528,4 +533,4 @@ async function rollBack(id, deps = {}) {
     return ok ? { ok, from, to, list: after } : { ok, key: 'updatesErrorRollBack', from, to, list: after };
 }
 
-module.exports = { checkUpdates, updatedRun, recoverKept, rollBack, keptChoices, renamed, partsEnded, newerVersion, filesOfItem, PART_OF_LAUNCH };
+module.exports = { DOCKER_REGISTRY /* T329 */, checkUpdates, updatedRun, recoverKept, rollBack, keptChoices, renamed, partsEnded, newerVersion, filesOfItem, PART_OF_LAUNCH };

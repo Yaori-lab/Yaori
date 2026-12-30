@@ -27,6 +27,9 @@
  * never in the log or in the answer (a service's message that repeats the key has it taken out).
  */
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { SERVER_DIRS, serverDir } from "./install-layout.ts";
 import { keyTakenOut, noAnswerReason, serviceSaid } from "./service-said.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { isRouterSlot } from "./router-slots.ts";
@@ -40,7 +43,17 @@ import { isRouterSlot } from "./router-slots.ts";
  * (`message` keeps the English sentence for the log and for a reader without the name). The words a service said are not named.
  */
 export type OwnWords = { code: "noMessage" | "noVector" | "nothingToAsk" | "pictureNotMade" | "pictureNotDrawn"; params?: Record<string, string> };
-export type ApiKeyRefusal = { slot: string; kind: "refused" | "unreachable" | "unchecked"; status: number | null; message: string; said?: OwnWords };
+export type ApiKeyRefusal = { slot: string; kind: "refused" | "unreachable" | "unchecked"; status: number | null; message: string; said?: OwnWords; /** T329: of "unreachable", where the request stopped */ stoppedAt?: StoppedAt };
+/**
+ * T329: where a request that got no answer stopped: the name, the connection, TLS, or the answer (all three went through and no
+ * answer came), looked for at that time by the caller's `WhereStopped` (servers/local/setup/reach.js stoppedAt: R13, the one place).
+ */
+export type StoppedAt = "name" | "connect" | "tls" | "answer";
+export type WhereStopped = (url: string) => Promise<{ stoppedAt: StoppedAt }>;
+/** T329: the WhereStopped of the install at `installRoot`: its servers/local/setup/reach.js looks (stoppedAtUrl), at the time it is asked. */
+export function whereStoppedOf(installRoot: string): WhereStopped {
+    return (url) => (createRequire(import.meta.url)(path.join(serverDir(installRoot, SERVER_DIRS.local), "setup", "reach.js")) as { stoppedAtUrl: WhereStopped }).stoppedAtUrl(url);
+}
 /** An AI model of the key's service, as IC-Source's models.json has it: its name at the service, and the service's URL (a router's). */
 export type KeyModel = { apiModel: string; baseUrl?: string; /** v0.8.22.50: an Embedding model (a router's): asked to embed a short text */ embedding?: true };
 
@@ -132,9 +145,15 @@ function refused(slot: string, service: string, answer: Answer): ApiKeyRefusal {
     console.error(`[ERROR] [ApiKey] ${service}: HTTP ${answer.status}: ${answer.message ? `${answer.message} ` : ""}The key is not saved.`);
     return { slot, kind: "refused", ...saidOf(answer) };
 }
-function unreachable(slot: string, service: string, message: string): ApiKeyRefusal {
-    console.error(`[ERROR] [ApiKey] ${service}: no answer from the service (${message}); the key is not saved.`);
-    return { slot, kind: "unreachable", status: null, message };
+function unreachable(slot: string, service: string, message: string, stoppedAt: StoppedAt | null): ApiKeyRefusal {
+    console.error(`[ERROR] [ApiKey] ${service}: no answer from the service (${message}${stoppedAt ? `, stopped at: ${stoppedAt}` : ""}); the key is not saved.`);
+    return { slot, kind: "unreachable", status: null, message, ...(stoppedAt ? { stoppedAt } : {}) };
+}
+/** T329: where the request of `error` (send's: it names the address asked) stopped; null when nobody looks (`where`) or the looking itself fails. */
+async function stoppedOf(error: unknown, where: WhereStopped | null): Promise<StoppedAt | null> {
+    const asked = (error as { askedUrl?: unknown } | null)?.askedUrl;
+    if (!where || typeof asked !== "string") return null;
+    try { return (await where(asked)).stoppedAt; } catch { return null; } // the address that was asked: its host, its port, TLS for https only
 }
 const NOTHING_TO_ASK_WITH = "IC-Source's models.json has no AI model of this service to generate a small message with.";
 function unchecked(slot: string, service: string): ApiKeyRefusal {
@@ -145,10 +164,13 @@ function unchecked(slot: string, service: string): ApiKeyRefusal {
 /** One request with the key (the one that costs nothing; or a JSON body posted: a small message, a short text to embed): the service's answer and its body. */
 async function send(probe: Probe, key: string, generation: Generation | null): Promise<{ response: Response; body: string }> {
     const headers = { accept: "application/json", ...probe.headers(key) }, signal = AbortSignal.timeout(CHECK_TIMEOUT_MS);
-    const response = generation
-        ? await fetch(generation.url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(generation.body), signal })
-        : await fetch(probe.free!, { headers, signal });
-    return { response, body: await response.text() };
+    const url = generation ? generation.url : probe.free!;
+    try {
+        const response = generation
+            ? await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(generation.body), signal })
+            : await fetch(url, { headers, signal });
+        return { response, body: await response.text() };
+    } catch (error) { throw error instanceof Error ? Object.assign(error, { askedUrl: url }) : error; } // T329: no answer: the address asked goes with the error (stoppedOf)
 }
 /** T189: what a check generates is recorded with these (Akane Chat's calls in AI Model Activity: server.ts); null: none. */
 export type CheckRecorder = { begin(provider: string, modelId: string): unknown; finish(callId: unknown, status: "completed" | "failed", usage: { inputTokens: null; outputTokens: null }): void };
@@ -249,13 +271,13 @@ async function serviceAnswer(probe: Probe, key: string, models: () => readonly K
  */
 /** The service a slot's key is checked with; v0.8.22.61: every router (router_2 …) is asked as a router. */
 const probeOf = (slot: string): Probe => PROBES[isRouterSlot(slot) ? "router" : slot]!;
-export async function checkApiKey(slot: string, key: string, models: () => readonly KeyModel[], picture?: () => Promise<PictureCheck | null>, record: CheckRecorder | null = null): Promise<ApiKeyRefusal | null> {
+export async function checkApiKey(slot: string, key: string, models: () => readonly KeyModel[], picture?: () => Promise<PictureCheck | null>, record: CheckRecorder | null = null, where: WhereStopped | null = null): Promise<ApiKeyRefusal | null> {
     const probe = probeOf(slot); // T189: `record`, made by the caller once for its operation (server.ts akaneChatCallsOf: R16, R10)
     let answer: Answer | null;
     try { answer = await serviceAnswer(probe, key, models, record); }
     catch (error) {
         if (error instanceof StoredDataError) throw error; // IC-Source's models.json that cannot be read: its own error, not "no answer"
-        return unreachable(slot, probe.service, saidWithout(noAnswerReason(error), key));
+        return unreachable(slot, probe.service, saidWithout(noAnswerReason(error), key), await stoppedOf(error, where)); // T329: `where` looks for where it stopped
     }
     if (!answer) return await checkedByPicture(slot, probe.service, picture);
     return taken(answer) ? null : refused(slot, probe.service, answer);

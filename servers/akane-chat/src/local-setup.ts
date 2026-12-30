@@ -114,15 +114,17 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
      * 0.8.19.204): ui-backend.js terms: the lines naming what the choices install, each under its license or terms and where to
      * read them, and (T195) the question asked over them ({ question, lines }), in the window's language.
      */
-    async function terms(choices: unknown, room = false): Promise<Record<string, unknown>> {
+    async function terms(choices: unknown, room = false, reached = false): Promise<Record<string, unknown>> { // T329: `reached`, the places were asked a moment ago for the same press (a lighter choice of [Auto setup])
         setupChoicesOf(choices); // v0.8.22.96 (R13)
         const folder = fs.mkdtempSync(path.join(os.tmpdir(), "akanechat-local-terms-"));
         try {
             const file = path.join(folder, "choices.json");
-            fs.writeFileSync(file, JSON.stringify(room ? { ...(choices as object), room: true } : choices)); // T305: room: the disks' room too ([Auto setup])
+            fs.writeFileSync(file, JSON.stringify(room ? { ...(choices as object), room: true, ...(reached ? { reached: true } : {}) } : choices)); // T305: room: the disks' room too ([Auto setup])
             const answer = await ask("terms", [file]);
             // T104: choices that cannot be set up are not asked: why, in the window's words (ui-backend.js termsAnswer)
-            if (typeof answer.error === "string") throw new LocalSetupError(400, answer.error);
+            // T329: a place the plan takes from is not reached now: [Auto setup] (room) is given the places with the reason, to show them; any other screen the reason
+            // a refusal of the choices after their places were asked (`reached`) is answered to [Auto setup] too, which then asks its lighter choices without asking the places again
+            if (typeof answer.error === "string" && !(room && (Array.isArray(answer.reach) || answer.reached === true))) throw new LocalSetupError(400, answer.error);
             return answer;
         } finally { fs.rmSync(folder, { recursive: true, force: true }); }
     }
@@ -295,7 +297,7 @@ function setupChoicesOf(choices: unknown): Record<string, unknown> {
 const LOCAL_SETUP_ASKED: Record<string, (runner: LocalSetupRunner, body: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
     [LOCAL_SETUP_DEVICES]: (runner, body) => runner.devices(body.program), // v0.8.19.4: the GPUs the program sees
     [LOCAL_SETUP_IMAGE_SERVER]: (runner, body) => runner.imageServer(body.action, body.value),
-    [LOCAL_SETUP_TERMS]: (runner, body) => runner.terms(body.choices, body.room === true), // v0.8.22.96 (T77): what [Set up] is about to install, under its terms
+    [LOCAL_SETUP_TERMS]: (runner, body) => runner.terms(body.choices, body.room === true, body.reached === true), // v0.8.22.96 (T77): what [Set up] is about to install, under its terms
 };
 
 /** The tools of the setups' routes: the server's own loopback check for writes, its JSON body reader and its JSON writer. */

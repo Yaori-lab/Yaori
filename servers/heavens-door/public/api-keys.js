@@ -199,7 +199,9 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
     function failureText(slot, error) {
         const refused = error.refused;
         if (!refused) return errorWords(t, error); // v0.8.22.75: by its name, in the reader's language
-        return t(`apiKey.${refused.kind}`, { vendor: label(slot), status: refused.status, message: refused.said ? ownWords(t, refused.said) : refused.message });
+        // T329: a service that gave no answer: where the request stopped (the name, the connection, TLS, the answer), then the system's code
+        const stopped = refused.stoppedAt ? `${t(`apiKey.stoppedAt.${refused.stoppedAt}`)} (${refused.message})` : null;
+        return t(`apiKey.${refused.kind}`, { vendor: label(slot), status: refused.status, message: stopped ?? (refused.said ? ownWords(t, refused.said) : refused.message) });
     }
     /** v0.8.19.129 ([Remove] right of the row's button; [Clear API key] no longer in the dialog): the chosen row's key, everywhere */
     async function removeKey() {

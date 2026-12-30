@@ -36,7 +36,7 @@ import { setSizeFields, showSizeDefault, sizeFields, sizeUsed, titledRow } from 
 import { canAddPick, candidateGroups, candidateRows, keptChoices, EMBEDDING_SIZES, VL_EMBEDDING_SIZES, embeddingSizesOf, gpusTaking, judgeFits, keptOf, KEEP_LOADED, SPEECH_STEPS, lastOptions } from "./local-llm-choice.js"; // v0.8.19.161; v0.8.19.162: the pull-downs'
 import { llamaBuildRow } from "./llama-build.js"; // T304: the llama.cpp build of the llama-server setups
 import { itemNames, itemStates, lanChoices, localStatusBox, openedChoice, updateBatches, updateChoices } from "./local-status.js"; // T305: what is usable, not yet set up or failed, with the button for each
-import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
+import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow, withSource, withoutSteps } from "./auto-setup.js"; // T305: [Auto setup] at the top, the window's own choices under "Choose yourself"
 import { localInstalledBox } from "./local-installed.js"; // "On this PC": what the setups put here, its removal
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -48,7 +48,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     const dialog = document.querySelector("#local-servers-dialog");
     const body = document.querySelector("#local-servers-body");
     let words = {}, found = null, runId = "", from = 0, running = false, session = 0, current = null, currentRead = null;
-    let auto = null, autoBox = null; // T305: what [Auto setup] runs ({ choices, parts, plan }) and its box
+    let auto = null, autoBox = null, autoSource = ""; // T305: what [Auto setup] runs ({ choices, parts, plan }) and its box
     // v0.8.19.161: whether every candidate is offered; v0.8.19.162: the candidate of each pull-down ("": none) and what they offer
     // v0.8.19.195: one pull-down at first, more with [+] (until 0.8.19.194 three)
     let chosenCandidates = [""], allCandidates = false, candidateList = [];
@@ -880,7 +880,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
 
     async function open() {
         const mine = ++session;
-        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; auto = null; lanRun = null; // no run goes on (close stopped it)
+        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; autoSource = ""; auto = null; lanRun = null; // no run goes on (close stopped it)
         try { words = await request("/api/admin/local-setup/strings"); }
         catch (error) { words = {}; body.replaceChildren(el("p", "form-note error", error.message)); const close = button("close", "ghost-button"); close.textContent = t("common.close"); close.addEventListener("click", () => dialog.close()); body.append(close); dialog.showModal(); return; }
         build();
@@ -895,33 +895,52 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      * T305 [Auto setup]: what it sets up (autoChoices: what is set now is kept), and, when there is something, its plan asked of the
      * window's terms (the licenses and terms of each thing, the disks' room, the plan's id): the box lists them with one [Agree].
      */
-    async function autoPlan() {
+    async function autoPlan(without = [], source = autoSource) { // T329: `without`, the steps of the places not reached, left out ([Auto setup with what can be reached]); `source`, the address of another source of the AI model files
+        autoSource = source; // kept while the window is open: [Try again] after a run plans with it
         if (running || !found) return;
         const mine = session;
         // A73-02: only on what is set now, read (a failed reading is read again once; still none: nothing is planned, [Try again])
         current = (await currentRead) ?? await (currentRead = readCurrent());
         if (mine !== session) return;
+        const chosen = autoChosen();
+        if (!chosen) return;
+        const planned = await autoTerms(withSource(without.length ? withoutSteps(chosen, without) : chosen, source));
+        if (mine === session) autoPlanned(chosen, planned, without, source);
+    }
+    /** What [Auto setup] sets up on what is set now (autoChoices); null once the box has said why nothing is planned (not read, nothing left, a PC that cannot). */
+    function autoChosen() {
         const chosen = autoChoices(found, current);
-        if (chosen.unknown) { autoBox.done({ title: w("failedTitle"), lines: [w("autoCurrentUnknown", { again: w("autoAgain") })], ok: false }); return; }
-        if (chosen.nothing) { autoBox.nothing(); return; }
-        if (chosen.cannot) { autoBox.cannot(found); return; }
-        const planned = await autoTerms(chosen);
-        if (mine !== session) return;
+        if (chosen.unknown) { autoBox.done({ title: w("failedTitle"), lines: [w("autoCurrentUnknown", { again: w("autoAgain") })], ok: false }); return null; }
+        if (chosen.nothing) { autoBox.nothing(); return null; }
+        if (chosen.cannot) { autoBox.cannot(found); return null; }
+        return chosen;
+    }
+    /** The box once the terms of `chosen` were asked (`planned`): the places not reached now (T329), the reason of a plan that cannot be made, or the things to agree to. */
+    function autoPlanned(chosen, planned, without, source) {
+        if (planned.unreached) { autoBox.unreached({ ...planned.unreached, only: onlyReached(planned, without, source), source }); return; }
+        if (planned.error) autoSource = ""; // an address that is none is not asked again by [Try again]
         if (planned.error) { autoBox.done({ title: w("failedTitle"), lines: [planned.error.message], ok: false }); return; }
         auto = { ...chosen, ...planned.asked, plan: planned.answer.plan, steps: planned.answer.steps ?? [], ended: [], failed: [], runId: "" };
         autoBox.agree({ ...planned.answer, parts: planned.asked.parts, found });
+    }
+    /** T329: the plan again without the steps of the places not reached now (and those left out before); null when nothing would be left to set up. */
+    function onlyReached({ asked, unreached }, without, source) {
+        const off = [...new Set([...without, ...unreached.reach.filter((place) => place.unusable).flatMap((place) => place.steps)])];
+        return withoutSteps(asked, off).parts.length ? () => autoPlan(off, source) : null;
     }
     /**
      * T309: the terms of [Auto setup]'s choices, and when they do not fit on the GPUs with what is set up already, of the lighter
      * choices in turn (auto-setup.js lighterOf): { asked, answer } of the first one planned, or { error } (the first one's reason).
      */
     async function autoTerms(chosen) {
-        let first = null;
+        let first = null, reached = false; // T329: the places are asked once for the press (R16): a lighter choice takes from the same places
         for (const asked of [chosen, ...(chosen.lighter ?? [])]) {
             try {
-                const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: asked.choices, room: true }) });
+                const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: asked.choices, room: true, ...(reached ? { reached: true } : {}) }) });
                 if (typeof answer.plan === "string") return { asked, answer };
+                if (answer.reach) return { asked, unreached: answer }; // T329: a place that cannot be used now
                 first ??= new Error(answer.error || w("failedTitle"));
+                reached ||= answer.reached === true; // refused after its places were asked
             } catch (error) { first ??= error; }
         }
         return { error: first };

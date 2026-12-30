@@ -19,7 +19,7 @@ const STATE_FILE = 'setup-state.json';
 const PART_OF_STEP = Object.freeze({ llm: 'llm', catalog: 'llm', embedding: 'text', vlEmbedding: 'vision', sparse: 'sparse', decision: 'judge', image: 'image', search: 'search' });
 const PARTS = Object.freeze(['llm', 'text', 'vision', 'sparse', 'judge', 'image', 'search']);
 /** The kinds of failure a failed part's run is kept with (ui-backend.js failureOf); the window says each in words. */
-const WHY_KINDS = Object.freeze(['memory', 'disk', 'docker', 'port', 'refused', 'network', 'unknown']);
+const WHY_KINDS = Object.freeze(['memory', 'disk', 'docker', 'port', 'refused', 'network', 'source' /* T329: another source's file is not Hugging Face's */, 'unknown']);
 
 /** The keys of a run's choices that set each part up (the window's choices, ui-backend.js planSteps); the llama.cpp build is the speech AI's and the judge's. */
 const CHOICES_OF_PART = Object.freeze({ llm: ['llm', 'catalog', 'llama'], text: ['embedding'], vision: ['vlEmbedding'], sparse: ['sparse'], judge: ['decision', 'llama'], image: ['image'], search: ['search'] });

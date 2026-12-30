@@ -41,7 +41,9 @@ async function fetchOrSay(fetchImpl, url, init) {
     try { return await fetchImpl(url, init); }
     catch (error) { throw new Error('GET ' + url + ': ' + require('./local-server-setup.js').fetchFailure(error), { cause: error }); }
 }
-async function fetchJson(url, { fetchImpl = fetch, headers = {}, timeoutMs = 30000 } = {}) {
+/** How long a request of a setup waits for its answer (reach.js waits as long before it says a place that is connected to gives no answer). */
+const ANSWER_TIMEOUT_MS = 30000;
+async function fetchJson(url, { fetchImpl = fetch, headers = {}, timeoutMs = ANSWER_TIMEOUT_MS } = {}) {
     const response = await fetchOrSay(fetchImpl, url, { headers: { accept: 'application/json', 'user-agent': USER_AGENT, ...headers }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
     const text = await response.text();
     if (!response.ok) throw Object.assign(new Error('GET ' + url + ': HTTP ' + response.status + (text ? ': ' + text.slice(0, 200) : '')), { status: response.status });
@@ -455,4 +457,4 @@ function findFile(dir, names, { fsImpl = fs, maxDepth = 4 } = {}) {
     return null;
 }
 
-module.exports = { USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, segmentCount, segmentRange, leftOf, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile };
+module.exports = { ANSWER_TIMEOUT_MS /* T329 */, USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, segmentCount, segmentRange, leftOf, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile };

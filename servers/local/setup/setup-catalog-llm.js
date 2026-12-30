@@ -22,7 +22,7 @@ const llm = require('./setup-local-llm.js');
 const catalog = require('./llm-catalog.js');
 
 const LOCAL_DIR = path.resolve(__dirname, '..');
-const HF = 'https://huggingface.co';
+const { HF, sourceUrl } = require('./model-catalog.js'); // R13: Hugging Face's address and the path of a file there, one place
 const SPARE_BYTES = 2 * 1024 ** 3;
 const gb = (value) => String(value) + ' GB';
 
@@ -70,7 +70,7 @@ async function downloadParts(entry, files, dir, deps, log) {
         const fsImpl = deps.fsImpl || fs;
         if (fsImpl.existsSync(dest) && fsImpl.statSync(dest).size === file.size) { done.push(dest); continue; }
         log('Downloading ' + file.path + ' (' + formatBytes(file.size) + ') ...');
-        const url = HF + '/' + entry.install.repo + '/resolve/main/' + file.path.split('/').map(encodeURIComponent).join('/');
+        const url = sourceUrl(HF, entry.install.repo, file.path);
         await (deps.download || downloadFile)(url, dest, { fetchImpl: deps.fetch || fetch, expectedSize: file.size, sha256: file.sha256, fsImpl, onProgress: progressLogger(log, { name: path.basename(file.path), every: 0.05 }) });
         done.push(dest);
     }
