@@ -232,7 +232,7 @@
     "created": "נוצרו — USERs: {users} · דמויות: {characters} · קבוצות: {groups} · מפתחות API: {apiKeys}",
     "skipped": "כבר הועתקו, דולגו — USERs: {users} · דמויות: {characters} · קבוצות: {groups} · צ'אטים: {chats} · מפתחות API: {apiKeys}",
     "chat": "{title}: יובאו {imported} (כבר קיימות: {already} · מאת שאינם חברים: {notMembers})",
-    "notStarted": "דמויות שאינן פועלות יכניסו את הצ'אטים לזיכרון שלהן לאחר שיופעלו (start-all של ה-Launcher, או start.cmd של הדמות).",
+    "notStarted": "דמויות שאינן פועלות יכניסו את הצ'אטים לזיכרון שלהן לאחר שיופעלו (start-all של ה-Launcher).",
     "userImageNotMigrated": "{name} ({id}) נמצא ב-Yaori, אך לא ניתן היה להעתיק את התמונה שלו. הריצו את ההעתקה שוב כדי לשלוח רק את התמונה (ה-USER לא ייווצר שוב).",
     "goldExperienceStopped": "\"הוספת דמות\" הופעל עבור ההעתקה הזו ונסגר שוב.",
     "mergedYaoriCard": "{name}: מוזגה לתוך {id} (כרטיס ה-Yaori נשמר)",

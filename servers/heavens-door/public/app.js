@@ -1421,7 +1421,7 @@ forkForm.addEventListener("submit", async (event) => {
         forkDialog.close();
         await refreshAfterAdminChange(true);
         populateLineageEditor((adminConfig?.characters ?? []).find((item) => item.id === id) ?? null);
-        setDialogMessage(characterDialogMessage, t(forked.started ? "fork.done" : "fork.doneNotStarted", { name: forked.name, id: forked.id, user: forked.producer?.name ?? "" }), false);
+        setDialogMessage(characterDialogMessage, t(forked.started ? "fork.done" : "fork.doneNotStarted", { name: forked.name, id: forked.id, user: forked.producer?.name ?? "", script: forked.startScript ?? "" }), false);
     } catch (error) {
         setDialogMessage(forkMessage, t("fork.failed", { message: error.message }));
         if (error.code === "consentRequired") await loadForkInfo(); else run.disabled = false;

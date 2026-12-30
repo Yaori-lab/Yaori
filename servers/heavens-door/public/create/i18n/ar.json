@@ -21,7 +21,7 @@
     "name": "إضافة شخصية",
     "subtitle": "يبثّ الحياة في شخصيات جديدة",
     "intro": "ينشئ شخصية جديدة. تُسجَّل في Akane Chat وتبدأ العمل فورًا.",
-    "chatNotRunning": "Akane Chat لا يعمل. شغّل Yaori (start-all.cmd)، ثم أنشئ الشخصية."
+    "chatNotRunning": "Akane Chat لا يعمل. شغّل Yaori (start-all)، ثم أنشئ الشخصية."
   },
   "form": {
     "chooseCard": "الإنشاء من بطاقة شخصية",
@@ -43,7 +43,7 @@
     "creating": "جارٍ إنشاء {name}…",
     "waiting": "يجري تشغيل {name} وإنشاء بطاقة الشخصية الخاصة بها…",
     "created": "أُضيفت {name}.",
-    "startFailed": "سُجِّلت {name} لكن تعذّر تشغيلها تلقائيًا: {message} شغّلها باستخدام independent-characters\\{id}\\start.cmd.",
+    "startFailed": "سُجِّلت {name} لكن تعذّر تشغيلها تلقائيًا: {message} شغّلها باستخدام {script}.",
     "startTimeout": "سُجِّلت {name} لكنها لم تتصل بعد. تحقق من نافذتها.",
     "failed": "تعذّر الإنشاء: {message}",
     "nothingChanged": "لم يُنشأ شيء."

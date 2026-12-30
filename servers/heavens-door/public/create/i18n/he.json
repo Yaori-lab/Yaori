@@ -21,7 +21,7 @@
     "name": "הוספת דמות",
     "subtitle": "מפיחה חיים בדמויות חדשות",
     "intro": "יוצרת דמות חדשה. הדמות נרשמת ב-Akane Chat ומופעלת מיד.",
-    "chatNotRunning": "Akane Chat אינו פועל. הפעילו את Yaori (start-all.cmd) ולאחר מכן צרו את הדמות."
+    "chatNotRunning": "Akane Chat אינו פועל. הפעילו את Yaori (start-all) ולאחר מכן צרו את הדמות."
   },
   "form": {
     "chooseCard": "יצירה מכרטיס דמות",
@@ -43,7 +43,7 @@
     "creating": "יוצר את {name}…",
     "waiting": "{name} מופעלת ויוצרת את כרטיס הדמות שלה…",
     "created": "{name} נוספה.",
-    "startFailed": "{name} נרשמה אך לא ניתן היה להפעיל אותה אוטומטית: {message} הפעילו אותה באמצעות independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} נרשמה אך לא ניתן היה להפעיל אותה אוטומטית: {message} הפעילו אותה באמצעות {script}.",
     "startTimeout": "{name} נרשמה אך עדיין לא התחברה. בדקו את החלון שלה.",
     "failed": "לא ניתן היה ליצור: {message}",
     "nothingChanged": "לא נוצר דבר."

@@ -232,7 +232,7 @@
     "created": "Oluşturulanlar — USER: {users} · Karakter: {characters} · grup: {groups} · API anahtarı: {apiKeys}",
     "skipped": "Zaten kopyalandığı için atlananlar — USER: {users} · Karakter: {characters} · grup: {groups} · sohbet: {chats} · API anahtarı: {apiKeys}",
     "chat": "{title}: {imported} mesaj alındı (zaten alınmış: {already} · üye olmayanların mesajları: {notMembers})",
-    "notStarted": "Çalışmayan Karakterler, Launcher (start-all) ya da her Karakterin start.cmd dosyasıyla başlatıldığında sohbetleri belleğine alır.",
+    "notStarted": "Çalışmayan Karakterler, Launcher (start-all) ile başlatıldığında sohbetleri belleğine alır.",
     "userImageNotMigrated": "{name} ({id}) Yaori'ye kopyalandı, ancak resmi kopyalanamadı. Yalnızca resmi yeniden göndermek için kopyalamayı tekrar çalıştırın (USER yeniden oluşturulmaz).",
     "goldExperienceStopped": "Bu kopyalama için başlatılan “Karakter ekle” durduruldu.",
     "mergedYaoriCard": "{name}: {id} ile birleştirildi (Yaori karakter kartı korundu)",

@@ -1,5 +1,6 @@
 import { CHARACTERS, getCharacterApiKey } from "./character.ts";
-import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
+import { ConfiguredFallbackModel } from "./model-router.ts";
+import { characterModelsOf } from "./character-internal-llm.ts"; // T333: the route of the model the Character talks with now
 import type { CharacterId, ChatId } from "./types.ts";
 import { dataBlock, externalMaterial, promptJson, promptTrustBoundary, promptTrustBoundaryForSource } from "./prompt-trust.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
@@ -255,7 +256,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         // Active Context Domain is auxiliary internal cognition. Resolve the Character Model's
         // one-level auxModel and then use that AuxModel entry's own fallback chain. This internal path
         // never becomes speech, so any provider policy refusal advances to the next model; public speech stays terminal.
-        const auxRoute = characterInternalModelRouteForPurpose(character.config.model, "active_context");
+        const auxRoute = characterModelsOf(character.config, "active_context");
         const model = new ConfiguredFallbackModel(
             auxRoute[0]!.id,
             undefined,

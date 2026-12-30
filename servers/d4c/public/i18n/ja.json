@@ -232,7 +232,7 @@
     "created": "作成: USER {users}・キャラ {characters}・グループ {groups}・APIキー {apiKeys}",
     "skipped": "コピー済みのため省略: USER {users}・キャラ {characters}・グループ {groups}・チャット {chats}・APIキー {apiKeys}",
     "chat": "{title}: {imported} 件を取り込み（既に取り込み済み {already}・メンバー外の発言 {notMembers}）",
-    "notStarted": "起動していないキャラは、Launcher（start-all）または各キャラの start.cmd で起動すると、チャットを記憶に取り込みます。",
+    "notStarted": "起動していないキャラは、Launcher（start-all）で起動すると、チャットを記憶に取り込みます。",
     "userImageNotMigrated": "{name}（{id}）は Yaori にコピーされましたが、画像をコピーできませんでした。もう一度コピーすると、画像だけを送り直します（USER は重ねて作りません）。",
     "goldExperienceStopped": "このコピーのために起動した「キャラの追加」を停止しました。",
     "mergedYaoriCard": "{name}: {id} に統合（Yaori のキャラカードのまま）",

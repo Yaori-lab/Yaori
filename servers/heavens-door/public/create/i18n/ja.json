@@ -21,7 +21,7 @@
     "name": "キャラの追加",
     "subtitle": "新しいキャラに生命を吹き込む",
     "intro": "新しいキャラを作成します。作成したキャラは Akane Chat に登録され、すぐに起動します。",
-    "chatNotRunning": "Akane Chat が起動していません。Yaori を起動（start-all.cmd）してから作成してください。"
+    "chatNotRunning": "Akane Chat が起動していません。Yaori を起動（start-all）してから作成してください。"
   },
   "form": {
     "chooseCard": "キャラカードから作成",
@@ -43,7 +43,7 @@
     "creating": "{name} を作成しています…",
     "waiting": "{name} を起動し、キャラカードを作成しています…",
     "created": "{name} を追加しました。",
-    "startFailed": "{name} は登録されましたが、自動起動できませんでした: {message} independent-characters\\{id}\\start.cmd から起動してください。",
+    "startFailed": "{name} は登録されましたが、自動起動できませんでした: {message} {script} から起動してください。",
     "startTimeout": "{name} は登録されましたが、まだ接続されていません。キャラのウィンドウを確認してください。",
     "failed": "作成できませんでした: {message}",
     "nothingChanged": "何も作成していません。"

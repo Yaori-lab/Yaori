@@ -232,7 +232,7 @@
     "created": "ساخته شد — USERها: {users} · شخصیت‌ها: {characters} · گروه‌ها: {groups} · کلیدهای API: {apiKeys}",
     "skipped": "قبلاً کپی شده، رد شد — USERها: {users} · شخصیت‌ها: {characters} · گروه‌ها: {groups} · گفتگوها: {chats} · کلیدهای API: {apiKeys}",
     "chat": "{title}: {imported} وارد شد (از قبل موجود: {already} · از غیرعضوها: {notMembers})",
-    "notStarted": "شخصیت‌هایی که در حال اجرا نیستند، پس از راه‌اندازی گفتگوها را به حافظهٔ خود می‌برند (start-all در Launcher، یا start.cmd شخصیت).",
+    "notStarted": "شخصیت‌هایی که در حال اجرا نیستند، پس از راه‌اندازی گفتگوها را به حافظهٔ خود می‌برند (start-all در Launcher).",
     "userImageNotMigrated": "{name} ({id}) در Yaori هست، اما تصویرش کپی نشد. کپی را دوباره اجرا کنید تا فقط تصویر فرستاده شود (USER دوباره ساخته نمی‌شود).",
     "goldExperienceStopped": "«افزودن شخصیت» برای این کپی راه‌اندازی شده بود و دوباره خاموش شد.",
     "mergedYaoriCard": "{name}: در {id} ادغام شد (کارت Yaori حفظ شد)",

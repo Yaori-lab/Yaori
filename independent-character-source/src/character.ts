@@ -16,11 +16,11 @@ import {
     hasMultipleUsers,
     type CharacterConfig,
     type UserProfile,
-    getDefaultModelSetting, getDisabledProviders, getModelConfigs,
+    getModelConfigs,
 } from "./config.ts";
 import { type ApiKeyProvider, type LLMModel } from "./model.ts";
-import { isCharacterModelApiKeyConfigured, resolveCharacterApiKey, webSearchApiKey } from "./api-keys.ts";
-import { usableModelRoutes } from "./models-file.ts";
+import { resolveCharacterApiKey, webSearchApiKey } from "./api-keys.ts";
+import { effectiveModelId } from "./character-internal-llm.ts";
 import { ConfiguredFallbackModel } from "./model-router.ts";
 import type { CharacterId, ChatDefinition, ChatId, ChatParticipant, StoredMessage, UserId } from "./types.ts";
 import { recallWordingForChat } from "./recall-language.ts";
@@ -778,24 +778,6 @@ export function webSearchUsableNow(config: CharacterConfig): boolean {
 export function characterUsesLongTermMemory(characterId: CharacterId): boolean {
     const character = CHARACTERS[characterId];
     return character ? characterCognitionCapabilities(character.config).longTermMemory : true;
-}
-
-/**
- * v0.8.13.27: the model this Character talks with. Its own model while it can be used (an API key for it, its provider
- * not disabled); otherwise Akane Chat's default AI model when that one can be used. The card keeps its own model.
- */
-export function effectiveModelId(config: CharacterConfig): string {
-    try {
-        const { usable } = usableModelRoutes({ disabledProviders: getDisabledProviders(), models: getModelConfigs() },
-            (model) => isCharacterModelApiKeyConfigured(config.id, model.provider, model.apiKeyEnv));
-        if (usable.has(config.model)) return config.model;
-        const fallback = getDefaultModelSetting();
-        if (fallback && fallback !== config.model && usable.has(fallback)) {
-            console.warn(`[Model] ${config.name}: ${config.model} cannot be used now (no API key or provider disabled); using the default AI model ${fallback}.`);
-            return fallback;
-        }
-    } catch { /* the Character's own model; the router reports what is wrong */ }
-    return config.model;
 }
 
 function makeModel(config: CharacterConfig): LLMModel {

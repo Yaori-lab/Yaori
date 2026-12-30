@@ -435,7 +435,7 @@
     "starting": "{name} wird gestartet …",
     "waiting": "Wird gestartet …",
     "failed": "{name} konnte nicht geöffnet werden: {message}",
-    "timeout": "{name} ist nicht gestartet. Prüfen Sie das Fenster oder starten Sie es mit seiner start.cmd.",
+    "timeout": "{name} ist nicht gestartet. Prüfen Sie das Fenster oder starten Sie es mit seiner {script}.",
     "d4c": "Aus einem anderen System kopieren",
     "addCharacter": "Charakter hinzufügen",
     "llmInline": "Auf dieser Seite anzeigen",

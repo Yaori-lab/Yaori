@@ -438,7 +438,7 @@
     "starting": "Iniciando {name}…",
     "waiting": "Iniciando…",
     "failed": "Não foi possível abrir {name}: {message}",
-    "timeout": "{name} não iniciou. Verifique a janela dele ou inicie-o pelo start.cmd.",
+    "timeout": "{name} não iniciou. Verifique a janela dele ou inicie-o pelo {script}.",
     "d4c": "Copiar de outro sistema",
     "addCharacter": "Adicionar personagem",
     "llmInline": "Mostrar nesta tela",

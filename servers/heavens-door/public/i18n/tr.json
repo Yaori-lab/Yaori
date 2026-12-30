@@ -117,7 +117,7 @@
     "working": "Klonlanıyor…",
     "saveFirst": "Kaydedilmemiş değişiklikler var. Klonlamadan önce kaydedin.",
     "done": "{name} ({id}) olarak klonlandı. {user} için 1:1 sohbetlerde görünür.",
-    "doneNotStarted": "{name} ({id}) olarak klonlandı. Başlatılamadığı için independent-characters\\{id}\\start.cmd ile başlatın.",
+    "doneNotStarted": "{name} ({id}) olarak klonlandı. Başlatılamadığı için {script} ile başlatın.",
     "failed": "Klonlanamadı: {message}",
     "reason": {
       "humanForkDisabled": "İnsanların (Belirtilmemiş, Erkek, Kadın, 🌈) klonlanmasına izin verilmiyor. İnsan klonlama izni (config/features.json içindeki humanFork) KAPALI.",

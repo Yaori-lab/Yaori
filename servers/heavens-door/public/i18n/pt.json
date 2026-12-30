@@ -117,7 +117,7 @@
     "working": "Clonando…",
     "saveFirst": "Há alterações não salvas. Salve antes de clonar.",
     "done": "Clonado como {name} ({id}). Ele aparece nos chats 1:1 de {user}.",
-    "doneNotStarted": "Clonado como {name} ({id}). Não foi possível iniciá-lo; inicie-o pelo independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "Clonado como {name} ({id}). Não foi possível iniciá-lo; inicie-o pelo {script}.",
     "failed": "Não foi possível clonar: {message}",
     "reason": {
       "humanForkDisabled": "Não é permitido clonar um humano (não definido, homem, mulher ou 🌈): a permissão de clonagem de humanos (humanFork em config/features.json) está desativada.",

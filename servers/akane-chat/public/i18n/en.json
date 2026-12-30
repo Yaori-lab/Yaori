@@ -437,7 +437,7 @@
     "starting": "Starting {name}…",
     "waiting": "Starting…",
     "failed": "Could not open {name}: {message}",
-    "timeout": "{name} did not start. Check its window, or start it with its start.cmd.",
+    "timeout": "{name} did not start. Check its window, or start it with its {script}.",
     "d4c": "Copy from another system",
     "addCharacter": "Add character",
     "llmInline": "Show on this page",

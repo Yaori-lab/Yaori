@@ -21,7 +21,7 @@
     "name": "新增角色",
     "subtitle": "為新角色注入生命",
     "intro": "建立新角色。建立的角色會登錄到 Akane Chat，並立刻啟動。",
-    "chatNotRunning": "Akane Chat 尚未啟動。請先啟動 Yaori（start-all.cmd）再建立。"
+    "chatNotRunning": "Akane Chat 尚未啟動。請先啟動 Yaori（start-all）再建立。"
   },
   "form": {
     "chooseCard": "從角色卡建立",
@@ -43,7 +43,7 @@
     "creating": "正在建立 {name}…",
     "waiting": "正在啟動 {name} 並建立角色卡…",
     "created": "已新增 {name}。",
-    "startFailed": "{name} 已登錄，但無法自動啟動：{message} 請從 independent-characters\\{id}\\start.cmd 啟動。",
+    "startFailed": "{name} 已登錄，但無法自動啟動：{message} 請從 {script} 啟動。",
     "startTimeout": "{name} 已登錄，但尚未連線。請確認角色的視窗。",
     "failed": "無法建立：{message}",
     "nothingChanged": "沒有建立任何東西。"

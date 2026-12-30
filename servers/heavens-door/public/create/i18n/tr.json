@@ -21,7 +21,7 @@
     "name": "Karakter ekle",
     "subtitle": "Yeni Karakterlere hayat verir",
     "intro": "Yeni bir Karakter oluşturur. Oluşturulan Karakter Akane Chat'e kaydedilir ve hemen başlatılır.",
-    "chatNotRunning": "Akane Chat çalışmıyor. Yaori'yi başlatıp (start-all.cmd) sonra oluşturun."
+    "chatNotRunning": "Akane Chat çalışmıyor. Yaori'yi başlatıp (start-all) sonra oluşturun."
   },
   "form": {
     "chooseCard": "Karakter kartından oluştur",
@@ -43,7 +43,7 @@
     "creating": "{name} oluşturuluyor…",
     "waiting": "{name} başlatılıyor ve karakter kartı oluşturuluyor…",
     "created": "{name} eklendi.",
-    "startFailed": "{name} kaydedildi ama otomatik olarak başlatılamadı: {message} independent-characters\\{id}\\start.cmd ile başlatın.",
+    "startFailed": "{name} kaydedildi ama otomatik olarak başlatılamadı: {message} {script} ile başlatın.",
     "startTimeout": "{name} kaydedildi ama henüz bağlanmadı. Karakterin penceresini denetleyin.",
     "failed": "Oluşturulamadı: {message}",
     "nothingChanged": "Hiçbir şey oluşturulmadı."

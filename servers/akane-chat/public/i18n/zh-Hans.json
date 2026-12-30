@@ -434,7 +434,7 @@
     "starting": "正在启动 {name}…",
     "waiting": "正在启动…",
     "failed": "无法打开 {name}：{message}",
-    "timeout": "{name} 未启动。请查看其窗口，或从 start.cmd 启动。",
+    "timeout": "{name} 未启动。请查看其窗口，或从 {script} 启动。",
     "d4c": "从其他系统复制",
     "addCharacter": "添加角色",
     "llmInline": "在页面内显示",

@@ -818,7 +818,7 @@ async function createCharacter(body, card, image) {
     if (image) body.image = await fileToBase64(image);
     const created = await apiJson("/api/characters?level=full", { method: "POST", body: JSON.stringify(body) }); // v0.8.19.2: this page is the whole form
     resetForm();
-    if (!created.started) { showProgress(""); showMessage(t("status.startFailed", { name: body.name, id: created.instanceId, message: created.startError || "" }), true); return; }
+    if (!created.started) { showProgress(""); showMessage(t("status.startFailed", { name: body.name, id: created.instanceId, message: created.startError || "", script: created.startScript ?? "" }), true); return; }
     showProgress(t("status.waiting", { name: body.name }));
     const connected = await waitForCharacter(created.instanceId);
     showProgress("");

@@ -232,7 +232,7 @@
     "created": "생성: USER {users} · 캐릭터 {characters} · 그룹 {groups} · API 키 {apiKeys}",
     "skipped": "이미 복사되어 생략: USER {users} · 캐릭터 {characters} · 그룹 {groups} · 채팅 {chats} · API 키 {apiKeys}",
     "chat": "{title}: {imported}건 가져옴(이미 가져옴 {already} · 멤버 외 발언 {notMembers})",
-    "notStarted": "실행 중이 아닌 캐릭터는 Launcher(start-all) 또는 각 캐릭터의 start.cmd로 시작하면 채팅을 기억으로 가져옵니다.",
+    "notStarted": "실행 중이 아닌 캐릭터는 Launcher(start-all)로 시작하면 채팅을 기억으로 가져옵니다.",
     "userImageNotMigrated": "{name}({id})은(는) Yaori에 복사되었지만 이미지를 복사하지 못했습니다. 복사를 다시 실행하면 이미지만 다시 보냅니다(USER는 다시 만들지 않습니다).",
     "goldExperienceStopped": "이 복사를 위해 시작한 \"캐릭터 추가\"를 중지했습니다.",
     "mergedYaoriCard": "{name}: {id}에 통합(Yaori 캐릭터 카드 그대로)",

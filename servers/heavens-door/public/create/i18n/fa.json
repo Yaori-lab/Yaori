@@ -21,7 +21,7 @@
     "name": "افزودن شخصیت",
     "subtitle": "به شخصیت‌های تازه جان می‌بخشد",
     "intro": "یک شخصیت جدید می‌سازد. این شخصیت در Akane Chat ثبت می‌شود و بلافاصله راه‌اندازی می‌شود.",
-    "chatNotRunning": "Akane Chat در حال اجرا نیست. Yaori را راه‌اندازی کنید (start-all.cmd)، سپس شخصیت را بسازید."
+    "chatNotRunning": "Akane Chat در حال اجرا نیست. Yaori را راه‌اندازی کنید (start-all)، سپس شخصیت را بسازید."
   },
   "form": {
     "chooseCard": "ساخت از روی کارت شخصیت",
@@ -43,7 +43,7 @@
     "creating": "در حال ساخت {name}…",
     "waiting": "{name} در حال راه‌اندازی و ساختن کارت شخصیت خود است…",
     "created": "{name} اضافه شد.",
-    "startFailed": "{name} ثبت شد اما به‌طور خودکار راه‌اندازی نشد: {message} آن را با independent-characters\\{id}\\start.cmd راه‌اندازی کنید.",
+    "startFailed": "{name} ثبت شد اما به‌طور خودکار راه‌اندازی نشد: {message} آن را با {script} راه‌اندازی کنید.",
     "startTimeout": "{name} ثبت شد اما هنوز وصل نشده است. پنجرهٔ آن را بررسی کنید.",
     "failed": "ساخته نشد: {message}",
     "nothingChanged": "چیزی ساخته نشد."

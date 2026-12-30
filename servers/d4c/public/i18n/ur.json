@@ -232,7 +232,7 @@
     "created": "بنائے گئے — USERs: {users} · کردار: {characters} · گروپ: {groups} · API keys: {apiKeys}",
     "skipped": "پہلے سے کاپی شدہ، چھوڑ دیے گئے — USERs: {users} · کردار: {characters} · گروپ: {groups} · چیٹس: {chats} · API keys: {apiKeys}",
     "chat": "{title}: درآمد شدہ {imported} (پہلے سے موجود: {already} · غیر ارکان کے: {notMembers})",
-    "notStarted": "جو کردار نہیں چل رہے وہ شروع ہوتے ہی چیٹس کو اپنی یادداشت میں شامل کر لیتے ہیں (Launcher start-all، یا کردار کا start.cmd)۔",
+    "notStarted": "جو کردار نہیں چل رہے وہ شروع ہوتے ہی چیٹس کو اپنی یادداشت میں شامل کر لیتے ہیں (Launcher start-all)۔",
     "userImageNotMigrated": "{name} ({id}) Yaori میں ہے، لیکن اس کی تصویر کاپی نہیں ہو سکی۔ صرف تصویر بھیجنے کے لیے کاپی دوبارہ چلائیں (USER دوبارہ نہیں بنایا جاتا)۔",
     "goldExperienceStopped": "“کردار شامل کریں” اس کاپی کے لیے شروع کیا گیا تھا اور اسے دوبارہ بند کر دیا گیا ہے۔",
     "mergedYaoriCard": "{name}: {id} میں ضم کیا گیا (Yaori کارڈ برقرار)",

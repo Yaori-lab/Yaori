@@ -6,6 +6,7 @@ import { storedRegistryOf } from "./registration-shape.ts";
 import { VenueSettingsError, venueConfigOf, venueKindOf, venueValuesOf, type VenueValues } from "./venues/venue-values.ts"; // v0.8.18.10
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { startScriptShown } from "./console-windows.ts"; // T333
 import { cardTexts, chosenImagePng, provisionCardPng, ProvisionCardError } from "./provision-card.ts";
 import { creationValues, isAdultOn, localDateIn, newCharacterApiKeys, newCharacterOptions, normalizeCreationSettings, reproductiveLifecycleEnabled, SettingsError, type CreationSettings } from "./new-character-settings.ts";
 import { syncTreeSync } from "./durable-file.ts";
@@ -371,7 +372,8 @@ function writeRagDocuments(folder: string, documents: readonly RagInput[], now: 
 }
 
 let busy = false;
-type CreatedCharacter = { instanceId: string; name: string; port: number; directory: string; started: boolean; startError?: string };
+// T333: startScript (not started): the new Character's start script on this device, for the screen to tell
+type CreatedCharacter = { instanceId: string; name: string; port: number; directory: string; started: boolean; startError?: string; startScript?: string };
 /** What the form sent, each part checked on its own (nothing of the installation is read yet). */
 type CreationRequest = { input: CreateCharacterInput; producerUserId: string | undefined; ragDocuments: RagInput[]; card: Buffer | null; image: Buffer | null; texts: ReturnType<typeof cardTexts>; venueValues: VenueValues };
 /** The model settings the form asks for: the card's settings and the requests the new Character applies at its first start. */
@@ -570,7 +572,7 @@ async function placeAndRegister(deps: CreationDeps, folder: NewFolder): Promise<
         renameSync(staging, directory);
         placed = true;
         const registered = await registerReliably(deps, input.id, port);
-        return { instanceId: input.id, name: input.name, port, directory, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}) };
+        return { instanceId: input.id, name: input.name, port, directory, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), ...(registered.started ? {} : { startScript: startScriptShown(path.dirname(root), directory) }) };
     } catch (error) {
         rmSync(staging, { recursive: true, force: true });
         if (placed) undoPlaced(directory, registrationUnknown(error));

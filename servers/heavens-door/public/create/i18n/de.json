@@ -21,7 +21,7 @@
     "name": "Charakter hinzufügen",
     "subtitle": "Neuen Charakteren Leben einhauchen",
     "intro": "Erstellt einen neuen Charakter. Er wird in Akane Chat registriert und startet sofort.",
-    "chatNotRunning": "Akane Chat läuft nicht. Starten Sie Yaori (start-all.cmd) und erstellen Sie dann den Charakter."
+    "chatNotRunning": "Akane Chat läuft nicht. Starten Sie Yaori (start-all) und erstellen Sie dann den Charakter."
   },
   "form": {
     "chooseCard": "Aus einer Charakterkarte erstellen",
@@ -43,7 +43,7 @@
     "creating": "{name} wird erstellt …",
     "waiting": "{name} wird gestartet und erstellt seine Charakterkarte …",
     "created": "{name} wurde hinzugefügt.",
-    "startFailed": "{name} wurde registriert, konnte aber nicht automatisch gestartet werden: {message} Starten Sie ihn mit independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} wurde registriert, konnte aber nicht automatisch gestartet werden: {message} Starten Sie ihn mit {script}.",
     "startTimeout": "{name} wurde registriert, ist aber noch nicht verbunden. Prüfen Sie das Fenster des Charakters.",
     "failed": "Erstellen nicht möglich: {message}",
     "nothingChanged": "Es wurde nichts erstellt."

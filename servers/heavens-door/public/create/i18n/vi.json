@@ -21,7 +21,7 @@
     "name": "Thêm nhân vật",
     "subtitle": "Thổi sự sống vào nhân vật mới",
     "intro": "Tạo một nhân vật mới. Nhân vật được tạo sẽ được đăng ký vào Akane Chat và khởi động ngay.",
-    "chatNotRunning": "Akane Chat chưa khởi động. Hãy khởi động Yaori (start-all.cmd) rồi mới tạo."
+    "chatNotRunning": "Akane Chat chưa khởi động. Hãy khởi động Yaori (start-all) rồi mới tạo."
   },
   "form": {
     "chooseCard": "Tạo từ thẻ nhân vật",
@@ -43,7 +43,7 @@
     "creating": "Đang tạo {name}…",
     "waiting": "Đang khởi động {name} và tạo thẻ nhân vật…",
     "created": "Đã thêm {name}.",
-    "startFailed": "{name} đã được đăng ký nhưng không tự khởi động được: {message} Hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} đã được đăng ký nhưng không tự khởi động được: {message} Hãy khởi động bằng {script}.",
     "startTimeout": "{name} đã được đăng ký nhưng chưa kết nối. Hãy xem cửa sổ của nhân vật.",
     "failed": "Không tạo được: {message}",
     "nothingChanged": "Chưa tạo gì."

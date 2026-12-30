@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { startScriptShown } from "./console-windows.ts"; // T333
 import { folderIds, folderPorts } from "./character-folder.ts";
 import { requiredStoredJson, storedText, StoredDataError } from "./stored-file.ts";
 import { storedCyberizationFile, storedPubertyFile } from "./body-records.ts";
@@ -271,7 +272,8 @@ function forkMetaOwner(db: DatabaseSync, file: string, table: string, sourceId: 
 }
 
 /** What a fork answers: the new Character, whether Akane Chat started it, and whose it is. */
-type ForkResult = { id: string; name: string; port: number; started: boolean; startError?: string; producer: { id: string; name: string } };
+// T333: startScript (not started): the fork's start script on this device, for the screen to tell
+type ForkResult = { id: string; name: string; port: number; started: boolean; startError?: string; startScript?: string; producer: { id: string; name: string } };
 let busy = false;
 /**
  * v0.9.16.6.2 (R24: forkCharacter was 19; split by what each step decides): the name and whether it may be forked, Akane Chat's
@@ -326,7 +328,7 @@ async function placedFork(source: ForkSource, deps: ForkDeps, chat: ChatForkInfo
         renameSync(staging, target);
         placed = true;
         const registered = await registerReliably(deps, id, source.characterId);
-        return { id, name, port, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), producer: chat.activeUser };
+        return { id, name, port, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), ...(registered.started ? {} : { startScript: startScriptShown(path.dirname(deps.root), target) }), producer: chat.activeUser };
     } catch (error) {
         rmSync(staging, { recursive: true, force: true });
         // v0.8.19.202: a fork whose registration is not known keeps its folder, marked (unsettled-registration.ts)

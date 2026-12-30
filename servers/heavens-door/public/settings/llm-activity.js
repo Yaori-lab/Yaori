@@ -82,7 +82,7 @@ export function installLlmActivity({ t, request, backToChat, app = false }) {
         try {
             await saving;
             const status = await startActivity();
-            if (!status.running || !status.url) { drop(); report(t("tools.timeout", { name: "AI Model Activity" }), true); return; }
+            if (!status.running || !status.url) { drop(); report(t("tools.timeout", { name: "AI Model Activity", script: status.startScript ?? "" }), true); return; } // T333: this device's start script
             if (tab) tab.location.href = status.url; else window.open(status.url, "_blank");
             button.classList.add("running"); // v0.8.19.138
             report("");

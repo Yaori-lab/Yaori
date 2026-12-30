@@ -28,7 +28,6 @@ import {
     firstMessageGreetingTopic,
     getCharacterApiKey,
     reloadCharacters, // v0.9.2 (T49): after it made a voice of its own
-    effectiveModelId,
     expandChatMacros,
     type CardInstructions,
     type CharacterDefinition,
@@ -38,6 +37,7 @@ import {
     replyMemoryOf, // 0.9.51.2 audit A512-01
     systemPromptText, type SystemPromptPart, // T290
 } from "./character.ts";
+import { effectiveModelId } from "./character-internal-llm.ts"; // T333: where the rule is
 import { IncompleteResponseError, IncompleteStreamError, type ModelImageInput } from "./model.ts";
 import { changeOwnConsultVoices, characterImageChain, OwnVoicesSwitchedOff, characterImageChainWith, characterUsableImageModels, getModelConfig, type ModelConfig } from "./config.ts";
 import { availableCharacterModels } from "./usable-character-models.ts"; // v0.9.2 (T49)

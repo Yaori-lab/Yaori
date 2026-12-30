@@ -1,6 +1,6 @@
 # Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat — ব্যবহার নির্দেশিকা
 
-প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.94 (Windows, Linux, macOS)।
+প্রযোজ্য সংস্করণ: Yaori (অস্থায়ী নাম), পূর্বনাম AkaneChat v0.9.94.3 (Windows, Linux, macOS)।
 
 🌐 [yaori.ai](https://yaori.ai/bn/)
 

@@ -21,7 +21,7 @@
     "name": "Adicionar personagem",
     "subtitle": "Dê vida a um novo personagem",
     "intro": "Cria um novo personagem. O personagem criado é registrado no Akane Chat e iniciado imediatamente.",
-    "chatNotRunning": "O Akane Chat não está em execução. Inicie o Yaori (start-all.cmd) e depois crie o personagem."
+    "chatNotRunning": "O Akane Chat não está em execução. Inicie o Yaori (start-all) e depois crie o personagem."
   },
   "form": {
     "chooseCard": "Criar a partir de um cartão de personagem",
@@ -43,7 +43,7 @@
     "creating": "Criando {name}…",
     "waiting": "Iniciando {name} e criando o cartão de personagem…",
     "created": "{name} foi adicionado.",
-    "startFailed": "{name} foi registrado, mas não pôde ser iniciado automaticamente: {message} Inicie-o pelo independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} foi registrado, mas não pôde ser iniciado automaticamente: {message} Inicie-o pelo {script}.",
     "startTimeout": "{name} foi registrado, mas ainda não se conectou. Verifique a janela do personagem.",
     "failed": "Não foi possível criar: {message}",
     "nothingChanged": "Nada foi criado."

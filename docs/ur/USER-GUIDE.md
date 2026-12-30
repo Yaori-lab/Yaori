@@ -1,6 +1,6 @@
 # Yaori (عارضی نام)، سابقہ نام AkaneChat: صارف گائیڈ
 
-اطلاق: Yaori (عارضی نام)، سابقہ نام AkaneChat، v0.9.94 (Windows، Linux، macOS)۔
+اطلاق: Yaori (عارضی نام)، سابقہ نام AkaneChat، v0.9.94.3 (Windows، Linux، macOS)۔
 
 🌐 [yaori.ai](https://yaori.ai/ur/)
 

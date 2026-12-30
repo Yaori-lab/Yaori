@@ -1,4 +1,4 @@
-import { startScriptDetached } from "./console-windows.ts";
+import { startScriptDetached, startScriptShown } from "./console-windows.ts";
 import { installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { existsSync } from "node:fs";
 import { isOwnOrigin, isThisComputerName, LAN_HOSTS_ENV, servedLanHosts } from "./loopback-host.ts"; // T192
@@ -51,7 +51,8 @@ export const START_GRACE_MS = 60_000;
 const startingUntil = new Map<string, number>();
 
 // v0.8.19.148: ready (LLM Activity only): it runs and has the Characters' names (the lamp green; red while it runs without them)
-export type ServiceStatus = { id: ServiceId; name: string; url: string; installed: boolean; running: boolean; ready?: boolean };
+// T333: startScript (an installed screen): its start script on this device, told when it does not come up (console-windows.ts startScriptShown)
+export type ServiceStatus = { id: ServiceId; name: string; url: string; installed: boolean; running: boolean; ready?: boolean; startScript?: string };
 
 /** v0.8.19.148: LLM Activity's `ready`, asked of it when it runs (another screen has none). */
 async function readinessOf(id: ServiceId, running: boolean, port: number, deps: ServiceDeps): Promise<{ ready?: boolean }> {
@@ -76,7 +77,7 @@ export async function serviceStatuses(deps: ServiceDeps): Promise<ServiceStatus[
         // v0.8.13.15: once it is seen running, its start has come up; opening it again after it was quit starts it anew.
         if (running) startingUntil.delete(service.id);
         const host = service.lan ? deps.browserHost ?? "127.0.0.1" : "127.0.0.1";
-        return { id: service.id, name: service.name, url: `http://${host}:${port}/`, installed, running, ...(await readinessOf(service.id, running, port, deps)) };
+        return { id: service.id, name: service.name, url: `http://${host}:${port}/`, installed, running, startScript: startScriptShown(deps.installRoot, directory), ...(await readinessOf(service.id, running, port, deps)) };
     }));
 }
 

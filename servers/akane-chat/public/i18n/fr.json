@@ -438,7 +438,7 @@
     "starting": "Démarrage de {name}…",
     "waiting": "Démarrage…",
     "failed": "Impossible d'ouvrir {name} : {message}",
-    "timeout": "{name} n'a pas démarré. Vérifiez sa fenêtre, ou démarrez-le avec son start.cmd.",
+    "timeout": "{name} n'a pas démarré. Vérifiez sa fenêtre, ou démarrez-le avec son {script}.",
     "d4c": "Copier depuis un autre système",
     "addCharacter": "Ajouter un personnage",
     "llmInline": "Afficher dans cette page",

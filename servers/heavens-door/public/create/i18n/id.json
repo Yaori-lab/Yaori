@@ -21,7 +21,7 @@
     "name": "Tambah Karakter",
     "subtitle": "Memberi kehidupan pada Karakter baru",
     "intro": "Membuat Karakter baru. Karakter yang dibuat didaftarkan ke Akane Chat dan langsung dijalankan.",
-    "chatNotRunning": "Akane Chat tidak berjalan. Jalankan Yaori (start-all.cmd), lalu buat Karakter."
+    "chatNotRunning": "Akane Chat tidak berjalan. Jalankan Yaori (start-all), lalu buat Karakter."
   },
   "form": {
     "chooseCard": "Buat dari kartu Karakter",
@@ -43,7 +43,7 @@
     "creating": "Membuat {name}…",
     "waiting": "Menjalankan {name} dan membuat kartu Karakternya…",
     "created": "{name} sudah ditambahkan.",
-    "startFailed": "{name} sudah terdaftar tetapi tidak bisa dijalankan otomatis: {message} Jalankan dari independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} sudah terdaftar tetapi tidak bisa dijalankan otomatis: {message} Jalankan dari {script}.",
     "startTimeout": "{name} sudah terdaftar tetapi belum tersambung. Periksa jendela Karakter itu.",
     "failed": "Tidak bisa membuat: {message}",
     "nothingChanged": "Tidak ada yang dibuat."

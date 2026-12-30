@@ -21,7 +21,7 @@
     "name": "کردار شامل کریں",
     "subtitle": "نئے کرداروں کو زندگی دیتا ہے",
     "intro": "ایک نیا کردار بناتا ہے۔ یہ Akane Chat میں رجسٹر ہو کر فوراً شروع ہو جاتا ہے۔",
-    "chatNotRunning": "Akane Chat نہیں چل رہا۔ Yaori شروع کریں (start-all.cmd)، پھر کردار بنائیں۔"
+    "chatNotRunning": "Akane Chat نہیں چل رہا۔ Yaori شروع کریں (start-all)، پھر کردار بنائیں۔"
   },
   "form": {
     "chooseCard": "کردار کارڈ سے بنائیں",
@@ -43,7 +43,7 @@
     "creating": "{name} بنایا جا رہا ہے…",
     "waiting": "{name} شروع ہو رہا ہے اور اپنا کردار کارڈ بنا رہا ہے…",
     "created": "{name} شامل ہو گیا۔",
-    "startFailed": "{name} رجسٹر ہو گیا لیکن خود بخود شروع نہیں ہو سکا: {message} اسے independent-characters\\{id}\\start.cmd سے شروع کریں۔",
+    "startFailed": "{name} رجسٹر ہو گیا لیکن خود بخود شروع نہیں ہو سکا: {message} اسے {script} سے شروع کریں۔",
     "startTimeout": "{name} رجسٹر ہو گیا لیکن ابھی جڑا نہیں۔ اس کی ونڈو چیک کریں۔",
     "failed": "نہیں بنایا جا سکا: {message}",
     "nothingChanged": "کچھ نہیں بنایا گیا۔"

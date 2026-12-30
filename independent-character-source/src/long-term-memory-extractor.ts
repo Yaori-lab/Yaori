@@ -11,7 +11,6 @@ import { memoryRelationOf, memoryRelationRules } from "./memory-correction.ts"; 
 import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts";
 import { isPolicyError, refusingModelId } from "./policy-refusal.ts"; // v0.8.23.20 (T130): the one judgment of a refusal
 import {
-    characterInternalModelRouteForPurpose,
     fallbackReasonFromError,
     logFallbackRecovered,
     logFallbackTransition,
@@ -19,6 +18,7 @@ import {
     InternalRouteRefusalTracker,
     streamConfiguredModel,
 } from "./model-router.ts";
+import { characterModelsOf } from "./character-internal-llm.ts"; // T333: the route of the model the Character talks with now
 import { createLlmTelemetryRequestId } from "./llm-call-telemetry.ts";
 import { messageSpeakerType, nightEpisodes, type NightChat } from "./recent-episodic-memory.ts"; // v0.8.22.78 (T56); v0.8.22.80: messageSpeakerType
 import type { RecentEpisodeBatch } from "./recent-episodic-state.ts";
@@ -801,12 +801,19 @@ export class LongTermMemoryExtractor {
      * failure of a try again is reported, not counted as the night's (its run is not failed by it); what is thrown goes on up (R10).
      * Until 0.8.22.89 a refused batch was done with no memory and never tried again.
      */
+    /** T333: the run a refused batch is tried again under: its own (its ID and what it is: a Complete Memory edit's forms no Acquired Identity), in the night's run. */
+    private runOfBlocked(night: ConsolidationRun, runId: string): ConsolidationRun {
+        const own = this.database.runById(runId);
+        if (!own) throw new Error(`LongMemory: the run ${runId} of a refused batch is not recorded.`);
+        return { ...night, id: runId, importLabel: own.importLabel };
+    }
+
     private async retryBlockedBatches(run: ConsolidationRun, character: CharacterDefinition, shouldPause: () => boolean, tally: ExtractionTally): Promise<void> {
-        const batchChars = extractionBatchChars(characterInternalModelRouteForPurpose(character.config.model, "long_memory_extract"));
+        const batchChars = extractionBatchChars(characterModelsOf(character.config, "long_memory_extract"));
         for (const blocked of this.fittedBlockedBatches(character, batchChars)) {
             if (shouldPause()) return;
             const own: ExtractionTally = { failures: [], charactersCompleted: 0, batchesCompleted: 0, memoriesCreated: 0 };
-            try { await this.extractBatch({ ...run, id: blocked.runId }, character, blocked.batch, own); }
+            try { await this.extractBatch(this.runOfBlocked(run, blocked.runId), character, blocked.batch, own); }
             finally { this.database.keepBlockedIfNotDone(character.id, blocked.runId, blocked.batch.key, new Date().toISOString()); }
             tally.batchesCompleted += own.batchesCompleted; tally.memoriesCreated += own.memoriesCreated;
             for (const failure of own.failures) console.warn(`[LongMemory] ${character.name}: refused batch ${blocked.batch.key.slice(0, 8)} was not done on its try again; it stays refused: ${failure}`);
@@ -840,7 +847,7 @@ export class LongTermMemoryExtractor {
     /** The Character's batches of the run's snapshot (null: nothing of it to do: an import without its conversation, or a daily run it was consolidated through). */
     private async characterBatches(run: ConsolidationRun, character: CharacterDefinition, snapshots: Awaited<ReturnType<typeof loadRunChatSnapshots>>, shouldPause: () => boolean): Promise<ExtractionBatch[] | null> {
         const importRun = run.runKind === "import";
-        const batchChars = extractionBatchChars(characterInternalModelRouteForPurpose(character.config.model, "long_memory_extract"));
+        const batchChars = extractionBatchChars(characterModelsOf(character.config, "long_memory_extract"));
         // v0.8.22.90 (T66): a daily run takes each chat whole first; its episodes then make the batches
         // v0.8.22.92 (T76; R16, R27): a run going on from where it stopped leaves out the messages of its completed batches
         const done = this.database.completedMessageIds(run.id, character.id);
@@ -875,7 +882,8 @@ export class LongTermMemoryExtractor {
             ...ofMemory(batch), // T132 (0.9.16.2)
         });
         // v0.8.15.18: Acquired Identity OFF = not formed (the same call, without the identity part); what exists is kept.
-        const withIdentity = acquiredIdentityEnabled(character.config);
+        // T333: nor in the taking in again after a Complete Memory edit (Heaven's Door tells the person it stays as it is).
+        const withIdentity = acquiredIdentityEnabled(character.config) && run.importLabel !== MEMORY_EDIT_IMPORT_LABEL;
         const call: ExtractionCall = {
             character, batch, withIdentity,
             existingMemories: reconciliationCandidatesForBatch(this.database, character.id, batch), // T132 (0.9.16.2): of its memory
@@ -967,7 +975,7 @@ export class LongTermMemoryExtractor {
 
     /** The batch interpreted by the Character's extraction route: each model in turn until one answers valid JSON. */
     private async interpretBatch(call: ExtractionCall): Promise<{ parsed: ParsedExtractionEnvelope; usedModelId: string }> {
-        const route = characterInternalModelRouteForPurpose(call.character.config.model, "long_memory_extract").map((model) => model.id);
+        const route = characterModelsOf(call.character.config, "long_memory_extract").map((model) => model.id);
         const routeOutcome = new InternalRouteRefusalTracker();
         let lastError: unknown = null;
         for (let routeIndex = 0; routeIndex < route.length; routeIndex++) {

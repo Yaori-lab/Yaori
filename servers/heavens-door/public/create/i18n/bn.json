@@ -21,7 +21,7 @@
     "name": "চরিত্র যোগ করুন",
     "subtitle": "নতুন চরিত্রে প্রাণ সঞ্চার করুন",
     "intro": "নতুন চরিত্র তৈরি করে। তৈরি করা চরিত্র Akane Chat-এ নিবন্ধিত হয় এবং সাথে সাথে চালু হয়।",
-    "chatNotRunning": "Akane Chat চালু নেই। Yaori চালু করে (start-all.cmd) তারপর তৈরি করুন।"
+    "chatNotRunning": "Akane Chat চালু নেই। Yaori চালু করে (start-all) তারপর তৈরি করুন।"
   },
   "form": {
     "chooseCard": "চরিত্র কার্ড থেকে তৈরি করুন",
@@ -43,7 +43,7 @@
     "creating": "{name} তৈরি করা হচ্ছে…",
     "waiting": "{name} চালু করে চরিত্র কার্ড তৈরি করা হচ্ছে…",
     "created": "{name} যোগ করা হয়েছে।",
-    "startFailed": "{name} নিবন্ধিত হয়েছে, কিন্তু স্বয়ংক্রিয়ভাবে চালু করা যায়নি: {message} independent-characters\\{id}\\start.cmd থেকে চালু করুন।",
+    "startFailed": "{name} নিবন্ধিত হয়েছে, কিন্তু স্বয়ংক্রিয়ভাবে চালু করা যায়নি: {message} {script} থেকে চালু করুন।",
     "startTimeout": "{name} নিবন্ধিত হয়েছে, কিন্তু এখনও সংযুক্ত হয়নি। চরিত্রের উইন্ডো দেখে নিন।",
     "failed": "তৈরি করা যায়নি: {message}",
     "nothingChanged": "কিছুই তৈরি করা হয়নি।"

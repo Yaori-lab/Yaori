@@ -428,7 +428,7 @@
     "starting": "{name} を起動しています…",
     "waiting": "起動中…",
     "failed": "{name} を開けませんでした: {message}",
-    "timeout": "{name} が起動しませんでした。ウィンドウを確認するか、start.cmd から起動してください。",
+    "timeout": "{name} が起動しませんでした。ウィンドウを確認するか、{script} から起動してください。",
     "d4c": "他システムからコピー",
     "addCharacter": "キャラの追加",
     "llmInline": "画面内に表示",

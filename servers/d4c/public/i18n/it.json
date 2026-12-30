@@ -232,7 +232,7 @@
     "created": "Creati — USER: {users} · personaggi: {characters} · gruppi: {groups} · chiavi API: {apiKeys}",
     "skipped": "Saltati perché già copiati — USER: {users} · personaggi: {characters} · gruppi: {groups} · chat: {chats} · chiavi API: {apiKeys}",
     "chat": "{title}: importati {imported} (già presenti: {already} · di non membri: {notMembers})",
-    "notStarted": "I personaggi non in esecuzione porteranno le chat nella propria memoria una volta avviati (con start-all del Launcher o con lo start.cmd del personaggio).",
+    "notStarted": "I personaggi non in esecuzione porteranno le chat nella propria memoria una volta avviati (con start-all del Launcher).",
     "userImageNotMigrated": "{name} ({id}) è in Yaori, ma non è stato possibile copiare la sua immagine. Esegui di nuovo la copia per inviare solo l'immagine (l'USER non viene creato di nuovo).",
     "goldExperienceStopped": "\"Aggiungi personaggio\", avviato per questa copia, è stato arrestato.",
     "mergedYaoriCard": "{name}: unito a {id} (scheda personaggio di Yaori mantenuta)",

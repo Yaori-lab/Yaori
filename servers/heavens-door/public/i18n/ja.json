@@ -119,7 +119,7 @@
     "working": "クローンを作っています…",
     "saveFirst": "未保存の変更があります。保存してからクローンを作ってください。",
     "done": "{name}（{id}）としてクローンを作りました。{user}の1対1チャットに表示されます。",
-    "doneNotStarted": "{name}（{id}）としてクローンを作りました。起動できなかったため、independent-characters\\{id}\\start.cmd で起動してください。",
+    "doneNotStarted": "{name}（{id}）としてクローンを作りました。起動できなかったため、{script} で起動してください。",
     "failed": "クローンを作れませんでした：{message}",
     "reason": {
       "humanForkDisabled": "人（未設定・男・女・🌈）のクローンは許可されていません。人のクローンの許可（config/features.json の humanFork）がオフです。",

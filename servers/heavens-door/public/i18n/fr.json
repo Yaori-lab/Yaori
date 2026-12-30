@@ -117,7 +117,7 @@
     "working": "Duplication…",
     "saveFirst": "Des modifications ne sont pas enregistrées. Enregistrez-les avant de dupliquer.",
     "done": "Dupliqué sous le nom {name} ({id}). Il apparaît dans les discussions en tête-à-tête de {user}.",
-    "doneNotStarted": "Dupliqué sous le nom {name} ({id}). Il n'a pas pu démarrer ; démarrez-le avec independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "Dupliqué sous le nom {name} ({id}). Il n'a pas pu démarrer ; démarrez-le avec {script}.",
     "failed": "Duplication impossible : {message}",
     "reason": {
       "humanForkDisabled": "La duplication d'un humain (non défini, homme, femme, 🌈) n'est pas autorisée : l'autorisation de dupliquer les humains (humanFork dans config/features.json) est désactivée.",

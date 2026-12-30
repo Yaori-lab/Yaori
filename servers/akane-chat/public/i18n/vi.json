@@ -435,7 +435,7 @@
     "starting": "Đang khởi động {name}…",
     "waiting": "Đang khởi động…",
     "failed": "Không mở được {name}: {message}",
-    "timeout": "{name} đã không khởi động. Hãy xem cửa sổ của nó, hoặc khởi động bằng start.cmd.",
+    "timeout": "{name} đã không khởi động. Hãy xem cửa sổ của nó, hoặc khởi động bằng {script}.",
     "d4c": "Sao chép từ hệ thống khác",
     "addCharacter": "Thêm nhân vật",
     "llmInline": "Hiện trong trang này",

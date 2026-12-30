@@ -434,7 +434,7 @@
     "starting": "{name}을(를) 시작하는 중…",
     "waiting": "시작하는 중…",
     "failed": "{name}을(를) 열지 못했습니다: {message}",
-    "timeout": "{name}이(가) 시작되지 않았습니다. 창을 확인하거나 start.cmd로 시작하세요.",
+    "timeout": "{name}이(가) 시작되지 않았습니다. 창을 확인하거나 {script}로 시작하세요.",
     "d4c": "다른 시스템에서 복사",
     "addCharacter": "캐릭터 추가",
     "llmInline": "화면 안에 표시",

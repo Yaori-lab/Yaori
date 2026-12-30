@@ -232,7 +232,7 @@
     "created": "Criados — USER: {users} · personagens: {characters} · grupos: {groups} · chaves de API: {apiKeys}",
     "skipped": "Ignorados porque já foram copiados — USER: {users} · personagens: {characters} · grupos: {groups} · chats: {chats} · chaves de API: {apiKeys}",
     "chat": "{title}: {imported} importada(s) (já importadas: {already} · falas de não membros: {notMembers})",
-    "notStarted": "Os personagens que não estão em execução levam os chats para a memória quando forem iniciados pelo Launcher (start-all) ou pelo start.cmd de cada personagem.",
+    "notStarted": "Os personagens que não estão em execução levam os chats para a memória quando forem iniciados pelo Launcher (start-all).",
     "userImageNotMigrated": "{name} ({id}) está no Yaori, mas não foi possível copiar a imagem. Execute a cópia novamente para enviar apenas a imagem (o USER não é criado de novo).",
     "goldExperienceStopped": "“Adicionar personagem”, iniciado para esta cópia, foi encerrado.",
     "mergedYaoriCard": "{name}: unido a {id} (com o cartão de personagem do Yaori)",

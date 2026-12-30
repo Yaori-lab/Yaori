@@ -21,7 +21,7 @@
     "name": "Ajouter un personnage",
     "subtitle": "Donner vie à de nouveaux personnages",
     "intro": "Crée un nouveau personnage. Il est enregistré dans Akane Chat et démarre aussitôt.",
-    "chatNotRunning": "Akane Chat n'est pas démarré. Démarrez Yaori (start-all.cmd), puis créez le personnage."
+    "chatNotRunning": "Akane Chat n'est pas démarré. Démarrez Yaori (start-all), puis créez le personnage."
   },
   "form": {
     "chooseCard": "Créer à partir d'une fiche de personnage",
@@ -43,7 +43,7 @@
     "creating": "Création de {name}…",
     "waiting": "Démarrage de {name} et création de sa fiche de personnage…",
     "created": "{name} a été ajouté.",
-    "startFailed": "{name} a été enregistré mais n'a pas pu démarrer automatiquement : {message} Démarrez-le avec independent-characters\\{id}\\start.cmd.",
+    "startFailed": "{name} a été enregistré mais n'a pas pu démarrer automatiquement : {message} Démarrez-le avec {script}.",
     "startTimeout": "{name} a été enregistré mais n'est pas encore connecté. Vérifiez la fenêtre du personnage.",
     "failed": "Création impossible : {message}",
     "nothingChanged": "Rien n'a été créé."

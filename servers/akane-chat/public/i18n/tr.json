@@ -435,7 +435,7 @@
     "starting": "{name} başlatılıyor…",
     "waiting": "Başlatılıyor…",
     "failed": "{name} açılamadı: {message}",
-    "timeout": "{name} başlamadı. Penceresini denetleyin ya da start.cmd ile başlatın.",
+    "timeout": "{name} başlamadı. Penceresini denetleyin ya da {script} ile başlatın.",
     "d4c": "Başka bir sistemden kopyala",
     "addCharacter": "Karakter ekle",
     "llmInline": "Bu sayfada göster",

@@ -117,7 +117,7 @@
     "working": "Mengkloning…",
     "saveFirst": "Ada perubahan yang belum disimpan. Simpan dulu sebelum mengkloning.",
     "done": "Kloning selesai sebagai {name} ({id}). Karakter ini muncul di chat 1-on-1 milik {user}.",
-    "doneNotStarted": "Kloning selesai sebagai {name} ({id}). Karakter ini tidak bisa dijalankan; jalankan dengan independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "Kloning selesai sebagai {name} ({id}). Karakter ini tidak bisa dijalankan; jalankan dengan {script}.",
     "failed": "Tidak bisa mengkloning: {message}",
     "reason": {
       "humanForkDisabled": "Kloning untuk manusia (belum diatur / pria / wanita / 🌈) tidak diizinkan: izin kloning manusia (humanFork di config/features.json) mati.",

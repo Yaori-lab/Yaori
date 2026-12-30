@@ -117,7 +117,7 @@
     "working": "正在建立分身…",
     "saveFirst": "有尚未儲存的變更。請先儲存再建立分身。",
     "done": "已建立分身{name}（{id}）。會顯示在{user}的 1 對 1 聊天中。",
-    "doneNotStarted": "已建立分身{name}（{id}）。由於無法啟動，請用 independent-characters\\{id}\\start.cmd 啟動。",
+    "doneNotStarted": "已建立分身{name}（{id}）。由於無法啟動，請用 {script} 啟動。",
     "failed": "無法建立分身：{message}",
     "reason": {
       "humanForkDisabled": "不允許為人類（未設定、男、女、🌈）建立分身。為人類建立分身的許可（config/features.json 的 humanFork）為關閉。",

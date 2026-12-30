@@ -21,7 +21,7 @@
     "name": "캐릭터 추가",
     "subtitle": "새 캐릭터에게 생명을 불어넣기",
     "intro": "새 캐릭터를 만듭니다. 만든 캐릭터는 Akane Chat에 등록되고 바로 시작됩니다.",
-    "chatNotRunning": "Akane Chat이 실행 중이 아닙니다. Yaori를 시작(start-all.cmd)한 뒤 만드세요."
+    "chatNotRunning": "Akane Chat이 실행 중이 아닙니다. Yaori를 시작(start-all)한 뒤 만드세요."
   },
   "form": {
     "chooseCard": "캐릭터 카드로 만들기",
@@ -43,7 +43,7 @@
     "creating": "{name}을(를) 만드는 중…",
     "waiting": "{name}을(를) 시작하고 캐릭터 카드를 만드는 중…",
     "created": "{name}을(를) 추가했습니다.",
-    "startFailed": "{name}은(는) 등록되었지만 자동으로 시작하지 못했습니다: {message} independent-characters\\{id}\\start.cmd로 시작하세요.",
+    "startFailed": "{name}은(는) 등록되었지만 자동으로 시작하지 못했습니다: {message} {script}로 시작하세요.",
     "startTimeout": "{name}은(는) 등록되었지만 아직 연결되지 않았습니다. 캐릭터 창을 확인하세요.",
     "failed": "만들지 못했습니다: {message}",
     "nothingChanged": "아무것도 만들지 않았습니다."

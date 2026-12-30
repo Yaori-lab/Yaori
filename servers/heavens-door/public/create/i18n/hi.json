@@ -21,7 +21,7 @@
     "name": "पात्र जोड़ें",
     "subtitle": "नए पात्रों में जान डालें",
     "intro": "नया पात्र बनाता है। बनाया गया पात्र Akane Chat में दर्ज होता है और तुरंत शुरू हो जाता है।",
-    "chatNotRunning": "Akane Chat चालू नहीं है। Yaori को शुरू करें (start-all.cmd), फिर पात्र बनाएँ।"
+    "chatNotRunning": "Akane Chat चालू नहीं है। Yaori को शुरू करें (start-all), फिर पात्र बनाएँ।"
   },
   "form": {
     "chooseCard": "पात्र कार्ड से बनाएँ",
@@ -43,7 +43,7 @@
     "creating": "{name} बनाया जा रहा है…",
     "waiting": "{name} शुरू हो रहा है और पात्र कार्ड बनाया जा रहा है…",
     "created": "{name} जोड़ा गया।",
-    "startFailed": "{name} दर्ज हो गया, लेकिन अपने आप शुरू नहीं हो सका: {message} independent-characters\\{id}\\start.cmd से इसे शुरू करें।",
+    "startFailed": "{name} दर्ज हो गया, लेकिन अपने आप शुरू नहीं हो सका: {message} {script} से इसे शुरू करें।",
     "startTimeout": "{name} दर्ज हो गया, लेकिन अभी तक जुड़ा नहीं है। पात्र की विंडो जाँचें।",
     "failed": "बनाया नहीं जा सका: {message}",
     "nothingChanged": "कुछ भी नहीं बनाया गया।"

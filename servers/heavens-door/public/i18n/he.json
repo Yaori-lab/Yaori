@@ -117,7 +117,7 @@
     "working": "משכפל…",
     "saveFirst": "יש שינויים שלא נשמרו. שמרו אותם לפני השכפול.",
     "done": "שוכפלה בתור {name} ({id}). היא מופיעה בצ'אטים 1:1 של {user}.",
-    "doneNotStarted": "שוכפלה בתור {name} ({id}). לא ניתן היה להפעיל אותה; הפעילו אותה באמצעות independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "שוכפלה בתור {name} ({id}). לא ניתן היה להפעיל אותה; הפעילו אותה באמצעות {script}.",
     "failed": "לא ניתן היה לשכפל: {message}",
     "reason": {
       "humanForkDisabled": "שכפול של אדם (לא הוגדר / זכר / נקבה / 🌈) אינו מותר: שכפול בני אדם (humanFork ב-config/features.json) כבוי.",

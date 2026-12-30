@@ -232,7 +232,7 @@
     "created": "أُنشئ — USERs: {users} · الشخصيات: {characters} · المجموعات: {groups} · مفاتيح API: {apiKeys}",
     "skipped": "نُسخ سابقًا، فتم تخطيه — USERs: {users} · الشخصيات: {characters} · المجموعات: {groups} · الدردشات: {chats} · مفاتيح API: {apiKeys}",
     "chat": "{title}: استُورد {imported} (موجود سابقًا: {already} · من غير الأعضاء: {notMembers})",
-    "notStarted": "الشخصيات التي لا تعمل تضيف الدردشات إلى ذاكرتها بمجرد تشغيلها (start-all في Launcher، أو start.cmd الخاص بالشخصية).",
+    "notStarted": "الشخصيات التي لا تعمل تضيف الدردشات إلى ذاكرتها بمجرد تشغيلها (start-all في Launcher).",
     "userImageNotMigrated": "{name} ({id}) موجود في Yaori، لكن تعذّر نسخ صورته. شغّل النسخ مرة أخرى لإرسال الصورة فقط (لن يُنشأ USER من جديد).",
     "goldExperienceStopped": "شُغِّل “إضافة شخصية” لهذا النسخ وأُغلق مرة أخرى.",
     "mergedYaoriCard": "{name}: دُمجت في {id} (احتُفظ ببطاقة Yaori)",

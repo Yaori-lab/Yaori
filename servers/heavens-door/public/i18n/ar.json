@@ -119,7 +119,7 @@
     "working": "جارٍ الاستنساخ…",
     "saveFirst": "توجد تغييرات غير محفوظة. احفظها قبل الاستنساخ.",
     "done": "استُنسخت باسم {name} ({id}). تظهر في دردشات 1:1 الخاصة بـ {user}.",
-    "doneNotStarted": "استُنسخت باسم {name} ({id}). تعذّر تشغيلها؛ شغّلها باستخدام independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "استُنسخت باسم {name} ({id}). تعذّر تشغيلها؛ شغّلها باستخدام {script}.",
     "failed": "تعذّر الاستنساخ: {message}",
     "reason": {
       "humanForkDisabled": "استنساخ النوع البشري (Human: غير محدد / ذكر / أنثى / 🌈) غير مسموح: استنساخ البشر (humanFork في config/features.json) معطّل.",

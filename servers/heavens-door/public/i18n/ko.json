@@ -117,7 +117,7 @@
     "working": "복제하는 중…",
     "saveFirst": "저장하지 않은 변경 사항이 있습니다. 저장한 뒤 복제하세요.",
     "done": "{name}({id})(으)로 복제했습니다. {user}의 1:1 채팅에 표시됩니다.",
-    "doneNotStarted": "{name}({id})(으)로 복제했습니다. 시작하지 못했으므로 independent-characters\\{id}\\start.cmd로 시작하세요.",
+    "doneNotStarted": "{name}({id})(으)로 복제했습니다. 시작하지 못했으므로 {script}로 시작하세요.",
     "failed": "복제하지 못했습니다: {message}",
     "reason": {
       "humanForkDisabled": "사람(미설정·남·여·🌈)의 복제는 허용되지 않습니다. 사람 복제 허용(config/features.json의 humanFork)이 꺼져 있습니다.",

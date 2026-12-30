@@ -117,7 +117,7 @@
     "working": "کلون ہو رہا ہے…",
     "saveFirst": "کچھ تبدیلیاں محفوظ نہیں ہوئیں۔ کلون کرنے سے پہلے انہیں محفوظ کریں۔",
     "done": "{name} ({id}) کے طور پر کلون ہو گیا۔ یہ {user} کی 1:1 چیٹس میں نظر آتا ہے۔",
-    "doneNotStarted": "{name} ({id}) کے طور پر کلون ہو گیا۔ اسے شروع نہیں کیا جا سکا؛ اسے independent-characters\\{id}\\start.cmd سے شروع کریں۔",
+    "doneNotStarted": "{name} ({id}) کے طور پر کلون ہو گیا۔ اسے شروع نہیں کیا جا سکا؛ اسے {script} سے شروع کریں۔",
     "failed": "کلون نہیں ہو سکا: {message}",
     "reason": {
       "humanForkDisabled": "Human (مقرر نہیں / مرد / عورت / 🌈) کو کلون کرنے کی اجازت نہیں: Human کلوننگ (config/features.json میں humanFork) بند ہے۔",

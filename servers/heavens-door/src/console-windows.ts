@@ -128,6 +128,15 @@ export function platformScript(windowsScript: string, platform: NodeJS.Platform 
     return platform === "win32" ? windowsScript : windowsScript.replace(/\.cmd$/iu, ".sh");
 }
 
+/**
+ * T333: a folder's start script as it is told to a person (a start that failed, a screen that did not come up): its path from the
+ * installation folder, with this platform's script and separators (Windows servers\\d4c\\start.cmd, otherwise servers/d4c/start.sh).
+ */
+export function startScriptShown(installRoot: string, directory: string, platform: NodeJS.Platform = process.platform): string {
+    const form = platform === "win32" ? path.win32 : path.posix;
+    return form.join(...path.relative(installRoot, directory).split(path.sep), platformScript("start.cmd", platform));
+}
+
 export function runShDetached(directory: string, script: string, env: NodeJS.ProcessEnv, options: { onExit?: (code: number | null) => void; spawnFn?: SpawnFn } = {}): void {
     if (!existsSync(path.join(directory, script))) throw new Error(`${path.join(directory, script)} was not found.`);
     const spawnFn = options.spawnFn ?? spawn;

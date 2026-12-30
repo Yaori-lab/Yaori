@@ -117,7 +117,7 @@
     "working": "正在克隆…",
     "saveFirst": "有未保存的更改。请保存后再克隆。",
     "done": "已克隆为{name}（{id}）。会显示在{user}的一对一聊天中。",
-    "doneNotStarted": "已克隆为{name}（{id}）。由于无法启动，请用 independent-characters\\{id}\\start.cmd 启动。",
+    "doneNotStarted": "已克隆为{name}（{id}）。由于无法启动，请用 {script} 启动。",
     "failed": "无法克隆：{message}",
     "reason": {
       "humanForkDisabled": "不允许克隆人类（未设置·男·女·🌈）。人类克隆的许可（config/features.json 的 humanFork）已关闭。",

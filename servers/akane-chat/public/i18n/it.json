@@ -438,7 +438,7 @@
     "starting": "Avvio di {name}…",
     "waiting": "Avvio…",
     "failed": "Impossibile aprire {name}: {message}",
-    "timeout": "{name} non si è avviato. Controlla la sua finestra o avvialo con il suo start.cmd.",
+    "timeout": "{name} non si è avviato. Controlla la sua finestra o avvialo con il suo {script}.",
     "d4c": "Copia da un altro sistema",
     "addCharacter": "Aggiungi personaggio",
     "llmInline": "Mostra in questa pagina",

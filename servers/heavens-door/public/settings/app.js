@@ -116,17 +116,17 @@ async function openMigrationOver() {
     button.disabled = true;
     try {
         const status = await d4cRunning();
-        if (!status) { hidePopupWaiting(); report(t("tools.timeout", { name: t("tools.d4c") }), true); return; }
+        if (!status.running || !status.url) { hidePopupWaiting(); report(t("tools.timeout", { name: t("tools.d4c"), script: status.startScript ?? "" }), true); return; } // T333: this device's start script
         report("");
         openScreenFrame(`${status.url}?overlay=1`, () => { void apiKeys?.refresh(); }, screenWords()); // v0.8.19.198: keys moved in end the first steps
     } catch (error) { hidePopupWaiting(); report(t("tools.failed", { name: t("tools.d4c"), message: error.message }), true); }
     finally { button.disabled = false; }
 }
-/** v0.8.19.157: D4C started (through Akane Chat) and waited for, at most two minutes: its status, or null. */
+/** v0.8.19.157: D4C started (through Akane Chat) and waited for, at most two minutes: its status (not running: not in time). */
 async function d4cRunning() {
     let status = await request("/api/admin/services/d4c/start", { method: "POST", body: "{}" });
     for (let i = 0; !status.running && i < 120; i += 1) { await new Promise((resolve) => setTimeout(resolve, 1000)); status = (await request("/api/admin/services")).services.find((item) => item.id === "d4c") ?? status; }
-    return status.running && status.url ? status : null;
+    return status;
 }
 /** v0.8.19.157: the words of a screen drawn over this page (popup-frame.js openScreenFrame). */
 function screenWords() { return { waiting: t("tools.waiting"), close: t("common.close") }; }

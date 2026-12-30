@@ -138,7 +138,7 @@ export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null
         if (button) button.disabled = true;
         try {
             const ready = await startUntilRunning(id, { name, notice, quiet }, report);
-            if (!ready) { drop(); report(t("tools.timeout", { name }), true); return; }
+            if (!ready) { drop(); report(t("tools.timeout", { name, script: statuses.find((item) => item.id === id)?.startScript ?? "" }), true); return; } // T333: this device's start script
             const url = screenUrl(ready, { path, query });
             if (into) into(url);
             else keepScreen(screenKey(id, path, query), tab, url);

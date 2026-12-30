@@ -117,7 +117,7 @@
     "working": "Đang nhân bản…",
     "saveFirst": "Có thay đổi chưa lưu. Hãy lưu rồi mới nhân bản.",
     "done": "Đã nhân bản thành {name} ({id}). Nhân vật sẽ hiện trong các trò chuyện 1:1 của {user}.",
-    "doneNotStarted": "Đã nhân bản thành {name} ({id}). Không khởi động được, hãy khởi động bằng independent-characters\\{id}\\start.cmd.",
+    "doneNotStarted": "Đã nhân bản thành {name} ({id}). Không khởi động được, hãy khởi động bằng {script}.",
     "failed": "Không nhân bản được: {message}",
     "reason": {
       "humanForkDisabled": "Không được phép nhân bản con người (Chưa đặt / Nam / Nữ / 🌈): quyền nhân bản con người (humanFork trong config/features.json) đang TẮT.",

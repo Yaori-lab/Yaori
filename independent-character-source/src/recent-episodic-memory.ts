@@ -22,7 +22,6 @@ import {
 import { type ApiKeyProvider } from "./model.ts";
 import { formatPromptTimestamp, formatZonedTimestampFromIso } from "./time-zone.ts";
 import {
-    characterInternalModelRouteForPurpose,
     fallbackReasonFromError,
     logFallbackRecovered,
     logFallbackTransition,
@@ -31,6 +30,7 @@ import {
     InternalRouteRefusalTracker,
     streamConfiguredModel,
 } from "./model-router.ts";
+import { characterModelsOf } from "./character-internal-llm.ts"; // T333: the route of the model the Character talks with now
 import { createLlmTelemetryRequestId } from "./llm-call-telemetry.ts";
 import { routeInputBudget } from "./cognition-context.ts";
 import { itemsForCall } from "./prompt-fit.ts";
@@ -618,7 +618,7 @@ export type EpisodeCall = { budget: number | null; promptFor: (chatId: ChatId) =
 function episodeCallOf(characterId: CharacterId): EpisodeCall {
     const character = CHARACTERS[characterId];
     if (!character) throw new Error(`RecentMemory: character ${characterId} is not configured.`);
-    const route = characterInternalModelRouteForPurpose(character.config.model, "recent_episodic");
+    const route = characterModelsOf(character.config, "recent_episodic");
     return {
         budget: route.length ? routeInputBudget(route) : null,
         promptFor: (chatId) => { const language = llmLanguageContextForChat(chatId); return (batch) => recentEpisodePrompt(characterId, character.name, batch, language); },
@@ -786,7 +786,7 @@ type RecentSummaryRun = {
     characterId: CharacterId;
     name: string;
     batch: PlannedRecentEpisodeBatch;
-    route: ReturnType<typeof characterInternalModelRouteForPurpose>;
+    route: ReturnType<typeof characterModelsOf>;
     requestId: string;
     routeOutcome: InternalRouteRefusalTracker;
     lastError: unknown;
@@ -928,7 +928,7 @@ async function summarizeBatch(characterId: CharacterId, batch: PlannedRecentEpis
         characterId,
         name: character.name,
         batch,
-        route: characterInternalModelRouteForPurpose(character.config.model, "recent_episodic"),
+        route: characterModelsOf(character.config, "recent_episodic"),
         requestId: createLlmTelemetryRequestId(),
         routeOutcome: new InternalRouteRefusalTracker(),
         lastError: null,

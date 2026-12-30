@@ -232,7 +232,7 @@
     "created": "Создано — USER: {users} · персонажи: {characters} · группы: {groups} · API-ключи: {apiKeys}",
     "skipped": "Уже скопировано, пропущено — USER: {users} · персонажи: {characters} · группы: {groups} · чаты: {chats} · API-ключи: {apiKeys}",
     "chat": "{title}: перенесено {imported} (уже было: {already} · сообщения не участников: {notMembers})",
-    "notStarted": "Неработающие персонажи включат чаты в память после запуска (через Launcher start-all или start.cmd персонажа).",
+    "notStarted": "Неработающие персонажи включат чаты в память после запуска (через Launcher start-all).",
     "userImageNotMigrated": "{name} ({id}) скопирован в Yaori, но изображение скопировать не удалось. Запустите копирование ещё раз, чтобы отправить только изображение (USER не будет создан повторно).",
     "goldExperienceStopped": "«Добавление персонажа», запущенное для этого копирования, остановлено.",
     "mergedYaoriCard": "{name}: объединён с {id} (карточка Yaori сохранена)",
