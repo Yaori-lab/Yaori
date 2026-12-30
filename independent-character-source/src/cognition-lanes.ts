@@ -47,7 +47,7 @@ import type { CharacterConfig } from "./config.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 import { timeWake, wokenBy } from "./reply-timing.ts";
 import { inSpeechTurn, SpeechTurn } from "./speech-turn.ts";
-import { inChatClock } from "./time-zone.ts";
+import { characterTimeZone, chatTimeZoneOf, inChatClock, onCharacterClock } from "./time-zone.ts";
 
 const SNAPSHOT_CHAT_LIMIT = 32;
 
@@ -243,6 +243,18 @@ function recentEpisodicFields(composed: { content: string | null }, recent: Rece
 }
 
 /** v0.8.15.36 / v0.8.19.71: the long-term memories shown in the Active Context, their ids and their texts by id (none without it). */
+/**
+ * T330: the Active Context is one for all the Character's chats, the dates and times of its records on the zone for all chats. Read
+ * for a chat with a time zone of its own (whose prompt names that zone for its dates and times), it says which zone its own are in:
+ * a fact, in a line after its heading.
+ */
+function activeContextFor(content: string | null, chatId: ChatId): string | null {
+    const own = characterTimeZone();
+    if (!content || chatTimeZoneOf(chatId) === own) return content;
+    const head = content.indexOf("\n") + 1;
+    return head ? `${content.slice(0, head)}- The dates and times on the records of this section are in the time zone ${own}.\n${content.slice(head)}` : content;
+}
+
 function activeLongMemories(activeContext: string | null, active: ActiveContextResult | null):
     Pick<CognitionPromptSnapshot, "activeLongMemoryIds" | "activeLongMemoryTexts"> {
     if (!activeContext || !active) return { activeLongMemoryIds: [], activeLongMemoryTexts: {} };
@@ -887,7 +899,7 @@ export class CognitionLaneCoordinator {
         const composed = this.composedRecentResearch(characterId, state, recent, semantic, read);
         const unified = snapshotUnifiedRecall(characterId, long, semantic, composed.research);
         const active = this.currentActiveResult(characterId, read);
-        const activeContext = active?.content ?? null;
+        const activeContext = activeContextFor(active?.content ?? null, chatId);
         return {
             sequence: state.latestByChat.get(chatId)?.sequence ?? 0,
             activeContext,
@@ -1084,10 +1096,11 @@ export class CognitionLaneCoordinator {
                     const knowledgeCue = semanticRecallCue(this.semanticSnapshot(characterId, state, stimulus.chatId)?.result);
                     const { memory, turn } = frontReadOf(characterId); // T132 (A48-01, A60-01-R): the memory this reading is of
                     try {
-                        const [activeSource, context] = await Promise.all([
+                        // T330: what is remembered for a chat's message carries dates and times on that chat's clock (as its prompt says)
+                        const [activeSource, context] = await inChatClock(stimulus.chatId, () => Promise.all([
                             loadRecentEpisodicMemoryForActiveContext(characterId, stimulus.chatId, live, knowledgeCue),
                             loadRecentEpisodicMemoryContext(characterId, stimulus.chatId, live, knowledgeCue),
-                        ]);
+                        ]));
                         if (!this.keptRecent(characterId, state, stimulus, { sequence: stimulus.sequence, chatId: stimulus.chatId, memory, completedAtMs: Date.now(), activeSource, context }, turn)) continue;
                         // Compression itself already runs in the background. The lane merely kicks it
                         // after its read snapshot so generation is never made to wait for summarization.
@@ -1176,7 +1189,7 @@ export class CognitionLaneCoordinator {
                     const profile = resolveCognitionProfile(character.config);
                     const live = recentConversationMessages(stimulus.history, profile.liveMessages);
                     try {
-                        await this.recallLongMemory(characterId, state, stimulus, character, live);
+                        await inChatClock(stimulus.chatId, () => this.recallLongMemory(characterId, state, stimulus, character, live)); // T330
                     } catch (error) {
                         console.warn(`[CognitionLane] ${character.name} LongMemory failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
                     }
@@ -1199,7 +1212,7 @@ export class CognitionLaneCoordinator {
                 while (true) {
                     const stimulus = takePending(state.activeLane);
                     if (!stimulus) break;
-                    await this.runActiveContext(characterId, state, stimulus);
+                    await onCharacterClock(() => this.runActiveContext(characterId, state, stimulus)); // T330: one for all its chats, on the zone for all chats (activeContextFor)
                 }
             } finally {
                 state.activeLane.running = false;
@@ -1446,7 +1459,7 @@ export class CognitionLaneCoordinator {
                 while (true) {
                     const stimulus = this.takeSource(characterId, state, state.semanticLane);
                     if (!stimulus) break;
-                    await this.recallSemanticStimulus(characterId, state, stimulus);
+                    await inChatClock(stimulus.chatId, () => this.recallSemanticStimulus(characterId, state, stimulus)); // T330
                 }
             } finally {
                 state.semanticLane.running = false;

@@ -14,7 +14,7 @@ import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordId
 import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type DirectArchiveExcerpt, type RecallCueHit } from "./direct-chat-archive.ts";
 import type { PromptSource } from "./prompt-sources.ts"; // T290
 import { replyPromptSources } from "./reply-prompt-sources.ts"; // T290
-import { wallTimeInstant } from "./time-zone.ts"; // T290: a schedule entry's time
+import { inChatClock, wallTimeInstant } from "./time-zone.ts"; // T290: a schedule entry's time; T330: a remark on its chat's clock
 import { shownClaims, semanticArchiveFooter } from "./semantic-knowledge-context.ts";
 import { fitUnifiedRecallResult, withCorrectionHistory, withOriginalsGiven, withoutLongMemories, withPinnedClaims, withPinnedLongMemories, type UnifiedRecallResult } from "./unified-recall.ts";
 import type { LongTermMemorySearchResult } from "./long-term-memory-vector-search.ts";
@@ -855,8 +855,11 @@ export async function trialCharacterReply(input: { characterId: CharacterId; cha
     run.offersDeliberation = true; // v0.8.19.115: the window's AI model chooses (1A of 0.8.19.107)
     run.comparing = true; // T131: and writes the reply itself
     run.makesOwnVoices = false; // v0.9.2 (T49): nothing of the window is kept, so it makes no voice of its own
-    await trialReplySteps(run);
-    return { text: run.assistantText.trim(), modelId: input.modelId, images: trialReplyImages(run, input.session), ...(await trialDeliberationInLanguage(run)) }; // v0.8.19.135
+    // T330: on the clock of the chat it is compared in (the chat's own time zone when it has one), as a reply there is
+    return inChatClock(input.chatId, async () => {
+        await trialReplySteps(run);
+        return { text: run.assistantText.trim(), modelId: input.modelId, images: trialReplyImages(run, input.session), ...(await trialDeliberationInLanguage(run)) }; // v0.8.19.135
+    });
 }
 
 /** v0.8.19.108 (pictures in the comparison too): the window's pictures by name, newest first, as in a chat. */
@@ -3687,7 +3690,8 @@ export async function attachSpeechIntentIndependentCharacter(
         // T330: the decision whether to speak has each chat's lorebook, asked for once in the wake
         ...(hooks.externalLorebook ? { chatLorebook: (characterId: CharacterId, chat: ChatDefinition, history: ChatHistory, maxTokens: number) => chatLorebookForDecision(hooks.externalLorebook!, characterId, chat, history, maxTokens) } : {}),
         chatLorebooksDone: (characterId: CharacterId) => wakeLorebooks.letGo(characterId),
-        generate: async (decision: SpeechIntentDecision): Promise<SpeechGenerationOutcome> => {
+        // T330: a remark is made on the clock of the chat it is made in (the one that woke the Character may be another, or none)
+        generate: (decision: SpeechIntentDecision): Promise<SpeechGenerationOutcome> => inChatClock(decision.targetChatId!, async () => {
             const chatId = decision.targetChatId!;
             const chat = CHATS[chatId];
             if (!chat || !chat.participantIds.includes(decision.characterId)) return { spoken: false };
@@ -3723,7 +3727,7 @@ export async function attachSpeechIntentIndependentCharacter(
                     return speechGenerationOutcome(spoken, direct, failed, trace.readUpTo);
                 } finally { endGenerationIn(chatId, independentCharacterController); }
             } finally { release?.(); }
-        },
+        }),
     });
     await runtime.initialize();
     speeches.set(lanes, runtime); activeSpeech = runtime; typingHurry = new AbortController();

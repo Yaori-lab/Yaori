@@ -868,6 +868,15 @@ function validateSettings(input: SettingsFile): SettingsFile {
     };
 }
 
+/**
+ * The default AI model or the AI models of the configuration changed while this Character runs (the default AI model it
+ * took, the AI models it was given): the one who made something from them at the start is told, and makes it again
+ * (server.ts: the model it talks with and that model's route). The image models are read at each picture, the settings
+ * of an AI model and the Embedding models are taken at the next start: they tell nothing here.
+ */
+let configurationChanged: () => void = () => {};
+export function whenConfigurationChanges(told: () => void): void { configurationChanged = told; }
+
 /** v0.8.13.27: Akane Chat's default AI model ("" when none is chosen). */
 export function getDefaultModelSetting(): string { return settingsFile?.defaultModel ?? ""; }
 /** The longest ID a default AI model may have: the one line of the settings' check (validateSettings), of the management IF and of the waiting request. */
@@ -887,6 +896,7 @@ export function saveOwnDefaultModel(model: unknown): { model: string } {
     settingsFile = next.checked;
     // a request that still waits (left when this Character could not be asked) is older than this choice: it is not applied over it
     rmSync(path.resolve(PENDING_DEFAULT_MODEL_FILE), { force: true });
+    configurationChanged();
     return { model: model.trim() };
 }
 /** The Character's own settings as they are stored, with the default AI model: what is written (the keys and their order kept), and the same after the settings' check. */
@@ -1250,7 +1260,10 @@ function waitingRequest<T>(name: string, parse: (value: unknown) => T): T | null
 /** While it runs: a request written meanwhile is taken at once when the screens ask (the pull-downs show the new AI model). */
 export function adoptPendingCustomModels(): void {
     if (!existsSync(path.resolve(PENDING_CUSTOM_MODELS_FILE))) return;
-    modelsFile = validateModels(applyPendingCustomModels(modelsFile));
+    const applied = applyPendingCustomModels(modelsFile);
+    if (applied === modelsFile) return; // the request was not applied (refused, or models.json could not be written): nothing changed
+    modelsFile = validateModels(applied);
+    configurationChanged();
 }
 
 /** One Embedding model as typed on the screen, checked as an entry of the list (used by [Check connection]; nothing is written). */

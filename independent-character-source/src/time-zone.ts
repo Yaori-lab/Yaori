@@ -5,8 +5,9 @@ import { deviceTimeZone } from "./console-log-format.ts";
  * T330: the Character's clock, the one place where an instant becomes a date and a time (and where another calendar or another
  * place's time would be read). The Character keeps no time zone of its own: the zone is the one set with the 🌐 of Akane Chat's
  * chat window, as Akane Chat tells it — the one for all chats (setConfiguredTimeZone), and a chat's own (setChatTimeZone).
- * Whatever is done for a chat (inChatClock: a wake of the Character's speech in that chat, and what it reads, writes and
- * searches) reads the chat's zone; everything else (sleep, own research, memory work) the one for all chats. Until Akane Chat
+ * Whatever is done for a chat (inChatClock: a wake of the Character's speech in that chat, a remark it makes in a chat, a reply
+ * compared there, what it remembers for that chat, and what these read, write and search) reads the chat's zone; what it has in
+ * mind (its Active Context, one for all its chats: onCharacterClock) and everything else (sleep, own research, memory work) the one for all chats. Until Akane Chat
  * told one, the device's.
  */
 let allChatsTimeZone: string | null = null;
@@ -22,7 +23,7 @@ export function characterTimeZone(): string { return allChatsTimeZone ?? deviceT
 /** The zone in use here: inside inChatClock the chat's, else the Character's. */
 export function getConfiguredTimeZone(): string {
     const chatId = clockChat.getStore();
-    return (chatId !== undefined ? chatTimeZones.get(chatId) : undefined) ?? characterTimeZone();
+    return chatId !== undefined ? chatTimeZoneOf(chatId) : characterTimeZone();
 }
 
 /** The zone for all chats, as Akane Chat told it. One that is no zone is not taken (the one in use stays). */
@@ -37,10 +38,13 @@ export function setChatTimeZone(chatId: string, value: unknown): void {
 export function forgetChatTimeZone(chatId: string): void { chatTimeZones.delete(chatId); }
 /** Whether Akane Chat told the chat's zone in this run. */
 export function chatTimeZoneTold(chatId: string): boolean { return chatTimeZones.has(chatId); }
-/** The zone of a chat: what Akane Chat told for it, else the one in use here. */
-export function chatTimeZoneOf(chatId: string): string { return chatTimeZones.get(chatId) ?? getConfiguredTimeZone(); }
+/** The zone of a chat: what Akane Chat told for it, else the one for all chats (wherever it is asked: never another chat's). */
+export function chatTimeZoneOf(chatId: string): string { return chatTimeZones.get(chatId) ?? characterTimeZone(); }
 /** Runs what is done for a chat on that chat's clock. */
 export function inChatClock<T>(chatId: string, run: () => T): T { return clockChat.run(chatId, run); }
+
+/** Runs what is the Character's own, one for all its chats (what it has in mind), on the zone for all chats, wherever it was started from. */
+export function onCharacterClock<T>(run: () => T): T { return clockChat.exit(run); }
 
 type ZonedParts = {
     year: number;

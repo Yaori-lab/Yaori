@@ -41,6 +41,7 @@ import { characterUsableImageModels,
     embeddingModelSummary,
     ownEmbedding,
     saveOwnDefaultModel,
+    whenConfigurationChanges,
     saveOwnEmbedding,
     ownImageModels, saveOwnImageModels, // v0.8.15.174
     ownImageModel, characterImageModel, adoptPendingCustomModels, // v0.8.15.176; v0.8.18.11
@@ -1439,6 +1440,8 @@ function refreshIndependentCharacter(): void {
     reloadChats();
     autonomousResearchScheduler.recheck();
 }
+// The default AI model or the AI models changed while it runs (config.ts whenConfigurationChanges): the Character made from them is made again.
+whenConfigurationChanges(refreshIndependentCharacter);
 
 /** v0.8.19.169: a route of this server outside /api/independent-character/v1/*: true when it answered the request. */
 type DiagnosticRoute = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>;

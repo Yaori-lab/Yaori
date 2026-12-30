@@ -805,7 +805,7 @@ function semanticInterpretationContext(
         : expandChatIndependentParticipantMacros(description, { userName: macroUserName(), characterName: cardNicknames.get(config.id) || config.name, now }); // T280: the nickname as in replies
     return [
         `Name: ${config.name}`,
-        `Character category: ${config.sex === "unspecified" ? "human (sex not specified)" : config.sex}`, // v0.8.15.19 (B2): every card has a type
+        config.sex === "unspecified" ? "" : `Character category: ${config.sex}`, // T334: a type that is not set has no line (as in its speaking prompt: characterTypeContext)
         config.preCyberizationSex ? `Pre-cyberization sex: ${config.preCyberizationSex}` : "",
         `Character Card / Core Personality:\n${expandedDescription}`,
     ].filter(Boolean).join("\n\n");
