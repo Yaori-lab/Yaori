@@ -433,8 +433,9 @@ export class IndependentCharacterPhase2Controller {
     private async otherInboxEvent(state: AkaneChatState, envelope: IndependentCharacterEventEnvelope): Promise<void> {
         if (envelope.type === "turn.nudge") return this.turnNudge(state, envelope);
         if (envelope.type === "user.changed") {
-            // v0.8.10.9.2: the USER was switched in Akane Chat.
+            // v0.8.10.9.2: the USER was switched in Akane Chat. T330: or the time zone for all chats was set with the chat window's 🌐.
             state.applyActiveUser(envelope.payload.activeUser);
+            state.applyChatWindow(envelope.payload.chatWindow);
             return;
         }
         if (await this.answerEvent(envelope) || await this.scheduleEvent(envelope)) return;

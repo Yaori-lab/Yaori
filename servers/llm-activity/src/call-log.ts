@@ -4,14 +4,18 @@
  *   better); 2. one log file per month (the year and month in the file name), kept for 12 months; 3. totals per month,
  *   downloadable as a CSV file; 4. Tokens today shows today's totals.
  *   The columns (date and time, Character ID, AI model, purpose and tokens): the date and time
- *   (Asia/Tokyo, as a spreadsheet reads it), the Character ID, the AI model, the purpose, and the tokens — in and out
+ *   (as a spreadsheet reads it), the Character ID, the AI model, the purpose, and the tokens — in and out
  *   apart, since "Tokens today" shows Input and Output and is given back from this log at start.
+ *   T330: the date and time are those of the time zone in use when the row was written (chat-clock.ts: the globe's of all
+ *   chats), for a person; the last column, utcDateTime, is the same instant in UTC ("YYYY-MM-DDTHH:MM:SSZ"), and it is what this
+ *   program reads back: a row stays the same instant whatever the time zone is later, and at a change of summer time.
  *
  * One CSV file per Character and month: data/log/llm-calls/<characterId>-<YYYY-MM>.csv (UTF-8 with a BOM and a header
  * row, so a spreadsheet opens it as it is), one row per finished call, appended when the call finishes. The month is
- * that of the operational day the call finished on (Asia/Tokyo, from 04:00, as "Tokens today"), so a day is never split
- * between two files. Files of more than CALL_LOG_MONTHS_KEPT months (this month and the 11 before) are removed at start
- * and when a new month begins. Rows are read back by their header names; a row that cannot be read is skipped.
+ * that of the operational day the call finished on (from 04:00 of the time zone in use, as "Tokens today"), so a day is never
+ * split between two files. Files of more than CALL_LOG_MONTHS_KEPT months (this month and the 11 before) are removed at start
+ * and when a new month begins. Rows are read back by their header names; a row that cannot be read is skipped. T330 (R10): a file whose header row lacks
+ * one of the columns is not a call log of this version and is an error naming it (its rows were left out without a word).
  *
  * v0.8.15.124 (AC-SEC-08 of the security review of v0.8.15.123): the 12 months are counted from this computer's
  * clock, never from a call's own time (a call dated two years ahead removed every file kept). A call older than the months
@@ -23,14 +27,15 @@
  * read back without it. Line breaks inside a value are written as spaces, so a row is always one line.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
-import { storedText } from "./stored-file.ts";
+import { storedTextAs } from "./stored-file.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { llmTelemetryOperationalDayWindow, type LlmCallRecord } from "./llm-call-telemetry.ts";
+import type { LlmCallRecord } from "./llm-call-telemetry.ts";
+import { instantOf, instantText, isZonedDateTime, operationalDay, zonedDateTime } from "./chat-clock.ts";
 
 export const CALL_LOG_MONTHS_KEPT = 12;
 export const DEFAULT_CALL_LOG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "log", "llm-calls");
-export const CALL_LOG_COLUMNS = ["dateTime", "characterId", "model", "purpose", "inputTokens", "outputTokens"] as const;
+export const CALL_LOG_COLUMNS = ["dateTime", "characterId", "model", "purpose", "inputTokens", "outputTokens", "utcDateTime"] as const;
 /**
  * v0.8.15.125 (the date and time to the second, not the month → only the detail rows): one row per call.
  * v0.8.19.53 (a column of the cost as pay-as-you-go): paygCostUsd, US dollars (model-prices.ts; empty: not known).
@@ -41,7 +46,6 @@ export const CHARACTER_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/u;
 const LOG_FILE = /^([A-Za-z0-9_-]{1,80})-(\d{4}-\d{2})\.csv$/u;
 const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
 const BOM = "﻿";
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 export type CallLogRow = {
     /** When the call finished (epoch ms). */
@@ -50,18 +54,12 @@ export type CallLogRow = {
 
 export const isCallLogMonth = (value: string): boolean => MONTH.test(value);
 /** The month (YYYY-MM) of the operational day `ms` falls on. */
-export function callLogMonth(ms: number): string { return llmTelemetryOperationalDayWindow(ms).operationalDate.slice(0, 7); }
+export function callLogMonth(ms: number): string { return operationalDay(ms).operationalDate.slice(0, 7); }
 /** `month` moved by `delta` months. */
 export function shiftMonth(month: string, delta: number): string {
     const [year, mon] = month.split("-").map(Number) as [number, number];
     const index = year * 12 + (mon - 1) + delta;
     return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}`;
-}
-/** "YYYY-MM-DD HH:MM:SS" in Asia/Tokyo, as a person and a spreadsheet read it. */
-export function jstDateTime(ms: number): string { return new Date(ms + JST_OFFSET_MS).toISOString().slice(0, 19).replace("T", " "); }
-/** Back from jstDateTime (NaN when it is not that shape). */
-export function parseJstDateTime(text: string): number {
-    return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/u.test(text) ? Date.parse(`${text.replace(" ", "T")}+09:00`) : Number.NaN;
 }
 
 export function csvCell(value: unknown): string {
@@ -105,6 +103,35 @@ export function parseCsvLine(line: string): string[] | null {
 export const usdText = (value: number | null): string | null => (value === null || !Number.isFinite(value) ? null : value.toFixed(8).replace(/\.?0+$/u, ""));
 const integerOrNull = (text: string): number | null => (text === "" ? null : Number.isSafeInteger(Number(text)) ? Number(text) : Number.NaN);
 
+/** For the entry: the rows of a call log's text. T330: a header row without one of the columns is thrown (not a call log of this version). */
+function loggedRows(text: string): CallLogRow[] {
+    const rows: CallLogRow[] = [];
+    if (!text) return rows; // nothing written yet
+    const lines = text.split(/\r?\n/u);
+    const header = parseCsvLine(lines[0]!);
+    if (!header) throw new Error("the header row cannot be read");
+    const missing = CALL_LOG_COLUMNS.filter((column) => !header.includes(column));
+    if (missing.length) throw new Error(`the header row has no column ${missing.join(", ")}`);
+    const at = (cells: string[], column: typeof CALL_LOG_COLUMNS[number]): string => cells[header.indexOf(column)] ?? "";
+    for (const line of lines.slice(1)) {
+        if (!line) continue;
+        const cells = parseCsvLine(line);
+        if (!cells) continue;
+        const row = loggedRow((column) => at(cells, column));
+        if (row) rows.push(row);
+    }
+    return rows;
+}
+/** One row from its cells by column; null when it cannot be read (a row cut short, and the one written onto it). */
+function loggedRow(at: (column: typeof CALL_LOG_COLUMNS[number]) => string): CallLogRow | null {
+    const row: CallLogRow = {
+        completedAt: instantOf(at("utcDateTime")), characterId: at("characterId"), model: at("model"),
+        purpose: at("purpose"), inputTokens: integerOrNull(at("inputTokens")), outputTokens: integerOrNull(at("outputTokens")),
+    };
+    if (!Number.isFinite(row.completedAt) || !isZonedDateTime(at("dateTime")) || !row.characterId) return null;
+    return Number.isNaN(row.inputTokens) || Number.isNaN(row.outputTokens) ? null : row;
+}
+
 export class CallLog {
     readonly dir: string;
     private readonly log: Pick<Console, "error">;
@@ -137,7 +164,8 @@ export class CallLog {
             const file = this.fileOf(record.characterId, month);
             const header = existsSync(file) ? "" : BOM + csvLine(CALL_LOG_COLUMNS);
             appendFileSync(file, header + csvLine([
-                jstDateTime(record.completedAt), record.characterId, record.modelId, record.purpose, record.inputTokens, record.outputTokens,
+                zonedDateTime(record.completedAt), record.characterId, record.modelId, record.purpose, record.inputTokens, record.outputTokens,
+                instantText(record.completedAt),
             ]), "utf8");
             return true;
         } catch (error) {
@@ -195,32 +223,22 @@ export class CallLog {
         return this.files().filter((name) => LOG_FILE.exec(name)![2] === month).flatMap((name) => this.fileRows(path.join(this.dir, name)));
     }
 
-    /** v0.8.19.164: the rows of one file (none when it is not there). v0.8.20.17 (R10): through the one entry; a log that cannot be read is an error (it was "no rows"). */
-    private fileRows(file: string): CallLogRow[] {
-        const rows: CallLogRow[] = [];
-        const text = storedText(file);
-        if (text === null) return rows;
-        const lines = text.split(/\r?\n/u);
-        const header = parseCsvLine(lines[0] ?? "");
-        if (!header) return rows;
-        const at = (cells: string[], column: typeof CALL_LOG_COLUMNS[number]): string => cells[header.indexOf(column)] ?? "";
-        for (const line of lines.slice(1)) {
-            if (!line) continue;
-            const cells = parseCsvLine(line);
-            if (!cells) continue;
-            const row: CallLogRow = {
-                completedAt: parseJstDateTime(at(cells, "dateTime")), characterId: at(cells, "characterId"), model: at(cells, "model"),
-                purpose: at(cells, "purpose"), inputTokens: integerOrNull(at(cells, "inputTokens")), outputTokens: integerOrNull(at(cells, "outputTokens")),
-            };
-            if (!Number.isFinite(row.completedAt) || !row.characterId || Number.isNaN(row.inputTokens) || Number.isNaN(row.outputTokens)) continue;
-            rows.push(row);
-        }
-        return rows;
+    /**
+     * T330: the rows among which the calls of today are (today's totals at start, and again when the time zone changed): those of
+     * the month of `nowMs`, of the month before and of the month after — a row is in the file of the month it had in the time zone
+     * in use when it was written, which near the end of a month is not always the month it has in the one in use now.
+     */
+    rowsAroundToday(nowMs = this.now()): CallLogRow[] {
+        const month = callLogMonth(nowMs);
+        return [-1, 0, 1].flatMap((delta) => this.rows(shiftMonth(month, delta)));
     }
+
+    /** v0.8.19.164: the rows of one file (none when it is not there). v0.8.20.17 (R10): through the one entry; a log that cannot be read is an error (it was "no rows"). */
+    private fileRows(file: string): CallLogRow[] { return storedTextAs(file, loggedRows) ?? []; }
 
     /**
      * The month's usage as CSV (UTF-8 with a BOM): every call of every Character, by time — its date and time to the
-     * second (Asia/Tokyo), the Character, the screen's axis (`axisOf`), the purpose, the model and the tokens. v0.8.15.125
+     * second (T330: in the time zone in use now, chat-clock.ts), the Character, the screen's axis (`axisOf`), the purpose, the model and the tokens. v0.8.15.125
      * (the date and time to the second, not the month): before, one row per Character, purpose and model a month;
      * the sums are left to the spreadsheet. v0.8.19.53: and the call's cost as pay-as-you-go (`costOf`, model-prices.ts; empty
      * when it is not known), written as a plain decimal (no exponent) of at most 8 places.
@@ -228,7 +246,7 @@ export class CallLog {
     usageCsv(month: string, axisOf: (purpose: string) => string, costOf: (modelId: string, completedAt: number, inputTokens: number | null, outputTokens: number | null) => number | null = () => null): string {
         const rows = this.rows(month).sort((a, b) => a.completedAt - b.completedAt || a.characterId.localeCompare(b.characterId));
         return BOM + csvLine(USAGE_COLUMNS) + rows.map((row) => csvLine([
-            jstDateTime(row.completedAt), row.characterId, axisOf(row.purpose), row.purpose, row.model,
+            zonedDateTime(row.completedAt), row.characterId, axisOf(row.purpose), row.purpose, row.model,
             row.inputTokens, row.outputTokens, row.inputTokens === null && row.outputTokens === null ? null : (row.inputTokens ?? 0) + (row.outputTokens ?? 0),
             usdText(costOf(row.model, row.completedAt, row.inputTokens, row.outputTokens)),
         ])).join("");

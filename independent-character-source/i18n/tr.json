@@ -7,5 +7,15 @@
     "additionalPurpose": "Ek hatırlama amacı",
     "omitted": "LongMemory arama sorgusunun ortası atlandı",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "az önce|demin|önce|daha önce|önceki|geçen|son|gönder|verdiğim|verdi|ekledi|eklediğim|yükledi|yüklediğim|şu",
+    "file": "ekteki|eki|dosya|belge|taslak|müsvedde|bölüm|kısım|kitap|roman|metin",
+    "read": "tekrar|yeniden|bir daha|oku|aç|kontrol|incele|bak|içerik|içeri|ne|nerede|nasıl|göster|söyle|yaz",
+    "all": "hepsi|tüm|bütün",
+    "one": "bir",
+    "two": "iki",
+    "three": "üç",
+    "four": "dört"
   }
 }

@@ -2,8 +2,7 @@
   "version": 1,
   "detailedLogs": false,
   "ui": {
-    "locale": "auto",
-    "timeZone": "Asia/Tokyo"
+    "locale": "auto"
   },
   "ports": {
     "d4c": 8013

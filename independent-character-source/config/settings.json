@@ -1,9 +1,7 @@
 {
   "version": 1,
   "detailedLogs": false,
-  "ui": {
-    "timeZone": "Asia/Tokyo"
-  },
+  "ui": {},
   "ports": {
     "akaneChat": 8010,
     "llmActivity": 8011

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
 import { storedJson, storedOneOf, storedOrNull, storedProblem, storedShape, storedText, storedTime } from "./stored-file.ts";
+import { zonedDateString, zonedParts } from "./time-zone.ts"; // T330
 
 /**
  * v0.8.19.112 ([Backup] above Recent errors in Settings: a backup on a schedule — every day, every week on a day,
@@ -9,7 +10,7 @@ import { storedJson, storedOneOf, storedOrNull, storedProblem, storedShape, stor
  * [Settings] chooses the folder it is written to). The backup itself is the Launcher's (launcher/backup.js: it stops the Characters
  * and Akane Chat as stop-all does, copies the Yaori folder into <folder>/Yaori-backup-<date>-<time> and starts them
  * again as start-all does, also when the copy failed). Akane Chat keeps the settings (config/settings.json backup), starts the
- * Launcher's backup (at once, or at the time set; the schedule is looked at every 20 seconds, in the PC's time) and shows what
+ * Launcher's backup (at once, or at the time set; the schedule is looked at every 20 seconds, in the time zone of all chats: T330) and shows what
  * it did (launcher/data/backup-latest.json).
  * v0.8.19.114: the scheduled backups keep `keep` generations (the oldest Yaori-autobackup-* beyond it are removed
  * by the Launcher); the Launcher's backup also stops Heaven's Door and D4C and shows a screen of its own (its address in the
@@ -81,17 +82,20 @@ function realPlace(target: string): string {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 /**
- * The minute the schedule names at `now` ("YYYY-MM-DD HH:MM", the PC's time), or null. A month's day past the month's end is
- * its last day (31 is the last day of every month). No folder: nothing is due.
+ * The minute the schedule names at `now` ("YYYY-MM-DD HH:MM"), or null. T330: the schedule's time, day of the week and day of the
+ * month are those of `timeZone`, the zone of all chats (the globe of the chat window), not of the device's clock. A month's day past
+ * the month's end is its last day (31 is the last day of every month). No folder: nothing is due.
  */
-export function backupSlotAt(settings: BackupSettings, now: Date): string | null {
+export function backupSlotAt(settings: BackupSettings, now: Date, timeZone: string): string | null {
     if (settings.every === "off" || !settings.folder) return null;
-    const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const at = zonedParts(now, timeZone);
+    const time = `${pad(at.hour)}:${pad(at.minute)}`;
     if (time !== settings.time) return null;
-    if (settings.every === "week" && now.getDay() !== settings.weekday) return null;
-    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    if (settings.every === "month" && now.getDate() !== Math.min(settings.day, lastDay)) return null;
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${time}`;
+    // the calendar day of the zone, counted without any zone: its day of the week, and the last day of its month
+    if (settings.every === "week" && new Date(Date.UTC(at.year, at.month - 1, at.day)).getUTCDay() !== settings.weekday) return null;
+    const lastDay = new Date(Date.UTC(at.year, at.month, 0)).getUTCDate();
+    if (settings.every === "month" && at.day !== Math.min(settings.day, lastDay)) return null;
+    return `${zonedDateString(at)} ${time}`;
 }
 
 export type BackupFailure = { code: string; detail: string; path?: string; needed?: number; free?: number | null; which?: string; removedPartial?: boolean };
@@ -149,10 +153,11 @@ export function startBackup(installRoot: string, settings: BackupSettings, run: 
     run(launcherDir, scheduled === true);
 }
 
-type BackupScheduleDeps = { slotFile: string; settings: () => BackupSettings; start: () => void; now?: () => Date; everyMs?: number };
+/** `timeZone`: the zone the schedule is counted in (T330: the zone of all chats, config.ts getUiTimeZone; asked at every check, so a change of the globe is followed). */
+type BackupScheduleDeps = { slotFile: string; settings: () => BackupSettings; timeZone: () => string; start: () => void; now?: () => Date; everyMs?: number };
 /** One check of the schedule: the minute recorded first (so it starts once), then the backup started. */
 function scheduleTick(deps: BackupScheduleDeps): void {
-    const slot = backupSlotAt(deps.settings(), deps.now ? deps.now() : new Date());
+    const slot = backupSlotAt(deps.settings(), deps.now ? deps.now() : new Date(), deps.timeZone());
     const before = slotRecord(deps.slotFile);
     if (!slot || before?.trim() === slot) return;
     mkdirSync(path.dirname(deps.slotFile), { recursive: true });

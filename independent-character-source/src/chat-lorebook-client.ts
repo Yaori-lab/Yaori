@@ -44,3 +44,39 @@ export class ChatLorebookClient {
         return entries;
     }
 }
+
+/**
+ * T330 (R16): a chat's lorebook is asked for once in a wake. The decision whether to speak asks first and the reply that follows
+ * takes what it got (a reply without that decision asks itself); a request that failed is kept too, so it is logged once and the
+ * whole wake goes on without the chat's lorebook (the decision, the reply and its private calls alike). Kept only for the wake:
+ * the reply takes its chat's away, and the wake lets go of the rest when it has acted.
+ */
+export class WakeLorebooks {
+    private readonly asked = new Map<string, Promise<readonly LorebookEntry[]>>();
+
+    /** The chat's entries for this wake of the Character: `read` is called only when the wake has not asked yet. Never rejects. */
+    once(character: { id: string; name: string }, chatId: string, read: (chatId: string) => Promise<readonly LorebookEntry[]>): Promise<readonly LorebookEntry[]> {
+        const at = `${character.id}\n${chatId}`;
+        let entries = this.asked.get(at);
+        if (!entries) {
+            entries = readOrNone(character.name, chatId, read);
+            this.asked.set(at, entries);
+        }
+        return entries;
+    }
+    /** The reply has taken this chat's entries. */
+    taken(characterId: string, chatId: string): void { this.asked.delete(`${characterId}\n${chatId}`); }
+    /** The Character's wake has acted: what it asked for and no reply took is let go. */
+    letGo(characterId: string): void {
+        for (const at of [...this.asked.keys()]) if (at.startsWith(`${characterId}\n`)) this.asked.delete(at);
+    }
+}
+
+/** The chat's lorebook; when Akane Chat does not answer, what is being done goes on with none (a warning says so). */
+export async function readOrNone(characterName: string, chatId: string, read: (chatId: string) => Promise<readonly LorebookEntry[]>): Promise<readonly LorebookEntry[]> {
+    try { return await read(chatId); }
+    catch (error) {
+        console.warn(`[Lorebook] ${characterName}: the lorebook of chat ${chatId} could not be read; what it is doing there now goes on without it: ${error instanceof Error ? error.message : String(error)}`);
+        return [];
+    }
+}

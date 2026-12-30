@@ -2,6 +2,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { llmActivitySettings } from "./service-settings.ts";
+import { zonedDateTime } from "./chat-clock.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // v0.8.13.63: the one log folder, data/log (next to console.txt).
@@ -10,17 +11,6 @@ const LOG_DIR = path.join(ROOT, "data", "log");
 function debugLogEnabled(): boolean {
     // config/settings.json llmActivity.debugLog, validated strictly at startup.
     return llmActivitySettings().llmActivity.debugLog;
-}
-
-function tokyoDate(date: Date): string {
-    const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Tokyo",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-    }).formatToParts(date);
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    return `${values.year}-${values.month}-${values.day}`;
 }
 
 export async function appendLlmActivityDebugLog(
@@ -33,7 +23,8 @@ export async function appendLlmActivityDebugLog(
     try {
         const now = new Date();
         await mkdir(LOG_DIR, { recursive: true });
-        const filePath = path.join(LOG_DIR, `llm-activity-${tokyoDate(now)}.jsonl`);
+        // T330: the date in this program's time zone (chat-clock.ts)
+        const filePath = path.join(LOG_DIR, `llm-activity-${zonedDateTime(now.getTime()).slice(0, 10)}.jsonl`);
         const record = {
             receivedAt: now.toISOString(),
             type,

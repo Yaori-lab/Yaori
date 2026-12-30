@@ -46,7 +46,8 @@ export type CreationRouteContext = {
     reservedPorts(): number[];
     chatUrl(): string;
     uiLocale(): Promise<string>;
-    timeZone(): string;
+    /** T330: the zone of all chats, asked from Akane Chat (time-zone.ts). */
+    timeZone(): Promise<string>;
     isPortOpen(port: number): Promise<boolean>;
     json(res: ServerResponse, status: number, body: unknown): void;
     mutationAllowed(req: IncomingMessage, res: ServerResponse): boolean;
@@ -160,7 +161,7 @@ export function createCreationRoutes(context: CreationRouteContext): CreationRou
     };
 
     async function infoRoute(_req: IncomingMessage, res: ServerResponse): Promise<void> {
-        json(res, 200, { version: context.version, uiLocale: await context.uiLocale(), timeZone: context.timeZone(), chatRunning: await deps.chatRunning(), chatUrl: chatUrl() });
+        json(res, 200, { version: context.version, uiLocale: await context.uiLocale(), timeZone: await context.timeZone(), chatRunning: await deps.chatRunning(), chatUrl: chatUrl() });
     }
     /** v0.8.18.10: the default picture, for [Export] of the form. */
     async function defaultCardRoute(_req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -240,7 +241,8 @@ export function createCreationRoutes(context: CreationRouteContext): CreationRou
         const body = await bodyOf(req, res); if (!body) return;
         const refusal = creationRefusal(level, body);
         if (refusal) { json(res, refusal.status, refusal.answer()); return; }
-        try { json(res, 201, await createCharacter(body, deps).then(({ directory: _directory, ...result }) => result)); }
+        // T330: the day the new Character comes of age is counted in the zone of all chats, asked for this creation
+        try { json(res, 201, await createCharacter(body, { ...deps, timeZone: await context.timeZone() }).then(({ directory: _directory, ...result }) => result)); }
         catch (error) {
             if (error instanceof CreationError) { json(res, error.status, { error: error.message, problems: error.problems }); return; }
             throw error;

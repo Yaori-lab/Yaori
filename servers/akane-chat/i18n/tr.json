@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Çiziliyor…",
+    "drawn": "{label}: {w}×{h} ({s} sn)",
+    "failed": "Çizilemedi: {message}",
+    "noPrompt": "Çizilecek şeyi metin olarak gönderin (eklenen resim referans görsel olur).",
+    "cut": "Akane Chat durduğu için bu resim çizilmedi. Lütfen yeniden gönderin."
+  }
+}

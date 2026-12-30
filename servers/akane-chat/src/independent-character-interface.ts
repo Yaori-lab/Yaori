@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { CHATS, reloadChats } from "./chats.ts";
 import { recordDeclaredProducer, registeredCharacterProducers } from "./producer-users.ts";
-import { answerInvitation, ChatCreateError, type GroupConfig, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getMermaidDiagrams, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
+import { answerInvitation, ChatCreateError, type GroupConfig, createGroupByCharacter, getActiveUserProfile, getGroupConfigs, getMermaidDiagrams, getUiTimeZone, getUserProfile, getUsersConfig, groupFilesChangedOnDisk, markInvitationDelivered, markOpeningDelivered } from "./config.ts";
 import { chatTimeZone } from "./chat-time-zone.ts"; // v0.8.18.0: each chat's time zone
 import { chatSchedules } from "./chat-schedule-runtime.ts";
 import { chatLorebooks } from "./chat-lorebook-runtime.ts";
@@ -396,7 +396,8 @@ async function atomicState(value: InterfaceState): Promise<void> {
 
 /** v0.8.10.6: the USER currently selected in Akane Chat travels with every committed message (switching USER included). */
 /** T322: what the chat window does with what a Character writes, told with the USER: whether it draws ```mermaid blocks as diagrams. */
-function chatWindowSnapshot(): { diagrams: boolean } { return { diagrams: getMermaidDiagrams() }; }
+/** T330: with the time zone set for all chats with the chat window's 🌐 (a chat's own travels with its calendar: schedule.changed, GET schedule). */
+function chatWindowSnapshot(): { diagrams: boolean; timeZone: string } { return { diagrams: getMermaidDiagrams(), timeZone: getUiTimeZone() }; }
 function activeUserSnapshot(): { id: string; name: string; birthDate?: string; sex?: string; profile?: string; multipleUsers: boolean; users: { name: string; birthDate?: string; sex?: string }[] } | undefined {
     // v0.8.10.8: with every USER's name / birth date / sex, so a Character can tell people with the same name apart.
     try { const user = getActiveUserProfile(); const users = getUsersConfig().users; return { id: user.id, name: user.name, ...(user.birthDate ? { birthDate: user.birthDate } : {}), multipleUsers: users.length > 1, // v0.8.19.48: a birth date only when the USER has one
@@ -1166,7 +1167,12 @@ export class IndependentCharacterInterfaceManager {
         return result;
     }
     async broadcastScheduleChanged(chatId: string): Promise<Map<string, boolean>> {
-        reloadChats(true); const chat = CHATS[chatId]; const result = new Map<string, boolean>(); if (!chat) return result;
+        reloadChats(true);
+        return this.sendScheduleChanged(chatId);
+    }
+    /** T330 (from broadcastScheduleChanged, by its role): the chat's calendar with its time zone to its Characters, of the chats as they were read last (R16: one read for several chats). */
+    private async sendScheduleChanged(chatId: string): Promise<Map<string, boolean>> {
+        const chat = CHATS[chatId]; const result = new Map<string, boolean>(); if (!chat) return result;
         const doc = await chatSchedules.list(chatId);
         const payload = { revision: doc.revision, timeZone: chatTimeZone(chatId), entries: doc.entries }; // v0.8.18.0: the chat's
         await Promise.all(chat.participantIds.map(async (instanceId) => { result.set(instanceId, await this.sendEvent(instanceId, "schedule.changed", payload, { chatId })); }));
@@ -1438,6 +1444,18 @@ export class IndependentCharacterInterfaceManager {
         }
     }
     /** v0.8.10.5.4: the Character's current name, as it reported it (known while it is or was connected). */
+    /**
+     * T330: the time zone was set with a chat window's 🌐. For all chats (chatId null): every connected Character is told the chat
+     * window (user.changed carries it) and, as the chats without a zone of their own follow it, each chat's calendar with its zone;
+     * for one chat: that chat's calendar with its zone.
+     */
+    async notifyTimeZoneChanged(chatId: string | null): Promise<void> {
+        if (chatId !== null) { await this.broadcastScheduleChanged(chatId); return; }
+        const payload = { activeUser: activeUserSnapshot(), chatWindow: chatWindowSnapshot() };
+        await Promise.allSettled(this.entries.filter((entry) => this.statuses.get(entry.instanceId)?.connected).map((entry) => this.sendEvent(entry.instanceId, "user.changed", payload)));
+        reloadChats(true);
+        await Promise.allSettled(Object.keys(CHATS).map((id) => this.sendScheduleChanged(id)));
+    }
     /**
      * v0.8.10.9.2: tell every connected Character that the USER was switched, so its next speech (even one it starts
      * itself) is addressed to the new USER. A Character that is offline gets the USER with its next bootstrap.

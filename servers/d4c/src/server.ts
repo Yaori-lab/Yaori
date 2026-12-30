@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { Yaori, YaoriError, NeighbourSettingsError } from "./yaori.ts";
+import { Yaori, YaoriError, NeighbourSettingsError, d4cTimeZone } from "./yaori.ts";
 import { checkPreconditions, JobError, loadJob, newJob, releaseGoldExperience, runMigration, saveJob, type Job, type JobContext } from "./job.ts";
 import { Ledger } from "./ledger.ts";
 import { buildPlan, resolveSelections, type YaoriState, type PlanPublic, type Selections } from "./plan.ts";
@@ -45,7 +45,7 @@ function ownLocale(): { read(): string; save(locale: string): string; codes(): s
  * API keys and the imported chat history. Each Character then takes the imported history into its complete memory
  * (direct chat archive) through its normal chat sync. Its own data: data/ (ledger, plan, job).
  */
-const VERSION = "0.9.94.3";
+const VERSION = "0.9.95";
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(thisDir, "../public");
 const dataDir = path.resolve("data");
@@ -106,6 +106,17 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
     for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     const value = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as unknown;
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+/**
+ * T330: the log's times in the zone of all chats, when the start script loaded the log before the server (--import
+ * ./src/console-log.ts). Akane Chat is asked once now; later the zone follows what it tells with every state D4C reads (chatInfo).
+ * While Akane Chat does not answer, the device's zone.
+ */
+async function logInChatTimeZone(): Promise<void> {
+    if (!process.execArgv.some((argument) => argument.endsWith("console-log.ts"))) return;
+    (await import("./console-log.ts")).setConsoleTimeZoneSource(d4cTimeZone);
+    try { await yaori.chatInfo(); } catch { /* Akane Chat does not run: the device's zone until it tells one */ }
 }
 
 async function yaoriState(): Promise<YaoriState> {
@@ -394,4 +405,5 @@ server.listen(PORT, "127.0.0.1", () => {
     // v0.8.13.8.4: temporary files left by writes cut off by a power cut or a forced end.
     for (const file of removeLeftoverTempFiles([path.resolve(thisDir, "..")])) console.log(`[Startup] removed a leftover temporary file: ${file}`);
     openStartPage(); // v0.8.19.168: the start script's page, now that it has started
+    void logInChatTimeZone(); // T330
 });

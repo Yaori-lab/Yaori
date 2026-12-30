@@ -8,7 +8,9 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import path from "node:path";
 import { startScriptShown } from "./console-windows.ts"; // T333
 import { cardTexts, chosenImagePng, provisionCardPng, ProvisionCardError } from "./provision-card.ts";
-import { creationValues, isAdultOn, localDateIn, newCharacterApiKeys, newCharacterOptions, normalizeCreationSettings, reproductiveLifecycleEnabled, SettingsError, type CreationSettings } from "./new-character-settings.ts";
+import { creationValues, isAdultOn, newCharacterApiKeys, newCharacterOptions, normalizeCreationSettings, reproductiveLifecycleEnabled, SettingsError, type CreationSettings } from "./new-character-settings.ts";
+import { localDateIn } from "./puberty-rules.ts";
+import { heavensDoorTimeZone } from "./time-zone.ts"; // T330
 import { syncTreeSync } from "./durable-file.ts";
 import { settleUnsettled, undoPlaced } from "./unsettled-registration.ts"; // v0.8.19.202
 import { serviceSettings } from "./service-settings.ts";
@@ -172,9 +174,6 @@ export type CreationPaths = {
     reservedPorts: number[];
 };
 export type ChatRegistration = { instanceId: string; port: number; started: boolean; startError?: string };
-function configuredTimeZone(): string {
-    try { return serviceSettings().ui.timeZone; } catch { return "Asia/Tokyo"; }
-}
 
 export type CreationDeps = {
     paths: CreationPaths;
@@ -195,7 +194,7 @@ export type CreationDeps = {
     /** Whether Akane Chat has this Character completely registered; null when it cannot be asked. */
     chatRegistration(instanceId: string): Promise<boolean | null>;
     retryDelayMs?: number;
-    /** v0.8.13.27: the time zone a Character's age is counted in (default: config/settings.json ui.timeZone, else Asia/Tokyo). */
+    /** v0.8.13.27: the time zone a Character's age is counted in. T330: the zone of all chats, asked for the creation (creation-routes.ts); without one, the zone Akane Chat told last (time-zone.ts). */
     timeZone?: string;
     /** The environment a new Character inherits (API keys set there count as configured); process.env when absent. */
     env?: Readonly<Record<string, string | undefined>>;
@@ -596,8 +595,8 @@ export async function createCharacter(rawInput: unknown, deps: CreationDeps): Pr
         catch (error) { if (error instanceof ProvisionCardError) throw invalid(error.message, error.problems); throw error; }
         if (!input.id) input.id = newCharacterId(root, registry(paths).map((entry) => entry.instanceId));
         const directory = path.join(root, input.id);
-        // v0.8.13.27: aged 18 or over in the configured time zone.
-        const adult = Boolean(input.birthDate) && isAdultOn(input.birthDate, localDateIn(new Date(), deps.timeZone ?? configuredTimeZone()));
+        // v0.8.13.27: aged 18 or over in the time zone of all chats (T330).
+        const adult = Boolean(input.birthDate) && isAdultOn(input.birthDate, localDateIn(new Date(), deps.timeZone ?? heavensDoorTimeZone()));
         const requests = formRequests(rawInput, deps, template, input, adult);
         const ragDocuments = fittedRagDocuments(request.ragDocuments, requests.settings, deps);
         if (registry(paths).some((entry) => entry.instanceId.toLowerCase() === input.id.toLowerCase())) throw conflict(`Character ID ${input.id} is already registered.`, [{ code: "idInUse", params: { id: input.id } }]);

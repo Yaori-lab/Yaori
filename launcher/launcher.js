@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.94.3';
+const VERSION = '0.9.95';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -750,25 +750,33 @@ async function stopLocalServers(options = {}) {
 function launchPlanFor(options, read) {
     const baseDir = options.baseDir || __dirname;
     const config = read.config = loadConfig(baseDir, options.configPath || null); // read.config: the settings, when it is the registration that stops the plan
-    const lanHosts = (options.lanHostsFn || lanHostsServed)(config, baseDir);
-    return { baseDir, config, plan: buildLaunchPlan(withScreensAgain(config, options.startAgain), options.platform || process.platform, lanHosts) };
+    const chat = chatStartSettings(config.paths.akaneChat); // T330: read once for the LAN addresses and the starting window's language (R16)
+    const lanHosts = (options.lanHostsFn || lanHostsServed)(config, baseDir, chat);
+    return { baseDir, config, uiLanguage: chat ? chat.uiLanguage : null, plan: buildLaunchPlan(withScreensAgain(config, options.startAgain), options.platform || process.platform, lanHosts) };
 }
 /**
  * T313: the LAN addresses Akane Chat serves when it starts: with its [Use from other devices on the LAN] on (config/settings.json
  * lanAccess), this PC's LAN addresses as the local servers' --lan finds them (servers/local's lanAddresses, which Akane Chat's
  * lan-access.ts asks too); off, or no settings file yet: none.
  */
-function lanHostsServed(config, baseDir) {
-    const settings = storedFile.storedJson(path.join(config.paths.akaneChat, 'config', 'settings.json'), lanAccessOf);
+function lanHostsServed(config, baseDir, settings = chatStartSettings(config.paths.akaneChat)) {
     if (settings === null || !settings.lanAccess) return [];
     const { lanAddresses } = require(path.join(localServersDir(baseDir), 'setup', 'local-server-setup.js'));
     return lanAddresses().map((entry) => entry.address);
 }
-/** For the entry: Akane Chat's settings, whose lanAccess is true or false (the reason is thrown). */
-function lanAccessOf(value) {
+/**
+ * T330: what a start takes from Akane Chat's config/settings.json (`chatDir`: its folder), read through the one entry:
+ * { lanAccess, uiLanguage } (uiLanguage: the screen language it keeps, null while none is saved: starting-window.js
+ * savedUiLanguage); null when there is no settings file yet. Settings that cannot be read, or without these, are an error (R10).
+ */
+function chatStartSettings(chatDir) {
+    return storedFile.storedJson(path.join(chatDir, 'config', 'settings.json'), chatStartSettingsOf);
+}
+/** For the entry: Akane Chat's settings, whose lanAccess is true or false and whose ui holds the screen language (the reason is thrown). */
+function chatStartSettingsOf(value) {
     const settings = storedFile.storedObject(value);
     if (typeof settings.lanAccess !== 'boolean') throw new Error('"lanAccess" is not true or false');
-    return { lanAccess: settings.lanAccess };
+    return { lanAccess: settings.lanAccess, uiLanguage: starting.savedUiLanguage(settings) };
 }
 /**
  * T287 (after an update only the chat and the Characters came back: the start after it is start-all, which starts the other screens
@@ -1281,7 +1289,7 @@ async function launchAll(options = {}) {
     const planned = planOrShowErrors(options);
     // T296: a start follows no stop that still runs: a file a stop ended by force left behind (its PID maybe another program's by now) goes
     if (!options.dryRun) { const notes = []; unmarkStopAllRunning(planned.baseDir, notes); for (const note of notes) console.warn(note); }
-    const startingWindow = showStartingWindowFor(options);
+    const startingWindow = showStartingWindowFor(options, planned.uiLanguage);
     const localServers = await startLocalServers(options);
     const result = run({ ...options, localServers, planned });
     closeUnlessStarted(result, startingWindow);
@@ -1318,10 +1326,10 @@ function showErrorsPage(options, config = null) {
 function closeUnlessStarted(result, startingWindow) {
     if (!result.launched) starting.closeStartingWindow(startingWindow);
 }
-/** v0.8.19.168: start-all's starting window (none for a dry run). */
-function showStartingWindowFor(options) {
+/** v0.8.19.168: start-all's starting window (none for a dry run). T330: in the screen language Akane Chat keeps (`saved`; null: none yet). */
+function showStartingWindowFor(options, saved) {
     if (options.dryRun) return null;
-    return (options.showStartingWindow || starting.showStartingWindow)();
+    return (options.showStartingWindow || starting.showStartingWindow)({ saved, root: path.resolve(options.baseDir || __dirname, '..') });
 }
 
 const SUPPORTED_PLATFORMS = ['win32', 'linux', 'darwin'];
@@ -1411,8 +1419,8 @@ function askAfterUpdate({ platform = process.platform, run = spawnSync, dir = __
 /**
  * T305: whether a start goes on: a dry run, a start start-all checked, a record of the consent, or an update's start that was not
  * refused (askAfterUpdate, once an update: an earlier start's answer is followed). null: it goes on; else { words, code }: why not, in
- * the words of this PC's language (launcher/i18n license), and the exit code: 1, but 0 for Deploy's own start refused (the update is
- * done and is not undone for it; the update window's next start says why).
+ * the words of the screen language (launcher/i18n license; T330: licenseWords), and the exit code: 1, but 0 for Deploy's own start
+ * refused (the update is done and is not undone for it; the update window's next start says why).
  */
 function startRefusal(options, deps = {}) {
     if (options.dryRun) return null;
@@ -1421,25 +1429,30 @@ function startRefusal(options, deps = {}) {
     const checked = checkedBefore(env);
     const update = updateStart(baseDir, env, deps.now); // taken even when checked: one mark, one start
     if (checked) return null;
-    if (!update) return (deps.agreed || licenseAgreed)(deps) ? null : { words: licenseWords(deps.locale).notRecorded, code: 1 };
+    if (!update) return (deps.agreed || licenseAgreed)(deps) ? null : { words: refusalWords(baseDir, deps).notRecorded, code: 1 };
     return updateRefusal(update, baseDir, deps);
 }
 /** T305: startRefusal of an update's start: asked once an update (an earlier start's answer followed); the asker checks (R16). */
 function updateRefusal(update, baseDir, deps) {
     const answer = update.answered || (deps.ask || askAfterUpdate)(deps);
-    if (answer === 'failed') return { words: licenseWords(deps.locale).notRecorded, code: 1 };
+    if (answer === 'failed') return { words: refusalWords(baseDir, deps).notRecorded, code: 1 };
     if (!update.answered && update.how !== 'marked') keepUpdateAnswer(baseDir, answer); // for the next start of the same update (after Deploy's, or a Node.js update's start back); the older update.js's start is its last
     if (answer !== 'refused') return null;
-    return { words: licenseWords(deps.locale).refused, code: update.how === 'deploy' ? 0 : 1 };
+    return { words: refusalWords(baseDir, deps).refused, code: update.how === 'deploy' ? 0 : 1 };
 }
 /**
- * T305: the words of the license's answers in this PC's language (launcher/i18n/<language>.json license), the product's language
- * chosen by the product's one rule (servers/local/setup/product-languages.cjs, R13); English when it has none.
+ * T305: the words of the license's answers (launcher/i18n/<language>.json license). T330 (they were in this PC's language also
+ * when a screen language was saved): by the one rule of the Launcher's windows (starting-window.js windowWords): the screen
+ * language Akane Chat keeps (`saved`), this device's (`locale`) only while none is saved; English when the product has neither.
  */
-function licenseWords(locale = Intl.DateTimeFormat().resolvedOptions().locale) {
-    const { productLanguageOf } = require('../servers/local/setup/product-languages.cjs');
-    const language = productLanguageOf(String(locale)) || 'en';
-    return storedFile.requiredStoredObject(path.join(__dirname, 'i18n', language + '.json')).license;
+function licenseWords(locale = starting.deviceLocale(), saved = null, root = undefined) {
+    return starting.windowWords('license', { saved, device: locale, root });
+}
+/** T330: licenseWords of a start that is refused (`baseDir`: the Launcher's folder): the saved screen language is read only then. */
+function refusalWords(baseDir, deps) {
+    const root = path.resolve(baseDir, '..');
+    const chat = chatStartSettings(serverDir(root, SERVER_DIRS.akaneChat));
+    return licenseWords(deps.locale, chat ? chat.uiLanguage : null, root);
 }
 
 async function main() {

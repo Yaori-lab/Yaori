@@ -949,7 +949,29 @@ function clockText24(time) { return `${two(time.getHours())}:${two(time.getMinut
 function blinking(text, time) { return time.getMilliseconds() >= 500 ? text.replace(":", ";") : text; }
 /** v0.8.19.148: AM before noon, PM from noon. */
 function meridiemOf(time) { return ["AM", "PM"][Math.floor(time.getHours() / 12)]; }
-function showClock(time) {
+/**
+ * T330: the clock and the times of the page are read in the time zone the server counts the day in (the answer's
+ * monitor.dailyTokenWindow.timeZone: the one the chat window's globe sets for all chats); until an answer named one, or when
+ * this browser does not know that time zone, in this browser's own.
+ */
+let pageTimeZone = "", wallFormat = null;
+function rememberTimeZone(state) {
+    const zone = state.monitor?.dailyTokenWindow?.timeZone;
+    if (typeof zone !== "string" || !zone || zone === pageTimeZone) return;
+    try {
+        wallFormat = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+        pageTimeZone = zone;
+    } catch { /* a time zone this browser does not know: the one it reads in stays */ }
+}
+/** `time` on the wall clock of the page's time zone: what the clock reads of a Date (hours, minutes, weekday, day, month). */
+function wallClock(time) {
+    if (!pageTimeZone) return time;
+    const part = Object.fromEntries(wallFormat.formatToParts(time).map(({ type, value }) => [type, value]));
+    return { getHours: () => Number(part.hour), getMinutes: () => Number(part.minute), getMilliseconds: () => time.getMilliseconds(),
+        getDay: () => DAY_NAMES.indexOf(part.weekday), getDate: () => Number(part.day), getMonth: () => Number(part.month) - 1 };
+}
+function showClock(at) {
+    const time = wallClock(at);
     if (look().clock === "plain") { showPlainClock(time); return; } // T288: the 2010s and 2020s (T290: and the 2030s)
     if (look().hours === 24) { showPhoneClock(time); return; } // T135: the millennium taste
     const text = clockText(time), meridiem = meridiemOf(time);
@@ -1163,6 +1185,7 @@ function metersMoving(state) {
     return state.telemetry.active.length > 0 || state.telemetry.recent.some((record) => record.completedAt !== null && now - record.completedAt <= RECENT_DECAY_MS);
 }
 function renderAnswer(state) {
+    rememberTimeZone(state); // T330
     const key = answerKey(state), moving = metersMoving(state);
     const same = key === drawnAnswer && !moving && !metersMoved;
     drawnAnswer = key;
@@ -1600,7 +1623,7 @@ function timingEntry(timing, names) {
     details.addEventListener("toggle", () => { if (details.open) openTimings.add(timing.timingId); else openTimings.delete(timing.timingId); });
     const summary = document.createElement("summary");
     const when = document.createElement("span");
-    when.textContent = new Date(timing.startedAt).toLocaleTimeString("en-GB");
+    when.textContent = new Date(timing.startedAt).toLocaleTimeString("en-GB", pageTimeZone ? { timeZone: pageTimeZone } : undefined); // T330
     const who = document.createElement("span");
     who.textContent = replyPlace(timing, names.get(timing.characterId) ?? timing.characterId);
     const total = document.createElement("span");

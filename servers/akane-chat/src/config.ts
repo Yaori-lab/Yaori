@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from "node:fs";
 import type { BackupSettings } from "./backup.ts"; // v0.8.19.112
 import path from "node:path";
-import { isTimeZoneSetting, resolveTimeZone, setConfiguredTimeZone } from "./time-zone.ts";
+import { getConfiguredTimeZone, isTimeZoneSetting, resolveTimeZone, setConfiguredTimeZone, zonedDateString, zonedParts } from "./time-zone.ts";
 import { readSettingsFile, SETTINGS_PATH, validateSettings, llmActivityTasteOf, UI_THEMES, type LlmActivityMode, type LlmActivityTaste, type SettingsFile, type UiTheme } from "./settings-file.ts";
 import { setDetailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import { charactersProducedBy, REGISTRY_FILE, registeredCharacterProducers } from "./producer-users.ts";
@@ -440,8 +440,21 @@ function keptOfBefore(before: GroupConfig | null, invitations: GroupConfig["invi
     return { ...(before?.establishedAt ? { establishedAt: before.establishedAt } : {}), invitations,
         ...(before?.creationRequestId ? { creationRequestId: before.creationRequestId } : {}), ...(before?.openingDeliveredAt ? { openingDeliveredAt: before.openingDeliveredAt } : {}) };
 }
+/**
+ * T330: the order of two texts by their code points (the same text in the same form: NFC). It is no language's sorting rule and
+ * the same on every device, so the groups are kept in one order whatever the language of the titles, the screen or the device
+ * (until T330 the titles were sorted by the Japanese rule).
+ */
+function compareCodePoints(a: string, b: string): number {
+    const left = Array.from(a.normalize("NFC")), right = Array.from(b.normalize("NFC"));
+    for (let index = 0; index < Math.min(left.length, right.length); index++) {
+        const difference = left[index]!.codePointAt(0)! - right[index]!.codePointAt(0)!;
+        if (difference) return difference;
+    }
+    return left.length - right.length;
+}
 function saveGroups(): void {
-    groupsFile.groups.sort((a, b) => a.title.localeCompare(b.title, "ja") || a.id.localeCompare(b.id));
+    groupsFile.groups.sort((a, b) => compareCodePoints(a.title, b.title) || compareCodePoints(a.id, b.id));
     atomicWrite(GROUPS_PATH, groupsFile); syncMembershipHistory();
 }
 /**
@@ -500,7 +513,7 @@ export function newUserId(taken: (id: string) => boolean = (id) => takenIds().ha
     }
 }
 export function newChatId(taken: (id: string) => boolean, now = new Date()): string {
-    const p = (n: number) => String(n).padStart(2, "0"), day = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}`;
+    const day = zonedDateString(zonedParts(now, getConfiguredTimeZone())).replaceAll("-", ""); // T330: the day in the time zone for all chats
     for (;;) {
         const id = `chat-${day}-${randomBytes(3).toString("hex")}`;
         if (!WINDOWS_RESERVED_ID.test(id) && !taken(id.toLowerCase())) return id;

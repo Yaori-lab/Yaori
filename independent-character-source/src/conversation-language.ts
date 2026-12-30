@@ -9,9 +9,9 @@ import { canonicalLanguageTag } from "./card-rules.ts"; // T132 (R13)
 export type ConversationLanguage = string;
 export type ConversationLanguageMode = "auto" | "explicit";
 
-// v0.8.15.9: for a chat, Akane Chat's fallback (its UI language) comes first; this value is used only when Akane Chat
-// has not sent one, and for work that belongs to no chat.
-export const DEFAULT_CONVERSATION_LANGUAGE: ConversationLanguage = "ja";
+// T330: no language is fixed for a chat Akane Chat told nothing about (a chat outside Akane Chat) or for work that belongs to no
+// chat: they take the fallback Akane Chat told last (its UI language); only before it told any, the language the fixed prompts are in.
+const PROMPTS_LANGUAGE: ConversationLanguage = "en";
 
 export type ConversationLanguageState = Readonly<{
     mode: ConversationLanguageMode;
@@ -78,7 +78,7 @@ export function canonicalizeConversationLanguage(value: unknown): ConversationLa
 // v0.8.15.19 (B21): the Character does not guess a chat's language (not from its history, not from the messages it
 // reads); Akane Chat's state decides it (applyCanonicalConversationLanguage).
 
-function publicState(record: StoredChatLanguage | undefined): ConversationLanguageState {
+function publicState(record: StoredChatLanguage | undefined, chats: StoredLanguageFile["chats"]): ConversationLanguageState {
     const mode: ConversationLanguageMode = record?.mode === "explicit" ? "explicit" : "auto";
     const explicitLanguage = record?.explicitLanguage ? canonicalizeConversationLanguage(record.explicitLanguage) : null;
     const autoLanguage = record?.autoLanguage ? canonicalizeConversationLanguage(record.autoLanguage) : null;
@@ -88,18 +88,39 @@ function publicState(record: StoredChatLanguage | undefined): ConversationLangua
     if (autoLanguage) {
         return Object.freeze({ mode: "auto", explicitLanguage, autoLanguage, resolvedLanguage: autoLanguage, source: "auto-sticky" });
     }
-    return Object.freeze({ mode: "auto", explicitLanguage, autoLanguage, resolvedLanguage: storedFallbackLanguage(record), source: "fallback" });
+    return Object.freeze({ mode: "auto", explicitLanguage, autoLanguage, resolvedLanguage: storedFallbackLanguage(record, chats), source: "fallback" });
 }
 
-/** v0.8.15.9: the fallback Akane Chat sent; DEFAULT_CONVERSATION_LANGUAGE only when Akane Chat has not sent one. */
-function storedFallbackLanguage(record: StoredChatLanguage | undefined): ConversationLanguage {
-    if (!record?.fallbackLanguage) return DEFAULT_CONVERSATION_LANGUAGE;
+/** Whether the record is of a chat without a chosen or detected language: it was written when Akane Chat told its fallback. */
+function writtenWithFallback(record: StoredChatLanguage): boolean {
+    return !record.autoLanguage && !(record.mode === "explicit" && record.explicitLanguage);
+}
+
+/**
+ * T330: the fallback Akane Chat told last, for any chat (the record written last that has one); the prompts' language before it
+ * told any. A record of a chat with a chosen or detected language keeps the fallback told before that and is written again
+ * without one being told: it counts only when no chat was written with its fallback.
+ */
+function lastToldFallback(chats: StoredLanguageFile["chats"]): ConversationLanguage {
+    const newestFirst = Object.values(chats).filter((record) => record.fallbackLanguage)
+        .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
+    const told = newestFirst.find(writtenWithFallback) ?? newestFirst[0];
+    return told ? canonicalizeConversationLanguage(told.fallbackLanguage) : PROMPTS_LANGUAGE;
+}
+
+/** v0.8.15.9: the fallback Akane Chat sent for the chat; T330: for a chat it sent none for, the one it told last. */
+function storedFallbackLanguage(record: StoredChatLanguage | undefined, chats: StoredLanguageFile["chats"]): ConversationLanguage {
+    if (!record?.fallbackLanguage) return lastToldFallback(chats);
     return canonicalizeConversationLanguage(record.fallbackLanguage); // v0.8.15.19: an invalid stored value is an error
 }
 
 export function getConversationLanguageState(chatId: ChatId): ConversationLanguageState {
-    return publicState(readStore().chats[chatId]);
+    const { chats } = readStore();
+    return publicState(chats[chatId], chats);
 }
+
+/** T330: the language of work that belongs to no chat. */
+export function languageWithoutChat(): ConversationLanguage { return lastToldFallback(readStore().chats); }
 
 export function resolveConversationLanguage(chatId: ChatId): ConversationLanguage {
     return getConversationLanguageState(chatId).resolvedLanguage;

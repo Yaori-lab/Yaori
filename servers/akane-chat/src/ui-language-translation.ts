@@ -18,7 +18,11 @@ import { isLanguageCode, productUiLanguages, userUiLanguages, type UiLanguage } 
 import { startedProcessEnv } from "./console-windows.ts";
 import { placeholdersMatch, placeholdersOf } from "../public/i18n-core.js";
 
-/** The folders (from the installation's root) of the word bundles the screens read; each has en.json. */
+/**
+ * The folders (from the installation's root) of the word bundles the screens read; each has en.json. T330: with the Launcher's
+ * (its starting and license windows, and the update's and the backup's screens: launcher/starting-window.js and status-page.js
+ * read the user's files), which were shown in English in a language the user added.
+ */
 export const TRANSLATED_BUNDLES = [
     "servers/akane-chat/public/i18n",
     "servers/akane-chat/public/i18n/character-editor",
@@ -28,6 +32,9 @@ export const TRANSLATED_BUNDLES = [
     "servers/heavens-door/public/settings/i18n",
     "servers/heavens-door/public/create/i18n",
     "servers/local/setup/i18n",
+    "launcher/i18n",
+    "launcher/public/update/i18n",
+    "launcher/public/backup/i18n",
 ] as const;
 
 /** The language words are translated from. */

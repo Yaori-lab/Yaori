@@ -79,9 +79,11 @@
         tellFrames(value);
         return value;
     }
+    /** T330: an answer without a choice (a screen's server that Akane Chat does not answer and that has heard none) changes nothing: the remembered one stays. */
     async function answerOf(response) {
         if (!response.ok) return current();
-        return apply((await response.json()).theme);
+        const theme = (await response.json()).theme;
+        return CHOICES.includes(theme) ? apply(theme) : current();
     }
     /** The choice kept by Akane Chat, shown (the remembered one when it does not answer). */
     async function follow() {

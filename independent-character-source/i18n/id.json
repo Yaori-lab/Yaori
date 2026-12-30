@@ -7,5 +7,15 @@
     "additionalPurpose": "Tujuan mengingat tambahan",
     "omitted": "Bagian tengah kueri pencarian LongMemory dihilangkan",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "tadi|sebelumnya|sebelum|baru-baru ini|barusan|kemarin|terakhir|kukirim|dikirim|kirim|kuberikan|diberikan|lampirkan|dilampirkan|unggah|diunggah|itu",
+    "file": "lampiran|berkas|file|dokumen|draf|naskah|bab|bagian|buku|novel|teks",
+    "read": "lagi|ulang|baca|buka|periksa|cek|tinjau|lihat|isi|apa|mana|bagaimana|tunjukkan|beri tahu|katakan|tertulis",
+    "all": "semua|seluruh",
+    "one": "satu",
+    "two": "dua",
+    "three": "tiga",
+    "four": "empat"
   }
 }

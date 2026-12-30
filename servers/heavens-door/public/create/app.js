@@ -1,4 +1,5 @@
 import { createI18n, formatLocale } from "../i18n-core.js";
+import { screenDate } from "../screen-clock.js"; // T330: "today" in the zone of all chats
 import { fileToBase64 } from "../sillytavern-card.js";
 import { chooseCardFile } from "../card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
 import { valuesFromText, valuesToText } from "../sillytavern-card.js"; // v0.8.19.227: the card's values
@@ -447,7 +448,7 @@ function applyDefaultSettings() {
 const $r = (id) => $(`#character-reproductive-${id}`);
 function isAdultBirthDate(birthDate) {
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(birthDate)) return false;
-    const now = new Date(); const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const today = screenDate();
     const year = Number(birthDate.slice(0, 4)) + 18; const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
     const birthday = birthDate.slice(5) === "02-29" && !leap ? `${String(year).padStart(4, "0")}-03-01` : `${String(year).padStart(4, "0")}${birthDate.slice(4)}`;
     return birthday <= today;

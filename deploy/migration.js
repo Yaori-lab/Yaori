@@ -24,7 +24,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
 import { guideLooks as guideLooksOf } from './guide-looks.js';
-import { storedJson, storedJsonOf, storedObject, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
+import { storedJson, storedJsonOf, storedObject, storedObjectAt, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
 
 const exists = (p) => existsSync(p);
 const isDir = (p) => exists(p) && statSync(p).isDirectory();
@@ -642,6 +642,80 @@ export function civitaiKeyGone(root) {
   return storedText(file) === null ? [] : [{ text: `take away ${file}, the CivitAI API key kept before; nothing uses it (T326)`, remove: file }];
 }
 
+/**
+ * T330 (one time zone for every program: the zone of all chats, set with the globe of the chat window and kept by Akane Chat; the
+ * device's while it is not told): until this version Heaven's Door, D4C, independent-character-source (what a new Character is made
+ * from) and every Character kept a time zone of their own in config/settings.json (ui.timeZone), which no screen changed. From
+ * this version their settings have no such item and a program refuses settings that still have it, so it is taken out of each
+ * installed file; every other item stays, and so do the file's indentation, line ends and last line end. A file without the item
+ * (or without the file): nothing; one that cannot be read, is not an object, or whose "ui" is not one, stops the update naming it (R10).
+ */
+export const OWN_TIME_ZONE_GONE_IN = '0.9.95';
+/** The settings (an object) and their "ui" (an object, or undefined when there is none); for the stored-file entrance. */
+function settingsWithUi(value) {
+  const settings = storedObject(value);
+  return { settings, ui: storedObjectAt(settings, 'ui') };
+}
+/** A settings file's text without its ui.timeZone, written as the file is (indentation, line ends); null when it has none. */
+function withoutOwnTimeZone(text, file) {
+  const { settings, ui } = storedJsonOf(text, file, settingsWithUi);
+  if (!ui || !Object.hasOwn(ui, 'timeZone')) return null;
+  delete ui.timeZone;
+  const indent = /^\{\r?\n([ \t]+)\S/u.exec(text)?.[1] ?? '';
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  return JSON.stringify(settings, null, indent).replace(/\n/gu, eol) + (/\n$/u.test(text) ? eol : '');
+}
+export function ownTimeZoneGone(root) {
+  const programs = [serverDir(root, SERVER_DIRS.heavensDoor), serverDir(root, SERVER_DIRS.d4c), ...characterProgramDirs(root)];
+  return programs.flatMap((dir) => {
+    const file = path.join(dir, 'config', 'settings.json');
+    const text = storedText(file);
+    const without = text === null ? null : withoutOwnTimeZone(text, file);
+    return without === null ? [] : [{ text: `take the program's own time zone (ui.timeZone) out of ${file}; the zone of all chats is used (T330)`, write: [file, without] }];
+  });
+}
+
+/**
+ * T330 (the time zone of all chats is used by every program; no clock of one country is built in): until this version AI Model
+ * Activity wrote a call's date and time in its call log (servers/llm-activity/data/log/llm-calls/<Character ID>-<YYYY-MM>.csv) on a
+ * wall clock nine hours ahead of UTC, whatever the user's time zone, and read it back as that. From this version the column
+ * dateTime is written in the time zone in use, and a last column, utcDateTime, keeps the row's instant in UTC
+ * ("YYYY-MM-DDTHH:MM:SSZ"): that is what AI Model Activity reads back. Each installed log gets the column: its header row the
+ * name, every row the instant its date and time meant. No row is taken out and nothing else of a row changes (R27): a row that
+ * does not begin with a date and time (one cut short, which AI Model Activity left unread before) gets an empty cell and stays
+ * unread; the line ends stay as they are. A log that has the column, an empty one, or no log: nothing. A log that cannot be read,
+ * or whose first row is not the header the version before wrote, stops the update naming it (R10).
+ */
+export const CALL_LOG_INSTANT_IN = OWN_TIME_ZONE_GONE_IN;
+const CALL_LOG_FILE = /^[A-Za-z0-9_-]{1,80}-\d{4}-\d{2}\.csv$/u;
+const CALL_LOG_HEADER_BEFORE = 'dateTime,characterId,model,purpose,inputTokens,outputTokens';
+const CALL_LOG_INSTANT_COLUMN = 'utcDateTime';
+/** The hours ahead of UTC of the wall clock the version before wrote a call's date and time on. */
+const CALL_LOG_HOURS_AHEAD_BEFORE = 9;
+const CALL_LOG_MARK = '\uFEFF';
+/** A row of the version before with its instant as a last cell (empty when the row does not begin with a date and time). */
+function callLogRowWithInstant(line) {
+  const found = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}),/u.exec(line);
+  const wall = found ? Date.parse(`${found[1]}T${found[2]}Z`) : Number.NaN;
+  return `${line},${Number.isFinite(wall) ? `${new Date(wall - CALL_LOG_HOURS_AHEAD_BEFORE * 3_600_000).toISOString().slice(0, 19)}Z` : ''}`;
+}
+/** A call log's text with the column of the instants; null when it has it already or is empty. */
+function callLogWithInstants(text, file) {
+  const parts = text.split(/(\r?\n)/u); // the rows at the even places, their line ends between them
+  if (!text || parts[0] === `${CALL_LOG_HEADER_BEFORE},${CALL_LOG_INSTANT_COLUMN}`) return null;
+  if (parts[0] !== CALL_LOG_HEADER_BEFORE) throw new Error(`${file} is not a call log of AI Model Activity: its first row is not "${CALL_LOG_HEADER_BEFORE}"`);
+  const row = (part, index) => (index === 0 ? `${part},${CALL_LOG_INSTANT_COLUMN}` : callLogRowWithInstant(part));
+  return CALL_LOG_MARK + parts.map((part, index) => (index % 2 || !part ? part : row(part, index))).join('');
+}
+export function callLogInstants(root) {
+  const dir = path.join(serverDir(root, SERVER_DIRS.llmActivity), 'data', 'log', 'llm-calls');
+  return filesEndingIn(dir, '.csv').filter((file) => CALL_LOG_FILE.test(path.basename(file))).flatMap((file) => {
+    const text = storedText(file);
+    const next = text === null ? null : callLogWithInstants(text, file);
+    return next === null ? [] : [{ text: `give the rows of ${file}, AI Model Activity's call log, their instants (a column ${CALL_LOG_INSTANT_COLUMN}); every row stays (T330)`, write: [file, next] }];
+  });
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -656,6 +730,8 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: MISTRAL_SMALL_AUX_IN, plan: mistralSmallAux }),
   Object.freeze({ version: GUIDE_LOOKS_IN, plan: guideLooks }),
   Object.freeze({ version: CIVITAI_KEY_GONE_IN, plan: civitaiKeyGone }),
+  Object.freeze({ version: OWN_TIME_ZONE_GONE_IN, plan: ownTimeZoneGone }),
+  Object.freeze({ version: CALL_LOG_INSTANT_IN, plan: callLogInstants }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

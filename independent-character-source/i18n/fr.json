@@ -7,5 +7,15 @@
     "additionalPurpose": "Objectif de rappel supplémentaire",
     "omitted": "Partie centrale de la requête de recherche LongMemory omise",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "tout à l'heure|avant|précédent|précédemment|récent|récemment|dernier|dernière|envoyé|envoyée|donné|transmis|joint|jointe|téléversé|ce|cet|cette|ces",
+    "file": "pièce jointe|fichier|document|brouillon|manuscrit|chapitre|section|livre|roman|texte",
+    "read": "encore|à nouveau|de nouveau|relire|relis|lire|lis|ouvrir|ouvre|vérifier|vérifie|consulter|contenu|quoi|que|qu'|où|comment|montre|montrer|dis|disait|dit",
+    "all": "tous|toutes|tout",
+    "one": "un|une",
+    "two": "deux",
+    "three": "trois",
+    "four": "quatre"
   }
 }

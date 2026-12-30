@@ -1,7 +1,7 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { getConfiguredTimeZone, formatZonedTimestampFromIso } from "./time-zone.ts";
+import { chatTimeZoneOf, formatZonedTimestampFromIso } from "./time-zone.ts";
 import type { ChatId } from "./types.ts";
 
 const LOG_DIR = path.join("data", "log");
@@ -64,7 +64,7 @@ export async function appendChatProcessLog(
     // Capture occurrence time, settings and payload BEFORE waiting for earlier writes.
     // A queued write must not change the event's timestamp or its observed time zone.
     const occurredAt = event.occurredAt ?? new Date().toISOString();
-    const timeZone = getConfiguredTimeZone();
+    const timeZone = chatTimeZoneOf(chatId); // T330: the zone set with the chat's 🌐 (its own, else the one for all chats)
     const record: StoredChatProcessLogEvent = {
         version: 2,
         chatId,

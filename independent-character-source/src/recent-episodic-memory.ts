@@ -276,7 +276,8 @@ function recentRecallQuery(history: readonly StoredMessage[]): string {
 }
 
 function normalizedForRecentSearch(text: string): string {
-    return text.toLocaleLowerCase("ja-JP").replace(/\s+/gu, " ").trim();
+    // T330: the case mapping of no language (Unicode's own): the grams are compared in memory only, never stored
+    return text.toLowerCase().replace(/\s+/gu, " ").trim();
 }
 
 function recentSearchGrams(text: string): Set<string> {

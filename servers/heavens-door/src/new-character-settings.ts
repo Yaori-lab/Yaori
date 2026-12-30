@@ -243,11 +243,6 @@ export function isAdultOn(birthDate: string, localDate: string): boolean {
     const birthday = birthDate.slice(5) === "02-29" && !leap ? `${String(year).padStart(4, "0")}-03-01` : `${String(year).padStart(4, "0")}${birthDate.slice(4)}`;
     return birthday <= localDate;
 }
-/** The local date (YYYY-MM-DD) in a time zone. */
-export function localDateIn(at: Date, timeZone: string): string {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at).map((part) => [part.type, part.value]));
-    return `${parts.year}-${parts.month}-${parts.day}`;
-}
 
 export function reproductiveLifecycleEnabled(paths: SettingsPaths): boolean {
     // v0.8.22.20 (R10): through the one entry and the file's one shape (features-file.ts): off only when a folder has no such

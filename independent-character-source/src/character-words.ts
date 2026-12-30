@@ -10,9 +10,14 @@ import { productLanguageOf } from "./product-languages.ts";
  * - heldBackReason: the reason of a "held back" record, speech the AI service refused (speech-restraint.ts).
  * - recallWording: added to Long-term Memory and Unified Recall queries, so that keyword recall matches memories written in the
  *   chat's language ({name}, {birthDate}, {current} and {conflicts} are filled in: recall-language.ts).
+ * - earlierFileWords (T330): the words by which a message asks for a file given earlier in the chat (attachments.ts reads every
+ *   language's, since a message may be written in any of them), each a list of words with "|" between them: `earlier` (it was
+ *   given before), `file` (what was given) and `read` (it is to be read or asked about) are looked for from the start of a word
+ *   (a longer form of the word counts); `all` (all of them) and `one` to `four` (that many of them) as whole words.
  */
 export type RecallWords = { personFrame: string; identityUncertain: string; additionalPurpose: string; omitted: string; listSeparator: string };
-export type CharacterWords = { unreadableChatNotice: string; heldBackReason: string; recallWording: RecallWords };
+export type EarlierFileWords = { earlier: string; file: string; read: string; all: string; one: string; two: string; three: string; four: string };
+export type CharacterWords = { unreadableChatNotice: string; heldBackReason: string; recallWording: RecallWords; earlierFileWords: EarlierFileWords };
 
 const read = new Map<string, CharacterWords>();
 /** The words of a language tag's language (read once each; they are the product's own files, not stored data). */

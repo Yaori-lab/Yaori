@@ -113,13 +113,26 @@ export async function searchBrave(apiKey: string, query: string, options: BraveO
     if (!response.ok) throw braveRefusal(response.status, text, apiKey);
     return braveResults(braveList(text));
 }
+/** T330: Brave's own codes for search_lang (its API reference's table); a code it does not list is refused, so a language outside it is not sent. */
+const BRAVE_LANGUAGES = new Set(["ar", "eu", "bn", "bg", "ca", "zh-hans", "zh-hant", "hr", "cs", "da", "nl", "en", "en-gb", "et", "fi", "fr", "gl", "de", "gu", "he", "hi", "hu", "is", "it", "jp", "kn", "ko", "lv", "lt", "ms", "ml", "mr", "nb", "pl", "pt-br", "pt-pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"]);
+/**
+ * The codes Brave names differently from the language tag. Only a tag's own script or region decides between two of Brave's codes: a
+ * language alone that Brave lists only by its variants (zh, pt) is not sent (no variant is guessed from a language: R28).
+ */
+const BRAVE_NAMES: Record<string, string> = { ja: "jp", "zh-cn": "zh-hans", "zh-sg": "zh-hans", "zh-tw": "zh-hant", "zh-hk": "zh-hant", "zh-mo": "zh-hant" };
+/** Brave's code for a conversation language (a BCP 47 tag): the whole tag when Brave has it, else its language alone; none when Brave lists neither. */
+export function braveLanguage(tag: string | undefined): string | null {
+    const whole = (tag ?? "").toLowerCase(), first = whole.split("-")[0] ?? "";
+    return [whole, first].map((name) => BRAVE_NAMES[name] ?? name).find((name) => BRAVE_LANGUAGES.has(name)) ?? null;
+}
 type BraveOptions = { signal?: AbortSignal; language?: string; fetchImpl?: typeof fetch };
 /** v0.8.22.50 (out of searchBrave, by role): the request, and the answer's status and text. */
 async function braveAnswer(apiKey: string, query: string, options: BraveOptions): Promise<{ response: Response; text: string }> {
     const url = new URL(BRAVE_SEARCH_ENDPOINT);
     url.searchParams.set("q", query);
     url.searchParams.set("count", String(LOCAL_WEB_SEARCH_RESULTS * 2));
-    if (options.language && /^[a-z]{2}$/u.test(options.language)) url.searchParams.set("search_lang", options.language);
+    const language = braveLanguage(options.language);
+    if (language) url.searchParams.set("search_lang", language);
     const timeout = AbortSignal.timeout(SEARCH_TIMEOUT_MS);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     const response = await (options.fetchImpl ?? fetch)(url, { headers: { accept: "application/json", "x-subscription-token": apiKey }, signal });

@@ -6,8 +6,7 @@ import type { IndependentCharacterEventEnvelope } from "./independent-character-
 import type { IndependentCharacterPhase3Outbox } from "./independent-character-phase3.ts";
 import { ChatScheduleStore, type ScheduleDocument, type ScheduleEntry } from "./chat-schedule.ts";
 import { reminderForEntry, ScheduleReminderStore, type ReminderDocument, type ScheduleReminder } from "./schedule-reminders.ts";
-import { isValidTimeZone } from "./time-zone.ts";
-import { getUiTimeZone } from "./config.ts";
+import { chatTimeZoneOf, chatTimeZoneTold, forgetChatTimeZone, isValidTimeZone, setChatTimeZone } from "./time-zone.ts"; // T330: the chat's zone is kept by the clock
 import { forgetNoticeFiles, keepNoticeFiles, noticeFilesOfPayload } from "./notice-files.ts"; // v0.8.22.2
 import { DELIBERATE_LOOK_CANDIDATES } from "./deliberate-look.ts"; // v0.8.22.2: as many files of a notice are kept as are offered of a chat
 
@@ -103,8 +102,6 @@ export class IndependentCharacterPhase6Controller {
     private readonly wakeReminder?: (chatId: string) => void | Promise<void>;
     private readonly schedules: ChatScheduleStore;
     private readonly reminders: ScheduleReminderStore;
-    /** Akane Chat's time zone for each chat's calendar, as it said when the calendar was last read (this run). */
-    private readonly timeZones = new Map<string, string>();
     private stopped = false;
     private chain: Promise<void> = Promise.resolve();
 
@@ -159,12 +156,12 @@ export class IndependentCharacterPhase6Controller {
         await this.serial(async () => {
             // v0.8.22.24 (R10): a calendar that cannot be read stops here (its error names the file); it is not written over.
             const current = await this.schedules.load(chatId);
-            if (canonicalRevision !== undefined && current.revision === canonicalRevision && this.timeZones.has(chatId)) return;
+            if (canonicalRevision !== undefined && current.revision === canonicalRevision && chatTimeZoneTold(chatId)) return;
             const next = await this.getSchedule(chatId);
             if (!this.chatActive(chatId)) return;
             await this.schedules.save(next.document);
             // v0.8.15.144 (ML1431-01): a chat removed while the save was waiting is not remembered again.
-            if (this.chatActive(chatId)) this.timeZones.set(chatId, next.timeZone);
+            if (this.chatActive(chatId)) setChatTimeZone(chatId, next.timeZone);
         });
     }
 
@@ -195,8 +192,9 @@ export class IndependentCharacterPhase6Controller {
             const current = await this.schedules.load(event.chatId!); // v0.8.22.24 (R10): one that cannot be read is not written over
             // An update delivered late never replaces a newer calendar.
             if (current.revision > snapshot.document.revision) return;
-            await this.schedules.save(snapshot.document);
-            if (this.chatActive(event.chatId!)) this.timeZones.set(event.chatId!, snapshot.timeZone); // v0.8.15.144 (ML1431-01)
+            // T330: the same calendar told again carries the chat's time zone alone (it was changed with the chat's 🌐): nothing is written
+            if (current.revision < snapshot.document.revision) await this.schedules.save(snapshot.document);
+            if (this.chatActive(event.chatId!)) setChatTimeZone(event.chatId!, snapshot.timeZone); // v0.8.15.144 (ML1431-01)
         });
     }
 
@@ -240,7 +238,7 @@ export class IndependentCharacterPhase6Controller {
             const entries = schedule.entries.map((entry) => ({ id: entry.id, date: entry.date, time: entry.time, timeZone: entry.timeZone, scheduledAt: entry.scheduledAt, summary: entry.summary,
                 // v0.8.15.54: a repeating entry's rule and next day travel with it into the prompt (chat-schedule-runtime.ts scheduleContext).
                 ...(entry.kind === "recurring" ? { kind: "recurring" as const, recurrence: structuredClone(entry.recurrence), nextDate: entry.nextDate } : {}) }));
-            return { document: { chatId, revision: schedule.revision, entries }, timeZone: this.timeZones.get(chatId) ?? getUiTimeZone() };
+            return { document: { chatId, revision: schedule.revision, entries }, timeZone: chatTimeZoneOf(chatId) };
         });
     }
 
@@ -291,7 +289,7 @@ export class IndependentCharacterPhase6Controller {
      * v0.8.15.140 (ML139-03 of the memory review of v0.8.15.139): a chat that is no longer the Character's lets go of its
      * calendar's time zone (taken again by the next sync if it comes back).
      */
-    forgetChat(chatId: string): void { this.timeZones.delete(chatId); forgetNoticeFiles(chatId); }
+    forgetChat(chatId: string): void { forgetChatTimeZone(chatId); forgetNoticeFiles(chatId); }
     stop(): void { this.stopped = true; }
 }
 

@@ -328,9 +328,9 @@ function characterTypeContext(character: CharacterDefinition): string {
     switch (character.config.sex) {
         case "male": return `# Sex / identity\n- ${character.name}'s sex is male. Treat this as a basic attribute. Do not explain it in conversation unless relevant.`;
         case "female": return `# Sex / identity\n- ${character.name}'s sex is female. Treat this as a basic attribute. Do not explain it in conversation unless relevant.`;
-        // v0.8.13.22: type not set — a human whose sex is not specified; nothing about the body is assumed.
-        case "unspecified": return `# Sex / identity\n- ${character.name} is human. ${character.name}'s sex/identity is not specified in the settings; follow the Character Card when it describes it, and otherwise do not assume or state one.`;
-        case "diverse": return `# Sex / identity\n- ${character.name}'s configured sex/identity is Gender Diverse (🌈). Do not arbitrarily force it into only male or female. If the Character Card specifies gender identity, forms of address, or body details, prefer those descriptions.`;
+        // T334: type not set — nothing is said (not even that nothing is set): what the card says is all there is.
+        case "unspecified": return "";
+        case "diverse": return `# Sex / identity\n- ${character.name}'s configured sex/identity is Gender Diverse (🌈). Do not arbitrarily force it into only male or female.`;
         case "ai": return `# Being type\n- ${character.name} is an AI. Preserve the personality, role, and manner of speech in the Character Card while recognizing AI as a basic setting.`;
         case "synthetic": return syntheticTypeContext(character);
         case "prosthetic": return prostheticTypeContext(character);
@@ -875,7 +875,7 @@ function makeCharacter(config: CharacterConfig, front = ""): CharacterDefinition
             const other = (text: string): SystemPromptPart => ({ kind: null, text });
             const parts: SystemPromptPart[] = [
                 other(`You are "${config.name}".${called} ${conversationContext(chat, config.name, speechRule)}\n\n`),
-                card_(`${characterTypeContext(definition)}\n\n`),
+                card_(characterTypeContext(definition) ? `${characterTypeContext(definition)}\n\n` : ""),
                 card_(lineageContext(definition) ? `${lineageContext(definition)}\n\n` : ""),
                 card_(`# Character Card / Core Personality\n${expandedDescription}\n\n`),
                 card_(front), // 0.9.42.1.2 (T132)

@@ -9,6 +9,8 @@ import type { StoredMessage } from "./types.ts";
 import { promptTrustBoundaryForSource, externalMaterial } from "./prompt-trust.ts";
 import { writeFileDurable } from "./durable-file.ts";
 import { decodePng, isPng, pngDimensions } from "./png-image.ts";
+import { characterWords, type EarlierFileWords } from "./character-words.ts"; // T330
+import { PRODUCT_LANGUAGES } from "./product-languages.ts"; // T330
 import { StoredDataError, storedCount, storedJson, storedProblem, storedShape, storedText, storedTime } from "./stored-file.ts";
 
 export type AttachmentRef = {
@@ -753,46 +755,107 @@ export function attachmentNameAliases(name: string): string[] {
     return [...aliases];
 }
 
-function historicalAttachmentReferenceIntent(query: string): boolean {
-    const segments = query.normalize("NFKC").toLowerCase()
-        .split(/[\r\n。！？!?;；]+/u)
+/**
+ * T330: the words by which a message asks for a file given earlier, of every product language (i18n/<language>.json
+ * earlierFileWords, character-words.ts), read once. The language a message is written in is not guessed, and the chat's
+ * conversation language does not bind what a USER writes: each language's words are tried, and the words of one request are all
+ * of one language. Until T330 they were two regular expressions here, Japanese and English only.
+ */
+type EarlierFileWordLists = { earlier: string[]; file: string[]; read: string[]; all: string[]; numbers: string[][] };
+let everyEarlierFileWords: EarlierFileWordLists[] | undefined;
+function earlierFileWordsOfEveryLanguage(): EarlierFileWordLists[] {
+    everyEarlierFileWords ??= PRODUCT_LANGUAGES.map((language) => {
+        const words: EarlierFileWords = characterWords(language).earlierFileWords;
+        const list = (text: string): string[] => text.split("|").map(normalizeReferenceText).filter(Boolean);
+        return { earlier: list(words.earlier), file: list(words.file), read: list(words.read), all: list(words.all), numbers: [list(words.one), list(words.two), list(words.three), list(words.four)] };
+    });
+    return everyEarlierFileWords;
+}
+
+/** A message by its sentences and lines (the sentence marks of every script; "." also ends a file name, so it ends none here). */
+function referenceSentences(query: string): string[] {
+    return query.normalize("NFKC").toLowerCase()
+        .split(/[\r\n;\u061b]+|[^\P{Sentence_Terminal}.]+/u)
         .map((value) => value.replace(/[ \t\u3000]+/gu, " ").trim())
         .filter(Boolean);
+}
 
-    for (const segment of segments) {
-        // Historical re-open is deliberately conservative. A reference cue, a concrete
-        // source/document noun, and an access/re-read intent must occur in the same
-        // sentence/line. This prevents UI/architecture labels such as
-        // "Recent Episodic Memory" and "Attachment Files" in separate list items from
-        // accidentally reopening unrelated historical attachments.
-        const japaneseReference = /(さっき|先ほど|先程|最近|この前|先日|以前|前に|前の|先の|あの|その|渡した|渡して|送った|送って|添付した|添付して|アップロードした|アップロードして)/u.test(segment);
-        const japaneseDocument = /(添付|ファイル|資料|原稿|文書|ドキュメント|小説|本文|章|節|巻|本)/u.test(segment);
-        const japaneseAccess = /(もう一度|再読|読み返|読|見|開|確認|参照|内容|中身|書いて|何|どこ|どう|教えて|見せて)/u.test(segment);
+/** Scripts written without spaces between words: a word of them is found anywhere. */
+const UNSPACED_SCRIPT = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u;
+/** Scripts whose words take short particles written onto their front (the article, "and", "in", "to"): up to three letters before the word. */
+const FRONT_PARTICLE_SCRIPT = /^[\p{sc=Arabic}\p{sc=Hebrew}]/u;
+const WORD_CHARACTERS_BEFORE = /[\p{L}\p{M}\p{N}]*$/u;
+const WORD_CHARACTER_NEXT = /^[\p{L}\p{M}\p{N}]/u;
+type Found = { start: number; end: number };
 
-        const englishReference = /\b(?:earlier|previous|previously|recent|recently|before|sent|gave|attached|uploaded|that|those)\b/iu.test(segment);
-        const englishDocument = /\b(?:attachment|file|document|draft|manuscript|chapter|section|book)\b/iu.test(segment);
-        const englishAccess = /\b(?:again|reread|read|open|check|review|refer|content|contents|what|where|show|tell|say|said)\b/iu.test(segment);
-
-        if ((japaneseReference && japaneseDocument && japaneseAccess) ||
-            (englishReference && englishDocument && englishAccess)) return true;
+/**
+ * T330: where words are in a sentence. A word is found at the start of a word of the sentence (so a longer form of it counts: a
+ * plural, a case ending, a particle after it), `whole`: only as the whole word; in a script written without spaces, anywhere.
+ */
+function wordsFound(sentence: string, words: readonly string[], whole = false): Found[] {
+    const found: Found[] = [];
+    for (const word of words) {
+        for (let at = sentence.indexOf(word); at !== -1; at = sentence.indexOf(word, at + 1)) {
+            if (startsWord(sentence, word, at) && (!whole || endsWord(sentence, word, at))) found.push({ start: at, end: at + word.length });
+        }
     }
-    return false;
+    return found;
+}
+function startsWord(sentence: string, word: string, at: number): boolean {
+    if (UNSPACED_SCRIPT.test(word)) return true;
+    const before = Array.from(WORD_CHARACTERS_BEFORE.exec(sentence.slice(0, at))![0]).length;
+    return before === 0 || (before <= 3 && FRONT_PARTICLE_SCRIPT.test(word));
+}
+function endsWord(sentence: string, word: string, at: number): boolean {
+    return UNSPACED_SCRIPT.test(word) || !WORD_CHARACTER_NEXT.test(sentence.slice(at + word.length));
+}
+
+function historicalAttachmentReferenceIntent(query: string): boolean {
+    // Historical re-open is deliberately conservative. A reference cue, a concrete
+    // source/document noun, and an access/re-read intent must occur in the same
+    // sentence/line. This prevents UI/architecture labels such as
+    // "Recent Episodic Memory" and "Attachment Files" in separate list items from
+    // accidentally reopening unrelated historical attachments.
+    const languages = earlierFileWordsOfEveryLanguage();
+    return referenceSentences(query).some((sentence) => languages.some((words) =>
+        wordsFound(sentence, words.earlier).length > 0 && wordsFound(sentence, words.file).length > 0 && wordsFound(sentence, words.read).length > 0));
+}
+
+/** How far a word for "all" may be from the word for the files it counts ("all of those files"), and a number from them ("2 of the files" is not a count of files to open). */
+const ALL_TO_FILES_CHARACTERS = 10, NUMBER_TO_FILES_CHARACTERS = 3;
+/** A number of one digit standing by itself (any script's digits), not a part of a longer number, a version, a time or a word. */
+const LONE_DIGIT = /(?<![\p{L}\p{M}\p{N}±.:\/+#-])\p{Nd}(?![\p{L}\p{M}\p{N}%]|[.:\/±-]\p{Nd})/gu;
+
+/** The value of a decimal digit of any script (the digits of a script are ten code points in a row). */
+function digitValue(digit: string): number {
+    const code = digit.codePointAt(0)!;
+    let zero = code;
+    while (code - zero < 9 && /^\p{Nd}$/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    return code - zero;
+}
+const near = (found: readonly Found[], files: readonly Found[], characters: number): boolean =>
+    found.some((one) => files.some((file) => Math.max(one.start - file.end, file.start - one.end) <= characters));
+
+/** T330: how many earlier files a sentence asks for, by one language's words: its word for all of them (4), or for one to four, beside its word for the files. */
+function countInWords(sentence: string, words: EarlierFileWordLists): number | null {
+    const files = wordsFound(sentence, words.file);
+    if (!files.length) return null;
+    if (near(wordsFound(sentence, words.all, true), files, ALL_TO_FILES_CHARACTERS)) return 4;
+    const number = words.numbers.findIndex((forms) => near(wordsFound(sentence, forms, true), files, NUMBER_TO_FILES_CHARACTERS));
+    if (number !== -1) return Math.min(4, number + 1);
+    const digits = [...sentence.matchAll(LONE_DIGIT)].map((match) => ({ value: digitValue(match[0]), found: [{ start: match.index, end: match.index + match[0].length }] }));
+    return digits.find((digit) => digit.value >= 1 && digit.value <= 4 && near(digit.found, files, NUMBER_TO_FILES_CHARACTERS))?.value ?? null;
 }
 
 function requestedHistoricalAttachmentCount(query: string): number | null {
-    const normalized = normalizeReferenceText(query);
-    if (/(?:全部|全て|すべて|まとめて)(?:の)?(?:添付(?:ファイル)?|ファイル|資料|原稿|文書|ドキュメント)|(?:添付(?:ファイル)?|ファイル|資料|原稿|文書|ドキュメント)(?:を|は|の)?(?:全部|全て|すべて|まとめて)/iu.test(normalized) ||
-        /\ball\s+(?:of\s+(?:them|those)\s+)?(?:attachments?|files?|documents?)\b/iu.test(normalized)) return 4;
-
-    const japaneseMatch = /([1-4一二三四])(?:つ|個|件|本)(?:の)?(?:添付(?:ファイル)?|ファイル|資料|原稿|文書|ドキュメント)|(?:添付(?:ファイル)?|ファイル|資料|原稿|文書|ドキュメント)(?:を|は|の|から)?\s*([1-4一二三四])(?:つ|個|件|本)/iu.exec(normalized);
-    const englishMatch = /(?:last|recent|previous)?\s*([1-4]|one|two|three|four)\s+(?:attachments?|files?|documents?|drafts?|manuscripts?)|(?:attachments?|files?|documents?|drafts?|manuscripts?)\s*(?:x|×)?\s*([1-4]|one|two|three|four)/iu.exec(normalized);
-    const token = japaneseMatch?.[1] ?? japaneseMatch?.[2] ?? englishMatch?.[1] ?? englishMatch?.[2];
-    if (!token) return null;
-    const counts: Record<string, number> = {
-        "1": 1, "2": 2, "3": 3, "4": 4, "一": 1, "二": 2, "三": 3, "四": 4,
-        one: 1, two: 2, three: 3, four: 4,
-    };
-    return counts[token.toLowerCase()] ?? null;
+    const languages = earlierFileWordsOfEveryLanguage();
+    for (const sentence of referenceSentences(query)) {
+        for (const words of languages) {
+            const count = countInWords(sentence, words);
+            if (count !== null) return count;
+        }
+    }
+    return null;
 }
 
 

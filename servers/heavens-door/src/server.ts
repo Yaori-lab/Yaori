@@ -36,6 +36,7 @@ import {
 import { serviceSettings, setServiceUiLocale, supportedUiLocales } from "./service-settings.ts";
 import { uiLanguageAnswer } from "./ui-languages.ts";
 import { saveSharedAutoUiLocale, saveSharedUiHints, saveSharedUiLocale, saveSharedUiTheme, sharedUiHints, sharedUiLocale, sharedUiLocaleState, sharedUiTheme } from "./shared-ui-locale.ts";
+import { chatTimeZone, heavensDoorTimeZone } from "./time-zone.ts"; // T330: the zone of all chats
 import { characterProcessAlive } from "./character-ownership.ts";
 import { bookCharacter, characterState, characterWaking, CharacterProcessError, isLoopbackPortOpen, readStopStyles, requestCharacterShutdown, startCharacterProcess, stopStyleFor, wakeCharacter, writeStopStyle, type ProcessDeps } from "./character-process.ts";
 import { detailedDiagnostic, setDetailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
@@ -79,7 +80,7 @@ setDefaultResultOrder("ipv4first");
 // v0.8.13.32: one running copy (instance-lock.ts); a second start ends here, before anything is opened.
 await holdInstanceLockOrEnd("Heaven's Door");
 
-const VERSION = "0.9.94.3";
+const VERSION = "0.9.95";
 /** T189 (audit 0.8.23.52 MA-03): a test picture drawn here, recorded in AI Model Activity as `who`'s call (AI Model Activity's port as it is now). */
 const pictureCalls = (who: { id: string; name: string }): ImageCallRecorder => imageChatRecorder(llmActivityPost(siblingPort("llm-activity", "llmActivity")), VERSION, Date.now, who);
 // v0.8.16.0: the root of the deployment (install-layout.ts: this program runs in servers/heavens-door, two levels below it).
@@ -228,7 +229,7 @@ const creationRoutes = createCreationRoutes({
     independentCharacterSource: characterSourceDir(INSTALL_ROOT),
     chatDir: serverDir(INSTALL_ROOT, SERVER_DIRS.akaneChat),
     reservedPorts: () => [siblingPort("akane-chat", "akaneChat"), siblingPort("llm-activity", "llmActivity"), PORT, siblingPort("d4c", "d4c")],
-    chatUrl, uiLocale: () => sharedUiLocale(chatUrl(), ownLocale()), timeZone: () => serviceSettings().ui.timeZone,
+    chatUrl, uiLocale: () => sharedUiLocale(chatUrl(), ownLocale()), timeZone: () => chatTimeZone(chatUrl()),
     isPortOpen: isLoopbackPortOpen, json, mutationAllowed,
     pictureCalls: () => pictureCalls({ id: "heavens-door", name: "Heaven's Door" }), // T189: no Character is there yet
 });
@@ -412,7 +413,6 @@ function adminInfo() {
         features: firstFeatures,
         models: catalog.models,
         uiLocale: ui.locale,
-        timeZone: ui.timeZone,
         capabilities: {
             createCharacter: false,
             deleteCharacter: false,
@@ -555,7 +555,7 @@ function routeHealth(req: IncomingMessage, res: ServerResponse): boolean {
 async function routeConfig(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (!(req.method === "GET" && req.url === "/api/admin/config")) return false;
     // T192: Akane Chat's address for the page at the host the page reached this server by (another device of the LAN: this PC's LAN address)
-    json(res, 200, { ...await withCharacterStates(adminInfo()), akaneChatUrl: `http://${browserHostName(req)}:${chatPort()}`, uiLocale: await sharedUiLocale(chatUrl(), ownLocale()) });
+    json(res, 200, { ...await withCharacterStates(adminInfo()), akaneChatUrl: `http://${browserHostName(req)}:${chatPort()}`, uiLocale: await sharedUiLocale(chatUrl(), ownLocale()), timeZone: await chatTimeZone(chatUrl()) }); // T330: the zone of all chats
     return true;
 }
 // v0.8.10.5: Turn into a book (stop the Character so it can be read and edited) / Wake up (start it again).
@@ -909,6 +909,9 @@ async function routeCharacter(req: IncomingMessage, res: ServerResponse): Promis
 async function putCharacter(req: IncomingMessage, res: ServerResponse, id: string, level: ReturnType<typeof levelOf>): Promise<void> {
     const body = await readJsonBody(req) as Record<string, unknown>;
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new CharacterApiError(400, "invalid_json", "Request body must be a JSON object.");
+    // T330: a save of settings counts its dates (the day the Character comes of age, the first day of a cycle) in the zone of all
+    // chats: Akane Chat is asked once here, and the save reads the answer (time-zone.ts heavensDoorTimeZone)
+    if (body.character) await chatTimeZone(chatUrl());
     const saved = await saveCharacter(id, level, editSessionId(req), body, characterApiDeps);
     detailedDiagnostic(LOG_SCOPE, `character saved: character=${saved.characterId} level=${level} road=${saved.road} settings=${body.character ? Object.keys(body.character as object).sort().join(",") : "-"} card=${body.card ? "yes" : "no"}`);
     json(res, 200, saved);
@@ -958,6 +961,21 @@ async function routeChatProxy(req: IncomingMessage, res: ServerResponse): Promis
     if (refused) { json(res, refused.status, { error: refused.error }); return true; }
     await forwardToChat(req, res, target);
     return true;
+}
+/**
+ * T330: the time zone of every screen's times is the zone of all chats (the globe of the chat window; Akane Chat keeps it), the
+ * device's while Akane Chat does not answer (time-zone.ts). The pages ask here (screen-clock.js), as Akane Chat's pages ask it.
+ */
+async function routeUiTimeZone(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+    if (!(req.method === "GET" && req.url === "/api/ui/time-zone")) return false;
+    json(res, 200, { resolved: await chatTimeZone(chatUrl()) });
+    return true;
+}
+/** T330: the log's times in the zone of all chats, when the start script loaded the log before the server (--import ./src/console-log.ts). */
+async function logInChatTimeZone(): Promise<void> {
+    if (!process.execArgv.some((argument) => argument.endsWith("console-log.ts"))) return;
+    (await import("./console-log.ts")).setConsoleTimeZoneSource(heavensDoorTimeZone);
+    await chatTimeZone(chatUrl());
 }
 // T241: light, dark or the system's (the default), kept by Akane Chat for every screen; chosen in Settings.
 async function routeUiTheme(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
@@ -1330,6 +1348,7 @@ function routeApiNotFound(req: IncomingMessage, res: ServerResponse): boolean {
 const HD_ROUTES: readonly HdRoute[] = [
     routeHealth,
     (req, res) => migrationGuard.refuse(req, res), // v0.8.15.47: no change from a screen while D4C migrates
+    routeUiTimeZone, // T330
     routeConfig, routeStopStyle, routeJurisdiction, routePersonas, routeBookWake, routeRevive, routeCompleteMemory, routeMemoryRecords, routeMemorySettle, routeConceptMap, routeGestalt, routeInterestTopics, routeRag, routeFork, routeCharacter,
     (req, res) => creationRoutes.handle(req, res, requestPath(req)), // v0.8.19.1: the adding of Characters (creation-routes.ts; the page /create/). "+ Create" opens that page.
     routeRecentErrors, routeChatProxy, routeUiHints, routeUiTheme, routeUiLocaleAuto, routeLocalSetup, routeUiLocale, routeShutdown, routeCharacterModels, routeCreateRefused,
@@ -1377,6 +1396,7 @@ server.listen(PORT, listenHost(), () => {
     for (const name of creationRoutes.removeUnfinished()) console.log(`[Startup] removed an unfinished Character creation: ${name}`);
     detailedDiagnostic(LOG_SCOPE, `detailed logs enabled; Independent Character root: ${serviceSettings().paths.independentCharacters}`);
     openStartPage(); // v0.8.19.168: the start script's page, now that it has started
+    void logInChatTimeZone(); // T330
 });
 
 function closeHttpServer(): Promise<void> {

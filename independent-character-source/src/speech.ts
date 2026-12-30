@@ -63,6 +63,13 @@ export type SpeechHooks = {
     newestFiles?: (characterId: string, chatId: string, history: readonly StoredMessage[]) => Promise<string | null>;
     /** T278 (R02): the wake that read them has ended (decided and acted): the files kept for its reply are let go. */
     newestFilesDone?: (characterId: string, chatId: string) => void;
+    /**
+     * T330: the lorebook of a chat (set in the chat's window of Akane Chat) for the decision whether to speak there: the entries
+     * the reply gets for this conversation, within `maxTokens` (null: none). Asked for once in a wake (the reply takes it).
+     */
+    chatLorebook?: (characterId: string, chat: ChatDefinition, history: readonly StoredMessage[], maxTokens: number) => Promise<string | null>;
+    /** T330 (R02): the wake that asked for lorebooks has acted: what no reply took is let go. */
+    chatLorebooksDone?: (characterId: string) => void;
 };
 /** Owns technical exclusion and recognition receipts only. All semantic decisions are character-local. */
 /** Chats the Character may speak in on the Akane Chat path: every synced chat it takes part in, trigger chat first. */
@@ -354,7 +361,10 @@ export class Speech {
         try {
             const scheduleFiles = await this.scheduleFilesOf(stimulus, given.externalSchedule);
             await this.decideWithFiles(stimulus, state, { ...given, knownPeople, scheduleFiles }, revisions);
-        } finally { if (asked) this.hooks.newestFilesDone?.(stimulus.characterId, stimulus.chatId); }
+        } finally {
+            if (asked) this.hooks.newestFilesDone?.(stimulus.characterId, stimulus.chatId);
+            this.hooks.chatLorebooksDone?.(stimulus.characterId); // T330
+        }
     }
     /** T278 (from decideAndAct): the decision, given the files when there are some, and what it does */
     private async decideWithFiles(stimulus: SpeechStimulus, state: SpeechTraffic, given: SpeechIntentGiven, revisions: Map<string, string | undefined>): Promise<void> {
@@ -431,7 +441,10 @@ export class Speech {
     /** T278 (from decideIntent, R24): the inputs of the Speech Intent that only some wakes carry */
     private optionalIntentInput(stimulus: SpeechStimulus, given: SpeechIntentGiven) {
         const { knownPeople, cyberizationRequest, scheduleFiles } = given;
+        const chatLorebook = this.hooks.chatLorebook;
         return {
+            // T330: each chat's lorebook, as its reply gets it
+            ...(chatLorebook ? { lorebook: (chat: ChatDefinition, history: readonly StoredMessage[], maxTokens: number) => chatLorebook(stimulus.characterId, chat, history, maxTokens) } : {}),
             ...(scheduleFiles ? { scheduleFiles } : {}),
             ...(knownPeople ? { knownPeople, pendingChats: this.hooks.pendingChats?.(stimulus.characterId) ?? [], selfIds: this.hooks.selfIds?.(stimulus.characterId) ?? [] } : {}),
             ...(cyberizationRequest ? { cyberizationRequest } : {}),

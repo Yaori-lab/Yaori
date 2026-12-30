@@ -6,6 +6,7 @@
 // generation and the Web search (Docker) are not in it (chosen under "Choose yourself"). The run is the window's own (the same
 // terms, plan and run of /api/admin/local-setup): the llama.cpp build is chosen there (llama-server-setup.js: the build for the
 // GPUs found, then the one every GPU runs). Akane Chat and Heaven's Door ship this file byte for byte. Every text is set as text.
+import { screenTime } from "./screen-clock.js"; // T330: times in the zone of all chats and the UI language
 import { embeddingSizesOf, gpusTaking, judgeFits, judgeSetUp, keptOf, KEEP_LOADED, lastOptions, recommendedCandidates, serversHere, speechNeedOf, SPEECH_STEPS } from "./local-llm-choice.js";
 import { deviceName, kindName } from "./llama-build.js";
 
@@ -273,7 +274,7 @@ export function autoSetupBox({ w, el, actions }) {
         close.addEventListener("click", () => actions.close());
         again.addEventListener("click", () => { void actions.plan([], source); });
         const checked = el("div", "dialog-title-row local-auto-row");
-        checked.append(again, more, el("span", "form-note", w("reachChecked", { time: new Date(at).toLocaleTimeString(), seconds })));
+        checked.append(again, more, el("span", "form-note", w("reachChecked", { time: screenTime(at, { hour: "numeric", minute: "numeric", second: "numeric" }), seconds })));
         view.replaceChildren(el("h3", "local-servers-status error", w("reachTitle")),
             el("p", "form-note warning local-servers-warnings", w("reachSome", { count: unusable.length, total: reach.length })), table, checked,
             el("h3", "local-servers-status", w("reachDo")), reachCanDo({ reach, unusable, only, source }), detail, buttons(close));

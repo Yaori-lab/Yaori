@@ -760,7 +760,7 @@ function anthropicBaseBody(id: string, reasoning: ModelReasoningConfig | undefin
         ...(reasoning?.effort === undefined ? {} : { output_config: { effort: reasoning.effort } }),
         ...(options.allowWebSearch === false ? {} : {
             tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: webSearchLimitOf(options),
-                allowed_callers: ['direct'], user_location: { type: 'approximate', country: 'JP', timezone: getConfiguredTimeZone() } }],
+                allowed_callers: ['direct'], user_location: { type: 'approximate', timezone: getConfiguredTimeZone() } }], // T330: no country (none is set anywhere; it is not guessed from the language or the zone)
         }),
         stream: true,
     };
@@ -2501,8 +2501,10 @@ export class LocalModel extends LLMModel {
     private async searchedResults(query: string, turn: LocalToolTurn, options: StreamTextOptions): Promise<LocalSearchResult[] | string> {
         console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search requested (local ${this.id}, ${turn.searchName})`);
         try {
-            const results = this.searchUrl ? await searchSearxng(this.searchUrl, query, { signal: options.signal })
-                : await searchBrave(turn.braveKey!, query, { signal: options.signal, fetchImpl: this.fetchImpl });
+            // T330: the search is told the language of the call (the conversation language of its chat); nothing is told of a place
+            const language = options.languageContext?.conversationLanguage;
+            const results = this.searchUrl ? await searchSearxng(this.searchUrl, query, { signal: options.signal, language })
+                : await searchBrave(turn.braveKey!, query, { signal: options.signal, language, fetchImpl: this.fetchImpl });
             options.onActivity?.();
             console.log(`[WebSearch] ${options.logLabel ?? "Local"}: search completed (local ${this.id}, ${results.length} results)`);
             return results;

@@ -1,6 +1,7 @@
 import { ragAlwaysBlock, ragLorebookSources, ragSearchBlock, readRagDocuments, type RagDocument } from "./rag.ts";
 import { ragDocumentsOfModel, ragDocumentsSearchedBySome, ragRouteClass } from "./rag-fit.ts";
-import { LOREBOOK_SCAN_MESSAGES, lorebookLayer, lorebookLimitTokens } from "./lorebook.ts";
+import { LOREBOOK_SCAN_MESSAGES, lorebookLayer, lorebookLimitTokens, type LorebookSource } from "./lorebook.ts";
+import { readOrNone, WakeLorebooks } from "./chat-lorebook-client.ts"; // T330
 import type { LorebookEntry } from "./lorebook-entries.ts";
 import { ragVectorIndex, type RagRanking } from "./rag-vectors.ts";
 import { emptySpeechSections, orderedSpeechSections, type SpeechSections } from "./speech-sections.ts";
@@ -435,7 +436,7 @@ type CharacterReplyIo = {
     history: (chatId: string) => Promise<readonly StoredMessage[] | null>;
     commit: (draft: ExternalSpeechCommitDraft) => Promise<void>;
     schedule?: (chatId: string) => Promise<{ document: ScheduleView; timeZone: string } | null>;
-    /** v0.8.19.238: the chat's lorebook, Akane Chat's (absent: a venue's chat, or a comparison: no chat lorebook). */
+    /** v0.8.19.238: the chat's lorebook, Akane Chat's (absent: a venue's chat). T330: a comparison has its chat's too (trialReplyIo). */
     lorebook?: (chatId: string) => Promise<readonly LorebookEntry[]>;
     /** v0.8.15.170: places a PNG the Character made in Akane Chat for this chat (absent: a venue's chat, or no transport: no image blocks are offered). */
     uploadAttachment?: (chatId: string, name: string, mimeType: string, bytes: Buffer) => Promise<AttachmentRef>;
@@ -597,6 +598,8 @@ class ReplyRun {
     characterParts: readonly SystemPromptPart[] = [];
     baseSystem = "";
     inputBudget = 0;
+    /** T330: the chat's lorebook entries chosen for this reply (lorebookForReply), for its private calls; null: none. */
+    chatLorebook: string | null = null;
     ragSearchContent: string | null = null;
     archiveContent: string | null = null;
     unifiedContent: string | null = null;
@@ -870,6 +873,7 @@ function trialReplyImages(run: ReplyRun, session: string): Array<{ id: string; n
 function trialReplyIo(session: string, history: readonly StoredMessage[]): CharacterReplyIo {
     return {
         history: async () => history,
+        ...(chatLorebookReader ? { lorebook: chatLorebookReader } : {}), // T330: the lorebook of the chat the comparison is of
         commit: async () => { throw new Error("A trial reply is never kept."); },
         uploadAttachment: async (_chatId, name, mimeType, bytes) => ({ id: keepTrialImage(session, name, bytes), name, mimeType, size: bytes.length }),
         attachmentBytes: async (_chatId, ref) => {
@@ -1757,21 +1761,62 @@ async function searchRagForReply(run: ReplyRun): Promise<void> {
  */
 async function lorebookForReply(run: ReplyRun): Promise<void> {
     const { character, chat, history } = run;
-    const sources = [{ label: "this chat", entries: await chatLorebookEntries(run) }, ...ragLorebookSources(run.ragDocuments)];
-    const scanned = history.slice(-LOREBOOK_SCAN_MESSAGES).map((message) => message.content).join("\n");
-    const layer = lorebookLayer(sources, scanned, (text) => expandChatMacros(text, chat, character.id, character.name, history));
+    const chatSource = { label: CHAT_LOREBOOK_LABEL, entries: await chatLorebookEntries(run) };
+    const layer = lorebookLayerOf(character, chat, history, [chatSource, ...ragLorebookSources(run.ragDocuments)]);
     const fitted = fitRecordText(layer.text, lorebookLimitTokens(run.inputBudget));
     run.sections.lorebook = fitted.text;
+    run.chatLorebook = lorebookLayerOf(character, chat, history, [chatSource]).text; // T330: for its private calls (R16: not asked for again)
     if (layer.entries) console.log(`[Lorebook] ${character.name}: entries=${layer.entries - fitted.dropped}/${layer.entries} tokens~${fitted.tokens}`);
 }
-/** The chat's lorebook; without it (no transport, or Akane Chat did not answer) the reply goes on with none. */
+const CHAT_LOREBOOK_LABEL = "this chat";
+/**
+ * T330 (R13): the one rule of which lorebook entries a conversation gets: those whose words are in its newest messages (after the
+ * Character's boundary after sleep, as the reply reads it), or that are given every time. The reply, the decision whether to speak
+ * and the private calls of a reply (what to recall, which link to open, its unsent draft read again) all choose with it.
+ */
+function lorebookLayerOf(character: CharacterDefinition, chat: ChatDefinition, history: ChatHistory, sources: readonly LorebookSource[]): ReturnType<typeof lorebookLayer> {
+    const scanned = history.slice(-LOREBOOK_SCAN_MESSAGES).map((message) => message.content).join("\n");
+    return lorebookLayer(sources, scanned, (text) => expandChatMacros(text, chat, character.id, character.name, history));
+}
+/** T330 (R16): the lorebooks the wakes going on have asked Akane Chat for (chat-lorebook-client.ts). */
+const wakeLorebooks = new WakeLorebooks();
+/** T330: how a chat's lorebook is asked for (Akane Chat's; set when the runtime is attached), for the comparison of AI models too. */
+let chatLorebookReader: ((chatId: ChatId) => Promise<readonly LorebookEntry[]>) | undefined;
+/**
+ * The chat's lorebook; without it (no transport, or Akane Chat did not answer) the reply goes on with none. T330 (R16): the
+ * reply takes what the decision whether to speak got in this wake (or asks itself); a comparison, which is no wake, asks itself.
+ */
 async function chatLorebookEntries(run: ReplyRun): Promise<readonly LorebookEntry[]> {
     if (!run.io.lorebook) return [];
-    try { return await run.io.lorebook(run.chatId); }
-    catch (error) {
-        console.warn(`[Lorebook] ${run.character.name}: the chat's lorebook could not be read; this reply goes without it: ${error instanceof Error ? error.message : String(error)}`);
-        return [];
-    }
+    if (run.comparing) return await readOrNone(run.character.name, run.chatId, run.io.lorebook);
+    try { return await wakeLorebooks.once(run.character, run.chatId, run.io.lorebook); }
+    finally { wakeLorebooks.taken(run.character.id, run.chatId); }
+}
+/**
+ * T330: the chat's lorebook for the decision whether to speak there: the entries the reply would get for this conversation
+ * (lorebookLayerOf), within `maxTokens` by whole entries. Null: none. Asked for once in the wake (the reply takes it).
+ */
+async function chatLorebookForDecision(read: (chatId: ChatId) => Promise<readonly LorebookEntry[]>, characterId: CharacterId, chat: ChatDefinition, history: ChatHistory, maxTokens: number): Promise<string | null> {
+    const character = CHARACTERS[characterId];
+    if (!character) return null;
+    const entries = await wakeLorebooks.once(character, chat.id, read);
+    const scannedHistory = sinceSleep(characterId, resolveCognitionProfile(character.config), history);
+    return fitRecordText(lorebookLayerOf(character, chat, scannedHistory, [{ label: CHAT_LOREBOOK_LABEL, entries }]).text, maxTokens).text;
+}
+/**
+ * T330: a private call of the reply (what to recall deliberately, which link to open) is given the chat's lorebook too, as the
+ * reply chose it, within the lorebooks' share of what that call's models read. The call is unchanged when the chat has none.
+ */
+function withChatLorebook<Input extends { system: string }>(run: ReplyRun, purpose: "deliberate_recall" | "deliberate_open", call: (input: Input) => Promise<string>): (input: Input) => Promise<string> {
+    return (input) => {
+        const text = run.chatLorebook ? fitRecordText(run.chatLorebook, lorebookLimitTokens(Math.min(run.inputBudget, privateCallBudget(run, purpose)))).text : null;
+        return call(text ? { ...input, system: `${input.system}\n\n${text}` } : input);
+    };
+}
+/** T330: the input budget of the Aux model route a private call of the reply goes to. */
+function privateCallBudget(run: ReplyRun, purpose: "deliberate_recall" | "deliberate_open"): number {
+    const route = characterInternalModelRouteForPurpose(run.character.model.id, purpose);
+    return cognitionInputBudget(new ConfiguredFallbackModel(route[0]!.id, undefined, route.map((entry) => entry.id)));
 }
 
 /**
@@ -1860,7 +1905,8 @@ async function openLinksForReply(run: ReplyRun): Promise<void> {
     const candidates = opensLinks(run) ? linkCandidates(run.history, run.character.id) : [];
     if (!candidates.length) return;
     const outcome = await runDeliberateOpen({ characterId: run.character.id, chatId: run.chatId, name: run.character.name,
-        identity: run.character.semanticInterpretationContextForChat(run.chat), history: run.history, candidates, seesImages: runSeesImages(run), call: run.openCall, signal: run.signal });
+        identity: run.character.semanticInterpretationContextForChat(run.chat), history: run.history, candidates, seesImages: runSeesImages(run),
+        call: withChatLorebook(run, "deliberate_open", run.openCall ?? auxModelDeliberateOpenCallFor(null)), signal: run.signal }); // T330
     run.images.push(...openedImages(outcome));
     const note = deliberateOpenNote(outcome, candidates, Math.floor(run.inputBudget * OPENED_TEXT_SHARE));
     run.sections.attachment = [run.sections.attachment, note].filter(Boolean).join("\n\n") || null;
@@ -1994,7 +2040,7 @@ function deliberateRecallInput(run: ReplyRun, longMemoryOn: boolean, sawSituatio
         topics: topicNamesOf(cognitionLanes ? cognitionLanes.activeInterests(character.id) : []), // T47: the options for the topic in front
         completeMemory: run.completeMemoryOn,
         // v0.8.19.234: and the value it noticed; v0.8.20.3: and what is going on now
-        call: seeingSituation(noticingValues(character.id, chatId, run.history, run.recallCall), sawSituation),
+        call: withChatLorebook(run, "deliberate_recall", seeingSituation(noticingValues(character.id, chatId, run.history, run.recallCall), sawSituation)), // T330
         search: longMemoryOn
             ? (cue, order) => order // v0.8.19.42: the first or the last time: in order of time
                 ? cognitionLanes!.orderedDeliberateMemories(character.id, chatId, cue, run.recentIds, order)
@@ -2873,7 +2919,7 @@ async function glanceWhileTyping(run: ReplyRun, typing: ReplyTyping): Promise<bo
     const latest = await givenChatHistory(run.io, chatId);
     const newer = draftSupersededBy(latest, run.triggerMessageId, character.id);
     if (newer.length) {
-        typing.judgment ??= reconsiderDraft({ characterId: character.id, chatId, history: latest, newer, draft: typing.draft, signal, bySpeakingModel: Boolean(run.directReply) })
+        typing.judgment ??= reconsiderDraft({ characterId: character.id, chatId, history: latest, newer, draft: typing.draft, signal, bySpeakingModel: Boolean(run.directReply), lorebook: run.chatLorebook })
             .then((decision) => { actOnJudgment(run, typing, decision.action, newer); return { decision, newer, latest }; });
     }
     return newer.length > 0;
@@ -3622,6 +3668,7 @@ export async function attachSpeechIntentIndependentCharacter(
     if (activeSpeech) { activeSpeech.beginShutdown(); await activeSpeech.drain(); }
     repliesInChat.clear(); readByRepliesInChat.clear(); // T126: what the replies of the runtime before read is not this runtime's
     independentCharacterEventNotifier = hooks.stream; canonicalAttachmentLoader = hooks.externalAttachment;
+    chatLorebookReader = hooks.externalLorebook; // T330
     // v0.8.15.19: the only transport (there is no local chat).
     const io: CharacterReplyIo = { history: hooks.history, commit: hooks.externalCommit, schedule: hooks.externalSchedule, lorebook: hooks.externalLorebook,
         ...(hooks.externalUploadAttachment ? { uploadAttachment: hooks.externalUploadAttachment } : {}), ...(hooks.externalAttachmentBytes ? { attachmentBytes: hooks.externalAttachmentBytes } : {}), // v0.8.15.170
@@ -3637,6 +3684,9 @@ export async function attachSpeechIntentIndependentCharacter(
         cyberizationRequestChoice: hooks.cyberizationRequestChoice, requestCyberization: hooks.requestCyberization,
         newestFiles: (characterId, chatId, history) => newestFilesText(hooks, characterId, chatId, history), // T278 (A592-02)
         newestFilesDone: letGoNewestFiles, // T278 (R02)
+        // T330: the decision whether to speak has each chat's lorebook, asked for once in the wake
+        ...(hooks.externalLorebook ? { chatLorebook: (characterId: CharacterId, chat: ChatDefinition, history: ChatHistory, maxTokens: number) => chatLorebookForDecision(hooks.externalLorebook!, characterId, chat, history, maxTokens) } : {}),
+        chatLorebooksDone: (characterId: CharacterId) => wakeLorebooks.letGo(characterId),
         generate: async (decision: SpeechIntentDecision): Promise<SpeechGenerationOutcome> => {
             const chatId = decision.targetChatId!;
             const chat = CHATS[chatId];

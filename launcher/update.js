@@ -380,7 +380,7 @@ function pageLook(root, ownRoot) {
     // this page is what shows that failure, so it is shown in English, in the system's mode.
     try {
         const ui = storedFile.requiredStoredObject(path.join(root, 'servers', 'akane-chat', 'config', 'settings.json')).ui;
-        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n'), path.join(ownRoot, 'servers', 'heavens-door', 'public', 'i18n', 'locales.json')), theme: pageTheme(ui.theme) };
+        return { ...pageLanguage(ui, path.join(PAGE_DIR, 'i18n'), path.join(ownRoot, 'servers', 'heavens-door', 'public', 'i18n', 'locales.json'), root), theme: pageTheme(ui.theme) }; // T330: root: the installation whose UI languages the user added
     } catch { return { locale: 'en', theme: pageTheme() }; }
 }
 /**

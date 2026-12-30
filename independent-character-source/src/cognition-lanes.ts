@@ -47,6 +47,7 @@ import type { CharacterConfig } from "./config.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 import { timeWake, wokenBy } from "./reply-timing.ts";
 import { inSpeechTurn, SpeechTurn } from "./speech-turn.ts";
+import { inChatClock } from "./time-zone.ts";
 
 const SNAPSHOT_CHAT_LIMIT = 32;
 
@@ -689,9 +690,10 @@ export class CognitionLaneCoordinator {
         const turn = new SpeechTurn();
         let ended = false;
         // T122: the wake timed from the message that woke it (reply-timing.ts)
-        const wake = inSpeechTurn(turn, () => timeWake({ characterId, chatId: stimulus.chatId, queuedAtMs: stimulus.queuedAtMs ?? Date.now(), message: wokenBy(stimulus.history, characterId), reason: stimulus.speechWakeReason ?? null },
+        // T330: what the wake reads, writes and searches is on the clock of its chat (the chat's own time zone when it has one)
+        const wake = inSpeechTurn(turn, () => inChatClock(stimulus.chatId, () => timeWake({ characterId, chatId: stimulus.chatId, queuedAtMs: stimulus.queuedAtMs ?? Date.now(), message: wokenBy(stimulus.history, characterId), reason: stimulus.speechWakeReason ?? null },
             async () => this.speechIntentHandler?.({ characterId, sequence: stimulus.sequence,
-                chatId: stimulus.chatId, history: stimulus.history, speechWakeReason: stimulus.speechWakeReason ?? null, actionCompletion: stimulus.actionCompletion ?? null })))
+                chatId: stimulus.chatId, history: stimulus.history, speechWakeReason: stimulus.speechWakeReason ?? null, actionCompletion: stimulus.actionCompletion ?? null }))))
             .catch((error: unknown) => {
                 if (!(error instanceof Error && error.name === "AbortError")) console.error(`[SpeechIntent] ${characterId}: ${String(error)}`);
             })

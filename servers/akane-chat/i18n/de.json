@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Wird gezeichnet …",
+    "drawn": "{label}: {w}×{h} ({s} s)",
+    "failed": "Konnte nicht zeichnen: {message}",
+    "noPrompt": "Schicke als Text, was gezeichnet werden soll (ein angehängtes Bild wird zum Referenzbild).",
+    "cut": "Akane Chat wurde beendet, daher wurde dieses Bild nicht gezeichnet. Bitte sende es noch einmal."
+  }
+}

@@ -39,6 +39,7 @@ import { characterPort } from "./character-process.ts";
 import { acquireCharacterOwnership, releaseCharacterOwnership, CharacterOwnershipConflictError, type CharacterOwnershipHandle } from "./character-ownership.ts";
 import { starterOwnEnvNames } from "./console-windows.ts";
 import { birthdayInYear, localDateIn, manualPubertyTransition } from "./puberty-rules.ts";
+import { heavensDoorTimeZone } from "./time-zone.ts"; // T330
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { cyberizedIdentity, normalizeCyberizationRecord, type CyberizationRecord } from "./cyberization-rules.ts";
 import { checkedPersonas } from "./personas.ts"; // T132
@@ -782,7 +783,7 @@ function validDate(value: string): boolean {
  * pre_menarche -> post_menopause is refused (puberty-rules.ts, the same rule as the Independent Character).
  */
 function withPubertyTransition(sex: CharacterSex | undefined, stored: CharacterConfig["reproductive"], result: CharacterConfig["reproductive"], now: Date): CharacterConfig["reproductive"] {
-    const { startedCycle, ...records } = manualPubertyTransition(sex, stored, result, now, serviceSettings().ui.timeZone);
+    const { startedCycle, ...records } = manualPubertyTransition(sex, stored, result, now, heavensDoorTimeZone()); // T330: the zone of all chats
     if (!result && !records.menarcheAt && !records.spermarcheAt) return result;
     const { menarcheAt: _m, spermarcheAt: _s, ...rest } = result ?? {};
     return { ...rest, ...(startedCycle ? { menstrualCycle: startedCycle } : {}), ...records };
@@ -1166,7 +1167,7 @@ function assertBodySettingsMayTurnOn(updated: CharacterConfig): void {
     if (updated.sexChanged || !updated.sex || updated.sex === "ai" || updated.sex === "unspecified") {
         throw new Error("This Character's type has no body / reproductive settings.");
     }
-    if (!isAdultOn(updated.birthDate, localDateIn(new Date(), serviceSettings().ui.timeZone))) {
+    if (!isAdultOn(updated.birthDate, localDateIn(new Date(), heavensDoorTimeZone()))) { // T330: the zone of all chats
         throw new Error("Body / reproductive settings can be turned on only for a Character aged 18 or over.");
     }
 }
@@ -1312,9 +1313,8 @@ export function replaceCharacterCardImage(characterId: string, image: Buffer) {
     return { ok: true, characterId, cardFile, restartRequired: true };
 }
 
-export function serviceUiSettings(): { locale: string; timeZone: string } {
-    const { locale, timeZone } = serviceSettings().ui;
-    return { locale, timeZone };
+export function serviceUiSettings(): { locale: string } {
+    return { locale: serviceSettings().ui.locale };
 }
 
 /**

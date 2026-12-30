@@ -6,6 +6,7 @@ import { setNow } from "./auto-setup.js";
 import { KEEP_LOADED, lastOptions } from "./local-llm-choice.js";
 import { hostOfUrl, isThisPcHost } from "./local-label.js";
 import { formatLocale } from "./i18n-core.js"; // T291: the one rule of dates on the screens
+import { screenTime } from "./screen-clock.js"; // T330: times in the zone of all chats
 
 /** The parts listed, in their order: each with the role it is set by (auto-setup.js setNow) and the note said while it is not set. */
 export const STATUS_ITEMS = Object.freeze([
@@ -181,11 +182,9 @@ const USABLE_TEXT = Object.freeze({
 function usableText(item, found, current) { return USABLE_TEXT[item.id](found, current); }
 /** The kind of a failed run (setup-state.js keeps it with every failed run) as the words' keys name it ("Memory", ...). */
 function whyKind(result) { return result.why[0].toUpperCase() + result.why.slice(1); }
-/** A time (a part's last run, an update's check) in the screen's language (formatLocale: Gregorian, ASCII digits), month-day and, `withTime`, hour:minute; "" when not known. */
+/** A time (a part's last run, an update's check) in the screen's language and the zone of all chats (screen-clock.js), month-day and, `withTime`, hour:minute; "" when not known. */
 export function runTime(at, withTime = true) {
-    const time = new Date(at ?? "");
-    if (Number.isNaN(time.getTime())) return "";
-    return new Intl.DateTimeFormat(formatLocale(), { month: "2-digit", day: "2-digit", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(time);
+    return screenTime(at, { month: "2-digit", day: "2-digit", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) });
 }
 
 /**

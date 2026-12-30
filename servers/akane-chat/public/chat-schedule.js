@@ -12,7 +12,7 @@ export function todayIn(timeZone, now = new Date()) {
         const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || undefined, year: "numeric", month: "2-digit", day: "2-digit" })
             .formatToParts(now).filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
         return `${parts.year}-${parts.month}-${parts.day}`;
-    } catch { return dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate()); }
+    } catch { return now.toISOString().slice(0, 10); } // T330: a zone the browser does not know: the day in UTC, not on the device's clock
 }
 
 /** First weekday of the UI locale (0 = Sunday ... 6 = Saturday); Sunday when the browser does not say. */

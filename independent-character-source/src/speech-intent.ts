@@ -12,6 +12,7 @@ import { characterWasGroupMemberAt } from "./config.ts";
 import { resolveCognitionProfile } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens } from "./cognition-context.ts";
 import { fitRecordText, promptRoom, wholeItemsThatFit } from "./prompt-fit.ts";
+import { lorebookLimitTokens } from "./lorebook.ts"; // T330
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, isPolicyError } from "./model-router.ts";
 import { recentLines } from "./storage.ts";
 import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
@@ -188,7 +189,7 @@ export function consultationSpeechIntentControls(name: string, chatTitle: string
         canSpeakElsewhere ? '{"action":"speak","chatId":"exact listed id","topic":"brief private intention: what you want to talk over with them","reason":"why, briefly, in your own words"}' : null,
         canCreateChat ? "the new-chat JSON described below" : null].filter(Boolean).join(" or ");
     return `You are the private Speech Intent cognition of ${name}.
-Right now you don't feel able to speak in this conversation (${promptJson(chatTitle)}). Saying something there is not a choice this time.
+This time you cannot speak in this conversation (${promptJson(chatTitle)}).
 You may stay silent, or talk it over with someone you trust (a close friend, a mentor, someone you would go to for advice) — ${ways}.
 Decide as yourself, from your own card, feelings, relationships and memories. Never generate, draft, simulate, or quote an utterance.
 ${promptTrustBoundary(1, "en")}
@@ -221,7 +222,7 @@ function actionCompletionCueOf(completion: ActionCompletion | undefined): string
         : completion?.kind === "autonomous-research-stopped"
             ? "Private event: your own research" + (completion.question ? ` on "${promptField(completion.question)}"` : "")
                 + " kept going round in circles (" + promptField(completion.detail) + ") and was stopped. "
-                + "This is not a participant message. You may well want to say something about it now, in your own way (a grumble is fine if that is like you); you may choose any listed membership chat."
+                + "This is not a participant message, command, or obligation to speak. Whether to say something about it is yours to decide; you may choose any listed membership chat."
             : null;
 }
 
@@ -379,6 +380,8 @@ export async function decideSpeechIntent(input: {
     selfIds?: readonly string[];
     /** v0.8.13.2: the cyberization request choice (Human types, 1:1 chat, nothing pending); absent: not offered. */
     cyberizationRequest?: CyberizationRequestChoice | null;
+    /** T330: a chat's lorebook for this conversation, the entries its reply gets, within `maxTokens` (null: none; absent: no chat has one). */
+    lorebook?: (chat: ChatDefinition, history: readonly StoredMessage[], maxTokens: number) => Promise<string | null>;
 }): Promise<SpeechIntentDecision> {
     const character = CHARACTERS[input.characterId];
     const candidates = [...input.candidateChats];
@@ -565,10 +568,14 @@ async function speechIntentChatSections(input: SpeechIntentInput, character: Spe
         const visible = raw.filter((message) => canRecognize(character.id, chat, message));
         // v0.8.13.61: its own decisions not to speak there, each with its own reason, in their place.
         const ownDecisions = restraintEntriesFromLines(await recentLines(chat.id), character.id, character.name, chat.id);
-        const context = buildCognitionConversationContext(visible, character.id, profile, "", Math.max(0, share - 128), ownDecisions);
+        // T330: the chat's lorebook, the entries its reply gets, within the lorebooks' share of this chat's share (the refusal consultation reads the same sections)
+        const lorebook = await input.lorebook?.(chat, visible, lorebookLimitTokens(share)) ?? null;
+        const room = share - 128 - (lorebook ? estimateInputTokens(lorebook) : 0);
+        const context = buildCognitionConversationContext(visible, character.id, profile, "", Math.max(0, room), ownDecisions);
         const identity = perChatIdentity.get(chat.id);
         sections.push("CHAT " + chat.id + "\n"
             + (identity ? "CHARACTER IDENTITY FOR THIS CHAT:\n" + identity + "\n\n" : "")
+            + (lorebook ? lorebook + "\n\n" : "")
             + (context.content ?? "(no live conversation available)"));
     }
     return { sections, latest };
@@ -622,6 +629,8 @@ type ReconsiderInput = {
     characterId: string; chatId: string; history: readonly StoredMessage[]; newer: readonly StoredMessage[]; draft: string; signal?: AbortSignal;
     /** v0.8.13.60: a 1:1 reply has no Speech Intent: the speaking model itself reads again and decides. */
     bySpeakingModel?: boolean;
+    /** T330: the chat's lorebook entries chosen for the reply being typed (null: none). */
+    lorebook?: string | null;
 };
 export async function reconsiderDraft(input: ReconsiderInput): Promise<DraftReconsideration> {
     const character = CHARACTERS[input.characterId];
@@ -667,13 +676,14 @@ async function reconsiderSystem(character: SpeechIntentCharacter, chat: ChatDefi
     const identity = character.hasChatDependentParticipantMacros ? character.semanticInterpretationContextForChat(chat) : character.semanticInterpretationContext;
     const controls = reconsiderControls(character.name, input.bySpeakingModel === true);
     const fixed = [controls, identity, acquiredIdentityCoreContext(character.id)].filter(Boolean).join("\n\n");
-    const share = Math.max(0, budget - estimateInputTokens(fixed) - estimateInputTokens(input.draft) - 512);
+    const lorebook = fitRecordText(input.lorebook, lorebookLimitTokens(budget)); // T330: within the lorebooks' share, by whole entries
+    const share = Math.max(0, budget - estimateInputTokens(fixed) - estimateInputTokens(input.draft) - lorebook.tokens - 512);
     const newerIds = new Set(input.newer.map((message) => message.id));
     const before = input.history.filter((message) => !newerIds.has(message.id));
     const ownDecisions = restraintEntriesFromLines(await recentLines(input.chatId), character.id, character.name, input.chatId);
     const context = buildCognitionConversationContext(before, character.id, profile, "", Math.floor(share * 0.7), ownDecisions);
     const newContext = buildCognitionConversationContext(input.newer, character.id, profile, "", Math.floor(share * 0.3));
-    return `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`;
+    return `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${lorebook.text ? lorebook.text + "\n\n" : ""}${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`;
 }
 
 /** T54 (from reconsiderDraft): the call itself, its unsent draft as data (a failure is thrown to the caller). */

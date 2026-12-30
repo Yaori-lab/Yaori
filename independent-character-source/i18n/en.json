@@ -7,5 +7,15 @@
     "additionalPurpose": "Additional recall purpose",
     "omitted": "Middle of the LongMemory search query omitted",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "earlier|previous|previously|recent|recently|before|sent|gave|attached|uploaded|that|those",
+    "file": "attachment|file|document|draft|manuscript|chapter|section|book",
+    "read": "again|reread|read|open|check|review|refer|content|contents|what|where|show|tell|say|said",
+    "all": "all|every",
+    "one": "one",
+    "two": "two",
+    "three": "three",
+    "four": "four"
   }
 }

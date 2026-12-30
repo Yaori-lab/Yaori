@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Disegno in corso…",
+    "drawn": "{label}: {w}×{h} ({s} s)",
+    "failed": "Impossibile disegnare: {message}",
+    "noPrompt": "Invia come testo che cosa disegnare (un'immagine allegata diventa l'immagine di riferimento).",
+    "cut": "Akane Chat si è fermato, quindi questa immagine non è stata disegnata. Inviala di nuovo, per favore."
+  }
+}

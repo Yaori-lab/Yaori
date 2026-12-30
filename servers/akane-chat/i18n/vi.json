@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Đang vẽ…",
+    "drawn": "{label}: {w}×{h} ({s} giây)",
+    "failed": "Không vẽ được: {message}",
+    "noPrompt": "Hãy gửi nội dung cần vẽ bằng văn bản (ảnh đính kèm sẽ là ảnh tham chiếu).",
+    "cut": "Akane Chat đã dừng nên bức ảnh này chưa được vẽ. Vui lòng gửi lại."
+  }
+}

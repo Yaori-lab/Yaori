@@ -1,18 +1,46 @@
-export const DEFAULT_TIME_ZONE = "Asia/Tokyo";
-// Published by config.ts after startup load and successful UI saves.
-// Console preloading must not import config.ts or read settings separately.
-let configuredTimeZone = DEFAULT_TIME_ZONE;
-let lastValidTimeZone = DEFAULT_TIME_ZONE;
+import { AsyncLocalStorage } from "node:async_hooks";
+import { deviceTimeZone } from "./console-log-format.ts";
+
+/**
+ * T330: the Character's clock, the one place where an instant becomes a date and a time (and where another calendar or another
+ * place's time would be read). The Character keeps no time zone of its own: the zone is the one set with the 🌐 of Akane Chat's
+ * chat window, as Akane Chat tells it — the one for all chats (setConfiguredTimeZone), and a chat's own (setChatTimeZone).
+ * Whatever is done for a chat (inChatClock: a wake of the Character's speech in that chat, and what it reads, writes and
+ * searches) reads the chat's zone; everything else (sleep, own research, memory work) the one for all chats. Until Akane Chat
+ * told one, the device's.
+ */
+let allChatsTimeZone: string | null = null;
+const chatTimeZones = new Map<string, string>();
+const clockChat = new AsyncLocalStorage<string>();
+let lastValidTimeZone = "UTC";
 let partsFormatter: Intl.DateTimeFormat | undefined;
 let partsFormatterTimeZone = "";
 
+/** The zone the Character's own day follows (its sleep, its own research, its body, its log), whatever chat it is working for: the one for all chats (the device's until it is told). */
+export function characterTimeZone(): string { return allChatsTimeZone ?? deviceTimeZone(); }
+
+/** The zone in use here: inside inChatClock the chat's, else the Character's. */
 export function getConfiguredTimeZone(): string {
-    return configuredTimeZone;
+    const chatId = clockChat.getStore();
+    return (chatId !== undefined ? chatTimeZones.get(chatId) : undefined) ?? characterTimeZone();
 }
 
+/** The zone for all chats, as Akane Chat told it. One that is no zone is not taken (the one in use stays). */
 export function setConfiguredTimeZone(value: unknown): void {
-    configuredTimeZone = normalizeTimeZone(value);
+    if (typeof value === "string" && isValidTimeZone(value)) allChatsTimeZone = value.trim();
 }
+
+/** A chat's zone, as Akane Chat told it (its own, or the one for all chats when it has none). One that is no zone is not taken. */
+export function setChatTimeZone(chatId: string, value: unknown): void {
+    if (typeof value === "string" && isValidTimeZone(value)) chatTimeZones.set(chatId, value.trim());
+}
+export function forgetChatTimeZone(chatId: string): void { chatTimeZones.delete(chatId); }
+/** Whether Akane Chat told the chat's zone in this run. */
+export function chatTimeZoneTold(chatId: string): boolean { return chatTimeZones.has(chatId); }
+/** The zone of a chat: what Akane Chat told for it, else the one in use here. */
+export function chatTimeZoneOf(chatId: string): string { return chatTimeZones.get(chatId) ?? getConfiguredTimeZone(); }
+/** Runs what is done for a chat on that chat's clock. */
+export function inChatClock<T>(chatId: string, run: () => T): T { return clockChat.run(chatId, run); }
 
 type ZonedParts = {
     year: number;
@@ -36,7 +64,7 @@ export function isValidTimeZone(value: string): boolean {
     }
 }
 
-export function normalizeTimeZone(value: unknown, fallback = DEFAULT_TIME_ZONE): string {
+export function normalizeTimeZone(value: unknown, fallback = getConfiguredTimeZone()): string {
     const normalized = typeof value === "string" ? value.trim() : "";
     return isValidTimeZone(normalized) ? normalized : fallback;
 }
@@ -45,7 +73,7 @@ export function supportedTimeZones(): string[] {
     const values = typeof Intl.supportedValuesOf === "function"
         ? Intl.supportedValuesOf("timeZone")
         : [];
-    return Array.from(new Set(["UTC", DEFAULT_TIME_ZONE, ...values])).sort((a, b) => a.localeCompare(b, "en"));
+    return Array.from(new Set(["UTC", ...values])).sort((a, b) => a.localeCompare(b, "en"));
 }
 
 export function zonedParts(date: Date, timeZone: string): ZonedParts {
@@ -108,8 +136,7 @@ export function localDateTimeToUtc(
 export function formatZonedTimestamp(date: Date, timeZone: string): string {
     const zone = normalizeTimeZone(timeZone);
     const p = zonedParts(date, zone);
-    const label = zone === DEFAULT_TIME_ZONE ? "JST" : zone;
-    return `${zonedDateString(p)} ${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}:${String(p.second).padStart(2, "0")} ${label}`;
+    return `${zonedDateString(p)} ${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}:${String(p.second).padStart(2, "0")} ${zone}`;
 }
 
 export function formatZonedTimestampFromIso(isoTimestamp: string, timeZone: string): string {

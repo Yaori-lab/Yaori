@@ -1,15 +1,16 @@
 import { storedJson } from "./stored-file.ts";
 import { storedCyberizationFile, type StoredCyberizationFile, type StoredCyberizationRequest } from "./body-records.ts";
 import path from "node:path";
-import { cyberizationStage, isCyberizableType, type CyberizationRecord, type CyberizationStage } from "./cyberization-rules.ts";
+import { CYBERIZATION_FIRST_DAY_TYPING_SECONDS, CYBERIZATION_STAGE_MS, cyberizationStage, isCyberizableType, type CyberizationRecord, type CyberizationStage } from "./cyberization-rules.ts";
 import { saveStoreState } from "./store-state.ts";
 
 /**
  * v0.8.13.2: cyberization as an event in the Character's life.
  *
  * - Recovery: for 48 hours after the surgery the new body types slowly (speech-pacing.ts). In each recovery stage the
- *   Character mentions how it is doing ONCE per chat, in its own words, in the first message it posts there in that stage;
- *   after the Day-2 remark in a chat nothing about the surgery is added there any more.
+ *   Character is told how fast its messages are typed out (T334: the fact; no feeling, no apology asked), and in the first message
+ *   it posts in a chat in that stage, that speaking of it is one of its choices; after that first Day-2 message in a chat nothing
+ *   about the surgery is added there any more.
  * - Its own wish: a Human-type Character may ask the person in its 1:1 chat to go to the hospital together for
  *   cyberization (a Speech Intent choice, never suggested). Akane Chat asks that person "Go to the hospital?" and answers
  *   cyberization.approved / cyberization.declined; on approval the Character cyberizes its own card (config.ts).
@@ -97,19 +98,15 @@ export function cyberizationSpeechContext(record: CyberizationRecord, stage: Cyb
         ? "You were in a traffic accident and had emergency cyberization surgery: your brain now lives in a prosthetic body (cyberbrain)."
         : "You chose cyberization yourself: after talking it over, you went to the hospital together with the person you talked it over with, and your brain now lives in a prosthetic body (cyberbrain).";
     const when = `The surgery was about ${hours} hour(s) ago.`;
+    const stageHours = CYBERIZATION_STAGE_MS / 3_600_000; // the same numbers as the pacing itself (cyberization-rules.ts)
     const state = stage === 0
-        ? "You cannot use the prosthetic body well yet, so you type slowly."
+        ? `For the first ${stageHours} hours after the surgery your messages are typed out slowly, ${CYBERIZATION_FIRST_DAY_TYPING_SECONDS} second(s) per character.`
         : stage === 1
-            ? "You have got used to the prosthetic body and can write as you did before."
-            : "You are comfortable in the prosthetic body now and can write instantly.";
-    const remark = stage === 0
-        ? "In this message, mention once and briefly, in your own words, that you have just had cyberization surgery and cannot use the prosthetic body well yet, and apologize for writing slowly."
-        : stage === 1
-            ? "In this message, mention once and briefly, in your own words, that you have got used to the body and can write as before."
-            : "In this message, mention once and briefly, in your own words, that the prosthetic body is comfortable and you can write instantly now.";
-    return ["# Your cyberization (private context, not a participant utterance)", how, when, state,
-        remarkDue ? remark : "You have already mentioned this in this chat; do not bring it up again unless someone asks.",
-        "Otherwise speak as you always do. Write normally: no typos and no simulated clumsiness."].join("\n");
+            ? `From ${stageHours} to ${2 * stageHours} hours after the surgery your messages are typed out at the speed you typed at before the surgery.`
+            : `From ${2 * stageHours} hours after the surgery on your messages appear as you write them.`;
+    const told = ["# Your cyberization (private context, not a participant utterance)", how, when, state];
+    if (remarkDue) told.push("This is your first message in this chat since that began. Speaking of it, in your own words, is one of your choices; nothing asks you to.");
+    return told.join("\n");
 }
 
 /** The context of one generation (the record is read from the Character's own card configuration). */

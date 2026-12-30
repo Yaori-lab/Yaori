@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { noteHistoryEnd, noteHistoryStart, seedCallHistory } from "./call-history.ts"; // T288: the graphs over time
+import { DAY_BOUNDARY_HOUR, chatTimeZone, operationalDay, type OperationalDay } from "./chat-clock.ts"; // T330: the day and its time zone
 
 export const LLM_CALL_PURPOSES = [
     "speech",
@@ -92,8 +93,9 @@ export type LlmCallTelemetrySnapshot = {
 
 export type LlmCallDailyTokenSnapshot = {
     operationalDate: string;
-    timeZone: "Asia/Tokyo";
-    boundaryHour: 4;
+    /** T330: the time zone the day is counted in (chat-clock.ts: the globe's of all chats, else this device's). */
+    timeZone: string;
+    boundaryHour: number;
     startedAt: number;
     endsAt: number;
     characters: Record<string, { inputTokens: number; outputTokens: number }>;
@@ -111,16 +113,14 @@ const ACTIVE_CAPACITY = 1024;
 /** v0.8.15.85: the same bound for the external requests in progress (external-telemetry.ts). */
 export const LLM_ACTIVE_CAPACITY = ACTIVE_CAPACITY;
 const RECENT_CAPACITY = 5000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DAILY_TOKEN_BOUNDARY_MS = 4 * 60 * 60 * 1000;
 let fallbackIdSequence = 0;
 const active = new Map<string, LlmCallRecord>();
 const startedPerf = new Map<string, number>();
 const recent: Array<LlmCallRecord | undefined> = new Array(RECENT_CAPACITY);
 let recentStart = 0;
 let recentLength = 0;
-let dailyTokenWindowStart = operationalDayStart(Date.now());
+/** T330: the day the totals below are of (chat-clock.ts operationalDay: its length follows the time zone's summer time). */
+let dailyTokenWindow = operationalDay(Date.now());
 const dailyTokens = new Map<string, { inputTokens: number; outputTokens: number }>();
 const dailyPurposeTokens = new Map<LlmCallPurpose, { inputTokens: number; outputTokens: number }>();
 /** v0.8.19.28: today's calls per purpose (a call whose server reports no tokens counts here too). */
@@ -133,33 +133,19 @@ const lastActivityAt = new Map<string, number>();
 let finishedSink: ((record: LlmCallRecord) => void) | null = null;
 export function setLlmCallFinishedSink(sink: ((record: LlmCallRecord) => void) | null): void { finishedSink = sink; }
 
-
-export function llmTelemetryOperationalDayWindow(nowMs = Date.now()): {
-    operationalDate: string;
-    startedAt: number;
-    endsAt: number;
-} {
-    const startedAt = operationalDayStart(nowMs);
-    return {
-        operationalDate: new Date(startedAt + JST_OFFSET_MS).toISOString().slice(0, 10),
-        startedAt,
-        endsAt: startedAt + DAY_MS,
-    };
-}
-
-function operationalDayStart(timestampMs: number): number {
-    const shifted = timestampMs + JST_OFFSET_MS - DAILY_TOKEN_BOUNDARY_MS;
-    return Math.floor(shifted / DAY_MS) * DAY_MS - JST_OFFSET_MS + DAILY_TOKEN_BOUNDARY_MS;
-}
-
-function ensureDailyTokenWindow(nowMs: number): void {
-    const windowStart = operationalDayStart(nowMs);
-    if (windowStart === dailyTokenWindowStart) return;
-    dailyTokenWindowStart = windowStart;
+/** Today's totals begin again for a day. */
+function beginDailyTokenWindow(day: OperationalDay): void {
+    dailyTokenWindow = day;
     dailyTokens.clear();
     dailyPurposeTokens.clear();
     dailyPurposeCalls.clear();
     dailyCellTokens.clear();
+}
+
+function ensureDailyTokenWindow(nowMs: number): void {
+    const day = operationalDay(nowMs);
+    // T330: the end too: the same beginning in another time zone is another day
+    if (day.startedAt !== dailyTokenWindow.startedAt || day.endsAt !== dailyTokenWindow.endsAt) beginDailyTokenWindow(day);
 }
 
 function addDailyTokenUsage(
@@ -180,7 +166,7 @@ function recordDailyTokens(record: LlmCallRecord, event: Extract<LlmCallTelemetr
     ensureDailyTokenWindow(Date.now());
     // v0.8.15.8: a call counts on the day it finished (when its tokens are known). Before, a call started before the
     // 04:00 boundary and finished after it was counted on neither day.
-    if (event.completedAt < dailyTokenWindowStart || event.completedAt >= dailyTokenWindowStart + DAY_MS) return;
+    if (event.completedAt < dailyTokenWindow.startedAt || event.completedAt >= dailyTokenWindow.endsAt) return;
 
     if (isKnownPurpose(record.purpose)) {
         const purposeCurrent = dailyPurposeTokens.get(record.purpose) ?? { inputTokens: 0, outputTokens: 0 };
@@ -204,13 +190,12 @@ function recordDailyTokens(record: LlmCallRecord, event: Extract<LlmCallTelemetr
 
 export function llmCallTelemetryDailyTokens(nowMs = Date.now()): LlmCallDailyTokenSnapshot {
     ensureDailyTokenWindow(nowMs);
-    const window = llmTelemetryOperationalDayWindow(nowMs);
     return {
-        operationalDate: window.operationalDate,
-        timeZone: "Asia/Tokyo",
-        boundaryHour: 4,
-        startedAt: window.startedAt,
-        endsAt: window.endsAt,
+        operationalDate: dailyTokenWindow.operationalDate,
+        timeZone: chatTimeZone(),
+        boundaryHour: DAY_BOUNDARY_HOUR,
+        startedAt: dailyTokenWindow.startedAt,
+        endsAt: dailyTokenWindow.endsAt,
         characters: Object.fromEntries(
             [...dailyTokens.entries()].map(([characterId, value]) => [characterId, { ...value }]),
         ),
@@ -288,15 +273,27 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
  * (call-log.ts) give back today's totals (per Character and purpose) and each Character's last activity. They are not
  * logged again and not shown as recent calls.
  */
-export function seedLlmCallTelemetry(rows: Iterable<{ characterId: string; purpose: string; model?: string; completedAt: number;
-    inputTokens: number | null; outputTokens: number | null }>): void {
+export function seedLlmCallTelemetry(rows: Iterable<LoggedCall>): void {
     const logged = [...rows];
     seedCallHistory(logged); // T288: the last hour's, for the graphs of Tokens today
     for (const row of logged) {
         noteActivity(row.characterId, row.completedAt);
-        recordDailyTokens({ characterId: row.characterId, purpose: row.purpose, modelId: row.model ?? "" } as LlmCallRecord,
-            { type: "finished", callId: "", completedAt: row.completedAt, duration: 0, status: "completed", inputTokens: row.inputTokens, outputTokens: row.outputTokens });
+        recordLoggedTokens(row);
     }
+}
+type LoggedCall = { characterId: string; purpose: string; model?: string; completedAt: number; inputTokens: number | null; outputTokens: number | null };
+/** A call of the call log, counted in today's totals when it ended today. */
+function recordLoggedTokens(row: LoggedCall): void {
+    recordDailyTokens({ characterId: row.characterId, purpose: row.purpose, modelId: row.model ?? "" } as LlmCallRecord,
+        { type: "finished", callId: "", completedAt: row.completedAt, duration: 0, status: "completed", inputTokens: row.inputTokens, outputTokens: row.outputTokens });
+}
+/**
+ * T330: the time zone changed (the globe of the chat window), so "today" is another span of time: today's totals are counted
+ * again from the calls logged (as at start; the graphs over time and the last activity do not depend on the day and stay).
+ */
+export function recountLlmCallDailyTokens(rows: Iterable<LoggedCall>): void {
+    beginDailyTokenWindow(operationalDay(Date.now()));
+    for (const row of rows) recordLoggedTokens(row);
 }
 
 function publish(event: LlmCallTelemetryEvent): void {

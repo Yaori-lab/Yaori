@@ -7,5 +7,15 @@
     "additionalPurpose": "Zusätzlicher Abrufzweck",
     "omitted": "Mittelteil der LongMemory-Suchanfrage ausgelassen",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "vorhin|vorher|zuvor|früher|kürzlich|neulich|letzte|letzten|vorige|vorigen|geschickt|gesendet|gegeben|angehängt|hochgeladen|diese|dieser|dieses|diesen|jene",
+    "file": "anhang|anhänge|datei|dokument|entwurf|entwürfe|manuskript|kapitel|abschnitt|buch|bücher|roman|text|unterlagen",
+    "read": "noch einmal|nochmal|erneut|wieder|lesen|lies|öffnen|öffne|prüfen|prüfe|nachsehen|nachschauen|inhalt|was|wo|wie|zeig|sag|steht|stand",
+    "all": "alle|allen|sämtliche",
+    "one": "ein|eine|einen",
+    "two": "zwei",
+    "three": "drei",
+    "four": "vier"
   }
 }

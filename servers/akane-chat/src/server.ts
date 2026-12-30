@@ -1163,7 +1163,7 @@ async function requestsForUiTimeZone(req: IncomingMessage, res: ServerResponse, 
     if (pathname === "/api/ui/time-zone") {
         // v0.8.18.0: the setting of all chats ("local": the PC's) and the zone it stands for (resolved).
         if (req.method === "GET") { json(res, 200, { timeZone: getUiTimeZoneSetting(), resolved: getUiTimeZone(), timeZones: supportedTimeZones() }); return true; }
-        if (req.method === "PUT") { if (!mutationAllowed(req, res)) return true; const body = await readJsonBody(req) as { timeZone?: unknown }; json(res, 200, { timeZone: setUiTimeZone(String(body.timeZone ?? "")), resolved: getUiTimeZone(), timeZones: supportedTimeZones() }); return true; }
+        if (req.method === "PUT") { if (!mutationAllowed(req, res)) return true; const body = await readJsonBody(req) as { timeZone?: unknown }; const timeZone = setUiTimeZone(String(body.timeZone ?? "")); void independentCharacterInterface.notifyTimeZoneChanged(null).catch((error) => console.error(`[TimeZone] the Characters could not be told: ${String(error)}`)); /* T330 */ json(res, 200, { timeZone, resolved: getUiTimeZone(), timeZones: supportedTimeZones() }); return true; }
     }
     return false;
 }
@@ -3099,6 +3099,7 @@ async function savedChatTimeZone(req: IncomingMessage, res: ServerResponse, chat
     if (body.scope === "all") setUiTimeZone(timeZone);
     const state = setChatTimeZone(chatId, body.scope, timeZone);
     console.log(`[TimeZone] ${body.scope === "all" ? "all chats" : `chat ${chatId}`}: ${timeZone}`);
+    void independentCharacterInterface.notifyTimeZoneChanged(body.scope === "all" ? null : chatId).catch((error) => console.error(`[TimeZone] the Characters could not be told: ${String(error)}`)); // T330
     json(res, 200, { ...state, timeZones: supportedTimeZones() });
 }
 
@@ -3706,7 +3707,7 @@ server.listen(PORT, listenHost(CHAT_HOST), async () => { // T192: every address 
     // v0.8.19.112: the backup at the time set in Settings (backup.ts; the minute started is kept in data/backup-slot.txt)
     updateCheck.schedule(); // v0.8.19.225: the latest release asked for now and every day at 5:00 (the update icon's mark)
     modelCatalog.schedule(); // T191: the model catalog, at the same times (the update icon's mark, the update window's new AI models)
-    installBackupSchedule({ slotFile: path.resolve(moduleDir, "..", "data", "backup-slot.txt"), settings: getBackupSettings, start: () => startBackup(INSTALL_ROOT, getBackupSettings(), undefined, undefined, true) }); // v0.8.19.114: marked as scheduled
+    installBackupSchedule({ slotFile: path.resolve(moduleDir, "..", "data", "backup-slot.txt"), settings: getBackupSettings, timeZone: getUiTimeZone, start: () => startBackup(INSTALL_ROOT, getBackupSettings(), undefined, undefined, true) }); // v0.8.19.114: marked as scheduled
     consoleVisible(`[UI] Akane Chat ${VERSION} listening on ${CHAT_URL}`);
     openStartPage(); // v0.8.19.168: the start script's page, now that everything above has started
     if (LAN_SERVED_AT_START.length) void lanRulesAtStart(); // T256

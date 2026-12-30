@@ -16,14 +16,14 @@ export const D4C_INSTALL_ROOT = installRootFrom();
 export type ServiceSettings = {
     version: 1;
     detailedLogs: boolean;
-    ui: { locale: string; timeZone: string };
+    ui: { locale: string }; // T330: no time zone of its own (the times of what it brings in from another system are on Akane Chat's zone of all chats: yaori.ts chatInfo)
     ports: { d4c: number };
     paths: { akaneChat: string; independentCharacterSource: string; heavensDoor: string }; // v0.8.18.0: crazyDiamond gone; v0.8.19.1: goldExperience gone (a part of Heaven's Door)
 };
 
 const LOCATION = "config/settings.json";
 const FIELDS = { version: true, detailedLogs: true, ui: true, ports: true, paths: true } as const;
-const UI_FIELDS = { locale: true, timeZone: true } as const;
+const UI_FIELDS = { locale: true } as const;
 const PORT_FIELDS = { d4c: true } as const;
 const PATH_FIELDS = { akaneChat: true, independentCharacterSource: true, heavensDoor: true } as const;
 
@@ -37,10 +37,6 @@ function requireString(value: unknown, location: string): string {
     if (!text) throw new Error(`${location}: must be a non-empty string.`);
     return text;
 }
-function validTimeZone(value: string): boolean {
-    try { new Intl.DateTimeFormat("en-US", { timeZone: value }).format(0); return true; }
-    catch { return false; }
-}
 
 export function validateServiceSettings(input: unknown): ServiceSettings {
     assertKnownFields(input, FIELDS, LOCATION);
@@ -49,8 +45,6 @@ export function validateServiceSettings(input: unknown): ServiceSettings {
     assertKnownFields(input.ui, UI_FIELDS, `${LOCATION} ui`);
     const locale = requireString(input.ui.locale, `${LOCATION} ui.locale`);
     if (!/^[A-Za-z0-9_-]{2,20}$/u.test(locale)) throw new Error(`${LOCATION} ui.locale: invalid.`);
-    const timeZone = requireString(input.ui.timeZone, `${LOCATION} ui.timeZone`);
-    if (!validTimeZone(timeZone)) throw new Error(`${LOCATION} ui.timeZone: invalid.`);
     assertKnownFields(input.ports, PORT_FIELDS, `${LOCATION} ports`);
     const port = input.ports.d4c;
     if (!Number.isInteger(port) || Number(port) < 1 || Number(port) > 65535) throw new Error(`${LOCATION} ports.d4c: must be an integer from 1 to 65535.`);
@@ -58,7 +52,7 @@ export function validateServiceSettings(input: unknown): ServiceSettings {
     return {
         version: 1,
         detailedLogs: input.detailedLogs,
-        ui: { locale, timeZone },
+        ui: { locale },
         ports: { d4c: Number(port) },
         paths: Object.fromEntries(Object.keys(PATH_FIELDS).map((key) => [key, requireString((input.paths as Record<string, unknown>)[key], `${LOCATION} paths.${key}`)])) as ServiceSettings["paths"],
     };

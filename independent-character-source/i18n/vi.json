@@ -7,5 +7,15 @@
     "additionalPurpose": "Mục đích nhớ lại bổ sung",
     "omitted": "Đã lược phần giữa của truy vấn tìm kiếm LongMemory",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "lúc nãy|vừa nãy|vừa rồi|trước đó|trước đây|trước|gần đây|hôm trước|đã gửi|gửi|đã đưa|đưa|đính kèm|tải lên|đó|kia|ấy",
+    "file": "tệp đính kèm|tệp|tập tin|file|tài liệu|bản nháp|bản thảo|chương|phần|mục|sách|tiểu thuyết|văn bản",
+    "read": "lại|lần nữa|đọc|mở|kiểm tra|xem|tham khảo|nội dung|gì|ở đâu|đâu|thế nào|cho xem|cho biết|nói|viết",
+    "all": "tất cả|toàn bộ|mọi",
+    "one": "một",
+    "two": "hai",
+    "three": "ba",
+    "four": "bốn"
   }
 }

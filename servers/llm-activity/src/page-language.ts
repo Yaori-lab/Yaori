@@ -44,6 +44,21 @@ export function akaneChatUrl(settingsFile = AKANE_CHAT_SETTINGS): string {
     return knownAkaneChatUrl;
 }
 
+/**
+ * T330: the time zone the chat window's globe sets for all chats, as Akane Chat answers it (GET /api/ui/time-zone, its `resolved`,
+ * an IANA name); "" when Akane Chat does not answer or this installation has none. Kept and used by chat-clock.ts only.
+ */
+export async function chatTimeZoneAnswer(settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 1500): Promise<string> {
+    const port = akaneChatPort(settingsFile);
+    if (!port) return "";
+    try {
+        const response = await fetch(`http://127.0.0.1:${port}/api/ui/time-zone`, { signal: AbortSignal.timeout(timeoutMs) });
+        const body = (await response.json()) as { resolved?: unknown };
+        if (response.ok && typeof body.resolved === "string") return body.resolved;
+    } catch { /* Akane Chat does not run */ }
+    return "";
+}
+
 /** The UI language in use for a request with this Accept-Language (see above). */
 export async function pageLanguage(acceptLanguage: string, settingsFile = AKANE_CHAT_SETTINGS, timeoutMs = 1500): Promise<string> {
     const port = akaneChatPort(settingsFile);

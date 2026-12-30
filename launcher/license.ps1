@@ -3,7 +3,8 @@
 # consent (with its time zone) after it, one file per consent, in the user's own folder (%LOCALAPPDATA%\Yaori, not the roaming
 # profile and not the Yaori folder: the folder can be carried to another device or used by another user), under a folder named
 # by a hash of this device's MachineGuid. No name or other personal information is written. The question is a window (it can be
-# answered without a console), in the words of the Windows display language (launcher\i18n). Beside it, this Yaori folder keeps in
+# answered without a console), in the words of the screen language Akane Chat keeps (launcher\i18n; the Windows display language
+# while none is saved: Words). Beside it, this Yaori folder keeps in
 # launcher\data\license-consents.txt (data\ is never replaced by an update, and a backup copies it) one line per user: a hash of
 # the user's SID and the SHA-256 of the record file agreed to. A start goes on only when this user's line is there, one of the
 # user's records has that SHA-256 and that record holds the LICENSE as it is now; else it asks again (license.sh does the same).
@@ -102,29 +103,73 @@ function RecordConsent([byte[]]$license) {
     Write-Output "Your consent is recorded in $file"
 }
 
-# The words of the Windows display language (ja-JP -> ja, zh-CN -> zh-Hans, zh-TW / zh-HK -> zh-TW), else English.
+# T330: the screen language Akane Chat keeps (servers\akane-chat\config\settings.json ui.locale; "auto": ui.autoLocale, the one it
+# took from the browser), as starting-window.js savedUiLanguage reads it; $null while none is saved (no settings file yet, or "auto"
+# before any page was opened). Settings that cannot be read are an error (R10).
+function SavedLanguage {
+    $file = Join-Path (Split-Path -Parent $here) 'servers\akane-chat\config\settings.json'
+    if (-not (Test-Path -LiteralPath $file)) { return $null }
+    $ui = ([System.IO.File]::ReadAllText($file, $utf8) | ConvertFrom-Json).ui
+    if ($null -eq $ui -or $ui.locale -isnot [string] -or -not $ui.locale) { throw "$file ui.locale is not a language or `"auto`"" }
+    if ($ui.locale -ne 'auto') { return $ui.locale }
+    if ($ui.autoLocale -isnot [string]) { throw "$file ui.autoLocale is not a string" }
+    if ($ui.autoLocale) { return $ui.autoLocale }
+    return $null
+}
+
+# T330: the words of a UI language the user added (Akane Chat's data\ui-languages\<code>: language.json, and the Launcher's words
+# translated with the other bundles) over the English ones, as starting-window.js addedLanguage; $null when $code is none (a
+# language of the product is none: its words are the product's).
+function AddedWords([string]$code, $english) {
+    if ($code -notmatch '^[A-Za-z0-9-]{2,20}$' -or (Test-Path -LiteralPath (Join-Path $here ('i18n\' + $code + '.json')))) { return $null }
+    $folder = Join-Path (Split-Path -Parent $here) ('servers\akane-chat\data\ui-languages\' + $code)
+    $about = Join-Path $folder 'language.json'
+    if (-not (Test-Path -LiteralPath $about)) { return $null }
+    $language = [System.IO.File]::ReadAllText($about, $utf8) | ConvertFrom-Json
+    if ($language.code -cne $code -or @('ltr', 'rtl') -notcontains $language.dir) { throw "$about is not a UI language (code, name, dir)" }
+    $script:rightToLeft = ($language.dir -eq 'rtl')
+    $script:language = $code
+    $words = New-Object PSObject
+    $file = Join-Path $folder ('launcher\i18n\' + $code + '.json')
+    $own = if (Test-Path -LiteralPath $file) { ([System.IO.File]::ReadAllText($file, $utf8) | ConvertFrom-Json).license } else { $null }
+    foreach ($word in $english.PSObject.Properties) {
+        $translated = if ($null -ne $own) { $own.($word.Name) } else { $null }
+        $text = if ($translated -is [string] -and $translated) { $translated } else { $word.Value }
+        $words | Add-Member -NotePropertyName $word.Name -NotePropertyValue $text
+    }
+    return $words
+}
+
+# The words of the window. T330: in the screen language Akane Chat keeps (SavedLanguage), one the user added too; only while none is
+# saved (the first start) in the Windows display language. Among the product's languages the closest (ja-JP -> ja, zh-CN -> zh-Hans,
+# zh-TW / zh-HK -> zh-TW), else English.
 function Words {
-    $name = (Get-UICulture).Name
+    $saved = SavedLanguage
+    $english = ([System.IO.File]::ReadAllText((Join-Path $here 'i18n\en.json'), $utf8) | ConvertFrom-Json).license
+    if ($saved) { $added = AddedWords $saved $english; if ($null -ne $added) { return $added } }
+    $name = if ($saved) { $saved } else { (Get-UICulture).Name }
     $candidates = @($name, ($name -split '-')[0])
     if ($name -match '^zh-(CN|SG|Hans)') { $candidates = @('zh-Hans') } elseif ($name -match '^zh') { $candidates = @('zh-TW') }
-    foreach ($candidate in $candidates + 'en') {
+    foreach ($candidate in $candidates) {
         $file = Join-Path $here ('i18n\' + $candidate + '.json')
         if (Test-Path -LiteralPath $file) { $script:language = $candidate; return ([System.IO.File]::ReadAllText($file, $utf8) | ConvertFrom-Json).license }
     }
+    $script:language = 'en'
+    return $english
 }
 
-function Ask([string]$licenseText, [bool]$node) {
+function Ask([string]$licenseText, [bool]$node, $words) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
-    $w = Words
+    $w = $words
     $form = New-Object System.Windows.Forms.Form
     # a small screen (or large text): the window fits the screen's working area; the text box gives up its height, the buttons stay
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     $form.Text = $w.title; $form.Width = [Math]::Min(820, $area.Width - 20); $form.Height = [Math]::Min(680, $area.Height - 20); $form.StartPosition = 'CenterScreen'; $form.TopMost = $true
     $wrap = New-Object System.Drawing.Size(($form.ClientSize.Width - 50), 0)
     $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-    if (@('ar', 'fa', 'he', 'ur') -contains $script:language) { $form.RightToLeft = 'Yes'; $form.RightToLeftLayout = $true } # right-to-left words, as the screens show them
+    if ($script:rightToLeft -or @('ar', 'fa', 'he', 'ur') -contains $script:language) { $form.RightToLeft = 'Yes'; $form.RightToLeftLayout = $true } # right-to-left words, as the screens show them
     $layout = New-Object System.Windows.Forms.TableLayoutPanel
     $layout.Dock = 'Fill'; $layout.Padding = New-Object System.Windows.Forms.Padding(16); $layout.ColumnCount = 1
     $form.Controls.Add($layout)
@@ -172,7 +217,9 @@ try { New-Item -ItemType Directory -Force -Path $records | Out-Null; New-Item -I
 $noWindow = "Yaori needs your consent to its license, and its window cannot be shown here. Run start-all.cmd on the desktop."
 $noWindowExit = if ($Mode -eq 'update') { 5 } else { 1 } # T305: an update's start goes on without the window, start-all's does not
 if (-not [Environment]::UserInteractive) { [Console]::Error.WriteLine($noWindow); exit $noWindowExit }
-try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit $noWindowExit }
+# T330: the window's words, read before it is shown: Akane Chat's settings or a UI language the user added that cannot be read are said as such (R10)
+try { $words = Words } catch { [Console]::Error.WriteLine("ERROR: the language of the license window cannot be read: $($_.Exception.Message)"); exit 2 }
+try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') $words } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit $noWindowExit }
 if (-not $agreed) {
     [Console]::Error.WriteLine('You did not agree, so Yaori does not start. No consent was recorded.'); exit 1
 }

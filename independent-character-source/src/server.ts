@@ -51,7 +51,6 @@ import { characterUsableImageModels,
     getModelConfigs,
     setExternalActiveUserSource,
     setExternalProducerUserNameSource,
-    getUiTimeZone,
     replaceCharacterCardImage,
     upsertCharacter,
     cyberizeCharacter,
@@ -149,7 +148,7 @@ import { GestaltStores } from "./gestalt-db.ts";
 import { forgetCountedMeetings } from "./deliberation.ts"; // 0.9.9.1.3 (T219): the meetings counted for the voices it made
 import { noteConversation, setSleepClock, sleepState } from "./sleep-clock.ts"; // T300
 import { characterPresence, type CharacterPresence } from "./presence.ts"; // T301
-import { getConfiguredTimeZone } from "./time-zone.ts"; // T300
+import { characterTimeZone } from "./time-zone.ts"; // T300; T330: the Character's own day is on the zone for all chats
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
@@ -295,7 +294,7 @@ function runPubertyChecks(): Promise<void> {
     pubertyRun = (async () => {
         pubertyStore ??= new PubertyStore(startupIdentity.config.instanceId);
         await runPubertyCheck({
-            enabled: getFeatureConfig().reproductiveLifecycle, configs: independentCharacterConfigs(), timeZone: getUiTimeZone(), store: pubertyStore,
+            enabled: getFeatureConfig().reproductiveLifecycle, configs: independentCharacterConfigs(), timeZone: characterTimeZone(), store: pubertyStore,
             apply: (characterId, kind, at, localDate) => {
                 const updated = applyPubertyEvent(characterId, kind, at, localDate);
                 if (updated) refreshIndependentCharacter();
@@ -390,7 +389,7 @@ const autonomousResearchScheduler = new AutonomousResearchScheduler({
     characters: () => independentCharacterConfigs(),
     snapshot: (id) => cognitionLanes?.researchSnapshot(id) ?? null,
     definition: (id) => CHARACTERS[id] ? { semanticInterpretationContext: CHARACTERS[id]!.semanticInterpretationContext, interestProfileContext: CHARACTERS[id]!.interestProfileContext } : null,
-    timeZone: () => getUiTimeZone(),
+    timeZone: () => characterTimeZone(),
     available: () => startupReady && !shutdownInProgress && semanticKnowledgeStatus !== null,
     isConversing: (id) => chatActivity.isBusy(id),
     execute: (request, control, signal) => semanticKnowledgeWorkers.scheduledResearch(request, control, signal),
@@ -1201,7 +1200,7 @@ function cognitionDiagnostic(character: CharacterConfig) {
     return buildCognitionDiagnostic(character, {
         snapshot: cognitionLanes?.researchSnapshot(character.id) ?? null,
         scheduler: autonomousResearchScheduler.status(), activity: semanticKnowledgeWorkers.researchStatus(character.id),
-        conversing: chatActivity.isBusy(character.id), timeZone: getUiTimeZone(),
+        conversing: chatActivity.isBusy(character.id), timeZone: characterTimeZone(),
         available: !shutdownInProgress && semanticKnowledgeStatus !== null,
         acquiredIdentities: acquiredIdentityEnabled(character) ? loadAcquiredIdentities(character.id, undefined, null) : [], // v0.8.15.18; T132: of every memory (R27)
     });
@@ -1222,7 +1221,7 @@ const characterManagementHooks: CharacterManagementHooks = {
         return { cardFile, keyword: card.keyword, description: card.description, personality: card.personality, firstMes: card.firstMes, assets: card.assets, ...cardEditorFields(card) }; // T279; T280
     },
     features: () => getFeatureConfig(),
-    timeZone: () => getUiTimeZone(),
+    timeZone: () => characterTimeZone(),
     apiKeyConvention: () => ({ ...GLOBAL_API_KEY_ENVS }),
     modelOptions(characterId, preferredProvider) {
         adoptPendingCustomModels(); // v0.8.18.11: a custom AI model given meanwhile is offered at once
@@ -1702,7 +1701,7 @@ async function startCharacter(): Promise<void> {
     if (await stoppedForUnusableChats()) return;
     await initializeLongTermMemory();
     cognitionLanes = new CognitionLaneCoordinator(longMemoryRecall ?? undefined, semanticKnowledgeWorkers, activeContextStore);
-    setSleepClock(getConfiguredTimeZone); // T300: from now on a Human or Prosthetic Character sleeps at night, in the app's time zone
+    setSleepClock(characterTimeZone); // T300: from now on a Human or Prosthetic Character sleeps at night, in the app's time zone
     await initializeSemanticKnowledge();
     cognitionLanes.restoreActiveContexts();
     readRagDocuments(); // v0.8.22.40 (R10): a list or a document that is there and cannot be read stops the start here (it stopped it later, from the background, by an error nobody took)

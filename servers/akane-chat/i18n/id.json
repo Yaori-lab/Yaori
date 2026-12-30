@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "Sedang menggambar…",
+    "drawn": "{label}: {w}×{h} ({s} dtk)",
+    "failed": "Tidak dapat menggambar: {message}",
+    "noPrompt": "Kirim apa yang harus digambar sebagai teks (gambar yang dilampirkan menjadi gambar acuan).",
+    "cut": "Akane Chat berhenti, jadi gambar ini tidak dibuat. Silakan kirim lagi."
+  }
+}

@@ -1,3 +1,4 @@
+import { setConfiguredTimeZone } from "./time-zone.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
 import { checkAttachmentRef } from "./attachment-ref.ts";
 
@@ -199,10 +200,14 @@ export class AkaneChatState {
     }
 
     activeUser(): AkaneChatActiveUser | null { return this.user ? structuredClone(this.user) : null; }
-    /** T322: Akane Chat's chat window as it last said (bootstrap, message.committed, turn.nudge): whether it draws diagrams. */
+    /**
+     * T322: Akane Chat's chat window as it last said (bootstrap, message.committed, turn.nudge, user.changed): whether it draws
+     * diagrams. T330: and the time zone set for all chats with its 🌐, which the Character's clock takes (time-zone.ts).
+     */
     applyChatWindow(value: unknown): void {
-        const diagrams = (value as { diagrams?: unknown } | null | undefined)?.diagrams;
-        if (typeof diagrams === "boolean") this.diagrams = diagrams;
+        const told = value as { diagrams?: unknown; timeZone?: unknown } | null | undefined;
+        if (typeof told?.diagrams === "boolean") this.diagrams = told.diagrams;
+        setConfiguredTimeZone(told?.timeZone);
     }
     drawsDiagrams(): boolean { return this.diagrams; }
     chat(chatId: string): KnownChat | null { const chat = this.chats.get(chatId); return chat ? structuredClone(chat) : null; }

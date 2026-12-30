@@ -1,6 +1,14 @@
 import { existsSync, readdirSync } from "node:fs";
 import { StoredDataError, storedJson, storedObject, storedStringAt } from "./stored-file.ts";
 import path from "node:path";
+import { deviceTimeZone } from "./console-log-format.ts";
+
+/**
+ * T330: D4C's time zone, for what cannot wait for Akane Chat (the log's times): the zone of all chats as Akane Chat told it last
+ * (chatInfo); this device's before it told any. D4C keeps none of its own.
+ */
+let toldTimeZone: string | null = null;
+export function d4cTimeZone(): string { return toldTimeZone ?? deviceTimeZone(); }
 
 /**
  * Yaori as D4C sees it: only through the existing paths — Akane Chat's admin API (USERs, groups, API keys, imported
@@ -130,6 +138,7 @@ export class Yaori {
     }
     async chatInfo(): Promise<{ version: string; timeZone: string; users: ChatUser[] }> {
         const body = await this.ok(this.chatUrl(), "/api/info", { timeoutMs: 5000 });
+        if (typeof body.timeZone === "string" && body.timeZone) toldTimeZone = body.timeZone; // T330: the log follows it (d4cTimeZone)
         return { version: String(body.version ?? ""), timeZone: String(body.timeZone ?? "UTC"), users: (body.users as ChatUser[]) ?? [] };
     }
     async chatConfig(): Promise<{ users: ChatUser[]; activeUserId: string | null; groups: ChatGroup[]; characters: ChatCharacter[] }> {

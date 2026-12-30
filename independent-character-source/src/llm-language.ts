@@ -1,12 +1,11 @@
 import type { ChatId } from "./types.ts";
 import {
-    DEFAULT_CONVERSATION_LANGUAGE,
+    languageWithoutChat,
     resolveConversationLanguage,
     type ConversationLanguage,
 } from "./conversation-language.ts";
 
 export type { ConversationLanguage } from "./conversation-language.ts";
-export { DEFAULT_CONVERSATION_LANGUAGE } from "./conversation-language.ts";
 export type PromptLanguage = "en";
 
 export type LlmLanguageContext = Readonly<{
@@ -22,7 +21,7 @@ export const DEFAULT_PROMPT_LANGUAGE: PromptLanguage = "en";
  * Prompt language stays English; natural-language output follows the resolved conversation language.
  */
 export function llmLanguageContextForChat(chatId?: ChatId | null): LlmLanguageContext {
-    const conversationLanguage = chatId ? resolveConversationLanguage(chatId) : DEFAULT_CONVERSATION_LANGUAGE;
+    const conversationLanguage = chatId ? resolveConversationLanguage(chatId) : languageWithoutChat();
     return Object.freeze({
         conversationLanguage,
         promptLanguage: DEFAULT_PROMPT_LANGUAGE,

@@ -19,14 +19,34 @@ export type ResearchChoiceClaim = {
     recentMentions?: string[];
 };
 
-/** Distinctive terms of a Claim (names, words of 4+ letters, years, katakana words) to find conversations about it. */
+/** T330: the words of a text by Unicode's rules for every script (no language's rules: a Claim is in the language of its source). */
+const WORDS = new Intl.Segmenter(undefined, { granularity: "word" });
+const KATAKANA_RUN = /[\p{sc=Katakana}\u30fc]+/gu;
+/** English words too common in Claims to tell one from another (the Claims' sources are mostly indexed in English). */
+const COMMON_WORDS = new Set(["that", "this", "with", "from", "were", "have", "their", "about", "paper", "article", "study", "record", "google", "scholar"]);
+/**
+ * T330: whether a word tells a Claim from another, by how its script writes words: a year (1500-2099); two characters or more of
+ * a script whose characters are words or syllables (Han, Hangul); three or more of katakana; never a word of hiragana alone
+ * (particles and endings); four or more of any other script (Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai...).
+ */
+function distinctiveWord(word: string): boolean {
+    if (/^\p{Nd}+$/u.test(word)) return /^(?:1[5-9]|20)\d{2}$/u.test(word);
+    const length = Array.from(word).length;
+    if (/[\p{sc=Han}\p{sc=Hangul}]/u.test(word)) return length >= 2;
+    if (/^[\p{sc=Hiragana}\u30fc]+$/u.test(word)) return false;
+    if (/\p{sc=Katakana}/u.test(word)) return length >= 3;
+    return length >= 4 && !COMMON_WORDS.has(word);
+}
+/**
+ * Distinctive terms of a Claim (names and words, years) to find conversations about it, in lower case. T330: of any script (until
+ * then only Latin words, years and katakana words, so a Claim written in another script had none and no conversation was found).
+ */
 export function claimTerms(text: string): string[] {
     const normalized = text.normalize("NFKC");
-    const latin = normalized.match(/[A-Za-z\u00c0-\u024f][A-Za-z\u00c0-\u024f'-]{3,}/gu) ?? [];
-    const years = normalized.match(/(?<!\d)(?:1[5-9]|20)\d{2}(?!\d)/gu) ?? [];
-    const katakana = normalized.match(/[\u30a1-\u30fa\u30fc]{3,}/gu) ?? [];
-    const common = new Set(["that", "this", "with", "from", "were", "have", "their", "about", "paper", "article", "study", "record", "google", "scholar"]);
-    return [...new Set([...latin.map((word) => word.toLowerCase()).filter((word) => !common.has(word)), ...years, ...katakana])];
+    // A run of katakana is one word (a name, a loanword), as before T330: the word rules would cut it by a dictionary.
+    const katakana = normalized.match(KATAKANA_RUN) ?? [];
+    const words = [...WORDS.segment(normalized.replace(KATAKANA_RUN, " "))].filter((segment) => segment.isWordLike).map((segment) => segment.segment.toLowerCase());
+    return [...new Set([...words, ...katakana].filter(distinctiveWord))];
 }
 
 /**

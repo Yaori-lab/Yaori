@@ -13,7 +13,7 @@ import {
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { ApiKeyProvider } from "./model.ts";
-import { isValidTimeZone, setConfiguredTimeZone } from "./time-zone.ts";
+import { getConfiguredTimeZone, setConfiguredTimeZone } from "./time-zone.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-protocol.ts";
 import { FIRST_CYCLE_DAYS, manualPubertyTransition, validatedPubertyRecords, type PubertyKind } from "./puberty-rules.ts";
 import { cyberizedIdentity, normalizeCyberizationRecord, type CyberizationReason, type CyberizationRecord } from "./cyberization-rules.ts";
@@ -224,7 +224,8 @@ export type IndependentCharacterInterfaceConfig = {
 type SettingsFile = {
     version: 1;
     detailedLogs: boolean;
-    ui: { timeZone: string };
+    /** T330: no item (the Character keeps no time zone of its own: time-zone.ts). */
+    ui: Record<string, never>;
     ports: ServicePortsConfig;
     llmActivity: LlmActivityConnectionConfig;
     independentCharacterInterface: IndependentCharacterInterfaceConfig;
@@ -278,7 +279,7 @@ const SETTINGS_FIELDS = {
     version: true, detailedLogs: true, ui: true,
     ports: true, llmActivity: true, independentCharacterInterface: true, defaultModel: true,
 } satisfies Record<keyof SettingsFile, true>;
-const SETTINGS_UI_FIELDS = { timeZone: true } satisfies Record<keyof SettingsUiConfig, true>;
+const SETTINGS_UI_FIELDS = {} satisfies Record<keyof SettingsUiConfig, true>;
 const SETTINGS_PORTS_FIELDS = {
     akaneChat: true, llmActivity: true,
 } satisfies Record<keyof ServicePortsConfig, true>;
@@ -855,13 +856,11 @@ function validateSettings(input: SettingsFile): SettingsFile {
     // the Character shows no screen): a file that still has them is an error naming it (unknown key), never ignored.
     assertKnownFields(input.ui, SETTINGS_UI_FIELDS, "config/settings.json ui");
     if (typeof input?.detailedLogs !== "boolean") throw new Error("settings.json detailedLogs is invalid.");
-    const timeZone = typeof input.ui.timeZone === "string" ? input.ui.timeZone.trim() : "";
-    if (!isValidTimeZone(timeZone)) throw new Error("settings.json ui.timeZone is invalid.");
     if (input.defaultModel !== undefined && (typeof input.defaultModel !== "string" || input.defaultModel.length > DEFAULT_MODEL_ID_CHARS)) throw new Error("settings.json defaultModel must be a model ID (or empty).");
     return {
         version: 1,
         detailedLogs: input.detailedLogs,
-        ui: { timeZone },
+        ui: {},
         ports: validatePorts(input.ports),
         llmActivity: validateLlmActivityConnection(input.llmActivity),
         independentCharacterInterface: validateIndependentCharacterInterface(input.independentCharacterInterface),
@@ -1378,18 +1377,19 @@ export function loadConfiguration(): void {
     applyPendingModel();
     applyPendingDefaultModel(); // v0.8.22.51
     setDetailedDiagnosticsEnabled(settingsFile.detailedLogs);
-    setConfiguredTimeZone(settingsFile.ui.timeZone);
 }
 
 export type ConfigurationSnapshot = {
     settings: SettingsFile; characters: CharacterConfig[];
     models: ModelsFile; features: FeatureConfig; membership: MembershipFile;
+    /** T330: the time zone for all chats in use when the snapshot was taken (a worker is told no zone by Akane Chat itself). */
+    timeZone: string;
 };
 
 /** Structured-cloneable configuration; no API key values are stored in this snapshot. */
 export function configurationSnapshot(): ConfigurationSnapshot {
     return clone({ settings: settingsFile, characters: characterConfigs,
-        models: modelsFile, features: featuresFile, membership: membershipFile });
+        models: modelsFile, features: featuresFile, membership: membershipFile, timeZone: getConfiguredTimeZone() });
 }
 
 export function applyConfigurationSnapshot(snapshot: ConfigurationSnapshot): void {
@@ -1399,7 +1399,7 @@ export function applyConfigurationSnapshot(snapshot: ConfigurationSnapshot): voi
     modelsFile = value.models; featuresFile = value.features;
     membershipFile = value.membership;
     setDetailedDiagnosticsEnabled(settingsFile.detailedLogs);
-    setConfiguredTimeZone(settingsFile.ui.timeZone);
+    setConfiguredTimeZone(value.timeZone);
 }
 
 if (!isMainThread && workerData?.yaoriSemanticWorker === true) {
@@ -1679,8 +1679,9 @@ export function getDetailedLogsEnabled(): boolean {
     return settingsFile.detailedLogs;
 }
 
+/** T330: the time zone in use where this is asked (time-zone.ts: the chat's inside a chat's work, else the one for all chats). */
 export function getUiTimeZone(): string {
-    return settingsFile.ui.timeZone;
+    return getConfiguredTimeZone();
 }
 
 export function getCharacterCardPathForAdmin(characterId: string): { filePath: string; cardFile: string } {

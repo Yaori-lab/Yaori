@@ -22,7 +22,7 @@ export type ServicePorts = {
 export type ServiceSettings = {
     version: 1;
     detailedLogs: boolean;
-    ui: { locale: string; timeZone: string };
+    ui: { locale: string }; // T330: no time zone of its own (time-zone.ts: the zone of all chats)
     ports: ServicePorts;
     paths: { independentCharacters: string };
 };
@@ -30,7 +30,7 @@ export type ServiceSettings = {
 const SETTINGS_FIELDS = {
     version: true, detailedLogs: true, ui: true, ports: true, paths: true,
 } satisfies Record<keyof ServiceSettings, true>;
-const UI_FIELDS = { locale: true, timeZone: true } satisfies Record<keyof ServiceSettings["ui"], true>;
+const UI_FIELDS = { locale: true } satisfies Record<keyof ServiceSettings["ui"], true>;
 const PORT_FIELDS = { heavensDoor: true } satisfies Record<keyof ServicePorts, true>;
 const PATH_FIELDS = { independentCharacters: true } satisfies Record<keyof ServiceSettings["paths"], true>;
 
@@ -50,16 +50,6 @@ function requirePort(value: unknown, location: string): number {
     return Number(value);
 }
 
-function validTimeZone(value: string): boolean {
-    try {
-        new Intl.DateTimeFormat("en-US", { timeZone: value }).format(0);
-        return true;
-    } catch {
-        // Intl rejects unknown IANA names with RangeError; that is the validation result.
-        return false;
-    }
-}
-
 export function validateServiceSettings(input: unknown): ServiceSettings {
     assertKnownFields(input, SETTINGS_FIELDS, LOCATION);
     if (input.version !== 1) throw new Error(`${LOCATION}: version must be 1.`);
@@ -69,8 +59,6 @@ export function validateServiceSettings(input: unknown): ServiceSettings {
     assertKnownFields(input.ui, UI_FIELDS, `${LOCATION} ui`);
     const locale = requireString(input.ui.locale, `${LOCATION} ui.locale`);
     if (!/^[A-Za-z0-9_-]{2,20}$/u.test(locale)) throw new Error(`${LOCATION} ui.locale: invalid.`);
-    const timeZone = requireString(input.ui.timeZone, `${LOCATION} ui.timeZone`);
-    if (!validTimeZone(timeZone)) throw new Error(`${LOCATION} ui.timeZone: invalid.`);
 
     assertKnownFields(input.ports, PORT_FIELDS, `${LOCATION} ports`);
     const ports: ServicePorts = { heavensDoor: requirePort(input.ports.heavensDoor, `${LOCATION} ports.heavensDoor`) };
@@ -81,7 +69,7 @@ export function validateServiceSettings(input: unknown): ServiceSettings {
     return {
         version: 1,
         detailedLogs: input.detailedLogs,
-        ui: { locale, timeZone },
+        ui: { locale },
         ports,
         paths: { independentCharacters },
     };

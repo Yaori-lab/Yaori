@@ -4,7 +4,6 @@ import { isMainThread, parentPort } from "node:worker_threads";
 import type { SourceShare } from "./prompt-sources.ts"; // T290
 import type { ApiKeyProvider } from "./model.ts";
 import { noteCallFinished, noteCallStarted } from "./reply-timing.ts";
-import { DAY_MS } from "./days.ts";
 
 export const LLM_CALL_PURPOSES = [
     "speech",
@@ -108,29 +107,17 @@ export type LlmCallTelemetrySnapshot = {
     recent: LlmCallRecord[];
 };
 
-export type LlmCallDailyTokenSnapshot = {
-    operationalDate: string;
-    timeZone: "Asia/Tokyo";
-    boundaryHour: 4;
-    startedAt: number;
-    endsAt: number;
-    characters: Record<string, { inputTokens: number; outputTokens: number }>;
-    purposes: Record<LlmCallPurpose, { inputTokens: number; outputTokens: number }>;
-};
+// T330: this process counts nothing by the day. It tells AI Model Activity the instant each call started and ended; "Tokens today"
+// (its day, from 04:00 of the time zone the chat window's globe sets for all chats) is counted there, in the one place that shows it.
 
 const ACTIVE_CAPACITY = 1024;
 const RECENT_CAPACITY = 5000;
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DAILY_TOKEN_BOUNDARY_MS = 4 * 60 * 60 * 1000;
 let fallbackIdSequence = 0;
 const active = new Map<string, LlmCallRecord>();
 const startedPerf = new Map<string, number>();
 const recent: Array<LlmCallRecord | undefined> = new Array(RECENT_CAPACITY);
 let recentStart = 0;
 let recentLength = 0;
-let dailyTokenWindowStart = operationalDayStart(Date.now());
-const dailyTokens = new Map<string, { inputTokens: number; outputTokens: number }>();
-const dailyPurposeTokens = new Map<LlmCallPurpose, { inputTokens: number; outputTokens: number }>();
 const telemetryListeners = new Set<(event: LlmCallTelemetryEvent) => void>();
 
 export function subscribeLlmCallTelemetry(listener: (event: LlmCallTelemetryEvent) => void): () => void {
@@ -142,72 +129,6 @@ function notifyTelemetryListeners(event: LlmCallTelemetryEvent): void {
     for (const listener of telemetryListeners) {
         try { listener(event); } catch { /* External observers are best-effort only. */ }
     }
-}
-
-export function llmTelemetryOperationalDayWindow(nowMs = Date.now()): {
-    operationalDate: string;
-    startedAt: number;
-    endsAt: number;
-} {
-    const startedAt = operationalDayStart(nowMs);
-    return {
-        operationalDate: new Date(startedAt + JST_OFFSET_MS).toISOString().slice(0, 10),
-        startedAt,
-        endsAt: startedAt + DAY_MS,
-    };
-}
-
-function operationalDayStart(timestampMs: number): number {
-    const shifted = timestampMs + JST_OFFSET_MS - DAILY_TOKEN_BOUNDARY_MS;
-    return Math.floor(shifted / DAY_MS) * DAY_MS - JST_OFFSET_MS + DAILY_TOKEN_BOUNDARY_MS;
-}
-
-function ensureDailyTokenWindow(nowMs: number): void {
-    const windowStart = operationalDayStart(nowMs);
-    if (windowStart === dailyTokenWindowStart) return;
-    dailyTokenWindowStart = windowStart;
-    dailyTokens.clear();
-    dailyPurposeTokens.clear();
-}
-
-function addDailyTokenUsage(
-    current: { inputTokens: number; outputTokens: number },
-    event: Extract<LlmCallTelemetryEvent, { type: "finished" }>,
-): void {
-    if (Number.isFinite(event.inputTokens)) current.inputTokens += Math.max(0, Math.trunc(event.inputTokens!));
-    if (Number.isFinite(event.outputTokens)) current.outputTokens += Math.max(0, Math.trunc(event.outputTokens!));
-}
-
-function recordDailyTokens(record: LlmCallRecord, event: Extract<LlmCallTelemetryEvent, { type: "finished" }>): void {
-    ensureDailyTokenWindow(event.completedAt);
-    if (operationalDayStart(record.startedAt) !== dailyTokenWindowStart) return;
-
-    const purposeCurrent = dailyPurposeTokens.get(record.purpose) ?? { inputTokens: 0, outputTokens: 0 };
-    addDailyTokenUsage(purposeCurrent, event);
-    dailyPurposeTokens.set(record.purpose, purposeCurrent);
-
-    if (!record.characterId) return;
-    const characterCurrent = dailyTokens.get(record.characterId) ?? { inputTokens: 0, outputTokens: 0 };
-    addDailyTokenUsage(characterCurrent, event);
-    dailyTokens.set(record.characterId, characterCurrent);
-}
-
-export function llmCallTelemetryDailyTokens(nowMs = Date.now()): LlmCallDailyTokenSnapshot {
-    ensureDailyTokenWindow(nowMs);
-    const window = llmTelemetryOperationalDayWindow(nowMs);
-    return {
-        operationalDate: window.operationalDate,
-        timeZone: "Asia/Tokyo",
-        boundaryHour: 4,
-        startedAt: window.startedAt,
-        endsAt: window.endsAt,
-        characters: Object.fromEntries(
-            [...dailyTokens.entries()].map(([characterId, value]) => [characterId, { ...value }]),
-        ),
-        purposes: Object.fromEntries(
-            LLM_CALL_PURPOSES.map((purpose) => [purpose, { ...(dailyPurposeTokens.get(purpose) ?? { inputTokens: 0, outputTokens: 0 }) }]),
-        ) as Record<LlmCallPurpose, { inputTokens: number; outputTokens: number }>,
-    };
 }
 
 function safeId(prefix: string): string {
@@ -242,7 +163,6 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
         const current = active.get(event.callId);
         if (!current) return;
         active.delete(event.callId);
-        recordDailyTokens(current, event);
         pushRecent({
             ...current,
             completedAt: event.completedAt,

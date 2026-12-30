@@ -1,3 +1,4 @@
+import { getConfiguredTimeZone, wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -90,11 +91,11 @@ export function newestZipIn(folder: string): { version: string; file: string } |
 export type UpdateCheckState = { current: string; latest: string | null; available: boolean; checkedAt: string | null; error: string | null; from: "github" | "downloads" | null; file: string | null };
 /** What the update window is answered: the state, and (T323) the release notes of the newer version. */
 export type UpdateCheckAnswer = UpdateCheckState & { notes: { latest: string; all: string } | null };
-/** The last 5:00 at or before `now` (the PC's time). */
-export function lastCheckHour(now: Date): Date {
-    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), CHECK_HOUR, 0, 0, 0);
-    if (at.getTime() > now.getTime()) at.setDate(at.getDate() - 1);
-    return at;
+/** The last 5:00 at or before `now`, in the time zone for all chats (T330; a day whose 5:00 does not exist takes the day before's). */
+export function lastCheckHour(now: Date, timeZone = getConfiguredTimeZone()): Date {
+    const hourOf = (daysBack: number) => wallTimeInstant(zonedDateString(zonedParts(new Date(now.getTime() - daysBack * 86_400_000), timeZone)), `${String(CHECK_HOUR).padStart(2, "0")}:00`, timeZone);
+    const last = [0, 1, 2].map(hourOf).find((at) => at !== null && at <= now.getTime());
+    return new Date(last ?? now.getTime());
 }
 /** Whether a check is due: none yet, or none since the last 5:00. */
 export function checkDue(checkedAt: string | null, now: Date): boolean {

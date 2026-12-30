@@ -1,0 +1,9 @@
+{
+  "imagePartnerLines": {
+    "drawing": "正在畫圖…",
+    "drawn": "{label}：{w}×{h}（{s} 秒）",
+    "failed": "無法繪製：{message}",
+    "noPrompt": "請用文字傳送要畫的內容（附上的圖片會作為參考圖）。",
+    "cut": "Akane Chat 已停止，所以這張圖沒有畫出來。請再傳送一次。"
+  }
+}

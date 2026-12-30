@@ -1,10 +1,13 @@
 /**
  * v0.8.19.168: the image partners' lines. They are the partner's own messages in a chat, so the chat's conversation language
- * chooses them (until 0.8.19.167 the UI language did): Japanese for a Japanese chat (a dialect of Japanese included), else English.
+ * chooses them (until 0.8.19.167 the UI language did). T330: in every language of the product (product-languages.ts: the
+ * language the chat's conversation language takes, a dialect or a variety as its language), English for a language that is none
+ * of them (until T330: Japanese for a Japanese chat, else English).
  */
 import { fileURLToPath } from "node:url";
 import { StoredDataError } from "./stored-file.ts";
 import { requiredStoredObject } from "./stored-object.ts";
+import { productLanguageOf } from "./product-languages.ts";
 
 export type PartnerLines = {
     drawing: string;
@@ -25,9 +28,9 @@ function storedLines(file: string): Texts {
     return words as Texts;
 }
 
-/** "ja" for Japanese (BCP 47 "ja" or "ja-..."), else "en". */
-export function partnerLanguage(language: string): "ja" | "en" {
-    return /^ja(?:-|$)/iu.test(String(language || "")) ? "ja" : "en";
+/** T330: the product language whose lines a conversation language takes (R13: productLanguageOf), "en" when it is none of them. */
+export function partnerLanguage(language: string): string {
+    return productLanguageOf(language) ?? "en";
 }
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/gu, (all, key: string) => (key in values ? String(values[key]) : all));

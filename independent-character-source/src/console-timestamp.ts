@@ -4,9 +4,9 @@ import "./own-env.ts";
 // the shared console-log.ts (the same in every Yaori system: data/log/console.txt, [ERROR] / [WARN] tags, the previous
 // runs kept); this file only adds the Character's listen identity and follows its configured time zone.
 import { COMPONENT_VERSION, closeConsoleLog, consoleVisible, formatConsoleTimestamp, setConsoleTimeZoneSource } from "./console-log.ts";
-import { getConfiguredTimeZone } from "./time-zone.ts";
+import { characterTimeZone } from "./time-zone.ts";
 
-setConsoleTimeZoneSource(getConfiguredTimeZone);
+setConsoleTimeZoneSource(characterTimeZone); // T330: one zone for the whole log, also while working for a chat with its own
 export const AKANE_CHAT_VERSION = COMPONENT_VERSION;
 export const INDEPENDENT_CHARACTER_HOST = "127.0.0.1";
 function independentCharacterPort(): number {

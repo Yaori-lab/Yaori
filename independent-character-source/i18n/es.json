@@ -7,5 +7,15 @@
     "additionalPurpose": "Propósito adicional del recuerdo",
     "omitted": "Se omitió la parte central de la consulta de búsqueda de LongMemory",
     "listSeparator": ", "
+  },
+  "earlierFileWords": {
+    "earlier": "antes|anterior|anteriormente|reciente|recientemente|hace poco|envié|enviado|mandé|pasé|te di|adjunté|adjunto|subí|subido|ese|esa|esos|esas|aquel|aquella",
+    "file": "adjunto|archivo|fichero|documento|borrador|manuscrito|capítulo|sección|libro|novela|texto",
+    "read": "otra vez|de nuevo|releer|relee|leer|lee|leíste|abrir|abre|revisar|revisa|comprobar|consultar|contenido|qué|dónde|cómo|muestra|mostrar|dime|decía|dice",
+    "all": "todos|todas|todo",
+    "one": "un|uno|una",
+    "two": "dos",
+    "three": "tres",
+    "four": "cuatro"
   }
 }

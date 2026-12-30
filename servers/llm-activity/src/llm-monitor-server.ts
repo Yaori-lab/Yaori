@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     llmCallTelemetryDailyTokens,
+    recountLlmCallDailyTokens,
     llmCallTelemetryLastActivity,
     llmCallTelemetrySnapshot,
     type LlmCallPurpose,
@@ -16,6 +17,7 @@ import { appendLlmActivityDebugLog } from "./debug-log.ts";
 
 import { llmActivitySettings, monitorOrigin } from "./service-settings.ts";
 import { callLogMonth, isCallLogMonth, type CallLog } from "./call-log.ts";
+import { CHAT_TIME_ZONE_ASK_MS, askChatTimeZone } from "./chat-clock.ts"; // T330
 import { loadPriceBook, type PriceBook } from "./model-prices.ts";
 import { servedPage, tasteAnswer, keptTasteAnswer, akaneChatUrl } from "./page-language.ts"; // v0.8.19.153: <html lang> in the UI language; T135: and the taste
 import { browserHostName, isOwnOrigin, listenHost, refuseForeignHost } from "./loopback-host.ts";
@@ -436,9 +438,22 @@ function answerUsage(res: ServerResponse, url: URL, options: LlmMonitorServerOpt
     }
     return false;
 }
+/**
+ * T330: the time zone follows the chat window's globe while a page is shown: Akane Chat is asked again when the state is asked
+ * for and the last asking is CHAT_TIME_ZONE_ASK_MS old (R16: not for every state, never for a call); the state does not wait for
+ * the answer. When the time zone changed, today's totals are counted again from the call log, as at start. Never throws.
+ */
+async function followChatTimeZone(callLog: CallLog | undefined): Promise<void> {
+    try {
+        if (await askChatTimeZone(CHAT_TIME_ZONE_ASK_MS) && callLog) recountLlmCallDailyTokens(callLog.rowsAroundToday());
+    } catch (error) {
+        console.error(`[ERROR] [AI Model Activity] today's totals could not be counted again in the new time zone: ${error instanceof Error ? error.message : String(error)}`);
+    }
+}
 /** The GET requests: the state, the usage, the page's files. */
 async function answerGet(req: IncomingMessage, res: ServerResponse, url: URL, options: LlmMonitorServerOptions, modelColors: ModelColors): Promise<void> {
     if (url.pathname === "/api/state") {
+        void followChatTimeZone(options.callLog); // T330
         // v0.8.19.59: and the chosen colors; v0.8.19.160: and Akane Chat's address (the POWER icon asks it, also while this server is down)
         json(res, 200, { ...(llmMonitorStatePayload(parseRecentLimit(req)) as Record<string, unknown>), modelColors: modelColors.all(), akaneChatUrl: akaneChatUrl().replace("//127.0.0.1:", `//${browserHostName(req)}:`) }); // T192: at the host the page reached this server by
         return;

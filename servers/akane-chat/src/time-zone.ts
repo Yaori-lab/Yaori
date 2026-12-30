@@ -1,4 +1,3 @@
-export const DEFAULT_TIME_ZONE = "Asia/Tokyo";
 /**
  * v0.8.18.0 (the default is the local time, that is, the time zone of the PC): the setting "local" is
  * the time zone of the PC Akane Chat runs on (the browser shows it on the same PC); every use takes the zone it stands for.
@@ -13,8 +12,9 @@ export function hostTimeZone(): string {
 export function isTimeZoneSetting(value: unknown): value is string { return value === LOCAL_TIME_ZONE || (typeof value === "string" && isValidTimeZone(value)); }
 /** The IANA time zone a setting stands for ("local": the PC's). */
 export function resolveTimeZone(value: unknown): string { return value === LOCAL_TIME_ZONE ? hostTimeZone() : normalizeTimeZone(value); }
-let configuredTimeZone = DEFAULT_TIME_ZONE;
-let lastValidTimeZone = DEFAULT_TIME_ZONE;
+let lastValidTimeZone = "UTC";
+// T330: until the settings are read, the device's zone (no zone is fixed)
+let configuredTimeZone = hostTimeZone();
 let partsFormatter: Intl.DateTimeFormat | undefined;
 let partsFormatterTimeZone = "";
 
@@ -27,13 +27,13 @@ export function isValidTimeZone(value: string): boolean {
     try { new Intl.DateTimeFormat("en-US", { timeZone: normalized }).format(new Date(0)); lastValidTimeZone = normalized; return true; }
     catch { return false; }
 }
-export function normalizeTimeZone(value: unknown, fallback = DEFAULT_TIME_ZONE): string {
+export function normalizeTimeZone(value: unknown, fallback = hostTimeZone()): string {
     const normalized = typeof value === "string" ? value.trim() : "";
     return isValidTimeZone(normalized) ? normalized : fallback;
 }
 export function supportedTimeZones(): string[] {
     const values = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-    return Array.from(new Set(["UTC", DEFAULT_TIME_ZONE, ...values])).sort((a, b) => a.localeCompare(b, "en"));
+    return Array.from(new Set(["UTC", ...values])).sort((a, b) => a.localeCompare(b, "en"));
 }
 export type ZonedParts = { year: number; month: number; day: number; hour: number; minute: number; second: number };
 export function zonedParts(date: Date, timeZone: string): ZonedParts {

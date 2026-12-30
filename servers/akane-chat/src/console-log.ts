@@ -24,7 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatWithOptions } from "node:util";
 import { isMainThread } from "node:worker_threads";
-import { ERROR_RECORD_FILE, errorRecordOf, errorRecordText, formatConsoleEntry, formatLogTimestamp, levelTag, withError, type ConsoleLevel, type ErrorRecordEntry } from "./console-log-format.ts";
+import { deviceTimeZone, ERROR_RECORD_FILE, errorRecordOf, errorRecordText, formatConsoleEntry, formatLogTimestamp, levelTag, withError, type ConsoleLevel, type ErrorRecordEntry } from "./console-log-format.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject, storedObjectAt, storedStringAt, storedTextAs } from "./stored-file.ts";
 
@@ -90,12 +90,14 @@ export const CONSOLE_LOG_PATH = path.resolve(process.cwd(), "data", "log", "cons
 export const ERROR_RECORD_PATH = path.join(path.dirname(CONSOLE_LOG_PATH), ERROR_RECORD_FILE);
 
 /**
- * The time zone of the timestamps: config/settings.json ui.timeZone (a component may follow its own setting).
- * v0.8.20.12: without a settings file, the default; a settings file that cannot be read stops the start (it was the default too).
+ * The time zone of the timestamps: config/settings.json ui.timeZone where the program's settings have one, until the program names
+ * its own source (setConsoleTimeZoneSource). T330: the device's zone without that key, without a settings file, and for a value
+ * that is no zone (Akane Chat's "local").
+ * v0.8.20.12: a settings file that cannot be read stops the start (it was the default).
  */
 let timeZoneSource: () => string = (() => {
     const set = storedJson(path.resolve(process.cwd(), "config", "settings.json"), (value) => { const ui = storedObjectAt(storedObject(value), "ui"); return ui && storedStringAt(ui, "timeZone"); });
-    const zone = set?.trim() || "Asia/Tokyo";
+    const zone = set?.trim() || deviceTimeZone();
     return () => zone;
 })();
 export function setConsoleTimeZoneSource(source: () => string): void { timeZoneSource = source; }

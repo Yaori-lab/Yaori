@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { addedLanguage, overEnglish } = require('./starting-window.js'); // T330: a UI language the user added, read in one place
 
 /**
  * The one server of the Launcher's passing screens: the backup's (backup.js) and the update's (update.js). It serves the
@@ -32,6 +33,8 @@ function answer(req, res, state, bodyOf) {
     if (req.method !== 'GET') { send(405, TYPES['.json'], '{"error":"Method not allowed"}'); return; }
     if (pathname === '/status') { state.seen = true; if (state.status.stage === 'finished') state.seenEnd = true; send(200, TYPES['.json'], JSON.stringify(state.view())); return; }
     if (pathname === '/api/ui/theme') { send(200, TYPES['.json'], JSON.stringify({ theme: state.look.theme })); return; }
+    const added = state.look?.[ADDED_WORDS]; // T330: the screen's words in the UI language the user added (pageLanguage)
+    if (added && pathname === added.pathname) { send(200, TYPES['.json'], added.body); return; }
     const body = bodyOf(pathname);
     if (body) send(200, TYPES[path.extname(pathname)] || TYPES['.html'], body); else send(404, TYPES['.json'], '{"error":"Not found"}');
 }
@@ -63,10 +66,32 @@ function pageTheme(theme) { return ['light', 'dark', 'system'].includes(theme) ?
  * words (the files of its i18n folder). The page chooses with the other screens' rule (public/screen-language.js).
  * T291: and rightToLeft, the screens' languages written right to left, as the other screens' list says (Heaven's Door's
  * locales.json "dir"; the page shows itself in English when it cannot be read, as when the settings cannot).
+ * T330 (a UI language the user added was shown in English here: only the shipped i18n folder was listed): when Akane Chat's UI
+ * language is one the user added (`root`: the installation whose Akane Chat keeps it, data/ui-languages), it is one of the
+ * screen's languages too, in its direction, and its words for the screen (translated with the other bundles: Akane Chat's
+ * TRANSLATED_BUNDLES) are served at /i18n/<code>.json over the English ones (a word not translated is English, as on the other
+ * screens). They are read here, once, and kept beside the look (ADDED_WORDS: not sent with it). A file of the language that cannot
+ * be read is said here; the caller shows the page in English then, as when the settings cannot be read.
  */
-function pageLanguage(ui, i18nDir, localesFile) {
+const ADDED_WORDS = Symbol('addedWords');
+function pageLanguage(ui, i18nDir, localesFile, root = OWN_ROOT) {
     const languages = fs.readdirSync(i18nDir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length));
     const rightToLeft = JSON.parse(fs.readFileSync(localesFile, 'utf8')).locales.filter((item) => item.dir === 'rtl').map((item) => item.code);
-    return { locale: (ui.locale === 'auto' ? ui.autoLocale : ui.locale) || 'en', auto: ui.locale === 'auto', languages, rightToLeft };
+    const locale = (ui.locale === 'auto' ? ui.autoLocale : ui.locale) || 'en';
+    const look = { locale, auto: ui.locale === 'auto', languages, rightToLeft };
+    const added = languages.includes(locale) ? null : addedPageLanguage(root, locale, i18nDir);
+    if (!added) return look;
+    return { ...look, languages: [...languages, added.code], rightToLeft: added.dir === 'rtl' ? [...rightToLeft, added.code] : rightToLeft, [ADDED_WORDS]: { pathname: `/i18n/${added.code}.json`, body: JSON.stringify(added.words) } };
+}
+const OWN_ROOT = path.resolve(__dirname, '..');
+/** T330: the UI language the user added and its words for a screen over the English ones ({ code, dir, words }); null when `code` is none. */
+function addedPageLanguage(root, code, i18nDir) {
+    try {
+        const added = addedLanguage(root, code, path.relative(OWN_ROOT, i18nDir).split(path.sep).join('/'));
+        return added && { ...added, words: overEnglish(JSON.parse(fs.readFileSync(path.join(i18nDir, 'en.json'), 'utf8')), added.words) };
+    } catch (error) {
+        console.error(`ERROR the UI language ${code} cannot be shown on this screen: ${error instanceof Error ? error.message : String(error)}`);
+        throw error;
+    }
 }
 module.exports = { pageLanguage, pageTheme, isLoopbackHost, serveStatusPage, shownFields };

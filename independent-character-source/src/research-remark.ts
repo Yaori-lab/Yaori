@@ -57,9 +57,9 @@ export function researchRemarkContext(remark: PendingResearchRemark): string {
 function remarkKind(remark: PendingResearchRemark): "stopped" | "found" { return remark.kind === "found" ? "found" : "stopped"; }
 const REMARK_LINES: Record<"stopped" | "found", (remark: PendingResearchRemark) => string[]> = {
     stopped: (remark) => [
-        "# Private matter to mention (not a participant message)",
+        "# Private matter you may mention (not a participant message)",
         `Your own research${remark.question ? ` on "${promptField(remark.question)}"` : ""} kept going round in circles (${promptField(remark.detail)}) and was stopped.`,
-        "In this message, mention it once and briefly, in your own words and your usual voice; a grumble or a complaint is fine if that is like you. Do not describe internal mechanisms or logs.",
+        "If you want to talk about it, mention it in this message, in your own words and your usual voice; if it does not fit now or you do not want to, leave it. Do not describe internal mechanisms or logs.",
     ],
     // v0.8.19.229 (stage 2 of the redesign): told only if the Character wants to.
     found: (remark) => [

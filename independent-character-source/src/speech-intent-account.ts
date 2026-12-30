@@ -45,7 +45,7 @@ export type ScheduleRequestEntry = { date: string; time: string; timeZone: strin
 export type SpeechIntentDeed =
     /** A change of the chat's shared calendar it asked Akane Chat for, and what became of the request (no operations: the request could not be used). */
     | { kind: "schedule-request"; chatTitle: string; operations: ScheduleRequestOperation[]; state: "pending" | "saved" | "refused"; error: string | null }
-    /** A new chat it chose to start, the people it invited (by name) and its message to them; consulting: after it did not feel able to speak. */
+    /** A new chat it chose to start, the people it invited (by name) and its message to them; consulting: after it could not speak in a conversation. */
     | { kind: "create-chat"; title: string; invitees: string[]; message: string; consulting: boolean }
     /** It chose to speak in another chat than the one that woke it (only in the record of the chat that woke it). */
     | { kind: "speak-elsewhere"; chatTitle: string; consulting: boolean; hospitalRequest: boolean }
@@ -501,6 +501,6 @@ function wokeLine(account: SpeechIntentAccountText, w: Words, here: string | nul
 function spokenHereLine(account: SpeechIntentAccountText, speak: NonNullable<SpeechIntentAccountText["speak"]>, here: string | null): string {
     const elsewhere = account.triggerChatId !== undefined && speak.chatId !== account.triggerChatId;
     return `You decided to speak here, in ${quoted(speak.chatTitle, MAX_TITLE)}`
-        + (speak.consulting && here ? `, to talk it over with someone you trust, because you did not feel able to speak in ${here}`
+        + (speak.consulting && here ? `, to talk it over with someone you trust, because you could not speak in ${here} this time`
             : elsewhere && here ? `, not in ${here} where you were woken` : "") + ".";
 }

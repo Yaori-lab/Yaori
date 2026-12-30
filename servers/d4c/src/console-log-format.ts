@@ -4,9 +4,9 @@
  *
  * One entry per console call: "[YYYY/MM/DD HH:MM:SS ZONE] " + an optional level tag + the message. A message of several
  * lines (a stack trace) continues on the following lines, which never start with a timestamp.
- *   [2026/10/17 19:06:00 JST] Server listening on http://127.0.0.1:8030/
- *   [2026/10/17 19:06:01 JST] [WARN] ...
- *   [2026/10/17 19:06:02 JST] [ERROR] [Fatal] uncaughtException: Error: ...
+ *   [2026/10/17 19:06:00 UTC] Server listening on http://127.0.0.1:8030/
+ *   [2026/10/17 19:06:01 UTC] [WARN] ...
+ *   [2026/10/17 19:06:02 UTC] [ERROR] [Fatal] uncaughtException: Error: ...
  *       at ...
  */
 export type ConsoleLevel = "log" | "info" | "warn" | "error" | "debug";
@@ -38,14 +38,22 @@ export function formatConsoleEntry(stamp: string, tag: string, text: string): st
 }
 
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
-/** "[YYYY/MM/DD HH:MM:SS ZONE]" in an IANA time zone (Asia/Tokyo is shown as JST, an unknown zone falls back to it). */
+/** T330: the time zone of the device the program runs on (UTC when the device names none). */
+export function deviceTimeZone(): string {
+    let zone = "";
+    try { zone = new Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""; } catch { /* no time zone data: UTC */ }
+    return zone || "UTC";
+}
+/**
+ * "[YYYY/MM/DD HH:MM:SS ZONE]" in an IANA time zone. T330: ZONE is the zone's own name, whichever zone it is (none is shortened),
+ * and a zone that is not one falls back to the device's.
+ */
 export function formatLogTimestamp(now: Date, timeZone: string): string {
     let zone = timeZone;
     let parts: Record<string, string>;
     try { parts = zonedParts(now, zone); }
-    catch { zone = "Asia/Tokyo"; parts = zonedParts(now, zone); }
-    const label = zone === "Asia/Tokyo" ? "JST" : zone;
-    return `[${parts.year}/${parts.month}/${parts.day} ${parts.hour === "24" ? "00" : parts.hour}:${parts.minute}:${parts.second} ${label}]`;
+    catch { zone = deviceTimeZone(); parts = zonedParts(now, zone); }
+    return `[${parts.year}/${parts.month}/${parts.day} ${parts.hour === "24" ? "00" : parts.hour}:${parts.minute}:${parts.second} ${zone}]`;
 }
 function zonedParts(now: Date, timeZone: string): Record<string, string> {
     const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -89,7 +97,7 @@ export function consoleLogErrors(text: string): ConsoleEntry[] {
  * One entry is the error as console.txt has it (without the timestamp before it) and one line of its times:
  *   [ERROR] [Chat] the reply failed: ...
  *     at ...
- *   first: [2026/12/10 09:00:00 JST] v0.8.22.97 / last: [2026/12/10 09:30:00 JST] v0.8.22.98 / count: 3
+ *   first: [2026/12/10 09:00:00 UTC] v0.8.22.97 / last: [2026/12/10 09:30:00 UTC] v0.8.22.98 / count: 3
  * an empty line after each, the error that came last at the top. Two errors with the same first line are the same error: its
  * count grows, and its last time, version and details are the newest. T294: "the same" without what a service makes anew for
  * each call (errorIdentity: a request's ID), so an AI service's answer that names its request is one error, not one a call. The file is never rotated: it goes on over restarts and
@@ -147,7 +155,7 @@ export function errorRecordOf(text: string): ErrorRecordEntry[] {
  * (Not any UUID: Yaori's own, such as an attachment's, tell different errors apart.)
  */
 const PER_CALL = [/\breq_[A-Za-z0-9]{8,}\b/gu];
-/** A time as the logs write it (`2026/12/10 09:00:00 JST`), comparable as text: its date and time (the logs have one zone). */
+/** A time as the logs write it (`2026/12/10 09:00:00 UTC`), comparable as text: its date and time (without its zone). */
 export const wallTime = (at: string): string => at.slice(0, 19);
 /** T294: an error's first line as the same error has it at every call (what PER_CALL matches is "…"): two errors are the same when theirs are. */
 export function errorIdentity(message: string): string { return PER_CALL.reduce((text, pattern) => text.replace(pattern, "…"), message); }

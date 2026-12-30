@@ -53,7 +53,7 @@ export function resolveSpeechPacing(config: SpeechPacingConfig, relatedKey?: str
     return { mode: flow ? "flow" : "thinking", intervalMs: typingIntervalMs(config) };
 }
 
-const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 /**
  * edit (v0.8.13.56): how many times the typed text was taken back (erased to fix or rewrite it). A frame with a higher

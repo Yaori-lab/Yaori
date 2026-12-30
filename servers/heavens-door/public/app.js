@@ -1,4 +1,5 @@
 import { createI18n, formatLocale, writtenText } from "./i18n-core.js";
+import { screenTimeZone } from "./screen-clock.js"; // T330
 import { cropImage } from "./image-crop.js";
 import { clampNumberInput, installNumberRange } from "./number-range.js";
 import { embeddingLines } from "./model-route.js";
@@ -291,7 +292,7 @@ function femaleBodyInput(femaleStage) {
     return r;
 }
 let currentLocale = "en";
-let currentTimeZone = "Asia/Tokyo";
+let currentTimeZone = screenTimeZone(); // T330: the zone of all chats (the server tells it with /api/admin/config), the device's before
 const CHARACTER_MODEL_PROVIDER_STORAGE_KEY = "akane-chat.character-model-provider";
 
 const i18n = createI18n({ shared: "/i18n/character-editor" });
@@ -1232,7 +1233,7 @@ function fillCharacterSwitches(character) {
 function characterValuesPayload() { return EDIT_LEVEL === "full" ? { values: valuesFromText(characterCardValues.value) } : {}; }
 
 async function loadAdminConfig() {
-    adminConfig=await apiJson("/api/admin/config",{cache:"no-store"}); currentTimeZone=adminConfig.timeZone||"Asia/Tokyo"; document.querySelector("#app-version").textContent=`v${adminConfig.version}`;
+    adminConfig=await apiJson("/api/admin/config",{cache:"no-store"}); currentTimeZone=adminConfig.timeZone; document.querySelector("#app-version").textContent=`v${adminConfig.version}`;
 }
 async function refreshAfterAdminChange(keepMessage = false) { await loadAdminConfig(); renderAdminLists(keepMessage); }
 
