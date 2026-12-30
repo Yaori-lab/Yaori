@@ -40,8 +40,7 @@ import { encodePng } from "./png-image.ts";
 // v0.8.15.43: one Concierge and Butler per UI language. The Japanese dialects and Traditional
 // Chinese (Hong Kong) are no longer UI languages: a dialect or regional variety is how the Character speaks, chosen as
 // the chat's conversation language ({{speech_language}} in independent-character-source/src/speech-language.ts).
-// T291: the product's languages (product-languages.ts), sorted; the picture of a language that has none of its own yet is a copy
-// of the English one (assets/<kind>/<locale>/image.jpg; replacing the file is enough).
+// T291: the product's languages (product-languages.ts), sorted; each has a picture of its own (assets/<kind>/<locale>/image.jpg, T168).
 export const CONCIERGE_LOCALES: readonly string[] = Object.freeze([...PRODUCT_LANGUAGES].sort());
 export const DEFAULT_CONCIERGE_LOCALE = "en";
 export const conciergeId = (locale: string): string => `concierge-${locale}`;
@@ -71,7 +70,7 @@ export function guideDocuments(installRoot: string, locale: string): { guide: st
 
 /**
  * T168: the picture of a language's Concierge or Butler as the PNG its card takes, or null when the release has none. The release
- * ships it as a JPEG (assets/<kind>/<locale>/image.jpg, quality 90, the size it was drawn at: the product is that much smaller)
+ * ships it as a JPEG (assets/<kind>/<locale>/image.jpg, quality 90, 621px square: the product is that much smaller)
  * and it becomes a PNG here with Akane Chat's own decoder and encoder (jpeg-image.ts, png-image.ts), with no screen open;
  * Deploy's migration makes it the same way (deploy/guide-looks.js runs this function of the release).
  */
