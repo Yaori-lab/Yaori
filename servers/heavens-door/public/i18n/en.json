@@ -247,7 +247,7 @@
     "hint": {
       "long": "Long-term memory is made from the Direct Chat Archive, so it is only shown here. To correct it, edit the Direct Chat Archive.",
       "knowledge": "What the Character learned through autonomous research, attachments and so on. Rewrites and deletions are applied by the Character itself when it is woken next (it is not told).",
-      "identity": "How the Character has come to see itself through its conversations. Identities with confidence 0.82 or more and centrality 0.60 or more are used as its core. Rewrites and deletions are applied by the Character itself when it is woken next (it is not told)."
+      "identity": "How the Character has come to see itself through its conversations. The Character is not told of what you add, rewrite or delete here."
     },
     "empty": "Nothing yet.",
     "oneToOne": "1:1 chat",
@@ -289,6 +289,10 @@
     "failed": "Could not change it: {message}",
     "loadFailed": "Could not load: {message}",
     "waitingAdd": "Applied when woken: added",
+    "note": {
+      "core": "With these numbers it becomes “Core” and is used as the Character's core.",
+      "notCore": "With these numbers it does not become “Core”. “Core” takes confidence {confidence} or more and centrality {centrality} or more."
+    },
     "knowledgeConfidence": "Confidence",
     "basis": {
       "primary": "confirmed in the original",

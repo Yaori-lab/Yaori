@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.95.5';
+const VERSION = '0.9.96';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -476,19 +476,33 @@ function hiddenCmdPowerShell(directory, script) {
 }
 
 /**
- * The environment a started program receives: the Launcher's own without what one update was told to do (YAORI_UPDATE_*: update.js
- * starts the Launcher with them still set). A program that kept them gave them to the next update it started together with that
- * update's own, and update.js refuses two at once (Akane Chat started by a download could not start the Node.js one, nor the reverse).
+ * What one run is asked or told by whoever starts it (the Launcher by update.js, Deploy or start-all; backup.js by Akane Chat), by
+ * name or by the beginning of its name: what an update was told to do (update.js starts the Launcher with it still set), the screens
+ * to start again, that the start follows an update, that start-all checked the license, that a backup is the scheduled one.
  */
-function startedEnv(env = process.env) {
-    return Object.fromEntries(Object.entries(env).filter(([name]) => !/^YAORI_UPDATE_/iu.test(name)));
+const ONE_START = ['YAORI_UPDATE_*', 'YAORI_START_AGAIN', 'YAORI_AFTER_UPDATE', 'YAORI_LICENSE_CHECKED', 'YAORI_BACKUP_SCHEDULED'];
+/** Takes what one run was asked out of an environment. Names compare without case (Windows). */
+function forgetOneStart(env = process.env) {
+    const asked = (name) => ONE_START.some((one) => one.endsWith('*') ? name.toUpperCase().startsWith(one.slice(0, -1)) : name.toUpperCase() === one);
+    for (const name of Object.keys(env)) if (asked(name)) delete env[name];
+}
+/**
+ * The one place where what one run was asked ends: the environment every program is started with (a screen or a Character:
+ * launchItem, also backup.js's starts; a local server: startLocalServer) is this process's own once that is taken out of it. Whoever
+ * reads it reads before the first start (main: startRefusal, startAgainAsked; backup.js at its beginning). A program that kept one
+ * gave it to the next thing it started together with that one's own (Akane Chat started by an update could not start an update of
+ * another kind: update.js refuses two orders; the screens of one update would start again after the next).
+ */
+function startEnv() {
+    forgetOneStart();
+    return process.env;
 }
 /** v0.8.22.1 (launchItem, 14, in units of meaning): one start, by the platform and by whether its console is hidden. */
 function launchItem(item, options = {}) {
     const platform = options.platform || process.platform;
     // v0.8.10.5: a hidden console tells start.cmd not to wait for a key press on errors (YAORI_HIDDEN_CONSOLE).
     const hidden = consoleHiddenFor(item, options.consoleWindows);
-    const env = { ...startedEnv(options.env), ...options.itemEnv, ...item.env }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added); T313: the item's own
+    const env = { ...startEnv(), ...options.itemEnv, ...item.env }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added); T313: the item's own
     if (hidden) env.YAORI_HIDDEN_CONSOLE = '1';
     else delete env.YAORI_HIDDEN_CONSOLE;
     if (platform !== 'win32') return launchOnLinux(item, env, options);
@@ -684,7 +698,8 @@ function partsEndedLine(resolved, key, entry, ended, holder, deps) {
  * v0.8.22.93 (R24: startLocalServers, 23, by its parts): one local server of launch.json: kept when it runs (its ended parts
  * started again), else started and confirmed on its way. { outcome: 'started' | 'running' | 'failed', lines }.
  */
-async function startLocalServer(launch, resolved, key, entry, deps) {
+async function startLocalServer(launch, resolved, key, entry, given) {
+    const deps = { env: startEnv(), ...given }; // every command of it, also a part started again (restartSteps), takes this environment
     try {
         const state = await launch.state(resolved, deps);
         if (state.running) {
@@ -802,12 +817,10 @@ function stopFoundRunning(output) {
 }
 /**
  * The screens a start is asked to start again (YAORI_START_AGAIN); a name that is not one of them is an error. It is asked of this
- * start only, so it is taken out of the environment the programs started inherit (else Akane Chat would hand it to the update.js of
- * the next update, whose start-all after Deploy's start would start the screens of this update again).
+ * start only (startEnv).
  */
 function startAgainAsked(env = process.env) {
     const screens = env.YAORI_START_AGAIN ? env.YAORI_START_AGAIN.split(',') : []; // unset or empty: none
-    delete env.YAORI_START_AGAIN;
     const unknown = screens.filter((screen) => !SCREENS_STARTED_AGAIN.includes(screen));
     if (unknown.length) throw new Error(`YAORI_START_AGAIN names what is not a screen started again: ${unknown.join(', ')}`);
     return { startAgain: screens };
@@ -1357,11 +1370,10 @@ function licenseAgreed({ platform = process.platform, run = spawnSync, dir = __d
 
 /**
  * T305: whether this start needs no check of the consent: start-all checked it just before (YAORI_LICENSE_CHECKED: one check a
- * start). Read once: the programs started do not inherit it.
+ * start; startEnv).
  */
 function checkedBefore(env = process.env) {
     const checked = env.YAORI_LICENSE_CHECKED === '1';
-    delete env.YAORI_LICENSE_CHECKED;
     return checked;
 }
 
@@ -1392,11 +1404,10 @@ function freshMarkTaken(file, minutes, now) {
  * T305: an update's start, and how it was named: 'deploy' (Deploy's own start of what it stopped: YAORI_AFTER_UPDATE=deploy), 'named'
  * (update.js of this release and later: YAORI_AFTER_UPDATE=1) or 'marked' (Deploy's mark, for update.js of a version before, which
  * names none); its answer when an earlier start of the same update asked ('start' or 'refused'); null: not an update's start. The
- * marks are taken, the name read once: the programs started do not inherit it.
+ * marks are taken; the name is this start's only (startEnv).
  */
 function updateStart(baseDir, env = process.env, now = Date.now()) {
     const name = env.YAORI_AFTER_UPDATE;
-    delete env.YAORI_AFTER_UPDATE;
     const marked = freshMarkTaken(path.join(baseDir, AFTER_UPDATE_FILE), AFTER_UPDATE_HOURS * 60, now);
     const answered = Object.keys(UPDATE_ANSWER_FILES).filter((answer) => freshMarkTaken(path.join(baseDir, UPDATE_ANSWER_FILES[answer]), UPDATE_ANSWER_MINUTES, now));
     const how = name === 'deploy' ? 'deploy' : name === '1' ? 'named' : marked || answered.length ? 'marked' : null;
@@ -1526,7 +1537,7 @@ module.exports = {
     independentCharacterPort,
     buildShutdownPlan,
     launchItem,
-    startedEnv,
+    forgetOneStart,
     hiddenCmdPowerShell,
     writeLatestLog,
     run,

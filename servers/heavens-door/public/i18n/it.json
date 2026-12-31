@@ -245,7 +245,7 @@
     "hint": {
       "long": "La memoria a lungo termine è creata dalla memoria completa, quindi qui è solo consultabile. Per correggerla, modifica la memoria completa.",
       "knowledge": "Le conoscenze che il personaggio ha acquisito con la ricerca autonoma, gli allegati e così via. Riscritture ed eliminazioni vengono applicate dal personaggio stesso al prossimo risveglio (il personaggio non ne viene informato).",
-      "identity": "La consapevolezza di sé che il personaggio ha formato attraverso le conversazioni. Le identità con certezza pari o superiore a 0,82 e centralità pari o superiore a 0,60 vengono usate come suo nucleo. Riscritture ed eliminazioni vengono applicate dal personaggio stesso al prossimo risveglio (il personaggio non ne viene informato)."
+      "identity": "La consapevolezza di sé che il personaggio ha formato attraverso le conversazioni. Il personaggio non viene informato di ciò che aggiungi, riscrivi o elimini qui."
     },
     "empty": "Ancora niente.",
     "oneToOne": "Chat 1:1",
@@ -287,6 +287,10 @@
     "failed": "Impossibile modificare: {message}",
     "loadFailed": "Impossibile caricare: {message}",
     "waitingAdd": "Da applicare al risveglio: aggiunta",
+    "note": {
+      "core": "Con questi valori diventa «Nucleo» e viene usata come nucleo del personaggio.",
+      "notCore": "Con questi valori non diventa «Nucleo». Per «Nucleo» servono certezza pari o superiore a {confidence} e centralità pari o superiore a {centrality}."
+    },
     "knowledgeConfidence": "Attendibilità",
     "basis": {
       "primary": "verificato nella fonte originale",

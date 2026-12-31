@@ -35,10 +35,14 @@ function attentionItems(
     }));
 }
 
-/** v0.8.23.3 (T54): the acquired-identity list: active identities only, core ones first, then by centrality, confidence, stability and recency, at most 64. */
+/**
+ * v0.8.23.3 (T54): the acquired-identity list: active identities only, core ones first, then by centrality, confidence, stability and recency, at most 64.
+ * T335: with it, how many the Character holds that are not active (notCore: the hover says so when the list is empty).
+ */
 function acquiredIdentityItems(input: CognitionDiagnosticInput) {
-    const coreIdentityIds = new Set(selectCoreAcquiredIdentities(input.acquiredIdentities ?? []).map((identity) => identity.id));
-    const acquiredIdentity = (input.acquiredIdentities ?? [])
+    const held = input.acquiredIdentities ?? [];
+    const coreIdentityIds = new Set(selectCoreAcquiredIdentities(held).map((identity) => identity.id));
+    const items = held
         .filter((identity) => identity.status === "active")
         .sort((a, b) => Number(coreIdentityIds.has(b.id)) - Number(coreIdentityIds.has(a.id))
             || b.centrality - a.centrality || b.confidence - a.confidence || b.stability - a.stability || b.updatedAt.localeCompare(a.updatedAt))
@@ -49,7 +53,7 @@ function acquiredIdentityItems(input: CognitionDiagnosticInput) {
             stability: identity.stability, evidenceCount: identity.evidenceCount,
             core: coreIdentityIds.has(identity.id),
         }));
-    return acquiredIdentity;
+    return { items, notCore: held.filter((identity) => identity.status !== "active").length };
 }
 
 /**
@@ -101,7 +105,7 @@ export function buildCognitionDiagnostic(
     const state = researchState(input, activity, ownsScheduled, reason);
     return {
         characterId: character.id, characterName: character.name, asOf: now.toISOString(),
-        acquiredIdentity: { items: acquiredIdentity },
+        acquiredIdentity,
         attention: { enabled: profile.activeChunks > 0, capacity: profile.activeChunks,
             snapshotAt: snapshot?.evaluatedAt ?? null, threshold, items },
         research: { state, mode: activity?.mode ?? (ownsScheduled ? "scheduled" : null),

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { storedJson } from "./stored-file.ts";
-import { storedMemoryEdits, type IdentityEdit, type KnowledgeEdit, type MemoryEditsFile } from "./memory-edits-file.ts";
+import { IDENTITY_CORE, USER_IDENTITY_START, identityIsCore, storedMemoryEdits, type IdentityEdit, type KnowledgeEdit, type MemoryEditsFile } from "./memory-edits-file.ts";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { writeFileDurableSync } from "./durable-file.ts";
@@ -192,6 +192,8 @@ function siteOf(locator: unknown): string {
     try { return new URL(String(locator ?? "")).hostname.replace(/^www\./u, ""); } catch { return ""; }
 }
 
+/** T335: the numbers the window says beside its inputs: from where an identity is a core one, and what a new one starts with. */
+const IDENTITY_NUMBERS = { core: IDENTITY_CORE, added: { confidence: USER_IDENTITY_START.confidence, centrality: USER_IDENTITY_START.centrality } };
 /** Acquired Identity (still held, most central first) with its recent history and any waiting edit. */
 export function listIdentities(directory: string, characterId: string, options: { query?: string } = {}) {
     const db = openDb(directory, characterId);
@@ -199,10 +201,11 @@ export function listIdentities(directory: string, characterId: string, options: 
     const waiting = new Map(readEdits(directory).identity.map((edit) => [edit.identityId, edit]));
     try {
         const added = [...waiting.values()].filter((edit) => edit.action === "add" && matches(query, edit.statement)).reverse().map((edit) => ({
-            id: edit.identityId, statement: edit.statement ?? "", formationMode: "user", status: "candidate", confidence: edit.confidence ?? 0, centrality: edit.centrality ?? 0,
-            stability: 0.5, evidenceCount: 1, createdAt: edit.editedAt, updatedAt: edit.editedAt, history: [] as Array<{ operation: string; chatId: string | null; reason: string; at: string }>, waiting: edit,
+            // T335: the status it will have when the Character has added it (a core one from the core numbers up)
+            id: edit.identityId, statement: edit.statement ?? "", formationMode: "user", status: identityIsCore(edit.confidence ?? 0, edit.centrality ?? 0) ? "active" : "candidate", confidence: edit.confidence ?? 0, centrality: edit.centrality ?? 0,
+            stability: USER_IDENTITY_START.stability, evidenceCount: 1, createdAt: edit.editedAt, updatedAt: edit.editedAt, history: [] as Array<{ operation: string; chatId: string | null; reason: string; at: string }>, waiting: edit,
         }));
-        if (!db || !hasTable(db, "acquired_identities")) return { total: added.length, items: added };
+        if (!db || !hasTable(db, "acquired_identities")) return { ...IDENTITY_NUMBERS, total: added.length, items: added };
         const rows = db.prepare(`SELECT id,statement,formation_mode,confidence,centrality,stability,evidence_count,status,created_at,updated_at FROM acquired_identities
             WHERE status IN ('candidate','active','challenged') ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, centrality DESC, confidence DESC`).all() as Array<Record<string, unknown>>;
         const events = db.prepare("SELECT operation,source_chat_id,reason,created_at FROM acquired_identity_events WHERE identity_id=? ORDER BY created_at DESC LIMIT 10");
@@ -217,7 +220,7 @@ export function listIdentities(directory: string, characterId: string, options: 
             ...(waiting.has(String(row.id)) ? { waiting: waiting.get(String(row.id)) } : {}),
             };
         })];
-        return { total: items.length, items };
+        return { ...IDENTITY_NUMBERS, total: items.length, items };
     } finally { db?.close(); }
 }
 

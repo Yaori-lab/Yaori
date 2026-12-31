@@ -84,7 +84,9 @@ export function installCognitionHover({ root, t, isActive = () => true, document
             row.appendChild(textNode("div", tr("identityMetrics", { confidence: number(item.confidence), centrality: number(item.centrality), stability: number(item.stability) }), "cognition-hover-metrics"));
             identities.appendChild(row);
         }
-        if (!identityItems.length) identities.appendChild(textNode("li", tr("identityEmpty"), "cognition-hover-empty"));
+        // T335: with none to list, it says so when the Character holds identities that are not core ones
+        const notCore = Number.isInteger(data.acquiredIdentity?.notCore) ? data.acquiredIdentity.notCore : 0;
+        if (!identityItems.length) identities.appendChild(textNode("li", notCore > 0 ? tr("identityNoCore", { count: notCore }) : tr("identityEmpty"), "cognition-hover-empty"));
         return identities;
     }
     /** When the status was taken, in the Character's research time zone (the exact ISO instant when it cannot be shown so). */

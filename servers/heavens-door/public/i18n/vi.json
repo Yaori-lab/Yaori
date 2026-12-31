@@ -245,7 +245,7 @@
     "hint": {
       "long": "Ký ức dài hạn được tạo từ ký ức trọn vẹn nên ở đây chỉ để xem. Muốn sửa, hãy sửa ký ức trọn vẹn.",
       "knowledge": "Kiến thức nhân vật đã học qua nghiên cứu tự chủ, tệp đính kèm, v.v. Việc sửa và xóa sẽ do chính nhân vật áp dụng vào lần đánh thức tới (nhân vật không được cho biết).",
-      "identity": "Nhận thức về bản thân mà nhân vật hình thành qua các cuộc hội thoại. Những tự nhận thức có độ tin chắc từ 0.82 trở lên và độ trung tâm từ 0.60 trở lên được dùng làm cốt lõi của nhân vật. Việc sửa và xóa sẽ do chính nhân vật áp dụng vào lần đánh thức tới (nhân vật không được cho biết)."
+      "identity": "Nhận thức về bản thân mà nhân vật hình thành qua các cuộc hội thoại. Nhân vật không được cho biết về những gì bạn thêm, sửa hoặc xóa ở đây."
     },
     "empty": "Chưa có gì.",
     "oneToOne": "Trò chuyện 1:1",
@@ -287,6 +287,10 @@
     "failed": "Không thay đổi được: {message}",
     "loadFailed": "Không đọc được: {message}",
     "waitingAdd": "Áp dụng khi đánh thức: thêm",
+    "note": {
+      "core": "Với các số này, nó trở thành “Cốt lõi” và được dùng làm cốt lõi của nhân vật.",
+      "notCore": "Với các số này, nó không trở thành “Cốt lõi”. Để là “Cốt lõi” cần độ tin chắc từ {confidence} trở lên và độ trung tâm từ {centrality} trở lên."
+    },
     "knowledgeConfidence": "Độ chắc chắn",
     "basis": {
       "primary": "đã xác nhận ở nguồn gốc",

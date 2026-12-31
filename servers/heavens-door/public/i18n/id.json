@@ -245,7 +245,7 @@
     "hint": {
       "long": "Memori jangka panjang dibuat dari memori lengkap, jadi di sini hanya ditampilkan. Untuk memperbaikinya, edit memori lengkap.",
       "knowledge": "Pengetahuan yang dipelajari Karakter lewat riset mandiri, berkas lampiran, dan lain-lain. Penulisan ulang dan penghapusan diterapkan oleh Karakter sendiri saat dibangunkan berikutnya (Karakter tidak diberi tahu).",
-      "identity": "Cara Karakter memandang dirinya, yang terbentuk lewat percakapan. Identitas dengan keyakinan 0,82 atau lebih dan sentralitas 0,60 atau lebih dipakai sebagai inti Karakter. Penulisan ulang dan penghapusan diterapkan oleh Karakter sendiri saat dibangunkan berikutnya (Karakter tidak diberi tahu)."
+      "identity": "Cara Karakter memandang dirinya, yang terbentuk lewat percakapan. Karakter tidak diberi tahu tentang apa yang Anda tambahkan, tulis ulang, atau hapus di sini."
     },
     "empty": "Belum ada.",
     "oneToOne": "Chat 1-on-1",
@@ -287,6 +287,10 @@
     "failed": "Tidak bisa diubah: {message}",
     "loadFailed": "Tidak bisa dimuat: {message}",
     "waitingAdd": "Diterapkan saat dibangunkan: tambah",
+    "note": {
+      "core": "Dengan angka ini, identitas menjadi “Inti” dan dipakai sebagai inti Karakter.",
+      "notCore": "Dengan angka ini, identitas tidak menjadi “Inti”. Untuk “Inti” diperlukan keyakinan {confidence} atau lebih dan sentralitas {centrality} atau lebih."
+    },
     "knowledgeConfidence": "Tingkat kepastian",
     "basis": {
       "primary": "dikonfirmasi di sumber asli",

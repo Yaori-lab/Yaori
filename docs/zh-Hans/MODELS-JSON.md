@@ -1,6 +1,6 @@
 # `models.json` 设置手册
 
-适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.95.5
+适用版本：Yaori（暂定名），旧称 AkaneChat，v0.9.96
 
 ## 0. 开始之前：请使用界面
 

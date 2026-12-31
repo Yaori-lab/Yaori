@@ -245,7 +245,7 @@
     "hint": {
       "long": "A memória de longo prazo é criada a partir da memória completa, por isso aqui só é possível visualizá-la. Para corrigir, edite a memória completa.",
       "knowledge": "O conhecimento que o personagem aprendeu com a pesquisa autônoma, arquivos anexados etc. Reescritas e exclusões são aplicadas pelo próprio personagem na próxima vez que for acordado (o personagem não é avisado).",
-      "identity": "A autoimagem que o personagem formou pelas conversas. As identidades com confiança de 0,82 ou mais e centralidade de 0,60 ou mais são usadas como o núcleo do personagem. Reescritas e exclusões são aplicadas pelo próprio personagem na próxima vez que for acordado (o personagem não é avisado)."
+      "identity": "A autoimagem que o personagem formou pelas conversas. O personagem não é avisado do que você adiciona, reescreve ou exclui aqui."
     },
     "empty": "Ainda não há nada.",
     "oneToOne": "Chat 1:1",
@@ -287,6 +287,10 @@
     "failed": "Não foi possível alterar: {message}",
     "loadFailed": "Não foi possível carregar: {message}",
     "waitingAdd": "Será aplicado ao acordar: adição",
+    "note": {
+      "core": "Com estes valores, ela passa a ser “Núcleo” e é usada como núcleo do personagem.",
+      "notCore": "Com estes valores, ela não passa a ser “Núcleo”. Para “Núcleo” são necessárias confiança de {confidence} ou mais e centralidade de {centrality} ou mais."
+    },
     "knowledgeConfidence": "Grau de certeza",
     "basis": {
       "primary": "confirmado na fonte original",

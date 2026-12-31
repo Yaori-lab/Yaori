@@ -4,12 +4,11 @@ import { DatabaseSync } from "node:sqlite";
 import { DEFAULT_SEMANTIC_KNOWLEDGE_DIR, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
 import type { AcquiredIdentityRecord } from "./long-term-memory-db.ts";
 import { identityOfMemorySql } from "./long-term-memory-db.ts"; // T132
+import { identityIsCore } from "./memory-edits-file.ts"; // T335 (R13): the one place of the core numbers
 import { promptField } from "./prompt-trust.ts";
 
 export const ACQUIRED_IDENTITY_CORE_LIMIT = 5;
 export const ACQUIRED_IDENTITY_CONTEXT_LIMIT = 3;
-export const ACQUIRED_IDENTITY_CORE_CONFIDENCE = 0.82;
-export const ACQUIRED_IDENTITY_CORE_CENTRALITY = 0.60;
 
 function rowToIdentity(characterId: string, row: Record<string, unknown>): AcquiredIdentityRecord {
     return {
@@ -69,8 +68,7 @@ function coreScore(identity: AcquiredIdentityRecord): number {
 export function selectCoreAcquiredIdentities(records: readonly AcquiredIdentityRecord[]): AcquiredIdentityRecord[] {
     return records
         .filter((identity) => identity.status === "active"
-            && identity.confidence >= ACQUIRED_IDENTITY_CORE_CONFIDENCE
-            && identity.centrality >= ACQUIRED_IDENTITY_CORE_CENTRALITY)
+            && identityIsCore(identity.confidence, identity.centrality))
         .sort((a, b) => coreScore(b) - coreScore(a) || b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, ACQUIRED_IDENTITY_CORE_LIMIT);
 }

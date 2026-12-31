@@ -245,7 +245,7 @@
     "hint": {
       "long": "Uzun süreli bellek tam bellekten oluşturulduğu için burada yalnızca görüntülenir. Düzeltmek için tam belleği düzenleyin.",
       "knowledge": "Karakterin özerk araştırma, ekli dosyalar vb. yoluyla öğrendiği bilgilerdir. Yeniden yazma ve silme, bir sonraki uyandırıldığında Karakterin kendisi tarafından uygulanır (Karaktere bildirilmez).",
-      "identity": "Karakterin konuşmalar yoluyla oluşturduğu öz algıdır. Kesinliği 0,82 veya üzeri ve merkezîliği 0,60 veya üzeri olan kimlikler Karakterin çekirdeği olarak kullanılır. Yeniden yazma ve silme, bir sonraki uyandırıldığında Karakterin kendisi tarafından uygulanır (Karaktere bildirilmez)."
+      "identity": "Karakterin konuşmalar yoluyla oluşturduğu öz algıdır. Burada yaptığınız ekleme, yeniden yazma ve silme Karaktere bildirilmez."
     },
     "empty": "Henüz yok.",
     "oneToOne": "1:1 sohbet",
@@ -287,6 +287,10 @@
     "failed": "Değiştirilemedi: {message}",
     "loadFailed": "Yüklenemedi: {message}",
     "waitingAdd": "Uyandırıldığında uygulanacak: ekleme",
+    "note": {
+      "core": "Bu değerlerle “Çekirdek” olur ve Karakterin çekirdeği olarak kullanılır.",
+      "notCore": "Bu değerlerle “Çekirdek” olmaz. “Çekirdek” için kesinliğin {confidence} veya üzeri, merkezîliğin {centrality} veya üzeri olması gerekir."
+    },
     "knowledgeConfidence": "Güvenilirlik",
     "basis": {
       "primary": "birincil kaynakta doğrulandı",

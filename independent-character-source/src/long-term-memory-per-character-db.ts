@@ -28,6 +28,7 @@ import type { LongTermMemoryWriteStore } from "./long-term-memory-write-store.ts
 import { requiredColumn, storedAnyJson, storedStrings, storedTimeColumn } from "./stored-column.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { hasTable } from "./interest-topic-names.ts";
+import { identityIsCore, USER_IDENTITY_START } from "./memory-edits-file.ts"; // T335 (R13): the one place of the core numbers
 import { VIEW_SETS } from "./active-context-owner.ts";
 import { correctionStep, earlierViewChainSql, earlierViewsOfRows, type CorrectionRole, type CorrectionTarget, type EarlierView, type EarlierViewRow } from "./memory-correction.ts";
 import type { AttachmentRef, CharacterId, StoredMessage } from "./types.ts";
@@ -102,8 +103,6 @@ type MessagesEdit = {
 /** A batch of the edited chat as invalidateEditedMessages reads it (`refused`: REFUSED_BATCH, 1 or 0). */
 type EditedBatchRow = { run_id: string; batch_key: string; transcript_json: string; refused: number };
 const ACQUIRED_IDENTITY_SCHEMA_VERSION = 1;
-const ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE = 0.82;
-const ACQUIRED_IDENTITY_ACTIVE_CENTRALITY = 0.60;
 
 /**
  * v0.8.15.39: the messages of a transcript (long-term-memory-extractor.ts rawTranscriptJson), checked one by one. A
@@ -331,7 +330,7 @@ function userEditedIdentity(before: AcquiredIdentityRecord, edit: { action: "edi
     const statement = edit.statement === undefined ? before.statement : edit.statement.trim();
     const confidence = edit.confidence === undefined ? before.confidence : clamp01(edit.confidence, 0.5);
     const centrality = edit.centrality === undefined ? before.centrality : clamp01(edit.centrality, 0.5);
-    const active = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY;
+    const active = identityIsCore(confidence, centrality);
     const status: AcquiredIdentityRecord["status"] = edit.action === "delete" ? "retired" : active ? "active" : before.status === "active" ? "candidate" : before.status;
     return { statement, confidence, centrality, status };
 }
@@ -1142,17 +1141,18 @@ class CharacterEpisodicMemoryDatabase {
     /**
      * v0.8.13.10: an acquired identity the USER added in Heaven's Door (applied by the Character when woken). It is core
      * when its confidence and centrality reach the thresholds; its history says the USER added it.
+     * T335: it is made with the stability of memory-edits-file.ts (one ordinary counterexample does not take it out of the core).
      */
     addUserIdentity(input: { statement: string; confidence: number; centrality: number }, now: string): string | null {
         const statement = input.statement.trim(); // v0.8.22.83: whole (until then 1,200 characters)
         if (!statement) return null;
         const confidence = clamp01(input.confidence, 0.5), centrality = clamp01(input.centrality, 0.5);
-        const status: AcquiredIdentityRecord["status"] = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY ? "active" : "candidate";
+        const status: AcquiredIdentityRecord["status"] = identityIsCore(confidence, centrality) ? "active" : "candidate";
         const id = randomUUID();
         this.db.exec("BEGIN IMMEDIATE");
         try {
             this.db.prepare(`INSERT INTO acquired_identities(id,identity_key,statement,formation_mode,confidence,centrality,stability,evidence_count,status,created_at,updated_at,last_confirmed_at,superseded_by_id,retired_reason)
-                VALUES(?,?,?,'gradual',?,?,0.5,1,?,?,?,?,NULL,NULL)`).run(id, identityKeyForText(statement), statement, confidence, centrality, status, now, now, now);
+                VALUES(?,?,?,'gradual',?,?,?,1,?,?,?,?,NULL,NULL)`).run(id, identityKeyForText(statement), statement, confidence, centrality, USER_IDENTITY_START.stability, status, now, now, now);
             this.db.prepare("INSERT INTO acquired_identity_events(id,identity_id,operation,source_run_id,source_chat_id,source_message_ids_json,before_json,after_json,reason,created_at) VALUES(?,?,'new',NULL,NULL,'[]',NULL,?,?,?)")
                 .run(randomUUID(), id, JSON.stringify(this.acquiredIdentityById(id)), "USER add (Heaven's Door)", now);
             this.db.exec("COMMIT");
@@ -1164,7 +1164,7 @@ class CharacterEpisodicMemoryDatabase {
     }
 
     private identityStatus(change: AcquiredIdentityChange, evidenceCount: number): AcquiredIdentityRecord["status"] {
-        const ready = change.confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && change.centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY;
+        const ready = identityIsCore(change.confidence, change.centrality);
         if (!ready) return "candidate";
         if (change.formationMode === "gradual" && evidenceCount < 2) return "candidate";
         return "active";
@@ -1265,7 +1265,7 @@ class CharacterEpisodicMemoryDatabase {
         const confidence = clamp01(target.confidence * (1 - weight) + change.confidence * weight, 0.5);
         const centrality = clamp01(target.centrality * (1 - weight * 0.5) + change.centrality * weight * 0.5, 0.5);
         const stability = clamp01(Math.max(0, target.stability - (change.formationMode === "transformative" ? 0.20 : 0.05)), 0.5);
-        const status: AcquiredIdentityRecord["status"] = confidence >= ACQUIRED_IDENTITY_ACTIVE_CONFIDENCE && centrality >= ACQUIRED_IDENTITY_ACTIVE_CENTRALITY ? "active" : "challenged";
+        const status: AcquiredIdentityRecord["status"] = identityIsCore(confidence, centrality) ? "active" : "challenged";
         at.updateIdentity.run(target.statement, identityKeyForText(target.statement), target.formationMode, confidence, centrality, stability, target.evidenceCount + 1, status, at.completedAt, target.lastConfirmedAt, null, null, target.id);
         at.event(target.id, "challenge", change.sourceMessageIds, target, this.acquiredIdentityById(target.id), change.reason);
         return true;

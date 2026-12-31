@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.95.5 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.96 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 
@@ -720,7 +720,7 @@ Heaven's Door'un düzenleme ekranında (Karakteri “Kitaba dönüştür” ile 
   - **PDF**: PDF'ler metni çıkarılmadan dosya olarak AI'a verilip okunur. Okuyabilen modeller Claude, GPT ve Gemini modelleridir (Claude 20MB'a, GPT ve Gemini 50MB'a kadar). Karakterin AI modeli okuyamıyorsa Aux modellerinden okuyabilen biri kullanılır. PDF okunamıyorsa aynı eserin başka bir biçimi (PMC ya da Europe PMC'deki HTML tam metin, arXiv'in HTML sürümü, DOI'deki yayıncı sayfası, kaynakça veritabanlarının gösterdiği açık tam metin) otomatik olarak aranıp okunur. Eser; adresten, PDF'e gömülü DOI'den ve başlıktan bulunur. Okunamama nedeni ve onun yerine okunan ya da denenen şeyler kaydedilir.
   - **Kısır döngünün durdurulması**: Aynı adımın (ifadesi biraz değiştirilmiş aynı arama dahil) ikincisi yürütülmez; önceki sonuç gösterilir ve arama sözcüklerini, dili, bakılacak yeri (kaynakça veritabanları, birincil kaynak) ya da okuma biçimini değiştirmesi istenir. Buna rağmen üçüncü kez yapıldığında, yeni bir şey getirmeyen adım 4 kez üst üste geldiğinde (2 kez üst üste geldiğinde yaklaşımını değiştirmesi istenir), AI'ın yanıtı 3 kez üst üste okunamadığında ya da bir tur 200 adımı aştığında durdurulur. Durdurulduğunda Karakterin günlüğüne [ERROR] yazılır (Ayarlar'daki “Son hatalar”da da görünür) ve Karakter bir sonraki konuşmasında bunu bilir; dile getirip getirmeyeceğine kendisi karar verir.
   - Araştırma günlüğünde her adım için [ResearchLoop] (ne yapıldı, neden, sonuç), her tur için [ResearchRunStats] çıkar.
-- **Edinilmiş kimlik** (“Düzenle”): Karakterin konuşmalar yoluyla biçimlendirdiği öz algıyı, çekirdekte olanlardan başlayarak görebilirsiniz (durum, kesinlik, merkezîlik, nasıl oluştuğu, geçmiş). Metni, kesinliği ve merkezîliği yeniden yazabilir ve silebilirsiniz. Durumu “Çekirdek” olan, kesinliği 0.82 veya üzeri ve merkezîliği 0.60 veya üzeri olan kimliklerden ilk 5'i (merkezîlik, kesinlik ve kararlılığa bu sırayla ağırlık verilerek sıralananlar) Karakterin çekirdeği olarak kullanılır.
+- **Edinilmiş kimlik** (“Düzenle”): Karakterin konuşmalar yoluyla biçimlendirdiği öz algıyı, çekirdekte olanlardan başlayarak görebilirsiniz (durum, kesinlik, merkezîlik, nasıl oluştuğu, geçmiş). Metni, kesinliği ve merkezîliği yeniden yazabilir ve silebilirsiniz. Durumu “Çekirdek” olan, kesinliği 0.82 veya üzeri ve merkezîliği 0.60 veya üzeri olan kimliklerden ilk 5'i (merkezîlik, kesinlik ve kararlılığa bu sırayla ağırlık verilerek sıralananlar) Karakterin çekirdeği olarak kullanılır. “+ Ekle”de kesinlik ve merkezîlik, olduğu gibi kaydedildiğinde “Çekirdek” olan değerlerle başlar. Değerlerin hemen altındaki satır, bu değerlerle “Çekirdek” olup olmadığını söyler. Sohbet ekranında avatarın üzerine gelindiğinde yalnızca “Çekirdek” olanlar gösterilir.
 
 İkisine de “+ Ekle” ile yeni öğe eklenebilir. Araştırma belleğinde metin girilir; kaynak “USER (Heaven's Door)” olur ve durum “Doğrulanmadı” ile başlar. Edinilmiş kimlikte metin, kesinlik ve merkezîlik girilir ve “USER ekledi” gösterilir.
 

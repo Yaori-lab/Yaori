@@ -245,7 +245,7 @@
     "hint": {
       "long": "Das Langzeitgedächtnis wird aus dem vollständigen Gedächtnis erstellt und hier daher nur angezeigt. Um es zu korrigieren, bearbeiten Sie das vollständige Gedächtnis.",
       "knowledge": "Wissen, das der Charakter durch autonome Forschung, Anhänge usw. gelernt hat. Umschreibungen und Löschungen übernimmt der Charakter selbst beim nächsten Aufwecken (ihm wird nichts mitgeteilt).",
-      "identity": "Das Selbstverständnis, das der Charakter durch seine Gespräche gebildet hat. Identitäten mit einer Gewissheit ab 0,82 und einer Zentralität ab 0,60 werden als sein Kern verwendet. Umschreibungen und Löschungen übernimmt der Charakter selbst beim nächsten Aufwecken (ihm wird nichts mitgeteilt)."
+      "identity": "Das Selbstverständnis, das der Charakter durch seine Gespräche gebildet hat. Was Sie hier hinzufügen, umschreiben oder löschen, wird dem Charakter nicht mitgeteilt."
     },
     "empty": "Noch nichts vorhanden.",
     "oneToOne": "1:1-Chat",
@@ -287,6 +287,10 @@
     "failed": "Konnte nicht geändert werden: {message}",
     "loadFailed": "Konnte nicht geladen werden: {message}",
     "waitingAdd": "Beim Aufwecken übernommen: Hinzufügen",
+    "note": {
+      "core": "Mit diesen Werten wird sie „Kern“ und als Kern des Charakters verwendet.",
+      "notCore": "Mit diesen Werten wird sie nicht „Kern“. Für „Kern“ sind eine Gewissheit ab {confidence} und eine Zentralität ab {centrality} nötig."
+    },
     "knowledgeConfidence": "Verlässlichkeit",
     "basis": {
       "primary": "in der Originalquelle bestätigt",

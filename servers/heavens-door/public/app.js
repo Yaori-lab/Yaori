@@ -18,6 +18,7 @@ import { installMemorySettle } from "./memory-settle.js"; // T169: [Settle memor
 import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Character's views and the mixes of its replies (only to look at)
 import { installInterestTopics } from "./interest-topics.js"; // 0.9.45 (T47): the topics of its interests (only to look at)
 import { installPersonasEditor } from "./personas-editor.js"; // T132: the personas of its card
+import { identityNote } from "./identity-note.js"; // T335: what an identity's numbers do, under their inputs
 import { CLOCK, ageOn, defaultSleepHours, sleepHoursPayload, hasLivingBrain } from "./sleep-hours.js"; // T300: when a Human or Prosthetic Character sleeps (the same file as the Character's)
 import { valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
 import { chooseCardFile } from "./card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
@@ -1721,7 +1722,9 @@ function recordNumberInputs(knowledge, values) {
     const numbers = element("div", "memory-number-row");
     if (knowledge) return { numbers, confidence: null, centrality: null };
     const number = (label, value) => { const wrap = element("label", "", `${label} `); const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.max = "1"; input.step = "0.01"; input.value = unitText(value); wrap.append(input); numbers.append(wrap); return input; };
-    return { numbers, confidence: number(t("records.confidence"), values.confidence), centrality: number(t("records.centrality"), values.centrality) };
+    const confidence = number(t("records.confidence"), values.confidence), centrality = number(t("records.centrality"), values.centrality);
+    numbers.append(identityNote({ confidence, centrality, core: recordsState.data.core, t, element })); // T335: what the numbers do, said right under them
+    return { numbers, confidence, centrality };
 }
 function startRecordEdit(box, body, item) {
     if (box.querySelector("textarea")) return;
@@ -1775,10 +1778,11 @@ document.querySelector("#records-close-x").addEventListener("click", () => recor
 document.querySelector("#records-add").addEventListener("click", () => {
     recordsList.querySelector(".memory-add-form")?.remove();
     const knowledge = recordsState.kind === "knowledge";
+    if (!knowledge && !recordsState.data) return; // T335: an identity's form needs the list's numbers (a list that did not load has said so)
     const form = element("div", "memory-add-form");
     const area = recordTextArea(3);
     form.append(area);
-    const { numbers, confidence, centrality } = recordNumberInputs(knowledge, { confidence: 0.7, centrality: 0.5 });
+    const { numbers, confidence, centrality } = recordNumberInputs(knowledge, recordsState.data?.added); // T335: a new identity starts with the server's numbers (a core one)
     if (!knowledge) form.append(numbers);
     const row = element("div", "memory-item-actions");
     const save = button(t("common.save"), "small-button primary", async () => {

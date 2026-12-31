@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.95.5 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.96 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 
@@ -731,7 +731,7 @@ In Heaven's Door's editor (after turning the Character into a book), "Cognition 
   - **PDFs**: a PDF is given to an AI as a file (no local text extraction). Claude, GPT and Gemini models read PDFs (Claude up to 20 MB, GPT and Gemini up to 50 MB); when the Character's AI model cannot, an Aux model that can is used. When a PDF cannot be read, another form of the same work is looked for and read automatically (its HTML full text at PMC or Europe PMC, arXiv's HTML, the publisher's page by DOI, or an open full text named by the bibliographic databases), the work being found by its address, the DOI in the PDF's metadata, or its title. Why it could not be read, and what was read or tried instead, is recorded.
   - **Going round in circles**: the second time the same step is taken (a search reworded only a little included), it is not done: the earlier result is shown and the Character is asked to change its words, language, where it looks (bibliographic databases, the original work) or how it reads. A stretch is stopped at a third time, at 4 steps in a row without anything new (after 2 it is asked to change approach), at 3 unreadable answers in a row, or beyond 200 steps. Then an [ERROR] line is written to the Character's log (also shown in "Recent errors" of Settings), and the next time the Character speaks it knows this; whether it speaks of it is its own decision.
   - The research log shows each step as [ResearchLoop] (what, why, result) and each stretch as [ResearchRunStats].
-- **Acquired Identity** ("Edit"): how the Character has come to see itself through its conversations, most central first (state, confidence, centrality, how it formed, history). The statement, confidence and centrality can be rewritten, or it can be deleted. Of the identities in the "Core" state with confidence 0.82 or more and centrality 0.60 or more, the top 5 (ranked by centrality, confidence and stability, weighted in that order) are used as the Character's core.
+- **Acquired Identity** ("Edit"): how the Character has come to see itself through its conversations, most central first (state, confidence, centrality, how it formed, history). The statement, confidence and centrality can be rewritten, or it can be deleted. Of the identities in the "Core" state with confidence 0.82 or more and centrality 0.60 or more, the top 5 (ranked by centrality, confidence and stability, weighted in that order) are used as the Character's core. The confidence and centrality of "+ Add" start at numbers that make it "Core" when saved as they are. The line right under the numbers says whether they make it "Core". Pointing at the avatar in the chat screen shows only the "Core" ones.
 
 Both can be added to with "+ Add": knowledge by its text (its source is "USER (Heaven's Door)" and it starts as unverified), an identity by its statement, confidence and centrality (shown as "Added by the USER").
 

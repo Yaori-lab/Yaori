@@ -245,7 +245,7 @@
     "hint": {
       "long": "La mémoire à long terme est formée à partir de la mémoire intégrale ; elle est donc seulement affichée ici. Pour la corriger, modifiez la mémoire intégrale.",
       "knowledge": "Les connaissances que le personnage a acquises par la recherche autonome, les pièces jointes, etc. Les réécritures et suppressions sont appliquées par le personnage lui-même à son prochain réveil (il n'en est pas informé).",
-      "identity": "L'image de soi que le personnage s'est formée au fil des conversations. Les identités dont la confiance est d'au moins 0,82 et la centralité d'au moins 0,60 servent de noyau au personnage. Les réécritures et suppressions sont appliquées par le personnage lui-même à son prochain réveil (il n'en est pas informé)."
+      "identity": "L'image de soi que le personnage s'est formée au fil des conversations. Le personnage n'est pas informé de ce que vous ajoutez, réécrivez ou supprimez ici."
     },
     "empty": "Rien pour l'instant.",
     "oneToOne": "Discussion en tête-à-tête",
@@ -287,6 +287,10 @@
     "failed": "Modification impossible : {message}",
     "loadFailed": "Chargement impossible : {message}",
     "waitingAdd": "Appliqué au réveil : ajout",
+    "note": {
+      "core": "Avec ces valeurs, elle devient « Noyau » et sert de noyau au personnage.",
+      "notCore": "Avec ces valeurs, elle ne devient pas « Noyau ». Pour « Noyau », il faut une confiance d'au moins {confidence} et une centralité d'au moins {centrality}."
+    },
     "knowledgeConfidence": "Fiabilité",
     "basis": {
       "primary": "confirmé dans la source originale",

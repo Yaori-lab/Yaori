@@ -9,6 +9,22 @@ export type KnowledgeEdit = { claimId: string; action: "edit" | "delete" | "add"
 export type IdentityEdit = { identityId: string; action: "edit" | "delete" | "add"; statement?: string; confidence?: number; centrality?: number; editedAt: string };
 export type MemoryEditsFile = { schemaVersion: 1; knowledge: KnowledgeEdit[]; identity: IdentityEdit[] };
 
+/**
+ * T335 (R13): what the two programs must agree on about an identity's numbers, said once. An identity is a core one (status
+ * "active") from this confidence and this centrality up; Heaven's Door says so beside the inputs and the Character decides by them.
+ */
+export const IDENTITY_CORE = Object.freeze({ confidence: 0.82, centrality: 0.60 });
+/**
+ * T335: the numbers Heaven's Door's form for a new identity starts with, and the stability the Character gives one the USER
+ * added. An addition left as it is is a core one, and it stays one through an ordinary counterexample: at this stability
+ * a challenge moves it by the smallest weight there is (challengeIdentity: max(0.15, 1 - stability)).
+ */
+export const USER_IDENTITY_START = Object.freeze({ confidence: 0.90, centrality: 0.70, stability: 0.85 });
+/** T335: whether these numbers make a core identity. */
+export function identityIsCore(confidence: number, centrality: number): boolean {
+    return confidence >= IDENTITY_CORE.confidence && centrality >= IDENTITY_CORE.centrality;
+}
+
 /** The version and the two lists; of each edit the ID, what is done and when, and the parts some edits hold. */
 const STORED_EDITS = storedShape<MemoryEditsFile>({
     schemaVersion: storedOneOf(1),
