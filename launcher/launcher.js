@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.95.2';
+const VERSION = '0.9.95.5';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -475,12 +475,20 @@ function hiddenCmdPowerShell(directory, script) {
     return localLaunch.hiddenStartPowerShell(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', script], directory);
 }
 
+/**
+ * The environment a started program receives: the Launcher's own without what one update was told to do (YAORI_UPDATE_*: update.js
+ * starts the Launcher with them still set). A program that kept them gave them to the next update it started together with that
+ * update's own, and update.js refuses two at once (Akane Chat started by a download could not start the Node.js one, nor the reverse).
+ */
+function startedEnv(env = process.env) {
+    return Object.fromEntries(Object.entries(env).filter(([name]) => !/^YAORI_UPDATE_/iu.test(name)));
+}
 /** v0.8.22.1 (launchItem, 14, in units of meaning): one start, by the platform and by whether its console is hidden. */
 function launchItem(item, options = {}) {
     const platform = options.platform || process.platform;
     // v0.8.10.5: a hidden console tells start.cmd not to wait for a key press on errors (YAORI_HIDDEN_CONSOLE).
     const hidden = consoleHiddenFor(item, options.consoleWindows);
-    const env = { ...process.env, ...options.itemEnv, ...item.env }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added); T313: the item's own
+    const env = { ...startedEnv(options.env), ...options.itemEnv, ...item.env }; // v0.8.22.1: itemEnv (what this start asks of the program; none: nothing added); T313: the item's own
     if (hidden) env.YAORI_HIDDEN_CONSOLE = '1';
     else delete env.YAORI_HIDDEN_CONSOLE;
     if (platform !== 'win32') return launchOnLinux(item, env, options);
@@ -1518,6 +1526,7 @@ module.exports = {
     independentCharacterPort,
     buildShutdownPlan,
     launchItem,
+    startedEnv,
     hiddenCmdPowerShell,
     writeLatestLog,
     run,

@@ -443,6 +443,7 @@ function failureOf(error) {
 }
 function finish(run, error) {
     const { status } = run.state;
+    run.ended = true; // main: from here on the log is this function's
     if (error) {
         status.state = 'failed';
         status.error = failureOf(error);
@@ -477,8 +478,7 @@ function writtenLog(run, logDir, name) {
 /** T274: the name of an update's own log, from its start time (its ':' and '.' as '-', which a Windows file name allows). */
 function runLogName(startedAt) { return `update-${String(startedAt).replace(/[:.]/gu, '-')}.log`; }
 
-async function runUpdate(options = {}) {
-    const run = updateRun(options);
+async function runUpdate(options = {}, run = updateRun(options)) {
     const { state } = run;
     const files = options.noPage ? null : pageFiles(run.ownRoot);
     const server = files ? await serveStatusPage(state, (pathname) => files.get(pathname)) : null;
@@ -497,9 +497,31 @@ async function runUpdate(options = {}) {
     return state.status;
 }
 
-if (require.main === module) {
-    runUpdate().then((status) => { process.exitCode = status.state === 'done' ? 0 : 1; })
-        .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
+/**
+ * The update as a program: its exit code (0 done, 1 failed, 2 it ended outside its steps). One that ends before its end is reached
+ * (what it was told to do is refused, node-runtime.txt or its screen's files cannot be read, its state cannot be written) leaves the
+ * reason as its log: Akane Chat, which waited for the state, names update-latest.log, and that file was the log of the update
+ * before. Past its end (finish) the log is written already, and is not written again.
+ */
+async function main(options = {}) {
+    let run = null;
+    try {
+        run = updateRun(options);
+        return (await runUpdate(options, run)).state === 'done' ? 0 : 1;
+    } catch (error) {
+        const reason = error instanceof Error ? error.stack || error.message : String(error);
+        console.error(reason);
+        if (!run?.ended) notBegun(run, reason, path.join(options.baseDir || __dirname, 'data', 'log'));
+        return 2;
+    }
+}
+/** The log of an update that ended before its end was reached: its lines so far (none: it was refused at once) and the reason. */
+function notBegun(run, reason, logDir) {
+    const startedAt = run?.state.status.startedAt ?? new Date().toISOString();
+    const lines = run?.logLines ?? [`[${startedAt}] Yaori Launcher v${launcher.VERSION} update did not begin`];
+    writtenLog({ logLines: [...lines, `ERROR ${reason}`] }, logDir, runLogName(startedAt));
 }
 
-module.exports = { runLogName, SHOWN, chatUrl, settled, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };
+if (require.main === module) main().then((code) => { process.exitCode = code; });
+
+module.exports = { main, runLogName, SHOWN, chatUrl, settled, RELEASES_API, ASSET_RE, compareVersions, latestRelease, downloadsFolder, newestZipIn, errorOf, parseUpdateArgs, runUpdate, statusPath, UpdateFailure };
