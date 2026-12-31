@@ -110,6 +110,9 @@ function terminalPayload(
         status: completed ? "completed" : "failed",
         inputTokens: event.inputTokens,
         outputTokens: event.outputTokens,
+        // T342: of the input, what the AI service read back and what it kept (null: it told none)
+        reusedInputTokens: event.reusedInputTokens ?? null,
+        cacheWriteTokens: event.cacheWriteTokens ?? null,
         fallbackIndex: record.fallbackIndex,
     };
 }

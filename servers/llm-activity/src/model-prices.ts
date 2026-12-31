@@ -16,7 +16,8 @@ import { storedJson, storedShape, storedTime, type StoredPart } from "./stored-f
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-type Period = { input?: number; output?: number; until?: string };
+type Prices = { input?: number; output?: number; cacheRead?: number; cacheWrite?: number };
+type Period = Prices & { longPrompt?: Prices & { overTokens: number }; until?: string };
 type Entry = { id: string; label?: string; provider?: string; model?: string; pricing?: { usdPer1MTokens?: Period[] } };
 /** What of a models.json the prices are read from. */
 export type PricedModels = { models: Entry[]; imageModels?: Entry[]; embeddingModels: Entry[] };
@@ -25,22 +26,43 @@ export type PricedModels = { models: Entry[]; imageModels?: Entry[]; embeddingMo
  * entry that was not an object was passed over, a price that was not a number or an end that was not a time read as "no price").
  * A period may have no price (the underlying model's rate); the list of the image models may be absent, as IC-Source (whose file it is) reads the file; that of the Embedding models may not.
  */
-const PRICED = { id: "string", "pricing?": { "usdPer1MTokens?": [{ "input?": "number", "output?": "number", "until?": storedTime }] } } as const;
+const PRICED = { id: "string", "pricing?": { "usdPer1MTokens?": [{ "input?": "number", "output?": "number", "cacheRead?": "number", "cacheWrite?": "number",
+    "longPrompt?": { overTokens: "number", input: "number", output: "number", "cacheRead?": "number", "cacheWrite?": "number" }, "until?": storedTime }] } } as const;
 const PRICED_MODELS: StoredPart = { models: [{ ...PRICED, label: "string", provider: "string" }], "imageModels?": [PRICED], embeddingModels: [{ ...PRICED, model: "string" }] };
 
 /** IC-Source's config/models.json, from this file (servers/llm-activity/src). */
 export const DEFAULT_MODELS_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "independent-character-source", "config", "models.json");
 
-/** The price book: the cost in US dollars of a call (null: not known). */
-export type PriceBook = (modelId: string, completedAt: number, inputTokens: number | null, outputTokens: number | null) => number | null;
+/**
+ * T342: of a call's input tokens, those the AI service read back from what it had kept (`reused`) and those it kept for later
+ * calls (`kept`); null: the service told none.
+ */
+export type InputParts = { reused: number | null; kept: number | null };
+/**
+ * The price book: the cost in US dollars of a call (null: not known). T342: the parts of the input the service read back or
+ * kept are counted at the period's prices of that (cacheRead, cacheWrite), the rest of the input at its input price; a period
+ * without such a price counts that part at its input price (the cost as it would be with nothing kept). A period with prices of
+ * a long prompt (longPrompt, a model priced by the length of the prompt) counts a call whose input, its parts read back and kept
+ * too, is over that many tokens at those prices, all of its tokens. The record has one count for a call: a call the Character
+ * made as several requests (a web search's rounds) is judged by their sum.
+ */
+export type PriceBook = (modelId: string, completedAt: number, inputTokens: number | null, outputTokens: number | null, parts?: InputParts) => number | null;
 
 const periodsOf = (entry: Entry | undefined): Period[] => entry?.pricing?.usdPer1MTokens ?? []; // not stored: an entry without prices has no periods
 
-/** The price ({ input, output } USD per 1M tokens) of the period `at` falls in, or null. */
-function priceAt(periods: readonly Period[], at: number): { input: number; output: number } | null {
+type Price = { input: number; output: number; cacheRead: number; cacheWrite: number };
+/** The price (USD per 1M tokens) of the period `at` falls in, for a call of `inputTokens` of input, or null. */
+function priceAt(periods: readonly Period[], at: number, inputTokens: number): Price | null {
     const period = periods.find((item) => item.until === undefined || Date.parse(item.until) > at);
-    const input = period?.input, output = period?.output;
-    return input === undefined || output === undefined ? null : { input, output };
+    const prices = period?.longPrompt && inputTokens > period.longPrompt.overTokens ? period.longPrompt : period;
+    const input = prices?.input, output = prices?.output;
+    return input === undefined || output === undefined ? null : { input, output, cacheRead: prices?.cacheRead ?? input, cacheWrite: prices?.cacheWrite ?? input }; // not stored: a period without the price of a part
+}
+
+/** T342: what the input costs (USD per 1M tokens times tokens): its parts read back and kept at their prices, the rest at the input price. */
+function inputCost(inputTokens: number, parts: InputParts | undefined, price: Price): number {
+    const reused = Math.min(parts?.reused ?? 0, inputTokens), kept = Math.min(parts?.kept ?? 0, inputTokens - reused);
+    return (inputTokens - reused - kept) * price.input + reused * price.cacheRead + kept * price.cacheWrite;
 }
 
 /** The price book of a models.json's content. */
@@ -56,11 +78,11 @@ export function priceBookOf(file: PricedModels): PriceBook {
     }
     for (const entry of images) put(entry.id, periodsOf(entry));
     for (const entry of embeddings) { put(entry.id, periodsOf(entry)); put(entry.model, periodsOf(entry)); }
-    return (modelId, completedAt, inputTokens, outputTokens) => {
+    return (modelId, completedAt, inputTokens, outputTokens, parts) => {
         if (inputTokens === null && outputTokens === null) return null;
-        const price = priceAt(byId.get(modelId) ?? [], completedAt);
+        const price = priceAt(byId.get(modelId) ?? [], completedAt, inputTokens ?? 0);
         if (!price || unknownPaid(inputTokens, price.input) || unknownPaid(outputTokens, price.output)) return null;
-        const cost = ((inputTokens ?? 0) * price.input + (outputTokens ?? 0) * price.output) / 1_000_000;
+        const cost = (inputCost(inputTokens ?? 0, parts, price) + (outputTokens ?? 0) * price.output) / 1_000_000;
         return Math.round(cost * 1e8) / 1e8;
     };
 }

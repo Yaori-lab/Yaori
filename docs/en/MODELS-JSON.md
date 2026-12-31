@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.97.2
+Applies to: Yaori (working title), formerly AkaneChat v0.9.98
 
 ## 0. Before you start: use the screens
 
@@ -864,11 +864,13 @@ Setting up a local image server is described in the User Guide's "Setting up the
 
 The price shown in the AI model pull-downs. Write one or both (any other name stops the start).
 
-- `usdPer1MTokens`: pay-as-you-go, US dollars per 1M tokens. An array of periods (1 to 8). Each period has `input` and `output` (numbers of 0 or more; both or neither) and `until` (when the period ends; ISO 8601). Only the last period has no `until`. The first period that includes now is shown. A period without `input` and `output` shows no price (e.g. a promotion charged at the underlying model's price).
+- `usdPer1MTokens`: pay-as-you-go, US dollars per 1M tokens. An array of periods (1 to 8). Each period has `input` and `output` (numbers of 0 or more; both or neither) and `until` (when the period ends; ISO 8601). A period with `input` may also have `cacheRead` and `cacheWrite` (the prices of the input tokens the AI service read from its prompt cache and of those it wrote to the cache; without them that part is counted at `input`) and, for a model priced by the length of the prompt, `longPrompt` (`overTokens`: it applies to a call whose input is over this count; `input` and `output` required, `cacheRead` and `cacheWrite` optional). These three are not shown in the pull-downs; only `paygCostUsd` in AI Model Activity's usage CSV uses them. Only the last period has no `until`. The first period that includes now is shown. A period without `input` and `output` shows no price (e.g. a promotion charged at the underlying model's price).
 - `subscriptionUsdPerMonth`: a flat rate (subscription), the monthly range `[least, most]` (US dollars, least ≤ most).
 - `usdPerImage` (an image model): the price per picture, `[least, most]` US dollars (by quality; e.g. xAI Grok Imagine Image 2.0: `[0.04, 0.06]`).
 
 Example: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
+
+Example (cache read and write prices, and the prices of a long prompt): `"pricing": { "usdPer1MTokens": [{ "input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125, "longPrompt": { "overTokens": 100000, "input": 0.5, "output": 2.5, "cacheRead": 0.05, "cacheWrite": 0.625 } }] }`
 
 A pull-down shows "name - In $x / Out $y" (pay-as-you-go) or "name - Monthly $a – $b" (a flat rate); a model without a price shows its name (Sakana's two contracts "name - Pay-as-you-go", "name - Subscription"). `imageModels` and `embeddingModels` take `pricing` too (`usdPer1MTokens` only): not shown in the pull-downs, used for `paygCostUsd` in AI Model Activity's usage CSV (a flat rate's model is priced as the pay-as-you-go model of the same maker and name).
 

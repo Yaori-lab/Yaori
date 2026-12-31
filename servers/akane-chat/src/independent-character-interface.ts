@@ -82,6 +82,7 @@ type IndependentCharacterInfo = {
     instanceId: string;
     state: string;
     presence?: unknown;
+    venues?: unknown;
     character: { id: string; name: string; avatarRevision: string; model?: unknown; activeContextHover?: unknown; showInnerTalk?: unknown; birthDate?: unknown; producer?: unknown };
     capabilities: string[];
 };
@@ -104,6 +105,8 @@ type IndependentCharacterStatus = IndependentCharacterFileEntry & {
     birthDate?: string;
     /** T301: what the Character last reported it is doing in /info (the dot on its icon; read only while it is connected). */
     presence?: CharacterPresence;
+    /** T339: the social networks and boards the Character last reported in /info it is connected to (the number on its icon; read only while it is connected). */
+    venues?: string[];
     capabilities: string[];
     lastError?: string;
     lastSeenAt?: string;
@@ -467,6 +470,9 @@ const CHARACTER_PRESENCES = ["asleep", "talking", "research", "free"] as const;
 type CharacterPresence = typeof CHARACTER_PRESENCES[number];
 export function reportedPresence(value: unknown): CharacterPresence | undefined { return CHARACTER_PRESENCES.find((item) => item === value); }
 
+/** T339: the names of the venues a Character reports; anything else than a list of names is none. */
+function reportedVenues(value: unknown): string[] { return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item !== "") : []; }
+
 /** Record what a probed Character reports about itself in its connection status. */
 function applyReportedInfo(status: IndependentCharacterStatus, info: IndependentCharacterInfo): void {
     Object.assign(status, { connected: true, state: info.state, characterVersion: info.characterVersion, characterId: info.character.id, characterName: info.character.name, avatarRevision: info.character.avatarRevision, capabilities: Array.isArray(info.capabilities) ? [...info.capabilities] : [], lastSeenAt: new Date().toISOString() });
@@ -478,12 +484,13 @@ function applyReportedInfo(status: IndependentCharacterStatus, info: Independent
     if (model) status.model = model; else delete status.model;
     const presence = reportedPresence(info.presence);
     if (presence) status.presence = presence; else delete status.presence;
+    status.venues = reportedVenues(info.venues);
     delete status.lastError;
 }
 
-/** What the chat header shows for a Character (connected, name, model, the Active Context hover, the inner talk: v0.8.19.122, what it is doing: T301). */
+/** What the chat header shows for a Character (connected, name, model, the Active Context hover, the inner talk: v0.8.19.122, what it is doing: T301, the venues it is connected to: T339). */
 function headerKey(status: IndependentCharacterStatus): string {
-    return JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true, status.presence ?? null]);
+    return JSON.stringify([status.connected, status.characterName ?? "", status.model ?? null, status.activeContextHover === true, status.showInnerTalk === true, status.presence ?? null, status.venues ?? null]);
 }
 export class IndependentCharacterInterfaceManager {
     private readonly serverInstanceId = randomUUID();

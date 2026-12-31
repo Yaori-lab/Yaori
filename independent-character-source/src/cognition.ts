@@ -589,11 +589,13 @@ function withConsultModels(raw: CognitionOverrides, result: CognitionOverrides, 
 }
 
 /**
- * v0.8.10.10: settings a NEW Character starts with (created from Akane Chat, or migrated from a plain SillyTavern card):
- * Recent Episodic Memory (36h), Long-term Memory and autonomous research OFF; Complete Memory and Web Search ON;
- * everything else the default. Existing Characters are not changed. Change them later in Heaven's Door.
+ * v0.8.10.10: settings a NEW Character starts with (created from Akane Chat or Heaven's Door, or from a card that has no such setting).
+ * T340: Recent Episodic Memory, Long-term Memory, Complete Memory and Web Search ON, autonomous research OFF (until T340 the
+ * two memories started OFF); everything else the default. An AI has neither of the two memories (normalizeCognitionOverrides
+ * leaves them out). Existing Characters are not changed. The Characters D4C copies from another program start with the two
+ * memories OFF: D4C asks for that itself (its job.ts).
  */
-export const NEW_CHARACTER_COGNITION: Readonly<CognitionOverrides> = Object.freeze({ episodicMemory: false, longTermMemory: false, researchEnabled: false, jsonlDirectAccess: true });
+export const NEW_CHARACTER_COGNITION: Readonly<CognitionOverrides> = Object.freeze({ episodicMemory: true, longTermMemory: true, researchEnabled: false, jsonlDirectAccess: true });
 export function newCharacterCognitionDefaults(sex: string | undefined): { cognition?: CognitionOverrides; webSearch: true } {
     // v0.8.14.7: an AI starts with Complete Memory ON too (Yaori is AI that remembers).
     const cognition = normalizeCognitionOverrides(sex, { ...NEW_CHARACTER_COGNITION });

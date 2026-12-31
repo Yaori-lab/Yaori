@@ -691,7 +691,8 @@
     "talking": "对话中",
     "stopped": "书本・维护中",
     "asleep": "睡觉中",
-    "label": "{name}・{state}"
+    "label": "{name}・{state}",
+    "venues": "已连接 SNS／论坛（{places}）"
   },
   "homeScreenHint": {
     "text": "添加到主屏幕后，可像 App 一样全屏使用：在 Safari 中点按共享（看不到时“⋯”→“共享”）→“添加到主屏幕”（看不到时“查看更多”）→ 打开“作为网页 App 打开”→“添加”。"

@@ -1089,7 +1089,9 @@
         "usdPer1MTokens": [
           {
             "input": 8,
-            "output": 40
+            "output": 40,
+            "cacheRead": 0.2,
+            "cacheWrite": 10
           }
         ]
       },
@@ -1130,7 +1132,9 @@
         "usdPer1MTokens": [
           {
             "input": 10,
-            "output": 50
+            "output": 50,
+            "cacheRead": 0.25,
+            "cacheWrite": 12.5
           }
         ]
       },
@@ -1173,7 +1177,9 @@
         "usdPer1MTokens": [
           {
             "input": 10,
-            "output": 50
+            "output": 50,
+            "cacheRead": 1,
+            "cacheWrite": 12.5
           }
         ]
       },
@@ -1216,7 +1222,9 @@
         "usdPer1MTokens": [
           {
             "input": 4,
-            "output": 20
+            "output": 20,
+            "cacheRead": 0.2,
+            "cacheWrite": 5
           }
         ]
       },
@@ -1259,7 +1267,9 @@
         "usdPer1MTokens": [
           {
             "input": 4,
-            "output": 20
+            "output": 20,
+            "cacheRead": 0.2,
+            "cacheWrite": 5
           }
         ]
       },
@@ -1302,7 +1312,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       },
@@ -1345,7 +1357,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       },
@@ -1387,7 +1401,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       }
@@ -1423,7 +1439,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       },
@@ -1467,7 +1485,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       },
@@ -1511,7 +1531,9 @@
         "usdPer1MTokens": [
           {
             "input": 5,
-            "output": 25
+            "output": 25,
+            "cacheRead": 0.5,
+            "cacheWrite": 6.25
           }
         ]
       },
@@ -1554,7 +1576,9 @@
         "usdPer1MTokens": [
           {
             "input": 2,
-            "output": 10
+            "output": 10,
+            "cacheRead": 0.1,
+            "cacheWrite": 2.5
           }
         ]
       },
@@ -1598,7 +1622,9 @@
         "usdPer1MTokens": [
           {
             "input": 2,
-            "output": 10
+            "output": 10,
+            "cacheRead": 0.1,
+            "cacheWrite": 2.5
           }
         ]
       },
@@ -1641,7 +1667,9 @@
         "usdPer1MTokens": [
           {
             "input": 2,
-            "output": 10
+            "output": 10,
+            "cacheRead": 0.2,
+            "cacheWrite": 2.5
           }
         ]
       },
@@ -1685,7 +1713,9 @@
         "usdPer1MTokens": [
           {
             "input": 3,
-            "output": 15
+            "output": 15,
+            "cacheRead": 0.3,
+            "cacheWrite": 3.75
           }
         ]
       },
@@ -1729,7 +1759,16 @@
         "usdPer1MTokens": [
           {
             "input": 0.1,
-            "output": 0.5
+            "output": 0.5,
+            "cacheRead": 0.01,
+            "cacheWrite": 0.125,
+            "longPrompt": {
+              "overTokens": 100000,
+              "input": 0.5,
+              "output": 2.5,
+              "cacheRead": 0.05,
+              "cacheWrite": 0.625
+            }
           }
         ]
       },

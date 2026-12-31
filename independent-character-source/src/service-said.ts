@@ -51,7 +51,15 @@ export function isPolicyStatus(status: number | null): boolean {
  */
 export function clientErrorLine(provider: string, model: string, status: number | null, raw: string, keyOf: () => string | null | undefined): string | null {
     if (status === null || status < 400 || status >= 500) return null;
-    return `[ERROR] [AIService] ${provider} ${model} HTTP ${status}: ${keyTakenOut(serviceSaid(raw), keyOf()).slice(0, REFUSED_CALL_CHARS)}`;
+    return `[ERROR] [AIService] ${provider} ${model} HTTP ${status}: ${refusalSaid(raw, keyOf())}`;
+}
+
+/**
+ * T341 (R13: from clientErrorLine, the one reading for every line that says a refused call): what a service answered to a refused
+ * call as a line of the log keeps it: its message, the key the call was made with taken out before the text is cut.
+ */
+export function refusalSaid(raw: string, key: string | null | undefined): string {
+    return keyTakenOut(serviceSaid(raw), key).slice(0, REFUSED_CALL_CHARS);
 }
 
 /** Why a request got no answer at all: the system's code when there is one (ENOTFOUND, ECONNREFUSED, ...), else the error's own words. */

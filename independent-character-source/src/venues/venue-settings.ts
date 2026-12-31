@@ -68,6 +68,11 @@ export function venueSettings(deps: VenueSettingsDeps): VenueSetting[] {
     return [{ ...row, state: status?.state ?? "off", account: status?.account ?? null, lastError: status?.lastError ?? null }];
 }
 
+/** T339: the names of the venues the Character is connected to now, said in /info for the number on its icon in Akane Chat. */
+export function connectedVenues(deps: VenueSettingsDeps): string[] {
+    return deps.running()?.state === "connected" ? venueSettings(deps).filter((venue) => venue.state === "connected").map((venue) => venue.label) : [];
+}
+
 const kindOf = venueKindOf;
 
 /** [Settings]: { url, token } (an empty token keeps the saved one), or { clear: true } to remove the settings. */

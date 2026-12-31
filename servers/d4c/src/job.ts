@@ -122,6 +122,12 @@ export function saveJob(dataDir: string, job: Job): void {
     renameSync(temp, file);
 }
 const zero = (): Count => ({ done: 0, total: 0 });
+/**
+ * T340: what a copied Character starts with: Recent Episodic and Long-term Memory off, Complete Memory on (it takes the copied
+ * chats in without a call of an AI model); the AI model and the rest are a new Character's. Many Characters are copied at once,
+ * and each with the two memories on would call its AI model every night, so the user turns them on for the ones wanted.
+ */
+const COPIED_CHARACTER_SETTINGS = Object.freeze({ cognition: Object.freeze({ episodicMemory: false, longTermMemory: false, jsonlDirectAccess: true }) });
 export function newJob(jobId: string, plan: PlanPublic, selections: Selections, resolved: ResolvedPlan, fingerprints: Fingerprint[]): Job {
     const now = new Date().toISOString();
     return {
@@ -438,7 +444,7 @@ class MigrationRun {
         const created = await ctx.yaori.createCharacter({
             id: character.id, name: character.name, birthDate: character.birthDate, sex: character.sex,
             ...(character.preCyberizationSex ? { preCyberizationSex: character.preCyberizationSex } : {}),
-            card: card.toString("base64"), settings: {}, historyImport: true, ...(character.producerUserId ? { producerUserId: character.producerUserId } : {}),
+            card: card.toString("base64"), settings: COPIED_CHARACTER_SETTINGS, historyImport: true, ...(character.producerUserId ? { producerUserId: character.producerUserId } : {}),
         });
         ctx.ledger.set(this.lkey(character.key), { kind: "character", yaoriId: character.id, done: true });
         this.characterIds.set(character.key, character.id);

@@ -24,6 +24,7 @@ import {
 } from "./character-card.ts";
 import { assertKnownCognitionFields, characterType, consultParts, normalizeCognitionOverrides, webSearchLimitOffer, type CharacterType, type CognitionOverrides } from "./cognition.ts";
 import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
+import { settingsDefaultModel } from "./custom-model-files.ts"; // T339: the Character's own copy of the settings' default AI model
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { embeddingSummaryFor, type EmbeddingUsable } from "./embedding-choice.ts";
 import { inPullDownOrder, localModelLabel, shownModelLabel, validateImageModels, validateModels, type ModelPricing, type ModelsFile } from "./models-file.ts";
@@ -69,6 +70,8 @@ export type CharacterConfig = {
     activeContextHover?: boolean;
     /** T280: a new individual chat opens with one of the card's greetings (off: first_mes only). */
     cardGreetingChoice?: boolean;
+    /** T339: its AI model follows the default AI model of the settings (the editor's [Auto] of Cognition / Memory; the Character takes the model itself). Off when absent. */
+    modelFollowsDefault?: boolean;
     /** v0.8.11.3: Human types' typing speed, seconds per character (0..1, step 0.05; 0.1 when absent (v0.8.19.48); 0 = at once). */
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Changed only at the full level. */
@@ -579,7 +582,7 @@ export function characterModelOptions(characterId: string, preferredProvider = "
         ? typeof entry.baseUrl === "string" && entry.baseUrl.trim() !== ""
         : !disabled.has(entry.provider as ApiKeyProvider) && apiKeyConfigured(record, entry.provider as ApiKeyProvider, entry.apiKeyEnv ?? "");
     const imageModels = (file.imageModels ?? []).filter(imageUsable).map((entry) => ({ id: entry.id, label: entry.provider === "local" ? localModelLabel(entry.label, entry.baseUrl) : entry.label /* v0.8.19.31 */, provider: entry.provider, model: entry.model, size: entry.size, ...(entry.apiKeyEnv ? { apiKeyEnv: entry.apiKeyEnv } : {}), ...pricedOf(entry) }));
-    return { models, imageModels, defaultModelId: chooseDefaultCharacterModelId(models.filter((model) => model.registered !== false), preferredProvider), routeModels, embedding: characterEmbeddingSummary(record, disabled) };
+    return { models, imageModels, defaultModelId: chooseDefaultCharacterModelId(models.filter((model) => model.registered !== false), preferredProvider, settingsDefaultModel(record.directory).trim() /* T339: the settings' default AI model first, as the running Character answers */), routeModels, embedding: characterEmbeddingSummary(record, disabled) };
 }
 
 /**
@@ -667,9 +670,16 @@ function cardSwitchesOf(raw: CharacterCardYaoriConfig, cardFile: string, sex: Ch
         ...(raw.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...(raw.activeContextHover === true ? { activeContextHover: true } : {}),
         ...(raw.cardGreetingChoice === true ? { cardGreetingChoice: true } : {}), // T280
+        ...modelFollowsDefaultOf(raw, cardFile),
         ...(typeof raw.typingSecondsPerCharacter === "number" ? { typingSecondsPerCharacter: normalizeTypingSecondsPerCharacter(raw.typingSecondsPerCharacter) } : {}),
         ...valuesField(raw.values),
     };
+}
+
+/** T339: the card's switch "the AI model follows the default AI model of the settings": on only when true; a value that is not a boolean is the card's error, as the Character reads it. */
+function modelFollowsDefaultOf(raw: CharacterCardYaoriConfig, cardFile: string): Pick<CharacterConfig, "modelFollowsDefault"> {
+    if (raw.modelFollowsDefault !== undefined && typeof raw.modelFollowsDefault !== "boolean") throw new Error(`data/characters/${cardFile} extensions.yaori.modelFollowsDefault must be a boolean.`);
+    return raw.modelFollowsDefault ? { modelFollowsDefault: true } : {};
 }
 
 function characterFromRecord(record: IndependentCharacterRecord): CharacterConfig {
@@ -991,7 +1001,7 @@ function updatedModel(record: IndependentCharacterRecord, current: CharacterConf
     return model;
 }
 
-type UpdatedSwitches = { webSearch: boolean | undefined; cardSystemPrompt: unknown; cardPostHistoryInstructions: unknown; activeContextHover: unknown; cardGreetingChoice: unknown; typingSeconds: number | undefined };
+type UpdatedSwitches = { webSearch: boolean | undefined; cardSystemPrompt: unknown; cardPostHistoryInstructions: unknown; activeContextHover: unknown; cardGreetingChoice: unknown; modelFollowsDefault: unknown; typingSeconds: number | undefined };
 /** v0.8.19.89: the switches (each a boolean when given) and the typing speed (clamped to 0..1, rounded to the 0.05 step). */
 function updatedSwitches(current: CharacterConfig, input: Partial<CharacterConfig>): UpdatedSwitches {
     const webSearch = input.webSearch ?? current.webSearch;
@@ -999,11 +1009,12 @@ function updatedSwitches(current: CharacterConfig, input: Partial<CharacterConfi
     const cardPostHistoryInstructions = input.cardPostHistoryInstructions ?? current.cardPostHistoryInstructions;
     const activeContextHover = input.activeContextHover ?? current.activeContextHover;
     const cardGreetingChoice = input.cardGreetingChoice ?? current.cardGreetingChoice; // T280
-    for (const [name, value] of [["webSearch", webSearch], ["cardSystemPrompt", cardSystemPrompt], ["cardPostHistoryInstructions", cardPostHistoryInstructions], ["activeContextHover", activeContextHover], ["cardGreetingChoice", cardGreetingChoice]] as const) {
+    const modelFollowsDefault = input.modelFollowsDefault ?? current.modelFollowsDefault; // T339
+    for (const [name, value] of [["webSearch", webSearch], ["cardSystemPrompt", cardSystemPrompt], ["cardPostHistoryInstructions", cardPostHistoryInstructions], ["activeContextHover", activeContextHover], ["cardGreetingChoice", cardGreetingChoice], ["modelFollowsDefault", modelFollowsDefault]] as const) {
         if (value !== undefined && typeof value !== "boolean") throw new Error(`${name} must be boolean.`);
     }
     const typingSeconds = normalizeTypingSecondsPerCharacter(input.typingSecondsPerCharacter ?? current.typingSecondsPerCharacter);
-    return { webSearch, cardSystemPrompt, cardPostHistoryInstructions, activeContextHover, cardGreetingChoice, typingSeconds };
+    return { webSearch, cardSystemPrompt, cardPostHistoryInstructions, activeContextHover, cardGreetingChoice, modelFollowsDefault, typingSeconds };
 }
 
 /**
@@ -1065,6 +1076,7 @@ function updatedCharacter(current: CharacterConfig, edit: {
         cardPostHistoryInstructions: switches.cardPostHistoryInstructions === true ? true : undefined,
         activeContextHover: switches.activeContextHover === true ? true : undefined,
         cardGreetingChoice: switches.cardGreetingChoice === true ? true : undefined, // T280
+        modelFollowsDefault: switches.modelFollowsDefault === true ? true : undefined, // T339
         // Kept on cyberization: the second day after the surgery the body types at the former speed.
         typingSecondsPerCharacter: switches.typingSeconds === undefined || switches.typingSeconds === DEFAULT_TYPING_SECONDS_PER_CHARACTER ? undefined : switches.typingSeconds,
         values: edit.values,
@@ -1104,6 +1116,7 @@ function toCardConfig(currentCard: CharacterCardYaoriConfig, character: Characte
         ...(character.cardPostHistoryInstructions ? { cardPostHistoryInstructions: true } : {}),
         ...(character.activeContextHover ? { activeContextHover: true } : {}),
         ...(character.cardGreetingChoice ? { cardGreetingChoice: true } : {}), // T280
+        ...(character.modelFollowsDefault ? { modelFollowsDefault: true } : {}), // T339
         ...(character.typingSecondsPerCharacter !== undefined ? { typingSecondsPerCharacter: character.typingSecondsPerCharacter } : {}),
         ...valuesField(character.values),
         // v0.8.15.8: the producer is the Character's own profile (DEVELOPMENT-HANDOVER 3: "not lost by an edit in HD"); a save

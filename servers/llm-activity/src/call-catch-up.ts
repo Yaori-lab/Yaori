@@ -17,7 +17,7 @@
  * skipped (`seen`, by request ID). After MAX_PAGES pages with more to come, the rest is asked at the next heartbeat.
  */
 import { CHARACTER_ID_PATTERN, type CallLog, type CallLogRow } from "./call-log.ts";
-import { HEARTBEAT_KEEP_MS, MAX_HEARTBEAT_CHARACTERS, TELEMETRY_FUTURE_TOLERANCE_MS, releaseCaughtUpCall, takeCaughtUpCall, type IndependentCharacterHeartbeatPayload } from "./external-telemetry.ts";
+import { HEARTBEAT_KEEP_MS, MAX_HEARTBEAT_CHARACTERS, TELEMETRY_FUTURE_TOLERANCE_MS, partsWithinInput, releaseCaughtUpCall, takeCaughtUpCall, type IndependentCharacterHeartbeatPayload } from "./external-telemetry.ts";
 import { seedLlmCallTelemetry, type LlmCallProvider, type LlmCallRecord } from "./llm-call-telemetry.ts";
 
 export const LLM_CALLS_PATH = "/api/independent-character/v1/llm-calls";
@@ -29,20 +29,28 @@ const MAX_PAGES = 200;
 
 type Fetch = typeof fetch;
 type CaughtCall = { characterId: string; purpose: string; provider: string; modelId: string; requestId: string; startedAt: string;
-    completedAt: string; duration: number; status: string; inputTokens: number | null; outputTokens: number | null; fallbackIndex: number };
+    completedAt: string; duration: number; status: string; inputTokens: number | null; outputTokens: number | null;
+    reusedInputTokens?: number | null; cacheWriteTokens?: number | null; fallbackIndex: number };
 
 const text = (value: unknown, max = 200): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= max;
 const tokens = (value: unknown): boolean => value === null || (Number.isSafeInteger(value) && Number(value) >= 0);
+/** T342: a part of the input (what the AI service read back, what it kept): as the tokens, or not in the answer (the service told none). */
+const partOfInput = (value: unknown): boolean => value === undefined || tokens(value);
 // T54 (0.9.19.3, validCall 14 in units of meaning): whose call it is and what it was, and how it ended
 /** The call's Character, and its purpose, provider, model and request (each a text). */
 function namedCall(call: Record<string, unknown>, characterId: string): boolean {
     return call.characterId === characterId && text(call.purpose) && text(call.provider) && text(call.modelId) && text(call.requestId);
 }
+/** T342: the parts of the input, when the answer has them: counts, together within the input. */
+function partsOfInput(call: Record<string, unknown>): boolean {
+    return partOfInput(call.reusedInputTokens) && partOfInput(call.cacheWriteTokens)
+        && partsWithinInput(call.inputTokens as number | null, call.reusedInputTokens as number | null | undefined, call.cacheWriteTokens as number | null | undefined);
+}
 /** Ended (completedAt, a time) no later than `latest`, with its tokens and a final status. */
 function finishedCall(call: Record<string, unknown>, latest: number): boolean {
     const ended = typeof call.completedAt === "string" ? Date.parse(call.completedAt) : Number.NaN;
     return Number.isFinite(ended) && ended <= latest && tokens(call.inputTokens) && tokens(call.outputTokens)
-        && (call.status === "completed" || call.status === "failed");
+        && partsOfInput(call) && (call.status === "completed" || call.status === "failed");
 }
 function validCall(value: unknown, characterId: string, latest: number): value is CaughtCall {
     if (!value || typeof value !== "object") return false;
@@ -57,7 +65,8 @@ function recordOf(call: CaughtCall): LlmCallRecord {
         requestId: call.requestId, callId: `external:${call.characterId}:${call.requestId}`,
         startedAt: Number.isFinite(startedAt) ? startedAt : completedAt, completedAt,
         duration: Number.isFinite(call.duration) ? Math.max(0, call.duration) : 0, status: call.status === "failed" ? "failed" : "completed",
-        inputTokens: call.inputTokens, outputTokens: call.outputTokens, fallbackIndex: Number.isSafeInteger(call.fallbackIndex) ? call.fallbackIndex : 0,
+        inputTokens: call.inputTokens, outputTokens: call.outputTokens, reusedInputTokens: call.reusedInputTokens ?? null, cacheWriteTokens: call.cacheWriteTokens ?? null,
+        fallbackIndex: Number.isSafeInteger(call.fallbackIndex) ? call.fallbackIndex : 0,
     };
 }
 

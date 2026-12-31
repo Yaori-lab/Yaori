@@ -95,10 +95,14 @@ export type LlmCallRecord = {
     fallbackIndex: number;
 };
 
+/**
+ * T342: `reusedInputTokens` and `cacheWriteTokens`, of a finished call's input, what the AI service read back from what it had
+ * kept and what it kept for later calls (model.ts StreamTokenUsage); null or absent: the service told none.
+ */
 export type LlmCallTelemetryEvent =
     | { type: "started"; record: LlmCallRecord }
     | { type: "finished"; callId: string; completedAt: number; duration: number; status: Exclude<LlmCallStatus, "active">;
-        inputTokens: number | null; outputTokens: number | null };
+        inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null; cacheWriteTokens?: number | null };
 
 // T330: this process counts nothing by the day. It tells AI Model Activity the instant each call started and ended; "Tokens today"
 // (its day, from 04:00 of the time zone the chat window's globe sets for all chats) is counted there, in the one place that shows it.
@@ -106,7 +110,8 @@ export type LlmCallTelemetryEvent =
 const ACTIVE_CAPACITY = 1024;
 let fallbackIdSequence = 0;
 const active = new Map<string, LlmCallRecord>();
-const startedPerf = new Map<string, number>();
+/** When each running call started (performance.now()), and whether a local LLM answers it. */
+const startedCalls = new Map<string, { at: number; local: boolean }>();
 const telemetryListeners = new Set<(event: LlmCallTelemetryEvent) => void>();
 
 export function subscribeLlmCallTelemetry(listener: (event: LlmCallTelemetryEvent) => void): () => void {
@@ -134,7 +139,7 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
         if (event.type === "started") {
             if (active.size >= ACTIVE_CAPACITY) {
                 const oldest = active.keys().next().value as string | undefined;
-                if (oldest) { active.delete(oldest); startedPerf.delete(oldest); }
+                if (oldest) { active.delete(oldest); startedCalls.delete(oldest); }
             }
             active.set(event.record.callId, { ...event.record });
             return;
@@ -166,7 +171,7 @@ export function beginLlmCallTelemetry(
         const callId = safeId("call");
         const requestId = context.requestId?.trim() || createLlmTelemetryRequestId();
         const startedAt = Date.now();
-        startedPerf.set(callId, performance.now());
+        startedCalls.set(callId, { at: performance.now(), local: provider === "local" });
         noteCallStarted(callId, context.purpose, modelId); // T122: the wake's timing (reply-timing.ts)
         publish({
             type: "started",
@@ -201,24 +206,28 @@ export function tokenCountOrNull(value: number | null | undefined): number | nul
 export function finishLlmCallTelemetry(
     callId: string | null,
     status: Exclude<LlmCallStatus, "active">,
-    usage: { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null },
+    usage: { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null; cacheWriteTokens?: number | null },
 ): void {
     if (!callId) return;
     try {
-        const started = startedPerf.get(callId);
-        startedPerf.delete(callId);
+        const started = startedCalls.get(callId);
+        startedCalls.delete(callId);
+        // of the input, what was not read again: for the wake's timing (reply-timing.ts) of a local LLM's calls only (T73), and, with
+        // what the service kept, for every call's record (T342: AI Model Activity prices the three kinds of input apart)
+        const reusedInputTokens = tokenCountOrNull(usage.reusedInputTokens);
         const event = {
             type: "finished" as const,
             callId,
             completedAt: Date.now(),
-            duration: started === undefined ? 0 : Math.max(0, performance.now() - started),
+            duration: started === undefined ? 0 : Math.max(0, performance.now() - started.at),
             status,
             inputTokens: tokenCountOrNull(usage.inputTokens),
             outputTokens: tokenCountOrNull(usage.outputTokens),
+            reusedInputTokens,
+            cacheWriteTokens: tokenCountOrNull(usage.cacheWriteTokens),
         };
-        // T73: of the input, what the server did not read again, for the wake's timing only (reply-timing.ts)
-        const reusedInputTokens = tokenCountOrNull(usage.reusedInputTokens);
-        noteCallFinished(callId, { durationMs: event.duration, status, inputTokens: event.inputTokens, outputTokens: event.outputTokens, reusedInputTokens });
+        noteCallFinished(callId, { durationMs: event.duration, status, inputTokens: event.inputTokens, outputTokens: event.outputTokens,
+            reusedInputTokens: started?.local ? reusedInputTokens : null });
         publish(event);
     } catch {
         // Best-effort only.

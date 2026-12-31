@@ -19,7 +19,8 @@ import { installGestaltView } from "./gestalt-view.js"; // v0.8.21.1: the Charac
 import { installInterestTopics } from "./interest-topics.js"; // 0.9.45 (T47): the topics of its interests (only to look at)
 import { installPersonasEditor } from "./personas-editor.js"; // T132: the personas of its card
 import { identityNote } from "./identity-note.js"; // T335: what an identity's numbers do, under their inputs
-import { CLOCK, ageOn, defaultSleepHours, sleepHoursPayload, hasLivingBrain } from "./sleep-hours.js"; // T300: when a Human or Prosthetic Character sleeps (the same file as the Character's)
+import { CLOCK, hasLivingBrain } from "./sleep-hours.js"; // T300: who sleeps, a time as HH:MM (the same file as the Character's)
+import { installSleepField } from "./sleep-field.js"; // T339 (R13): the form's bedtime and wake-up time fields
 import { valuesFromText, valuesToText } from "./sillytavern-card.js"; // v0.8.18.10: [Load a Character Card] (the same file as Akane Chat's and Gold Experience's)
 import { chooseCardFile } from "./card-file.js"; // T279: a PNG, CHARX or JSON card as the PNG card Yaori keeps
 import { renderCardAssets } from "./card-info.js"; // T279: Card information
@@ -60,7 +61,6 @@ const characterResearchThreshold = document.querySelector("#character-research-t
 const characterResearchInterval = document.querySelector("#character-research-interval");
 const characterResearchEnabled = document.querySelector("#character-research-enabled");
 const characterResearchStartTime = document.querySelector("#character-research-start-time");
-const characterSleepBedTime = document.querySelector("#character-sleep-bed-time"), characterSleepWakeTime = document.querySelector("#character-sleep-wake-time"); // T300
 const characterResearchEndTime = document.querySelector("#character-research-end-time");
 const characterLiveMessages = document.querySelector("#character-live-messages");
 const characterJsonlDirect = document.querySelector("#character-jsonl-direct");
@@ -176,6 +176,10 @@ let characterEditSession = null;
 let characterEditBeat = null;
 let characterEditorOriginalModel = "";
 let characterModelOptions = [];
+/** T339: the default AI model the server tells with the list (the settings' default AI model when it is offered): what [Auto] of Cognition / Memory chooses. */
+let characterDefaultModelId = "";
+/** T339: the Character's own switch as it was read: its AI model follows the default AI model of the settings (it was saved with [Auto] of Cognition / Memory checked). */
+let characterModelFollowsDefault = false;
 function characterModelList() { return characterModelOptions; }
 setUserIconBase("/api/chat"); // v0.8.19.123: the pictures are Akane Chat's (kept once, beside the originals)
 installLocalAiModels(); // v0.8.19.152
@@ -294,12 +298,12 @@ function femaleBodyInput(femaleStage) {
 }
 let currentLocale = "en";
 let currentTimeZone = screenTimeZone(); // T330: the zone of all chats (the server tells it with /api/admin/config), the device's before
-const CHARACTER_MODEL_PROVIDER_STORAGE_KEY = "akane-chat.character-model-provider";
 
 const i18n = createI18n({ shared: "/i18n/character-editor" });
 const consultModels = installConsultModels({ t: (key, values) => i18n.t(key, values) }); // v0.8.19.115
 const t = i18n.t;
 const cardTexts = installCardTexts(document, t, () => currentLocale); // T280
+const characterSleep = installSleepField(document, { t, today: () => configuredTimeZoneParts(new Date()) }); // T300, T339 (R13): the bedtime and wake-up time of [Detailed settings], the form's part shared with the screen that adds a Character
 const characterCardGreetingChoice = document.querySelector("#character-card-greeting-choice"); // T280
 function applyStaticTranslations() {
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
@@ -414,14 +418,6 @@ function characterModelDisplayLabel(model) {
 function effectiveCharacterModel() {
     return (document.querySelector("#character-model")?.value ?? "") || characterEditorOriginalModel;
 }
-function preferredCharacterModelProvider() {
-    try { return localStorage.getItem(CHARACTER_MODEL_PROVIDER_STORAGE_KEY)?.trim() ?? ""; } catch { return ""; }
-}
-function rememberCharacterModelProvider(modelId = effectiveCharacterModel()) {
-    const model = characterModelOptions.find((item) => item.id === modelId) ?? (adminConfig?.models ?? []).find((item) => item.id === modelId);
-    if (!model?.provider) return;
-    try { localStorage.setItem(CHARACTER_MODEL_PROVIDER_STORAGE_KEY, model.provider); } catch {}
-}
 function populateCharacterModelOptions(models, selectedModel = "", defaultModelId = "") {
     const select = document.querySelector("#character-model");
     // v0.8.18.5 (the AI model pull-downs in alphabetical order, the local LLMs among them): by the name shown.
@@ -480,14 +476,13 @@ function updateCharacterModelRoute() {
 async function refreshCharacterModelOptions(selectedModel = "") {
     const requestId = ++characterModelOptionsRequest;
     const characterId = document.querySelector("#character-id").value.trim();
-    const params = new URLSearchParams({ characterId });
-    const preferredProvider = preferredCharacterModelProvider();
-    if (preferredProvider) params.set("preferredProvider", preferredProvider);
+    const params = new URLSearchParams({ characterId }); // T339: no provider remembered from the last choice (the default is the settings')
     const result = await apiJson(`/api/admin/character-models?${params.toString()}`, { cache: "no-store" });
     if (requestId !== characterModelOptionsRequest) return;
     characterRouteModels = result.routeModels ?? [];
     characterEmbedding = result.embedding ?? []; // v0.8.15.18
-    populateCharacterModelOptions(result.models ?? [], selectedModel, result.defaultModelId ?? "");
+    characterDefaultModelId = result.defaultModelId ?? "";
+    populateCharacterModelOptions(result.models ?? [], selectedModel, characterDefaultModelId);
     updateWebSearchLimit(); // T210: the field follows the chosen model
     updateCharacterApiKeyRule();
 }
@@ -787,9 +782,8 @@ function updateResearchVisibility(type, ai) {
     characterResearchStartTime.disabled = ai || allDayResearch;
     characterResearchEndTime.disabled = ai || allDayResearch;
 }
-// v0.8.15.8: the same memory settings as a new Character of Add a Character (NEW_CHARACTER_COGNITION: Recent Episodic
-// and Long-Term Memory off, autonomous research off, Complete Memory on). Before, a reset turned research and both memories
-// on (DEVELOPMENT-HANDOVER 9: autonomous research stays OFF until it is finished).
+// v0.8.15.8: the same memory settings as a new Character of Add a Character (NEW_CHARACTER_COGNITION, auto-mark.js:
+// Recent Episodic, Long-Term and Complete Memory on, autonomous research off).
 function resetCognitionInputs() {
     const type = document.querySelector("#character-sex").value;
     characterActiveChunks.value = "7"; characterResearchThreshold.value = "0.5"; characterResearchInterval.value = "30";
@@ -847,7 +841,7 @@ function confirmAutonomousResearchWebSearch() {
 function cognitionSnapshot() {
     return { type: document.querySelector("#character-sex").value, activeChunks: characterActiveChunks.value, webSearchLimit: characterWebSearchLimit.value, // T210
         researchThreshold: characterResearchThreshold.value, researchIntervalMinutes: characterResearchInterval.value, researchEnabled: characterResearchEnabled.checked, researchStartTime: characterResearchStartTime.value,
-        researchEndTime: characterResearchEndTime.value, sleep: [characterSleepBedTime.value, characterSleepWakeTime.value], liveMessages: characterLiveMessages.value, episodicMemory: characterEpisodicMemory.checked,
+        researchEndTime: characterResearchEndTime.value, sleep: characterSleep.state(), liveMessages: characterLiveMessages.value, episodicMemory: characterEpisodicMemory.checked,
         longTermMemory: characterLongMemory.checked, jsonlDirectAccess: characterJsonlDirect.checked, semanticKnowledge: characterSemanticKnowledge.checked,
         acquiredIdentity: characterAcquiredIdentity.checked, groupDirectReply: !characterGroupAuxDecides.checked, webSearch: characterWebSearch.checked, consultModels: consultModels.selected() };
 }
@@ -860,7 +854,7 @@ function characterCognitionPayload() {
     if (type === "ai") return { cognition: { ...(liveMessages === 64 ? {} : { liveMessages }), ...(characterJsonlDirect.checked ? { jsonlDirectAccess: true } : {}), ...webSearchLimit, ...groupDirectReply, ...consultModels.payload() }, webSearch };
     const activeChunks = checkedActiveChunks(type);
     const cognition = { ...characterResearchCognition(type), ...characterMemoryCognition(activeChunks, liveMessages), ...recallAvoidancePayload(document, type, t("error.recallAvoidance")), ...associationDepthPayload(document, t("error.associationDepth")), ...webSearchLimit }; // v0.8.19.231, v0.8.19.233, T210
-    if (hasLivingBrain(cognitionFamilyForUi(type))) Object.assign(cognition, characterSleepPayload()); // T300
+    if (hasLivingBrain(cognitionFamilyForUi(type))) Object.assign(cognition, characterSleep.payload()); // T300
     Object.assign(cognition, groupDirectReply, consultModels.payload()); // v0.8.19.115: consultModels
     return { cognition, webSearch };
 }
@@ -869,33 +863,6 @@ function fillCharacterResearch(cognition, sex) {
     characterActiveChunks.value=String(cognition.activeChunks??7);characterResearchThreshold.value=String(cognition.researchThreshold??0.5);characterResearchInterval.value=String(cognition.researchIntervalMinutes??30);
     characterResearchEnabled.checked=cognition.researchEnabled===true;characterResearchStartTime.value=cognition.researchStartTime??"08:00";characterResearchEndTime.value=cognition.researchEndTime??"21:00";
     fillResearchTemperament(document, cognition, sex);
-}
-/** T300: the bedtime and wake-up time from the card, else the age's default ([Detailed settings]; [Auto] of Cognition / Memory leaves them). */
-function fillCharacterSleep(cognition) {
-    const sleepDefaults = characterSleepDefaults();
-    characterSleepBedTime.value = cognition.sleepBedTime ?? sleepDefaults.bedTime; characterSleepWakeTime.value = cognition.sleepWakeTime ?? sleepDefaults.wakeTime;
-    characterSleepShownDefaults = sleepDefaults; showCharacterSleepDefault(sleepDefaults);
-}
-/** T300: the times to save (none when they are the age's default), or an error when one is not HH:MM. */
-function characterSleepPayload() {
-    const bed = characterSleepBedTime.value, wake = characterSleepWakeTime.value;
-    if (!CLOCK.test(bed) || !CLOCK.test(wake)) throw new Error(t("error.sleepHours"));
-    return sleepHoursPayload(bed, wake, characterSleepDefaults());
-}
-/** T300: the default bedtime and wake-up time for the date of birth in the form (today in the app's time zone). */
-function characterSleepDefaults() {
-    const today = configuredTimeZoneParts(new Date());
-    return defaultSleepHours(ageOn(document.querySelector("#character-birth-date").value, today));
-}
-function showCharacterSleepDefault(defaults) {
-    document.querySelector("#character-sleep-default-note").textContent = t("character.sleepDefault", { bed: defaults.bedTime, wake: defaults.wakeTime });
-}
-/** T300: a new date of birth moves times that were the old age's default to the new one (changed times stay). */
-let characterSleepShownDefaults = null;
-function followCharacterSleepDefault() {
-    const before = characterSleepShownDefaults, after = characterSleepDefaults(); characterSleepShownDefaults = after;
-    if (before && characterSleepBedTime.value === before.bedTime && characterSleepWakeTime.value === before.wakeTime) { characterSleepBedTime.value = after.bedTime; characterSleepWakeTime.value = after.wakeTime; }
-    showCharacterSleepDefault(after);
 }
 /** v0.8.19.229 (from characterCognitionPayload, rule B): the Active Context's chunks, within the type's limits (else an error). */
 function checkedActiveChunks(type) {
@@ -935,7 +902,7 @@ function characterTypePayload() {
     return {sex,...(sex==="prosthetic"?{preCyberizationSex:characterPreCyberizationSex.value}: {})};
 }
 function characterEditorSnapshot() {
-    return JSON.stringify({id:document.querySelector("#character-id").value,name:document.querySelector("#character-name").value,cardFile:document.querySelector("#character-card-file").value,birthDate:document.querySelector("#character-birth-date").value,model:effectiveCharacterModel(),type:characterTypeSnapshot(),cognition:cognitionSnapshot(),cardInstructions:[characterCardSystemPrompt.checked,characterCardPostHistory.checked],display:[characterActiveContextHover.checked,characterTypingSpeed.value],reproductive:characterReproductivePayload(),description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,values:characterCardValues.value,cardTexts:cardTexts.values(),greetingChoice:characterCardGreetingChoice.value});
+    return JSON.stringify({id:document.querySelector("#character-id").value,name:document.querySelector("#character-name").value,cardFile:document.querySelector("#character-card-file").value,birthDate:document.querySelector("#character-birth-date").value,model:effectiveCharacterModel(),modelFollows:characterModelFollows(),type:characterTypeSnapshot(),cognition:cognitionSnapshot(),cardInstructions:[characterCardSystemPrompt.checked,characterCardPostHistory.checked],display:[characterActiveContextHover.checked,characterTypingSpeed.value],reproductive:characterReproductivePayload(),description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,values:characterCardValues.value,cardTexts:cardTexts.values(),greetingChoice:characterCardGreetingChoice.value});
 }
 function characterCardTextChanged() { return characterCardDescription.value!==characterCardSavedDescription||characterCardPersonality.value!==characterCardSavedPersonality||characterCardFirstMes.value!==characterCardSavedFirstMes||cardTexts.changed(); } // T280: and the nickname, scenario and greetings
 // v0.8.15.156 (a Character Card that alone does not fit the LLM gets a warning with the recommended size when it is edited, based on the chosen AI model's limit and worded as the limit for this AI model): the card's size (personality and description) against the
@@ -1072,20 +1039,43 @@ function resetCognition() {
     const sex = document.querySelector("#character-sex").value;
     fillCharacterCognition({ cognition: NEW_CHARACTER_COGNITION }, sex); consultModels.set([]);
     characterWebSearch.checked = true; characterActiveContextHover.checked = false;
+    document.querySelector("#character-model").value = defaultCharacterModel(); // T339
 }
-function afterCognitionReset() { consultModels.set(consultModels.selected()); updateCognitionVisibility(); }
+/**
+ * T339: the AI model of [Auto] of Cognition / Memory when the pull-down offers it, else the model chosen: the default AI model. A Character that
+ * follows the default already keeps the model it has: it takes the settings' default itself, and has none to take while the settings choose none.
+ */
+function defaultCharacterModel() {
+    const model = characterModelFollowsDefault ? characterEditorOriginalModel : characterDefaultModelId;
+    const offered = [...document.querySelector("#character-model").options].some((option) => option.value === model);
+    return offered ? model : effectiveCharacterModel();
+}
+/** T339: whether a save says that the AI model follows the default AI model: [Auto] of Cognition / Memory checked, on a page that shows the fold (simple shows none and sends the model as it is). */
+function characterModelFollows() { return EDIT_LEVEL !== "simple" && cognitionAuto.checked(); }
+/** T339: the AI model a save sends: the default while it follows it (the field, not shown then, gets it too), else the one chosen. */
+function characterModelToSave() {
+    const select = document.querySelector("#character-model");
+    if (characterModelFollows() && select.value !== defaultCharacterModel()) { select.value = defaultCharacterModel(); afterCharacterModelChoice(); }
+    return effectiveCharacterModel();
+}
+/** T339: the AI model as [Auto] of Cognition / Memory compares it on opening: a Character that follows the default has the default, whatever model it has for the moment. */
+function characterModelForAuto() { return characterModelFollowsDefault ? characterDefaultModelId : effectiveCharacterModel(); }
+/** T339: what follows the chosen AI model (the key rule, the fallback lines, the searches of one utterance, the card's size against it). */
+function afterCharacterModelChoice() { updateCharacterApiKeyRule(); updateCharacterModelRoute(); updateWebSearchLimit(); refreshCharacterCardBudget(); }
+function afterCognitionReset() { consultModels.set(consultModels.selected()); afterCharacterModelChoice(); updateCognitionVisibility(); }
 function resetDetails() {
     characterCardSystemPrompt.checked = false; characterCardPostHistory.checked = false;
     characterTypingSpeed.value = String(DEFAULT_TYPING_SECONDS); setReproductiveFields(undefined, document.querySelector("#character-sex").value);
-    fillCharacterSleep({}); // T300: the age's default
+    characterSleep.fill({}); // T300: the age's default
+    if (!characterAlwaysOn.disabled) characterAlwaysOn.checked = false; // T339: a new Character is not kept running (not answered by Akane Chat: left as shown)
 }
 /** T300: the bedtime and wake-up time are in [Detailed settings], so [Auto] of Cognition / Memory does not look at them. */
 function cognitionWithoutSleep(payload) { const { sleepBedTime, sleepWakeTime, ...cognition } = payload.cognition; return { ...payload, cognition }; }
 function afterDetailsReset() { updateCardOptionTexts(); updateReproductiveVisibility(); }
 const cognitionAuto = installAutoBox(document.querySelector("#character-cognition-details"), { t,
-    reset: resetCognition, after: afterCognitionReset, state: () => ({ ...cognitionWithoutSleep(characterCognitionPayload()), hover: characterActiveContextHover.checked }) });
+    reset: resetCognition, after: afterCognitionReset, state: () => ({ ...cognitionWithoutSleep(characterCognitionPayload()), hover: characterActiveContextHover.checked, model: characterModelForAuto() }) });
 const detailsAuto = installAutoBox(document.querySelector("#character-other-details"), { t,
-    reset: resetDetails, after: afterDetailsReset, state: () => ({ typing: characterTypingSpeed.value, sleep: [characterSleepBedTime.value, characterSleepWakeTime.value], system: characterCardSystemPrompt.checked, post: characterCardPostHistory.checked, ...characterReproductivePayload() }) });
+    reset: resetDetails, after: afterDetailsReset, state: () => ({ alwaysOn: characterAlwaysOn.checked, typing: characterTypingSpeed.value, sleep: characterSleep.state(), system: characterCardSystemPrompt.checked, post: characterCardPostHistory.checked, ...characterReproductivePayload() }) });
 document.getElementById("character-sex").addEventListener("change", () => { cognitionAuto.reapply(); detailsAuto.reapply(); }); // after the type's own listener's place in the file
 /** v0.8.19.3: the page's one Character (by its id or its instance id), read on its road: awake, as it has itself. */
 async function openSingleCharacter() {
@@ -1122,7 +1112,7 @@ async function openCharacterEditor(character = null) {
     const sex=character.sex;
     fillCharacterType(character, sex);
     fillCharacterCognition(character, sex);
-    fillCharacterSleep(character.cognition ?? {}); // T300
+    characterSleep.fill(character.cognition ?? {}); // T300
     fillCharacterSwitches(character);
     fillCharacterBodyAndPanels(character, sex);
     fillCharacterCard(character);
@@ -1181,7 +1171,7 @@ async function fillCharacterNames(character) {
     document.querySelector("#character-name").value=character.name??"";
     const cardFileInput=document.querySelector("#character-card-file"); cardFileInput.value=character.cardFile??""; cardFileInput.readOnly=true;
     document.querySelector("#character-birth-date").value=character.birthDate??"";
-    characterEditorOriginalModel=character.model??""; await refreshCharacterModelOptions(character.model??"");
+    characterEditorOriginalModel=character.model??""; characterModelFollowsDefault=character.modelFollowsDefault===true; await refreshCharacterModelOptions(character.model??"");
 }
 
 /**
@@ -1199,7 +1189,8 @@ function fillCharacterType(character, sex) {
     const changeable=human||unset||loadedAi||loadedProsthetic;
     sexSelect.disabled=!changeable; characterTypeLockNote.hidden=changeable; document.querySelector("#character-type-ai-note").hidden=!loadedAi; document.querySelector("#character-type-prosthetic-note").hidden=!loadedProsthetic; characterTypeHumanNote.hidden=!human; document.querySelector("#character-type-unspecified-note").hidden=!unset;
     characterPreCyberizationSex.value=sex==="prosthetic"?(character.preCyberizationSex??""):"";
-    if(EDIT_LEVEL!=="full"){sexSelect.disabled=true;characterPreCyberizationSex.disabled=true;document.querySelector("#character-birth-date").readOnly=true;}else{characterPreCyberizationSex.disabled=false;document.querySelector("#character-birth-date").readOnly=false;}
+    const below=EDIT_LEVEL!=="full"; // T339: below full they are shown only, as disabled fields (until then the birth date was a read-only field that looked like one to fill in)
+    if(below)sexSelect.disabled=true;characterPreCyberizationSex.disabled=below;document.querySelector("#character-birth-date").disabled=below;
 }
 
 /** v0.8.19.95: whether the type `value` can be chosen for a Character of the type `sex` (see fillCharacterType) */
@@ -1242,8 +1233,8 @@ async function refreshAfterAdminChange(keepMessage = false) { await loadAdminCon
 function characterFormPayload() {
     let payload;
     try {
-        const id=document.querySelector("#character-id").value.trim(); const cardFile=document.querySelector("#character-card-file").value.trim()||`${id}.png`; const model=effectiveCharacterModel(); if(!model)throw new Error(t("error.characterModelRequired"));
-        payload={id,name:document.querySelector("#character-name").value.trim(),cardFile,birthDate:document.querySelector("#character-birth-date").value,model,...characterTypePayload(),...characterCognitionPayload(),cardGreetingChoice:characterCardGreetingChoice.value==="choice",cardSystemPrompt:characterCardSystemPrompt.checked,cardPostHistoryInstructions:characterCardPostHistory.checked,...characterDisplayPayload(),...characterReproductivePayload()};
+        const id=document.querySelector("#character-id").value.trim(); const cardFile=document.querySelector("#character-card-file").value.trim()||`${id}.png`; const model=characterModelToSave(); if(!model)throw new Error(t("error.characterModelRequired"));
+        payload={id,name:document.querySelector("#character-name").value.trim(),cardFile,birthDate:document.querySelector("#character-birth-date").value,model,...characterTypePayload(),...characterCognitionPayload(),modelFollowsDefault:characterModelFollows(),cardGreetingChoice:characterCardGreetingChoice.value==="choice",cardSystemPrompt:characterCardSystemPrompt.checked,cardPostHistoryInstructions:characterCardPostHistory.checked,...characterDisplayPayload(),...characterReproductivePayload()};
     } catch(error){setDialogMessage(characterDialogMessage,error.message);return;}
     return payload;
 }
@@ -1269,8 +1260,9 @@ function characterSentFields(payload) {
  * not shown is the saved one from then on, even when [Always on] or the picture then fails.
  */
 async function putCharacterSettings(originalId, payload, sent, cardChanged) {
-    const saved=await apiJson(characterUrl(originalId),{method:"PUT",headers:editSessionHeaders({"content-type":"application/json"}),body:JSON.stringify({character:sent,...(cardChanged?{card:{description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,...cardTexts.values(),expectedCardFile:characterCardLoadedFile}}:{})})}); rememberCharacterModelProvider(payload.model);
+    const saved=await apiJson(characterUrl(originalId),{method:"PUT",headers:editSessionHeaders({"content-type":"application/json"}),body:JSON.stringify({character:sent,...(cardChanged?{card:{description:characterCardDescription.value,personality:characterCardPersonality.value,firstMes:characterCardFirstMes.value,...cardTexts.values(),expectedCardFile:characterCardLoadedFile}}:{})})}); 
     keepSavedWebSearchLimit(document,sent.cognition); // T210; T216: as soon as the card has it
+    if(sent.modelFollowsDefault!==undefined){characterEditorOriginalModel=sent.model;characterModelFollowsDefault=sent.modelFollowsDefault;} // T339: the page stays open on what is saved
     await saveAlwaysOn(originalId); // v0.8.19.158: [Always on] (Akane Chat)
     if(cardChanged){characterCardSavedDescription=characterCardDescription.value;characterCardSavedPersonality=characterCardPersonality.value;characterCardSavedFirstMes=characterCardFirstMes.value;cardTexts.markSaved();}
     // v0.8.18.10: a Character Card read in: its picture too (the texts went with the card above)
@@ -1814,9 +1806,9 @@ function saveDownload(blob, fileName) {
 document.querySelector("#character-sex").addEventListener("change",()=>{const sexSelect=document.querySelector("#character-sex");if(characterCyberizing()&&characterSelectedSex!=="prosthetic"&&!confirm(t("confirm.cyberize"))){sexSelect.value=characterSelectedSex;return;}characterSelectedSex=sexSelect.value;const sex=sexSelect.value,family=cognitionFamilyForUi(sex),humanLoaded=HUMAN_TYPES.includes(characterLoadedSex);if(family!==characterCognitionFamily&&!humanLoaded&&!(characterCognitionFamily==="ai"&&family==="synthetic")&&!(characterCognitionFamily==="prosthetic"&&family==="synthetic"))resetCognitionInputs();characterCognitionFamily=family;updateCognitionVisibility();updateCharacterDetailsVisibility();});
 // v0.8.15.167: the stages decide which body settings are shown; the birth date decides whether there are any.
 for (const id of ["female-stage", "male-stage"]) $r(id).addEventListener("change", updateReproductiveVisibility);
-document.querySelector("#character-birth-date").addEventListener("input", () => { updateReproductiveVisibility(); followCharacterSleepDefault(); }); // T300
+document.querySelector("#character-birth-date").addEventListener("input", () => { updateReproductiveVisibility(); characterSleep.followDefault(); }); // T300
 characterResearchEnabled.addEventListener("change",updateCognitionVisibility);
-document.querySelector("#character-model").addEventListener("change",()=>{rememberCharacterModelProvider();updateCharacterApiKeyRule();updateCharacterModelRoute();refreshCharacterCardBudget();});
+document.querySelector("#character-model").addEventListener("change",afterCharacterModelChoice);
 for (const input of [document.querySelector("#character-model"), characterWebSearch]) input.addEventListener("change", updateWebSearchLimit); // T210
 // v0.8.19.133: [Compare AI models] on the right of [Detailed settings]: Akane Chat's compare page for this Character (compare.js;
 // the burger menu's [Compare AI models] opens the same), one window per Character.

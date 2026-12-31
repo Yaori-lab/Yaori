@@ -207,7 +207,7 @@ export function newCharacterOptions(paths: SettingsPaths, env: Readonly<Record<s
     const chosenDefault = settingsDefaultModel(template).trim();
     // v0.8.15.175: a local LLM without its URL is never the default (it cannot talk yet)
     const defaultable = models.filter((model) => model.registered !== false);
-    const defaultModelId = chosenDefault && defaultable.some((model) => model.id === chosenDefault) ? chosenDefault : chooseDefaultCharacterModelId(defaultable);
+    const defaultModelId = chooseDefaultCharacterModelId(defaultable, "", chosenDefault); // T339: the one rule (character-model-default.ts), as the editor's
     // v0.8.15.18: the Embedding models the new Character will use; v0.8.15.139: those of its default AI model (its attribute).
     // v0.8.20.1: a models.json that does not pass the startup check is an error here too, not "no Embedding models".
     const embedding = embeddingSummaryFor(validateModels(structuredClone(file) as ModelsFile), defaultModelId, newCharacterEmbeddingUsable(paths, [...disabled], env));
@@ -271,6 +271,10 @@ export type CreationSettings = {
     cardPostHistoryInstructions?: true;
     /** v0.8.11.3: Akane Chat may show the Active Context hover on the avatar (off when absent). */
     activeContextHover?: true;
+    /** T339: a new chat starts with the choice of a greeting (the editor's switch; the first greeting when absent). */
+    cardGreetingChoice?: true;
+    /** T339: the AI model follows the default AI model of the settings ([Auto] of Cognition / Memory checked; off when absent). */
+    modelFollowsDefault?: true;
     /** v0.8.11.3: Human types' typing speed, seconds per character (0..1, step 0.05); absent = 0.1 (v0.8.19.48; 0.2 before). */
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. */
@@ -472,16 +476,15 @@ function creationLifecycle(input: Record<string, unknown>, sex: string, options:
     return lifecycle ? { lifecycle, reproductive: asInvalidSettings(() => normalizeReproductive(sex, input.reproductive)) } : { lifecycle };
 }
 
-/** v0.8.22.96 (T54): the card's switches that are on only when true (activeContextHover, when given, a boolean). */
-function creationSwitches(input: Record<string, unknown>): Pick<CreationSettings, "cardSystemPrompt" | "cardPostHistoryInstructions" | "activeContextHover"> {
-    if (input.activeContextHover !== undefined && typeof input.activeContextHover !== "boolean") {
-        throw new SettingsError("invalidSettings", "activeContextHover must be boolean.", { message: "activeContextHover must be boolean." });
+/** T339: the card's switches that, when given, must be a boolean (the two card instruction switches are on only when true, whatever else is given). */
+const CHECKED_SWITCHES = ["activeContextHover", "cardGreetingChoice", "modelFollowsDefault"] as const;
+const CREATION_SWITCHES = ["cardSystemPrompt", "cardPostHistoryInstructions", ...CHECKED_SWITCHES] as const;
+/** v0.8.22.96 (T54): the card's switches that are on only when true (T339: how a new chat starts and the AI model following the default, as activeContextHover: when given, a boolean). */
+function creationSwitches(input: Record<string, unknown>): Pick<CreationSettings, typeof CREATION_SWITCHES[number]> {
+    for (const key of CHECKED_SWITCHES) {
+        if (input[key] !== undefined && typeof input[key] !== "boolean") throw new SettingsError("invalidSettings", `${key} must be boolean.`, { message: `${key} must be boolean.` });
     }
-    return {
-        ...(input.cardSystemPrompt === true ? { cardSystemPrompt: true as const } : {}),
-        ...(input.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true as const } : {}),
-        ...(input.activeContextHover === true ? { activeContextHover: true as const } : {}),
-    };
+    return Object.fromEntries(CREATION_SWITCHES.filter((key) => input[key] === true).map((key) => [key, true as const]));
 }
 
 /** v0.8.19.227: the values typed in the form (settings.values: the card's core), as the Character stores them; anything else is refused. */

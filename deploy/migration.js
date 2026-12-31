@@ -702,7 +702,8 @@ function callLogRowWithInstant(line) {
 /** A call log's text with the column of the instants; null when it has it already or is empty. */
 function callLogWithInstants(text, file) {
   const parts = text.split(/(\r?\n)/u); // the rows at the even places, their line ends between them
-  if (!text || parts[0] === `${CALL_LOG_HEADER_BEFORE},${CALL_LOG_INSTANT_COLUMN}`) return null;
+  // the column is there, with or without the columns after it (T342: an update cut off after its migration, begun again)
+  if (!text || `${parts[0]},`.startsWith(`${CALL_LOG_HEADER_BEFORE},${CALL_LOG_INSTANT_COLUMN},`)) return null;
   if (parts[0] !== CALL_LOG_HEADER_BEFORE) throw new Error(`${file} is not a call log of AI Model Activity: its first row is not "${CALL_LOG_HEADER_BEFORE}"`);
   const row = (part, index) => (index === 0 ? `${part},${CALL_LOG_INSTANT_COLUMN}` : callLogRowWithInstant(part));
   return CALL_LOG_MARK + parts.map((part, index) => (index % 2 || !part ? part : row(part, index))).join('');
@@ -714,6 +715,63 @@ export function callLogInstants(root) {
     const next = text === null ? null : callLogWithInstants(text, file);
     return next === null ? [] : [{ text: `give the rows of ${file}, AI Model Activity's call log, their instants (a column ${CALL_LOG_INSTANT_COLUMN}); every row stays (T330)`, write: [file, next] }];
   });
+}
+
+/**
+ * T342 (a call's record keeps, of its input tokens, those the AI service read back from what it had kept and those it kept for
+ * later calls; AI Model Activity counts the cost of each at its own price): until this version neither record had them. Each
+ * installed record gets the two places, empty: AI Model Activity's call logs (servers/llm-activity/data/log/llm-calls/<Character
+ * ID>-<YYYY-MM>.csv) the columns reusedInputTokens and cacheWriteTokens, and the Characters' own ledgers of their calls
+ * (data/llm-calls/<YYYY-MM>.jsonl) the same two names as null. What a record says of a call is not changed (the counts written
+ * before this version stay as they were written), no row or line is taken out (R27), and the line ends stay. A ledger line cut
+ * short (by a power cut; the Character passes it over) stays as it is. A record that has the two already, an empty one, or none:
+ * nothing. A call log that cannot be read, or whose first row is not the header the version before wrote, and a ledger line that
+ * is not a JSON object stop the update naming them (R10).
+ */
+export const INPUT_PARTS_IN = '0.9.98';
+const CALL_LOG_HEADER_WITH_INSTANT = `${CALL_LOG_HEADER_BEFORE},${CALL_LOG_INSTANT_COLUMN}`;
+const INPUT_PART_NAMES = Object.freeze(['reusedInputTokens', 'cacheWriteTokens']);
+const LEDGER_FILE = /^\d{4}-\d{2}\.jsonl$/u;
+/** `text` with `change` done to each of its lines (the rows at the even places of the split, their line ends between them). */
+function withEachLine(text, change) {
+  return text.split(/(\r?\n)/u).map((part, index) => (index % 2 || !part ? part : change(part, index / 2))).join('');
+}
+/**
+ * A call log's text (as read: without its mark) with the columns of the parts of the input, as written; null when it has them
+ * already or is empty. A log of before T330's entry (an update over both versions is planned whole before any entry is done) is
+ * taken as that entry leaves it.
+ */
+function callLogWithInputParts(text, file) {
+  const header = text.split(/\r?\n/u, 1)[0];
+  if (!text || header === `${CALL_LOG_HEADER_WITH_INSTANT},${INPUT_PART_NAMES.join(',')}`) return null;
+  const rows = header === CALL_LOG_HEADER_BEFORE ? callLogWithInstants(text, file).slice(CALL_LOG_MARK.length) : text;
+  if (header !== CALL_LOG_HEADER_BEFORE && header !== CALL_LOG_HEADER_WITH_INSTANT) throw new Error(`${file} is not a call log of AI Model Activity: its first row is not "${CALL_LOG_HEADER_WITH_INSTANT}"`);
+  return CALL_LOG_MARK + withEachLine(rows, (line, row) => (row === 0 ? `${line},${INPUT_PART_NAMES.join(',')}` : `${line},,`));
+}
+/** Whether a ledger line is what a power cut or a forced end leaves (the Character's durable-file.ts isTornJsonlLine): the Character passes it over. */
+const cutShort = (line) => line.includes('\u0000') || !line.trimEnd().endsWith('}');
+/** A ledger line (`source`: its place) with the two names as null before its last part; the line itself when it has them or was cut short. */
+function ledgerLineWithInputParts(line, source) {
+  if (cutShort(line)) return line;
+  const call = storedJsonOf(line, source, storedObject);
+  if (INPUT_PART_NAMES.every((name) => name in call)) return line;
+  const { fallbackIndex, ...rest } = call;
+  for (const name of INPUT_PART_NAMES) if (!(name in rest)) rest[name] = null;
+  return JSON.stringify('fallbackIndex' in call ? { ...rest, fallbackIndex } : rest);
+}
+function inputParts(root) {
+  const logs = path.join(serverDir(root, SERVER_DIRS.llmActivity), 'data', 'log', 'llm-calls');
+  const logSteps = filesEndingIn(logs, '.csv').filter((file) => CALL_LOG_FILE.test(path.basename(file))).flatMap((file) => {
+    const text = storedText(file);
+    const next = text === null ? null : callLogWithInputParts(text, file);
+    return next === null ? [] : [{ text: `give the rows of ${file}, AI Model Activity's call log, the columns ${INPUT_PART_NAMES.join(' and ')} (empty); every row stays (T342)`, write: [file, next] }];
+  });
+  const ledgerSteps = characterProgramDirs(root).flatMap((dir) => filesEndingIn(path.join(dir, 'data', 'llm-calls'), '.jsonl')).filter((file) => LEDGER_FILE.test(path.basename(file))).flatMap((file) => {
+    const text = storedText(file);
+    const next = text === null ? null : withEachLine(text, (line, row) => ledgerLineWithInputParts(line, `${file} (line ${row + 1})`));
+    return next === null || next === text ? [] : [{ text: `give the lines of ${file}, a Character's ledger of its calls, ${INPUT_PART_NAMES.join(' and ')} (null); every line stays (T342)`, write: [file, next] }];
+  });
+  return [...logSteps, ...ledgerSteps];
 }
 
 export const MIGRATION_STEPS = Object.freeze([
@@ -732,6 +790,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: CIVITAI_KEY_GONE_IN, plan: civitaiKeyGone }),
   Object.freeze({ version: OWN_TIME_ZONE_GONE_IN, plan: ownTimeZoneGone }),
   Object.freeze({ version: CALL_LOG_INSTANT_IN, plan: callLogInstants }),
+  Object.freeze({ version: INPUT_PARTS_IN, plan: inputParts }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

@@ -38,6 +38,8 @@
                          one); the type's description below the row. A red * marks a required field. -->
                     <div class="form-grid identity-grid">
                         <label><span class="field-title"><span data-i18n="common.name"></span><span class="required-mark" aria-hidden="true">*</span></span><input id="character-name" required maxlength="80"></label>
+                        <!-- T339: the card's nickname ({{char}} becomes it), next to the name as in the editor (card-texts.js) -->
+                        <label id="character-nickname-field"><span data-i18n="character.nicknameLabel"></span><input id="character-card-nickname" maxlength="80" spellcheck="false"></label>
                         <div id="character-type-field" class="field-block">
                             <label for="character-sex" data-i18n="character.type"></label>
                             <select id="character-sex" aria-describedby="character-type-note"><option value="unspecified" data-i18n="character.unspecified" selected></option><option value="female" data-i18n="character.female"></option><option value="male" data-i18n="character.male"></option><option value="diverse" data-i18n="character.diverse" data-i18n-title="character.diverseHint"></option><option value="ai" data-i18n="character.ai"></option><option value="prosthetic" data-i18n="character.prosthetic"></option><option value="synthetic" data-i18n="character.synthetic"></option></select>
@@ -46,41 +48,7 @@
                         <label id="pre-cyberization-field" hidden><span data-i18n="character.preCyberizationSex"></span><select id="pre-cyberization-sex"><option value="" data-i18n="character.preCyberizationSexUnspecified"></option><option value="male" data-i18n="character.male"></option><option value="female" data-i18n="character.female"></option><option value="diverse" data-i18n="character.diverse"></option></select></label>
                     </div>
                     <p id="character-type-note" class="note" data-i18n="form.typeFixedHint"></p>
-                    <!-- v0.8.18.10 (Heaven's Door's full "+ Add" gets [Social networks and boards] and the export): as in Akane
-                         Chat's "+ Add" (venue-editor.js, the same file): what is typed goes with the creation into the new .env. -->
-                    <section id="character-venue-section" class="settings-section" hidden>
-                        <div class="field-block">
-                            <label for="character-venue" data-i18n="venues.title"></label>
-                            <div class="character-venue-row"><select id="character-venue"></select><button id="character-venue-settings" class="small-button" type="button" data-i18n="venues.settings"></button><button id="character-venue-connect" class="small-button" type="button"></button></div>
-                            <p id="character-venue-state" class="venue-state" role="status"></p>
-                            <p id="character-venue-writes" class="venue-state hint-note" role="status"></p><!-- v0.8.19.127: only with [Show descriptions], as in the editor and Akane Chat's [+ Add] -->
-                        </div>
-                    </section>
-                    <!-- v0.8.10.18: the settings Heaven's Door edits later, chosen at creation (same ids as Heaven's Door's editor). -->
-                    <section id="character-model-section" class="settings-section">
-                        <div id="character-model-field" class="field-block">
-                            <label for="character-model"><span data-i18n="character.aiModel"></span><span class="required-mark" aria-hidden="true">*</span></label>
-                            <p class="note" data-i18n="character.auxModelHint"></p>
-                            <p class="note" data-i18n="character.crossProviderFallbackHint"></p>
-                            <p class="note" data-i18n="modelPrice.note"></p><!-- v0.8.19.53: what the prices in the pull-down are -->
-                            <!-- v0.8.15.80: [Detailed settings] on the right of the AI model (model-details.js). -->
-                            <div class="character-model-row"><select id="character-model"></select><button id="character-model-details" class="small-button" type="button" data-i18n="modelDetails.open"></button></div>
-                        </div>
-                        <p id="character-model-availability-message" class="note" hidden></p>
-                        <!-- v0.8.15.171: the image-generation model (IC-Source's models.json imageModels); none = no generated pictures.
-                             v0.8.15.175: chosen in the AI model's [Detailed settings] (the row after the Embedding model; image-server-editor.js loadImageModelSection). -->
-                        <!-- v0.8.15.18: AI model fallback order, Aux model fallback order, Embedding model
-                             (fixed; always shown), API key — in this order (model-route.js). -->
-                        <!-- v0.8.18.13 (the fallback explanations and the API key's variables only with [Show descriptions]): the fallback orders and the key rule are hint-notes; the Embedding model stays (always shown, v0.8.15.18). -->
-                        <div id="character-model-route-info" class="settings-notes">
-                            <p id="character-model-route" class="note hint-note" hidden></p>
-                            <p id="character-aux-route" class="note hint-note" hidden></p>
-                            <!-- v0.8.19.26 (the Embedding model's line only with [Show descriptions]): a hint-note too -->
-                            <p id="character-embedding-route" class="note hint-note"></p>
-                            <p id="character-key-rule" class="note hint-note" data-i18n="character.apiKeyRuleGeneric"></p>
-                        </div>
-                    </section>
-                    <!-- v0.8.13.25: AI model → Profile → Character image → Cognition / Memory → Detailed settings. The profile is the card's description;
+                    <!-- v0.8.13.25: Profile → Character image → Cognition / Memory (T339: the AI model first in it, as in the editor) → Detailed settings. The profile is the card's description;
                          the note says which card fields are written. -->
                     <section id="character-profile-section" class="settings-section">
                         <div id="character-description-field" class="field-block">
@@ -106,9 +74,32 @@
                         <p class="note" data-i18n="character.exportHintNew"></p>
                     </section>
                     <section id="character-cognition-section" class="settings-section">
+                        <!-- T339: above the fold, so that it is read with the fold closed (as in the editor) -->
+                        <p id="character-model-availability-message" class="note" hidden></p>
                         <details id="character-cognition-details" class="settings-details">
                             <summary data-i18n="character.cognitionHeader"></summary>
                             <div id="character-cognition-controls" class="settings-stack">
+                                <!-- T339: the AI model is the first item of [Cognition / Memory], as in the editor (until then in a section of its own above
+                                     the profile). With [Auto] checked it is not shown and the new Character has the default AI model of the settings;
+                                     the lines of the fallback orders, the Embedding model and the API key stay with [Show descriptions] (auto-kept).
+                                     v0.8.10.18: the settings Heaven's Door edits later, chosen at creation (same ids as Heaven's Door's editor). -->
+                                <div id="character-model-field" class="field-block">
+                                    <label for="character-model"><span data-i18n="character.aiModel"></span><span class="required-mark" aria-hidden="true">*</span></label>
+                                    <p class="note" data-i18n="character.auxModelHint"></p>
+                                    <p class="note" data-i18n="character.crossProviderFallbackHint"></p>
+                                    <p class="note" data-i18n="modelPrice.note"></p><!-- v0.8.19.53: what the prices in the pull-down are -->
+                                    <!-- v0.8.15.80: [Detailed settings] on the right of the AI model (model-details.js).
+                                         v0.8.15.175: the image-generation model is chosen there (the row after the Embedding model; image-server-editor.js loadImageModelSection). -->
+                                    <div class="character-model-row"><select id="character-model"></select><button id="character-model-details" class="small-button" type="button" data-i18n="modelDetails.open"></button></div>
+                                </div>
+                                <!-- v0.8.15.18: AI model fallback order, Aux model fallback order, Embedding model, API key, in this order (model-route.js).
+                                     v0.8.18.13: the fallback orders and the key rule are hint-notes; v0.8.19.26: the Embedding model's line too. -->
+                                <div id="character-model-route-info" class="settings-notes auto-kept">
+                                    <p id="character-model-route" class="note hint-note" hidden></p>
+                                    <p id="character-aux-route" class="note hint-note" hidden></p>
+                                    <p id="character-embedding-route" class="note hint-note"></p>
+                                    <p id="character-key-rule" class="note hint-note" data-i18n="character.apiKeyRuleGeneric"></p>
+                                </div>
                                 <!-- v0.8.15.18: Acquired Identity right below Active Context, with its switch (fewer API calls). -->
                                 <div id="character-acquired-identity-block" class="checkbox-block">
                                     <div class="memory-title-row">
@@ -262,7 +253,7 @@
                                     <input id="character-web-search-limit-card" type="hidden">
                                 </div>
                                 <!-- v0.8.19.130: the AI models it consults (Deliberation partners), chosen when it is added too (consult-models.js, as in
-                                     Heaven's Door's editor). Whether its inner talk is shown is set in [Read and write memories] only: that box is never shown here. -->
+                                     Heaven's Door's editor). Whether its inner talk is shown is set in [Read and write memories] only: that box is never shown here (a card's own value is kept). -->
                                 <div id="character-consult-field" class="field-block">
                                     <details id="character-consult-details" class="consult-details"><!-- v0.8.19.132: a fold; [+] adds a row (consult-models.js) -->
                                         <summary><span data-i18n="character.consultModels"></span><span id="character-consult-count" class="consult-count"></span></summary>
@@ -270,8 +261,10 @@
                                         <div id="character-consult-models" class="consult-models"></div>
                                         <button id="character-consult-add" type="button" class="small-button consult-add" data-i18n-title="character.consultAdd" data-i18n-aria-label="character.consultAdd">＋</button>
                                     </details>
-                                    <input id="character-consult-show-inner-talk" type="checkbox" hidden>
-                                    <input id="character-consult-make-own" type="checkbox" hidden><!-- T49: off when it is added (set in the editor) -->
+                                    <!-- T49, T339: whether the Character makes voices of its own (cognition.makeOwnVoices; off by default), shown as in the editor -->
+                                    <label id="character-consult-make-own-field" class="checkbox-label"><input id="character-consult-make-own" type="checkbox" aria-describedby="character-consult-make-own-note"><span data-i18n="character.consultMakeOwn"></span></label>
+                                    <p id="character-consult-make-own-note" class="note" data-i18n="character.consultMakeOwnHint"></p>
+                                    <input id="character-consult-show-inner-talk" type="checkbox" hidden><!-- a card's own is kept; shown in [Read and write memories] only -->
                                 </div>
                             </div>
                         </details>
@@ -279,11 +272,29 @@
                     <section id="character-other-section" class="settings-section">
                         <details id="character-other-details" class="settings-details">
                             <summary data-i18n="character.detailsTitle"></summary>
+                            <!-- T339: in [Detailed settings], as in the editor. v0.8.18.10: [Social networks and boards] (venue-editor.js): what is typed goes with the creation into the
+                                 new .env; [Auto] neither changes nor hides it (auto-kept). -->
+                            <div id="character-venue-section" hidden>
+                                <div class="field-block auto-kept">
+                                    <label for="character-venue" data-i18n="venues.title"></label>
+                                    <div class="character-venue-row"><select id="character-venue"></select><button id="character-venue-settings" class="small-button" type="button" data-i18n="venues.settings"></button><button id="character-venue-connect" class="small-button" type="button"></button></div>
+                                    <p id="character-venue-state" class="venue-state" role="status"></p>
+                                    <p id="character-venue-writes" class="venue-state hint-note" role="status"></p><!-- v0.8.19.127: only with [Show descriptions], as in the editor -->
+                                </div>
+                            </div>
                             <!-- v0.8.13.25: typing speed reads like the personality / first_mes fields (title, description, input). -->
                             <div id="character-typing-speed-field" class="field-block">
                                 <label for="character-typing-speed" id="character-typing-speed-title" data-i18n="character.typingSpeed"></label>
                                 <p id="character-typing-speed-note" class="note" data-i18n="character.typingSpeedHint"></p>
                                 <input id="character-typing-speed" type="number" min="0" max="1" step="0.05" value="0.1" aria-describedby="character-typing-speed-note">
+                            </div>
+                            <!-- T300, T339: a Human or Prosthetic Character sleeps between these times (the age's default until changed; the same time: it does not sleep). -->
+                            <div id="character-sleep-field" class="field-block research-schedule">
+                                <label id="character-sleep-hours-title" data-i18n="character.sleepHours"></label>
+                                <p id="character-sleep-note" class="note" data-i18n="character.sleepHoursHint"></p>
+                                <p id="character-sleep-default-note" class="note hint-note"></p>
+                                <input id="character-sleep-bed-time" type="time" step="60" value="00:00" data-i18n-aria-label="character.sleepBedTime" aria-describedby="character-sleep-note">
+                                <input id="character-sleep-wake-time" type="time" step="60" value="08:00" data-i18n-aria-label="character.sleepWakeTime" aria-describedby="character-sleep-note">
                             </div>
                             <!-- v0.8.15.167: the body / reproductive settings of the new Character (new-character-settings.ts normalizeReproductive),
                                  back after v0.8.13.61. Shown only when IC-Source's config/features.json has reproductiveLifecycle true (the new
@@ -333,6 +344,12 @@
                                 </div>
                             </section>
                             <label><span data-i18n="character.personalityLabel"></span><textarea id="character-personality" rows="3"></textarea></label>
+                            <!-- T280, T339: the card's scenario (given with the personality and the description) -->
+                            <div id="character-card-scenario-field" class="field-block">
+                                <label for="character-card-scenario" data-i18n="character.scenarioLabel"></label>
+                                <p id="character-card-scenario-note" class="note" data-i18n="character.scenarioHint"></p>
+                                <textarea id="character-card-scenario" rows="3" spellcheck="false" aria-describedby="character-card-scenario-note"></textarea>
+                            </div>
                             <!-- v0.8.19.227: the card's values (its core), one a line -->
                             <div id="character-values-field" class="field-block">
                                 <label for="character-values" data-i18n="character.valuesLabel"></label>
@@ -344,6 +361,19 @@
                                 <p id="character-first-mes-note" class="note" data-i18n="character.firstMesHint"></p>
                                 <textarea id="character-first-mes" rows="3" aria-describedby="character-first-mes-note"></textarea>
                             </div>
+                            <!-- T280, T339: the card's other greetings, its group-only greetings and how a new chat starts (card-texts.js) -->
+                            <div id="character-card-greetings-field" class="field-block">
+                                <span id="character-card-alternate-greetings-label" class="field-title" data-i18n="character.alternateGreetingsLabel"></span>
+                                <p id="character-card-alternate-greetings-note" class="note" data-i18n="character.alternateGreetingsHint"></p>
+                                <div id="character-card-alternate-greetings" class="greeting-list" role="group" aria-labelledby="character-card-alternate-greetings-label" aria-describedby="character-card-alternate-greetings-note"></div>
+                                <div class="inline-actions"><button id="character-card-alternate-greeting-add" type="button" class="ghost-button" data-i18n="character.addGreeting"></button></div>
+                                <span id="character-card-group-greetings-label" class="field-title" data-i18n="character.groupGreetingsLabel"></span>
+                                <p id="character-card-group-greetings-note" class="note" data-i18n="character.groupGreetingsHint"></p>
+                                <div id="character-card-group-greetings" class="greeting-list" role="group" aria-labelledby="character-card-group-greetings-label" aria-describedby="character-card-group-greetings-note"></div>
+                                <div class="inline-actions"><button id="character-card-group-greeting-add" type="button" class="ghost-button" data-i18n="character.addGreeting"></button></div>
+                                <label for="character-card-greeting-choice" data-i18n="character.greetingStartLabel"></label>
+                                <select id="character-card-greeting-choice"><option value="first" data-i18n="character.greetingStartFirst"></option><option value="choice" data-i18n="character.greetingStartChoice"></option></select>
+                            </div>
                             <section id="character-card-instructions-section" class="settings-subsection">
                                 <p class="note" data-i18n="character.cardInstructionsHint"></p>
                                 <!-- v0.8.10.19: a checked option shows its text, editable (prefilled from a loaded card); it is written into the new card. -->
@@ -351,6 +381,32 @@
                                 <textarea id="character-card-system-prompt-text" rows="4" spellcheck="false" hidden aria-labelledby="character-card-system-prompt-label"></textarea>
                                 <label class="checkbox-label"><input id="character-card-post-history" type="checkbox"><span id="character-card-post-history-label" data-i18n="character.cardPostHistoryInstructions"></span></label>
                                 <textarea id="character-card-post-history-text" rows="4" spellcheck="false" hidden aria-labelledby="character-card-post-history-label"></textarea>
+                            </section>
+                            <!-- T279, T280, T339: what the loaded Character Card carries besides its texts (its pictures, the author's notes, the sources, the
+                                 dates), shown only, as in the editor (card-info.js, card-texts.js); not shown while no card is loaded. -->
+                            <section id="character-card-info-section" class="settings-subsection" hidden>
+                                <strong data-i18n="cardInfo.title"></strong>
+                                <p class="note" data-i18n="cardInfo.hint"></p>
+                                <div class="field-block">
+                                    <label id="character-card-assets-label" data-i18n="cardInfo.assets"></label>
+                                    <p id="character-card-assets-note" class="note" data-i18n="cardInfo.assetsHint"></p>
+                                    <div id="character-card-assets" class="card-assets" role="group" aria-labelledby="character-card-assets-label" aria-describedby="character-card-assets-note"></div>
+                                </div>
+                                <div class="field-block">
+                                    <label for="character-card-creator-notes" data-i18n="cardInfo.creatorNotes"></label>
+                                    <p id="character-card-creator-notes-note" class="note" data-i18n="cardInfo.creatorNotesHint"></p>
+                                    <select id="character-card-creator-notes-language" data-i18n-aria-label="cardInfo.creatorNotesLanguage" hidden></select>
+                                    <textarea id="character-card-creator-notes" rows="3" readonly spellcheck="false" aria-describedby="character-card-creator-notes-note"></textarea>
+                                </div>
+                                <div class="field-block">
+                                    <span id="character-card-source-label" class="field-title" data-i18n="cardInfo.source"></span>
+                                    <div id="character-card-source" class="card-source" role="group" aria-labelledby="character-card-source-label"></div>
+                                </div>
+                                <div class="form-grid identity-grid">
+                                    <label><span data-i18n="cardInfo.creationDate"></span><input id="character-card-creation-date" readonly aria-describedby="character-card-dates-note"></label>
+                                    <label><span data-i18n="cardInfo.modificationDate"></span><input id="character-card-modification-date" readonly aria-describedby="character-card-dates-note"></label>
+                                </div>
+                                <p id="character-card-dates-note" class="note" data-i18n="cardInfo.datesHint"></p>
                             </section>
                         </details>
                     </section>

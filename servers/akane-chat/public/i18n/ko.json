@@ -691,7 +691,8 @@
     "talking": "대화 중",
     "stopped": "책·유지 보수 중",
     "asleep": "자는 중",
-    "label": "{name} · {state}"
+    "label": "{name} · {state}",
+    "venues": "SNS/게시판에 연결됨({places})"
   },
   "homeScreenHint": {
     "text": "홈 화면에 추가하면 앱처럼 전체 화면으로 쓸 수 있습니다. Safari에서 공유(보이지 않으면 '⋯' → '공유') → '홈 화면에 추가'(보이지 않으면 '더 보기') → '웹 앱으로 열기' 켜기 → '추가'."

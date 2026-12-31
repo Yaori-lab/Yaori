@@ -34,3 +34,34 @@ function drawPresenceDot(dot, presence, t, name) {
     dot.title = label;
     if (label) dot.setAttribute("aria-label", label); else dot.removeAttribute("aria-label");
 }
+
+// T339: the number at the top left of a Character's icon: how many social networks and boards it is connected to now (the Character
+// says their names in /info). Nothing is shown for none. The names are said to the mouse, to screen readers and in the chat's header.
+
+/** The names of the venues a Character is connected to; none when it is not registered or not connected to Akane Chat. */
+export function venuesOf(instances, instanceId) {
+    const item = (Array.isArray(instances) ? instances : []).find((entry) => entry.instanceId === instanceId);
+    return item?.connected ? item.venues ?? [] : [];
+}
+
+/** The words for the venues ("" for none). */
+export function venuesText(t, venues) { return venues.length ? t("presence.venues", { places: venues.join(", ") }) : ""; }
+
+/** Put the number on a Character's icon (createCharacterAvatar), drawn for its venues now. */
+export function addVenueCount(avatar, instanceId, venuesNow, t, nameOf) {
+    const mark = avatar.ownerDocument.createElement("span"); mark.className = "venue-count"; mark.dataset.venueCountId = instanceId; mark.setAttribute("role", "img");
+    avatar.append(mark);
+    drawVenueCount(mark, venuesNow(instanceId), t, nameOf(instanceId));
+}
+
+/** Every number on the page drawn again for the venues now (after /api/info was read again). */
+export function syncVenueCounts(root, venuesNow, t, nameOf) {
+    for (const mark of root.querySelectorAll(".venue-count[data-venue-count-id]")) drawVenueCount(mark, venuesNow(mark.dataset.venueCountId), t, nameOf(mark.dataset.venueCountId));
+}
+
+function drawVenueCount(mark, venues, t, name) {
+    mark.hidden = venues.length === 0;
+    mark.textContent = venues.length ? String(venues.length) : "";
+    mark.title = venues.length ? t("presence.label", { name, state: venuesText(t, venues) }) : "";
+    mark.setAttribute("aria-label", mark.title);
+}

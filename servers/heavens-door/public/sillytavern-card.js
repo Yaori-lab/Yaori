@@ -69,6 +69,7 @@ function formSettingsOf(own) {
         cardSystemPrompt: own.cardSystemPrompt === true, cardPostHistoryInstructions: own.cardPostHistoryInstructions === true,
         // v0.8.11.3: Akane Chat display settings (the form clamps the typing speed).
         activeContextHover: own.activeContextHover === true,
+        cardGreetingChoice: own.cardGreetingChoice === true, // T339: how a new chat starts (the form shows the card's)
         typingSecondsPerCharacter: typeof own.typingSecondsPerCharacter === "number" && Number.isFinite(own.typingSecondsPerCharacter) ? own.typingSecondsPerCharacter : undefined,
         values: cardValuesOf(own.values), // v0.8.19.227
     };

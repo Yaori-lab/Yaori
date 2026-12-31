@@ -519,6 +519,8 @@ type DirectReplyRequest = { context: string; parse: (text: string) => DirectRepl
 // v0.9.10 (T131): tier, the weight Speech Intent chose for the utterance (reply-tier.ts intentTierOf).
 type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; tier?: IntentTier; readUpTo?: string; wokenBy?: string };
 type FittedReplyLayers = { layers: Array<[string, FittedLayer]>; lorebook: string | null; active: string | null; episodes: string | null; unified: string | null; complete: string | null; research: string | null; rag: string | null };
+/** T341: an AI service refused a call for its Web search alone, and answered it without (model.ts onWebSearchRefused). */
+type SearchRefused = Parameters<NonNullable<Parameters<CharacterDefinition["model"]["streamText"]>[0]["onWebSearchRefused"]>>[0];
 type DraftJudgment = Promise<{ decision: DraftReconsideration; newer: StoredMessage[]; latest: readonly StoredMessage[] }>;
 
 /**
@@ -690,6 +692,13 @@ class ReplyRun {
     writtenById: string | null = null;
     made: Awaited<ReturnType<typeof makeImages>> | null = null;
     generationModelId = "";
+    /**
+     * T341: the refusal of the search alone under which the text to be posted was written (null: none). A rewrite after the
+     * pictures searches nothing itself and tells the same text again: it keeps the first text's.
+     */
+    searchRefused: SearchRefused | null = null;
+    /** T341: the same of the last rewrite written while typing (rewrittenBy). */
+    rewriteSearchRefused: SearchRefused | null = null;
     /**
      * T132 (the 0.9.48 audit's A48-02): the persona unit in front when it began, whose definition (`character`) writes this utterance and
      * whose memory it is recorded in (storeUtterance), though a card's condition or its own choice puts another in front before it is stored.
@@ -2573,6 +2582,7 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
         filters = freshStreamFilters(run);
         try {
             let answeredBy: string | null = null;
+            run.searchRefused = null; // T341: of the text written now
             const request = replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId);
             run.assistantText = await run.speakingModel.streamText({ ...request, onModel(id) { answeredBy = id; } }); // T131: the model writing now
             requireReasonOfChoice(run);
@@ -2596,6 +2606,7 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
         messages: run.messages,
         ...(run.images.length ? { images: run.images } : {}),
         allowWebSearch: run.cognition.webSearch,
+        onWebSearchRefused(refused) { run.searchRefused = refused; }, // T341
         webSearchLimit: resolveWebSearchLimit(character.config), // T210
         signal: run.signal,
         logLabel: character.name,
@@ -2617,6 +2628,20 @@ function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, se
             onEvent({ type: "retry", speakerId: character.id, attempt: info.attempt, maxAttempts: info.maxAttempts });
         },
     };
+}
+
+/**
+ * T341: said once for an utterance, as an [ERROR], so that the user finds it in Recent errors and is told by the notice of errors:
+ * when the text posted comes from a call the AI service answered only without Web search (run.searchRefused; it goes with the
+ * text, as the model that wrote it does). The card's Web search is not changed.
+ */
+function saySearchRefused(run: ReplyRun): void {
+    const refused = run.searchRefused;
+    if (!refused) return;
+    console.error(
+        `[ERROR] [WebSearch] ${run.character.name}: ${refused.modelId} refused the call with Web search (HTTP ${refused.status}: ${refused.said}) and answered the same call without it. ` +
+        `This utterance was made without Web search. The API key's plan at the AI service decides whether Web search can be used.`,
+    );
 }
 
 /** T290: the parts of the reply's prompt by where they come from, as it is now (reply-prompt-sources.ts); asked only when AI Model Activity is told of the call. */
@@ -2938,6 +2963,7 @@ function actOnJudgment(run: ReplyRun, typing: ReplyTyping, action: DraftReconsid
     if (action === "withhold") { typing.typingStop.abort(); return; }
     if (action !== "revise" && action !== "rewrite") return;
     const stream = new RewriteStream();
+    run.rewriteSearchRefused = null; // T341: of the rewrite begun now
     const written = rewriteDraft(run, action, newer, typing.draft, stream).finally(() => stream.end());
     written.catch(() => undefined); // its failure is the reply's (awaited in retypeAsWritten)
     typing.rewrite = { stream, written };
@@ -3022,6 +3048,7 @@ async function applyReconsideration(run: ReplyRun, typing: ReplyTyping, { decisi
         run.assistantText = await retypeAsWritten(run, typing); // T124: typed as it is written
         await placeIssueReports(run); // 0.9.7 (T212): a report written in the rewrite is placed too (the draft's already are: R27)
         wroteWith(run, run.character.model, run.rewrittenBy); // 0.9.12.8 (T224): the rewrite is what is posted (not when the draft is sent at once, hurried)
+        run.searchRefused = run.rewriteSearchRefused; // T341
     }
     return true;
 }
@@ -3100,6 +3127,7 @@ async function rewriteDraft(run: ReplyRun, kind: "revise" | "rewrite", newer: re
         onText(delta) { stream?.add(filter ? filter.feed(delta) : delta); },
         onRetry() { filter = directReply ? new DirectReplyStreamFilter() : null; stream?.restart(); },
         onModel(id) { run.rewrittenBy = id; }, // T230: recorded when the rewrite is the text posted (applyReconsideration)
+        onWebSearchRefused(refused) { run.rewriteSearchRefused = refused; }, // T341: the same
     });
     if (!text.trim()) throw new Error("The reply could not be written again after the conversation moved on.");
     // A rewritten 1:1 reply keeps the actions already chosen; control lines in it are left out.
@@ -3159,6 +3187,7 @@ async function storeUtterance(run: ReplyRun): Promise<{ stored: Awaited<ReturnTy
         .catch((error: unknown) => console.error(`[Image] ${character.name}: that a picture could not be made was not remembered: ${error instanceof Error ? error.message : String(error)}`));
     await rememberDeliberation(run, stored); // v0.8.19.115
     rememberRecalled(run, stored); // v0.8.19.230
+    saySearchRefused(run); // T341
     return { stored, utteredAt };
 }
 

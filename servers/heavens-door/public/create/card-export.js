@@ -35,6 +35,21 @@ function setCardValues(settings, list) {
     if (Array.isArray(list) && list.length) settings.values = list;
     else delete settings.values;
 }
+/**
+ * T339: the nickname, the scenario and the greetings typed in the form (each only when the screen gives it: Gold Experience). The
+ * nickname and the group-only greetings are a V3 card's alone (an empty nickname: none).
+ */
+function setCardTexts(data, spec, values) {
+    if (typeof values.scenario === "string") data.scenario = values.scenario;
+    if (Array.isArray(values.alternateGreetings)) data.alternate_greetings = values.alternateGreetings;
+    if (spec !== "chara_card_v3") return;
+    if (typeof values.nickname === "string") { if (values.nickname.trim()) data.nickname = values.nickname.trim(); else delete data.nickname; }
+    if (Array.isArray(values.groupOnlyGreetings)) data.group_only_greetings = values.groupOnlyGreetings;
+}
+/** T339: whether the form gives what only a V3 card carries (a nickname, group-only greetings). */
+function givesV3Texts(values) {
+    return (typeof values.nickname === "string" && values.nickname.trim() !== "") || (Array.isArray(values.groupOnlyGreetings) && values.groupOnlyGreetings.length > 0);
+}
 function withValues(json, spec, version, values) {
     const card = isObject(json) ? structuredClone(json) : { spec, spec_version: version, data: {} };
     if (!isObject(card.data)) card.data = {};
@@ -45,6 +60,7 @@ function withValues(json, spec, version, values) {
     // v0.8.18.10: Gold Experience's form has the personality and the first message too (absent: the card's kept)
     if (typeof values.personality === "string") data.personality = values.personality;
     if (typeof values.firstMes === "string") data.first_mes = values.firstMes;
+    setCardTexts(data, spec, values); // T339
     if (!isObject(data.extensions)) data.extensions = {};
     data.extensions.yaori = yaoriSettingsWith(data.extensions.yaori, values);
     // T280: a V3 card exported now: modification_date the time of the export, creation_date kept (none: now); Unix seconds
@@ -61,14 +77,15 @@ function withValues(json, spec, version, values) {
 /**
  * The PNG of the card: `picture` (the chosen picture, the card or the default picture; a PNG), `card` (the loaded Character
  * Card's PNG or null) and the dialog's `values` { name, description, birthDate, sex, preCyberizationSex, model } (v0.8.18.10: and
- * personality, firstMes when the screen has them: Gold Experience).
+ * personality, firstMes when the screen has them: Gold Experience; T339: and nickname, scenario, alternateGreetings, groupOnlyGreetings.
+ * A card without a V3 part gets one when the form gives what only V3 carries).
  */
 export function buildCardPng(picture, card, values) {
     const pictureChunks = pngChunks(picture);
     if (!pictureChunks) throw new Error("The picture is not a PNG image.");
     const cardChunks = card ? pngChunks(card) ?? [] : [];
-    const v3 = cardJson(cardChunks, "ccv3");
     const v2 = withValues(cardJson(cardChunks, "chara"), "chara_card_v2", "2.0", values);
+    const v3 = cardJson(cardChunks, "ccv3") ?? (givesV3Texts(values) ? { spec: "chara_card_v3", spec_version: "3.0", data: structuredClone(v2.data) } : null); // T339
     const keep = pictureChunks.filter((chunk) => !(chunk.type === "tEXt" && /^(?:chara|ccv3)\0/iu.test(new TextDecoder("latin1").decode(chunk.data.subarray(0, 6)))) && chunk.type !== "IEND");
     const texts = [cardTextChunk("chara", v2), ...(v3 ? [cardTextChunk("ccv3", withValues(v3, "chara_card_v3", "3.0", values))] : [])];
     return pngOf([...keep, ...texts, { type: "IEND", data: new Uint8Array(0) }]);

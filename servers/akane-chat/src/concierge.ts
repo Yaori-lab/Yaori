@@ -34,8 +34,11 @@ import { encodePng } from "./png-image.ts";
  * assets/butler/<locale>/. T168: they look like Yaori's mascots (both named Yaori Ai; their names say the
  * work in brackets, in every language), and an update gives the ones still as shipped the new picture, name and words (deploy/guide-looks.js).
  * v0.8.15.0: the Butler has the Concierge's role (it shows the user how to use Yaori), so it is
- * an AI with the Concierge's settings and the same guide (docs/<locale>/); that it is a
- * male butler is in its card description (it plays one). Deploy gives it the new guide like a Concierge.
+ * made like the Concierge, with the same guide (docs/<locale>/); that it is a
+ * male butler is in its card description. Deploy gives it the new guide like a Concierge.
+ * T340: both are made Synthetic, with what any new Character starts with (conciergeCreationInput). One made an AI by an
+ * earlier release stays an AI (the user may make it Synthetic in Heaven's Door); everything here and in Deploy finds them by
+ * their records (data/concierges.json, butlers.json), whatever their type.
  */
 // v0.8.15.43: one Concierge and Butler per UI language. The Japanese dialects and Traditional
 // Chinese (Hong Kong) are no longer UI languages: a dialect or regional variety is how the Character speaks, chosen as
@@ -112,7 +115,7 @@ export function butlerMaterial(assetsDir: string, locale: string, installRoot: s
         image: guidePicture(dir),
     };
 }
-/** A Butler's creation request: the Concierge's (an AI with the guide), under its own ID, name, card and picture. */
+/** A Butler's creation request: the Concierge's (a Synthetic with the guide), under its own ID, name, card and picture. */
 export function butlerCreationInput(locale: string, material: ButlerMaterial): Record<string, unknown> {
     return { ...conciergeCreationInput(locale, material), id: butlerId(locale) };
 }
@@ -177,14 +180,14 @@ export function wantedConciergeLocales(uiLocale: string): string[] {
 /** The creation request sent to Gold Experience (POST /api/characters). */
 export function conciergeCreationInput(locale: string, material: ConciergeMaterial): Record<string, unknown> {
     return {
-        id: conciergeId(locale), name: material.name, birthDate: "", sex: "ai",
+        // T340: a Synthetic (until then an AI), which has what Yaori's Characters have (interests, an acquired identity, memories).
+        id: conciergeId(locale), name: material.name, birthDate: "", sex: "synthetic",
         description: material.description, firstMes: material.firstMes,
-        // The default AI model. v0.8.14.5: Web Search on, so that what the guide does not cover is
-        // looked up and answered only with sure, current information and its sources.
-        // v0.8.14.6: with Complete Memory ON, which an AI otherwise starts without.
+        // T340: nothing of its own in the settings: Heaven's Door gives it the default AI model and what a new Character of its
+        // type starts with (new-character-settings.ts normalizeCreationSettings), as the form "Add a Character" does.
         // v0.8.15.0: the User Guide and Roadmap are RAG documents put in every time (no longer the
         // card's system_prompt, which stays the user's).
-        settings: { webSearch: true, cognition: { jsonlDirectAccess: true } },
+        settings: {},
         rag: [
             { id: GUIDE_RAG_ID, name: "USER-GUIDE.md", mode: "always", content: material.guide },
             { id: ROADMAP_RAG_ID, name: "ROADMAP.md", mode: "always", content: material.roadmap },

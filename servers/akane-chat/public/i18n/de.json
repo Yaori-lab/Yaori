@@ -692,7 +692,8 @@
     "talking": "Im Gespräch",
     "stopped": "Ein Buch oder in Wartung",
     "asleep": "Schläft",
-    "label": "{name}: {state}"
+    "label": "{name}: {state}",
+    "venues": "Verbunden mit sozialen Netzwerken / Foren ({places})"
   },
   "homeScreenHint": {
     "text": "Zum Home-Bildschirm hinzugefügt, nutzen Sie Yaori im Vollbild wie eine App: in Safari auf Teilen (nicht zu sehen: „⋯“ → „Teilen“) → „Zu Home-Bildschirm hinzufügen“ (nicht zu sehen: „Mehr anzeigen“) → „Als Web-App öffnen“ aktivieren → „Hinzufügen“."

@@ -29,7 +29,7 @@ import { installImageDialog } from "./image-dialog.js"; // T276
 import { installCognitionHover } from "./cognition-hover.js";
 import { installSideChat, sendsOnEnter } from "./side-chat.js"; // v0.8.19.237
 import { installIconSelect } from "./icon-select.js";
-import { addPresenceDot, presenceOf, presenceText, syncPresenceDots } from "./presence-dot.js"; // T301
+import { addPresenceDot, addVenueCount, presenceOf, presenceText, syncPresenceDots, syncVenueCounts, venuesOf, venuesText } from "./presence-dot.js"; // T301, T339
 import { correctionMark, installMessageCorrection, keptAttachmentIds, messageBody } from "./message-correction.js"; // v0.8.23.65 (T193)
 
 const $ = (selector) => document.querySelector(selector);
@@ -96,12 +96,15 @@ function chatStatusText(chat) {
     const models = modelStatus(chat);
     return [user?.name, models].filter(Boolean).join(" / ");
 }
+/** T339: where the Character is connected to, as its own part of the header line: a narrow screen does not show it (style.css). */
+function venuesPart(venues) { const part = document.createElement("span"); part.className = "chat-status-venues"; part.textContent = venues && `${venues} / `; return part; }
 // The connection summary stays available as the header line's tooltip.
 function updateChatStatus() {
     if (!currentChat) return;
     // T301: a 1:1 chat's Character's state in words first (the dot's colour is not the only sign)
-    const presence = currentChat.participantIds.length === 1 ? presenceText(t, characterPresence(currentChat.participantIds[0])) : "";
-    const status = $("#chat-status"); status.textContent = [presence, chatStatusText(currentChat)].filter(Boolean).join(" / "); status.title = independentCharacterStatusText();
+    const one = currentChat.participantIds.length === 1 ? currentChat.participantIds[0] : null;
+    const presence = one ? presenceText(t, characterPresence(one)) : "", venues = one ? venuesText(t, characterVenues(one)) : ""; // T339: and where it is connected to
+    const status = $("#chat-status"); status.replaceChildren(presence && `${presence} / `, venuesPart(venues), chatStatusText(currentChat)); status.title = independentCharacterStatusText();
 }
 /** The screen's words for an answer's code (the other refusals say the server's own words). */
 const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid" });
@@ -204,10 +207,13 @@ function createCharacterAvatar(instanceId, fallbackName, className = "") {
     const src = `/characters/${encodeURIComponent(instanceId)}.png${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
     const avatar = createAvatar(fallbackName || instanceId, src, className);
     addPresenceDot(avatar, instanceId, characterPresence, t, characterNameOf); // T301
+    addVenueCount(avatar, instanceId, characterVenues, t, characterNameOf); // T339
     return avatar;
 }
 /** T301: what a registered Character is doing now, for the dot on its icon and the chat header (presence-dot.js). */
 function characterPresence(instanceId) { return presenceOf(info?.independentCharacters?.instances, instanceId); }
+/** T339: the social networks and boards a registered Character is connected to now, for the number on its icon and the chat header. */
+function characterVenues(instanceId) { return venuesOf(info?.independentCharacters?.instances, instanceId); }
 // v0.8.15.118: the icons of the USER, Character and group pull-downs of the menu and the settings
 // screen (icon-select.js). A USER's is its avatar, a Character's its card image, a group's its first two Characters
 // (as in the talk list); without an image, the first letter of the name.
@@ -269,6 +275,7 @@ async function refreshInfo(known = null) {
     $("#app-version").textContent = `Akane Chat ${info.version}`;
     $("#split-status").textContent = independentCharacterStatusText(); updateChatStatus(); syncCognitionHoverAvatars();
     syncPresenceDots(document, characterPresence, t, characterNameOf); // T301
+    syncVenueCounts(document, characterVenues, t, characterNameOf); // T339
     renderUserPickers(); renderCharacterPicker();
 }
 // v0.8.13.20: the menu's Character picker chooses which Character "Edit" opens (it changes nothing else).

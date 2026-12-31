@@ -695,7 +695,8 @@
     "talking": "In una conversazione",
     "stopped": "Un libro o in manutenzione",
     "asleep": "Dorme",
-    "label": "{name}: {state}"
+    "label": "{name}: {state}",
+    "venues": "Connesso a social network e bacheche ({places})"
   },
   "homeScreenHint": {
     "text": "Aggiungi Yaori alla schermata Home per usarlo a schermo intero come un’app: in Safari tocca Condividi (se non è visibile, «⋯» → «Condividi») → «Aggiungi alla schermata Home» (se non è visibile, «Visualizza altro») → attiva «Apri come app web» → «Aggiungi»."

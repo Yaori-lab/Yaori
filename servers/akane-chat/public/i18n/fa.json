@@ -694,7 +694,8 @@
     "talking": "در گفتگو",
     "stopped": "کتاب یا در حال نگهداری",
     "asleep": "خواب",
-    "label": "{name}: {state}"
+    "label": "{name}: {state}",
+    "venues": "متصل به شبکه‌های اجتماعی و تابلوهای گفتگو ({places})"
   },
   "homeScreenHint": {
     "text": "Yaori را به صفحهٔ اصلی بیفزایید تا مثل یک برنامه تمام‌صفحه کار کند: در Safari روی اشتراک‌گذاری بزنید (اگر پیدا نیست: «⋯» ← «Share») ← «Add to Home Screen» (اگر پیدا نیست: «View More») ← «Open as Web App» را روشن کنید ← «Add»."

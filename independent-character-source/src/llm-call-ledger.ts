@@ -38,6 +38,9 @@ export type LedgerCall = {
     status: "completed" | "failed";
     inputTokens: number | null;
     outputTokens: number | null;
+    /** T342: of the input, what the AI service read back from what it had kept, and what it kept (null: it told none). */
+    reusedInputTokens: number | null;
+    cacheWriteTokens: number | null;
     fallbackIndex: number;
 };
 
@@ -49,7 +52,8 @@ export type LedgerCall = {
 const STORED_CALL = storedShape<LedgerCall>({
     eventType: storedOneOf("completed", "failed"), characterId: "string", purpose: "string", provider: "string", modelId: "string", requestId: "string",
     startedAt: storedTime, completedAt: storedTime, duration: "number", status: storedOneOf("completed", "failed"),
-    inputTokens: storedOrNull("number"), outputTokens: storedOrNull("number"), fallbackIndex: "number",
+    inputTokens: storedOrNull("number"), outputTokens: storedOrNull("number"),
+    reusedInputTokens: storedOrNull("number"), cacheWriteTokens: storedOrNull("number"), fallbackIndex: "number",
 });
 
 const MONTH_FILE = /^(\d{4}-\d{2})\.jsonl$/u;

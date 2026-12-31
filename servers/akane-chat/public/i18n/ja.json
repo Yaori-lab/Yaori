@@ -685,7 +685,8 @@
     "talking": "会話中",
     "stopped": "本・メンテナンス中",
     "asleep": "寝ています",
-    "label": "{name}・{state}"
+    "label": "{name}・{state}",
+    "venues": "SNS／掲示板に接続中（{places}）"
   },
   "homeScreenHint": {
     "text": "ホーム画面に追加すると、アプリのように全画面で使えます。Safari の共有（見えなければ「⋯」→「共有」）→「ホーム画面に追加」（見えなければ「表示を増やす」）→「ウェブアプリとして開く」をオン →「追加」。"

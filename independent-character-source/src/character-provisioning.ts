@@ -12,6 +12,7 @@ import {
     valuesField,
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
+import { checkCardFieldsUpdate } from "./card-fields.ts"; // T339: the nickname and the greetings, checked as the editor's
 import { characterType, loadedCardCognition, newCharacterCognitionDefaults, normalizeCognitionOverrides } from "./cognition.ts";
 import { replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
 import { lorebookEntries } from "./lorebook-entries.ts";
@@ -34,7 +35,7 @@ export const PROVISION_FILE = "character-provision.json";
 export const PROVISION_CARD_FILE = "character-provision.png";
 const PRE_CYBERIZATION = new Set(["male", "female", "diverse"]);
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
-const REQUEST_FIELDS = new Set(["schemaVersion", "id", "name", "birthDate", "sex", "preCyberizationSex", "description", "personality", "firstMes", "settings", "historyImport", "producer"]);
+const REQUEST_FIELDS = new Set(["schemaVersion", "id", "name", "birthDate", "sex", "preCyberizationSex", "description", "personality", "firstMes", "scenario", "nickname", "alternateGreetings", "groupOnlyGreetings", "settings", "historyImport", "producer"]);
 /**
  * A Character created to receive imported chat history (D4C, the SillyTavern migration) never greets: its individual
  * chat is empty only until the history arrives. The fact is kept here, in the Character's own data, from provisioning on.
@@ -53,7 +54,7 @@ function settleFirstMessageGreeting(root: string, reason: string): void {
     renameSync(temp, file);
 }
 // v0.8.18.11: no imageModel (the image model is the AI model's: Gold Experience gives it with the entry's settings, modelDetails)
-const SETTINGS_FIELDS = new Set(["model", "cognition", "webSearch", "reproductive", "cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "typingSecondsPerCharacter", "values"]);
+const SETTINGS_FIELDS = new Set(["model", "cognition", "webSearch", "reproductive", "cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice", "modelFollowsDefault", "typingSecondsPerCharacter", "values"]);
 
 export type ProvisionRequest = {
     schemaVersion: 1;
@@ -67,6 +68,11 @@ export type ProvisionRequest = {
     /** v0.8.10.13: card personality / first_mes; may be empty. When given they replace the SillyTavern card's values. */
     personality?: string;
     firstMes?: string;
+    /** T339: the card's scenario, nickname, other greetings and group-only greetings typed in the form; when given they replace the card's (an empty nickname: none). */
+    scenario?: string;
+    nickname?: string;
+    alternateGreetings?: string[];
+    groupOnlyGreetings?: string[];
     /**
      * v0.8.10.18: the settings chosen in Gold Experience (already checked there). When given they are the new
      * Character's settings and win over those of a Yaori card (the form was prefilled from it).
@@ -80,7 +86,7 @@ export type ProvisionRequest = {
      */
     producer?: { id: string; name?: string };
 };
-export type ProvisionSettings = Pick<CharacterCardYaoriConfig, "model" | "cognition" | "webSearch" | "reproductive" | "cardSystemPrompt" | "cardPostHistoryInstructions" | "activeContextHover" | "typingSecondsPerCharacter" | "values">;
+export type ProvisionSettings = Pick<CharacterCardYaoriConfig, "model" | "cognition" | "webSearch" | "reproductive" | "cardSystemPrompt" | "cardPostHistoryInstructions" | "activeContextHover" | "cardGreetingChoice" | "modelFollowsDefault" | "typingSecondsPerCharacter" | "values">;
 
 function validDate(value: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
@@ -122,15 +128,19 @@ function checkPreCyberizationSex(input: Record<string, unknown>): void {
 }
 
 /** The card's texts that may be given (each a string, of any length: v0.8.22.109; it was at most 200,000 characters). */
-const CARD_TEXT_FIELDS = ["description", "personality", "firstMes"] as const;
+const CARD_TEXT_FIELDS = ["description", "personality", "firstMes", "scenario", "nickname"] as const; // T339: the scenario and the nickname
+/** T339: the card's lists of texts that may be given (the other greetings, the group-only greetings). */
+const CARD_LIST_FIELDS = ["alternateGreetings", "groupOnlyGreetings"] as const;
 
-/** v0.8.22.87 (R24): the card's texts, when given. */
+/** v0.8.22.87 (R24): the card's texts, when given (T339: the greetings by the editor's check, card-fields.ts). */
 function checkCardTexts(input: Record<string, unknown>): void {
     for (const key of CARD_TEXT_FIELDS) {
         if (input[key] !== undefined && typeof input[key] !== "string") {
             throw new Error(`${PROVISION_FILE}: ${key} must be a string.`);
         }
     }
+    try { checkCardFieldsUpdate(Object.fromEntries(CARD_LIST_FIELDS.map((key) => [key, input[key]]))); }
+    catch (error) { throw new Error(`${PROVISION_FILE}: ${(error as Error).message}`); }
 }
 
 /** v0.8.22.87 (R24): the settings chosen in Gold Experience, when given: known fields, each of its kind. */
@@ -159,7 +169,7 @@ function checkObjectSettings(settings: Record<string, unknown>): void {
 
 /** v0.8.22.87 (R24): the switches and the typing speed. */
 function checkScalarSettings(settings: Record<string, unknown>): void {
-    for (const key of ["webSearch", "cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover"]) {
+    for (const key of ["webSearch", "cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice", "modelFollowsDefault"]) { // T339: how a new chat starts, the AI model following the default
         if (settings[key] !== undefined && typeof settings[key] !== "boolean") throw new Error(`${PROVISION_FILE}: settings.${key} must be a boolean.`);
     }
     if (settings.typingSecondsPerCharacter !== undefined && (typeof settings.typingSecondsPerCharacter !== "number" || !Number.isFinite(settings.typingSecondsPerCharacter))) {
@@ -176,9 +186,14 @@ function requestProducer(value: unknown): { id: string; name?: string } | undefi
     return { id: raw.id, ...(typeof raw.name === "string" && raw.name.trim() ? { name: raw.name } : {}) };
 }
 
-/** v0.8.22.87 (R24): the given texts as they are (the sex before cyberization, the card's texts). */
-function givenTexts(input: Record<string, unknown>): Partial<Record<"preCyberizationSex" | typeof CARD_TEXT_FIELDS[number], string>> {
-    return Object.fromEntries((["preCyberizationSex", ...CARD_TEXT_FIELDS] as const).filter((key) => input[key] !== undefined).map((key) => [key, input[key] as string]));
+/** v0.8.22.87 (R24): the given texts as they are (the sex before cyberization, the card's texts; T339: and its lists of greetings). */
+function givenTexts(input: Record<string, unknown>): Partial<Record<"preCyberizationSex" | typeof CARD_TEXT_FIELDS[number], string> & Record<typeof CARD_LIST_FIELDS[number], string[]>> {
+    return Object.fromEntries((["preCyberizationSex", ...CARD_TEXT_FIELDS, ...CARD_LIST_FIELDS] as const).filter((key) => input[key] !== undefined).map((key) => [key, structuredClone(input[key])]));
+}
+/** T339: the card's fields the request gives, as the card's update (what it does not give is left as the card has it). */
+function requestedCardFields(request: ProvisionRequest): Pick<ProvisionRequest, "personality" | "firstMes" | "scenario" | "nickname" | "alternateGreetings" | "groupOnlyGreetings"> {
+    const keys = ["personality", "firstMes", "scenario", "nickname", "alternateGreetings", "groupOnlyGreetings"] as const;
+    return Object.fromEntries(keys.filter((key) => request[key] !== undefined).map((key) => [key, request[key]]));
 }
 
 export function validateProvisionRequest(value: unknown): ProvisionRequest {
@@ -215,6 +230,7 @@ export function chosenSettings(settings: ProvisionSettings, sex: string, modelsF
         ...(settings.cardSystemPrompt === true ? { cardSystemPrompt: true } : {}),
         ...(settings.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...displaySettings(settings),
+        ...(settings.modelFollowsDefault === true ? { modelFollowsDefault: true } : {}), // T339: [Auto] of Cognition / Memory checked in the form
         ...valuesField(settings.values), // v0.8.19.227
     };
 }
@@ -383,8 +399,7 @@ function writeProvisionedCard(target: string, source: ProvisionCardSource, reque
         initializeCharacterCardFromTemplate(source.template, target, request.name, source.description);
         updateCharacterCardInPng(target, {
             yaoriConfig: config, name: request.name, createdAt: Date.now() / 1000, // T280: creation_date (a card that has one keeps it)
-            ...(request.personality !== undefined ? { personality: request.personality } : {}),
-            ...(request.firstMes !== undefined ? { firstMes: request.firstMes } : {}),
+            ...requestedCardFields(request), // T339: and the scenario, nickname and greetings (the ccv3 chunk is made when the card has none)
         });
         // v0.8.19.73 (a card read in from another system is fitted to the one size of a Character's picture)
         if (fitCardFilePicture(target)) console.log(`[Provisioning] ${characterId}: the card's picture was larger than ${MAX_CHARACTER_PICTURE_BYTES} bytes and was made smaller (the card's text is unchanged)`);

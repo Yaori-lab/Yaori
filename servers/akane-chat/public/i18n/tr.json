@@ -692,7 +692,8 @@
     "talking": "Sohbette",
     "stopped": "Kitap veya bakımda",
     "asleep": "Uyuyor",
-    "label": "{name}: {state}"
+    "label": "{name}: {state}",
+    "venues": "SNS / ilan panolarına bağlı ({places})"
   },
   "homeScreenHint": {
     "text": "Yaori’yi ana ekrana eklerseniz uygulama gibi tam ekran kullanırsınız: Safari’de Paylaş’a dokunun (görünmüyorsa \"⋯\" → \"Paylaş\") → \"Ana Ekrana Ekle\" (görünmüyorsa \"Daha Fazla\") → \"Web Uygulaması Olarak Aç\"ı açın → \"Ekle\"."

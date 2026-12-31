@@ -97,9 +97,9 @@ html.in-popup .app { width: min(94vw, 760px); max-height: calc(100dvh - 48px); h
 .recall-avoidance > input { width: 6em; } /* v0.8.19.233: the association depth, as narrow as the five below */
 .field-title { font-size: 13px; color: var(--color-label); }
 .research-schedule { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
-.research-schedule > .note { grid-column: 1 / -1; }
-/* v0.8.10.21: one title for the research hours (spanning both columns), then the description, then the two inputs. */
-.research-schedule > label { grid-column: 1 / -1; }
+/* v0.8.10.21: one title for the research hours (spanning both columns), then the description, then the two inputs.
+   T339: and the line of a card without pictures, on the whole row. */
+.research-schedule > .note, .card-assets > .form-note, .research-schedule > label { grid-column: 1 / -1; }
 /* v0.8.10.21: each memory layer's title line (Heaven's Door puts its Edit button on the right; the same row height
    everywhere, so the three forms look the same). */
 .memory-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
@@ -221,7 +221,7 @@ body:has(> .server-notice:not([hidden])) > main { padding-top: 36px; }
 .model-details-form details.local-setup { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 10px; }
 .model-details-form details.local-setup > summary { cursor: pointer; font-weight: 600; color: var(--color-text); user-select: none; }
 .model-details-form details.local-setup[open] > summary { margin-bottom: 8px; }
-.local-setup-body { display: grid; gap: 8px; }
+.local-setup-body, .greeting-list { display: grid; gap: 8px; } /* T339: and the list of the card's greetings */
 .local-setup-log { max-height: 16em; overflow: auto; margin: 0; padding: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); }
 .local-setup-result { white-space: pre-line; }
 .local-setup-result.is-error, .local-setup-progress.is-error, .form-note.is-error { color: var(--color-error-text); }
@@ -338,3 +338,12 @@ body:has(> .server-notice:not([hidden])) > main { padding-top: 36px; }
 /* T291 (right-to-left languages): a text the user writes takes its direction from its own letters, paragraph by paragraph, not
    from the UI language (as Heaven's Door's style.css). */
 textarea, input:is([type="text"], [type="search"], :not([type])) { unicode-bidi: plaintext; }
+/* T339: the card's greetings, sources and pictures in [Detailed settings], as the editor shows them (style.css; card-texts.js, card-info.js) */
+.inline-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.greeting-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.greeting-number { min-width: 1.5em; padding-top: 6px; font-weight: 600; text-align: end; }
+.card-source { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.card-assets { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.card-asset { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.card-asset img { width: 76px; height: 76px; object-fit: contain; border-radius: var(--radius-control); background: var(--color-input-bg); }
+.card-asset figcaption { font-size: 12px; text-align: center; overflow-wrap: anywhere; }

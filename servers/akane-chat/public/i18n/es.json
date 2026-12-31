@@ -695,7 +695,8 @@
     "talking": "En una conversación",
     "stopped": "Un libro o en mantenimiento",
     "asleep": "Durmiendo",
-    "label": "{name}: {state}"
+    "label": "{name}: {state}",
+    "venues": "Conectado a redes sociales y foros ({places})"
   },
   "homeScreenHint": {
     "text": "Añada Yaori a la pantalla de inicio para usarlo a pantalla completa, como una app: en Safari, toque Compartir (si no se ve, «⋯» → «Compartir») → «Añadir a pantalla de inicio» (si no se ve, «Ver más») → active «Abrir como app web» → «Añadir»."

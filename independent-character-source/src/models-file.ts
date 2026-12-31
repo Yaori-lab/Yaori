@@ -18,8 +18,14 @@ const ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]{1,79}$/u;
  * monthly credits [least, most] by plan. Only shown (public/model-price.js); nothing is billed or counted with it.
  * v0.8.19.133 (the image models' prices too): usdPerImage, an image model priced per picture, [least, most] US dollars
  * (by quality; xAI's Grok Imagine).
+ * T342: cacheRead and cacheWrite, of a period with input and output, the price of the input tokens the AI service reads back
+ * from what it kept (its prompt cache) and of those it keeps for later calls (Claude: the 5-minute kind, the one the requests ask
+ * for); absent: AI Model Activity counts that part at the input price. longPrompt, of such a period, the prices of a request whose
+ * whole input (what the service reads back and keeps of it too) is over `overTokens` tokens, for a model priced by the length of
+ * the prompt: all of that request's tokens are counted at them.
  */
-export type ModelPricePeriod = { input?: number; output?: number; until?: string };
+export type LongPromptPrices = { overTokens: number; input: number; output: number; cacheRead?: number; cacheWrite?: number };
+export type ModelPricePeriod = { input?: number; output?: number; cacheRead?: number; cacheWrite?: number; longPrompt?: LongPromptPrices; until?: string };
 export type ModelPricing = { usdPer1MTokens?: ModelPricePeriod[]; subscriptionUsdPerMonth?: [number, number]; usdPerImage?: [number, number] };
 const MODEL_PRICING_FIELDS = { usdPer1MTokens: true, subscriptionUsdPerMonth: true, usdPerImage: true } satisfies Record<keyof ModelPricing, true>;
 /** v0.8.19.133: a [least, most] of US dollars (subscriptionUsdPerMonth, usdPerImage). */
@@ -29,7 +35,23 @@ function usdRange(value: unknown, what: string, id: string, money: (value: unkno
     if (least > most) throw new Error(`Model ${id}: pricing ${what} must be [least, most].`);
     return [least, most];
 }
-const MODEL_PRICE_PERIOD_FIELDS = { input: true, output: true, until: true } satisfies Record<keyof ModelPricePeriod, true>;
+const MODEL_PRICE_PERIOD_FIELDS = { input: true, output: true, cacheRead: true, cacheWrite: true, longPrompt: true, until: true } satisfies Record<keyof ModelPricePeriod, true>;
+const LONG_PROMPT_FIELDS = { overTokens: true, input: true, output: true, cacheRead: true, cacheWrite: true } satisfies Record<keyof LongPromptPrices, true>;
+/** T342: the prices of a period's parts of the input that the file gives (only a period with an input price has them). */
+function cachePrices(period: { input?: unknown; cacheRead?: unknown; cacheWrite?: unknown }, where: string, money: (value: unknown, what: string) => number): Pick<ModelPricePeriod, "cacheRead" | "cacheWrite"> {
+    const given = (["cacheRead", "cacheWrite"] as const).filter((name) => period[name] !== undefined);
+    if (given.length && period.input === undefined) throw new Error(`${where} has ${given.join(" and ")} without input and output.`);
+    return Object.fromEntries(given.map((name) => [name, money(period[name], name)]));
+}
+/** T342: a period's prices of a long prompt, when the file gives them (only a period with an input price has them). */
+function longPromptPrices(period: { input?: unknown; longPrompt?: unknown }, where: string, money: (value: unknown, what: string) => number): Pick<ModelPricePeriod, "longPrompt"> {
+    const long = period.longPrompt;
+    if (long === undefined) return {};
+    if (period.input === undefined) throw new Error(`${where} has longPrompt without input and output.`);
+    assertKnownFields(long, LONG_PROMPT_FIELDS, `config/models.json: ${where} longPrompt`);
+    if (!Number.isSafeInteger(long.overTokens) || Number(long.overTokens) < 1) throw new Error(`${where} longPrompt overTokens must be a count of tokens (a whole number from 1).`);
+    return { longPrompt: { overTokens: Number(long.overTokens), input: money(long.input, "longPrompt input"), output: money(long.output, "longPrompt output"), ...cachePrices(long, `${where} longPrompt`, money) } };
+}
 function validatePricing(raw: unknown, id: string): ModelPricing {
     assertKnownFields(raw, MODEL_PRICING_FIELDS, `config/models.json: model ${id} pricing`);
     const money = (value: unknown, what: string): number => {
@@ -46,7 +68,9 @@ function validatePricing(raw: unknown, id: string): ModelPricing {
             const until = period.until === undefined ? undefined : String(period.until);
             if (until !== undefined && !Number.isFinite(Date.parse(until))) throw new Error(`Model ${id}: pricing usdPer1MTokens #${index + 1} until is not a time.`);
             if (until === undefined && index !== periods.length - 1) throw new Error(`Model ${id}: pricing usdPer1MTokens: only the last period has no until.`);
-            return { ...(period.input === undefined ? {} : { input: money(period.input, "input"), output: money(period.output, "output") }), ...(until === undefined ? {} : { until }) };
+            return { ...(period.input === undefined ? {} : { input: money(period.input, "input"), output: money(period.output, "output") }),
+                ...cachePrices(period, `Model ${id}: pricing usdPer1MTokens #${index + 1}`, money),
+                ...longPromptPrices(period, `Model ${id}: pricing usdPer1MTokens #${index + 1}`, money), ...(until === undefined ? {} : { until }) };
         });
     }
     if (raw.subscriptionUsdPerMonth !== undefined) pricing.subscriptionUsdPerMonth = usdRange(raw.subscriptionUsdPerMonth, "subscriptionUsdPerMonth", id, money);

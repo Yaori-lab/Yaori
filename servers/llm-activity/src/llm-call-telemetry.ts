@@ -66,13 +66,19 @@ export type LlmCallRecord = {
     status: LlmCallStatus;
     inputTokens: number | null;
     outputTokens: number | null;
+    /**
+     * T342: of the input, what the AI service read back from what it had kept, and what it kept for later calls (the call log's
+     * columns, model-prices.ts prices them apart); null or absent: the service told none.
+     */
+    reusedInputTokens?: number | null;
+    cacheWriteTokens?: number | null;
     fallbackIndex: number;
 };
 
 export type LlmCallTelemetryEvent =
     | { type: "started"; record: LlmCallRecord }
     | { type: "finished"; callId: string; completedAt: number; duration: number; status: Exclude<LlmCallStatus, "active">;
-        inputTokens: number | null; outputTokens: number | null };
+        inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null; cacheWriteTokens?: number | null };
 
 export type LlmCallTelemetrySnapshot = {
     generatedAt: number;
@@ -242,6 +248,8 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
         status: event.status,
         inputTokens: event.inputTokens,
         outputTokens: event.outputTokens,
+        reusedInputTokens: event.reusedInputTokens ?? null,
+        cacheWriteTokens: event.cacheWriteTokens ?? null,
     };
     pushRecent(finished);
     try { finishedSink?.(finished); } catch { /* the log says why itself; the monitor goes on */ }

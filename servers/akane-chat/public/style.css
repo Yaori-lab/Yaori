@@ -302,6 +302,9 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .message-avatar > .presence-dot { width: 11px; height: 11px; border-width: 2px; inset-inline-end: -3px; top: -3px; }
 .group-avatar > .presence-dot { width: 10px; height: 10px; }
 .talk-avatar > .presence-dot { width: 12px; height: 12px; }
+/* T339: the number at the top left of a Character's icon: the social networks and boards it is connected to now (presence-dot.js; not red, so as not to be read as unread messages) */
+.venue-count:not([hidden]) { position: absolute; z-index: 4; inset-inline-start: -4px; top: -4px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border: 1.5px solid var(--color-page-bg); border-radius: var(--radius-round); background: var(--color-primary-bg); color: var(--color-primary-text); font-size: 10px; line-height: 1; font-weight: 800; }
+.talk-avatar > .venue-count { min-width: 17px; height: 17px; font-size: 11px; }
 .presence-dot[data-presence="free"] { background: var(--color-presence-free); }
 .presence-dot[data-presence="research"] { background: var(--color-presence-research); }
 .presence-dot[data-presence="talking"] { background: var(--color-presence-talking); }
@@ -376,6 +379,7 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
   .chat-tool-button { min-width: 28px; padding: 4px; } /* v0.8.19.238: four tools and the title still 100px at 390px (v0.8.22.69: three: the lorebook went into the 🌐) */
   .chat-user-select { max-width: 6em; }
   .chat-user-picker { max-width: 6em; }
+  .chat-status-venues { display: none; } /* T339: the header's line has about 70px here and would wrap to 6 lines; the number on the icon stays */
 }
 /* v0.8.13.4: the chat window's "+ New chat" is never offered during the first-run setup. */
 body.api-key-setup #new-chat-open { display: none; }

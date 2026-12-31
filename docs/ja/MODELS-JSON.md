@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.97.2
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.98
 
 ## 0. はじめに：設定は画面で
 
@@ -864,11 +864,13 @@ MODEL
 
 AIモデルの選択欄に出す料金。どちらか一方か両方を書く（ほかの名前は起動できない）。
 
-- `usdPer1MTokens`：従量課金の、100 万トークンあたりの米ドル。期間の配列（1〜8 個）。各期間は `input` と `output`（0 以上の数。両方書くか両方書かない）と `until`（その期間の終わりの時刻。ISO 8601）。最後の期間だけ `until` を書かない。今の時刻を含む最初の期間の料金を出す。`input`・`output` の無い期間は「料金を出さない」（例：キャンペーンの間は下のモデルの料金）。
+- `usdPer1MTokens`：従量課金の、100 万トークンあたりの米ドル。期間の配列（1〜8 個）。各期間は `input` と `output`（0 以上の数。両方書くか両方書かない）と `until`（その期間の終わりの時刻。ISO 8601）。`input` のある期間には `cacheRead`・`cacheWrite`（入力のうち、AI サービスがプロンプトキャッシュから読み出した分と、キャッシュに書き込んだ分の料金。無ければその分は `input` で数える）と、プロンプトの長さで料金が変わるモデルの `longPrompt`（`overTokens`：この数を超える入力の呼び出しに当たる。`input`・`output` は必須、`cacheRead`・`cacheWrite` は任意）を書ける。この 3 つは選択欄には出さず、AI Model Activity の利用の CSV の `paygCostUsd` だけが使う。最後の期間だけ `until` を書かない。今の時刻を含む最初の期間の料金を出す。`input`・`output` の無い期間は「料金を出さない」（例：キャンペーンの間は下のモデルの料金）。
 - `subscriptionUsdPerMonth`：定額（サブスク）の月額の幅 `[最小, 最大]`（米ドル、最小 ≦ 最大）。
 - `usdPerImage`（画像モデル）：1 枚ごとの料金の幅 `[最小, 最大]`（米ドル。品質により異なる。例：xAI Grok Imagine Image 2.0 は `[0.04, 0.06]`）。
 
 例：`"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
+
+例（読み出し・書き込みの料金と、長いプロンプトの料金）：`"pricing": { "usdPer1MTokens": [{ "input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125, "longPrompt": { "overTokens": 100000, "input": 0.5, "output": 2.5, "cacheRead": 0.05, "cacheWrite": 0.625 } }] }`
 
 選択欄の名前は「名前 - 入力 $x / 出力 $y」（従量課金）・「名前 - 月額 $a ～ $b」（定額）。料金の無いモデルは名前だけ（Sakana の 2 つの契約は「名前 - 従量課金」「名前 - 月額課金」）。`imageModels` と `embeddingModels` にも `pricing`（`usdPer1MTokens` だけ）を書ける。選択欄には出さず、AI Model Activity の利用の CSV の `paygCostUsd` に使う（定額のモデルは同じ会社・同じ名前の従量課金のモデルの料金で数える）。
 

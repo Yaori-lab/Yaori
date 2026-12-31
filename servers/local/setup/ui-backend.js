@@ -1569,12 +1569,14 @@ if (require.main === module) {
         // v0.8.22.17 (R10): a kept diagnosis (or this PC's image server's settings) that cannot be read ends this with code 1 and the
         // error as its last line, which names the file (the error was not caught: the last line was Node's version, and Akane
         // Chat, which shows the last line, said "failed" without the file)
-        try {
+        const answer = async () => {
             const found = diagnosis({ refresh, file: process.env.AKANECHAT_PC_DIAGNOSIS_FILE || DIAGNOSIS_FILE }); // the variable: a test's own file
+            found.llama.kinds = await llamaCpp.obtainableKinds(found.llama.kinds, found.llama.roles.map((item) => item.kind)); // T344
             const summary = summaryLines(found, loadStrings(language));
             // v0.8.19.28: gpuSummary, the first line (v0.8.19.195: every maker's GPUs; until 0.8.19.194 nvidia-smi's, which an image model's [Install on this PC] left out)
             write(out, { ...found, summary, gpuSummary: summary[0] });
-        } catch (error) { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; }
+        };
+        answer().catch((error) => { console.error(String(error && error.message ? error.message : error)); process.exitCode = 1; });
     } else if (mode === 'run' && rest[2]) {
         const choices = JSON.parse(fs.readFileSync(rest[0], 'utf8').replace(/^﻿/u, ''));
         // T104: node ui-backend.js run <choices.json> <log file> <result.json> [language] [plan agreed to]

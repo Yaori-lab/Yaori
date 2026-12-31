@@ -22,6 +22,8 @@ import { PENDING_IMAGE_MODELS_FILE, pendingImageModelsText, type ImageModelsChan
 import { PENDING_EMBEDDING_FILE, pendingEmbeddingText, type PendingEmbedding } from "./embedding-choice.ts";
 import { PENDING_MODEL_ENTRY_FILE, pendingEntriesText, withPendingEntries, type PendingModelEntry } from "./model-entry.ts";
 import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
+import { cardFieldsUpdateOf, cardInfoOf, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T339: the nickname and the greetings, checked as the editor's
+import { CARD_KEYWORDS, cardData, decodeJson, rawCardMetadata } from "./character-card.ts"; // T339: a loaded card's information
 
 /**
  * Gold Experience gives life to new Characters (v0.8.10.17; this was Akane Chat's "Add Character" up to 0.8.10.17).
@@ -68,7 +70,7 @@ export function copiedFromTemplate(relative: string): boolean {
     return true;
 }
 
-export type CreateCharacterInput = { id: string; name: string; /** v0.8.13.22: "" = none. */ birthDate: string; sex: string; preCyberizationSex?: string; description?: string; personality?: string; firstMes?: string; historyImport?: true };
+export type CreateCharacterInput = { id: string; name: string; /** v0.8.13.22: "" = none. */ birthDate: string; sex: string; preCyberizationSex?: string; description?: string; personality?: string; firstMes?: string; /** T339: the card's scenario (and its nickname and greetings, CardFieldsUpdate), as the editor writes them. */ scenario?: string; historyImport?: true } & CardFieldsUpdate;
 /** v0.8.10.12: a SillyTavern / RisuAI / Yaori Character Card (PNG) to create the Character from. */
 export const PROVISION_CARD_FILE = "character-provision.png";
 
@@ -95,6 +97,20 @@ function sillyTavernCardPng(base64: unknown): Buffer {
 }
 
 /**
+ * T339: what a Character Card loaded into the form carries besides its texts (the author's notes by language, the sources, the
+ * dates), read as the editor reads a Character's card (card-fields.ts; ccv3 before chara). Nothing is written. A card that cannot
+ * be read is refused (400).
+ */
+export function loadedCardInfo(base64: unknown): CardInfo {
+    const png = sillyTavernCardPng(base64);
+    try {
+        const raw = rawCardMetadata(png), keyword = CARD_KEYWORDS.find((key) => raw.has(key));
+        if (!keyword) throw new Error("it has no card data (ccv3 or chara)");
+        return cardInfoOf(cardData(decodeJson(raw.get(keyword)!, `the Character Card#${keyword}`).payload), "the Character Card");
+    } catch (error) { throw invalid(`The Character Card cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
+}
+
+/**
  * v0.8.13.16: a new Character's ID when none is given. Random, and never one registered or with a folder (a BANned
  * Character keeps its folder), so a new Character never takes over the ID, and so what others remember of it, of another.
  * v0.8.22.21: the archive that versions up to 0.8.17.6 made is not read (nothing makes one now).
@@ -115,7 +131,7 @@ export function validateCreateInput(input: unknown): CreateCharacterInput {
     if (!name || name.length > 80) throw invalid("Name must be 1-80 characters.");
     const birthDate = createdBirthDate(value);
     const { sex, preCyberizationSex } = createdType(value);
-    const texts = createdCardTexts(value);
+    const texts = { ...createdCardTexts(value), ...createdCardFields(value) };
     // D4C (the SillyTavern migration) creates Characters that receive imported chat history: they never greet.
     if (value.historyImport !== undefined && value.historyImport !== true && value.historyImport !== false) throw invalid("historyImport must be a boolean.");
     return {
@@ -163,6 +179,17 @@ function createdGreetingTexts(value: Record<string, unknown>): { personality?: s
     const personality = typeof value.personality === "string" ? value.personality : undefined;
     const firstMes = typeof value.firstMes === "string" ? value.firstMes : undefined;
     return { ...(personality !== undefined ? { personality } : {}), ...(firstMes !== undefined ? { firstMes } : {}) };
+}
+
+/**
+ * T339: the card's scenario, nickname, other greetings and group-only greetings typed in the form, each only when given (the card's
+ * own is then replaced, as the personality's). The nickname and the greetings by the editor's check (card-fields.ts); one of
+ * another kind is refused.
+ */
+function createdCardFields(value: Record<string, unknown>): { scenario?: string } & CardFieldsUpdate {
+    if (value.scenario !== undefined && typeof value.scenario !== "string") throw invalid("Character card scenario must be a text.");
+    try { return { ...(value.scenario !== undefined ? { scenario: value.scenario } : {}), ...cardFieldsUpdateOf(value) }; }
+    catch (error) { throw invalid(error instanceof Error ? error.message : String(error)); }
 }
 
 export type CreationPaths = {

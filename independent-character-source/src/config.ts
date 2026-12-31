@@ -132,6 +132,8 @@ export type CharacterConfig = {
     activeContextHover?: boolean;
     /** T280: a new individual chat opens with one of the card's greetings (card-greetings.ts; off: first_mes only). */
     cardGreetingChoice?: boolean;
+    /** T339: its AI model follows the default AI model of the settings (the editor's [Auto] of Cognition / Memory; followDefaultModel). Off when absent. */
+    modelFollowsDefault?: boolean;
     /** v0.8.11.3: Human types' typing speed, seconds per character (0..1, step 0.05; 0.1 when absent (v0.8.19.48); 0 = at once). */
     typingSecondsPerCharacter?: number;
     /** v0.8.19.227: the values written in the card: its core (what it holds important and good), one a line. Read whole into its description; never changed by the Character itself. */
@@ -291,7 +293,7 @@ const SETTINGS_INDEPENDENT_CHARACTER_INTERFACE_FIELDS = {
 } satisfies Record<keyof IndependentCharacterInterfaceConfig, true>;
 const FEATURES_FIELDS = { version: true, reproductiveLifecycle: true, humanFork: true, jurisdictionSwitch: true, jurisdictionModel: true } satisfies Record<keyof FeatureConfig, true>;
 const CHARACTER_CARD_FIELDS = {
-    version: true, enabled: true, id: true, birthDate: true, model: true, imageModel: true, cognition: true, // imageModel: v0.8.15.171
+    version: true, enabled: true, id: true, birthDate: true, model: true, modelFollowsDefault: true, imageModel: true, cognition: true, // imageModel: v0.8.15.171; modelFollowsDefault: T339
     webSearch: true, cardSystemPrompt: true, cardPostHistoryInstructions: true, activeContextHover: true, cardGreetingChoice: true, typingSecondsPerCharacter: true, values: true, personas: true, producer: true, lineage: true, sex: true, preCyberizationSex: true, sexChanged: true, cyberization: true, syntheticSince: true, reproductive: true, // syntheticSince: v0.8.15.169
 } satisfies Record<keyof CharacterCardYaoriConfig, true>;
 const LINEAGE_FIELDS = { forkedFrom: true, forkedAt: true, sharedExperience: true, forkedFromName: true } satisfies Record<keyof CharacterLineageConfig, true>;
@@ -459,7 +461,7 @@ function validatedCyberizationHistory(input: CharacterConfig, sex: string | unde
 /** The switches of a card (webSearch and the three that are off by default). */
 function validateCharacterSwitches(input: CharacterConfig): void {
     if (input.webSearch !== undefined && typeof input.webSearch !== "boolean") throw new Error("webSearch must be boolean.");
-    for (const key of ["cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice"] as const) {
+    for (const key of ["cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice", "modelFollowsDefault"] as const) {
         if (input[key] !== undefined && typeof input[key] !== "boolean") throw new Error(`${key} must be boolean.`);
     }
 }
@@ -609,6 +611,7 @@ function characterSwitchFields(input: CharacterConfig, typingSecondsPerCharacter
         ...(input.cardPostHistoryInstructions === true ? { cardPostHistoryInstructions: true } : {}),
         ...(input.activeContextHover === true ? { activeContextHover: true } : {}),
         ...(input.cardGreetingChoice === true ? { cardGreetingChoice: true } : {}), // T280
+        ...(input.modelFollowsDefault === true ? { modelFollowsDefault: true } : {}), // T339
         // The default (0.2 s) is stored as absent, so a Character without the setting keeps following the default.
         ...(typingSecondsPerCharacter !== undefined && typingSecondsPerCharacter !== DEFAULT_TYPING_SECONDS_PER_CHARACTER
             ? { typingSecondsPerCharacter } : {}),
@@ -683,6 +686,7 @@ function toCardConfig(character: CharacterConfig): CharacterCardYaoriConfig {
         ...(character.cardPostHistoryInstructions ? { cardPostHistoryInstructions: true } : {}),
         ...(character.activeContextHover ? { activeContextHover: true } : {}),
         ...(character.cardGreetingChoice ? { cardGreetingChoice: true } : {}), // T280
+        ...(character.modelFollowsDefault ? { modelFollowsDefault: true } : {}), // T339
         ...(character.typingSecondsPerCharacter !== undefined ? { typingSecondsPerCharacter: character.typingSecondsPerCharacter } : {}),
         ...valuesField(character.values),
         ...(character.personas ? { personas: structuredClone(character.personas) } : {}),
@@ -725,6 +729,7 @@ function fromCardConfig(cardFile: string): CharacterConfig {
         cardPostHistoryInstructions: raw.cardPostHistoryInstructions,
         activeContextHover: raw.activeContextHover,
         cardGreetingChoice: raw.cardGreetingChoice, // T280
+        modelFollowsDefault: raw.modelFollowsDefault, // T339
         typingSecondsPerCharacter: raw.typingSecondsPerCharacter,
         values: raw.values,
         ...(raw.personas !== undefined ? { personas: raw.personas } : {}),
@@ -873,9 +878,11 @@ function validateSettings(input: SettingsFile): SettingsFile {
  * took, the AI models it was given): the one who made something from them at the start is told, and makes it again
  * (server.ts: the model it talks with and that model's route). The image models are read at each picture, the settings
  * of an AI model and the Embedding models are taken at the next start: they tell nothing here.
+ * T339: `followed` is this Character's ID when its own AI model changed with it (followDefaultModel): then what follows a
+ * change of its own settings is done too.
  */
-let configurationChanged: () => void = () => {};
-export function whenConfigurationChanges(told: () => void): void { configurationChanged = told; }
+let configurationChanged: (followed?: string) => void = () => {};
+export function whenConfigurationChanges(told: (followed?: string) => void): void { configurationChanged = told; }
 
 /** v0.8.13.27: Akane Chat's default AI model ("" when none is chosen). */
 export function getDefaultModelSetting(): string { return settingsFile?.defaultModel ?? ""; }
@@ -904,8 +911,30 @@ export function saveOwnDefaultModel(model: unknown): { model: string } {
         if (given) configurationChanged(); // the choice was not saved, the AI models given were taken
         throw error;
     }
-    configurationChanged();
+    configurationChanged(followDefaultModel()?.id); // T339: a Character that follows the default AI model takes it now
     return { model: model.trim() };
+}
+/**
+ * T339: a Character whose card says that its AI model follows the default AI model of the settings (modelFollowsDefault: the
+ * editor's [Auto] of Cognition / Memory) takes that model as its own, through the save of its own settings (upsertCharacter).
+ * Called when the default changes while it runs (saveOwnDefaultModel), at its start (loadConfiguration: a default that
+ * changed while it was stopped, a switch set while it was stopped) and after a save of its settings (the switch turned on).
+ * Nothing changes without the switch, while no default is chosen (""), for a default that is not an AI model of its
+ * models.json, and when it has that model already. Returns the Character's settings when its model changed.
+ * A card that could not be written is an error in the log; the model stays as it was.
+ */
+export function followDefaultModel(): CharacterConfig | null {
+    const character = characterConfigs[0];
+    const model = getDefaultModelSetting().trim();
+    if (!character?.modelFollowsDefault || !model || model === character.model || !getModelConfig(model)) return null;
+    let followed: CharacterConfig;
+    try { followed = upsertCharacter({ ...character, model }, character.id); }
+    catch (error) {
+        console.error(`[ERROR] [Model] ${character.name}: the default AI model of the settings (${model}) could not be taken: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    }
+    console.log(`[Model] ${character.name}: AI model set to ${model} (it follows the default AI model of the settings).`);
+    return followed;
 }
 /** The Character's own settings as they are stored, with the default AI model: what is written (the keys and their order kept), and the same after the settings' check. */
 function ownSettingsWith(model: string): { stored: SettingsFile; checked: SettingsFile } {
@@ -1401,6 +1430,7 @@ export function loadConfiguration(): void {
     validateAll();
     applyPendingModel();
     applyPendingDefaultModel(); // v0.8.22.51
+    followDefaultModel(); // T339: after both requests, so the default taken at this start is followed
     setDetailedDiagnosticsEnabled(settingsFile.detailedLogs);
 }
 
@@ -1747,6 +1777,7 @@ function keptSwitches(input: CharacterConfig, existing: CharacterConfig): Partia
         cardPostHistoryInstructions: input.cardPostHistoryInstructions ?? existing.cardPostHistoryInstructions,
         activeContextHover: input.activeContextHover ?? existing.activeContextHover,
         cardGreetingChoice: input.cardGreetingChoice ?? existing.cardGreetingChoice, // T280
+        modelFollowsDefault: input.modelFollowsDefault ?? existing.modelFollowsDefault, // T339
         typingSecondsPerCharacter: input.typingSecondsPerCharacter ?? existing.typingSecondsPerCharacter,
         ...keptValues(input, existing),
     };

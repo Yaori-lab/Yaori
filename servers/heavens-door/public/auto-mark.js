@@ -4,8 +4,8 @@
 // are (`state`, the payload).
 
 /** What a new Character starts with (IC-Source's NEW_CHARACTER_COGNITION; v0.8.22.72: the editor and the page Add a Character both import this one): Recent Episodic, Long-term
- *  Memory and research OFF; Complete Memory ON. */
-export const NEW_CHARACTER_COGNITION = Object.freeze({ episodicMemory: false, longTermMemory: false, researchEnabled: false, jsonlDirectAccess: true });
+ *  and Complete Memory ON; research OFF (T340: the two memories started OFF until then). */
+export const NEW_CHARACTER_COGNITION = Object.freeze({ episodicMemory: true, longTermMemory: true, researchEnabled: false, jsonlDirectAccess: true });
 
 /**
  * v0.8.22.73 (Q15-A): Long-term Memory is made from the episodes of Recent Episodic Memory (Mid-term Memory), so it is on only
@@ -168,5 +168,6 @@ export function installAutoBox(details, { t, reset, state, after }) {
     return {
         follow() { box.checked = atInitial(details, { reset, state, after }); draw(); },
         reapply() { if (box.checked) { reset(); after(); } },
+        checked() { return box.checked; }, // T339: what a save says of the fold ([Auto] of Cognition / Memory: the AI model follows the default)
     };
 }

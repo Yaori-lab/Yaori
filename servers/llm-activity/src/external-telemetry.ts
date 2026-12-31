@@ -26,6 +26,12 @@ export type ExternalTelemetryPayload = {
     status: string;
     inputTokens: number | null;
     outputTokens: number | null;
+    /**
+     * T342: of the input, what the AI service read back from what it had kept (its prompt cache), and what it kept for later
+     * calls at its price of keeping; null, or a body without them: the service told none.
+     */
+    reusedInputTokens: number | null;
+    cacheWriteTokens: number | null;
     fallbackIndex: number;
 };
 
@@ -164,10 +170,27 @@ function externalTelemetryPayloadOf(raw: unknown): ExternalTelemetryPayload {
         status: nonEmptyString(body.status, "status"),
         inputTokens: nullableNonNegativeInteger(body.inputTokens, "inputTokens"),
         outputTokens: nullableNonNegativeInteger(body.outputTokens, "outputTokens"),
+        reusedInputTokens: partOfInput(body, "reusedInputTokens"),
+        cacheWriteTokens: partOfInput(body, "cacheWriteTokens"),
         fallbackIndex: nonNegativeInteger(body.fallbackIndex, "fallbackIndex"),
     };
     checkEventStatus(payload);
+    checkPartsOfInput(payload);
     return payload;
+}
+
+/** T342: a count of a part of the input (null when the body has none: the sender's service told none). */
+function partOfInput(body: Record<string, unknown>, field: "reusedInputTokens" | "cacheWriteTokens"): number | null {
+    return body[field] === undefined ? null : nullableNonNegativeInteger(body[field], field);
+}
+
+/** T342: whether the parts of a call's input are within it, wherever the call comes from (sent here, or asked of its Character: call-catch-up.ts). */
+export function partsWithinInput(inputTokens: number | null, reusedInputTokens: number | null | undefined, cacheWriteTokens: number | null | undefined): boolean {
+    const parts = (reusedInputTokens ?? 0) + (cacheWriteTokens ?? 0);
+    return parts === 0 || (inputTokens !== null && parts <= inputTokens);
+}
+function checkPartsOfInput({ inputTokens, reusedInputTokens, cacheWriteTokens }: ExternalTelemetryPayload): void {
+    if (!partsWithinInput(inputTokens, reusedInputTokens, cacheWriteTokens)) fail("reusedInputTokens and cacheWriteTokens must be within inputTokens");
 }
 
 /** A started event has no end yet; a terminal one has its end, and its status is its event's. */
@@ -226,6 +249,8 @@ export function ingestExternalTelemetry(raw: unknown): { duplicate: boolean; pay
         status: terminalStatus,
         inputTokens: payload.inputTokens,
         outputTokens: payload.outputTokens,
+        reusedInputTokens: payload.reusedInputTokens,
+        cacheWriteTokens: payload.cacheWriteTokens,
     });
     activeExternalRequests.delete(key);
     rememberTerminal(key);

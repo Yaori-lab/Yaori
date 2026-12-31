@@ -41,6 +41,8 @@ import { characterUsableImageModels,
     embeddingModelSummary,
     ownEmbedding,
     saveOwnDefaultModel,
+    getDefaultModelSetting,
+    followDefaultModel,
     whenConfigurationChanges,
     saveOwnEmbedding,
     ownImageModels, saveOwnImageModels, // v0.8.15.174
@@ -133,7 +135,7 @@ import { ModelDetailsError as ImageModelDetailsError } from "./model-entry.ts";
 import { beginLlmCallTelemetry, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
 import { resolveCharacterApiKey } from "./api-keys.ts";
 
-import { checkVenueSettings, connectVenue, saveVenueSettings, venueSettings, type VenueSettingsDeps } from "./venues/venue-settings.ts";
+import { checkVenueSettings, connectedVenues, connectVenue, saveVenueSettings, venueSettings, type VenueSettingsDeps } from "./venues/venue-settings.ts";
 import { writeOwnEnvValues } from "./own-env.ts";
 import { PENDING_VENUES_FILE, applyPendingVenueRequest, parsePendingVenues } from "./venues/venue-values.ts"; // v0.8.18.10
 import { sayStoredDataErrors, sayUnlessSaid, storedJson } from "./stored-file.ts";
@@ -1229,7 +1231,7 @@ const characterManagementHooks: CharacterManagementHooks = {
         adoptPendingImageModels(); // v0.8.19.177: and the local image models given meanwhile (Akane Chat hands those a server holds)
         const models = availableCharacterModels(characterId);
         // v0.8.15.18: the Embedding model too (shown under the fallback orders; embedding-summary.ts).
-        return { models, defaultModelId: chooseDefaultCharacterModelId(models.filter((model) => model.registered !== false), preferredProvider), routeModels: routeModelLabels(), embedding: embeddingModelSummary(),
+        return { models, defaultModelId: chooseDefaultCharacterModelId(models.filter((model) => model.registered !== false), preferredProvider, getDefaultModelSetting() /* T339: the settings' default AI model first */), routeModels: routeModelLabels(), embedding: embeddingModelSummary(),
             imageModels: trialImageModelOptions(characterId) }; // v0.8.19.153: [Compare AI models]'s image models
     },
     cardPng(characterId) {
@@ -1238,11 +1240,9 @@ const characterManagementHooks: CharacterManagementHooks = {
     },
     async updateSettings(characterId, input) {
         const longTermMemoryBefore = characterUsesLongTermMemory(characterId);
-        const updated = upsertCharacter(input, characterId);
-        autonomousResearchScheduler.recheck();
-        cognitionLanes?.invalidateSemantic(characterId);
-        semanticKnowledgeStatus = await semanticKnowledgeWorkers.initialize(independentCharacterConfigs());
-        refreshIndependentCharacter();
+        const saved = upsertCharacter(input, characterId);
+        const updated = followDefaultModel() ?? saved; // T339: saved as following the default AI model: it has that model at once
+        await ownSettingsChanged(characterId);
         // v0.8.10.8: long-term memory ON/OFF applies at once. The Character's own store always exists (includeDisabled),
         // and recall, Active Context and the nightly consolidation read the setting each time, so nothing is restarted.
         const longTermMemoryAfter = characterUsesLongTermMemory(characterId);
@@ -1440,8 +1440,19 @@ function refreshIndependentCharacter(): void {
     reloadChats();
     autonomousResearchScheduler.recheck();
 }
+/** What follows a change of this Character's own settings (a save of the editor; T339: its AI model following the settings' default): research, Semantic Knowledge and the Character made from them. */
+async function ownSettingsChanged(characterId: string): Promise<void> {
+    autonomousResearchScheduler.recheck();
+    cognitionLanes?.invalidateSemantic(characterId);
+    semanticKnowledgeStatus = await semanticKnowledgeWorkers.initialize(independentCharacterConfigs());
+    refreshIndependentCharacter();
+}
 // The default AI model or the AI models changed while it runs (config.ts whenConfigurationChanges): the Character made from them is made again.
-whenConfigurationChanges(refreshIndependentCharacter);
+// T339: with its own AI model changed (it follows the default), as after a save of its settings.
+whenConfigurationChanges((followed) => {
+    if (!followed) { refreshIndependentCharacter(); return; }
+    void ownSettingsChanged(followed).catch((error: unknown) => console.error(`[ERROR] [Model] the Character could not be made again after its AI model followed the default AI model: ${error instanceof Error ? error.message : String(error)}`));
+});
 
 /** v0.8.19.169: a route of this server outside /api/independent-character/v1/*: true when it answered the request. */
 type DiagnosticRoute = (req: IncomingMessage, res: ServerResponse) => boolean | Promise<boolean>;
@@ -1648,7 +1659,7 @@ const server = createServer(async (req, res) => {
     const requestCompletion = new Promise<void>((resolve) => { completeRequest = resolve; });
     activeRequestCompletions.set(requestCompletion, requestName(req));
     try {
-        if (await handleIndependentCharacterHandshakeRequest(req, res, VERSION, { chatConnection: independentCharacterPhase2.connectionSnapshot(), presence: presenceNow() })) return;
+        if (await handleIndependentCharacterHandshakeRequest(req, res, VERSION, { chatConnection: independentCharacterPhase2.connectionSnapshot(), presence: presenceNow(), venues: connectedVenues(venueSettingsDeps) /* T339 */ })) return;
         if (independentCharacterPhase3 && await independentCharacterPhase3.handleRequest(req, res)) return;
         if (await handleIndependentCharacterManagementRequest(req, res, characterManagementHooks)) return;
         if (await independentCharacterPhase2.handleInbox(req, res)) return;

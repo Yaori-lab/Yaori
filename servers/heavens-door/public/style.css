@@ -1183,6 +1183,8 @@ body:has(> .server-notice:not([hidden])) .app-shell { padding-top: 36px; }
    bordered boxes, and sub-sections separated by a line. */
 .identity-grid { align-items: start; }
 .identity-grid input, .identity-grid select { align-self: start; }
+/* T339: a field of the name's row that is shown only (the type and the birth date below full, a fixed type) looks inactive (the browser gives it no pointer of its own) */
+.identity-grid :is(input, select):disabled { opacity: var(--opacity-disabled); }
 .character-inline-details, .settings-details { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 12px; background: var(--color-panel-bg); }
 .character-inline-details > summary, .settings-details > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-text); padding: 2px 0; user-select: none; }
 .character-inline-details[open] > summary, .settings-details[open] > summary { margin-bottom: 10px; }
@@ -1487,8 +1489,8 @@ details.consult-details > :not(summary) + :not(summary) { margin-top: 8px; }
 /* v0.8.18.10: Autonomous research and Research memory after External memory (Web Search), spaced as the rows inside it (.settings-stack gap) */
 #character-research-stack { margin-top: 12px; }
 /* v0.8.19.3 (one editor; Akane Chat's "Edit" opens this page with ?character=&level=): the dialog shows what its level may change
-   (data-level on the dialog, app.js). simple: the card, the name, the venues, the AI model, the profile and the picture; detailed
-   adds Cognition / Memory and Detailed settings with the AI model's [Detailed settings]; full alone has the memories' [Edit] / [View], the fork, the type's
+   (data-level on the dialog, app.js). simple: the card, the name, the profile and the picture; detailed
+   adds Cognition / Memory (the AI model with its [Detailed settings] in it) and Detailed settings (the venues in it); full alone has the memories' [Edit] / [View], the fork, the type's
    notes and the body (the latter hidden by app.js). A page opened for one Character has no list and no quit button behind the dialog.
    v0.8.19.216: RAG is in Cognition / Memory at detailed too, for an AI or a Synthetic (app.js ragShownFor); full has it for every type. */
 #character-dialog[data-level="simple"] :is(#character-model-details, #character-cognition-section, #character-other-section),

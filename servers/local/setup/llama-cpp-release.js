@@ -121,9 +121,9 @@ async function markedTag(marker, fetchImpl) {
     if (!BUILD_TAG.test(tag)) throw new Error(marker.url + ' names no build release (b<number>): ' + JSON.stringify(tag.slice(0, 40)));
     return tag;
 }
-/** T304: the recent build releases older than `tag`, newest first (only those with builds). */
-async function olderReleases(tag, { fetchImpl = fetch } = {}) {
-    const list = await fetchJson(RECENT_API, { fetchImpl });
+/** T304: the recent build releases older than `tag` ('': every one), newest first (only those with builds). */
+async function olderReleases(tag, { fetchImpl = fetch, timeoutMs } = {}) {
+    const list = await fetchJson(RECENT_API, { fetchImpl, timeoutMs });
     const number = (one) => Number(one.tag.slice(1));
     return (Array.isArray(list) ? list : []).map(releaseOf).filter((one) => BUILD_TAG.test(one.tag) && hasBuilds(one) && (!BUILD_TAG.test(tag) || number(one) < Number(tag.slice(1))))
         .sort((a, b) => number(b) - number(a));
@@ -140,6 +140,22 @@ async function releaseAsset(release, how, older) {
         for (const one of earlier) { try { return { found: one, asset: chooseAsset(one, how) }; } catch { /* the next older one */ } }
         throw new Error(newest.message + ' Nor have the ' + earlier.length + ' build releases before it.', { cause: newest });
     }
+}
+
+/** T344: how long the window waits for llama.cpp's releases when it opens. */
+const LISTED_TIMEOUT_MS = 5000;
+/**
+ * T344: `kinds` (the window's choices: [{ id }]) without those none of the recent releases has a build of for this PC, which a setup
+ * could not get (releaseAsset looks through the same releases). One a server runs now (`running`: ids) stays, and all stay when the
+ * releases cannot be read.
+ */
+async function obtainableKinds(kinds, running, { platform = process.platform, arch = process.arch, fetchImpl = fetch } = {}) {
+    if (!kinds.length) return kinds;
+    let releases;
+    try { releases = await olderReleases('', { fetchImpl, timeoutMs: LISTED_TIMEOUT_MS }); } catch { return kinds; }
+    if (!releases.length) return kinds;
+    const has = (release, kind) => { try { return Boolean(kindAsset(release, kind, platform + '-' + arch)); } catch { return false; } };
+    return kinds.filter(({ id }) => running.includes(id) || releases.some((release) => has(release, kindOf(id))));
 }
 
 /**
@@ -259,4 +275,4 @@ async function unpackedProgram(found, asset, target, how) {
     return program;
 }
 
-module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, gpuBuildKind, deviceOf, latestRelease, olderReleases, releaseAsset, publishedFor, chooseAsset, buildDownload, unpackStep, installLlamaCppProgram };
+module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, gpuBuildKind, deviceOf, latestRelease, olderReleases, releaseAsset, obtainableKinds, publishedFor, chooseAsset, buildDownload, unpackStep, installLlamaCppProgram };

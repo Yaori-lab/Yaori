@@ -16,6 +16,10 @@ import { alignModelChoices, modelChoiceLabel } from "../model-price.js"; // v0.8
 import { loadEmbeddingSection } from "../embedding-editor.js";
 import { installVenueEditor } from "../venue-editor.js"; // v0.8.18.10: [Social networks and boards] (the same file as Akane Chat's)
 import { buildCardPng } from "./card-export.js"; // v0.8.18.10: [Export] of the form (the same file as Akane Chat's)
+import { installCardTexts } from "../card-texts.js"; // T339: the nickname, the scenario, the greetings and Card information, as in the editor
+import { renderCardAssets } from "../card-info.js"; // T339: a loaded card's pictures
+import { hasLivingBrain } from "../sleep-hours.js"; // T339: who sleeps (the same file as the Character's)
+import { installSleepField } from "../sleep-field.js"; // T339: the bedtime and wake-up time
 import { loadModelDetailsSections } from "../image-server-editor.js"; // v0.8.15.175-176: the sections under the AI model's fields (the same file in every screen)
 
 // v0.8.10.18.1: number fields stay within their range (clamped, never an error).
@@ -44,6 +48,10 @@ const tellShown = POPUP ? () => closePopup({ shown: true }) : () => undefined;
 const consultModels = installConsultModels({ t: (key, values) => t(key, values) });
 const t = i18n.t;
 let currentLocale = "en";
+const cardTexts = installCardTexts(document, t, () => currentLocale); // T339
+/** T339: today in the zone of all chats (T330), as the parts the sleep hours count an age from. */
+function todayParts() { const [year, month, day] = screenDate().split("-").map(Number); return { year, month, day }; }
+const sleepField = installSleepField(document, { t, today: todayParts }); // T339
 let info = null;
 const CHARACTER_START_WAIT_MS = 180_000;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,6 +67,7 @@ function applyStaticTranslations() {
 // v0.8.15.19 (B47): no language picker on this screen; the language is Akane Chat's (its own ui.locale without an answer).
 async function loadTranslations(locale) {
     currentLocale = await i18n.load(locale); applyStaticTranslations(); renderCard(); renderImageStatus(); renderCardOptionPlaceholders();
+    sleepField.redraw(); renderCardInfo(); // T339
     renderModels();
 }
 
@@ -307,6 +316,7 @@ function setCognition(cognition = NEW_CHARACTER_COGNITION, webSearch = true) {
     chunks.value = clamp(c.activeChunks ?? 7, chunks);
     $("#character-live-messages").value = clamp(Number($("#character-live-messages").value), $("#character-live-messages"));
     consultModels.set(c.consultModels); // v0.8.19.130: a card's choice (none by default)
+    consultModels.setShown(c.showInnerTalk); consultModels.setMakesOwn(c.makeOwnVoices); // T339: a card's own (off by default)
 }
 /** v0.8.19.229 (from setCognition, rule B): autonomous research's fields from the card (with the temperament). */
 function setResearchFields(c) {
@@ -416,17 +426,24 @@ function setDisplaySettings(activeContextHover = false, typingSeconds = DEFAULT_
  * the fold has a new Character's settings and hides its items (auto-mark.js). A new form starts with both checked; a Character
  * Card with settings of its own unchecks them; a change of the type applies the initial ones again while checked.
  */
-function resetCreationCognition() { setCognition(); consultModels.set([]); $("#character-active-context-hover").checked = false; }
+function resetCreationCognition() {
+    setCognition(); consultModels.set([]); $("#character-active-context-hover").checked = false;
+    // T339: and the default AI model (when it is offered; else the model stays), as in the editor
+    if (options.models.some((model) => model.id === options.defaultModelId)) $("#character-model").value = options.defaultModelId;
+}
 function resetCreationDetails() {
     setCardOptions(false, false, null); setReproductiveFields(null);
     $("#character-typing-speed").value = String(DEFAULT_TYPING_SECONDS);
+    sleepField.fill({}); // T339: the age's default
 }
-function afterCreationReset() { consultModels.set(consultModels.selected()); updateCognitionVisibility(); updateCardOptionTexts(); updateReproductiveVisibility(); }
+/** T339: what follows the chosen AI model (its note, the fallback lines, the RAG limit, the searches of one utterance, the card's size against it). */
+function afterModelChoice() { renderModels(); refreshCardBudget(); }
+function afterCreationReset() { consultModels.set(consultModels.selected()); afterModelChoice(); updateCognitionVisibility(); updateCardOptionTexts(); updateReproductiveVisibility(); }
 linkMemorySwitches($("#character-episodic-memory"), $("#character-long-memory")); // v0.8.22.73 (Q15-A)
 const cognitionAuto = installAutoBox($("#character-cognition-details"), { t, reset: resetCreationCognition, after: afterCreationReset,
-    state: () => ({ ...cognitionPayload(), hover: $("#character-active-context-hover").checked }) });
+    state: () => ({ ...cognitionPayload(), hover: $("#character-active-context-hover").checked, model: $("#character-model").value }) }); // T339: the AI model is this fold's
 const detailsAuto = installAutoBox($("#character-other-details"), { t, reset: resetCreationDetails, after: afterCreationReset,
-    state: () => ({ typing: $("#character-typing-speed").value, system: $("#character-card-system-prompt").checked, post: $("#character-card-post-history").checked, ...reproductivePayload() }) });
+    state: () => ({ typing: $("#character-typing-speed").value, sleep: sleepField.state(), system: $("#character-card-system-prompt").checked, post: $("#character-card-post-history").checked, ...reproductivePayload() }) });
 function followAutoBoxes() { cognitionAuto.follow(); detailsAuto.follow(); }
 document.getElementById("character-sex").addEventListener("change", () => { cognitionAuto.reapply(); detailsAuto.reapply(); });
 function displayPayload() {
@@ -438,6 +455,7 @@ function displayPayload() {
 /** The new-Character defaults for the current type. */
 function applyDefaultSettings() {
     renderModels(""); setCognition(); setCardOptions(false, false, null); setDisplaySettings(); setReproductiveFields(null);
+    sleepField.fill({}); $("#character-card-greeting-choice").value = "first"; // T339
 }
 /**
  * v0.8.15.167: the body / reproductive settings of the new Character (new-character-settings.ts normalizeReproductive), back
@@ -555,11 +573,13 @@ function enteredMenopause() {
 }
 for (const id of ["female-stage", "male-stage"]) $r(id).addEventListener("change", updateReproductiveVisibility);
 $("#character-birth-date").addEventListener("input", updateReproductiveVisibility);
+$("#character-birth-date").addEventListener("input", sleepField.followDefault); // T339
 
 function syncType() {
     const type = sexValue(), prosthetic = type === "prosthetic";
     $("#pre-cyberization-field").hidden = !prosthetic; if (!prosthetic) $("#pre-cyberization-sex").value = "";
     $("#character-typing-speed-field").hidden = familyFor(type) !== "human";
+    $("#character-sleep-field").hidden = !hasLivingBrain(familyFor(type)); // T300, T339: as in the editor
     // As in Heaven's Door: another kind of cognition starts again from the (new-Character) defaults.
     const family = familyFor(type);
     if (family !== cognitionFamily) setCognition();
@@ -596,7 +616,29 @@ $("#image-file").addEventListener("change", async () => {
     if (png) await setImage(png, file.name).catch((error) => showFormError(error.message));
 });
 $("#card-choose").addEventListener("click", () => $("#card-file").click());
-$("#card-clear").addEventListener("click", () => { setCard(null); setCardOptions($("#character-card-system-prompt").checked, $("#character-card-post-history").checked, null); });
+$("#card-clear").addEventListener("click", () => { setCard(null); setCardOptions($("#character-card-system-prompt").checked, $("#character-card-post-history").checked, null); void showCardInfo(null); });
+/**
+ * T339: Card information of the loaded card, in [Detailed settings] as in the editor: its pictures (card-info.js) and, read by the
+ * server as the editor reads them, the author's notes, the sources and the dates (card-texts.js). No card: not shown.
+ */
+let cardInfo = null, cardInfoPicture = "";
+function renderCardInfo() {
+    $("#character-card-info-section").hidden = !cardInfo;
+    if (!cardInfo) return;
+    renderCardAssets($("#character-card-assets"), cardInfo.assets, t, cardInfoPicture);
+    cardTexts.showInfo(cardInfo.card);
+}
+async function showCardInfo(file, assets = []) {
+    cardInfo = null; cardInfoPicture = "";
+    try {
+        if (file) {
+            const card = await fileToBase64(file);
+            cardInfoPicture = `data:image/png;base64,${card}`; // the card's own picture (its main icon), as a data: image (the page shows no blob: images)
+            cardInfo = { assets, card: (await apiJson("/api/new-character/card-info", { method: "POST", body: JSON.stringify({ card }) })).card };
+        }
+    } catch (error) { showFormError(error.message); }
+    renderCardInfo();
+}
 /**
  * A Yaori card: birth date and type come from it too (its ID never: the new Character always gets a new ID); its other Yaori
  * settings are taken over by the new Character when it creates its own card. v0.8.22.73: out of the card's handler (R24).
@@ -612,6 +654,14 @@ function fillFromYaoriCard(yaori) {
     const own = yaori.cognition && typeof yaori.cognition === "object" ? yaori.cognition : {};
     setCognition({ ...NEW_CHARACTER_COGNITION, ...own }, yaori.webSearch ?? true);
     alignMemorySwitches($("#character-episodic-memory"), $("#character-long-memory")); // v0.8.22.73: as the Character will be made (Q15-A)
+    fillYaoriDetails(yaori, own);
+}
+/** T339 (from the card's handler, R24): a Yaori card's [Detailed settings]: the display settings, the sleep hours, how a new chat starts, the body. */
+function fillYaoriDetails(yaori, cognition) {
+    setDisplaySettings(yaori.activeContextHover === true, yaori.typingSecondsPerCharacter);
+    sleepField.fill(cognition); // after the card's date of birth: the times the card does not have are the age's default
+    $("#character-card-greeting-choice").value = yaori.cardGreetingChoice === true ? "choice" : "first";
+    setReproductiveFields(yaori.reproductive ?? null, yaori.sex ?? sexValue()); // v0.8.15.167
 }
 $("#card-file").addEventListener("change", async () => {
     const file = $("#card-file").files?.[0]; $("#card-file").value = "";
@@ -620,15 +670,15 @@ $("#card-file").addEventListener("change", async () => {
     if ("error" in chosen) { setCard(null, ["form.cardInvalid", { file: file.name }]); return; }
     const card = chosen.read;
     $("#character-name").value = card.name.slice(0, 80); $("#character-description").value = card.description;
-    $("#character-personality").value = card.personality; $("#character-first-mes").value = card.firstMes; refreshCardBudget(); updateExport();
+    $("#character-personality").value = card.personality; $("#character-first-mes").value = card.firstMes;
+    cardTexts.load(card.fields); refreshCardBudget(); updateExport(); // T339: its nickname, scenario and greetings
     // v0.8.15.19 (B2): the type is the card's; a card without one (any card that is not a Yaori card, or a Yaori card
     // without sex) is created as Not set (unspecified), whatever was chosen before.
     $("#character-sex").value = "unspecified"; syncType();
     applyDefaultSettings();
     if (card.yaori) fillFromYaoriCard(card.yaori);
     setCardOptions(card.yaori?.cardSystemPrompt === true, card.yaori?.cardPostHistoryInstructions === true, card);
-    if (card.yaori) setDisplaySettings(card.yaori.activeContextHover === true, card.yaori.typingSecondsPerCharacter);
-    if (card.yaori) setReproductiveFields(card.yaori.reproductive ?? null, card.yaori.sex ?? sexValue()); // v0.8.15.167
+    void showCardInfo(chosen.file, card.assets); // T339: Card information
     setCard(chosen.file, [card.yaori ? "form.cardLoadedYaori" : "form.cardLoaded", { file: file.name, name: card.name }]);
     followAutoBoxes(); // v0.8.19.130: a card with settings of its own unchecks [Auto]
 });
@@ -652,12 +702,12 @@ function refreshCardBudget() {
         if (!model) { showCardBudget(null); return; }
         const request = ++cardBudgetRequest;
         try {
-            const result = await apiJson("/api/card-budget", { method: "POST", body: JSON.stringify({ model, entries: creationModelEntries, description: $("#character-description").value, personality: $("#character-personality").value, values: valuesFromText($("#character-values").value) }) });
+            const result = await apiJson("/api/card-budget", { method: "POST", body: JSON.stringify({ model, entries: creationModelEntries, description: $("#character-description").value, personality: $("#character-personality").value, values: valuesFromText($("#character-values").value), scenario: $("#character-card-scenario").value }) }); // T339: the scenario counts, as in the editor
             if (request === cardBudgetRequest) showCardBudget(result);
         } catch { if (request === cardBudgetRequest) showCardBudget(null); }
     }, 400);
 }
-for (const id of ["#character-description", "#character-personality", "#character-values"]) $(id).addEventListener("input", refreshCardBudget);
+for (const id of ["#character-description", "#character-personality", "#character-values", "#character-card-scenario"]) $(id).addEventListener("input", refreshCardBudget);
 // v0.8.15.80: [Detailed settings] of the selected AI model (and, from the dialog, of its Aux model). The new
 // Character does not exist yet: the form keeps the saved settings (creationModelEntries, the entries of a request) and
 // sends them with the creation; Gold Experience shows IC-Source's entry with them and checks a save, writing nothing.
@@ -711,6 +761,7 @@ $("#character-research-enabled").addEventListener("change", updateCognitionVisib
 function resetForm() {
     setCard(null); void setImage(null);
     for (const id of ["#character-name", "#character-birth-date", "#character-personality", "#character-description", "#character-first-mes", "#character-values"]) $(id).value = "";
+    cardTexts.load({}); void showCardInfo(null); // T339: the nickname, the scenario, the greetings; Card information
     ragDocuments = []; ragShowMessage("");
     creationModelEntries = []; // v0.8.15.80
     creationEmbedding = null; // v0.8.15.137
@@ -745,7 +796,7 @@ exportButton.addEventListener("click", async () => {
         }
         const png = buildCardPng(picture, chosenCard ? await chosenCard.arrayBuffer() : null, {
             name, description: $("#character-description").value, personality: $("#character-personality").value, firstMes: $("#character-first-mes").value,
-            birthDate: $("#character-birth-date").value, sex: $("#character-sex").value, preCyberizationSex: $("#character-sex").value === "prosthetic" ? $("#pre-cyberization-sex").value : "", model: $("#character-model").value, cardValues: valuesFromText($("#character-values").value) });
+            birthDate: $("#character-birth-date").value, sex: $("#character-sex").value, preCyberizationSex: $("#character-sex").value === "prosthetic" ? $("#pre-cyberization-sex").value : "", model: $("#character-model").value, cardValues: valuesFromText($("#character-values").value), ...cardTexts.values() }); // T339: and the nickname, the scenario and the greetings
         const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
         const link = document.createElement("a"); link.href = url; link.download = `${name.replace(/[\\/:*?"<>|]+/gu, "_")}.png`;
         document.body.append(link); link.click(); link.remove();
@@ -798,12 +849,21 @@ function creationBody() {
     const description = $("#character-description").value; if (description.trim()) body.description = description;
     // v0.8.10.13: sent as they are (may be empty); prefilled from a SillyTavern card, so the form wins.
     body.personality = $("#character-personality").value; body.firstMes = $("#character-first-mes").value;
+    Object.assign(body, cardTexts.values()); // T339: the nickname, the scenario and the greetings (the form was filled from a loaded card, so it wins)
     return body;
+}
+
+/** T339: the form's cognition with the sleep hours of [Detailed settings] (a Human or Prosthetic Character's; the age's default is not written). */
+function creationCognition() {
+    const payload = cognitionPayload();
+    if (hasLivingBrain(familyFor(sexValue()))) Object.assign(payload.cognition, sleepField.payload());
+    return payload;
 }
 
 /** v0.8.23.71 (R24, T54): the settings, card texts, RAG documents, models, image servers and venues of the form, into `body`. */
 function addCreationSettings(body) {
-    body.settings = { model: $("#character-model").value, ...cognitionPayload(),
+    body.settings = { model: $("#character-model").value, ...creationCognition(), cardGreetingChoice: $("#character-card-greeting-choice").value === "choice", // T339: how a new chat starts
+        ...(cognitionAuto.checked() ? { modelFollowsDefault: true } : {}), // T339: [Auto] of Cognition / Memory: the AI model follows the default AI model
         cardSystemPrompt: $("#character-card-system-prompt").checked, cardPostHistoryInstructions: $("#character-card-post-history").checked, ...displayPayload(), ...reproductivePayload() };
     Object.assign(body, cardOptionTexts()); // v0.8.10.19: written into the new Character's card
     Object.assign(body, ragPayload()); // v0.8.15.13: the first RAG documents

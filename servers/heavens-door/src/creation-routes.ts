@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ImageCallRecorder } from "./image-generation.ts";
 import path from "node:path";
-import { createCharacter, CreationError, sourceProblems, ID_PATTERN, removeUnfinishedCreations, type CreationDeps } from "./creation.ts";
+import { createCharacter, CreationError, loadedCardInfo, sourceProblems, ID_PATTERN, removeUnfinishedCreations, type CreationDeps } from "./creation.ts";
 import { newCharacterOptions } from "./new-character-settings.ts";
 import { creationBaseModels, creationEntries, creationModelDetails, ModelDetailsError } from "./creation-model-details.ts";
 import { createCustomModel, deleteCustomModel, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11
@@ -61,7 +61,7 @@ export type CreationRouteContext = {
 
 /** The paths the creation API answers (the status of one Character is matched apart). */
 export const CREATION_PATHS: readonly string[] = [
-    "/api/info", "/api/new-character-options", "/api/new-character/venues", "/api/new-character/default-card.png", "/api/card-budget",
+    "/api/info", "/api/new-character-options", "/api/new-character/venues", "/api/new-character/default-card.png", "/api/new-character/card-info", "/api/card-budget",
     "/api/model-details", "/api/custom-models", "/api/embedding", "/api/embedding/check", "/api/image-model", "/api/image-model/test",
     "/api/image-servers", "/api/image-servers/check", "/api/characters",
 ];
@@ -181,7 +181,8 @@ export function createCreationRoutes(context: CreationRouteContext): CreationRou
      */
     const cardBudgetRoute = posted((body, res) => modelDetails(res, () => {
         const { details } = creationModelDetails(deps.paths.independentCharacterSource, { model: body.model, entries: body.entries });
-        return cardBudget({ personality: typeof body.personality === "string" ? body.personality : "", description: typeof body.description === "string" ? body.description : "", values: budgetValues(body.values) },
+        const text = (value: unknown) => (typeof value === "string" ? value : "");
+        return cardBudget({ personality: text(body.personality), description: text(body.description), values: budgetValues(body.values), scenario: text(body.scenario) }, // T339: the scenario counts, as in the editor
             { id: details.model, label: details.label, contextWindowTokens: details.fields.contextWindowTokens as number | undefined, maxTokens: details.fields.maxTokens as number | undefined });
     }));
     /** The Characters there are (their folders), for a custom AI model given to every Character. */
@@ -273,6 +274,11 @@ export function createCreationRoutes(context: CreationRouteContext): CreationRou
         // v0.8.15.80: the form's [Detailed settings] — an entry of IC-Source's models.json with the settings the
         // form keeps, and a save checked against it. Nothing is written (the settings go with the creation).
         ["POST /api/card-budget", cardBudgetRoute],
+        // T339: Card information of a card loaded into the form (the author's notes, the sources, the dates), read as the editor reads them; nothing is written.
+        ["POST /api/new-character/card-info", posted((body, res) => {
+            try { json(res, 200, { card: loadedCardInfo(body.card) }); }
+            catch (error) { if (!(error instanceof CreationError)) throw error; json(res, error.status, { error: error.message }); }
+        })],
         ["POST /api/model-details", posted((body, res) => modelDetails(res, () => creationModelDetails(deps.paths.independentCharacterSource, body, creationImageServers(deps.paths, body.servers))))], // v0.8.18.11: an entry may name a typed image server
         ["POST /api/custom-models", customModelsRoute],
         ["DELETE /api/custom-models", customModelsRoute],

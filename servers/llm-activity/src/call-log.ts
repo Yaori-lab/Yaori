@@ -31,11 +31,16 @@ import { storedTextAs } from "./stored-file.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { LlmCallRecord } from "./llm-call-telemetry.ts";
+import type { PriceBook } from "./model-prices.ts";
 import { instantOf, instantText, isZonedDateTime, operationalDay, zonedDateTime } from "./chat-clock.ts";
 
 export const CALL_LOG_MONTHS_KEPT = 12;
 export const DEFAULT_CALL_LOG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "log", "llm-calls");
-export const CALL_LOG_COLUMNS = ["dateTime", "characterId", "model", "purpose", "inputTokens", "outputTokens", "utcDateTime"] as const;
+/**
+ * T342: reusedInputTokens and cacheWriteTokens, of the call's inputTokens, what the AI service read back from what it had kept
+ * (its prompt cache) and what it kept for later calls; empty: the service told none. The cost counts them at their own prices.
+ */
+export const CALL_LOG_COLUMNS = ["dateTime", "characterId", "model", "purpose", "inputTokens", "outputTokens", "utcDateTime", "reusedInputTokens", "cacheWriteTokens"] as const;
 /**
  * v0.8.15.125 (the date and time to the second, not the month → only the detail rows): one row per call.
  * v0.8.19.53 (a column of the cost as pay-as-you-go): paygCostUsd, US dollars (model-prices.ts; empty: not known).
@@ -50,6 +55,8 @@ const BOM = "﻿";
 export type CallLogRow = {
     /** When the call finished (epoch ms). */
     completedAt: number; characterId: string; model: string; purpose: string; inputTokens: number | null; outputTokens: number | null;
+    /** T342: of the input, what the AI service read back and what it kept (null: it told none). */
+    reusedInputTokens: number | null; cacheWriteTokens: number | null;
 };
 
 export const isCallLogMonth = (value: string): boolean => MONTH.test(value);
@@ -127,9 +134,10 @@ function loggedRow(at: (column: typeof CALL_LOG_COLUMNS[number]) => string): Cal
     const row: CallLogRow = {
         completedAt: instantOf(at("utcDateTime")), characterId: at("characterId"), model: at("model"),
         purpose: at("purpose"), inputTokens: integerOrNull(at("inputTokens")), outputTokens: integerOrNull(at("outputTokens")),
+        reusedInputTokens: integerOrNull(at("reusedInputTokens")), cacheWriteTokens: integerOrNull(at("cacheWriteTokens")),
     };
     if (!Number.isFinite(row.completedAt) || !isZonedDateTime(at("dateTime")) || !row.characterId) return null;
-    return Number.isNaN(row.inputTokens) || Number.isNaN(row.outputTokens) ? null : row;
+    return [row.inputTokens, row.outputTokens, row.reusedInputTokens, row.cacheWriteTokens].some(Number.isNaN) ? null : row;
 }
 
 export class CallLog {
@@ -165,7 +173,7 @@ export class CallLog {
             const header = existsSync(file) ? "" : BOM + csvLine(CALL_LOG_COLUMNS);
             appendFileSync(file, header + csvLine([
                 zonedDateTime(record.completedAt), record.characterId, record.modelId, record.purpose, record.inputTokens, record.outputTokens,
-                instantText(record.completedAt),
+                instantText(record.completedAt), record.reusedInputTokens, record.cacheWriteTokens,
             ]), "utf8");
             return true;
         } catch (error) {
@@ -243,12 +251,12 @@ export class CallLog {
      * the sums are left to the spreadsheet. v0.8.19.53: and the call's cost as pay-as-you-go (`costOf`, model-prices.ts; empty
      * when it is not known), written as a plain decimal (no exponent) of at most 8 places.
      */
-    usageCsv(month: string, axisOf: (purpose: string) => string, costOf: (modelId: string, completedAt: number, inputTokens: number | null, outputTokens: number | null) => number | null = () => null): string {
+    usageCsv(month: string, axisOf: (purpose: string) => string, costOf: PriceBook = () => null): string {
         const rows = this.rows(month).sort((a, b) => a.completedAt - b.completedAt || a.characterId.localeCompare(b.characterId));
         return BOM + csvLine(USAGE_COLUMNS) + rows.map((row) => csvLine([
             zonedDateTime(row.completedAt), row.characterId, axisOf(row.purpose), row.purpose, row.model,
             row.inputTokens, row.outputTokens, row.inputTokens === null && row.outputTokens === null ? null : (row.inputTokens ?? 0) + (row.outputTokens ?? 0),
-            usdText(costOf(row.model, row.completedAt, row.inputTokens, row.outputTokens)),
+            usdText(costOf(row.model, row.completedAt, row.inputTokens, row.outputTokens, { reused: row.reusedInputTokens, kept: row.cacheWriteTokens })),
         ])).join("");
     }
 }

@@ -56,6 +56,8 @@ export type CharacterCardYaoriConfig = {
     activeContextHover?: boolean;
     /** T280: a new individual chat opens with one of first_mes and alternate_greetings (absent: first_mes only). */
     cardGreetingChoice?: boolean;
+    /** T339: the AI model follows the default AI model of the settings (absent: it does not). */
+    modelFollowsDefault?: boolean;
     /**
      * v0.8.11.3: how fast a Human-type Character (male / female / diverse) types a message in the chat, in seconds per
      * character: 0 to 1 in steps of 0.05, 0 = the whole message at once. Absent = 0.1 (0.2 until 0.8.19.47). Other types do not use it.

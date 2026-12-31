@@ -7,6 +7,9 @@ export type CharacterModelDefaultCandidate = {
 /**
  * Choose the default Character Model from an already availability-filtered list.
  *
+ * T339: the default AI model chosen in the settings (`chosen`, settings.json defaultModel) when it is in the list; "" or one
+ * that is not in the list: as below.
+ *
  * Provider choice:
  * - reuse preferredProvider when it still has at least one available model;
  * - otherwise use the provider of the first available model (models.json order).
@@ -20,8 +23,10 @@ export type CharacterModelDefaultCandidate = {
 export function chooseDefaultCharacterModelId(
     models: readonly CharacterModelDefaultCandidate[],
     preferredProvider = "",
+    chosen = "",
 ): string | null {
     if (models.length === 0) return null;
+    if (chosen && models.some((model) => model.id === chosen)) return chosen;
     const normalizedPreferred = String(preferredProvider ?? "").trim();
     const provider = normalizedPreferred && models.some((model) => model.provider === normalizedPreferred)
         ? normalizedPreferred

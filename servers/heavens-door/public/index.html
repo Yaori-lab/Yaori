@@ -92,50 +92,8 @@
             <p id="character-type-human-note" class="form-note" hidden data-i18n="character.typeHumanHint"></p>
             <p id="character-type-unspecified-note" class="form-note note-keep" hidden data-i18n="character.typeUnspecifiedHint"></p>
         </div>
-        <!-- v0.8.19.158: [Always on]: checked, the Character keeps running when every screen is closed (app.js loadAlwaysOn, saveAlwaysOn) -->
-        <div id="character-always-on-block" class="checkbox-block">
-            <label id="character-always-on-field" class="checkbox-label"><input id="character-always-on" type="checkbox" aria-describedby="character-always-on-note"><span data-i18n="character.alwaysOn"></span></label>
-            <p id="character-always-on-note" class="form-note" data-i18n="character.alwaysOnHint"></p>
-        </div>
 
-        <!-- v0.8.18.10: [Social networks and boards] as in Akane Chat's editor (venue-editor.js, the same file): what is set
-             here is the request the Character applies on its next start (character-venues.ts); [Check connection] needs it running. -->
-        <section id="character-venue-section" class="card-editor-section" hidden>
-            <div class="field-block">
-                <label for="character-venue" data-i18n="venues.title"></label>
-                <div class="character-venue-row"><select id="character-venue"></select><button id="character-venue-settings" class="small-button" type="button" data-i18n="venues.settings"></button><button id="character-venue-connect" class="small-button" type="button"></button></div>
-                <p id="character-venue-state" class="venue-state" role="status"></p>
-                <p id="character-venue-writes" class="venue-state hint-note" role="status"></p><!-- v0.8.19.111: only with [Show descriptions] -->
-            </div>
-        </section>
-
-        <section id="character-model-section" class="card-editor-section">
-            <!-- v0.8.10.20: every field reads title, then its description (small muted note), then the input — as in Gold Experience. -->
-            <div id="character-model-field" class="field-block">
-                <label for="character-model"><span data-i18n="character.aiModel"></span><span class="required-mark" aria-hidden="true">*</span></label>
-                <p class="form-note" data-i18n="character.auxModelHint"></p>
-                <p class="form-note" data-i18n="character.crossProviderFallbackHint"></p>
-                <p class="form-note" data-i18n="modelPrice.note"></p><!-- v0.8.19.53: what the prices in the pull-down are -->
-                <!-- v0.8.15.79: [Detailed settings] on the right of the AI model (model-details.js). -->
-                <div class="character-model-row"><select id="character-model"></select><button id="character-model-details" class="small-button" type="button" data-i18n="modelDetails.open"></button><button id="character-model-compare" class="small-button" type="button" data-i18n="character.compareModels"></button></div><!-- v0.8.19.133: [Compare AI models] on the right of [Detailed settings] -->
-            </div>
-            <p id="character-model-availability-message" class="form-note" hidden></p>
-            <!-- v0.8.15.171: the image-generation model (models.json imageModels); none = the Character generates no pictures.
-                 v0.8.15.175: chosen in the AI model's [Detailed settings] (the row after the Embedding model; image-server-editor.js loadImageModelSection). -->
-            </div>
-            <!-- v0.8.15.18: AI model fallback order, Aux model fallback order, Embedding model (fixed;
-                 always shown), API key — in this order (model-route.js). -->
-            <!-- v0.8.18.13 (the fallback explanations and the API key's variables only with [Show descriptions]): the fallback orders and the key rule are hint-notes; the Embedding model stays (always shown, v0.8.15.18). -->
-            <div id="character-model-route-info" class="settings-notes">
-                <p id="character-model-route" class="form-note hint-note" hidden></p>
-                <p id="character-aux-route" class="form-note hint-note" hidden></p>
-                <!-- v0.8.19.26 (the Embedding model's line only with [Show descriptions]): a hint-note too -->
-                <p id="character-embedding-route" class="form-note hint-note"></p>
-                <p id="character-key-rule" class="form-note hint-note"></p>
-            </div>
-        </section>
-
-        <!-- v0.8.13.25: AI model → Profile → Character image → Cognition / Memory → Detailed settings. The profile is the card's description;
+        <!-- v0.8.13.25: Profile → Cognition / Memory (T339: the AI model first in it) → Detailed settings. The profile is the card's description;
              the note says which card fields are written. -->
         <section id="character-profile-section" class="card-editor-section">
             <div id="character-description-field" class="field-block">
@@ -150,9 +108,31 @@
         </section>
 
         <section id="character-cognition-section" class="card-editor-section">
+            <!-- T339: above the fold, so that it is read with the fold closed -->
+            <p id="character-model-availability-message" class="form-note" hidden></p>
             <details id="character-cognition-details" class="character-inline-details">
                 <summary data-i18n="character.cognitionHeader"></summary>
                 <div id="character-cognition-controls" class="settings-stack">
+                    <!-- T339: the AI model is the first item of [Cognition / Memory] (until then above the profile). With [Auto] checked it is
+                         not shown and the Character has the default AI model of the settings (app.js resetCognition); the lines of the
+                         fallback orders, the Embedding model and the API key stay with [Show descriptions] (auto-kept).
+                         v0.8.10.20: every field reads title, then its description (small muted note), then the input.
+                         v0.8.15.18: AI model fallback order, Aux model fallback order, Embedding model, API key, in this order (model-route.js). -->
+                    <div id="character-model-field" class="field-block">
+                        <label for="character-model"><span data-i18n="character.aiModel"></span><span class="required-mark" aria-hidden="true">*</span></label>
+                        <p class="form-note" data-i18n="character.auxModelHint"></p>
+                        <p class="form-note" data-i18n="character.crossProviderFallbackHint"></p>
+                        <p class="form-note" data-i18n="modelPrice.note"></p><!-- v0.8.19.53: what the prices in the pull-down are -->
+                        <!-- v0.8.15.79: [Detailed settings] on the right of the AI model (model-details.js). -->
+                        <div class="character-model-row"><select id="character-model"></select><button id="character-model-details" class="small-button" type="button" data-i18n="modelDetails.open"></button><button id="character-model-compare" class="small-button" type="button" data-i18n="character.compareModels"></button></div><!-- v0.8.19.133: [Compare AI models] on the right of [Detailed settings] -->
+                    </div>
+                    <div id="character-model-route-info" class="settings-notes auto-kept">
+                        <p id="character-model-route" class="form-note hint-note" hidden></p>
+                        <p id="character-aux-route" class="form-note hint-note" hidden></p>
+                        <!-- v0.8.19.26 (the Embedding model's line only with [Show descriptions]): a hint-note too -->
+                        <p id="character-embedding-route" class="form-note hint-note"></p>
+                        <p id="character-key-rule" class="form-note hint-note"></p>
+                    </div>
                     <!-- v0.8.15.18: Acquired Identity right below Active Context, with its switch (fewer API calls) and its
                          Edit button in the same title row as the other memory layers. -->
                     <div id="character-acquired-identity-block" class="checkbox-block">
@@ -339,6 +319,22 @@
         <section id="character-other-section" class="card-editor-section">
             <details id="character-other-details" class="character-inline-details">
                 <summary data-i18n="character.detailsTitle"></summary>
+                <!-- T339: the first item of [Detailed settings] (until then under the name's row); [Auto] makes it a new Character's (not checked). v0.8.19.158: [Always on]: checked, the Character keeps running when every screen is closed (app.js loadAlwaysOn, saveAlwaysOn) -->
+                <div id="character-always-on-block" class="checkbox-block">
+                    <label id="character-always-on-field" class="checkbox-label"><input id="character-always-on" type="checkbox" aria-describedby="character-always-on-note"><span data-i18n="character.alwaysOn"></span></label>
+                    <p id="character-always-on-note" class="form-note" data-i18n="character.alwaysOnHint"></p>
+                </div>
+                <!-- T339: in [Detailed settings] (until then under the type's notes). v0.8.18.10: [Social networks and boards] (venue-editor.js): what is set for a Character
+                     that is a book is the request it applies on its next start (character-venues.ts); [Check connection] needs it running. It is saved by its own
+                     buttons, not by [Save], and [Auto] neither changes nor hides it (auto-kept). -->
+                <div id="character-venue-section" hidden>
+                    <div class="field-block auto-kept">
+                        <label for="character-venue" data-i18n="venues.title"></label>
+                        <div class="character-venue-row"><select id="character-venue"></select><button id="character-venue-settings" class="small-button" type="button" data-i18n="venues.settings"></button><button id="character-venue-connect" class="small-button" type="button"></button></div>
+                        <p id="character-venue-state" class="venue-state" role="status"></p>
+                        <p id="character-venue-writes" class="venue-state hint-note" role="status"></p><!-- v0.8.19.111: only with [Show descriptions] -->
+                    </div>
+                </div>
                 <!-- v0.8.13.25: typing speed reads like the personality / first_mes fields (title, description, input). -->
                 <div id="character-typing-speed-field" class="field-block">
                     <label for="character-typing-speed" id="character-typing-speed-title" data-i18n="character.typingSpeed"></label>

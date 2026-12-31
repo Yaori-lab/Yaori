@@ -12,17 +12,24 @@ import { getConfiguredTimeZone } from "./time-zone.ts";
 import { llmCallPriority, tokenCountOrNull, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
 import type { LlmLanguageContext } from "./llm-language.ts";
 import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
+import { refusalSaid } from "./service-said.ts"; // T341
 import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
 import { contextInputRoom, estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
 import { beginningOf, itemsForCall, promptRoom, type CallOfItems } from "./prompt-fit.ts"; // T210 (R15): a search's results fitted to the context
+import { SharedBeginnings } from "./prompt-prefix.ts"; // T342: where a prompt stops being the same as the one before it
 
 export type ApiKeyProvider = "anthropic" | "google" | "sakana" | "openai" | "meta" | "xai" | "mistral" | "deepseek" | "moonshot" | "local" | "router"; // v0.8.15.152: "local", a local LLM; v0.8.19.219: "router", an OpenAI-compatible router; T171: "mistral", T172: "deepseek", T173: "moonshot", AI services of CHAT_SERVICES
 
 /**
+ * `inputTokens`: the whole input of the call, whatever the service read again or kept of it (T342: Claude's usage tells the three
+ * apart, and only their sum is the input).
  * T73: `reusedInputTokens`, of the input, the tokens the server did not read again (the same beginning as a prompt it had read:
- * llama-server's prompt cache). Only a local LLM's answer says it (its usage's prompt_tokens_details.cached_tokens); absent: not told.
+ * llama-server's prompt cache, a local LLM's usage prompt_tokens_details.cached_tokens; T342: an AI service's prompt cache, Claude's
+ * cache_read_input_tokens, OpenAI's and Sakana's cached_tokens, Gemini's cachedContentTokenCount); absent: not told.
+ * T342: `cacheWriteTokens`, of the input, the tokens the service kept for later calls at its price of keeping (Claude's
+ * cache_creation_input_tokens, OpenAI's cache_write_tokens); absent: not told (a service that keeps at no price of its own tells none).
  */
-export type StreamTokenUsage = { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null };
+export type StreamTokenUsage = { inputTokens: number | null; outputTokens: number | null; reusedInputTokens?: number | null; cacheWriteTokens?: number | null };
 
 export type ModelDocumentInput = {
     mimeType: "application/pdf";
@@ -109,6 +116,14 @@ export type StreamTextOptions = {
      */
     onWebSearch?: (results?: string) => void;
     /**
+     * T341: given by a caller that takes an answer made without Web search when the AI service refuses the search alone (speech).
+     * A service that refuses the call with its search tool for the key's quota (HTTP 429) and answers the same call without the tool
+     * (Gemini: a key of the free tier) is then asked once more without it, the model is told the fact (WEB_SEARCH_REFUSED_FACT), and
+     * this is called with the model's id at the service, the status and what the service said (service-said.ts refusalSaid: without
+     * the key), when the answer made so is complete, before its text is returned (an answer cut and made again is not told). Absent (a call that is itself a search): the refusal is thrown.
+     */
+    onWebSearchRefused?: (refused: { modelId: string; status: number; said: string }) => void;
+    /**
      * v0.8.15.46: the chat this speech belongs to. A provider whose official guidance is to carry the previous response's
      * output into the next request (Sakana Namazu: its `output` with `namazu_encrypted_content`) keeps that output per
      * key, in memory only, and replays it on the next call with the same key and model. Absent: nothing is replayed.
@@ -131,13 +146,14 @@ export type StreamTextOptions = {
     }) => void;
 };
 
-function reportTokenUsage(options: StreamTextOptions, inputTokens: number | undefined, outputTokens: number | undefined, reusedInputTokens?: number): void {
+function reportTokenUsage(options: StreamTextOptions, inputTokens: number | undefined, outputTokens: number | undefined, reusedInputTokens?: number, cacheWriteTokens?: number): void {
     if (!options.onUsage) return;
     try {
         options.onUsage({
             inputTokens: tokenCountOrNull(inputTokens),
             outputTokens: tokenCountOrNull(outputTokens),
             ...(reusedInputTokens === undefined ? {} : { reusedInputTokens: tokenCountOrNull(reusedInputTokens) }),
+            ...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens: tokenCountOrNull(cacheWriteTokens) }),
         });
     } catch {
         // Observability callbacks must never change provider success/failure behavior.
@@ -744,12 +760,30 @@ function anthropicMessages(options: StreamTextOptions): { role: string; content:
     return options.messages.map((message, index) => anthropicMessage(message, index, firstUserIndex, imagesAt, options));
 }
 
+/** T342: the system prompts sent to Claude, by kind of request (prompt-prefix.ts). */
+const anthropicBeginnings = new SharedBeginnings();
+
+/**
+ * T342: the system prompt as the Messages API's text blocks, cut where it stops being the same as the system prompt of the call
+ * before it; Claude is asked to keep it up to there (5 minutes, renewed by each call that reads it), so that the next call reads
+ * that beginning back. The blocks put together are the prompt. A prompt that begins like none before it is one block Claude is
+ * not asked to keep. Until 0.9.97.1 the request asked Claude to keep it whole (a top-level cache_control): what was kept ended
+ * with what each call changes, no later request began with it, and every call paid for keeping and none read.
+ */
+function anthropicSystem(asked: Record<string, unknown>, system: string): unknown[] {
+    return anthropicBeginnings.parts(JSON.stringify(asked), system)
+        .map((part) => ({ type: 'text', text: part.text, ...(part.kept ? { cache_control: { type: 'ephemeral' } } : {}) }));
+}
+
 /** What every request of a turn asks the same: the model, the system prompt, thinking, effort and web search. */
 function anthropicBaseBody(id: string, reasoning: ModelReasoningConfig | undefined, options: StreamTextOptions): Record<string, unknown> {
+    const asked = anthropicAsked(id, reasoning, options);
+    return { model: id, ...(options.system ? { system: anthropicSystem({ model: id, ...asked }, options.system) } : {}), ...asked, stream: true };
+}
+
+/** What a request asks beside its prompt: thinking, effort and web search. */
+function anthropicAsked(id: string, reasoning: ModelReasoningConfig | undefined, options: StreamTextOptions): Record<string, unknown> {
     return {
-        model: id,
-        system: options.system,
-        cache_control: { type: 'ephemeral', ttl: '5m' },
         ...(reasoning?.enabled === undefined ? {} : {
             thinking: {
                 type: reasoning.enabled
@@ -762,7 +796,6 @@ function anthropicBaseBody(id: string, reasoning: ModelReasoningConfig | undefin
             tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: webSearchLimitOf(options),
                 allowed_callers: ['direct'], user_location: { type: 'approximate', timezone: getConfiguredTimeZone() } }], // T330: no country (none is set anywhere; it is not guessed from the language or the zone)
         }),
-        stream: true,
     };
 }
 
@@ -788,6 +821,9 @@ class AnthropicTurn {
     text = '';
     inputTokens?: number;
     outputTokens?: number;
+    /** T342: of the input, what Claude read back from what it had kept, and what it kept. */
+    reusedInputTokens?: number;
+    cacheWriteTokens?: number;
     deadline?: number;
     readonly replay: AnthropicBlock[] = [];
 
@@ -816,8 +852,16 @@ class AnthropicTurn {
         return AbortSignal.timeout(ms);
     }
 
+    /**
+     * T342: a round's input is the sum of the three counts of its usage (input_tokens: only what Claude neither read back nor
+     * kept; cache_read_input_tokens; cache_creation_input_tokens). Until 0.9.97.1 only input_tokens was counted: a few tokens a call.
+     */
     countInput(usage: AnthropicUsage): void {
-        if (isTokenCount(usage.input_tokens)) this.inputTokens = (this.inputTokens ?? 0) + usage.input_tokens;
+        if (!isTokenCount(usage.input_tokens)) return;
+        const read = usage.cache_read_input_tokens, kept = usage.cache_creation_input_tokens;
+        if (isTokenCount(read)) this.reusedInputTokens = (this.reusedInputTokens ?? 0) + read;
+        if (isTokenCount(kept)) this.cacheWriteTokens = (this.cacheWriteTokens ?? 0) + kept;
+        this.inputTokens = (this.inputTokens ?? 0) + usage.input_tokens + (isTokenCount(read) ? read : 0) + (isTokenCount(kept) ? kept : 0);
     }
 
     countOutput(tokens: number): void {
@@ -828,7 +872,7 @@ class AnthropicTurn {
     answer(options: StreamTextOptions, state: AnthropicRound): string {
         if (!this.text.trim()) throw this.incomplete('empty response');
         if (isTokenCount(state.usage.output_tokens)) this.countOutput(state.usage.output_tokens);
-        reportTokenUsage(options, this.inputTokens, this.outputTokens);
+        reportTokenUsage(options, this.inputTokens, this.outputTokens, this.reusedInputTokens, this.cacheWriteTokens);
         reportReasoning(options, anthropicThinking(this.replay, state.blocks)); // v0.8.19.122
         return this.text;
     }
@@ -1210,7 +1254,7 @@ export class SakanaFuguModel extends LLMModel {
                 `[Fugu] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${answer.text.length}` +
                 (answer.usage ? ` input=${normalizedUsage.inputTokens ?? 0} cached=${normalizedUsage.cachedTokens} output=${normalizedUsage.outputTokens ?? 0}` : ""),
             );
-            reportTokenUsage(options, normalizedUsage.inputTokens, normalizedUsage.outputTokens);
+            reportTokenUsage(options, normalizedUsage.inputTokens, normalizedUsage.outputTokens, answer.usage ? normalizedUsage.cachedTokens : undefined); // T342: and what it read back
             rememberSakanaOutput(options.conversationKey, this.id, answer.output);
             return answer.text;
         } catch (error) {
@@ -1289,8 +1333,10 @@ type OpenAIResponsesUsage = {
     input_tokens?: number;
     output_tokens?: number;
     total_tokens?: number;
+    /** Of input_tokens: cached_tokens, what the service read back; T342: cache_write_tokens, what it kept at its price of keeping (a model that has such a price). */
     input_tokens_details?: {
         cached_tokens?: number;
+        cache_write_tokens?: number;
     };
 };
 
@@ -1403,13 +1449,12 @@ function throwIfOpenAIResponseEndedUncompleted(event: OpenAIResponsesStreamEvent
 
 /** v0.8.22.79 (from OpenAIModel and XAIModel): the log line of an answer of the Responses API, and its tokens counted. */
 function reportResponsesAnswer(options: StreamTextOptions, maker: string, modelId: string, answer: { text: string; usage?: OpenAIResponsesUsage }): void {
-    const usage = answer.usage;
-    const cached = usage?.input_tokens_details?.cached_tokens ?? 0;
+    const usage = answer.usage, parts = usage?.input_tokens_details;
     console.log(
         `[${maker}] ${options.logLabel ?? "request"}: model=${modelId} completed chars=${answer.text.length}` +
-        (usage ? ` input=${usage.input_tokens ?? 0} cached=${cached} output=${usage.output_tokens ?? 0}` : ""),
+        (usage ? ` input=${usage.input_tokens ?? 0} cached=${parts?.cached_tokens ?? 0} output=${usage.output_tokens ?? 0}` : ""),
     );
-    reportTokenUsage(options, usage?.input_tokens, usage?.output_tokens);
+    reportTokenUsage(options, usage?.input_tokens, usage?.output_tokens, parts?.cached_tokens, parts?.cache_write_tokens); // T342: and, of the input, what it read back and what it kept
 }
 
 export class OpenAIModel extends LLMModel {
@@ -2917,13 +2962,22 @@ function applyGeminiCandidate(
     }
 }
 
+/**
+ * T341 (R09: a fact, no order): added to the system text of the one call made again without the search tool, whose rules still
+ * say Web Search is available (character.ts commonRules).
+ */
+export const WEB_SEARCH_REFUSED_FACT = "# Web search in this answer\n- The AI service refused Web Search for this answer. Nothing was searched, and no search results were given.";
+
 class GeminiHttpError extends Error {
     readonly status: number;
+    /** T341: the body of the answer, as the service sent it. */
+    readonly detail: string;
 
     constructor(status: number, detail: string) {
         super(`Gemini API ${status}: ${detail}`);
         this.name = "GeminiHttpError";
         this.status = status;
+        this.detail = detail;
     }
 }
 
@@ -3029,13 +3083,14 @@ export class GeminiModel extends LLMModel {
     }
 
     private async streamTextWithModel(modelId: string, options: StreamTextOptions): Promise<string> {
-        const reader = await this.openGeminiStream(modelId, options);
+        const { reader, searchRefused } = await this.openGeminiStream(modelId, options);
         const result = await this.readGeminiStream(reader, modelId, options);
         logGeminiStreamSummary(modelId, options, result);
         this.assertGeminiStreamComplete(modelId, result);
+        if (searchRefused && result.fullText.trim()) options.onWebSearchRefused?.({ modelId, status: searchRefused.status, said: refusalSaid(searchRefused.detail, options.getApiKey("google")) }); // T341
 
         const usage = result.usage;
-        reportTokenUsage(options, usage?.promptTokenCount, usage?.candidatesTokenCount);
+        reportTokenUsage(options, usage?.promptTokenCount, usage?.candidatesTokenCount, usage?.cachedContentTokenCount); // T342: and, of the prompt, what it read back
         reportReasoning(options, result.thoughts); // v0.8.19.123
         return result.fullText;
     }
@@ -3044,30 +3099,17 @@ export class GeminiModel extends LLMModel {
      * Role: send the streamGenerateContent request and hand back the reader of its SSE body.
      * v0.8.23.4.1 (T54): split from streamTextWithModel (33).
      */
-    private async openGeminiStream(modelId: string, options: StreamTextOptions): Promise<ReadableStreamDefaultReader<Uint8Array>> {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse`;
-        const contents = geminiStreamContents(options);
-
-        const response = await unlimitedFetch(endpoint, {
-            method: "POST",
-            headers: {
-                "content-type": "application/json",
-                "x-goog-api-key": options.getApiKey("google"),
-            },
-            body: JSON.stringify({
-                systemInstruction: {
-                    parts: [{ text: options.system }],
-                },
-                contents,
-                ...(options.allowWebSearch === false ? {} : { tools: [{ google_search: {} }] }),
-                generationConfig: {
-                    maxOutputTokens: this.maxTokens,
-                    ...geminiThinkingConfig(this.thinkingLevel, Boolean(options.onReasoning)), // v0.8.19.123: and the thought summaries while the inner talk is shown
-                },
-            }),
-            signal: options.signal,
-        });
-        options.onActivity?.();
+    private async openGeminiStream(modelId: string, options: StreamTextOptions): Promise<{ reader: ReadableStreamDefaultReader<Uint8Array>; searchRefused: GeminiHttpError | null }> {
+        let searchRefused: GeminiHttpError | null = null;
+        const searching = options.allowWebSearch !== false;
+        let response = await this.sendGeminiStream(modelId, options, searching, options.system);
+        if (response.status === 429 && searching && options.onWebSearchRefused) {
+            // T341: a 429 does not say which quota it is (a free key's search, or the calls a minute): the same call without the
+            // search tool tells them apart. Refused again with 429: the first refusal is the answer, as before.
+            searchRefused = new GeminiHttpError(response.status, await response.text());
+            response = await this.sendGeminiStream(modelId, options, false, `${options.system}\n\n${WEB_SEARCH_REFUSED_FACT}`);
+            if (response.status === 429) throw searchRefused;
+        }
 
         if (!response.ok) {
             const detail = await response.text();
@@ -3078,7 +3120,33 @@ export class GeminiModel extends LLMModel {
             throw new Error("Could not obtain a stream from the Gemini API.");
         }
 
-        return response.body.getReader();
+        return { reader: response.body.getReader(), searchRefused };
+    }
+
+    /** T341 (from openGeminiStream): one streamGenerateContent request, with the search tool or without it, under the given system text. */
+    private async sendGeminiStream(modelId: string, options: StreamTextOptions, searching: boolean, system: string): Promise<Response> {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:streamGenerateContent?alt=sse`;
+        const response = await unlimitedFetch(endpoint, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                "x-goog-api-key": options.getApiKey("google"),
+            },
+            body: JSON.stringify({
+                systemInstruction: {
+                    parts: [{ text: system }],
+                },
+                contents: geminiStreamContents(options),
+                ...(searching ? { tools: [{ google_search: {} }] } : {}),
+                generationConfig: {
+                    maxOutputTokens: this.maxTokens,
+                    ...geminiThinkingConfig(this.thinkingLevel, Boolean(options.onReasoning)), // v0.8.19.123: and the thought summaries while the inner talk is shown
+                },
+            }),
+            signal: options.signal,
+        });
+        options.onActivity?.();
+        return response;
     }
 
     /**
