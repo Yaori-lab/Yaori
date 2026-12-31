@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.96 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 
@@ -724,7 +724,7 @@ Heaven's Door'un düzenleme ekranında (Karakteri “Kitaba dönüştür” ile 
 
 İkisine de “+ Ekle” ile yeni öğe eklenebilir. Araştırma belleğinde metin girilir; kaynak “USER (Heaven's Door)” olur ve durum “Doğrulanmadı” ile başlar. Edinilmiş kimlikte metin, kesinlik ve merkezîlik girilir ve “USER ekledi” gösterilir.
 
-Araştırma belleğinde ve edinilmiş kimlikte yapılan yeniden yazma, silme ve eklemeler hemen geçerli olmaz. “Uyandırıldığında uygulanacak” ibaresi ve uygulandıktan sonraki içerik gösterilir (“Geri al” ile geri alınabilir). Eklenenler, uygulanana kadar listenin başında gösterilir. Bir sonraki uyandırılışında Karakter kendi belleğini kendisi yeniden yazar. Karaktere bu bildirilmez; en baştan beri öyle biliyor ya da öyle düşünüyormuş gibi olur. Silinen bilgi ve kimlikleri Karakter bırakır (kayıtları kalır).
+Araştırma belleğinde ve edinilmiş kimlikte yapılan yeniden yazma, silme ve eklemeler hemen geçerli olmaz. “Bekliyor” ibaresi ve uygulandıktan sonraki içerik gösterilir (“Geri al” ile geri alınabilir). Eklenenler, uygulanana kadar listenin başında gösterilir. Bir sonraki uyandırılışında Karakter kendi belleğini kendisi yeniden yazar. Karaktere bu bildirilmez; en baştan beri öyle biliyor ya da öyle düşünüyormuş gibi olur. Silinen bilgi ve kimlikleri Karakter bırakır (kayıtları kalır).
 
 ### RAG (belgeler)
 

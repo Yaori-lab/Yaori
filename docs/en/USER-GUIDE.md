@@ -1,6 +1,6 @@
 # Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.96 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 
@@ -735,7 +735,7 @@ In Heaven's Door's editor (after turning the Character into a book), "Cognition 
 
 Both can be added to with "+ Add": knowledge by its text (its source is "USER (Heaven's Door)" and it starts as unverified), an identity by its statement, confidence and centrality (shown as "Added by the USER").
 
-Rewrites, deletions and additions of knowledge and identity do not change anything at once: they are shown as "Applied when woken" with what they will become ("Withdraw" cancels them). Additions are listed first until they are applied. When woken next, the Character changes its own memory. It is not told; it has simply always known / seen itself so. Deleted knowledge and identities are let go by the Character (their records stay).
+Rewrites, deletions and additions of knowledge and identity do not change anything at once: they are shown as "Pending" with what they will become ("Withdraw" cancels them). Additions are listed first until they are applied. When woken next, the Character changes its own memory. It is not told; it has simply always known / seen itself so. Deleted knowledge and identities are let go by the Character (their records stay).
 
 ### RAG (documents)
 

@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Memori lengkap — {name}",
-    "hint": "Memori {name} tentang chat 1-on-1 dengan produsernya. Menulis ulang atau menghapus hanya mengubah memori Karakter; catatan chat di Akane Chat tetap. Saat dibangunkan berikutnya, Karakter menyusun ulang percakapan langsung, memori episodik, dan memori jangka panjangnya dari memori yang sudah diedit (identitas yang diperoleh tetap seperti semula).",
+    "hint": "Memori {name} tentang chat 1-on-1 dengan produsernya. Menulis ulang atau menghapus hanya mengubah memori Karakter; catatan chat di Akane Chat tetap. Karakter menyusun ulang percakapan langsung, memori episodik, dan memori jangka panjangnya dari memori yang sudah diedit (identitas yang diperoleh tetap seperti semula).",
     "search": "Cari",
     "empty": "Tidak ada memori.",
     "noMatch": "Tidak ditemukan.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "Memori jangka panjang dibuat dari memori lengkap, jadi di sini hanya ditampilkan. Untuk memperbaikinya, edit memori lengkap.",
-      "knowledge": "Pengetahuan yang dipelajari Karakter lewat riset mandiri, berkas lampiran, dan lain-lain. Penulisan ulang dan penghapusan diterapkan oleh Karakter sendiri saat dibangunkan berikutnya (Karakter tidak diberi tahu).",
+      "knowledge": "Pengetahuan yang dipelajari Karakter lewat riset mandiri, berkas lampiran, dan lain-lain. Karakter tidak diberi tahu tentang apa yang Anda tambahkan, tulis ulang, atau hapus di sini.",
       "identity": "Cara Karakter memandang dirinya, yang terbentuk lewat percakapan. Karakter tidak diberi tahu tentang apa yang Anda tambahkan, tulis ulang, atau hapus di sini."
     },
     "empty": "Belum ada.",
@@ -279,16 +279,16 @@
     "confidence": "Keyakinan",
     "centrality": "Sentralitas",
     "history": "Riwayat",
-    "waitingEdit": "Diterapkan saat dibangunkan: tulis ulang",
-    "waitingDelete": "Diterapkan saat dibangunkan: hapus",
+    "waitingEdit": "Menunggu: tulis ulang",
+    "waitingDelete": "Menunggu: hapus",
     "cancelWaiting": "Batalkan",
-    "deleteConfirmKnowledge": "Hapus pengetahuan ini? Saat dibangunkan berikutnya, Karakter akan melepaskan pengetahuan ini.",
-    "deleteConfirmIdentity": "Hapus identitas ini? Saat dibangunkan berikutnya, Karakter akan melepaskan identitas ini.",
+    "deleteConfirmKnowledge": "Hapus pengetahuan ini? Karakter akan melepaskan pengetahuan ini.",
+    "deleteConfirmIdentity": "Hapus identitas ini? Karakter akan melepaskan identitas ini.",
     "failed": "Tidak bisa diubah: {message}",
     "loadFailed": "Tidak bisa dimuat: {message}",
-    "waitingAdd": "Diterapkan saat dibangunkan: tambah",
+    "waitingAdd": "Menunggu: tambah",
     "note": {
-      "core": "Dengan angka ini, identitas menjadi “Inti” dan dipakai sebagai inti Karakter.",
+      "core": "Dengan angka ini, identitas menjadi “Inti”.",
       "notCore": "Dengan angka ini, identitas tidak menjadi “Inti”. Untuk “Inti” diperlukan keyakinan {confidence} atau lebih dan sentralitas {centrality} atau lebih."
     },
     "knowledgeConfidence": "Tingkat kepastian",

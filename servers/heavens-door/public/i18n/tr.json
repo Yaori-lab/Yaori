@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Tam bellek — {name}",
-    "hint": "{name} adlı Karakterin yapımcısıyla 1:1 sohbetinin anılarıdır. Yeniden yazma ve silme yalnızca Karakterin belleğini değiştirir; Akane Chat'teki sohbet kaydı değişmez. Bir sonraki uyandırıldığında Karakter, canlı konuşmasını, epizodik belleğini ve uzun süreli belleğini düzenlenen belleğe göre yeniden oluşturur (edinilmiş kimlik olduğu gibi kalır).",
+    "hint": "{name} adlı Karakterin yapımcısıyla 1:1 sohbetinin anılarıdır. Yeniden yazma ve silme yalnızca Karakterin belleğini değiştirir; Akane Chat'teki sohbet kaydı değişmez. Karakter, canlı konuşmasını, epizodik belleğini ve uzun süreli belleğini düzenlenen belleğe göre yeniden oluşturur (edinilmiş kimlik olduğu gibi kalır).",
     "search": "Ara",
     "empty": "Anı yok.",
     "noMatch": "Bulunamadı.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "Uzun süreli bellek tam bellekten oluşturulduğu için burada yalnızca görüntülenir. Düzeltmek için tam belleği düzenleyin.",
-      "knowledge": "Karakterin özerk araştırma, ekli dosyalar vb. yoluyla öğrendiği bilgilerdir. Yeniden yazma ve silme, bir sonraki uyandırıldığında Karakterin kendisi tarafından uygulanır (Karaktere bildirilmez).",
+      "knowledge": "Karakterin özerk araştırma, ekli dosyalar vb. yoluyla öğrendiği bilgilerdir. Burada yaptığınız ekleme, yeniden yazma ve silme Karaktere bildirilmez.",
       "identity": "Karakterin konuşmalar yoluyla oluşturduğu öz algıdır. Burada yaptığınız ekleme, yeniden yazma ve silme Karaktere bildirilmez."
     },
     "empty": "Henüz yok.",
@@ -279,16 +279,16 @@
     "confidence": "Kesinlik",
     "centrality": "Merkezîlik",
     "history": "Geçmiş",
-    "waitingEdit": "Uyandırıldığında uygulanacak: yeniden yazma",
-    "waitingDelete": "Uyandırıldığında uygulanacak: silme",
+    "waitingEdit": "Bekliyor: yeniden yazma",
+    "waitingDelete": "Bekliyor: silme",
     "cancelWaiting": "Geri al",
-    "deleteConfirmKnowledge": "Bu bilgi silinsin mi? Bir sonraki uyandırıldığında Karakter bu bilgiyi bırakır.",
-    "deleteConfirmIdentity": "Bu kimlik silinsin mi? Bir sonraki uyandırıldığında Karakter bu kimliği bırakır.",
+    "deleteConfirmKnowledge": "Bu bilgi silinsin mi? Karakter bu bilgiyi bırakır.",
+    "deleteConfirmIdentity": "Bu kimlik silinsin mi? Karakter bu kimliği bırakır.",
     "failed": "Değiştirilemedi: {message}",
     "loadFailed": "Yüklenemedi: {message}",
-    "waitingAdd": "Uyandırıldığında uygulanacak: ekleme",
+    "waitingAdd": "Bekliyor: ekleme",
     "note": {
-      "core": "Bu değerlerle “Çekirdek” olur ve Karakterin çekirdeği olarak kullanılır.",
+      "core": "Bu değerlerle “Çekirdek” olur.",
       "notCore": "Bu değerlerle “Çekirdek” olmaz. “Çekirdek” için kesinliğin {confidence} veya üzeri, merkezîliğin {centrality} veya üzeri olması gerekir."
     },
     "knowledgeConfidence": "Güvenilirlik",

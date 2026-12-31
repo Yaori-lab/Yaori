@@ -17,11 +17,10 @@
 // request says which (`slot`: "router", "router_2" …; "" for a new one), and the key typed is saved in that router's slot.
 
 import { loadUserIcons, userIconButton } from "./user-icons.js"; // v0.8.19.221: the router's [Icon picture]
+import { usd } from "./model-price.js"; // a price per 1M tokens as the AI model pull-downs show it
 import { keptList, refusedList } from "./said-words.js"; // v0.8.22.75: the reasons in the reader's language
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-/** A price per 1M tokens as the AI model pull-downs show it (model-price.js: "3", "0.15", "0.04"). */
-const usd = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
 /** The context length in thousands of tokens ("128K"), or in millions ("1M", "1.05M"). */
 const tokens = (value) => (value >= 1e6 ? `${Number((value / 1e6).toFixed(2))}M` : `${Math.round(value / 1000)}K`);
 

@@ -36,7 +36,11 @@ export function currentPrice(pricing, now = Date.now()) {
 /** The period of `now`, or the last one when every period has ended (v0.8.19.189). */
 function periodNow(periods, now) { return periods.find((item) => !item?.until || Date.parse(item.until) > now) ?? periods.at(-1); }
 
-const usd = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
+/**
+ * A price in US dollars as the pull-downs and the router's window show it: "3", "0.50", "0.95", and a price finer than a cent as it
+ * is saved, to six decimals without the zeros at its end ("0.075", "0.004": a router's list gives such prices, router-models.ts).
+ */
+export const usd = (value) => (Number.isInteger(value) ? String(value) : Number(value.toFixed(2)) === Number(value.toFixed(6)) ? value.toFixed(2) : value.toFixed(6).replace(/0+$/u, ""));
 
 /** The columns of a model's name: [name] or [name, price] or [name, input, output]. */
 export function modelChoiceColumns(model, t, now = Date.now()) {

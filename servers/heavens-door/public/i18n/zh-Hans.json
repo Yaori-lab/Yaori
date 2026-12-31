@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "完全记忆 — {name}",
-    "hint": "这是{name}与制作人一对一聊天的记忆。改写或删除只会改变角色的记忆，Akane Chat 的聊天记录不会改变。下次唤醒时，角色会根据改写后的记忆重建实时对话、情景记忆和长期记忆（习得自我认同保持不变）。",
+    "hint": "这是{name}与制作人一对一聊天的记忆。改写或删除只会改变角色的记忆，Akane Chat 的聊天记录不会改变。角色会根据改写后的记忆重建实时对话、情景记忆和长期记忆（习得自我认同保持不变）。",
     "search": "搜索",
     "empty": "没有记忆。",
     "noMatch": "未找到。",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "长期记忆由完全记忆生成，因此这里只能查看。如需修改，请编辑完全记忆。",
-      "knowledge": "这是角色通过自主研究、附件等学到的知识。改写和删除会在下次唤醒时由角色自己反映（不会告知角色）。",
+      "knowledge": "这是角色通过自主研究、附件等学到的知识。在这里的添加、改写和删除不会告知角色。",
       "identity": "这是角色通过对话形成的自我认识。在这里的添加、改写和删除不会告知角色。"
     },
     "empty": "还没有。",
@@ -279,16 +279,16 @@
     "confidence": "确信度",
     "centrality": "中心度",
     "history": "历史",
-    "waitingEdit": "唤醒时反映：改写",
-    "waitingDelete": "唤醒时反映：删除",
+    "waitingEdit": "待反映：改写",
+    "waitingDelete": "待反映：删除",
     "cancelWaiting": "撤销",
-    "deleteConfirmKnowledge": "要删除此知识吗？下次唤醒时，角色会放下此知识。",
-    "deleteConfirmIdentity": "要删除此自我认同吗？下次唤醒时，角色会放下此自我认同。",
+    "deleteConfirmKnowledge": "要删除此知识吗？角色会放下此知识。",
+    "deleteConfirmIdentity": "要删除此自我认同吗？角色会放下此自我认同。",
     "failed": "无法更改：{message}",
     "loadFailed": "无法读取：{message}",
-    "waitingAdd": "唤醒时反映：添加",
+    "waitingAdd": "待反映：添加",
     "note": {
-      "core": "按这些数值会成为“核心”，并作为角色的核心使用。",
+      "core": "按这些数值会成为“核心”。",
       "notCore": "按这些数值不会成为“核心”。成为“核心”需要确信度 {confidence} 以上且中心度 {centrality} 以上。"
     },
     "knowledgeConfidence": "确度",

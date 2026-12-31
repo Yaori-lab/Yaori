@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Memoria completa — {name}",
-    "hint": "Il ricordo della chat 1:1 tra {name} e il suo produttore. Riscritture ed eliminazioni cambiano solo la memoria del personaggio; il registro della chat in Akane Chat resta invariato. Al prossimo risveglio, il personaggio ricostruisce la conversazione dal vivo, la memoria episodica e la memoria a lungo termine in base alla memoria modificata (l'identità acquisita resta com'è).",
+    "hint": "Il ricordo della chat 1:1 tra {name} e il suo produttore. Riscritture ed eliminazioni cambiano solo la memoria del personaggio; il registro della chat in Akane Chat resta invariato. Il personaggio ricostruisce la conversazione dal vivo, la memoria episodica e la memoria a lungo termine in base alla memoria modificata (l'identità acquisita resta com'è).",
     "search": "Cerca",
     "empty": "Nessun ricordo.",
     "noMatch": "Nessun risultato.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "La memoria a lungo termine è creata dalla memoria completa, quindi qui è solo consultabile. Per correggerla, modifica la memoria completa.",
-      "knowledge": "Le conoscenze che il personaggio ha acquisito con la ricerca autonoma, gli allegati e così via. Riscritture ed eliminazioni vengono applicate dal personaggio stesso al prossimo risveglio (il personaggio non ne viene informato).",
+      "knowledge": "Le conoscenze che il personaggio ha acquisito con la ricerca autonoma, gli allegati e così via. Il personaggio non viene informato di ciò che aggiungi, riscrivi o elimini qui.",
       "identity": "La consapevolezza di sé che il personaggio ha formato attraverso le conversazioni. Il personaggio non viene informato di ciò che aggiungi, riscrivi o elimini qui."
     },
     "empty": "Ancora niente.",
@@ -279,16 +279,16 @@
     "confidence": "Certezza",
     "centrality": "Centralità",
     "history": "Cronologia",
-    "waitingEdit": "Da applicare al risveglio: riscrittura",
-    "waitingDelete": "Da applicare al risveglio: eliminazione",
+    "waitingEdit": "In attesa: riscrittura",
+    "waitingDelete": "In attesa: eliminazione",
     "cancelWaiting": "Annulla",
-    "deleteConfirmKnowledge": "Eliminare questa conoscenza? Al prossimo risveglio il personaggio la lascerà andare.",
-    "deleteConfirmIdentity": "Eliminare questa identità? Al prossimo risveglio il personaggio la lascerà andare.",
+    "deleteConfirmKnowledge": "Eliminare questa conoscenza? Il personaggio la lascerà andare.",
+    "deleteConfirmIdentity": "Eliminare questa identità? Il personaggio la lascerà andare.",
     "failed": "Impossibile modificare: {message}",
     "loadFailed": "Impossibile caricare: {message}",
-    "waitingAdd": "Da applicare al risveglio: aggiunta",
+    "waitingAdd": "In attesa: aggiunta",
     "note": {
-      "core": "Con questi valori diventa «Nucleo» e viene usata come nucleo del personaggio.",
+      "core": "Con questi valori diventa «Nucleo».",
       "notCore": "Con questi valori non diventa «Nucleo». Per «Nucleo» servono certezza pari o superiore a {confidence} e centralità pari o superiore a {centrality}."
     },
     "knowledgeConfidence": "Attendibilità",

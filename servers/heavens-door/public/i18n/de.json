@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Vollständiges Gedächtnis — {name}",
-    "hint": "Die Erinnerung von {name} an den 1:1-Chat mit seinem Produzenten. Umschreiben oder Löschen ändert nur die Erinnerung des Charakters; das Protokoll des Chats in Akane Chat bleibt. Beim nächsten Aufwecken baut der Charakter Live-Gespräch, episodisches Gedächtnis und Langzeitgedächtnis anhand der bearbeiteten Erinnerung neu auf (die erworbene Identität bleibt unverändert).",
+    "hint": "Die Erinnerung von {name} an den 1:1-Chat mit seinem Produzenten. Umschreiben oder Löschen ändert nur die Erinnerung des Charakters; das Protokoll des Chats in Akane Chat bleibt. Der Charakter baut Live-Gespräch, episodisches Gedächtnis und Langzeitgedächtnis anhand der bearbeiteten Erinnerung neu auf (die erworbene Identität bleibt unverändert).",
     "search": "Suchen",
     "empty": "Keine Erinnerungen.",
     "noMatch": "Nichts gefunden.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "Das Langzeitgedächtnis wird aus dem vollständigen Gedächtnis erstellt und hier daher nur angezeigt. Um es zu korrigieren, bearbeiten Sie das vollständige Gedächtnis.",
-      "knowledge": "Wissen, das der Charakter durch autonome Forschung, Anhänge usw. gelernt hat. Umschreibungen und Löschungen übernimmt der Charakter selbst beim nächsten Aufwecken (ihm wird nichts mitgeteilt).",
+      "knowledge": "Wissen, das der Charakter durch autonome Forschung, Anhänge usw. gelernt hat. Was Sie hier hinzufügen, umschreiben oder löschen, wird dem Charakter nicht mitgeteilt.",
       "identity": "Das Selbstverständnis, das der Charakter durch seine Gespräche gebildet hat. Was Sie hier hinzufügen, umschreiben oder löschen, wird dem Charakter nicht mitgeteilt."
     },
     "empty": "Noch nichts vorhanden.",
@@ -279,16 +279,16 @@
     "confidence": "Gewissheit",
     "centrality": "Zentralität",
     "history": "Verlauf",
-    "waitingEdit": "Beim Aufwecken übernommen: Umschreiben",
-    "waitingDelete": "Beim Aufwecken übernommen: Löschen",
+    "waitingEdit": "Ausstehend: Umschreiben",
+    "waitingDelete": "Ausstehend: Löschen",
     "cancelWaiting": "Zurücknehmen",
-    "deleteConfirmKnowledge": "Dieses Wissen löschen? Beim nächsten Aufwecken lässt der Charakter dieses Wissen los.",
-    "deleteConfirmIdentity": "Diese Identität löschen? Beim nächsten Aufwecken lässt der Charakter diese Identität los.",
+    "deleteConfirmKnowledge": "Dieses Wissen löschen? Der Charakter lässt dieses Wissen los.",
+    "deleteConfirmIdentity": "Diese Identität löschen? Der Charakter lässt diese Identität los.",
     "failed": "Konnte nicht geändert werden: {message}",
     "loadFailed": "Konnte nicht geladen werden: {message}",
-    "waitingAdd": "Beim Aufwecken übernommen: Hinzufügen",
+    "waitingAdd": "Ausstehend: Hinzufügen",
     "note": {
-      "core": "Mit diesen Werten wird sie „Kern“ und als Kern des Charakters verwendet.",
+      "core": "Mit diesen Werten wird sie „Kern“.",
       "notCore": "Mit diesen Werten wird sie nicht „Kern“. Für „Kern“ sind eine Gewissheit ab {confidence} und eine Zentralität ab {centrality} nötig."
     },
     "knowledgeConfidence": "Verlässlichkeit",

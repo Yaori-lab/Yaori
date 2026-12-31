@@ -5,7 +5,7 @@
  */
 
 /** Which sentence the numbers get: "core" from the core numbers up, "notCore" below them (or when one is not a number). */
-export function identityNoteKey(confidence, centrality, core) {
+function identityNoteKey(confidence, centrality, core) {
     return Number.isFinite(confidence) && Number.isFinite(centrality) && confidence >= core.confidence && centrality >= core.centrality ? "core" : "notCore";
 }
 

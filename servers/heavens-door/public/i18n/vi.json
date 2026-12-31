@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Ký ức trọn vẹn — {name}",
-    "hint": "Ký ức về trò chuyện 1:1 giữa {name} và nhà sản xuất. Sửa hay xóa chỉ thay đổi ký ức của nhân vật; bản ghi trò chuyện của Akane Chat không thay đổi. Lần đánh thức tới, nhân vật sẽ dựng lại hội thoại trực tiếp, ký ức giai thoại và ký ức dài hạn theo ký ức đã sửa (tự nhận thức tích lũy giữ nguyên).",
+    "hint": "Ký ức về trò chuyện 1:1 giữa {name} và nhà sản xuất. Sửa hay xóa chỉ thay đổi ký ức của nhân vật; bản ghi trò chuyện của Akane Chat không thay đổi. Nhân vật sẽ dựng lại hội thoại trực tiếp, ký ức giai thoại và ký ức dài hạn theo ký ức đã sửa (tự nhận thức tích lũy giữ nguyên).",
     "search": "Tìm kiếm",
     "empty": "Không có ký ức nào.",
     "noMatch": "Không tìm thấy.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "Ký ức dài hạn được tạo từ ký ức trọn vẹn nên ở đây chỉ để xem. Muốn sửa, hãy sửa ký ức trọn vẹn.",
-      "knowledge": "Kiến thức nhân vật đã học qua nghiên cứu tự chủ, tệp đính kèm, v.v. Việc sửa và xóa sẽ do chính nhân vật áp dụng vào lần đánh thức tới (nhân vật không được cho biết).",
+      "knowledge": "Kiến thức nhân vật đã học qua nghiên cứu tự chủ, tệp đính kèm, v.v. Nhân vật không được cho biết về những gì bạn thêm, sửa hoặc xóa ở đây.",
       "identity": "Nhận thức về bản thân mà nhân vật hình thành qua các cuộc hội thoại. Nhân vật không được cho biết về những gì bạn thêm, sửa hoặc xóa ở đây."
     },
     "empty": "Chưa có gì.",
@@ -279,16 +279,16 @@
     "confidence": "Độ tin chắc",
     "centrality": "Độ trung tâm",
     "history": "Lịch sử",
-    "waitingEdit": "Áp dụng khi đánh thức: sửa",
-    "waitingDelete": "Áp dụng khi đánh thức: xóa",
+    "waitingEdit": "Đang chờ: sửa",
+    "waitingDelete": "Đang chờ: xóa",
     "cancelWaiting": "Hủy bỏ",
-    "deleteConfirmKnowledge": "Xóa kiến thức này? Lần đánh thức tới, nhân vật sẽ buông bỏ kiến thức này.",
-    "deleteConfirmIdentity": "Xóa tự nhận thức này? Lần đánh thức tới, nhân vật sẽ buông bỏ tự nhận thức này.",
+    "deleteConfirmKnowledge": "Xóa kiến thức này? Nhân vật sẽ buông bỏ kiến thức này.",
+    "deleteConfirmIdentity": "Xóa tự nhận thức này? Nhân vật sẽ buông bỏ tự nhận thức này.",
     "failed": "Không thay đổi được: {message}",
     "loadFailed": "Không đọc được: {message}",
-    "waitingAdd": "Áp dụng khi đánh thức: thêm",
+    "waitingAdd": "Đang chờ: thêm",
     "note": {
-      "core": "Với các số này, nó trở thành “Cốt lõi” và được dùng làm cốt lõi của nhân vật.",
+      "core": "Với các số này, nó trở thành “Cốt lõi”.",
       "notCore": "Với các số này, nó không trở thành “Cốt lõi”. Để là “Cốt lõi” cần độ tin chắc từ {confidence} trở lên và độ trung tâm từ {centrality} trở lên."
     },
     "knowledgeConfidence": "Độ chắc chắn",

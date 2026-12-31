@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Memória completa — {name}",
-    "hint": "A memória que {name} tem do chat 1:1 com o produtor. Reescrever ou excluir muda só a memória do personagem; o registro do chat no Akane Chat não muda. Na próxima vez que for acordado, o personagem refaz a conversa ao vivo, a memória episódica e a memória de longo prazo de acordo com a memória reescrita (a identidade adquirida fica como está).",
+    "hint": "A memória que {name} tem do chat 1:1 com o produtor. Reescrever ou excluir muda só a memória do personagem; o registro do chat no Akane Chat não muda. O personagem refaz a conversa ao vivo, a memória episódica e a memória de longo prazo de acordo com a memória reescrita (a identidade adquirida fica como está).",
     "search": "Pesquisar",
     "empty": "Não há memórias.",
     "noMatch": "Nada encontrado.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "A memória de longo prazo é criada a partir da memória completa, por isso aqui só é possível visualizá-la. Para corrigir, edite a memória completa.",
-      "knowledge": "O conhecimento que o personagem aprendeu com a pesquisa autônoma, arquivos anexados etc. Reescritas e exclusões são aplicadas pelo próprio personagem na próxima vez que for acordado (o personagem não é avisado).",
+      "knowledge": "O conhecimento que o personagem aprendeu com a pesquisa autônoma, arquivos anexados etc. O personagem não é avisado do que você adiciona, reescreve ou exclui aqui.",
       "identity": "A autoimagem que o personagem formou pelas conversas. O personagem não é avisado do que você adiciona, reescreve ou exclui aqui."
     },
     "empty": "Ainda não há nada.",
@@ -279,16 +279,16 @@
     "confidence": "Confiança",
     "centrality": "Centralidade",
     "history": "Histórico",
-    "waitingEdit": "Será aplicado ao acordar: reescrita",
-    "waitingDelete": "Será aplicado ao acordar: exclusão",
+    "waitingEdit": "Pendente: reescrita",
+    "waitingDelete": "Pendente: exclusão",
     "cancelWaiting": "Cancelar",
-    "deleteConfirmKnowledge": "Excluir este conhecimento? Na próxima vez que for acordado, o personagem abandonará este conhecimento.",
-    "deleteConfirmIdentity": "Excluir esta identidade? Na próxima vez que for acordado, o personagem abandonará esta identidade.",
+    "deleteConfirmKnowledge": "Excluir este conhecimento? O personagem abandonará este conhecimento.",
+    "deleteConfirmIdentity": "Excluir esta identidade? O personagem abandonará esta identidade.",
     "failed": "Não foi possível alterar: {message}",
     "loadFailed": "Não foi possível carregar: {message}",
-    "waitingAdd": "Será aplicado ao acordar: adição",
+    "waitingAdd": "Pendente: adição",
     "note": {
-      "core": "Com estes valores, ela passa a ser “Núcleo” e é usada como núcleo do personagem.",
+      "core": "Com estes valores, ela passa a ser “Núcleo”.",
       "notCore": "Com estes valores, ela não passa a ser “Núcleo”. Para “Núcleo” são necessárias confiança de {confidence} ou mais e centralidade de {centrality} ou mais."
     },
     "knowledgeConfidence": "Grau de certeza",

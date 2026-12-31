@@ -1,6 +1,6 @@
 # Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.96 (Windows, Linux, macOS).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/it/)
 
@@ -724,7 +724,7 @@ Nella schermata di modifica di Heaven's Door (dopo aver fermato il personaggio c
 
 Con «+ Aggiungi» puoi aggiungere elementi nuovi a entrambe. Per la memoria di ricerca inserisci il testo: la fonte è «USER (Heaven's Door)» e lo stato parte da «Non verificato». Per l'identità acquisita inserisci testo, certezza e centralità, e compare «Aggiunto dallo USER».
 
-Le riscritture, le eliminazioni e le aggiunte nella memoria di ricerca e nell'identità acquisita non hanno effetto subito. Compaiono «Da applicare al risveglio» e il contenuto dopo l'applicazione (si possono annullare con «Annulla»). Gli elementi aggiunti compaiono in cima all'elenco finché non vengono applicati. Al prossimo risveglio è il personaggio stesso a riscrivere i propri ricordi. Il personaggio non ne viene informato: sarà come se l'avesse sempre saputo, o pensato, così. Le conoscenze e le identità eliminate vengono lasciate andare dal personaggio (i registri restano).
+Le riscritture, le eliminazioni e le aggiunte nella memoria di ricerca e nell'identità acquisita non hanno effetto subito. Compaiono «In attesa» e il contenuto dopo l'applicazione (si possono annullare con «Annulla»). Gli elementi aggiunti compaiono in cima all'elenco finché non vengono applicati. Al prossimo risveglio è il personaggio stesso a riscrivere i propri ricordi. Il personaggio non ne viene informato: sarà come se l'avesse sempre saputo, o pensato, così. Le conoscenze e le identità eliminate vengono lasciate andare dal personaggio (i registri restano).
 
 ### RAG (documenti)
 

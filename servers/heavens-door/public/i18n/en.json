@@ -128,7 +128,7 @@
   },
   "memory": {
     "title": "Direct Chat Archive — {name}",
-    "hint": "{name}'s memory of its 1:1 chat with its producer. Rewriting or deleting changes only the Character's memory; Akane Chat's record of the chat stays. When woken next, the Character rebuilds its live conversation, recent and long-term memory from the edited memory (its acquired identity stays as it is).",
+    "hint": "{name}'s memory of its 1:1 chat with its producer. Rewriting or deleting changes only the Character's memory; Akane Chat's record of the chat stays. The Character rebuilds its live conversation, recent and long-term memory from the edited memory (its acquired identity stays as it is).",
     "search": "Search",
     "empty": "No memories.",
     "noMatch": "Nothing found.",
@@ -246,7 +246,7 @@
     },
     "hint": {
       "long": "Long-term memory is made from the Direct Chat Archive, so it is only shown here. To correct it, edit the Direct Chat Archive.",
-      "knowledge": "What the Character learned through autonomous research, attachments and so on. Rewrites and deletions are applied by the Character itself when it is woken next (it is not told).",
+      "knowledge": "What the Character learned through autonomous research, attachments and so on. The Character is not told of what you add, rewrite or delete here.",
       "identity": "How the Character has come to see itself through its conversations. The Character is not told of what you add, rewrite or delete here."
     },
     "empty": "Nothing yet.",
@@ -281,16 +281,16 @@
     "confidence": "Confidence",
     "centrality": "Centrality",
     "history": "History",
-    "waitingEdit": "Applied when woken: rewrite",
-    "waitingDelete": "Applied when woken: delete",
+    "waitingEdit": "Pending: rewrite",
+    "waitingDelete": "Pending: delete",
     "cancelWaiting": "Withdraw",
-    "deleteConfirmKnowledge": "Delete this knowledge? When woken next, the Character lets go of it.",
-    "deleteConfirmIdentity": "Delete this identity? When woken next, the Character lets go of it.",
+    "deleteConfirmKnowledge": "Delete this knowledge? The Character lets go of it.",
+    "deleteConfirmIdentity": "Delete this identity? The Character lets go of it.",
     "failed": "Could not change it: {message}",
     "loadFailed": "Could not load: {message}",
-    "waitingAdd": "Applied when woken: added",
+    "waitingAdd": "Pending: added",
     "note": {
-      "core": "With these numbers it becomes “Core” and is used as the Character's core.",
+      "core": "With these numbers it becomes “Core”.",
       "notCore": "With these numbers it does not become “Core”. “Core” takes confidence {confidence} or more and centrality {centrality} or more."
     },
     "knowledgeConfidence": "Confidence",

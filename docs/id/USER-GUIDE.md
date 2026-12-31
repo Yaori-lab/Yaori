@@ -1,6 +1,6 @@
 # Panduan Pengguna Yaori (nama sementara), sebelumnya AkaneChat
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.96 (Windows, Linux, macOS).
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/id/)
 
@@ -724,7 +724,7 @@ Di layar edit Heaven's Door (setelah Karakter dihentikan dengan "Jadikan buku"),
 
 Keduanya bisa ditambah dengan "+ Tambah". Untuk memori riset, masukkan teksnya; sumbernya "USER (Heaven's Door)" dan statusnya dimulai dari "Belum dikonfirmasi". Untuk identitas yang diperoleh, masukkan teks, keyakinan, dan sentralitas; ditampilkan "Ditambahkan oleh USER".
 
-Penulisan ulang, penghapusan, dan penambahan memori riset dan identitas yang diperoleh tidak langsung berlaku. Ditampilkan "Diterapkan saat dibangunkan" beserta isinya setelah diterapkan ("Batalkan" membatalkannya). Yang ditambahkan ditampilkan di bagian atas daftar sampai diterapkan. Saat dibangunkan berikutnya, Karakter sendiri menulis ulang memorinya. Karakter tidak diberi tahu, dan dianggap sudah tahu atau sudah berpikir begitu sejak awal. Pengetahuan dan identitas yang dihapus dilepaskan oleh Karakter (catatannya tetap ada).
+Penulisan ulang, penghapusan, dan penambahan memori riset dan identitas yang diperoleh tidak langsung berlaku. Ditampilkan "Menunggu" beserta isinya setelah diterapkan ("Batalkan" membatalkannya). Yang ditambahkan ditampilkan di bagian atas daftar sampai diterapkan. Saat dibangunkan berikutnya, Karakter sendiri menulis ulang memorinya. Karakter tidak diberi tahu, dan dianggap sudah tahu atau sudah berpikir begitu sejak awal. Pengetahuan dan identitas yang dihapus dilepaskan oleh Karakter (catatannya tetap ada).
 
 ### RAG (dokumen)
 

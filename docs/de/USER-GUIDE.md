@@ -1,6 +1,6 @@
 # Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.96 (Windows, Linux, macOS).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/de/)
 
@@ -724,7 +724,7 @@ Im Bearbeitungsfenster von Heaven's Door (nachdem Sie den Charakter mit „Zum B
 
 Bei beiden können Sie mit „+ Hinzufügen“ neue Einträge anlegen. Beim Forschungsgedächtnis geben Sie den Text ein; die Quelle ist „USER (Heaven's Door)“, der Status beginnt mit „Unbestätigt“. Bei der erworbenen Identität geben Sie Text, Gewissheit und Zentralität ein; angezeigt wird „Vom USER hinzugefügt“.
 
-Umschreiben, Löschen und Hinzufügen beim Forschungsgedächtnis und bei der erworbenen Identität wirken nicht sofort. Angezeigt werden „Beim Aufwecken übernommen“ und der Inhalt nach der Übernahme („Zurücknehmen“ macht es rückgängig). Hinzugefügtes steht bis zur Übernahme oben in der Liste. Beim nächsten Aufwecken schreibt der Charakter seine Erinnerungen selbst um. Er wird nicht darüber informiert; es ist, als hätte er es schon immer so gewusst oder gedacht. Gelöschtes Wissen und gelöschte Identitäten lässt der Charakter los (die Einträge bleiben erhalten).
+Umschreiben, Löschen und Hinzufügen beim Forschungsgedächtnis und bei der erworbenen Identität wirken nicht sofort. Angezeigt werden „Ausstehend“ und der Inhalt nach der Übernahme („Zurücknehmen“ macht es rückgängig). Hinzugefügtes steht bis zur Übernahme oben in der Liste. Beim nächsten Aufwecken schreibt der Charakter seine Erinnerungen selbst um. Er wird nicht darüber informiert; es ist, als hätte er es schon immer so gewusst oder gedacht. Gelöschtes Wissen und gelöschte Identitäten lässt der Charakter los (die Einträge bleiben erhalten).
 
 ### RAG (Unterlagen)
 

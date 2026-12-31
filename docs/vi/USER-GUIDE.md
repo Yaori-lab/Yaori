@@ -1,6 +1,6 @@
 # Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.96 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.96.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 
@@ -724,7 +724,7 @@ Trên màn hình sửa của Heaven's Door (sau khi dừng nhân vật bằng �
 
 Cả hai đều có thể thêm mới bằng “+ Thêm”. Với ký ức nghiên cứu, nhập nội dung; nguồn là “USER (Heaven's Door)” và trạng thái bắt đầu từ “Chưa xác minh”. Với tự nhận thức tích lũy, nhập nội dung, mức độ tin chắc và mức độ trung tâm, và mục đó hiện “USER đã thêm”.
 
-Việc viết lại, xóa và thêm trong ký ức nghiên cứu và tự nhận thức tích lũy không có hiệu lực ngay. Sẽ hiện “Áp dụng khi đánh thức” cùng nội dung sau khi áp dụng (có thể hủy bằng “Hủy bỏ”). Mục đã thêm được hiện ở đầu danh sách cho đến khi được áp dụng. Ở lần đánh thức tiếp theo, chính nhân vật sẽ viết lại ký ức của mình. Nhân vật không được báo, và mọi chuyện coi như vốn đã biết như vậy, vốn đã nghĩ như vậy từ đầu. Kiến thức và tự nhận thức đã xóa sẽ được nhân vật buông bỏ (bản ghi vẫn còn).
+Việc viết lại, xóa và thêm trong ký ức nghiên cứu và tự nhận thức tích lũy không có hiệu lực ngay. Sẽ hiện “Đang chờ” cùng nội dung sau khi áp dụng (có thể hủy bằng “Hủy bỏ”). Mục đã thêm được hiện ở đầu danh sách cho đến khi được áp dụng. Ở lần đánh thức tiếp theo, chính nhân vật sẽ viết lại ký ức của mình. Nhân vật không được báo, và mọi chuyện coi như vốn đã biết như vậy, vốn đã nghĩ như vậy từ đầu. Kiến thức và tự nhận thức đã xóa sẽ được nhân vật buông bỏ (bản ghi vẫn còn).
 
 ### RAG (tài liệu)
 

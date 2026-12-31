@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Mémoire intégrale — {name}",
-    "hint": "Souvenirs de la discussion en tête-à-tête entre {name} et son producteur. Réécrire ou supprimer ne modifie que la mémoire du personnage ; l'historique de la discussion dans Akane Chat reste inchangé. Au prochain réveil, le personnage reconstruit sa conversation en cours, sa mémoire épisodique et sa mémoire à long terme d'après les souvenirs modifiés (son identité acquise reste telle quelle).",
+    "hint": "Souvenirs de la discussion en tête-à-tête entre {name} et son producteur. Réécrire ou supprimer ne modifie que la mémoire du personnage ; l'historique de la discussion dans Akane Chat reste inchangé. Le personnage reconstruit sa conversation en cours, sa mémoire épisodique et sa mémoire à long terme d'après les souvenirs modifiés (son identité acquise reste telle quelle).",
     "search": "Rechercher",
     "empty": "Aucun souvenir.",
     "noMatch": "Aucun résultat.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "La mémoire à long terme est formée à partir de la mémoire intégrale ; elle est donc seulement affichée ici. Pour la corriger, modifiez la mémoire intégrale.",
-      "knowledge": "Les connaissances que le personnage a acquises par la recherche autonome, les pièces jointes, etc. Les réécritures et suppressions sont appliquées par le personnage lui-même à son prochain réveil (il n'en est pas informé).",
+      "knowledge": "Les connaissances que le personnage a acquises par la recherche autonome, les pièces jointes, etc. Le personnage n'est pas informé de ce que vous ajoutez, réécrivez ou supprimez ici.",
       "identity": "L'image de soi que le personnage s'est formée au fil des conversations. Le personnage n'est pas informé de ce que vous ajoutez, réécrivez ou supprimez ici."
     },
     "empty": "Rien pour l'instant.",
@@ -279,16 +279,16 @@
     "confidence": "Confiance",
     "centrality": "Centralité",
     "history": "Historique",
-    "waitingEdit": "Appliqué au réveil : réécriture",
-    "waitingDelete": "Appliqué au réveil : suppression",
+    "waitingEdit": "En attente : réécriture",
+    "waitingDelete": "En attente : suppression",
     "cancelWaiting": "Annuler",
-    "deleteConfirmKnowledge": "Supprimer cette connaissance ? À son prochain réveil, le personnage l'abandonnera.",
-    "deleteConfirmIdentity": "Supprimer cette identité ? À son prochain réveil, le personnage l'abandonnera.",
+    "deleteConfirmKnowledge": "Supprimer cette connaissance ? Le personnage l'abandonnera.",
+    "deleteConfirmIdentity": "Supprimer cette identité ? Le personnage l'abandonnera.",
     "failed": "Modification impossible : {message}",
     "loadFailed": "Chargement impossible : {message}",
-    "waitingAdd": "Appliqué au réveil : ajout",
+    "waitingAdd": "En attente : ajout",
     "note": {
-      "core": "Avec ces valeurs, elle devient « Noyau » et sert de noyau au personnage.",
+      "core": "Avec ces valeurs, elle devient « Noyau ».",
       "notCore": "Avec ces valeurs, elle ne devient pas « Noyau ». Pour « Noyau », il faut une confiance d'au moins {confidence} et une centralité d'au moins {centrality}."
     },
     "knowledgeConfidence": "Fiabilité",

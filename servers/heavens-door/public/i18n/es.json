@@ -126,7 +126,7 @@
   },
   "memory": {
     "title": "Memoria completa — {name}",
-    "hint": "Recuerdos del chat 1:1 de {name} con su productor. Reescribir o eliminar solo cambia la memoria del personaje; el registro del chat en Akane Chat no cambia. La próxima vez que se despierte, el personaje reconstruirá la conversación en vivo, la memoria episódica y la memoria a largo plazo a partir de los recuerdos editados (la identidad adquirida se mantiene tal cual).",
+    "hint": "Recuerdos del chat 1:1 de {name} con su productor. Reescribir o eliminar solo cambia la memoria del personaje; el registro del chat en Akane Chat no cambia. El personaje reconstruirá la conversación en vivo, la memoria episódica y la memoria a largo plazo a partir de los recuerdos editados (la identidad adquirida se mantiene tal cual).",
     "search": "Buscar",
     "empty": "No hay recuerdos.",
     "noMatch": "No se encontró nada.",
@@ -244,7 +244,7 @@
     },
     "hint": {
       "long": "La Memoria a largo plazo se crea a partir de la Memoria completa, así que aquí solo se puede ver. Para corregirla, edite la Memoria completa.",
-      "knowledge": "Conocimientos que el personaje aprendió con la investigación autónoma, los archivos adjuntos, etc. El propio personaje aplicará las reescrituras y eliminaciones la próxima vez que se despierte (no se le informa).",
+      "knowledge": "Conocimientos que el personaje aprendió con la investigación autónoma, los archivos adjuntos, etc. Al personaje no se le informa de lo que añadas, reescribas o elimines aquí.",
       "identity": "La imagen de sí mismo que el personaje ha formado a través de sus conversaciones. Al personaje no se le informa de lo que añadas, reescribas o elimines aquí."
     },
     "empty": "Todavía no hay nada.",
@@ -279,16 +279,16 @@
     "confidence": "Certeza",
     "centrality": "Centralidad",
     "history": "Historial",
-    "waitingEdit": "Se aplicará al despertar: reescritura",
-    "waitingDelete": "Se aplicará al despertar: eliminación",
+    "waitingEdit": "Pendiente: reescritura",
+    "waitingDelete": "Pendiente: eliminación",
     "cancelWaiting": "Anular",
-    "deleteConfirmKnowledge": "¿Eliminar este conocimiento? La próxima vez que se despierte, el personaje lo abandonará.",
-    "deleteConfirmIdentity": "¿Eliminar esta identidad? La próxima vez que se despierte, el personaje la abandonará.",
+    "deleteConfirmKnowledge": "¿Eliminar este conocimiento? El personaje lo abandonará.",
+    "deleteConfirmIdentity": "¿Eliminar esta identidad? El personaje la abandonará.",
     "failed": "No se pudo cambiar: {message}",
     "loadFailed": "No se pudo cargar: {message}",
-    "waitingAdd": "Se aplicará al despertar: adición",
+    "waitingAdd": "Pendiente: adición",
     "note": {
-      "core": "Con estos valores pasa a ser «Núcleo» y se usa como núcleo del personaje.",
+      "core": "Con estos valores pasa a ser «Núcleo».",
       "notCore": "Con estos valores no pasa a ser «Núcleo». Para «Núcleo» hacen falta una certeza de {confidence} o más y una centralidad de {centrality} o más."
     },
     "knowledgeConfidence": "Fiabilidad",
