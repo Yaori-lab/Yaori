@@ -68,8 +68,6 @@ export function loadUserIcons(again = false) {
 }
 /** Called whenever the list changes, while `owner` (the element it draws; none: always) is on the page. */
 export function onUserIconsChange(listener, owner) { forgetGone(); listeners.set(listener, { owner, since: Date.now(), seen: false }); }
-/** v0.8.19.164: how many are told of a change (the memory test). */
-export function userIconListenerCount() { forgetGone(); return listeners.size; }
 
 function ownUrl(kind, key) {
     const revision = icons[kind]?.[key];

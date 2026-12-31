@@ -184,8 +184,6 @@ export async function chatDigest(chatId: ChatId): Promise<ChatDigest> {
  * chats). Called where Akane Chat deletes or archives a record.
  */
 export function forgetChatDigest(chatId: ChatId): void { chatDigests.delete(chatId); digestReadings.delete(chatId); }
-/** v0.8.15.110: how many digests are kept (tests). */
-export function keptChatDigestCount(): number { return chatDigests.size; }
 /** Inside the chat's serialized write, after an append of `bytes` bytes at `offset`. */
 function noteDigest(chatId: ChatId, messages: readonly StoredMessage[], offset: number, bytes: number): void {
     const kept = chatDigests.get(chatId);

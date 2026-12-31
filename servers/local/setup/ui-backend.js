@@ -1525,10 +1525,6 @@ async function runPlan(choices, { logFile, language, lan, now = new Date(), spaw
     return { ...outcome, logFile: logFile || '' };
 }
 
-function stamp(date = new Date()) {
-    const p = (n) => String(n).padStart(2, '0');
-    return date.getFullYear() + p(date.getMonth() + 1) + p(date.getDate()) + '-' + p(date.getHours()) + p(date.getMinutes()) + p(date.getSeconds());
-}
 /**
  * T104: the answer of `terms`: the question, the lines of what the plan of the choices installs and the plan's id
  * ({ question, lines, plan }; T305: with `terms`, the same things as data, and `disks`, the room each disk has (diskCheck) when `room` is asked with the choices, else none), or, when the choices cannot be set up, why ({ error }: the window's words, as a run would say).
@@ -1555,8 +1551,6 @@ function planAnswer(plan, strings, found) {
     const steps = plan.steps.map((step) => ({ id: step.id, title: stepTitle(step, strings), llama: step.llama === true })); // T305: the box's list while it runs; llama: a llama-server runs it (the steps given llamaArgs mark it)
     return { question: strings.confirm, lines: termsLines(plan.terms, strings), plan: plan.id, terms: plan.terms, disks, downloads, steps };
 }
-/** Where the window keeps its logs: servers/local/logs. */
-function newLogFile(now = new Date(), root = PACKAGE_ROOT) { return path.join(root, 'logs', 'setup-' + stamp(now) + '.log'); }
 
 /**
  * T305: a run kept for the window (its options, each part's last run; read again as it is now, so that the other program's run that

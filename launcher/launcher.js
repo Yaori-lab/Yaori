@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.97';
+const VERSION = '0.9.97.1';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -497,8 +497,36 @@ function startEnv() {
     forgetOneStart();
     return process.env;
 }
-/** v0.8.22.1 (launchItem, 14, in units of meaning): one start, by the platform and by whether its console is hidden. */
+/**
+ * T296 (a stop right after a start found nothing to stop and said so, and what had been started came up after it): a program takes
+ * its lock some time after it was started (the start script, Node.js, the program's first lines), and a stop knows a running program
+ * by its lock alone. Whoever starts a program writes when into its folder first (data/starting.json, { since }: here, and where
+ * Akane Chat, Heaven's Door and AI Model Activity's standby start one: their instance-lock.ts markStarting), and the program removes
+ * it once it holds its lock. While the file is there and younger than START_GRACE_MS, the start is on its way: a stop waits for the
+ * lock (startsOnTheirWay). START_GRACE_MS is how long a start counts as coming up wherever one is waited for (Akane Chat's
+ * START_GRACE_MS, the standby's START_STEP_LIMIT_MS).
+ */
+const STARTING_FILE = path.join('data', 'starting.json');
+const START_GRACE_MS = 60_000;
+/**
+ * Writes that `item` is being started now; answers what takes it back (for a start that could not be made). A folder that is not
+ * there gets none (nothing starts there); a file that cannot be written is said, and the start goes on.
+ */
+function markStarting(item) {
+    const file = path.join(item.cwd, STARTING_FILE);
+    if (!isDirectory(item.cwd)) return () => {};
+    try { writeJsonWhole(file, { since: new Date().toISOString() }); }
+    catch (error) { console.warn(`WARN ${item.kind} ${item.name}: could not write ${STARTING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
+    return () => fs.rmSync(file, { force: true });
+}
+/** One start of `item`, written into its folder first (T296: a stop right after it waits for the program's lock). */
 function launchItem(item, options = {}) {
+    const notStarted = markStarting(item);
+    try { return launchOf(item, options); }
+    catch (error) { notStarted(); throw error; }
+}
+/** v0.8.22.1 (launchItem, 14, in units of meaning): one start, by the platform and by whether its console is hidden. */
+function launchOf(item, options) {
     const platform = options.platform || process.platform;
     // v0.8.10.5: a hidden console tells start.cmd not to wait for a key press on errors (YAORI_HIDDEN_CONSOLE).
     const hidden = consoleHiddenFor(item, options.consoleWindows);
@@ -580,24 +608,26 @@ function lockHolder(item, options = {}) {
     const location = LOCK_LOCATIONS[item.kind];
     if (!location) return null;
     const directory = path.join(item.cwd, location);
-    const file = path.join(directory, 'lock.sqlite');
-    if (!isFile(file)) return null;
+    return lockHeld(path.join(directory, 'lock.sqlite')) ? describeHolder(item.kind, directory) : null;
+}
+/** Whether another process holds the lock file `file` (taken and let go at once when it is free; no such file: free). */
+function lockHeld(file) {
+    if (!isFile(file)) return false;
     const { DatabaseSync } = loadSqlite();
     const db = new DatabaseSync(file);
-    let busy = false;
     try {
         db.exec('PRAGMA busy_timeout=0;');
         db.exec('PRAGMA journal_mode=OFF;');
         db.exec('BEGIN EXCLUSIVE;');
         db.exec('ROLLBACK;');
+        return false;
     } catch (error) {
         const code = Number(error?.errcode) & 0xff;
         if (code !== 5 && code !== 6) throw error;
-        busy = true;
+        return true;
     } finally {
         try { db.close(); } catch { /* holds nothing */ }
     }
-    return busy ? describeHolder(item.kind, directory) : null;
 }
 
 /**
@@ -952,6 +982,43 @@ function captureShutdownTargets(plan, options = {}) {
     return { items, stages, errors, notes };
 }
 
+const storedStarting = storedFile.storedShape({ since: storedFile.storedTime });
+/** When `item` was started without holding its lock since (ms), or null: no such file. */
+function startedAt(item) {
+    const mark = storedFile.storedJson(path.join(item.cwd, STARTING_FILE), storedStarting);
+    return mark ? Date.parse(mark.since) : null;
+}
+/**
+ * T296: one item of a stop whose start is on its way is waited for until it holds its lock (it is then stopped as any running
+ * program) or START_GRACE_MS have passed since its start (an error: it may still come up, and nothing was stopped there).
+ * The file is read before the lock is asked: a program that removed it in between holds its lock by then. Answers whether it failed.
+ */
+async function startOnItsWay(item, config, options, logLines) {
+    const now = options.nowFn || Date.now, sleepFn = options.sleepFn || sleep;
+    const since = startedAt(item), age = now() - (since ?? 0);
+    // no start on its way: no file, one older than START_GRACE_MS, or one from a clock that was set back since
+    if (since === null || age < 0 || age >= START_GRACE_MS) return false;
+    // its lock is held: the file was left by a start that ended without the lock (a second start of a running program)
+    const arrived = () => { if (!lockHolder(item, options)) return false; fs.rmSync(path.join(item.cwd, STARTING_FILE), { force: true }); return true; };
+    if (arrived()) return false;
+    logLines.push(`STARTING ${item.kind} ${item.name}: started ${Math.round(age / 1000)}s ago and does not hold its lock yet; waiting for it`);
+    while (now() < since + START_GRACE_MS) {
+        await sleepFn(config.shutdown.pollIntervalMs);
+        if (arrived()) return false;
+        if (startedAt(item) !== since) return false; // removed by the program that took the lock (it has ended since), or written anew: nothing of this start runs
+    }
+    logLines.push(`ERROR ${item.kind} ${item.name}: it was started ${START_GRACE_MS / 1000}s ago and does not hold its lock; it may still come up, and nothing was stopped there`);
+    return true;
+}
+/** T296: the items of a stop's plan whose start is on its way, waited for together: how many of them did not come to hold their lock. */
+async function startsOnTheirWay(plan, config, options, logLines) {
+    const failed = await Promise.all(plan.items.map(async (item) => {
+        try { return await startOnItsWay(item, config, options, logLines); }
+        catch (error) { logLines.push(`ERROR ${item.kind} ${item.name}: ${error instanceof Error ? error.message : String(error)}`); return true; }
+    }));
+    return failed.reduce((count, one) => count + (one ? 1 : 0), 0);
+}
+
 /**
  * v0.8.19.191 (AI Model Activity's screen said Disconnected while the local servers were still stopping, and a start asked then
  * ran start-all in the middle of stop-all): AI Model Activity stops before the local servers and leaves its standby on its
@@ -984,11 +1051,45 @@ function unmarkStopAllRunning(baseDir, logLines) {
     try { fs.rmSync(path.join(baseDir, STOP_ALL_RUNNING_FILE), { force: true }); }
     catch (error) { logLines.push(`WARN could not remove ${STOP_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
 }
-/** What `stop` answers, with the file written while it runs (removed when it ends, whatever became of it). */
+/**
+ * T296 (start-all run while a stop was still ending the programs found Akane Chat running, did not start it, and it ended: the
+ * Characters ran on without it): a stop holds this lock for as long as it runs (an operating-system file lock, as the programs'
+ * own: dropped the moment the process ends, so nothing left on disk can make a stop look running), and a start waits until it is
+ * free (stopEnded). A lock that cannot be taken is said, and the stop goes on (another stop holds it: a start waits for that one).
+ */
+const STOP_LOCK_FILE = path.join('data', 'stop-all.lock.sqlite');
+function holdStopLock(baseDir, logLines) {
+    try {
+        fs.mkdirSync(path.join(baseDir, 'data'), { recursive: true });
+        const { DatabaseSync } = loadSqlite();
+        const db = new DatabaseSync(path.join(baseDir, STOP_LOCK_FILE));
+        try {
+            db.exec('PRAGMA busy_timeout=0;');
+            db.exec('PRAGMA journal_mode=OFF;'); // nothing is written
+            db.exec('BEGIN EXCLUSIVE;');
+            return db;
+        } catch (error) { db.close(); throw error; }
+    } catch (error) {
+        logLines.push(`WARN could not take ${STOP_LOCK_FILE}: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    }
+}
+/** A start waits here while a stop runs (its lock is held), and says so once. */
+async function stopEnded(baseDir, config, options) {
+    const file = path.join(baseDir, STOP_LOCK_FILE), sleepFn = options.sleepFn || sleep;
+    if (!lockHeld(file)) return;
+    console.log('Everything is still being stopped: the start waits until that has ended.');
+    while (lockHeld(file)) await sleepFn(config.shutdown.pollIntervalMs);
+}
+/** What `stop` answers, with the stop's lock held and the file written while it runs (let go and removed when it ends, whatever became of it). */
 async function whileStopAllMarked(baseDir, logLines, stop) {
+    const lock = holdStopLock(baseDir, logLines);
     const marked = markStopAllRunning(baseDir, logLines);
     try { return await stop(); }
-    finally { if (marked) unmarkStopAllRunning(baseDir, logLines); }
+    finally {
+        if (marked) unmarkStopAllRunning(baseDir, logLines);
+        try { lock?.close(); } catch { /* the process's end lets it go */ }
+    }
 }
 
 function requestShutdown(item, options = {}) {
@@ -1073,6 +1174,13 @@ function responseCanMeanShutdownStarted(response) {
     if (!response.reachable) return true;
     return response.statusCode === 202 || response.statusCode === 503;
 }
+/**
+ * T296: whether a shutdown request reached nothing that could take it: nothing listens (the program has ended, or it holds its lock
+ * and does not listen yet), or a Character that is still starting answered (503, code "starting": it takes no request until it is ready).
+ */
+function notAskedYet(response) {
+    return !response.reachable || (response.statusCode === 503 && /"code"\s*:\s*"starting"/u.test(response.body ?? ''));
+}
 
 async function shutdownStage(stage, config, logLines, options = {}) {
     if (stage.items.length === 0) {
@@ -1094,7 +1202,7 @@ async function shutdownStage(stage, config, logLines, options = {}) {
     let failures = 0;
     for (const { item, response } of requestResults) {
         const answer = await shutdownAnswer(item, response, logLines, options);
-        if (answer === 'wait') waitCandidates.push(item);
+        if (answer === 'wait') waitCandidates.push({ item, answered: !notAskedYet(response) });
         else if (answer === 'failed') failures += 1;
     }
 
@@ -1144,23 +1252,48 @@ async function shutdownAnswer(item, response, logLines, options) {
     return 'failed';
 }
 
-/** T54 (out of shutdownStage): the items asked to stop, waited for together, each end logged: { stopped, failures }. */
+/**
+ * T296 (a program that holds its lock and does not listen yet, or a Character that answers that it is starting, was taken for one
+ * that is ending: its end was waited for, it came up, and nothing had asked it to stop): the wait for an item whose shutdown request
+ * reached nothing that could take it (notAskedYet). Until it has ended, it is asked again at every poll; once it takes the request,
+ * the answer is read as a first one (shutdownAnswer) and its end is waited for in what is left of the shutdown wait. Answers true (it ended), false (not within the shutdown wait), or what the
+ * later answer came to, said in the log by then: 'stopped' or 'failed'.
+ */
+async function endedOrAskedAgain(item, config, logLines, options) {
+    const waitFn = options.waitForExitFn || waitForExit, requestFn = options.postShutdownFn || requestShutdown, now = options.nowFn || Date.now;
+    const ended = (timeoutMs) => waitFn(item, { timeoutMs, pollIntervalMs: config.shutdown.pollIntervalMs, lockHolderFn: options.lockHolderFn, sleepFn: options.sleepFn });
+    const until = now() + config.shutdown.timeoutMs;
+    while (now() < until) {
+        if (await ended(config.shutdown.pollIntervalMs)) return true;
+        const response = await requestFn(item, { requestTimeoutMs: config.shutdown.requestTimeoutMs });
+        if (notAskedYet(response)) continue;
+        const answer = await shutdownAnswer(item, response, logLines, options);
+        return answer === 'wait' ? ended(Math.max(1, until - now())) : answer;
+    }
+    return false;
+}
+
+/** T54 (out of shutdownStage): the items asked to stop ({ item, answered }), waited for together, each end logged: { stopped, failures }. */
 async function waitForStopped(items, config, logLines, options) {
     const waitFn = options.waitForExitFn || waitForExit;
-    const waitResults = await Promise.all(items.map(async (item) => ({
+    const waitResults = await Promise.all(items.map(async ({ item, answered }) => ({
         item,
-        exited: await waitFn(item, {
+        exited: answered ? await waitFn(item, {
             timeoutMs: config.shutdown.timeoutMs,
             pollIntervalMs: config.shutdown.pollIntervalMs,
             lockHolderFn: options.lockHolderFn,
             sleepFn: options.sleepFn,
-        }),
+        }) : await endedOrAskedAgain(item, config, logLines, options), // T296
     })));
 
     let stopped = 0;
     let failures = 0;
     for (const { item, exited } of waitResults) {
-        if (exited) {
+        if (exited === 'stopped') {
+            stopped += 1;
+        } else if (exited === 'failed') {
+            failures += 1;
+        } else if (exited) {
             stopped += 1;
             logLines.push(`STOPPED ${item.kind} ${item.name} pid=${item.pid}`);
         } else if (await endedByForce(item, config, logLines, options)) {
@@ -1271,16 +1404,19 @@ async function runShutdown(options = {}) {
     if (plan.errors.length > 0) return abortShutdown(baseDir, logLines, plan, plan.errors.length, 'preflight');
     if (options.dryRun) return dryRunShutdown(baseDir, logLines, plan, options);
 
-    const { captured, failures: targetFailures } = checkShutdownTargets(plan, options, logLines);
-    if (!captured) return abortShutdown(baseDir, logLines, plan, targetFailures, 'pid-preflight');
-
     // T296: the screens' pages do not start their servers again meanwhile
-    let { stopped, alreadyStopped, failures, abortedAt, local } = await whileStopAllMarked(baseDir, logLines, async () => {
+    const done = await whileStopAllMarked(baseDir, logLines, async () => {
+        const notUp = await startsOnTheirWay(plan, config, options, logLines); // T296: what was just started holds its lock before it is looked for
+        const { captured, failures: targetFailures } = checkShutdownTargets(plan, options, logLines);
+        if (!captured) return { targetFailures: targetFailures + notUp };
         const totals = await stopShutdownPhases(captured, config, logLines, options);
         // v0.8.16.1: the local servers (servers/local/launch.json) stop after everything that uses them.
         const local = await localServersAfter(plan, options); // v0.8.19.158
-        return { ...totals, local };
+        return { ...totals, failures: totals.failures + notUp, local, captured };
     });
+    if (!done.captured) return abortShutdown(baseDir, logLines, plan, done.targetFailures, 'pid-preflight');
+    let { stopped, alreadyStopped, failures } = done;
+    const { abortedAt, local, captured } = done;
     logLines.push(...local.lines);
     stopped += local.stopped;
     alreadyStopped += local.alreadyStopped;
@@ -1308,8 +1444,9 @@ async function launchAll(options = {}) {
     // v0.8.20.16 (R10): planned before anything is started: settings or a registration that cannot be read stop start-all here,
     // with nothing started and no starting window left open (the local servers were started first, then the error came)
     const planned = planOrShowErrors(options);
-    // T296: a start follows no stop that still runs: a file a stop ended by force left behind (its PID maybe another program's by now) goes
-    if (!options.dryRun) { const notes = []; unmarkStopAllRunning(planned.baseDir, notes); for (const note of notes) console.warn(note); }
+    // T296: a start follows no stop that still runs: it waits for one that does (what that one is still ending is not taken for running),
+    // and a file a stop ended by force left behind (its PID maybe another program's by now) goes
+    if (!options.dryRun) { await stopEnded(planned.baseDir, planned.config, options); const notes = []; unmarkStopAllRunning(planned.baseDir, notes); for (const note of notes) console.warn(note); }
     const startingWindow = showStartingWindowFor(options, planned.uiLanguage);
     const localServers = await startLocalServers(options);
     const result = run({ ...options, localServers, planned });

@@ -101,9 +101,6 @@ export function seedCallHistory(rows: Iterable<{ characterId: string; purpose: s
     seeded.sort((a, b) => a.at - b.at);
 }
 
-/** Tests only. */
-export function resetCallHistory(): void { calls.clear(); seeded = []; }
-
 /** The axis and half a purpose is drawn in; null for a purpose on no axis (the CSV's Other). */
 function placeOf(axes: readonly HistoryAxis[], purpose: string): { axisId: string; role: HistoryRole } | null {
     const axis = axes.find((item) => item.purposes.includes(purpose));

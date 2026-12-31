@@ -1,6 +1,6 @@
 # Yaori (рабочее название), ранее AkaneChat: руководство пользователя
 
-Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.97 (Windows, Linux, macOS).
+Версия: Yaori (рабочее название), ранее AkaneChat, v0.9.97.1 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/ru/)
 

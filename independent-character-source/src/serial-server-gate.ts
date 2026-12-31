@@ -215,9 +215,3 @@ export async function serverTurn(key: string, priority: LlmCallPriority, signal?
     if (isMainThread) return localTurn(key, priority, signal);
     return (await remoteTurn(key, priority, signal)) ?? localTurn(key, priority, signal);
 }
-
-/** Tests only: how many ended workers are remembered. */
-export function endedThreadCount(): number { return endedThreads.size; }
-
-/** Tests only: the servers with a call running or waiting (this thread). */
-export function busyServers(): string[] { return [...servers.keys()]; }

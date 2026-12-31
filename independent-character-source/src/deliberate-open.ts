@@ -172,8 +172,6 @@ function linkFileName(url: string): string {
 }
 
 const kept = new Map<string, { at: number; opened: OpenedLink }>();
-/** v0.8.19.109: for tests, what is kept in memory is forgotten. */
-export function forgetOpenedLinks(): void { kept.clear(); }
 
 async function readLinked(characterId: string, source: LinkedSource, deps: OpenDeps, signal: AbortSignal | undefined): Promise<OpenedLink> {
     if (source.kind === "pdf") {
@@ -208,9 +206,6 @@ const defaultDeps: OpenDeps = {
     fetch: async (url, signal) => (await import("./semantic-knowledge-autonomous-research.ts")).fetchLinkedSource(url, signal),
     readPdf: readPdfForResearch,
 };
-let givenDeps: OpenDeps | null = null;
-/** v0.8.19.109: for tests, the fetching and the reading of PDFs of every reply (null: the real ones). */
-export function setDeliberateOpenDeps(deps: OpenDeps | null): void { givenDeps = deps; }
 
 /**
  * One deliberate open: the Character's decision (call), then each chosen link opened. Nothing without links; a failed decision is
@@ -254,7 +249,7 @@ async function chosenLinks(input: DeliberateOpenInput, log: (line: string) => vo
 async function openChosen(input: DeliberateOpenInput, chosen: readonly LinkCandidate[], log: (line: string) => void): Promise<OpenedLink[]> {
     const opened: OpenedLink[] = [];
     for (const item of chosen) {
-        const link = await openLink(input.characterId, item.url, input.deps ?? givenDeps ?? defaultDeps, input.signal);
+        const link = await openLink(input.characterId, item.url, input.deps ?? defaultDeps, input.signal);
         const shown = link.image && !input.seesImages ? { url: link.url, kind: link.kind, error: "none of your AI models sees images" } : link;
         opened.push(shown);
         log(`[DeliberateOpen] ${input.name}: ${promptField(item.url, 200)} ${shown.error ? `could not be opened: ${shown.error}` : `opened (${shown.kind}${shown.text ? `, ${Array.from(shown.text).length} characters` : ""})`}`);

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { markStarting } from "./instance-lock.ts";
 import { storedJson, storedObject, storedObjectAt, storedStringAt, storedText } from "./stored-file.ts";
 
 /**
@@ -158,6 +159,11 @@ export function runShDetached(directory: string, script: string, env: NodeJS.Pro
  * "hidden" still sets YAORI_HIDDEN_CONSOLE=1 on Linux (the script never waits for a key either way).
  */
 export function startScriptDetached(directory: string, installRoot: string, kind: ConsoleKind, extraEnv: Record<string, string> = {}, spawnFn: SpawnFn = spawn, platform: NodeJS.Platform = process.platform): void {
+    const notStarted = markStarting(directory); // T296: before the start, so that a stop right after it waits for the program's lock
+    try { startScriptOf(directory, installRoot, kind, extraEnv, spawnFn, platform); }
+    catch (error) { notStarted(); throw error; }
+}
+function startScriptOf(directory: string, installRoot: string, kind: ConsoleKind, extraEnv: Record<string, string>, spawnFn: SpawnFn, platform: NodeJS.Platform): void {
     if (platform === "win32") { startCmdDetached(directory, installRoot, kind, extraEnv, spawnFn); return; }
     const env: NodeJS.ProcessEnv = startedProcessEnv(extraEnv);
     if (consoleHidden(installRoot, kind)) env.YAORI_HIDDEN_CONSOLE = "1";

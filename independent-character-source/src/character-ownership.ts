@@ -24,6 +24,7 @@ export type CharacterOwnershipHandle = {
  * ended without removing it is removed by the next holder.
  */
 export const OWNERSHIP_LOCK_FILE = "lock.sqlite";
+const STARTING_FILE = path.join("data", "starting.json");
 /** How long a start waits for a brief check by another process (Heaven's Door looking whether it runs) to pass. */
 const ACQUIRE_WAIT_MS = 1_000;
 
@@ -105,6 +106,8 @@ export function acquireCharacterOwnership(characterRoot: string, metadata: {
     }
 
     try {
+        // T296: the folder is held, so its start is no longer on its way (the starter's data/starting.json; the Launcher's stop waits for the lock while it is there)
+        rmSync(path.join(characterRoot, STARTING_FILE), { force: true });
         // The lock is ours, so every marker here was left by a holder that has ended.
         for (const entry of readdirSync(directory)) {
             if (PID_NAME.test(entry)) rmSync(path.join(directory, entry), { force: true });

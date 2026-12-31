@@ -13,11 +13,38 @@
  * lock is held, the record names the expected app, and the process on the port confirms that process number (the
  * shutdown request carries it; any other process refuses), so it never asks another application to stop.
  */
-import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
 import path from "node:path";
+import { replaceFileDurableSync } from "./durable-file.ts";
 
 export const INSTANCE_DIRECTORY = path.join("data", "instance");
 export const INSTANCE_LOCK_FILE = "lock.sqlite";
+/**
+ * T296 (a stop right after a start found nothing to stop, and what had been started came up after it): a start takes this lock some
+ * time after it was asked (the start script, Node.js, the first lines), and the Launcher's stop knows a running program by its lock
+ * alone. Whoever starts a program writes when into its folder first (markStarting: { since }; the Launcher writes the same file for
+ * what it starts), and the program removes the file once it holds its lock: while it is there and young, the start is on its way,
+ * and a stop waits for the lock (launcher.js startsOnTheirWay).
+ */
+export const STARTING_FILE = path.join("data", "starting.json");
+/**
+ * Writes that the program in `programRoot` is being started now; answers what takes it back (for a start that could not be made).
+ * A folder that is not there gets none; a file that cannot be written is said, and the start goes on.
+ */
+export function markStarting(programRoot: string): () => void {
+    const file = path.join(programRoot, STARTING_FILE);
+    if (!existsSync(programRoot)) return () => {};
+    try {
+        mkdirSync(path.dirname(file), { recursive: true });
+        replaceFileDurableSync(file, `${JSON.stringify({ since: new Date().toISOString() })}\n`, "utf8");
+    } catch (error) { console.warn(`[Start] ${file} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
+    return () => rmSync(file, { force: true });
+}
+/** This program holds its lock: its start is no longer on its way. A file that cannot be removed is said (a stop then takes the lock's word while this program runs). */
+function startArrived(root: string): void {
+    try { rmSync(path.resolve(root, STARTING_FILE), { force: true }); }
+    catch (error) { console.warn(`[Startup] ${path.resolve(root, STARTING_FILE)} could not be removed: ${error instanceof Error ? error.message : String(error)}`); }
+}
 /** How long a start waits for a brief check by the Launcher to pass. */
 const ACQUIRE_WAIT_MS = 1_000;
 const SQLITE_BUSY = 5, SQLITE_LOCKED = 6, SQLITE_CORRUPT = 11, SQLITE_NOTADB = 26;
@@ -81,6 +108,7 @@ export async function tryInstanceLock(root = process.cwd(), waitMs = ACQUIRE_WAI
             db.exec("BEGIN EXCLUSIVE;");
             held = db;
             writeHolder(directory, app);
+            startArrived(root); // T296
             return true;
         } catch (error) {
             try { db.close(); } catch { /* holds nothing */ }

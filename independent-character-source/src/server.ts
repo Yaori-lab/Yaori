@@ -1653,7 +1653,7 @@ const server = createServer(async (req, res) => {
         if (await handleIndependentCharacterManagementRequest(req, res, characterManagementHooks)) return;
         if (await independentCharacterPhase2.handleInbox(req, res)) return;
         if (!startupReady) {
-            json(res, 503, { error: "Independent Character is starting" });
+            json(res, 503, { error: "Independent Character is starting", code: "starting" }); // T296: the Launcher's stop asks again until it is taken (launcher.js notAskedYet)
             return;
         }
         for (const route of DIAGNOSTIC_ROUTES) {

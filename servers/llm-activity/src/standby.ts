@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { markStarting } from "./instance-lock.ts";
 import { isOwnOrigin, listenHost, refuseForeignHost } from "./loopback-host.ts";
 import { MONITOR_ROOT, SECURITY_HEADERS, STATIC_FILES } from "./monitor-files.ts";
 import { servedPage, tasteAnswer } from "./page-language.ts";
@@ -101,7 +102,15 @@ export type StartResult = { started: string[]; failed: Array<{ script: string; r
  */
 export async function startEverything(root = ROOT, platform: NodeJS.Platform = process.platform, run: StartStep = launch): Promise<StartResult> {
     const steps = startScripts(root, platform).map((item) => ({ ...item, file: path.join(item.dir, item.script) }));
-    const results = await Promise.all(steps.map((item) => (existsSync(item.file) ? run(item.dir, item.script, startEnv(item.dir === root), platform) : "the script is not there"))); // T221: every step done
+    // T296: a program's own start is written into its folder first (a stop right after it waits for the program's lock) and taken
+    // back when the step was not started; start-all writes for what it starts
+    const step = async (item: { dir: string; script: string }): Promise<StepResult> => {
+        const notStarted = item.dir === root ? () => {} : markStarting(item.dir);
+        const reason = await run(item.dir, item.script, startEnv(item.dir === root), platform);
+        if (reason !== null) notStarted();
+        return reason;
+    };
+    const results = await Promise.all(steps.map((item) => (existsSync(item.file) ? step(item) : "the script is not there"))); // T221: every step done
     const result: StartResult = { started: [], failed: [], screen: false };
     steps.forEach((item, index) => {
         const reason = results[index];

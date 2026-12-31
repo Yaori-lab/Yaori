@@ -64,6 +64,3 @@ export function contextInputRoom(model: { id: string; provider?: string; context
     const real = Math.floor(Math.min(limit * share, limit - answerTokens - INPUT_MARGIN_TOKENS));
     return model.provider === "local" ? estimatedBudget(model.id, real) : real;
 }
-
-/** Tests only. */
-export function resetTokenCalibration(): void { ratios.clear(); }

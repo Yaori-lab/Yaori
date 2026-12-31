@@ -90,6 +90,3 @@ export function callBreathSnapshot(callIds: Iterable<string>, now = Date.now()):
     }
     return snapshot;
 }
-
-/** Tests only. */
-export function resetCallBreath(): void { breaths.clear(); }
