@@ -63,8 +63,6 @@ Akane Chat이 캐릭터의 기억이나 인격을 다시 쓰는 일은 없습니
 - 기기: Windows·Linux·macOS
 - 메모리: 8GB 이상 (로컬 AI를 쓰는 경우 16GB 이상)
 - SSD / HDD: 1GB 이상의 여유 공간 (로컬 AI를 쓰는 경우, 모델 가중치의 3배 여유 공간)
-- [Node.js](https://nodejs.org/): 26.13 이상(권장은 26.x의 최신 LTS. 그보다 오래된 Node.js에는 알려진 취약점이 있습니다. 오래된 버전이라도 22.18 이상이면 경고를 표시한 뒤 실행할 수 있습니다)
-  - 설치되어 있지 않으면(또는 22.18보다 오래되었으면) 처음 시작할 때 `start-all`이 Yaori가 정한 버전의 Node.js를 nodejs.org에서 Yaori 폴더(`servers/local/node`)로 내려받을지 묻습니다. 라이선스를 보여 주고, 동의할 때만 내려받으며, 파일의 SHA-256을 확인한 뒤 그 뒤로는 그 Node.js로 실행됩니다. Node.js의 라이선스는 Yaori의 라이선스와 같은 질문에서 보여 줍니다. 업데이트로 새 버전이 정해지면 같은 방식으로 묻습니다. Node.js가 26.13보다 오래되었다면(22.18 이상) 업데이트를 권하고, 새 버전을 Yaori 폴더에 내려받아 그것으로 실행할지, PC의 Node.js로 계속할지 고를 수 있습니다.
 - AI: 다음 중 하나
   - 클라우드 AI의 API 키
   - 10GB 이상의 메모리를 쓸 수 있는 GPU / NPU (로컬 AI) — [기본 AI 모델](#기본-ai-모델)
@@ -83,6 +81,7 @@ Akane Chat이 캐릭터의 기억이나 인격을 다시 쓰는 일은 없습니
 1. 배포 ZIP을 원하는 위치에 풉니다(예: `C:\Yaori`).
 2. `start-all.cmd`를 더블클릭합니다(Linux / macOS에서는 `./start-all.sh`. 실행 권한이 빠져 있으면 `sh start-all.sh`).
    가장 먼저 Yaori 라이선스의 전문이 나옵니다(Windows는 창, Linux / macOS는 터미널). 동의하면 Yaori가 시작되고, 동의하지 않으면 아무것도 시작하지 않고 끝납니다. 동의는 동의한 라이선스 전문과 동의한 시각(시간대 포함)으로 그 기기의 그 사용자 폴더(Windows는 `%LOCALAPPDATA%\Yaori`, macOS는 `~/Library/Application Support/Yaori`, Linux는 `~/.local/share/yaori`)에 기록되며, Yaori 폴더 안(`launcher/data`)에도 그 기록의 표시를 사용자마다 남깁니다(이름 등은 쓰지 않습니다). 라이선스가 바뀔 때까지 다시 묻지 않습니다. 백업에서 시작했을 때는 위치가 바뀌어도 묻지 않습니다. Yaori 폴더를 다른 기기로 옮겼을 때, 다른 사용자가 쓸 때, ZIP에서 새로 설치했을 때, 기록이 바뀌거나 지워졌을 때는 다시 묻습니다. 화면에서 업데이트한 뒤 기록이 없으면(또는 라이선스가 바뀌었으면) Windows는 창에서 묻고, 동의하면 그대로 Yaori를 시작합니다. 답이 없을 때와 Linux / macOS에서는 시작하고, 다음 `start-all`에서 묻습니다.
+   Yaori가 실행에 사용하는 Node.js는 미리 설치하지 않아도 됩니다. 이 기기에 없거나 22.18보다 오래되었으면, 동의한 뒤 `start-all`이 nodejs.org에서 Yaori 폴더(`servers/local/node`)로 내려받습니다(라이선스는 Yaori의 라이선스와 같은 질문에서 보여 줍니다). 설치된 Node.js가 26.13보다 오래되었으면, 새 버전을 같은 곳에 내려받을지 지금 것으로 계속할지 묻습니다. 내려받을 수 없는 환경(인터넷에 연결되지 않음, CPU가 x64 / Arm64가 아님, Alpine 같은 musl 기반 Linux)에서만 [Node.js](https://nodejs.org/) 26.13 이상을 직접 설치하세요.
    Akane Chat과 캐릭터가 시작되고, 브라우저에 Akane Chat 화면(`http://127.0.0.1:8010/`)이 열립니다.
    Linux에서 브라우저가 자동으로 열리지 않을 때(화면이 없는 환경, `xdg-open`이 없는 환경)는 실행한 PC의 브라우저에서 `http://127.0.0.1:8010/` 주소를 엽니다. 포트를 바꾼 경우에는 `servers\akane-chat\config\settings.json`의 값을 사용합니다.
 3. **먼저 SillyTavern이나 RisuAI에서 복사하거나, API 키(또는 로컬 LLM)를 설정합니다.**
@@ -1101,7 +1100,7 @@ Português, Русский, Türkçe, اردو, Tiếng Việt, 简体中文, �
 | 시작·중지가 잘 되지 않음 | `launcher\data\log\launcher-latest.log`, `launcher\data\log\console.txt` |
 | Akane Chat 화면이 열리지 않음 | `servers\akane-chat\data\log\console.txt`, 포트 8010을 다른 소프트웨어가 쓰고 있지 않은지 |
 | 업데이트에서 "업데이트하지 못했습니다."라고 표시됨 | 업데이트 화면의 [복사]로 복사할 수 있는 원인과 로그 경로(`launcher\data\log\update-<시작 시각>.log`. 업데이트마다 남고, 마지막 1회는 `update-latest.log`에도). 그 아래의 문장으로 아무것도 바뀌지 않았는지, 되돌렸는지 알 수 있습니다. 업데이트는 끝나고 시작만 실패했을 때는 이 메시지 대신 제목이 그렇게 알려 줍니다([8. 업데이트](#8-업데이트)) |
-| "ERROR: Node.js was not found."라고 표시됨 | Node.js(26.13 이상. 권장은 26.x의 최신 LTS)를 설치하고 PC를 다시 시작(26.13보다 오래된 Node.js에서는 `start-all`이 영어로 업데이트를 권하고, 새 버전을 Yaori 폴더에 내려받아 그것으로 실행할지, 지금의 Node.js로 계속할지 묻습니다. 22.18보다 오래되면 동작하지 않으므로 아래의 내려받기만 묻습니다). Linux / macOS나 PATH에 없는 node를 쓸 때는 `NODE_EXE=/path/to/node`를 설정하세요. 또는 콘솔에서 `start-all`을 실행하고 `y`라고 답하면 Node.js를 Yaori 폴더에 내려받을 수 있습니다. |
+| "ERROR: Node.js was not found."라고 표시됨 | 콘솔에서 `start-all`을 다시 실행하고 `y`라고 답하면 Node.js를 Yaori 폴더에 내려받습니다. 내려받을 수 없는 환경에서는 Node.js 26.13 이상을 설치하고 PC를 다시 시작하세요([3. 처음 사용하기](#3-처음-사용하기)). Linux / macOS나 PATH에 없는 node를 쓸 때는 `NODE_EXE=/path/to/node`를 설정하세요. |
 
 ---
 

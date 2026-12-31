@@ -168,8 +168,6 @@ Akane Chat 不会改写角色的记忆或人格。
 - 设备：Windows・Linux・macOS
 - 内存：8GB 以上（使用本地 AI 时为 16GB 以上）
 - SSD / HDD：至少 1GB 可用空间（使用本地 AI 时，需要模型权重 3 倍的可用空间）
-- [Node.js](https://nodejs.org/)：26.13 或更高（推荐 26.x 的最新 LTS。更旧的 Node.js 存在已发现的漏洞。即使较旧，只要是 22.18 或更高，也可以在显示警告后运行）
-  - 如果未安装（或早于 22.18），首次启动时 `start-all` 会询问是否从 nodejs.org 将 Yaori 指定版本的 Node.js 下载到 Yaori 文件夹（`servers/local/node`）中：显示许可证，仅在您同意时下载，校验文件的 SHA-256，此后就用该 Node.js 运行。Node.js 的许可证与 Yaori 的许可证在同一个问题中显示。更新指定了更新的版本时，也会同样询问。Node.js 比 26.13 旧（22.18 以上）时，会建议更新，并让你选择：把新版本下载到 Yaori 文件夹中并用它运行，或继续使用 PC 上的 Node.js。
 - AI：以下任选其一
   - 云端 AI 的 API 密钥
   - 可使用 10GB 以上内存的 GPU / NPU（本地 AI） — [默认 AI 模型](#默认-ai-模型)
@@ -188,6 +186,7 @@ Akane Chat 不会改写角色的记忆或人格。
 1. 把发布的 ZIP 解压到任意位置（例：`C:\Yaori`）。
 2. 双击 `start-all.cmd`（在 Linux / macOS 上为 `./start-all.sh`。如果执行权限丢失了，则用 `sh start-all.sh`）。
    最先会显示 Yaori 许可证的全文（Windows 为窗口，Linux / macOS 为终端）。同意则启动，不同意则不启动任何东西就结束。同意会以所同意的许可证全文和同意的时间（带时区）记录在该设备上该用户的文件夹中（Windows 为 `%LOCALAPPDATA%\Yaori`，macOS 为 `~/Library/Application Support/Yaori`，Linux 为 `~/.local/share/yaori`），并在 Yaori 文件夹中（`launcher/data`）也为每个用户留下该记录的标记（不写入名字等）。在许可证改变之前不会再次询问。从备份启动时，即使位置改变了也不会询问。把 Yaori 文件夹移到其他设备、由其他用户使用、从 ZIP 重新安装，或记录被改写或删除时，会再次询问。从画面更新后若没有记录（或许可证已更改），Windows 会在窗口中询问，您同意后即启动 Yaori。没有回答时以及在 Linux / macOS 上，Yaori 会启动，下一次 `start-all` 时询问。
+   Yaori 运行所用的 Node.js 无需事先安装。如果此设备上没有（或早于 22.18），在您同意后，`start-all` 会从 nodejs.org 将其下载到 Yaori 文件夹（`servers/local/node`）中（其许可证与 Yaori 的许可证在同一个问题中显示）。已安装的 Node.js 早于 26.13 时，会询问是把新版本下载到同一位置，还是继续使用现有的版本。只有在无法下载的环境（未连接互联网、CPU 不是 x64 / Arm64、Alpine 等基于 musl 的 Linux）中，才需要自行安装 [Node.js](https://nodejs.org/) 26.13 或更高版本。
    Akane Chat 和角色启动，浏览器中会打开 Akane Chat 的界面（`http://127.0.0.1:8010/`）。
    在 Linux 上浏览器没有自动打开时（没有屏幕的环境、没有 `xdg-open` 的环境），请在启动它的电脑的浏览器中打开 `http://127.0.0.1:8010/` 这个地址。更改了端口时，使用 `servers\akane-chat\config\settings.json` 中的值。
 3. **首先，从 SillyTavern 或 RisuAI 复制，或设置 API 密钥（或本地 LLM）。**
@@ -1206,7 +1205,7 @@ Português、Русский、Türkçe、اردو、Tiếng Việt、简体中�
 | 启动或停止不顺利 | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat 的界面打不开 | `servers\akane-chat\data\log\console.txt`、端口 8010 是否被其他软件占用 |
 | 更新时显示“无法更新。” | 更新界面上 [复制] 复制的原因和日志路径（`launcher\data\log\update-<开始时间>.log`，每次更新都会保留；最后一次也写在 `update-latest.log`）。下面的句子会说明是什么都没有改变，还是已经恢复。更新已完成只是启动失败时，标题会说明这一点，而不是显示这条消息（[8. 更新](#8-更新)） |
-| 显示“ERROR: Node.js was not found.” | 安装 Node.js（26.13 以上。推荐 26.x 的最新 LTS），并重启 PC（Node.js 比 26.13 旧时，`start-all` 会用英语建议更新，并询问是把新版本下载到 Yaori 文件夹中并用它运行，还是继续使用现有的 Node.js。比 22.18 旧则无法运行，因此只询问下面的下载）。在 Linux / macOS 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。也可以在控制台中运行 `start-all` 并回答 `y`，将 Node.js 下载到 Yaori 文件夹中。 |
+| 显示“ERROR: Node.js was not found.” | 在控制台中再次运行 `start-all` 并回答 `y`，Node.js 就会下载到 Yaori 文件夹中。在无法下载的环境中，请安装 Node.js 26.13 或更高版本并重启 PC（[3. 初次使用](#3-初次使用)）。在 Linux / macOS 上，或使用不在 PATH 中的 node 时，请设置 `NODE_EXE=/path/to/node`。 |
 
 ---
 

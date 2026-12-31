@@ -63,8 +63,6 @@ Akane Chat が、キャラの記憶や人格を書き換えることはありま
 - デバイス：Windows / Linux / macOS
 - メモリ：8GB 以上（ローカル AI を使う場合は 16GB 以上）
 - SSD / HDD：1GB 以上の空き（ローカル AI を使う場合は、モデルの重みの 3 倍の空き）
-- [Node.js](https://nodejs.org/)：26.13 以上（推奨は 26.x の最新の LTS。それより古い Node.js には見つかっている脆弱性があります。古くても 22.18 以上なら、警告のうえで動かせます）
-  - 入っていない（または 22.18 より古い）ときは、初めて起動したとき `start-all` が、Yaori の決めた版の Node.js を nodejs.org から Yaori のフォルダの中（`servers/local/node`）にダウンロードします。そのライセンスは、Yaori のライセンスと同じ問いで示し、同意したときだけダウンロードし、ファイルの SHA-256 を確かめ、それからはその Node.js で動きます。更新で新しい版が決められたときも、同じように聞きます。26.13 より古い（22.18 以上の）Node.js のときは更新を勧め、新しい版を Yaori のフォルダの中にダウンロードしてそれで動くか、PC の Node.js のまま続けるかを選べます。
 - AI：次のどちらか 1 つ
   - クラウド AI の API キー
   - 10GB 以上のメモリを使える GPU / NPU（ローカル AI） — [既定のAIモデル](#既定のaiモデル)
@@ -83,6 +81,7 @@ Akane Chat が、キャラの記憶や人格を書き換えることはありま
 1. 配布 ZIP を好きな場所に展開します（例: `C:\Yaori`）。
 2. `start-all.cmd` をダブルクリックします（Linux / macOS では `./start-all.sh`。実行権限が外れていたら `sh start-all.sh`）。
    いちばん最初に、Yaori のライセンスの全文が出ます（Windows は窓、Linux / macOS は端末）。同意すると始まり、同意しなければ何も起こさずに終わります。同意は、同意したライセンスの全文と同意した時刻（タイムゾーン付き）を、そのデバイスのその利用者のフォルダ（Windows は `%LOCALAPPDATA%\Yaori`、macOS は `~/Library/Application Support/Yaori`、Linux は `~/.local/share/yaori`）に記録し、Yaori のフォルダの中（`launcher/data`）にも、その記録の印を利用者ごとに残します（名前などは書きません）。ライセンスが変わるまでは尋ねません。バックアップから起動したときは、場所が変わっても尋ねません。Yaori のフォルダを別のデバイスに移したとき、別の利用者が使うとき、ZIP から新しく入れたとき、記録が書き換わったり消えたりしたときは、もう一度尋ねます。画面から更新した後に記録が無い（ライセンスが変わった）ときは、Windows では窓で尋ね、同意すればそのまま起動します。答えが無いときと Linux / macOS では起動し、次の `start-all` で尋ねます。
+   Yaori が動くのに使う Node.js は、前もって入れなくて大丈夫です。このデバイスに無い（または 22.18 より古い）ときは、同意のあとで `start-all` が nodejs.org から Yaori のフォルダの中（`servers/local/node`）にダウンロードします（ライセンスは Yaori のライセンスと同じ問いに出ます）。入っている Node.js が 26.13 より古いときは、新しい版を同じ所にダウンロードするか、今のもので続けるかを聞きます。ダウンロードできない環境（インターネットにつながらない、CPU が x64 / Arm64 以外、Alpine のような musl の Linux）でだけ、[Node.js](https://nodejs.org/) 26.13 以上を自分で入れてください。
    Akane Chat とキャラが起動し、ブラウザで Akane Chat の画面（`http://127.0.0.1:8010/`）が開きます。
    Linux でブラウザが自動で開かないとき（画面の無い環境、`xdg-open` の無い環境）は、起動した PC のブラウザで `http://127.0.0.1:8010/` を開きます。ポートを変えたときは `servers\akane-chat\config\settings.json` の値を使います。
 3. **最初に、SillyTavern や RisuAI からコピーするか、APIキー（またはローカル LLM）を設定します。**
@@ -1101,7 +1100,7 @@ Português、Русский、Türkçe、اردو、Tiếng Việt、简体中�
 | 起動・停止がうまくいかない | `launcher\data\log\launcher-latest.log`、`launcher\data\log\console.txt` |
 | Akane Chat の画面が開かない | `servers\akane-chat\data\log\console.txt`、ポート 8010 をほかのソフトが使っていないか |
 | 更新で「更新できませんでした。」と表示される | 更新の画面の［コピー］で写せる原因とログのパス（`launcher\data\log\update-<始めた日時>.log`。更新ごとに残り、最後の 1 回は `update-latest.log` にも）。その下の文で、何も変えていないのか、元に戻したのかが分かります。更新は済んで起動だけできなかったときは、この文ではなく「更新は済みました（Yaori は起動していません）」と出ます（[8. 更新](#8-更新)） |
-| 「ERROR: Node.js was not found.」と表示される | Node.js（26.13 以上。おすすめは 26.x の最新の LTS）をインストールし、PC を再起動してください（26.13 より古い Node.js では、`start-all` が英語で更新を勧め、新しい版を Yaori のフォルダの中にダウンロードしてそれで動くか、今の Node.js で続けるかを聞きます。22.18 より古いと動かないので、下のダウンロードだけを聞きます）。Linux / macOS や、PATH に無い node を使うときは `NODE_EXE=/path/to/node` を設定してください。コンソールから `start-all` を走らせて `y` と答えれば、Node.js を Yaori のフォルダの中にダウンロードすることもできます。 |
+| 「ERROR: Node.js was not found.」と表示される | コンソールから `start-all` をもう一度走らせて `y` と答えると、Node.js が Yaori のフォルダの中にダウンロードされます。ダウンロードできない環境では、Node.js 26.13 以上を入れて PC を再起動してください（[3. はじめて使う](#3-はじめて使う)）。Linux / macOS や、PATH に無い node を使うときは `NODE_EXE=/path/to/node` を設定してください。 |
 
 ---
 
