@@ -353,7 +353,7 @@ async function editSource(name: string, ref: AttachmentRef, run: ImageRun): Prom
 const notRemembered = (): null => null;
 /** v0.8.17.6: the newest OWN_PICTURES pictures the Character made in this chat (newest first, one per name), with what it remembers of how. */
 export const OWN_PICTURES = 8;
-export async function ownPicturesInChat(history: readonly StoredMessage[], characterId: CharacterId): Promise<Array<{ name: string; text: string }>> {
+async function ownPicturesInChat(history: readonly StoredMessage[], characterId: CharacterId): Promise<Array<{ name: string; text: string }>> {
     const seen = new Set<string>();
     const pictures: Array<{ name: string; text: string }> = [];
     for (const message of [...history].reverse()) {

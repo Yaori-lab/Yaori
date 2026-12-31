@@ -81,7 +81,7 @@ export function errorKey(systemId: string, message: string): string { return cre
  * T294 (audit A74-01): the key an error is told by: its key, and when the archives hold some of its times, with how many (an
  * error that comes again after an archive is told again, once; after another archive, again).
  */
-export function toldKey(systemId: string, error: Pick<RecentError, "message" | "archived">): string {
+function toldKey(systemId: string, error: Pick<RecentError, "message" | "archived">): string {
     return error.archived ? errorKey(systemId, `${error.message}\narchived ${error.archived}`) : errorKey(systemId, error.message);
 }
 
@@ -337,7 +337,7 @@ export function tellerRecordFile(deps: Pick<ErrorNoticeDeps, "installRoot" | "ch
  * T294 (R10): an archive that cannot be read is not taken as none in silence: the notice names it, and says that the errors it
  * holds may be counted above again (as new, or as told before).
  */
-export function unreadableArchives(problems: ReadonlyArray<ArchiveProblem>): string {
+function unreadableArchives(problems: ReadonlyArray<ArchiveProblem>): string {
     return problems.map((problem) => `\n\nThe archive ${problem.name} cannot be read (${problem.message}): the errors it holds may be counted above again, as new or as told before.`).join("");
 }
 /**

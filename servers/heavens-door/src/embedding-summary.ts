@@ -26,7 +26,7 @@ export function embeddingDimensionsOf(entry: Pick<EmbeddingEntryLike, "size" | "
     return entry.dimensions ?? entry.size;
 }
 /** A local model is registered (can be used) once its server's URL is written. */
-export function localEmbeddingRegistered(entry: EmbeddingEntryLike): boolean {
+function localEmbeddingRegistered(entry: EmbeddingEntryLike): boolean {
     return entry.provider === "openai-compatible" && Boolean(entry.baseUrl);
 }
 /**

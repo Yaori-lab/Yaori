@@ -10,7 +10,7 @@ export function markDialogMode(dialog, adding, t, keys = { add: "common.addSubmi
 }
 
 /** A picture chosen with a button (the file input stays hidden); the chosen file's name beside it, cleared when the dialog opens. */
-export function installFileButton(input, button, nameLine) {
+function installFileButton(input, button, nameLine) {
     button.addEventListener("click", () => input.click());
     input.addEventListener("change", () => { nameLine.textContent = input.files?.[0]?.name ?? ""; });
     return { clear() { input.value = ""; nameLine.textContent = ""; } };

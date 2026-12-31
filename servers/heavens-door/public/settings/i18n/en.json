@@ -96,7 +96,7 @@
       "use": {
         "default": "the default AI model",
         "character": "the AI model of {names}",
-        "auxOrFallback": "the Aux model or a fallback of {names}",
+        "auxOrFallback": "the Aux model, the deliberation model or a fallback of {names}",
         "embedding": "the Embedding model of {names}",
         "imageOf": "an image model of {names}",
         "imagePartner": "the image model of {names}"

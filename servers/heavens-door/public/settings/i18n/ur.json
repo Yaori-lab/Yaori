@@ -96,7 +96,7 @@
       "use": {
         "default": "پہلے سے طے شدہ AI ماڈل",
         "character": "{names} کا AI ماڈل",
-        "auxOrFallback": "{names} کا Aux ماڈل یا fallback",
+        "auxOrFallback": "{names} کا Aux ماڈل، غور و فکر کا ماڈل یا fallback",
         "embedding": "{names} کا Embedding ماڈل",
         "imageOf": "{names} کا ایک تصویری ماڈل",
         "imagePartner": "{names} کا تصویری ماڈل"

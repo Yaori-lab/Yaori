@@ -96,7 +96,7 @@
       "use": {
         "default": "既定のAIモデル",
         "character": "{names} のAIモデル",
-        "auxOrFallback": "{names} の Auxモデルかフォールバック",
+        "auxOrFallback": "{names} の Auxモデルか熟考のモデルかフォールバック",
         "embedding": "{names} の Embedding モデル",
         "imageOf": "{names} の画像モデルの 1 つ",
         "imagePartner": "{names} の画像モデル"

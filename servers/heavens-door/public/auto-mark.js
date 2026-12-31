@@ -136,7 +136,7 @@ export function setResearchSwitch(box, ai) {
 }
 
 /** A check that may throw (a field being typed that is not valid yet): its value, or false. */
-export function initialOr(check) {
+function initialOr(check) {
     try { return check(); } catch { return false; }
 }
 

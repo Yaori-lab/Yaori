@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
 /** Names Windows reserves for devices (any case): never used as an ID (a derived one gets a suffix, e.g. con-2). */
 export const WINDOWS_RESERVED_ID = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/iu;
-export function sanitizeId(text: string): string {
+function sanitizeId(text: string): string {
     return text.normalize("NFKD").replace(/[̀-ͯ]/gu, "").replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/-{2,}/gu, "-").replace(/^[-_]+|[-_]+$/gu, "").toLowerCase().slice(0, 56);
 }
 export function deriveId(name: string, sourceKey: string, prefix: string, taken: Set<string>): string {

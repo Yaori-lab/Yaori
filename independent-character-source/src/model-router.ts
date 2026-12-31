@@ -128,7 +128,7 @@ export function characterInternalModelRouteForPurpose(primaryModelId: string, pu
     return characterInternalModelRoute(routePrimary);
 }
 
-export function characterInternalModelRoute(primaryModelId: string): ModelConfig[] {
+function characterInternalModelRoute(primaryModelId: string): ModelConfig[] {
     const rawRoute = expandConfiguredFallbackRoute(primaryModelId);
     const route = rawRoute.filter((item) => !isProviderDisabled(item.provider));
     if (route.length === 0) {

@@ -16,7 +16,7 @@ let consolidatedThrough: ((characterId: string) => string | null) | null = null;
 export function setConsolidatedThrough(source: ((characterId: string) => string | null) | null): void { consolidatedThrough = source; }
 
 /** The Character's boundary after sleep (null: none: not a type that sleeps, Long-term Memory off, or no consolidation yet). */
-export function sleepBoundary(characterId: string, profile: Pick<EffectiveCognition, "family" | "longTermMemory">): string | null {
+function sleepBoundary(characterId: string, profile: Pick<EffectiveCognition, "family" | "longTermMemory">): string | null {
     if (!consolidatedThrough || !profile.longTermMemory || (profile.family !== "human" && profile.family !== "prosthetic")) return null;
     return consolidatedThrough(characterId);
 }

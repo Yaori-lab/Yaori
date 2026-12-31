@@ -663,7 +663,7 @@ export const VERIFICATION_ATTEMPT_RETRY_DAYS = 1;
 // v0.8.15.149 (E148-05): VERIFICATION_CHUNKS_PER_SOURCE (one chunk of each Source, v0.8.13.38) was removed: since
 // v0.8.13.53 checks read every relevant part, and nothing used it.
 const SCHEDULED_VERIFICATION_REASON = "scheduled verification of an unverified Claim";
-export function isScheduledVerificationSeed(seed: { kind: string; reason: string } | null | undefined): boolean {
+function isScheduledVerificationSeed(seed: { kind: string; reason: string } | null | undefined): boolean {
     return seed?.kind === "claim" && seed.reason.startsWith(SCHEDULED_VERIFICATION_REASON);
 }
 

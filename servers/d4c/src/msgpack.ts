@@ -4,7 +4,7 @@
  * becomes a Buffer, the timestamp extension (-1) a number of milliseconds; another extension is kept as
  * { ext: type, data: Buffer }. A 64-bit integer becomes a number (as RisuAI reads it: int64AsType "number").
  */
-export class MsgpackError extends Error {}
+class MsgpackError extends Error {}
 
 export function decodeMsgpack(input: Uint8Array): unknown {
     const buffer = Buffer.from(input.buffer, input.byteOffset, input.byteLength);

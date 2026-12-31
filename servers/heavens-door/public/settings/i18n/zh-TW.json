@@ -96,7 +96,7 @@
       "use": {
         "default": "預設的 AI 模型",
         "character": "{names} 的 AI 模型",
-        "auxOrFallback": "{names} 的 Aux 模型或備援",
+        "auxOrFallback": "{names} 的 Aux 模型、深思模型或備援",
         "embedding": "{names} 的 Embedding 模型",
         "imageOf": "{names} 的其中一個圖片模型",
         "imagePartner": "{names} 的圖片模型"

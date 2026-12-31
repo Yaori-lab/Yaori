@@ -90,7 +90,7 @@ export class SemanticKnowledgeEmbeddingIndexer {
         this.additionalClients = additionalClients;
     }
 
-    activeClients(): EmbeddingClient[] {
+    private activeClients(): EmbeddingClient[] {
         return [this.client, ...this.additionalClients].filter((client) => client.enabled());
     }
 

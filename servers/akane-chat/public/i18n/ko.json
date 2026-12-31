@@ -388,7 +388,7 @@
       "use": {
         "default": "기본 AI 모델",
         "character": "{names}의 AI 모델",
-        "auxOrFallback": "{names}의 Aux 모델 또는 폴백",
+        "auxOrFallback": "{names}의 Aux 모델, 숙고 모델 또는 폴백",
         "embedding": "{names}의 Embedding 모델",
         "imageOf": "{names}의 이미지 모델 중 하나",
         "imagePartner": "{names}의 이미지 모델"

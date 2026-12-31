@@ -56,7 +56,7 @@ const VECTORS = "episode_embeddings";
 /** One episode as the long-term memory's search sees one memory: its id is the batch's key and its place in the batch. */
 export type EpisodeHit = Omit<EmbeddedMemoryCandidate, "embeddingModel" | "embeddingDimensions" | "embedding">;
 /** v0.8.22.98 (T57): the id of an episode of a batch (`<key>#<index>`), and the batch's key of such an id. */
-export const episodeId = (key: string, index: number): string => `${key}#${index}`;
+const episodeId = (key: string, index: number): string => `${key}#${index}`;
 export const batchKeyOf = (id: string): string => id.slice(0, id.lastIndexOf("#"));
 function episodeHit(batch: RecentEpisodeBatch, index: number): EpisodeHit {
     const episode = batch.episodes[index]!;

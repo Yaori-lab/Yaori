@@ -401,7 +401,7 @@
       "use": {
         "default": "نموذج الذكاء الاصطناعي الافتراضي",
         "character": "نموذج الذكاء الاصطناعي الخاص بـ {names}",
-        "auxOrFallback": "نموذج Aux أو نموذج احتياطي لـ {names}",
+        "auxOrFallback": "نموذج Aux أو نموذج التداول أو نموذج احتياطي لـ {names}",
         "embedding": "نموذج Embedding الخاص بـ {names}",
         "imageOf": "أحد نماذج الصور الخاصة بـ {names}",
         "imagePartner": "نموذج الصور الخاص بـ {names}"

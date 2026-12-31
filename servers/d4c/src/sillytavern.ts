@@ -72,7 +72,7 @@ export class SourceError extends Error {
     readonly problem: Problem;
     constructor(code: string, message: string, params: Record<string, string | number> = {}) { super(message); this.problem = { code, params }; }
 }
-export async function validateExplicitRoot(input: string): Promise<string> {
+async function validateExplicitRoot(input: string): Promise<string> {
     const raw = input.trim();
     if (!raw) throw new SourceError("rootRequired", "SillyTavern root path is required.");
     const resolved = path.resolve(raw);
@@ -83,7 +83,7 @@ export async function validateExplicitRoot(input: string): Promise<string> {
     if (count < 2) throw new SourceError("notSillyTavern", "This folder does not look like a SillyTavern installation folder.", { path: resolved });
     return resolved;
 }
-export async function resolveDataRoot(root: string): Promise<string | null> {
+async function resolveDataRoot(root: string): Promise<string | null> {
     const configPath = path.join(root, "config.yaml");
     let configured: string | null = null;
     if (await exists(configPath)) { await assertRegularNoSymlink(configPath); configured = parseSillyTavernDataRootText(await readFile(configPath, "utf8")); }
@@ -100,7 +100,7 @@ function scopeFor(key: string, label: string, root: string, secretsPath: string)
         groupChatsDir: path.join(root, "group chats"), userAvatarsDir: path.join(root, "User Avatars"), settingsPath: path.join(root, "settings.json"), secretsPath,
     };
 }
-export async function buildScopes(root: string, dataRoot: string | null): Promise<{ scopes: Scope[]; layouts: string[] }> {
+async function buildScopes(root: string, dataRoot: string | null): Promise<{ scopes: Scope[]; layouts: string[] }> {
     const scopes: Scope[] = [], layouts: string[] = [];
     if (dataRoot) {
         for (const userDir of await listDirectories(dataRoot)) {
@@ -294,7 +294,7 @@ function profileText(value: unknown): string | undefined {
     for (const candidate of [doc.description, doc.profile, doc.prompt]) if (isSomeText(candidate)) return candidate.trim();
     return undefined;
 }
-export function personasFromSettings(settings: unknown): Array<{ name: string; avatarFile?: string; profile?: string }> {
+function personasFromSettings(settings: unknown): Array<{ name: string; avatarFile?: string; profile?: string }> {
     const personas = personaMap(settings, "personas"), descriptions = personaMap(settings, "persona_descriptions");
     const result: Array<{ name: string; avatarFile?: string; profile?: string }> = [];
     const seen = new Set<string>();
@@ -337,7 +337,7 @@ const SECRET_SLOTS: Record<string, ApiKeySlotHint> = {
     api_key_openai: "openai", api_key_claude: "anthropic", api_key_makersuite: "google", api_key_xai: "xai", api_key_meta: "meta", api_key_llama: "meta",
 };
 /** Every key record of secrets.json (old format: "name": "value"; new format: "name": [{ id, value, label, active }]); the active entries when marked. */
-export function collectSecretRecords(document: unknown): Array<{ key: string; index: number; value: string; label?: string }> {
+function collectSecretRecords(document: unknown): Array<{ key: string; index: number; value: string; label?: string }> {
     const result: Array<{ key: string; index: number; value: string; label?: string }> = [];
     if (!document || typeof document !== "object" || Array.isArray(document)) return result;
     for (const [key, raw] of Object.entries(document as Record<string, unknown>)) {

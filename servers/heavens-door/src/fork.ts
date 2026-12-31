@@ -91,7 +91,7 @@ export type ForkDeps = {
 };
 
 /** Line by line, so Windows line endings are kept (same as Gold Experience). */
-export function upsertEnv(text: string, name: string, value: string): string {
+function upsertEnv(text: string, name: string, value: string): string {
     const newline = text.includes("\r\n") ? "\r\n" : "\n";
     const pattern = new RegExp(`^[ \\t]*${name}[ \\t]*=`, "u");
     let replaced = false;
@@ -105,7 +105,7 @@ export function upsertEnv(text: string, name: string, value: string): string {
     return `${text.replace(/\s*$/u, "")}${newline}${name}=${value}${newline}`;
 }
 /** The per-Character API key prefix (IC api-keys.ts): the ID in capitals with '-' as '_'. */
-export function apiKeyPrefix(characterId: string): string { return characterId.trim().toUpperCase().replaceAll("-", "_"); }
+function apiKeyPrefix(characterId: string): string { return characterId.trim().toUpperCase().replaceAll("-", "_"); }
 /** The source's own API keys (<SOURCE>_<NAME>_API_KEY / <SOURCE>_<models.json apiKeyEnv>) under the fork's prefix. */
 export function forkEnvText(text: string, input: { sourceId: string; forkId: string; port: number; token: string; keyEnvNames: ReadonlySet<string> }): string {
     const from = `${apiKeyPrefix(input.sourceId)}_`, to = `${apiKeyPrefix(input.forkId)}_`;

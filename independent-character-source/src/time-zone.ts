@@ -68,7 +68,7 @@ export function isValidTimeZone(value: string): boolean {
     }
 }
 
-export function normalizeTimeZone(value: unknown, fallback = getConfiguredTimeZone()): string {
+function normalizeTimeZone(value: unknown, fallback = getConfiguredTimeZone()): string {
     const normalized = typeof value === "string" ? value.trim() : "";
     return isValidTimeZone(normalized) ? normalized : fallback;
 }

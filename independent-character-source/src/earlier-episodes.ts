@@ -24,7 +24,7 @@ const EARLIER_EPISODE_CANDIDATES = 12;
  * The episodes as the long-term memory's embedding and vector search see memories: their vectors are kept beside the episodes
  * (recent-episodic-state.ts). A sparse model's weights are not made for them (their search is the long-term memories' alone).
  */
-export class EpisodeVectors {
+class EpisodeVectors {
     private readonly owners = new Map<string, CharacterId>();
     private readonly episodes: SqliteRecentEpisodes;
     /** The Characters whose episodes are given vectors (embedEarlierEpisodes names them). */

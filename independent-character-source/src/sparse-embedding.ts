@@ -165,7 +165,7 @@ export async function embedSparseQueries(clients: readonly EmbeddingClient[], te
  * most `limit`; each with its score as `similarity`.
  */
 /** v0.8.15.150: a short key for a sparse query's weights (its token IDs and weights, as bytes). */
-export function sparseWeightsKey(weights: SparseWeights): string {
+function sparseWeightsKey(weights: SparseWeights): string {
     return createHash("sha1").update(Buffer.from(weights.ids.buffer, weights.ids.byteOffset, weights.ids.byteLength))
         .update(Buffer.from(weights.weights.buffer, weights.weights.byteOffset, weights.weights.byteLength)).digest("base64");
 }

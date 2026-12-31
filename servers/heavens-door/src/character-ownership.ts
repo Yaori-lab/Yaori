@@ -45,7 +45,7 @@ const SQLITE_NOTADB = 26;
 function errcode(error: unknown): number { return Number((error as { errcode?: unknown }).errcode) & 0xff; }
 
 /** Takes the folder's lock, or null while another process holds it. */
-export function tryOwnershipLock(directory: string, waitMs = 0): DatabaseSync | null {
+function tryOwnershipLock(directory: string, waitMs = 0): DatabaseSync | null {
     const file = path.join(directory, OWNERSHIP_LOCK_FILE);
     for (let attempt = 0; ; attempt += 1) {
         const db = new DatabaseSync(file);

@@ -76,7 +76,7 @@ const open = new Map<string, OpenIndex>();
 export const CHAT_INDEX_IDLE_MS = 10 * 60_000;
 let idleSweep: NodeJS.Timeout | undefined;
 /** Closes the indexes unused for CHAT_INDEX_IDLE_MS; the sweep stops when none is open. */
-export function closeIdleChatIndexes(now = Date.now()): void {
+function closeIdleChatIndexes(now = Date.now()): void {
     for (const [file, cached] of open) {
         if (now - cached.usedAt < CHAT_INDEX_IDLE_MS) continue;
         open.delete(file);

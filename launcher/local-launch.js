@@ -373,4 +373,4 @@ function isInside(file, dir) {
     return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
-module.exports = { isInside, madeFolders, startHidden, hiddenStartPowerShell, windowsArg, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, writeLaunchEntries, removeLaunchEntry, resolveEntry, fillTokens, readPids, isPidAlive, isHealthy, state, startEntry, spawnStep, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };
+module.exports = { isInside, madeFolders, startHidden, hiddenStartPowerShell, OLLAMA_STARTUP_LINK, ollamaStartupLink, portHolder, stopOllamaApp, LAUNCH_FILE, LAUNCH_VERSION, PIDS_FILE, launchFilePath, validateEntry, readLaunchFile, writeLaunchEntry, writeLaunchEntries, removeLaunchEntry, resolveEntry, readPids, isPidAlive, isHealthy, state, startEntry, endedSteps, restartSteps, confirmStart, waitHealthy, stopEntry, endProcess };

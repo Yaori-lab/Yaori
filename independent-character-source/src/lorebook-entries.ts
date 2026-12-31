@@ -21,7 +21,7 @@ const text = (value: unknown): string => typeof value === "string" ? value : "";
  * T281: an entry's text without its decorators (Character Card V3: the lines at its start that begin with "@@", and the newlines
  * around them). They are not carried out (Yaori places and paces the entries itself) and never reach the AI model.
  */
-export const withoutDecorators = (content: string): string => content.replace(/^(?:[ \t]*@@[^\n]*(?:\n|$)|[ \t]*\r?\n)*/u, "");
+const withoutDecorators = (content: string): string => content.replace(/^(?:[ \t]*@@[^\n]*(?:\n|$)|[ \t]*\r?\n)*/u, "");
 function entryOf(raw: unknown): LorebookEntry | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const entry = raw as Record<string, unknown>;
@@ -44,10 +44,10 @@ export function lorebookEntries(document: unknown): LorebookEntry[] {
 }
 
 /** Text compared without case and width (NFKC: full-width letters, half-width katakana). */
-export const lorebookFold = (value: string): string => value.normalize("NFKC").toLowerCase();
+const lorebookFold = (value: string): string => value.normalize("NFKC").toLowerCase();
 /** The scanned text in both forms an entry compares with: with its case (NFKC) and without (folded). */
 export type LorebookScan = { normalized: string; folded: string; raw: string };
-export const lorebookScan = (text: string): LorebookScan => ({ raw: text, normalized: text.normalize("NFKC"), folded: lorebookFold(text) });
+const lorebookScan = (text: string): LorebookScan => ({ raw: text, normalized: text.normalize("NFKC"), folded: lorebookFold(text) });
 
 /** Whether one of the words is in the scan, with or without case. */
 function someWord(words: readonly string[], scan: LorebookScan, caseSensitive: boolean): boolean {
@@ -60,7 +60,7 @@ function expressionsOf(entry: LorebookEntry): RegExp[] | null {
     return expressions.every((expression) => expression instanceof RegExp) ? expressions as RegExp[] : null;
 }
 /** Whether the entry's words are in the scanned text: a word (or an expression, on the text in NFKC) of its keys, and with `selective` one of its second words. */
-export function lorebookEntryMatches(entry: LorebookEntry, scan: LorebookScan): boolean {
+function lorebookEntryMatches(entry: LorebookEntry, scan: LorebookScan): boolean {
     if (entry.useRegex) {
         const expressions = expressionsOf(entry);
         return expressions !== null && expressions.some((expression) => expression.test(scan.normalized));

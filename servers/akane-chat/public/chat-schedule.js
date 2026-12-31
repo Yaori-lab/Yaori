@@ -4,7 +4,7 @@ import { formatLocale } from "./i18n-core.js"; // T291: dates in the UI language
 export const MAX_DAY_CELL_ITEMS = 2;
 
 const pad = (value) => String(value).padStart(2, "0");
-export function dateKey(year, month, day) { return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`; }
+function dateKey(year, month, day) { return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`; }
 
 /** Today's date (YYYY-MM-DD) in an IANA zone; the browser zone when none is known yet. */
 export function todayIn(timeZone, now = new Date()) {

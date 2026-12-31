@@ -53,7 +53,7 @@ export function heldByMemorySql(alias: string, memory: string | undefined, live:
     return ofMemorySql(`SELECT 1 FROM episodic_batch_memories h WHERE h.run_id=${alias}.source_run_id AND h.batch_key=${alias}.batch_key`, "h.memory", memory, live);
 }
 /** T132 (one way, outside memory): the condition that a memory is of any of `memories` (persona.ts memoriesRead). */
-export function heldByMemoriesSql(alias: string, memories: ReadonlyArray<string | undefined>, live: readonly string[] | null): string {
+function heldByMemoriesSql(alias: string, memories: ReadonlyArray<string | undefined>, live: readonly string[] | null): string {
     return memories.length === 1 ? heldByMemorySql(alias, memories[0], live) : `(${memories.map((memory) => heldByMemorySql(alias, memory, live)).join(" OR ")})`;
 }
 const EPISODIC_LEXICAL_FTS_VERSION = 1;

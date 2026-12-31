@@ -278,7 +278,7 @@ function menopauseContext(character: CharacterDefinition): string {
  * v0.8.10.17: a Character whose type was changed after creation has no reproductive function, permanently. The
  * prompt states only that (and the current type elsewhere); it never mentions the change itself.
  */
-export function noReproductiveFunctionContext(character: CharacterDefinition): string {
+function noReproductiveFunctionContext(character: CharacterDefinition): string {
     if (!character.config.sexChanged) return "";
     return `# Reproductive function\n- ${character.name} has no reproductive function: no menarche or spermarche, no menstruation or menstrual cycle, no ovulation, no fertility and no pregnancy. Do not describe or imply any of them as part of ${character.name}'s body or condition.`;
 }

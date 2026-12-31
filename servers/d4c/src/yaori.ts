@@ -81,7 +81,7 @@ export class Yaori {
     /** v0.8.20.15 (R10): IC-Source's version from its package.json; null when there is no such file or it names none. One that cannot be read is an error (it was "no version"). */
     sourceVersion(): string | null { return storedJson(path.join(this.paths.independentCharacterSource, "package.json"), (value) => storedStringAt(storedObject(value), "version") ?? null); }
     /** independent-characters as Heaven's Door's settings name it (paths.independentCharacters). */
-    independentCharactersDir(): string {
+    private independentCharactersDir(): string {
         const { file, value } = neighbourSettings(this.paths.heavensDoor);
         const configured = (value.paths as Record<string, unknown> | undefined)?.independentCharacters;
         if (typeof configured !== "string" || !configured.trim()) throw new NeighbourSettingsError(`${file}: paths.independentCharacters is missing or empty.`);

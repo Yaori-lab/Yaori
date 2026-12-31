@@ -84,7 +84,7 @@ export function acceptLanguageTags(header) {
 }
 
 /** v0.8.19.15: the browser's own list of languages (navigator.languages, else navigator.language). */
-export function browserLanguageTags() {
+function browserLanguageTags() {
     const nav = globalThis.navigator;
     if (Array.isArray(nav?.languages) && nav.languages.length) return [...nav.languages];
     return nav?.language ? [nav.language] : [];

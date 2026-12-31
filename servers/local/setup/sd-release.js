@@ -118,4 +118,4 @@ function foundProgram(target, names, { platform, fsImpl, log, tag }) {
     return program;
 }
 
-module.exports = { REPO, RELEASES_API, RELEASES_PAGE, PROGRAM_NAMES, latestRelease, assetPattern, chooseAssets, installProgram };
+module.exports = { REPO, RELEASES_API, RELEASES_PAGE, PROGRAM_NAMES, latestRelease, chooseAssets, installProgram };

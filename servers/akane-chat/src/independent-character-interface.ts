@@ -367,7 +367,7 @@ function recordedInvitationAnswer(chatId: string, entry: IndependentCharacterFil
     catch (error) { if ((error as { code?: string }).code === "no_pending_invitation") return "no_pending_invitation"; throw error; }
 }
 /** One event ID per invitation (a re-invitation is a new one), so a Character that already has it ignores a repeat. */
-export function invitationDeliveryEventId(instanceId: string, chatId: string, invitedAt: string): string { return canonicalMessageDeliveryEventId(instanceId, `invitation\0${chatId}\0${invitedAt}`); }
+function invitationDeliveryEventId(instanceId: string, chatId: string, invitedAt: string): string { return canonicalMessageDeliveryEventId(instanceId, `invitation\0${chatId}\0${invitedAt}`); }
 export function canonicalMessageDeliveryEventId(instanceId: string, messageId: string): string {
     const bytes = createHash("sha256").update(`${instanceId}\0${messageId}`, "utf8").digest().subarray(0, 16);
     bytes[6] = (bytes[6]! & 0x0f) | 0x50;

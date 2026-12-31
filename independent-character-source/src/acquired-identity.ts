@@ -111,7 +111,7 @@ export type IdentityView = { view: string; ids: readonly string[] };
  * topic in front of it now (related to its name and its interests' texts), then those related to the conversation. None is changed
  * (only which are given).
  */
-export function selectContextualAcquiredIdentities(
+function selectContextualAcquiredIdentities(
     records: readonly AcquiredIdentityRecord[],
     queryText: string,
     excludeIds: ReadonlySet<string> = new Set(),

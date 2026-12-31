@@ -15,7 +15,7 @@ import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "
 export type InnerTalkTranslationCall = (input: { characterId: string; chatId: string; system: string; user: string }) => Promise<string>;
 
 /** The Character's Aux model, on the route of its own purpose (one call, no web search). */
-export const auxModelInnerTalkTranslationCall: InnerTalkTranslationCall = async ({ characterId, chatId, system, user }) => {
+const auxModelInnerTalkTranslationCall: InnerTalkTranslationCall = async ({ characterId, chatId, system, user }) => {
     const character = CHARACTERS[characterId];
     if (!character) throw new Error(`Character ${characterId} is not configured.`);
     const effectivePrimaryId = character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model;
@@ -30,7 +30,7 @@ export const auxModelInnerTalkTranslationCall: InnerTalkTranslationCall = async 
 };
 
 /** The instruction of the translation into `language` (an English language name). */
-export function innerTalkTranslationSystem(language: string): string {
+function innerTalkTranslationSystem(language: string): string {
     return [
         `Translate the text the user gives into ${language}. It is the private reasoning an AI model wrote while it prepared a reply in a chat; the people of that chat read it in ${language}.`,
         "Keep its meaning, its order, its line breaks and its lists. Keep names, numbers, code, and words quoted from the conversation as they are.",

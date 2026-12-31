@@ -391,7 +391,7 @@
       "use": {
         "default": "ڈیفالٹ AI ماڈل",
         "character": "{names} کا AI ماڈل",
-        "auxOrFallback": "{names} کا Aux ماڈل یا فال بیک",
+        "auxOrFallback": "{names} کا Aux ماڈل، غور و فکر کا ماڈل یا فال بیک",
         "embedding": "{names} کا Embedding ماڈل",
         "imageOf": "{names} کا ایک تصویری ماڈل",
         "imagePartner": "{names} کا تصویری ماڈل"

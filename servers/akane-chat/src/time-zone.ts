@@ -27,7 +27,7 @@ export function isValidTimeZone(value: string): boolean {
     try { new Intl.DateTimeFormat("en-US", { timeZone: normalized }).format(new Date(0)); lastValidTimeZone = normalized; return true; }
     catch { return false; }
 }
-export function normalizeTimeZone(value: unknown, fallback = hostTimeZone()): string {
+function normalizeTimeZone(value: unknown, fallback = hostTimeZone()): string {
     const normalized = typeof value === "string" ? value.trim() : "";
     return isValidTimeZone(normalized) ? normalized : fallback;
 }

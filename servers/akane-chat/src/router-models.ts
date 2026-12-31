@@ -223,7 +223,7 @@ export function routerModelId(apiModel: string, taken: ReadonlySet<string>): str
 }
 
 /** The name of a router's model in the pull-downs: its name and "(router)" (v0.8.22.61: "(router 2)" … of the other routers), 120 characters at most. */
-export function routerModelLabel(name: string, slot: string): string {
+function routerModelLabel(name: string, slot: string): string {
     const mark = routerMark(slot);
     return `${name.slice(0, 118 - mark.length)} ${mark}`; // the first router's: 110 characters of the name, as before
 }
@@ -255,12 +255,12 @@ export type ModelUse = { use: "default" | "character" | "auxOrFallback" | "embed
 const USE_TEXTS: Readonly<Record<ModelUse["use"], (names: string) => string>> = {
     default: () => "the default AI model",
     character: (names) => `the AI model of ${names}`,
-    auxOrFallback: (names) => `the Aux model or a fallback of ${names}`,
+    auxOrFallback: (names) => `the Aux model, the deliberation model or a fallback of ${names}`,
     embedding: (names) => `the Embedding model of ${names}`,
     imageOf: (names) => `an image model of ${names}`,
     imagePartner: (names) => `the image model of ${names}`,
 };
-export const modelUseText = (used: ModelUse): string => USE_TEXTS[used.use](used.names.join(", "));
+const modelUseText = (used: ModelUse): string => USE_TEXTS[used.use](used.names.join(", "));
 export type KeptModel = { label: string; reason: string } & ModelUse;
 export type RouterChange = { add: Entry[]; remove: string[]; kept: KeptModel[]; skipped: string[]; unlisted: string[] };
 /**

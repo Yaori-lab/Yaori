@@ -176,4 +176,4 @@ function storedShape(part) {
     };
 }
 
-module.exports = { StoredDataError, sayStoredDataErrors, storedDataErrorWasSaid, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedPartProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };
+module.exports = { StoredDataError, sayStoredDataErrors, storedDataErrorWasSaid, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };

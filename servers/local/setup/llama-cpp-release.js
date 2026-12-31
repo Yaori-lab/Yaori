@@ -259,4 +259,4 @@ async function unpackedProgram(found, asset, target, how) {
     return program;
 }
 
-module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, programFile, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, gpuBuildKind, deviceOf, latestRelease, olderReleases, releaseAsset, publishedFor, chooseAsset, buildDownload, unpackStep, installLlamaCppProgram };
+module.exports = { REPO, RELEASES_API, RELEASES_PAGE, LICENSE, licenseOf, BUILDS, GPU_BUILDS, RUNTIME_TERMS, KINDS, kindsFor, autoKinds, kindOf, kindOfBuild, gpuBuildKind, deviceOf, latestRelease, olderReleases, releaseAsset, publishedFor, chooseAsset, buildDownload, unpackStep, installLlamaCppProgram };

@@ -158,4 +158,4 @@ class ContentFilter {
     }
 }
 
-module.exports = { KINDS, CONTEXT_TOKENS, IMAGE_MAX_TOKENS, INSTRUCTION, ANSWER_SCHEMA, readVerdict, checkRequest, checkerArgs, ContentFilter };
+module.exports = { KINDS, CONTEXT_TOKENS, IMAGE_MAX_TOKENS, INSTRUCTION, ANSWER_SCHEMA, ContentFilter };

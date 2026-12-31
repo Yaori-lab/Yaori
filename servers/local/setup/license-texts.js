@@ -51,4 +51,4 @@ async function withTexts(terms, get = globalThis.fetch) {
     return terms.map((item, index) => ({ ...item, ...texts[index] }));
 }
 
-module.exports = { TEXT_OF, textUrlsOf, textOf, withTexts };
+module.exports = { TEXT_OF, textUrlsOf, withTexts };

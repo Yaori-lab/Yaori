@@ -26,7 +26,7 @@ export const RELEASES_API = `https://api.github.com/repos/${PUBLIC_REPOSITORY}/r
 /** T323: the public pages of Yaori's release notes: a version's (its Release, tag v<version>) and all versions' (the list). */
 export const RELEASES_PAGE = `https://github.com/${PUBLIC_REPOSITORY}/releases`;
 /** T323: the release notes of a newer version, for the update window (null: none newer). */
-export function releaseNotesOf(state: Pick<UpdateCheckState, "available" | "latest">): { latest: string; all: string } | null {
+function releaseNotesOf(state: Pick<UpdateCheckState, "available" | "latest">): { latest: string; all: string } | null {
     return state.available && state.latest ? { latest: `${RELEASES_PAGE}/tag/v${state.latest}`, all: RELEASES_PAGE } : null;
 }
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)

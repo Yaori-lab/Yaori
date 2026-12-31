@@ -96,7 +96,7 @@
       "use": {
         "default": "el modelo de IA predeterminado",
         "character": "el modelo de IA de {names}",
-        "auxOrFallback": "el modelo Aux o un respaldo de {names}",
+        "auxOrFallback": "el modelo Aux, el modelo de deliberación o un respaldo de {names}",
         "embedding": "el modelo de Embedding de {names}",
         "imageOf": "uno de los modelos de imagen de {names}",
         "imagePartner": "el modelo de imagen de {names}"

@@ -77,7 +77,7 @@ export function normalizeDataRelativePath(value: string, label = "localPath"): s
     return parts.join("/");
 }
 
-export function resolveDataRelativePath(dataRoot: string, value: string, label = "localPath"): string {
+function resolveDataRelativePath(dataRoot: string, value: string, label = "localPath"): string {
     const normalized = normalizeDataRelativePath(value, label);
     const root = path.resolve(dataRoot);
     const resolved = path.resolve(root, ...normalized.split("/"));
@@ -106,7 +106,7 @@ export function validateOptionalArchivedUrl(value: unknown): string | null {
     return validateHttpUrl(String(value), "archivedUrl");
 }
 
-export function semanticKnowledgeDataRoot(rootDir: string): string {
+function semanticKnowledgeDataRoot(rootDir: string): string {
     return path.resolve(rootDir, "..");
 }
 

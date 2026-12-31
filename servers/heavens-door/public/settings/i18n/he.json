@@ -96,7 +96,7 @@
       "use": {
         "default": "מודל ה-AI המוגדר כברירת מחדל",
         "character": "מודל ה-AI של {names}",
-        "auxOrFallback": "מודל ה-Aux או מודל גיבוי של {names}",
+        "auxOrFallback": "מודל ה-Aux, מודל הישיבה או מודל גיבוי של {names}",
         "embedding": "מודל ה-Embedding של {names}",
         "imageOf": "מודל תמונה של {names}",
         "imagePartner": "מודל התמונה של {names}"

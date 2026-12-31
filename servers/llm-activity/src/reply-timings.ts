@@ -43,7 +43,7 @@ function callFieldsOf(item: Record<string, unknown>): ReplyTimingCall {
 }
 
 /** The timing a Character sent, checked field by field with the checks of /api/telemetry (a request that is not one is refused with 400). */
-export function replyTimingOf(body: unknown): ReplyTiming {
+function replyTimingOf(body: unknown): ReplyTiming {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("body must be a JSON object");
     const value = body as Record<string, unknown>;
     const startedAt = pastTimestamp(value.startedAt, "startedAt");

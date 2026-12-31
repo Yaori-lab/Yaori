@@ -147,7 +147,7 @@ export function parsePendingEntries(value: unknown): PendingModelEntry[] {
 }
 
 /** The request entries with one model's settings replaced (or added at the end). */
-export function mergePendingEntry(entries: PendingModelEntry[], model: string, fields: Record<string, unknown>): PendingModelEntry[] {
+function mergePendingEntry(entries: PendingModelEntry[], model: string, fields: Record<string, unknown>): PendingModelEntry[] {
     const next = entries.filter((item) => item.model !== model);
     next.push({ model, fields: structuredClone(fields) });
     return next;

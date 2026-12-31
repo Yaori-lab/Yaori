@@ -392,7 +392,7 @@
       "use": {
         "default": "ডিফল্ট AI মডেল",
         "character": "{names}-এর AI মডেল",
-        "auxOrFallback": "{names}-এর Aux মডেল বা ফলব্যাক",
+        "auxOrFallback": "{names}-এর Aux মডেল, বিবেচনা-মডেল বা ফলব্যাক",
         "embedding": "{names}-এর Embedding মডেল",
         "imageOf": "{names}-এর ছবির মডেলগুলোর একটি",
         "imagePartner": "{names}-এর ছবির মডেল"

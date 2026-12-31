@@ -24,7 +24,7 @@ export const USER_SOURCE_TITLE = "USER (Heaven's Door)";
 export const USER_ADD_REASON = "USER add (Heaven's Door)";
 const USER_EDIT_REASON = "USER edit (Heaven's Door)";
 
-export const memoryEditsPath = (): string => path.resolve("data/memory-edits.json");
+const memoryEditsPath = (): string => path.resolve("data/memory-edits.json");
 
 /**
  * The edits that wait. v0.8.22.25 (R10): through the one entry, with the file's one shape (memory-edits-file.ts, the same
@@ -37,7 +37,7 @@ export function loadMemoryEdits(file = memoryEditsPath()): MemoryEditsFile {
 }
 
 /** Keeps only the edits not applied yet (none left: the file is emptied). */
-export function saveRemainingMemoryEdits(remaining: MemoryEditsFile, file = memoryEditsPath()): void {
+function saveRemainingMemoryEdits(remaining: MemoryEditsFile, file = memoryEditsPath()): void {
     const temp = `${file}.${process.pid}.tmp`;
     writeFileDurableSync(temp, `${JSON.stringify(remaining, null, 2)}\n`, "utf8");
     renameSync(temp, file);

@@ -47,7 +47,7 @@ export function characterFolderNames(root: string): string[] {
 }
 
 /** The systems of an installation: the services, then the registered Characters (their own folders). */
-export function installationSystems(installRoot: string, characters: ReadonlyArray<LogCharacter>): LogSystem[] {
+function installationSystems(installRoot: string, characters: ReadonlyArray<LogCharacter>): LogSystem[] {
     return [
         ...SERVICES.map((service) => ({ id: service.id, name: service.name, kind: "service" as const, dir: service.dirOf(installRoot) })),
         ...characters.filter((item) => /^[A-Za-z0-9_-]{1,64}$/u.test(item.instanceId)).map((item) => ({

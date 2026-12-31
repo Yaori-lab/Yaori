@@ -45,7 +45,7 @@ export function candidateRows(list, languages, all) {
     return rows;
 }
 /** v0.8.19.195: the candidates not recommended, in the list's order, those under the Chinese state's censorship after all the others. */
-export function otherCandidates(list, recommended) {
+function otherCandidates(list, recommended) {
     const others = (Array.isArray(list) ? list : []).filter((entry) => !recommended.includes(entry));
     return [...others.filter((entry) => !censored(entry)), ...others.filter(censored)];
 }

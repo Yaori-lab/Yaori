@@ -12,7 +12,7 @@ export function ownWords(t, said) {
 const httpWords = (status, words) => `HTTP ${status}${words ? `: ${words}` : ""}`;
 
 /** What a router's model typed by name answered when it did not do what it was asked (`refused[]` of a save). */
-export function answerWords(t, item) {
+function answerWords(t, item) {
     const own = item.said ? ownWords(t, item.said) : item.message;
     const base = item.status === null
         ? (item.said ? own : t("apiKey.router.answer.noAnswer", { why: item.message }))

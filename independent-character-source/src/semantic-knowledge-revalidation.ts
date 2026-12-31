@@ -192,7 +192,7 @@ export function lineageQuoteFound(lineage: LlmLineage, shown: { thisPage: string
     const norm = (text: string) => text.normalize("NFKC").replaceAll(/\s+/gu, " ").toLowerCase();
     return norm(lineage.quoteOn === "this" ? shown.thisPage : shown.original).includes(norm(lineage.quote));
 }
-export function lineageContextText(context: LineageContext): { thisPage: string; original: string } {
+function lineageContextText(context: LineageContext): { thisPage: string; original: string } {
     return {
         thisPage: [context.pageHead, context.pageTail, ...context.pageReferences].join("\n"),
         original: context.originals.flatMap((original) => [original.title, original.url, ...original.references]).join("\n"),

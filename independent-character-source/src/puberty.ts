@@ -39,7 +39,7 @@ export function pendingPubertyKinds(config: PubertyConfig): PubertyKind[] {
 }
 
 /** The instant of 06:00 on a local date in the time zone. */
-export function pubertyEventInstant(localDate: string, timeZone: string): Date {
+function pubertyEventInstant(localDate: string, timeZone: string): Date {
     const [year, month, day] = localDate.split("-").map(Number);
     return localDateTimeToUtc({ year: year!, month: month!, day: day!, hour: PUBERTY_EVENT_HOUR }, timeZone);
 }

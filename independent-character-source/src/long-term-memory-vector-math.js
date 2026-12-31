@@ -2,7 +2,7 @@
  * v0.8.15.32: the stored vectors and the query vector are length 1 (long-term-memory-embedding.ts
  * unitVector), so their cosine is the dot product; the lengths are not computed again for every comparison.
  */
-export function cosineSimilarity(a, b) {
+function cosineSimilarity(a, b) {
     if (!a || !b || a.length !== b.length || a.length === 0) return -1;
     let dot = 0;
     for (let i = 0; i < a.length; i++) dot += a[i] * b[i];

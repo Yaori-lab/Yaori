@@ -116,7 +116,7 @@ function validTitle(value: unknown): string | null {
     return !title || title.length > 120 || /[\u0000-\u001f\u007f]/u.test(title) ? null : title;
 }
 /** v0.8.13.4: a talk-list folder (ChatFolder). Unknown fields, kinds or an invalid name / Character ID are refused. */
-export function validateFolder(value: unknown): ChatFolder {
+function validateFolder(value: unknown): ChatFolder {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Group folder must be an object.");
     const raw = value as Record<string, unknown>;
     if (raw.kind === "character") {
@@ -176,7 +176,7 @@ function loadUsersFromCards(): UserProfile[] {
     if (new Set(users.map((user) => user.id)).size !== users.length) throw new Error("Duplicate USER IDs in USER cards.");
     return users;
 }
-export function syncPublicUserImage(userId: string): void {
+function syncPublicUserImage(userId: string): void {
     const user = usersFile.users.find((item) => item.id === userId);
     if (!user) return;
     writeMetadataFreePng(userCardPath(user.id), publicUserImagePath(user.id));
@@ -488,7 +488,7 @@ export class ChatCreateError extends Error {
  * Have these two people been in a chat together (now or before)? A Character's individual chat counts with its
  * producer; a group counts when both appear in its membership history (members or USERs, current or past, deleted groups too).
  */
-export function haveSharedChat(a: string, b: string): boolean {
+function haveSharedChat(a: string, b: string): boolean {
     const producers = registeredCharacterProducers();
     if (producers.get(a) === b || producers.get(b) === a) return true;
     for (const entry of Object.values(membershipFile.groups)) {
@@ -506,7 +506,7 @@ function takenIds(): Set<string> {
  * v0.8.13.16: a new USER's ID when none is given (Settings no longer asks for one). Never one used before by anyone
  * now here, and random, so a new USER never takes over the ID (and so what Characters remember) of a deleted one.
  */
-export function newUserId(taken: (id: string) => boolean = (id) => takenIds().has(id)): string {
+function newUserId(taken: (id: string) => boolean = (id) => takenIds().has(id)): string {
     for (;;) {
         const id = `user-${randomBytes(3).toString("hex")}`;
         if (!taken(id)) return id;

@@ -192,4 +192,4 @@ async function main(options, deps, kit) {
     return 0;
 }
 
-module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, PRESET_FILE, DEFAULT_PORT, OLLAMA_PORT, FIREWALL_RULE, MODELS_LOADED, PROMPT_CACHE, CACHE_RAM_MIB, CACHE_DISK_MIB, serverOf, licensesOf, filesOf, modelDir, modelPath, presetText, serverArgs, cacheArgs, launchEntry, main };
+module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, PRESET_FILE, DEFAULT_PORT, OLLAMA_PORT, FIREWALL_RULE, MODELS_LOADED, PROMPT_CACHE, CACHE_RAM_MIB, CACHE_DISK_MIB, serverOf, licensesOf, filesOf, modelDir, modelPath, presetText, launchEntry, main };

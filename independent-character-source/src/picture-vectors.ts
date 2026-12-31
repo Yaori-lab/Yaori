@@ -59,7 +59,7 @@ export class PictureVectorIndex {
     constructor(clients: () => readonly EmbeddingClient[], now: () => number = Date.now) { this.clients = clients; this.now = now; }
 
     /** The Character's Embedding models in use that embed pictures. */
-    pictureClients(): PictureClient[] {
+    private pictureClients(): PictureClient[] {
         return this.clients().flatMap((client) => {
             const embedPictures = client.enabled() ? client.embedPictures : undefined;
             return embedPictures ? [{ client, embedPictures }] : [];

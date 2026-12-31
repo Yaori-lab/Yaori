@@ -123,4 +123,4 @@ async function createFrom(base, tag, name, digest, fetchImpl) {
     if (!response.ok || /"error"/u.test(text)) throw new Error('Ollama could not make ' + tag + ': ' + text.slice(0, 300));
 }
 
-module.exports = { REGISTRY /* T329: the address the window asks before a setup */, fileNameOf, notContinued, wholeAlready, sourceOf, filesOf, ollamaHasModel, ollamaHasFile, giveOllama, placeFiles, createFrom };
+module.exports = { REGISTRY /* T329: the address the window asks before a setup */, fileNameOf, notContinued, wholeAlready, sourceOf, filesOf, ollamaHasModel, placeFiles, createFrom };

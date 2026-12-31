@@ -96,7 +96,7 @@
       "use": {
         "default": "varsayılan AI modeli",
         "character": "{names} için AI modeli",
-        "auxOrFallback": "{names} için Aux modeli ya da yedek model",
+        "auxOrFallback": "{names} için Aux modeli, müzakere modeli ya da yedek model",
         "embedding": "{names} için Embedding modeli",
         "imageOf": "{names} için resim modellerinden biri",
         "imagePartner": "{names} için resim modeli"

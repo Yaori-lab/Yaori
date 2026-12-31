@@ -16,7 +16,7 @@ export const COLUMN = "⁣";
 const LOCAL_COLUMN = " - Local: ";
 
 /** The label key of the contract of a maker with two keys, or null. */
-export function contractLabelKey(model) {
+function contractLabelKey(model) {
     const two = TWO_KEYS[model?.provider];
     if (!two) return null;
     return model.apiKeyEnv === two.second ? two.secondLabel : two.firstLabel;

@@ -92,7 +92,7 @@ export function chatRecordPath(dir: string, chatId: string): string { return pat
 /** v0.8.15.60: the one index file of the Character's chats. */
 export function chatIndexPath(dir: string): string { return path.join(dir, CHAT_INDEX_FILE); }
 /** The chat records of the folder (every <chatId>.jsonl whose name is a chat ID), sorted. */
-export function recordedChatIds(dir: string): string[] {
+function recordedChatIds(dir: string): string[] {
     if (!existsSync(dir)) return [];
     return readdirSync(dir).filter((name: string) => name.endsWith(".jsonl")).map((name: string) => name.slice(0, -".jsonl".length)).filter((id: string) => SAFE_ID.test(id)).sort();
 }
@@ -723,13 +723,5 @@ export function moveChatIndex(dir: string, fromChatId: string, toChatId: string)
         db.prepare("UPDATE lines SET chat_id = ? WHERE chat_id = ?").run(toChatId, fromChatId);
         db.exec("COMMIT;");
     } catch (error) { db.exec("ROLLBACK;"); throw error; }
-    return true;
-}
-export function removeChatIndex(dir: string, chatId: string): boolean {
-    if (!hasChatIndex(dir, chatId)) return false;
-    const db = openChatIndex(dir);
-    db.exec("BEGIN;");
-    try { clearChat(db, chatId); db.prepare("DELETE FROM chats WHERE chat_id = ?").run(chatId); db.exec("COMMIT;"); }
-    catch (error) { db.exec("ROLLBACK;"); throw error; }
     return true;
 }

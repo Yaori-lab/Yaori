@@ -44,12 +44,12 @@ export type ChatEditEntry = {
 };
 
 /** data/chats of the Character folder (the working directory; resolved at each use): where the edit records live. */
-export const chatEditsDir = (): string => path.resolve("data/chats");
+const chatEditsDir = (): string => path.resolve("data/chats");
 const SAFE_CHAT_ID = /^[A-Za-z0-9_-]{1,128}$/u;
 export const EDIT_RECORD = "edit";
 export const EDIT_APPLIED_RECORD = "edit-applied";
 
-export function chatEditsPath(chatId: string, root = chatEditsDir()): string {
+function chatEditsPath(chatId: string, root = chatEditsDir()): string {
     if (!SAFE_CHAT_ID.test(chatId)) throw new Error(`Invalid chat ID for chat edits: ${chatId}`);
     return path.join(root, `${chatId}.jsonl`);
 }
@@ -124,7 +124,7 @@ export function editFor(edits: readonly ChatEditEntry[], message: MessageIdentit
 }
 
 /** What names one edit in an "edit-applied" line: the message and the time of that edit. */
-export const editKey = (edit: { localId: string; editedAt: string }): string => `${edit.localId}\n${edit.editedAt}`;
+const editKey = (edit: { localId: string; editedAt: string }): string => `${edit.localId}\n${edit.editedAt}`;
 /** The line the Character adds once it rebuilt the memories made from these edits. */
 export function editsAppliedRecord(edits: readonly ChatEditEntry[], at: string): { record: string; at: string; edits: Array<{ localId: string; editedAt: string }> } {
     return { record: EDIT_APPLIED_RECORD, at, edits: edits.map((edit) => ({ localId: edit.localId, editedAt: edit.editedAt })) };

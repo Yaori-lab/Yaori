@@ -100,11 +100,11 @@ type OpenAIEmbeddingInput = string | { content: Array<{ type: "text"; text: stri
 const QWEN_VL_EMBEDDING_BEFORE = "<|im_start|>system\nRepresent the user's input.<|im_end|>\n<|im_start|>user\n";
 const QWEN_VL_EMBEDDING_AFTER = "<|im_end|>\n<|im_start|>assistant\n";
 /** T162: a text in the form `format` names (absent: as it is). */
-export function embeddingTextInput(text: string, format?: EmbeddingInputFormat): string {
+function embeddingTextInput(text: string, format?: EmbeddingInputFormat): string {
     return format === "qwen3-vl-embedding" ? QWEN_VL_EMBEDDING_BEFORE + text + QWEN_VL_EMBEDDING_AFTER : text;
 }
 /** T162: a picture (PNG bytes) as one input object, in the form `format` names (absent: the picture alone). */
-export function embeddingPictureInput(png: Buffer, format?: EmbeddingInputFormat): OpenAIEmbeddingInput {
+function embeddingPictureInput(png: Buffer, format?: EmbeddingInputFormat): OpenAIEmbeddingInput {
     const picture = { type: "image_url" as const, image_url: { url: `data:image/png;base64,${png.toString("base64")}` } };
     if (format !== "qwen3-vl-embedding") return { content: [picture] };
     return { content: [{ type: "text", text: QWEN_VL_EMBEDDING_BEFORE }, picture, { type: "text", text: QWEN_VL_EMBEDDING_AFTER }] };

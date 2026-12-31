@@ -15,7 +15,7 @@ const known = new Map<string, number>();
 const asking = new Set<string>();
 
 /** The server's own address for its /props: its /v1 URL (Chat Completions) without /v1. */
-export function serverRootOf(baseUrl: string): string {
+function serverRootOf(baseUrl: string): string {
     return baseUrl.replace(/\/+$/u, "").replace(/\/v1$/u, "");
 }
 

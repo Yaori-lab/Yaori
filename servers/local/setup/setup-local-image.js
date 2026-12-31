@@ -798,7 +798,7 @@ async function startedAgain(local, files, io) {
     return 0;
 }
 
-module.exports = { drawTestPictures /* A80-02 */, removeModels, removalIo, modelFiles, removalOf, checkModelSource, parseDevices, firstDevice, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main };
+module.exports = { drawTestPictures /* A80-02 */, removeModels, removalIo, modelFiles, removalOf, checkModelSource, parseDevices, readExisting, chooseDevices, pictureBytes, gpuText, serverAction, cleanPath, probeDevices, sdServerBeside, SD_SERVER_NAMES, DEFAULT_PORT, DEFAULT_SIZE, DEFAULT_STEPS, DEFAULT_TIMEOUT_SECONDS, DEFAULT_MODEL_ID, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, TEST_SIZE, TEST_STEPS, MODEL_FILE_EXTENSIONS, PROGRAM_NAMES, parseArgs, parseDevice, serverDir, serverFiles, serverConfig, launchEntry, plan, stopServer, health, checkGeneration, screenSteps, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

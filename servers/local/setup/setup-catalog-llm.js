@@ -157,7 +157,7 @@ function removeJoined(ready, fsImpl, log) {
     log('Removed ' + ready.joined + ' (Ollama has the model).');
 }
 
-module.exports = { readyOf, LOCAL_DIR, SPARE_BYTES, filesDir, freeBytes, checkDisk, downloadParts, concatParts, mergeGguf, prepareSplit, removeJoined, profileFor, candidateOf, screenSteps, main };
+module.exports = { readyOf, LOCAL_DIR, SPARE_BYTES, filesDir, freeBytes, prepareSplit, removeJoined, profileFor, candidateOf, screenSteps, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

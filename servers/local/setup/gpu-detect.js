@@ -209,4 +209,4 @@ function detectGpus(deps = {}) {
 /** The GPUs of this PC (detectGpus without how and why). */
 function systemGpus(deps = {}) { return detectGpus(deps).gpus; }
 
-module.exports = { VENDORS, VIRTUAL_VENDORS, vendorOf, pciAddress, normalPci, windowsPci, numbered, nvidiaSmiGpus, WINDOWS_SCRIPT, encodedCommand, registryMiB, windowsGpu, firstLine, windowsAnswer, noGpuReason, windowsPowerShell, windowsGpus, linuxCard, lspciNames, withLspci, linuxGpus, macGpuName, macGpus, detectGpus, systemGpus };
+module.exports = { VENDORS, VIRTUAL_VENDORS, vendorOf, WINDOWS_SCRIPT, registryMiB, windowsGpu, detectGpus, systemGpus };

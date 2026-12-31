@@ -25,7 +25,7 @@ export function misskeySpeakerName(user: MisskeyUser): string {
 }
 
 /** The speaker's ID in the Character's memory: the venue, then Misskey's user ID (never confused with Akane Chat's people). */
-export function misskeySpeakerId(venueId: string, userId: string): string { return `${venueId}:${userId}`; }
+function misskeySpeakerId(venueId: string, userId: string): string { return `${venueId}:${userId}`; }
 
 export function isPlainRenote(note: MisskeyNote): boolean {
     return Boolean(note.renoteId) && !(note.text ?? "").trim() && !(note.cw ?? "").trim() && !(note.files?.length);
@@ -47,7 +47,7 @@ export function misskeyNoteContent(note: MisskeyNote): string {
 }
 
 /** v0.8.23.2 (T101; no limit on size): every file of the note, each under its whole name (the 9th on were dropped, a name cut at 240 characters). */
-export function misskeyAttachments(note: MisskeyNote): AttachmentRef[] | undefined {
+function misskeyAttachments(note: MisskeyNote): AttachmentRef[] | undefined {
     if (!note.files) return undefined;
     const files = note.files.flatMap((file) => {
         if (!file || typeof file.id !== "string" || !file.id || typeof file.name !== "string") return [];

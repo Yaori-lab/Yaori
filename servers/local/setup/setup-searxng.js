@@ -474,7 +474,7 @@ async function main(argv, deps = {}) {
     return 0;
 }
 
-module.exports = { DOCKER_DESKTOP_WINDOWS_10, DOCKER_DESKTOP_WINDOWS_11, dockerDesktopTooOld, AGAIN_EXIT, DEFAULT_PORT, IMAGE, CONTAINER, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, dockerPrograms, parseArgs, updatedContainer, installDir, launchEntry, settingsYaml, jsonFormatOn, dockerCommand, dockerCli, dockerTrouble, dockerInstallPlan, checkSearch, screenSteps, main };
+module.exports = { DOCKER_DESKTOP_WINDOWS_10, DOCKER_DESKTOP_WINDOWS_11, dockerDesktopTooOld, AGAIN_EXIT, DEFAULT_PORT, IMAGE, CONTAINER, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, dockerPrograms, parseArgs, updatedContainer, installDir, launchEntry, settingsYaml, jsonFormatOn, dockerCommand, dockerCli, dockerTrouble, screenSteps, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

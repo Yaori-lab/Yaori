@@ -389,7 +389,7 @@
       "use": {
         "default": "mô hình AI mặc định",
         "character": "mô hình AI của {names}",
-        "auxOrFallback": "mô hình Aux hoặc mô hình dự phòng của {names}",
+        "auxOrFallback": "mô hình Aux, mô hình suy xét hoặc mô hình dự phòng của {names}",
         "embedding": "mô hình Embedding của {names}",
         "imageOf": "một trong các mô hình hình ảnh của {names}",
         "imagePartner": "mô hình hình ảnh của {names}"

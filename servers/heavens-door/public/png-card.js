@@ -26,7 +26,7 @@ export function pngChunks(buffer) {
 }
 
 /** A chunk's bytes: length, type, data, CRC. */
-export function chunkBytes(type, data) {
+function chunkBytes(type, data) {
     const out = new Uint8Array(12 + data.length);
     const view = new DataView(out.buffer);
     view.setUint32(0, data.length);
@@ -54,7 +54,7 @@ export function cardTextChunk(keyword, json) {
     return { type: "tEXt", data: Uint8Array.from(`${keyword}\0${utf8ToBase64(JSON.stringify(json))}`, (char) => char.charCodeAt(0) & 0xff) };
 }
 
-export function concatBytes(parts) {
+function concatBytes(parts) {
     const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
     let offset = 0;
     for (const part of parts) { out.set(part, offset); offset += part.length; }
@@ -72,5 +72,5 @@ export function base64ToBytes(text) {
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
     return bytes;
 }
-export function utf8ToBase64(text) { return bytesToBase64(new TextEncoder().encode(text)); }
+function utf8ToBase64(text) { return bytesToBase64(new TextEncoder().encode(text)); }
 export function base64ToUtf8(value) { return new TextDecoder("utf-8").decode(base64ToBytes(value)); }

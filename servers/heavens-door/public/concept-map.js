@@ -27,7 +27,7 @@ export function conceptLayout(points) {
 const FOCUS_RADIUS = 220;
 
 /** How many lines each point has. */
-export function lineCounts(map) {
+function lineCounts(map) {
     const counts = new Map(map.points.map((point) => [point.id, 0]));
     for (const line of map.lines) for (const id of [line.a, line.b]) if (counts.has(id)) counts.set(id, counts.get(id) + 1);
     return counts;
@@ -62,7 +62,7 @@ function svg(tag, attributes) {
 }
 
 /** The map drawn into `root` (an <svg>); `choose(point)` when a point is clicked. */
-export function drawConceptMap(root, map, choose) {
+function drawConceptMap(root, map, choose) {
     const at = conceptLayout(map.points);
     root.replaceChildren();
     root.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
@@ -94,7 +94,7 @@ function pointNode(point, place, choose, { extra = "", note = "" } = {}) {
 }
 
 /** The second shape: the point `id` at the centre, the points with a line to it around it; `note(count)` writes how many lines a point has besides. */
-export function drawFocusMap(root, map, id, choose, note) {
+function drawFocusMap(root, map, id, choose, note) {
     const points = new Map(map.points.map((point) => [point.id, point])), center = { x: CENTER, y: CENTER };
     root.replaceChildren();
     root.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);

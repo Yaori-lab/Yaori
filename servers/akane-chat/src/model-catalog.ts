@@ -74,7 +74,7 @@ export function retiringModels(source: RawModels, retired: readonly RetiredModel
 /** A retired AI model IC-Source has, as the window names it (its successor only when IC-Source has it). */
 export type RetiredHere = Omit<RetiredNote, "characters">;
 /** The retired AI models `source` has, with their labels. */
-export function retiredHere(source: RawModels, retired: readonly RetiredModel[]): RetiredHere[] {
+function retiredHere(source: RawModels, retired: readonly RetiredModel[]): RetiredHere[] {
     const list = modelList(source);
     const labelOf = (id: string): string | undefined => { const label = list.find((entry) => entry.id === id)?.label; return typeof label === "string" ? label : undefined; };
     return retired.flatMap((item) => {
@@ -84,7 +84,7 @@ export function retiredHere(source: RawModels, retired: readonly RetiredModel[])
     });
 }
 /** Of `here`, the ones a Character uses (its `model`, as the screen's server knows it now), with the Characters' names. */
-export function retiredUsers(here: readonly RetiredHere[], characters: readonly CustomModelCharacter[]): RetiredNote[] {
+function retiredUsers(here: readonly RetiredHere[], characters: readonly CustomModelCharacter[]): RetiredNote[] {
     return here.flatMap((item) => {
         const users = characters.filter((character) => character.model === item.id).map((character) => character.name);
         return users.length ? [{ ...item, characters: users }] : [];
@@ -103,7 +103,7 @@ export function entryOf(model: CatalogEntry): CatalogEntry {
 }
 
 /** A51-02: the digest of the entry [Add] writes for a catalog's AI model (what the window showed is what is written). */
-export function entryDigest(model: CatalogEntry): string {
+function entryDigest(model: CatalogEntry): string {
     return createHash("sha256").update(JSON.stringify(entryOf(model))).digest("hex");
 }
 
@@ -135,7 +135,7 @@ export function offeredModels(source: RawModels, catalog: readonly CatalogEntry[
 }
 
 /** A51-01: the catalog's AI models IC-Source has as added by the user that Characters have not got (neither in their models.json nor waiting for them). */
-export function unhandedModels(source: RawModels, catalog: readonly CatalogEntry[], characters: readonly CustomModelCharacter[]): UnhandedModel[] {
+function unhandedModels(source: RawModels, catalog: readonly CatalogEntry[], characters: readonly CustomModelCharacter[]): UnhandedModel[] {
     const ids = new Set(catalog.map((model) => model.id));
     const added = modelList(source).filter((entry) => entry.custom === true && ids.has(entry.id));
     if (!added.length) return [];
@@ -157,7 +157,7 @@ export function waitingHere(model: UnhandedModel, here: readonly CustomModelChar
 }
 
 /** IC-Source's models.json as it is stored (stored-object.ts storedModelsOf: its own check, models-file.ts validateModels). */
-export function sourceModels(sourceDir: string): RawModels {
+function sourceModels(sourceDir: string): RawModels {
     return storedModelsOf(sourceDir).file as RawModels;
 }
 

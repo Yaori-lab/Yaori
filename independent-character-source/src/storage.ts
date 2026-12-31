@@ -656,7 +656,7 @@ function userSexLabel(sex: UserIdentityView["sex"]): string | null {
     return null;
 }
 
-export function storedUserIdentity(message: StoredMessage): UserIdentityView | null {
+function storedUserIdentity(message: StoredMessage): UserIdentityView | null {
     if (!isUserMessage(message)) return null;
     const live = message.userId ? getUser(message.userId) : undefined;
     return {

@@ -1806,7 +1806,7 @@ const NOTHING_ANSWERED = (): RouterAnswers => ({ list: { models: [], embeddings:
 /**
  * v0.8.22.61 ([Remove] of the router's window): the router of `slot` is removed: every entry of it (its AI models, Embedding
  * models and image models: a save with nothing checked), its API key (IC-Source's .env and every Character's) and its picture.
- * A model of it in use (the default AI model, a Character's, an Aux model or a fallback, an Embedding or image model an AI model
+ * A model of it in use (the default AI model, a Character's, an Aux model, a deliberation model or a fallback, an Embedding or image model an AI model
  * names, an image partner's) refuses the removal (409) with what uses it, and nothing is removed. The router is not asked anything.
  */
 async function removeRouter(sourceDir: string, slot: string): Promise<Record<string, unknown>> {

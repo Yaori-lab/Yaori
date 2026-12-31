@@ -16,7 +16,7 @@ const isZip = (bytes) => bytes.length >= 4 && new DataView(bytes.buffer, bytes.b
 const extOf = (name) => (/\.([a-z0-9]+)$/iu.exec(String(name ?? ""))?.[1] ?? "").toLowerCase();
 
 /** The PNG picture in a browser: a PNG as it is, any other picture the browser can open drawn into a canvas and saved as PNG. */
-export async function browserToPng(bytes, mimeType) {
+async function browserToPng(bytes, mimeType) {
     if (isPng(bytes)) return bytes;
     const bitmap = await createImageBitmap(new Blob([bytes], { type: mimeType }));
     const canvas = document.createElement("canvas");

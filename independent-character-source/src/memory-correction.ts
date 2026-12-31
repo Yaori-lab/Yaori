@@ -186,7 +186,7 @@ let expectationsReader: ExpectationsOfMemoriesReader | null = null;
 export function setExpectationsOfMemoriesReader(read: ExpectationsOfMemoriesReader | null): void { expectationsReader = read; }
 
 /** What is given of an earlier view's expectations: those that went otherwise (the newest first) and how many held; null when neither. */
-export function expectedOnView(expectations: readonly Expectation[]): ExpectedOnView | null {
+function expectedOnView(expectations: readonly Expectation[]): ExpectedOnView | null {
     const otherwise = expectations.filter((one) => one.outcome?.verdict === "otherwise")
         .sort((a, b) => b.utteredAt.localeCompare(a.utteredAt) || a.replyId.localeCompare(b.replyId))
         .map((one) => ({ at: one.utteredAt, expected: one.expect, happened: one.outcome!.happened }));

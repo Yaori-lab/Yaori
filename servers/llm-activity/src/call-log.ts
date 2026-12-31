@@ -62,7 +62,7 @@ export function shiftMonth(month: string, delta: number): string {
     return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
-export function csvCell(value: unknown): string {
+function csvCell(value: unknown): string {
     if (value === null || value === undefined) return "";
     if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
     let text = String(value).replace(/[\r\n]+/gu, " ");

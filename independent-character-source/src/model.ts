@@ -34,7 +34,7 @@ export type ModelDocumentInput = {
 // v0.8.19.52: with the PNG as it was sent (`original`), which vision-image.ts scales to each model's limits (`width`, `height`: as given)
 export type ModelImageInput = { mimeType: "image/png"; dataBase64: string; filename: string; original?: Buffer; width?: number; height?: number };
 /** The index of the message the images go with (the last user message), or -1. */
-export function lastUserIndex(messages: readonly ModelMessage[]): number {
+function lastUserIndex(messages: readonly ModelMessage[]): number {
     for (let i = messages.length - 1; i >= 0; i--) if (messages[i]!.role === "user") return i;
     return -1;
 }
@@ -175,7 +175,7 @@ export function openAIRefusedSummary(status: number, body: string): boolean {
     return status === 400 && /summary|verif/iu.test(body);
 }
 /** v0.8.19.123: the text of OpenAI's reasoning summary in a stream's events (response.reasoning_summary_text.done). */
-export function openAIReasoningSummaryOf(rawEvent: string): string {
+function openAIReasoningSummaryOf(rawEvent: string): string {
     const texts: string[] = [];
     for (const payload of parseSsePayloads(rawEvent)) {
         const event = payload as { type?: unknown; text?: unknown };
@@ -189,7 +189,7 @@ export function geminiThinkingConfig(level: string | undefined, ask: boolean): {
     return Object.keys(config).length ? { thinkingConfig: config } : {};
 }
 /** v0.8.19.123: the text of Gemini's thought summaries in a stream's events (parts marked thought; never the answer). */
-export function geminiThoughtsOf(rawEvent: string): string {
+function geminiThoughtsOf(rawEvent: string): string {
     const texts: string[] = [];
     for (const payload of parseSsePayloads(rawEvent)) {
         const parts = (payload as GeminiStreamEvent)?.candidates?.[0]?.content?.parts ?? [];
@@ -1139,12 +1139,12 @@ const SAKANA_RESPONSE_REPLAY = new Map<string, { apiModel: string; output: unkno
 const SAKANA_REPLAY_BYTE_LIMIT = 2 * 1024 * 1024;
 const SAKANA_REPLAY_MAX_ENTRIES = 64;
 const isSakanaNamazu = (apiModel: string): boolean => /^sakana-namazu(?:-v[0-9.]+)?$/u.test(apiModel);
-export function sakanaReplayedOutput(conversationKey: string | undefined, apiModel: string): unknown[] {
+function sakanaReplayedOutput(conversationKey: string | undefined, apiModel: string): unknown[] {
     if (!conversationKey || !isSakanaNamazu(apiModel)) return [];
     const entry = SAKANA_RESPONSE_REPLAY.get(conversationKey);
     return entry && entry.apiModel === apiModel ? entry.output : [];
 }
-export function rememberSakanaOutput(conversationKey: string | undefined, apiModel: string, output: unknown[] | undefined): void {
+function rememberSakanaOutput(conversationKey: string | undefined, apiModel: string, output: unknown[] | undefined): void {
     if (!conversationKey || !isSakanaNamazu(apiModel)) return;
     SAKANA_RESPONSE_REPLAY.delete(conversationKey);
     if (!output?.length) return;
@@ -1871,7 +1871,7 @@ export class MetaResponsesText { // exported for its test (T54: state split)
         this.options.onText(text);
     }
 
-    addText(state: MetaResponseMessageState, index: number, text: string, snapshot = false): void {
+    private addText(state: MetaResponseMessageState, index: number, text: string, snapshot = false): void {
         if (!this.visible(state) || !text) return;
         const previous = state.parts.get(index) ?? '';
         if (snapshot) {
@@ -1978,7 +1978,7 @@ export class MetaResponsesText { // exported for its test (T54: state split)
     }
 
     /** v0.8.22.95 (T54): a part of the answer, or a citation (false: the event is neither). */
-    partOf(event: MetaResponsesEvent): boolean {
+    private partOf(event: MetaResponsesEvent): boolean {
         if (event.type === 'response.content_part.added' || event.type === 'response.content_part.done') {
             this.part(this.state(event), event.part, event.content_index ?? 0);
         } else if (event.type === 'response.output_text.annotation.added') {

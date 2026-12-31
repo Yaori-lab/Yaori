@@ -43,7 +43,7 @@ const PASSAGE_CHARS = 1200;
 
 export const isRagPdf = (file: string): boolean => file.endsWith(".pdf");
 /** v0.8.19.238: a lorebook is a .json file, and a .json file is a lorebook. */
-export const isRagLorebook = (file: string): boolean => file.endsWith(".json");
+const isRagLorebook = (file: string): boolean => file.endsWith(".json");
 /** The mode of a listed document: a lorebook's is "keyword"; any other is "search" or "always". */
 const modeOf = (item: { mode: RagMode }, file: string): RagMode => isRagLorebook(file) ? "keyword" : item.mode === "search" ? "search" : "always";
 /** The file that holds what the model read from a PDF document (the same name in Heaven's Door's rag-store.ts). */

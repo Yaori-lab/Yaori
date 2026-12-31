@@ -127,7 +127,7 @@ export type FadingMemory = { id: string; occurredAt: string | null };
 export type FadingFamily = ReturnType<typeof cognitionFamily> | null;
 
 /** T35: the kind of a Character for its fading, where no cognition profile is at hand (Unified Recall): the same cognitionFamily of its config. */
-export function fadingFamilyOf(characterId: string): FadingFamily {
+function fadingFamilyOf(characterId: string): FadingFamily {
     const config = CHARACTERS[characterId]?.config;
     return config ? cognitionFamily(config.sex) : null;
 }
@@ -219,7 +219,7 @@ function recallJudgeRoute(characterId: string): ReturnType<typeof characterInter
     return characterInternalModelRouteForPurpose(effectivePrimaryId, "recall_firing");
 }
 
-export const auxModelRecallJudgeCall: RecallJudgeCall = Object.assign(async ({ characterId, chatId, system, user }: { characterId: string; chatId: string; system: string; user: string }) => {
+const auxModelRecallJudgeCall: RecallJudgeCall = Object.assign(async ({ characterId, chatId, system, user }: { characterId: string; chatId: string; system: string; user: string }) => {
     const character = CHARACTERS[characterId]!;
     const route = recallJudgeRoute(characterId);
     const model = new ConfiguredFallbackModel(route[0]!.id, undefined, route.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
@@ -315,7 +315,7 @@ function deliberateFirings(trace: RecallTrace): Map<string, Omit<RecallFiring, "
 }
 
 /** One reply's firings: its deliberate finds, then the memories judged used or brought to mind (one firing per memory). */
-export function replyFirings(item: Labelled, judged: readonly Judged[]): RecallFiring[] {
+function replyFirings(item: Labelled, judged: readonly Judged[]): RecallFiring[] {
     const fired = deliberateFirings(item.trace);
     for (const one of judged) {
         const memory = item.memories.get(one.memory);
@@ -423,7 +423,7 @@ export const INCONVENIENCE_SYSTEM = [
 ].join("\n");
 
 /** v0.8.19.231: who the Character is (its card, with its values, and what it holds as itself) and the memories to rate. */
-export function inconvenienceInput(characterId: string, identities: readonly string[], memories: ReadonlyArray<{ id: string; text: string }>): string {
+function inconvenienceInput(characterId: string, identities: readonly string[], memories: ReadonlyArray<{ id: string; text: string }>): string {
     const card = CHARACTERS[characterId]?.semanticInterpretationContext ?? characterId;
     const self = identities.length ? `\n\nWhat the character holds as themself:\n${identities.map((line) => `- ${line}`).join("\n")}` : "";
     return [dataBlock("character", `${card}${self}`),

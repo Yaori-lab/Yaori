@@ -96,7 +96,7 @@
       "use": {
         "default": "डिफ़ॉल्ट AI मॉडल",
         "character": "{names} का AI मॉडल",
-        "auxOrFallback": "{names} का Aux मॉडल या फ़ॉलबैक",
+        "auxOrFallback": "{names} का Aux मॉडल, विचार-मॉडल या फ़ॉलबैक",
         "embedding": "{names} का Embedding मॉडल",
         "imageOf": "{names} के इमेज मॉडलों में से एक",
         "imagePartner": "{names} का इमेज मॉडल"

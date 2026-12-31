@@ -37,7 +37,7 @@ export function withinRecallFloor<T extends { similarity: number }>(hits: readon
 }
 
 /** v0.8.15.142: a floor written in models.json (0 to 1); anything else is not one. */
-export function validRecallFloor(value: unknown): value is number {
+function validRecallFloor(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 

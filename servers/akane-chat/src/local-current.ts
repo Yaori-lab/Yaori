@@ -112,16 +112,12 @@ export function entriesOfUse(file: UseFile, use: LocalUse, here: readonly string
  * How the AI model `modelId` of a models.json uses one of the entries `ids` of the use's kind: "llm" (the model itself), "aux" (only
  * as its Aux), "image" (its image model), the kind (its Embedding models, its own or the default), or null (not at all).
  */
-export function useAs(file: UseFile, modelId: string, kind: string, ids: readonly string[]): string | null {
+function useAs(file: UseFile, modelId: string, kind: string, ids: readonly string[]): string | null {
     const model = file.models.find((item) => item.id === modelId);
     if (!model || !ids.length) return null;
     if (kind === "llm") return ids.includes(model.id) ? "llm" : ids.includes(model.auxModel) ? "aux" : null;
     if (kind === "image") return model.imageModel !== undefined && ids.includes(model.imageModel) ? "image" : null;
     return embeddingIdsOf(file, modelId, () => false).ids.some((id) => ids.includes(id)) ? kind : null; // a key's default is not this PC's
-}
-/** Whether the AI model `modelId` of a models.json uses one of the entries `ids` of the use's kind (useAs: the model or its Aux; its image model; its Embedding models). */
-export function modelUses(file: UseFile, modelId: string, kind: string, ids: readonly string[]): boolean {
-    return useAs(file, modelId, kind, ids) !== null;
 }
 /** Who uses one of `uses` on this PC (`here`: its addresses; entriesOfUse): the Characters and the default AI model of the settings (`source`: IC-Source's models.json). */
 export function usersOf(uses: readonly LocalUse[], source: UseFile, characters: readonly LocalCharacter[], defaultModel: string, ownOf: (character: LocalCharacter) => UseFile | null, here: readonly string[]): LocalUser[] {

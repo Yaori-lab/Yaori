@@ -158,7 +158,7 @@ function routerListOf(raw: RawModels, of: RouterList): Entry[] {
     if (!Array.isArray(stored) || !stored.every(isEntryObject)) throw new ModelDetailsError(400, `config/models.json: ${of.field} must be an array of entries; the router's ${of.what} models are not applied to it.`);
     return stored as Entry[];
 }
-/** Why a custom AI model cannot be deleted from this file (another AI model names it as its Aux or fallback), or null. */
+/** Why a custom AI model cannot be deleted from this file (another AI model names it as its Aux, deliberation model or fallback), or null. */
 export function customModelReferences(raw: RawModels, id: string): string | null {
     const users = customModelUsers(raw, id);
     return users.length ? users.join(", ") : null;

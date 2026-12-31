@@ -161,7 +161,7 @@ export async function checkPreconditions(ctx: JobContext, { startGe }: { startGe
     if (ge.version !== sourceVersion) throw new JobError("versionMismatch", `Heaven's Door is ${ge.version} but IC-Source is ${sourceVersion ?? "(not found)"}. Update the installation with Deploy first.`, { ge: ge.version, source: sourceVersion ?? "-" });
     await checkNoMaintenance(ctx);
 }
-export async function checkNoMaintenance(ctx: JobContext): Promise<void> {
+async function checkNoMaintenance(ctx: JobContext): Promise<void> {
     // v0.8.18.0: Crazy Diamond is gone; Akane Chat's revival is refused while D4C writes (Akane Chat's migration guard).
     // v0.8.19.1 (Heaven's Door, which creates the Characters, may start during a migration; only its maintenance is refused): Heaven's Door runs during the migration; what its screens would change is refused by its own migration
     // guard while D4C writes (until v0.8.19.0 a running Heaven's Door stopped the migration here: maintenanceRunning).

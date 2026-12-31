@@ -533,4 +533,4 @@ async function rollBack(id, deps = {}) {
     return ok ? { ok, from, to, list: after } : { ok, key: 'updatesErrorRollBack', from, to, list: after };
 }
 
-module.exports = { DOCKER_REGISTRY /* T329 */, checkUpdates, updatedRun, recoverKept, rollBack, keptChoices, renamed, partsEnded, newerVersion, filesOfItem, PART_OF_LAUNCH };
+module.exports = { DOCKER_REGISTRY /* T329 */, checkUpdates, updatedRun, recoverKept, rollBack, keptChoices, renamed, newerVersion, filesOfItem, PART_OF_LAUNCH };

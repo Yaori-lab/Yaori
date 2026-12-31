@@ -33,7 +33,7 @@ function reasoningLines(t, talk, line) {
 /** v0.8.19.132 (6A): a voice's name with its way of thinking ("GPT-6.2 Sol · Logic"); a flat one by its AI model only. */
 const voiceName = (t, voice) => (voice.pattern ? t("deliberation.withPattern", { label: voice.label, pattern: t(`deliberation.pattern${voice.pattern[0].toUpperCase()}${voice.pattern.slice(1)}`) }) : voice.label);
 /** The inner talk as lines: why, each voice (first thoughts, answers by round), what was decided. */
-export function deliberationLines(t, talk) {
+function deliberationLines(t, talk) {
     const line = (className, text) => { const item = document.createElement("p"); item.className = className; item.textContent = text; return item; };
     const lines = [];
     if (talk?.reason) lines.push(line("deliberation-reason", t("deliberation.reason", { reason: talk.reason })));

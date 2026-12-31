@@ -483,4 +483,4 @@ if (require.main === module) {
         .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
 }
 
-module.exports = { LOCAL_DOWNLOADS, skippedDownloads, takesWith, runBackup, backupFolder, backupSettings, listInstall, copyInstall, pruneScheduled, stopForBackup, startAgain, stamp, statusPath, copyFailure, takes, BackupFailure, AUTO_PREFIX };
+module.exports = { LOCAL_DOWNLOADS, skippedDownloads, takesWith, backupFolder, backupSettings, listInstall, copyInstall, pruneScheduled, stopForBackup, startAgain, stamp, statusPath, copyFailure, takes, AUTO_PREFIX };

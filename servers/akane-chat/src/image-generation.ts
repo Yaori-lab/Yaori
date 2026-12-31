@@ -513,7 +513,7 @@ export function imageRequestTexts(request: ImageRequestRecord): Record<string, s
  * v0.8.19.8: what an answer says of the request: the prompt the model rewrote (the Images API's data[0].revised_prompt) and the
  * parameters the local image server used (its `parameters`: the model, the size, the steps, the negative prompt, the seed ...).
  */
-export function answerNotes(json: Record<string, unknown>): { revisedPrompt: string | null; serverParameters: Record<string, unknown> | null } {
+function answerNotes(json: Record<string, unknown>): { revisedPrompt: string | null; serverParameters: Record<string, unknown> | null } {
     const first = Array.isArray(json.data) ? json.data[0] as Record<string, unknown> | undefined : undefined;
     const revised = typeof first?.revised_prompt === "string" && first.revised_prompt.trim() ? first.revised_prompt : null;
     const parameters = json.parameters && typeof json.parameters === "object" && !Array.isArray(json.parameters) ? json.parameters as Record<string, unknown> : null;

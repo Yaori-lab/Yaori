@@ -15,7 +15,7 @@ export const MAX_LOREBOOK_KEYS = 64;
 
 const text = (value) => (typeof value === "string" ? value : "");
 /** A list of words: an array whose items may each be a "," list (`whole`: a regular expression's words, whose comma is not a list's). */
-export function lorebookWords(raw, whole = false) {
+function lorebookWords(raw, whole = false) {
     return (Array.isArray(raw) ? raw : []).flatMap((item) => (whole ? [text(item)] : text(item).split(",")))
         .map((item) => item.trim()).filter((item) => item !== "").slice(0, MAX_LOREBOOK_KEYS);
 }

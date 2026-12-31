@@ -884,7 +884,6 @@ module.exports = {
     updateHint, MODELS, SIZES, DEFAULT_SIZE, LINUX_INSTALL, WINGET_ARGS, FIREWALL_RULE, SYSTEMD_DROP_IN, SETTINGS_DROP_IN, EMBEDDING_PROFILE,
     ollamaPrograms, modelsSetting, ollamaApp, windowsInstallerArgs, parseArgs, serverUrl, lanAddresses, findOllama, installPlan, installPlans, installOllama, lanPlan, settingsPlan, runSteps, answering, waitForServer, checkEmbedding, screenSteps, main,
     whyNotAnswering, answeredWith, // v0.8.19.162, v0.8.19.163
-    balancerAt, installThroughBalancer, chosenSize, // v0.8.19.166
 };
 
 if (require.main === module) {

@@ -392,7 +392,7 @@
       "use": {
         "default": "le modèle d'IA par défaut",
         "character": "le modèle d'IA de {names}",
-        "auxOrFallback": "le modèle Aux ou un repli de {names}",
+        "auxOrFallback": "le modèle Aux, le modèle de délibération ou un repli de {names}",
         "embedding": "le modèle d'embedding de {names}",
         "imageOf": "un des modèles d'image de {names}",
         "imagePartner": "le modèle d'image de {names}"

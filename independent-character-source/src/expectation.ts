@@ -70,7 +70,7 @@ function toLookAt(moment: Moment): boolean {
     return moment.othersSpoke && moment.after.length > (moment.expectation.outcome?.followed ?? 0);
 }
 
-export function expectationInput(characterId: string, moments: readonly Moment[]): string {
+function expectationInput(characterId: string, moments: readonly Moment[]): string {
     const card = CHARACTERS[characterId]?.semanticInterpretationContext ?? characterId;
     return [dataBlock("character", card), dataBlock("moments", promptJson(moments.map(({ expectation, reply, after }, index) => ({
         moment: `E${index + 1}`, situation: expectation.situation, youExpected: expectation.expect, yourReply: reply, cameAfter: after,
@@ -93,7 +93,7 @@ function readCheck(one: Record<string, unknown> | null): [string, Check] | null 
 }
 
 /** The answer read: per moment label, its verdict and (otherwise) what happened; a moment not read is looked at again on a later night. */
-export function parseExpectationChecks(text: string): Map<string, Check> {
+function parseExpectationChecks(text: string): Map<string, Check> {
     const start = text.indexOf("{"), end = text.lastIndexOf("}");
     const value = JSON.parse(start >= 0 && end > start ? text.slice(start, end + 1) : text) as { moments?: unknown };
     const moments = Array.isArray(value.moments) ? value.moments as Array<Record<string, unknown> | null> : [];

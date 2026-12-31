@@ -3332,7 +3332,7 @@ export class SemanticKnowledgeDatabase {
     }
 }
 
-export function ensureSemanticKnowledgeDatabase(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR): SemanticKnowledgeStats {
+function ensureSemanticKnowledgeDatabase(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR): SemanticKnowledgeStats {
     const database = new SemanticKnowledgeDatabase(characterId, rootDir);
     try { return database.stats(); }
     finally { database.close(); }

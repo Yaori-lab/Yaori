@@ -96,7 +96,7 @@
       "use": {
         "default": "das Standard-KI-Modell",
         "character": "das KI-Modell von {names}",
-        "auxOrFallback": "das Aux-Modell oder ein Fallback von {names}",
+        "auxOrFallback": "das Aux-Modell, das Abwägungsmodell oder ein Fallback von {names}",
         "embedding": "das Embedding-Modell von {names}",
         "imageOf": "eines der Bildmodelle von {names}",
         "imagePartner": "das Bildmodell von {names}"

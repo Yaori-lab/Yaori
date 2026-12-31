@@ -63,13 +63,13 @@ export function startLanAccess(on: boolean, addresses: () => string[], log: (lin
 /** The name of the Windows firewall rule of a port. */
 export const firewallRuleName = (port: number): string => `Yaori-LAN-TCP-${port}`;
 /** Runs a command without a window (an administrator's approval is asked by the command itself); true when it ended with 0. */
-export const runCommand: CommandRunner = (command, args) => new Promise((resolve) => {
+const runCommand: CommandRunner = (command, args) => new Promise((resolve) => {
     const child = spawn(command, args, { stdio: "ignore", windowsHide: true });
     child.once("error", () => resolve(false));
     child.once("exit", (code) => resolve(code === 0));
 });
 /** Runs a command without a window and reads what it printed; null when it did not end with 0 (or within 30 s, as runCapture). */
-export const captureCommand: CommandCapture = (command, args) => new Promise((resolve) => {
+const captureCommand: CommandCapture = (command, args) => new Promise((resolve) => {
     const child = spawn(command, args, { stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 30000 });
     let printed = "";
     child.stdout.setEncoding("utf8").on("data", (part: string) => { printed += part; });

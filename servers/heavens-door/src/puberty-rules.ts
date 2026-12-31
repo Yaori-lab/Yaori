@@ -22,7 +22,7 @@ export const FIRST_CYCLE_DAYS = 28;
 export type PubertyRecords = { menarcheAt?: string; spermarcheAt?: string };
 
 /** Validates a stored event time (absent: undefined); kept as an ISO-8601 UTC time. */
-export function normalizePubertyTime(value: unknown, field: string): string | undefined {
+function normalizePubertyTime(value: unknown, field: string): string | undefined {
     if (value === undefined || value === null) return undefined;
     const text = typeof value === "string" ? value.trim() : "";
     const ms = /^\d{4}-\d{2}-\d{2}T/u.test(text) ? Date.parse(text) : Number.NaN;
@@ -62,7 +62,7 @@ export function validatedPubertyRecords(sex: string | undefined, femaleStage: st
 
 type Stages = { stage?: string; femaleStage?: string; maleStage?: string; menstrualCycle?: unknown; menarcheAt?: unknown; spermarcheAt?: unknown } | undefined;
 /** The female / male side's stage of a body (female: stage, male: stage, diverse: femaleStage / maleStage). */
-export function pubertySides(sex: string | undefined, reproductive: Stages): { female?: string; male?: string } {
+function pubertySides(sex: string | undefined, reproductive: Stages): { female?: string; male?: string } {
     if (sex === "female") return { female: reproductive?.stage };
     if (sex === "male") return { male: reproductive?.stage };
     if (sex === "diverse") return { female: reproductive?.femaleStage, male: reproductive?.maleStage };
@@ -76,7 +76,7 @@ export function localDateIn(at: Date, timeZone: string): string {
 }
 
 /** A refused stage change (the event cannot be undone, or menarche would be skipped). */
-export class PubertyTransitionError extends Error {}
+class PubertyTransitionError extends Error {}
 
 /**
  * A USER's save of the body settings of the same (Human) type, before -> after. A forward change is the event at `at`

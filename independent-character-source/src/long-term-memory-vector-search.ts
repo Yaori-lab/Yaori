@@ -133,7 +133,7 @@ export class LongTermMemoryVectorSearch {
     }
 
     /** The clients that search now, the first model's first. */
-    activeClients(): EmbeddingClient[] {
+    private activeClients(): EmbeddingClient[] {
         return [this.client, ...this.additionalClients].filter((client) => client.enabled());
     }
 

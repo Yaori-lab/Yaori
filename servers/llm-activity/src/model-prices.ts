@@ -37,7 +37,7 @@ export type PriceBook = (modelId: string, completedAt: number, inputTokens: numb
 const periodsOf = (entry: Entry | undefined): Period[] => entry?.pricing?.usdPer1MTokens ?? []; // not stored: an entry without prices has no periods
 
 /** The price ({ input, output } USD per 1M tokens) of the period `at` falls in, or null. */
-export function priceAt(periods: readonly Period[], at: number): { input: number; output: number } | null {
+function priceAt(periods: readonly Period[], at: number): { input: number; output: number } | null {
     const period = periods.find((item) => item.until === undefined || Date.parse(item.until) > at);
     const input = period?.input, output = period?.output;
     return input === undefined || output === undefined ? null : { input, output };

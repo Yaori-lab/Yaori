@@ -54,7 +54,7 @@ export function promptTrustContextFromMetadata(
     };
 }
 
-export function assertPromptTrustLevelForSource(
+function assertPromptTrustLevelForSource(
     level: PromptTrustLevel,
     context: PromptTrustSourceContext = {},
 ): PromptTrustLevel {

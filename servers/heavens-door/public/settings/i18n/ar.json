@@ -96,7 +96,7 @@
       "use": {
         "default": "نموذج الذكاء الاصطناعي الافتراضي",
         "character": "نموذج الذكاء الاصطناعي لـ {names}",
-        "auxOrFallback": "نموذج Aux أو نموذج بديل لـ {names}",
+        "auxOrFallback": "نموذج Aux أو نموذج التداول أو نموذج بديل لـ {names}",
         "embedding": "نموذج Embedding لـ {names}",
         "imageOf": "أحد نماذج الصور لـ {names}",
         "imagePartner": "نموذج الصور لـ {names}"

@@ -128,7 +128,7 @@ function backupStatusOf(value: unknown): BackupStatus {
 }
 
 /** Runs the Launcher's backup.cmd (Windows: hidden) / backup.sh in a process of its own, not tied to Akane Chat (it stops it). */
-export function runLauncherBackupProcess(launcherDir: string, scheduled?: boolean, platform: NodeJS.Platform = process.platform): void {
+function runLauncherBackupProcess(launcherDir: string, scheduled?: boolean, platform: NodeJS.Platform = process.platform): void {
     const env = backupEnv(scheduled === true);
     if (platform === "win32") { runHiddenCmd(launcherDir, "backup.cmd", env); return; }
     runShDetached(launcherDir, platformScript("backup.cmd", platform), env);

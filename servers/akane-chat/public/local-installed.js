@@ -26,7 +26,7 @@ const switching = (item) => item.users.some((user) => user.use === "llm" || user
 const searching = (item) => item.users.some((user) => user.use === "embedding" || user.use === "sparse");
 const inUse = (item) => item.inUse || item.users.length > 0;
 /** The state tags of an item: [{ text, warn }] (used, kept to go back to, going with others, no record, not in the shipped list, not used). */
-export function itemTags(w, item, items) {
+function itemTags(w, item, items) {
     const tags = [];
     if (item.kind === "part") tags.push({ text: w("installedTagWith", { names: joined(item.sharedBy.map((id) => itemName(w, items.find((one) => one.id === id) ?? { name: id }))) }) });
     else if (item.users.length) tags.push({ text: w("installedTagUsedBy", { names: userNames(w, item.users) }) });

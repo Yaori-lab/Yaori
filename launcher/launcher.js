@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.96.1';
+const VERSION = '0.9.97';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -1519,7 +1519,6 @@ if (require.main === module) {
 module.exports = {
     VERSION,
     localServersDir, startLocalServers, stopLocalServers, launchAll, // v0.8.16.1
-    showErrorsPage, // v0.8.22.1
     licenseAgreed, checkedBefore, updateStart, askAfterUpdate, startRefusal, licenseWords, AFTER_UPDATE_FILE, // T305
     keptLocalServer, // v0.8.19.163
     markStopAllFinished, // v0.8.19.191
@@ -1533,13 +1532,9 @@ module.exports = {
     buildLaunchPlan,
     launchEntrypoint,
     servicePort, // v0.8.19.114: the backup's screen links back to Heaven's Door's Settings page
-    parseEnvFile,
-    independentCharacterPort,
     buildShutdownPlan,
     launchItem,
-    forgetOneStart,
     hiddenCmdPowerShell,
-    writeLatestLog,
     run,
     lockHolder,
     printLogLines,

@@ -388,7 +388,7 @@
       "use": {
         "default": "model AI bawaan",
         "character": "model AI {names}",
-        "auxOrFallback": "model Aux atau fallback {names}",
+        "auxOrFallback": "model Aux, model pertimbangan, atau fallback {names}",
         "embedding": "model Embedding {names}",
         "imageOf": "salah satu model gambar {names}",
         "imagePartner": "model gambar {names}"

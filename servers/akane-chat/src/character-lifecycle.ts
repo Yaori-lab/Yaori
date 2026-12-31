@@ -66,7 +66,7 @@ function writeAtomic(file: string, text: string): void {
     try { writeFileDurableSync(temp, text, "utf8"); renameSync(temp, file); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
 }
-export function tokenEnvFor(instanceId: string): string { return `YAORI_CHARACTER_${instanceId.toUpperCase().replace(/[^A-Z0-9]/gu, "_")}_TOKEN`; }
+function tokenEnvFor(instanceId: string): string { return `YAORI_CHARACTER_${instanceId.toUpperCase().replace(/[^A-Z0-9]/gu, "_")}_TOKEN`; }
 
 /** v0.8.22.5 (R10): the registration through its one description (registration-shape.ts); `banned` not there: no Character is BANned. */
 function registryOf(file: string): Registry {

@@ -22,7 +22,7 @@ export class ProvisionCardError extends Error {
 type Chunk = { type: string; start: number; end: number; data: Buffer };
 
 /** The PNG's chunks up to IEND; throws when it is not a complete PNG (signature, IHDR first, IDAT, IEND, lengths). */
-export function pngChunks(png: Buffer): Chunk[] {
+function pngChunks(png: Buffer): Chunk[] {
     if (png.length < 8 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) throw new ProvisionCardError("not a PNG file");
     const chunks: Chunk[] = [];
     for (let offset = 8; ;) {
@@ -92,7 +92,7 @@ export function cardTexts(raw: unknown): CardTexts {
 }
 
 /** Writes the texts into every card chunk (ccv3 and chara; data.system_prompt / data.post_history_instructions), keeping the encoding style as base64. */
-export function writeCardTexts(card: Buffer, texts: CardTexts): Buffer {
+function writeCardTexts(card: Buffer, texts: CardTexts): Buffer {
     if (texts.systemPrompt === undefined && texts.postHistoryInstructions === undefined) return card;
     const out: Buffer[] = [PNG_SIGNATURE];
     for (const chunk of pngChunks(card)) {

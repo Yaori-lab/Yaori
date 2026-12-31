@@ -5,9 +5,10 @@
  * the request character-pending-custom-models.json it applies itself (custom-models.ts). Akane Chat (the settings'
  * [Detailed settings]), Heaven's Door (the editor's) and Gold Experience (the creation form's) ship this file byte for byte.
  * A Character whose models.json cannot take it (it lacks a model or a server the custom one names) gets no request and is
- * named in the answer. [Remove] refuses one in use: the default AI model of the settings, another AI model's Aux or
- * fallback, or the AI model of a Character as the screen's server knows it (`model`; a Character it does not know keeps
- * one it uses: its own start never removes its AI model). Nothing here reads a Character's card.
+ * named in the answer. [Remove] refuses one in use: the default AI model of the settings, another AI model's Aux,
+ * deliberation model or fallback, the AI model of a Character as the screen's server knows it (`model`; a Character it does
+ * not know keeps one it uses: its own start never removes its AI model), or the model IC-Source or such a Character chose for a
+ * refused remark. Nothing here reads a Character's card.
  */
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -202,7 +203,7 @@ export function deleteCustomModel(options: { sourceDir: string; characters: read
     if (entry.custom !== true) throw new ModelDetailsError(400, `${String(entry.label ?? options.id)} is not a custom AI model; only those can be deleted.`);
     const label = String(entry.label ?? options.id);
     const references = customModelReferences(source, options.id);
-    if (references) throw new ModelDetailsError(409, `${label} is used as the Aux model or a fallback of ${references}.`);
+    if (references) throw new ModelDetailsError(409, `${label} is used as the Aux model, the deliberation model or a fallback of ${references}.`);
     if (settingsDefaultModel(options.sourceDir) === options.id) throw new ModelDetailsError(409, `${label} is the default AI model of the settings.`);
     const users = options.characters.filter((character) => character.model === options.id).map((character) => character.name);
     if (users.length) throw new ModelDetailsError(409, `${label} is the AI model of ${users.join(", ")}.`);

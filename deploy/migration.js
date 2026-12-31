@@ -39,7 +39,7 @@ export function versionBefore(version, than) {
   return false;
 }
 /** IC-Source and every installed Character (a folder of independent-characters with its character-local.json). */
-export function characterProgramDirs(root) {
+function characterProgramDirs(root) {
   const dirs = [characterSourceDir(root)];
   const characters = charactersDir(root);
   for (const name of isDir(characters) ? readdirSync(characters) : []) {

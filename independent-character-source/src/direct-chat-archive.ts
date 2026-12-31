@@ -94,7 +94,7 @@ function searchTerms(value: string): string[] {
  */
 export const KEYWORD_MAX_CHARS = 400;
 export const KEYWORD_MAX_EXCERPTS = 3;
-export function keywordLineLimit(lines: number): number { return Math.max(3, Math.ceil(lines * 0.005)); }
+function keywordLineLimit(lines: number): number { return Math.max(3, Math.ceil(lines * 0.005)); }
 /**
  * v0.8.19.33 (when looking into the past, what was just said is not put beside it): the lines of the current
  * conversation (`recent`, the messages shown to the Character now) do not count against a word's rareness: a word repeated now
@@ -128,7 +128,7 @@ export function keywordTerms(value: string, recent: readonly string[] = []): str
 export const BM25_K1 = 1.2;
 export const BM25_B = 0.75;
 export type Bm25Weights = { terms: string[]; idf: Map<string, number>; avgdl: number };
-export function bm25Weights(terms: readonly string[]): Bm25Weights {
+function bm25Weights(terms: readonly string[]): Bm25Weights {
     const { lines, chars } = searchableTextStats(chatRecordDir());
     const counts = termLineCounts(chatRecordDir(), terms);
     const idf = new Map<string, number>();
@@ -142,7 +142,7 @@ export function bm25Weights(terms: readonly string[]): Bm25Weights {
     return { terms: kept, idf, avgdl: lines > 0 ? chars / lines : 0 };
 }
 /** The BM25 score of a text for the query's terms (0 when it holds none). */
-export function bm25Score(weights: Bm25Weights, value: string): number {
+function bm25Score(weights: Bm25Weights, value: string): number {
     const compact = compactSearchText(value);
     if (!compact || !weights.terms.length) return 0;
     const dl = Array.from(compact).length;
@@ -269,7 +269,7 @@ export const RECALL_OCCASION_GAP_MS = 90 * 60 * 1000;
  * look at what is in the prompt now: the messages shown (from the first of them on, in the current chat) and the messages
  * Recent Episodic Memory gives (heldMessageIds; its oldest batch is not among them). Everything else, in every chat, is looked at.
  */
-export function cueWordTerms(text: string): string[] {
+function cueWordTerms(text: string): string[] {
     const chars = Array.from(compactSearchText(text)).slice(0, RECALL_CUE_MAX_CHARS);
     if (chars.length === 0) return [];
     if (chars.length < 3) return [chars.join("")];
@@ -277,7 +277,7 @@ export function cueWordTerms(text: string): string[] {
     for (let index = 0; index <= chars.length - 3; index += 1) all.add(chars.slice(index, index + 3).join(""));
     return [...all];
 }
-export function recallWhenWindow(when: string | undefined): { from: number; to: number } | null {
+function recallWhenWindow(when: string | undefined): { from: number; to: number } | null {
     const match = /(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/u.exec(String(when ?? ""));
     if (!match) return null;
     const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];

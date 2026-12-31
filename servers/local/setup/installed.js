@@ -463,4 +463,4 @@ async function removeItems(ids, deps = {}, given = null) {
     return { ok: !failed.length, removed, failed, lines: io.lines, list: listAfter(list, removed, after, { ...deps, localDir: io.localDir }) };
 }
 
-module.exports = { LOCAL_DIR, bytesUnder, manifestFiles, serverOf, installedContext, installedList, listRemade, listAfter, programsInUse, versionStates, versionOf, removeItems, RemoveError, tagOfManifest };
+module.exports = { LOCAL_DIR, serverOf, installedContext, installedList, listRemade, listAfter, programsInUse, versionStates, versionOf, removeItems, RemoveError };

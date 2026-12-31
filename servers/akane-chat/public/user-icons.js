@@ -116,7 +116,7 @@ export function followUserIcons(select, urlOf, fallback = () => null) {
 }
 
 /** The middle square of a chosen PNG, USER_ICON_SIZE a side (smaller pictures are not made larger), as a PNG Blob. */
-export async function shrinkUserIcon(file) {
+async function shrinkUserIcon(file) {
     const bitmap = await createImageBitmap(file);
     const side = Math.min(bitmap.width, bitmap.height), size = Math.min(USER_ICON_SIZE, side);
     const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
@@ -138,8 +138,8 @@ async function send(method, kind, key, body) {
     await loadUserIcons(true);
     return answer;
 }
-export async function putUserIcon(kind, key, file) { return send("PUT", kind, key, await shrinkUserIcon(file)); }
-export async function deleteUserIcon(kind, key) { return send("DELETE", kind, key, null); }
+async function putUserIcon(kind, key, file) { return send("PUT", kind, key, await shrinkUserIcon(file)); }
+async function deleteUserIcon(kind, key) { return send("DELETE", kind, key, null); }
 
 /**
  * One row to choose, change or remove a picture: `target()` → { kind, key, name } (or null: the row is hidden), read each time

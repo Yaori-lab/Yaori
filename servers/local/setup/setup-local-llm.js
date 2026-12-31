@@ -579,8 +579,8 @@ async function main(argv, deps = {}) {
     return multiMain(options, deps);
 }
 
-module.exports = { SERVER_FOLDER: speechServer.SERVER_FOLDER /* T73: one GPU's folder */, MODELS, SIZES, DEFAULT_SIZE, DEFAULT_CONTEXT, BALANCER_PORT, FIRST_GPU_PORT, MULTI_DEFAULT_SIZE, BALANCER_FOLDER, LAUNCH_KEY, LOCAL_DIR, PROFILE, checkChat, screenSteps, multiScreenSteps, multiDoneLines,
-    takeCandidates, multiModels, installModel, installOnServers, parseArgs, splitMultiArgs, thisPcGpus, thisPcGpuReport, gpuMemoryUsed, gpuServers, unusedGpus, meterOf, placeOnDevices, logGpuMemory, balancerDir, balancerFiles, balancerConfig, launchEntry, multiPlan, balancerStatus, main };
+module.exports = { SERVER_FOLDER: speechServer.SERVER_FOLDER /* T73: one GPU's folder */, MODELS, SIZES, DEFAULT_SIZE, DEFAULT_CONTEXT, BALANCER_PORT, FIRST_GPU_PORT, MULTI_DEFAULT_SIZE, BALANCER_FOLDER, LAUNCH_KEY, LOCAL_DIR, PROFILE, screenSteps, multiScreenSteps, multiDoneLines,
+    takeCandidates, multiModels, installModel, parseArgs, thisPcGpuReport, gpuServers, balancerDir, balancerFiles, balancerConfig, launchEntry, multiPlan, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

@@ -96,7 +96,7 @@
       "use": {
         "default": "مدل پیش‌فرض هوش مصنوعی",
         "character": "مدل هوش مصنوعی {names}",
-        "auxOrFallback": "مدل Aux یا مدل جایگزین {names}",
+        "auxOrFallback": "مدل Aux، مدل مشورت یا مدل جایگزین {names}",
         "embedding": "مدل Embedding {names}",
         "imageOf": "یکی از مدل‌های تصویر {names}",
         "imagePartner": "مدل تصویر {names}"

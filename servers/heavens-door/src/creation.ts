@@ -76,7 +76,7 @@ export const PROVISION_CARD_FILE = "character-provision.png";
  * A PNG that carries SillyTavern Character Card metadata (tEXt chara or ccv3). Only the structure is checked here; a card of any
  * size (v0.8.22.109, T87: it was at most 20 MB, so a card with long texts was refused).
  */
-export function sillyTavernCardPng(base64: unknown): Buffer {
+function sillyTavernCardPng(base64: unknown): Buffer {
     if (typeof base64 !== "string" || !base64) throw invalid("The Character Card is empty.");
     const png = Buffer.from(base64, "base64");
     if (png.length < 33 || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) throw invalid("The Character Card is not a PNG file.");

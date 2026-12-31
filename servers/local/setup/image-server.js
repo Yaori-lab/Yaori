@@ -1324,7 +1324,7 @@ function main(argv = process.argv.slice(2)) {
     return 0;
 }
 
-module.exports = { everyDevice, everyDeviceByBackend /* A74-06 */, fitsOn /* T309 */, contentFilterPort, readContentFilter, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readModel, readDevice, parseDeviceList, resolveDevice, listDevices, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, fileLog, main };
+module.exports = { everyDevice, everyDeviceByBackend /* A74-06 */, fitsOn /* T309 */, contentFilterPort, SD_STEP_LINE, bestSizeOf, MAX_BEST_SIDE, httpFetch, FAILED_HOLD_MS, sharedMemoryGpus, MAX_DEVICES, MAX_PASSED, PCI_ADDRESS, readDevice, parseDeviceList, resolveDevice, SD_DEVICE_LINE, portFree, BACKENDS, VULKAN_ARGS, MAX_N, MAX_QUEUE, readAnswer, MAX_SIDE, MAX_STEPS, SD_LINE_OF_INTEREST, parseSize, deviceName, deviceArgs, deviceEnv, readConfig, parseRequest, sdServerArgs, txt2imgBody, answerParameters, sdRequest, referenceMode, pictureSize, sizeInShape, readReferenceImages, MAX_REFERENCE_IMAGES, DEFAULT_STRENGTH, SdServer, Queue, createServer, main };
 
 if (require.main === module) {
     const code = main();

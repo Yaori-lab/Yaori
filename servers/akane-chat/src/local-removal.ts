@@ -29,7 +29,7 @@ export type RemovalDeps = {
 };
 /** What a removal switched first: a user (`name`) of `item` switched to `to` (its Aux only: `aux`), or its Embedding taken out (to: null). */
 export type Switched = { name: string; item: string; to: string | null; aux?: true };
-export class LocalRemovalError extends Error {
+class LocalRemovalError extends Error {
     status: number;
     constructor(status: number, message: string) { super(message); this.status = status; }
 }

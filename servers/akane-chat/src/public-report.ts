@@ -133,7 +133,7 @@ export function keptPost(text: string, facts: PublicReportFacts): string {
  * A592-04 (the 0.9.59.2 audit, T53): the Synthetic's line a post ends with (the Character adds it: issue-report.ts postsToPlace), apart
  * from the text, so that taking out what is personal and cutting a long report to a link's length never take it ("": none).
  */
-export function noticeApart(body: string): { body: string; notice: string } {
+function noticeApart(body: string): { body: string; notice: string } {
     const trimmed = body.trimEnd();
     const notice = Object.values(SYNTHETIC_NOTICES).find((line) => trimmed === line || trimmed.endsWith(`\n${line}`)) ?? "";
     return notice ? { body: trimmed.slice(0, trimmed.length - notice.length).trimEnd(), notice } : { body, notice: "" };

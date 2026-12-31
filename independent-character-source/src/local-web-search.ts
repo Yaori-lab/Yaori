@@ -121,7 +121,7 @@ const BRAVE_LANGUAGES = new Set(["ar", "eu", "bn", "bg", "ca", "zh-hans", "zh-ha
  */
 const BRAVE_NAMES: Record<string, string> = { ja: "jp", "zh-cn": "zh-hans", "zh-sg": "zh-hans", "zh-tw": "zh-hant", "zh-hk": "zh-hant", "zh-mo": "zh-hant" };
 /** Brave's code for a conversation language (a BCP 47 tag): the whole tag when Brave has it, else its language alone; none when Brave lists neither. */
-export function braveLanguage(tag: string | undefined): string | null {
+function braveLanguage(tag: string | undefined): string | null {
     const whole = (tag ?? "").toLowerCase(), first = whole.split("-")[0] ?? "";
     return [whole, first].map((name) => BRAVE_NAMES[name] ?? name).find((name) => BRAVE_LANGUAGES.has(name)) ?? null;
 }

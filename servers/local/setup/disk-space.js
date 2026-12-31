@@ -206,4 +206,4 @@ function levelOf(needBytes, freeBytes) {
 /** Bytes as GB with one decimal ("12.3"). */
 function gb(bytes) { return (Math.round(bytes / 1e8) / 10).toFixed(1); }
 
-module.exports = { llmIdsOf, LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItems, roomOn, peakOf, pullRootOf, pullDirOf, bytesIn, bytesUnder, catalogItem, chosenModels, existingDir, freeOn, diskRoom, diskCheck, deviceOf, answerOf, levelOf, gb };
+module.exports = { LOCAL_DIR, SPARE_BYTES, LINUX_SERVICE_MODELS, LEVELS, bytesOf, registryOf, manifestOf, foldersOf, handoffItems, roomOn, peakOf, pullRootOf, pullDirOf, bytesIn, bytesUnder, catalogItem, chosenModels, freeOn, diskRoom, diskCheck, deviceOf, answerOf, gb };

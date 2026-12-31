@@ -51,7 +51,7 @@ export type OpenDeps = {
 const URL_PATTERN = /https?:\/\/[^\s<>"'`　-〿（）［］｛｝]+/gu;
 
 /** A link as written, without the punctuation a sentence put after it (a closing parenthesis only when it opened none). */
-export function trimLinkEnd(url: string): string {
+function trimLinkEnd(url: string): string {
     let out = url;
     for (;;) {
         const last = out.at(-1);
@@ -152,7 +152,7 @@ export function auxModelDeliberateOpenCallFor(primaryModelId: string | null): De
  * A picture from a link as the PNG every model is given (PNG as it is, JPEG made a PNG), at its own size: each model gets it within
  * its own limits as a USER's picture is (vision-image.ts; Anthropic and Google as it is, v0.8.19.77).
  */
-export function linkImagePng(bytes: Buffer): { png: Buffer; width: number; height: number } {
+function linkImagePng(bytes: Buffer): { png: Buffer; width: number; height: number } {
     if (isPng(bytes)) { const image = decodePng(bytes); return { png: bytes, width: image.width, height: image.height }; }
     if (!isJpeg(bytes)) throw new Error("only PNG and JPEG pictures can be seen");
     const image = decodeJpeg(bytes);
@@ -160,7 +160,7 @@ export function linkImagePng(bytes: Buffer): { png: Buffer; width: number; heigh
 }
 
 /** What one opened text holds as given with the turn (bounded; the rest said to be left out). */
-export function boundedOpenedText(text: string, limit: number): string {
+function boundedOpenedText(text: string, limit: number): string {
     const chars = Array.from(text.trim());
     if (chars.length <= limit) return chars.join("");
     return `${chars.slice(0, limit).join("")}\n(the rest, ${chars.length - limit} more characters, did not fit)`;
@@ -187,7 +187,7 @@ async function readLinked(characterId: string, source: LinkedSource, deps: OpenD
 }
 
 /** One link opened: from memory when it was opened within the hour, else fetched and read (a failure is the link with its error). */
-export async function openLink(characterId: string, url: string, deps: OpenDeps, signal?: AbortSignal, now = Date.now()): Promise<OpenedLink> {
+async function openLink(characterId: string, url: string, deps: OpenDeps, signal?: AbortSignal, now = Date.now()): Promise<OpenedLink> {
     const key = `${characterId}\n${url}`;
     const known = kept.get(key);
     if (known && now - known.at < OPENED_KEEP_MS) return { ...known.opened, url };

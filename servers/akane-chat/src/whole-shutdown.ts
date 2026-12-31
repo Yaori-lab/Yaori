@@ -23,8 +23,8 @@ export class WholeShutdownError extends Error {
 
 let running = false;
 
-export function launcherDirectory(installRoot: string): string { return path.join(installRoot, "launcher"); }
-export function launcherLogPath(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "log", "launcher-latest.log"); }
+function launcherDirectory(installRoot: string): string { return path.join(installRoot, "launcher"); }
+function launcherLogPath(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "log", "launcher-latest.log"); }
 
 /**
  * T296 (AI Model Activity's POWER stopped everything, and Heaven's Door came back): the Launcher stops the screens and the Characters
@@ -34,7 +34,7 @@ export function launcherLogPath(installRoot: string): string { return path.join(
  * A file left by a stop that was ended by force names a process that no longer runs and means nothing. A file that cannot be
  * read is an error naming it (R10).
  */
-export function stopAllRunningFile(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "stop-all-running.json"); }
+function stopAllRunningFile(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "stop-all-running.json"); }
 const storedStopAll = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
 export function stopAllRunning(installRoot: string, runs: (pid: number) => boolean = processRuns): boolean {
     if (running) return true;

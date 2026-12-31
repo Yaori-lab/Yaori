@@ -786,7 +786,7 @@ function listenBalancer(balancer, config) {
 }
 
 module.exports = {
-    queueNotice, requestNotice, NO_LIMIT_MS, GONE_MS, QUEUE_NOTICE_MS, Balancer, priorityOf, continuesAnswer, createServer, startChecks, readGpuUtilization, forwardHeaders, plainPath, targetOf, backendUrl, timeoutsOf, fileLog, pass, readBody, SESSION_WAIT_MS, DEFAULT_TIMEOUTS, LOG_MAX_BYTES, PREEMPT_LIMIT, MAX_PASSTHROUGH, REPLAYABLE_PATHS, main };
+    queueNotice, requestNotice, NO_LIMIT_MS, GONE_MS, QUEUE_NOTICE_MS, Balancer, priorityOf, continuesAnswer, createServer, startChecks, readGpuUtilization, plainPath, targetOf, backendUrl, timeoutsOf, fileLog, pass, readBody, SESSION_WAIT_MS, DEFAULT_TIMEOUTS, LOG_MAX_BYTES, PREEMPT_LIMIT, MAX_PASSTHROUGH, REPLAYABLE_PATHS, main };
 
 if (require.main === module) {
     const code = main();

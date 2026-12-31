@@ -26,7 +26,7 @@ function localPartsForInstant(ms: number, timeZone: string) {
 }
 
 /** A wall-clock time in `timeZone` as an instant (ISO string). */
-export function localDateTimeToIso(parts: Parts, timeZone: string): string {
+function localDateTimeToIso(parts: Parts, timeZone: string): string {
     const target = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0, parts.ms ?? 0);
     let guess = target;
     for (let i = 0; i < 4; i += 1) {

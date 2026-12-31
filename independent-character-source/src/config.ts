@@ -2016,7 +2016,7 @@ export function configPaths(): { settings: string; characters: string; models: s
 }
 
 /** v0.8.15.169: `syntheticSince` as stored (an ISO-8601 date and time), or undefined when absent. */
-export function normalizeSyntheticSince(value: unknown): string | undefined {
+function normalizeSyntheticSince(value: unknown): string | undefined {
     if (value === undefined || value === null || (typeof value === "string" && !value.trim())) return undefined;
     if (typeof value !== "string") throw new Error("syntheticSince must be an ISO-8601 date and time.");
     const ms = /^\d{4}-\d{2}-\d{2}T/u.test(value.trim()) ? Date.parse(value.trim()) : Number.NaN;

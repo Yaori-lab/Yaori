@@ -85,7 +85,7 @@ function userBundleFileOf(root: string, code: string, bundle: string): string {
 export type BundlePlan = { bundle: string; has: Words; missing: Words };
 
 /** The English words of the bundles the screens read (TRANSLATED_BUNDLES), by bundle: read once for every language they are compared with. */
-export function englishWords(root: string): ReadonlyMap<string, Words> {
+function englishWords(root: string): ReadonlyMap<string, Words> {
     return new Map(TRANSLATED_BUNDLES.map((bundle) => [bundle, requiredStoredJson(path.join(root, ...bundle.split("/"), `${SOURCE_LANGUAGE}.json`), wordsShape)]));
 }
 
@@ -95,7 +95,7 @@ function standsFor(english: string, own: string | undefined): boolean {
 }
 
 /** What a translation into `code` (a language the user added) has to ask for, bundle by bundle: the English words its file has not standing for them. */
-export function translationPlan(root: string, code: string, english: ReadonlyMap<string, Words>): BundlePlan[] {
+function translationPlan(root: string, code: string, english: ReadonlyMap<string, Words>): BundlePlan[] {
     return TRANSLATED_BUNDLES.map((bundle) => {
         const has = storedJson(userBundleFileOf(root, code, bundle), wordsShape) ?? new Map<string, string>();
         return { bundle, has, missing: new Map([...english.get(bundle)!].filter(([at, text]) => !standsFor(text, has.get(at)))) };
@@ -111,14 +111,14 @@ export function uiLanguagesWithUntranslated(root: string): Array<UiLanguage & { 
 }
 
 /** The English words of a plan, each once. */
-export function textsOf(plan: readonly BundlePlan[]): string[] {
+function textsOf(plan: readonly BundlePlan[]): string[] {
     return [...new Set(plan.flatMap((item) => [...item.missing.values()]))];
 }
 
 export type PlacedWords = { placed: number; kept: number; left: number };
 
 /** The translations placed in the user's files (a word without one, or whose placeholders differ, stays English). */
-export function placeTranslations(root: string, code: string, plan: readonly BundlePlan[], translations: ReadonlyMap<string, string>, log: (line: string) => void): PlacedWords {
+function placeTranslations(root: string, code: string, plan: readonly BundlePlan[], translations: ReadonlyMap<string, string>, log: (line: string) => void): PlacedWords {
     const counts: PlacedWords = { placed: 0, kept: 0, left: 0 };
     for (const { bundle, has, missing } of plan) {
         const words = new Map(has);

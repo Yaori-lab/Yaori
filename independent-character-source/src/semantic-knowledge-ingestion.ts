@@ -91,7 +91,7 @@ export function researchChunkPlanForRoute(route: ReadonlyArray<{ contextWindowTo
         basis: "model-route", contextWindowTokens };
 }
 
-export function researchChunkPlanForCharacter(characterId: string): ResearchChunkPlan {
+function researchChunkPlanForCharacter(characterId: string): ResearchChunkPlan {
     try { return researchChunkPlanForRoute(characterModelsForPurpose(characterId, "semantic_extract")); }
     catch { return LEGACY_RESEARCH_CHUNK_PLAN; }
 }

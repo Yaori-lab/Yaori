@@ -70,7 +70,7 @@ export function isApiKeyNotConfiguredError(error: unknown): error is ApiKeyNotCo
         (error instanceof Error && error.name === "ApiKeyNotConfiguredError");
 }
 
-export function isApiKeyConfigured(provider: ApiKeyProvider): boolean {
+function isApiKeyConfigured(provider: ApiKeyProvider): boolean {
     return usable(process.env[GLOBAL_API_KEY_ENVS[provider]]);
 }
 

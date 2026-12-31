@@ -3,7 +3,6 @@ type RawEntry = Record<string, unknown>;
 export const DEFAULT_LOREBOOK_ORDER: number;
 export const MAX_LOREBOOK_ENTRIES: number;
 export const MAX_LOREBOOK_KEYS: number;
-export function lorebookWords(raw: unknown, whole?: boolean): string[];
 export function lorebookUsesRegex(entry: RawEntry): boolean;
 export function lorebookKeys(entry: RawEntry): string[];
 export function lorebookSecondaryKeys(entry: RawEntry): string[];

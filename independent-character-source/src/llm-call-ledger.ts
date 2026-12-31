@@ -53,8 +53,8 @@ const STORED_CALL = storedShape<LedgerCall>({
 });
 
 const MONTH_FILE = /^(\d{4}-\d{2})\.jsonl$/u;
-export const ledgerMonth = (ms: number): string => new Date(ms).toISOString().slice(0, 7);
-export function shiftLedgerMonth(month: string, delta: number): string {
+const ledgerMonth = (ms: number): string => new Date(ms).toISOString().slice(0, 7);
+function shiftLedgerMonth(month: string, delta: number): string {
     const [year, monthNumber] = month.split("-").map(Number) as [number, number];
     const total = year * 12 + (monthNumber - 1) + delta;
     return `${String(Math.floor(total / 12)).padStart(4, "0")}-${String(total % 12 + 1).padStart(2, "0")}`;

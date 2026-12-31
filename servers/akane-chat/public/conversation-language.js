@@ -19,7 +19,7 @@ export function languageLabel(tag, uiLocale, t) {
 }
 
 /** Dropdown text: native name, plus the UI-language name when it differs, e.g. Bengali's own name, then "Bengali" in the UI language, then (bn). */
-export function languageChoiceLabel(choice, uiLocale, t) {
+function languageChoiceLabel(choice, uiLocale, t) {
     const local = languageLabel(choice.tag, uiLocale, t).replace(/ \([^()]*\)$/u, "");
     const extra = local && local !== choice.tag && local !== choice.nativeName ? ` — ${local}` : "";
     return `${choice.nativeName}${extra} (${choice.tag})`;

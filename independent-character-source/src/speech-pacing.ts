@@ -21,7 +21,7 @@ export type SpeechPacingConfig = { sex?: string; typingSecondsPerCharacter?: num
 export const SPEECH_FRAME_MS = 250;
 export const isPacedSpeech = (plan: SpeechPacingPlan): boolean => plan.mode !== "unpaced";
 /** The configured typing interval in ms (default 200; clamped 0..1000 in 50 ms steps). */
-export function typingIntervalMs(config: SpeechPacingConfig | undefined): number {
+function typingIntervalMs(config: SpeechPacingConfig | undefined): number {
     let seconds: number | undefined;
     try { seconds = normalizeTypingSecondsPerCharacter(config?.typingSecondsPerCharacter); } catch { seconds = undefined; }
     return Math.round((seconds ?? DEFAULT_TYPING_SECONDS_PER_CHARACTER) * 1000);
@@ -31,7 +31,7 @@ export function typingIntervalMs(config: SpeechPacingConfig | undefined): number
  * second, Day 1 at the former Human typing speed (the card's typingSecondsPerCharacter, 0.1 s when absent since v0.8.19.48), and from
  * Day 2 on its text is shown as it is generated, like any Prosthetic body. null: not in recovery.
  */
-export function cyberizationRecoveryPacing(config: SpeechPacingConfig | undefined, nowMs = Date.now()): SpeechPacingPlan | null {
+function cyberizationRecoveryPacing(config: SpeechPacingConfig | undefined, nowMs = Date.now()): SpeechPacingPlan | null {
     if (config?.sex !== "prosthetic" || !config.cyberization) return null;
     const stage = cyberizationStage(config.cyberization, nowMs);
     if (stage === 0) return { mode: "thinking", intervalMs: CYBERIZATION_FIRST_DAY_TYPING_SECONDS * 1000 };

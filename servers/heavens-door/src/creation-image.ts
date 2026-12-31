@@ -35,7 +35,7 @@ function withServers(models: ModelsFile, servers: ImageModelsChange | null): Mod
     return servers ? withImageModelsChange(models, servers) : models;
 }
 /** The image models a new Character could use: IC-Source's usable ones (new-character-settings.ts) and every typed local server (it has its URL). */
-export function creationImageModelOptions(paths: SettingsPaths, servers: ImageModelsChange | null, env: Readonly<Record<string, string | undefined>> = process.env): NewCharacterOptions["imageModels"] {
+function creationImageModelOptions(paths: SettingsPaths, servers: ImageModelsChange | null, env: Readonly<Record<string, string | undefined>> = process.env): NewCharacterOptions["imageModels"] {
     const options = newCharacterOptions(paths, env);
     const typed = (servers?.local ?? []).map((item) => ({ id: item.id, label: item.label, provider: "local", model: item.model, size: item.size }));
     return [...options.imageModels.filter((entry) => entry.provider !== "local" || !typed.some((item) => item.id === entry.id)), ...typed];

@@ -286,7 +286,7 @@ function localItem(t, entry = {}) {
         ...drawingInputs(entry.drawing) };
 }
 /** v0.8.19.70: the four fields of how the image server draws (models-file.ts ImageDrawingSettings); empty: the server's own (or a new seed). */
-export function drawingInputs(drawing = {}) {
+function drawingInputs(drawing = {}) {
     const number = (value, min, max, step) => { const node = input(value === undefined ? "" : String(value), "", "number"); node.min = min; if (max) node.max = max; node.step = step; return node; };
     const negative = document.createElement("textarea"); negative.rows = 2; negative.value = drawing.negativePrompt ?? "";
     return { steps: number(drawing.steps, "1", "150", "1"), cfgScale: number(drawing.cfgScale, "0", "30", "0.1"), seed: number(drawing.seed, "0", "", "1"), negative };

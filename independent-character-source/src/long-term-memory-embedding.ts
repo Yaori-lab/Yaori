@@ -109,7 +109,7 @@ export class LongTermMemoryEmbeddingIndexer {
     }
 
     /** The clients that make vectors now, the first model's first. */
-    activeClients(): EmbeddingClient[] {
+    private activeClients(): EmbeddingClient[] {
         return [this.client, ...this.additionalClients].filter((client) => client.enabled());
     }
 

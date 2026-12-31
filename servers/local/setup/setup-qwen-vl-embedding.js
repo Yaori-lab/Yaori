@@ -168,7 +168,7 @@ async function main(argv, deps = {}) {
 /** Where a size's model file is once set up (the window's check of the disk counts nothing for one already here). */
 function modelPath(size, localDir = LOCAL_DIR) { return path.join(localDir, SERVER_FOLDER, 'models', MODELS[size].files.model.saveAs); }
 
-module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, FIREWALL_RULE, DEFAULT_PORT, IMAGE_MAX_TOKENS, CONTEXT_TOKENS, MODELS, SIZES, DEFAULT_SIZE, licensesOf, parseArgs, underLocal, serverArgs, launchEntry, checkServer, modelPath, main };
+module.exports = { LOCAL_DIR, SERVER_FOLDER, LAUNCH_KEY, FIREWALL_RULE, DEFAULT_PORT, IMAGE_MAX_TOKENS, CONTEXT_TOKENS, MODELS, SIZES, DEFAULT_SIZE, licensesOf, underLocal, launchEntry, modelPath, main };
 
 if (require.main === module) {
     main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {

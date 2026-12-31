@@ -49,7 +49,7 @@ export type ConciergeMaterial = { name: string; description: string; firstMes: s
 /** v0.8.15.0: the IDs of the two RAG documents of a Concierge or Butler (Deploy refreshes them by these IDs). */
 export const GUIDE_RAG_ID = "akanechat-user-guide";
 export const ROADMAP_RAG_ID = "akanechat-roadmap";
-export const butlerId = (locale: string): string => `butler-${locale}`;
+const butlerId = (locale: string): string => `butler-${locale}`;
 export type ButlerMaterial = ConciergeMaterial;
 // T168: the record holds the languages offered (`offered`) and nothing more
 export type ConciergeState = { version: 1; offered: Record<string, { instanceId: string; at: string }> };
@@ -161,7 +161,7 @@ export function sharedDefaultCharacterIds(files: readonly string[] = [path.resol
     sharedReadProblem = problem;
     return ids;
 }
-export function writeConciergeState(file: string, state: ConciergeState): void {
+function writeConciergeState(file: string, state: ConciergeState): void {
     mkdirSync(path.dirname(file), { recursive: true });
     replaceFileDurableSync(file, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 }

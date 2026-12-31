@@ -395,7 +395,7 @@
       "use": {
         "default": "AI-модель по умолчанию",
         "character": "AI-модель персонажей {names}",
-        "auxOrFallback": "Aux-модель или резервная модель персонажей {names}",
+        "auxOrFallback": "Aux-модель, модель размышления или резервная модель персонажей {names}",
         "embedding": "модель Embedding персонажей {names}",
         "imageOf": "одна из моделей изображений персонажей {names}",
         "imagePartner": "модель изображений персонажей {names}"

@@ -117,7 +117,7 @@ const PATTERNS: Record<Exclude<ThinkingPattern, "flat">, { name: string; way: st
 };
 const withName = (text: string, who: string): string => text.split("{who}").join(who);
 /** v0.8.19.132: the name of a way of thinking in the prompts (null: flat). */
-export function patternName(pattern: ThinkingPattern | undefined, who: string): string | null {
+function patternName(pattern: ThinkingPattern | undefined, who: string): string | null {
     return pattern && pattern !== "flat" ? withName(PATTERNS[pattern].name, who) : null;
 }
 /** v0.8.19.132 (1A: strongly): the lines that ask a voice to think only in its way (none for flat). */
@@ -131,7 +131,7 @@ function commonLines(who: string): string[] {
         "When you answer the other voices, keep to your way of thinking; change your view only for a reason that holds in it."];
 }
 /** v0.8.19.133: a way of thinking written as a prompt, asked as strongly as the others. */
-export function customLines(prompt: string, who: string): string[] {
+function customLines(prompt: string, who: string): string[] {
     return [`Your way of thinking, as written for you: ${prompt}`, ...commonLines(who)];
 }
 
@@ -214,7 +214,7 @@ export type VoiceModel = { id: string; label: string };
  * v0.9.2 (T49, R09: the facts and the choice, no order): what the speaking model is told after its inner meeting: it may make a new
  * voice of its own mind, and with which AI models (none usable: nothing is said).
  */
-export function newVoiceLines(models: readonly VoiceModel[]): string[] {
+function newVoiceLines(models: readonly VoiceModel[]): string[] {
     if (!models.length) return [];
     return [`You can also make a new voice of your own mind for your later inner meetings: an AI model and a way of thinking you write in your own words. It joins your voices from the next time (the person can see it in Heaven's Door); whether to make one is yours.`,
         `To make one, add after the reply one line per voice: ${NEW_VOICE_MARKER} <AI model id> | <its way of thinking, in your own words>. It is never shown.`,
@@ -329,7 +329,7 @@ function ownVoiceLine(voice: OwnVoice, number: number, deliberation: Deliberatio
  * v0.9.8 (T49, R09: the facts and the choice, no order): after its meeting, the voices it made itself, each with how it was used, and
  * that keeping each or taking it away from its later meetings is its own choice (none made: nothing is said).
  */
-export function ownVoiceLines(own: OwnVoices, deliberation: Deliberation): string[] {
+function ownVoiceLines(own: OwnVoices, deliberation: Deliberation): string[] {
     if (!own.voices.length) return [];
     return ["These are the voices of your own mind that you made yourself (the person can see them in Heaven's Door):",
         ...own.voices.map((voice, at) => ownVoiceLine(voice, at + 1, deliberation, own)),

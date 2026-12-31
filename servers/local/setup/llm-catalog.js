@@ -174,4 +174,4 @@ async function resolveTag(entry, { fetchImpl = fetch, log = () => {} } = {}) {
     return 'hf.co/' + install.repo + ':' + matching.sort((a, b) => a.length - b.length)[0];
 }
 
-module.exports = { GatedRepoError, refuseGated, splitModelName, repoFiles, quantFiles, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, shippedOf, pageOf, ollamaPageOf, downloadOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };
+module.exports = { GatedRepoError, refuseGated, splitFiles, CATALOG_FILE, OVERHEAD_SHARE, OVERHEAD_MIB, UNIFIED_SHARE, CPU_SHARE, readCatalog, models, entryOf, shippedOf, pageOf, ollamaPageOf, downloadOf, installTag, installable, memoryOf, needMiB, fits, forWindow, resolveTag };

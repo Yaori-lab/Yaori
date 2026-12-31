@@ -44,7 +44,7 @@ export async function keepNoticeFiles(chatId: string, carried: readonly CarriedF
     noteNoticeFiles(chatId, carried.map((item) => item.ref), at, keep);
 }
 /** Remembers them for the chat, the newest first, each once, at most `keep` (as many as are offered of a chat: the caller's number). */
-export function noteNoticeFiles(chatId: string, refs: readonly AttachmentRef[], at: string, keep: number): void {
+function noteNoticeFiles(chatId: string, refs: readonly AttachmentRef[], at: string, keep: number): void {
     if (!refs.length) return;
     const ids = new Set(refs.map((ref) => ref.id));
     const kept = (files.get(chatId) ?? []).filter((item) => !ids.has(item.ref.id));
