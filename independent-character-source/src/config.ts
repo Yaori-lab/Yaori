@@ -888,14 +888,22 @@ const isDefaultModelId = (value: unknown): value is string => typeof value === "
  * (the other keys and their order as they are; the whole file passes the settings' check first) and uses the value from
  * now on. Asked through the management IF while it runs (PUT default-model), or by a request waiting in its folder
  * (PENDING_DEFAULT_MODEL_FILE) at its start.
+ * The AI models it was given meanwhile are taken first (the model chosen may be one of them: made and chosen at once, before
+ * any screen asked about the AI models); what was made from the configuration is made again once, for both.
  */
 export function saveOwnDefaultModel(model: unknown): { model: string } {
     if (!isDefaultModelId(model)) throw new ModelDetailsError(400, "model must be a model ID (or empty).");
     const next = ownSettingsWith(model.trim());
-    atomicWrite(SETTINGS_PATH, next.stored);
-    settingsFile = next.checked;
-    // a request that still waits (left when this Character could not be asked) is older than this choice: it is not applied over it
-    rmSync(path.resolve(PENDING_DEFAULT_MODEL_FILE), { force: true });
+    const given = takePendingCustomModels();
+    try {
+        atomicWrite(SETTINGS_PATH, next.stored);
+        settingsFile = next.checked;
+        // a request that still waits (left when this Character could not be asked) is older than this choice: it is not applied over it
+        rmSync(path.resolve(PENDING_DEFAULT_MODEL_FILE), { force: true });
+    } catch (error) {
+        if (given) configurationChanged(); // the choice was not saved, the AI models given were taken
+        throw error;
+    }
     configurationChanged();
     return { model: model.trim() };
 }
@@ -1259,11 +1267,15 @@ function waitingRequest<T>(name: string, parse: (value: unknown) => T): T | null
 }
 /** While it runs: a request written meanwhile is taken at once when the screens ask (the pull-downs show the new AI model). */
 export function adoptPendingCustomModels(): void {
-    if (!existsSync(path.resolve(PENDING_CUSTOM_MODELS_FILE))) return;
+    if (takePendingCustomModels()) configurationChanged();
+}
+/** The request that waits, taken into its AI models: true when they changed (the one who changed them tells it, once). */
+function takePendingCustomModels(): boolean {
+    if (!existsSync(path.resolve(PENDING_CUSTOM_MODELS_FILE))) return false;
     const applied = applyPendingCustomModels(modelsFile);
-    if (applied === modelsFile) return; // the request was not applied (refused, or models.json could not be written): nothing changed
+    if (applied === modelsFile) return false; // the request was not applied (refused, or models.json could not be written): nothing changed
     modelsFile = validateModels(applied);
-    configurationChanged();
+    return true;
 }
 
 /** One Embedding model as typed on the screen, checked as an entry of the list (used by [Check connection]; nothing is written). */
