@@ -533,18 +533,6 @@ export function extractionSystemPrompt(characterName: string, languageContext: L
             : `{"memories":[{"memory":"...","sourceMessageIds":["..."],"importance":0.7,"confidence":0.9,"relation":"new","targetMemoryId":null}]}`);
 }
 
-export function longTermMemoryExtractionRecordContext(
-    characterId: CharacterId,
-    characterName: string,
-    batch: ExtractionBatch,
-    existingMemories: readonly ExistingMemoryCandidate[] = [],
-    existingIdentities: readonly AcquiredIdentityRecord[] = [],
-    withIdentity = true, // v0.8.15.18: Acquired Identity OFF leaves the identity section out
-    referenceTokens = Number.POSITIVE_INFINITY, // v0.8.22.83: what the model's input budget leaves for the existing memories and identities
-): string {
-    return `${extractionRecordHead(characterId, characterName, batch)}\n\n${extractionReferences(existingMemories, existingIdentities, withIdentity, referenceTokens)}`;
-}
-
 /**
  * v0.8.22.83 (kept whole, fitted when given; until 0.8.22.82 each text was cut at 1,200 characters): the existing memories
  * and acquired identities to compare with, whole, fitted into `referenceTokens` as one layer by whole records (prompt-fit.ts:

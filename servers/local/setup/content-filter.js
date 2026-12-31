@@ -27,6 +27,13 @@ const STARTED_POLL_MS = 1000;
 const CONTEXT_TOKENS = 8192;
 /** How much of llama-server's last output is said when it ends before it answers. */
 const LAST_OUTPUT_CHARS = 2000;
+/** llama-server that ended this many times in a row (no picture checked in between) is not started again for FAILED_HOLD_MS: once
+ * may be a passing fault, twice is one that stays (too little memory), and each start loads the model. A checked prompt does not
+ * count as in between: a checker that ends at every picture answers the prompts. */
+const ENDED_IN_A_ROW = 2;
+/** v0.8.19.5: a GPU that could not start a model (too little memory, a driver error ...) is passed by for that model this long while
+ * another GPU can take it (image-server.js); the checker that keeps ending is left this long too. */
+const FAILED_HOLD_MS = 5 * 60 * 1000;
 /** How the checker is told what to look for (the model sees no Character's words: only the prompt and the picture). */
 const INSTRUCTION = [
     'You check what an image-generation model is asked to draw (the prompt) and, when a picture is given, what it drew.',
@@ -87,14 +94,15 @@ function checkerArgs(settings, port) {
 class ContentFilter {
     // One llama-server for every model that has a content filter (the first one's files; every catalogue entry with one uses the
     // same Qwen3-VL 4B). `config`: the image server's settings (readConfig); `port`: the checker's (image-server.js: the first after
-    // the drawing GPUs' ports). `deps`: spawnImpl, fetchImpl, log, sleep (tests).
-    constructor(config, port, { spawnImpl = spawn, fetchImpl = fetch, log = () => {}, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+    // the drawing GPUs' ports). `deps`: spawnImpl, fetchImpl, log, sleep, now (tests).
+    constructor(config, port, { spawnImpl = spawn, fetchImpl = fetch, log = () => {}, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = Date.now } = {}) {
         this.models = new Map(config.models.filter((model) => model.contentFilter).map((model) => [model.name, model.contentFilter]));
         this.port = port;
         this.timeoutMs = config.timeoutSeconds * 1000;
-        Object.assign(this, { spawnImpl, fetchImpl, log, sleep });
+        Object.assign(this, { spawnImpl, fetchImpl, log, sleep, now });
         this.child = null;
         this.starting = null;
+        this.ended = { inARow: 0, at: 0, why: '' }; // llama-server's ends since the last picture it checked
     }
 
     /** Whether a model's requests are checked. */
@@ -105,6 +113,7 @@ class ContentFilter {
         if (!this.covers(job.model)) return;
         await this.ensureRunning(this.models.get(job.model));
         const kinds = readVerdict(await this.ask(checkRequest(job.prompt, png)));
+        if (png) this.ended.inARow = 0; // a picture checked: an end after this is the first again
         if (kinds.length) {
             this.log('[ContentFilter] refused the ' + (png ? 'picture' : 'prompt') + ' for "' + job.model + '": ' + kinds.join(', '));
             throw refusal(job.model, png ? 'picture' : 'prompt', kinds);
@@ -122,11 +131,29 @@ class ContentFilter {
         try { return JSON.parse(text); } catch { throw notChecked('its answer is not JSON: ' + text.slice(0, 200)); }
     }
 
-    /** llama-server running and answering /health (started once; started again when it has ended). */
+    /**
+     * llama-server running and answering /health: started once, and started again by the next check when it has ended (by an exit
+     * code or by a signal: a crash, or the system ending it for memory). One check starts it once. After ENDED_IN_A_ROW ends in
+     * a row it is not started for FAILED_HOLD_MS (each check fails at once, 503, saying why and how long); the first check after
+     * that starts it again.
+     */
     ensureRunning(settings) {
-        if (this.child && this.child.exitCode === null && !this.starting) return Promise.resolve();
-        if (!this.starting) this.starting = this.start(settings).finally(() => { this.starting = null; });
+        if (this.starting) return this.starting;
+        if (this.child && !hasEnded(this.child)) return Promise.resolve();
+        const wait = this.ended.inARow >= ENDED_IN_A_ROW ? this.ended.at + FAILED_HOLD_MS - this.now() : 0;
+        if (wait > 0) return Promise.reject(notChecked(settings.llamaServer + ' ended ' + this.ended.inARow + ' times in a row (' + this.ended.why + '); it is started again by a request after ' + Math.ceil(wait / 1000) + ' s'));
+        this.starting = this.start(settings).finally(() => { this.starting = null; });
         return this.starting;
+    }
+
+    /** An end of llama-server that this server did not ask for, counted; the hold is said once, when it begins. */
+    countEnd(child, why) {
+        if (this.child !== child) return; // stopped by this server, or an earlier one
+        this.child = null;
+        this.ended = { inARow: this.ended.inARow + 1, at: this.now(), why };
+        this.log('[ContentFilter] llama-server ended: ' + why + (this.ended.inARow >= ENDED_IN_A_ROW
+            ? '; ' + this.ended.inARow + ' times in a row, so it is not started again for ' + FAILED_HOLD_MS / 1000 + ' s (the requests of its models fail until then)'
+            : '; the next request of its models starts it again'));
     }
 
     async start(settings) {
@@ -136,16 +163,21 @@ class ContentFilter {
         this.child = child;
         let ended = null, last = '';
         if (child.stderr) child.stderr.on('data', (chunk) => { last = (last + chunk).slice(-LAST_OUTPUT_CHARS); });
-        child.on('error', (error) => { ended = error.message; });
-        child.on('exit', (code) => { ended = ended || 'it ended with code ' + code + (last.trim() ? ': ' + last.trim().split('\n').at(-1) : ''); });
+        child.on('error', (error) => { ended = ended || error.message; this.countEnd(child, ended); });
+        child.on('exit', (code, signal) => {
+            ended = ended || 'it ended ' + (code === null ? 'by signal ' + signal : 'with code ' + code) + (last.trim() ? ': ' + last.trim().split('\n').at(-1) : '');
+            this.countEnd(child, ended);
+        });
         const deadline = Date.now() + this.timeoutMs;
         while (Date.now() < deadline) {
             if (ended) throw notChecked(settings.llamaServer + ' did not start: ' + ended);
             if (await this.healthy()) { this.log('[ContentFilter] ready on port ' + this.port); return; }
             await this.sleep(STARTED_POLL_MS);
         }
-        this.stop();
-        throw notChecked(settings.llamaServer + ' did not answer within ' + Math.round(this.timeoutMs / 1000) + ' s');
+        const late = 'did not answer within ' + Math.round(this.timeoutMs / 1000) + ' s';
+        this.countEnd(child, 'it ' + late);
+        if (!hasEnded(child)) { try { child.kill(); } catch { /* it has ended */ } }
+        throw notChecked(settings.llamaServer + ' ' + late);
     }
 
     async healthy() {
@@ -153,9 +185,13 @@ class ContentFilter {
     }
 
     stop() {
-        if (this.child && this.child.exitCode === null) { try { this.child.kill(); } catch { /* it has ended */ } }
+        const child = this.child;
         this.child = null;
+        if (child && !hasEnded(child)) { try { child.kill(); } catch { /* it has ended */ } }
     }
 }
 
-module.exports = { KINDS, CONTEXT_TOKENS, IMAGE_MAX_TOKENS, INSTRUCTION, ANSWER_SCHEMA, ContentFilter };
+/** Whether a child process has ended: by an exit code, or by a signal (its exitCode stays null then). */
+function hasEnded(child) { return child.exitCode !== null || (child.signalCode !== null && child.signalCode !== undefined); }
+
+module.exports = { FAILED_HOLD_MS, KINDS, CONTEXT_TOKENS, IMAGE_MAX_TOKENS, INSTRUCTION, ANSWER_SCHEMA, ContentFilter };

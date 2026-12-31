@@ -8,6 +8,8 @@ import { acquiredIdentityCoreContext } from "./acquired-identity.ts";
 import { sanitizeParticipants, type ChatParticipantInfo } from "./akane-chat-state.ts";
 import type { PendingChat } from "./speech-intent.ts";
 import { saveStoreState } from "./store-state.ts";
+import type { CharacterInterfaceErrorCode } from "./independent-character-handshake.ts"; // T336: the codes of the Character's interface
+import { refusal } from "./interface-error-code.ts";
 import { DAY_MS } from "./days.ts";
 import { sleepState } from "./sleep-clock.ts"; // T300 (A74-05)
 
@@ -50,7 +52,7 @@ function invitationHeader(payload: Record<string, unknown>, chatId: string | und
     const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 200) : "";
     const invitedAt = typeof payload.invitedAt === "string" && Number.isFinite(Date.parse(payload.invitedAt)) ? payload.invitedAt : "";
     if (!id || (chatId && id !== chatId) || !title || !invitedAt || !inviter) {
-        throw Object.assign(new Error("chat.invitation payload is invalid."), { status: 400, code: "invalid_invitation" });
+        throw refusal<CharacterInterfaceErrorCode>("chat.invitation payload is invalid.", { status: 400, code: "invalid_invitation" });
     }
     return { chatId: id, title, inviter, invitedAt };
 }

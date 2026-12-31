@@ -100,24 +100,13 @@ export type LlmCallTelemetryEvent =
     | { type: "finished"; callId: string; completedAt: number; duration: number; status: Exclude<LlmCallStatus, "active">;
         inputTokens: number | null; outputTokens: number | null };
 
-export type LlmCallTelemetrySnapshot = {
-    generatedAt: number;
-    capacity: { active: number; recent: number };
-    active: LlmCallRecord[];
-    recent: LlmCallRecord[];
-};
-
 // T330: this process counts nothing by the day. It tells AI Model Activity the instant each call started and ended; "Tokens today"
 // (its day, from 04:00 of the time zone the chat window's globe sets for all chats) is counted there, in the one place that shows it.
 
 const ACTIVE_CAPACITY = 1024;
-const RECENT_CAPACITY = 5000;
 let fallbackIdSequence = 0;
 const active = new Map<string, LlmCallRecord>();
 const startedPerf = new Map<string, number>();
-const recent: Array<LlmCallRecord | undefined> = new Array(RECENT_CAPACITY);
-let recentStart = 0;
-let recentLength = 0;
 const telemetryListeners = new Set<(event: LlmCallTelemetryEvent) => void>();
 
 export function subscribeLlmCallTelemetry(listener: (event: LlmCallTelemetryEvent) => void): () => void {
@@ -140,16 +129,6 @@ export function createLlmTelemetryRequestId(): string {
     return safeId("request");
 }
 
-function pushRecent(record: LlmCallRecord): void {
-    if (recentLength < RECENT_CAPACITY) {
-        recent[(recentStart + recentLength) % RECENT_CAPACITY] = record;
-        recentLength++;
-        return;
-    }
-    recent[recentStart] = record;
-    recentStart = (recentStart + 1) % RECENT_CAPACITY;
-}
-
 function applyEvent(event: LlmCallTelemetryEvent): void {
     try {
         if (event.type === "started") {
@@ -160,17 +139,7 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
             active.set(event.record.callId, { ...event.record });
             return;
         }
-        const current = active.get(event.callId);
-        if (!current) return;
         active.delete(event.callId);
-        pushRecent({
-            ...current,
-            completedAt: event.completedAt,
-            duration: event.duration,
-            status: event.status,
-            inputTokens: event.inputTokens,
-            outputTokens: event.outputTokens,
-        });
     } finally {
         notifyTelemetryListeners(event);
     }
@@ -293,20 +262,4 @@ export function tellLlmCallProgress(progress: LlmCallProgress): void {
 /** Parent-side entrypoint for Semantic Knowledge worker telemetry. */
 export function ingestLlmCallTelemetryEvent(event: LlmCallTelemetryEvent): void {
     try { applyEvent(event); } catch { /* Best-effort only. */ }
-}
-
-export function llmCallTelemetrySnapshot(recentLimit = RECENT_CAPACITY): LlmCallTelemetrySnapshot {
-    const limit = Math.max(0, Math.min(RECENT_CAPACITY, Math.trunc(recentLimit)));
-    const recentRecords: LlmCallRecord[] = [];
-    const first = Math.max(0, recentLength - limit);
-    for (let index = first; index < recentLength; index++) {
-        const item = recent[(recentStart + index) % RECENT_CAPACITY];
-        if (item) recentRecords.push({ ...item });
-    }
-    return {
-        generatedAt: Date.now(),
-        capacity: { active: ACTIVE_CAPACITY, recent: RECENT_CAPACITY },
-        active: [...active.values()].map((item) => ({ ...item })).sort((a, b) => a.startedAt - b.startedAt),
-        recent: recentRecords,
-    };
 }

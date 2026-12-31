@@ -105,7 +105,10 @@ export async function startEverything(root = ROOT, platform: NodeJS.Platform = p
     // T296: a program's own start is written into its folder first (a stop right after it waits for the program's lock) and taken
     // back when the step was not started; start-all writes for what it starts
     const step = async (item: { dir: string; script: string }): Promise<StepResult> => {
-        const notStarted = item.dir === root ? () => {} : markStarting(item.dir);
+        let notStarted = (): void => {};
+        // a stop of everything that still runs refuses the program's start here (start-all waits for that stop itself: launcher.js startLock)
+        try { if (item.dir !== root) notStarted = markStarting(item.dir, root); }
+        catch (error) { return error instanceof Error ? error.message : String(error); }
         const reason = await run(item.dir, item.script, startEnv(item.dir === root), platform);
         if (reason !== null) notStarted();
         return reason;

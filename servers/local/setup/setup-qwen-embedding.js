@@ -179,9 +179,6 @@ function installPlans({ platform = process.platform, run = runQuiet, installer =
     return plans;
 }
 
-/** The first plan, as until v0.8.15.147 (kept for the tests of 145 and 146). */
-function installPlan(options = {}) { return installPlans(options)[0]; }
-
 /**
  * v0.8.15.153: installs Ollama the ways of `plans` in turn (installPlans; the next when one fails) and returns where it is,
  * or null (said). Shared by setup-qwen-embedding and setup-local-llm (also --multi-gpu).
@@ -603,7 +600,7 @@ async function pulledAndChecked(run, io) {
         return 1;
     }
     log('');
-    log('Checking ' + base + '/v1/embeddings with ' + model.tag + ' ...');
+    log('Checking ' + base + profile.checkPath + ' with ' + model.tag + ' ...');
     let result;
     try {
         result = await profile.check(base, model.tag, io.fetchImpl);
@@ -882,7 +879,7 @@ const EMBEDDING_PROFILE = Object.freeze({
 module.exports = {
     blobsOf, alternativeOf, // T307
     updateHint, MODELS, SIZES, DEFAULT_SIZE, LINUX_INSTALL, WINGET_ARGS, FIREWALL_RULE, SYSTEMD_DROP_IN, SETTINGS_DROP_IN, EMBEDDING_PROFILE,
-    ollamaPrograms, modelsSetting, ollamaApp, windowsInstallerArgs, parseArgs, serverUrl, lanAddresses, findOllama, installPlan, installPlans, installOllama, lanPlan, settingsPlan, runSteps, answering, waitForServer, checkEmbedding, screenSteps, main,
+    ollamaPrograms, modelsSetting, ollamaApp, windowsInstallerArgs, parseArgs, serverUrl, lanAddresses, findOllama, installPlans, installOllama, lanPlan, settingsPlan, runSteps, answering, waitForServer, checkEmbedding, screenSteps, main,
     whyNotAnswering, answeredWith, // v0.8.19.162, v0.8.19.163
 };
 

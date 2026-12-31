@@ -1,5 +1,5 @@
 import type { CharacterType, CognitionOverrides } from "./cognition.ts";
-import { copyFileSync, readFileSync, renameSync } from "node:fs";
+import { readFileSync, renameSync } from "node:fs";
 import { writeFileDurableSync } from "./durable-file.ts";
 import { assetsField, type CardAsset } from "./card-assets.ts";
 import { applyCardFieldsUpdate, cardInfoOf, checkCardFieldsUpdate, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T279: a card's assets (the same file in Heaven's Door and the Character)
@@ -450,19 +450,6 @@ export function cardMetadataChunks(png: Buffer): Buffer[] {
         result.push(Buffer.from(png.subarray(chunkInfo.offset, chunkInfo.chunkEnd)));
     }
     return result;
-}
-
-export function initializeCharacterCardFromTemplate(
-    templatePath: string,
-    targetPath: string,
-    name: string,
-    description?: string,
-): CharacterCardRecord {
-    copyFileSync(templatePath, targetPath);
-    return updateCharacterCardInPng(targetPath, {
-        name,
-        description: description?.trim() || "Character description is not configured yet.",
-    });
 }
 
 export function updateCharacterYaoriConfigInPng(

@@ -229,10 +229,3 @@ export function effortsFor(capabilities: Pick<ModelParameterCapabilities, "effor
     if (enabled === true) return capabilities.effortsWhenEnabled ?? capabilities.efforts;
     return capabilities.efforts;
 }
-
-/** Whether temperature is offered with these reasoning values. */
-export function temperatureOffered(capabilities: ModelParameterCapabilities, enabled: boolean | undefined, effort: CapabilityEffort | undefined): boolean {
-    if (!capabilities.temperature) return false;
-    if (!capabilities.temperatureOnlyWithoutReasoning) return true;
-    return effort === "none" || (enabled === false && effort === undefined);
-}

@@ -33,6 +33,7 @@ import { detailedDiagnostic } from "./detailed-diagnostics.ts";
 import { attachmentContentDisposition, cardDownloadFileName } from "./card-download.ts";
 import { llmActivityNamesSettled, llmActivityOnStandby, migrationWriting, selfRestartAllowed, startAllowed, serviceStatuses, startService, startServiceProcess, ServiceStartError, type ServiceDeps } from "./on-demand-services.ts";
 import { requestWholeShutdown, runLauncherStopProcess, stopAllRunning, WholeShutdownError } from "./whole-shutdown.ts";
+import { STOPPING_ALL_MESSAGE } from "./on-demand-services.ts";
 import { alwaysOnOf, setAlwaysOn, banCharacter, bannedCharacters, CharacterLifecycleError, readRegistry, registerNewCharacter, restoredRegistrationComplete, isLoopbackPortOpen, startCharacterProcess, unbanCharacter, type LifecycleDeps } from "./character-lifecycle.ts";
 import { existsSync as fileExists, mkdirSync as makeDir, writeFileSync as writeFileText } from "node:fs";
 import { StoredDataError, sayStoredDataErrors, sayUnlessSaid, storedJson, storedObject, storedText } from "./stored-file.ts";
@@ -2274,10 +2275,10 @@ async function postServiceStart(req: IncomingMessage, res: ServerResponse, pathn
         if (!selfRestart && !mutationAllowed(req, res)) return true;
         // T296: while everything is being stopped, a screen's page that found its server gone does not start it again (nor does anything
         // else); asked first, so that the page reads it also while Akane Chat itself is stopping in that stop
-        if (stopAllRunning(INSTALL_ROOT)) { json(res, 503, { error: "Everything is being stopped; no screen is started meanwhile.", code: "stopping_all" }); return true; }
+        if (stopAllRunning(INSTALL_ROOT)) { json(res, 503, { error: STOPPING_ALL_MESSAGE, code: "stopping_all" }); return true; }
         if (selfRestart && shutdownInProgress) { json(res, 503, { error: "Akane Chat is shutting down." }); return true; }
         try { json(res, 200, await startService(serviceMatch[1]!, serviceDeps(req))); }
-        catch (error) { if (error instanceof ServiceStartError) { json(res, error.status, { error: error.message }); return true; } throw error; }
+        catch (error) { if (error instanceof ServiceStartError) { json(res, error.status, { error: error.message, ...(error.code ? { code: error.code } : {}) }); return true; } throw error; }
         return true;
     }
     return false;

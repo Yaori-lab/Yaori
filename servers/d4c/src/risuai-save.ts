@@ -47,12 +47,8 @@ export async function decompress(data: Uint8Array): Promise<Buffer> {
     }
     throw new RisuSaveError("risuUnreadable", "The data is not compressed in a known way.");
 }
-/** T145: where a save's bytes are, read a piece at a time: a part of a file (fileBytes) or bytes already read (bytesOf). */
+/** T145: where a save's bytes are, read a piece at a time: a part of a file (fileBytes). */
 export type SaveBytes = { readonly length: number; read(offset: number, length: number): Buffer };
-export function bytesOf(input: Uint8Array): SaveBytes {
-    const data = Buffer.from(input.buffer, input.byteOffset, input.byteLength);
-    return { length: data.length, read: (offset, length) => data.subarray(offset, offset + length) };
-}
 export function fileBytes(file: string, part: { offset: number; length: number } = { offset: 0, length: statSync(file).size }): SaveBytes {
     return { length: part.length, read: (offset, length) => readBackupEntry(file, { offset: part.offset + offset, length }) };
 }

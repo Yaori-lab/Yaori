@@ -39,7 +39,7 @@ import { characterPort } from "./character-process.ts";
 import { acquireCharacterOwnership, releaseCharacterOwnership, CharacterOwnershipConflictError, type CharacterOwnershipHandle } from "./character-ownership.ts";
 import { starterOwnEnvNames } from "./console-windows.ts";
 import { birthdayInYear, localDateIn, manualPubertyTransition } from "./puberty-rules.ts";
-import { heavensDoorTimeZone } from "./time-zone.ts"; // T330
+import { assertZoneToldForSavedDate, heavensDoorTimeZone } from "./time-zone.ts"; // T330
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { cyberizedIdentity, normalizeCyberizationRecord, type CyberizationRecord } from "./cyberization-rules.ts";
 import { checkedPersonas } from "./personas.ts"; // T132
@@ -784,6 +784,7 @@ function validDate(value: string): boolean {
  */
 function withPubertyTransition(sex: CharacterSex | undefined, stored: CharacterConfig["reproductive"], result: CharacterConfig["reproductive"], now: Date): CharacterConfig["reproductive"] {
     const { startedCycle, ...records } = manualPubertyTransition(sex, stored, result, now, heavensDoorTimeZone()); // T330: the zone of all chats
+    if (startedCycle) assertZoneToldForSavedDate(); // its first day is a date that is saved
     if (!result && !records.menarcheAt && !records.spermarcheAt) return result;
     const { menarcheAt: _m, spermarcheAt: _s, ...rest } = result ?? {};
     return { ...rest, ...(startedCycle ? { menstrualCycle: startedCycle } : {}), ...records };

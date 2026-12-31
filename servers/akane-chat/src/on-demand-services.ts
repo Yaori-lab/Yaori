@@ -1,4 +1,5 @@
 import { startScriptDetached, startScriptShown } from "./console-windows.ts";
+import { StoppingAllError } from "./instance-lock.ts";
 import { installRootFrom, serverDir, type ServerName } from "./install-layout.ts"; // v0.8.16.0
 import { existsSync } from "node:fs";
 import { isOwnOrigin, isThisComputerName, LAN_HOSTS_ENV, servedLanHosts } from "./loopback-host.ts"; // T192
@@ -81,9 +82,13 @@ export async function serviceStatuses(deps: ServiceDeps): Promise<ServiceStatus[
     }));
 }
 
+/** What a screen's start asked while everything is being stopped is answered (503, code "stopping_all"). */
+export const STOPPING_ALL_MESSAGE = "Everything is being stopped; no screen is started meanwhile.";
 export class ServiceStartError extends Error {
     readonly status: number;
-    constructor(status: number, message: string) { super(message); this.status = status; }
+    /** T296: "stopping_all" when the start was refused because everything is being stopped (the page then stops asking). */
+    readonly code: string | undefined;
+    constructor(status: number, message: string, code?: string) { super(message); this.status = status; this.code = code; }
 }
 
 
@@ -99,7 +104,12 @@ export async function startService(id: string, deps: ServiceDeps & { now?: () =>
     startingUntil.set(id, now() + START_GRACE_MS);
     const service = ON_DEMAND_SERVICES.find((item) => item.id === id)!;
     try { deps.startProcess(serverDir(deps.installRoot, service.dir)); }
-    catch (error) { startingUntil.delete(id); throw new ServiceStartError(501, error instanceof Error ? error.message : String(error)); }
+    catch (error) {
+        startingUntil.delete(id);
+        // T296: a stop of everything that began while the screens were asked (above) refuses the start where it is made (markStarting)
+        if (error instanceof StoppingAllError) throw new ServiceStartError(503, STOPPING_ALL_MESSAGE, "stopping_all");
+        throw new ServiceStartError(501, error instanceof Error ? error.message : String(error));
+    }
     return { ...status, started: true };
 }
 

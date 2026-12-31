@@ -32,7 +32,7 @@ export function sayStoredDataErrors(to: ((message: string) => void) | null): voi
  * Whether this error was said here when it was made (a stored file's, in a program that named where). A catch whose line for
  * the log would be the error's message alone leaves it out then; until the program names where, it says it itself.
  */
-export function storedDataErrorWasSaid(error: unknown): boolean { return sayTo !== null && error instanceof StoredDataError; }
+function storedDataErrorWasSaid(error: unknown): boolean { return sayTo !== null && error instanceof StoredDataError; }
 /**
  * v0.8.22.18 (it was written once in Akane Chat and once in D4C): for a catch whose line in the log is
  * the error's message alone (with the name of its part: `[Attachment] <message>`). `say` is given the message, unless it was

@@ -174,23 +174,9 @@ export function acquiredIdentityCoreContext(characterId: string, rootDir = DEFAU
         selected.map((identity) => `- ${promptField(identity.statement, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.22.83: whole (until then 1,200 characters)
 }
 
-export function acquiredIdentityContextualContext(
-    characterId: string,
-    queryText: string,
-    rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR,
-): string | null {
-    const records = acquiredIdentitiesInUse(characterId, rootDir);
-    return records ? contextualIdentityText(records, queryText) : null;
-}
-
 /** T47: the identities a Character can be given now (read once for a reply); null with its Acquired Identity OFF. */
 export function acquiredIdentitiesInUse(characterId: string, rootDir = DEFAULT_SEMANTIC_KNOWLEDGE_DIR): AcquiredIdentityRecord[] | null {
     return identityInUse(characterId) ? loadAcquiredIdentities(characterId, rootDir) : null;
-}
-
-/** The contextual identities as the prompt gives them (T47: those of the topic in front first); null when none is related. */
-export function contextualIdentityText(records: readonly AcquiredIdentityRecord[], queryText: string, front?: IdentityFront | null): string | null {
-    return contextualIdentities(records, queryText, front).text;
 }
 
 /**

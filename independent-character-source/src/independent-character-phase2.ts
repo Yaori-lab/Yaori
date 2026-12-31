@@ -3,6 +3,8 @@ import {
     YAORI_INDEPENDENT_CHARACTER_PROTOCOL,
     authenticateIndependentCharacterRequest,
     resolveIndependentCharacterHandshakeConfig,
+    characterInterfaceCodeOf,
+    characterInterfaceError,
     independentCharacterErrorBody,
     independentCharacterJson,
     independentCharacterPublicAvatar,
@@ -99,7 +101,7 @@ export function resolveAkaneChatBaseUrl(environment: NodeJS.ProcessEnv = process
 }
 
 function parseEnvelope(value: unknown, instanceId: string): IndependentCharacterEventEnvelope {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw Object.assign(new Error("Expected an event object."), { status: 400, code: "malformed_request" });
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw characterInterfaceError("Expected an event object.", { status: 400, code: "malformed_request" });
     const raw = value as Record<string, unknown>;
     checkEnvelopeHeader(raw);
     checkEnvelopeTarget(raw, instanceId);
@@ -108,17 +110,17 @@ function parseEnvelope(value: unknown, instanceId: string): IndependentCharacter
 
 /** The event's own fields: its protocol, ID, type and time. */
 function checkEnvelopeHeader(raw: Record<string, unknown>): void {
-    if (raw.protocol !== YAORI_INDEPENDENT_CHARACTER_PROTOCOL) throw Object.assign(new Error(`Event protocol must be ${YAORI_INDEPENDENT_CHARACTER_PROTOCOL}.`), { status: 426, code: "unsupported_protocol" });
-    if (typeof raw.eventId !== "string" || !EVENT_ID_PATTERN.test(raw.eventId)) throw Object.assign(new Error("eventId must be a UUID."), { status: 400, code: "invalid_event_id" });
-    if (typeof raw.type !== "string" || !raw.type) throw Object.assign(new Error("Event type is required."), { status: 400, code: "invalid_event_type" });
-    if (typeof raw.occurredAt !== "string" || !Number.isFinite(Date.parse(raw.occurredAt))) throw Object.assign(new Error("occurredAt must be an ISO 8601 timestamp."), { status: 400, code: "invalid_occurred_at" });
+    if (raw.protocol !== YAORI_INDEPENDENT_CHARACTER_PROTOCOL) throw characterInterfaceError(`Event protocol must be ${YAORI_INDEPENDENT_CHARACTER_PROTOCOL}.`, { status: 426, code: "unsupported_protocol" });
+    if (typeof raw.eventId !== "string" || !EVENT_ID_PATTERN.test(raw.eventId)) throw characterInterfaceError("eventId must be a UUID.", { status: 400, code: "invalid_event_id" });
+    if (typeof raw.type !== "string" || !raw.type) throw characterInterfaceError("Event type is required.", { status: 400, code: "invalid_event_type" });
+    if (typeof raw.occurredAt !== "string" || !Number.isFinite(Date.parse(raw.occurredAt))) throw characterInterfaceError("occurredAt must be an ISO 8601 timestamp.", { status: 400, code: "invalid_occurred_at" });
 }
 
 /** Whom and what the event is for: this Character's instance, its payload and its chat. */
 function checkEnvelopeTarget(raw: Record<string, unknown>, instanceId: string): void {
-    if (raw.instanceId !== instanceId) throw Object.assign(new Error("Event instanceId does not match the authenticated Independent Character."), { status: 403, code: "instance_id_mismatch" });
-    if (!raw.payload || typeof raw.payload !== "object" || Array.isArray(raw.payload)) throw Object.assign(new Error("Event payload must be an object."), { status: 400, code: "invalid_payload" });
-    if (raw.chatId !== undefined && (typeof raw.chatId !== "string" || !raw.chatId)) throw Object.assign(new Error("chatId must be a non-empty string."), { status: 400, code: "invalid_chat_id" });
+    if (raw.instanceId !== instanceId) throw characterInterfaceError("Event instanceId does not match the authenticated Independent Character.", { status: 403, code: "instance_id_mismatch" });
+    if (!raw.payload || typeof raw.payload !== "object" || Array.isArray(raw.payload)) throw characterInterfaceError("Event payload must be an object.", { status: 400, code: "invalid_payload" });
+    if (raw.chatId !== undefined && (typeof raw.chatId !== "string" || !raw.chatId)) throw characterInterfaceError("chatId must be a non-empty string.", { status: 400, code: "invalid_chat_id" });
 }
 
 class AkaneChat8010Client {
@@ -280,7 +282,7 @@ type InboxOutcome = { resyncNeeded: boolean; fresh: string[]; chatSyncActive: bo
 /** v0.8.22.84 (R24, T54): an event for a chat the Character is not in (as Akane Chat described it) is refused, to be sent again. */
 function requireActiveChat(state: AkaneChatState, chatId: string): void {
     const chat = state.chat(chatId);
-    if (!chat?.active) throw Object.assign(new Error(`Chat ${chatId} is not active for this Independent Character.`), { status: 409, code: "chat_not_synced", retryable: true });
+    if (!chat?.active) throw characterInterfaceError(`Chat ${chatId} is not active for this Independent Character.`, { status: 409, code: "chat_not_synced", retryable: true });
 }
 
 export class IndependentCharacterPhase2Controller {
@@ -415,7 +417,7 @@ export class IndependentCharacterPhase2Controller {
 
     /** v0.8.22.84 (R24, T54): a message committed in a chat, remembered before the inbox answers; the ids of the new ones. */
     private async committedMessage(state: AkaneChatState, envelope: IndependentCharacterEventEnvelope): Promise<string[]> {
-        if (!envelope.chatId) throw Object.assign(new Error("message.committed requires chatId."), { status: 400, code: "invalid_chat_id" });
+        if (!envelope.chatId) throw characterInterfaceError("message.committed requires chatId.", { status: 400, code: "invalid_chat_id" });
         requireActiveChat(state, envelope.chatId);
         state.applyActiveUser(envelope.payload.activeUser);
         state.applyChatWindow(envelope.payload.chatWindow); // T322
@@ -439,14 +441,14 @@ export class IndependentCharacterPhase2Controller {
             return;
         }
         if (await this.answerEvent(envelope) || await this.scheduleEvent(envelope)) return;
-        throw Object.assign(new Error(`Event type ${envelope.type} is not enabled in the current Independent Character phase.`), { status: 400, code: "unsupported_event_type" });
+        throw characterInterfaceError(`Event type ${envelope.type} is not enabled in the current Independent Character phase.`, { status: 400, code: "unsupported_event_type" });
     }
 
     /** v0.8.22.84 (R24, T54): Akane Chat nudges the Character to take its turn in a chat. */
     private async turnNudge(state: AkaneChatState, envelope: IndependentCharacterEventEnvelope): Promise<void> {
-        if (!envelope.chatId) throw Object.assign(new Error("turn.nudge requires chatId."), { status: 400, code: "invalid_chat_id" });
+        if (!envelope.chatId) throw characterInterfaceError("turn.nudge requires chatId.", { status: 400, code: "invalid_chat_id" });
         requireActiveChat(state, envelope.chatId);
-        if (!this.hooks.onTurnNudge) throw Object.assign(new Error("turn.nudge handler is not ready."), { status: 503, code: "turn_nudge_not_ready", retryable: true });
+        if (!this.hooks.onTurnNudge) throw characterInterfaceError("turn.nudge handler is not ready.", { status: 503, code: "turn_nudge_not_ready", retryable: true });
         // v0.8.10.9.2: the USER may have been switched without a message in between.
         state.applyChatWindow(envelope.payload?.chatWindow); // T322
         state.applyActiveUser(envelope.payload?.activeUser);
@@ -462,7 +464,7 @@ export class IndependentCharacterPhase2Controller {
         } else if ((envelope.type === "chat.create.result" || envelope.type === "chat.create.rejected") && this.hooks.onChatCreateAnswer) {
             await this.hooks.onChatCreateAnswer(envelope);
         } else if (["cyberization.approved", "cyberization.declined", "cyberization.rejected"].includes(envelope.type)) {
-            if (!this.hooks.onCyberizationAnswer) throw Object.assign(new Error("Cyberization answers are not ready."), { status: 503, code: "cyberization_not_ready", retryable: true });
+            if (!this.hooks.onCyberizationAnswer) throw characterInterfaceError("Cyberization answers are not ready.", { status: 503, code: "cyberization_not_ready", retryable: true });
             await this.hooks.onCyberizationAnswer(envelope);
         } else if (envelope.type === "chat.invitation.rejected" && this.hooks.onChatInvitationRejected) {
             await this.hooks.onChatInvitationRejected(envelope);
@@ -473,13 +475,13 @@ export class IndependentCharacterPhase2Controller {
     /** v0.8.22.84 (R24, T54): the schedule's events, each in a chat (false: not one of them, or no hook). */
     private async scheduleEvent(envelope: IndependentCharacterEventEnvelope): Promise<boolean> {
         if (envelope.type === "schedule.changed" && this.hooks.onScheduleChanged) {
-            if (!envelope.chatId) throw Object.assign(new Error("schedule.changed requires chatId."), { status: 400, code: "invalid_chat_id" });
+            if (!envelope.chatId) throw characterInterfaceError("schedule.changed requires chatId.", { status: 400, code: "invalid_chat_id" });
             await this.hooks.onScheduleChanged(envelope);
         } else if (envelope.type === "schedule.change.rejected" && this.hooks.onScheduleChangeRejected) {
-            if (!envelope.chatId) throw Object.assign(new Error("schedule.change.rejected requires chatId."), { status: 400, code: "invalid_chat_id" });
+            if (!envelope.chatId) throw characterInterfaceError("schedule.change.rejected requires chatId.", { status: 400, code: "invalid_chat_id" });
             await this.hooks.onScheduleChangeRejected(envelope);
         } else if (envelope.type === "schedule.reminder" && this.hooks.onScheduleReminder) {
-            if (!envelope.chatId) throw Object.assign(new Error("schedule.reminder requires chatId."), { status: 400, code: "invalid_chat_id" });
+            if (!envelope.chatId) throw characterInterfaceError("schedule.reminder requires chatId.", { status: 400, code: "invalid_chat_id" });
             await this.hooks.onScheduleReminder(envelope);
         } else return false;
         return true;
@@ -524,7 +526,7 @@ export class IndependentCharacterPhase2Controller {
             return true;
         } catch (error) {
             const typed = error as Error & { status?: number; code?: string; retryable?: boolean };
-            independentCharacterJson(res, typed.status ?? 400, independentCharacterErrorBody(typed.code ?? "malformed_request", typed.message, typed.retryable ?? false));
+            independentCharacterJson(res, typed.status ?? 400, independentCharacterErrorBody(characterInterfaceCodeOf(error), typed.message, typed.retryable ?? false));
             return true;
         }
     }

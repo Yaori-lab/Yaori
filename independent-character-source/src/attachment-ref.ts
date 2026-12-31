@@ -5,9 +5,11 @@
  * that read it on reconnecting could not catch up). v0.8.22.101 (R13): until then the Characters wrote it twice.
  * v0.8.22.101 (T86): any size above 0 (was at most 10 MiB). v0.8.23.2 (T101): a name of any length (was at most 240 characters).
  */
+export const ATTACHMENT_REF_ERROR_CODES = ["attachment_ref_invalid", "attachment_type_invalid", "attachment_size_invalid", "attachment_id_invalid", "attachment_name_invalid"] as const;
+export type AttachmentRefErrorCode = (typeof ATTACHMENT_REF_ERROR_CODES)[number];
 export class AttachmentRefError extends Error {
-    readonly code: string;
-    constructor(message: string, code: string) { super(message); this.code = code; }
+    readonly code: AttachmentRefErrorCode;
+    constructor(message: string, code: AttachmentRefErrorCode) { super(message); this.code = code; }
 }
 
 /** Each a refusal whose message begins with `what` ("Canonical attachment ID is invalid."), with the code of what is wrong. */

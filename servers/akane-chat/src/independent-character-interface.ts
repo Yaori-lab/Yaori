@@ -27,6 +27,9 @@ import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.180: the outb
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, keptPost, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212), T53
 import { installRootFrom } from "./install-layout.ts";
 import os from "node:os";
+import { ATTACHMENT_REF_ERROR_CODES, type AttachmentRefErrorCode } from "./attachment-ref.ts";
+import { CHAT_INDEX_ERROR_CODES, type ChatIndexErrorCode } from "./chat-index.ts";
+import { listedCodeOf, refusal } from "./interface-error-code.ts";
 import { readBody } from "./request-body.ts"; // v0.8.23.3.1 (T102): the one reader (the public avatar's 14,000,000 bytes are judged after it, by storeIndependentCharacterPublicAvatar)
 
 export const YAORI_INDEPENDENT_CHARACTER_PROTOCOL = "yaori-independent-character/1";
@@ -155,7 +158,24 @@ type IndependentCharacterHooks = {
     onCyberizationRequested?: (chatId: string, instanceId: string, requestId: string) => void;
 };
 
-function errorBody(code: string, message: string, retryable: boolean) { return { error: { code, message, retryable } }; }
+/**
+ * T336: the codes of the errors Akane Chat answers a Character with (/api/independent-character/v1/). This list is the only one: an
+ * error body takes a code of it, and a code that is not here does not compile. The codes of the attachment reference, of the chat
+ * index and of an attachment of another chat are their own files'.
+ */
+const OWN_INTERFACE_ERROR_CODES = [
+    "unsupported_protocol", "authentication_required", "invalid_token", "malformed_request", "history_cursor_invalid", "too_many_after_ids",
+    "history_after_id_unknown", "payload_too_large", "route_not_found", "method_not_allowed", "chat_not_found", "not_participant",
+    "invalid_content_type", "unsupported_attachment", "invalid_file_name", "not_png", "not_utf8", "empty_report", "not_yaori_github",
+    "attachment_not_referenced", "no_error_record", "internal_error",
+] as const;
+type InterfaceErrorCode = (typeof OWN_INTERFACE_ERROR_CODES)[number] | AttachmentRefErrorCode | ChatIndexErrorCode | AttachmentChatError["code"];
+const INTERFACE_ERROR_CODES: ReadonlySet<string> = new Set([...OWN_INTERFACE_ERROR_CODES, ...ATTACHMENT_REF_ERROR_CODES, ...CHAT_INDEX_ERROR_CODES, "attachment_other_chat" satisfies AttachmentChatError["code"]]);
+function errorBody(code: InterfaceErrorCode, message: string, retryable: boolean) { return { error: { code, message, retryable } }; }
+/** A refusal of a Character's request, with a code of the list. */
+const interfaceError = (message: string, at: { status: number; code: InterfaceErrorCode }): Error => refusal<InterfaceErrorCode>(message, at);
+/** The code of the body that answers a failed request: the error's own when it is of the list; "internal_error" for another code, "malformed_request" for none. */
+const interfaceCodeOf = (error: unknown): InterfaceErrorCode => listedCodeOf<InterfaceErrorCode>(error, INTERFACE_ERROR_CODES);
 function json(res: ServerResponse, status: number, value: unknown): void {
     const body = JSON.stringify(value);
     res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-length": Buffer.byteLength(body) });
@@ -247,7 +267,7 @@ export function decodeHistoryCursor(cursor: string | null | undefined, history: 
         const n = Number(parsed.n);
         if (n === 0 || view.idAt(n - 1) !== parsed.id) throw new Error();
         return n;
-    } catch { throw Object.assign(new Error("History cursor is invalid or no longer matches canonical history."), { status: 409, code: "history_cursor_invalid" }); }
+    } catch { throw interfaceError("History cursor is invalid or no longer matches canonical history.", { status: 409, code: "history_cursor_invalid" }); }
 }
 /**
  * v0.8.13.58: the position after the message with this ID (the Character's latest remembered message). v0.8.13.59: the
@@ -255,13 +275,13 @@ export function decodeHistoryCursor(cursor: string | null | undefined, history: 
  */
 export const MAX_HISTORY_AFTER_IDS = 50;
 export function historyStartAfterIds(afterIds: readonly string[], history: readonly StoredMessage[] | HistoryPositions): number {
-    if (afterIds.length > MAX_HISTORY_AFTER_IDS) throw Object.assign(new Error(`At most ${MAX_HISTORY_AFTER_IDS} afterId.`), { status: 400, code: "too_many_after_ids" });
+    if (afterIds.length > MAX_HISTORY_AFTER_IDS) throw interfaceError(`At most ${MAX_HISTORY_AFTER_IDS} afterId.`, { status: 400, code: "too_many_after_ids" });
     const view = historyPositions(history);
     for (const afterId of afterIds) {
         const index = afterId ? view.positionOf(afterId) : undefined;
         if (index !== undefined) return index + 1;
     }
-    throw Object.assign(new Error("No afterId is a message of this chat."), { status: 409, code: "history_after_id_unknown" });
+    throw interfaceError("No afterId is a message of this chat.", { status: 409, code: "history_after_id_unknown" });
 }
 function parseSseFrame(frame: string): { sequence: number; envelope: IndependentCharacterEventEnvelope } | null {
     let id = "", data = "", event = "";
@@ -279,7 +299,7 @@ function parseSseFrame(frame: string): { sequence: number; envelope: Independent
 export async function storeIndependentCharacterPublicAvatar(instanceId: string, source: Buffer, directory = PUBLIC_CHARACTER_DIR): Promise<{ avatarRevision: string; bytes: Buffer; filePath: string }> {
     if (!SAFE_ID.test(instanceId)) throw new Error("Independent Character instanceId is invalid for public avatar storage.");
     const bytes = stripPngMetadata(source);
-    if (bytes.length > MAX_PUBLIC_AVATAR_BYTES) throw Object.assign(new Error(`Public avatar exceeds ${MAX_PUBLIC_AVATAR_BYTES} bytes after sanitization.`), { status: 413, code: "payload_too_large" });
+    if (bytes.length > MAX_PUBLIC_AVATAR_BYTES) throw interfaceError(`Public avatar exceeds ${MAX_PUBLIC_AVATAR_BYTES} bytes after sanitization.`, { status: 413, code: "payload_too_large" });
     const avatarRevision = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
     await mkdir(directory, { recursive: true });
     const filePath = path.join(directory, `${instanceId}.png`);
@@ -1247,7 +1267,7 @@ export class IndependentCharacterInterfaceManager {
         try {
             return await this.routeRequest(req, res, url, auth);
         } catch (error) {
-            const typed = error as Error & { status?: number; code?: string }; json(res, typed.status ?? 400, errorBody(typed.code ?? "malformed_request", typed.message, typed.status === 503)); return true;
+            const typed = error as Error & { status?: number }; json(res, typed.status ?? 400, errorBody(interfaceCodeOf(error), typed.message, typed.status === 503)); return true;
         }
     }
     /** v0.8.22.93 (T54): the route of an authenticated request (404 when there is none). */

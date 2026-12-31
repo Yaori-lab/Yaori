@@ -28,11 +28,6 @@ class StoredDataError extends Error {
 let sayTo = null;
 let lastSaid = '';
 function sayStoredDataErrors(to) { sayTo = to; lastSaid = ''; }
-/**
- * Whether this error was said here when it was made (a stored file's, in a program that named where). A catch whose line for
- * the log would be the error's message alone leaves it out then; until the program names where, it says it itself.
- */
-function storedDataErrorWasSaid(error) { return sayTo !== null && error instanceof StoredDataError; }
 function said(message) {
     if (!sayTo || message === lastSaid) return;
     lastSaid = message;
@@ -176,4 +171,4 @@ function storedShape(part) {
     };
 }
 
-module.exports = { StoredDataError, sayStoredDataErrors, storedDataErrorWasSaid, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };
+module.exports = { StoredDataError, sayStoredDataErrors, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };

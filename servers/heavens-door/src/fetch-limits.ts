@@ -11,7 +11,7 @@ const DISPATCHER = Symbol.for("undici.globalDispatcher.1");
  * v0.8.19.197 (Node 26.3 wrote at every start that the limits could not be lifted): undici 8, which Node 26 ships, keeps its
  * dispatcher under "undici.globalDispatcher.2" and only a wrapper of it (Dispatcher1Wrapper) under ".1" for older code. Node's
  * fetch reads ".2" there, so that one is replaced, and ".1" wraps the new one. Until 0.8.19.196 only ".1" was looked at, so on
- * Node 26 the 300 s limits stayed.
+ * Node 26 the 300 s limits stayed. An undici that keeps one dispatcher under both names (Node 24): liftDispatcher2.
  */
 const DISPATCHER_2 = Symbol.for("undici.globalDispatcher.2");
 
@@ -51,6 +51,9 @@ function liftDispatcher2(holder: Holder): boolean {
     if (!next) return false;
     holder[DISPATCHER_2] = next;
     const legacy = holder[DISPATCHER] as { constructor?: WrapperClass } | undefined;
+    // Node 24 (undici 7 with both names): ".1" is the dispatcher itself, the same one as ".2", and Node's fetch reads ".1" there.
+    // The new one goes under both names (made as a wrapper, a dispatcher took the new one for its options and no fetch went out)
+    if (legacy === current) { holder[DISPATCHER] = next; return true; }
     try {
         if (legacy && typeof legacy.constructor === "function") holder[DISPATCHER] = Object.assign(new legacy.constructor(next) as object, { yaoriUnlimited: true });
     } catch { /* ".1" is for older code only: Node's fetch reads ".2" */ }

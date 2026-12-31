@@ -105,7 +105,7 @@ Sơ đồ trong trò chuyện được vẽ bằng [Mermaid](https://mermaid.js.
 
 ## Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.97.1 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.97.2 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 
@@ -1184,7 +1184,7 @@ Có thể sao lưu bằng “Sao lưu” trên trang Cài đặt (phía trên L�
 - Khi bị dừng: màn hình hiện nguyên nhân (ổ đĩa nơi lưu không đủ dung lượng trống, không tìm thấy nơi lưu (ổ đĩa gắn ngoài đã bị tháo), không có quyền, chương trình khác đang dùng, v.v.). Khi không đủ dung lượng trống, nó báo mà không dừng gì cả. Thư mục đã sao chép dở sẽ bị xóa. Kết quả cũng hiện ở hàng “Sao lưu” trên trang Cài đặt.
 - Những gì không sao chép: `node_modules` (có thể cài lại khi cập nhật), v.v. Các tệp tải về khi cài đặt máy chủ cục bộ theo mặc định cũng không được sao chép: mô hình vẽ và chương trình stable-diffusion.cpp, môi trường Python và bộ nhớ đệm mô hình của BGE-M3, mô hình và chương trình Ollama bên trong sản phẩm, chương trình llama.cpp, tệp mô hình Embedding hình ảnh (Qwen3-VL-Embedding), tệp ghép của LLM cục bộ tải về theo từng phần và các mô hình phát ngôn mà llama-server chạy trên một GPU (vì chúng lớn, và có thứ không được phân phối lại theo giấy phép. Cài đặt và khóa API vẫn có trong bản sao lưu thông thường). Muốn bao gồm thì đánh dấu “Sao lưu cả các mô hình AI cục bộ” trên trang Cài đặt (đọc cảnh báo rồi [OK]). Khi khôi phục từ bản sao lưu không bao gồm chúng, hãy cài đặt lại các máy chủ cục bộ. Node.js do `start-all` tải về (`servers/local/node`) theo mặc định cũng không được sao chép (được sao chép khi đánh dấu “Sao lưu cả các mô hình AI cục bộ”; khi khôi phục từ bản sao lưu không có nó, `start-all` sẽ đề nghị tải lại). Mô hình của bộ phán đoán cách nhân vật trả lời (Nemotron 3.5 Decision; `servers/local/decision-judge/models`) cũng không được sao chép theo mặc định.
 - Giờ mặc định của sao lưu tự động định kỳ là 04:00 (việc sắp xếp ban đêm của ký ức dài hạn bắt đầu từ 3:00).
-- Giờ, ngày trong tuần và ngày trong tháng của sao lưu tự động định kỳ được tính theo múi giờ của “Toàn bộ” (🌐 của màn hình trò chuyện). Các thời điểm hiển thị bên ngoài cuộc trò chuyện (lần sao lưu gần nhất, lần kiểm tra cập nhật, cửa sổ AI cục bộ, các màn hình của Heaven's Door) và ngày nhân vật đủ tuổi trưởng thành cũng theo múi giờ đó. Khi Akane Chat đang dừng, Heaven's Door dùng múi giờ của thiết bị mà nó đang chạy.
+- Giờ, ngày trong tuần và ngày trong tháng của sao lưu tự động định kỳ được tính theo múi giờ của “Toàn bộ” (🌐 của màn hình trò chuyện). Các thời điểm hiển thị bên ngoài cuộc trò chuyện (lần sao lưu gần nhất, lần kiểm tra cập nhật, cửa sổ AI cục bộ, các màn hình của Heaven's Door) và ngày nhân vật đủ tuổi trưởng thành cũng theo múi giờ đó. Khi Akane Chat không trả lời, Heaven's Door giữ múi giờ nhận được lần cuối từ đó; nếu chưa từng nhận được, nó dùng múi giờ của thiết bị mà nó đang chạy.
 - Khi khôi phục: sao chép thư mục sao lưu (`Yaori-backup-…`) đến một nơi nào đó, rồi khởi động bằng `start-all` bên trong. Khi đưa về vị trí cũ, hãy dừng Yaori bằng `stop-all` trước, rồi thay thế thư mục cũ.
 - **Đừng đưa bản sao lưu cho người khác** (bên trong có cả khóa API và token). Ngoài ra, bản sao lưu đã đánh dấu “Sao lưu cả các mô hình AI cục bộ” còn chứa chương trình và mô hình của các máy chủ cục bộ (LLM cục bộ, Embedding cục bộ, mô hình vẽ cục bộ). Việc này có thể vi phạm giấy phép của chúng, nên đừng phân phối lại.
 

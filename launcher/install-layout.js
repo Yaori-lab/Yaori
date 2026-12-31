@@ -26,7 +26,6 @@ function installRootFrom(cwd = process.cwd()) { return path.resolve(cwd, '..', '
 /** A server's folder: <root>/servers/<name>. */
 function serverDir(root, name) { return path.join(root, SERVERS_DIR, name); }
 function charactersDir(root) { return path.join(root, CHARACTERS_DIR); }
-function characterDirOf(root, instanceId) { return path.join(charactersDir(root), instanceId); }
 function characterSourceDir(root) { return path.join(root, CHARACTER_SOURCE_DIR); }
 function launcherDir(root) { return path.join(root, LAUNCHER_DIR); }
 /** v0.8.23.5: the product's documents of a language (<root>/docs/<locale>): the User Guide and Roadmap the Concierge and Butler guide by. */
@@ -34,4 +33,4 @@ function docsDir(root, locale) { return path.join(root, DOCS_DIR, locale); }
 /** T164: the UI languages the user adds (<root>/servers/akane-chat/data/ui-languages; an update does not replace the data). */
 function uiLanguagesDir(root) { return path.join(serverDir(root, SERVER_DIRS.akaneChat), 'data', 'ui-languages'); }
 
-module.exports = { SERVERS_DIR, SERVER_DIRS, CHARACTERS_DIR, CHARACTER_SOURCE_DIR, LAUNCHER_DIR, DEPLOY_DIR, DOCS_DIR, installRootFrom, serverDir, uiLanguagesDir, charactersDir, characterDirOf, characterSourceDir, launcherDir, docsDir };
+module.exports = { SERVERS_DIR, SERVER_DIRS, CHARACTERS_DIR, CHARACTER_SOURCE_DIR, LAUNCHER_DIR, DEPLOY_DIR, DOCS_DIR, installRootFrom, serverDir, uiLanguagesDir, charactersDir, characterSourceDir, launcherDir, docsDir };

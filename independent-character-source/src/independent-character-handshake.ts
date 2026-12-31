@@ -5,6 +5,8 @@ import { CHARACTERS } from "./character.ts";
 import { getCharacterCardPathForAdmin, getIndependentCharacterInterfaceConfig, getModelConfig, type IndependentCharacterInterfaceConfig } from "./config.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-protocol.ts";
 import { stripPngMetadata } from "./character-card.ts";
+import { ATTACHMENT_REF_ERROR_CODES, type AttachmentRefErrorCode } from "./attachment-ref.ts";
+import { listedCodeOf, refusal } from "./interface-error-code.ts";
 
 export { YAORI_INDEPENDENT_CHARACTER_PROTOCOL };
 export type CharacterLifecycleState = "starting" | "ready" | "degraded" | "shutting_down";
@@ -98,9 +100,29 @@ function secureTokenEqual(expected: string, actual: string): boolean {
     return timingSafeEqual(expectedBytes, actualBytes);
 }
 
-export function independentCharacterErrorBody(code: string, message: string, retryable: boolean) {
+/**
+ * T336: the codes of the errors this Character answers Akane Chat with (its interface: the handshake, the inbox and the
+ * outbox; the management API is another interface, whose codes are ManagementError's own). This list is the only one: an error body takes a code of it, and a code that is not here does not compile.
+ * The attachment reference's codes are its own file's (the same file in Akane Chat).
+ */
+const OWN_INTERFACE_ERROR_CODES = [
+    "independent_character_interface_not_configured", "unsupported_protocol", "authentication_required", "invalid_token", "method_not_allowed",
+    "independent_character_not_found", "avatar_unavailable", "independent_character_not_ready", "malformed_request", "invalid_content_type",
+    "unsupported_event_type", "invalid_chat_id", "cyberization_not_ready", "turn_nudge_not_ready", "chat_not_synced", "instance_id_mismatch",
+    "invalid_payload", "invalid_event_id", "invalid_event_type", "invalid_occurred_at", "shutting_down", "invalid_sequence",
+    "invalid_invitation", "invitations_not_ready", "invalid_request", "internal_error",
+] as const;
+export type CharacterInterfaceErrorCode = (typeof OWN_INTERFACE_ERROR_CODES)[number] | AttachmentRefErrorCode;
+const INTERFACE_ERROR_CODES: ReadonlySet<string> = new Set([...OWN_INTERFACE_ERROR_CODES, ...ATTACHMENT_REF_ERROR_CODES]);
+
+/** The body of a failed request. The code is one of the list; the management API, another interface whose codes are ManagementError's own, names its type (`<string>`). */
+export function independentCharacterErrorBody<Code extends string = CharacterInterfaceErrorCode>(code: NoInfer<Code>, message: string, retryable: boolean) {
     return { error: { code, message, retryable } };
 }
+/** A refusal of a request of the Character's interface, with a code of the list. */
+export const characterInterfaceError = (message: string, at: { status: number; code: CharacterInterfaceErrorCode; retryable?: boolean }): Error => refusal<CharacterInterfaceErrorCode>(message, at);
+/** The code of the body that answers a failed request: the error's own when it is of the list; "internal_error" for another code, "malformed_request" for none. */
+export const characterInterfaceCodeOf = (error: unknown): CharacterInterfaceErrorCode => listedCodeOf<CharacterInterfaceErrorCode>(error, INTERFACE_ERROR_CODES);
 
 /**
  * The body of a request to the Character, whatever its size (v0.8.23.3, T102; CLAUDE.md "no limit on sizes"): the one reader of
@@ -121,13 +143,13 @@ export async function readRequestBody(req: IncomingMessage): Promise<Buffer> {
 export async function readIndependentCharacterJson(req: IncomingMessage): Promise<unknown> {
     const contentType = req.headers["content-type"];
     if (typeof contentType !== "string" || !contentType.toLowerCase().startsWith("application/json")) {
-        throw Object.assign(new Error("Content-Type must be application/json."), { status: 400, code: "invalid_content_type" });
+        throw characterInterfaceError("Content-Type must be application/json.", { status: 400, code: "invalid_content_type" });
     }
     const body = await readRequestBody(req);
     try {
         return JSON.parse(body.toString("utf8"));
     } catch {
-        throw Object.assign(new Error("Invalid JSON body."), { status: 400, code: "malformed_request" });
+        throw characterInterfaceError("Invalid JSON body.", { status: 400, code: "malformed_request" });
     }
 }
 

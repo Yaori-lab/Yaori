@@ -23,7 +23,7 @@
 //
 // Settings (--config <file>), v0.8.19.4: {
 //   "listen", "sdServer", "sdServerPort" (the first slot's; slot N listens on sdServerPort + N), "timeoutSeconds", "apiKey"? as below,
-//   "models": [{ "name": <the model id the clients send>, "modelArgs": [...], "extraArgs": [...], "defaults": { "size", "steps", "cfgScale"? } }, ...] (1 to 8),
+//   "models": [{ "name": <the model id the clients send>, "modelArgs": [...], "extraArgs": [...], "defaults": { "size", "steps", "cfgScale"? } }, ...] (1 or more),
 //   "devices": [{ "backend", "index", "mode", "gpu"?: <its name as --list-devices showed it>, "pci"?: <its PCI address> }, ...] (1 to 8; one backend)
 // }
 // What the parts mean (a model's are in `models[]`, a GPU's in `devices[]`; written flat for one model and one GPU, as until v0.8.19.3, they are an error: readModels): {
@@ -63,7 +63,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const net = require('node:net');
 const { Readable } = require('node:stream'); // v0.8.19.17: httpFetch
-const { ContentFilter } = require('./content-filter.js'); // T157: the checker of a model whose license has its user filter what it makes (Krea 2)
+const { ContentFilter, FAILED_HOLD_MS } = require('./content-filter.js'); // T157: the checker of a model whose license has its user filter what it makes (Krea 2)
 
 const BACKENDS = Object.freeze(['vulkan', 'cuda', 'rocm', 'metal', 'cpu']);
 const MAX_N = 4;
@@ -106,8 +106,6 @@ const MAX_REFERENCE_IMAGES = 3;
 const DEFAULT_STRENGTH = 0.7;
 /** v0.8.19.12: the models stable-diffusion.cpp edits from reference images (docs/edit.md), told by their files' names. v0.8.19.56: and Qwen-Image 2.1 (docs/qwen_image_2.1.md: -r with its vision part). */
 const REFERENCE_MODEL_FILE = /flux[-_.]?[23]|klein|kontext|qwen[-_.]?image[-_.]?edit|qwen[-_.]?image[-_.]?2[-_.]?1|longcat|boogu/iu;
-/** v0.8.19.5: a GPU that could not start a model (too little memory, a driver error ...) is passed by for that model this long while another GPU can take it. */
-const FAILED_HOLD_MS = 5 * 60 * 1000;
 const LIST_DEVICES_TIMEOUT_MS = 60000;
 /** v0.8.19.4: a PCI address in a device's description (0000:03:00.0 or 03:00.0), when the program lists one. */
 const PCI_ADDRESS = /\b(?:[0-9a-f]{4}:)?[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]\b/iu;

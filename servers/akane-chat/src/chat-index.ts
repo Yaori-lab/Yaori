@@ -24,9 +24,11 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/u;
 export const CHAT_INDEX_SUFFIX = ".index.sqlite";
 
 export type IndexedMessageRow = { id: string; speakerId: string; generationId: string | null; historyImport: boolean; timestamp: string; offset: number; length: number };
+export const CHAT_INDEX_ERROR_CODES = ["chat_index_ahead", "chat_index_missing", "chat_index_schema"] as const;
+export type ChatIndexErrorCode = (typeof CHAT_INDEX_ERROR_CODES)[number];
 export class ChatIndexError extends Error {
-    readonly code: string;
-    constructor(code: string, message: string) { super(message); this.code = code; }
+    readonly code: ChatIndexErrorCode;
+    constructor(code: ChatIndexErrorCode, message: string) { super(message); this.code = code; }
 }
 
 function safeChatId(chatId: string): string {
@@ -194,13 +196,6 @@ export function openChatIndex(chatId: ChatId, dir = CHAT_DIR()): DatabaseSync {
     } catch (error) { db.close(); throw error; }
     keepOpen(file, db);
     return db;
-}
-export function closeChatIndex(chatId: ChatId, dir = CHAT_DIR()): void {
-    const file = chatIndexPath(chatId, dir);
-    const cached = open.get(file);
-    if (!cached) return;
-    open.delete(file);
-    try { cached.db.close(); } catch { /* already closed */ }
 }
 export function closeAllChatIndexes(): void { for (const file of [...open.keys()]) { const cached = open.get(file)!; open.delete(file); try { cached.db.close(); } catch { /* already closed */ } } }
 

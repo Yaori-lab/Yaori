@@ -3,6 +3,8 @@ import { storedCyberizationFile, type StoredCyberizationFile, type StoredCyberiz
 import path from "node:path";
 import { CYBERIZATION_FIRST_DAY_TYPING_SECONDS, CYBERIZATION_STAGE_MS, cyberizationStage, isCyberizableType, type CyberizationRecord, type CyberizationStage } from "./cyberization-rules.ts";
 import { saveStoreState } from "./store-state.ts";
+import type { CharacterInterfaceErrorCode } from "./independent-character-handshake.ts"; // T336: the codes of the Character's interface
+import { refusal } from "./interface-error-code.ts";
 
 /**
  * v0.8.13.2: cyberization as an event in the Character's life.
@@ -154,7 +156,7 @@ export async function applyCyberizationAnswer(deps: {
     log?: (line: string) => void;
 }): Promise<"cyberized" | "declined" | "rejected" | "ignored"> {
     const requestId = typeof deps.payload.requestId === "string" ? deps.payload.requestId : "";
-    if (!requestId) throw Object.assign(new Error(`${deps.type} requires requestId.`), { status: 400, code: "invalid_request" });
+    if (!requestId) throw refusal<CharacterInterfaceErrorCode>(`${deps.type} requires requestId.`, { status: 400, code: "invalid_request" });
     const log = deps.log ?? console.log;
     const record = await deps.store.request(requestId);
     if (!record || record.state !== "pending") { log(`[Cyberization] ${deps.type} for ${requestId}: no pending request; ignored.`); return "ignored"; }

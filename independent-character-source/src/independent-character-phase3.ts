@@ -6,6 +6,8 @@ import {
     YAORI_INDEPENDENT_CHARACTER_PROTOCOL,
     authenticateIndependentCharacterRequest,
     resolveIndependentCharacterHandshakeConfig,
+    characterInterfaceCodeOf,
+    characterInterfaceError,
     independentCharacterErrorBody,
     independentCharacterJson,
     readIndependentCharacterJson,
@@ -427,13 +429,13 @@ export class IndependentCharacterPhase3Outbox {
         try {
             const body = await readIndependentCharacterJson(req) as { throughSequence?: unknown };
             if (!Number.isSafeInteger(body?.throughSequence) || Number(body.throughSequence) < 0) {
-                throw Object.assign(new Error("throughSequence must be a non-negative safe integer."), { status: 400, code: "invalid_sequence" });
+                throw characterInterfaceError("throughSequence must be a non-negative safe integer.", { status: 400, code: "invalid_sequence" });
             }
             const removed = await this.acknowledge(Number(body.throughSequence));
             independentCharacterJson(res, 200, { ok: true, throughSequence: body.throughSequence, removed });
         } catch (error) {
             const typed = error as Error & { status?: number; code?: string };
-            independentCharacterJson(res, typed.status ?? 400, independentCharacterErrorBody(typed.code ?? "malformed_request", typed.message, false));
+            independentCharacterJson(res, typed.status ?? 400, independentCharacterErrorBody(characterInterfaceCodeOf(error), typed.message, false));
         }
     }
 

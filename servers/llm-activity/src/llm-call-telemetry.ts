@@ -1,6 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { performance } from "node:perf_hooks";
-import { isMainThread, parentPort } from "node:worker_threads";
 import { noteHistoryEnd, noteHistoryStart, seedCallHistory } from "./call-history.ts"; // T288: the graphs over time
 import { DAY_BOUNDARY_HOUR, chatTimeZone, operationalDay, type OperationalDay } from "./chat-clock.ts"; // T330: the day and its time zone
 
@@ -56,13 +53,6 @@ export type LlmCallPurpose = typeof LLM_CALL_PURPOSES[number];
 export type LlmCallStatus = "active" | "completed" | "failed" | "aborted" | "timeout" | "policy_blocked";
 export type LlmCallProvider = "anthropic" | "google" | "sakana" | "openai" | "meta" | "xai" | "mistral" | "deepseek" | "moonshot" | "local" | "openai-compatible" | "sparse"; // v0.8.15.143; v0.8.15.152: "local", a local LLM
 
-export type LlmCallTelemetryContext = {
-    characterId: string | null;
-    purpose: LlmCallPurpose;
-    requestId?: string;
-    fallbackIndex?: number;
-};
-
 export type LlmCallRecord = {
     characterId: string | null;
     purpose: string;
@@ -113,9 +103,7 @@ const ACTIVE_CAPACITY = 1024;
 /** v0.8.15.85: the same bound for the external requests in progress (external-telemetry.ts). */
 export const LLM_ACTIVE_CAPACITY = ACTIVE_CAPACITY;
 const RECENT_CAPACITY = 5000;
-let fallbackIdSequence = 0;
 const active = new Map<string, LlmCallRecord>();
-const startedPerf = new Map<string, number>();
 const recent: Array<LlmCallRecord | undefined> = new Array(RECENT_CAPACITY);
 let recentStart = 0;
 let recentLength = 0;
@@ -208,15 +196,6 @@ export function llmCallTelemetryDailyTokens(nowMs = Date.now()): LlmCallDailyTok
     };
 }
 
-function safeId(prefix: string): string {
-    try { return randomUUID(); }
-    catch { return `${prefix}-${Date.now()}-${++fallbackIdSequence}`; }
-}
-
-export function createLlmTelemetryRequestId(): string {
-    return safeId("request");
-}
-
 function pushRecent(record: LlmCallRecord): void {
     if (recentLength < RECENT_CAPACITY) {
         recent[(recentStart + recentLength) % RECENT_CAPACITY] = record;
@@ -244,7 +223,7 @@ function applyEvent(event: LlmCallTelemetryEvent): void {
         noteActivity(event.record.characterId, event.record.startedAt);
         if (active.size >= ACTIVE_CAPACITY) {
             const oldest = active.keys().next().value as string | undefined;
-            if (oldest) { active.delete(oldest); startedPerf.delete(oldest); }
+            if (oldest) active.delete(oldest);
         }
         active.set(event.record.callId, { ...event.record });
         noteHistoryStart(event.record.callId, event.record); // T288
@@ -296,76 +275,7 @@ export function recountLlmCallDailyTokens(rows: Iterable<LoggedCall>): void {
     for (const row of rows) recordLoggedTokens(row);
 }
 
-function publish(event: LlmCallTelemetryEvent): void {
-    try {
-        if (!isMainThread && parentPort) {
-            parentPort.postMessage({ llmTelemetry: event });
-            return;
-        }
-        applyEvent(event);
-    } catch {
-        // Telemetry is best-effort and must never change an LLM route or result.
-    }
-}
-
-export function beginLlmCallTelemetry(
-    context: LlmCallTelemetryContext,
-    provider: LlmCallProvider,
-    modelId: string,
-): string | null {
-    try {
-        const callId = safeId("call");
-        const requestId = context.requestId?.trim() || createLlmTelemetryRequestId();
-        const startedAt = Date.now();
-        startedPerf.set(callId, performance.now());
-        publish({
-            type: "started",
-            record: {
-                characterId: context.characterId,
-                purpose: context.purpose,
-                provider,
-                modelId,
-                requestId,
-                callId,
-                startedAt,
-                completedAt: null,
-                duration: null,
-                status: "active",
-                inputTokens: null,
-                outputTokens: null,
-                fallbackIndex: Math.max(0, Math.trunc(context.fallbackIndex ?? 0)),
-            },
-        });
-        return callId;
-    } catch {
-        return null;
-    }
-}
-
-export function finishLlmCallTelemetry(
-    callId: string | null,
-    status: Exclude<LlmCallStatus, "active">,
-    usage: { inputTokens: number | null; outputTokens: number | null },
-): void {
-    if (!callId) return;
-    try {
-        const started = startedPerf.get(callId);
-        startedPerf.delete(callId);
-        publish({
-            type: "finished",
-            callId,
-            completedAt: Date.now(),
-            duration: started === undefined ? 0 : Math.max(0, performance.now() - started),
-            status,
-            inputTokens: Number.isFinite(usage.inputTokens) ? Math.max(0, Math.trunc(usage.inputTokens!)) : null,
-            outputTokens: Number.isFinite(usage.outputTokens) ? Math.max(0, Math.trunc(usage.outputTokens!)) : null,
-        });
-    } catch {
-        // Best-effort only.
-    }
-}
-
-/** Parent-side entrypoint for Semantic Knowledge worker telemetry. */
+/** The entrance of a call's events: what a Character reported (external-telemetry.ts). */
 export function ingestLlmCallTelemetryEvent(event: LlmCallTelemetryEvent): void {
     try { applyEvent(event); } catch { /* Best-effort only. */ }
 }

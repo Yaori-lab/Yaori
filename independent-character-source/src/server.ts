@@ -104,7 +104,7 @@ import { announceMaintenance, announceReturn, announceUnreadableChat, loadMainte
 import { resolveConversationLanguage } from "./conversation-language.ts"; // v0.8.19.168: the unreadable chat's notice
 import { decidedNotToSpeakOn } from "./speech-restraint.ts";
 import { llmActivityTransportConfig, sendCallsToLlmActivity } from "./llm-activity-transport.ts";
-import { bearerTokenAccepted, handleIndependentCharacterHandshakeRequest, resolveIndependentCharacterHandshakeConfig, independentCharacterHandshakeStartupSummary, setCharacterLifecycleState, readRequestBody } from "./independent-character-handshake.ts";
+import { bearerTokenAccepted, characterInterfaceError, handleIndependentCharacterHandshakeRequest, resolveIndependentCharacterHandshakeConfig, independentCharacterHandshakeStartupSummary, setCharacterLifecycleState, readRequestBody } from "./independent-character-handshake.ts";
 import { ManagementError, handleIndependentCharacterManagementRequest, type CharacterManagementHooks } from "./independent-character-management.ts";
 import { cardBudget } from "./card-budget.ts";
 import { cardGreeting } from "./card-greetings.ts"; // T280
@@ -1044,7 +1044,7 @@ function configureIndependentCharacterPhase3Hooks(): void {
         onScheduleChangeRejected: async (event) => { await independentCharacterPhase6?.applyScheduleChangeRejected(event); },
         onScheduleReminder: async (event) => { await independentCharacterPhase6?.applyScheduleReminder(event); },
         onChatInvitation: async (event) => {
-            if (!chatInvitationStore) throw Object.assign(new Error("Invitations are not ready."), { status: 503, code: "invitations_not_ready", retryable: true });
+            if (!chatInvitationStore) throw characterInterfaceError("Invitations are not ready.", { status: 503, code: "invitations_not_ready", retryable: true });
             await chatInvitationStore.receive(parseChatInvitation(event.payload, event.chatId));
             void refreshPendingChats();
             void chatInvitationAgent?.kick();
@@ -1059,7 +1059,7 @@ function configureIndependentCharacterPhase3Hooks(): void {
         },
         onCyberizationAnswer: async (event) => {
             const store = cyberizationStore, resolution = resolveIndependentCharacterHandshakeConfig();
-            if (!store || !resolution.ok) throw Object.assign(new Error("Cyberization is not ready."), { status: 503, code: "cyberization_not_ready", retryable: true });
+            if (!store || !resolution.ok) throw characterInterfaceError("Cyberization is not ready.", { status: 503, code: "cyberization_not_ready", retryable: true });
             const characterId = resolution.config.characterId;
             await applyCyberizationAnswer({
                 store, type: event.type, payload: event.payload,

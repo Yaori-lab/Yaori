@@ -1,7 +1,7 @@
 import path from "node:path";
 import { wallTimeInstant } from "./time-zone.ts";
 import type { ScheduleOutcome, SchedulePlan, ScheduleView } from "./chat-schedule-runtime.ts";
-import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
+import { characterInterfaceError, YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
 import type { IndependentCharacterEventEnvelope } from "./independent-character-phase2.ts";
 import type { IndependentCharacterPhase3Outbox } from "./independent-character-phase3.ts";
 import { ChatScheduleStore, type ScheduleDocument, type ScheduleEntry } from "./chat-schedule.ts";
@@ -89,7 +89,7 @@ function reminderFromPayload(event: IndependentCharacterEventEnvelope): Schedule
 /** v0.8.22.2: the files a schedule.reminder carries (none for a reminder of the calendar); another shape is refused as the reminder's own is. */
 function carriedFilesOf(event: IndependentCharacterEventEnvelope) {
     try { return noticeFilesOfPayload(event.payload.attachments); }
-    catch (error) { throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), { status: 400, code: "invalid_payload" }); }
+    catch (error) { throw characterInterfaceError(error instanceof Error ? error.message : String(error), { status: 400, code: "invalid_payload" }); }
 }
 
 export class IndependentCharacterPhase6Controller {
@@ -184,10 +184,10 @@ export class IndependentCharacterPhase6Controller {
     }
 
     async applyScheduleChanged(event: IndependentCharacterEventEnvelope): Promise<void> {
-        if (!event.chatId || !this.chatActive(event.chatId)) throw Object.assign(new Error("Schedule update references an inactive chat."), { status: 409, code: "chat_not_synced", retryable: true });
+        if (!event.chatId || !this.chatActive(event.chatId)) throw characterInterfaceError("Schedule update references an inactive chat.", { status: 409, code: "chat_not_synced", retryable: true });
         let snapshot: { document: ScheduleDocument; timeZone: string };
         try { snapshot = scheduleFromAkaneChat({ chatId: event.chatId, ...event.payload }, event.chatId); }
-        catch (error) { throw Object.assign(new Error(`schedule.changed is invalid: ${error instanceof Error ? error.message : String(error)}`), { status: 400, code: "invalid_payload" }); }
+        catch (error) { throw characterInterfaceError(`schedule.changed is invalid: ${error instanceof Error ? error.message : String(error)}`, { status: 400, code: "invalid_payload" }); }
         await this.serial(async () => {
             const current = await this.schedules.load(event.chatId!); // v0.8.22.24 (R10): one that cannot be read is not written over
             // An update delivered late never replaces a newer calendar.
@@ -199,7 +199,7 @@ export class IndependentCharacterPhase6Controller {
     }
 
     async applyScheduleChangeRejected(event: IndependentCharacterEventEnvelope): Promise<void> {
-        if (!event.chatId || !this.chatActive(event.chatId)) throw Object.assign(new Error("Schedule rejection references an inactive chat."), { status: 409, code: "chat_not_synced", retryable: true });
+        if (!event.chatId || !this.chatActive(event.chatId)) throw characterInterfaceError("Schedule rejection references an inactive chat.", { status: 409, code: "chat_not_synced", retryable: true });
         const payload = object(event.payload, "schedule.change.rejected payload");
         if (typeof payload.reason !== "string" || !payload.reason) throw new Error("schedule.change.rejected reason is required.");
         if (!Number.isSafeInteger(payload.currentRevision) || Number(payload.currentRevision) < 0) throw new Error("schedule.change.rejected currentRevision is invalid.");
@@ -208,7 +208,7 @@ export class IndependentCharacterPhase6Controller {
     }
 
     async applyScheduleReminder(event: IndependentCharacterEventEnvelope): Promise<void> {
-        if (!event.chatId || !this.chatActive(event.chatId)) throw Object.assign(new Error("Schedule reminder references an inactive chat."), { status: 409, code: "chat_not_synced", retryable: true });
+        if (!event.chatId || !this.chatActive(event.chatId)) throw characterInterfaceError("Schedule reminder references an inactive chat.", { status: 409, code: "chat_not_synced", retryable: true });
         const chatId = event.chatId;
         // v0.8.22.2: a reminder may come with files of the chat that hold what it is about (Yaori's notice of its errors)
         const files = carriedFilesOf(event);

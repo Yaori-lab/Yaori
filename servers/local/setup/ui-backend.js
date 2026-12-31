@@ -179,21 +179,6 @@ function imageCatalog() {
 }
 
 /**
- * v0.8.17.6 (the image models offered are narrowed by the GPU chosen): the catalogue's models that fit the chosen
- * GPU's memory (minVramMiB). The CPU, or a GPU the detection does not list (its memory unknown), offers them all. The window
- * and Yaori's screens (image-server-editor.js) apply the same rule. A61-02: the GPU's budgetMiB (gpusForWindow: a Mac's share of
- * its unified memory) when it is known, else its own memory.
- */
-function imageCatalogFor(list, gpus, backendName, device) {
-    const entries = Array.isArray(list) ? list : [];
-    if (backendName === 'cpu') return entries;
-    const gpu = (Array.isArray(gpus) ? gpus : []).find((item) => item && item.index === device);
-    const memory = gpu && (Number.isFinite(gpu.budgetMiB) ? gpu.budgetMiB : gpu.memoryMiB);
-    if (!Number.isFinite(memory)) return entries;
-    return entries.filter((entry) => !Number.isFinite(entry.minVramMiB) || entry.minVramMiB <= memory);
-}
-
-/**
  * v0.8.19.4 (the report's fix 7: the image server is one on this PC and keeps every model installed): what the image server of
  * this PC holds — { program, models[{name,size}], devices[{name,gpu}] } — or null when it is not set up (v0.8.20.14: settings that cannot be read are an error).
  */
@@ -301,9 +286,7 @@ function namedDiagnosis(value) {
     const kept = STORED_DIAGNOSIS(value);
     return Object.fromEntries(Object.keys(DIAGNOSIS_PARTS).map((key) => [key, kept[key]]));
 }
-/** v0.8.19.199: the GPUs the image server's program sees (until 0.8.19.198 the window's [Find GPUs]); null without the program. */
-function imageGpusOf(deps) { return imageListingOf(deps).imageGpus; }
-/** A74-06: what the diagnosis keeps of the image program's list: its GPUs (imageGpus) and those "all" draws on by backend (imageEvery, image-server.js everyDeviceByBackend); null without the program. */
+/** A74-06: what the diagnosis keeps of the image program's list: the GPUs the image server's program sees (imageGpus; v0.8.19.199) and those "all" draws on by backend (imageEvery, image-server.js everyDeviceByBackend); null without the program. */
 function imageListingOf(deps) {
     const answer = (deps.imageDevices || imageDevices)('', {}, deps); // v0.8.20.14 (R10): no catch around it: the image server's settings that cannot be read are an error (every failure was "no program")
     return answer.ok ? { imageGpus: answer.devices, imageEvery: answer.every || null } : { imageGpus: null, imageEvery: null };
@@ -1045,8 +1028,6 @@ function setupPlan(choices, platform = process.platform) {
     const terms = uniqueTerms(steps.flatMap((step) => stepTerms(step, platform).map((item) => ({ ...item, step: step.id })))); // T305: step (the box's rows)
     return { steps, terms, id: planId(steps, terms) };
 }
-/** What the chosen setups install, each with its license or terms and where to read them (setupPlan's terms). */
-function thirdPartyTerms(choices, platform = process.platform) { return setupPlan(choices, platform).terms; }
 /** v0.8.19.162: llama.cpp when a candidate in several files is chosen (its llama-gguf-split may join the parts), then each candidate under its license (T73: these are Ollama's steps, so the page of what Ollama pulls). */
 function candidatesTerms(entries) {
     return [...(entries.some((entry) => entry.install.split) ? [TERMS_OF.llamacpp] : []), ...entries.map((entry) => ({ name: entry.name, terms: entry.license, url: llmCatalog.ollamaPageOf(entry) }))];
@@ -1566,7 +1547,7 @@ function keptAfter(result, choices, logFile, root = PACKAGE_ROOT) {
     });
 }
 
-module.exports = { withStopped /* T329 */, planOutcome /* T329 */, useSource /* T329 */, planPlaces /* T329 */, reachedAnswer /* T329 */, termsWhenReached /* T329 */, llamaArgs /* T311 */, placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, updateIds, updateRoom, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageGpusOf, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, llmUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, thirdPartyTerms, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, loadStrings, format, recommend, findInstaller, findImageProgram, imageCatalog, imageCatalogFor, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan };
+module.exports = { withStopped /* T329 */, planOutcome /* T329 */, useSource /* T329 */, planPlaces /* T329 */, reachedAnswer /* T329 */, termsWhenReached /* T329 */, llamaArgs /* T311 */, placementOf /* T309 */, imageMemoryArgs /* T309 */, imageGpuNumbers /* T309 */, updateIds, updateRoom, keptAfter, failureOf, FAILURE_KINDS, llamaTerms, llamaBuilds, roomAnswer, llamaRoom, fetchedOnce, autoKindOf, gpuBudgetMiB, gpusForWindow, imageBackendsOn, DIAGNOSIS_FILE, diagnosis, readDiagnosis, imageListingOf, llmStep, multiArgs, embeddingPlace, sparseDevice, imageSteps, imageStep, imageSources, llmUrl, imageBase, balancerHere, imageUrlsAt, imageActionArgs, imageServerAction, catalogSteps, termsLines, setupPlan, termsAnswer, installedImageServer, imageDevices, imageDeviceText, VERSION, PACKAGE_ROOT, STEP_ORDER, SCRIPTS, IMAGE_BACKENDS, ChoiceError, loadStrings, format, recommend, findInstaller, findImageProgram, imageCatalog, detect, summaryLines, planSteps, serverUrls, LineCleaner, runStep, runPlan };
 
 /**
  * T329: the other source of the choices given to this process and to the setups it runs (model-catalog.js reads it where a file of

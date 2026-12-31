@@ -304,7 +304,7 @@ const localEntryOf = (item) => ({ ...(item.id ? { id: item.id } : {}), label: it
 /**
  * v0.8.17.6 (when an image model is installed, the models offered are narrowed by the GPU chosen): the catalogue's
  * models that fit the chosen GPU's memory (minVramMiB, the files and drawing together). The CPU, or a GPU this PC's detection
- * does not list (its memory unknown), offers them all. The same rule as servers/local's setup (ui-backend.js imageCatalogFor).
+ * does not list (its memory unknown), offers them all.
  * A61-02: the GPU's budgetMiB (the setup's gpusForWindow: a Mac's share of its unified memory) when it is known, else its own memory.
  */
 export function imageCatalogFor(catalog, gpus, backend, device) {
@@ -348,17 +348,11 @@ const atThisPc = (url) => sameUrl(url, THIS_PC_IMAGE_SERVER_URL) || sameUrl(url,
 const sameServer = (a, b) => sameUrl(a, b) || (atThisPc(a) && atThisPc(b));
 /**
  * v0.8.17.6 (a local image server set up and running did not appear in the pull-down; it had to be added by hand
- * with its URL and model name): the server found on this PC by [Check connection]'s own check, as an entry the pull-down offers,
- * or null when nothing answered or it is registered already (the same URL and model). Chosen, it becomes a new local server
- * (saved with [Save], as one added by hand); not chosen, nothing is written.
- */
-export function foundLocalServer(check, saved) {
-    return foundLocalServers(check, saved)[0] ?? null;
-}
-/**
- * v0.8.19.4 (the report on the image server of v0.8.19.1, item 1: every model installed in the image server can be
- * chosen): each model the server on this PC holds (its GET /v1/models; the one /health names first), with its own size
- * (`defaultsByModel`), as an entry the pull-down offers — the ones not registered yet (the same URL and model).
+ * with its URL and model name), v0.8.19.4 (the report on the image server of v0.8.19.1, item 1: every model installed in the
+ * image server can be chosen): each model the server on this PC holds, found by [Check connection]'s own check (its GET
+ * /v1/models; the one /health names first), with its own size (`defaultsByModel`), as an entry the pull-down offers — the ones
+ * not registered yet (the same URL and model); none when nothing answered. Chosen, it becomes a new local server (saved with
+ * [Save], as one added by hand); not chosen, nothing is written.
  */
 export function foundLocalServers(check, saved) {
     const found = check && (check.check ?? check);

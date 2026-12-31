@@ -145,13 +145,6 @@ function pythonInstallPlans({ platform = process.platform, run = runQuiet, arch 
     return plans;
 }
 
-/** The first way, or null with what to do by hand (as until v0.8.15.148; kept for the tests of 147). */
-function pythonInstallPlan(options = {}) {
-    const plans = pythonInstallPlans(options);
-    if (plans.length) return plans[0];
-    return { command: null, manual: 'Install Python 3.10 to 3.13 with its venv module from your distribution, then run this again.' };
-}
-
 /**
  * v0.8.15.151 (on Windows `import torch` failed with WinError 1114 on c10.dll): PyTorch 2.9 and later
  * are built with MSVC 14.42, and c10.dll fails to start with an older Microsoft Visual C++ runtime (msvcp140.dll before
@@ -700,7 +693,7 @@ function reportSparseSetup(setup, io) {
 
 module.exports = { NEED_MIB /* T309 */, flagEmbeddingHere, backToBefore, wheelSources, PREFETCH_NO_MEMORY, stopOldServer, prefetchModel,
     DEFAULT_PORT, MODEL, FLAG_EMBEDDING, FIREWALL_RULE, SERVER_FOLDER, LAUNCH_KEY, LOCAL_DIR, SERVER_FILE, PYTORCH_INDEX, KEY_ENV,
-    parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlan, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
+    parseArgs, takeGpu, gpuEnv, installDir, layout, findPython, pythonInstallPlans, PYTHON_VERSION, torchInstall, installPackages, launchEntry, servicePlan, checkSparse, screenSteps, main,
     VC_RUNTIME_MIN, vcRedist, vcRuntimeVersion, vcRuntimeCurrent,
 };
 

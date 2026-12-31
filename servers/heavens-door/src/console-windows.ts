@@ -159,7 +159,7 @@ export function runShDetached(directory: string, script: string, env: NodeJS.Pro
  * "hidden" still sets YAORI_HIDDEN_CONSOLE=1 on Linux (the script never waits for a key either way).
  */
 export function startScriptDetached(directory: string, installRoot: string, kind: ConsoleKind, extraEnv: Record<string, string> = {}, spawnFn: SpawnFn = spawn, platform: NodeJS.Platform = process.platform): void {
-    const notStarted = markStarting(directory); // T296: before the start, so that a stop right after it waits for the program's lock
+    const notStarted = markStarting(directory, installRoot); // T296: before the start, so that a stop right after it waits for the program's lock; refused while everything is being stopped
     try { startScriptOf(directory, installRoot, kind, extraEnv, spawnFn, platform); }
     catch (error) { notStarted(); throw error; }
 }

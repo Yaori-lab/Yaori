@@ -1,7 +1,7 @@
 import { platformScript, runHiddenCmd, runShDetached, startedProcessEnv } from "./console-windows.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { storedCount, storedJson, storedShape, storedTime } from "./stored-file.ts";
+import { stopAllMarked } from "./instance-lock.ts";
 
 /**
  * v0.8.10.3.6: "Shut down everything" from Akane Chat's power button.
@@ -34,16 +34,8 @@ function launcherLogPath(installRoot: string): string { return path.join(launche
  * A file left by a stop that was ended by force names a process that no longer runs and means nothing. A file that cannot be
  * read is an error naming it (R10).
  */
-function stopAllRunningFile(installRoot: string): string { return path.join(launcherDirectory(installRoot), "data", "stop-all-running.json"); }
-const storedStopAll = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
-export function stopAllRunning(installRoot: string, runs: (pid: number) => boolean = processRuns): boolean {
-    if (running) return true;
-    const stop = storedJson(stopAllRunningFile(installRoot), storedStopAll);
-    return stop !== null && runs(stop.pid);
-}
-function processRuns(pid: number): boolean {
-    try { process.kill(pid, 0); return true; }
-    catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; } // it runs, as another user
+export function stopAllRunning(installRoot: string, runs?: (pid: number) => boolean): boolean {
+    return running || stopAllMarked(installRoot, runs);
 }
 
 /** Starts the Launcher's stop procedure once; a second request while it runs joins it. */

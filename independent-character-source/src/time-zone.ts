@@ -73,13 +73,6 @@ function normalizeTimeZone(value: unknown, fallback = getConfiguredTimeZone()): 
     return isValidTimeZone(normalized) ? normalized : fallback;
 }
 
-export function supportedTimeZones(): string[] {
-    const values = typeof Intl.supportedValuesOf === "function"
-        ? Intl.supportedValuesOf("timeZone")
-        : [];
-    return Array.from(new Set(["UTC", ...values])).sort((a, b) => a.localeCompare(b, "en"));
-}
-
 export function zonedParts(date: Date, timeZone: string): ZonedParts {
     const zone = normalizeTimeZone(timeZone);
     if (!partsFormatter || partsFormatterTimeZone !== zone) {

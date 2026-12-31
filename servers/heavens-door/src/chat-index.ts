@@ -707,21 +707,3 @@ export function readIndexedLines(dir: string, chatId: string, lines: ReadonlyArr
     } finally { closeSync(fd); }
 }
 
-/**
- * v0.8.15.60: a chat's part of the index goes with its record: renamed (the record was moved to another chat ID) or
- * removed (the record was removed). Returns false when the index does not hold the chat (or there is no index).
- */
-export function moveChatIndex(dir: string, fromChatId: string, toChatId: string): boolean {
-    safeChatId(toChatId);
-    if (!hasChatIndex(dir, fromChatId)) return false;
-    const db = openChatIndex(dir);
-    db.exec("BEGIN;");
-    try {
-        clearChat(db, toChatId); // whatever the index held under the new ID goes (its counters too)
-        db.prepare("DELETE FROM chats WHERE chat_id = ?").run(toChatId);
-        db.prepare("UPDATE chats SET chat_id = ? WHERE chat_id = ?").run(toChatId, fromChatId);
-        db.prepare("UPDATE lines SET chat_id = ? WHERE chat_id = ?").run(toChatId, fromChatId);
-        db.exec("COMMIT;");
-    } catch (error) { db.exec("ROLLBACK;"); throw error; }
-    return true;
-}

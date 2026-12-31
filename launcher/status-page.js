@@ -94,4 +94,4 @@ function addedPageLanguage(root, code, i18nDir) {
         throw error;
     }
 }
-module.exports = { pageLanguage, pageTheme, isLoopbackHost, serveStatusPage, shownFields };
+module.exports = { pageLanguage, pageTheme, serveStatusPage, shownFields };

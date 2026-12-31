@@ -470,7 +470,7 @@ export async function handleIndependentCharacterManagementRequest(
         if (res.headersSent) { res.destroy(); return true; }
         const status = error instanceof ManagementError ? error.status : 400;
         const code = error instanceof ManagementError ? error.code : "management_failed";
-        independentCharacterJson(res, status, independentCharacterErrorBody(code, error instanceof Error ? error.message : String(error), false));
+        independentCharacterJson(res, status, independentCharacterErrorBody<string>(code, error instanceof Error ? error.message : String(error), false));
     }
     return true;
 }

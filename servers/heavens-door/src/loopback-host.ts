@@ -41,12 +41,7 @@ export function isThisComputerName(hostname: string): boolean {
     const name = hostname.trim().toLowerCase();
     return LOOPBACK_NAMES.has(name) || lanNames.has(name);
 }
-/** Whether a Host header names this computer by a loopback name. A request without one is not from a browser (browsers always send it). */
-export function isLoopbackHost(host: string | undefined): boolean {
-    if (host === undefined) return true;
-    return LOOPBACK_NAMES.has(host.trim().toLowerCase().replace(/:\d{1,5}$/u, ""));
-}
-/** T192: whether a Host header names this computer (isThisComputerName, with its port); none: not a browser. */
+/** T192: whether a Host header names this computer (isThisComputerName, with its port). A request without one is not from a browser (browsers always send it). */
 export function isThisComputerHost(host: string | undefined): boolean {
     if (host === undefined) return true;
     return isThisComputerName(host.trim().replace(/:\d{1,5}$/u, ""));

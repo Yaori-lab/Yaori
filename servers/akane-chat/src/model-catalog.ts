@@ -90,10 +90,6 @@ function retiredUsers(here: readonly RetiredHere[], characters: readonly CustomM
         return users.length ? [{ ...item, characters: users }] : [];
     });
 }
-/** The retired AI models `source` has that a Character uses (its `model`), with the Characters' names. */
-export function retiredNotes(source: RawModels, retired: readonly RetiredModel[], characters: readonly CustomModelCharacter[]): RetiredNote[] {
-    return retiredUsers(retiredHere(source, retired), characters);
-}
 
 /** The entry of models.json an offered AI model becomes: the catalog's fields and no fallback (addCustomModels makes it the user's). */
 export function entryOf(model: CatalogEntry): CatalogEntry {

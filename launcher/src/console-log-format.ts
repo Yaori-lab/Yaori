@@ -1,6 +1,6 @@
 /**
  * v0.8.13.29: the format of data/log/console.txt, shared by every Yaori system (the same file in each component's src/,
- * imports nothing). Writing: console-log.ts. Reading the recent errors: Akane Chat (recent-errors.ts).
+ * imports nothing). Writing: console-log.ts. The recent errors are read from errors.txt (below), not from console.txt.
  *
  * One entry per console call: "[YYYY/MM/DD HH:MM:SS ZONE] " + an optional level tag + the message. A message of several
  * lines (a stack trace) continues on the following lines, which never start with a timestamp.
@@ -10,12 +10,9 @@
  *       at ...
  */
 export type ConsoleLevel = "log" | "info" | "warn" | "error" | "debug";
-export type ConsoleEntry = { at: string; level: "error" | "warn" | "info"; message: string; detail: string };
 
 export const ERROR_TAG = "[ERROR] ";
 export const WARN_TAG = "[WARN] ";
-// v0.8.15.19 (B19): the time zone is part of every timestamp (formatLogTimestamp always writes it).
-const ENTRY_START = /^\[(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2} [^\]]+)\] (.*)$/u;
 
 export function levelTag(level: ConsoleLevel): string {
     return level === "error" ? ERROR_TAG : level === "warn" ? WARN_TAG : "";
@@ -59,36 +56,6 @@ function zonedParts(now: Date, timeZone: string): Record<string, string> {
     const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
     const parts = Object.fromEntries(format.formatToParts(now).map((part) => [part.type, part.value]));
     return { year: pad(Number(parts.year), 4), month: parts.month!, day: parts.day!, hour: parts.hour!, minute: parts.minute!, second: parts.second! };
-}
-
-/** The entries of a console.txt text (a cut-off first entry is skipped). */
-export function parseConsoleLog(text: string): ConsoleEntry[] {
-    const entries: ConsoleEntry[] = [];
-    let current: { at: string; level: ConsoleEntry["level"]; lines: string[] } | null = null;
-    const finish = () => {
-        if (!current) return;
-        const [first = "", ...rest] = current.lines;
-        entries.push({ at: current.at, level: current.level, message: first, detail: rest.join("\n").replace(/\s+$/u, "") });
-        current = null;
-    };
-    for (const raw of text.split(/\r?\n/u)) {
-        const match = ENTRY_START.exec(raw);
-        if (match) {
-            finish();
-            let body = match[2]!;
-            let level: ConsoleEntry["level"] = "info";
-            if (body.startsWith(ERROR_TAG)) { level = "error"; body = body.slice(ERROR_TAG.length); }
-            else if (body.startsWith(WARN_TAG)) { level = "warn"; body = body.slice(WARN_TAG.length); }
-            current = { at: match[1]!, level, lines: [body] };
-        } else if (current) current.lines.push(raw);
-    }
-    finish();
-    return entries;
-}
-
-/** The error entries of a console.txt text, oldest first. */
-export function consoleLogErrors(text: string): ConsoleEntry[] {
-    return parseConsoleLog(text).filter((entry) => entry.level === "error");
 }
 
 /**

@@ -16,6 +16,7 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
 import path from "node:path";
 import { replaceFileDurableSync } from "./durable-file.ts";
+import { storedCount, storedJson, storedShape, storedTime } from "./stored-file.ts";
 
 export const INSTANCE_DIRECTORY = path.join("data", "instance");
 export const INSTANCE_LOCK_FILE = "lock.sqlite";
@@ -27,18 +28,45 @@ export const INSTANCE_LOCK_FILE = "lock.sqlite";
  * and a stop waits for the lock (launcher.js startsOnTheirWay).
  */
 export const STARTING_FILE = path.join("data", "starting.json");
+/** A start refused because everything is being stopped (markStarting). */
+export class StoppingAllError extends Error {
+    constructor() { super("Everything is being stopped; nothing is started meanwhile."); }
+}
+const storedStopAll = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
+function processRuns(pid: number): boolean {
+    try { process.kill(pid, 0); return true; }
+    catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; } // it runs, as another user
+}
+/**
+ * Whether a stop of everything runs in the installation `installRoot`: the Launcher's stop has its file while it runs
+ * (launcher/data/stop-all-running.json, { pid, since }: launcher.js markStopAllRunning) and its process runs. A file left by a stop
+ * that was ended by force names a process that no longer runs and means nothing. A file that cannot be read is an error naming it (R10).
+ */
+export function stopAllMarked(installRoot: string, runs: (pid: number) => boolean = processRuns): boolean {
+    const stop = storedJson(path.join(installRoot, "launcher", "data", "stop-all-running.json"), storedStopAll);
+    return stop !== null && runs(stop.pid);
+}
 /**
  * Writes that the program in `programRoot` is being started now; answers what takes it back (for a start that could not be made).
  * A folder that is not there gets none; a file that cannot be written is said, and the start goes on.
+ * The one place every start of a program passes right before it is made: once the file is written, a stop of everything that
+ * runs (stopAllMarked) refuses the start here (StoppingAllError, the file taken back). In this order a stop that begins meanwhile
+ * either finds the file and waits for the program, or has its own file written before this looks: whatever was checked earlier
+ * and waited after, nothing is started behind a stop.
  */
-export function markStarting(programRoot: string): () => void {
+export function markStarting(programRoot: string, installRoot: string): () => void {
     const file = path.join(programRoot, STARTING_FILE);
+    const back = (): void => rmSync(file, { force: true });
     if (!existsSync(programRoot)) return () => {};
     try {
         mkdirSync(path.dirname(file), { recursive: true });
         replaceFileDurableSync(file, `${JSON.stringify({ since: new Date().toISOString() })}\n`, "utf8");
     } catch (error) { console.warn(`[Start] ${file} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
-    return () => rmSync(file, { force: true });
+    let stopping: boolean;
+    try { stopping = stopAllMarked(installRoot); }
+    catch (error) { back(); throw error; }
+    if (stopping) { back(); throw new StoppingAllError(); }
+    return back;
 }
 /** This program holds its lock: its start is no longer on its way. A file that cannot be removed is said (a stop then takes the lock's word while this program runs). */
 function startArrived(root: string): void {

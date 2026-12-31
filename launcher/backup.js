@@ -126,8 +126,6 @@ function backupSettings(config, installRoot) {
     if (!stat || !stat.isDirectory()) throw new BackupFailure('folderMissing', `The backup folder was not found (a drive not connected?): ${folder}`, { path: folder });
     return { folder, keep: backup.keep, skipped: skippedDownloads(backup) };
 }
-/** v0.8.19.112's name, kept for its callers: the folder only. */
-function backupFolder(config, installRoot) { return backupSettings(config, installRoot).folder; }
 
 /** What is copied: true for a path below the install root that the backup takes. */
 function takes(installRoot, source) {
@@ -396,6 +394,8 @@ async function backUp(state, config, installRoot, logLines, options) {
     Object.assign(progress, { totalBytes: before.bytes, totalFiles: before.files });
     checkSpace(settings.folder, before.bytes);
     status.stage = 'stopping';
+    // T296: from here on a stop of everything (stop-all, the menu's, an update's) means that the backup does not start again what it stopped
+    state.wanted = launcher.wantStart(options.baseDir || __dirname);
     await stopForBackup(config, logLines, options, state.ran); // v0.8.19.137: state.ran filled even when a stop fails
     status.stage = 'copying';
     status.copy = await copyInstall(installRoot, settings.folder, options.now || new Date(), { scheduled: status.scheduled, progress, skipped: settings.skipped });
@@ -444,12 +444,14 @@ function recordFailure(run, error) {
  * v0.8.20.16 (R10): what could not be started again. When the start cannot be planned (Akane Chat's registration of the Characters
  * cannot be read) nothing is started: the error is in the log and Akane Chat is named as not started (the backup itself is done).
  */
-function restartFailures(run, options) {
+function restartFailures(run, given) {
+    const wanted = run.state.wanted; // none: nothing was stopped yet (launcher.js launchItem then asks whether a stop runs now)
+    const options = wanted ? { ...given, stillWanted: wanted.stillWanted } : given; // T296: asked right before each start
     try { return startAgain(run.config, run.logLines, options, run.state.ran); }
     catch (error) {
         run.logLines.push(`ERROR restart: ${error instanceof Error ? error.message : String(error)}`);
         return ['Akane Chat'];
-    }
+    } finally { wanted?.done(); }
 }
 /** 5. Started again, then the record and the log written. */
 function restartAndRecord(run, options) {
@@ -483,4 +485,4 @@ if (require.main === module) {
         .catch((error) => { console.error(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 2; });
 }
 
-module.exports = { LOCAL_DOWNLOADS, skippedDownloads, takesWith, backupFolder, backupSettings, listInstall, copyInstall, pruneScheduled, stopForBackup, startAgain, stamp, statusPath, copyFailure, takes, AUTO_PREFIX };
+module.exports = { LOCAL_DOWNLOADS, skippedDownloads, takesWith, backupSettings, listInstall, copyInstall, pruneScheduled, stopForBackup, startAgain, stamp, statusPath, copyFailure, takes, AUTO_PREFIX };
