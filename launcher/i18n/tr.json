@@ -8,6 +8,8 @@
     "intro": "Yaori'yi kullanmak için aşağıdaki lisansı kabul etmeniz gerekir. Seçmeden önce lütfen tamamını okuyun.",
     "changed": "Lisans metni, onayladığınızdan bu yana değişti. Lütfen yeni metni okuyup yeniden seçin.",
     "node": "Yaori Node.js ile çalışır. Bu cihazda yok; bu yüzden Node.js {version}, nodejs.org'dan Yaori klasörüne indirilir (SHA-256 ile denetlenir). Node.js lisansı:",
+    "nodeNewer": "Yaori Node.js ile çalışır. Burada kullanılabilen Node.js, bu Yaori'nin denendiği sürümden eski; bu yüzden Node.js {version}, nodejs.org'dan Yaori klasörüne indirilir ve Yaori onunla çalışır (SHA-256 ile denetlenir; bu cihazın kendi Node.js'i değişmez). Node.js lisansı:",
+    "nodeSkip": "Node.js güncellenmesin",
     "agree": "Kabul et ve başlat",
     "refuse": "Kabul etme (çık)",
     "note": "Kabul ederseniz lisansın tam metni ve kabul zamanı kaydedilir ve bir daha sorulmaz.",

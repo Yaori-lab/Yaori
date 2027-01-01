@@ -134,29 +134,33 @@ function ltsText(node, t) {
 /**
  * T266: the window's Node.js (GET /api/admin/update/node). `text`: whether there is a newer one than the one Yaori runs on, in the
  * words of Yaori's own line (T323: the folder it lies in says nothing to most people), and nothing else; `lts`: the small line next
- * to it (ltsText); `note`: the small line under that ("": none); `button` (null: none) and `license`, the button its license line names (null: no license line).
- * T323: the Node.js inside the Yaori folder goes with [Update] (no button of its own): an older one is updated by it (`withUpdate`:
+ * to it (ltsText); `choice`: whether [Do not update Node.js] is there; `note`: the small line under that ("": none); `license`: the
+ * button its license line names (null: no license line).
+ * T323: [Update] takes the Node.js with it (no button of its own) unless `node.skip`: an older one is updated by it (`withUpdate`:
  * [Update] may run for it alone), and one in step is put in step with a newer Yaori (`yaoriNewer`) when that one names a newer
- * Node.js. An older one of this PC keeps [Put it in the Yaori folder and switch] (its Node.js is not changed), which [Update]
- * does not do.
+ * Node.js. It goes into the Yaori folder also when Yaori runs on this PC's, which is not changed.
  */
 export function nodeView(node, t, yaoriNewer = false) {
     if (!node) return null;
     const newer = !node.current && node.older; // older: the server compares the versions (update.ts)
     const text = newer ? t("update.available", { latest: node.version, current: node.running }) : t("update.upToDate", { current: node.running });
-    const none = { text, lts: ltsText(node, t), note: "", button: null, license: null, withUpdate: false };
-    if (!newer) return node.inside && yaoriNewer ? { ...none, note: t("update.nodeWithYaori"), license: t("update.run") } : none;
-    if (!node.installed && !node.download) return { ...none, note: t("update.nodeNoDownload") };
-    if (node.inside) return { ...none, license: t("update.run"), withUpdate: true };
-    return { ...none, note: t("update.nodeNewerPc", { version: node.version }), button: t("update.nodeSwitch"), license: t("update.nodeSwitch") };
+    const none = { text, lts: ltsText(node, t), choice: false, note: "", license: null, withUpdate: false };
+    if (!node.installed && !node.download) return newer ? { ...none, note: t("update.nodeNoDownload") } : none;
+    if (node.skip) return { ...none, choice: true };
+    if (!newer && !yaoriNewer) return none;
+    return { ...none, choice: true, note: nodeNote(node, t, newer), license: t("update.run"), withUpdate: newer };
+}
+/** T323: what [Update] does with the Node.js: when it updates it (said while this Yaori's is not newer), and that this PC's is not changed. */
+function nodeNote(node, t, newer) {
+    return [newer ? "" : t("update.nodeWithYaori"), node.inside ? "" : t("update.nodePcKept")].filter(Boolean).join("\n");
 }
 /** T323: the release notes of the newer version (GET /api/admin/update `notes`, update.ts): its page's words and address, and the list's; null: none newer. */
 export function notesView(state, t) {
     return state?.available && state.notes ? { latest: [t("update.notesLatest", { latest: state.latest }), state.notes.latest], all: [t("update.notesAll"), state.notes.all] } : null;
 }
 /**
- * T323: what [Update] does: "yaori" (the newer version, and with it the Node.js inside when the new one names a newer one: the
- * Launcher's update), "node" (only the Node.js inside, older, with no newer version) or "" (nothing: the button is off).
+ * T323: what [Update] does: "yaori" (the newer version, and with it the Node.js when the new one names a newer one: the
+ * Launcher's update), "node" (only the Node.js, older, with no newer version) or "" (nothing: the button is off).
  */
 export function runsWith(state, view) {
     if (state?.available) return "yaori";
@@ -191,8 +195,8 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-node-lts").textContent = view.lts;
         $("#update-node-note").hidden = !view.note;
         $("#update-node-note").textContent = view.note;
-        $("#update-node-run").hidden = !view.button;
-        $("#update-node-run").textContent = view.button ?? "";
+        $("#update-node-choice").hidden = !view.choice;
+        $("#update-node-skip").checked = node.skip;
         $("#update-node-license").hidden = !view.license;
         $("#update-node-license-text").textContent = view.license ? t("update.nodeLicense", { button: view.license }) : "";
         $("#update-node-license-link").href = $("#update-node-license-link").textContent = node.license;
@@ -244,8 +248,9 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: screenTime(state.checkedAt, undefined, locale()) }) : "";
         $("#update-run").disabled = Boolean(updatingOnPc) || !runsWith(state, nodeNow);
     }
-    async function refreshNode() {
-        try { ({ node } = await request("/api/admin/update/node")); } catch { /* the Node.js line stays as it was */ }
+    /** The Node.js line (not read: it stays as it was); T323: `say`, while the window is used: why it could not be read. */
+    async function refreshNode(say = () => {}) {
+        try { ({ node } = await request("/api/admin/update/node")); } catch (error) { say(error.message); }
     }
     async function refresh() {
         try { state = await request("/api/admin/update"); } catch { /* the mark stays as it was */ }
@@ -258,25 +263,38 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         message(""); $("#update-dialog-text").textContent = t("update.checking"); $("#update-check").disabled = true;
         try { state = await request("/api/admin/update/check", { method: "POST" }); } catch (error) { message(error.message); }
         try { catalog = await request("/api/admin/model-catalog/check", { method: "POST" }); } catch (error) { message(error.message); }
-        await refreshNode(); // T323: the number nodejs.org may have answered meanwhile
+        await refreshNode(message); // T323: the number nodejs.org may have answered meanwhile
         $("#update-check").disabled = false;
         render();
     }
-    // T266: `nodeToo` is [Put it in the Yaori folder and switch], and (T323) [Update] while only the Node.js inside is older
-    // (runsWith): the Launcher's update of the Node.js
-    async function run(nodeToo = runsWith(state, nodeView(node, t, Boolean(state?.available))) === "node") {
-        message(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-run").disabled = true;
+    /** T323: [Do not update Node.js] kept as checked or not, for the next updates too; not kept (the error is said), the box goes back. */
+    async function keepNodeChoice() {
+        const box = $("#update-node-skip");
+        message(""); box.disabled = true; $("#update-run").disabled = true;
+        try { ({ node } = await request("/api/admin/update/node", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ skip: box.checked }) })); }
+        catch (error) { message(error.message); }
+        box.disabled = false;
+        render();
+    }
+    /** [Update]: the newer Yaori, or the Node.js alone (runsWith), by the Launcher's update. */
+    async function run() {
+        const nodeAlone = runsWith(state, nodeView(node, t, Boolean(state?.available))) === "node";
+        message(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-skip").disabled = true;
         $("#update-dialog-text").textContent = t("update.starting");
         try {
-            const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeToo ? { node: true } : {}) }) });
+            const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeAlone ? { node: true } : {}) }) });
             if (isThisPc()) { window.location.assign(url); return; }
             await followOnPc(null);
-        } catch (error) { message(error.message); $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); }
+        } catch (error) {
+            message(error.message);
+            await refreshNode(); // T323: [Do not update Node.js] checked on another device meanwhile is shown
+            $("#update-check").disabled = false; $("#update-node-skip").disabled = false; render();
+        }
     }
     /** T275: a phone or a tablet follows the update on the PC (`begun`: the start of one already running when the page was loaded, A592-01). */
     async function followOnPc(begun) {
-        updatingOnPc = t("update.onThePc"); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-run").disabled = true; render();
-        const again = () => { $("#update-check").disabled = false; $("#update-node-run").disabled = false; render(); };
+        updatingOnPc = t("update.onThePc"); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-skip").disabled = true; render();
+        const again = () => { $("#update-check").disabled = false; $("#update-node-skip").disabled = false; render(); };
         await followUpdateElsewhere({
             begun,
             failed: (logFile) => { updatingOnPc = ""; message(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
@@ -296,7 +314,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     $("#update-open").addEventListener("click", () => { closeMenu(); render(); dialog.showModal(); void checkAgain(); });
     $("#update-check").addEventListener("click", () => { void checkAgain(); });
     $("#update-run").addEventListener("click", () => { void run(); }); // T323: what it runs, from runsWith
-    $("#update-node-run").addEventListener("click", () => { void run(true); });
+    $("#update-node-skip").addEventListener("change", () => { void keepNodeChoice(); });
     void refresh();
     void followRunning().catch((error) => { console.error(`The update on the PC could not be followed: ${error.message}`); });
     setInterval(() => { void refresh(); }, MARK_EVERY_MS);

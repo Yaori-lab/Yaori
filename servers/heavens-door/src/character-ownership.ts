@@ -51,7 +51,7 @@ function tryOwnershipLock(directory: string, waitMs = 0): DatabaseSync | null {
         const db = new DatabaseSync(file);
         try {
             db.exec(`PRAGMA busy_timeout=${Math.max(0, Math.floor(waitMs))};`);
-            db.exec("PRAGMA journal_mode=OFF;"); // nothing is written, so no journal file is needed
+            db.exec("PRAGMA journal_mode=MEMORY;"); // nothing is written, so no journal file is needed (OFF is refused by the newer Node.js)
             db.exec("BEGIN EXCLUSIVE;");
             return db;
         } catch (error) {

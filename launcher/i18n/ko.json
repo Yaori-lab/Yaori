@@ -8,6 +8,8 @@
     "intro": "Yaori를 쓰려면 다음 라이선스에 동의해야 합니다. 고르기 전에 전문을 읽어 주세요.",
     "changed": "동의하신 뒤로 라이선스 문구가 바뀌었습니다. 새 전문을 읽고 다시 선택하세요.",
     "node": "Yaori는 Node.js로 동작합니다. 이 기기에는 없으므로 Node.js {version}을 nodejs.org에서 Yaori 폴더로 받습니다(SHA-256으로 확인). Node.js 라이선스:",
+    "nodeNewer": "Yaori는 Node.js로 동작합니다. 여기서 쓸 수 있는 Node.js는 이 Yaori를 시험한 버전보다 오래되었으므로, Node.js {version}을 nodejs.org에서 Yaori 폴더로 받아 그것으로 동작합니다(SHA-256으로 확인. 이 기기의 Node.js는 바꾸지 않습니다). Node.js 라이선스:",
+    "nodeSkip": "Node.js를 업데이트하지 않음",
     "agree": "동의하고 시작",
     "refuse": "동의하지 않음(종료)",
     "note": "동의하면 동의한 라이선스 전문과 동의한 시각을 기록하고, 다음부터는 묻지 않습니다.",

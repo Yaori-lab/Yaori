@@ -84,7 +84,9 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .update-models h3 { margin: 12px 0 4px; font-size: 1rem; }
 .update-models-list { list-style: none; margin: 0; padding: 0; }
 .update-models-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
-#update-models-refused, #update-dialog-message { white-space: pre-line; }
+.editor-form .update-node-choice { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
+/* texts of several lines (v0.8.18.9: of a picture test, the small and the full picture, one line each) */
+#update-models-refused, #update-dialog-message, #update-node-note, .default-model-message, .embedding-check, .local-setup-result, .local-setup-licenses, .image-model-test-result, .image-server-result { white-space: pre-line; }
 #shutdown-open { margin-inline-start: auto; } /* Settings and update at the left, power at the right (the row spreads its two ends) */
 .talk-list { min-height: 0; padding: 8px 0 32px; overflow: auto; }
 .talk-item { width: 100%; min-height: 74px; border: 0; border-bottom: 1px solid var(--color-divider); background: transparent; color: inherit; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
@@ -330,7 +332,6 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .lorebook-entry textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .lorebook-flags { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .lorebook-flags label { display: flex; align-items: center; gap: 6px; }
-.lorebook-flags input[type="checkbox"] { width: auto; }
 .lorebook-flags button { margin-inline-start: auto; }
 /* T281: the second keywords, how the keywords match (Character Card V3) and why an expression is not valid */
 .lorebook-match { display: grid; gap: 6px; }
@@ -541,7 +542,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .default-model-body { padding: 4px 14px 6px; display: grid; gap: 8px; } /* v0.8.15.122: under its item title, as in GE */
 .default-model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; } /* v0.8.15.75: [Detailed settings] and [Set for all Characters] */
 .default-model-row select { min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); } /* v0.8.13.31: the standard field (docs UI-GUIDELINES) */
-.default-model-message { white-space: pre-line; }
 /* v0.8.15.92: a Settings list as a pull-down like the menu's (the chosen one's [Edit] and [Remove]). */
 .manage-pick { display: grid; gap: 6px; padding: 4px 14px 6px; } /* v0.8.15.95: the inner space the list rows had; v0.8.15.122: under its item title, as in GE */
 .manage-pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
@@ -630,7 +630,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-form .embedding-choice-row > .embedding-choice { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; } /* a long name and its note wrap in their place */
 .model-details-form label.model-details-check { display: flex; flex-direction: row; align-items: center; gap: 8px; } /* v0.8.19.61: a check box before its name */
 .model-details-form label.model-details-check input { width: auto; margin: 0; padding: 0; }
-.embedding-check { white-space: pre-line; }
 /* v0.8.15.131: a kind without an API key is greyed out. */
 .model-details-form label.embedding-choice.unavailable { color: var(--color-label); opacity: 0.6; }
 .embedding-no-key { margin: 0; }
@@ -677,14 +676,11 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-form details.local-setup[open] > summary { margin-bottom: 8px; }
 .local-setup-body { display: grid; gap: 8px; }
 .local-setup-log { max-height: 16em; overflow: auto; margin: 0; padding: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); }
-.local-setup-result { white-space: pre-line; }
 .local-setup-result.is-error, .local-setup-progress.is-error, .form-note.is-error { color: var(--color-error-text); }
-.local-setup-licenses { white-space: pre-line; }
 
 /* v0.8.15.176: the image model in [Detailed settings] and its test picture (image-server-editor.js loadImageModelSection) */
 .image-model-test-result.is-error { color: var(--color-error-text); }
 .image-model-test-picture { max-width: 256px; max-height: 256px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
-.image-model-test-result, .image-server-result { white-space: pre-line; } /* v0.8.18.9: the small and the full picture, one line each */
 .image-model-test-picture + .image-model-test-picture { margin-inline-start: 8px; }
 
 /* v0.8.19.0: Settings' switch between simple (the default) and detailed, next to the screen's title as LLM
@@ -719,7 +715,7 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .local-servers-section { display: grid; gap: 8px; }
 .local-servers-section-title { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
 .local-servers-dialog .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-text); }
-.local-servers-dialog .checkbox-label input { width: auto; }
+.local-servers-dialog .checkbox-label input, .lorebook-flags input[type="checkbox"], .editor-form .update-node-choice input { width: auto; }
 .local-servers-sub { display: grid; gap: 8px; padding-inline-start: 26px; }
 .local-servers-field { display: grid; gap: 6px; }
 .local-servers-field.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }

@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.100';
+const VERSION = '0.9.100.1';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -631,7 +631,7 @@ function takeLock(file) {
     const db = new DatabaseSync(file);
     try {
         db.exec('PRAGMA busy_timeout=0;');
-        db.exec('PRAGMA journal_mode=OFF;');
+        db.exec('PRAGMA journal_mode=MEMORY;'); // no journal file, which a backup would copy (OFF is refused by the newer Node.js)
         db.exec('BEGIN EXCLUSIVE;');
         return db;
     } catch (error) {

@@ -137,7 +137,7 @@ export async function tryInstanceLock(root = process.cwd(), waitMs = ACQUIRE_WAI
         const db = await openDatabase(file);
         try {
             db.exec(`PRAGMA busy_timeout=${Math.max(0, Math.floor(waitMs))};`);
-            db.exec("PRAGMA journal_mode=OFF;"); // nothing is written
+            db.exec("PRAGMA journal_mode=MEMORY;"); // nothing is written, and no journal file is made (OFF is refused by the newer Node.js)
             db.exec("BEGIN EXCLUSIVE;");
             held = db;
             writeHolder(directory, app);

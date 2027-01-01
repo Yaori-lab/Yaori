@@ -8,6 +8,8 @@
     "intro": "Untuk memakai Yaori, Anda perlu menyetujui lisensi berikut. Bacalah sampai habis sebelum memilih.",
     "changed": "Teks lisensi telah berubah sejak Anda menyetujuinya. Baca teks barunya dan pilih lagi.",
     "node": "Yaori berjalan di Node.js. Perangkat ini tidak memilikinya, jadi Node.js {version} diunduh dari nodejs.org ke folder Yaori (diperiksa dengan SHA-256). Lisensi Node.js:",
+    "nodeNewer": "Yaori berjalan di Node.js. Node.js yang tersedia di sini lebih lama daripada yang dipakai untuk menguji Yaori ini, jadi Node.js {version} diunduh dari nodejs.org ke folder Yaori, dan Yaori berjalan dengannya (diperiksa dengan SHA-256; Node.js milik perangkat ini tidak diubah). Lisensi Node.js:",
+    "nodeSkip": "Jangan perbarui Node.js",
     "agree": "Setuju dan mulai",
     "refuse": "Tidak setuju (keluar)",
     "note": "Jika Anda setuju, teks lengkap lisensi dan waktu persetujuan dicatat, dan Anda tidak akan ditanya lagi.",

@@ -17,10 +17,11 @@
  * there and answers that version (A58-01), this installation is stopped and started again on it; the other versions there are
  * removed once its chat answers on it, else it starts again on the Node.js before (YAORI_UPDATE_NODE_FROM; A582-02: and waits for
  * its chat). The PC's Node.js is not touched.
- * T323: --download with the Node.js running inside this folder (YAORI_UPDATE_NODE_FROM, Akane Chat's): once the new release runs and
- * its chat answers, the Node.js of the new release's node-runtime.txt is put in the same way when it is newer than that one. Its
- * failure does not undo the update (Yaori runs on: the new release on the Node.js before) and is the state's `nodeError`. A Node.js
- * of the PC is not touched.
+ * T323: --download (the Node.js running: YAORI_UPDATE_NODE_FROM, Akane Chat's): once the new release runs and its chat answers, the
+ * Node.js of the new release's node-runtime.txt is put inside this folder in the same way when it is newer than that one, also when
+ * that one is the PC's (not changed), unless YAORI_UPDATE_NODE_SKIP=1 ([Do not update Node.js] of the update window) or there is
+ * none for this PC. Its failure does not undo the update (Yaori runs on: the new release on the Node.js before) and is the state's
+ * `nodeError`.
  * v0.8.19.226: --download without GitHub (it cannot be reached, or its ZIP cannot be downloaded): the newest Yaori-v<version>.zip in
  * the user's default Downloads folder, when it is newer than this version (it is unpacked from there and left in place).
  * T274 (a download failed and the reason was gone: update-latest.log is written again by every update): each update's log is also
@@ -35,6 +36,7 @@ const launcher = require('./launcher.js');
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const { serveStatusPage, shownFields, pageTheme, pageLanguage } = require('./status-page.js');
 const nodeRuntime = require('./node-runtime.js'); // T266: the Node.js of node-runtime.txt, and where it goes
+const { compareVersions } = nodeRuntime;
 
 const RELEASES_API = 'https://api.github.com/repos/Yaori-lab/Yaori/releases/latest';
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not Yaori-development-package-v<version>.zip)
@@ -47,15 +49,6 @@ class UpdateFailure extends Error {
     constructor(code, detail) { super(detail); this.code = code; }
 }
 
-/** -1, 0 or 1: version a before, as or after b (dotted numbers). */
-function compareVersions(a, b) {
-    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
-    for (let i = 0; i < Math.max(x.length, y.length); i++) {
-        const d = (x[i] || 0) - (y[i] || 0);
-        if (d) return d < 0 ? -1 : 1;
-    }
-    return 0;
-}
 /** The latest release's product ZIP: { version, name, url, size, sha256 }; an UpdateFailure when GitHub has none. */
 async function latestRelease(fetchImpl = fetch) {
     let body;
@@ -273,7 +266,11 @@ async function nodeUpdate(run) {
     let node = nodeRuntime.nodeOf(run.ownRoot, state.version);
     if (!(await runsAs(run, node, state.version))) {
         node = await putNodeInside(run, state);
-        if (!(await runsAs(run, node, state.version))) throw new UpdateFailure('nodeUnpack', `${node} does not answer v${state.version}.`);
+        if (!(await runsAs(run, node, state.version))) {
+            // T323: one this PC cannot run is not left inside: start-all would take it first, and Yaori would not start
+            fs.rmSync(path.join(nodeRuntime.insideDir(run.ownRoot), `v${state.version}`), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+            throw new UpdateFailure('nodeUnpack', `${node} does not answer v${state.version}.`);
+        }
     }
     status.stopped = true;
     const stopped = await step(run, 'stopping-this', 'stopThis', [path.join(run.ownRoot, 'launcher', 'launcher.js'), '--shutdown']);
@@ -289,19 +286,20 @@ async function nodeUpdate(run) {
 /** T323: the Node.js failures before anything is stopped (putNodeInside, runsAs). */
 const NOTHING_STOPPED = ['nodeSystem', 'nodeDownload', 'nodeUnpack'];
 /**
- * T323: after --download, the Node.js inside this folder that Yaori ran on (run.nodeFrom; none of the PC) put in step with the new
- * release's node-runtime.txt when that one is newer (nodeUpdate). A failure is said (status.nodeError), not thrown: Yaori runs on.
+ * T323: after --download, the new release's Node.js (node-runtime.txt) put inside this folder and run on (nodeUpdate) when it is newer
+ * than the one Yaori ran on (run.nodeFrom, inside or the PC's); not with run.nodeSkip, nor when there is none for this PC (the
+ * update window says so). A failure is said (status.nodeError), not thrown: Yaori runs on.
  * backToChat: Yaori runs on the Node.js before (nothing was stopped, or startedBack started it again), for the screen's link.
  */
 async function nodeAfterYaori(run) {
     const { status } = run.state;
-    if (!nodeRuntime.runsInside(run.ownRoot, run.nodeFrom)) return;
+    if (run.nodeSkip) return;
     const running = await versionOf(run, run.nodeFrom);
     if (!running) return;
     try {
         // the new release's node-runtime.txt: one that cannot be read is said as the Node.js not updated (R10), Yaori runs on
         const state = nodeRuntime.nodeState(run.ownRoot, { execPath: run.nodeFrom, running });
-        if (compareVersions(running, state.version) >= 0) return;
+        if (!state.older || !(state.installed || state.download)) return;
         Object.assign(run, { nodeState: state });
         Object.assign(status, { nodeFromVersion: running, nodeToVersion: state.version });
         await nodeUpdate(run);
@@ -429,7 +427,7 @@ function updateRun(options) {
     const logLines = [`[${status.startedAt}] Yaori Launcher v${launcher.VERSION} update (${status.mode}) of ${target}`];
     // A58-01: the Node.js Yaori ran on before (Akane Chat's, YAORI_UPDATE_NODE_FROM), to start on again when the new one fails
     const nodeFrom = process.env.YAORI_UPDATE_NODE_FROM || process.execPath;
-    return { baseDir, ownRoot, target, download: args.download, node: args.node, nodeState, nodeFrom, deps: options.deps || {}, state, logLines };
+    return { baseDir, ownRoot, target, download: args.download, node: args.node, nodeState, nodeFrom, nodeSkip: process.env.YAORI_UPDATE_NODE_SKIP === '1', deps: options.deps || {}, state, logLines };
 }
 /** The screen's mode and versions: the latest release (from this one), this folder's release into another, or (T266) the Node.js. */
 function modeOf(args, nodeState) {

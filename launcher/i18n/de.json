@@ -8,6 +8,8 @@
     "intro": "Um Yaori zu nutzen, müssen Sie der folgenden Lizenz zustimmen. Bitte lesen Sie sie vollständig, bevor Sie wählen.",
     "changed": "Der Lizenztext hat sich seit Ihrer Zustimmung geändert. Bitte lesen Sie den neuen Text und wählen Sie erneut.",
     "node": "Yaori läuft mit Node.js. Dieses Gerät hat keines, daher wird Node.js {version} von nodejs.org in den Yaori-Ordner geladen (mit SHA-256 geprüft). Die Lizenz von Node.js:",
+    "nodeNewer": "Yaori läuft mit Node.js. Das hier vorhandene Node.js ist älter als das, mit dem dieses Yaori getestet wurde. Daher wird Node.js {version} von nodejs.org in den Yaori-Ordner geladen, und Yaori läuft damit (mit SHA-256 geprüft; das eigene Node.js dieses Geräts bleibt unverändert). Die Lizenz von Node.js:",
+    "nodeSkip": "Node.js nicht aktualisieren",
     "agree": "Zustimmen und starten",
     "refuse": "Nicht zustimmen (beenden)",
     "note": "Wenn Sie zustimmen, werden der vollständige Lizenztext und der Zeitpunkt der Zustimmung gespeichert, und Sie werden nicht erneut gefragt.",

@@ -107,7 +107,7 @@ function updateChatStatus() {
     const status = $("#chat-status"); status.replaceChildren(presence && `${presence} / `, venuesPart(venues), chatStatusText(currentChat)); status.title = independentCharacterStatusText();
 }
 /** The screen's words for an answer's code (the other refusals say the server's own words). */
-const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid" });
+const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid", node_skipped: "update.nodeSkip" });
 async function request(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", ...options });
     const data = await response.json().catch(() => ({}));

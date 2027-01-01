@@ -62,14 +62,13 @@ function readAnswer() {
     } catch { return null; }
 }
 
-if (require.main === module && (process.argv[2] === '--runnable' || process.argv[2] === '--usable')) {
+if (require.main === module && process.argv[2] === '--runnable') {
     // T255: start-all asks only whether Yaori can run on this Node.js at all (exit code 0) before it offers to download one.
-    // T266: --usable, whether it is new enough to use without a warning; when not, start-all offers the newer one inside the folder.
-    process.exitCode = (process.argv[2] === '--runnable' ? runnable : usable)(`v${process.versions.node}`) ? 0 : 1;
+    process.exitCode = runnable(`v${process.versions.node}`) ? 0 : 1;
 } else if (require.main === module && process.env.YAORI_NODE_KEPT) {
-    // T266: the user has just chosen to go on with this Node.js instead of the newer one start-all offered: warned, not asked again.
+    // T266: Yaori goes on with this Node.js instead of the newer one (start-all: the user's choice, or it could not be put inside): warned, not asked.
     const version = `v${process.versions.node}`;
-    if (!usable(version)) console.error([warning(version), 'Continuing with this Node.js, as chosen.'].join('\n'));
+    if (!usable(version)) console.error([warning(version), 'Continuing with this Node.js.'].join('\n'));
 } else if (require.main === module) {
     const version = `v${process.versions.node}`;
     let result;
@@ -84,4 +83,4 @@ if (require.main === module && (process.argv[2] === '--runnable' || process.argv
     process.exitCode = result.status;
 }
 
-module.exports = { usable, runnable, decide, message, warning, MINIMUM, REQUIRED, RECOMMENDED };
+module.exports = { hasConsole, usable, runnable, decide, message, warning, MINIMUM, REQUIRED, RECOMMENDED };

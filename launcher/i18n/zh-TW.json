@@ -8,6 +8,8 @@
     "intro": "要使用 Yaori，需要同意以下授權條款。請在選擇前閱讀全文。",
     "changed": "自您同意以來，授權條款的文字已經變更。請閱讀新的全文並重新選擇。",
     "node": "Yaori 在 Node.js 上執行。本裝置沒有 Node.js，因此會從 nodejs.org 下載 Node.js {version} 到 Yaori 資料夾（以 SHA-256 驗證）。Node.js 的授權條款：",
+    "nodeNewer": "Yaori 在 Node.js 上執行。這裡可用的 Node.js 比測試這個版本的 Yaori 時所用的版本舊，因此會從 nodejs.org 下載 Node.js {version} 到 Yaori 資料夾，並以它執行 Yaori（以 SHA-256 驗證；不變更本裝置自己的 Node.js）。Node.js 的授權條款：",
+    "nodeSkip": "不更新 Node.js",
     "agree": "同意並啟動",
     "refuse": "不同意（結束）",
     "note": "同意後，會記錄所同意的授權條款全文與同意的時間，之後不再詢問。",

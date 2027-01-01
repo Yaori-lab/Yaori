@@ -209,12 +209,39 @@ function refuseWhileRunning(installRoot: string, now: number): void {
     const before = readRecord(installRoot);
     if (before?.state === "running" && now - Date.parse(before.startedAt) < RUNNING_FOR_AT_MOST_MS) throw new UpdateError(409, "An update is already running.", "running");
 }
+/** T266: what the update window takes from the Launcher's node-runtime.js; null when this installation's Launcher has none. */
+type NodeRuntime = {
+    nodeState: (root: string) => Omit<NodeRuntimeState, "lts" | "notLts" | "skip">;
+    nodeSkipped: (root: string) => boolean;
+    keepNodeChoice: (root: string, skip: boolean) => void;
+};
+function launcherNodeRuntime(installRoot: string): NodeRuntime | null {
+    const file = path.join(installRoot, "launcher", "node-runtime.js");
+    return existsSync(file) ? createRequire(import.meta.url)(file) as NodeRuntime : null;
+}
+/** T323: what the Launcher does with [Do not update Node.js] (node-runtime.js keeps it); one it cannot read or write is an UpdateError that names the file, said in the log too (R10). */
+function nodeChoice<T>(asked: () => T): T {
+    try { return asked(); } catch (error) {
+        console.error(`[ERROR] [Update] [Do not update Node.js]: ${(error as Error).message}`);
+        throw new UpdateError(500, (error as Error).message);
+    }
+}
+/** T323: keeps [Do not update Node.js] of the update window as checked or not, for the next updates and starts. */
+export function keepNodeChoice(installRoot: string, skip: unknown): void {
+    if (typeof skip !== "boolean") throw new UpdateError(400, "skip must be true or false.");
+    nodeChoice(() => launcherNodeRuntime(installRoot)?.keepNodeChoice(installRoot, skip));
+}
 /** What the update does, for update.cmd / update.sh: that folder from this one, or the latest release downloaded into this one. */
-function updateEnv(how: UpdateHow): Record<string, string> {
+function updateEnv(installRoot: string, how: UpdateHow): Record<string, string> {
+    if (how.target) return { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back };
+    const skipped = nodeChoice(() => launcherNodeRuntime(installRoot)?.nodeSkipped(installRoot)) === true; // T323: [Do not update Node.js], as it is kept now
+    // T323: checked on another device since this window read it: the window says so and shows it
+    if (how.node && skipped) throw new UpdateError(409, "[Do not update Node.js] is checked.", "node_skipped");
     // T266: the Node.js running (A58-01: and its program, to start Yaori on again when the new one fails)
     if (how.node) return { YAORI_UPDATE_NODE: process.versions.node, YAORI_UPDATE_NODE_FROM: process.execPath, YAORI_UPDATE_BACK: how.back };
-    // T323: the latest release with the Node.js running, which the update puts in step with the new release when it is inside the folder
-    return how.target ? { YAORI_UPDATE_TARGET: how.target, YAORI_UPDATE_BACK: how.back } : { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_NODE_FROM: process.execPath, YAORI_UPDATE_BACK: how.back };
+    // T323: the latest release with the Node.js running, which the update follows with the new release's, unless [Do not update Node.js] is checked
+    const skip: Record<string, string> = skipped ? { YAORI_UPDATE_NODE_SKIP: "1" } : {};
+    return { YAORI_UPDATE_DOWNLOAD: "1", YAORI_UPDATE_NODE_FROM: process.execPath, ...skip, YAORI_UPDATE_BACK: how.back };
 }
 /** What the update does: the latest release (nothing given), this release into the folder `target`, or (T266) the Node.js. */
 type UpdateHow = { target?: string; node?: boolean; back: string };
@@ -237,7 +264,7 @@ export async function startUpdate(installRoot: string, how: UpdateHow, deps: Sta
     refuseWhileRunning(installRoot, since);
     const launcherDir = path.join(installRoot, "launcher");
     if (!existsSync(path.join(launcherDir, "update.js"))) throw new UpdateError(409, `The Launcher's update was not found: ${launcherDir}`);
-    (deps.run ?? runLauncherUpdate)(launcherDir, updateEnv(how));
+    (deps.run ?? runLauncherUpdate)(launcherDir, updateEnv(installRoot, how));
     return screenOf(installRoot, since, deps);
 }
 
@@ -285,15 +312,13 @@ export function createNodeReleaseCheck(deps: { fetchImpl?: typeof fetch; now?: (
 
 /**
  * T266: the update window's Node.js (launcher/node-runtime.js): the one running and the one node-runtime.txt names. T323: `lts`,
- * whether the one running is an LTS release (Node.js says it of itself), and `notLts`, the newest one that is not LTS yet (null: not known, or none).
+ * whether the one running is an LTS release (Node.js says it of itself), `notLts`, the newest one that is not LTS yet (null: not known, or none), and `skip`, whether [Do not update Node.js] is checked.
  */
-export type NodeRuntimeState = { running: string; inside: boolean; version: string; installed: boolean; current: boolean; older: boolean; download: { url: string } | null; license: string; lts: boolean; notLts: string | null };
+export type NodeRuntimeState = { running: string; inside: boolean; version: string; installed: boolean; current: boolean; older: boolean; download: { url: string } | null; license: string; lts: boolean; notLts: string | null; skip: boolean };
 /** T266: the Node.js of the update window; null when this installation's Launcher has no node-runtime.js (nothing shown then). */
 export function nodeRuntimeState(installRoot: string, notLts: string | null = null): NodeRuntimeState | null {
-    const file = path.join(installRoot, "launcher", "node-runtime.js");
-    if (!existsSync(file)) return null;
-    const runtime = createRequire(import.meta.url)(file) as { nodeState: (root: string) => Omit<NodeRuntimeState, "older" | "lts" | "notLts"> };
-    const { running, inside, version, installed, current, download, license } = runtime.nodeState(installRoot);
-    // older: the Node.js running is before the one named (compareVersions: 26.9 before 26.15), so the window offers it
-    return { running, inside, version, installed, current, older: compareVersions(running, version) < 0, download: download && { url: download.url }, license, lts: Boolean(process.release.lts), notLts };
+    const runtime = launcherNodeRuntime(installRoot);
+    if (!runtime) return null;
+    const { running, inside, version, installed, current, older, download, license } = runtime.nodeState(installRoot);
+    return { running, inside, version, installed, current, older, download: download && { url: download.url }, license, lts: Boolean(process.release.lts), notLts, skip: nodeChoice(() => runtime.nodeSkipped(installRoot)) };
 }

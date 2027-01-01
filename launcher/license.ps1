@@ -10,9 +10,11 @@
 # user's records has that SHA-256 and that record holds the LICENSE as it is now; else it asks again (license.sh does the same).
 #     license.cmd            asks when there is no record of the LICENSE as it is now
 #     license.cmd node       the same, and Node.js (node-runtime.txt) is to be downloaded: its license is in the same window
+#     license.cmd newer      the same, and a newer Node.js than the one in use is offered: it is in the same window, and can be left out
 #     license.cmd check    asks nothing; exit 0 only when a record of the LICENSE as it is now is there
 #     license.ps1 update   asks as with none, for the start after an update (launcher.js askAfterUpdate): no window to show is exit 5
-# Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 1 not agreed (refused or the window closed), 2 the record
+# Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 4 (newer only) agreed now to Yaori's license and the newer
+# Node.js not taken, 1 not agreed (refused or the window closed), 2 the record
 # cannot be read or written, 5 (update only) no window could be shown (Yaori starts, and the next start-all asks).
 param([string]$Mode = '')
 $ErrorActionPreference = 'Stop'
@@ -158,7 +160,9 @@ function Words {
     return $english
 }
 
-function Ask([string]$licenseText, [bool]$node, $words) {
+# $node: the words of the Node.js to be downloaded ('' for none); $skip: those of the box that leaves it out (T323; '' for none).
+# The answer: 'agree', 'agree-skip' (the box is checked) or 'refuse'.
+function Ask([string]$licenseText, [string]$node, [string]$skip, $words) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -185,11 +189,16 @@ function Ask([string]$licenseText, [bool]$node, $words) {
     if ($node) {
         $version = $env:YAORI_NODE_VERSION; $url = $env:YAORI_NODE_LICENSE # node.cmd version (license.cmd), the one place on Windows
         $nodeText = New-Object System.Windows.Forms.LinkLabel
-        $nodeText.Text = ($w.node -replace '\{version\}', $version) + ' ' + $url
+        $nodeText.Text = ($node -replace '\{version\}', $version) + ' ' + $url
         $nodeText.AutoSize = $true; $nodeText.MaximumSize = $wrap
         $nodeText.LinkArea = New-Object System.Windows.Forms.LinkArea(($nodeText.Text.Length - $url.Length), $url.Length)
         $nodeText.add_LinkClicked({ Start-Process $url })
         $layout.Controls.Add($nodeText)
+    }
+    $skipBox = New-Object System.Windows.Forms.CheckBox
+    if ($skip) {
+        $skipBox.Text = $skip; $skipBox.AutoSize = $true
+        $layout.Controls.Add($skipBox)
     }
     $buttons = New-Object System.Windows.Forms.FlowLayoutPanel
     $buttons.FlowDirection = 'RightToLeft'; $buttons.AutoSize = $true; $buttons.Dock = 'Fill'
@@ -203,7 +212,9 @@ function Ask([string]$licenseText, [bool]$node, $words) {
     $buttons.Controls.Add($note)
     $layout.Controls.Add($buttons)
     $form.AcceptButton = $agree; $form.CancelButton = $refuse
-    return ($form.ShowDialog() -eq 'OK') # closed by its [X] or Alt+F4: Cancel, not agreed
+    if ($form.ShowDialog() -ne 'OK') { return 'refuse' } # closed by its [X] or Alt+F4: Cancel, not agreed
+    if ($skipBox.Checked) { return 'agree-skip' }
+    return 'agree'
 }
 
 if (-not (Test-Path -LiteralPath $licenseFile)) { [Console]::Error.WriteLine("ERROR: Yaori's LICENSE was not found: $licenseFile"); exit 2 }
@@ -219,9 +230,13 @@ $noWindowExit = if ($Mode -eq 'update') { 5 } else { 1 } # T305: an update's sta
 if (-not [Environment]::UserInteractive) { [Console]::Error.WriteLine($noWindow); exit $noWindowExit }
 # T330: the window's words, read before it is shown: Akane Chat's settings or a UI language the user added that cannot be read are said as such (R10)
 try { $words = Words } catch { [Console]::Error.WriteLine("ERROR: the language of the license window cannot be read: $($_.Exception.Message)"); exit 2 }
-try { $agreed = Ask ($utf8.GetString($license)) ($Mode -eq 'node') $words } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit $noWindowExit }
-if (-not $agreed) {
+$node = ''; $skip = ''
+if ($Mode -eq 'node') { $node = $words.node }
+if ($Mode -eq 'newer') { $node = $words.nodeNewer; $skip = $words.nodeSkip }
+try { $answer = Ask ($utf8.GetString($license)) $node $skip $words } catch { [Console]::Error.WriteLine("$noWindow ($($_.Exception.Message))"); exit $noWindowExit }
+if ($answer -eq 'refuse') {
     [Console]::Error.WriteLine('You did not agree, so Yaori does not start. No consent was recorded.'); exit 1
 }
 try { RecordConsent $license } catch { [Console]::Error.WriteLine("ERROR: Yaori cannot write the record of your consent to ${records}: $($_.Exception.Message)"); exit 2 }
+if ($answer -eq 'agree-skip') { exit 4 }
 exit 3

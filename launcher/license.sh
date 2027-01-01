@@ -9,8 +9,10 @@
 # and the record holds the LICENSE as it is now; else it asks again (a Yaori folder of its own asks once).
 #     sh license.sh            asks when there is no record of the LICENSE as it is now; exit 0: agreed (or agreed before)
 #     sh license.sh node       the same, and Node.js (node-runtime.txt) is to be downloaded: its license is in the same question
+#     sh license.sh newer      the same, and a newer Node.js than the one in use is offered: it is in the same question, and can be left out
 #     sh license.sh check    asks nothing; exit 0 only when a record of the LICENSE as it is now is there
-# Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 1 not agreed (refused, or no console to answer at),
+# Exit codes: 0 agreed before (nothing asked), 3 agreed now (recorded), 4 (newer only) agreed now to Yaori's license and the newer
+# Node.js not taken, 1 not agreed (refused, or no console to answer at),
 # 2 the record cannot be read or written.
 cd "$(dirname "$0")" || exit 2
 YAORI_ROOT=..
@@ -107,18 +109,23 @@ echo "To use Yaori, please read its license and agree to it. The license follows
 echo
 ${PAGER:-more} "$LICENSE_FILE"
 echo
-if [ "${1:-}" = node ]; then
+if [ "${1:-}" = newer ]; then echo "The Node.js Yaori uses here is older than the one this Yaori was tested on (this device's own Node.js is not changed)."; fi
+if [ -n "${1:-}" ]; then
     version=$(node_runtime_version)
     echo "Yaori runs on Node.js. It downloads Node.js $version from nodejs.org into this Yaori folder (servers/local/node), checks it"
     echo "against the SHA-256 written in node-runtime.txt and runs on it. Its license: $(node_license_url)"
-    printf 'Do you agree to the Yaori license above and the license of Node.js? [y/N] '
-else
-    printf 'Do you agree to the Yaori license above? [y/N] '
 fi
+case "${1:-}" in
+    newer) printf 'Do you agree to the Yaori license above and the license of Node.js? [y/N, or k: agree to the Yaori license and keep Node.js as it is] ' ;;
+    node) printf 'Do you agree to the Yaori license above and the license of Node.js? [y/N] ' ;;
+    *) printf 'Do you agree to the Yaori license above? [y/N] ' ;;
+esac
 read -r answer
 case "$answer" in
-    [yY]*) ;;
-    *) echo "You did not agree, so Yaori does not start. No consent was recorded." >&2; exit 1 ;;
+    [yY]*) agreed=3 ;;
+    [kK]*) [ "${1:-}" = newer ] && agreed=4 || agreed= ;;
+    *) agreed= ;;
 esac
+if [ -z "$agreed" ]; then echo "You did not agree, so Yaori does not start. No consent was recorded." >&2; exit 1; fi
 record_consent || exit 2
-exit 3
+exit $agreed
