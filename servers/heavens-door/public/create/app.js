@@ -421,6 +421,8 @@ function setDisplaySettings(activeContextHover = false, typingSeconds = DEFAULT_
     $("#character-typing-speed").value = String(typingSeconds ?? DEFAULT_TYPING_SECONDS);
     clampNumberInput($("#character-typing-speed"), String(DEFAULT_TYPING_SECONDS));
 }
+/** A98-01: whether the form's AI model follows the default: a new Character's does; a Yaori card says it (its own model may be the same as the default). */
+let modelFollowsDefault = true;
 /**
  * v0.8.19.130 (as the Embedding model's setting): an [Auto] check box first in [Cognition / Memory] and [Detailed settings]; checked,
  * the fold has a new Character's settings and hides its items (auto-mark.js). A new form starts with both checked; a Character
@@ -440,7 +442,7 @@ function resetCreationDetails() {
 function afterModelChoice() { renderModels(); refreshCardBudget(); }
 function afterCreationReset() { consultModels.set(consultModels.selected()); afterModelChoice(); updateCognitionVisibility(); updateCardOptionTexts(); updateReproductiveVisibility(); }
 linkMemorySwitches($("#character-episodic-memory"), $("#character-long-memory")); // v0.8.22.73 (Q15-A)
-const cognitionAuto = installAutoBox($("#character-cognition-details"), { t, reset: resetCreationCognition, after: afterCreationReset,
+const cognitionAuto = installAutoBox($("#character-cognition-details"), { t, reset: resetCreationCognition, after: afterCreationReset, saved: () => modelFollowsDefault,
     state: () => ({ ...cognitionPayload(), hover: $("#character-active-context-hover").checked, model: $("#character-model").value }) }); // T339: the AI model is this fold's
 const detailsAuto = installAutoBox($("#character-other-details"), { t, reset: resetCreationDetails, after: afterCreationReset,
     state: () => ({ typing: $("#character-typing-speed").value, sleep: sleepField.state(), system: $("#character-card-system-prompt").checked, post: $("#character-card-post-history").checked, ...reproductivePayload() }) });
@@ -454,7 +456,7 @@ function displayPayload() {
 }
 /** The new-Character defaults for the current type. */
 function applyDefaultSettings() {
-    renderModels(""); setCognition(); setCardOptions(false, false, null); setDisplaySettings(); setReproductiveFields(null);
+    modelFollowsDefault = true; renderModels(""); setCognition(); setCardOptions(false, false, null); setDisplaySettings(); setReproductiveFields(null);
     sleepField.fill({}); $("#character-card-greeting-choice").value = "first"; // T339
 }
 /**
@@ -648,8 +650,9 @@ function fillFromYaoriCard(yaori) {
     const sex = yaori.sex;
     if ([...$("#character-sex").options].some((option) => option.value === sex)) { $("#character-sex").value = sex; syncType(); }
     if (sex === "prosthetic") $("#pre-cyberization-sex").value = yaori.preCyberizationSex;
-    // v0.8.10.18: its settings fill the form (the model only when it can be used here).
-    renderModels(yaori.model);
+    // v0.8.10.18: its settings fill the form (the model only when it can be used here; A98-01: one that follows the default has the default here).
+    modelFollowsDefault = yaori.modelFollowsDefault === true;
+    renderModels(modelFollowsDefault ? "" : yaori.model);
     // v0.8.15.9: a setting the card does not have shows the new-Character default.
     const own = yaori.cognition && typeof yaori.cognition === "object" ? yaori.cognition : {};
     setCognition({ ...NEW_CHARACTER_COGNITION, ...own }, yaori.webSearch ?? true);

@@ -154,9 +154,10 @@ export function atInitial(details, { reset, state, after }) {
 }
 
 /** The [Auto] check box right under the fold's title (with its description, shown with [Show descriptions]). Checked: `reset()` and the
- *  fold's items are hidden (style.css details.auto-on). `follow()` checks it when the fold is at its initial settings (on opening
- *  the form); `reapply()` resets again while checked (a change of the type changes what initial is). */
-export function installAutoBox(details, { t, reset, state, after }) {
+ *  fold's items are hidden (style.css details.auto-on). `follow()` checks it on opening the form: when the fold is at its initial settings
+ *  and, where the settings say whether they were saved with it (`saved`, A98-01), they were: values that are the initial ones by chance do
+ *  not check it. `reapply()` resets again while checked (a change of the type changes what initial is). */
+export function installAutoBox(details, { t, reset, state, after, saved = () => true }) {
     const label = document.createElement("label"); label.className = "checkbox-label auto-box";
     const box = document.createElement("input"); box.type = "checkbox"; box.className = "auto-box-input";
     const text = document.createElement("span"); text.dataset.i18n = "character.autoBox"; text.textContent = t("character.autoBox");
@@ -166,7 +167,7 @@ export function installAutoBox(details, { t, reset, state, after }) {
     const draw = () => details.classList.toggle("auto-on", box.checked);
     box.addEventListener("change", () => { if (box.checked) { reset(); after(); } draw(); });
     return {
-        follow() { box.checked = atInitial(details, { reset, state, after }); draw(); },
+        follow() { box.checked = atInitial(details, { reset, state, after }) && saved(); draw(); },
         reapply() { if (box.checked) { reset(); after(); } },
         checked() { return box.checked; }, // T339: what a save says of the fold ([Auto] of Cognition / Memory: the AI model follows the default)
     };

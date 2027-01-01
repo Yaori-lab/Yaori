@@ -70,6 +70,7 @@ function formSettingsOf(own) {
         // v0.8.11.3: Akane Chat display settings (the form clamps the typing speed).
         activeContextHover: own.activeContextHover === true,
         cardGreetingChoice: own.cardGreetingChoice === true, // T339: how a new chat starts (the form shows the card's)
+        modelFollowsDefault: own.modelFollowsDefault === true, // A98-01: whether its AI model follows the default (the form's [Auto] of Cognition / Memory)
         typingSecondsPerCharacter: typeof own.typingSecondsPerCharacter === "number" && Number.isFinite(own.typingSecondsPerCharacter) ? own.typingSecondsPerCharacter : undefined,
         values: cardValuesOf(own.values), // v0.8.19.227
     };

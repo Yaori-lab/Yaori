@@ -28,7 +28,7 @@ import { GUIDE_KINDS, LOCALE_FOLDER_PATTERN, offeredOf } from './guide-looks.js'
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.98';
+export const TOOL_VERSION = '0.9.98.1';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -550,6 +550,41 @@ function withDeployLock(root, fn) {
   try { return fn(); } finally { if (existsSync(lock)) rmSync(lock); }
 }
 
+/**
+ * T296 (a start-all run while an update was changing the programs and the data started them in the middle of it): the update holds the
+ * installation as a backup does while it copies (launcher.js holdInstallation), from before its first change until it starts Yaori
+ * again or has ended: a start-all waits, any other start is refused. A backup that runs is waited for. `fn` gets the lifecycle whose
+ * start lets the installation go first, and holds it again when the start failed: the update is then put back. Until it has ended no backup begins (updateTurn). A folder without a Launcher is not held (assertInstallation refuses it).
+ */
+function withInstallationHeld(root, lifecycle, fn) {
+  if (!existsSync(launcherDir(root))) return fn(lifecycle);
+  const turn = waitedFor(() => releaseLauncher().updateTurn(launcherDir(root)));
+  let hold;
+  const start = (...given) => {
+    hold.end();
+    try { return lifecycle.start(...given); } catch (e) { hold = installationHold(root); throw e; }
+  };
+  try {
+    hold = installationHold(root);
+    return fn({ stop: lifecycle.stop, start });
+  } finally {
+    hold?.end();
+    turn.close();
+  }
+}
+function installationHold(root) {
+  return waitedFor(() => releaseLauncher().holdInstallation(launcherDir(root)), 'A backup is still running: the update waits until that has ended.');
+}
+/** What `take` answers once it answers something; `waiting` is said once it did not twice (a look by another process holds a lock for a moment). */
+function waitedFor(take, waiting) {
+  for (let misses = 0; ; misses += 1) {
+    const got = take();
+    if (got) return got;
+    if (misses === 1 && waiting) console.log(waiting);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+}
+
 /** T123 (R13): written whole by the migration's one writer (a temporary file, synced, then renamed). */
 function writeAtomicJson(file, value) { writeFileWhole(file, `${JSON.stringify(value, null, 2)}\n`); }
 /** The Launcher's command line: `from`'s launcher.js, --shutdown to stop, and --base when it works on another installation. */
@@ -1008,19 +1043,19 @@ export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: 
   // T196: past the migration the installation is in this release's form, which the release's Launcher reads (the installed one
   // may be older: of 0.8.23.58 and before it reads the names of before); so every other stop is the release's Launcher's, on the installation.
   const current = { stop: (target) => lifecycle.stop(target, releaseRoot) };
-  return withDeployLock(root, () => {
+  return withDeployLock(root, () => withInstallationHeld(root, lifecycle, (held) => {
   // A crash during code swap (or during the migration) can be resolved on the next invocation.
   restorePreviousTransaction(root, current, fsOps);
   assertInstallation(root, releaseRoot);
   const id = randomBytes(8).toString('hex');
   const backup = openMigrationBackup(root, id);
-  const migrated = migrateFirst(root, releaseRoot, lifecycle, migrationOptions, backup);
+  const migrated = migrateFirst(root, releaseRoot, held, migrationOptions, backup);
   const journalFile = path.join(root, TRANSACTION_FILE);
   const run = { id, backup, journalFile, staged: [], stopped: false,
     journal: { schemaVersion: 1, id, root, state: 'prepared', steps: [], ...(migrated.migration.steps.length ? { migrationBackup: backup.dir } : {}) } };
   let done;
-  try { done = updatePrograms(root, releaseRoot, lifecycle, current, migrated, run, fsOps); } catch (e) {
-    undoFailedUpdate(e, root, current, run, fsOps, restartAfterMigrationUndone(root, lifecycle, migrated));
+  try { done = updatePrograms(root, releaseRoot, held, current, migrated, run, fsOps); } catch (e) {
+    undoFailedUpdate(e, root, current, run, fsOps, restartAfterMigrationUndone(root, held, migrated));
     throw e;
   }
   // Post-commit cleanup is retryable; do not undo committed code if cleanup alone fails.
@@ -1031,7 +1066,7 @@ export function runDeployment(argv = process.argv.slice(2), lifecycle = { stop: 
   mkdirSync(reportDir, { recursive: true });
   writeAtomicJson(path.join(reportDir, 'deploy-latest.json'), { ...done.report, deployedAt: new Date().toISOString(), autoRestarted: done.restart });
   return { ...done.report, autoRestarted: done.restart };
-  });
+  }));
 }
 
 /** v0.8.22.8 (reportLines, 20, in units of meaning): the lines of one updated program: its versions, and what the merge of each of its settings files changed. */

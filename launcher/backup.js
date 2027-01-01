@@ -12,7 +12,8 @@
  *      On the schedule the browser is opened on it. It answers until the screen has seen the end (at most ten minutes after);
  *   1. the folder is checked (set, a full path, outside the Yaori folder, there), the files are counted and the free space
  *      of the folder's drive compared with their size, before anything stops;
- *   2. D4C, Heaven's Door and the Characters, then Akane Chat, are asked to stop and waited for, as stop-all does (LLM Activity
+ *   2. the installation is held (T296: launcher.js heldForBackup: until 5, nothing else starts a program in it), and D4C, Heaven's
+ *      Door and the Characters, then Akane Chat, are asked to stop and waited for, as stop-all does (LLM Activity
  *      and the local servers keep running: they write nothing of Yaori's records);
  *   3. the Yaori folder is copied file by file into <folder>/Yaori-backup-<YYYYMMDD-HHmmss> (on the schedule
  *      Yaori-autobackup-<...>), the bytes counted for the progress bar. Left out: node_modules, .git, an update's unfinished
@@ -20,7 +21,7 @@
  *      launcher/data/log), which change while it copies. A copy that stops half way is removed;
  *   4. on the schedule, the oldest Yaori-autobackup-* folders beyond backup.keep are removed;
  *   5. Akane Chat, the Characters, and Heaven's Door and D4C when they had been running, are started again, also when 1 to 4
- *      failed.
+ *      failed (a failure before anything was to be stopped starts nothing).
  * Screen text goes through the screen's i18n: a failure is recorded as { code, detail, path, needed, free } (detail in English).
  */
 const fs = require('node:fs');
@@ -132,6 +133,7 @@ function takes(installRoot, source) {
     const name = path.basename(source);
     if (LEFT_OUT.has(name) || name.startsWith('.yaori-deploy-')) return false;
     const relative = path.relative(installRoot, source).split(path.sep).join('/');
+    if (launcher.runsOnlyNow(relative)) return false; // T296: gone at any moment while it copies, and nothing a restored copy may have
     return !(relative === 'launcher/data/log' || relative.startsWith('launcher/data/backup-latest.json') || relative === PROMPT_CACHE);
 }
 
@@ -289,8 +291,10 @@ async function stopForBackup(config, logLines, options, ran) {
     for (const warning of plan.warnings) logLines.push(`WARN ${warning}`);
     if (plan.errors.length) throw new BackupFailure('notStopped', `could not plan the stop: ${plan.errors.join('; ')}`);
     const wanted = [...EARLY_STAGES, LATE_STAGE];
-    const stages = plan.stages.filter((stage) => wanted.includes(stage.name));
-    const captured = launcher.captureShutdownTargets({ ...plan, items: stages.flatMap((stage) => stage.items), stages }, options);
+    const stages = plan.stages.filter((stage) => wanted.includes(stage.name)), items = stages.flatMap((stage) => stage.items);
+    await launcher.startsOnTheirWay({ items }, config, options, logLines); // T296: what was just started holds its lock before it is looked for (one that never does is in the log)
+    if (options.stillWanted?.() === false) throw new BackupFailure('other', 'Everything was stopped before the backup had begun to copy; nothing was copied.');
+    const captured = launcher.captureShutdownTargets({ ...plan, items, stages }, options);
     for (const note of captured.notes) logLines.push(note);
     if (captured.errors.length) throw new BackupFailure('notStopped', `could not check what runs: ${captured.errors.join('; ')}`);
     captured.items.filter((item) => item.pid).forEach((item) => ran.add(item.kind));
@@ -394,8 +398,7 @@ async function backUp(state, config, installRoot, logLines, options) {
     Object.assign(progress, { totalBytes: before.bytes, totalFiles: before.files });
     checkSpace(settings.folder, before.bytes);
     status.stage = 'stopping';
-    // T296: from here on a stop of everything (stop-all, the menu's, an update's) means that the backup does not start again what it stopped
-    state.wanted = launcher.wantStart(options.baseDir || __dirname);
+    state.hold = await launcher.heldForBackup(options.baseDir || __dirname, config, options); // T296
     await stopForBackup(config, logLines, options, state.ran); // v0.8.19.137: state.ran filled even when a stop fails
     status.stage = 'copying';
     status.copy = await copyInstall(installRoot, settings.folder, options.now || new Date(), { scheduled: status.scheduled, progress, skipped: settings.skipped });
@@ -445,13 +448,15 @@ function recordFailure(run, error) {
  * cannot be read) nothing is started: the error is in the log and Akane Chat is named as not started (the backup itself is done).
  */
 function restartFailures(run, given) {
-    const wanted = run.state.wanted; // none: nothing was stopped yet (launcher.js launchItem then asks whether a stop runs now)
-    const options = wanted ? { ...given, stillWanted: wanted.stillWanted } : given; // T296: asked right before each start
+    const { stillWanted, hold } = run.state;
+    const options = { ...given, stillWanted }; // T296: asked right before each start
+    if (!hold) return []; // it ended before it stopped anything (its folder is gone, say): it has nothing to start again, and an update may be changing the programs
+    if (!run.state.ran.size && !stillWanted()) { hold.end(); return []; } // the same: everything was stopped before
     try { return startAgain(run.config, run.logLines, options, run.state.ran); }
     catch (error) {
         run.logLines.push(`ERROR restart: ${error instanceof Error ? error.message : String(error)}`);
         return ['Akane Chat'];
-    } finally { wanted?.done(); }
+    } finally { hold.end(); }
 }
 /** 5. Started again, then the record and the log written. */
 function restartAndRecord(run, options) {
@@ -468,9 +473,11 @@ function restartAndRecord(run, options) {
 
 async function runBackup(options = {}) {
     const run = backupRun(options);
+    // T296: a stop of everything (stop-all, the menu's; not an update's, which starts Yaori again itself) that runs now or is asked from here on means that the backup starts nothing again
+    run.state.stillWanted = await launcher.wantedFromNow(run.baseDir, options);
     const screen = await openScreen(run, options);
     try {
-        await backUp(run.state, run.config, run.installRoot, run.logLines, options);
+        await backUp(run.state, run.config, run.installRoot, run.logLines, { ...options, stillWanted: run.state.stillWanted });
         run.state.status.state = 'done';
     } catch (error) {
         recordFailure(run, error);

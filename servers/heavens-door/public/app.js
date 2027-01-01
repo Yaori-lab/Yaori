@@ -1033,7 +1033,9 @@ function followPopupHost() {
 /**
  * v0.8.19.130 (as the Embedding model's setting): an [Auto] check box first in [Cognition / Memory] and [Detailed settings];
  * checked, the fold has a new Character's settings and hides its items (auto-mark.js). Checked on opening when the Character's
- * settings are those; a change of the type applies the initial ones again while it is checked.
+ * settings are those ([Cognition / Memory]: and it was saved with [Auto], so that its AI model follows the default, whatever model it has
+ * for the moment; a model of its own that is the same as the default is its own: A98-01); a change of the type applies the initial ones
+ * again while it is checked.
  */
 function resetCognition() {
     const sex = document.querySelector("#character-sex").value;
@@ -1058,8 +1060,6 @@ function characterModelToSave() {
     if (characterModelFollows() && select.value !== defaultCharacterModel()) { select.value = defaultCharacterModel(); afterCharacterModelChoice(); }
     return effectiveCharacterModel();
 }
-/** T339: the AI model as [Auto] of Cognition / Memory compares it on opening: a Character that follows the default has the default, whatever model it has for the moment. */
-function characterModelForAuto() { return characterModelFollowsDefault ? characterDefaultModelId : effectiveCharacterModel(); }
 /** T339: what follows the chosen AI model (the key rule, the fallback lines, the searches of one utterance, the card's size against it). */
 function afterCharacterModelChoice() { updateCharacterApiKeyRule(); updateCharacterModelRoute(); updateWebSearchLimit(); refreshCharacterCardBudget(); }
 function afterCognitionReset() { consultModels.set(consultModels.selected()); afterCharacterModelChoice(); updateCognitionVisibility(); }
@@ -1073,7 +1073,7 @@ function resetDetails() {
 function cognitionWithoutSleep(payload) { const { sleepBedTime, sleepWakeTime, ...cognition } = payload.cognition; return { ...payload, cognition }; }
 function afterDetailsReset() { updateCardOptionTexts(); updateReproductiveVisibility(); }
 const cognitionAuto = installAutoBox(document.querySelector("#character-cognition-details"), { t,
-    reset: resetCognition, after: afterCognitionReset, state: () => ({ ...cognitionWithoutSleep(characterCognitionPayload()), hover: characterActiveContextHover.checked, model: characterModelForAuto() }) });
+    reset: resetCognition, after: afterCognitionReset, saved: () => characterModelFollowsDefault, state: () => ({ ...cognitionWithoutSleep(characterCognitionPayload()), hover: characterActiveContextHover.checked }) });
 const detailsAuto = installAutoBox(document.querySelector("#character-other-details"), { t,
     reset: resetDetails, after: afterDetailsReset, state: () => ({ alwaysOn: characterAlwaysOn.checked, typing: characterTypingSpeed.value, sleep: characterSleep.state(), system: characterCardSystemPrompt.checked, post: characterCardPostHistory.checked, ...characterReproductivePayload() }) });
 document.getElementById("character-sex").addEventListener("change", () => { cognitionAuto.reapply(); detailsAuto.reapply(); }); // after the type's own listener's place in the file

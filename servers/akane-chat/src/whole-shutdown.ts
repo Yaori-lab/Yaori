@@ -30,7 +30,7 @@ function launcherLogPath(installRoot: string): string { return path.join(launche
  * T296 (AI Model Activity's POWER stopped everything, and Heaven's Door came back): the Launcher stops the screens and the Characters
  * before Akane Chat, and a screen's page that found its server gone asked Akane Chat to start it again. While everything is being
  * stopped, no screen is started: from the moment Akane Chat took the request (until the Launcher's stop ends), and while a stop
- * the Launcher runs (stop-all, an update's stop, one asked here) has its file (launcher.js markStopAllRunning) and its process runs.
+ * the Launcher runs (stop-all, an update's stop, one asked here) has its file (launcher.js markRunning) and its process runs.
  * A file left by a stop that was ended by force names a process that no longer runs and means nothing. A file that cannot be
  * read is an error naming it (R10).
  */

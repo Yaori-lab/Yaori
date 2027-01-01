@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.98';
+const VERSION = '0.9.98.1';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -522,7 +522,7 @@ function markStarting(item) {
 /**
  * One start of `item`, written into its folder first (T296: a stop right after it waits for the program's lock). The one place
  * every start of a program by the Launcher passes: after the writing and right before the start it is asked whether the start is
- * still wanted (`stillWanted`: a start-all's and a backup's, wantStart; any other start: no stop runs now, stopRuns). A stop that
+ * still wanted (`stillWanted`: a start-all's and a backup's, startWanted; any other start: no stop runs now, stopRuns). A stop that
  * began meanwhile either finds what was written and waits for the program, or is seen here, and nothing is started.
  */
 function launchItem(item, options = {}) {
@@ -1010,8 +1010,8 @@ function startedAt(item) {
     return mark ? Date.parse(mark.since) : null;
 }
 /**
- * T296: one item of a stop whose start is on its way is waited for until it holds its lock (it is then stopped as any running
- * program) or START_GRACE_MS have passed since its start (an error: it may still come up, and nothing was stopped there).
+ * T296: one item whose start is on its way is waited for until it holds its lock (a stop and a backup then stop it as any running
+ * program, a start-all does not start it again) or START_GRACE_MS have passed since its start (an error: it may still come up).
  * The file is read before the lock is asked: a program that removed it in between holds its lock by then. Answers whether it failed.
  */
 async function startOnItsWay(item, config, options, logLines) {
@@ -1028,10 +1028,10 @@ async function startOnItsWay(item, config, options, logLines) {
         if (arrived()) return false;
         if (startedAt(item) !== since) return false; // removed by the program that took the lock (it has ended since), or written anew: nothing of this start runs
     }
-    logLines.push(`ERROR ${item.kind} ${item.name}: it was started ${START_GRACE_MS / 1000}s ago and does not hold its lock; it may still come up, and nothing was stopped there`);
+    logLines.push(`ERROR ${item.kind} ${item.name}: it was started ${START_GRACE_MS / 1000}s ago and does not hold its lock; it may still come up`);
     return true;
 }
-/** T296: the items of a stop's plan whose start is on its way, waited for together: how many of them did not come to hold their lock. */
+/** T296: the items of a plan whose start is on its way, waited for together: how many of them did not come to hold their lock. */
 async function startsOnTheirWay(plan, config, options, logLines) {
     const failed = await Promise.all(plan.items.map(async (item) => {
         try { return await startOnItsWay(item, config, options, logLines); }
@@ -1064,13 +1064,14 @@ function markStopAllFinished(items) {
  * process runs (whole-shutdown.ts stopAllRunning); the stop removes it when it ends, whatever became of it.
  */
 const STOP_ALL_RUNNING_FILE = path.join('data', 'stop-all-running.json');
-function markStopAllRunning(baseDir, logLines) {
-    try { writeJsonWhole(path.join(baseDir, STOP_ALL_RUNNING_FILE), { pid: process.pid, since: new Date().toISOString() }); return true; }
-    catch (error) { logLines.push(`WARN could not write ${STOP_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); return false; }
+/** Writes this process into `name` ({ pid, since }); whether it could (said when not, and the work goes on). */
+function markRunning(baseDir, name, logLines) {
+    try { writeJsonWhole(path.join(baseDir, name), { pid: process.pid, since: new Date().toISOString() }); return true; }
+    catch (error) { logLines.push(`WARN could not write ${name}: ${error instanceof Error ? error.message : String(error)}`); return false; }
 }
-function unmarkStopAllRunning(baseDir, logLines) {
-    try { fs.rmSync(path.join(baseDir, STOP_ALL_RUNNING_FILE), { force: true }); }
-    catch (error) { logLines.push(`WARN could not remove ${STOP_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
+function unmarkRunning(baseDir, name, logLines) {
+    try { fs.rmSync(path.join(baseDir, name), { force: true }); }
+    catch (error) { logLines.push(`WARN could not remove ${name}: ${error instanceof Error ? error.message : String(error)}`); }
 }
 /**
  * T296 (start-all run while a stop was still ending the programs found Akane Chat running, did not start it, and it ended: the
@@ -1091,10 +1092,10 @@ function turnLock(baseDir, name) {
     return takeLock(path.join(baseDir, name));
 }
 /**
- * `free()` asked every poll until it answers something (answered) or `limitMs` have passed (null; no limit: asked until it does).
+ * `free()` asked every `pollMs` until it answers something (answered) or `limitMs` have passed (null; no limit: asked until it does).
  * `waiting` is said once, when it has answered nothing twice in a row (a single look by another process may hold a lock for a moment).
  */
-async function waitedFor(free, config, options, waiting, limitMs = Infinity) {
+async function waitedFor(free, pollMs, options, waiting, limitMs = Infinity) {
     const sleepFn = options.sleepFn || sleep, nowFn = options.nowFn || Date.now;
     const since = nowFn();
     for (let misses = 0; ; misses += 1) {
@@ -1102,50 +1103,151 @@ async function waitedFor(free, config, options, waiting, limitMs = Infinity) {
         if (got) return got;
         if (nowFn() - since >= limitMs) return null;
         if (misses === 1) waiting();
-        await sleepFn(config.shutdown.pollIntervalMs);
+        await sleepFn(pollMs);
     }
 }
 /**
- * T296: while a start-all (or a backup, which starts again what it stopped) runs, this file names its process
- * (data/start-all-running.json, { pid, since }). Every stop takes the file away (cancelStart), and the start, which asks before
- * each start it makes whether the file still names it (`stillWanted`), starts nothing more: also once that stop has ended.
- * A file that could not be written is said, and the start is wanted throughout. `done`: the start has ended.
+ * T296 (a start-all run while a backup copied wrote and removed the file by which the backup knew that nothing had been stopped: the
+ * backup failed and did not start again what it had stopped): every stop leaves when it was asked (data/last-stop.txt, its own time;
+ * what it holds is the same, for reading). A start (a start-all, a backup's start of what it stopped) asks before each start it makes
+ * whether a stop was asked since the start itself was (`since`): then it starts nothing more, also once that stop has ended. Nobody
+ * but a stop writes the file, so no start can take another's word away. A stop asked in the same millisecond counts as one before
+ * the start; a time later than now is one from a clock that was set back.
  */
-const START_ALL_RUNNING_FILE = path.join('data', 'start-all-running.json');
-const storedStartAll = storedFile.storedShape({ pid: storedFile.storedCount, since: storedFile.storedTime });
+const LAST_STOP_FILE = path.join('data', 'last-stop.txt');
 const STOPPED_MEANWHILE = 'everything was stopped while this start was running; it is not started';
-function wantStart(baseDir) {
-    const file = path.join(baseDir, START_ALL_RUNNING_FILE);
-    let written = true;
-    try { writeJsonWhole(file, { pid: process.pid, since: new Date().toISOString() }); }
-    catch (error) { written = false; console.warn(`WARN could not write ${START_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
-    const own = () => storedFile.storedJson(file, storedStartAll)?.pid === process.pid;
-    return { stillWanted: () => !written || own(), done: () => { if (written && own()) fs.rmSync(file, { force: true }); } };
-}
-/** A stop: no start that began before it goes on starting. */
-function cancelStart(baseDir, logLines) {
-    try { fs.rmSync(path.join(baseDir, START_ALL_RUNNING_FILE), { force: true }); }
-    catch (error) { logLines.push(`WARN could not remove ${START_ALL_RUNNING_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
+/** What a start asked at `since` asks right before each start it makes: whether it is still wanted. */
+function startWanted(baseDir, since) {
+    return () => {
+        const stop = fs.statSync(path.join(baseDir, LAST_STOP_FILE), { throwIfNoEntry: false });
+        const asked = stop ? Math.round(stop.mtimeMs) : -Infinity;
+        return asked <= since || asked > Date.now();
+    };
 }
 /**
- * A start-all's lock (to close when it has started everything), once no other start-all and no stop runs: both are waited for
- * for as long as they run, and each wait is said once. While it waits for a stop it does not hold its lock (that stop waits for
- * a start-all that does).
+ * What a backup that begins now asks right before each start it makes (startWanted), from its beginning on: a stop that runs already
+ * counts too, but not one while an update runs, which the backup waits for (heldForBackup) and which starts again what it stopped. Asked twice: a single
+ * look by another process may hold a lock for a moment.
  */
-async function startLock(baseDir, config, options) {
-    const sleepFn = options.sleepFn || sleep;
-    for (let said = false; ; said = true) {
-        const lock = await waitedFor(() => turnLock(baseDir, START_LOCK_FILE), config, options, () => console.log('Another start is still running: this start waits until that has ended.'));
-        if (!stopRuns(baseDir)) return lock;
+async function wantedFromNow(baseDir, options = {}) {
+    const wanted = startWanted(baseDir, Date.now());
+    if (!stopRuns(baseDir) || updateRuns(baseDir)) return wanted;
+    await (options.sleepFn || sleep)(HELD_POLL_MS);
+    return stopRuns(baseDir) ? () => false : wanted;
+}
+/** A stop asked at `asked`: no start asked before it goes on starting. A stop asked later that has said so already (this one waited for it) stays. */
+function cancelStarts(baseDir, asked, logLines) {
+    const file = path.join(baseDir, LAST_STOP_FILE), time = new Date(asked);
+    try {
+        if (!startWanted(baseDir, asked)()) return;
+        fs.writeFileSync(file, `${time.toISOString()}\n`);
+        fs.utimesSync(file, time, time);
+    } catch (error) { logLines.push(`WARN could not write ${LAST_STOP_FILE}: ${error instanceof Error ? error.message : String(error)}`); }
+}
+/**
+ * T296: while a backup copies the installation, or an update changes its programs and data, the installation is held: nothing is
+ * started in it. The holder (backup.js; Deploy) has a lock of its own (an operating-system file lock, as a stop's and a start-all's),
+ * which a start-all and another holder wait for, and its file (data/installation-held.json, { pid, since }), which every single start
+ * of Akane Chat, Heaven's Door and AI Model Activity's standby looks at (instance-lock.ts markStarting) and is refused by. Answers
+ * { end } (lets it go: an update before it starts Yaori again, a backup after it has), or null while another holds it.
+ */
+const HELD_LOCK_FILE = path.join('data', 'installation-held.lock.sqlite');
+const HELD_FILE = path.join('data', 'installation-held.json');
+const HELD_POLL_MS = 250; // asked before the settings are read (an update may be changing them)
+const HELD_WORDS = 'A backup or an update is still running';
+function holdInstallation(baseDir) {
+    const lock = turnLock(baseDir, HELD_LOCK_FILE);
+    if (!lock) return null;
+    const notes = [];
+    markRunning(baseDir, HELD_FILE, notes);
+    printLines(notes.splice(0));
+    let held = true;
+    const end = () => {
+        if (!held) return; // what is there now is another holder's
+        held = false;
+        unmarkRunning(baseDir, HELD_FILE, notes);
+        printLines(notes);
         lock.close();
-        if (!said) console.log('Everything is still being stopped: the start waits until that has ended.');
-        await sleepFn(config.shutdown.pollIntervalMs);
+    };
+    return { end };
+}
+/**
+ * An update's own lock (to close; null while another process has it), from before it holds the installation until it has ended. A
+ * backup waits for that end, not only for the hold's: between the two Yaori is started again, and the update's journal and the
+ * migration's copies are still there. A copy with them in it, put back, would be taken by the next update for one that was cut off,
+ * and what was remembered since would be overwritten with what those copies hold.
+ */
+const UPDATE_LOCK_FILE = path.join('data', 'update-running.lock.sqlite');
+function updateTurn(baseDir) { return turnLock(baseDir, UPDATE_LOCK_FILE); }
+function updateRuns(baseDir) { return lockHeld(path.join(baseDir, UPDATE_LOCK_FILE)); }
+/** Whether this process is what the holder of the installation runs: the stop of an update (Deploy, launcherCommand), which is nobody's wish that nothing runs. */
+function runByHolder(baseDir) {
+    if (!lockHeld(path.join(baseDir, HELD_LOCK_FILE))) return false;
+    return storedFile.storedJson(path.join(baseDir, HELD_FILE), storedHolder)?.pid === process.ppid;
+}
+const storedHolder = storedFile.storedShape({ pid: storedFile.storedCount, since: storedFile.storedTime });
+/** Whether nothing holds the installation; the file of a holder that was ended by force (its PID maybe another program's by now) goes then. */
+function nothingHeld(baseDir, notes) {
+    const lock = turnLock(baseDir, HELD_LOCK_FILE);
+    if (!lock) return false;
+    unmarkRunning(baseDir, HELD_FILE, notes);
+    lock.close();
+    return true;
+}
+/**
+ * A backup's hold, before it stops anything: once no other backup holds the installation, no update runs (looked at with the hold
+ * too: an update has its lock before it asks for the hold, so of the two the update goes first), and no start-all runs (one
+ * that begins later sees the hold and waits: of the two, the one that came second always sees the first).
+ */
+async function heldForBackup(baseDir, config, options) {
+    const pollMs = config.shutdown.pollIntervalMs;
+    const turn = () => {
+        if (updateRuns(baseDir)) return null;
+        const own = holdInstallation(baseDir);
+        if (!own || !updateRuns(baseDir)) return own;
+        own.end();
+        return null;
+    };
+    const hold = await waitedFor(turn, pollMs, options, () => console.log(`${HELD_WORDS}: this backup waits until that has ended.`));
+    try { await waitedFor(() => !lockHeld(path.join(baseDir, START_LOCK_FILE)), pollMs, options, () => console.log('A start is still running: the backup waits until it has started everything.')); }
+    catch (error) { hold.end(); throw error; }
+    return hold;
+}
+/** The Launcher's files, Deploy's lock and the programs' starting.json that are there only while something runs: a backup copies none of them. `relative`: a path from the installation, with "/". */
+const RUNS_ONLY_NOW_RE = /^(?:launcher\/data\/(?:(?:stop-all|start-all|installation-held|update-running)\.lock\.sqlite|(?:stop-all-running|installation-held)\.json(?:\.tmp)?|last-stop\.txt)|deploy\/data\/deploy\.lock|(?:servers|independent-characters)\/[^/]+\/data\/starting\.json(?:\.[^/]*)?)$/u;
+function runsOnlyNow(relative) { return RUNS_ONLY_NOW_RE.test(relative); }
+/** Waits, before anything is read, until no backup and no update holds the installation: whether it had to wait. */
+async function heldEnded(baseDir, options) {
+    const free = () => !lockHeld(path.join(baseDir, HELD_LOCK_FILE));
+    if (free()) return false;
+    await waitedFor(free, HELD_POLL_MS, options, () => console.log(`${HELD_WORDS}: the start waits until that has ended.`));
+    return true;
+}
+/**
+ * A start-all's lock (to close when it has started everything), once no other start-all, no stop, no backup and no update runs: each
+ * is waited for for as long as it runs, and each wait is said once. While it waits for one of the others it does not hold its lock
+ * (a stop and a backup wait for a start-all that does). { lock, waited: whether it had to wait }.
+ */
+async function startLock(baseDir, config, options, notes) {
+    const pollMs = config.shutdown.pollIntervalMs, sleepFn = options.sleepFn || sleep;
+    const said = new Set();
+    let waited = false;
+    const turn = () => { const lock = turnLock(baseDir, START_LOCK_FILE); if (!lock) waited = true; return lock; };
+    for (;;) {
+        const lock = await waitedFor(turn, pollMs, options, () => console.log('Another start is still running: this start waits until that has ended.'));
+        const inTheWay = stopRuns(baseDir) ? 'Everything is still being stopped' : nothingHeld(baseDir, notes) ? null : HELD_WORDS;
+        if (!inTheWay) return { lock, waited };
+        lock.close();
+        waited = true;
+        if (!said.has(inTheWay)) console.log(`${inTheWay}: the start waits until that has ended.`);
+        said.add(inTheWay);
+        await sleepFn(pollMs);
     }
 }
 /** A stop's lock, waited for while another stop holds it (up to the shutdown wait); null when it could not be taken: said, and the stop goes on without it. */
 async function stopLock(baseDir, config, options, logLines) {
     try {
-        const lock = await waitedFor(() => turnLock(baseDir, STOP_LOCK_FILE), config, options, () => console.log('Another stop is still running: this stop waits until that has ended.'), config.shutdown.timeoutMs);
+        const lock = await waitedFor(() => turnLock(baseDir, STOP_LOCK_FILE), config.shutdown.pollIntervalMs, options, () => console.log('Another stop is still running: this stop waits until that has ended.'), config.shutdown.timeoutMs);
         if (!lock) logLines.push(`WARN could not take ${STOP_LOCK_FILE}: another stop has held it for ${config.shutdown.timeoutMs / 1000}s; the stop goes on`);
         return lock;
     } catch (error) {
@@ -1157,19 +1259,23 @@ async function stopLock(baseDir, config, options, logLines) {
  * What `stop` answers, with the stop's lock held and its file written while it runs (let go and removed when it ends, whatever
  * became of it). A start-all that runs is waited for up to START_GRACE_MS (it starts what it has to, and the stop then stops
  * that too); one that has not ended by then is said, and the stop goes on. Whatever start began before, it starts nothing more
- * from here on (cancelStart: after the stop's own lock and file, before its first look).
+ * from here on (cancelStarts: after the stop's own lock and file, before its first look; an update's stop cancels only a start that
+ * did not end in that time: runByHolder). A backup is not waited for: it has stopped,
+ * or stops, the same programs, and starts none again after this.
  */
 async function whileStopAllMarked(baseDir, config, options, logLines, stop) {
+    const asked = Date.now();
     const lock = await stopLock(baseDir, config, options, logLines);
-    const marked = markStopAllRunning(baseDir, logLines);
+    const marked = markRunning(baseDir, STOP_ALL_RUNNING_FILE, logLines);
     try {
         const startFile = path.join(baseDir, START_LOCK_FILE);
-        const ended = await waitedFor(() => !lockHeld(startFile), config, options, () => console.log('A start is still running: the stop waits until it has started everything.'), START_GRACE_MS);
+        const ended = await waitedFor(() => !lockHeld(startFile), config.shutdown.pollIntervalMs, options, () => console.log('A start is still running: the stop waits until it has started everything.'), START_GRACE_MS);
         if (!ended) logLines.push(`WARN the start that runs has not ended within ${START_GRACE_MS / 1000}s; the stop goes on, and that start starts nothing more`);
-        cancelStart(baseDir, logLines);
+        // the start-alls and the backup that wait for an update still do their work after it
+        if (!ended || !runByHolder(baseDir)) cancelStarts(baseDir, asked, logLines);
         return await stop();
     } finally {
-        if (marked) unmarkStopAllRunning(baseDir, logLines);
+        if (marked) unmarkRunning(baseDir, STOP_ALL_RUNNING_FILE, logLines);
         try { lock?.close(); } catch { /* the process's end lets it go */ }
     }
 }
@@ -1522,23 +1628,26 @@ async function runShutdown(options = {}) {
 
 /** v0.8.16.1: start-all: the local servers first, then the product's programs (one log). */
 async function launchAll(options = {}) {
+    const baseDir = options.baseDir || __dirname, since = Date.now();
+    // T296: nothing is read while an update may be changing it
+    const held = !options.dryRun && await heldEnded(baseDir, options);
     // v0.8.19.168: the starting window (Windows) until a screen has started and opened its page; nothing started: closed at once
     // v0.8.20.16 (R10): planned before anything is started: settings or a registration that cannot be read stop start-all here,
     // with nothing started and no starting window left open (the local servers were started first, then the error came)
     const planned = planOrShowErrors(options);
     if (options.dryRun) return startPlannedAll(options, planned);
-    // T296: a start-all and a stop never run at the same time: it waits for the stop (or the start-all) that runs, and what it starts
-    // is asked right before each start whether it is still wanted. A file a stop ended by force left behind (its PID maybe another
-    // program's by now) goes
-    const lock = await startLock(planned.baseDir, planned.config, options);
-    const wanted = wantStart(planned.baseDir);
+    // T296: a start-all never runs together with a stop, another start-all, a backup or an update: it waits for the one that runs, and
+    // what it starts is asked right before each start whether it is still wanted
+    const notes = [];
+    const { lock, waited } = await startLock(baseDir, planned.config, options, notes);
     try {
-        const notes = [];
-        unmarkStopAllRunning(planned.baseDir, notes);
-        for (const note of notes) console.warn(note);
-        return await startPlannedAll({ ...options, stillWanted: wanted.stillWanted }, planned);
+        unmarkRunning(baseDir, STOP_ALL_RUNNING_FILE, notes); // the file a stop ended by force left behind (its PID maybe another program's by now) goes
+        // what the one waited for has just started does not hold its lock yet, and is not started a second time
+        if (held || waited) await startsOnTheirWay(planned.plan, planned.config, options, notes);
+        printLines(notes);
+        // what it waited for may have been an update, or a stop with a change after it: planned from what is there now
+        return await startPlannedAll({ ...options, stillWanted: startWanted(baseDir, since) }, waited ? planOrShowErrors(options) : planned);
     } finally {
-        wanted.done();
         try { lock.close(); } catch { /* the process's end lets it go */ }
     }
 }
@@ -1762,7 +1871,7 @@ module.exports = {
     bannedCharacterIds,
     alwaysOnCharacterIds, screenlessAsked, shutdownPlanFor, // v0.8.19.158
     startAgainAsked, stopFoundRunning, writeJsonWhole, // T287
-    wantStart, // T296: a backup's start of what it stopped
+    holdInstallation, updateTurn, heldForBackup, wantedFromNow, startsOnTheirWay, runsOnlyNow, // T296: a backup's and an update's turn among the starts and stops
     lanHostsServed, lanScreenItem, // T313
     buildLaunchPlan,
     launchEntrypoint,

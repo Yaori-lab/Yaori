@@ -32,19 +32,23 @@ export const STARTING_FILE = path.join("data", "starting.json");
 export class StoppingAllError extends Error {
     constructor() { super("Everything is being stopped; nothing is started meanwhile."); }
 }
-const storedStopAll = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
+const storedRunning = storedShape<{ pid: number; since: string }>({ pid: storedCount, since: storedTime });
 function processRuns(pid: number): boolean {
     try { process.kill(pid, 0); return true; }
     catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; } // it runs, as another user
 }
 /**
  * Whether a stop of everything runs in the installation `installRoot`: the Launcher's stop has its file while it runs
- * (launcher/data/stop-all-running.json, { pid, since }: launcher.js markStopAllRunning) and its process runs. A file left by a stop
+ * (launcher/data/stop-all-running.json, { pid, since }: launcher.js markRunning) and its process runs. A file left by a stop
  * that was ended by force names a process that no longer runs and means nothing. A file that cannot be read is an error naming it (R10).
  */
 export function stopAllMarked(installRoot: string, runs: (pid: number) => boolean = processRuns): boolean {
-    const stop = storedJson(path.join(installRoot, "launcher", "data", "stop-all-running.json"), storedStopAll);
-    return stop !== null && runs(stop.pid);
+    return launcherMarked(installRoot, "stop-all-running.json", runs);
+}
+/** Whether the Launcher's file `name` names a process that runs. */
+function launcherMarked(installRoot: string, name: string, runs: (pid: number) => boolean): boolean {
+    const marked = storedJson(path.join(installRoot, "launcher", "data", name), storedRunning);
+    return marked !== null && runs(marked.pid);
 }
 /**
  * Writes that the program in `programRoot` is being started now; answers what takes it back (for a start that could not be made).
@@ -52,7 +56,8 @@ export function stopAllMarked(installRoot: string, runs: (pid: number) => boolea
  * The one place every start of a program passes right before it is made: once the file is written, a stop of everything that
  * runs (stopAllMarked) refuses the start here (StoppingAllError, the file taken back). In this order a stop that begins meanwhile
  * either finds the file and waits for the program, or has its own file written before this looks: whatever was checked earlier
- * and waited after, nothing is started behind a stop.
+ * and waited after, nothing is started behind a stop. So does a backup or an update that holds the installation (launcher.js
+ * holdInstallation: a screen's page that found its server stopped by a backup had it started again in the middle of the copy).
  */
 export function markStarting(programRoot: string, installRoot: string): () => void {
     const file = path.join(programRoot, STARTING_FILE);
@@ -62,10 +67,10 @@ export function markStarting(programRoot: string, installRoot: string): () => vo
         mkdirSync(path.dirname(file), { recursive: true });
         replaceFileDurableSync(file, `${JSON.stringify({ since: new Date().toISOString() })}\n`, "utf8");
     } catch (error) { console.warn(`[Start] ${file} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
-    let stopping: boolean;
-    try { stopping = stopAllMarked(installRoot); }
-    catch (error) { back(); throw error; }
-    if (stopping) { back(); throw new StoppingAllError(); }
+    try {
+        if (stopAllMarked(installRoot)) throw new StoppingAllError();
+        if (launcherMarked(installRoot, "installation-held.json", processRuns)) throw new Error("A backup or an update is running; nothing is started until it has ended.");
+    } catch (error) { back(); throw error; }
     return back;
 }
 /** This program holds its lock: its start is no longer on its way. A file that cannot be removed is said (a stop then takes the lock's word while this program runs). */
