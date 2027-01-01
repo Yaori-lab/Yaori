@@ -3,7 +3,7 @@
 // the form, v0.8.10.13: personality and first_mes too); the card
 // itself is sent as it is, and the Character keeps every card field when it creates its own card.
 
-import { base64ToUtf8 } from "./png-card.js"; // T279: base64 in one place
+import { base64ToUtf8, cardDataOf } from "./png-card.js"; // T279: base64 in one place
 import { cardFieldsOf } from "./card-texts.js"; // T280
 
 /** { name, description, personality, firstMes, systemPrompt, postHistoryInstructions, fields (T280: nickname, scenario, greetings)[, yaori] } from the card's ccv3 (preferred) or chara metadata, or null when the PNG has none. */
@@ -16,8 +16,8 @@ export function readSillyTavernCard(buffer) {
         if (!found[keyword]) continue;
         try {
             const json = JSON.parse(base64ToUtf8(found[keyword]));
-            const data = json && typeof json.data === "object" && json.data ? json.data : json;
-            const name = typeof data.name === "string" ? data.name.trim() : "";
+            const data = cardDataOf(json);
+            const name = typeof data?.name === "string" ? data.name.trim() : "";
             if (!name) continue;
             const text = (key) => (typeof data[key] === "string" ? data[key] : "");
             const yaori = yaoriSettingsOf(data);

@@ -272,7 +272,9 @@
     "modeDetailed": "Ayrıntılı",
     "users": "Kullanıcı / persona",
     "characters": "Karakterler",
-    "groups": "Grup sohbetleri"
+    "groups": "Grup sohbetleri",
+    "activeUser": "seçili",
+    "noMembers": "Karakter yok"
   },
   "menu": {
     "uiLanguage": "Arayüz dili",

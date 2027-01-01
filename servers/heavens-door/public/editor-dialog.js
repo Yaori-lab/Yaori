@@ -9,6 +9,21 @@ export function markDialogMode(dialog, adding, t, keys = { add: "common.addSubmi
     for (const button of dialog.querySelectorAll("[data-dialog-submit]")) button.textContent = t(adding ? keys.add : keys.edit);
 }
 
+/**
+ * The submit of an add / edit dialog's form, `send`: once for one press. Until it is done the form's submit buttons cannot be
+ * pressed and another submit (a second press, Enter) sends nothing: what is added is added once.
+ */
+export function submitOnce(form, send) {
+    let sending = false;
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (sending) return;
+        const buttons = [...form.querySelectorAll("button")].filter((button) => button.type === "submit" && !button.disabled);
+        sending = true; for (const button of buttons) button.disabled = true;
+        try { await send(event); } finally { sending = false; for (const button of buttons) button.disabled = false; }
+    });
+}
+
 /** A picture chosen with a button (the file input stays hidden); the chosen file's name beside it, cleared when the dialog opens. */
 function installFileButton(input, button, nameLine) {
     button.addEventListener("click", () => input.click());
@@ -49,8 +64,8 @@ export function installUserDialog({ request, t, api = "", saved }) {
         catch (error) { say(t("user.imageNotSaved", { message: error.message }), true); await saved(); return; }
         $("#user-dialog").close(); await saved();
     }
-    $("#user-form").addEventListener("submit", async (event) => {
-        event.preventDefault(); const original = $("#user-original-id").value;
+    submitOnce($("#user-form"), async () => {
+        const original = $("#user-original-id").value;
         const body = { id: $("#user-id").value.trim(), name: $("#user-name").value.trim(), birthDate: $("#user-birth-date").value, sex: $("#user-sex").value || undefined, profile: $("#user-profile").value.trim() };
         say("");
         try {

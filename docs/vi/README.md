@@ -105,7 +105,7 @@ Sơ đồ trong trò chuyện được vẽ bằng [Mermaid](https://mermaid.js.
 
 ## Yaori (tên tạm), tên cũ AkaneChat: Hướng dẫn sử dụng
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.104.3 (Windows, Linux, macOS).
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.104.4 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/vi/)
 

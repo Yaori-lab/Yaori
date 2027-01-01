@@ -272,7 +272,9 @@
     "modeDetailed": "Chi tiết",
     "users": "Người dùng / persona",
     "characters": "Nhân vật",
-    "groups": "Trò chuyện nhóm"
+    "groups": "Trò chuyện nhóm",
+    "activeUser": "đang chọn",
+    "noMembers": "không có nhân vật"
   },
   "menu": {
     "uiLanguage": "Ngôn ngữ giao diện",

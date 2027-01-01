@@ -272,7 +272,9 @@
     "modeDetailed": "تفصيلي",
     "users": "المستخدم / الهوية",
     "characters": "الشخصيات",
-    "groups": "الدردشات الجماعية"
+    "groups": "الدردشات الجماعية",
+    "activeUser": "محدَّد",
+    "noMembers": "بلا شخصيات"
   },
   "menu": {
     "uiLanguage": "لغة الواجهة",

@@ -272,7 +272,9 @@
     "modeDetailed": "Lengkap",
     "users": "Pengguna/Persona",
     "characters": "Karakter",
-    "groups": "Chat grup"
+    "groups": "Chat grup",
+    "activeUser": "dipilih",
+    "noMembers": "tanpa Karakter"
   },
   "menu": {
     "uiLanguage": "Bahasa UI",

@@ -9,7 +9,7 @@
 // picture is Akane Chat's /users/<id>.png (through /api/chat), a Character's its card (Heaven's Door's own icon.png); without
 // one, the first letter of the name.
 import { installIconSelect } from "../icon-select.js";
-import { installUserDialog, markDialogMode } from "../editor-dialog.js"; // v0.8.19.129: one look for add and edit; T99: the user dialog
+import { installUserDialog, markDialogMode, submitOnce } from "../editor-dialog.js"; // v0.8.19.129: one look for add and edit; T99: the user dialog
 import { showPictureOnButton } from "../user-icons.js"; // v0.8.19.156: the picture in its button
 import { openPopupFrame } from "../popup-frame.js"; // v0.8.19.127: [Edit] and [+ Add] of a Character over this page (v0.8.19.128: the file Akane Chat has too)
 
@@ -66,12 +66,12 @@ export function installPeople({ t, request, level, showMessage }) {
 
     function renderUserDetail() {
         const user = managedUser();
-        $("#manage-user-detail").textContent = user ? `${user.id}${user.birthDate ? ` · ${user.birthDate}` : ""}${user.id === data.users.activeUserId ? " · active" : ""}` : ""; // v0.8.19.48: the birth date only when there is one
+        $("#manage-user-detail").textContent = user ? `${user.id}${user.birthDate ? ` · ${user.birthDate}` : ""}${user.id === data.users.activeUserId ? ` · ${t("manage.activeUser")}` : ""}` : ""; // v0.8.19.48: the birth date only when there is one
         $("#manage-edit-user").disabled = !user; $("#manage-delete-user").disabled = !user;
     }
     function renderGroupDetail() {
         const group = managedGroup();
-        $("#manage-group-detail").textContent = group ? `${group.id} · ${group.members.join(" → ") || "(no Characters)"}` : "";
+        $("#manage-group-detail").textContent = group ? `${group.id} · ${group.members.join(" → ") || t("manage.noMembers")}` : "";
         $("#manage-edit-group").disabled = !group; $("#manage-delete-group").disabled = !group;
     }
     function renderCharacterDetail() {
@@ -175,8 +175,8 @@ export function installPeople({ t, request, level, showMessage }) {
         $("#group-dialog-title").textContent = t(group ? "group.editTitle" : "group.addTitle"); $("#group-original-id").value = group?.id || ""; $("#group-id").value = group?.id || ""; $("#group-id").disabled = Boolean(group);
         $("#group-title").value = group?.title || ""; renderGroupFolder(group); renderGroupMemberEditor(group); renderGroupUserEditor(group); $("#group-dialog-message").hidden = true; markDialogMode($("#group-dialog"), !group, t); $("#group-dialog").showModal(); // v0.8.19.129: markDialogMode
     }
-    $("#group-form").addEventListener("submit", async (event) => {
-        event.preventDefault(); const original = $("#group-original-id").value;
+    submitOnce($("#group-form"), async () => {
+        const original = $("#group-original-id").value;
         const members = groupMemberState().filter((item) => item.checked).map((item) => item.id); const folder = groupFolderInput();
         const body = { id: $("#group-id").value.trim(), title: $("#group-title").value.trim(), members, userIds: groupUserIds(), ...(folder === undefined ? {} : { folder }) };
         const message = $("#group-dialog-message"); message.hidden = true;
@@ -246,5 +246,6 @@ export function installPeople({ t, request, level, showMessage }) {
         $("#manage-group-select").value = group.id; $("#manage-group-select").dispatchEvent(new Event("change"));
         openGroupDialog(group);
     }
+    renderUserDetail(); renderGroupDetail(); renderCharacterDetail(); // until the list is read (or when it cannot be): nothing to edit, delete or ban
     return { reload, render, openGroupOf, openCharacterOf };
 }

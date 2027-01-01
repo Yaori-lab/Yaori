@@ -272,7 +272,9 @@
     "modeDetailed": "מפורטת",
     "users": "משתמש / פרסונה",
     "characters": "דמויות",
-    "groups": "צ'אטים קבוצתיים"
+    "groups": "צ'אטים קבוצתיים",
+    "activeUser": "נבחר",
+    "noMembers": "ללא דמויות"
   },
   "menu": {
     "uiLanguage": "שפת הממשק",

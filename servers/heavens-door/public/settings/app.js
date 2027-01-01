@@ -21,7 +21,7 @@ import { installFirstStart } from "./first-start.js"; // T346: the first screen
 import { installUpdateBox } from "./update-box.js"; // v0.8.19.225: [Update Yaori] of the first-run page
 import { installTranslateRest } from "./translate-rest.js"; // T246: [Translate the rest], only for an added language with English words
 import { setUserIconBase } from "../user-icons.js";
-import { showHintSwitches } from "../editor-dialog.js"; // v0.8.19.129: [Show descriptions] in the add / edit dialogs too
+import { showHintSwitches, submitOnce } from "../editor-dialog.js"; // v0.8.19.129: [Show descriptions] in the add / edit dialogs too
 import { hidePopupWaiting, menuPlaceUnder, openScreenFrame, showPopupWaiting } from "../popup-frame.js"; // v0.8.19.157: D4C and Heaven's Door over this page
 setUserIconBase("/api/chat"); // v0.8.19.123: the user's own pictures are Akane Chat's (kept once, beside the originals)
 
@@ -274,8 +274,7 @@ async function watchTranslation() {
     if (translation && !translation.error && translation.code === currentLocale) await loadTranslations(currentLocale);
 }
 $("#ui-language-add").addEventListener("click", () => { $("#ui-language-form").reset(); $("#ui-language-dialog-message").hidden = true; $("#ui-language-dialog").showModal(); });
-$("#ui-language-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
+submitOnce($("#ui-language-form"), async () => {
     try {
         const { translation } = await request("/api/ui/languages", { method: "POST", body: JSON.stringify({ name: $("#ui-language-name").value, code: $("#ui-language-code").value }) });
         $("#ui-language-dialog").close();

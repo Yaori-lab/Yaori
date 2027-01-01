@@ -272,7 +272,9 @@
     "modeDetailed": "विस्तृत",
     "users": "उपयोगकर्ता / पर्सोना",
     "characters": "पात्र",
-    "groups": "समूह चैट"
+    "groups": "समूह चैट",
+    "activeUser": "चयनित",
+    "noMembers": "कोई पात्र नहीं"
   },
   "menu": {
     "uiLanguage": "UI भाषा",

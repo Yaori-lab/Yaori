@@ -13,7 +13,7 @@ import { llmCallPriority, tokenCountOrNull, type LlmCallTelemetryContext } from 
 import type { LlmLanguageContext } from "./llm-language.ts";
 import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
 import { askedAwayFrom, OPENROUTER_FREE, withoutAccountId } from "./openrouter-companies.ts"; // T346
-import { refusalSaid, saysNoFreeUse } from "./service-said.ts"; // T341
+import { keyTakenOut, refusalSaid, saysNoFreeUse } from "./service-said.ts"; // T341
 import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
 import { contextInputRoom, estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
 import { beginningOf, itemsForCall, promptRoom, type CallOfItems } from "./prompt-fit.ts"; // T210 (R15): a search's results fitted to the context
@@ -2977,7 +2977,7 @@ export const WEB_SEARCH_REFUSED_FACT = "# Web search in this answer\n- The AI se
 export class GeminiHttpError extends Error {
     readonly status: number;
     /** T341: the body of the answer, as the service sent it. */
-    readonly detail: string;
+    detail: string;
 
     constructor(status: number, detail: string) {
         super(`Gemini API ${status}: ${detail}`);
@@ -3092,6 +3092,7 @@ export class GeminiModel extends LLMModel {
         const { reader, searchRefused } = await this.openGeminiStream(modelId, options);
         const result = await this.readGeminiStream(reader, modelId, options);
         logGeminiStreamSummary(modelId, options, result);
+        takeKeyOutOfGeminiReasons(result, options.getApiKey("google"));
         this.assertGeminiStreamComplete(modelId, result);
         if (searchRefused && result.fullText.trim()) options.onWebSearchRefused?.({ modelId, status: searchRefused.status, said: refusalSaid(searchRefused.detail, options.getApiKey("google")) }); // T341
 
@@ -3318,6 +3319,13 @@ function logGeminiStreamSummary(modelId: string, options: StreamTextOptions, res
         );
         for (let i = 0; i < result.webSearchQueries.size; i++) options.onWebSearch?.(); // T290: Gemini tells its searches at the end
     }
+}
+
+/** T338: the API key taken out of what Gemini says of an answer it stopped or refused, before the lines and the errors made from it. */
+function takeKeyOutOfGeminiReasons(result: GeminiStreamResult, key: string): void {
+    if (result.finishMessage) result.finishMessage = keyTakenOut(result.finishMessage, key);
+    const feedback = result.promptFeedback;
+    if (feedback?.blockReasonMessage) feedback.blockReasonMessage = keyTakenOut(feedback.blockReasonMessage, key);
 }
 
 /**

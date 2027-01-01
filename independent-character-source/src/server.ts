@@ -66,6 +66,7 @@ import { characterUsableImageModels,
     ownModelDetails,
     saveOwnModelDetails,
 } from "./config.ts";
+import { isRouterSlot } from "./router-slots.ts";
 import { appendChatRecord, appendMessage, checkStoredChatIndexes, closeStoredChatIndexes, forgetRecentWindow, listStoredChatIds, loadMessages, recentMessages, rememberCanonicalMessage, storedSpeakers } from "./storage.ts";
 import { setConsolidatedThrough } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { setEarlierViewReader, setExpectationsOfMemoriesReader } from "./memory-correction.ts"; // T35
@@ -1269,6 +1270,7 @@ const characterManagementHooks: CharacterManagementHooks = {
     },
     apiKeyStatus: () => apiKeySlotStatus(),
     setApiKey(slot, key) {
+        if (isRouterSlot(slot)) adoptPendingCustomModels(); // the router's URL given just before its key (T333): the key goes to no former address
         setApiKeySlot(slot as ApiKeySlot, key); // v0.8.15.139: a default Embedding model it gives is used at once (embedding-client.ts AutoEmbeddingClient)
         refreshIndependentCharacter();
         return apiKeySlotStatus();

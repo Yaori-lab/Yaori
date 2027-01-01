@@ -37,7 +37,8 @@ import {
     type LlmCallPurpose,
 } from "./llm-call-telemetry.ts";
 import { ApiKeyNotConfiguredError, isApiKeyNotConfiguredError, webSearchApiKey } from "./api-keys.ts";
-import { clientErrorLine, connectionCause } from "./service-said.ts"; // v0.8.22.41 (v0.8.22.50: the line itself is made there; v0.8.22.91: the cause)
+import { takeKeyOutOfError } from "./error-without-key.ts"; // T338
+import { clientErrorLine, connectionCause, keyTakenOut } from "./service-said.ts"; // v0.8.22.41 (v0.8.22.50: the line itself is made there; v0.8.22.91: the cause)
 import { setTimeout as delay } from "node:timers/promises";
 import { ModelCallsStoppedError, modelCallsStopping } from "./model-calls-stop.ts"; // T297
 export { ModelCallsStoppedError, stopModelCalls } from "./model-calls-stop.ts";
@@ -401,9 +402,11 @@ async function streamOnceWithIdleTimeout(
             throw new ModelIdleTimeoutError(config.label, config.id, idleTimeoutSeconds);
         }
         finishLlmCallTelemetry(telemetryCallId, failedCallStatus(error, options), usage);
+        const key = keysOf(options.getApiKey)(config);
+        takeKeyOut(error, key); // T338: before anything reads what the service answered
         noteRefusal(config, keysOf(options.getApiKey), modelHttpStatus(error), refusedBody(error)); // T347
         noteRefusedSize(config.id, modelHttpStatus(error), refusedBody(error), sent); // T346
-        sayClientError(error, config, options); // v0.8.22.41: an AI service's 4xx is an error in the log (the one place every call of an AI model passes)
+        sayClientError(error, config, key); // v0.8.22.41: an AI service's 4xx is an error in the log (the one place every call of an AI model passes)
         throw error;
     } finally {
         idle.clear();
@@ -576,14 +579,32 @@ async function inSerialServerTurn(config: ModelConfig, options: StreamTextOption
  * v0.8.22.41: an AI service that answers 4xx to a call (a key it does not take, no credit, a model the key may not use) is an
  * error in the log: the provider, the AI model, the HTTP status and what the service answered. The key's value is never
  * written (an answer that repeats it has it taken out). The call's failure goes on as before (the next model is tried).
- * Said where every call of an AI model passes (streamWithIdleTimeout): the one model's call and the route's.
+ * Said where every call of an AI model passes (streamOnceWithIdleTimeout): the one model's call and the route's.
  */
-function sayClientError(error: unknown, config: ModelConfig, options: StreamTextOptions): void {
+function sayClientError(error: unknown, config: ModelConfig, key: string | null): void {
     // 451 and the other policy blocks are said as one ([PolicyBlock]), where the route decides what follows
     if (isPolicyError(error)) return;
     // v0.8.22.50: the line is made in one place (service-said.ts clientErrorLine); the key the call was made with is kept out of it
-    const line = clientErrorLine(config.provider, config.label, modelHttpStatus(error), refusedBody(error) || errorText(error), () => options.getApiKey(config.provider, config.apiKeyEnv));
+    const line = clientErrorLine(config.provider, config.label, modelHttpStatus(error), refusedBody(error) || errorText(error), () => key);
     if (line) console.error(line);
+}
+/**
+ * T338: the key the call was made with taken out of all that its failure carries (its words, its stack, the service's answer): a
+ * service or a relay may repeat the key, and every line of the log about the failure ([ApiFailureDetail], [Fallback],
+ * [PolicyBlock], [ModelRoute]) is written from these. A failure of a call without a key is as it was.
+ */
+function takeKeyOut(error: unknown, key: string | null): void {
+    if (!key || !(error instanceof Error)) return;
+    takeKeyOutOfError(error, key);
+    if (error instanceof GeminiHttpError) error.detail = keyTakenOut(error.detail, key);
+    const diagnostic = getApiCallDiagnostic(error);
+    if (diagnostic) takeKeyOutOfAnswer(diagnostic, key);
+}
+/** T338: and out of the answer as the record of the call keeps it: its body, its status text and its headers. */
+function takeKeyOutOfAnswer(diagnostic: ApiCallDiagnostic, key: string): void {
+    diagnostic.rawResponse = keyTakenOut(diagnostic.rawResponse, key);
+    if (diagnostic.responseStatusText) diagnostic.responseStatusText = keyTakenOut(diagnostic.responseStatusText, key);
+    if (diagnostic.responseHeaders) diagnostic.responseHeaders = Object.fromEntries(Object.entries(diagnostic.responseHeaders).map(([name, value]) => [name, keyTakenOut(value, key)]));
 }
 /** What the service answered to a call it refused, whole ("" when the error carries no answer). */
 function refusedBody(error: unknown): string {

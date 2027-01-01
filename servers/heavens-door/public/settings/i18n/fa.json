@@ -272,7 +272,9 @@
     "modeDetailed": "پیشرفته",
     "users": "کاربر / پرسونا",
     "characters": "شخصیت‌ها",
-    "groups": "چت‌های گروهی"
+    "groups": "چت‌های گروهی",
+    "activeUser": "انتخاب‌شده",
+    "noMembers": "بدون شخصیت"
   },
   "menu": {
     "uiLanguage": "زبان رابط کاربری",

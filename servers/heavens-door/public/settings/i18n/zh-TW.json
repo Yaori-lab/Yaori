@@ -272,7 +272,9 @@
     "modeDetailed": "詳細",
     "users": "使用者／人設",
     "characters": "角色",
-    "groups": "群組聊天"
+    "groups": "群組聊天",
+    "activeUser": "目前選擇",
+    "noMembers": "沒有角色"
   },
   "menu": {
     "uiLanguage": "介面語言",

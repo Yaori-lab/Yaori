@@ -6,7 +6,7 @@
 // card has none and gets Yaori's default picture. An asset that is not an image is kept as a data URL of its own type.
 // The browser turns other pictures (JPEG, WebP, ...) into PNG (`toPng`); the tests give their own.
 import { readSillyTavernCard } from "./sillytavern-card.js";
-import { isPng, pngChunks, pngOf, textOf, cardTextChunk, bytesToBase64, base64ToBytes } from "./png-card.js"; // the chunks and base64 in one place (R13)
+import { isPng, pngChunks, pngOf, textOf, cardTextChunk, bytesToBase64, base64ToBytes, cardDataOf } from "./png-card.js"; // the chunks and base64 in one place (R13)
 
 const ZIP_LOCAL = 0x04034b50, ZIP_CENTRAL = 0x02014b50, ZIP_END = 0x06054b50;
 const IMAGE_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", avif: "image/avif", bmp: "image/bmp" };
@@ -107,9 +107,8 @@ async function jsonCard(bytes, options) {
 function cardOfJson(text) {
     let json;
     try { json = JSON.parse(text.replace(/^\uFEFF/u, "")); } catch { throw new Error("the JSON cannot be read"); }
-    if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("the JSON is not a Character Card");
-    const data = json.data && typeof json.data === "object" && !Array.isArray(json.data) ? json.data : json;
-    if (typeof data.name !== "string" || !data.name.trim()) throw new Error("the JSON is not a Character Card");
+    const data = cardDataOf(json);
+    if (typeof data?.name !== "string" || !data.name.trim()) throw new Error("the JSON is not a Character Card");
     const v3 = json.spec === "chara_card_v3";
     return { spec: v3 ? "chara_card_v3" : "chara_card_v2", spec_version: v3 ? String(json.spec_version ?? "3.0") : "2.0", data: structuredClone(data) };
 }

@@ -272,7 +272,9 @@
     "modeDetailed": "বিস্তারিত",
     "users": "ব্যবহারকারী / পারসোনা",
     "characters": "চরিত্র",
-    "groups": "গ্রুপ চ্যাট"
+    "groups": "গ্রুপ চ্যাট",
+    "activeUser": "নির্বাচিত",
+    "noMembers": "কোনো চরিত্র নেই"
   },
   "menu": {
     "uiLanguage": "UI ভাষা",

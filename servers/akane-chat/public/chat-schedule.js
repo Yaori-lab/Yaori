@@ -120,10 +120,14 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
     const time = el("time"), summary = el("summary"), save = el("save"), resetButton = el("reset");
     // v0.8.15.54: how the entry repeats.
     const repeat = el("repeat"), interval = el("interval"), weekdaysBox = el("weekdays"), monthlyMode = el("monthly-mode"), until = el("until"), repeatOptions = el("repeat-options");
-    let chatId, documentState, editId, zone, defaultZone, formRevision, dirty = false, busy = false, pendingRefresh = false;
+    let chatId, documentState, editId, zone, defaultZone, formRevision, dirty = false, busy = false;
+    let pendingRefresh = null; // a reading asked for while another went on: { pressed }
+    let loadProblem = ""; // why the schedule could not be read ("": it was)
     let shownMonth = null, selectedDate = null, editStartDate = null, editRule = null; // v0.8.15.56: the edited entry's rule
     const endpoint = () => `/api/chats/${encodeURIComponent(chatId)}/schedule`;
     const showError = (e) => { error.textContent = String(e?.message ?? e); error.hidden = false; };
+    /** What was said of a press is gone; why the schedule could not be read stays until it is read. */
+    const clearError = () => { error.textContent = loadProblem; error.hidden = !loadProblem; };
     function setBusy(value) { busy = value; save.disabled = value; resetButton.disabled = value; }
     async function request(url, options = {}) {
         const response = await fetch(url, { cache: "no-store", ...options });
@@ -272,8 +276,9 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
         el("day-label").textContent = dayTitle(selectedDate);
         const data = documentState;
         list.replaceChildren();
-        const entries = entriesByDate(data?.entries, selectedDate, selectedDate).get(selectedDate) ?? [];
-        if (!entries.length) { const p = document.createElement("p"); p.className = "form-note"; p.textContent = t("schedule.dayEmpty"); list.append(p); }
+        if (!data) return; // not read: whether the day has entries is not known (so it is when the newest reading failed: loadProblem)
+        const entries = entriesByDate(data.entries, selectedDate, selectedDate).get(selectedDate) ?? [];
+        if (!entries.length && !loadProblem) { const p = document.createElement("p"); p.className = "form-note"; p.textContent = t("schedule.dayEmpty"); list.append(p); }
         for (const entry of entries) {
             const row = document.createElement("div"); row.className = "schedule-entry";
             const details = document.createElement("div"); details.className = "schedule-entry-details";
@@ -290,12 +295,12 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
                 editStartDate = entry.startDate ?? entry.date; editRule = entry.kind === "recurring" ? entry.recurrence : null;
                 time.value = entry.time; summary.value = entry.summary; setRecurrence(editRule);
                 el("zone").textContent = t("schedule.zone", { zone }); save.textContent = t("common.save");
-                resetButton.hidden = false; el("changed").hidden = true; error.hidden = true; summary.focus();
+                resetButton.hidden = false; el("changed").hidden = true; clearError(); summary.focus();
             });
             const remove = document.createElement("button"); remove.type = "button"; remove.className = "ghost-button danger"; remove.textContent = t("common.delete");
             remove.addEventListener("click", async () => {
                 if (busy || !window.confirm(t("schedule.deleteConfirm", { summary: entry.summary }))) return;
-                setBusy(true); error.hidden = true;
+                setBusy(true); clearError();
                 try {
                     const doc = await request(endpoint() + "/" + encodeURIComponent(entry.id), { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedRevision: data.revision }) });
                     documentState = doc; reset(); render(doc);
@@ -304,40 +309,54 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
             row.append(details, edit, remove); list.append(row);
         }
     }
-    function render(data) {
+    /**
+     * The schedule as read, shown. What is being written stays; that the schedule changed meanwhile is said. A new entry touches no
+     * other one, so it is always sent with the newest revision; an entry being edited is, once the user has read the schedule again
+     * (`pressed`: [Refresh schedule]), as the refusal of a save asks.
+     */
+    function render(data, pressed = false) {
+        const writing = dirty || Boolean(editId), before = formRevision;
         documentState = data; defaultZone = data.timeZone;
-        if (!dirty && !editId) { formRevision = data.revision; zone = defaultZone; el("zone").textContent = t("schedule.zone", { zone }); }
-        el("changed").hidden = !selectedDate || formRevision === data.revision;
+        if (loadProblem) { loadProblem = ""; clearError(); }
+        if (!writing || !zone) { zone = defaultZone; el("zone").textContent = t("schedule.zone", { zone }); }
+        if (!editId || pressed) formRevision = data.revision;
+        if (!writing || pressed) el("changed").hidden = true;
+        else if (before !== undefined && before !== data.revision) el("changed").hidden = false;
         renderCalendar();
         renderDay();
     }
     function openDay(date) {
         if (busy) return;
-        selectedDate = date; reset(); error.hidden = true; showView("day"); renderDay(); showRepeatOptions();
+        selectedDate = date; reset(); clearError(); showView("day"); renderDay(); showRepeatOptions();
         time.focus();
     }
     function backToCalendar() {
         if (busy) return;
-        selectedDate = null; reset(); error.hidden = true; showView("calendar");
-        if (documentState) { el("changed").hidden = true; renderCalendar(); }
+        selectedDate = null; reset(); clearError(); showView("calendar");
+        if (documentState) renderCalendar();
     }
     function moveMonth(delta) {
         if (!shownMonth) return;
         const at = new Date(Date.UTC(shownMonth.year, shownMonth.month - 1 + delta, 1));
         shownMonth = { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1 }; renderCalendar();
     }
-    async function refresh() {
+    /** The schedule read again (`pressed`: the user asked with [Refresh schedule]). */
+    async function refresh(pressed = false) {
         if (!chatId || !dialog.open) return;
-        if (busy) { pendingRefresh = true; return; }
+        if (busy) { pendingRefresh = { pressed: pressed || pendingRefresh?.pressed === true }; return; }
         setBusy(true);
-        try { render(await request(endpoint())); } catch (e) { showError(e); }
+        try {
+            const data = await request(endpoint());
+            if (pressed) clearError();
+            render(data, pressed);
+        } catch (e) { loadProblem = String(e?.message ?? e); clearError(); renderDay(); }
         finally { setBusy(false); await flushRefresh(); }
     }
-    async function flushRefresh() { if (pendingRefresh) { pendingRefresh = false; await refresh(); } }
+    async function flushRefresh() { const asked = pendingRefresh; pendingRefresh = null; if (asked) await refresh(asked.pressed); }
     el("open").addEventListener("click", async () => {
         const chat = getChat(); if (!chat || busy) return;
-        chatId = chat.id; dialog.dataset.chatId = chatId; documentState = undefined; defaultZone = undefined; shownMonth = null; selectedDate = null;
-        reset(); error.hidden = true; showView("calendar");
+        chatId = chat.id; dialog.dataset.chatId = chatId; documentState = undefined; defaultZone = undefined; shownMonth = null; selectedDate = null; loadProblem = "";
+        reset(); clearError(); showView("calendar");
         list.replaceChildren(); el("chat").textContent = chat.title; renderCalendar(); dialog.showModal(); await refresh();
     });
     el("prev-month").addEventListener("click", () => moveMonth(-1));
@@ -348,12 +367,12 @@ export function installChatSchedule({ getChat, t, getLocale = () => "en" }) {
     repeat.addEventListener("change", () => { if (repeat.value === "weekly" && !selectedWeekdays().length && selectedDate) renderWeekdays([RECURRENCE_WEEKDAYS[new Date(selectedDate + "T00:00:00Z").getUTCDay()]]); showRepeatOptions(); });
     interval.addEventListener("input", showRepeatOptions);
     renderWeekdays();
-    resetButton.addEventListener("click", async () => { if (busy) return; reset(); error.hidden = true; await refresh(); });
-    el("refresh").addEventListener("click", () => { void refresh(); });
+    resetButton.addEventListener("click", async () => { if (busy) return; reset(); clearError(); await refresh(); });
+    el("refresh").addEventListener("click", () => { void refresh(true); });
     form.addEventListener("submit", async (event) => {
         event.preventDefault(); if (busy || !selectedDate) return;
         if (!Number.isSafeInteger(formRevision) || !zone) { showError(t("schedule.reloadFirst")); return; }
-        setBusy(true); error.hidden = true;
+        setBusy(true); clearError();
         try {
             // The day is fixed by the calendar cell that opened this view (for a repeating entry, its start day).
             const recurrence = recurrenceFromForm({ freq: repeat.value, interval: interval.value, weekdays: selectedWeekdays(), monthlyMode: monthlyMode.value, startDate: editId ? editStartDate : selectedDate, until: until.value, existing: editId ? editRule : null });

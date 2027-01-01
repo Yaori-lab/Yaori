@@ -7,6 +7,7 @@
  * model of the chain is tried by the caller); v0.8.22.54: without the key in its words.
  */
 import { ImageGenerationError, generateImage as askForPicture } from "./image-generation.ts";
+import { takeKeyOutOfError } from "./error-without-key.ts";
 import { clientErrorLine, keyTakenOut } from "./service-said.ts";
 import { isPolicyError } from "./policy-refusal.ts"; // v0.8.23.20.1 (T130): the one judgment of a refusal
 
@@ -18,10 +19,8 @@ import { isPolicyError } from "./policy-refusal.ts"; // v0.8.23.20.1 (T130): the
  */
 function withoutKey(error: unknown, key: string | undefined): unknown {
     if (!(error instanceof ImageGenerationError) || !key) return error;
-    const said = error.message;
-    error.message = keyTakenOut(said, key);
+    takeKeyOutOfError(error, key); // T338: the same as an AI model's failure
     error.body = keyTakenOut(error.body, key); // what the service answered, whole: read for the line of a refused call, before this
-    if (error.stack) error.stack = error.stack.replace(said, () => error.message); // the stack begins with the words
     return error;
 }
 

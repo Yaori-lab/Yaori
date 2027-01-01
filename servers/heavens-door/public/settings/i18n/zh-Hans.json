@@ -272,7 +272,9 @@
     "modeDetailed": "详细",
     "users": "用户／人设",
     "characters": "角色",
-    "groups": "群聊"
+    "groups": "群聊",
+    "activeUser": "当前选择",
+    "noMembers": "无角色"
   },
   "menu": {
     "uiLanguage": "界面语言",

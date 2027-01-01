@@ -146,11 +146,18 @@ function localSizeFields(t, size) {
 const localSizeOf = (item) => sizeUsed(item.size);
 /** [OK] of a local image server's [Detailed settings]: the size taken (a side alone with the grey one) is its size now, typed and in grey. */
 function keepLocalSize(item) { const size = localSizeOf(item); setSizeFields(item.size, size); showSizeDefault(item.size, size); }
+/**
+ * What the image server said of the model of an item: its best size (v0.8.19.77) and how it reads a prompt (v0.8.19.116), kept with
+ * the model it was said of (`item.said`). Another model typed since: nothing is known of it until [Check connection] says it.
+ */
+const saidOf = (item) => (item.said.model === item.model.value.trim() ? item.said : {});
+/** What is known of an entry's model, as `item.said` keeps it. */
+const saidFrom = (entry) => ({ model: entry.model ?? "", bestSize: entry.bestSize ?? "", promptStyle: entry.promptStyle });
 /** Why a local image server's [Detailed settings] cannot be closed with [OK] (its URL and model name are needed; its size as it takes one), or "" (it can). */
 function localFieldsProblem(t, item) {
     if (!item.model.value.trim() || !item.baseUrl.value.trim()) return t("imageServer.fieldsRequired");
-    const problem = sizeProblem(localSizeOf(item), { bestSize: item.bestSize });
-    if (problem === "best") return t("imageServer.sizeInvalidBest", { best: item.bestSize });
+    const problem = sizeProblem(localSizeOf(item), { bestSize: saidOf(item).bestSize });
+    if (problem === "best") return t("imageServer.sizeInvalidBest", { best: saidOf(item).bestSize });
     return problem ? t("imageServer.sizeInvalid") : "";
 }
 /**
@@ -160,14 +167,13 @@ function localFieldsProblem(t, item) {
  */
 function takeCheckAnswer(item, found) {
     if (found.model && !item.model.value.trim()) item.model.value = found.model;
-    const own = found.defaultsByModel?.[item.model.value.trim()];
-    if (own?.bestSize) item.bestSize = own.bestSize;
-    Object.assign(item, ownStyle(own));
+    const model = item.model.value.trim(), own = found.defaultsByModel?.[model];
+    if (own) item.said = { ...saidOf(item), ...(own.bestSize ? { bestSize: own.bestSize } : {}), ...styleField(own.promptStyle), model };
     if (!item.label.value.trim()) item.label.value = `${item.model.value.trim() || found.model} (local)`;
 }
 /** [Cancel] of a local image server's [Detailed settings]: its fields back to what they were (`was`: localEntryOf before the dialog). */
 function restoreLocalItem(item, was) {
-    item.label.value = was.label; item.model.value = was.model; item.baseUrl.value = was.baseUrl; item.bestSize = was.bestSize ?? "";
+    item.label.value = was.label; item.model.value = was.model; item.baseUrl.value = was.baseUrl; item.said = saidFrom(was);
     setSizeFields(item.size, was.size); showSizeDefault(item.size, was.size); item.timeout.value = String(was.timeoutSeconds); item.apiKeyEnv.value = was.apiKeyEnv ?? "";
     item.strength.value = was.referenceStrength === undefined ? "" : String(was.referenceStrength);
     const d = was.drawing ?? {}; item.steps.value = d.steps === undefined ? "" : String(d.steps); item.cfgScale.value = d.cfgScale === undefined ? "" : String(d.cfgScale); item.seed.value = d.seed === undefined ? "" : String(d.seed); item.negative.value = d.negativePrompt ?? ""; // v0.8.19.70
@@ -272,16 +278,13 @@ function cloudCommentField(t, body, editable, value) {
 }
 /** v0.8.22.64: the comment typed in a cloud image model's [Detailed settings], kept for [Save] (none shown: nothing); true (kept). */
 function keepCloudComment(comments, id, node) { if (node) comments.set(id, node.value); return true; }
-/** v0.8.19.116: the prompt style a check says of the model typed (none: nothing). */
-const ownStyle = (own) => styleField(own ? own.promptStyle : undefined);
 /** A local image server as typed on the screen; `id` is empty until the server has saved it (image-server-choice.ts gives it one). */
 function localItem(t, entry = {}) {
     return { id: entry.id ?? "", removed: false, saved: Boolean(entry.id),
         label: input(entry.label ?? "", ""), model: input(entry.model ?? "", ""), baseUrl: input(entry.baseUrl ?? "", "http://127.0.0.1:8070/v1"),
-        size: localSizeFields(t, entry.size ?? "1024x1024"), bestSize: entry.bestSize ?? "" /* v0.8.19.77; v0.8.22.65: its fields (image-size.js) */, timeout: input(entry.timeoutSeconds === undefined ? "" : String(entry.timeoutSeconds), String(LOCAL_IMAGE_TIMEOUT_SECONDS), "number") /* v0.8.19.64 (was 600) */, apiKeyEnv: input(entry.apiKeyEnv ?? "", "LOCAL_IMAGE_API_KEY"),
+        size: localSizeFields(t, entry.size ?? "1024x1024"), said: saidFrom(entry), timeout: input(entry.timeoutSeconds === undefined ? "" : String(entry.timeoutSeconds), String(LOCAL_IMAGE_TIMEOUT_SECONDS), "number") /* v0.8.19.64 (was 600) */, apiKeyEnv: input(entry.apiKeyEnv ?? "", "LOCAL_IMAGE_API_KEY"),
         strength: strengthInput(entry.referenceStrength), // v0.8.19.14
         comment: commentInput(commentText(entry)), // v0.8.22.64
-        ...styleField(entry.promptStyle), // v0.8.19.116: kept as the server said it
         // v0.8.19.70 (a Character's drawing set here): steps, CFG scale, seed, negative prompt (empty: the image server's own)
         ...drawingInputs(entry.drawing) };
 }
@@ -299,8 +302,8 @@ export function drawingOf(item) {
     return out;
 }
 /** v0.8.19.14 (the reference image's strength in the image model's Details): above 0, at most 1; empty: the image server's own (0.7). */
-function strengthInput(value) { const node = input(value === undefined ? "" : String(value), "0.7", "number"); node.min = "0.05"; node.max = "1"; node.step = "0.05"; return node; }
-const localEntryOf = (item) => ({ ...(item.id ? { id: item.id } : {}), label: item.label.value.trim(), model: item.model.value.trim(), baseUrl: item.baseUrl.value.trim(), size: localSizeOf(item) /* v0.8.22.65 */, ...(item.bestSize ? { bestSize: item.bestSize } : {}), timeoutSeconds: item.timeout.value.trim() === "" ? LOCAL_IMAGE_TIMEOUT_SECONDS /* v0.8.19.65: as its placeholder (0.8.19.64 left 600) */ : Number(item.timeout.value), ...(item.apiKeyEnv.value.trim() ? { apiKeyEnv: item.apiKeyEnv.value.trim() } : {}), ...(item.strength.value.trim() ? { referenceStrength: Number(item.strength.value) } : {}), ...(Object.keys(drawingOf(item)).length ? { drawing: drawingOf(item) } : {}) /* v0.8.19.70 */, ...styleField(item.promptStyle) /* v0.8.19.116 */, comment: item.comment.value /* v0.8.22.64: as typed */ });
+function strengthInput(value) { const node = input(value === undefined ? "" : String(value), "0.7", "number"); node.min = "0.01"; node.max = "1"; node.step = "0.01"; return node; }
+const localEntryOf = (item) => ({ ...(item.id ? { id: item.id } : {}), label: item.label.value.trim(), model: item.model.value.trim(), baseUrl: item.baseUrl.value.trim(), size: localSizeOf(item) /* v0.8.22.65 */, ...(saidOf(item).bestSize ? { bestSize: saidOf(item).bestSize } : {}), timeoutSeconds: item.timeout.value.trim() === "" ? LOCAL_IMAGE_TIMEOUT_SECONDS /* v0.8.19.65: as its placeholder (0.8.19.64 left 600) */ : Number(item.timeout.value), ...(item.apiKeyEnv.value.trim() ? { apiKeyEnv: item.apiKeyEnv.value.trim() } : {}), ...(item.strength.value.trim() ? { referenceStrength: Number(item.strength.value) } : {}), ...(Object.keys(drawingOf(item)).length ? { drawing: drawingOf(item) } : {}) /* v0.8.19.70 */, ...styleField(saidOf(item).promptStyle) /* v0.8.19.116 */, comment: item.comment.value /* v0.8.22.64: as typed */ });
 /**
  * v0.8.17.6 (when an image model is installed, the models offered are narrowed by the GPU chosen): the catalogue's
  * models that fit the chosen GPU's memory (minVramMiB, the files and drawing together). The CPU, or a GPU this PC's detection
@@ -445,12 +448,14 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                 if (chosen && ![...select.options].some((option) => option.value === chosen)) { const option = el("option", null, chosen); option.value = chosen; select.append(option); }
                 if (locals) { const add = el("option", "image-model-add-local", t("imageServer.addChoice")); add.value = ADD_LOCAL; select.append(add); }
                 select.value = chosen;
-                details.disabled = !(chosen || defaultId);
+                showDetailsButton();
                 noOptions.hidden = cloud.length > 0 || (locals ?? []).some((item) => !item.removed) || founds.length > 0;
                 renderFallback(); // v0.8.18.12: a local server added or removed changes what the fallback offers
                 alignModelChoices(select); // v0.8.19.133
             };
             const details = el("button", "small-button", t("modelDetails.open")); details.type = "button";
+            /** [Detailed settings] opens the image model chosen, the default one's when none is. */
+            const showDetailsButton = () => { details.disabled = !(chosen || defaultId); };
             const line = el("div", "model-details-aux"); line.append(select, details);
             heading.append(line);
             row.append(heading);
@@ -699,7 +704,7 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
             select.addEventListener("change", async () => {
                 if (select.value === ADD_LOCAL) { await localDetails(localItem(t), { isNew: true }); return; }
                 if (select.value.startsWith(`${FOUND_LOCAL}:`)) { const at = Number(select.value.slice(FOUND_LOCAL.length + 1)); const item = localItem(t, founds[at]); locals.push(item); founds = founds.filter((_, i) => i !== at); chosen = localValue(item); renderOptions(); return; }
-                chosen = select.value; details.disabled = !chosen;
+                chosen = select.value; showDetailsButton();
             });
             renderOptions();
             if (servers) thisPc.then((answer) => { if (stale()) return; founds = foundLocalServers(answer, locals.filter((item) => !item.removed).map(localEntryOf)); if (founds.length) renderOptions(); });

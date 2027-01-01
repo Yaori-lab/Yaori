@@ -5,6 +5,17 @@ export const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 function crc32(bytes) { let crc = 0xffffffff; for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8); return (crc ^ 0xffffffff) >>> 0; }
 
+/** Keys that exist only in the V3 spec and are left out of a V2 card's data made from a V3 card (T338: Heaven's Door's one list, its server reads it too: src/character-card.ts). */
+export const V3_ONLY_DATA_KEYS = ["assets", "nickname", "creator_notes_multilingual", "source", "group_only_greetings", "creation_date", "modification_date"];
+
+/**
+ * T338 (R13: one place for loading a card, reading one and [Export]): the object of a card's JSON that holds its texts: its `data`, or
+ * the JSON itself (a V1 card has them at its top); what is not an object: null. Whether it is a card (its name) is the caller's to ask.
+ */
+export function cardDataOf(json) {
+    return [json?.data, json].find((value) => Boolean(value) && typeof value === "object" && !Array.isArray(value)) ?? null;
+}
+
 /** Whether the bytes begin as a PNG. */
 export function isPng(bytes) { return bytes.length >= 8 && PNG_SIGNATURE.every((value, index) => bytes[index] === value); }
 

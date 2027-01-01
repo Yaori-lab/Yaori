@@ -272,7 +272,9 @@
     "modeDetailed": "Detallada",
     "users": "Usuario / persona",
     "characters": "Personajes",
-    "groups": "Chats de grupo"
+    "groups": "Chats de grupo",
+    "activeUser": "seleccionado",
+    "noMembers": "sin personajes"
   },
   "menu": {
     "uiLanguage": "Idioma de la interfaz",

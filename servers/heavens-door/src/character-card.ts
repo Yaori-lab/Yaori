@@ -4,6 +4,7 @@ import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { assetsField, type CardAsset } from "./card-assets.ts";
 import { applyCardFieldsUpdate, cardInfoOf, checkCardFieldsUpdate, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T279: a card's assets (the same file in Heaven's Door and the Character)
 export { cardAssetsOf, replaceCharacterImageInPng } from "./card-assets.ts";
+import { V3_ONLY_DATA_KEYS } from "../public/png-card.js"; // T338
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 export const CARD_KEYWORDS = ["ccv3", "chara"] as const;
@@ -354,10 +355,8 @@ export type CharacterCardUpdate = {
     createdAt?: number;
 } & CardFieldsUpdate; // T280: nickname and greetings (card-fields.ts)
 
-/** Keys that exist only in the V3 spec and are left out when a V2 chara chunk is derived from ccv3. */
-export const V3_ONLY_DATA_KEYS: readonly string[] = [
-    "assets", "nickname", "creator_notes_multilingual", "source", "group_only_greetings", "creation_date", "modification_date",
-];
+// Keys that exist only in the V3 spec and are left out when a V2 chara chunk is derived from ccv3: T338, the screens' one list
+export { V3_ONLY_DATA_KEYS };
 
 function cardSpec(keyword: CardKeyword): { spec: string; spec_version: string } {
     return keyword === "ccv3"

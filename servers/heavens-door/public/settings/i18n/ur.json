@@ -272,7 +272,9 @@
     "modeDetailed": "تفصیلی",
     "users": "صارف / پرسونا",
     "characters": "کردار",
-    "groups": "گروپ چیٹس"
+    "groups": "گروپ چیٹس",
+    "activeUser": "منتخب",
+    "noMembers": "کوئی کردار نہیں"
   },
   "menu": {
     "uiLanguage": "UI کی زبان",

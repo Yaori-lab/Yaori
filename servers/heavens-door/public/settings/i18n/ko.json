@@ -272,7 +272,9 @@
     "modeDetailed": "상세",
     "users": "사용자/페르소나",
     "characters": "캐릭터",
-    "groups": "그룹 채팅"
+    "groups": "그룹 채팅",
+    "activeUser": "선택됨",
+    "noMembers": "참여 캐릭터 없음"
   },
   "menu": {
     "uiLanguage": "UI 언어",

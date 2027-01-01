@@ -27,7 +27,8 @@ export function creationImageServers(paths: SettingsPaths, value: unknown): Imag
     let kept: ImageModelsChange;
     try { kept = parsePendingImageModels({ schemaVersion: PENDING_IMAGE_MODELS_SCHEMA, ...(value as object) }); }
     catch (error) { throw new ModelDetailsError(400, error instanceof Error ? error.message : String(error)); }
-    try { withImageModelsChange(template(paths), kept); } catch (error) { throw new ModelDetailsError(400, error instanceof Error ? error.message : String(error)); }
+    const models = template(paths); // T336: a template that cannot be read is its own 409, not a refusal of the typed servers
+    try { withImageModelsChange(models, kept); } catch (error) { throw new ModelDetailsError(400, error instanceof Error ? error.message : String(error)); }
     return kept;
 }
 /** The template with the typed servers in place of its local image servers (none typed: as it is). */

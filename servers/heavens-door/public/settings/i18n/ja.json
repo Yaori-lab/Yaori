@@ -272,7 +272,9 @@
     "modeDetailed": "詳細",
     "users": "ユーザー／ペルソナ",
     "characters": "キャラ",
-    "groups": "グループチャット"
+    "groups": "グループチャット",
+    "activeUser": "選択中",
+    "noMembers": "参加キャラなし"
   },
   "menu": {
     "uiLanguage": "UI 言語",

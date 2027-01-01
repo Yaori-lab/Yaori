@@ -48,6 +48,13 @@ export function removalOf(items, ids) {
     return { chosen, parts, bytes: sum(gone), freed };
 }
 
+/** What can be used instead of an item removed with the items `chosen`: not one that only the items removed serve (its `key`). */
+function replacementsLeft(item, chosen, items) {
+    const serves = (one, key) => (one.uses ?? []).some((use) => use.key === key);
+    const goes = (key) => chosen.some((one) => serves(one, key)) && !items.some((one) => !chosen.includes(one) && serves(one, key));
+    return item.replacements.filter((choice) => !choice.key || !goes(choice.key));
+}
+
 /**
  * The list ("On this PC"): `w` the window's words, `el` its maker of elements, `request` its requests, `showMessage` its message line,
  * `changed` what the window does once something was removed (what is set now is read again), `update(rows)` its run of an update
@@ -117,7 +124,12 @@ export function localInstalledBox({ w, el, request, showMessage, changed = () =>
     }
     remove.addEventListener("click", () => { void confirmRemoval(); });
     // the updates are local-updates.js's (its [Check for updates] is pressed here; nothing is looked up before)
-    updates.addEventListener("click", () => { import("./local-updates.js").then((updatesModule) => updatesModule.checkUpdates({ w, el, request, showMessage, list, show, update, box })).catch((error) => showMessage(error.message, true)); });
+    const holdUpdates = (on) => { updates.disabled = on; };
+    updates.addEventListener("click", async () => {
+        holdUpdates(true);
+        try { await (await import("./local-updates.js")).checkUpdates({ w, el, request, showMessage, list, show, update, box, hold: holdUpdates }); }
+        catch (error) { showMessage(error.message, true); } finally { holdUpdates(false); }
+    });
 
     /** The question before a removal (a dialog over the window): what goes and what it frees, the replacements, the second confirmation. */
     async function confirmRemoval() {
@@ -128,7 +140,7 @@ export function localInstalledBox({ w, el, request, showMessage, changed = () =>
         const choices = {};
         const goes = el("table", "local-installed-goes");
         for (const item of removal.chosen) goes.append(...goingRows(item, removal.parts));
-        form.append(el("h2", "", title), goes, ...removal.chosen.flatMap((item) => usersBlock(item, choices)), ...notesOf(removal.chosen));
+        form.append(el("h2", "", title), goes, ...removal.chosen.flatMap((item) => usersBlock(item, choices, removal.chosen)), ...notesOf(removal.chosen));
         const unrecorded = removal.chosen.filter((item) => !item.recorded);
         const again = el("input"); again.type = "checkbox";
         if (unrecorded.length) { const label = el("label", "local-installed-again"); label.append(again, el("span", "", w("installedConfirmNoRecord", { names: joined(unrecorded.map((item) => itemName(w, item))) }))); form.append(label); }
@@ -153,17 +165,17 @@ export function localInstalledBox({ w, el, request, showMessage, changed = () =>
         return [tr, ...withIt];
     }
     /** For an item in use: who uses it, and what to use instead (spoken or drawn with), or that it leaves their Embedding models. */
-    function usersBlock(item, choices) {
+    function usersBlock(item, choices, chosen) {
         const blocks = [];
         if (switching(item)) {
             const drawing = item.users.some((user) => user.use === "image");
             const names = userNames(w, item.users.filter((user) => user.use === "llm" || user.use === "image"));
-            const select = el("select", "local-installed-replace");
-            for (const choice of item.replacements) { const option = el("option", "", choice.local ? w("installedReplaceLocal", { name: choice.label }) : choice.label); option.value = choice.id; select.append(option); }
+            const select = el("select", "local-installed-replace"), replacements = replacementsLeft(item, chosen, list.items);
+            for (const choice of replacements) { const option = el("option", "", choice.local ? w("installedReplaceLocal", { name: choice.label }) : choice.label); option.value = choice.id; select.append(option); }
             choices[item.id] = select;
             const row = el("label", "local-installed-replace-row"); row.append(el("span", "", w("installedReplaceWith")), select);
             blocks.push(el("p", "", w(drawing ? "installedDrawnBy" : "installedSpokenBy", { name: itemName(w, item), names })), row,
-                el("p", "form-note", w(item.replacements.length ? "installedReplaceNote" : "installedReplaceNone")));
+                el("p", "form-note", w(replacements.length ? "installedReplaceNote" : "installedReplaceNone")));
         }
         if (searching(item)) blocks.push(el("p", "form-note", w("installedSearchedBy", { name: itemName(w, item), names: userNames(w, item.users.filter((user) => user.use === "embedding" || user.use === "sparse")) })));
         const aux = item.users.filter((user) => user.use === "aux"); // only as their Aux (local-removal.ts switchedUser)

@@ -105,7 +105,7 @@
 
 ## Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat: دليل المستخدم
 
-ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat، الإصدار v0.9.104.3 (Windows وLinux وmacOS).
+ينطبق على: Yaori (اسم مؤقت)، المعروف سابقًا باسم AkaneChat، الإصدار v0.9.104.4 (Windows وLinux وmacOS).
 
 🌐 [yaori.ai](https://yaori.ai/ar/)
 

@@ -27,7 +27,17 @@ export function installIconSelect(select, icon, variant = "") {
     select.hidden = true; select.tabIndex = -1;
     // A <label for="…"> of the select now names and focuses the button (kept here: the select has no label after this).
     const labels = [...(select.labels ?? [])];
-    for (const label of labels) label.htmlFor = button.id;
+    for (const label of labels) { label.htmlFor = button.id; label.addEventListener("click", (event) => labelPressed(label, event)); }
+    /**
+     * As the label of a select: a press on it focuses the button and opens nothing (a label presses its button). A choice made in
+     * the list, when the label is around it, does not open the list again. What else can be pressed in the label works as it does.
+     */
+    function labelPressed(label, event) {
+        const own = event.target.closest("a, button, input, select, textarea, summary");
+        if (own && label.contains(own)) return;
+        event.preventDefault();
+        if (!wrap.contains(event.target)) button.focus();
+    }
 
     let active = -1;
     const options = () => [...select.options];

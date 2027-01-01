@@ -272,7 +272,9 @@
     "modeDetailed": "Détaillé",
     "users": "Utilisateur / persona",
     "characters": "Personnages",
-    "groups": "Discussions de groupe"
+    "groups": "Discussions de groupe",
+    "activeUser": "sélectionné",
+    "noMembers": "aucun personnage"
   },
   "menu": {
     "uiLanguage": "Langue de l'interface",

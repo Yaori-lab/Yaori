@@ -9,7 +9,7 @@
 // time (PUT /api/admin/image-partners/{id}). as the Characters and the users / personas: the pull-down holds the
 // names; the image model (chosen in the popup) and the size are on the line under it.
 
-import { markDialogMode } from "../editor-dialog.js"; // v0.8.19.129: [Add] or [Save]
+import { markDialogMode, submitOnce } from "../editor-dialog.js"; // v0.8.19.129: [Add] or [Save]
 import { alignModelChoices, COLUMN, priceColumns } from "../model-price.js"; // v0.8.19.133: the image models' prices
 import { followModelIcons, followUserIcons, companyOfEntry, userIconButton, userIconUrl } from "../user-icons.js"; // v0.8.19.121
 import { OPENAI_IMAGE_SIZES, setSizeFields, showSizeDefault, sizeOfFields, sizeProblem } from "../image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
@@ -95,7 +95,7 @@ export function installImagePartners({ t, request, showMessage }) {
         const seconds = model?.timeoutSeconds ?? (model?.provider === "local" ? 7200 : 1800) /* v0.8.19.64 */, local = model?.provider === "local";
         const strength = model?.referenceStrength ?? 0.7;
         $("#image-partner-timeout").placeholder = String(seconds); $("#image-partner-strength").placeholder = String(strength);
-        $("#image-partner-strength-field").hidden = !local;
+        $("#image-partner-strength-field").hidden = !local; $("#image-partner-strength").disabled = !local; // one left in a hidden field does not stop [Save]
         $("#image-partner-options-note").textContent = [t("imagePartners.timeoutHint", { seconds }), ...(local ? [t("imagePartners.strengthHint", { strength })] : [])].join("\n");
     }
     function openDialog(partner) {
@@ -160,12 +160,10 @@ export function installImagePartners({ t, request, showMessage }) {
     $("#image-partner-select").addEventListener("change", () => { $("#image-partner-detail").textContent = partnerDetail(chosen()); });
     $("#image-partner-add").addEventListener("click", () => openDialog(null));
     $("#image-partner-edit").addEventListener("click", () => { const partner = chosen(); if (partner) openDialog(partner); });
-    $("#image-partner-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
+    submitOnce($("#image-partner-form"), async () => {
         const fields = fieldsOf();
         if (fields.error) { sayInDialog(fields.error); return; }
         const id = $("#image-partner-id").value;
-        $("#image-partner-save").disabled = true;
         try {
             const { partner } = id
                 ? await request(`/api/admin/image-partners/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(fields.body) })
@@ -176,7 +174,6 @@ export function installImagePartners({ t, request, showMessage }) {
             $("#image-partner-detail").textContent = partnerDetail(chosen());
             say(id ? t("imagePartners.saved", { name: partner.name }) : t("imagePartners.made", { name: partner.name }));
         } catch (error) { sayInDialog(error.message); showMessage?.(""); }
-        finally { $("#image-partner-save").disabled = false; }
     });
     $("#image-partner-delete").addEventListener("click", async () => {
         const partner = chosen();

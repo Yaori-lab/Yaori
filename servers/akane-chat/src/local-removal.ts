@@ -8,13 +8,14 @@
  * they search with the rest, or with the default when none is left.
  */
 import { storedModelsIfThere, storedModelsOf } from "./stored-object.ts";
-import { entriesOfUse, usersOf, type LocalCharacter, type LocalUse, type LocalUser } from "./local-current.ts";
+import { entriesOfUse, servedHere, usersOf, type LocalCharacter, type LocalUse, type LocalUser } from "./local-current.ts";
 import { readModelDetails, saveModelDetails, saveSourceEmbedding, sourceModelsPathOf, waitingEmbeddingOf, writePendingEmbedding, writePendingFields, type WaitingEmbedding } from "./model-details.ts";
 import { embeddingChangeOf } from "./embedding-choice.ts";
 import type { ModelsFile } from "./models-file.ts";
 
 export type InstalledItem = { id: string; kind: string; uses: LocalUse[]; [key: string]: unknown };
-export type Replacement = { id: string; label: string; local: boolean };
+/** `key`: what serves one of this PC (an item's `uses`), so that the window offers none that goes with the items removed. */
+export type Replacement = { id: string; label: string; local: boolean; key?: string };
 export type ShownItem = InstalledItem & { users: LocalUser[]; replacements: Replacement[] };
 /** A Character's request through Akane Chat (independent-character-interface.ts manageCharacter). */
 export type Manage = (instanceId: string, request: { method: "GET" | "PUT"; subpath: string; query?: string; body?: Buffer; contentType?: string }) => Promise<{ status: number; body: Buffer }>;
@@ -54,39 +55,47 @@ function ownModelsOnce(): OwnOf {
     };
     return Object.assign((character: LocalCharacter) => read(character).models, { waiting: (character: LocalCharacter) => read(character).waiting });
 }
-/** The keys of a kind that the items other than `skip` (and those being removed) still serve. */
-function keysLeft(items: readonly InstalledItem[], kind: string, gone: ReadonlySet<string>): Set<string> {
-    return new Set(items.filter((item) => !gone.has(item.id)).flatMap((item) => item.uses.filter((use) => use.kind === kind).map((use) => use.key)));
+/** The keys of a kind after a removal (`gone`): `left`, those the items that stay still serve; `going`, those nothing here serves any more. */
+type Keys = { left: ReadonlySet<string>; going: ReadonlySet<string> };
+function keysAfter(items: readonly InstalledItem[], kind: string, gone: ReadonlySet<string>): Keys {
+    const keysOf = (some: readonly InstalledItem[]) => new Set(some.flatMap((item) => item.uses.filter((use) => use.kind === kind).map((use) => use.key)));
+    const left = keysOf(items.filter((item) => !gone.has(item.id)));
+    return { left, going: new Set([...keysOf(items)].filter((key) => !left.has(key))) };
 }
-/** What a speech AI used by `users` can be switched to: the local AI models that stay, then the first user's fallbacks, in order. */
-function speechReplacements(source: ModelsFile, users: readonly LocalUser[], left: ReadonlySet<string>): Replacement[] {
-    const local = source.models.filter((model) => model.provider === "local" && model.selectable !== false && model.baseUrl && left.has(model.apiModel)).map((model) => ({ id: model.id, label: model.label, local: true }));
+/** An entry of a models.json as a replacement: with `key` when this PC serves it (servedHere: another PC's server of the same model stays). */
+const replacementOf = (entry: { id: string; label: string; provider: string; baseUrl?: string }, key: string, local: boolean, here: readonly string[]): Replacement =>
+    ({ id: entry.id, label: entry.label, local, ...(entry.provider === "local" && servedHere(entry.baseUrl, here) ? { key } : {}) });
+/** The fallbacks offered after the local ones: none twice, and none that goes with the items removed. */
+const fallbacksAfter = (local: readonly Replacement[], fallbacks: readonly Replacement[], keys: Keys) => fallbacks.filter((choice) => !local.some((one) => one.id === choice.id) && !(choice.key !== undefined && keys.going.has(choice.key)));
+/** What a speech AI used by `users` can be switched to: the AI models of this PC that stay, then the first user's fallbacks, in order. */
+function speechReplacements(source: ModelsFile, users: readonly LocalUser[], keys: Keys, here: readonly string[]): Replacement[] {
+    const local = source.models.filter((model) => model.provider === "local" && model.selectable !== false && servedHere(model.baseUrl, here) && keys.left.has(model.apiModel)).map((model) => replacementOf(model, model.apiModel, true, here));
     const used = source.models.find((model) => model.id === users[0]?.model);
-    const fallback = (used?.fallback ?? []).map((id) => source.models.find((model) => model.id === id)).filter((model) => model !== undefined).map((model) => ({ id: model.id, label: model.label, local: false }));
-    return [...local, ...fallback];
+    const fallback = (used?.fallback ?? []).map((id) => source.models.find((model) => model.id === id)).filter((model) => model !== undefined).map((model) => replacementOf(model, model.apiModel, false, here));
+    return [...local, ...fallbacksAfter(local, fallback, keys)];
 }
-/** What an image model used by `users` can be switched to: the local image models that stay, then the first user's image fallbacks (else the other image models), in order. */
-function imageReplacements(source: ModelsFile, users: readonly LocalUser[], left: ReadonlySet<string>): Replacement[] {
+/** What an image model used by `users` can be switched to: the image models of this PC that stay, then the first user's image fallbacks (else the other image models), in order. */
+function imageReplacements(source: ModelsFile, users: readonly LocalUser[], keys: Keys, here: readonly string[]): Replacement[] {
     const images = source.imageModels ?? [];
-    const local = images.filter((entry) => entry.provider === "local" && entry.baseUrl && left.has(entry.model)).map((entry) => ({ id: entry.id, label: entry.label, local: true }));
+    const local = images.filter((entry) => entry.provider === "local" && servedHere(entry.baseUrl, here) && keys.left.has(entry.model)).map((entry) => replacementOf(entry, entry.model, true, here));
     const used = source.models.find((model) => model.id === users[0]?.model);
     const order = used?.imageFallback?.length ? used.imageFallback : images.filter((entry) => entry.provider !== "local").map((entry) => entry.id);
-    const fallback = order.map((id) => images.find((entry) => entry.id === id)).filter((entry) => entry !== undefined).map((entry) => ({ id: entry.id, label: entry.label, local: false }));
-    return [...local, ...fallback];
+    const fallback = order.map((id) => images.find((entry) => entry.id === id)).filter((entry) => entry !== undefined).map((entry) => replacementOf(entry, entry.model, false, here));
+    return [...local, ...fallbacksAfter(local, fallback, keys)];
 }
 /** The replacements of an item by the kind its users use it as (none: it is not spoken or drawn with). */
-function replacementsOf(item: InstalledItem, users: readonly LocalUser[], items: readonly InstalledItem[], source: ModelsFile, gone: ReadonlySet<string>): Replacement[] {
+function replacementsOf(item: InstalledItem, users: readonly LocalUser[], items: readonly InstalledItem[], source: ModelsFile, gone: ReadonlySet<string>, here: readonly string[]): Replacement[] {
     const speaking = users.filter((user) => user.use === "llm"), drawing = users.filter((user) => user.use === "image");
     const without = new Set([...gone, item.id]);
-    if (speaking.length) return speechReplacements(source, speaking, keysLeft(items, "llm", without));
-    return drawing.length ? imageReplacements(source, drawing, keysLeft(items, "image", without)) : [];
+    if (speaking.length) return speechReplacements(source, speaking, keysAfter(items, "llm", without), here);
+    return drawing.length ? imageReplacements(source, drawing, keysAfter(items, "image", without), here) : [];
 }
 
 /** The list as the window shows it: each item with its users and its replacements (`gone`: the items being removed with it; `source`: IC-Source's models.json, when read already). */
 export function shownItems(items: readonly InstalledItem[], deps: Pick<RemovalDeps, "sourceDir" | "characters" | "defaultModel" | "here">, gone: ReadonlySet<string> = new Set(), source: ModelsFile = storedModelsOf(deps.sourceDir).checked, ownOf: OwnOf = ownModelsOnce()): ShownItem[] {
     return items.map((item) => {
         const users = usersOf(item.uses, source, deps.characters, deps.defaultModel, ownOf, deps.here);
-        return { ...item, users, replacements: replacementsOf(item, users, items, source, gone) };
+        return { ...item, users, replacements: replacementsOf(item, users, items, source, gone, deps.here) };
     });
 }
 

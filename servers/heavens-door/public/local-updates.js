@@ -35,9 +35,10 @@ function rowNote(w, row) {
  * The box of the updates, under the list: `w` the window's words, `el` its maker of elements, `request` its requests, `showMessage`
  * its message line, `list` the list as it is now (for the previous versions' sizes), `show(list)` a list
  * an answer brought shown (not made again), `update(rows)`
- * the window's run of an update (the rows' `updated` once it ended; null when it did not start), `box` where it goes.
+ * the window's run of an update (the rows' `updated` once it ended; null when it did not start), `box` where it goes, `hold(on)`
+ * [Check for updates] itself held while an update goes on (a box made anew meanwhile would have no place for what it says).
  */
-export async function checkUpdates({ w, el, request, showMessage, list, show, update, box }) {
+export async function checkUpdates({ w, el, request, showMessage, list, show, update, box, hold }) {
     const section = box.querySelector(".local-updates") ?? el("section", "local-updates local-servers-field");
     box.append(section);
     section.replaceChildren(el("p", "form-note", w("updatesChecking")));
@@ -45,7 +46,7 @@ export async function checkUpdates({ w, el, request, showMessage, list, show, up
     try { answer = await request("/api/admin/local-installed/updates"); }
     catch (error) { section.replaceChildren(el("p", "form-note error", error.message)); return; }
     const after = el("div", "local-updates-after");
-    const busy = (on) => { for (const button of section.querySelectorAll("button")) button.disabled = on; };
+    const busy = (on) => { hold(on); for (const button of section.querySelectorAll("button")) button.disabled = on; };
     /** [Update] of rows: the run, then what works and what went back. */
     async function updated(rows) {
         busy(true);

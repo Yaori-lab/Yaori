@@ -8,6 +8,7 @@ import { newCharacterOptions } from "./new-character-settings.ts";
 import { creationBaseModels, creationEntries, creationModelDetails, ModelDetailsError } from "./creation-model-details.ts";
 import { createCustomModel, deleteCustomModel, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11
 import { withPendingEntries } from "./model-entry.ts";
+import { StoredDataError } from "./stored-file.ts";
 import { budgetValues, cardBudget } from "./card-budget.ts";
 import { creationEmbedding } from "./creation-embedding.ts";
 import { checkImageServer, creationImageModel, creationImageModelTest, creationImageServers, creationImageServersView } from "./creation-image.ts"; // v0.8.15.176
@@ -143,11 +144,12 @@ export function createCreationRoutes(context: CreationRouteContext): CreationRou
         try { return await readJsonBody(req); }
         catch (error) { json(res, 400, { error: error instanceof Error ? error.message : String(error) }); return undefined; }
     }
-    /** Runs one answer; what the form's [Detailed settings] refuses is answered with its own status. */
+    /** Runs one answer; what the form's [Detailed settings] refuses is answered with its own status, and a stored file that cannot be read (IC-Source's, or a Character's) with 409, as the creation does (T336). */
     async function modelDetails(res: ServerResponse, answer: () => unknown | Promise<unknown>, status = 200): Promise<void> {
         try { json(res, status, await answer()); }
         catch (error) {
             if (error instanceof ModelDetailsError) { json(res, error.status, { error: error.message }); return; }
+            if (error instanceof StoredDataError) { json(res, 409, { error: error.message }); return; }
             throw error;
         }
     }

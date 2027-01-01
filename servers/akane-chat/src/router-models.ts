@@ -270,7 +270,7 @@ export type RouterChange = { add: Entry[]; remove: string[]; kept: KeptModel[]; 
  */
 type RouterListing<Info> = { provider: string; nameField: "apiModel" | "model"; made: (info: Info, at: RouterAt, id: string) => Entry; refreshed: (entry: Entry, info: Info | undefined, url: string) => Entry };
 const AI_MODELS: RouterListing<RouterModelInfo> = { provider: ROUTER_PROVIDER, nameField: "apiModel", made: routerEntryOf, refreshed: refreshedEntry };
-/** An Embedding model there follows the router's URL and keeps everything else (its floor, its time-out, its price). */
+/** An Embedding model there (and a custom AI model made from a router's) follows the router's URL and keeps everything else (its floor, its time-out, its price). */
 const atUrl = (entry: Entry, _info: unknown, url: string): Entry => ({ ...structuredClone(entry), baseUrl: url });
 const EMBEDDING_MODELS: RouterListing<RouterEmbeddingInfo> = { provider: ROUTER_EMBEDDING_PROVIDER, nameField: "model", made: routerEmbeddingEntryOf, refreshed: atUrl };
 /** v0.8.22.48: an image model there follows the router's URL and keeps everything else (its size, its wait). */
@@ -280,7 +280,8 @@ const IMAGE_MODELS: RouterListing<RouterImageInfo> = { provider: ROUTER_IMAGE_PR
  * The change of models.json (`models`: IC-Source's AI models) for the router's models checked (`chosen`: their ids at the router)
  * with the router's list (`listed`) at its URL (`at`; v0.8.22.61: and of its key: the other routers' entries are not its own). A model checked for the first time becomes an AI model (a name another AI model has:
  * left out, in `skipped`); one already there keeps its own settings and gets what the list says now (and the URL); one the router no
- * longer lists keeps its entry (in `unlisted`, its URL followed); one no longer checked is removed, unless `inUse` says why it is
+ * longer lists keeps its entry (in `unlisted`, its URL followed); the custom AI models made from one (the same name at the router)
+ * get the URL and keep everything else, so that the router's key goes to no former address; one no longer checked is removed, unless `inUse` says why it is
  * kept (in `kept`). Only entries that change are in `add`.
  */
 export function routerChange(models: readonly Entry[], listed: readonly RouterModelInfo[], chosen: readonly string[], at: RouterAt, inUse: (id: string) => ModelUse | null): RouterChange {
@@ -305,8 +306,12 @@ function listingChange<Info extends { id: string; name: string }>(listing: Route
     const labels = new Set(entries.filter((entry) => !leaving.has(String(entry.id))).map((entry) => String(entry.label ?? "").toLowerCase()));
     for (const name of new Set(chosen)) {
         const info = known.find((item) => item.id === name);
-        const entry = own.find((item) => item[listing.nameField] === name);
-        if (entry) { keepEntry(change, entry, info === undefined, listing.refreshed(entry, info, at.url)); continue; }
+        const [entry, ...copies] = own.filter((item) => item[listing.nameField] === name);
+        if (entry) {
+            keepEntry(change, entry, info === undefined, listing.refreshed(entry, info, at.url));
+            for (const copy of copies) keepEntry(change, copy, false, atUrl(copy, info, at.url)); // the custom AI models made from it: at the router's URL too
+            continue;
+        }
         if (!info) continue; // neither known nor kept: nothing to make
         const label = routerModelLabel(info.name, at.slot);
         if (labels.has(label.toLowerCase())) { change.skipped.push(label); continue; }
