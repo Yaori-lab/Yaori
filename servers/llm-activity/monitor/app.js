@@ -4,7 +4,7 @@ const ENGLISH = {
     "timing.note": "From the message that woke the Character to the end of its reply. Bars on one time line; AI model calls in the model's color.",
     "timing.empty": "No reply timed yet.", "timing.total": "Total {value}", "timing.call": "AI: {purpose} ({model})", "timing.bar": "{label}: {seconds} (from {start})",
     "timing.tokens": "IN {input} / OUT {output}", "timing.tokensReused": "IN {input} (reused {reused}) / OUT {output}", "timing.calls": "{count} AI calls · IN {input} / OUT {output}", "timing.oneCall": "1 AI call · IN {input} / OUT {output}", // T122
-    "grid.idle": "Idle", "grid.latestRoute": "{name} {axis}: latest model route", "legend.empty": "No active models",
+    "grid.idle": "Idle", "grid.latestRoute": "{name} {axis}: latest model route", "legend.empty": "No active models", "order.label": "Hold the order of the Characters", "order.hold": "Hold this order of the Characters", "order.release": "The order is held. Press to let it follow the calls again",
     "grid.character": "Character", "grid.unit": "Token/day", "grid.tokensDay": "Tokens / Day {value}", "grid.callsDay": "Calls / Day {value}", "grid.callsDayTitle": "{value} calls today; their servers reported no tokens (a local server often reports none)",
     "grid.exactTokensDay": "Exact Tokens / Day {value}", "grid.input": "Input", "grid.output": "Output", "grid.total": "Total",
     "grid.exact": "Exact {value}", "grid.todayTotal": "Today: {value} tokens", "grid.todayCalls": "{value} calls", "grid.noTokens": "{value} calls (no tokens reported)", "status.connected": "Connected", "status.connecting": "Connecting", "status.connectingDark": "Connecting to Characters", "status.disconnected": "Disconnected", "status.stopping": "Stopping",
@@ -45,6 +45,24 @@ function saveSortOrder(order) {
     try { localStorage.setItem(SORT_ORDER_STORAGE_KEY, order); } catch { /* not remembered; the switch still works */ }
 }
 let sortOrder = loadSortOrder();
+
+// T345: the Characters' order held as it is (the IDs in that order; null: it follows the calls), kept in this browser as the switch is.
+const HELD_ORDER_STORAGE_KEY = "llm-activity.held-order";
+function loadHeldOrder() {
+    let text, ids = null;
+    try { text = localStorage.getItem(HELD_ORDER_STORAGE_KEY); } catch { return null; } // storage turned off: nothing can be kept
+    if (text === null) return null;
+    try { ids = JSON.parse(text); } catch { /* said below */ }
+    if (Array.isArray(ids) && ids.every((id) => typeof id === "string")) return ids;
+    console.error(`[AI Model Activity] the kept order of the Characters (${HELD_ORDER_STORAGE_KEY} = ${JSON.stringify(text)}) cannot be read: not used`);
+    return null;
+}
+function saveHeldOrder() {
+    try {
+        if (heldOrder === null) localStorage.removeItem(HELD_ORDER_STORAGE_KEY); else localStorage.setItem(HELD_ORDER_STORAGE_KEY, JSON.stringify(heldOrder));
+    } catch { /* not remembered; the button still works */ }
+}
+let heldOrder = loadHeldOrder();
 
 let lastState = null;
 let polling = false;
@@ -450,7 +468,7 @@ const telltaleDay = { date: null, startedAt: null };
 const telltaleButtons = new WeakMap(); // a meter's or a graph's element -> its tell-tale's key
 const telltaleFocus = { key: null, meter: null };
 /** Before a drawing of the grid: the key of the meter or graph that has the focus. After it: its new element focused. */
-function telltaleFocusBefore() { Object.assign(telltaleFocus, { key: telltaleButtons.get(document.activeElement) ?? null, meter: null }); }
+function telltaleFocusBefore() { Object.assign(telltaleFocus, { key: telltaleButtons.get(document.activeElement) ?? null, meter: document.activeElement === orderHold ? orderHold : null }); } // T345: or the button that holds the order
 function telltaleFocusAfter() { telltaleFocus.meter?.focus?.({ preventScroll: true }); }
 /** The number of notches (of SEGMENT_COUNT) a meter's level (0 to 1) fills. */
 function notchesOf(level) { return Math.max(0, Math.min(SEGMENT_COUNT, Math.round(level * SEGMENT_COUNT))); }
@@ -761,10 +779,72 @@ function sortedCharactersByRecentActivity(characters, state) {
     }).map((item) => item.character);
 }
 
-function sortedCharacters(characters, state) {
+/** The order that follows the calls: the switch's (most recent, or most tokens today). */
+function movingOrder(characters, state) {
     return sortOrder === "recent" ? sortedCharactersByRecentActivity(characters, state) : sortedCharactersByDailyTokens(characters);
 }
-
+/** The order the Characters are shown in, in every taste: the switch's, or the one held (T345). */
+function sortedCharacters(characters, state) {
+    const moving = movingOrder(characters, state);
+    return heldOrder === null ? moving : inHeldOrder(moving);
+}
+/** T345: in the held order; a Character it does not have yet goes to its end, and a Character not shown now keeps its place. */
+function inHeldOrder(characters) {
+    const added = characters.map((character) => character.id).filter((id) => !heldOrder.includes(id));
+    if (added.length) { heldOrder.push(...added); saveHeldOrder(); }
+    return [...characters].sort((a, b) => heldOrder.indexOf(a.id) - heldOrder.indexOf(b.id));
+}
+/**
+ * T345: the button that holds the order, one element: in the table's corner \u25BC while the order follows the calls and \u25B2 while it is
+ * held; in the 2020s and the 2030s, which have no such corner, a pin right of the first Character's name (in the line their drawing
+ * answers), an outline aslant and then upright and filled. The grid is drawn anew at each poll: not while the button is pressed (a press between two
+ * drawings would be lost: renderGrid), and it gets the keyboard's focus back after one.
+ */
+const PIN_SHAPE = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.8 1.6h6.4L10.2 3.2v3.6l2.4 2.7H3.4l2.4-2.7V3.2zM8 9.5v5"/></svg>';
+const orderHold = orderHoldButton();
+let orderHoldPressed = false;
+/** T345: the Character a taste's drawing puts first whatever the order is (the 2030s' large one; null: the order's first stands first). */
+let firstShown = null;
+function orderHoldButton() {
+    const button = document.createElement("button");
+    button.className = "order-hold";
+    button.type = "button";
+    button.setAttribute("aria-label", t("order.label"));
+    // in the 2030s it stands on a Character, a button too: what is done here is not done there
+    for (const name of ["pointerdown", "keydown"]) button.addEventListener(name, (event) => { event.stopPropagation(); orderHoldPressed = true; });
+    for (const name of ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"]) button.addEventListener(name, () => { orderHoldPressed = false; });
+    button.addEventListener("click", (event) => { event.stopPropagation(); orderHoldPressed = false; toggleHeldOrder(); });
+    return button;
+}
+// A press begun on the button and let go beside it is no press of the Character it stands on, to which the browser gives the click
+// (event.detail 0: a click by the keyboard, after no press of the pointer).
+let pressBeganOnHold = false;
+document.addEventListener?.("pointerdown", (event) => { pressBeganOnHold = orderHold.contains(event.target); }, true);
+document.addEventListener?.("click", (event) => {
+    if (pressBeganOnHold && event.detail !== 0 && !orderHold.contains(event.target)) event.stopPropagation();
+    pressBeganOnHold = false;
+}, true);
+/** The IDs of the Characters as `state` was just drawn (kept at each drawing: an answer can come that is not drawn). */
+let drawnOrder = [];
+function shownOrder(state) {
+    const ids = sortedCharacters(state.characters, state).map((character) => character.id);
+    return ids.includes(firstShown) ? [firstShown, ...ids.filter((id) => id !== firstShown)] : ids;
+}
+function toggleHeldOrder() {
+    if (!lastState) return;
+    heldOrder = heldOrder === null ? drawnOrder : null;
+    saveHeldOrder();
+    renderGrid(lastState);
+}
+/** The button shown in `place` (null: no Character is shown, and so no button), as a triangle or as a pin. */
+function showOrderHold(place, pin) {
+    if (!place) return;
+    if (orderHold.parentNode !== place) place.appendChild(orderHold);
+    const held = heldOrder !== null, face = pin ? PIN_SHAPE : (held ? "\u25B2" : "\u25BC");
+    if (orderHold.dataset.face !== face) { orderHold.dataset.face = face; if (pin) orderHold.innerHTML = face; else orderHold.textContent = face; }
+    orderHold.title = t(held ? "order.release" : "order.hold");
+    orderHold.setAttribute("aria-pressed", String(held));
+}
 /** v0.8.19.228 (renderGrid split by its roles): the corner: "Character", and "Token/day" said once (v0.8.10.22). */
 function gridCorner() {
     const corner = document.createElement("div");
@@ -777,6 +857,7 @@ function gridCorner() {
     cornerUnit.className = "character-heading-unit";
     cornerUnit.textContent = t("grid.unit");
     corner.append(cornerTitle, cornerUnit);
+    showOrderHold(corner, false); // T345
     return corner;
 }
 /** v0.8.19.228: an axis's header: its name and today's tokens (or calls). */
@@ -844,13 +925,15 @@ function characterNameCell(character, state) {
 }
 
 function renderGrid(state) {
+    if (orderHoldPressed) { drawnAnswer = ""; return; } // T345: this answer is not drawn: the next one is, the same or not
+    firstShown = null;
     const axes = state.monitor.axes;
     telltaleFocusBefore(); // T289
     gaugesDrawing(); // v0.8.19.228
     telltalesOfDate(state.monitor.dailyTokenWindow); // T289, A65-01
     // T288: a taste that draws the meters in a layout of its own (the 2020s tiles, T290: the 2030s lights; era-kit.js GRID_DRAWINGS)
     const own = GRID_DRAWINGS[look().grid];
-    if (own) { own(state); gaugesDrawn(); telltaleFocusAfter(); return; }
+    if (own) { showOrderHold(own(state), true); drawnOrder = shownOrder(state); gaugesDrawn(); telltaleFocusAfter(); return; } // T345: it answers the line of the first Character's name
     grid.replaceChildren();
     grid.appendChild(gridCorner());
     for (const axis of axes) grid.appendChild(axisHeader(axis));
@@ -863,6 +946,7 @@ function renderGrid(state) {
         grid.appendChild(characterNameCell(character, state));
         for (const axis of axes) grid.appendChild(axisCell(character, axis, state, maxToday, maxCalls)); // v0.8.19.228: Main / Aux
     }
+    drawnOrder = shownOrder(state); // T345
     gaugesDrawn(); // v0.8.19.228: the gauges no longer shown are let go
     telltaleFocusAfter(); // T289
 }

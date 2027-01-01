@@ -87,7 +87,9 @@
         const running = state.telemetry.active.find((record) => record.characterId === character.id);
         const tile = el("div", `bt-tile bt-chara${running ? " live" : ""}`);
         const head = el("div", "bt-chara-head");
-        head.append(el("span", "bt-chara-name", character.name), running ? el("span", "bt-state live", ERA.verbOf(running.purpose)) : el("span", "bt-state", "idle"));
+        const title = el("span", "title-line"); // T345: the first Character's pin stands in it, after the name (app.js showOrderHold)
+        title.append(el("span", "bt-chara-name", character.name));
+        head.append(title, running ? el("span", "bt-state live", ERA.verbOf(running.purpose)) : el("span", "bt-state", "idle"));
         const total = el("div", "bt-chara-total");
         total.append(el("span", "bt-num xl", fmt(character.totalTokensDay)), el("span", "bt-unit", "tokens today"));
         const input = character.inputTokensDay ?? 0, output = character.outputTokensDay ?? 0;
@@ -171,5 +173,6 @@
             bento.append(block);
         }
         grid.replaceChildren(bento);
+        return bento.querySelector(".title-line"); // T345
     });
 })();

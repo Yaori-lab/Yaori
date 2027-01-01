@@ -158,11 +158,16 @@ function mayFallAsleep(sleep: SleepChoice | undefined): boolean {
     return sleep === "past-bedtime" || sleep === "woken" || sleep === "woken-by-reminder";
 }
 
-/** T300: where it is in its night, as a fact (null: up as usual, or asleep: asleepContext). */
+/**
+ * T300: where it is in its night, as a fact (null: up as usual, or asleep: asleepContext). T334: how it feels about being spoken to
+ * then (drowsy, wide awake, cross, ...) is its own: the text says the time and leaves the answer to its nature.
+ */
 export function sleepLine(sleep: SleepChoice | undefined): string | null {
-    if (sleep === "woken") return "You were asleep and have just been woken up by being spoken to again and again. You are still drowsy. When this conversation is over you will go back to sleep.";
-    if (sleep === "woken-by-reminder") return "You were asleep and have just been woken up by a reminder of your schedule. You are still drowsy. When this conversation is over you will go back to sleep.";
-    if (sleep === "past-bedtime") return "It is past your usual bedtime. You are still up because you are talking with someone, and you are getting sleepy. If you feel at ease and safe, you may doze off; nothing asks you to.";
+    // "would usually have": a night begun after its bedtime ends later than its set wake-up time (sleep-clock.ts wakeTimeOf)
+    const EARLY = "earlier than you would usually have woken up.", OWN_WAY = "Respond in the way that is natural for you.";
+    if (sleep === "woken") return `Being spoken to again and again has woken you ${EARLY} ${OWN_WAY}`;
+    if (sleep === "woken-by-reminder") return `A reminder of your schedule has woken you ${EARLY} ${OWN_WAY}`;
+    if (sleep === "past-bedtime") return `You are being spoken to later than your usual bedtime. ${OWN_WAY} If you feel at ease and safe, you may doze off; nothing asks you to.`;
     return null;
 }
 

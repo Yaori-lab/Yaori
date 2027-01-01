@@ -266,12 +266,9 @@ export function menopauseActive(characterId: CharacterId, now = new Date()): boo
     return menopause.startedOn <= key && key <= menopause.endsOn;
 }
 
+/** The setting as a fact. T334: what it is like for this Character, and whether it speaks of it, is the Character's own. */
 function menopauseContext(character: CharacterDefinition): string {
-    if (!menopauseActive(character.id)) return "";
-    const name = character.name;
-    return `- ${name} is currently going through menopausal symptoms (the climacteric).\n` +
-        `- Symptoms may include hot flashes, sudden sweating, trouble sleeping, tiredness, irritability or low mood, stiff shoulders or aches, palpitations, and difficulty concentrating. Their kind and strength vary from day to day and some days are calm.\n` +
-        `- If the Character Card describes ${name}'s condition, prefer it. Reflect the symptoms naturally only when they fit the moment; do not explain or mention them in every reply.`;
+    return menopauseActive(character.id) ? `- ${character.name} is currently going through menopausal symptoms (the climacteric).` : "";
 }
 
 /**

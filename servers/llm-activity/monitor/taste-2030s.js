@@ -18,7 +18,7 @@
 // shrinks into a point at the nucleus (SHRINK_FROM, SHRINK_MS) and is gone, leaving the quiet nucleus of a Character at rest (the
 // cloud of before also thins where it is during a new utterance's IN). Frames are asked for only while a Character moves (a call,
 // its shrinking): at rest nothing is drawn again but what an answer changed.
-// One Character is always chosen (the one clicked, else the one speaking: its call running, of several the one whose call started
+// One Character is always chosen (the one clicked, else, while the order is held (T345), its first, else the one speaking: its call running, of several the one whose call started
 // last; else the one most recently active): large, with the 14 directions' names
 // round it and its numbers beside it (the 7 functions' tokens in the mode shown, a running call's input as far as it was drawn in,
 // and its Tell Tale's); the others small with their total, and the one under the pointer shows its numbers meanwhile. The Tell Tale (app.js's, kept by the page): a thin ring round the
@@ -605,8 +605,9 @@
         if (item) return item;
         const box = el("div", "being"), canvas = document.createElement("canvas");
         canvas.className = "being-light";
-        const directions = el("div", "being-directions"), panel = el("div", "being-panel"), name = el("div", "being-name"), line = el("div", "being-line"), total = el("div", "being-total");
-        box.append(canvas, directions, panel, name, line, total);
+        const directions = el("div", "being-directions"), panel = el("div", "being-panel"), title = el("div", "title-line"), name = el("div", "being-name"), line = el("div", "being-line"), total = el("div", "being-total");
+        title.append(name); // T345: the chosen Character's pin stands in it, after the name (app.js showOrderHold)
+        box.append(canvas, directions, panel, title, line, total);
         directions.hidden = panel.hidden = true; // the chosen Character's (sizeBeing) and the one under the pointer's numbers (panelOf)
         // the Tell Tale's value now (app.js telltaleButton): the output speed now and its model, read at the press
         const telltaleNow = { level: 0, modelId: null };
@@ -763,12 +764,14 @@
         scene.models.replaceChildren(...legendModelIds(state).map((id) => { const item = modelColorButton("aura-model", id); item.append(el("i"), id); item.style.setProperty("--c", ERA.ink(id)); return item; }));
     }
     /**
-     * The Character chosen: the one clicked while it is shown; else the one speaking (a call running: of several, the one whose call
+     * The Character chosen: the one clicked while it is shown; T345: else, while the order is held, its first (the chosen one
+     * stands first); else the one speaking (a call running: of several, the one whose call
      * started last); else the one most recently active (app.js characterLastActivity;
      * the first shown when none was).
      */
     function chosenOf(state, order) {
         if (order.some((character) => character.id === clicked)) return clicked;
+        if (heldOrder !== null) return order[0]?.id ?? null;
         const shown = new Set(order.map((character) => character.id));
         const speaking = state.telemetry.active.filter((record) => shown.has(record.characterId)).sort((a, b) => b.startedAt - a.startedAt)[0];
         if (speaking) return speaking.characterId;
@@ -845,7 +848,8 @@
         placeBeings(order.map((character) => refreshBeing(state, character, now).box));
         forgetGone(state, order);
         drawModels(state);
-        chosen = chosenOf(state, order);
+        firstShown = chosen = chosenOf(state, order); // T345
         if (refreshSizes(true) && !still() && !scene.raf) scene.raf = requestAnimationFrame(frame); // T303: frames only while one moves
+        return scene.items.get(chosen)?.name.parentNode ?? null; // T345: the chosen Character's name line
     });
 })();

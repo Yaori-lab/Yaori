@@ -542,6 +542,18 @@ h1 {
 /* T319: the taste's pull-down right of the order switch, a little apart; under it when a narrow window leaves it no room */
 .order-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .taste-pick { display: inline-flex; font-size: 12px; }
+/* T345: the button that holds the Characters' order (app.js showOrderHold), in the color of the words beside it; framed while held (the triangle) */
+.order-hold { width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: inherit; font-family: var(--font-ui); font-size: 14px; line-height: 1; cursor: pointer; }
+.order-hold:is(:hover, [aria-pressed="true"]) { border-color: currentcolor; }
+.order-hold:focus-visible { outline: 2px solid var(--color-focus-visible); outline-offset: 1px; }
+.character-heading > .order-hold { position: absolute; inset-block-end: 2px; inset-inline-end: 3px; } /* beside Token/day, under the wider word Character */
+/* the 2020s and the 2030s: a pin right of the first Character's name, the name shortened before it when it is long */
+.title-line { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.title-line > :first-child { min-width: 0; }
+.title-line > .order-hold { flex: none; opacity: 0.75; }
+.title-line > .order-hold:is(:hover, [aria-pressed="true"]) { border-color: transparent; opacity: 1; }
+.order-hold svg { display: block; width: 16px; height: 16px; margin: auto; fill: none; stroke: currentcolor; stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; transform: rotate(45deg); }
+.order-hold[aria-pressed="true"] svg { fill: currentcolor; transform: none; }
 
 .legend-panel,
 .equalizer-panel {
