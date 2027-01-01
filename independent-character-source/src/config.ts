@@ -58,6 +58,7 @@ import { embeddingApiKey, resolveCharacterApiKey } from "./api-keys.ts";
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withCustomModels } from "./custom-models.ts"; // v0.8.18.11
 import { withParticipation } from "./group-participation.ts"; // T191 (R24/T54)
+import { PENDING_MODEL_FILE, parsePendingModel } from "./pending-model.ts";
 import { StoredDataError, assertKnownFields, storedJson, storedOneOf, storedProblem, storedShape, storedText } from "./stored-file.ts"; // v0.8.22.29, v0.8.22.30, v0.8.22.39
 import { PENDING_IMAGE_MODELS_FILE, imageModelsChangeOf, imageModelsView, parsePendingImageModels, withImageModelsChange, type ImageModelsView, type PendingImageModels } from "./image-server-choice.ts"; // v0.8.15.174
 import { changeLabel, embeddingChangeOf, embeddingConfigOf, embeddingConfigsOf, embeddingSummaryFor, embeddingView, mergedPendingEmbedding, parsePendingEmbedding, pendingEmbeddingText, pendingView, withPendingEmbedding, PENDING_EMBEDDING_FILE, type EmbeddingView, type PendingEmbedding } from "./embedding-choice.ts";
@@ -966,13 +967,6 @@ function applyPendingDefaultModel(): void {
 }
 
 /**
- * v0.8.13.27: Akane Chat's "set for all Characters" while this Character was stopped: a request file the Character
- * applies itself on start (its own card, through its own settings path), then removes. A model this Character does not
- * know is left as it is.
- */
-export const PENDING_MODEL_FILE = "character-pending-model.json";
-
-/**
  * v0.8.15.75: Akane Chat's "set for all Characters" hands every Character the settings of the
  * default AI model's entry ([Detailed settings] in the settings, model-capabilities.ts EDITABLE_MODEL_FIELDS), as a request it
  * applies itself on its next start (also when it was running then: models.json is read at the start only).
@@ -1034,8 +1028,11 @@ export function saveOwnModelDetails(modelId: string, fields: Record<string, unkn
     return { ...detailsOf(applied, modelId), pending: true };
 }
 
-/** The request as Akane Chat's "set for all Characters" writes it (default-model.ts). */
-const STORED_PENDING_MODEL = storedShape<{ schemaVersion: 1; model: string }>({ schemaVersion: storedOneOf(1), model: "string" });
+/**
+ * v0.8.13.27: Akane Chat's "set for all Characters" while this Character was stopped: a request file the Character
+ * applies itself on start (its own card, through its own settings path), then removes. A model this Character does not
+ * know is left as it is.
+ */
 function applyPendingModel(): void {
     const file = path.resolve(PENDING_MODEL_FILE);
     // v0.8.15.26: its own card is the only one loaded. Without it (no Character ID or no card: the server does not start)
@@ -1045,7 +1042,7 @@ function applyPendingModel(): void {
     // v0.8.22.30 (R10): read before it is applied or removed (waitingRequest), as Akane Chat writes it: a request that cannot
     // be read, or is not such a request, is an error naming the file, and it stays. Removed is a request that was read:
     // applied, or naming an AI model this Character's models.json does not have.
-    const request = waitingRequest(PENDING_MODEL_FILE, STORED_PENDING_MODEL);
+    const request = waitingRequest(PENDING_MODEL_FILE, parsePendingModel);
     if (!request) return;
     try {
         const model = request.model.trim();

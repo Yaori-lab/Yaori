@@ -3,7 +3,7 @@ import { screenTimeZone } from "./screen-clock.js"; // T330
 import { cropImage } from "./image-crop.js";
 import { clampNumberInput, installNumberRange } from "./number-range.js";
 import { embeddingLines } from "./model-route.js";
-import { createModelDetailsDialog } from "./model-details.js";
+import { createModelDetailsDialog, showRefusedFields } from "./model-details.js";
 import { menuPlaceUnder, openScreenFrame } from "./popup-frame.js"; // v0.8.19.157: [Compare AI models] over this page (v0.8.19.133 to 156: a tab per Character)
 import { followModelIcons, providerFrom, setUserIconBase, showPictureOnButton } from "./user-icons.js"; // v0.8.19.121: the user's own pictures
 import { alignModelChoices, modelChoiceLabel, unknownPrice } from "./model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
@@ -32,7 +32,7 @@ installNumberRange(document);
 const characterList = document.querySelector("#character-list");
 const manageMessage = document.querySelector("#manage-message");
 const characterDialog = document.querySelector("#character-dialog");
-const characterForm = document.querySelector("#character-form");
+const characterForm = document.querySelector("#character-form"); showRefusedFields(characterForm); // T336
 const characterDialogMessage = document.querySelector("#character-dialog-message");
 const characterCardDescription = document.querySelector("#character-card-description");
 // v0.8.10.13: the card's personality and first_mes, edited with the description (order: personality, description, first_mes).

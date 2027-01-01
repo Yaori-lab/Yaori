@@ -9,6 +9,7 @@ import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
 import { firstMessageGreetingSettled } from "./character-provisioning.ts";
 import { AKANE_CHAT_VERSION, INDEPENDENT_CHARACTER_PORT, closeConsoleLog, consoleVisible } from "./console-timestamp.ts";
 import { shutdownStage } from "./shutdown-stage.ts"; // T297
+import { startIsOver } from "./start-priority.ts"; // T346
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path"; // v0.8.18.10
@@ -991,6 +992,7 @@ function configureIndependentCharacterPhase3Hooks(): void {
         onChatsUnreadable: reportUnreadableChats,
         onConnected: async (chats) => {
             recordAkaneChatGroupParticipation();
+            startIsOver(); // T346
             hearProducerName();
             const activeUser = independentCharacterPhase2.activeUser();
             if (activeUser) console.log(`[USER] active (Akane Chat)=${activeUser.name} (${activeUser.id})`);

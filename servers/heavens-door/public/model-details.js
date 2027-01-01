@@ -50,6 +50,14 @@ function notOffered(capabilities, fields, reasoning) {
     return removed;
 }
 
+/**
+ * T336: a value the browser refuses when `form` is sent is shown even when it is in a closed group: the browser says why only at a
+ * field that can be seen, and [Save] did nothing and said nothing. Also Heaven's Door's editor and form of a new Character.
+ */
+export function showRefusedFields(form) {
+    form.addEventListener("invalid", ({ target }) => { for (let group = target.closest("details"); group; group = group.parentElement.closest("details")) group.open = true; }, true);
+}
+
 function sharedDialog(id) {
     const existing = document.getElementById(id);
     if (existing) return { dialog: existing, form: existing.querySelector("form") };
@@ -57,6 +65,7 @@ function sharedDialog(id) {
     dialog.id = id;
     const form = el("form", "editor-form model-details-form");
     form.method = "dialog";
+    showRefusedFields(form);
     dialog.append(form);
     document.body.append(dialog);
     return { dialog, form };
@@ -73,8 +82,12 @@ function titleActions(t, dialog, help) {
     box.append(help, cancel, save);
     return box;
 }
-/** v0.8.19.155: every [Save] of the form waits while a save runs. */
-function savingButtons(form, saving) { for (const button of form.querySelectorAll(".model-details-save")) button.disabled = saving; }
+/** v0.8.19.155: every [Save] of the form waits while a save runs; returns what lets them be pressed again (T336: these ones, not a later showing's). */
+function savingButtons(form) {
+    const buttons = [...form.querySelectorAll(".model-details-save")];
+    for (const button of buttons) button.disabled = true;
+    return () => { for (const button of buttons) button.disabled = false; };
+}
 
 export function createModelDetailsDialog({ t, request, id = "model-details-dialog" }) {
     const { dialog, form } = sharedDialog(id);
@@ -149,8 +162,9 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
             reasoning: choices.reasoning(), temperature: choices.temperature(), verbosity: verbositySelect && verbositySelect.value ? verbositySelect.value : null,
             maxTokens: numberOf(numbers.maxTokens), idleTimeoutSeconds: numberOf(numbers.idle), contextWindowTokens: numberOf(numbers.context),
             auxModel: aux.value, fallback,
-            baseUrl: baseUrlInput && baseUrlInput.value.trim() ? baseUrlInput.value.trim() : null,
-            searchUrl: searchUrlInput && searchUrlInput.value.trim() ? searchUrlInput.value.trim() : null,
+            // where a URL has no field here (a router's model: its router's URL), the entry keeps its own, as `vision` below
+            baseUrl: baseUrlInput ? baseUrlInput.value.trim() || null : (fields.baseUrl ?? null),
+            searchUrl: searchUrlInput ? searchUrlInput.value.trim() || null : (fields.searchUrl ?? null),
             vision: visionBox ? (visionBox.checked ? true : null) : (fields.vision ?? null), // v0.8.19.52
         });
         form.onsubmit = (event) => submit(event, collect, nameInput, message);
@@ -413,9 +427,10 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         if (urlFor) {
             const auxButton = el("button", "small-button", t("modelDetails.open")); auxButton.type = "button";
             auxButton.addEventListener("click", async () => {
+                const run = dialogRun;
                 message.hidden = true;
                 auxDialog ??= createModelDetailsDialog({ t, request, id: `${id}-aux` });
-                try { await auxDialog.open(urlFor(aux.value), null, { note }); }
+                try { await auxDialog.open(urlFor(aux.value), null, { note, stale: () => run !== dialogRun }); } // T336: closed meanwhile, nothing opens
                 catch (error) { message.textContent = error.message; message.hidden = false; }
             });
             auxRow.append(auxButton);
@@ -477,19 +492,18 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
     /** [Save]: the section first, then the entry (PUT) or, under another name, a custom AI model (POST). */
     async function submit(event, collect, nameInput, message) {
         event.preventDefault();
-        // A82-02: the entry read again after the window of the local AI models closed, before what is sent is collected
-        try { await choicesAgain?.ready(); } catch (error) { message.textContent = error.message; message.hidden = false; return; }
-        const next = collect();
-        message.hidden = true; savingButtons(form, true); // v0.8.19.155: both [Save]
-        // The place, the section and what follows a save are the ones this save began with (SA125-01).
+        const savedAgain = savingButtons(form); // v0.8.19.155: both [Save]
+        // The place, the section and what follows a save are the ones this save began with (SA125-01; T336: taken before anything is waited for).
         const start = { run: dialogRun, target: endpoint, section: extraSection, done: onSaved, custom: customUrl, base: details.model, sphere: jurisdiction, sphereRows: jurisdictionRows };
-        const label = nameInput.value.trim();
-        const renamed = isRenamed(start.custom, label);
         // v0.8.15.138 (SA137-01 of the static analysis of v0.8.15.137): the section is saved first; when the entry then
         // cannot be saved, the message says that the section was saved (it was not undone), and a second [Save]
         // sends the section only if it was changed again.
         let sectionSaved = false;
         try {
+            await choicesAgain?.ready(); // A82-02: the entry read again after the window of the local AI models closed, before what is sent is collected
+            if (start.run !== dialogRun) return;
+            const next = collect(), label = nameInput.value.trim(), renamed = isRenamed(start.custom, label);
+            message.hidden = true;
             // v0.8.18.11: renamed, the sections save only what is not the entry's (the servers' lists); their choices go with the new one
             sectionSaved = Boolean(await start.section?.save({ keepChoice: renamed }));
             if (start.run !== dialogRun) return;
@@ -500,7 +514,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         } catch (error) {
             if (start.run === dialogRun) { message.textContent = sectionSaved ? t("embedding.savedOnly", { message: error.message }) : error.message; message.hidden = false; }
         }
-        finally { savingButtons(form, false); }
+        finally { savedAgain(); }
     }
     /** v0.8.23.21 (out of submit, R24): the entry saved (PUT), or under the new name `label` a custom AI model made (POST); then the dialog closes. */
     async function saveEntry(start, next, label) {
@@ -541,8 +555,11 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
             // v0.8.15.138 (SA137-03 of the static analysis of v0.8.15.137): `options.extra` may be a function that loads the
             // section; it is called here, after this open began, so an earlier open still loading shows nothing (before,
             // the caller loaded it first, and a slower earlier open could cover a later one).
-            const [loaded, section] = await Promise.all([request(url), typeof options.extra === "function" ? options.extra() : (options.extra ?? null)]);
-            if (run !== dialogRun || options.stale?.()) return;
+            const movedOn = () => run !== dialogRun || options.stale?.();
+            let loaded, section;
+            try { [loaded, section] = await Promise.all([request(url), typeof options.extra === "function" ? options.extra() : (options.extra ?? null)]); }
+            catch (error) { if (movedOn()) return; throw error; } // T336: nor says why it could not be read
+            if (movedOn()) return;
             takeOptions(url, saved, options, section);
             details = loaded;
             render();

@@ -1475,10 +1475,15 @@ const APP_QUERY = "&app=1";
  * [Chats] comes back here. When Heaven's Door does not start, the menu's first-run state (api-keys.js checkSetup).
  */
 let firstRunOpening = false;
-/** T317 (R13: one place for the four callers): the key status read again, and the first-start page opened while nothing is set. */
+/**
+ * T317 (R13: one place for the four callers): the key status read again, and the first-start page opened while nothing is set.
+ * T346: a key or a local AI of IC-Source alone says that something is set: the Characters' answers, late right after a start, are
+ * waited for only without one (the menu's rows get them when they come: refresh).
+ */
 async function firstRunIfNothingSet() {
-    const status = await apiKeys?.refresh();
-    if (needsApiKeySetup(status)) await openFirstRunSettings();
+    const all = apiKeys?.refresh();
+    if (await apiKeys?.setInSource()) return;
+    if (needsApiKeySetup(await all)) await openFirstRunSettings();
 }
 async function openFirstRunSettings() {
     if (firstRunOpening || menuDialogFromFirstRun) return; // T317: not over a dialog the first-start page asked for

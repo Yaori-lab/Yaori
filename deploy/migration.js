@@ -774,6 +774,62 @@ function inputParts(root) {
   return [...logSteps, ...ledgerSteps];
 }
 
+/**
+ * T333 (a router's model whose URL is gone): until this version a save of a router's AI model in its [Detailed settings] took the
+ * entry's `baseUrl` (the router's URL, which that screen does not show) away, and a custom AI model made there from one never had
+ * it. Such a model cannot be called: the Character speaks with the default AI model instead. Each router's AI model of an installed
+ * models.json without a URL gets its router's again: that of another entry of the same key name (`apiKeyEnv`: the routers are told
+ * apart by it, the same in the whole installation), in the same file first, then in IC-Source's, then in another Character's. Where
+ * no file has it (the router's only model was the one saved), the router's own saved key says it when its shape is of one service
+ * alone (Groq, OpenRouter ...: the release's key-company.js). Else the entry stays as it is (the router's window in Settings sets
+ * it); a URL that is there is not changed.
+ */
+export const ROUTER_URLS_BACK_IN = '0.9.104.3';
+const FIRST_ROUTER_KEY = 'ROUTER_API_KEY'; // the key of an entry that names none (router-slots.ts routerKeyOfModel)
+const routerKeyOf = (entry) => entry.apiKeyEnv || FIRST_ROUTER_KEY;
+const hasUrl = (entry) => typeof entry.baseUrl === 'string' && entry.baseUrl.trim() !== '';
+/** The URL of each router a models.json names, by the name of its key (of its AI models, then its Embedding models and image models). */
+function routerUrls(models) {
+  const urls = new Map();
+  for (const entry of [models.models, models.embeddingModels, models.imageModels].flatMap((list) => (Array.isArray(list) ? list : []))) {
+    if (entry?.provider === 'router' && hasUrl(entry) && !urls.has(routerKeyOf(entry))) urls.set(routerKeyOf(entry), entry.baseUrl);
+  }
+  return urls;
+}
+/** Run in a child Node.js with the release's key-company.js (its URL the argument) and { name: key } as JSON on stdin: writes the address of the service used as a router whose keys alone have such a shape, by name. */
+const KEY_URLS = `const { COMPANIES, judgeKey } = await import(process.argv[1]);
+let text = ''; for await (const chunk of process.stdin) text += chunk;
+const service = (key) => COMPANIES[judgeKey(key).slot];
+process.stdout.write(JSON.stringify(Object.entries(JSON.parse(text)).flatMap(([name, key]) => service(key)?.models ? [[name, service(key).base]] : [])));`;
+/** The URL of each router whose saved key says it, by the name of the key: the first .env that has the key, IC-Source's first. */
+function urlsOfKeys(root, releaseRoot) {
+  const values = characterProgramDirs(root).map((dir) => readEnvValues(storedText(path.join(dir, '.env')) ?? ''));
+  const keys = {};
+  for (const [name, value] of values.flatMap(Object.entries)) if (/^ROUTER_(?:\d+_)?API_KEY$/u.test(name) && value) keys[name] ??= value;
+  if (!Object.keys(keys).length) return new Map();
+  const rule = path.join(serverDir(releaseRoot, SERVER_DIRS.akaneChat), 'public', 'key-company.js');
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', KEY_URLS, pathToFileURL(rule).href], { input: JSON.stringify(keys), encoding: 'utf8', windowsHide: true });
+  if (run.status !== 0) throw new Error(`The routers of the saved API keys could not be told by the release's ${rule}; nothing was changed`);
+  return new Map(JSON.parse(run.stdout));
+}
+function routerUrlsBack(root, releaseRoot) {
+  let installed = null, ofKeys = null; // the other files, and then the keys, are read only when an entry lacks its URL
+  const keyUrls = () => ofKeys ??= urlsOfKeys(root, releaseRoot);
+  const everyFile = () => installed ??= characterProgramDirs(root).map((dir) => readJsonSoft(path.join(dir, 'config', 'models.json'))).filter((models) => models !== null).map(routerUrls);
+  return modelsFileSteps(root, ROUTER_URLS_BACK_IN, (models, file) => {
+    const without = models.models.filter((entry) => entry?.provider === 'router' && !hasUrl(entry));
+    if (!without.length) return null;
+    const own = routerUrls(models), given = [];
+    for (const entry of without) {
+      const key = routerKeyOf(entry), url = [own, ...everyFile()].find((urls) => urls.has(key))?.get(key) ?? keyUrls().get(key);
+      if (url === undefined) continue;
+      entry.baseUrl = url;
+      given.push(entry.id);
+    }
+    return given.length ? `give ${given.join(', ')} in ${file} the URL of its router again (T333)` : null;
+  });
+}
+
 export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: KREA_REMOVED_IN, plan: removeKreaImageModels }),
   Object.freeze({ version: '0.8.23.69', plan: yaoriNames }),
@@ -791,6 +847,7 @@ export const MIGRATION_STEPS = Object.freeze([
   Object.freeze({ version: OWN_TIME_ZONE_GONE_IN, plan: ownTimeZoneGone }),
   Object.freeze({ version: CALL_LOG_INSTANT_IN, plan: callLogInstants }),
   Object.freeze({ version: INPUT_PARTS_IN, plan: inputParts }),
+  Object.freeze({ version: ROUTER_URLS_BACK_IN, plan: routerUrlsBack }),
 ]);
 
 const programVersionOf = storedShape({ version: 'string' });

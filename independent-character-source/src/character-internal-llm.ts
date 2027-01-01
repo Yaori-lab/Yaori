@@ -13,25 +13,25 @@ import { triedOrder } from "./free-use.ts"; // T347
  */
 export function effectiveModelId(config: CharacterConfig): string {
     try {
-        const { usable } = usableModelRoutes({ disabledProviders: getDisabledProviders(), models: getModelConfigs() },
+        const { usable, whyNot } = usableModelRoutes({ disabledProviders: getDisabledProviders(), models: getModelConfigs() },
             (model) => isCharacterModelApiKeyConfigured(config.id, model.provider, model.apiKeyEnv));
         if (usable.has(config.model)) return config.model;
         const fallback = getDefaultModelSetting();
         if (fallback && fallback !== config.model && usable.has(fallback)) {
-            saidStandIn(config, fallback);
+            saidStandIn(config, fallback, whyNot(config.model));
             return fallback;
         }
     } catch { /* the Character's own model; the router reports what is wrong */ }
     return config.model;
 }
 
-/** T333: said once for each model that stands in (the memory work asks too, many times a night), not at every asking. */
+/** T333: said once for each model that stands in and each reason (the memory work asks too, many times a night), not at every asking. */
 const standInsSaid = new Set<string>();
-function saidStandIn(config: CharacterConfig, fallback: string): void {
-    const key = `${config.id}\0${config.model}\0${fallback}`;
+function saidStandIn(config: CharacterConfig, fallback: string, why: string | null): void {
+    const key = `${config.id}\0${config.model}\0${fallback}\0${why}`;
     if (standInsSaid.has(key)) return;
     standInsSaid.add(key);
-    console.warn(`[Model] ${config.name}: ${config.model} cannot be used now (no API key or provider disabled); using the default AI model ${fallback}.`);
+    console.warn(`[Model] ${config.name}: ${config.model} cannot be used now (${why}); using the default AI model ${fallback}.`);
 }
 
 /** T333: the models a Character's internal work of `purpose` asks in turn: the route of the model it talks with now (T347: the models its key has no free use of last). */

@@ -1,6 +1,7 @@
 // v0.8.10.20: the Character's own .env wins over the inherited environment (normally already done by the preload).
 import "./own-env.ts";
 import { acquireCharacterOwnership, CharacterOwnershipConflictError, releaseCharacterOwnership, updateCharacterOwnershipMetadata, type CharacterOwnershipHandle } from "./character-ownership.ts";
+import { giveWayWhileStarting } from "./start-priority.ts";
 
 /**
  * v0.8.13.30: a second start of a Character that already runs (start-all while it runs, ...) ends quietly: the running
@@ -26,6 +27,7 @@ async function acquireOwnershipOrEnd(): Promise<CharacterOwnershipHandle> {
 // modules above this point: they may read the Character Card. Every contender first takes the folder's lock
 // (ownership/lock.sqlite) and proceeds only if it got it (v0.8.13.8.3).
 const ownership = await acquireOwnershipOrEnd();
+giveWayWhileStarting(); // T346: until it is connected (server.ts onConnected)
 let ownershipReleased = false;
 const releaseOwnership = () => {
     if (ownershipReleased) return;

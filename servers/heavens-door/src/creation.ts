@@ -24,6 +24,7 @@ import { PENDING_MODEL_ENTRY_FILE, pendingEntriesText, withPendingEntries, type 
 import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
 import { cardFieldsUpdateOf, cardInfoOf, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T339: the nickname and the greetings, checked as the editor's
 import { CARD_KEYWORDS, cardData, decodeJson, rawCardMetadata } from "./character-card.ts"; // T339: a loaded card's information
+import { PENDING_MODEL_FILE } from "./pending-model.ts";
 
 /**
  * Gold Experience gives life to new Characters (v0.8.10.17; this was Akane Chat's "Add Character" up to 0.8.10.17).
@@ -60,7 +61,7 @@ const PRE_CYBERIZATION = new Set(["male", "female", "diverse"]);
 // Never copied from the template into a new Character. Nothing of data/ is copied (v0.8.19.168: its README is gone), so private data
 // left in an old template (cards, memories, chats, logs, ...) never reaches a new Character. v0.8.15.19: no USER
 // cards (a Character knows the USERs only from Akane Chat).
-const TEMPLATE_EXCLUDES = new Set([".env", "character-local.json", "character-provision.json", "character-provision.png", "character-pending-model.json", "character-pending-model-entry.json", "ownership", "node_modules"]); // v0.8.15.75: the entry request too
+const TEMPLATE_EXCLUDES = new Set([".env", "character-local.json", "character-provision.json", "character-provision.png", PENDING_MODEL_FILE, "character-pending-model-entry.json", "ownership", "node_modules"]); // v0.8.15.75: the entry request too
 export function copiedFromTemplate(relative: string): boolean {
     if (!relative) return true;
     const parts = relative.split(/[\\/]/u);

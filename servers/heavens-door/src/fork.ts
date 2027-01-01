@@ -4,6 +4,7 @@ import path from "node:path";
 import { startScriptShown } from "./console-windows.ts"; // T333
 import { folderIds, folderPorts } from "./character-folder.ts";
 import { requiredStoredJson, storedText, StoredDataError } from "./stored-file.ts";
+import { PENDING_MODEL_FILE } from "./pending-model.ts";
 import { storedCyberizationFile, storedPubertyFile } from "./body-records.ts";
 import { storedModelsFile } from "./stored-models.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -45,7 +46,7 @@ export const WINDOWS_RESERVED_ID = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/iu;
 const EXCLUDED = [
     "ownership", "node_modules", "character-provision.json", "character-provision.png",
     // v0.8.13.27: a stopped source's request to change its own AI model on its next start.
-    "character-pending-model.json",
+    PENDING_MODEL_FILE,
     // v0.8.15.75: and its request to apply the settings of a model entry on its next start ("Set for all Characters").
     "character-pending-model-entry.json",
     "data/log", "data/runtime-outbox", "data/chat-invitations", "data/chat-creations",

@@ -28,7 +28,7 @@ import { GUIDE_KINDS, LOCALE_FOLDER_PATTERN, offeredOf } from './guide-looks.js'
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.104.2';
+export const TOOL_VERSION = '0.9.104.3';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -211,7 +211,6 @@ function configMergePlan(source, target, entries, label) {
     const installed = readSettingsObject(installedFile, label, entry);
     const { merged, changes } = mergeSettings(release, installed, '', undefined, USER_KEPT_ID_LISTS[entry]);
     const content = `${JSON.stringify(merged, null, 2)}\n`;
-    if (entry === 'config/models.json') checkMergedModels(source, content, label);
     plans[entry] = { merged, content, ...changes };
   }
   return plans;
@@ -222,16 +221,29 @@ function configMergePlan(source, target, entries, label) {
  * goes through the start check of the release's own program (its src/models-file.ts validateModels, the one the program runs),
  * before anything is written. One it refuses stops the update with the check's words (the model, the field and what it takes):
  * the user changes that setting in [Detailed settings] and updates again. Nothing is dropped or changed for the user here.
+ * T346: every models.json of the update in one run of Node.js (one run each, with many Characters, was nearly all the plan's time).
  */
-function checkMergedModels(source, content, label) {
-  const check = path.join(source, 'src', 'models-file.ts');
-  if (!existsSync(check)) return; // a module whose models.json its program does not check this way
-  const script = `import { validateModels } from ${JSON.stringify(pathToFileURL(check).href)}; let text = ""; for await (const chunk of process.stdin) text += chunk; validateModels(JSON.parse(text));`;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { input: content, encoding: 'utf8' });
-  if (run.status === 0) return;
-  const reason = (run.stderr.split('\n').find((line) => /^\w*Error: /u.test(line)) ?? run.stderr.trim().split('\n').pop() ?? '').replace(/^\w*Error: /u, '');
-  fail(`${label} config/models.json after this update would not pass its start check (${reason}); nothing was changed. Change that setting of the AI model in [Detailed settings] to one this version takes, then update again.`);
+function checkMergedModels(updates) {
+  const checks = updates.filter((u) => u.configMerge?.['config/models.json'])
+    .map((u) => ({ label: updateLabel(u), check: path.join(u.source, 'src', 'models-file.ts'), content: u.configMerge['config/models.json'].content }))
+    .filter(({ check }) => existsSync(check)); // not of a module whose models.json its program does not check this way
+  if (!checks.length) return;
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', MODELS_CHECK], { input: JSON.stringify(checks.map(({ check, content }) => ({ check: pathToFileURL(check).href, content }))), encoding: 'utf8' });
+  if (run.status !== 0) fail(`The config/models.json files of this update could not be checked (${run.error?.message ?? run.stderr.trim().split('\n').pop()}); nothing was changed.`);
+  const refused = JSON.parse(run.stdout);
+  if (!refused) return;
+  fail(`${checks[refused.index].label} config/models.json after this update would not pass its start check (${refused.reason.split('\n')[0]}); nothing was changed. Change that setting of the AI model in [Detailed settings] to one this version takes, then update again.`);
 }
+/** What the errors call an update's folder. */
+const updateLabel = (u) => (u.identity ? `Character ${path.basename(u.target)}` : u.type);
+/** The program that checks them all: it reads [{ check, content }] and says the first one refused ({ index, reason }), or null. */
+const MODELS_CHECK = `let text = ""; for await (const chunk of process.stdin) text += chunk;
+let refused = null;
+for (const [index, { check, content }] of JSON.parse(text).entries()) {
+  const { validateModels } = await import(check);
+  try { validateModels(JSON.parse(content)); } catch (error) { refused = { index, reason: String(error?.message ?? error) }; break; }
+}
+process.stdout.write(JSON.stringify(refused));`;
 // v0.8.16.0: each module's folder (`dirOf`) comes from install-layout.cjs: the servers under servers/, the Launcher at the
 // top. `targetName` stays the module's name (the type in the plan and the key of REQUIRED_CONFIG).
 const MODULES = [
@@ -437,6 +449,7 @@ function buildPlan(root, releaseRoot) {
   }
   if (!updates.some((u) => u.type !== TEMPLATE_MODULE && u.type !== PRODUCT_ROOT_MODULE.targetName)) fail('Nothing to redeploy. The selected folder has no installed Characters or subsystems.');
   assertTargetsUntouched(updates);
+  checkMergedModels(updates);
   updates.skipped = skipped;
   return updates;
 }

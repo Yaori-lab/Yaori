@@ -60,6 +60,7 @@ import { addCustomModels, changeCustomModels, followCustomModels, createCustomMo
 import { customModelUsers, ROUTER_EMBEDDING_PROVIDER, ROUTER_IMAGE_PROVIDER } from "./custom-models.ts"; // v0.8.19.219; v0.8.22.45: the router's Embedding models
 import { isRouterModelId, type KeptModel, type ModelUse, ofRouter, ROUTER_PROVIDER, type RouterAt, routerChange, type RouterChange, routerEnvOf, routerEmbeddingChange, routerEmbeddingsOf, routerEmbeddingsUnchanged, routerEntriesUnchanged, routerImageChange, routerImagesOf, routerImagesUnchanged, type RouterImageInfo, routerModelsOf, routerUrlOf, type RouterEmbeddingInfo, type RouterModelInfo } from "./router-models.ts"; // v0.8.19.219; v0.8.19.222 routerEntriesUnchanged
 import { SERVICE_ROUTERS, serviceRouterOf, type ServiceRouter } from "./service-routers.ts"; // T346
+import { hasStopped } from "./management-request.ts";
 import { freeRouterSlot, isRouterSlot, routerKeyOfModel, routerNumber, routerSlotOfEnv } from "./router-slots.ts"; // v0.8.22.61: several routers
 import { candidateLanguages, customEntriesOf, newCandidatesOf } from "./local-llm-catalog.ts"; // v0.8.19.161: the local LLM candidates; v0.8.19.177: customEntriesOf
 import { handServedLlms } from "./served-llm-hand-over.ts"; // v0.8.19.178
@@ -2327,7 +2328,9 @@ async function requestsForAdminApiKeys(req: IncomingMessage, res: ServerResponse
         if (request === "answered") return true;
         // v0.8.15.152: localModels — IC-Source has a local LLM with its server URL (then no API key is needed to start).
         const ofSource = source.error ? { apiKeyStatus: null, error: source.error } : { ...sourceKeysNow(source.dir), ...(request ? { saved: true } : {}) };
-        const instances = independentCharacterInterface.publicSummary().instances;
+        // T346: ?of=source, IC-Source's alone: no Character is asked (right after a start they answer late)
+        const ofSourceOnly = !request && new URL(req.url ?? "/", CHAT_URL).searchParams.get("of") === "source";
+        const instances = ofSourceOnly ? [] : independentCharacterInterface.publicSummary().instances;
         json(res, 200, { source: ofSource, characters: await Promise.all(instances.map((item) => characterKeyStatus(item, request))) }); return true;
     }
     return false;
@@ -2505,7 +2508,8 @@ function modelOfBody(service: ServiceRouter | null, model: unknown): { model?: s
 /** v0.8.22.41 (out of requestsForAdminApiKeys, by role): which keys a Character has; with a key that was taken, the key is handed to it first (a running one) or written into its .env (a stopped one). */
 async function characterKeyStatus(item: { instanceId: string; characterName?: string | null; connected?: unknown }, request: ApiKeyRequest | null): Promise<Record<string, unknown>> {
     const base = { instanceId: item.instanceId, name: item.characterName || item.instanceId, running: Boolean(item.connected) };
-    if (!item.connected) return { ...base, ...stoppedCharacterKeys(characterEnvPath(INSTALL_ROOT, item.instanceId), request) };
+    const asStopped = () => ({ ...base, running: false, ...stoppedCharacterKeys(characterEnvPath(INSTALL_ROOT, item.instanceId), request) });
+    if (!item.connected) return asStopped();
     try {
         const result = await independentCharacterInterface.manageCharacter(item.instanceId, request
             ? { method: "PUT", subpath: "api-key", body: Buffer.from(JSON.stringify(request)), contentType: "application/json" }
@@ -2514,6 +2518,7 @@ async function characterKeyStatus(item: { instanceId: string; characterName?: st
         if (result.status >= 400) return { ...base, apiKeyStatus: null, applied: false, error: String(payload.error?.message ?? `HTTP ${result.status}`) };
         return { ...base, apiKeyStatus: payload.apiKeyStatus ?? null, applied: Boolean(request) };
     } catch (error) {
+        if (hasStopped(error)) return asStopped(); // it stopped a moment ago
         return { ...base, apiKeyStatus: null, applied: false, error: error instanceof Error ? error.message : String(error) };
     }
 }
@@ -2951,18 +2956,22 @@ function pendingModelResult(base: ModelResultBase, model: string, failed: (base:
     try { writePendingModel(dir, model); return { ...base, result: "pending" }; }
     catch (error) { return failed(base, error instanceof Error ? error.message : String(error)); }
 }
+type Refusal = { error?: { message?: string } };
+/** Why a Character's interface refused: its message, else the status. */
+const refusalOf = (status: number, { error }: Refusal): string => String(error?.message ?? `HTTP ${status}`);
 /** 0.9 (T54): a running Character changes its own model now, through its own settings path (as the editor does). */
 async function savedModelResult(base: ModelResultBase, model: string, failed: (base: ModelResultBase, error: string) => ModelResult): Promise<ModelResult> {
     try {
         const current = await independentCharacterInterface.manageCharacter(base.instanceId, { method: "GET", subpath: "character" });
         const loaded = JSON.parse(current.body.toString("utf8") || "{}") as { character?: Record<string, unknown>; error?: { message?: string } };
-        if (current.status >= 400 || !loaded.character) return failed(base, String(loaded.error?.message ?? `HTTP ${current.status}`));
+        if (current.status >= 400 || !loaded.character) return failed(base, refusalOf(current.status, loaded));
         if (loaded.character.model === model) return { ...base, result: "unchanged" };
         const { lineage: _lineage, ...character } = loaded.character;
         const saved = await independentCharacterInterface.manageCharacter(base.instanceId, { method: "PUT", subpath: "character", body: Buffer.from(JSON.stringify({ ...character, model })), contentType: "application/json" });
-        if (saved.status >= 400) { const payload = JSON.parse(saved.body.toString("utf8") || "{}") as { error?: { message?: string } }; return failed(base, String(payload.error?.message ?? `HTTP ${saved.status}`)); }
+        if (saved.status >= 400) { return failed(base, refusalOf(saved.status, JSON.parse(saved.body.toString("utf8") || "{}") as Refusal)); }
         return { ...base, result: "now" };
     } catch (error) {
+        if (hasStopped(error)) return pendingModelResult(base, model, failed); // it stopped a moment ago: at its next start
         return failed(base, error instanceof Error ? error.message : String(error));
     }
 }

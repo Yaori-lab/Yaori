@@ -7,8 +7,7 @@
  * that no Character uses, from IC-Source and from every Character, the same way.
  * No file is read or written here. Akane Chat, Heaven's Door and Gold Experience ship this file byte for byte.
  */
-import { EDITABLE_MODEL_FIELDS } from "./model-capabilities.ts";
-import { ModelDetailsError, type RawModels } from "./model-entry.ts";
+import { ModelDetailsError, entryWithFields, type RawModels } from "./model-entry.ts";
 import { validateModels, type ModelsFile } from "./models-file.ts";
 
 export const PENDING_CUSTOM_MODELS_FILE = "character-pending-custom-models.json";
@@ -75,14 +74,8 @@ export function customModelOf(raw: RawModels, baseId: string, id: string, label:
     const base = models(raw).find((entry) => entry.id === baseId);
     if (!base) throw new ModelDetailsError(404, `The AI model ${baseId} is not in models.json.`);
     if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw new ModelDetailsError(400, "The settings must be an object.");
-    const unknown = Object.keys(fields).filter((key) => !(EDITABLE_MODEL_FIELDS as readonly string[]).includes(key));
-    if (unknown.length) throw new ModelDetailsError(400, `These settings cannot be edited here: ${unknown.join(", ")}.`);
-    const entry: Entry = structuredClone(base);
+    const entry: Entry = entryWithFields(structuredClone(base), fields, true);
     delete entry.defaultCharacterModel;
-    for (const key of EDITABLE_MODEL_FIELDS) {
-        const value = fields[key];
-        if (value === undefined || value === null) delete entry[key]; else entry[key] = structuredClone(value);
-    }
     if (embedding === "default") delete entry.embedding;
     else if (Array.isArray(embedding)) entry.embedding = embedding.map((value) => String(value));
     else if (embedding !== undefined) throw new ModelDetailsError(400, "embedding must be \"default\" or a list of Embedding model ids.");

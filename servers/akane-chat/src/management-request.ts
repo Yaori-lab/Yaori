@@ -35,3 +35,20 @@ export function requestCharacter(url: string, options: { method: string; headers
         request.end(options.body);
     });
 }
+
+/**
+ * A management request that got no answer. `stopped`: nothing listens there any more, or the Character ended while it was asked
+ * (the connection was refused or broken off): a Character that stopped a moment ago, whose stop Akane Chat has not seen yet, and
+ * which is then handed a change as a stopped one. False when it only did not answer in time: it may still be running.
+ */
+export class CharacterNotReachableError extends Error {
+    readonly status = 503;
+    readonly stopped: boolean;
+    constructor(instanceId: string, cause: unknown) {
+        super(`Character ${instanceId} is not reachable: ${cause instanceof Error ? cause.message : String(cause)}`);
+        this.name = "CharacterNotReachableError";
+        this.stopped = ["ECONNREFUSED", "ECONNRESET"].includes((cause as { code?: string } | null)?.code ?? "");
+    }
+}
+/** Whether a failed management request says that the Character has stopped (CharacterNotReachableError.stopped). */
+export function hasStopped(error: unknown): boolean { return error instanceof CharacterNotReachableError && error.stopped; }

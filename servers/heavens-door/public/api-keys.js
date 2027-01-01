@@ -164,6 +164,16 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         if (setup && !needsApiKeySetup(status)) setSetup(false);
         return status;
     }
+    /**
+     * T346: whether a key or a local AI of IC-Source alone says that something is set (no Character is asked: right after a start they
+     * answer late). Then the keys have their place in Settings, as after the whole reading (refresh).
+     */
+    async function setInSource() {
+        const status = await request("/api/admin/api-keys?of=source").catch(() => null);
+        if (!status || needsApiKeySetup(status)) return false;
+        configured = true;
+        return true;
+    }
     /** First run: open the menu in the setup state when no key is configured anywhere. */
     async function checkSetup() {
         const status = await refresh();
@@ -243,5 +253,5 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
     });
     dialog.addEventListener("close", () => { value.value = ""; });
     if (menu) $("#main-menu-toggle").addEventListener("click", () => { if (!$("#main-menu").hidden) { showResult(""); place(); void refresh(); } });
-    return { refresh, render, checkSetup, place, openRouter, focus: () => { entry.form.scrollIntoView({ block: "center" }); entry.input.focus({ preventScroll: true }); }, inSetup: () => setup };
+    return { refresh, setInSource, render, checkSetup, place, openRouter, focus: () => { entry.form.scrollIntoView({ block: "center" }); entry.input.focus({ preventScroll: true }); }, inSetup: () => setup };
 }

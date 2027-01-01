@@ -105,7 +105,7 @@ Diagramme im Chat werden mit [Mermaid](https://mermaid.js.org/) (MIT-Lizenz) gez
 
 ## Yaori (Arbeitstitel), ehemals AkaneChat: Benutzerhandbuch
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.104.2 (Windows, Linux, macOS).
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat, v0.9.104.3 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/de/)
 

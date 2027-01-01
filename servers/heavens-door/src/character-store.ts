@@ -5,6 +5,7 @@ import {
     existsSync,
     lstatSync,
     readFileSync,
+    rmSync,
     statSync,
 } from "node:fs";
 import { characterFolderNames } from "./recent-errors.ts"; // v0.8.22.49: the one rule of which folders are Characters'
@@ -27,11 +28,12 @@ import { chooseDefaultCharacterModelId } from "./character-model-default.ts";
 import { settingsDefaultModel } from "./custom-model-files.ts"; // T339: the Character's own copy of the settings' default AI model
 import { serverEmbedding, serverEmbeddingRegistered, type EmbeddingSummary } from "./embedding-summary.ts";
 import { embeddingSummaryFor, type EmbeddingUsable } from "./embedding-choice.ts";
-import { inPullDownOrder, localModelLabel, shownModelLabel, validateImageModels, validateModels, type ModelPricing, type ModelsFile } from "./models-file.ts";
+import { inPullDownOrder, localModelLabel, localModelRegistered, shownModelLabel, validateImageModels, validateModels, type ModelPricing, type ModelsFile } from "./models-file.ts";
 import { PENDING_IMAGE_MODELS_FILE, parsePendingImageModels, imageEntriesWithChange } from "./image-server-choice.ts"; // v0.8.18.8; v0.8.19.14 imageEntriesWithChange
 import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withRetiredModels } from "./custom-models.ts"; // v0.8.18.11 (T191: withRetiredModels)
 import { serviceSettings } from "./service-settings.ts";
 import { requiredStoredJson, storedJson, storedObject, storedText } from "./stored-file.ts";
+import { PENDING_MODEL_FILE, parsePendingModel } from "./pending-model.ts";
 import { storedModelsFile } from "./stored-models.ts";
 import { storedFeatures, type StoredFeatures } from "./features-file.ts";
 import { apiKeySlotDefaultEnv } from "./new-character-settings.ts"; // v0.8.22.61: the one rule of a key's DEF
@@ -543,7 +545,7 @@ export function characterModelOptions(characterId: string, preferredProvider = "
     const disabled = new Set(file.disabledProviders ?? []);
     // v0.8.10.15: usable now = provider not disabled and an API key configured (the rule that offers a model for selection).
     // v0.8.15.152: a local LLM needs no key, only its server URL (models-file.ts usableModelRoutes).
-    const registered = (model: ModelConfig) => model.provider !== "local" || (typeof model.baseUrl === "string" && model.baseUrl.trim() !== "");
+    const registered = (model: ModelConfig) => localModelRegistered(model); // and a router's model, which needs its URL as well
     const usable = new Set(file.models.filter((model) => !disabled.has(model.provider) && registered(model) && (model.provider === "local" || modelApiKeyConfigured(record, model))).map((model) => model.id));
     const byId = new Map(file.models.map((model) => [model.id, model]));
     /** The model then its own fallback list (one level, as the Character's router uses it), usable ones only. v0.8.15.12: repeats kept. */
@@ -682,6 +684,17 @@ function modelFollowsDefaultOf(raw: CharacterCardYaoriConfig, cardFile: string):
     return raw.modelFollowsDefault ? { modelFollowsDefault: true } : {};
 }
 
+/**
+ * The AI model that waits for a stopped Character's next start, or null (none waits, or its models.json does not have it: the
+ * Character leaves such a request out). The Character is shown with it, as it will start; a save of the settings writes the AI
+ * model of the screen into the card and ends the request (updateCharacter): what was chosen last is what it starts with.
+ */
+function waitingModel(record: IndependentCharacterRecord): string | null {
+    const request = storedJson(safeCharacterPath(record, PENDING_MODEL_FILE), parsePendingModel);
+    if (!request) return null;
+    const model = request.model.trim();
+    return modelsFile(record).models.some((item) => item.id === model) ? model : null;
+}
 function characterFromRecord(record: IndependentCharacterRecord): CharacterConfig {
     const { cardFile, card } = characterCard(record);
     const raw = card.yaoriConfig;
@@ -698,7 +711,7 @@ function characterFromRecord(record: IndependentCharacterRecord): CharacterConfi
         name: card.name,
         cardFile,
         birthDate: String(raw.birthDate ?? ""),
-        model: String(raw.model ?? ""),
+        model: waitingModel(record) ?? String(raw.model ?? ""),
         ...cardSwitchesOf(raw, cardFile, sex),
         ...(raw.lineage ? { lineage: structuredClone(raw.lineage) } : {}),
         sex,
@@ -1166,6 +1179,7 @@ export function updateCharacter(characterId: string, input: Partial<CharacterCon
     const { filePath, card } = characterCard(record);
     if (!card.yaoriConfig) throw new Error("Character card configuration is missing.");
     updateCharacterYaoriConfigInPng(filePath, toCardConfig(card.yaoriConfig, updated), updated.name);
+    rmSync(safeCharacterPath(record, PENDING_MODEL_FILE), { force: true }); // the AI model saved is the newer choice (waitingModel)
     writeFeatureSwitches(record, features, switches);
     return characterFromRecord(record);
 }

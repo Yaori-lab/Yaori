@@ -1059,16 +1059,26 @@ function imageUse(raw: RawImageModel, provider: ImageModelEntry["provider"], id:
 export function usableModelRoutes(
     file: { disabledProviders?: readonly ApiKeyProvider[]; models: readonly ModelConfig[] },
     keyConfigured: (model: ModelConfig) => boolean,
-): { usable: ReadonlySet<string>; route(modelId: string): string[] } {
+): { usable: ReadonlySet<string>; route(modelId: string): string[]; whyNot(modelId: string): string | null } {
     const disabled = new Set(file.disabledProviders ?? []);
     const byId = new Map(file.models.map((model) => [model.id, model]));
     // v0.8.15.152: a local LLM is usable once its server URL is written (keyConfigured is asked only for its optional key).
-    const usable = new Set(file.models.filter((model) => !disabled.has(model.provider) && localModelRegistered(model) && (model.provider === "local" || keyConfigured(model))).map((model) => model.id));
+    const reasonOf = (model: ModelConfig): string | null => {
+        if (disabled.has(model.provider)) return `its provider ${model.provider} is disabled`;
+        if (!localModelRegistered(model)) return "the URL of its server is not set";
+        return model.provider === "local" || keyConfigured(model) ? null : "no API key for it";
+    };
+    const usable = new Set(file.models.filter((model) => reasonOf(model) === null).map((model) => model.id));
     const route = (modelId: string) => {
         const model = byId.get(modelId);
         return model ? [model.id, ...(model.fallback ?? [])].filter((id) => usable.has(id)) : [];
     };
-    return { usable, route };
+    /** Why a model cannot be used now (for the log); null: it can. */
+    const whyNot = (modelId: string) => {
+        const model = byId.get(modelId);
+        return model ? reasonOf(model) : "it is not in config/models.json";
+    };
+    return { usable, route, whyNot };
 }
 
 

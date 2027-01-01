@@ -10,7 +10,7 @@ import { installConsultModels } from "../consult-models.js"; // v0.8.19.130: Del
 import { installLocalAiModels } from "../local-ai-models.js"; // v0.8.19.152: the window of the local AI models from [Detailed settings]
 import { NEW_CHARACTER_COGNITION, alignMemorySwitches, linkMemorySwitches, installAutoBox, setResearchSwitch, fillResearchTemperament, researchTemperamentPayload, setTemperamentHidden, fillRecallAvoidance, recallAvoidancePayload, fillAssociationDepth, associationDepthPayload, fillWebSearchLimit, showWebSearchLimit, webSearchLimitPayload } from "../auto-mark.js"; // v0.8.19.130: [Auto] of Cognition / Memory / Detailed settings
 import { embeddingLines } from "../model-route.js";
-import { createModelDetailsDialog } from "../model-details.js";
+import { createModelDetailsDialog, showRefusedFields } from "../model-details.js";
 import { followModelIcons, providerFrom, setUserIconBase } from "../user-icons.js"; // v0.8.19.121: the user's own pictures
 import { alignModelChoices, modelChoiceLabel, unknownPrice } from "../model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
 import { loadEmbeddingSection } from "../embedding-editor.js";
@@ -819,6 +819,7 @@ async function waitForCharacter(instanceId) {
 }
 const problemText = (problem) => t(`problem.${problem.code}`, problem.params ?? {});
 let creating = false;
+showRefusedFields($("#create-form")); // T336
 $("#create-form").addEventListener("submit", async (event) => {
     event.preventDefault(); if (creating) return;
     const body = creationBody(); if (!body) return;

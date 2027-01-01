@@ -12,7 +12,8 @@ import { characterEmbeddingStatus } from "./character-store.ts";
 import { replaceFileDurableSync } from "./durable-file.ts";
 import { PENDING_EMBEDDING_FILE, embeddingChangeOf, embeddingView, mergedPendingEmbedding, parsePendingEmbedding, pendingEmbeddingText, pendingView,
     withPendingEmbedding, type EmbeddingView, type PendingEmbedding } from "./embedding-choice.ts";
-import { ModelDetailsError } from "./model-entry.ts";
+import { PENDING_CUSTOM_MODELS_FILE, parsePendingCustomModels, withCustomModels } from "./custom-models.ts";
+import { ModelDetailsError, type RawModels } from "./model-entry.ts";
 import { validateModels, type ModelsFile } from "./models-file.ts";
 
 /** v0.8.15.139: of an AI model (the Embedding models are its attribute), in the shape the Character answers. */
@@ -37,9 +38,20 @@ function stateOf(characterId: string): { status: Status; models: ModelsFile; pen
     return { status, models, pending };
 }
 
+/**
+ * The Character's AI models with the ones waiting for its next start (a router's or a custom AI model given while it did not ask for
+ * them): the editor offers those too, and their [Detailed settings] opens as any other's. A request that does not apply is left out.
+ */
+function withWaitingModels(directory: string, models: ModelsFile): ModelsFile {
+    const change = storedJson(path.join(directory, PENDING_CUSTOM_MODELS_FILE), parsePendingCustomModels);
+    if (!change) return models;
+    try { return validateModels(withCustomModels(models as unknown as RawModels, change) as unknown as ModelsFile); } catch { return models; }
+}
+
 /** The Embedding models of an AI model of the Character (its models.json) and the ones waiting for its next start. */
 export function readCharacterEmbedding(characterId: string, modelId: string): CharacterEmbedding {
-    const { status, models, pending } = stateOf(characterId);
+    const { status, models: own, pending } = stateOf(characterId);
+    const models = withWaitingModels(status.directory, own);
     return { current: embeddingView(models, modelId, status.usable), pending: pending ? pendingView(models, pending, modelId, status.usable) : null };
 }
 

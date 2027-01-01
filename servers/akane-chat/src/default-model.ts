@@ -3,6 +3,7 @@ import { storedText } from "./stored-file.ts";
 import { requiredStoredObject, storedModelsIfThere, storedModelsOf, type StoredModels } from "./stored-object.ts";
 import { characterDirOf } from "./install-layout.ts"; // v0.8.16.0
 import path from "node:path";
+import { PENDING_MODEL_FILE, pendingModelText } from "./pending-model.ts";
 import { envValues, isUsableKey } from "./source-api-keys.ts";
 import { replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
 import { LOCAL_LLM_API_KEY_ENV, inPullDownOrder, localModelRegistered, shownModelLabel, type ModelConfig } from "./models-file.ts";
@@ -19,7 +20,7 @@ import { LOCAL_LLM_API_KEY_ENV, inPullDownOrder, localModelRegistered, shownMode
  * - "Set for all Characters": a running Character changes its own model (through its own settings path); a stopped one
  *   gets a request file it applies itself on its next start (character-pending-model.json).
  */
-export const PENDING_MODEL_FILE = "character-pending-model.json";
+export { PENDING_MODEL_FILE };
 /** v0.8.15.152: `registered` only for a local LLM (false: its server URL is not written yet). */
 export type DefaultModelOption = { id: string; label: string; provider: string; apiKeyEnv: string; registered?: boolean; pricing?: unknown /* v0.8.19.50: the price the pull-down shows */ };
 
@@ -146,7 +147,7 @@ export function writeSettingsDefaultModel(settingsPath: string, model: string): 
  * (its entry's imageModel, handed with the entry's settings: model-details.ts writePendingEntry); the request names none.
  */
 export function writePendingModel(characterDir: string, model: string): void {
-    writeFileDurableSync(path.join(characterDir, PENDING_MODEL_FILE), `${JSON.stringify({ schemaVersion: 1, model }, null, 2)}\n`, "utf8");
+    writeFileDurableSync(path.join(characterDir, PENDING_MODEL_FILE), pendingModelText(model), "utf8");
 }
 
 /** v0.8.22.51: a Character's request to take the default AI model of the settings on its next start (the Character's config.ts reads it). */

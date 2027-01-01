@@ -22,7 +22,7 @@ import type { AttachmentRef, ChatDefinition, StoredMessage } from "./types.ts";
 import type { TellerRecordFile } from "./error-notices.ts"; // T294
 import { CyberizationRequestError, cyberizationRequests } from "./cyberization-requests.ts";
 import { replaceFileDurable } from "./durable-file.ts";
-import { requestCharacter } from "./management-request.ts"; // v0.8.19.179
+import { CharacterNotReachableError, requestCharacter } from "./management-request.ts"; // v0.8.19.179
 import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.180: the outbox stream stays open (Node's fetch ends one that is silent for 300 s)
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, keptPost, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212), T53
 import { installRootFrom } from "./install-layout.ts";
@@ -1473,7 +1473,7 @@ export class IndependentCharacterInterfaceManager {
                 timeoutMs: managementTimeoutMs(request.subpath),
             });
         } catch (error) {
-            throw Object.assign(new Error(`Character ${instanceId} is not reachable: ${error instanceof Error ? error.message : String(error)}`), { status: 503 });
+            throw new CharacterNotReachableError(instanceId, error);
         }
     }
     /** v0.8.10.5.4: the Character's current name, as it reported it (known while it is or was connected). */

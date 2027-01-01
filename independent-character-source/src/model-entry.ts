@@ -94,14 +94,26 @@ function checkFieldNames(fields: Record<string, unknown>): void {
     if (unknown.length) throw new ModelDetailsError(400, `These settings cannot be edited here: ${unknown.join(", ")}.`);
 }
 
-function replaced(raw: RawModels, modelId: string, fields: Record<string, unknown>, whole: boolean): RawModels {
+/**
+ * An entry with its editable settings replaced (a field given as null, or left out of `fields` when `whole` is true, is removed):
+ * the one rule of a save, of a waiting request and of a custom AI model made from another (custom-models.ts). A router's model
+ * keeps its `baseUrl` whatever the fields say: that is its router's URL, which only the router's window sets and [Detailed settings]
+ * does not show. A null only says that the screen did not show it (without it the model cannot be called, and the default AI model
+ * speaks instead), and a URL is the one read then: a request that waited would undo the router's window's change since.
+ */
+export function entryWithFields(stored: Record<string, unknown>, fields: Record<string, unknown>, whole: boolean): Record<string, unknown> {
     checkFieldNames(fields);
-    const entry = { ...entryOf(raw, modelId) };
+    const entry = { ...stored };
     for (const key of EDITABLE_MODEL_FIELDS) {
+        if (key === "baseUrl" && stored.provider === "router") continue;
         const value = Object.hasOwn(fields, key) ? fields[key] : whole ? null : undefined;
         if (value === undefined) continue;
         if (value === null) delete entry[key]; else entry[key] = structuredClone(value);
     }
+    return entry;
+}
+function replaced(raw: RawModels, modelId: string, fields: Record<string, unknown>, whole: boolean): RawModels {
+    const entry = entryWithFields(entryOf(raw, modelId), fields, whole);
     return { ...raw, models: (raw.models ?? []).map((item) => item && item.id === modelId ? entry : item) };
 }
 
