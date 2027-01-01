@@ -61,5 +61,5 @@ export function errorWords(t, error) {
  * requests of the API key window and the router window (Akane Chat's page and Heaven's Door's Settings page) carry them.
  */
 export function failedAnswer(response, body) {
-    return Object.assign(new Error(body.error || `HTTP ${response.status}`), { status: response.status, code: body.code, refused: body.refused, said: body.said });
+    return Object.assign(new Error(body.error || `HTTP ${response.status}`), { status: response.status, code: body.code, log: body.log, refused: body.refused, said: body.said });
 }

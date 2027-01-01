@@ -97,7 +97,8 @@ export function installCognitionHover({ root, t, isActive = () => true, document
         }).format(new Date(asOf)) + ` ${timeZone}`; } catch { return asOf; }
     }
     function render(data) {
-        const previousScroll = panel.querySelector(".cognition-hover-list")?.scrollTop ?? 0;
+        const scrolled = (name) => panel.querySelector(name)?.scrollTop ?? 0;
+        const listAt = scrolled(".cognition-hover-list"), identitiesAt = scrolled(".cognition-hover-identities"); // T338: this list too: each refresh took it back to its top
         const heading = textNode("strong", tr("title", { name: data.characterName }), "cognition-hover-title");
         const threshold = textNode("div", tr("threshold", { value: number(data.attention.threshold), count: data.attention.items.length }), "cognition-hover-threshold");
         const state = textNode("div", tr("stateLine", { state: tr(`states.${data.research.state}`) }), "cognition-hover-state");
@@ -112,7 +113,7 @@ export function installCognitionHover({ root, t, isActive = () => true, document
         const note = textNode("div", tr("readOnly"), "cognition-hover-note");
         // All supplied text is textContent, never model-controlled HTML/Markdown.
         panel.replaceChildren(heading, identityTitle, identities, attentionTitle, threshold, state, reason, list, stamp, note);
-        list.scrollTop = previousScroll;
+        list.scrollTop = listAt; identities.scrollTop = identitiesAt;
         panel.setAttribute("aria-busy", "false");
         position();
     }

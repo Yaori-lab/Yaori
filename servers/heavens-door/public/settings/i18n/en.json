@@ -307,7 +307,9 @@
       "relative": "Give the folder as a full path (for example D:\\Yaori).",
       "self": "This folder is the new version itself. Choose the folder you have been using.",
       "notInstalled": "This folder does not hold Yaori (no launcher and independent-characters). Choose the folder you have been using.",
-      "running": "An update is already running."
+      "running": "An update is already running.",
+      "not_started": "The update did not start; nothing was changed. Look at the log ({log}).",
+      "failed": "The update on the PC failed. Look at the PC's screen or the log ({log})."
     },
     "chatNotRunning": "Akane Chat is not running, so the settings cannot be read. Start it with start-all and open this page again.",
     "migrationNote": "Copies Characters of other systems (SillyTavern, RisuAI) into Yaori.",

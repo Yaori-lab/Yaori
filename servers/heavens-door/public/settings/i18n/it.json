@@ -307,7 +307,9 @@
       "relative": "Inserisci la cartella come percorso completo (ad es. D:\\Yaori).",
       "self": "Questa cartella è la nuova versione stessa. Scegli la cartella che usavi finora.",
       "notInstalled": "Questa cartella non contiene Yaori (mancano launcher e independent-characters). Scegli la cartella che usavi finora.",
-      "running": "Un aggiornamento è già in corso."
+      "running": "Un aggiornamento è già in corso.",
+      "not_started": "L’aggiornamento non è partito; non è stato modificato nulla. Controlla il registro ({log}).",
+      "failed": "L’aggiornamento sul PC non è riuscito. Controlla lo schermo del PC o il registro ({log})."
     },
     "chatNotRunning": "Akane Chat non è in esecuzione, quindi non è possibile leggere le impostazioni. Avvialo con start-all e riapri questa pagina.",
     "migrationNote": "Copia in Yaori i personaggi di altri sistemi (SillyTavern, RisuAI).",

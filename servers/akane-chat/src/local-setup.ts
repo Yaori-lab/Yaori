@@ -78,6 +78,12 @@ function stamp(date: Date): string {
     return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
+/** T338: SIGTERM to every process of the group `pid` leads (a step that writes nothing ran on when only its parent was ended); whether there was such a group. */
+function endGroup(pid: number | undefined): boolean {
+    if (!pid) return false;
+    try { process.kill(-pid, "SIGTERM"); return true; } catch { return false; }
+}
+
 /**
  * The runner of one server: `installRoot` is the deployment (install-layout), `language` the UI language (or a function reading it now) given to
  * ui-backend.js (the words of its summary and result), `node` the Node that runs the setups (this server's by default).
@@ -197,8 +203,8 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         fs.writeFileSync(run.choicesFile, JSON.stringify(choices, null, 2), "utf8");
         fs.rmSync(run.resultFile, { force: true });
         try {
-            const child = spawnImpl(node, [backend, "run", run.choicesFile, run.logFile, run.resultFile, languageNow(), plan], { cwd: path.dirname(backend), stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
-            run.child = child;
+            const child = spawnImpl(node, [backend, "run", run.choicesFile, run.logFile, run.resultFile, languageNow(), plan], { cwd: path.dirname(backend), stdio: ["ignore", "ignore", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
+            run.child = child; // T338: detached: a process group of its own, which cancel ends whole (Linux, macOS)
             let stderr = "";
             // v0.8.19.202: only the end of what it wrote is kept (the last line is what is shown). The slice used to be taken
             // of each piece, so all of a long setup's output stayed in memory until the next setup.
@@ -260,7 +266,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         ask("recover", []).then((said) => { if ((said.restored as string[] | undefined)?.length) console.log(`[LocalSetup] the update was stopped: put back the files before it (${(said.restored as string[]).join(", ")}).`); },
             (error: Error) => console.error(`[LocalSetup] the files before the stopped update could not be put back: ${error.message}`));
     }
-    /** v0.8.18.5: the window's [Stop]: the run and every process it started (taskkill /T on Windows); a .part stays for the next run. */
+    /** v0.8.18.5: the window's [Stop]: the run and every process it started (taskkill /T on Windows, else its process group); a .part stays for the next run. */
     function cancel(id: string): { cancelled: boolean } {
         if (!current || current.id !== id) throw new LocalSetupError(404, "No such setup run (this server was started again, or the id is wrong).");
         const run = current;
@@ -269,7 +275,7 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         const pid = run.child.pid;
         if (process.platform === "win32" && pid) {
             try { spawnImpl("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }); } catch { try { run.child.kill(); } catch { /* gone */ } }
-        } else { try { run.child.kill("SIGTERM"); } catch { /* gone */ } }
+        } else if (!endGroup(pid)) { try { run.child.kill("SIGTERM"); } catch { /* gone */ } }
         console.log(`[LocalSetup] the setup of the local servers was stopped from the screen (log ${run.logFile}).`);
         return { cancelled: true };
     }

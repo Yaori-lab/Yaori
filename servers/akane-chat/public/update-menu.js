@@ -10,6 +10,8 @@ import { askScreenTimeZone, screenTime } from "./screen-clock.js"; // T330: time
 const MARK_EVERY_MS = 10 * 60_000; // the mark follows the check of 5:00 while the page stays open
 /** T275: how often a phone or a tablet asks how the update on the PC goes. */
 export const BACK_EVERY_MS = 3000;
+/** T275: where a tab keeps, over its loading again, the log of an update that failed after it had stopped this tab's chat. */
+const FAILED_KEY = "yaori-update-failed";
 /** T275: how long Yaori may not answer before the phone or the tablet says to look at the PC (an update takes a few minutes). */
 export const SILENT_AT_MOST_MS = 10 * 60_000;
 /** A592-01: how long one question (its answer and its body) may take before it counts as Yaori not answering. */
@@ -17,7 +19,8 @@ export const ASK_AT_MOST_MS = 10_000;
 
 /**
  * T275: the update's record as Akane Chat answers it (GET /api/admin/update/run): { run }; { error } when Akane Chat answers that it
- * cannot read the record (R10: said, not taken for silence); null while Yaori does not answer.
+ * cannot read the record (R10: said, not taken for silence) or that the update did not start (`answer`: what it said, its code and
+ * the log it names); null while Yaori does not answer.
  */
 async function askUpdateRun(fetchFn, timeout) {
     // A592-01: the question and the reading of its body end after ASK_AT_MOST_MS (a connection that hangs is Yaori not answering)
@@ -27,16 +30,17 @@ async function askUpdateRun(fetchFn, timeout) {
         response = await fetchFn("/api/admin/update/run", { cache: "no-store", signal });
         body = await response.json().catch((error) => { if (signal.aborted) throw error; return {}; });
     } catch { return null; }
-    return response.ok ? { run: body.run ?? null } : { error: body.error || `HTTP ${response.status}` };
+    return response.ok ? { run: body.run ?? null } : { error: body.error || `HTTP ${response.status}`, answer: body };
 }
 /**
- * T275: what an answer of the update's record means for the page that started the update: "reload", "failed" or "" (asked again).
+ * T275: what an answer of the update's record means for the page that started the update: "reload", "failed", "screen" (the update's own, for a page that can go there: `toScreen`) or "" (asked again).
  * `seen`: the start of this page's update (the first record answered: it was written before the update was answered) and whether
  * Yaori has stopped answering since. A592-01 (0.9.59.2 audit): an answer after a silence is read as any other (a Wi-Fi that dropped
  * for a moment is not a restart): this update failed (also when the one before it was started again), its log is told; done, the page
  * is loaded again; still running, it is followed on. Another update's record after a silence: this one ended, the page is loaded again.
  */
-function updateAnswerMeans(run, seen) {
+function updateAnswerMeans(run, seen, toScreen) {
+    if (toScreen && run.state === "running" && run.url) return "screen";
     seen.begun ??= run.startedAt;
     if (run.startedAt !== seen.begun) return seen.stopped ? "reload" : ""; // another update's record
     if (run.state === "failed") return "failed";
@@ -48,8 +52,10 @@ function updateAnswerMeans(run, seen) {
  * seconds (updateAnswerMeans): the update done, the page is loaded again; failed, `failed(logFile)`; the record not read (Akane Chat's
  * error), `unreadable(message)`; Yaori not answering for SILENT_AT_MOST_MS, `silent()` (once; it goes on asking).
  * A592-01: `begun`, the start of an update already running when the page was loaded; `timeout`, the end of a question.
+ * `screen(url)`: on this PC, the update's own screen once it has one (an update that took long to begin): the tab moves there, and
+ * nothing more is asked.
  */
-export async function followUpdateElsewhere({ failed, unreadable, silent, begun = null, ...given }) {
+export async function followUpdateElsewhere({ failed, unreadable, silent, screen = null, begun = null, ...given }) {
     const { fetchFn, now, wait, reload, timeout } = { ...FOLLOW_DEFAULTS, ...given };
     const seen = { begun, stopped: false };
     let lastAnswer = now(), told = false;
@@ -61,11 +67,10 @@ export async function followUpdateElsewhere({ failed, unreadable, silent, begun 
             if (!told && now() - lastAnswer >= SILENT_AT_MOST_MS) { told = true; silent(); }
             continue;
         }
-        if (answer.error) { unreadable(answer.error); return; }
+        if (answer.error) { unreadable(answer.error, answer.answer); return; }
         lastAnswer = now();
-        const means = answer.run ? updateAnswerMeans(answer.run, seen) : ""; // no record yet: asked again
-        if (means === "reload") { reload(); return; }
-        if (means === "failed") { failed(answer.run.logFile); return; }
+        const act = answer.run && { screen: ({ url }) => screen(url), reload: () => reload(), failed: ({ logFile }) => failed(logFile) }[updateAnswerMeans(answer.run, seen, Boolean(screen))]; // no record yet: asked again
+        if (act) { act(answer.run); return; }
     }
 }
 /**
@@ -76,7 +81,7 @@ export async function updateRunningElsewhere(given = {}) {
     const { fetchFn, timeout } = { ...FOLLOW_DEFAULTS, ...given };
     const answer = await askUpdateRun(fetchFn, timeout);
     if (!answer) return null;
-    if (answer.error) return { error: answer.error };
+    if (answer.error) return answer;
     return answer.run?.state === "running" ? { begun: answer.run.startedAt } : null;
 }
 /** What followUpdateElsewhere uses unless a test gives its own (A592-01: R24, by its parts). */
@@ -182,14 +187,19 @@ export function updateText(state, t) {
     return t("update.upToDate", { current: state.current });
 }
 
-export function installUpdateMenu({ t, request, closeMenu, locale }) {
+export function installUpdateMenu({ t, request, refusalText, closeMenu, locale }) {
     const $ = (selector) => document.querySelector(selector);
     const dialog = $("#update-dialog");
     let state = null;
     let updatingOnPc = ""; // T275: started from a phone or a tablet: what the window says (the update on the PC), until the page is loaded again
-    const message = (text) => { $("#update-dialog-message").textContent = text || ""; $("#update-dialog-message").hidden = !text; };
+    let endedOnPc = ""; // T338: how the update followed on the PC ended (failed, or its record not read): said until [Check again] or [Update]
+    const message = (text) => {
+        const said = [endedOnPc, text].filter(Boolean).join("\n");
+        $("#update-dialog-message").textContent = said; $("#update-dialog-message").hidden = !said;
+    };
+    const endOnPc = (text) => { endedOnPc = text; message(""); };
     let catalog = null; // T191: GET /api/admin/model-catalog
-    /** T191: what [Add] or [Hand again] of an AI model came to, by its id, under its line until the lists are read again: { model, text, done, busy }. */
+    /** T191: what [Add] or [Hand again] of an AI model came to, by its id, under its line until the lists are read again (T338: and it was there to see, the window open): { model, text, done, busy, seen }. */
     const answers = new Map();
     let drawn = []; // the ids of the lines as they stand
     // T191: [Show descriptions], the setting all screens share (ui.showHints): what the new AI models' list explains
@@ -254,6 +264,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-models-refused").textContent = note;
         $("#update-models-refused").hidden = !note;
         $("#update-models").hidden = !list.children.length && !note;
+        if (dialog.open) for (const answer of answers.values()) answer.seen = !answer.busy;
     }
     /** [Add] of what the window shows (A51-02: its digest; an AI model changed or added since is refused, and the list is read again) or [Hand again] (A51-01). */
     async function send(action, model, again = false) {
@@ -291,14 +302,14 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         render();
     }
     async function checkAgain() {
-        message(""); for (const [id, { busy }] of [...answers]) if (!busy) answers.delete(id);
+        message(""); for (const [id, { busy, seen }] of [...answers]) if (!busy && seen) answers.delete(id);
         renderModels();
         $("#update-dialog-text").textContent = t("update.checking"); $("#update-check").disabled = true;
         try { state = await request("/api/admin/update/check", { method: "POST" }); } catch (error) { message(error.message); }
         render(); // the version is said while the AI services' lists are still read (T191)
         try { catalog = await request("/api/admin/model-catalog/check", { method: "POST" }); } catch (error) { message(error.message); }
         await refreshNode(message); // T323: the number nodejs.org may have answered meanwhile
-        $("#update-check").disabled = false;
+        $("#update-check").disabled = Boolean(updatingOnPc); // T338: not while an update on the PC is followed
         render();
     }
     /** T323: [Do not update Node.js] kept as checked or not, for the next updates too; not kept (the error is said), the box goes back. */
@@ -313,11 +324,11 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     /** [Update]: the newer Yaori, or the Node.js alone (runsWith), by the Launcher's update. */
     async function run() {
         const nodeAlone = runsWith(state, nodeView(node, t, Boolean(state?.available))) === "node";
-        message(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-skip").disabled = true;
+        endOnPc(""); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-skip").disabled = true;
         $("#update-dialog-text").textContent = t("update.starting");
         try {
             const { url } = await request("/api/admin/update/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ back: window.location.href, ...(nodeAlone ? { node: true } : {}) }) });
-            if (isThisPc()) { window.location.assign(url); return; }
+            if (isThisPc() && url) { window.location.assign(url); return; }
             await followOnPc(null);
         } catch (error) {
             message(error.message);
@@ -325,33 +336,63 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
             $("#update-check").disabled = false; $("#update-node-skip").disabled = false; render();
         }
     }
-    /** T275: a phone or a tablet follows the update on the PC (`begun`: the start of one already running when the page was loaded, A592-01). */
+    let following = false, stopped = null; // stopped: this page is on the quitting, the update having stopped the chat: { silent }
+    /** The page loaded again after an update that failed once it had stopped this page's chat: the window says so then (FAILED_KEY). */
+    const reloadSaying = (logFile) => {
+        try { sessionStorage.setItem(FAILED_KEY, logFile ?? ""); } catch { /* no storage: the page comes back without the words */ }
+        window.location.reload();
+    };
+    function saidOverReload() {
+        let log = null;
+        try { log = sessionStorage.getItem(FAILED_KEY); sessionStorage.removeItem(FAILED_KEY); } catch { /* no storage */ }
+        if (log !== null) endOnPc(t("update.failedOnPc", { log }));
+    }
+    /**
+     * T275: a phone or a tablet follows the update on the PC (`begun`: the start of one already running when the page was loaded, A592-01);
+     * on the PC itself, one whose screen was not up when [Update] was answered: the tab moves to that screen once it is.
+     */
     async function followOnPc(begun) {
+        following = true;
         updatingOnPc = t("update.onThePc"); $("#update-run").disabled = true; $("#update-check").disabled = true; $("#update-node-skip").disabled = true; render();
-        const again = () => { $("#update-check").disabled = false; $("#update-node-skip").disabled = false; render(); };
+        const again = () => { following = false; $("#update-check").disabled = false; $("#update-node-skip").disabled = false; render(); };
         await followUpdateElsewhere({
             begun,
-            failed: (logFile) => { updatingOnPc = ""; message(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
-            unreadable: (error) => { updatingOnPc = ""; message(error); again(); },
-            silent: () => { updatingOnPc = t("update.silentOnPc"); render(); },
+            failed: (logFile) => { if (stopped) { reloadSaying(logFile); return; } updatingOnPc = ""; endOnPc(t("update.failedOnPc", { log: logFile ?? "" })); again(); },
+            unreadable: (error, answer) => { if (stopped) { window.location.reload(); return; } updatingOnPc = ""; endOnPc(refusalText(answer) || error); again(); },
+            screen: isThisPc() ? (url) => { window.location.assign(url); } : null,
+            silent: () => { updatingOnPc = t("update.silentOnPc"); render(); stopped?.silent(); },
         });
     }
     /** A592-01: a page loaded on a phone or a tablet while an update runs on the PC (its reload, or another page) follows it too. */
     async function followRunning() {
         if (isThisPc()) return;
         const running = await updateRunningElsewhere();
-        if (running?.error) message(running.error); // R10: Akane Chat could not read the record: said
+        if (running?.error) endOnPc(refusalText(running.answer) || running.error); // R10: Akane Chat could not read the record: said
         else if (running) await followOnPc(running.begun);
+    }
+    /**
+     * T275 (a tab stayed on "ended" after an update, while Yaori ran again): the page of a chat the update begun at `begun` stops is
+     * loaded again once that update has ended and Yaori answers, whatever it came to (failed and started again, the page is as at a
+     * start, and its update window says so); `silent`: Yaori has not answered for SILENT_AT_MOST_MS (it goes on asking). One that follows
+     * the update already goes on doing so, and comes back the same way.
+     */
+    async function comeBack(begun, silent) {
+        stopped = { silent };
+        if (following) return;
+        following = true;
+        const reload = () => { window.location.reload(); };
+        await followUpdateElsewhere({ begun, failed: reloadSaying, unreadable: reload, silent, reload });
     }
     // v0.8.19.232: opening the window checks now (GitHub, else the Downloads folder), as [Check again] does: a ZIP downloaded since
     // the last check (at the start or at 5:00) was not found until [Check again]
     $("#update-open").addEventListener("click", () => { closeMenu(); render(); drawHints(hintsShown); void followHints(); dialog.showModal(); void checkAgain(); });
     $("#update-show-hints").addEventListener("change", () => { void saveHints(); });
-    $("#update-check").addEventListener("click", () => { void checkAgain(); });
+    $("#update-check").addEventListener("click", () => { endOnPc(""); void checkAgain(); });
     $("#update-run").addEventListener("click", () => { void run(); }); // T323: what it runs, from runsWith
     $("#update-node-skip").addEventListener("change", () => { void keepNodeChoice(); });
+    saidOverReload();
     void refresh();
     void followRunning().catch((error) => { console.error(`The update on the PC could not be followed: ${error.message}`); });
     setInterval(() => { void refresh(); }, MARK_EVERY_MS);
-    return { refresh };
+    return { refresh, comeBack };
 }

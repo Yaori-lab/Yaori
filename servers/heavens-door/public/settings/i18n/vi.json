@@ -307,7 +307,9 @@
       "relative": "Hãy nhập thư mục bằng đường dẫn đầy đủ (ví dụ D:\\Yaori).",
       "self": "Thư mục này chính là phiên bản mới. Hãy chọn thư mục bạn vẫn dùng.",
       "notInstalled": "Thư mục này không có Yaori (không có launcher và independent-characters). Hãy chọn thư mục bạn vẫn dùng.",
-      "running": "Việc cập nhật đang chạy rồi."
+      "running": "Việc cập nhật đang chạy rồi.",
+      "not_started": "Cập nhật chưa bắt đầu; không có gì bị thay đổi. Hãy xem nhật ký ({log}).",
+      "failed": "Cập nhật trên PC đã thất bại. Hãy xem màn hình của PC hoặc nhật ký ({log})."
     },
     "chatNotRunning": "Akane Chat không chạy nên không đọc được cài đặt. Hãy khởi động bằng start-all rồi mở lại trang này.",
     "migrationNote": "Sao chép nhân vật từ hệ thống khác (SillyTavern, RisuAI) vào Yaori.",

@@ -28,6 +28,7 @@ const tokens = (value) => (value >= 1e6 ? `${Number((value / 1e6).toFixed(2))}M`
 
 export function installRouterSettings({ t, request, failureText, onDone }) {
     let dialog = null, parts = null, listed = [], chosen = new Set(), saved = [], busy = false, readable = false;
+    let unread = ""; // T338: why what is set could not be read ("": it was)
     // v0.8.22.61: the routers saved (GET /api/admin/router), the one chosen ({ slot, url }; slot "" while a new one is added), and
     // whether its URL is being typed ("add": a new router; "edit": the chosen one's again; "": it is the pull-down's)
     let routers = [], current = { slot: "", url: "" }, typing = "", typed = "", icon = null, urlPopup = null, brought = ""; // brought (T350): the key pasted into the page's field, for a new router
@@ -112,7 +113,8 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     }
     /** The names typed (shown ones; each once, empty fields left out). */
     const typedNames = (kind) => (parts.named.hidden ? [] : [...new Set([...parts.names.children].filter((row) => row.children[0].value === kind).map((row) => row.children[1].value.trim()).filter((name) => name !== ""))]);
-    function say(text) { parts.message.textContent = text; parts.message.hidden = !text; }
+    /** What the window says; T338: while what is set could not be read, that reason stays wherever nothing else is said. */
+    function say(text) { parts.message.textContent = text || unread; parts.message.hidden = !parts.message.textContent; }
     /** The rows: the list received (or, before it, the models checked), those checked that the router no longer lists marked. */
     function rows() {
         return [...rowsOf(saved, listed, CHAT), ...rowsOf(savedEmbeddings, listedEmbeddings, EMBEDDING), ...rowsOf(savedImages, listedImages, IMAGE)];
@@ -363,16 +365,16 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     /** The window: of the router of `slot` ([Edit] in its row), or a new one with the `key` pasted into the page's field (T350). */
     async function open({ slot = "", key = "" } = {}) {
         if (!dialog) build();
-        brought = key;
+        brought = key; unread = "";
         say("");
         try { routers = (await request("/api/admin/router")).routers; readable = true; }
-        catch (error) { routers = []; readable = false; say(t("apiKey.router.notRead", { error: failureText(error) })); }
+        catch (error) { routers = []; readable = false; unread = t("apiKey.router.notRead", { error: failureText(error) }); }
         // v0.8.19.222 (static analysis of 0.8.19.221, 02): what is set could not be read, so nothing is saved from this window (an
         // empty choice would have removed every AI model of the router not in use); the list can still be looked at
         parts.save.disabled = !readable;
         if (readable && slot) choose(routers.find((router) => router.slot === slot)); else startAdding("");
         dialog.showModal();
-        if (typing) askUrl("add"); else queueMicrotask(() => parts.update.focus()); // no router yet (or none read): its URL first
+        if (typing && readable) askUrl("add"); else queueMicrotask(() => parts.update.focus()); // no router yet: its URL first (T338: not over the reason when none could be read)
     }
     return { open, remove };
 }

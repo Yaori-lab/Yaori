@@ -43,7 +43,7 @@ import { FileDialogError, pickFile } from "./file-dialog.ts"; // v0.8.18.7: [Bro
 import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.112: [Settings] of the backup folder (D4C's, the same file)
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
-import { PUBLIC_REPOSITORY, UpdateError, createNodeReleaseCheck, createUpdateCheck, keepNodeChoice, nodeRuntimeState, startUpdate, updateCandidates, updateRun, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { PUBLIC_REPOSITORY, UpdateError, createNodeReleaseCheck, createUpdateCheck, keepNodeChoice, nodeRuntimeState, startUpdate, updateCandidates, updateRun, updateRunningSince, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { ModelCatalogError, createModelCatalogCheck, waitingHere } from "./model-catalog.ts"; // T191; A541-01: waitingHere
 import { scheduleChangeAllowed, scheduleOperation } from "./schedule-request.ts"; // T191 (R24/T54: scheduleRequest by its parts)
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
@@ -300,8 +300,8 @@ function publishEvent(eventName: "chat-updated" | "chat-stream" | "cyberization-
     const event = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of [...browserEventClients]) { try { sendBrowserEvent(client, event); } catch { client.destroy(); } if (client.destroyed) browserEventClients.delete(client); }
 }
-function broadcastBrowserEvent(eventName: "shutdown-start" | "shutdown-complete", closeAfter = false): void {
-    const event = `event: ${eventName}\ndata: {}\n\n`;
+function broadcastBrowserEvent(eventName: "shutdown-start" | "shutdown-complete", closeAfter = false, payload: Record<string, unknown> = {}): void {
+    const event = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of [...browserEventClients]) { try { if (!client.destroyed) client.write(event); if (closeAfter && !client.destroyed) client.end(); } catch { client.destroy(); } if (closeAfter || client.destroyed) browserEventClients.delete(client); }
 }
 // A changed conversation language (explicit selection or a confirmed auto switch) is sent to the chat's Characters.
@@ -1102,7 +1102,7 @@ const UPDATE_ANSWERS: ReadonlyArray<{ method: string; path: string; answer: (req
 async function answerUpdate(req: IncomingMessage, res: ServerResponse, answer: (req: IncomingMessage) => Promise<Record<string, unknown>>): Promise<void> {
     if (req.method !== "GET" && !mutationAllowed(req, res)) return;
     try { json(res, 200, await answer(req)); }
-    catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError || error instanceof ModelCatalogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code } : {}) }); }
+    catch (error) { json(res, error instanceof UpdateError || error instanceof FolderDialogError || error instanceof ModelCatalogError ? error.status : 400, { error: error instanceof Error ? error.message : String(error), ...(error instanceof UpdateError && error.code ? { code: error.code, log: error.log } : {}) }); }
 }
 /** v0.8.19.225: answers GET /api/admin/update, POST /api/admin/update/check, GET /api/admin/update/candidates, POST /api/admin/update/folder, POST /api/admin/update/run, GET /api/admin/update/run (T275) (T266: GET /api/admin/update/node; T323: POST /api/admin/update/node; T191: and GET /api/admin/model-catalog, POST /api/admin/model-catalog/check, POST /api/admin/model-catalog/add; A51-01: POST /api/admin/model-catalog/hand). */
 async function requestsForUpdate(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
@@ -3814,9 +3814,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 async function gracefulShutdown(source: string): Promise<void> {
     if (shutdownPromise) return shutdownPromise;
     shutdownPromise = (async () => {
-        shutdownInProgress = true; stopDrawing(); /* T200 (Q71-A): a picture a local image server is drawing is given up */ consoleVisible(`[Shutdown] requested by ${source}.`); broadcastBrowserEvent("shutdown-start"); await independentCharacterInterface.stop();
+        shutdownInProgress = true; stopDrawing(); /* T200 (Q71-A): a picture a local image server is drawing is given up */ consoleVisible(`[Shutdown] requested by ${source}.`); broadcastBrowserEvent("shutdown-start", false, { update: stoppedByUpdate() }); await independentCharacterInterface.stop();
         await Promise.allSettled([...activeRequests]); await chatSchedules.drain(); await scheduleReminders.drain();
-        const serverClosePromise = new Promise<void>((resolve) => server.close(() => resolve()));
+        const serverClosePromise = listenerClosed();
         broadcastBrowserEvent("shutdown-complete", true);
         await serverClosePromise; closeAllChatIndexes(); consoleVisible("[Shutdown] Akane Chat UI shutdown complete."); await closeConsoleLog();
         // v0.8.13.63: the process ends here, so its lock is let go and the next start-all starts Akane Chat again. Nothing
@@ -3824,6 +3824,22 @@ async function gracefulShutdown(source: string): Promise<void> {
         process.exit(process.exitCode ?? 0);
     })();
     return shutdownPromise;
+}
+/** T275: when the update that stops this program began, for its pages (they come back when it is done); null: no update, or its record cannot be read (said; the pages then stay on the quitting). */
+function stoppedByUpdate(): string | null {
+    try { return updateRunningSince(INSTALL_ROOT); }
+    catch (error) { console.error(`[ERROR] [Update] ${error instanceof Error ? error.message : String(error)}`); return null; }
+}
+/**
+ * T275 (the stop of an update waited a minute for this program): the server closed. Node.js ends the connections without a request
+ * only at the close itself; one that came free after it (an event stream ended) went on as long as its page asked something within
+ * every few seconds, and the close never came: they are ended as they come free.
+ */
+function listenerClosed(): Promise<void> {
+    return new Promise((resolve) => {
+        const freed = setInterval(() => server.closeIdleConnections(), 100);
+        server.close(() => { clearInterval(freed); resolve(); });
+    });
 }
 server.on("error", async (error: NodeJS.ErrnoException) => { console.error(`[Server] ${error.code ?? "ERR"}: ${error.message}`); await closeConsoleLog(); process.exitCode = 1; });
 process.once("SIGINT", () => { void gracefulShutdown("SIGINT"); }); process.once("SIGTERM", () => { void gracefulShutdown("SIGTERM"); });

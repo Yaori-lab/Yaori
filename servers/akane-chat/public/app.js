@@ -119,13 +119,15 @@ function updateChatStatus() {
     const note = $("#chat-model-note"); note.textContent = modelInPlaceText(currentChat); note.hidden = !note.textContent;
 }
 /** The screen's words for an answer's code (the other refusals say the server's own words). */
-const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid", node_skipped: "update.nodeSkip" });
+const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid", node_skipped: "update.nodeSkip", running: "update.alreadyRunning", not_started: "update.notStarted" });
+/** A refused answer in the screen's words (its code's, with what the answer names: a log), else the server's own. */
+const refusalText = (data) => (Object.hasOwn(ANSWER_TEXTS, String(data.code)) ? t(ANSWER_TEXTS[data.code], data) : data.error);
 async function request(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", ...options });
     const data = await response.json().catch(() => ({}));
     // v0.8.15.47: while D4C migrates, a change is refused (409 migration_in_progress) and the screen says so in its language.
     // GPT audit 0.8.23.73 (A73-02): an attachment refused (one the Characters could not receive) is said in the screen's language too
-    if (!response.ok) throw new Error(Object.hasOwn(ANSWER_TEXTS, String(data.code)) ? t(ANSWER_TEXTS[data.code]) : (data.error || response.statusText));
+    if (!response.ok) throw new Error(refusalText(data) || response.statusText);
     return data;
 }
 function showScreen(id) { for (const screen of document.querySelectorAll(".screen")) screen.classList.toggle("active", screen.id === id); if (id === "talk-list-screen") offerConcierges(); if (id === "shutdown-screen") startWait.end(); }
@@ -950,7 +952,11 @@ function connectEvents() {
     eventSource.addEventListener("character-status-updated", () => { void (async () => { await refreshInfo(); await refreshChats(); })().catch(console.error); });
     // A key was saved (in this menu, another tab or by D4C): refresh the key status; the first-run setup ends with it.
     eventSource.addEventListener("api-keys-updated", () => { void firstRunIfNothingSet(); }); // v0.8.19.6: every key and local LLM removed
-    eventSource.addEventListener("shutdown-start", () => { shutdownScope ??= "chat"; showShutdownProgress(); });
+    eventSource.addEventListener("shutdown-start", (event) => {
+        shutdownScope ??= "chat"; const { update } = JSON.parse(event.data || "{}");
+        stoppedByUpdate = Boolean(update); showShutdownProgress();
+        if (update) void updateMenu?.comeBack(update, () => { stoppedByUpdate = false; shutdownCompleteWords(); }).catch(console.error); // T275; not back for long: it has ended
+    });
     eventSource.addEventListener("shutdown-all-failed", (event) => {
         let logPath = ""; try { logPath = JSON.parse(event.data).logPath || ""; } catch { /* no details */ }
         shutdownScope = null; showScreen("talk-list-screen"); void refreshChats();
@@ -1317,6 +1323,8 @@ $("#input").addEventListener("keydown", (event) => {
 // Characters itself) and "Akane Chat only".
 // T158: `shutdownScope` is set from the accepted request (or the server's word) on; `shutdownDone` once it has quit.
 let shutdownScope = null, shutdownDone = false, shutdownWatched = false;
+/** T275 (a tab stayed on "ended" after the update that had started Yaori again): an update stops Akane Chat: the page says so, and is loaded again when Yaori is back (update-menu.js comeBack). */
+let stoppedByUpdate = false, updateMenu = null;
 /**
  * T158 (the power icon of the Settings page: the quitting was shown on this page, under the Settings page drawn over it): what is drawn
  * over this page (a screen, a popup, the hourglass, a dialog) goes away, so the quitting is what is seen wherever on this page the
@@ -1332,12 +1340,17 @@ function uncoverPage() {
 }
 function showShutdownProgress() {
     showScreen("shutdown-screen");
-    $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressTitle" : "shutdown.screenProgressTitle");
-    $("#shutdown-screen-message").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressMessage" : "shutdown.screenProgressMessage");
+    if (stoppedByUpdate) sayUpdating();
+    else {
+        $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressTitle" : "shutdown.screenProgressTitle");
+        $("#shutdown-screen-message").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressMessage" : "shutdown.screenProgressMessage");
+    }
     void watchShutdown();
 }
+function sayUpdating() { $("#shutdown-screen-title").textContent = t("update.title"); $("#shutdown-screen-message").textContent = t("update.onThePc"); }
 function shutdownCompleteWords() {
     showScreen("shutdown-screen");
+    if (stoppedByUpdate) { sayUpdating(); return; }
     $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllCompleteTitle" : "shutdown.screenCompleteTitle");
     $("#shutdown-screen-message").textContent = t("shutdown.screenCompleteMessage");
 }
@@ -1347,7 +1360,7 @@ function showShutdownComplete() {
     shutdownCompleteWords();
     eventSource?.close(); eventSource = null;
     if (shutdownScope === "all") services?.closeOpenedTabs(); // v0.8.13.33
-    try { window.close(); } catch { /* normal browser tabs may refuse script-initiated close */ }
+    if (!stoppedByUpdate) try { window.close(); } catch { /* normal browser tabs may refuse script-initiated close */ }
     setTimeout(() => { if (shutdownDone) shutdownCompleteWords(); }, 120);
 }
 /**
@@ -1403,7 +1416,7 @@ async function init() {
     openLocalAi = () => { void localServers.open(); };
     document.querySelector("#local-servers-dialog").addEventListener("close", () => freeLimit.localEnded()); // T346 (nothing goes on being set up once it is closed)
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); } });
-    installUpdateMenu({ t, request, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
+    updateMenu = installUpdateMenu({ t, request, refusalText, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); }); // v0.8.15.156
     llmPane = installLlmPane();
     installHomeScreenHint(); // T315

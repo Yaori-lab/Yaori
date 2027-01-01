@@ -307,7 +307,9 @@
       "relative": "Klasörü tam yol olarak girin (ör. D:\\Yaori).",
       "self": "Bu klasör yeni sürümün kendisi. Şimdiye kadar kullandığınız klasörü seçin.",
       "notInstalled": "Bu klasörde Yaori yok (launcher ve independent-characters bulunmuyor). Şimdiye kadar kullandığınız klasörü seçin.",
-      "running": "Güncelleme zaten çalışıyor."
+      "running": "Güncelleme zaten çalışıyor.",
+      "not_started": "Güncelleme başlamadı; hiçbir şey değiştirilmedi. Kayda ({log}) bakın.",
+      "failed": "PC’deki güncelleme başarısız oldu. PC’nin ekranına veya kayda ({log}) bakın."
     },
     "chatNotRunning": "Akane Chat çalışmadığı için ayarlar okunamıyor. start-all ile başlatıp bu sayfayı yeniden açın.",
     "migrationNote": "Başka sistemlerdeki (SillyTavern, RisuAI) Karakterleri Yaori'ye kopyalar.",

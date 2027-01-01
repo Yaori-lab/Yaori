@@ -65,8 +65,9 @@ setLlmCallFinishedSink((record) => callLog.append(record));
 // first heartbeat, the calls it made while AI Model Activity was not running are asked of it and logged.
 const catchUp = createCallCatchUp({ callLog });
 onIndependentCharacterHeartbeat((payload, body) => catchUp.heard(payload, body));
-await endStandby(llmActivitySettings().ports.llmActivity); // v0.8.19.167: a standby on the address ends first
-const started = await startLlmMonitorServer({ onShutdownRequest: requestShutdown, callLog });
+const freeAddress = () => endStandby(llmActivitySettings().ports.llmActivity);
+await freeAddress(); // v0.8.19.167: a standby on the address ends first (T275: and one that was not up yet, or answered late, when the address is found in use)
+const started = await startLlmMonitorServer({ onShutdownRequest: requestShutdown, callLog, freeAddress });
 if (!started) process.exitCode = 1;
 else openStartPage(); // v0.8.19.168: the start script's page, now that it has started
 

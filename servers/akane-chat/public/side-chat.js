@@ -23,6 +23,7 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
     const input = part(".side-chat-input"), send = part(".side-chat-send"), title = part(".side-chat-title");
     let characterId = null, characterName = "", generation = 0, press = null, pressOpened = false, waiting = false;
     let drawn = new Set(); // v0.8.22.60: the IDs of the messages the sheet shows: only a speech among them is marked read (markRead)
+    const sending = new Set(); // T338: the Characters a word is on its way to: no second one is sent meanwhile, by [Send] or Enter
     const drafts = new Map(); // v0.8.22.76: each Character's draft (its ID -> the text), while the page is open
     const inGroup = () => chatNow()?.kind === "group";
     const avatarAt = (target) => {
@@ -42,10 +43,13 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
         return item;
     }
     function showNote(text) { note.textContent = text; note.hidden = !text; }
+    const isMember = (chat) => Boolean(chat) && (chat.userIds ?? []).includes(activeUserId());
+    /** [Send] of the Character whose sheet it is: for a member of its 1:1 chat, and while no word is on its way to it. */
+    function allowSend() { send.disabled = !isMember(individualChat(characterId)) || sending.has(characterId); }
     /** Whether the active USER may write in the Character's 1:1 chat (null: no such chat for this USER); the field and note follow. */
     function access(chat) {
-        const member = Boolean(chat) && (chat.userIds ?? []).includes(activeUserId());
-        for (const control of [input, send]) control.disabled = !member;
+        const member = isMember(chat);
+        input.disabled = !member; allowSend();
         if (!chat) { list.replaceChildren(); drawn = new Set(); showNote(t("sideChat.noChat")); }
         else if (!member) showNote(t("sideChat.readOnly"));
         return member;
@@ -116,12 +120,12 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
     async function submit(event) {
         event.preventDefault();
         const written = input.value, text = written.trim(), id = characterId;
-        if (!text || !id) return;
-        send.disabled = true;
+        if (!text || !id || sending.has(id)) return; // T338: Enter sent it again while it was on its way
+        sending.add(id); allowSend();
         try {
             await request(`/api/chats/${encodeURIComponent(id)}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, attachmentIds: [] }) });
-        } catch (error) { showNote(t("sideChat.failed", { message: error.message })); send.disabled = false; return; }
-        send.disabled = false;
+        } catch (error) { showNote(t("sideChat.failed", { message: error.message })); return; }
+        finally { sending.delete(id); allowSend(); }
         // v0.8.22.31: when another Character's chat was opened while this one was being sent, what is in the field now is a draft
         // for that Character: it stays. v0.8.22.76: the draft of the Character the word was sent to is emptied, wherever it is.
         emptyUnlessWrittenSince(id, written);

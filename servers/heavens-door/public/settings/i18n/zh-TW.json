@@ -307,7 +307,9 @@
       "relative": "資料夾請以完整路徑（例如 D:\\Yaori）輸入。",
       "self": "這個資料夾就是新版本本身。請選擇目前使用的資料夾。",
       "notInstalled": "這個資料夾中沒有 Yaori（沒有 launcher 與 independent-characters）。請選擇目前使用的資料夾。",
-      "running": "更新已經在進行中。"
+      "running": "更新已經在進行中。",
+      "not_started": "更新沒有開始，沒有改變任何內容。請查看記錄（{log}）。",
+      "failed": "電腦上的更新失敗了。請查看電腦的畫面或記錄（{log}）。"
     },
     "chatNotRunning": "Akane Chat 沒有在運作，因此無法讀取設定。請用 start-all 啟動後，重新開啟這個頁面。",
     "migrationNote": "把其他系統（SillyTavern、RisuAI）的角色複製到 Yaori。",

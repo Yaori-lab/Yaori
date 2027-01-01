@@ -307,7 +307,9 @@
       "relative": "フォルダはフルパス（例 D:\\Yaori）で入れてください。",
       "self": "このフォルダは新しい版そのものです。今まで使っていたフォルダを選んでください。",
       "notInstalled": "このフォルダには Yaori が入っていません（launcher と independent-characters がありません）。今まで使っていたフォルダを選んでください。",
-      "running": "更新はすでに動いています。"
+      "running": "更新はすでに動いています。",
+      "not_started": "更新を始められませんでした。何も変えていません。記録（{log}）を確かめてください。",
+      "failed": "PC での更新が失敗しました。PC の画面か、記録（{log}）を確かめてください。"
     },
     "chatNotRunning": "Akane Chat が動いていないため、設定を読めません。start-all で起動してから、このページを開き直してください。",
     "migrationNote": "他のシステム（SillyTavern・RisuAI）のキャラを Yaori にコピーします。",

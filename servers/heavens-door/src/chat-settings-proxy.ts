@@ -51,7 +51,7 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     // v0.8.19.225: [Update Yaori] of the first-run page (Akane Chat finds the folders, shows the folder dialog, starts the Launcher's update)
     { path: "/api/admin/update/candidates", methods: ["GET"] },
     { path: "/api/admin/update/folder", methods: ["POST"] },
-    { path: "/api/admin/update/run", methods: ["POST"] },
+    { path: "/api/admin/update/run", methods: ["GET", "POST"] }, // T275: GET: an update that takes long to begin is followed
     // v0.8.19.87 (the icons of the users' pull-down): a user's picture (Akane Chat's /users/<id>.png), read only
     { path: "/users", prefix: true, suffix: ".png", methods: ["GET"] },
     // v0.8.19.122 (the originals are Akane Chat's; Heaven's Door keeps no copy in public/icons): an image partner's icon, read only

@@ -98,7 +98,17 @@ export type LlmMonitorServerOptions = {
     modelColorsFile?: string;
     /** T185: Akane Chat's registration of the Characters (default: akane-chat/config/independent-characters.json beside this server). */
     characterRegistryFile?: string;
+    /** T275: asks what may be on this server's address (its own standby) to leave it, while the address is in use at the start. */
+    freeAddress?: () => Promise<unknown>;
+    /** T275: how long an address in use is tried again (default: ADDRESS_WAIT_MS). */
+    addressWaitMs?: number;
 };
+/**
+ * T275 (after an update AI Model Activity ended with EADDRINUSE): its standby may take the address, or answer, only after it was
+ * asked to end (a PC busy with an update): the address is asked for again this long before it counts as another program's.
+ */
+const ADDRESS_WAIT_MS = 30_000;
+const ADDRESS_RETRY_MS = 250;
 
 /** v0.8.15.123: the screen's axis of a purpose ("Other" when it is on none), for the monthly usage CSV. */
 export function axisOfPurpose(purpose: string): string {
@@ -502,8 +512,14 @@ export function startLlmMonitorServer(options: LlmMonitorServerOptions = {}): Pr
     monitorServer = server;
     return new Promise<boolean>((resolve) => {
         let startupSettled = false;
+        const until = Date.now() + (options.addressWaitMs ?? ADDRESS_WAIT_MS);
+        const listen = () => { server.listen(monitorPort(), listenHost(monitorHost())); }; // T192: every address while the LAN addresses are served
         server.on("error", (error) => {
             const code = (error as NodeJS.ErrnoException).code;
+            if (!startupSettled && code === "EADDRINUSE" && options.freeAddress && Date.now() < until) {
+                setTimeout(() => { void options.freeAddress!().catch(() => undefined).then(listen); }, ADDRESS_RETRY_MS);
+                return;
+            }
             if (!startupSettled) {
                 startupSettled = true;
                 monitorServer = null;
@@ -513,14 +529,14 @@ export function startLlmMonitorServer(options: LlmMonitorServerOptions = {}): Pr
             }
             console.error(`[AI Model Activity] server error (${code ?? "ERROR"}): ${error.message}`);
         });
-        server.listen(monitorPort(), listenHost(monitorHost()), () => { // T192: every address while the LAN addresses are served
-            if (startupSettled) return;
+        server.once("listening", () => {
             startupSettled = true;
             console.log(`[AI Model Activity] URL: ${monitorOrigin()}/`);
             // v0.8.22.17 (R10): from here a stored file that cannot be read is said in the log when the error is made (stored-file.ts; until then each reader said it through readOrLog)
             sayStoredDataErrors((message) => console.error(`[AI Model Activity] ${message}`));
             resolve(true);
         });
+        listen();
     });
 }
 
@@ -529,6 +545,8 @@ export function closeLlmMonitorServer(): Promise<void> {
     monitorServer = null;
     if (!server?.listening) return Promise.resolve();
     return new Promise<void>((resolve) => {
-        server.close(() => resolve());
+        // T275: a connection that comes free after the close (an answer on its way) is ended too, not kept by a page that asks again on it
+        const freed = setInterval(() => server.closeIdleConnections(), 100);
+        server.close(() => { clearInterval(freed); resolve(); });
     });
 }

@@ -39,9 +39,11 @@ export async function endStandby(port: number, fetchImpl: typeof fetch = fetch):
     if (!standby) return false;
     await fetchImpl(`${base}/quit`, { method: "POST", signal: AbortSignal.timeout(1000) }).catch(() => undefined);
     for (const until = Date.now() + QUIT_WAIT_MS; Date.now() < until;) {
-        if (!(await fetchImpl(base, { signal: AbortSignal.timeout(500) }).then(() => true, () => false))) break;
+        if (!(await fetchImpl(base, { signal: AbortSignal.timeout(500) }).then(() => true, () => false))) {
+            console.log("[AI Model Activity] its standby ended; this server takes the address back.");
+            break;
+        }
         await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    console.log("[AI Model Activity] its standby ended; this server takes the address back.");
     return true;
 }

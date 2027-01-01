@@ -307,7 +307,9 @@
       "relative": "Informe a pasta como caminho completo (por exemplo, D:\\Yaori).",
       "self": "Esta pasta é a própria versão nova. Escolha a pasta que você estava usando.",
       "notInstalled": "Esta pasta não contém o Yaori (não há launcher nem independent-characters). Escolha a pasta que você estava usando.",
-      "running": "Uma atualização já está em andamento."
+      "running": "Uma atualização já está em andamento.",
+      "not_started": "A atualização não foi iniciada; nada foi alterado. Veja o registro ({log}).",
+      "failed": "A atualização no PC falhou. Veja a tela do PC ou o registro ({log})."
     },
     "chatNotRunning": "O Akane Chat não está em execução, então não é possível ler as configurações. Inicie-o com o start-all e abra esta página de novo.",
     "migrationNote": "Copia para o Yaori personagens de outros sistemas (SillyTavern, RisuAI).",

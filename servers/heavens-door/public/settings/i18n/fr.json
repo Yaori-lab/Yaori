@@ -307,7 +307,9 @@
       "relative": "Indiquez le dossier sous forme de chemin complet (par ex. D:\\Yaori).",
       "self": "Ce dossier est la nouvelle version elle-même. Choisissez le dossier que vous utilisiez jusqu'ici.",
       "notInstalled": "Ce dossier ne contient pas Yaori (pas de launcher ni d'independent-characters). Choisissez le dossier que vous utilisiez jusqu'ici.",
-      "running": "Une mise à jour est déjà en cours."
+      "running": "Une mise à jour est déjà en cours.",
+      "not_started": "La mise à jour n’a pas démarré ; rien n’a été modifié. Regardez le journal ({log}).",
+      "failed": "La mise à jour sur le PC a échoué. Regardez l’écran du PC ou le journal ({log})."
     },
     "chatNotRunning": "Akane Chat ne fonctionne pas ; les paramètres ne peuvent pas être lus. Démarrez-le avec start-all, puis rouvrez cette page.",
     "migrationNote": "Copie dans Yaori les personnages d'autres systèmes (SillyTavern, RisuAI).",

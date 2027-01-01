@@ -32,12 +32,13 @@ function releaseNotesOf(state: Pick<UpdateCheckState, "available" | "latest">): 
 const ASSET_RE = /^Yaori-v(\d+(?:\.\d+)+)\.zip$/u; // the product's ZIP (not the development package's)
 const CHECK_HOUR = 5; // every day at 5:00 while it runs
 const RUNNING_FOR_AT_MOST_MS = 2 * 60 * 60 * 1000; // a "running" record older than this is one cut by a power cut
-const STARTED_WITHIN_MS = 20_000; // the update's screen is up within this
+const SCREEN_WAITED_MS = 20_000; // how long the answer to [Update] waits for the update's screen; the page goes on asking after it (updateRun)
 
 export class UpdateError extends Error {
     readonly status: number;
     readonly code: string | undefined; // what the page says in its own words (the message stays English, for the log)
-    constructor(status: number, message: string, code?: string) { super(message); this.status = status; this.code = code; }
+    readonly log: string | undefined; // the log those words name
+    constructor(status: number, message: string, code?: string, log?: string) { super(message); this.status = status; this.code = code; this.log = log; }
 }
 
 /** -1, 0 or 1: version a before, as or after b (dotted numbers). */
@@ -190,24 +191,54 @@ function readRecord(installRoot: string): UpdateRecord | null {
     catch (error) { throw new UpdateError(500, (error as Error).message); } // the entry throws its own error, which names the file
 }
 /**
- * T275: the last update as a phone or a tablet on the LAN follows it (the update's screen is the Launcher's, on this PC only): its state,
- * when it began, whether it has stopped the installation and its log (null: none yet).
+ * T275 (an update whose program took more than 20 seconds to begin was told as "did not start", while it went on and stopped this
+ * program): the update this program started last, by installation: when, and whether its program has ended. How long it takes to
+ * begin is the PC's matter (PowerShell, Node.js, an antivirus): only its end without a record of its own means that it did not start.
  */
-export function updateRun(installRoot: string): { state: UpdateRecord["state"]; startedAt: string; stopped: boolean; logFile: string | null } | null {
+type StartedUpdate = { since: number; ended: boolean; told?: number };
+const NOT_STARTED_SAID_MS = 60_000;
+const startedUpdates = new Map<string, StartedUpdate>();
+/** The record of the update started last (`started`; none started here: the record there is), or null while it has none yet. */
+function ownRecord(installRoot: string, started: StartedUpdate | undefined): UpdateRecord | null {
     const record = readRecord(installRoot);
-    return record ? { state: record.state, startedAt: record.startedAt, stopped: record.stopped === true, logFile: record.logFile ?? null } : null;
+    return record && started && Date.parse(record.startedAt) < started.since - 1000 ? null : record;
 }
-/** Runs the Launcher's update.cmd (Windows: hidden) / update.sh in a process of its own: it stops this program. */
-function runLauncherUpdate(launcherDir: string, env: Record<string, string>, platform: NodeJS.Platform = process.platform): void {
+/** What a page that follows the last update is answered (updateRun). */
+export type UpdateRun = { state: UpdateRecord["state"]; startedAt: string; stopped: boolean; logFile: string | null; url: string | null };
+/**
+ * T275: the last update as the page that started it follows it: its state, when it began, whether it has stopped the installation,
+ * its log and its screen's address (the Launcher's, opened on this PC only). null: none yet, also while the one started here has not
+ * written its record (never the record of the one before it). Its program ended without one: it did not start, an UpdateError, said
+ * to every page that asks for NOT_STARTED_SAID_MS (another page's question does not take it from the one that pressed [Update]);
+ * after it the record is the one before, as when nothing was started.
+ */
+export function updateRun(installRoot: string, now = Date.now()): UpdateRun | null {
+    const started = startedUpdates.get(installRoot), ended = started?.ended; // asked before the record is read: it is written before the program ends
+    const record = ownRecord(installRoot, started);
+    if (record) return { state: record.state, startedAt: record.startedAt, stopped: record.stopped === true, logFile: record.logFile ?? null, url: record.url ?? null };
+    if (!ended) return null;
+    started!.told ??= now;
+    if (now - started!.told >= NOT_STARTED_SAID_MS) { startedUpdates.delete(installRoot); return updateRun(installRoot, now); }
+    const log = path.join(installRoot, "launcher", "data", "log", "update-latest.log");
+    throw new UpdateError(500, `The update did not start (its log: ${log}).`, "not_started", log);
+}
+/** T275: when the update that runs began (null: none runs), for the pages of a chat it stops (they come back when it is done). */
+export function updateRunningSince(installRoot: string): string | null {
+    const record = ownRecord(installRoot, startedUpdates.get(installRoot));
+    return record?.state === "running" && Date.now() - Date.parse(record.startedAt) < RUNNING_FOR_AT_MOST_MS ? record.startedAt : null;
+}
+/** Runs the Launcher's update.cmd (Windows: hidden) / update.sh in a process of its own: it stops this program. `onEnd`: it has ended (while this program runs). */
+function runLauncherUpdate(launcherDir: string, env: Record<string, string>, onEnd: () => void, platform: NodeJS.Platform = process.platform): void {
     const started = startedProcessEnv({ YAORI_NO_BROWSER: "1", ...env });
-    if (platform === "win32") { runHiddenCmd(launcherDir, "update.cmd", started); return; }
-    runShDetached(launcherDir, platformScript("update.cmd", platform), started);
+    if (platform === "win32") { runHiddenCmd(launcherDir, "update.cmd", started, { wait: "script", onExit: onEnd }); return; }
+    runShDetached(launcherDir, platformScript("update.cmd", platform), started, { onExit: onEnd });
 }
-type StartDeps = { run?: (launcherDir: string, env: Record<string, string>) => void; now?: () => number; waitMs?: number };
-/** An update that runs (its record "running" and not hours old) refuses another. */
+type StartDeps = { run?: (launcherDir: string, env: Record<string, string>, onEnd: () => void) => void; now?: () => number; waitMs?: number };
+/** An update that runs (its record "running" and not hours old), or one started here that has not written its record yet, refuses another. */
 function refuseWhileRunning(installRoot: string, now: number): void {
-    const before = readRecord(installRoot);
-    if (before?.state === "running" && now - Date.parse(before.startedAt) < RUNNING_FOR_AT_MOST_MS) throw new UpdateError(409, "An update is already running.", "running");
+    const started = startedUpdates.get(installRoot), before = ownRecord(installRoot, started);
+    const since = before ? (before.state === "running" ? Date.parse(before.startedAt) : null) : started && !started.ended ? started.since : null;
+    if (since !== null && now - since < RUNNING_FOR_AT_MOST_MS) throw new UpdateError(409, "An update is already running.", "running");
 }
 /** T266: what the update window takes from the Launcher's node-runtime.js; null when this installation's Launcher has none. */
 type NodeRuntime = {
@@ -245,26 +276,28 @@ function updateEnv(installRoot: string, how: UpdateHow): Record<string, string> 
 }
 /** What the update does: the latest release (nothing given), this release into the folder `target`, or (T266) the Node.js. */
 type UpdateHow = { target?: string; node?: boolean; back: string };
-/** The address of the screen of the update started at `since`, once its record has one; an UpdateError when none comes in time. */
-async function screenOf(installRoot: string, since: number, deps: StartDeps): Promise<string> {
+/** The address of the screen of the update just started, once its record has one; null when it is still on its way after the wait (the page goes on asking: updateRun); an UpdateError when it did not start. */
+async function screenOf(installRoot: string, since: number, deps: StartDeps): Promise<string | null> {
     const now = deps.now ?? Date.now;
-    for (const until = since + (deps.waitMs ?? STARTED_WITHIN_MS); now() < until;) {
-        const record = readRecord(installRoot);
-        if (record?.url && Date.parse(record.startedAt) >= since - 1000) return record.url;
+    for (const until = since + (deps.waitMs ?? SCREEN_WAITED_MS); now() < until;) {
+        const run = updateRun(installRoot);
+        if (run?.url) return run.url;
         await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    throw new UpdateError(500, `The update did not start (its log: ${path.join(installRoot, "launcher", "data", "log", "update-latest.log")}).`);
+    return null;
 }
 /**
  * Starts the Launcher's update (`target`: that folder from this one; none: the latest release downloaded into this one) and
- * waits for its screen; its address. Refused while one runs.
+ * waits for its screen; its address (null: it is still on its way, screenOf). Refused while one runs.
  */
-export async function startUpdate(installRoot: string, how: UpdateHow, deps: StartDeps = {}): Promise<string> {
+export async function startUpdate(installRoot: string, how: UpdateHow, deps: StartDeps = {}): Promise<string | null> {
     const since = (deps.now ?? Date.now)();
     refuseWhileRunning(installRoot, since);
     const launcherDir = path.join(installRoot, "launcher");
     if (!existsSync(path.join(launcherDir, "update.js"))) throw new UpdateError(409, `The Launcher's update was not found: ${launcherDir}`);
-    (deps.run ?? runLauncherUpdate)(launcherDir, updateEnv(installRoot, how));
+    const started: StartedUpdate = { since, ended: false }, env = updateEnv(installRoot, how);
+    (deps.run ?? runLauncherUpdate)(launcherDir, env, () => { started.ended = true; });
+    startedUpdates.set(installRoot, started);
     return screenOf(installRoot, since, deps);
 }
 

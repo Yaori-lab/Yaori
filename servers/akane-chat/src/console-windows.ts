@@ -34,18 +34,22 @@ function consoleWindowOf(settings: unknown, kind: ConsoleKind): "hidden" | "visi
  * Start-Process -WindowStyle Hidden creates cmd.exe with its own hidden console, which node.exe then shares. The
  * PowerShell step itself runs without a window (no flash). The started cmd.exe is not tied to the starter, so it
  * keeps running after the starter exits. With `wait`, PowerShell waits and exits with the script's exit code.
+ * T275: -Wait waits for every program the script started too; "script": only for the script itself (the update's starts Yaori
+ * again, and PowerShell would stay as long as that runs).
  */
-export function hiddenCmdPowerShell(directory: string, script: string, wait = false): string[] {
+type Wait = boolean | "script";
+const WAIT_ENDS = { true: "exit $p.ExitCode", script: "$p.WaitForExit(); exit 0", false: "exit 0" };
+export function hiddenCmdPowerShell(directory: string, script: string, wait: Wait = false): string[] {
     const quote = (value: string) => `'${value.replace(/'/gu, "''")}'`;
     const command = [
         "$ErrorActionPreference = 'Stop'",
-        `$p = Start-Process -FilePath $env:ComSpec -ArgumentList '/d','/s','/c',${quote(script)} -WorkingDirectory ${quote(directory)} -WindowStyle Hidden -PassThru${wait ? " -Wait" : ""}`,
-        wait ? "exit $p.ExitCode" : "exit 0",
+        `$p = Start-Process -FilePath $env:ComSpec -ArgumentList '/d','/s','/c',${quote(script)} -WorkingDirectory ${quote(directory)} -WindowStyle Hidden -PassThru${wait === true ? " -Wait" : ""}`,
+        WAIT_ENDS[`${wait}`],
     ].join("; ");
     return ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")];
 }
 
-export function runHiddenCmd(directory: string, script: string, env: NodeJS.ProcessEnv, options: { wait?: boolean; onExit?: (code: number | null) => void; spawnFn?: SpawnFn } = {}): void {
+export function runHiddenCmd(directory: string, script: string, env: NodeJS.ProcessEnv, options: { wait?: Wait; onExit?: (code: number | null) => void; spawnFn?: SpawnFn } = {}): void {
     const spawnFn = options.spawnFn ?? spawn;
     const child = spawnFn("powershell.exe", hiddenCmdPowerShell(directory, script, options.wait), { cwd: directory, stdio: "ignore", windowsHide: true, env });
     // v0.8.10.5.2: a PowerShell that cannot be started is logged instead of ending this process.

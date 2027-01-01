@@ -307,7 +307,9 @@
       "relative": "Masukkan folder sebagai path lengkap (mis. D:\\Yaori).",
       "self": "Folder ini adalah versi baru itu sendiri. Pilih folder yang selama ini dipakai.",
       "notInstalled": "Folder ini tidak berisi Yaori (tidak ada launcher dan independent-characters). Pilih folder yang selama ini dipakai.",
-      "running": "Pembaruan sudah berjalan."
+      "running": "Pembaruan sudah berjalan.",
+      "not_started": "Pembaruan tidak dimulai; tidak ada yang diubah. Periksa log ({log}).",
+      "failed": "Pembaruan di PC gagal. Periksa layar PC atau log ({log})."
     },
     "chatNotRunning": "Akane Chat tidak berjalan, jadi pengaturan tidak bisa dibaca. Jalankan dengan start-all, lalu buka ulang halaman ini.",
     "migrationNote": "Menyalin Karakter dari sistem lain (SillyTavern, RisuAI) ke Yaori.",

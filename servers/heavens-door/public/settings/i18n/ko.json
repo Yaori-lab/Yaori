@@ -307,7 +307,9 @@
       "relative": "폴더는 전체 경로(예: D:\\Yaori)로 입력하세요.",
       "self": "이 폴더는 새 버전 자체입니다. 지금까지 사용하던 폴더를 선택하세요.",
       "notInstalled": "이 폴더에는 Yaori가 들어 있지 않습니다(launcher와 independent-characters가 없습니다). 지금까지 사용하던 폴더를 선택하세요.",
-      "running": "업데이트가 이미 진행 중입니다."
+      "running": "업데이트가 이미 진행 중입니다.",
+      "not_started": "업데이트를 시작하지 못했습니다. 아무것도 바뀌지 않았습니다. 기록({log})을 확인하세요.",
+      "failed": "PC에서의 업데이트가 실패했습니다. PC 화면이나 기록({log})을 확인하세요."
     },
     "chatNotRunning": "Akane Chat이 동작하지 않아 설정을 읽을 수 없습니다. start-all로 시작한 뒤 이 페이지를 다시 여세요.",
     "migrationNote": "다른 시스템(SillyTavern·RisuAI)의 캐릭터를 Yaori로 복사합니다.",

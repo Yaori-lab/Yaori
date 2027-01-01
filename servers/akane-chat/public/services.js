@@ -70,13 +70,16 @@ export function installServices({ t, waitMs = 60_000, pollMs = 250, pane = null 
         if (readyTimer || !status?.running || status.ready) return;
         readyTimer = setTimeout(() => { readyTimer = 0; refreshOpenMenu(); }, READY_EVERY_MS);
     }
+    /** The screens' statuses asked and shown in the menu; whether they were read (T338). */
     async function refresh() {
+        let asked = true;
         // v0.8.15.19: a screen whose settings cannot be read is shown as the error (naming the file), not hidden silently.
-        try { statuses = (await requestJson("/api/admin/services")).services; } catch (error) { statuses = []; show(error.message, true); }
+        try { statuses = (await requestJson("/api/admin/services")).services; } catch (error) { statuses = []; asked = false; show(error.message, true); }
         for (const button of buttons) markService(button, statuses.find((item) => item.id === button.dataset.service));
         askAgainUntilReady();
         // Entries opened elsewhere (v0.8.11.6: "Restore" in the Characters section opens Crazy Diamond) show only when installed.
         for (const entry of document.querySelectorAll("[data-service-entry]")) entry.hidden = !statuses.find((item) => item.id === entry.dataset.serviceEntry)?.installed;
+        return asked;
     }
     /**
      * v0.8.13.8.5.1: a screen quit with its power button closes its own tab once it has stopped. The tab this page opened
@@ -180,11 +183,25 @@ export function installServices({ t, waitMs = 60_000, pollMs = 250, pane = null 
     const refreshOpenMenu = () => { if (!document.hidden && !document.querySelector("#main-menu").hidden) void refresh(); };
     window.addEventListener("focus", refreshOpenMenu);
     document.addEventListener("visibilitychange", refreshOpenMenu);
+    /**
+     * T338: for the pane to come back: the statuses, asked again while they cannot be read (at most waitMs); false: still not read, or
+     * the pane was opened meanwhile. Not read is not "not installed": that it was open stays kept, for the next reload.
+     */
+    async function readAgainUntilRead() {
+        if (await refresh()) return true;
+        const until = Date.now() + waitMs;
+        while (Date.now() < until) {
+            await new Promise((resolve) => setTimeout(resolve, pollMs));
+            if (pane.isOpen() || !pane.wasOpen()) return false;
+            if (await refresh()) { show(""); return true; }
+        }
+        return false;
+    }
     // v0.8.13.17: LLM Activity's pane comes back after a reload when it was open and LLM Activity still runs.
     // v0.8.13.31: also after Akane Chat was quit and started again: LLM Activity is started again and shown as it was.
     async function restorePane() {
         if (!pane?.wasOpen()) return;
-        await refresh();
+        if (!await readAgainUntilRead()) return;
         const status = statuses.find((item) => item.id === "llmActivity");
         if (!status?.installed) { pane.close(); return; }
         if (status.running) { pane.show(status.url); return; }

@@ -307,7 +307,9 @@
       "relative": "Indique la carpeta como ruta completa (p. ej., D:\\Yaori).",
       "self": "Esta carpeta es la propia versión nueva. Elija la carpeta que usaba hasta ahora.",
       "notInstalled": "Esta carpeta no contiene Yaori (no tiene launcher ni independent-characters). Elija la carpeta que usaba hasta ahora.",
-      "running": "Ya hay una actualización en curso."
+      "running": "Ya hay una actualización en curso.",
+      "not_started": "La actualización no se inició; no se ha cambiado nada. Revise el registro ({log}).",
+      "failed": "La actualización en el PC falló. Revise la pantalla del PC o el registro ({log})."
     },
     "chatNotRunning": "Akane Chat no está funcionando, así que no se puede leer la configuración. Inícielo con start-all y vuelva a abrir esta página.",
     "migrationNote": "Copia en Yaori los personajes de otros sistemas (SillyTavern, RisuAI).",
