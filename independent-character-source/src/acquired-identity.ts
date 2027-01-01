@@ -7,6 +7,8 @@ import { identityOfMemorySql } from "./long-term-memory-db.ts"; // T132
 import { identityIsCore } from "./memory-edits-file.ts"; // T335 (R13): the one place of the core numbers
 import { promptField } from "./prompt-trust.ts";
 
+/** T334: how Acquired Identity stands to the Character Card: said once in a reply, with the core identities or, without any, with those of the scene. */
+const ACQUIRED_IDENTITY_UNDER_CARD = "Acquired Identity is growth within the Character Card / Core Personality; where the two differ, the Card holds.";
 export const ACQUIRED_IDENTITY_CORE_LIMIT = 5;
 export const ACQUIRED_IDENTITY_CONTEXT_LIMIT = 3;
 
@@ -170,7 +172,7 @@ export function acquiredIdentityCoreContext(characterId: string, rootDir = DEFAU
     if (selected.length === 0) return null;
     return `# Acquired Identity\n` +
         `- These are durable self-understandings this character formed through lived experience or self-reflection.\n` +
-        `- Character Card / Core Personality is always higher priority. Treat Acquired Identity as growth within that boundary, never as permission to rewrite the Character Card.\n` +
+        `- ${ACQUIRED_IDENTITY_UNDER_CARD}\n` +
         selected.map((identity) => `- ${promptField(identity.statement, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.22.83: whole (until then 1,200 characters)
 }
 
@@ -187,15 +189,16 @@ export function contextualIdentities(records: readonly AcquiredIdentityRecord[],
     const core = selectCoreAcquiredIdentities(records);
     const selected = selectContextualAcquiredIdentities(records, queryText, new Set(core.map((identity) => identity.id)), front, view);
     const ofView = view ? selected.filter((identity) => view.ids.includes(identity.id)).length : 0;
-    return { selected, text: selected.length ? contextualSection(selected, front, ofView) : null };
+    return { selected, text: selected.length ? contextualSection(selected, front, ofView, core.length > 0) : null };
 }
 
-/** The prompt's section of the contextual identities chosen, `ofView` of them (the first ones) those of the view it is in now. */
-function contextualSection(selected: readonly AcquiredIdentityRecord[], front: IdentityFront | null | undefined, ofView: number): string {
+/** The prompt's section of the contextual identities chosen, `ofView` of them (the first ones) those of the view it is in now; `underCoreSection`: the reply holds the core identities' section, which says how they stand to the Card. */
+function contextualSection(selected: readonly AcquiredIdentityRecord[], front: IdentityFront | null | undefined, ofView: number, underCoreSection: boolean): string {
     return `# Acquired Identity: contextually relevant\n` +
         `- These are experience-derived self-understandings relevant to the current context but not part of the always-injected core set.\n` +
         (ofView ? `- The first ${ofView} of them are those you held in front when you last saw a scene the way you see this one.\n` : "") +
         (front ? `- The topic in front of your mind now: ${promptField(front.topic, 60)}. Those that belong to it come ${ofView ? "next" : "first"}.\n` : "") +
-        `- Character Card / Core Personality remains higher priority. Candidate or challenged items are not absolute truths; use them with appropriate uncertainty.\n` +
+        (underCoreSection ? "" : `- ${ACQUIRED_IDENTITY_UNDER_CARD}\n`) +
+        `- Candidate or challenged items are not absolute truths; use them with appropriate uncertainty.\n` +
         selected.map((identity) => `- ${promptField(identity.statement, Number.POSITIVE_INFINITY)}`).join("\n"); // v0.8.22.83: whole (until then 1,200 characters)
 }

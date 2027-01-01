@@ -1,4 +1,3 @@
-import { promptTrustBoundary } from "./prompt-trust.ts";
 import { clientErrorLine, isPolicyStatus } from "./service-said.ts"; // v0.8.22.50; v0.8.23.21 (T130): the one judgment of a refusal's status
 
 /**
@@ -174,20 +173,20 @@ function braveResults(list: unknown[]): LocalSearchResult[] {
 }
 
 /**
- * The tool result the model reads: the trust boundary (search results are outside data, L3) and the results as JSON, or
- * the error when the search failed (the model then answers without it).
+ * The tool result the model reads: the results as JSON, or the error when the search failed (the model then answers without it).
+ * T334: the trust rule (L2, which names search results) is in the system prompt of every call that may search.
  */
 export function searchToolContent(query: string, outcome: { results: readonly LocalSearchResult[]; note?: string } | { error: string }): string {
     const body = "error" in outcome
         ? { query, error: outcome.error }
         : { query, results: outcome.results.map((result, index) => ({ n: index + 1, title: result.title, url: result.url, snippet: result.snippet })), ...(outcome.note ? { note: outcome.note } : {}) }; // T210: note, why fewer results fit
-    return `${promptTrustBoundary(3)}\n${JSON.stringify(body)}`;
+    return JSON.stringify(body);
 }
 
 /** The query of a web_search call's arguments (a JSON object with "query"), or null when there is none. */
 /** T216 (the reader of searchToolContent, R13): the results a tool answer of this model gives (none: an answer without results). */
 export function searchToolResults(content: string): Array<{ title: string; url: string }> {
-    const body = JSON.parse(content.slice(content.lastIndexOf("\n") + 1)) as { results: Array<{ title: string; url: string }> } | { error: string };
+    const body = JSON.parse(content) as { results: Array<{ title: string; url: string }> } | { error: string };
     return "error" in body ? [] : body.results; // an error's answer (searchToolContent) holds no results
 }
 

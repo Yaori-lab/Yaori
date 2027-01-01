@@ -91,7 +91,7 @@ async function callPdfStage(input: {
                 getApiKey: (provider, configuredEnvName) => characterInternalApiKey(input.characterId, provider, 'AutonomousResearchPDF', configuredEnvName),
                 system: [
                     'You are the bounded PDF reading stage for Akane Chat Autonomous Research.',
-                    promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, 'en'),
+                    promptTrustBoundaryForSource(2, { rawExternalMaterial: true }, 'en'),
                     'Do not use Web Search or outside knowledge. Read only the attached document and follow the caller request.',
                 ].join('\n'),
                 messages: [{ role: 'user', content: input.prompt }],

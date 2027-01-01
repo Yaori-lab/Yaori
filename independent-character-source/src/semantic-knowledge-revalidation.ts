@@ -211,7 +211,7 @@ function lineageBlockOf(lineageContext: LineageContext | undefined): string {
 function revalidationSystem(trustBoundary: string | undefined, withLineage: boolean): string {
     return [
                         "You are the Research Safety Core and claim revalidation evaluator for Akane Chat.",
-                        trustBoundary ?? promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en"),
+                        trustBoundary ?? promptTrustBoundaryForSource(2, { rawExternalMaterial: true }, "en"),
                         "Compare the TARGET CLAIM only with what the source chunk actually states. Do not use outside knowledge and do not decide credibility from tone or authority alone.",
                         "Use verdict=supports only when the source materially supports the target claim; contradicts only when it materially conflicts with it; mentions when it addresses the topic without settling the claim; insufficient when it does not provide relevant evidence.",
                         "If the source reports an opinion, allegation, forecast, or attributed position, evaluate whether it supports or contradicts the target claim as worded, preserving attribution rather than converting it into an objective fact.",
@@ -667,7 +667,7 @@ export class SemanticKnowledgeRevalidation {
         const { input, baseRevision } = check;
         const decisions: Array<RevalidationDecision & { modelId: string }> = [];
         const trustBoundary = promptTrustBoundaryForSource(
-            3, promptTrustContextFromMetadata(sourceInput.metadata, true), "en",
+            2, promptTrustContextFromMetadata(sourceInput.metadata, true), "en",
         );
         for (const chunk of chunksToRead(input, sourceInput.content, baseRevision.claimText)) {
             if (check.evaluatedInRun > 0 && input.shouldYield?.()) throw new SemanticResearchCadencePauseError(new Date().toISOString(), "claim-revalidation (yielded)");

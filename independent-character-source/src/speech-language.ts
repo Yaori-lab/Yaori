@@ -55,11 +55,3 @@ export function speechLanguageRule(tag: string): string {
     const name = speechLanguageName(tag);
     return `The rule of this chat is to talk in ${name}. You also speak in ${name}.`;
 }
-
-/**
- * v0.8.15.175 (the English Concierge and Butler greeted in Japanese): in a chat where nothing has been said and
- * no language was chosen (Akane Chat's state is only its fallback, the screen's language), the Character speaks the
- * language its card is written in — the first words of an empty chat. From the person's first message on, the chat's
- * language follows them (Akane Chat's detection), and the usual rule applies.
- */
-export const CARD_LANGUAGE_RULE = "No one has spoken in this chat yet and no language has been chosen for it: speak in the language your Character Card is written in. From the person's first message on, the chat's language follows them.";

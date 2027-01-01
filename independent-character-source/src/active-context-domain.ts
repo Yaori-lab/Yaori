@@ -197,7 +197,7 @@ function candidatePayloadOf(candidates: readonly ActiveContextDomainCandidate[])
  * v0.8.15.8: they arrive as finished sections (attachments.ts attachmentPromptContext, semantic-knowledge-context.ts), each
  * already holding its blocks of external material. One that fits is used as it is; one that must be cut is never cut as a
  * section (that would lose a block's end): its text is cut and put into one new block of external material. Both carry raw
- * external material, so either one gives the L3 trust rule. Before, they were cut as sections and only the attachment raised
+ * external material, so either one gives the L2 trust rule. Before, they were cut as sections and only the attachment raised
  * the trust level.
  */
 function weighingSources(input: { externalAttentionContext?: string | null; semanticKnowledgeContext?: string | null }): { external: string; knowledge: string } {
@@ -271,7 +271,7 @@ export class ModelActiveContextDomainWeighter implements ActiveContextDomainWeig
         const { external, knowledge } = weighingSources(input);
         const system = [
             "You are Akane Chat's internal Active Context attention balancer. You do not write dialogue.",
-            external || knowledge ? promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en") : promptTrustBoundary(1, "en"),
+            external || knowledge ? promptTrustBoundaryForSource(2, { rawExternalMaterial: true }, "en") : promptTrustBoundary(1, "en"),
             "Completed learned reference may explain relevance of existing candidate memories. It is not a new experience, not a candidate key, and not current attachment material. Preserve tentative/held/contradicted status; never invent memory evidence from knowledge.",
             selectionCountLine(fewestCount, targetCount),
             "Activation is strong evidence but not the only factor. Preserve psychologically plausible concentration and source provenance.",

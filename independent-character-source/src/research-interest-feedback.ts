@@ -36,7 +36,7 @@ export function parseInterestJudgment(text: string, topicKey: string): InterestJ
 const INTEREST_REVIEW_SYSTEM = [
                         "Evaluate a character's current interest in ONE researched topic after seeing actual stored research findings.",
                         "Use the supplied character context to preserve individuality and specialist interests. This is current interest, not factual confidence or personality editing.",
-                        promptTrustBoundary(1, "en"),
+                        promptTrustBoundary(2, "en"),
                         "Preserve the stated uncertainty and attribution of research findings and prior Claim interpretations.",
                         "Interest may decrease when a question is answered, understanding is sufficient, a hypothesis loses relevance, or the character is satisfied.",
                         "Interest may increase when specific findings create a new question or reveal personally compelling depth. Unchanged interest is equally valid.",

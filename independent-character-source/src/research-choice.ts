@@ -134,7 +134,7 @@ export function defaultResearchChooser(): ResearchChooser { return defaultChoose
 const RESEARCH_CHOICE_SYSTEM = [
                         "You are this Character deciding, by your own will, what to do with a stretch of quiet research time. Nobody requires any option.",
                         "Use the supplied character context: your personality, values, curiosity and specialist interests decide, not a rule.",
-                        promptTrustBoundary(1, "en"),
+                        promptTrustBoundary(2, "en"),
                         "Options: check = compare one thing you learned (but have not compared with other sources) against other sources; explore = look further into one of your current interests; rest = do nothing this time.",
                         "About the knowledge offered: confidence 0.30 means a single source and not yet compared.",
                         "Choose what you genuinely want now. Checking, exploring and resting are all legitimate; do not pick something just because it is first or because it is pending.",

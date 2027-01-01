@@ -24,7 +24,11 @@
 // and its Tell Tale's); the others small with their total, and the one under the pointer shows its numbers meanwhile. The Tell Tale (app.js's, kept by the page): a thin ring round the
 // nucleus, its arc the output speed now (tokens a second of the operational day's seconds) and a tick and faint arc at its highest
 // since it was put back (a click on the Character, Enter or Space; a new operational date). No frames while the page is hidden or
-// the system asks for reduced motion (then drawn once at each answer, settled). Its
+// the system asks for reduced motion (then drawn once at each answer, settled).
+// T352 (the output was only words and the ring, which is its speed): a call's output is one light on a thin line from the nucleus, the
+// larger and the further out the more tokens it has (drawOutputs), toward the direction of where the output goes (OUTPUT_TO: a reply
+// to Conversation, a memory made to that memory); it and the input (the cloud, the sparks) are in the colour of the call's model,
+// told apart by their shapes (the output's disc has an edge and a line, the input's grains neither). Its
 // colours are the taste's variables (taste-2030s.css: the canvas reads them by name) and the models' inks (era-kit.js ERA.ink).
 (() => {
     const { el, fmt } = ERA;
@@ -66,6 +70,36 @@
     const TT_R = 27, TT_FULL = 150;
     /** T303: the opacity of the canvas's thin lines (the shells, the groups' arcs, the Tell Tale's track) and of its words (the shells' names) on the night. */
     const LINE_ALPHA = 0.42, WORD_ALPHA = 0.62;
+    /**
+     * T352: a call's output light: its level is the log of its tokens between OUT_FROM and OUT_TO (0 to 1; more stays at 1, inside the
+     * picture), followed over OUT_EASE_MS (an estimate comes once a second); its distance and its radius grow with the level (the
+     * units of the cloud). Outputs toward one direction at once stand side by side, OUT_ASIDE degrees apart (outPlaces), none of them
+     * nearer than NAMES_CLEAR degrees to the names of the shells of time (1h to 1y, all at NAMES_DEG): a disc would cover them.
+     */
+    const OUT_FROM = 20, OUT_TO = 50_000, OUT_EASE_MS = 1_000, OUT_NEAR = 30, OUT_FAR = 140, OUT_R = 3, OUT_GROW = 24, OUT_ASIDE = 16, NAMES_DEG = 150, NAMES_CLEAR = 14;
+    /**
+     * T352: the direction each purpose's output goes to (every purpose the 2030s draws is here: era-2030s-output test). To none (null:
+     * it goes nowhere but into the Character's own next step): whether and how it speaks, and the page's words translated.
+     */
+    const OUTPUT_TO = {
+        Conversation: ["speech", "image_generation"], ActiveContext: ["active_context"], RecentEpisodic: ["recent_episodic"],
+        LongTerm: ["long_memory_extract", "recall_firing", "deliberate_recall", "long_memory_document_embedding", "long_memory_query_embedding", "long_memory_recall_query_embedding"],
+        Deliberation: ["deliberation_voice", "inner_talk_translation"], Attachment: ["deliberate_look", "picture_document_embedding", "picture_query_embedding"],
+        WebSearch: ["deliberate_open", "research_discovery"], RAG: ["guide_sections", "rag_document_embedding", "rag_query_embedding"],
+        SemanticK: ["semantic_revalidation", "semantic_interpretation", "autonomous_research", "semantic_extract", "research_interest",
+            "semantic_knowledge_document_embedding", "semantic_recall_query_embedding", "semantic_knowledge_recall_query_embedding"],
+        null: ["speech_intent", "ui_translation", "embedding_check"],
+    };
+    /**
+     * T352: the pictures of a reply: how long after the call before it a picture (or the reply written again) may begin; how far a
+     * picture goes while it is drawn (most of its way, slower and slower: nobody knows how long it takes); how long it takes to join
+     * a light; how long the light stays as it is after the last of them; the square's half side; where the pictures of one reply
+     * stand round its disc (degrees from its near side).
+     */
+    const JOIN_MS = SHRINK_END, JOINED_MS = JOIN_MS - SHRINK_FROM, DRAW_MS = 25_000, DRAW_WAY = 0.8, PICTURE_IN_MS = 800, PICTURE_HALF = 8, PICTURE_TURNS = [0, 60, -60, 120, -120, 180];
+    const outputKinds = new Map(Object.entries(OUTPUT_TO).flatMap(([kind, purposes]) => purposes.map((purpose) => [purpose, DIR[kind] ? kind : null])));
+    /** The places of the outputs toward a direction (rad), in the order they are taken: the direction itself, then its sides in turn, without those at the shells' names. */
+    const outPlaces = (deg) => [0, -1, 1, -2, 2, -3, 3, -4, 4].map((aside) => deg + aside * OUT_ASIDE).filter((at) => Math.abs(at - NAMES_DEG) >= NAMES_CLEAR).map((at) => ((at - 90) * Math.PI) / 180);
     /** The two sizes of a Character's picture (CSS px) and its nucleus there: the chosen one large, the others small. */
     const SIZES = { large: { s: 1, w: 580, h: 490, cx: 272, cy: 240 }, small: { s: 0.52, w: 236, h: 236, cx: 118, cy: 118 } };
     let scene = null, chosen = null, clicked = null, hovered = null, latest = null;
@@ -96,6 +130,8 @@
         if (!inks.has(ink)) { scene.ink.style.setProperty("--c", ink); inks.set(ink, getComputedStyle(scene.ink).color); }
         return inks.get(ink);
     }
+    /** What a model's calls are drawn in: its ink, or the light of a nucleus without one; the colour of a call is its model's. */
+    const modelColor = (modelId) => (modelId ? inkOf(modelId) : "--h-light"), callColor = (call) => modelColor(call.record.modelId);
     const still = () => gaugeStill(); // app.js: the reduced motion the system asks for
     /** Numbers from a text, the same each time (a call's grains keep their places from one answer to the next). */
     function seeded(text) {
@@ -119,6 +155,41 @@
     const inputOf = (breath) => breath.sources.reduce((sum, source) => sum + source.estimatedTokens, breath.otherTokens);
     const told = (call) => Boolean(call.breath && (call.breath.sources.length || call.breath.otherTokens > 0));
     const latestOf = (calls) => calls.reduce((best, call) => (best === null || call.t0 > best.t0 ? call : best), null);
+    const isPicture = (call) => call.record.purpose === "image_generation", isSpeech = (call) => call.record.purpose === "speech", isDone = (call) => call.record.status === "completed";
+    /**
+     * T352: the call before `call` in its utterance (null: `call` is its first). A Character writes its whole reply, draws its
+     * pictures one after another, and, when its model sees images (or a picture failed), writes the reply once more; only then it
+     * speaks (independent-character chat.ts makeImages, afterImagesMade). No ID tells which calls are one utterance's, so it is by
+     * that order: each begins as the one before ended, at most JOIN_MS later. A speech goes on with an utterance only after a picture,
+     * or after a writing once more that failed (tried again with the next model), and not when the Character thought of whether to
+     * speak in between (that is its next utterance).
+     */
+    function callBefore(calls, call) {
+        if (!isPicture(call) && !isSpeech(call)) return null;
+        const last = latestOf(calls.filter((one) => (isPicture(one) || isSpeech(one)) && one.endAt !== null && one.t0 < call.t0 && one.endAt <= call.t0 && call.t0 - one.endAt <= JOIN_MS));
+        if (last === null || isPicture(call) || isPicture(last)) return last && (isPicture(call) || !thoughtBetween(calls, last, call)) ? last : null;
+        return !isDone(last) && callBefore(calls, last) !== null ? last : null;
+    }
+    const thoughtBetween = (calls, last, call) => calls.some((one) => one.record.purpose === "speech_intent" && one.t0 >= last.endAt && one.t0 <= call.t0);
+    /** The first call of the utterance `call` is of. */
+    function firstOf(calls, call) {
+        for (let first = call; ;) {
+            const before = callBefore(calls, first);
+            if (before === null) return first;
+            first = before;
+        }
+    }
+    /** The calls of the utterance `call` is of, in their order. */
+    function utteranceOf(calls, call) {
+        const first = firstOf(calls, call);
+        return calls.filter((one) => one === call || firstOf(calls, one) === first).sort((a, b) => a.t0 - b.t0);
+    }
+    /** The calls that breathe (running, or ended a moment ago), and those before them in their utterances (a picture stays with its reply, and both until the reply is written again). */
+    function keptCalls(own, now) {
+        const kept = new Set(own.filter((call) => call.endAt === null || now - call.endAt <= KEEP_MS));
+        for (const call of kept) { const before = callBefore(own, call); if (before) kept.add(before); }
+        return [...kept];
+    }
     /**
      * A Character's calls that breathe now (running, or ended a moment ago: settling), its latest utterance whose prompt was told (its
      * cloud), and all its utterances whose prompt was told (T303: its cloud's call as this answer tells it).
@@ -126,7 +197,7 @@
     function callsOf(state, character, now) {
         const own = [...state.telemetry.active, ...state.telemetry.recent].filter((record) => record.characterId === character.id && axisOf(state, record.purpose) !== null).map((record) => callOf(state, record));
         const utterances = own.filter(told);
-        return { calls: own.filter((call) => call.endAt === null || now - call.endAt <= KEEP_MS), utterance: latestOf(utterances), utterances };
+        return { calls: keptCalls(own, now), utterance: latestOf(utterances), utterances };
     }
     /** The phase of a call at `now`: in (its prompt drawn in), wait, out (streaming), settle, done. */
     function phaseOf(call, now) {
@@ -266,17 +337,17 @@
         sprites.set(key, canvas);
         return canvas;
     }
-    /** A grain's colour: the model's ink tinted by its direction's group (whiter near the core), the card's and Other's their own. */
+    /** A grain's colour: the model's ink (T352: as in the other tastes), with a little of its direction's group (whiter near the core), the card's or Other's own. */
     function colourOf(grain, model) {
-        if (grain.kind === "CharaCard") return mixed(model, unit("--h-card"), 0.45);
-        if (grain.kind === "Other") return mixed(model, unit("--h-haze"), 0.6);
-        return mixed(mixed(model, unit(grain.tint), 0.28), unit("--h-white"), clamp(1 - grain.r / 40) * 0.35);
+        if (grain.kind === "CharaCard") return mixed(model, unit("--h-card"), 0.14);
+        if (grain.kind === "Other") return mixed(model, unit("--h-haze"), 0.18);
+        return mixed(mixed(model, unit(grain.tint), 0.08), unit("--h-white"), clamp(1 - grain.r / 40) * 0.1);
     }
     /** What a cloud is made of: when it changes (its prompt told, a search came in, its model's ink, its picture's size), the cloud is made again. */
     const cloudKey = (call, sizeName) => `${call.breath.sources.length}|${call.breath.otherTokens}|${call.breath.searches.length}|${call.record.modelId ? inkOf(call.record.modelId) : ""}|${sizeName}`;
     /** An utterance's cloud at a size: its grains (grainsOfCall), each with its glow's picture and size. */
     function cloudOf(call, sizeName) {
-        const breath = call.breath, color = call.record.modelId ? inkOf(call.record.modelId) : "--h-light", model = unit(color);
+        const breath = call.breath, color = callColor(call), model = unit(color);
         const grains = grainsOfCall(call, sizeName).grains.map((grain) => ({ grain, sprite: spriteOf(colourOf(grain, model)), glow: GLOW_SCALE(grain.tokens) }));
         return { id: call.id, key: cloudKey(call, sizeName), size: sizeName, call, color, est: inputOf(breath), grains, kinds: kindsOf(breath) };
     }
@@ -304,8 +375,10 @@
         const most = Math.max(1, ...out.output), index = out.output.length - 1 - Math.floor((now - out.endAt + out.stepMs) / out.stepMs);
         return Math.max(out.output[index] ?? 0, out.output[index - 1] ?? 0) / most;
     }
-    /** T303: how far a cloud has shrunk into the nucleus (0 to 1): none until its call ended, then over SHRINK_MS after SHRINK_FROM. */
-    const shrinkOf = (cloud, now) => (cloud.call.endAt === null ? 0 : ease(clamp((now - cloud.call.endAt - SHRINK_FROM) / SHRINK_MS)));
+    /** How far what goes after an end is gone (0 to 1): none until the end (null: not yet), then over SHRINK_MS after SHRINK_FROM. */
+    const goneOf = (endAt, now) => (endAt === null ? 0 : ease(clamp((now - endAt - SHRINK_FROM) / SHRINK_MS)));
+    /** T303: how far a cloud has shrunk into the nucleus (0 to 1). */
+    const shrinkOf = (cloud, now) => goneOf(cloud.call.endAt, now);
     /** T303: whether a call's cloud is gone (it shrank into the nucleus). */
     const shrunk = (call, now) => call.endAt !== null && now - call.endAt >= SHRINK_END;
     /**
@@ -389,6 +462,126 @@
         if (k < 1) drawGlows(item, item.prev, (g) => [toNucleus(g.r, sp), g.a, (1 - k) * dim * g.alpha * (1 - sp * sp), 1]);
         if (item.cloud) drawGlows(item, item.cloud, placer(item.cloud, now, dim, waveOf(item, now), item.quiet, densityOf(item.cloud, now, item.quiet)));
     }
+    // ---- T352: the output's amount ----
+    /** The output of a call as known now: what it streamed so far (the estimate), once it ended what the model reported (the estimate when it reported none). */
+    const outputTokensOf = (call, now) => (call.endAt !== null && now >= call.endAt ? call.record.outputTokens : null) ?? call.breath?.streamedTokens ?? 0;
+    /** An output's level (0: none; else 0.04 to 1): the log of its tokens, OUT_FROM to OUT_TO. */
+    const outputLevel = (tokens) => (tokens > 0 ? 0.04 + 0.96 * clamp(Math.log10(tokens / OUT_FROM) / Math.log10(OUT_TO / OUT_FROM)) : 0);
+    /** When a call's output came first (null: it has none yet). */
+    const litAt = (call, now) => (outputTokensOf(call, now) > 0 ? call.firstOutputAt ?? call.endAt : null);
+    /**
+     * When a call's light begins to fade (null: not yet): its end. Those of an utterance with pictures stay together until the last
+     * of its calls ended (and JOINED_MS more: the picture is seen on its light); the reply as first written only until the output
+     * of the one written again comes (it begins to fade at once: the other stands in its place): its pictures go over to that.
+     */
+    function lightEnd(calls, call, now) {
+        const all = utteranceOf(calls, call);
+        if (!all.some(isPicture) || (isPicture(call) && !isDone(call))) return call.endAt;
+        const again = isSpeech(call) ? all.find((one) => one.t0 > call.t0 && isSpeech(one) && litAt(one, now) !== null) : null;
+        if (again) return litAt(again, now) - SHRINK_FROM;
+        return all.some((one) => one.endAt === null) ? null : Math.max(...all.map((one) => one.endAt)) + (all.some((one) => isPicture(one) && isDone(one)) ? JOINED_MS : 0);
+    }
+    /** Whether a call has its light now: it has output (a picture is drawn or being drawn), and its light has not faded yet (over the time a cloud shrinks in). */
+    function hasLight(calls, call, now) {
+        if (!isPicture(call) && litAt(call, now) === null) return false;
+        const end = lightEnd(calls, call, now);
+        return end === null || now - end < SHRINK_END;
+    }
+    /** The first place no other light toward `kind` is at (0: the direction itself, then to its sides in turn). */
+    function freeSlot(lights, kind) {
+        const used = new Set([...lights.values()].filter((light) => light.kind === kind).map((light) => light.slot));
+        let slot = 0;
+        while (used.has(slot)) slot++;
+        return slot;
+    }
+    /** The place of a call's new light: a reply written again takes that of the reply as first written (which goes), another the first free one. */
+    function slotFor(item, call, kind) {
+        const first = isSpeech(call) ? utteranceOf(item.calls, call).find((one) => one.t0 < call.t0 && isSpeech(one) && item.lights.has(one.id)) : null;
+        return first ? item.lights.get(first.id).slot : freeSlot(item.lights, kind);
+    }
+    /** The lights of a Character whose calls have none any more go; whether one went. */
+    function dropLights(item, now) {
+        const gone = [...item.lights.keys()].filter((id) => !item.calls.some((call) => call.id === id && hasLight(item.calls, call, now)));
+        gone.forEach((id) => item.lights.delete(id));
+        return gone.length > 0;
+    }
+    /** A call's light (made at the first free place, kept there while it lasts), its level on its way to the output known now. */
+    function lightOf(item, call, now) {
+        const kind = outputKinds.get(call.record.purpose) ?? null;
+        if (!item.lights.has(call.id)) item.lights.set(call.id, { kind, slot: slotFor(item, call, kind), level: 0, from: 0, to: 0, at: now });
+        const light = item.lights.get(call.id), to = outputLevel(outputTokensOf(call, now));
+        if (to !== light.to) Object.assign(light, { from: light.level, to, at: now });
+        light.level = item.quiet ? to : light.from + (light.to - light.from) * ease(clamp((now - light.at) / OUT_EASE_MS));
+        return light;
+    }
+    /** How much of an output's light is left (1 to 0): it fades where it is (its distance is its amount) as its call's cloud shrinks. */
+    const leftOf = (end, now, quiet) => (quiet ? 1 : 1 - goneOf(end, now));
+    /** An output to no direction: a soft light round the nucleus, the wider the more tokens. */
+    function drawInward({ ctx, size }, level, color, alpha) {
+        const r = (TT_R + OUT_GROW * 1.5 * level) * size.s, glow = ctx.createRadialGradient(size.cx, size.cy, 0, size.cx, size.cy, r * 1.3);
+        [[0, 0], [0.6, 0.1], [0.77, 0.45], [1, 0]].forEach(([at, v]) => glow.addColorStop(at, rgba(color, v * alpha)));
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(size.cx, size.cy, r * 1.3, 0, TAU); ctx.fill();
+    }
+    /** Where an output's disc is now: its direction (rad), its middle and its radius (CSS px of the picture). */
+    function discOf({ size }, { kind, slot, level }) {
+        const s = size.s, places = outPlaces(DIR[kind].deg), a = places[slot % places.length], r = (OUT_NEAR + OUT_FAR * level) * s;
+        return { a, r, x: size.cx + Math.cos(a) * r, y: size.cy + Math.sin(a) * r, core: (OUT_R + OUT_GROW * level) * s };
+    }
+    /** An output's shape (`outline(grown)` draws its path, `grown` px larger): the input's light under it taken back (the two are told apart where a direction has both), a soft light round it, its edge. */
+    function drawShape({ ctx, size }, { x, y, reach }, outline, color, alpha) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = rgba("--h-white", 0.85 * alpha); outline(2.5 * size.s); ctx.fill();
+        ctx.globalCompositeOperation = "lighter";
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, reach * 2.2);
+        [[0, 0.8], [0.44, 0.5], [0.46, 0.32], [0.7, 0.1], [1, 0]].forEach(([at, v]) => glow.addColorStop(at, rgba(color, v * alpha)));
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, reach * 2.2, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(color, alpha); ctx.lineWidth = 1.8 * size.s; outline(0); ctx.stroke();
+    }
+    /** An output toward its direction: a disc at its distance, on a line from the Tell Tale's ring. */
+    function drawOutward(item, light, color, alpha) {
+        const { ctx, size } = item, { a, r, x, y, core } = discOf(item, light), from = TT_R * size.s;
+        drawShape(item, { x, y, reach: core }, (grown) => { ctx.beginPath(); ctx.arc(x, y, core + grown, 0, TAU); }, color, alpha);
+        if (r - core <= from) return;
+        ctx.strokeStyle = rgba(color, 0.6 * alpha); ctx.lineWidth = 1.6 * size.s;
+        ctx.beginPath(); ctx.moveTo(size.cx + Math.cos(a) * from, size.cy + Math.sin(a) * from); ctx.lineTo(x - Math.cos(a) * core, y - Math.sin(a) * core); ctx.stroke();
+    }
+    /** How far a movement begun at `from` is (0 to 1) over PICTURE_IN_MS (reduced motion: there at once). */
+    const joining = (item, from, now) => (item.quiet ? 1 : ease(clamp((now - from) / PICTURE_IN_MS)));
+    /** How far a picture is on its way from the nucleus to its reply (0 to 1): slowly on while it is drawn, all of it once it is there; one that failed stays where it was. */
+    function wayOf(item, call, now) {
+        const drawn = (at) => DRAW_WAY * (item.quiet ? 1 : 1 - Math.exp(-Math.max(0, at - call.t0) / DRAW_MS));
+        if (call.endAt === null || now < call.endAt) return drawn(now);
+        const was = drawn(call.endAt);
+        return isDone(call) ? was + (1 - was) * joining(item, call.endAt, now) : was;
+    }
+    /** The discs a picture goes to, each with when it goes there: its reply's, then that of the reply written again (once its output comes); without a reply, a place toward Conversation. */
+    function discsFor(item, call, now) {
+        const speeches = utteranceOf(item.calls, call).filter((one) => isSpeech(one) && item.lights.has(one.id)), at = (one) => ({ ...discOf(item, item.lights.get(one.id)), from: litAt(one, now) });
+        const drawnFor = speeches.filter((one) => one.t0 < call.t0).slice(-1), later = isDone(call) ? speeches.filter((one) => one.t0 > call.t0) : [], discs = [...drawnFor, ...later].map(at);
+        return discs.length ? discs : [{ ...discOf(item, { kind: "Conversation", slot: 0, level: 0.5 }), core: 0, from: call.t0 }];
+    }
+    /**
+     * A picture: a square of one size (one picture, not its tokens: most image models tell none), in its image model's colour, on its
+     * way to the reply it belongs to, where it stays at the disc's edge, and goes over to the reply written again.
+     */
+    function drawPicture(item, call, now, color, alpha) {
+        const { size } = item, half = PICTURE_HALF * size.s, before = utteranceOf(item.calls, call).filter((one) => isPicture(one) && one.t0 < call.t0 && isDone(one)).length;
+        const edgeOf = (disc) => { const turn = disc.a + Math.PI + (PICTURE_TURNS[before % PICTURE_TURNS.length] * Math.PI) / 180, off = disc.core + half; return [disc.x + Math.cos(turn) * off, disc.y + Math.sin(turn) * off]; };
+        const [first, ...later] = discsFor(item, call, now), from = TT_R * size.s, start = [size.cx + Math.cos(first.a) * from, size.cy + Math.sin(first.a) * from];
+        const [x, y] = later.reduce((at, disc) => mixed(at, edgeOf(disc), joining(item, disc.from, now)), mixed(start, edgeOf(first), wayOf(item, call, now)));
+        drawShape(item, { x, y, reach: half }, (grown) => { item.ctx.beginPath(); item.ctx.rect(x - half - grown, y - half - grown, 2 * (half + grown), 2 * (half + grown)); }, color, alpha);
+    }
+    /** Each call's output (T352): the discs, then the pictures on them. */
+    function drawOutputs(item, now, dim) {
+        dropLights(item, now);
+        const lit = item.calls.filter((call) => hasLight(item.calls, call, now)), alphaOf = (call) => leftOf(lightEnd(item.calls, call, now), now, item.quiet) * dim;
+        for (const call of lit.filter((one) => !isPicture(one))) {
+            const light = lightOf(item, call, now);
+            if (light.kind) drawOutward(item, light, callColor(call), alphaOf(call));
+            else drawInward(item, light.level, callColor(call), alphaOf(call));
+        }
+        for (const call of lit.filter(isPicture)) drawPicture(item, call, now, callColor(call), alphaOf(call));
+    }
     // ---- the drawing round the cloud ----
     function glowDot(ctx, x, y, r, color, alpha) {
         if (r <= 0 || alpha <= 0) return;
@@ -401,7 +594,7 @@
      * were hardly seen): dotted and thin as before, 3:1 with the night, their names 4.5:1 (monitor-contrast test).
      */
     function drawShells(item) {
-        const { ctx, size } = item, { cx, cy, s } = size, named = item.sizeName === "large";
+        const { ctx, size } = item, { cx, cy, s } = size, named = item.sizeName === "large", namesAt = ((NAMES_DEG - 90) * Math.PI) / 180;
         ctx.lineWidth = 1;
         for (const [minutes, label] of SHELLS) {
             const r = timeR(minutes) * s;
@@ -409,7 +602,7 @@
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
             if (!named) continue;
             ctx.font = `300 8px ${scene.font}`; ctx.fillStyle = rgba("--h-text-sub", WORD_ALPHA); ctx.textAlign = "center";
-            ctx.fillText(label, cx + Math.cos(Math.PI / 3) * r, cy + Math.sin(Math.PI / 3) * r + 3);
+            ctx.fillText(label, cx + Math.cos(namesAt) * r, cy + Math.sin(namesAt) * r + 3);
         }
         for (const group of GROUPS) {
             const a0 = ((group.kinds[0][1] - 98) * Math.PI) / 180, a1 = ((group.kinds[group.kinds.length - 1][1] - 82) * Math.PI) / 180;
@@ -459,7 +652,7 @@
             const q = progressOf(grain, call, now);
             if (q >= 1) continue;
             const e = q * q * (1.6 - 0.6 * q), alpha = grain.alpha * clamp((sinceStart - grain.appear) / 400) * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim;
-            grainAt(item, grain.a, grain.r + (6 - grain.r) * e, q > 0 ? grain.r + (6 - grain.r) * Math.max(0, e - 0.08) : null, grain.tint, grain.size, alpha);
+            grainAt(item, grain.a, grain.r + (6 - grain.r) * e, q > 0 ? grain.r + (6 - grain.r) * Math.max(0, e - 0.08) : null, callColor(call), grain.size, alpha);
         }
     }
     /** A Web search's results, flying in from outside at the second they came (T290's, the same); returns the nucleus's swell from them. */
@@ -470,7 +663,7 @@
             const q = clamp((now - grain.bornAt) / 1400);
             if (q <= 0 || q >= 1) continue;
             const e = q * q;
-            grainAt(item, grain.a, grain.from + (6 - grain.from) * e, grain.from + (6 - grain.from) * Math.max(0, e - 0.12), DIR.WebSearch.tint, grain.size, 0.85 * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim);
+            grainAt(item, grain.a, grain.from + (6 - grain.from) * e, grain.from + (6 - grain.from) * Math.max(0, e - 0.12), callColor(call), grain.size, 0.85 * (q > 0.85 ? (1 - q) / 0.15 : 1) * dim);
         }
         for (const search of call.breath?.searches ?? []) {
             const since = now - search.at;
@@ -512,7 +705,7 @@
         ctx.lineCap = "round";
         ctx.strokeStyle = rgba("--h-text-sub", LINE_ALPHA); ctx.lineWidth = 1; // T303: its track 3:1 with the night, as the shells
         ctx.beginPath(); ctx.arc(size.cx, size.cy, R, 0, TAU); ctx.stroke();
-        if (now.level > 0) { ctx.strokeStyle = rgba(now.modelId ? inkOf(now.modelId) : "--h-light", 0.75); ctx.lineWidth = 1.8 * size.s; ctx.beginPath(); ctx.arc(size.cx, size.cy, R, a0, angle(now.level)); ctx.stroke(); }
+        if (now.level > 0) { ctx.strokeStyle = rgba(modelColor(now.modelId), 0.75); ctx.lineWidth = 1.8 * size.s; ctx.beginPath(); ctx.arc(size.cx, size.cy, R, a0, angle(now.level)); ctx.stroke(); }
         if (peak?.level > 0) {
             const ap = angle(peak.level), ux = Math.cos(ap), uy = Math.sin(ap);
             ctx.strokeStyle = rgba("--h-telltale", 0.2 * dim); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(size.cx, size.cy, R, a0, ap); ctx.stroke();
@@ -534,6 +727,7 @@
         ctx.globalCompositeOperation = "lighter";
         drawShells(item);
         drawClouds(item, now, dim);
+        drawOutputs(item, now, dim);
         let swell = 0;
         if (!item.quiet) for (const call of item.calls) { drawGrains(item, call, now, dim); swell += drawSearches(item, call, now, dim); }
         if (item.sizeName === "large") drawMarks(item, litOf(item, now), now);
@@ -541,10 +735,12 @@
         drawTelltale(item, dim);
         ctx.globalCompositeOperation = "source-over";
     }
-    /** Whether a Character moves now (a call of it not done, or its cloud moving: shrinking too): else it is not drawn again until an answer changes it. */
-    const busy = (item, now) => item.calls.some((call) => phaseOf(call, now) !== "done") || cloudMoves(item, now);
-    /** T303: what a Character shows while it does not move (at an answer it is drawn again only when this changed): its size, clouds, Tell Tale. */
-    const lookOf = (item) => JSON.stringify([item.sizeKey, item.quiet, item.cloud?.id, item.cloud?.key, item.prev?.id, item.telltaleNow.level, item.telltaleNow.modelId && inkOf(item.telltaleNow.modelId),
+    /** Whether a Character moves now (a call of it not done, its output's light not faded, or its cloud moving: shrinking too): else it is not drawn again until an answer changes it. */
+    const busy = (item, now) => item.calls.some((call) => phaseOf(call, now) !== "done" || hasLight(item.calls, call, now)) || cloudMoves(item, now);
+    /** T352: the outputs' lights as they are told now: whose, how much, and whether ended. */
+    const lightsLook = (item, now) => item.calls.filter((call) => hasLight(item.calls, call, now)).map((call) => [call.id, outputTokensOf(call, now), call.endAt !== null]);
+    /** T303: what a Character shows while it does not move (at an answer it is drawn again only when this changed): its size, clouds, outputs' lights, Tell Tale. */
+    const lookOf = (item) => JSON.stringify([item.sizeKey, item.quiet, item.cloud?.id, item.cloud?.key, item.prev?.id, lightsLook(item, clockTime().getTime()), item.telltaleNow.level, item.telltaleNow.modelId && inkOf(item.telltaleNow.modelId),
         telltales.get(telltaleKey(item.character.id))?.level ?? 0]);
     /** T303: whether a Character that moves only waits for its output (no prompt drawn in, no reply, no cloud shrinking): a calm frame rate is enough. */
     const waitingOnly = (item, now) => item.calls.every((call) => ["wait", "done"].includes(phaseOf(call, now))) && !(item.cloud && item.cloud.call.endAt !== null && !shrunk(item.cloud.call, now));
@@ -579,14 +775,14 @@
      */
     function rest() {
         const now = clockTime().getTime();
-        for (const item of scene.items.values()) if (dropShrunk(item, now)) { drawBeing(item, now); item.look = lookOf(item); }
+        for (const item of scene.items.values()) if ([dropShrunk(item, now), dropLights(item, now)].some(Boolean)) { drawBeing(item, now); item.look = lookOf(item); }
         showWords();
     }
 
     // ---- the words: the directions' names, the chosen one's numbers (and the one's under the pointer), each one's name, state and total ----
     function build() {
         const wrap = el("div", "aura"), beings = el("div", "aura-beings"), foot = el("div", "aura-foot");
-        const key = el("div", "aura-key", "direction = where the prompt came from (14 kinds) · density = tokens from it · distance = how old (card: ring at the nucleus; 1h · 1d · 1mo · 1y, log) · ripples = the reply streaming · thin ring = output speed, its tick the peak (click a Character to reset)");
+        const key = el("div", "aura-key", "direction = where the prompt came from (14 kinds) · density = tokens from it · distance = how old (card: ring at the nucleus; 1h · 1d · 1mo · 1y, log) · ripples = the reply streaming · light on a line = its output (larger and farther: more tokens), a square = a picture for it · thin ring = output speed, its tick the peak (click a Character to reset)");
         // T298: the models' names, each a button that opens Model colors at its picker, after [Model colors] (there with no model too)
         const models = el("div", "aura-models"), names = el("span", "aura-model-names");
         models.append(colorsOpener("aura-colors"), names);
@@ -611,7 +807,7 @@
         directions.hidden = panel.hidden = true; // the chosen Character's (sizeBeing) and the one under the pointer's numbers (panelOf)
         // the Tell Tale's value now (app.js telltaleButton): the output speed now and its model, read at the press
         const telltaleNow = { level: 0, modelId: null };
-        item = { box, canvas, ctx: canvas.getContext("2d"), directions, panel, name, line, total, character, telltaleNow, cloud: null, prev: null, motion: null, env: new Map(),
+        item = { box, canvas, ctx: canvas.getContext("2d"), directions, panel, name, line, total, character, telltaleNow, cloud: null, prev: null, motion: null, env: new Map(), lights: new Map(),
             calls: [], out: { output: [], endAt: 0, stepMs: 1000 }, sizeName: null, words: {} };
         box.addEventListener("mouseenter", () => { hovered = character.id; if (latest) showWords(); });
         const choose = () => { chosen = clicked = character.id; if (latest) refreshSizes(); };

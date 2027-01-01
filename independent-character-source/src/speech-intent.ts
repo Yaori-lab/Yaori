@@ -18,7 +18,7 @@ import { recentLines } from "./storage.ts";
 import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE, withRecordRule } from "./speech-restraint.ts";
 import type { CognitionPromptSnapshot } from "./cognition-lanes.ts";
 import type { ChatDefinition, StoredMessage } from "./types.ts";
-import { dataBlock, promptTrustBoundary, externalMaterial, promptField, promptJson } from "./prompt-trust.ts";
+import { OUTSIDE_RULE, dataBlock, promptTrustBoundary, externalMaterial, promptField, promptJson, withOutsideRule } from "./prompt-trust.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { detailedDiagnostic } from "./detailed-diagnostics.ts";
 import { speechIntentSelfContinuationContext, type SelfContinuationContext } from "./speech-self-continuation.ts";
@@ -178,10 +178,16 @@ export function createChatOption(knownPeople: readonly KnownPerson[], pendingCha
  */
 /**
  * v0.8.15.36: said once in each Speech Intent prompt: the records' times do not carry the zone name. T349: what a SELF_UNSPOKEN
- * record is follows a prompt that holds one (speech-restraint.ts withRecordRule).
+ * record is follows a prompt that holds one (withRulesOfItsContent).
  */
 function recordRules(): string {
     return `Every date/time on a conversation message or memory record is in the application time zone (${getUiTimeZone()}).`;
+}
+/** T334: room for the rules withRulesOfItsContent may add. */
+const RULES_OF_CONTENT = `${SELF_UNSPOKEN_RULE}\n\n${OUTSIDE_RULE}`;
+/** T334: a decision's whole prompt with the rule of each kind of content it holds after it, once: its own unspoken records, material from outside (learned Claims, attached files). */
+function withRulesOfItsContent(prompt: string): string {
+    return withOutsideRule(withRecordRule(prompt));
 }
 
 export function consultationSpeechIntentControls(name: string, chatTitle: string, canSpeakElsewhere: boolean, canCreateChat: boolean): string {
@@ -306,7 +312,7 @@ async function askConsultation(state: RefusalState, consultation: Consultation):
     try {
         const text = await asking.streamText({
             getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system: withRecordRule(consultationSystem(state, consultation) + "\n\n" + sections.join("\n\n")),
+            system: withRulesOfItsContent(consultationSystem(state, consultation) + "\n\n" + sections.join("\n\n")),
             messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} stays silent or talks it over with someone trusted. Return only the JSON specified above.` }],
             allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
             languageContext: llmLanguageContextForChat(input.triggerChatId),
@@ -415,7 +421,7 @@ export async function decideSpeechIntent(asked: {
     if (reminders.length && ownerHasLeft(character.id, input.triggerChatId)) return silent;
     let text: string;
     try {
-        text = await askSpeechIntent(model, character, input, withRecordRule(fixed + "\n\n" + sections.join("\n\n")));
+        text = await askSpeechIntent(model, character, input, withRulesOfItsContent(fixed + "\n\n" + sections.join("\n\n")));
     } catch (error) {
         // T349: whom it may turn to after a refusal is not narrowed with what is offered beside speaking (offeredInput)
         if (!isPolicyError(error) || input.signal?.aborted) throw error;
@@ -507,8 +513,7 @@ function scheduleInputOf(schedule: ScheduleView | null, rules: string, timeZone:
 function scheduleFilesInput(files: string | undefined, budget: number): string | null {
     if (!files) return null;
     const tokens = estimateInputTokens(files);
-    // The files are raw external material: TRUST L1-L3 apply to them (the rest of this prompt says L1 only).
-    if (tokens <= Math.floor(budget / 2)) return `${promptTrustBoundary(3, "en")}\n(These apply to every attachment block below.)\n${files}`;
+    if (tokens <= Math.floor(budget / 2)) return files;
     return `# Attachments supplied for this turn\n- The newest message has attached files of about ${tokens} tokens, more than this decision can be given (${Math.floor(budget / 2)}); their contents are not given here, so no event can be taken from them in this decision.`;
 }
 
@@ -578,15 +583,15 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     // v0.8.15.156 (an error on exceeding the budget would end the conversation): the memory layers are fitted by whole records into
     // what the rest leaves, keeping room for each chat's conversation (512 tokens a chat at least); never an error (until
     // 155 an excess stopped the Speech Intent, so the Character did not speak).
-    if (estimateInputTokens(fixed + SELF_UNSPOKEN_RULE) + identitySectionsCost + 512 * candidates.length > budget) {
+    if (estimateInputTokens(fixed + RULES_OF_CONTENT) + identitySectionsCost + 512 * candidates.length > budget) {
         // 0.9.18 (T217, R15): the Claims its research just added before the memory layers, by whole records into what the rest leaves
         cue = null;
-        cue = fittedActionCompletionCue(input.actionCompletion, budget - estimateInputTokens(fixedWith("") + SELF_UNSPOKEN_RULE) - identitySectionsCost - 512 * candidates.length);
-        cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("") + SELF_UNSPOKEN_RULE) - identitySectionsCost - 512 * candidates.length);
+        cue = fittedActionCompletionCue(input.actionCompletion, budget - estimateInputTokens(fixedWith("") + RULES_OF_CONTENT) - identitySectionsCost - 512 * candidates.length);
+        cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("") + RULES_OF_CONTENT) - identitySectionsCost - 512 * candidates.length);
         fixed = fixedWith(cognition);
         console.log(`[InputBudget] SpeechIntent:${character.name}: the memory layers were fitted into ${budget} tokens (estimated) of ${model.id}`);
     }
-    const fixedCost = estimateInputTokens(fixed + "\n\n" + SELF_UNSPOKEN_RULE) + identitySectionsCost; // T349: with room for the rule of its records
+    const fixedCost = estimateInputTokens(fixed + "\n\n" + RULES_OF_CONTENT) + identitySectionsCost; // T349: with room for the rules of what it holds
     const share = Math.max(512, Math.floor((budget - fixedCost) / candidates.length));
     return { schedule, reminders, perChatIdentity, cognition, fixed, share };
 }

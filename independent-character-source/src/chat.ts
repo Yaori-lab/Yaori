@@ -96,7 +96,7 @@ import { auxModelDeliberateRecallCallFor, runDeliberateRecall, deliberateRecallN
 import type { CharacterId, ChatDefinition, ChatId, ModelMessage, StoredMessage, StreamEvent } from "./types.ts";
 import { isSelfSpeech, selfSpeechGapLeft } from "./speech-traffic.ts";
 import { releaseSpeechTurn } from "./speech-turn.ts";
-import { dataBlock, promptField, promptText } from "./prompt-trust.ts";
+import { dataBlock, externalMaterial, promptField, promptText } from "./prompt-trust.ts";
 import { isVenueChatId } from "./venues/venue-ids.ts";
 import { recallTraceOf, recordRecallTrace } from "./recall-firing.ts"; // v0.8.19.230
 import { noticingValues } from "./concept-map.ts"; // v0.8.19.234
@@ -470,8 +470,8 @@ async function givenChatHistory(io: CharacterReplyIo, chatId: ChatId): Promise<r
     return history;
 }
 
-/** Statements in an "# Acquired Identity" section (its lines starting with "- ", without the two fixed guidance lines). */
-function acquiredIdentityCount(section: string | null): number {
+/** Statements in the core "# Acquired Identity" section (its lines starting with "- ", without the two fixed guidance lines). */
+function coreIdentityCount(section: string | null): number {
     return section ? Math.max(0, section.split("\n").filter((line) => line.startsWith("- ")).length - 2) : 0;
 }
 
@@ -581,6 +581,8 @@ class ReplyRun {
     cognition!: ReturnType<typeof characterCognitionCapabilities>;
     sections: SpeechSections = emptySpeechSections();
     acquiredIdentityContext: string | null = null;
+    /** T334: how many contextual identities acquiredIdentityContext holds. */
+    contextualIdentityCount = 0;
     /** 0.9.56 (T47): the view its interests were of when the contextual identities were chosen, and the ids chosen (linked once the reply is used: markRecallUsed). */
     identitiesOfView: IdentityView | null = null;
     cardInstructions: CardInstructions = { systemPrompt: null, postHistoryInstructions: null };
@@ -1059,7 +1061,7 @@ function noticedNote({ recalled, looked }: NoticedWhileSpeaking): string {
     return [
         cues.length ? `You tried to remember: ${cues.join(", ")}.` : null,
         recalled?.memories.length ? ["What came back:", ...recalled.memories.map((memory) => `- ${promptText(memory.memoryText)}`)].join("\n") : null,
-        recalled?.claims.length ? ["What came back of what you had learned:", ...recalled.claims.map((claim) => `- ${promptText(claim.claimText)}`)].join("\n") : null, // 0.9.18 (T217, G3)
+        recalled?.claims.length ? `What came back of what you had learned:\n${externalMaterial("learned-claims", recalled.claims.map((claim) => `- ${claim.claimText}`).join("\n"))}` : null, // 0.9.18 (T217, G3); T334: as material from outside
         recalled?.results.some((result) => result.how === "words") ? "Its words are looked for in your complete memory when you speak." : null,
         looked?.names.length ? `You chose to look at: ${looked.names.map((name) => promptField(name, 120)).join(", ")} (you see them when you speak).` : null,
     ].filter(Boolean).join("\n");
@@ -1666,7 +1668,7 @@ function prepareCardInstructions(run: ReplyRun): void {
     // v0.8.10.14: the card's own instructions (each behind its Heaven's Door switch, off by default) are used only here,
     // for the utterance: system_prompt is added to Yaori's system prompt, post_history_instructions follow the live
     // conversation in the final control message, nearest to generation.
-    const cardInstructions = character.cardInstructions?.(chat, history) ?? { systemPrompt: null, postHistoryInstructions: null };
+    const cardInstructions = character.cardInstructions?.(chat) ?? { systemPrompt: null, postHistoryInstructions: null };
     run.cardInstructions = cardInstructions;
     const cardFlags = [cardInstructions.systemPrompt ? "systemPrompt=on" : "", cardInstructions.postHistoryInstructions ? "postHistory=on" : ""].filter(Boolean);
     if (cardFlags.length) console.log(`[CardInstructions] ${character.name}: ${cardFlags.join(" ")}`);
@@ -1890,7 +1892,7 @@ const CHAT_LOREBOOK_LABEL = "this chat";
  */
 function lorebookLayerOf(character: CharacterDefinition, chat: ChatDefinition, history: ChatHistory, sources: readonly LorebookSource[]): ReturnType<typeof lorebookLayer> {
     const scanned = history.slice(-LOREBOOK_SCAN_MESSAGES).map((message) => message.content).join("\n");
-    return lorebookLayer(sources, scanned, (text) => expandChatMacros(text, chat, character.id, character.name, history));
+    return lorebookLayer(sources, scanned, (text) => expandChatMacros(text, chat, character.id, character.name));
 }
 /** T330 (R16): the lorebooks the wakes going on have asked Akane Chat for (chat-lorebook-client.ts). */
 const wakeLorebooks = new WakeLorebooks();
@@ -2113,6 +2115,7 @@ function frontPerception(run: ReplyRun): void {
     const view = run.cognitionLanes ? run.cognitionLanes.identityView(character.id, run.memory) : null; // 0.9.56: those of its view first (A56-01: none of a separate memory's)
     const chosen = contextualIdentities(records, conversation, identityFront(run), view);
     run.acquiredIdentityContext = chosen.text;
+    run.contextualIdentityCount = chosen.selected.length;
     run.identitiesOfView = view ? { view: view.view, ids: chosen.selected.map((identity) => identity.id) } : null;
     if (run.acquiredIdentityContext) run.contextSections.push(run.acquiredIdentityContext);
 }
@@ -2650,7 +2653,7 @@ function logReplyLayers(run: ReplyRun, fittedNow: FittedReplyLayers, conversatio
     const { character, chat, chatId, cardInstructions } = run;
     // v0.8.10.7: Acquired Identity and the live conversation are logged like the other memory layers.
     const acquiredIdentityCore = acquiredIdentityCoreContext(character.id);
-    console.log(`[AcquiredIdentity] ${character.name}: core=${acquiredIdentityCount(acquiredIdentityCore)} contextual=${acquiredIdentityCount(run.acquiredIdentityContext)}`);
+    console.log(`[AcquiredIdentity] ${character.name}: core=${coreIdentityCount(acquiredIdentityCore)} contextual=${run.contextualIdentityCount}`);
     console.log(`[LiveConversation] ${character.name}: chat=${chat.title} (${chatId}) source=Akane Chat ` +
         `messages=${conversation.messageCount}/${run.history.length} tokens~${conversation.estimatedTokens}`);
     logMemoryLayerDetail(character.name, [
