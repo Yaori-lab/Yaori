@@ -335,6 +335,7 @@ const personaKey = (scope: Scope, name: string) => `persona:${scope.key}:${clean
 // ---- API keys ---------------------------------------------------------------------------------------------------
 const SECRET_SLOTS: Record<string, ApiKeySlotHint> = {
     api_key_openai: "openai", api_key_claude: "anthropic", api_key_makersuite: "google", api_key_xai: "xai", api_key_meta: "meta", api_key_llama: "meta",
+    api_key_deepseek: "deepseek", api_key_groq: "groq", api_key_mistralai: "mistral", api_key_moonshot: "moonshot", api_key_openrouter: "openrouter", // T346
 };
 /** Every key record of secrets.json (old format: "name": "value"; new format: "name": [{ id, value, label, active }]); the active entries when marked. */
 function collectSecretRecords(document: unknown): Array<{ key: string; index: number; value: string; label?: string }> {

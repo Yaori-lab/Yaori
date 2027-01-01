@@ -600,6 +600,7 @@
     "invalid": "{file} is not a Character Card."
   },
   "modelPrice": {
+    "unknown": "Price unknown",
     "input": "In ${value}",
     "output": "Out ${value}",
     "monthly": "Monthly ${min} – ${max}",

@@ -10,6 +10,7 @@ import {
     AnthropicModel,
     CHAT_SERVICES,
     ChatServiceModel,
+    GeminiHttpError,
     GeminiModel,
     IncompleteResponseError,
     IncompleteStreamError,
@@ -49,6 +50,7 @@ import { callProgress, promptText } from "./call-progress.ts"; // T288
 import { isPolicyError, modelHttpStatus } from "./policy-refusal.ts"; // v0.8.23.20 (T130): one place
 export { isPolicyError, modelHttpStatus };
 import { ofAnotherCulturalSphere } from "./cultural-sphere.ts";
+import { hasNoFreeUse, noteAnswer, noteRefusal, triedOrder, type KeyOf } from "./free-use.ts"; // T347
 
 const INCOMPLETE_ATTEMPTS = 3;
 
@@ -80,6 +82,7 @@ export const AUX_MODEL_PURPOSES = [
     "speech_intent",
     "deliberate_recall", // v0.8.19.7
     "deliberate_open", // v0.8.19.109
+    "guide_sections", // T346
     "inner_talk_translation", // v0.8.19.135
     "recent_episodic",
     "active_context",
@@ -383,6 +386,7 @@ async function streamOnceWithIdleTimeout(
             },
         });
         finishLlmCallTelemetry(telemetryCallId, "completed", usage);
+        noteAnswer(config, keysOf(options.getApiKey)); // T347
         // v0.8.15.156: a local LLM's own count of the input calibrates the size estimate (token-calibration.ts); v0.8.15.158:
         // round by round, in LocalModel (calibrationId), as the sum of a searching answer's rounds is no count of one input.
         return text;
@@ -392,6 +396,7 @@ async function streamOnceWithIdleTimeout(
             throw new ModelIdleTimeoutError(config.label, config.id, idleTimeoutSeconds);
         }
         finishLlmCallTelemetry(telemetryCallId, failedCallStatus(error, options), usage);
+        noteRefusal(config, keysOf(options.getApiKey), modelHttpStatus(error), refusedBody(error)); // T347
         sayClientError(error, config, options); // v0.8.22.41: an AI service's 4xx is an error in the log (the one place every call of an AI model passes)
         throw error;
     } finally {
@@ -571,8 +576,12 @@ function sayClientError(error: unknown, config: ModelConfig, options: StreamText
     // 451 and the other policy blocks are said as one ([PolicyBlock]), where the route decides what follows
     if (isPolicyError(error)) return;
     // v0.8.22.50: the line is made in one place (service-said.ts clientErrorLine); the key the call was made with is kept out of it
-    const line = clientErrorLine(config.provider, config.label, modelHttpStatus(error), getApiCallDiagnostic(error)?.rawResponse || errorText(error), () => options.getApiKey(config.provider, config.apiKeyEnv));
+    const line = clientErrorLine(config.provider, config.label, modelHttpStatus(error), refusedBody(error) || errorText(error), () => options.getApiKey(config.provider, config.apiKeyEnv));
     if (line) console.error(line);
+}
+/** What the service answered to a call it refused, whole ("" when the error carries no answer). */
+function refusedBody(error: unknown): string {
+    return getApiCallDiagnostic(error)?.rawResponse || (error instanceof GeminiHttpError ? error.detail : "");
 }
 type FailedAttempt = { config: ModelConfig; options: StreamTextOptions; attempt: number; attempts: number; attemptDiagnostics: ApiCallDiagnostic[] };
 /**
@@ -664,15 +673,35 @@ type RouteCall = {
     /** v0.8.22.97 (T75): every model called that failed, in the route's order (for the one line when none answered). */
     failed: Array<{ label: string; error: unknown }>;
     noKey: string[];
+    /** T347: the places of the route tried so far, and those it leaves out (imageLeftOut). */
+    tried: Set<number>;
+    /** T347: the places of the route in the order this call tries them (free-use.ts triedOrder), as read last. */
+    order: readonly number[];
+    leftOut: (at: number) => boolean;
 };
-/** One position of the route as it is tried: its model, where it stands, and the next model the route goes on to. */
-type RouteStep = { config: ModelConfig; index: number; next: ModelConfig | undefined };
+/** T347: what a call has tried of the route, and in which order it tries it. */
+type RouteTried = Pick<RouteCall, "tried" | "order">;
+/** T347: the places after `place` in a call's order that it has not tried (a model refused for having no free use moves to the end, tried already). */
+function placesAfter(call: RouteTried, place: number): number[] {
+    const at = call.order.indexOf(place);
+    return at < 0 ? [] : call.order.slice(at + 1).filter((next) => !call.tried.has(next));
+}
+/** One position of the route as it is tried: its model, where it stands, and the place the route goes on to (T347: known once the model has failed). */
+type RoutePlace = { config: ModelConfig; index: number };
+type RouteStep = RoutePlace & { next: () => RoutePlace | undefined };
 /** A failed attempt of a model: the error, which attempt it was, how many there may be, and their API diagnostics so far. */
 type RouteAttempt = { error: unknown; attempt: number; attempts: number; attemptDiagnostics: ApiCallDiagnostic[] };
 
+/** T346: no model of a route answered: with each called model's own error, for what the failure comes from (free-limit.ts). */
+export class RouteFailedError extends Error {
+    readonly failures: readonly unknown[];
+    constructor(message: string, failures: readonly unknown[]) { super(message); this.failures = failures; }
+}
+
 /** v0.8.22.92 (R24): the move to the next model of the route (none after the last): logged as a fallback transition and told to the caller. */
 function advanceTo(call: RouteCall, step: RouteStep, error: unknown, maxAttempts: number): void {
-    if (!step.next) return;
+    const next = step.next();
+    if (!next) return;
     const reason = fallbackReasonFromError(error);
     logFallbackTransition({
         label: call.options.logLabel ?? "character",
@@ -680,14 +709,14 @@ function advanceTo(call: RouteCall, step: RouteStep, error: unknown, maxAttempts
         requestId: call.telemetryRequestId,
         fromModelId: step.config.id,
         fromFallbackIndex: step.index,
-        toModelId: step.next.id,
-        toFallbackIndex: step.index + 1,
+        toModelId: next.config.id,
+        toFallbackIndex: next.index,
         callStatus: reason.callStatus,
         taskStatus: "not_evaluated",
         reason: reason.reason,
         detail: reason.detail,
     });
-    call.options.onRetry?.({ modelId: step.next.id, attempt: 1, maxAttempts, nextModelId: step.next.id });
+    call.options.onRetry?.({ modelId: next.config.id, attempt: 1, maxAttempts, nextModelId: next.config.id });
 }
 
 /**
@@ -704,7 +733,11 @@ function imageLeftOut(route: readonly ModelConfig[], options: StreamTextOptions,
 
 /** v0.8.19.60: whether a model can be called (its API key is there; a local model registered). */
 function callable(config: ModelConfig, getApiKey: StreamTextOptions["getApiKey"]): boolean {
-    try { modelApiKey(config, { getApiKey } as StreamTextOptions); return true; } catch { return false; }
+    return keysOf(getApiKey)(config) !== null;
+}
+/** T347: the key each model is called with (modelApiKey); null for a model that cannot be called. */
+function keysOf(getApiKey: StreamTextOptions["getApiKey"]): KeyOf {
+    return (config) => { try { return modelApiKey(config, { getApiKey } as StreamTextOptions); } catch { return null; } };
 }
 
 /** v0.8.22.92 (R24): the model's API key; null when none is configured (the route goes on without calling it; it is listed as skipped). */
@@ -799,7 +832,7 @@ function policyRefusal(call: RouteCall, step: RouteStep, error: unknown, attempt
     const policyError = error instanceof ProviderPolicyError
         ? error
         : new ProviderPolicyError(step.config.provider, step.config.id, errorText(error));
-    if (advanceOnPolicyRefusal && step.next) {
+    if (advanceOnPolicyRefusal && step.next()) {
         advanceTo(call, step, error, attempts);
         return "next";
     }
@@ -835,7 +868,7 @@ function sizedRoute(route: readonly ModelConfig[], chosen: ModelConfig | null): 
 }
 
 /**
- * Fall back only in the order written in models.json.
+ * Fall back in the order written in models.json; only a model the key has no free use of goes last (T347: free-use.ts triedOrder).
  * Availability, authentication, billing, rate limit, HTTP failure and incomplete streams advance to the next model.
  * A provider safety / content-policy refusal stops the route, unless the caller is internal cognition that never
  * becomes speech and opts in with advanceOnPolicyRefusal; then any policy refusal advances to the next model.
@@ -859,6 +892,8 @@ export class ConfiguredFallbackModel extends LLMModel {
     lastAttemptedModelId: string | null = null;
     /** v0.8.15.12: the position in `route` of that attempt (a route may list the same model more than once). */
     lastAttemptedRouteIndex = -1;
+    /** T347: the latest call: the order it tried the route in, and what it tried. */
+    private lastCall: RouteTried | null = null;
 
     constructor(
         primaryModelId: string,
@@ -897,23 +932,40 @@ export class ConfiguredFallbackModel extends LLMModel {
         return this.route.some((config) => config.vision === true && callable(config, getApiKey));
     }
 
+    /** T347: the models the route still had after the latest attempt, in the order they would have been tried, none that call has tried (none before the first attempt). */
+    routeAfterLastAttempt(): ModelConfig[] {
+        return this.lastCall ? placesAfter(this.lastCall, this.lastAttemptedRouteIndex).map((place) => this.route[place]!) : [];
+    }
+
+    /**
+     * T347: when the service gives the key no free use of the route's first model (the one chosen for the Character): the model that
+     * answers in its place, which is the one that answered last, else the first that can be called in the order tried; null otherwise.
+     */
+    answersInstead(getApiKey: StreamTextOptions["getApiKey"]): ModelConfig | null {
+        const keyOf = keysOf(getApiKey), chosen = this.route[0]!;
+        if (!hasNoFreeUse(chosen, keyOf)) return null;
+        const others = triedOrder(this.route, keyOf, Infinity).map((at) => this.route[at]!).filter((config) => config.id !== chosen.id);
+        return others.find((config) => config.id === this.lastUsedModelId) ?? others.find((config) => keyOf(config) !== null && !hasNoFreeUse(config, keyOf)) ?? null;
+    }
+
     override async streamText(options: StreamTextOptions): Promise<string> {
         // v0.8.15.0: the failure of the last model actually called is what is reported (a model without an API key is
         // only listed as skipped); before, "no API key" of the route's last model hid why the models with a key failed.
         const call: RouteCall = {
-            options, lastError: undefined, failed: [], noKey: [],
+            options, lastError: undefined, failed: [], noKey: [], tried: new Set(), order: [],
+            leftOut: imageLeftOut(this.route, options, Boolean(options.images?.length) && this.seesImages(options.getApiKey)),
             telemetryRequestId: options.telemetry ? (options.telemetry.requestId?.trim() || createLlmTelemetryRequestId()) : undefined,
         };
         this.lastUsedModelId = null;
         this.lastAttemptedModelId = null;
         this.lastAttemptedRouteIndex = -1;
-        const leftOut = imageLeftOut(this.route, options, Boolean(options.images?.length) && this.seesImages(options.getApiKey));
-        for (let index = 0; index < this.route.length; index++) {
-            if (leftOut(index)) continue;
-            const step = this.stepAt(index, leftOut);
+        this.lastCall = call;
+        for (let place = this.nextPlace(call); place; place = this.nextPlace(call)) {
+            const step: RouteStep = { ...place, next: () => this.nextPlace(call) };
+            call.tried.add(step.index);
             this.lastAttemptedModelId = step.config.id;
-            this.lastAttemptedRouteIndex = index;
-            const answer = await this.answerOrOtherSphere(call, step, leftOut);
+            this.lastAttemptedRouteIndex = step.index;
+            const answer = await this.answerOrOtherSphere(call, step);
             if (answer !== null) {
                 this.lastUsedModelId = answer.modelId;
                 options.onModel?.(answer.modelId); // T230: this call's own (lastUsedModelId is the last call's of any chat)
@@ -926,10 +978,11 @@ export class ConfiguredFallbackModel extends LLMModel {
         throw failure;
     }
 
-    /** v0.8.22.92 (R24, T54: streamText, 52, by its parts): the route's position `index` and the next model it goes on to (one not left out). */
-    private stepAt(index: number, leftOut: (at: number) => boolean): RouteStep {
-        const nextAt = this.route.findIndex((_, at) => at > index && !leftOut(at));
-        return { config: this.route[index]!, index, next: nextAt < 0 ? undefined : this.route[nextAt] };
+    /** v0.8.22.92 (R24, T54: streamText, 52, by its parts): the place of the route tried next: one not tried yet and not left out (T347: in triedOrder, read anew each time: a refusal of this call counts). */
+    private nextPlace(call: RouteCall): RoutePlace | undefined {
+        call.order = triedOrder(this.route, keysOf(call.options.getApiKey));
+        const index = call.order.find((at) => !call.tried.has(at) && !call.leftOut(at));
+        return index === undefined ? undefined : { config: this.route[index]!, index };
     }
 
     /**
@@ -939,12 +992,12 @@ export class ConfiguredFallbackModel extends LLMModel {
      * (cultural-sphere.ts), whose laws and policy differ; when that one does not answer either (or has no API key), the refusal
      * stands as it was (the route stops there, as without the switch).
      */
-    private async answerOrOtherSphere(call: RouteCall, step: RouteStep, leftOut: (at: number) => boolean): Promise<{ text: string; modelId: string } | null> {
+    private async answerOrOtherSphere(call: RouteCall, step: RouteStep): Promise<{ text: string; modelId: string } | null> {
         try {
             const text = await this.tryStep(call, step);
             return text === null ? null : { text, modelId: step.config.id };
         } catch (refusal) {
-            const other = this.switchJurisdictionOnPolicyRefusal && isPolicyError(refusal) ? this.otherJurisdiction(step, leftOut, call.options.getApiKey) : null;
+            const other = this.switchJurisdictionOnPolicyRefusal && isPolicyError(refusal) ? this.otherJurisdiction(call, step) : null;
             if (!other) throw refusal;
             console.warn(`[PolicyBlock] ${call.options.logLabel ?? "character"}: made once more with ${other.config.label}, of another cultural sphere than ${step.config.label}.`);
             this.lastAttemptedModelId = other.config.id;
@@ -963,16 +1016,16 @@ export class ConfiguredFallbackModel extends LLMModel {
      * v0.8.23.21 (T130): the model that makes a refused answer once more: the chosen one (index -1: not a place of the route) when
      * it can be called and its provider is not disabled (v0.8.23.21.3), else none; without a choice, the first model after `step` in the route of another cultural sphere.
      */
-    private otherJurisdiction(step: RouteStep, leftOut: (at: number) => boolean, getApiKey: StreamTextOptions["getApiKey"]): RouteStep | null {
+    private otherJurisdiction(call: RouteCall, step: RouteStep): RouteStep | null {
         const chosen = this.jurisdictionModel;
-        if (!chosen) return this.otherSphereAfter(step, leftOut, getApiKey);
-        return callable(chosen, getApiKey) && !isProviderDisabled(chosen.provider) ? { config: chosen, index: -1, next: undefined } : null;
+        if (!chosen) return this.otherSphereAfter(call, step);
+        return callable(chosen, call.options.getApiKey) && !isProviderDisabled(chosen.provider) ? { config: chosen, index: -1, next: () => undefined } : null;
     }
 
-    /** v0.8.23.18 (T130): the first model after `step` in the route (not left out, callable) of another cultural sphere; null when none. */
-    private otherSphereAfter(step: RouteStep, leftOut: (at: number) => boolean, getApiKey: StreamTextOptions["getApiKey"]): RouteStep | null {
-        const at = this.route.findIndex((config, index) => index > step.index && !leftOut(index) && callable(config, getApiKey) && ofAnotherCulturalSphere(step.config, config));
-        return at < 0 ? null : { ...this.stepAt(at, leftOut), next: undefined };
+    /** v0.8.23.18 (T130): the first model after `step` in the order tried (T347: placesAfter; not left out, callable) of another cultural sphere; null when none. */
+    private otherSphereAfter(call: RouteCall, step: RouteStep): RouteStep | null {
+        const at = placesAfter(call, step.index).find((index) => !call.leftOut(index) && callable(this.route[index]!, call.options.getApiKey) && ofAnotherCulturalSphere(step.config, this.route[index]!));
+        return at === undefined ? null : { config: this.route[at]!, index: at, next: () => undefined };
     }
 
     /**
@@ -1005,9 +1058,10 @@ export class ConfiguredFallbackModel extends LLMModel {
     private allFailed(call: RouteCall): Error {
         const skipped = call.noKey.length ? ` Skipped without an API key: ${[...new Set(call.noKey)].join(", ")}.` : "";
         const reasons = call.failed.map((item) => `${item.label}: ${errorText(item.error)}`).join("; ");
-        return new Error(
+        return new RouteFailedError(
             `All models failed to respond (${this.route.map((item) => item.label).join(" -> ")}): `
             + (reasons ? `${reasons}.${skipped}` : `${errorText(call.lastError)}`),
+            call.failed.map((item) => item.error),
         );
     }
 }

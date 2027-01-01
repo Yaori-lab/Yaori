@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana(종량제 · Namazu)",
     "sakana_subscription": "Sakana(구독 · Fugu)",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "RisuAI의 채팅은 하나마다 Yaori의 그룹 채팅 하나가 됩니다(채팅 이름이 제목). 첫 인사(캐릭터 카드의 첫 메시지)도 채팅의 첫 발언으로 복사합니다. 복사한 캐릭터의 개별 채팅은 빈 상태로 시작합니다. 프로듀서는 그 캐릭터의 채팅에서 발언이 가장 많은 페르소나의 USER입니다(같은 수라면 첫 발언이 빠른 쪽. 없으면 Akane Chat에서 선택한 USER). 복사한 캐릭터는 일화 기억·장기 기억은 끔, 완전 기억은 켬으로 시작하며(그 밖에는 새로 만든 캐릭터와 같은 설정입니다), 기억을 유지하는 데 AI 요금이 들지 않습니다.",
-      "apiKeysHint": "RisuAI의 API 키(OpenAI·Anthropic·Google)를 메뉴의 \"API 키\"와 같은 방법으로 저장합니다(앞으로 만들 캐릭터와 모든 캐릭터의 .env). API 키는 화면에 표시하지 않습니다.",
+      "apiKeysHint": "RisuAI의 API 키를 메뉴의 \"API 키\"와 같은 방법으로 저장합니다(앞으로 만들 캐릭터와 모든 캐릭터의 .env). API 키는 화면에 표시하지 않습니다.",
       "chatsHint": "RisuAI의 채팅별 목록입니다. 채팅 하나가 그룹 채팅 하나가 됩니다. 채팅은 그 캐릭터(그룹 채팅이면 멤버 중 적어도 1명)와 그 채팅에서 발언한 페르소나가 모두 복사 대상일 때만 복사할 수 있습니다. 그룹 채팅은 선택한 멤버만으로 복사하며, 그 밖의 멤버의 발언은 가져오지 않습니다(나중에 복사해도 가져오지 않습니다). USER 멤버는 발언한 페르소나의 USER입니다. 없으면 그 캐릭터의 프로듀서(그룹 채팅이면 Akane Chat에서 선택한 USER)입니다.",
       "mergeSillyTavernCard": "기존 {name}(RisuAI 캐릭터의 내용)",
       "mergeSillyTavernNote": "통합: 캐릭터 카드의 본문과 이미지를 RisuAI 캐릭터의 것으로 바꿉니다. ID·생년월일·유형·AI 모델·기억 설정·프로듀서 등 Yaori의 설정은 그대로입니다."

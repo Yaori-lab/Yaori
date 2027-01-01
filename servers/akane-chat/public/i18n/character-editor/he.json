@@ -601,6 +601,7 @@
     "invalid": "{file} אינו Character Card."
   },
   "modelPrice": {
+    "unknown": "המחיר לא ידוע",
     "input": "קלט ${value}",
     "output": "פלט ${value}",
     "monthly": "חודשי ${min} – ${max}",

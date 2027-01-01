@@ -180,7 +180,7 @@ function personasLine(personas: readonly PersonaToBring[] | undefined): string |
     return [
         "Your mind has other personas besides the one in front now (listed only because they exist; nothing here asks you to change). You may bring one of them to the front yourself; it is in front from your next utterance on.",
         `To do so add: ${ACTION_MARKER} {"bringToFront":"exact listed id"}`,
-        "Personas (reference data; description null: yourself as your card is): " + promptJson(personas.map((persona) => ({ id: persona.id, name: persona.name, description: persona.description }))),
+        "Personas: " + promptJson(personas.map((persona) => ({ id: persona.id, name: persona.name, description: persona.description }))),
     ].join("\n");
 }
 

@@ -79,6 +79,14 @@ export const priceText = (pricing, t, now = Date.now()) => priceColumns(pricing,
 export function modelChoiceLabel(model, t, now = Date.now()) {
     return modelChoiceColumns(model, t, now).join(COLUMN);
 }
+/**
+ * T191: what a pull-down puts after the name of an AI service's model whose price is not known (one its service lists, and the list
+ * says no price), in the column of the prices; "" for the others, a router's and a local one. Not for a name elsewhere (a fallback order).
+ */
+export function unknownPrice(model, t, now = Date.now()) {
+    const service = model.provider && !["local", "router"].includes(model.provider);
+    return service && modelChoiceColumns(model, t, now).length === 1 ? `${COLUMN} - ${t("modelPrice.unknown")}` : "";
+}
 
 const PADS = [" ", " ", " "]; // en space, thin space, hair space: never collapsed in an option's text
 /**

@@ -602,6 +602,7 @@
     "invalid": "{file} не является карточкой персонажа."
   },
   "modelPrice": {
+    "unknown": "Цена неизвестна",
     "input": "Ввод ${value}",
     "output": "Вывод ${value}",
     "monthly": "В месяц ${min} – ${max}",

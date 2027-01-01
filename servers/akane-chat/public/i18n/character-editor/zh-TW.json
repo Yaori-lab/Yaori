@@ -600,6 +600,7 @@
     "invalid": "{file} 不是角色卡。"
   },
   "modelPrice": {
+    "unknown": "價格未知",
     "input": "輸入 ${value}",
     "output": "輸出 ${value}",
     "monthly": "月費 ${min} ～ ${max}",

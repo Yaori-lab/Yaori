@@ -51,14 +51,16 @@ import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages 
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
 import { linkLocalEmbedding } from "./local-set.ts"; // v0.8.18.7: the local LLM's set (its Embedding)
 import { SpeechPresentations, speechStreamEvent } from "./chat-stream.ts";
-import { checkApiKey, type CheckRecorder, hasNoFreeUse, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
+import { checkApiKey, serviceRouterModel, type CheckRecorder, hasNoFreeUse, serviceModelList, serviceModelRefusal, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
 import { noAnswerReason, serviceSaid, sparseServerLoading } from "./service-said.ts"; // v0.8.22.41; v0.8.22.95 sparseServerLoading
-import { apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
-import { characterDir, firstDefaultModel, firstKeyModel, type FirstLlm, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
+import { API_KEY_SLOT_ENVS, apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
+import { addedModel, characterDir, firstDefaultModel, firstKeyModel, type FirstLlm, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
 import { cardBudget } from "./card-budget.ts";
-import { addCustomModels, changeCustomModels, createCustomModel, deleteCustomModel, handCustomModels, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
+import { addCustomModels, changeCustomModels, followCustomModels, createCustomModel, deleteCustomModel, handCustomModels, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
 import { customModelUsers, ROUTER_EMBEDDING_PROVIDER, ROUTER_IMAGE_PROVIDER } from "./custom-models.ts"; // v0.8.19.219; v0.8.22.45: the router's Embedding models
 import { isRouterModelId, type KeptModel, type ModelUse, ofRouter, ROUTER_PROVIDER, type RouterAt, routerChange, type RouterChange, routerEnvOf, routerEmbeddingChange, routerEmbeddingsOf, routerEmbeddingsUnchanged, routerEntriesUnchanged, routerImageChange, routerImagesOf, routerImagesUnchanged, type RouterImageInfo, routerModelsOf, routerUrlOf, type RouterEmbeddingInfo, type RouterModelInfo } from "./router-models.ts"; // v0.8.19.219; v0.8.19.222 routerEntriesUnchanged
+import { openRouterSignIn, SIGN_IN_CALLBACK, SignInError } from "./openrouter-sign-in.ts"; // T346
+import { SERVICE_ROUTERS, serviceRouterOf, type ServiceRouter } from "./service-routers.ts"; // T346
 import { freeRouterSlot, isRouterSlot, routerKeyOfModel, routerNumber, routerSlotOfEnv } from "./router-slots.ts"; // v0.8.22.61: several routers
 import { candidateLanguages, customEntriesOf, newCandidatesOf } from "./local-llm-catalog.ts"; // v0.8.19.161: the local LLM candidates; v0.8.19.177: customEntriesOf
 import { handServedLlms } from "./served-llm-hand-over.ts"; // v0.8.19.178
@@ -1027,12 +1029,27 @@ const updateCheck = createUpdateCheck({ current: VERSION });
 const nodeReleases = createNodeReleaseCheck(); // T323: the newest Node.js that is not LTS yet
 /** T191: the model catalog Yaori Lab publishes (model-catalog.ts), checked with the update; [Add] of the update window. */
 const modelCatalog = createModelCatalogCheck({ sourceDir: sourceDirIfThere, characters: customModelCharacters,
-    retire: (retire, source) => { changeCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), add: [], remove: [], retire, source }); } });
+    retire: (retire, source) => { changeCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), add: [], remove: [], retire, source }); },
+    follow: (source, valuesOf) => followCustomModels({ sourceDir: sourceDirIfThere()!, source, characters: customModelCharacters(), valuesOf }),
+    services: { keys: sourceSlotKeys, list: serviceModelList, refusal: async (slot, key, apiModel) => {
+        const refused = await serviceModelRefusal(slot, key, apiModel, akaneChatCallsOf().check);
+        return refused && (refused.status === null ? refused.message : httpAnswerText(refused.status, refused.message));
+    } } });
+/** T191: IC-Source's usable API keys by slot, each with its name (none without IC-Source; one whose .env cannot be read is an error). */
+function sourceSlotKeys(): Map<string, { key: string; env: string }> {
+    const dir = sourceDirIfThere(), values = dir === null ? new Map<string, string>() : sourceEnvValues(dir);
+    return new Map(Object.entries(API_KEY_SLOT_ENVS).flatMap(([slot, env]) => (isUsableKey(values.get(env)) ? [[slot, { key: values.get(env)!.trim(), env }] as const] : [])));
+}
 async function addedCatalogModel(req: IncomingMessage): Promise<Record<string, unknown>> {
     const body = await readJsonBody(req) as { id?: unknown; digest?: unknown };
     const entry = modelCatalog.entryToAdd(body.id, body.digest);
+    const refused = await modelCatalog.refusalOf(entry); // T191: one a service lists is asked for a small message first
+    if (refused) {
+        console.error(`[ERROR] [Model] ${String(entry.label)} (${String(entry.provider)}) was not added: ${refused}`);
+        return { refused, catalog: modelCatalog.state() };
+    }
     const added = addCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), entries: [entry], refuse: modelCatalog.refuseIfThere(entry) });
-    console.log(`[Model] ${String(entry.label)} (${String(entry.id)}) added from the model catalog.`);
+    console.log(`[Model] ${String(entry.label)} (${String(entry.id)}) added.`);
     modelCatalog.handed(entry, added);
     return { ...added, catalog: modelCatalog.state() };
 }
@@ -1713,8 +1730,8 @@ type RouterShown = { slot: string; url: string; keySet: boolean; models: Array<{
  * v0.8.19.219: IC-Source's router models as the window shows them. v0.8.22.61 (several routers): every router, in the order of its
  * number: its slot, its URL (its first entry's), whether its key is saved, and the ids at the router checked of each kind.
  */
-function routerState(sourceDir: string): { routers: RouterShown[] } {
-    const stored = storedModelsOf(sourceDir), keys = sourceEnvValues(sourceDir); // each read once, for every router
+function routerState(sourceDir: string, stored: StoredModels = storedModelsOf(sourceDir)): { routers: RouterShown[] } {
+    const keys = sourceEnvValues(sourceDir); // each read once, for every router
     return { routers: routerSlots(stored).map((slot) => routerShown(keys, stored, slot)) };
 }
 function routerShown(keys: ReadonlyMap<string, string>, stored: StoredModels, slot: string): RouterShown {
@@ -1767,13 +1784,19 @@ async function saveRouterModels(sourceDir: string, slot: string, url: string, sa
     const saved = savedRouterKeyAt(sourceDir, env, savedRouterUrl(before, env), url); // v0.8.22.47: read once for the save
     const asked = routerKeyFor(typedKey, () => saved);
     const answers = await routerAnswersFor(before, at, asked, save);
+    const written = await answeredSaveWritten(sourceDir, { at, save, answers, asked, saved });
+    noteKeyProvenBySave(url, typedKey, answers);
+    return written;
+}
+/** T346 (out of saveRouterModels, by role): a save the router answered (`answers`) is written, and what was written is answered. `saved`: the key of the router before the save. */
+async function answeredSaveWritten(sourceDir: string, { at, save, answers, asked, saved }: { at: RouterAt; save: RouterSave; answers: RouterAnswers; asked: RouterKey; saved: SavedRouterKey }): Promise<Record<string, unknown>> {
+    const { url } = at, env = routerEnvOf(at);
     const hadLlm = sourceHasLlm(sourceDir);
     const refused = routerRefusals(answers, asked); // v0.8.22.63: the names refused, as the answer and a refusal say them
     const { plan, handed } = writeRouterSave(sourceDir, at, save, answers, refused);
     const { change, embedding, image } = plan;
     // v0.8.22.47: the router's entries are at another address now: the key that is saved is the former router's, and is taken away
     const unkeyed = await formerRouterKeyRemoved(sourceDir, at.slot, saved.elsewhere, change.add.length + embedding.add.length + image.add.length);
-    noteKeyProvenBySave(url, typedKey, answers);
     const defaultModel = adoptFirstDefaultModel(sourceDir, hadLlm, { apiKeyEnv: env }) ?? getDefaultModel();
     console.log(`[Router] ${at.slot} ${url}: ${plan.chosen.length} models checked; ${change.add.length} written, ${change.remove.length} removed, ${change.kept.length} kept in use, ${change.skipped.length} names taken, ${change.unlisted.length} not listed; Embedding models: ${embedding.add.length} written, ${embedding.remove.length} removed, ${embedding.kept.length} kept in use; image models: ${image.add.length} written, ${image.remove.length} removed, ${image.kept.length} kept in use.`);
     return { ...routerState(sourceDir), slot: at.slot, kept: [...change.kept, ...embedding.kept, ...image.kept], taken: [...change.skipped, ...embedding.skipped, ...image.skipped], unlisted: change.unlisted, refused, defaultModel, ...handed,
@@ -2304,7 +2327,7 @@ async function requestsForAdminApiKeys(req: IncomingMessage, res: ServerResponse
         const request = req.method === "PUT" ? await acceptedApiKey(req, res, source) : null;
         if (request === "answered") return true;
         // v0.8.15.152: localModels — IC-Source has a local LLM with its server URL (then no API key is needed to start).
-        const ofSource = source.error ? { apiKeyStatus: null, error: source.error } : { apiKeyStatus: sourceApiKeyStatus(source.dir), localModels: sourceHasLocalModel(source.dir), ...(request ? { saved: true } : {}) };
+        const ofSource = source.error ? { apiKeyStatus: null, error: source.error } : { ...sourceKeysNow(source.dir), ...(request ? { saved: true } : {}) };
         const instances = independentCharacterInterface.publicSummary().instances;
         json(res, 200, { source: ofSource, characters: await Promise.all(instances.map((item) => characterKeyStatus(item, request))) }); return true;
     }
@@ -2316,6 +2339,63 @@ function keySource(): { dir: string; error: string } {
     catch (error) { return { dir: "", error: error instanceof Error ? error.message : String(error) }; }
 }
 type ApiKeyRequest = { slot: string; key: string };
+/** T346: the router there is at the address of a service of service-routers.ts, or null. */
+function routerOfService(sourceDir: string, service: ServiceRouter, stored?: StoredModels): RouterShown | null {
+    return routerState(sourceDir, stored).routers.find((router) => router.url === service.url) ?? null;
+}
+/** Of IC-Source: which keys there are, the services' used as routers too (T346), and whether it has a local LLM (one reading of models.json for them). */
+function sourceKeysNow(sourceDir: string): { apiKeyStatus: Record<string, boolean>; localModels: boolean } {
+    const stored = storedModelsIfThere(sourceDir), keys = sourceEnvValues(sourceDir);
+    return { apiKeyStatus: { ...sourceApiKeyStatus(sourceDir, keys), ...serviceRouterStatus(stored, keys) }, localModels: sourceHasLocalModel(sourceDir, stored) };
+}
+/** T346: whether the key of each service of service-routers.ts is saved (the key of the router at its address); none without a models.json (there is no router then). */
+function serviceRouterStatus(stored: StoredModels | null, keys: ReadonlyMap<string, string>): Record<string, boolean> {
+    const routers = stored ? routerSlots(stored).map((slot) => routerShown(keys, stored, slot)) : [];
+    return Object.fromEntries(Object.entries(SERVICE_ROUTERS).map(([slot, service]) => [slot, routers.some((router) => router.url === service.url && router.keySet)]));
+}
+/**
+ * T346: the key of a service used as a router, checked; taken, the service's model is saved beside the models the router has
+ * already (the router at the service's address, else a new one). Answers the router's slot, in which the caller saves the key.
+ * Refused: nothing was written.
+ */
+async function serviceRouterSlot(sourceDir: string, slot: string, service: ServiceRouter, key: string, calls: KeyCalls): Promise<{ slot: string } | ApiKeyRefusal> {
+    const checked = await serviceRouterModel(slot, service, key, calls.check, whereStopped);
+    if ("kind" in checked) return checked;
+    const { model } = checked;
+    const list = await routerListFor(service.url, key, false); // it tells the model's sizes; the model is saved without them when it is not in the list
+    const stored = storedModelsOf(sourceDir), there = routerOfService(sourceDir, service, stored);
+    const save: RouterSave = { ...NOTHING_CHECKED, models: idsOf(there?.models).filter((id) => id !== model), named: [model], embeddings: idsOf(there?.embeddings), images: idsOf(there?.images) };
+    const at = routerOfSave(stored, there?.slot ?? "", service.url, save);
+    const answers: RouterAnswers = { ...NOTHING_ANSWERED(), list, byName: { models: [{ id: model, name: model, images: false }], refused: [] } };
+    await answeredSaveWritten(sourceDir, { at, save, answers, asked: { key, withheld: false }, saved: savedRouterKeyAt(sourceDir, routerEnvOf(at), service.url, service.url) });
+    return { slot: at.slot };
+}
+const idsOf = (shown: ReadonlyArray<{ id: string }> | undefined): string[] => (shown ?? []).map((item) => item.id);
+/** T346 (out of acceptedApiKey, by role): a key checked with its service; the slot it is saved in (a service used as a router: its router's), or why it is not taken. `calls` null: a key taken out, which is not checked. */
+async function checkedSlot(sourceDir: string, slot: string, key: string, calls: KeyCalls | null): Promise<{ slot: string } | ApiKeyRefusal> {
+    if (!calls) return { slot };
+    const service = serviceRouterOf(slot);
+    if (service) return serviceRouterSlot(sourceDir, slot, service, key, calls);
+    return await apiKeyRefusal(sourceDir, slot, key, calls) ?? { slot };
+}
+/** T346 (out of acceptedApiKey, by role): a key that was taken, saved in IC-Source's .env; the first key chooses the default AI model. */
+async function checkedKeySaved(sourceDir: string, { slot, key }: ApiKeyRequest, calls: KeyCalls): Promise<void> {
+    const hadLlm = sourceHasLlm(sourceDir); // v0.8.18.0: the first LLM decides the default AI model
+    // T347: asked before the key is saved, so that nothing starts on a default that is not decided yet
+    const first = hadLlm ? null : await modelOfFirstKey(sourceDir, slot, key.trim(), calls);
+    setSourceApiKey(sourceDir, slot, key);
+    adoptFirstDefaultModel(sourceDir, hadLlm, { apiKeyEnv: apiKeySlotEnv(slot)!, ...(first ? { model: first } : {}) });
+}
+/** T346: the key of a service of service-routers.ts that came by another way than a PUT (a sign-in): checked, saved with the service's model and handed to every Character, as a PUT's is. null when it was saved; else why not (nothing was written). */
+async function acceptServiceRouterKey(slot: string, key: string): Promise<ApiKeyRefusal | null> {
+    const sourceDir = independentCharacterSourceDir(INSTALL_ROOT), calls = keyCalls(), taken = await checkedSlot(sourceDir, slot, key, calls);
+    if ("kind" in taken) return taken;
+    const request = { slot: taken.slot, key };
+    await checkedKeySaved(sourceDir, request, calls);
+    await Promise.all(independentCharacterInterface.publicSummary().instances.map((item) => characterKeyStatus(item, request)));
+    publishEvent("api-keys-updated", { slot: request.slot });
+    return null;
+}
 /**
  * v0.8.22.41 (out of requestsForAdminApiKeys, by role): the key a PUT brings, taken when it may be: asked from this page, of
  * a slot there is, one line, checked with its AI service (api-key-check.ts: a key the service refuses, whose service
@@ -2326,23 +2406,22 @@ async function acceptedApiKey(req: IncomingMessage, res: ServerResponse, source:
     if (!mutationAllowed(req, res)) return "answered";
     const asked = apiKeyOfBody(res, await readJsonBody(req) as { slot?: unknown; key?: unknown });
     if (!asked) return "answered";
-    const { slot, key } = asked;
+    const { slot } = asked, key = asked.key.trim();
     if (source.error) { json(res, 500, { error: source.error }); return "answered"; }
-    const calls = keyCalls(); // T189, T347: one reading for the save (R16), before any request
-    const refused = key.trim() ? await apiKeyRefusal(source.dir, slot, key.trim(), calls) : null;
-    if (refused) { json(res, 422, { error: refusalText(refused), refused }); return "answered"; }
-    const hadLlm = sourceHasLlm(source.dir); // v0.8.18.0: the first LLM decides the default AI model
-    // T347: asked before the key is saved, so that nothing starts on a default that is not decided yet
-    const first = key.trim() && !hadLlm && !getDefaultModel() ? await modelOfFirstKey(source.dir, slot, key.trim(), calls) : null;
-    try { setSourceApiKey(source.dir, slot, key); }
+    // T189, T347: one reading of AI Model Activity's settings for the save (R16), before any request; taking a key out asks no service and reads none
+    const calls = key ? keyCalls() : null;
+    const taken = await checkedSlot(source.dir, slot, key, calls);
+    if ("kind" in taken) { json(res, 422, { error: refusalText(taken), refused: taken }); return "answered"; }
+    const request = { slot: taken.slot, key: asked.key };
+    try { if (calls) await checkedKeySaved(source.dir, request, calls); else setSourceApiKey(source.dir, slot, asked.key); }
     catch (error) { json(res, 500, { error: `Could not save the API key in IC-Source's .env: ${error instanceof Error ? error.message : String(error)}` }); return "answered"; }
-    if (key.trim()) adoptFirstDefaultModel(source.dir, hadLlm, { apiKeyEnv: apiKeySlotEnv(slot)!, ...(first ? { model: first } : {}) });
     // An open page refreshes the key status (and leaves the first-run setup), also when D4C saved the key.
-    res.once("finish", () => publishEvent("api-keys-updated", { slot }));
-    return asked;
+    res.once("finish", () => publishEvent("api-keys-updated", { slot: request.slot }));
+    return request;
 }
-/** T347: the AI model the first key is to make the default (default-model.ts firstKeyModel), its service asked with the key. */
+/** T347: the AI model the first key is to make the default (default-model.ts firstKeyModel), its service asked with the key; null when there is a default already. */
 async function modelOfFirstKey(sourceDir: string, slot: string, key: string, calls: KeyCalls): Promise<string | null> {
+    if (getDefaultModel()) return null;
     return firstKeyModel(sourceDir, apiKeySlotEnv(slot)!, async (apiModel) => calls.noFreeUse.get(apiModel) ?? await hasNoFreeUse(slot, key, apiModel, calls.check));
 }
 /** T347: the recorders of one key's save, and what the services said of each model asked with the key (a model is not asked twice: R16). */
@@ -2418,7 +2497,9 @@ function apiKeyOfBody(res: ServerResponse, body: { slot?: unknown; key?: unknown
     const slot = typeof body.slot === "string" ? body.slot.trim() : "";
     // the slots of source-api-keys.ts (v0.8.19.219: router; v0.8.15.163: brave_search; v0.8.19.53: one key per maker again);
     // v0.8.22.61: and every router's (router_2 …)
-    if (apiKeySlotEnv(slot) === null) { json(res, 400, { error: "Unsupported API key slot." }); return null; }
+    const service = serviceRouterOf(slot) !== null; // T346: or a service used as a router, by its name; its key is taken away as a router's is
+    if (apiKeySlotEnv(slot) === null && !service) { json(res, 400, { error: "Unsupported API key slot." }); return null; }
+    if (service && !String(body.key ?? "").trim()) { json(res, 400, { error: "API key must not be empty." }); return null; }
     if (typeof body.key !== "string" || /[\r\n]/u.test(body.key) || body.key.length > 4096) { json(res, 400, { error: "API key must be a single line of at most 4096 characters." }); return null; }
     return { slot, key: body.key };
 }
@@ -2493,6 +2574,50 @@ async function routerAnswer(method: string, sourceDir: string, body: RouterBody)
         images: routerNamesOf(body.images), namedImages: routerNamesOf(body.namedImages) }; // v0.8.22.45: the Embedding models; v0.8.22.48: the image models
     return saveRouterModels(sourceDir, slot, url, save, routerKeyOf(body.key));
 }
+/**
+ * [Start with OpenRouter] of the first screen (openrouter-sign-in.ts). POST /api/admin/first-start/openrouter ({ sameDevice }):
+ * a sign-in begun, its page of permission; on the same device the browser comes back to GET /openrouter/callback, which
+ * sends it on to the first screen with the sign-in's id. POST /api/admin/first-start/openrouter/key ({ id, code? }): its key checked and
+ * saved as every API key is; not saved: 422 with why, as PUT /api/admin/api-keys.
+ */
+const openRouter = openRouterSignIn();
+/** T346: answers the requests of the sign-in to OpenRouter: POST /api/admin/first-start/openrouter[/key], GET /openrouter/callback. */
+async function requestsForOpenRouterSignIn(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    if (pathname === SIGN_IN_CALLBACK && req.method === "GET") { backFromOpenRouter(req, res); return true; }
+    if (pathname === OPENROUTER_START || pathname === OPENROUTER_KEY) { await openRouterSignInStep(req, res, pathname); return true; }
+    return false;
+}
+/** The sign-in begun, or its key fetched and saved. */
+async function openRouterSignInStep(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
+    if (req.method !== "POST") { json(res, 405, { error: "Method not allowed." }); return; }
+    if (!mutationAllowed(req, res)) return;
+    const body = await readJsonBody(req) as { sameDevice?: unknown; id?: unknown; code?: unknown };
+    if (pathname === OPENROUTER_START) { json(res, 200, openRouter.begin(body.sameDevice === true ? `http://localhost:${PORT}${SIGN_IN_CALLBACK}` : null)); return; }
+    const refused = await openRouterKeyRefusal(String(body.id ?? ""), String(body.code ?? "").trim());
+    if (refused) json(res, 422, { error: `No key from OpenRouter was saved (${refused.kind}).`, refused });
+    else json(res, 200, { saved: true });
+}
+const OPENROUTER_START = "/api/admin/first-start/openrouter";
+const OPENROUTER_KEY = "/api/admin/first-start/openrouter/key";
+/** The browser back from OpenRouter: on to the first screen (Heaven's Door's, at this device) with the sign-in's id, or saying that it was not allowed. */
+function backFromOpenRouter(req: IncomingMessage, res: ServerResponse): void {
+    const id = openRouter.cameBack(new URL(req.url!, CHAT_URL).searchParams);
+    const page = new URL(`http://localhost:${siblingPort(SERVER_DIRS.heavensDoor, "heavensDoor")}/settings/?level=detailed&setup=1`);
+    page.searchParams.set("signIn", id ?? "notAllowed");
+    res.writeHead(303, { location: page.href, "cache-control": "no-store", "referrer-policy": "no-referrer" }); res.end();
+}
+/** Why a sign-in's key was not saved; null when it is. */
+async function openRouterKeyRefusal(id: string, code: string): Promise<(Omit<ApiKeyRefusal, "kind"> & { kind: ApiKeyRefusal["kind"] | "notAllowed" }) | null> {
+    let key: string;
+    try { key = await openRouter.key(id, code); }
+    catch (error) {
+        if (!(error instanceof SignInError)) throw error;
+        console.error(`[ERROR] [OpenRouter] ${error.message} No key is saved.`);
+        const at = { slot: "openrouter", status: null, message: error.kind === "unreachable" ? noAnswerReason(error.cause) : error.message };
+        return error.kind === "unreachable" ? { ...at, kind: error.kind, stoppedAt: (await whereStopped(error.askedUrl)).stoppedAt } : { ...at, kind: error.kind };
+    }
+    return acceptServiceRouterKey("openrouter", key);
+}
 /** v0.8.22.61: the router a request is of: a router's slot (router-slots.ts), or "" for a new one. */
 function routerSlotOfBody(value: unknown): string {
     if (value === "") return "";
@@ -2520,12 +2645,12 @@ type DefaultModelSource = { sourceDir: string; sourceError: string; models: Arra
  * v0.8.20.13 (requestsForAdminDefaultModel, 18, in units of meaning): IC-Source's AI models that can be chosen now; why they
  * cannot be read is kept for the answer (`sourceError`).
  */
-function defaultModelSource(): DefaultModelSource {
+function defaultModelSource(): DefaultModelSource & { stored?: StoredModels } {
     // v0.8.18.5 (only the AI models set up in [API keys / local LLM settings] in the AI model lists): a local LLM once
     // its server URL is set (a default AI model chosen before that is not offered is shown as unavailable, as before).
     try {
-        const sourceDir = independentCharacterSourceDir(INSTALL_ROOT);
-        return { sourceDir, sourceError: "", models: sourceModelOptions(sourceDir).filter((model) => model.provider !== "local" || (model as { registered?: boolean }).registered === true) };
+        const sourceDir = independentCharacterSourceDir(INSTALL_ROOT), stored = storedModelsOf(sourceDir);
+        return { stored, sourceDir, sourceError: "", models: sourceModelOptions(sourceDir, stored).filter((model) => model.provider !== "local" || (model as { registered?: boolean }).registered === true) };
     } catch (error) { return { sourceDir: "", sourceError: error instanceof Error ? error.message : String(error), models: [] }; }
 }
 /** v0.8.20.13: PUT saves the default AI model and hands it to the Characters (what each made of it); null when the request was answered here (refused). */
@@ -2945,6 +3070,38 @@ async function postAdminDefaultModelApplyAll(req: IncomingMessage, res: ServerRe
     return false;
 }
 
+/**
+ * POST /api/admin/default-model/go-on { character, known }: the Character's AI service has reached its limit, and the user added
+ * another AI (of the AI models that can be chosen, one that is not in `known`). The Characters that use the same AI model as it, and the
+ * default AI model when it is that one, go over to the added one ({ model, characters }); model null: no AI was added, nothing changes.
+ * A Character that runs goes over now (a model handed to it meanwhile, a router's or a local LLM's, it takes with the change); one that is stopped, or cannot take it now, at its next start.
+ */
+/** T346: answers POST /api/admin/default-model/go-on. */
+async function postAdminDefaultModelGoOn(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    if (pathname === "/api/admin/default-model/go-on" && req.method === "POST") { if (mutationAllowed(req, res)) await goOnWithAddedModel(req, res); return true; }
+    return false;
+}
+/** The added AI model, and the Characters that go over to it. */
+async function goOnWithAddedModel(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const body = await readJsonBody(req) as { character?: unknown; known?: unknown }, source = defaultModelSource();
+    if (!source.stored) { json(res, 500, { error: source.sourceError }); return; }
+    const instances = independentCharacterInterface.publicSummary().instances;
+    const used = instances.find((item) => item.instanceId === body.character)?.model?.id;
+    if (!used || !Array.isArray(body.known)) { json(res, 400, { error: "character (a connected Character) and known (the AI models there were) are required." }); return; }
+    const to = addedModel(source.stored, source.models, new Set(body.known.map(String)));
+    if (to === null) { json(res, 200, { model: null, characters: [] }); return; }
+    if (getDefaultModel() === used) await applyDefaultModel(source.sourceDir, to);
+    const characters = await Promise.all(instances.filter((item) => item.model?.id === used).map((item) => goneOverTo(item, to)));
+    json(res, 200, { model: to, label: source.models.find((model) => model.id === to)!.label, characters });
+}
+/** T346: a Character over to an AI model: now when it has it, else at its next start (a request in its folder). */
+async function goneOverTo(item: { instanceId: string; characterName?: string; connected?: boolean }, model: string): Promise<ModelResult> {
+    const base = { instanceId: item.instanceId, name: item.characterName || item.instanceId };
+    const failed = (_: ModelResultBase, error: string): ModelResult => { console.error(`[ERROR] [DefaultModel] ${item.instanceId} could not go over to ${model}: ${error}`); return { ...base, result: "failed", error }; };
+    const now = item.connected ? await savedModelResult(base, model, (_, error) => { console.warn(`[DefaultModel] ${item.instanceId} does not take ${model} now (${error}); it is left as a request for its next start.`); return { ...base, result: "failed" }; }) : null;
+    return now && now.result !== "failed" ? now : pendingModelResult(base, model, failed);
+}
+
 /** v0.8.19.83: answers GET /api/admin/characters. */
 async function getAdminCharacters(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
     // Character management (v0.8.9.3.0): the admin screen talks to each Character through Akane Chat.
@@ -3197,6 +3354,21 @@ async function getChatPresentations(req: IncomingMessage, res: ServerResponse, p
         json(res, 200, speechPresentations.list(chatId, CHATS[chatId]!.participantIds)); return true;
     }
     return false;
+}
+
+/** T346: answers POST /api/chats/{id}/stop-wait. { speakerId }: a Character's reply that waits there for a limit of its AI service ends unsaid. */
+async function postChatStopWait(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
+    const match = /^\/api\/chats\/([^/?]+)\/stop-wait$/u.exec(pathname);
+    if (match && req.method === "POST") { if (mutationAllowed(req, res)) await stopWaitingReply(req, res, decodePathPart(match[1])); return true; }
+    return false;
+}
+/** The Character asked to end its waiting reply in the chat. */
+async function stopWaitingReply(req: IncomingMessage, res: ServerResponse, chatId: string | undefined): Promise<void> {
+    reloadChats(true); const speakerId = String((await readJsonBody(req) as { speakerId?: unknown }).speakerId ?? "");
+    if (!chatId || !isChatId(chatId) || !CHATS[chatId]!.participantIds.includes(speakerId)) { json(res, 404, { error: "Chat not found" }); return; }
+    if (!memberAllowed(res, chatId)) return;
+    const answer = await independentCharacterInterface.manageCharacter(speakerId, { method: "POST", subpath: "speech/stop-wait", body: Buffer.from(JSON.stringify({ chatId })), contentType: "application/json" });
+    json(res, answer.status, JSON.parse(answer.body.toString("utf8") || "{}"));
 }
 
 /** v0.8.19.83: answers GET, POST /api/chats/{id}/cyberization-request[/{id}/{yes|no}]. */
@@ -3626,6 +3798,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     // API keys, the default AI model and image partners
     requestsForAdminApiKeys,
     requestsForAdminRouter,
+    requestsForOpenRouterSignIn,
     requestsForAdminDefaultModel,
     postAdminCardBudget,
     requestsForAdminDefaultModelDetails,
@@ -3644,6 +3817,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     // API keys, the default AI model and image partners
     postAdminDefaultModelEmbeddingCheck,
     postAdminDefaultModelApplyAll,
+    postAdminDefaultModelGoOn,
     // Characters, services and this PC's local servers
     getAdminCharacters,
     requestsForCharacterSettings,
@@ -3655,6 +3829,7 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     requestsForChatSchedule,
     requestsForChatLorebook,
     getChatPresentations,
+    postChatStopWait,
     requestsForCyberizationRequest,
     requestsForForkConsent,
     requestsForCognitionStatus,

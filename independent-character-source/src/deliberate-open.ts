@@ -15,7 +15,7 @@
  */
 import { CHARACTERS, getCharacterApiKey } from "./character.ts";
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
-import { boundedPromptText, dataBlock, externalMaterial, promptField, promptRecord, promptTrustBoundary, recordsBlock } from "./prompt-trust.ts";
+import { boundedPromptText, dataBlock, externalMaterial, promptField, promptRecord, promptTrustBoundary, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { isUserMessage, storedSpeakerName } from "./storage.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { readPdfForResearch } from "./research-pdf-reader.ts";
@@ -84,17 +84,23 @@ export function linkCandidates(history: readonly StoredMessage[], selfId?: strin
     return out;
 }
 
-/** The private prompt: who the Character is, the conversation, and the links (numbered; all data). */
-export function deliberateOpenPrompt(input: { name: string; identity: string; history: readonly StoredMessage[]; candidates: readonly LinkCandidate[]; seesImages: boolean }): { system: string; user: string } {
-    const records = [];
+/** The last `count` messages as records, the newest kept first within the characters a private call reads of a conversation. */
+export function conversationRecords(history: readonly StoredMessage[], count: number): PromptRecord[] {
+    const records: PromptRecord[] = [];
     let left = CONVERSATION_CHARS;
-    for (const message of [...input.history.slice(-DELIBERATE_OPEN_MESSAGES)].reverse()) {
+    for (const message of [...history.slice(-count)].reverse()) {
         const text = boundedPromptText(message.content.trim(), Math.min(MESSAGE_CHARS, left));
         if (!text) continue;
         records.unshift(promptRecord([message.timestamp, storedSpeakerName(message)], text));
         left -= Array.from(text).length;
         if (left <= 0) break;
     }
+    return records;
+}
+
+/** The private prompt: who the Character is, the conversation, and the links (numbered; all data). */
+export function deliberateOpenPrompt(input: { name: string; identity: string; history: readonly StoredMessage[]; candidates: readonly LinkCandidate[]; seesImages: boolean }): { system: string; user: string } {
+    const records = conversationRecords(input.history, DELIBERATE_OPEN_MESSAGES);
     const links = input.candidates.map((item, index) => `${index + 1}. ${promptField(item.url, 300)} — ${item.own ? "written by you" : `written by ${promptField(item.by, 80)}`} at ${promptField(item.at, 40)}`).join("\n");
     const system = [
         `You are the private eyes of ${input.name}. ${input.name} is about to speak in this conversation.`,
@@ -133,16 +139,20 @@ export function parseOpenChoices(text: string, candidates: readonly LinkCandidat
 
 /** The Character's Aux model, on the route of its own purpose (one call, no web search); of another AI model when given (the comparison of AI models). */
 export function auxModelDeliberateOpenCallFor(primaryModelId: string | null): DeliberateOpenCall {
+    return auxModelCallFor(primaryModelId, "deliberate_open", "DeliberateOpen");
+}
+/** T346: the same for another private decision before a reply (the sections of the guide), under its own purpose and name in the log. */
+export function auxModelCallFor(primaryModelId: string | null, purpose: "deliberate_open" | "guide_sections", label: string): DeliberateOpenCall {
     return async ({ characterId, chatId, system, user, signal }) => {
         const character = CHARACTERS[characterId];
         if (!character) throw new Error(`Character ${characterId} is not configured.`);
         const effectivePrimaryId = primaryModelId ?? (character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model);
-        const route = characterInternalModelRouteForPurpose(effectivePrimaryId, "deliberate_open");
+        const route = characterInternalModelRouteForPurpose(effectivePrimaryId, purpose);
         const model = new ConfiguredFallbackModel(route[0]!.id, undefined, route.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
         return model.streamText({
             getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system, messages: [{ role: "user", content: user }], allowWebSearch: false, logLabel: `DeliberateOpen:${character.name}`,
-            telemetry: { characterId: character.id, purpose: "deliberate_open" }, onText() {}, signal,
+            system, messages: [{ role: "user", content: user }], allowWebSearch: false, logLabel: `${label}:${character.name}`,
+            telemetry: { characterId: character.id, purpose }, onText() {}, signal,
             languageContext: llmLanguageContextForChat(chatId),
         });
     };

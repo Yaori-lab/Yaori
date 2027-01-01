@@ -295,9 +295,7 @@ function renderPlan(choices = null) {
         } else slotCell.append(el("span", { textContent: t(`slots.${item.slot}`) }));
         if (item.currentConfigured) slotCell.append(badge(t("preview.slotHasKey"), "warn"));
         if (item.imported) slotCell.append(badge(t("preview.keyImported"), "ok"));
-        const action = el("select", { className: "key-action" }, option("import", t("preview.importKey"), (choice.action ?? item.action) === "import"), option("skip", item.currentConfigured ? t("preview.keepKey") : t("preview.skipKey"), (choice.action ?? item.action) === "skip"));
-        action.setAttribute("aria-label", t("preview.action"));
-        row.append(el("td", { textContent: item.label }), slotCell, el("td", {}, action));
+        row.append(el("td", { textContent: item.label }), slotCell, el("td", {}, keyAction(plan, item, choice.action ?? item.action)));
         return row;
     }));
     $("#no-api-keys").hidden = plan.apiKeys.length > 0;
@@ -306,6 +304,13 @@ function renderPlan(choices = null) {
     $("#not-imported").textContent = t("preview.notImported", { hidden: n.hidden, swipes: n.swipesDropped, reasoning: n.reasoning, attachments: n.attachments, metadata: n.chatMetadata, empty: n.empty });
     $("#warnings").replaceChildren(...plan.warnings.map((w) => el("li", { textContent: problemText(w) ?? w.code })));
     $("#problems").hidden = true;
+}
+/** T346: what is done with an API key. The API keys are copied too: leaving one out is a choice only where another key may be meant (its place has a key already, or several keys are for it). */
+function keyAction(plan, item, chosen) {
+    if (item.action === "import" && plan.apiKeys.filter((other) => other.slot === item.slot).length === 1) return el("span", { className: "note", textContent: t("preview.importKey") });
+    const action = el("select", { className: "key-action" }, option("import", t("preview.importKey"), chosen === "import"), option("skip", item.currentConfigured ? t("preview.keepKey") : t("preview.skipKey"), chosen === "skip"));
+    action.setAttribute("aria-label", t("preview.action"));
+    return action;
 }
 const characterName = (key) => plan.characters.find((item) => item.key === key)?.name ?? key;
 const personaName = (key) => plan.users.find((item) => item.key === key)?.name ?? key;
@@ -391,6 +396,11 @@ function setAll(table, checked) {
     updateChatAvailability();
     updateProducers();
 }
+/** The choice in an API key's row (T346: a row without a choice is a key that is copied). */
+function keySelection(row) {
+    const slot = row.querySelector(".key-slot")?.value;
+    return { action: row.querySelector(".key-action")?.value ?? "import", ...(slot !== undefined ? { slot } : {}) };
+}
 function collectSelections() {
     const selections = { characters: {}, users: {}, groups: {}, chats: {}, apiKeys: {} };
     for (const row of document.querySelectorAll("#character-table tbody tr")) {
@@ -409,10 +419,7 @@ function collectSelections() {
     }
     // A chat's choice is what the user wants (kept while it is unavailable; D4C skips it then anyway).
     for (const row of document.querySelectorAll("#chat-table tbody tr")) selections.chats[row.dataset.key] = { include: row.querySelector(".include").dataset.wanted === "true" };
-    for (const row of document.querySelectorAll("#api-key-table tbody tr")) {
-        const slot = row.querySelector(".key-slot")?.value;
-        selections.apiKeys[row.dataset.secret] = { action: row.querySelector(".key-action").value, ...(slot !== undefined ? { slot } : {}) };
-    }
+    for (const row of document.querySelectorAll("#api-key-table tbody tr")) selections.apiKeys[row.dataset.secret] = keySelection(row);
     return selections;
 }
 
@@ -446,6 +453,8 @@ function renderJobReport() {
             ...r.chats.map((chat) => t("report.chat", { title: chat.title, imported: chat.imported, already: chat.alreadyThere, notMembers: chat.notMembers })),
             // v0.8.15.19 (B1): USER messages whose persona has no USER in Akane Chat are skipped, not imported.
             ...(r.noUser ? [t("report.noUser", { count: r.noUser })] : []),
+            // T346: a key that was not saved (the copy went on without it)
+            ...(r.apiKeysNotSaved ?? []).map(problemText),
             // T99: a USER made without its picture (a later run sends only the picture)
             ...(r.userImagesNotMigrated ? r.userImagesNotMigrated.map((item) => t("report.userImageNotMigrated", { name: item.name, id: item.id })) : []),
             t("preview.notImported", { hidden: r.notImported.hidden, swipes: r.notImported.swipesDropped, reasoning: r.notImported.reasoning, attachments: r.notImported.attachments, metadata: r.notImported.chatMetadata, empty: r.notImported.empty }),

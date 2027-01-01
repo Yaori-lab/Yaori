@@ -1,6 +1,6 @@
 # `models.json` 설정 매뉴얼
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.100.1
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.101
 
 ## 0. 시작하기 전에: 화면에서 설정하기
 
@@ -136,7 +136,7 @@ router
 | `baseUrl` | local만, 아니요 | OpenAI 호환 서버의 /v1 URL(→ 7.15) | 없음(미등록) |
 | `searchUrl` | local만, 아니요 | 웹 검색용 SearXNG의 URL(→ 7.15) | 없음("Brave Search" API 키가 있으면 그것으로 검색, 없으면 검색하지 않음) |
 | `imageModel` | 아니요 | `imageModels`의 `id`(이 AI 모델 세트의 이미지 모델. 동봉된 OpenAI·Google·xAI AI 모델은 `auxModel` 옆에 자기 회사의 첫 번째 모델을 적어 둡니다) | `provider`가 같은 `imageModels`의 첫 번째(local: 첫 번째 로컬 이미지 서버. 없으면 그리지 않음) |
-| `pricing` | 아니요 | 드롭다운에 표시하는 요금(아래 "pricing"). 없으면 요금을 표시하지 않음 |
+| `pricing` | 아니요 | 드롭다운에 표시하는 요금(아래 "pricing"). 없으면 "요금 알 수 없음"으로 표시 |
 | `capabilities` | 아니요 | 모델이 받는 설정(사고 단계, 사고 켜기·끄기, `temperature`, `verbosity`). 쓰면 제품 자체의 표 대신 이 값을 사용(→ 7.19) | 없음(제품의 표) |
 | `imageFallback` | 아니요 | `imageModels`의 `id` 배열(이미지 모델로 그리지 못했을 때 위에서부터 시도하는 이미지 모델. 각 `id`는 한 번씩. 빈 배열은 폴백 없음. API 키가 없는 클라우드 모델, URL이 없는 로컬 모델은 건너뜀. 제거한 로컬 이미지 서버는 배열에서 빠짐) | 기본 순서: 모든 로컬 이미지 서버(`imageModels`의 순서대로), 그다음 OpenAI·Google·xAI·Meta의 `imageModels` 중 첫 번째(최신) |
 | `custom` | 아니요 | `true`(그 밖의 값은 없음). [고급 설정]에서 다른 이름으로 저장한 사용자 지정 AI 모델. `label`은 다른 AI 모델과 겹치지 않음. 삭제할 수 있음 | 없음 |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - 모든 ID는 `models`에 있어야 합니다.
 - 여러 번 적은 ID는 적은 횟수만큼, 적은 순서대로 시도합니다(반복을 하나로 합치지 않습니다). 자주 실패하는 모델을 연달아 여러 번 적으면 다음으로 넘어가기 전에 몇 번 시도합니다(Gemini는 세 번 실패하고 네 번째나 다섯 번째에 답하는 일이 있습니다).
+- AI 서비스가 사용 중인 API 키의 무료 등급으로는 한 번도 쓸 수 없다고 답한 모델은 약 1시간 동안 순서의 맨 뒤로 갑니다. 그것이 처음 모델이고 그 `auxModel`이 `fallback`에 있으면 `auxModel`을 먼저 시도합니다.
 - `selectable: false`인 모델도 폴백 대상이 될 수 있습니다.
 - `disabledProviders`의 모델은 보내기 전에 제거됩니다.
 - 처음 모델 자신을 적으면 경로 안에서 다시 시도합니다(사실상 재시도).
@@ -864,7 +865,7 @@ AI 모델 드롭다운에 표시하는 요금입니다. 하나 또는 둘 다 �
 
 예: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-드롭다운은 "이름 - 입력 $x / 출력 $y"(종량제) 또는 "이름 - 월정액 $a ~ $b"(정액 요금)로 표시합니다. 요금이 없는 모델은 이름만 표시합니다(Sakana의 두 계약은 "이름 - 종량제", "이름 - 월정액"). `imageModels`와 `embeddingModels`도 `pricing`을 받습니다(`usdPer1MTokens`만): 드롭다운에는 표시하지 않고, AI Model Activity의 사용량 CSV의 `paygCostUsd`에 씁니다(정액 요금 모델은 같은 제조사·같은 이름의 종량제 모델 요금으로 계산합니다).
+드롭다운은 "이름 - 입력 $x / 출력 $y"(종량제) 또는 "이름 - 월정액 $a ~ $b"(정액 요금)로 표시합니다. 요금이 없는 모델은 "이름 - 요금 알 수 없음", 라우터와 로컬 모델은 이름만 표시합니다(Sakana의 두 계약은 "이름 - 종량제", "이름 - 월정액"). `imageModels`와 `embeddingModels`도 `pricing`을 받습니다(`usdPer1MTokens`만): 드롭다운에는 표시하지 않고, AI Model Activity의 사용량 CSV의 `paygCostUsd`에 씁니다(정액 요금 모델은 같은 제조사·같은 이름의 종량제 모델 요금으로 계산합니다).
 
 ## visionLimits
 

@@ -86,6 +86,7 @@
       <div id="app-version" class="status list-version">Akane Chat</div>
     </header>
     <div class="status split-status" id="split-status"></div>
+    <p id="first-chat-preparing" class="status first-chat-preparing" role="status" hidden></p><!-- T346 (first-chat.js) -->
     <div id="talk-list" class="talk-list"></div>
   </section>
 
@@ -101,8 +102,10 @@
         <button id="new-chat-open" class="ghost-button chat-tool-button" type="button" data-i18n-title="chat.newChat" data-i18n-aria-label="chat.newChat" hidden>＋</button>
         <select id="chat-user-select" class="chat-user-select" data-i18n-title="common.user" data-i18n-aria-label="common.user"></select>
       </div>
+      <div id="chat-model-note" class="status chat-model-note" hidden></div><!-- T347: another model answers than the chosen one, and why -->
     </header>
     <section id="messages" class="messages" aria-live="polite"></section>
+    <div id="first-chat-questions" class="first-chat-questions" role="group" data-i18n-aria-label="firstChat.questions" hidden></div><!-- T346 (first-chat.js) -->
     <div id="chat-waiting-note" class="chat-waiting-note status" hidden></div>
     <div id="cyberization-bar" class="cyberization-bar" role="group" hidden><span id="cyberization-question"></span><div class="cyberization-actions"><button id="cyberization-yes" class="small-button primary" type="button" data-cyberization-answer="yes" data-i18n="chat.cyberizationYes"></button><button id="cyberization-no" class="ghost-button" type="button" data-cyberization-answer="no" data-i18n="chat.cyberizationNo"></button></div></div>
     <div id="fork-consent-bar" class="cyberization-bar" role="group" hidden><span id="fork-consent-question"></span><div class="cyberization-actions"><button id="fork-consent-yes" class="small-button primary" type="button" data-fork-consent-answer="yes" data-i18n="chat.cyberizationYes"></button><button id="fork-consent-no" class="ghost-button" type="button" data-fork-consent-answer="no" data-i18n="chat.cyberizationNo"></button></div></div>
@@ -229,13 +232,13 @@
 </dialog>
 
 <!-- v0.8.19.225: the update icon's window (update-menu.js): the version here and the latest one; [Update] starts the Launcher's update -->
-<dialog id="update-dialog" class="editor-dialog"><form class="editor-form" method="dialog"><h2 data-i18n="update.title"></h2>
+<dialog id="update-dialog" class="editor-dialog"><form class="editor-form" method="dialog"><div class="dialog-title-row"><h2 data-i18n="update.title"></h2><label class="hints-toggle"><input id="update-show-hints" type="checkbox"><span data-i18n="characterEditor.character.showHints"></span></label></div>
 <p id="update-dialog-text"></p>
 <!-- T323: the newer version's release notes on Yaori's public GitHub, and all versions' (update-menu.js) -->
 <p id="update-notes" class="form-note" hidden><span data-i18n="update.notes"></span> <a id="update-notes-latest" target="_blank" rel="noopener"></a> · <a id="update-notes-all" target="_blank" rel="noopener"></a></p>
 <p class="form-note" data-i18n="update.note"></p>
 <p id="update-dialog-checked" class="form-note"></p>
-<!-- T191: the AI models of Yaori Lab's model catalog this installation has not (update-menu.js), each with [Add] -->
+<!-- T191: the AI models of Yaori Lab's model catalog, and of the services' own lists, this installation has not (update-menu.js), each with [Add] -->
 <section id="update-models" class="update-models" hidden><h3 data-i18n="update.modelsTitle"></h3><p class="form-note" data-i18n="update.modelsNote"></p><ul id="update-models-list" class="update-models-list"></ul><p id="update-models-refused" class="form-note" hidden></p></section>
 <!-- T266: the Node.js Yaori runs on, which goes with [Update] unless [Do not update Node.js] is checked (T323) (update-menu.js) -->
 <section id="update-node" class="update-models" hidden><h3>Node.js</h3><p id="update-node-text"></p><p id="update-node-lts" class="form-note" hidden></p><label id="update-node-choice" class="update-node-choice" hidden><input id="update-node-skip" type="checkbox"><span data-i18n="update.nodeSkip"></span></label><p id="update-node-note" class="form-note" hidden></p><p id="update-node-license" class="form-note" hidden><span id="update-node-license-text"></span> <a id="update-node-license-link" target="_blank" rel="noopener"></a></p></section>

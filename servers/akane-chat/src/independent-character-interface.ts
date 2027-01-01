@@ -64,12 +64,12 @@ const MESSAGE_DELIVERY_RETRY_MS = 2_000;
  */
 // v0.8.15.121: venues, venues/misskey, venues/misskey/connect, venues/misskey/check (the editor's [Social networks and boards]; the
 // Character keeps them). v0.8.15.125: embedding, embedding/check (the Embedding model in the editor's [Detailed settings]).
-export const CHARACTER_MANAGEMENT_SUBPATHS: ReadonlySet<string> = new Set(["character", "character/description", "character/image", "character/card.png", "models", "model-details", "default-model" /* v0.8.22.51 */, "api-keys", "api-key", "cognition", "venues", "venues/misskey", "venues/misskey/connect", "venues/misskey/check", "embedding", "embedding/check", "image-models", "image-models/check" /* v0.8.15.174 */, "image-model", "image-model/test" /* v0.8.15.176 */, "card-budget", "trial-reply" /* v0.8.19.107 */, "deliberation" /* v0.8.19.115 */]);
+export const CHARACTER_MANAGEMENT_SUBPATHS: ReadonlySet<string> = new Set(["character", "character/description", "character/image", "character/card.png", "models", "model-details", "default-model" /* v0.8.22.51 */, "api-keys", "api-key", "cognition", "venues", "venues/misskey", "venues/misskey/connect", "venues/misskey/check", "embedding", "embedding/check", "image-models", "image-models/check" /* v0.8.15.174 */, "image-model", "image-model/test" /* v0.8.15.176 */, "card-budget", "trial-reply" /* v0.8.19.107 */, "deliberation" /* v0.8.19.115 */, "speech/stop-wait" /* T346 */]);
 /** v0.8.15.121: the subpaths asked with POST (and only with POST): connecting or disconnecting a venue, and checking its settings. */
 // v0.8.15.156: card-budget (the card's size for an AI model; nothing is written) is POST only too.
 // v0.8.15.176: image-model/test (one test picture; nothing is written) is POST only too.
 // v0.8.19.107: trial-reply ([Compare AI models]: one reply with another AI model; nothing is written) is POST only too.
-const POST_ONLY_SUBPATHS: ReadonlySet<string> = new Set(["card-budget", "trial-reply"]);
+const POST_ONLY_SUBPATHS: ReadonlySet<string> = new Set(["card-budget", "trial-reply", "speech/stop-wait" /* T346: its wait for a limit of the AI service ended */]);
 export const characterManagementPostOnly = (subpath: string): boolean => /\/(?:connect|check|test)$/u.test(subpath) || POST_ONLY_SUBPATHS.has(subpath);
 /** v0.8.15.41: the due schedule reminders are looked for every 60 seconds, one scan at a time. */
 const REMINDER_SCAN_MS = 60_000;
@@ -87,7 +87,9 @@ type IndependentCharacterInfo = {
     capabilities: string[];
 };
 /** The Character's current conversation model as it reports it in /info. Display only. */
-export type IndependentCharacterModelInfo = { id: string; label: string; reasoningEffort?: string };
+type ReportedModel = { id: string; label: string; reasoningEffort?: string };
+/** The model chosen for a Character; `answeredBy` (T347): the one that answers in its place, because the API key has no free use of it. */
+export type IndependentCharacterModelInfo = ReportedModel & { answeredBy?: ReportedModel };
 type IndependentCharacterStatus = IndependentCharacterFileEntry & {
     configured: boolean;
     connected: boolean;
@@ -323,6 +325,10 @@ export async function storedIndependentCharacterPublicAvatarRevision(instanceId:
 }
 /** Accept only the plain display fields of the reported model; anything else is ignored, never an error. */
 export function reportedModelInfo(value: unknown): IndependentCharacterModelInfo | undefined {
+    const model = reportedModel(value), answeredBy = model && reportedModel((value as { answeredBy?: unknown }).answeredBy);
+    return model && { ...model, ...(answeredBy ? { answeredBy } : {}) };
+}
+function reportedModel(value: unknown): ReportedModel | undefined {
     if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
     const raw = value as Record<string, unknown>;
     const text = (item: unknown) => typeof item === "string" && item.trim() ? item.trim().slice(0, 120) : undefined;
@@ -342,10 +348,10 @@ async function publicReportFacts(chatId: string, characterNames: readonly string
         userTexts: messages.filter(isUserMessage).map((message) => message.content),
     };
 }
-type ParticipantDisplay = { connected: boolean; characterName?: string; model?: { id: string; label: string; reasoningEffort?: string } };
+type ParticipantDisplay = { connected: boolean; characterName?: string; model?: IndependentCharacterModelInfo };
 
 /** One chat-header entry per participant (shown as "name: model / Thinking effort"). */
-export type ChatModelEntry = { characterId: string; characterName: string; connected: boolean; model: string | null; thinking: string | null };
+export type ChatModelEntry = { characterId: string; characterName: string; connected: boolean; model: string | null; thinking: string | null; /** T347: the name of the model chosen for the Character, when `model` answers in its place */ inPlaceOf?: string };
 
 /**
  * The models shown under the chat title, as each Character reports them (display only; Akane Chat never chooses them).
@@ -364,9 +370,13 @@ export function chatModelEntries(participantIds: readonly string[], history: rea
             }
         }
         const characterName = current.characterName ?? spokenName ?? characterId;
-        const model = current.connected ? current.model : undefined;
-        return { characterId, characterName, connected: current.connected, model: model?.label ?? null, thinking: model?.reasoningEffort ?? null };
+        return { characterId, characterName, connected: current.connected, ...shownModel(current.connected ? current.model : undefined) };
     });
+}
+/** A model as a chat's entry says it: the one that answers (none: null; T347: `inPlaceOf` only when that is not the chosen one). */
+function shownModel(model: IndependentCharacterModelInfo | undefined): Pick<ChatModelEntry, "model" | "thinking" | "inPlaceOf"> {
+    const answers = model?.answeredBy ?? model;
+    return { model: answers?.label ?? null, thinking: answers?.reasoningEffort ?? null, ...(model?.answeredBy ? { inPlaceOf: model.label } : {}) };
 }
 /** The fields of a speech.commit.request as they came (a missing or other-typed one is empty). */
 function speechCommitFields(envelope: IndependentCharacterEventEnvelope): { chatId: string; p: Record<string, unknown>; generationId: string; speakerId: string; content: string } {

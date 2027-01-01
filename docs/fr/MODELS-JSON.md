@@ -1,6 +1,6 @@
 # Manuel de configuration de `models.json`
 
-Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.100.1
+Version concernée : Yaori (nom provisoire), anciennement AkaneChat, v0.9.101
 
 ## 0. Avant de commencer : utilisez les écrans
 
@@ -136,7 +136,7 @@ Seuls ces 25 champs sont acceptés. Tout autre champ (y compris `thinkingLevel`)
 | `baseUrl` | local uniquement, non | l'URL /v1 d'un serveur compatible OpenAI (→ 7.15) | aucun (non enregistré) |
 | `searchUrl` | local uniquement, non | l'URL de SearXNG pour la recherche Web (→ 7.15) | aucun (avec la clé API « Brave Search », il cherche avec elle ; sinon pas de recherche) |
 | `imageModel` | non | un `id` de `imageModels` (le modèle d'image de l'ensemble de ce modèle d'IA ; les modèles d'IA OpenAI, Google et xAI fournis nomment le premier de leur éditeur, à côté de `auxModel`) | le premier de `imageModels` ayant le même `provider` (local : le premier serveur d'images local ; aucun : il ne dessine pas) |
-| `pricing` | non | le prix affiché dans les listes déroulantes (« pricing » ci-dessous). Sans lui, aucun prix n'est affiché |
+| `pricing` | non | le prix affiché dans les listes déroulantes (« pricing » ci-dessous). Sans lui, « Prix inconnu » est affiché |
 | `capabilities` | non | ce que le modèle accepte (niveaux de réflexion, réflexion activée ou non, `temperature`, `verbosity`) ; s’il est écrit, il remplace la table propre du produit (→ 7.19) | aucun (la table du produit) |
 | `imageFallback` | non | un tableau d'`id` de `imageModels` (les modèles d'image essayés de haut en bas quand le modèle d'image ne peut pas dessiner ; chaque `id` une seule fois ; un tableau vide signifie aucun repli ; un modèle cloud sans sa clé API, un modèle local sans son URL, est ignoré ; un serveur d'images local supprimé sort du tableau) | l'ordre par défaut : tous les serveurs d'images locaux (dans l'ordre de `imageModels`), puis le premier (le plus récent) de `imageModels` d'OpenAI, Google, xAI et Meta |
 | `custom` | non | `true` (rien d'autre). Un modèle d'IA personnalisé enregistré sous un autre nom dans les Paramètres détaillés ; son `label` n'est pas celui d'un autre modèle d'IA ; il peut être supprimé | aucun |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Chaque ID doit exister dans `models`.
 - Un ID écrit plusieurs fois est essayé autant de fois qu'il est écrit, dans l'ordre écrit (les répétitions ne sont pas fusionnées). Écrire plusieurs fois de suite un modèle qui échoue souvent permet de l'essayer quelques fois avant de passer au suivant (Gemini peut échouer trois fois et répondre au quatrième ou cinquième essai).
+- Un modèle dont le service d'IA ne permet aucune utilisation gratuite avec votre clé API passe à la fin de l'ordre pendant environ une heure. Si c'est le premier modèle et que son `auxModel` figure dans `fallback`, l'`auxModel` est essayé d'abord.
 - Les modèles avec `selectable: false` peuvent être des cibles de repli.
 - Les modèles de `disabledProviders` sont retirés avant l'envoi.
 - Écrire le premier modèle lui-même le réessaie au sein de la route (en pratique, une nouvelle tentative).
@@ -864,7 +865,7 @@ Le prix affiché dans les listes déroulantes des modèles d'IA. Écrivez l'un o
 
 Exemple : `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Une liste déroulante affiche « nom - Entrée $x / Sortie $y » (à l'usage) ou « nom - Mensuel $a – $b » (forfait) ; un modèle sans prix affiche son nom (les deux contrats de Sakana : « nom - Facturation à l'usage », « nom - Abonnement mensuel »). `imageModels` et `embeddingModels` acceptent aussi `pricing` (`usdPer1MTokens` uniquement) : non affiché dans les listes déroulantes, il sert à `paygCostUsd` dans le CSV d'utilisation d'AI Model Activity (le modèle d'un forfait est tarifé comme le modèle à l'usage de même éditeur et de même nom).
+Une liste déroulante affiche « nom - Entrée $x / Sortie $y » (à l'usage) ou « nom - Mensuel $a – $b » (forfait) ; un modèle sans prix affiche « nom - Prix inconnu », ceux d'un routeur et les modèles locaux le nom seul (les deux contrats de Sakana : « nom - Facturation à l'usage », « nom - Abonnement mensuel »). `imageModels` et `embeddingModels` acceptent aussi `pricing` (`usdPer1MTokens` uniquement) : non affiché dans les listes déroulantes, il sert à `paygCostUsd` dans le CSV d'utilisation d'AI Model Activity (le modèle d'un forfait est tarifé comme le modèle à l'usage de même éditeur et de même nom).
 
 ## visionLimits
 

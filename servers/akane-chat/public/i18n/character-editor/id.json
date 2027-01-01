@@ -600,6 +600,7 @@
     "invalid": "{file} bukan kartu Karakter."
   },
   "modelPrice": {
+    "unknown": "Harga tidak diketahui",
     "input": "Masukan ${value}",
     "output": "Keluaran ${value}",
     "monthly": "Bulanan ${min} – ${max}",

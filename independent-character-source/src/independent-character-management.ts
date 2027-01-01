@@ -14,6 +14,7 @@ import { apiKeySlotEnv } from "./api-keys.ts";
 import { ModelDetailsError } from "./model-entry.ts";
 import { VenueSettingsError } from "./venues/venue-settings.ts";
 import { TrialReplyError } from "./trial-reply.ts";
+import { stopWaitingIn } from "./free-limit.ts"; // T346
 
 /**
  * Character management for Akane Chat's admin screen (v0.8.9.3.0).
@@ -34,6 +35,7 @@ import { TrialReplyError } from "./trial-reply.ts";
  *   GET  /api/independent-character/v1/manage/api-keys             { apiKeyStatus: { <slot>: boolean } } (v0.8.10.0)
  *   PUT  /api/independent-character/v1/manage/api-key              { slot, key } — key "" clears (v0.8.10.0)
  *   POST /api/independent-character/v1/manage/shutdown             graceful stop (v0.8.9.3.1, before archive-delete)
+ *   POST /api/independent-character/v1/manage/speech/stop-wait      { chatId }: a reply waiting for a limit of the AI service ends unsaid (T346)
  *   POST /api/independent-character/v1/manage/trial-reply          one reply with another AI model, nothing kept (v0.8.19.107, trial-reply.ts)
  *   GET  /api/independent-character/v1/manage/cognition            read-only Active Context / research status (v0.8.10.9)
  *   GET  /api/independent-character/v1/manage/model-details?model=  the settings of a model entry of its own models.json (v0.8.15.77)
@@ -306,6 +308,12 @@ async function postTrialReply({ req, res, hooks, current }: ManagementRequest): 
     catch (error) { throw error instanceof TrialReplyError ? new ManagementError(400, error.code, error.message) : error; }
 }
 
+/** answers T346 POST speech/stop-wait { chatId }: its replies that wait there for a limit of the AI service end unsaid ({ stopped }: whether there was one). */
+async function postStopWait({ req, res }: ManagementRequest): Promise<void> {
+    const { chatId } = await readJson(req);
+    independentCharacterJson(res, 200, { stopped: stopWaitingIn(String(chatId ?? "")) });
+}
+
 /** answers GET and PUT model-details (?model=): the settings of one AI model of the Character's own models.json. */
 async function requestsForModelDetails({ req, res, hooks, url, method }: ManagementRequest): Promise<void> {
     if (!hooks.modelDetails || !hooks.saveModelDetails) throw notFound();
@@ -432,6 +440,7 @@ const MANAGEMENT_ROUTES: ReadonlyArray<{ path: string | RegExp; methods?: readon
     { path: "card-budget", methods: ["POST"], answer: postCardBudget },
     { path: "trial-reply", methods: ["POST"], answer: postTrialReply }, // v0.8.19.107
     { path: "deliberation", methods: ["GET"], answer: getDeliberation }, // v0.8.19.115
+    { path: "speech/stop-wait", methods: ["POST"], answer: postStopWait }, // T346
     // its models.json: an AI model's settings, the Embedding model, the image servers and models
     { path: "model-details", methods: ["GET", "PUT"], answer: requestsForModelDetails },
     { path: /^embedding(?:\/check)?$/u, answer: requestsForEmbedding },

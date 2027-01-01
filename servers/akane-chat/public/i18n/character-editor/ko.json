@@ -600,6 +600,7 @@
     "invalid": "{file}은(는) 캐릭터 카드가 아닙니다."
   },
   "modelPrice": {
+    "unknown": "요금 알 수 없음",
     "input": "입력 ${value}",
     "output": "출력 ${value}",
     "monthly": "월정액 ${min} ~ ${max}",

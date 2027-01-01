@@ -83,7 +83,7 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 /* T191: the update window's new AI models (update-menu.js): one line each, its [Add] at the end */
 .update-models h3 { margin: 12px 0 4px; font-size: 1rem; }
 .update-models-list { list-style: none; margin: 0; padding: 0; }
-.update-models-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.update-models-list li { padding: 4px 0; }
 .editor-form .update-node-choice { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
 /* texts of several lines (v0.8.18.9: of a picture test, the small and the full picture, one line each) */
 #update-models-refused, #update-dialog-message, #update-node-note, .default-model-message, .embedding-check, .local-setup-result, .local-setup-licenses, .image-model-test-result, .image-server-result { white-space: pre-line; }
@@ -230,7 +230,6 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 /* v0.8.19.62: the drawing to attach (its preview), and an image partner chat's notice at its start */
 .draw-dialog textarea { width: 100%; resize: vertical; }
 /* v0.8.19.70: the title with [Show descriptions]; the size and an image server's numbers side by side; the descriptions hidden unless shown */
-.draw-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
 /* v0.8.22.65: an image server's numbers (the size is .image-size-fields, as on every screen) */
 .draw-dialog .draw-size { display: flex; flex-wrap: wrap; gap: 8px; }
 .draw-dialog .draw-size label { flex: 1 1 120px; min-width: 0; }
@@ -387,11 +386,11 @@ body.api-key-setup #new-chat-open { display: none; }
 
 
 /* v0.8.13.16: the USER and group dialogs also have Cancel and Save at the top right (and at the bottom). */
-#user-dialog .dialog-title-row, #group-dialog .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#user-dialog .dialog-title-row, #group-dialog .dialog-title-row, #update-dialog .dialog-title-row, .local-servers-dialog .dialog-title-row, .update-models-list li, .model-details-form .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #user-dialog .dialog-actions-top, #group-dialog .dialog-actions-top { margin-top: 0; flex: 0 0 auto; }
 /* v0.8.19.129 (one look for add and edit, UI-GUIDELINES 4.5): [Show descriptions] left of [Cancel]; Name | Sex / gender | Date of birth in one row;
    [User image] at the bottom left */
-#user-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
+.draw-dialog .hints-toggle, #user-dialog .hints-toggle, #update-dialog .hints-toggle, .local-servers-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
 #user-dialog .user-identity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 #user-dialog .user-image-box { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; min-width: 0; }
 #user-dialog .user-image-name { font-size: 12px; color: var(--color-note); overflow-wrap: anywhere; }
@@ -445,7 +444,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .menu-tool[data-service="llmActivity"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: middle; background: var(--color-led-off); box-shadow: none; }
 .menu-tool[data-service="llmActivity"].running.ready { --color-led-on: var(--color-led-green); --color-led-on-glow: var(--color-led-green-glow); --color-led-on-halo: var(--color-led-green-halo); } /* v0.8.19.148: green once the Characters' names are all there (red before) */
 .menu-tool[data-service="llmActivity"].running::before { content: ""; background: var(--color-led-on-shine), var(--color-led-on); box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-on-halo), 0 0 10px var(--color-led-on-glow); } /* v0.8.19.140: the ring; v0.8.19.141: the halo and the spot (light mode) */
-.menu-tool-wide { grid-column: 1 / -1; }
+.chat-model-note, .menu-tool-wide { grid-column: 1 / -1; } /* T347: the note under the chat header takes the whole width */
 #tools-result { margin-top: 6px; }
 #tools-result.error { color: var(--color-error-text); }
 
@@ -524,7 +523,8 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .message-avatar.side-chat-avatar { cursor: pointer; -webkit-touch-callout: none; user-select: none; }
 .avatar.side-chat-unread, .avatar.has-presence { overflow: visible; } /* T301: the state dot (presence-dot.js) is outside the icon's corner too */
 .message-avatar.side-chat-unread .avatar-image { border-radius: var(--radius-control); } /* the avatar's own corners, its overflow being visible */
-.cyberization-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--color-divider); background: var(--color-panel-bg); }
+.cyberization-bar, .first-chat-questions:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+.cyberization-bar { align-items: center; justify-content: space-between; border-top: 1px solid var(--color-divider); background: var(--color-panel-bg); }
 .cyberization-actions { display: flex; gap: 8px; }
 .member-state { color: var(--color-status); margin-inline-start: 7px; font-size: 12px; }
 .member-state.declined { color: var(--color-warning-text); }
@@ -640,7 +640,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-label { font-weight: 600; }
 .model-details-form .model-details-help { display: none; }
 .model-details-form.show-help .model-details-help { display: block; }
-.model-details-form .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; } /* v0.8.15.78: "Show explanations" at the top right */
 .model-details-form .dialog-title-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; } /* v0.8.19.155: and [Cancel] [Save] */
 .model-details-form label.model-details-show-help { margin-inline-start: auto; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .model-details-form label.model-details-show-help input { width: auto; margin: 0; }
@@ -686,7 +685,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 /* v0.8.19.0: Settings' switch between simple (the default) and detailed, next to the screen's title as LLM
    Activity's row order switch (first at the top centre of the screen); the default AI model's [Detailed settings] and the Heaven's Door
    button are shown in the detailed Settings only. */
-.manage-header { flex-wrap: wrap; }
+.manage-header, .local-servers-dialog .dialog-title-row { flex-wrap: wrap; }
 .settings-mode { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; font-size: 13px; color: var(--color-label); }
 .settings-mode-name { white-space: nowrap; }
 body:not([data-settings-mode="detailed"]) #settings-mode-simple, body[data-settings-mode="detailed"] #settings-mode-detailed { color: var(--color-text); font-weight: 600; }
@@ -709,8 +708,6 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
    (an item title, no box; UI-GUIDELINES 4.5), check boxes with their words on one line (4.3), the notes hidden with
    "Show descriptions" off (4.4). */
 .local-servers-dialog { width: min(820px, calc(100vw - 28px)); }
-.local-servers-dialog .dialog-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.local-servers-dialog .hints-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
 .local-servers-dialog.hints-off .local-servers-hint { display: none; }
 .local-servers-section { display: grid; gap: 8px; }
 .local-servers-section-title { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
@@ -917,3 +914,12 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .bubble .markdown-mermaid:not(:first-child) > .markdown-code:first-child { margin-block-start: 6px; }
 .bubble .markdown-mermaid-note { margin: 6px 0 0; color: var(--color-label); font-size: 0.9em; }
 .bubble .markdown-mermaid-frame { display: block; max-width: 100%; margin: 6px 0; border: 0; }
+/* T346: the first chat (first-chat.js): the questions that can be sent with a press, over the composer; the words while the Concierge is being made */
+.first-chat-question { min-height: 44px; padding: 0 16px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-round); background: var(--color-accent-bg); color: var(--color-accent-text); font: inherit; font-size: 14px; cursor: pointer; }
+.first-chat-question:hover { background: var(--color-accent-hover); }
+.first-chat-preparing { margin: 0; padding: 12px 16px; }
+/* T346: an AI service's limit of use (free-limit.js): what happened, then each way to go on with its explanation beside it */
+.bubble.limit { display: grid; gap: 10px; white-space: normal; }
+.limit-way { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.bubble.limit .small-button { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; max-width: 100%; text-decoration: none; }
+.limit-note { flex: 1 1 200px; min-width: 0; font-size: 13px; color: var(--color-note); }

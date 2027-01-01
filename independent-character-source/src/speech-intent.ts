@@ -281,9 +281,7 @@ async function consultAfterRefusal(state: RefusalState): Promise<SpeechIntentDec
 }
 /** v0.9.6 (T54, from consultAfterRefusal): the rest of the route after the refusing model, the other chats and the new-chat option; null when no model is left or there is no one to consult. */
 function consultationOf({ input, model, candidates }: RefusalState): Consultation | null {
-    // v0.8.15.12: by position, since a route may list the same model more than once.
-    const refusedIndex = model.lastAttemptedRouteIndex;
-    const rest = model.route.slice(refusedIndex >= 0 ? refusedIndex + 1 : model.route.length);
+    const rest = model.routeAfterLastAttempt(); // v0.8.15.12: by position, since a route may list the same model more than once (T347: in the order tried)
     const others = candidates.filter((chat) => chat.id !== input.triggerChatId);
     const option = consultationCreateChatOption(input.knownPeople ?? [], input.pendingChats ?? []);
     return !rest.length || (!others.length && !option) ? null : { rest, others, option };

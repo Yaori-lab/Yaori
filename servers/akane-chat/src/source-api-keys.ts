@@ -67,8 +67,8 @@ export function isUsableKey(value: string | undefined): boolean {
 }
 
 /** Whether IC-Source's .env has a real key for each slot (no .env: none). */
-export function sourceApiKeyStatus(sourceDir: string): Record<string, boolean> {
-    const values = envValues(storedText(path.join(sourceDir, ".env")) ?? ""); // v0.8.20.12: no .env yet: no keys; one that cannot be read is an error
+export function sourceApiKeyStatus(sourceDir: string, values: ReadonlyMap<string, string> = envValues(storedText(path.join(sourceDir, ".env")) ?? "")): Record<string, boolean> {
+    // v0.8.20.12: no .env yet: no keys; one that cannot be read is an error
     return Object.fromEntries(Object.entries(API_KEY_SLOT_ENVS).map(([slot, name]) => [slot, isUsableKey(values.get(name))]));
 }
 

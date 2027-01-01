@@ -597,6 +597,7 @@
     "invalid": "{file} はキャラカードではありません。"
   },
   "modelPrice": {
+    "unknown": "料金は不明",
     "input": "入力 ${value}",
     "output": "出力 ${value}",
     "monthly": "月額 ${min} ～ ${max}",

@@ -136,8 +136,11 @@
     "failedOnPc": "PC’deki güncelleme başarısız oldu. PC’nin ekranına veya kayda ({log}) bakın.",
     "silentOnPc": "Yaori 10 dakikadan uzun süredir yanıt vermiyor. PC’nin ekranına bakın. [Kapat] bu pencereyi kapatır; Yaori yanıt verdiğinde bu ekran yeniden yüklenir.",
     "modelsTitle": "Yeni yapay zekâ modelleri",
-    "modelsNote": "Yaori Lab kataloğunda olup burada henüz bulunmayan yapay zekâ modelleri. [Ekle] ile bir karakterin yapay zekâ modeli olarak seçilebilir. Varsayılan yapay zekâ modeli ve yedek modeller değişmez.",
+    "modelsNote": "Yaori Lab kataloğunda veya hizmetlerinizin kendi listelerinde olup burada henüz bulunmayan yapay zekâ modelleri. [Ekle] ile bir karakterin yapay zekâ modeli olarak seçilebilir. Varsayılan yapay zekâ modeli ve yedek modeller değişmez.",
     "addModel": "Ekle",
+    "modelTry": "[Ekle] önce hizmete kısa bir mesaj gönderir (ücretli olabilir).",
+    "modelNoEfforts": "Düşünme gücü seçilemez.",
+    "modelNotAnswered": "{label} eklenmedi, çünkü {provider} kısa mesaja yanıt vermedi: {answer}",
     "modelAdded": "{label} eklendi.",
     "modelRefused": "{label} mevcut models.json dosyasına eklenemiyor: {reason}",
     "modelsUnknown": "Yapay zekâ modeli kataloğu kontrol edilemedi: {error}",
@@ -292,7 +295,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "Karakter ayarlanmamış",
-    "independentCharacterConnected": "Bağlı Karakterler {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "Bağlı Karakterler {connected}/{total} — {protocol}",
+    "modelInPlace": "{chosen}, bu API anahtarının ücretsiz katmanında kullanılamadığı için {model} yanıt veriyor."
   },
   "characterEditor": {
     "notRunning": "Durduruldu",
@@ -696,5 +700,28 @@
   },
   "homeScreenHint": {
     "text": "Yaori’yi ana ekrana eklerseniz uygulama gibi tam ekran kullanırsınız: Safari’de Paylaş’a dokunun (görünmüyorsa \"⋯\" → \"Paylaş\") → \"Ana Ekrana Ekle\" (görünmüyorsa \"Daha Fazla\") → \"Web Uygulaması Olarak Aç\"ı açın → \"Ekle\"."
+  },
+  "firstChat": {
+    "questions": "Gönderebileceğiniz sorular",
+    "preparing": "Konsiyerj hazırlanıyor. Hazır olunca sohbet açılır.",
+    "whatCanIDo": "Burada neler yapabilirim?",
+    "makeCharacter": "Bir Karakter oluşturmak istiyorum",
+    "howMuchFree": "Ücretsiz ne kadar konuşabilirim?"
+  },
+  "freeLimit": {
+    "waiting": "Dakika başına izin verilen kullanım bitti. Yanıt {seconds} sn sonra kendiliğinden devam edecek.",
+    "stop": "Beklemeyi bırak",
+    "minute": "Dakika başına izin verilen kullanım hâlâ dolu. Biraz bekleyip yeniden gönderin.",
+    "day": "Şimdilik izin verilen kullanım bitti. Yeniden kullanılabilir: {time}. Beklemeden devam etmek için:",
+    "credits": "OpenRouter’ı krediyle kullan",
+    "creditsNote": "Kredi eklenince aynı anahtar daha çok kullanılabilir.",
+    "creditsNew": "OpenRouter’da kredi ekleyip bir API anahtarı oluşturun, sonra “API anahtarı yapıştır” ile yapıştırın.",
+    "key": "API anahtarı yapıştır",
+    "keyNote": "Elinizdeki anahtar hangi hizmetten olursa olsun aynı alana girilir.",
+    "local": "Bu cihazdaki yapay zekâyı kullan",
+    "localNote": "Oturum açmak gerekmez. Bir yapay zekâ modeli indirir.",
+    "now": "{names}: artık {model} ile konuşulabilir. Mesajınızı yeniden gönderin.",
+    "later": "{names}: Yaori’nin bir sonraki açılışından itibaren {model} ile konuşulacak.",
+    "failed": "{names}: yapay zekâ modeli değiştirilemedi. Nedeni ayarlarda, “Son hatalar” bölümünde yazıyor."
   }
 }

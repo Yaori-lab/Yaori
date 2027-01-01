@@ -600,6 +600,7 @@
     "invalid": "{file} Character Card نہیں ہے۔"
   },
   "modelPrice": {
+    "unknown": "قیمت نامعلوم",
     "input": "ان پٹ ${value}",
     "output": "آؤٹ پٹ ${value}",
     "monthly": "ماہانہ ${min} – ${max}",

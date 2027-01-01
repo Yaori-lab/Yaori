@@ -136,8 +136,11 @@
     "failedOnPc": "Cập nhật trên PC đã thất bại. Hãy xem màn hình của PC hoặc nhật ký ({log}).",
     "silentOnPc": "Yaori đã không phản hồi hơn 10 phút. Hãy xem màn hình của PC. [Đóng] đóng cửa sổ này; màn hình này sẽ tải lại khi Yaori phản hồi.",
     "modelsTitle": "Mô hình AI mới",
-    "modelsNote": "Các mô hình AI có trong danh mục của Yaori Lab nhưng chưa có ở đây. Nhấn [Thêm] để có thể chọn làm mô hình AI của nhân vật. Mô hình AI mặc định và các mô hình dự phòng không thay đổi.",
+    "modelsNote": "Các mô hình AI có trong danh mục của Yaori Lab hoặc trong danh sách của các dịch vụ bạn dùng nhưng chưa có ở đây. Nhấn [Thêm] để có thể chọn làm mô hình AI của nhân vật. Mô hình AI mặc định và các mô hình dự phòng không thay đổi.",
     "addModel": "Thêm",
+    "modelTry": "Trước tiên, [Thêm] gửi một tin nhắn ngắn đến dịch vụ (có thể mất phí).",
+    "modelNoEfforts": "Không thể chọn mức suy nghĩ.",
+    "modelNotAnswered": "Chưa thêm {label}, vì {provider} không trả lời tin nhắn ngắn: {answer}",
     "modelAdded": "Đã thêm {label}.",
     "modelRefused": "Không thể thêm {label} vào models.json hiện tại: {reason}",
     "modelsUnknown": "Không thể kiểm tra danh mục mô hình AI: {error}",
@@ -292,7 +295,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "Chưa cài đặt nhân vật",
-    "independentCharacterConnected": "Nhân vật đã kết nối {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "Nhân vật đã kết nối {connected}/{total} — {protocol}",
+    "modelInPlace": "{chosen} không dùng được ở bậc miễn phí của khóa API này, nên {model} đang trả lời."
   },
   "characterEditor": {
     "notRunning": "Đã dừng",
@@ -696,5 +700,28 @@
   },
   "homeScreenHint": {
     "text": "Thêm Yaori vào màn hình chính để dùng toàn màn hình như một ứng dụng: trong Safari, chạm Chia sẻ (nếu không thấy, \"⋯\" → \"Chia sẻ\") → \"Thêm vào Màn hình chính\" (nếu không thấy, \"Xem thêm\") → bật \"Mở dưới dạng ứng dụng web\" → \"Thêm\"."
+  },
+  "firstChat": {
+    "questions": "Câu hỏi bạn có thể gửi",
+    "preparing": "Đang chuẩn bị Lễ tân. Cuộc trò chuyện sẽ mở khi xong.",
+    "whatCanIDo": "Tôi có thể làm gì ở đây?",
+    "makeCharacter": "Tôi muốn tạo một nhân vật",
+    "howMuchFree": "Tôi có thể trò chuyện miễn phí bao nhiêu?"
+  },
+  "freeLimit": {
+    "waiting": "Đã dùng hết lượt được phép mỗi phút. Câu trả lời sẽ tự tiếp tục sau {seconds} giây.",
+    "stop": "Dừng chờ",
+    "minute": "Lượt được phép mỗi phút vẫn đang hết. Hãy chờ một chút rồi gửi lại.",
+    "day": "Đã dùng hết lượt được phép lúc này. Dùng lại được vào: {time}. Để tiếp tục mà không phải chờ:",
+    "credits": "Dùng OpenRouter có trả phí",
+    "creditsNote": "Khi nạp thêm tín dụng, cùng một khóa sẽ dùng được nhiều hơn.",
+    "creditsNew": "Nạp tín dụng và tạo khóa API tại OpenRouter, rồi dán bằng “Dán khóa API”.",
+    "key": "Dán khóa API",
+    "keyNote": "Khóa bạn đang có, của bất kỳ dịch vụ nào, đều dán vào cùng một ô.",
+    "local": "Dùng AI trên thiết bị này",
+    "localNote": "Không cần đăng nhập. Tải một mô hình AI về.",
+    "now": "{names} giờ đã trò chuyện được bằng {model}. Hãy gửi lại tin nhắn.",
+    "later": "{names} sẽ trò chuyện bằng {model} từ lần khởi động Yaori tiếp theo.",
+    "failed": "Không đổi được mô hình AI của {names}. Lý do nằm trong phần “Lỗi gần đây” của cài đặt."
   }
 }

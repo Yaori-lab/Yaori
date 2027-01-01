@@ -600,6 +600,7 @@
     "invalid": "{file} không phải thẻ nhân vật."
   },
   "modelPrice": {
+    "unknown": "Không rõ giá",
     "input": "Vào ${value}",
     "output": "Ra ${value}",
     "monthly": "Hằng tháng ${min} – ${max}",

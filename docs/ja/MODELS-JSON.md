@@ -1,6 +1,6 @@
 # `models.json` 設定マニュアル
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.100.1
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.101
 
 ## 0. はじめに：設定は画面で
 
@@ -136,7 +136,7 @@ router
 | `baseUrl` | local だけ・任意 | OpenAI 互換のサーバの /v1 の URL（→ 7.15） | なし（未登録） |
 | `searchUrl` | local だけ・任意 | Web 検索の SearXNG の URL（→ 7.15） | なし（APIキー「Brave Search」があればそれで検索。無ければ検索しない） |
 | `imageModel` | 任意 | `imageModels` の `id`（このAIモデルのセットの画像モデル。同梱の OpenAI・Google・xAI のAIモデルには自社の先頭を `auxModel` の次に書く） | 同じ `provider` の `imageModels` の先頭（local なら先頭のローカルの画像サーバ。無ければ絵を描かない） |
-| `pricing` | 任意 | 選択欄に出す料金（下の「pricing」）。無ければ料金は出さない |
+| `pricing` | 任意 | 選択欄に出す料金（下の「pricing」）。無ければ「料金は不明」と出す |
 | `capabilities` | 任意 | そのモデルが受け取る設定（思考の段階・思考の切り替え・`temperature`・`verbosity`）。書くと、製品の表の代わりにこの値を使う（→ 7.19） | なし（製品の表） |
 | `imageFallback` | 任意 | `imageModels` の `id` の配列（画像モデルで描けなかったとき、上から順に試す画像モデル。同じ `id` は 1 回だけ。空の配列はフォールバックなし。APIキーの無いクラウドのもの・URL の無いローカルのものは飛ばす。ローカルの画像サーバを消すと、その `id` はこの配列から外れる） | 既定の順：ローカルの画像サーバ全部（`imageModels` の順）→ OpenAI・Google・xAI・Meta のそれぞれ `imageModels` の先頭（最新） |
 | `custom` | 任意 | `true`（それ以外は不可）。［詳細設定］で名前を変えて保存したカスタムのAIモデル。`label` はほかのAIモデルと重ならない。［削除］で消せる | なし |
@@ -256,6 +256,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - 書いた ID は `models` の中に無ければいけません。
 - 同じ ID を何度書いても、書いた回数だけ、書いた順に試します（まとめられません）。失敗しやすいモデルを続けて書けば、そのモデルを何度か試してから次へ進みます（Gemini は 3 回失敗して 4〜5 回目で成功することがあります）。
+- AI サービスが、この APIキーの無料枠では 1 回も使えないと答えたモデルは、およそ 1 時間、順の最後に回ります。それが最初のモデルで、`fallback` にその `auxModel` があれば、`auxModel` を先に試します。
 - `selectable: false` のモデルもフォールバック先に使えます。
 - `disabledProviders` のプロバイダのモデルは、送る前に外されます。
 - 最初のモデル自身を書くと、経路の中でもう一度同じモデルを試します（実質的な再試行）。
@@ -872,7 +873,7 @@ AIモデルの選択欄に出す料金。どちらか一方か両方を書く（
 
 例（読み出し・書き込みの料金と、長いプロンプトの料金）：`"pricing": { "usdPer1MTokens": [{ "input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125, "longPrompt": { "overTokens": 100000, "input": 0.5, "output": 2.5, "cacheRead": 0.05, "cacheWrite": 0.625 } }] }`
 
-選択欄の名前は「名前 - 入力 $x / 出力 $y」（従量課金）・「名前 - 月額 $a ～ $b」（定額）。料金の無いモデルは名前だけ（Sakana の 2 つの契約は「名前 - 従量課金」「名前 - 月額課金」）。`imageModels` と `embeddingModels` にも `pricing`（`usdPer1MTokens` だけ）を書ける。選択欄には出さず、AI Model Activity の利用の CSV の `paygCostUsd` に使う（定額のモデルは同じ会社・同じ名前の従量課金のモデルの料金で数える）。
+選択欄の名前は「名前 - 入力 $x / 出力 $y」（従量課金）・「名前 - 月額 $a ～ $b」（定額）。料金の無いモデルは「名前 - 料金は不明」、ルータとローカルのモデルは名前だけ（Sakana の 2 つの契約は「名前 - 従量課金」「名前 - 月額課金」）。`imageModels` と `embeddingModels` にも `pricing`（`usdPer1MTokens` だけ）を書ける。選択欄には出さず、AI Model Activity の利用の CSV の `paygCostUsd` に使う（定額のモデルは同じ会社・同じ名前の従量課金のモデルの料金で数える）。
 
 ## visionLimits
 

@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana（按量付费·Namazu）",
     "sakana_subscription": "Sakana（订阅·Fugu）",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "RisuAI 的每个聊天都会成为 Yaori 中的一个群聊（以聊天名称为标题）。开场白（角色卡的第一条消息）也会作为聊天的第一条发言复制。复制的角色的单独聊天从空白开始。制作人是在该角色的聊天中发言最多的人设所对应的 USER（数量相同时取首次发言较早者；没有时为在 Akane Chat 中选择的 USER）。复制的角色以情景记忆和长期记忆关闭、完全记忆开启的状态开始（其他设置与新建角色相同），保持记忆不会产生 AI 费用。",
-      "apiKeysHint": "以与菜单中“API 密钥”相同的方式保存 RisuAI 的 API 密钥（OpenAI、Anthropic、Google）（保存给今后创建的角色以及所有角色的 .env）。API 密钥不会显示在界面上。",
+      "apiKeysHint": "以与菜单中“API 密钥”相同的方式保存 RisuAI 的 API 密钥（保存给今后创建的角色以及所有角色的 .env）。API 密钥不会显示在界面上。",
       "chatsHint": "按 RisuAI 的聊天逐个列出。每个聊天成为一个群聊。只有当该角色（群组的聊天则为至少一名成员）以及在该聊天中发言的所有人设都在复制范围内时，聊天才能复制。群组的聊天只与所选成员一起复制，其他成员的发言不会导入（之后再复制也不会导入）。USER 成员是发言人设所对应的 USER。没有时为该角色的制作人（群组的聊天则为在 Akane Chat 中选择的 USER）。",
       "mergeSillyTavernCard": "现有的 {name}（RisuAI 角色的内容）",
       "mergeSillyTavernNote": "合并：将角色卡的正文和图像替换为 RisuAI 角色的内容。ID、出生日期、种类、AI 模型、记忆设置、制作人等 Yaori 的设置保持不变。"

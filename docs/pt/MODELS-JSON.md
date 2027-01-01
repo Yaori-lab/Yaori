@@ -1,6 +1,6 @@
 # Manual de configuração do `models.json`
 
-Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.100.1
+Aplica-se a: Yaori (nome provisório), AkaneChat (nome anterior) v0.9.101
 
 ## 0. Antes de começar: use as telas
 
@@ -136,7 +136,7 @@ Só estes 25 campos são aceitos. Qualquer outro campo (inclusive `thinkingLevel
 | `baseUrl` | só local, não | a URL /v1 de um servidor compatível com OpenAI (→ 7.15) | nenhum (não registrado) |
 | `searchUrl` | só local, não | a URL do SearXNG para a busca na web (→ 7.15) | nenhum (com a chave de API "Brave Search" busca com ela; senão, sem busca) |
 | `imageModel` | não | um `id` de `imageModels` (o modelo de imagem do conjunto deste modelo de IA; os modelos de IA OpenAI, Google e xAI fornecidos indicam o primeiro do seu fabricante, ao lado de `auxModel`) | o primeiro de `imageModels` com o mesmo `provider` (local: o primeiro servidor de imagens local; nenhum: não desenha) |
-| `pricing` | não | o preço mostrado nas listas suspensas ("pricing" abaixo). Sem ele, nenhum preço é mostrado |
+| `pricing` | não | o preço mostrado nas listas suspensas ("pricing" abaixo). Sem ele, aparece "Preço desconhecido" |
 | `capabilities` | não | o que o modelo aceita (níveis de raciocínio, raciocínio ligado ou não, `temperature`, `verbosity`); se escrito, é usado no lugar da tabela própria do produto (→ 7.19) | nenhum (a tabela do produto) |
 | `imageFallback` | não | um array de `id`s de `imageModels` (os modelos de imagem tentados de cima para baixo quando o modelo de imagem não consegue desenhar; cada `id` uma vez; um array vazio é sem fallback; um de nuvem sem a sua chave de API, ou um local sem a sua URL, é ignorado; um servidor de imagens local removido sai do array) | a ordem padrão: todos os servidores de imagens locais (na ordem de `imageModels`), depois o primeiro (mais recente) de `imageModels` de OpenAI, Google, xAI e Meta |
 | `custom` | não | `true` (nada mais). Um modelo de IA personalizado salvo com outro nome em [Configurações avançadas]; o seu `label` não é o de outro modelo de IA; pode ser excluído | nenhum |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Todo ID tem de existir em `models`.
 - Um ID escrito mais de uma vez é tentado tantas vezes quantas estiver escrito, na ordem escrita (as repetições não são unidas). Escrever várias vezes seguidas um modelo que falha com frequência faz com que seja tentado algumas vezes antes de passar adiante (o Gemini pode falhar três vezes e responder na quarta ou quinta tentativa).
+- Um modelo do qual o serviço de IA não permite nenhum uso gratuito com a sua chave de API vai para o fim da ordem por cerca de uma hora. Se for o primeiro modelo e o `auxModel` dele estiver em `fallback`, o `auxModel` é tentado primeiro.
 - Modelos com `selectable: false` podem ser destinos de fallback.
 - Os modelos de `disabledProviders` são removidos antes do envio.
 - Escrever o próprio primeiro modelo faz com que seja tentado de novo dentro da rota (na prática, uma nova tentativa).
@@ -864,7 +865,7 @@ O preço mostrado nas listas suspensas de modelos de IA. Escreva um ou os dois (
 
 Exemplo: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Uma lista suspensa mostra "nome - Entrada $x / Saída $y" (pagamento por uso) ou "nome - Mensal $a – $b" (uma tarifa fixa); um modelo sem preço mostra o seu nome (os dois contratos da Sakana: "nome - Pagamento por uso", "nome - Assinatura mensal"). `imageModels` e `embeddingModels` também aceitam `pricing` (só `usdPer1MTokens`): não mostrado nas listas suspensas, usado para `paygCostUsd` no CSV de uso do AI Model Activity (o modelo de uma tarifa fixa é cobrado como o modelo de pagamento por uso do mesmo fabricante e nome).
+Uma lista suspensa mostra "nome - Entrada $x / Saída $y" (pagamento por uso) ou "nome - Mensal $a – $b" (uma tarifa fixa); um modelo sem preço mostra "nome - Preço desconhecido", e os de um roteador e os locais só o nome (os dois contratos da Sakana: "nome - Pagamento por uso", "nome - Assinatura mensal"). `imageModels` e `embeddingModels` também aceitam `pricing` (só `usdPer1MTokens`): não mostrado nas listas suspensas, usado para `paygCostUsd` no CSV de uso do AI Model Activity (o modelo de uma tarifa fixa é cobrado como o modelo de pagamento por uso do mesmo fabricante e nome).
 
 ## visionLimits
 

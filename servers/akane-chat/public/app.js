@@ -1,4 +1,6 @@
 import { renderMessageHtml } from "./message-format.js";
+import { installFreeLimit } from "./free-limit.js"; // T346: an AI service's limit of use, in the chat
+import { firstChatAsked, installFirstChat } from "./first-chat.js"; // T346: the Concierge's chat opened after the first screen
 import { drawDiagrams } from "./mermaid-diagram.js"; // T322
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
 import { isIssueReport, issueReportCard } from "./issue-report.js"; // 0.9.7 (T212)
@@ -91,6 +93,11 @@ function modelStatus(chat) {
     for (const item of models) counts.set(label(item), (counts.get(label(item)) ?? 0) + 1);
     return [...counts.entries()].map(([text, count]) => count > 1 ? `${text} ×${count}` : text).join("  |  ");
 }
+/** T347: why another model answers than the one chosen for a Character of the chat, each reason once ("" when none does). */
+function modelInPlaceText(chat) {
+    const standing = (chat.models ?? []).filter((item) => item.connected && item.inPlaceOf);
+    return [...new Set(standing.map((item) => t("status.modelInPlace", { chosen: item.inPlaceOf, model: item.model })))].join(" ");
+}
 function chatStatusText(chat) {
     const user = (info?.users ?? []).find((item) => item.id === info?.activeUserId);
     const models = modelStatus(chat);
@@ -105,6 +112,7 @@ function updateChatStatus() {
     const one = currentChat.participantIds.length === 1 ? currentChat.participantIds[0] : null;
     const presence = one ? presenceText(t, characterPresence(one)) : "", venues = one ? venuesText(t, characterVenues(one)) : ""; // T339: and where it is connected to
     const status = $("#chat-status"); status.replaceChildren(presence && `${presence} / `, venuesPart(venues), chatStatusText(currentChat)); status.title = independentCharacterStatusText();
+    const note = $("#chat-model-note"); note.textContent = modelInPlaceText(currentChat); note.hidden = !note.textContent;
 }
 /** The screen's words for an answer's code (the other refusals say the server's own words). */
 const ANSWER_TEXTS = Object.freeze({ migration_in_progress: "migration.blocked", attachment_size_invalid: "chat.attachmentEmpty", attachment_type_invalid: "chat.attachmentTypeInvalid", node_skipped: "update.nodeSkip" });
@@ -566,6 +574,9 @@ const streamingRows = new Map();
 // 0.9 (T265): only the newest PAGE_MESSAGES are drawn when a chat is shown (from: the record's index of the first drawn, count: of
 // the one after the last); the earlier ones are read in pages of the same size when the list is scrolled to its top (drawOlderMessages).
 // Every row drawn was laid out again at each key typed, so a long chat made typing slow.
+/** T346: an AI service's limit of use (free-limit.js); an AI is added in Heaven's Door's first screen (setup=add) or in the window of the local AI models. */
+let openLocalAi = () => {};
+const freeLimit = installFreeLimit({ t, locale: () => currentLocale, request, openKey: () => openSettingsScreen("&setup=add"), openLocal: () => openLocalAi() });
 let shownChat = null;
 const PAGE_MESSAGES = 20;
 /**
@@ -670,12 +681,19 @@ function receiveSpeechStream(chatId, event) {
     if (committedGenerations.has(event.generationId)) return; // its message is drawn already (v0.8.22.57: one look, not every row)
     const current = streamingRows.get(event.speakerId);
     const row = current?.dataset.generationId === event.generationId ? current : null;
-    if (settledStream(row, event)) return;
+    if (waitsForLimit(chatId, event, row, current) || settledStream(row, event)) return;
     const shown = row ?? streamRow(event, current);
     if (event.type === "error") { showStreamFailure(shown, event); return; }
     if (!tookStreamText(shown, event)) return;
     drawStreamText(shown);
     scrollToBottom();
+}
+/** T346: a reply that waits for a limit of the AI service (a page opened meanwhile gets it too): said in its row, until any other piece of it comes (false). */
+function waitsForLimit(chatId, event, row, current) {
+    if (!event.waitUntil) { if (row) freeLimit.waitingOver(row.querySelector(".bubble")); return false; }
+    freeLimit.waits((row ?? streamRow(event, current)).querySelector(".bubble"), chatId, event);
+    scrollToBottom();
+    return true;
 }
 /** A piece taken back (cancel: its row goes) or begun again (retry: the next delta replaces the text); false for any other. */
 function settledStream(row, event) {
@@ -696,7 +714,9 @@ function showStreamFailure(row, event) {
     if (streamingRows.get(event.speakerId) === row) streamingRows.delete(event.speakerId);
     const bubble = row.querySelector(".bubble");
     // v0.8.23.18 (T130): a remark the AI service refused for its content is only left out (the conversation goes on); said in a short line
-    bubble.classList.remove("streaming"); bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.eventPrefix", { message: event.text });
+    bubble.classList.remove("streaming");
+    if (event.limit) { freeLimit.stopped(bubble, event); scrollToBottom(); return; } // T346
+    bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.eventPrefix", { message: event.text });
     scrollToBottom();
 }
 /** The text of a piece taken into the row; false when it is older than what is shown (nothing to draw). */
@@ -1311,8 +1331,10 @@ async function init() {
     const showHints = { get: async () => (await request("/api/ui/hints")).show === true,
         set: async (show) => (await request("/api/ui/hints", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ show }) })).show === true };
     // v0.8.18.5: [API keys / local LLM settings]'s "Local LLM" opens the window of servers/local as a dialog (local-servers.js).
-    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); window.dispatchEvent(new CustomEvent("yaori-default-model-details-saved")); },
-        onApiKeys: () => openSettingsScreen("&setup=1") }); // T305: a device that cannot run a local AI: Heaven's Door's API key field (setup=1 puts the cursor there)
+    const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); void freeLimit.added(); window.dispatchEvent(new CustomEvent("yaori-default-model-details-saved")); },
+        onApiKeys: () => freeLimit.onward(() => openSettingsScreen("&setup=1")) }); // T305: a device that cannot run a local AI: Heaven's Door's API key field (setup=1 puts the cursor there)
+    openLocalAi = () => { void localServers.open(); };
+    document.querySelector("#local-servers-dialog").addEventListener("close", () => freeLimit.localEnded()); // T346 (nothing goes on being set up once it is closed)
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); } });
     installUpdateMenu({ t, request, closeMenu, locale: () => currentLocale }); // v0.8.19.225: the update icon of the menu
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); }); // v0.8.15.156
@@ -1324,6 +1346,10 @@ async function init() {
     // first-run state of before (api-keys.js) is the way in.
     // T317: an icon of the first-start page asked for its dialog: that dialog first
     if (menuAsked) openAskedMenuDialog(menuAsked);
+    firstChat = installFirstChat({ t, messages: $("#messages"), questions: $("#first-chat-questions"), preparing: $("#first-chat-preparing"), chats: () => chats, locale: () => currentLocale,
+        atList: () => $("#talk-list-screen").classList.contains("active"), chat: () => currentChat, fromStart: () => shownChat?.from === 0, openChat,
+        send: (text) => { $("#input").value = text; $("#composer").requestSubmit(); } }); // T346
+    if (firstChatWanted) firstChat.open();
     void firstRunIfNothingSet().then(() => offerConcierges());
     void services.restorePane();
     void services.refresh();
@@ -1353,7 +1379,8 @@ function menuAskedOnOpen() {
     return Object.hasOwn(SCREEN_MENU_ACTIONS, action) ? action : null;
 }
 const menuAsked = menuAskedOnOpen();
-let menuDialogFromFirstRun = false;
+let menuDialogFromFirstRun = false, firstChat = null;
+const firstChatWanted = firstChatAsked(); // T346: back from the first screen
 function openAskedMenuDialog(action) {
     menuDialogFromFirstRun = true;
     $(MENU_DIALOGS[action]).addEventListener("close", () => {
@@ -1391,7 +1418,7 @@ async function openFirstRunSettings() {
 function afterFirstRunScreen(answer) {
     afterSettingsScreen(answer);
     firstRunOpening = false;
-    void firstRunIfNothingSet();
+    void firstRunIfNothingSet().then(() => { if (!firstRunOpening) firstChat?.open(); }); // T346: something was set
 }
 /** v0.8.19.6: Settings (API keys, AI models, UI language, the migration, recent errors) is Heaven's Door's page. */
 function openSettingsPage() {
@@ -1404,6 +1431,7 @@ function openSettingsPage() {
  * this page (popup-frame.js openScreenFrame, ?overlay=1), with the hourglass while Heaven's Door starts; its [Chats] takes it away.
  */
 function openSettingsScreen(extra) {
+    freeLimit.ended(); // T346: opened from elsewhere, or anew
     showPopupWaiting(t("tools.waiting"));
     void services.open("heavensDoor", { name: t("manage.settingsPageTitle"), path: "settings/", query: `level=detailed&overlay=1${isAppWindow() ? APP_QUERY : ""}${extra}`, show: popupStartMessage, quiet: true,
         into: (url) => openScreenFrame(url, afterSettingsScreen, { waiting: t("tools.waiting"), close: t("common.close") }) });
@@ -1414,6 +1442,7 @@ function afterSettingsScreen(answer) {
     llmPane?.settingsClosed(); // T209 (A92-10): the pane open beside the chat shows the taste chosen meanwhile
     followSharedLocale();
     void services.refresh();
+    void freeLimit.added(); freeLimit.ended(); // T346: what is added later is not for the limit
 }
 /**
  * v0.8.19.111 ([Group chats] after the Characters in the menu, [Edit] and [+ Add], a pull-down with icons as the USER's

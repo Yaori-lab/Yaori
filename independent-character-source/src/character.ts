@@ -27,7 +27,7 @@ import { recallWordingForChat } from "./recall-language.ts";
 import { formatPromptTimestamp, zonedParts } from "./time-zone.ts";
 import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG, dataBlock, promptField, promptTrustBoundaryForSource } from "./prompt-trust.ts";
 import { SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
-import { CARD_LANGUAGE_RULE, SPEECH_LANGUAGE_MACRO, hasSpeechLanguageMacro, speechLanguageName, speechLanguageRule } from "./speech-language.ts";
+import { CARD_LANGUAGE_RULE, SPEECH_LANGUAGE_MACRO, hasSpeechLanguageMacro, speechLanguageRule } from "./speech-language.ts";
 import { getConversationLanguageState, resolveConversationLanguage } from "./conversation-language.ts";
 import { acquiredIdentityCoreContext, readIdentitiesOf } from "./acquired-identity.ts"; // T132: readIdentitiesOf
 import { pubertyDayContext, reproductiveStageContext } from "./puberty.ts";
@@ -237,8 +237,7 @@ function femaleReproductiveContext(character: CharacterDefinition): string {
         const week = Math.floor((pday - 1) / 7) + 1;
         return `- ${character.name}'s current pregnancy state is day ${pday} (week ${week}).\n` +
             `- Treat ${pregnancy.startedOn.replaceAll("-", "/")} as day 1 and the configured duration as ${durationDays} days; Akane Chat computes the day count from the calendar date in the application time zone (${getUiTimeZone()}).\n` +
-            `- Prefer this system-computed day count and do not recalculate it yourself.\n` +
-            `- Even if the configured duration is exceeded, do not assume delivery or another outcome; keep the current state until the Character Card/configuration is updated.`;
+            `- Prefer this system-computed day count and do not recalculate it yourself.`;
     }
     const cycle = reproductive?.menstrualCycle;
     const day = menstrualCycleDay(character.id);
@@ -289,7 +288,7 @@ function reproductiveContext(character: CharacterDefinition): string {
         const day = menstrualCycleDay(character.id);
         if (day === null) return "";
         const cycle = character.config.reproductive!.menstrualCycle!;
-        return `# Current cycle state\n- Cycle day ${day} (${cycle.baselineDay1}, ${cycle.cycleDays}-day cycle).\n- This is a cycle state of an artificial body. Its meaning and expression follow the Character Card. It does not imply pregnancy, fertility, or biological ovulation.`;
+        return `# Current cycle state\n- Cycle day ${day} (${cycle.baselineDay1}, ${cycle.cycleDays}-day cycle).`;
     }
     // v0.8.13.5: the current stage is always stated as a neutral fact of the body (male stages included), and for the 24
     // hours after menarche / spermarche the event itself as a private fact. An unconfirmed adult pre_menarche keeps no
@@ -931,30 +930,22 @@ function characterInFront(config: CharacterConfig): CharacterDefinition {
 }
 
 /**
- * 0.9.42.1.2 (T132; R08: it knows the change of its mind it made, or that its card's condition made): the section of its reply's prompt
- * that says which persona is in front, how it came there and when it goes back (empty: the card's own is in front).
+ * 0.9.42.1.2 (T132; R08: it knows the change of its mind it made): the section of its reply's prompt that says which persona is in front,
+ * whether it brought it there itself, and when it goes back (empty: the card's own is in front). T334: nothing is said of what the card's
+ * settings brought it by (the card's text the Character reads does not hold them).
  */
 function frontSection(unit: PersonaUnit, cause: FrontCause | null): string {
     if (!cause || unit.description === null) return "";
+    const who = `# Who is in front of your mind now\nOf the personas of your mind, "${promptField(unit.name, 80)}" is in front now: ${unit.description}`;
+    const how = cause.by === "self" ? "You brought it to the front yourself." : "";
     const back = unit.stays ? "It stays in front until another persona of yours comes." : frontBack(cause);
-    return `# Who is in front of your mind now\nOf the personas of your mind, "${promptField(unit.name, 80)}" is in front now: ${unit.description}\n${frontHow(cause)} ${back}\n\n`;
+    return `${[who, [how, back].filter((text) => text).join(" ")].filter((text) => text).join("\n")}\n\n`;
 }
-/** 0.9.42.1.2; T132: how it came to the front, as the Character is told (a language, a view of its own, a call: T132). */
-function frontHow(cause: FrontCause): string {
-    switch (cause.by) {
-        case "condition": return `It came to the front when the topic "${promptField(cause.topic, 120)}" was in front of you (your card says it comes then).`;
-        case "language": return `It came to the front when this conversation was in ${speechLanguageName(cause.language)} (your card says it comes then).`;
-        case "view": return `It came to the front without your choosing, when your own way of seeing "${promptField(cause.view, 120)}" led how you saw the situation (your card says it comes then).`;
-        case "called": return `It came to the front when ${promptField(cause.caller, 80)} called it by its name in this chat (your card says it comes when called).`;
-        case "self": return "You brought it to the front yourself.";
-    }
-}
-/** 0.9.42.1.2; T132: when it goes back (one that does not stay). */
+/** 0.9.42.1.2; T132: when it goes back (one that does not stay; empty: a language or a view of its own brought it, T334). */
 function frontBack(cause: FrontCause): string {
     switch (cause.by) {
-        case "condition": return "It goes back when that topic is no longer in front of you.";
-        case "language": return "It goes back when no condition of your card holds any more (the conversation is in another language).";
-        case "view": return "It goes back when no condition of your card holds any more (that way of seeing no longer leads).";
+        case "condition": return `It may go back once the topic "${promptField(cause.topic, 120)}" is no longer in front of you.`;
+        case "language": case "view": return "";
         case "called": case "self": return "It goes back when you answer in another chat.";
     }
 }
@@ -973,9 +964,9 @@ function remadeIfChanged(characterId: CharacterId, changes: (config: CharacterCo
 export function personaAfterPerception(characterId: CharacterId, now: string | ReplyNow): void {
     remadeIfChanged(characterId, (config) => frontAfterPerception(config, now));
 }
-/** T132 (from outside): someone else (`caller`) said `text` in `chatId`: a persona its card says comes when called by its name comes to the front. */
-export function personaCalled(characterId: CharacterId, text: string, caller: string, chatId: ChatId): void {
-    remadeIfChanged(characterId, (config) => frontCalled(config, text, caller, chatId));
+/** T132 (from outside): someone else said `text` in `chatId`: a persona its card says comes when called by its name comes to the front. */
+export function personaCalled(characterId: CharacterId, text: string, chatId: ChatId): void {
+    remadeIfChanged(characterId, (config) => frontCalled(config, text, chatId));
 }
 /** T132: whether a persona of the loaded Character's card comes when called (its chat is read for a call only then). */
 export function personaComesWhenCalled(characterId: CharacterId): boolean {

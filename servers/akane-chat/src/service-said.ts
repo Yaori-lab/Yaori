@@ -62,6 +62,16 @@ export function refusalSaid(raw: string, key: string | null | undefined): string
     return keyTakenOut(serviceSaid(raw), key).slice(0, REFUSED_CALL_CHARS);
 }
 
+/**
+ * T347 (R13: the one reading, for the Character's calls and for Akane Chat's check of a key): whether an AI service's refusal says that the
+ * key has no free use of the model at all, so that every call of it is refused. Google's 429 to a key of its free tier: a quota whose
+ * `quotaId` ends in "-FreeTier" was exceeded, and the message gives the limit of a free-tier quota as 0. A free quota that is only used up
+ * gives its own limit (15, ...), and a paid key's quota is not "-FreeTier": neither is this. `raw` is the whole body of the answer.
+ */
+export function saysNoFreeUse(provider: string, status: number | null, raw: string): boolean {
+    return provider === "google" && status === 429 && /"quotaId"\s*:\s*"[^"]*-FreeTier"/u.test(raw) && /_free_tier_\w+, limit: 0(?![.\d])/u.test(serviceSaid(raw));
+}
+
 /** Why a request got no answer at all: the system's code when there is one (ENOTFOUND, ECONNREFUSED, ...), else the error's own words. */
 export function noAnswerReason(error: unknown): string {
     if (!(error instanceof Error)) return String(error);

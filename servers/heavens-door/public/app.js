@@ -6,7 +6,7 @@ import { embeddingLines } from "./model-route.js";
 import { createModelDetailsDialog } from "./model-details.js";
 import { menuPlaceUnder, openScreenFrame } from "./popup-frame.js"; // v0.8.19.157: [Compare AI models] over this page (v0.8.19.133 to 156: a tab per Character)
 import { followModelIcons, providerFrom, setUserIconBase, showPictureOnButton } from "./user-icons.js"; // v0.8.19.121: the user's own pictures
-import { alignModelChoices, modelChoiceLabel } from "./model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
+import { alignModelChoices, modelChoiceLabel, unknownPrice } from "./model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
 import { loadModelDetailsSections } from "./image-server-editor.js"; // v0.8.15.174-176: the sections under the AI model's fields (the same file in every screen)
 import { loadEmbeddingSection } from "./embedding-editor.js";
 import { installVenueEditor } from "./venue-editor.js"; // v0.8.18.10: [Social networks and boards] (the same file as Akane Chat's)
@@ -428,7 +428,7 @@ function populateCharacterModelOptions(models, selectedModel = "", defaultModelI
     for (const model of models) {
         const option = document.createElement("option");
         option.value = model.id;
-        option.textContent = characterModelDisplayLabel(model);
+        option.textContent = characterModelDisplayLabel(model) + unknownPrice(model, t);
         select.append(option);
     }
     alignModelChoices(select); // v0.8.19.53
@@ -442,17 +442,21 @@ function populateCharacterModelOptions(models, selectedModel = "", defaultModelI
     else select.selectedIndex = -1;
     select.disabled = models.length === 0;
     document.querySelector("#character-model-details").disabled = models.length === 0; // v0.8.15.79
+    showModelAvailability(originalUnavailable, models.length);
+    updateCharacterModelRoute();
+}
+/** The line under the pull-down: the Character's own AI model cannot be used now, or no AI model can. */
+function showModelAvailability(originalUnavailable, count) {
     if (originalUnavailable) {
         characterModelAvailabilityMessage.textContent = t("character.currentModelUnavailable", { id: characterEditorOriginalModel });
         characterModelAvailabilityMessage.hidden = false;
-    } else if (!models.length) {
+    } else if (!count) {
         characterModelAvailabilityMessage.textContent = t("character.noAvailableModels");
         characterModelAvailabilityMessage.hidden = false;
     } else {
         characterModelAvailabilityMessage.textContent = "";
         characterModelAvailabilityMessage.hidden = true;
     }
-    updateCharacterModelRoute();
 }
 /** v0.8.10.15: the usable fallback order of the selected model and of its AuxModel. */
 function characterRouteText(ids) {

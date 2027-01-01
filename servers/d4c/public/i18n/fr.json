@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana (facturation à l'usage, Namazu)",
     "sakana_subscription": "Sakana (abonnement, Fugu)",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "Chaque discussion RisuAI devient une discussion de groupe distincte dans Yaori, intitulée d'après le nom de la discussion. Le message d'accueil (premier message de la fiche) est aussi copié comme premier message de la discussion. La discussion individuelle d'un personnage copié commence vide. Son producteur est l'USER de la persona qui a le plus de messages dans ses discussions (en cas d'égalité, celle dont le premier message est le plus ancien ; à défaut, l'USER sélectionné dans Akane Chat). Les personnages copiés démarrent avec la mémoire épisodique et la mémoire à long terme désactivées et la mémoire intégrale activée (le reste comme un personnage nouvellement créé) ; conserver leurs souvenirs ne coûte donc rien en IA.",
-      "apiKeysHint": "Les clés API de RisuAI (OpenAI, Anthropic, Google) sont enregistrées de la même manière qu'avec « Clé API » du menu (pour les personnages créés ensuite et dans le .env de chaque personnage). Les clés ne sont jamais affichées.",
+      "apiKeysHint": "Les clés API de RisuAI sont enregistrées de la même manière qu'avec « Clé API » du menu (pour les personnages créés ensuite et dans le .env de chaque personnage). Les clés ne sont jamais affichées.",
       "chatsHint": "Une ligne par discussion RisuAI ; chacune devient une discussion de groupe distincte. Une discussion ne peut être copiée qu'avec son personnage (pour une discussion de groupe, au moins un de ses membres) et toutes les personas qui y parlent. Une discussion de groupe n'emporte que les membres sélectionnés : les messages des autres membres ne sont pas importés, même par une copie ultérieure. Ses membres USER sont les USER des personas qui y parlent ; à défaut, le producteur du personnage (pour une discussion de groupe, l'USER sélectionné dans Akane Chat).",
       "mergeSillyTavernCard": "{name} existant (contenu du personnage RisuAI)",
       "mergeSillyTavernNote": "Fusion : les textes et l'image de la fiche sont remplacés par ceux du personnage RisuAI ; l'ID, la date de naissance, le type, le modèle d'IA, les paramètres de mémoire, le producteur et tous les autres paramètres Yaori restent inchangés."

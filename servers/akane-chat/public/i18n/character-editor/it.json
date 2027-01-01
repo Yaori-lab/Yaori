@@ -601,6 +601,7 @@
     "invalid": "{file} non è una scheda personaggio."
   },
   "modelPrice": {
+    "unknown": "Prezzo sconosciuto",
     "input": "Input ${value}",
     "output": "Output ${value}",
     "monthly": "Mensile ${min} – ${max}",

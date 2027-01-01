@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana (pago por uso, Namazu)",
     "sakana_subscription": "Sakana (suscripción, Fugu)",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "Cada chat de RisuAI se convierte en un chat de grupo de Yaori (con el nombre del chat como título). El primer saludo (el primer mensaje de la tarjeta de personaje) también se copia como primer mensaje del chat. El chat individual de un personaje copiado empieza vacío. Su productor es el USER de la persona con más mensajes en los chats de ese personaje (en caso de empate, la de primer mensaje más antiguo; si no hay ninguna, el USER elegido en Akane Chat). Los personajes copiados empiezan con la Memoria episódica y la Memoria a largo plazo desactivadas y la Memoria completa activada (el resto, como un personaje recién creado), así que conservar sus recuerdos no tiene coste de IA.",
-      "apiKeysHint": "Las claves de API de RisuAI (OpenAI, Anthropic, Google) se guardan igual que con \"Clave de API\" del menú (para los personajes que se creen después y en el .env de todos los personajes). Las claves de API no se muestran en pantalla.",
+      "apiKeysHint": "Las claves de API de RisuAI se guardan igual que con \"Clave de API\" del menú (para los personajes que se creen después y en el .env de todos los personajes). Las claves de API no se muestran en pantalla.",
       "chatsHint": "Lista de los chats de RisuAI; cada chat se convierte en un chat de grupo. Un chat solo se puede copiar si se copian también su personaje (en el chat de un grupo, al menos uno de sus miembros) y todas las personas que hablan en él. El chat de un grupo se copia solo con los miembros seleccionados; los mensajes de los demás miembros no se importan (tampoco si se copian más tarde). Los miembros USER son los USER de las personas que hablan en el chat; si no hay ninguna, el productor del personaje (en el chat de un grupo, el USER elegido en Akane Chat).",
       "mergeSillyTavernCard": "{name} existente (contenido del personaje de RisuAI)",
       "mergeSillyTavernNote": "Fusión: el texto y la imagen de la tarjeta se reemplazan por los del personaje de RisuAI. El ID, la fecha de nacimiento, el tipo, el modelo de IA, la configuración de memoria, el productor y demás ajustes de Yaori se conservan."

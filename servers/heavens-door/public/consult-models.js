@@ -17,7 +17,7 @@
 // Character's own one and is kept without the mark.
 // T49 (0.9.26): the check box of whether the Character makes (and drops) voices of its own (cognition.makeOwnVoices, off by default):
 // off, only the rows set here are its voices.
-import { alignModelChoices, modelChoiceLabel } from "./model-price.js";
+import { alignModelChoices, modelChoiceLabel, unknownPrice } from "./model-price.js";
 import { companyIn, followModelIcons } from "./user-icons.js"; // v0.8.19.151: the pull-downs' pictures
 
 /** The ways of thinking, in the order of the pull-down (cognition.ts THINKING_PATTERNS). */
@@ -130,7 +130,7 @@ export function installConsultModels({ t }) {
     /** The models it can use now (the same list as the AI model's pull-down). */
     // v0.8.19.133: and the descriptions (the words are loaded by then)
     // v0.8.19.133: each named with its price (modelChoiceLabel)
-    function fill(models) { usable = models.map((model) => ({ id: model.id, label: modelChoiceLabel(model, t) })); describePatterns(); draw(); }
+    function fill(models) { usable = models.map((model) => ({ id: model.id, label: modelChoiceLabel(model, t) + unknownPrice(model, t) })); describePatterns(); draw(); }
     /** The rows as the card keeps them (from the hidden field). */
     function selected() { return JSON.parse(store.value); }
     /** The saved choice of the Character being edited (absent: none). */

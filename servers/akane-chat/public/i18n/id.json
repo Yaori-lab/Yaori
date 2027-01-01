@@ -136,8 +136,11 @@
     "failedOnPc": "Pembaruan di PC gagal. Periksa layar PC atau log ({log}).",
     "silentOnPc": "Yaori tidak menjawab lebih dari 10 menit. Periksa layar PC. [Tutup] menutup jendela ini; layar ini dimuat ulang saat Yaori menjawab.",
     "modelsTitle": "Model AI baru",
-    "modelsNote": "Model AI di katalog Yaori Lab yang belum ada di sini. [Tambah] membuatnya bisa dipilih sebagai model AI karakter. Model AI bawaan dan model cadangan tidak berubah.",
+    "modelsNote": "Model AI di katalog Yaori Lab atau di daftar layanan Anda yang belum ada di sini. [Tambah] membuatnya bisa dipilih sebagai model AI karakter. Model AI bawaan dan model cadangan tidak berubah.",
     "addModel": "Tambah",
+    "modelTry": "[Tambah] lebih dulu mengirim satu pesan singkat ke layanan (mungkin dikenai biaya).",
+    "modelNoEfforts": "Tingkat berpikirnya tidak dapat dipilih.",
+    "modelNotAnswered": "{label} tidak ditambahkan, karena {provider} tidak menjawab pesan singkat: {answer}",
     "modelAdded": "{label} telah ditambahkan.",
     "modelRefused": "{label} tidak dapat ditambahkan ke models.json saat ini: {reason}",
     "modelsUnknown": "Katalog model AI tidak dapat diperiksa: {error}",
@@ -291,7 +294,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "Karakter belum diatur",
-    "independentCharacterConnected": "Karakter tersambung {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "Karakter tersambung {connected}/{total} — {protocol}",
+    "modelInPlace": "{chosen} tidak dapat dipakai di tingkat gratis kunci API ini, jadi {model} yang menjawab."
   },
   "characterEditor": {
     "notRunning": "Berhenti",
@@ -695,5 +699,28 @@
   },
   "homeScreenHint": {
     "text": "Tambahkan Yaori ke Layar Utama agar bisa dipakai layar penuh seperti aplikasi: di Safari, ketuk Bagikan (jika tidak terlihat, \"⋯\" → \"Bagikan\") → \"Tambah ke Layar Utama\" (jika tidak terlihat, \"Lihat Lainnya\") → nyalakan \"Buka sebagai App Web\" → \"Tambah\"."
+  },
+  "firstChat": {
+    "questions": "Pertanyaan yang bisa Anda kirim",
+    "preparing": "Menyiapkan Concierge. Obrolan terbuka setelah siap.",
+    "whatCanIDo": "Apa yang bisa saya lakukan di sini?",
+    "makeCharacter": "Saya ingin membuat Karakter",
+    "howMuchFree": "Seberapa banyak saya bisa mengobrol gratis?"
+  },
+  "freeLimit": {
+    "waiting": "Pemakaian yang diizinkan per menit sudah habis. Balasan akan berlanjut sendiri dalam {seconds} dtk.",
+    "stop": "Berhenti menunggu",
+    "minute": "Pemakaian yang diizinkan per menit masih habis. Tunggu sebentar, lalu kirim lagi.",
+    "day": "Pemakaian yang diizinkan untuk saat ini sudah habis. Bisa dipakai lagi: {time}. Untuk lanjut tanpa menunggu:",
+    "credits": "Pakai OpenRouter dengan kredit",
+    "creditsNote": "Dengan kredit, kunci yang sama bisa dipakai lebih banyak.",
+    "creditsNew": "Tambahkan kredit dan buat kunci API di OpenRouter, lalu tempel lewat “Tempel kunci API”.",
+    "key": "Tempel kunci API",
+    "keyNote": "Kunci yang sudah Anda punya, dari layanan apa pun, masuk ke kolom yang sama.",
+    "local": "Pakai AI di perangkat ini",
+    "localNote": "Tanpa masuk akun. Mengunduh model AI.",
+    "now": "{names} sekarang bisa mengobrol dengan {model}. Kirim lagi pesan Anda.",
+    "later": "{names} akan mengobrol dengan {model} mulai Yaori dijalankan berikutnya.",
+    "failed": "Model AI {names} tidak bisa diganti. Alasannya ada di pengaturan, pada “Galat terbaru”."
   }
 }

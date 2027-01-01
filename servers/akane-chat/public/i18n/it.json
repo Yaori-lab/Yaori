@@ -136,8 +136,11 @@
     "failedOnPc": "L’aggiornamento sul PC non è riuscito. Controlla lo schermo del PC o il registro ({log}).",
     "silentOnPc": "Yaori non risponde da più di 10 minuti. Controlla lo schermo del PC. [Chiudi] chiude questa finestra; questa schermata si ricarica quando Yaori risponde.",
     "modelsTitle": "Nuovi modelli di IA",
-    "modelsNote": "Modelli di IA del catalogo di Yaori Lab non ancora presenti qui. [Aggiungi] lo rende selezionabile come modello di IA di un personaggio. Il modello di IA predefinito e quelli di riserva non cambiano.",
+    "modelsNote": "Modelli di IA del catalogo di Yaori Lab o degli elenchi dei tuoi servizi non ancora presenti qui. [Aggiungi] lo rende selezionabile come modello di IA di un personaggio. Il modello di IA predefinito e quelli di riserva non cambiano.",
     "addModel": "Aggiungi",
+    "modelTry": "[Aggiungi] invia prima un breve messaggio al servizio (può avere un costo).",
+    "modelNoEfforts": "L'intensità del ragionamento non si può scegliere.",
+    "modelNotAnswered": "{label} non è stato aggiunto, perché {provider} non ha risposto al breve messaggio: {answer}",
     "modelAdded": "{label} è stato aggiunto.",
     "modelRefused": "{label} non può essere aggiunto al models.json attuale: {reason}",
     "modelsUnknown": "Impossibile controllare il catalogo dei modelli di IA: {error}",
@@ -295,7 +298,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "Nessun personaggio configurato",
-    "independentCharacterConnected": "Personaggi connessi {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "Personaggi connessi {connected}/{total} — {protocol}",
+    "modelInPlace": "{chosen} non è utilizzabile nel livello gratuito di questa chiave API, quindi risponde {model}."
   },
   "characterEditor": {
     "notRunning": "Arrestato",
@@ -699,5 +703,28 @@
   },
   "homeScreenHint": {
     "text": "Aggiungi Yaori alla schermata Home per usarlo a schermo intero come un’app: in Safari tocca Condividi (se non è visibile, «⋯» → «Condividi») → «Aggiungi alla schermata Home» (se non è visibile, «Visualizza altro») → attiva «Apri come app web» → «Aggiungi»."
+  },
+  "firstChat": {
+    "questions": "Domande che puoi inviare",
+    "preparing": "La concierge si sta preparando. La chat si apre quando è pronta.",
+    "whatCanIDo": "Cosa posso fare qui?",
+    "makeCharacter": "Voglio creare un personaggio",
+    "howMuchFree": "Quanto posso parlare gratis?"
+  },
+  "freeLimit": {
+    "waiting": "L’uso consentito al minuto è esaurito. La risposta riprenderà da sola tra {seconds} s.",
+    "stop": "Non aspettare più",
+    "minute": "L’uso consentito al minuto è ancora esaurito. Aspetta un po’ e invia di nuovo.",
+    "day": "L’uso consentito per ora è esaurito. Di nuovo disponibile: {time}. Per continuare senza aspettare:",
+    "credits": "Usare OpenRouter con crediti",
+    "creditsNote": "Con dei crediti, la stessa chiave si può usare di più.",
+    "creditsNew": "Aggiungi crediti e crea una chiave API su OpenRouter, poi incollala con “Incolla una chiave API”.",
+    "key": "Incolla una chiave API",
+    "keyNote": "Una chiave che hai già, di qualsiasi servizio, va nello stesso campo.",
+    "local": "Usare l’IA di questo dispositivo",
+    "localNote": "Senza accesso. Scarica un modello di IA.",
+    "now": "{names}: ora si può parlare con {model}. Invia di nuovo il messaggio.",
+    "later": "{names}: si parlerà con {model} dal prossimo avvio di Yaori.",
+    "failed": "{names}: non è stato possibile cambiare il modello di IA. Il motivo è nelle impostazioni, in “Errori recenti”."
   }
 }

@@ -42,8 +42,9 @@ export type YaoriState = {
 // v0.8.13.22: "unspecified" (Not set, Human without reproductive settings) is the default when the card has no type.
 export const CHARACTER_TYPES = ["unspecified", "female", "male", "diverse", "ai", "prosthetic", "synthetic"];
 const USER_SEXES = ["male", "female", "diverse"];
-export const API_KEY_SLOTS = ["anthropic", "google", "meta", "openai", "sakana_payg", "sakana_subscription", "xai"];
-const SLOT_OF_SOURCE: Record<string, string> = { openai: "openai", anthropic: "anthropic", google: "google", xai: "xai", meta: "meta" };
+export const API_KEY_SLOTS = ["anthropic", "deepseek", "google", "groq", "meta", "mistral", "moonshot", "openai", "openrouter", "sakana_payg", "sakana_subscription", "xai"];
+/** T346: the services Akane Chat uses as a router (their key brings one model that costs nothing): saved after the other keys, as the first key that is saved chooses the default AI model. */
+const ROUTER_SERVICES = new Set(["groq", "openrouter"]);
 
 /** A persona's messages in a Character's own chat files, and when its first one was (for the producer). */
 export type PersonaActivity = { personaKey: string; messages: number; firstAt: string };
@@ -231,7 +232,7 @@ function planChats(ctx: PlanContext, reads: Map<string, ConversationRead>, chara
 
 /** The Yaori slot of a key: a Sakana key's by what the probe found (null: neither kind), another's by its source. */
 function slotOf(sourceSlot: string, kind: SakanaKeyKind | null): string | null {
-    if (sourceSlot !== "sakana") return SLOT_OF_SOURCE[sourceSlot]!;
+    if (sourceSlot !== "sakana") return sourceSlot; // named as Akane Chat names it (ApiKeySlotHint)
     return kind === "payg" ? "sakana_payg" : kind === "subscription" ? "sakana_subscription" : null;
 }
 /** The API keys found, each with its slot and the default action (the Sakana keys probed one after another). */
@@ -465,7 +466,7 @@ function resolveChats(ctx: Resolving, characters: ResolvedCharacter[], users: Re
     return chats;
 }
 
-/** The API keys to import: each into a known slot, no slot twice. */
+/** The API keys to import: each into a known slot, no slot twice; those of a router last. */
 function resolveApiKeys(ctx: Resolving): Array<{ secretId: string; slot: string }> {
     const apiKeys: Array<{ secretId: string; slot: string }> = [];
     const slots = new Set<string>();
@@ -478,7 +479,7 @@ function resolveApiKeys(ctx: Resolving): Array<{ secretId: string; slot: string 
         slots.add(slot);
         apiKeys.push({ secretId: item.secretId, slot });
     }
-    return apiKeys;
+    return apiKeys.sort((a, b) => Number(ROUTER_SERVICES.has(a.slot)) - Number(ROUTER_SERVICES.has(b.slot)));
 }
 
 /** The choices checked against the plan and Yaori now; problems name the item (shown next to it in the preview). */

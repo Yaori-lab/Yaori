@@ -45,8 +45,8 @@ export type LlmMonitorAxis = {
 };
 
 export const LLM_MONITOR_AXES: readonly LlmMonitorAxis[] = [
-    { id: "conversation", label: "Conversation", purposes: ["speech", "speech_intent", "deliberate_recall", "deliberate_look", "deliberate_open", "deliberation_voice", "inner_talk_translation", "ui_translation"],
-        auxPurposes: ["speech_intent", "deliberate_recall", "deliberate_open", "inner_talk_translation"] }, // T188: ui_translation (Akane Chat's, by the default AI model) // v0.8.20.6: deliberate_look is the speaking model's (Main) // v0.8.19.228 // v0.8.19.135: inner_talk_translation // v0.8.19.7 deliberate_recall, v0.8.19.61 deliberate_look, v0.8.19.109 deliberate_open
+    { id: "conversation", label: "Conversation", purposes: ["speech", "speech_intent", "deliberate_recall", "deliberate_look", "deliberate_open", "guide_sections", "deliberation_voice", "inner_talk_translation", "ui_translation"],
+        auxPurposes: ["speech_intent", "deliberate_recall", "deliberate_open", "guide_sections", "inner_talk_translation"] }, // T188: ui_translation (Akane Chat's, by the default AI model) // v0.8.20.6: deliberate_look is the speaking model's (Main) // v0.8.19.228 // v0.8.19.135: inner_talk_translation // v0.8.19.7 deliberate_recall, v0.8.19.61 deliberate_look, v0.8.19.109 deliberate_open
     { id: "interest", label: "Active Context", purposes: ["active_context"] },
     { id: "medium", label: "Recent Episodic", purposes: ["recent_episodic"] },
     { id: "long", label: "Long-Term Memory", purposes: ["long_memory_extract", "recall_firing"] }, // v0.8.19.230: recall_firing

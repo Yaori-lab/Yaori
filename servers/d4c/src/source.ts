@@ -6,7 +6,7 @@ import type { CardText } from "./png-card.ts";
  * today (sillytavern.ts); another one (e.g. RisuAI) implements MigrationSource the same way.
  */
 export type Problem = { code: string; params?: Record<string, string | number> };
-export type ApiKeySlotHint = "openai" | "anthropic" | "google" | "xai" | "meta" | "sakana";
+export type ApiKeySlotHint = "openai" | "anthropic" | "google" | "xai" | "meta" | "sakana" | "deepseek" | "groq" | "mistral" | "moonshot" | "openrouter";
 
 export type SourceCharacter = {
     key: string;

@@ -11,7 +11,7 @@ import { createModelDetailsDialog } from "./model-details.js";
 import { loadEmbeddingSection } from "./embedding-editor.js";
 import { loadModelDetailsSections } from "./image-server-editor.js"; // v0.8.15.174-176: the sections under the AI model's fields (the same file in every screen)
 import { followModelIcons, providerFrom } from "./user-icons.js"; // v0.8.19.121: the user's own pictures
-import { alignModelChoices, modelChoiceLabel } from "./model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
+import { alignModelChoices, modelChoiceLabel, unknownPrice } from "./model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
 
 export function installDefaultModel({ t, request }) {
     const $ = (selector) => document.querySelector(selector);
@@ -33,7 +33,7 @@ export function installDefaultModel({ t, request }) {
     function render() {
         // v0.8.18.5 (the AI model pull-downs in alphabetical order, the local LLMs among them): by the name shown.
         // v0.8.18.13 (the list: by maker, newest and highest first): in the order the server gives (models.json's, a custom AI model after its base)
-        const options = [["", t("defaultModel.auto")], ...state.models.map((model) => [model.id, displayLabel(model)])];
+        const options = [["", t("defaultModel.auto")], ...state.models.map((model) => [model.id, displayLabel(model) + unknownPrice(model, editorT)])];
         if (state.model && !state.models.some((model) => model.id === state.model)) options.push([state.model, t("defaultModel.unavailable", { model: state.model })]);
         select.replaceChildren(...options.map(([value, label]) => { const option = document.createElement("option"); option.value = value; option.textContent = label; return option; }));
         alignModelChoices(select); // v0.8.19.53: the names' columns start at one place

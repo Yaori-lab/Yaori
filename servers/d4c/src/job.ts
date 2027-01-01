@@ -45,6 +45,8 @@ export type Job = {
         goldExperienceStopped?: boolean;
         /** T99: the USERs that are in Yaori but whose picture could not be migrated (their ledger entry is not done; a later run tries the picture again). */
         userImagesNotMigrated?: Array<{ id: string; name: string }>;
+        /** T346: the keys Akane Chat did not save, each as the problem `apiKeyRefused` (never the key); a later run tries them again. */
+        apiKeysNotSaved?: Problem[];
     };
     error: (Problem & { message: string }) | null;
     /** For resuming: the choices and the source files as they were when the plan was made (no key values). */
@@ -94,7 +96,7 @@ const JOB: StoredPart = {
         merged: [{ id: "string", name: "string", card: CARD }],
         skipped: { users: "whole", characters: "whole", groups: "whole", apiKeys: "whole", chats: "whole" },
         chats: [CHAT_REPORT], notImported: STATS, noUser: "whole", "chatInProgress?": { ...CHAT_REPORT, notImported: STATS }, "goldExperienceStopped?": "boolean",
-        "userImagesNotMigrated?": [NAMED],
+        "userImagesNotMigrated?": [NAMED], "apiKeysNotSaved?": [PROBLEM],
     },
     error: storedOrNull({ ...PROBLEM, message: "string" }),
     selections: {
@@ -232,7 +234,6 @@ function keyRefusalParams(refused: KeyRefusal, item: string): Record<string, str
 /** v0.8.19.92 (from runJob): what a failed job reports: a job's or a neighbour's problem as it is, Akane Chat's refusal with the item, else unexpected. */
 function jobFailure(job: Job, error: unknown): Job["error"] {
     if (error instanceof JobError || error instanceof NeighbourSettingsError) return { ...error.problem, message: error.message };
-    if (error instanceof YaoriError && error.refused) return { code: "apiKeyRefused", params: keyRefusalParams(error.refused, job.current ?? ""), message: error.message }; // v0.8.22.75: the page words it
     if (error instanceof YaoriError) return { code: "yaoriRefused", params: { message: error.message, item: job.current ?? "" }, message: error.message };
     const message = error instanceof Error ? error.message : String(error);
     return { code: "unexpected", params: { message }, message };
@@ -323,6 +324,7 @@ class MigrationRun {
     async importApiKeys(): Promise<void> {
         const { job, ctx } = this;
         const resolved = job.resolved;
+        delete job.report.apiKeysNotSaved; // a resumed job tries again the keys that were not saved
         job.step = "apiKeys"; job.progress.apiKeys.total = resolved.apiKeys.length; await this.checkpoint();
         for (const item of resolved.apiKeys) {
             const label = job.plan.apiKeys.find((k) => k.secretId === item.secretId)?.label ?? item.slot;
@@ -330,9 +332,20 @@ class MigrationRun {
             if (ctx.ledger.get(this.lkey(`apiKey:${item.secretId}`))) { if (!this.ours.apiKeys.has(item.slot)) job.report.skipped.apiKeys += 1; job.progress.apiKeys.done += 1; continue; }
             const value = await ctx.source.secretValue(ctx.snapshot, item.secretId);
             if (!value) throw new JobError("apiKeyMissing", `The API key ${label} is no longer in SillyTavern's secrets.json. Scan again.`, { name: label });
-            await ctx.yaori.putApiKey(item.slot, value);
-            ctx.ledger.set(this.lkey(`apiKey:${item.secretId}`), { kind: "apiKey", yaoriId: item.slot });
-            job.report.created.apiKeys.push(item.slot); job.progress.apiKeys.done += 1;
+            if (await this.keySaved(item.slot, value, label)) {
+                ctx.ledger.set(this.lkey(`apiKey:${item.secretId}`), { kind: "apiKey", yaoriId: item.slot });
+                job.report.created.apiKeys.push(item.slot);
+            }
+            job.progress.apiKeys.done += 1;
+        }
+    }
+    /** T346: a key handed to Akane Chat. One it does not save (its service refuses it, or cannot be asked) is said in the report, and the copy goes on with the others. */
+    private async keySaved(slot: string, value: string, label: string): Promise<boolean> {
+        try { await this.ctx.yaori.putApiKey(slot, value); return true; }
+        catch (error) {
+            if (!(error instanceof YaoriError && error.refused)) throw error;
+            (this.job.report.apiKeysNotSaved ??= []).push({ code: "apiKeyRefused", params: keyRefusalParams(error.refused, label) });
+            return false;
         }
     }
 

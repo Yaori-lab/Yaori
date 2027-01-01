@@ -134,8 +134,7 @@ export function recordedPersona(holder: PersonaHolder): { personaId?: string } {
  * that chat). T132: or by the chat's language, by a view of its own leading its reply (unconsciously), or called by someone in that chat.
  */
 export type FrontCause = { unitId: string; by: "condition"; topic: string } | { unitId: string; by: "self"; chatId: string }
-    | { unitId: string; by: "language"; language: string } | { unitId: string; by: "view"; view: string }
-    | { unitId: string; by: "called"; chatId: string; caller: string };
+    | { unitId: string; by: "language" | "view" } | { unitId: string; by: "called"; chatId: string };
 /** T132: the causes that go back when no condition holds any more (frontAfterPerception). */
 const BY_CONDITION: ReadonlyArray<FrontCause["by"]> = ["condition", "language", "view"];
 /** T132: what is in front of the Character as it replies: the topic it named (T47), the chat's language, the view leading its reply. */
@@ -194,20 +193,20 @@ function conditionCause(units: readonly PersonaUnit[], now: ReplyNow): FrontCaus
     const primary = (tag: string): string => tag.toLowerCase().split("-")[0]!;
     for (const unit of units) {
         if (topic && unit.when.some((name) => topicKey(name) === topic)) return { unitId: unit.id, by: "condition", topic: now.topic! };
-        if (now.language && unit.whenLanguages.some((tag) => primary(tag) === primary(now.language!))) return { unitId: unit.id, by: "language", language: now.language };
-        if (view && unit.whenViews.some((name) => topicKey(name) === view)) return { unitId: unit.id, by: "view", view: now.view! };
+        if (now.language && unit.whenLanguages.some((tag) => primary(tag) === primary(now.language!))) return { unitId: unit.id, by: "language" };
+        if (view && unit.whenViews.some((name) => topicKey(name) === view)) return { unitId: unit.id, by: "view" };
     }
     return null;
 }
 
 /**
- * T132 (from outside): someone else in `chatId` (`caller`) said `text`: a unit its card says comes when called, whose name the text
+ * T132 (from outside): someone else in `chatId` said `text`: a unit its card says comes when called, whose name the text
  * says (as a word, letter case aside), comes to the front, as one called there. True when the unit in front changed.
  */
-export function frontCalled(holder: PersonaHolder, text: string, caller: string, chatId: string): boolean {
+export function frontCalled(holder: PersonaHolder, text: string, chatId: string): boolean {
     const said = text.toLowerCase();
     const unit = personaUnits(holder).slice(1).find((item) => item.whenCalled && nameSaid(said, item.name.toLowerCase()));
-    return unit && unit.id !== personaInFront(holder).id ? bringForward(holder, { unitId: unit.id, by: "called", chatId, caller }) : false;
+    return unit && unit.id !== personaInFront(holder).id ? bringForward(holder, { unitId: unit.id, by: "called", chatId }) : false;
 }
 /** Whether `name` stands in `text` as a word (not inside a longer word of Latin letters or digits). */
 function nameSaid(text: string, name: string): boolean {

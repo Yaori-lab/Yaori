@@ -136,8 +136,11 @@
     "failedOnPc": "PC での更新が失敗しました。PC の画面か、記録（{log}）を確かめてください。",
     "silentOnPc": "Yaori から 10 分以上答えがありません。PC の画面を確かめてください。［閉じる］でこの窓を閉じられます。Yaori が答えると、この画面が開き直します。",
     "modelsTitle": "新しい AIモデル",
-    "modelsNote": "Yaori Lab の目録にあって、ここにまだ無い AIモデルです。［追加］すると、キャラの AIモデルとして選べるようになります。既定の AIモデルとフォールバックは変わりません。",
+    "modelsNote": "Yaori Lab の目録か、お使いの会社の一覧にあって、ここにまだ無い AIモデルです。［追加］すると、キャラの AIモデルとして選べるようになります。既定の AIモデルとフォールバックは変わりません。",
     "addModel": "追加",
+    "modelTry": "［追加］すると、先に会社へ短い文を 1 回送ります（料金がかかることがあります）。",
+    "modelNoEfforts": "考える強さは選べません。",
+    "modelNotAnswered": "{label} は追加していません。{provider} が短い文に答えませんでした：{answer}",
     "modelAdded": "{label} を追加しました。",
     "modelRefused": "{label} は、いまの models.json には追加できません：{reason}",
     "modelsUnknown": "AIモデルの目録を確かめられませんでした：{error}",
@@ -285,7 +288,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "キャラ未設定",
-    "independentCharacterConnected": "キャラ接続 {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "キャラ接続 {connected}/{total} — {protocol}",
+    "modelInPlace": "{chosen} は、この APIキーの無料枠では使えないため、{model} が答えています。"
   },
   "characterEditor": {
     "notRunning": "停止中",
@@ -689,5 +693,28 @@
   },
   "homeScreenHint": {
     "text": "ホーム画面に追加すると、アプリのように全画面で使えます。Safari の共有（見えなければ「⋯」→「共有」）→「ホーム画面に追加」（見えなければ「表示を増やす」）→「ウェブアプリとして開く」をオン →「追加」。"
+  },
+  "firstChat": {
+    "questions": "押して送れる質問",
+    "preparing": "コンシェルジュを準備しています。できたら、チャットが開きます。",
+    "whatCanIDo": "何ができるの？",
+    "makeCharacter": "キャラを作りたい",
+    "howMuchFree": "無料でどのくらい話せる？"
+  },
+  "freeLimit": {
+    "waiting": "1 分に使える分を使い切りました。{seconds} 秒待って、自動で続けます。",
+    "stop": "待つのをやめる",
+    "minute": "1 分に使える分を使い切ったままです。少し待って、もう一度送ってください。",
+    "day": "今使える分を使い切りました。{time} に、また使えるようになります。待たずに続けるには、次の方法があります。",
+    "credits": "OpenRouter の有料を使う",
+    "creditsNote": "クレジットを足すと、同じ APIキーのまま、使える分が増えます。",
+    "creditsNew": "OpenRouter でクレジットを足して APIキーを作り、「APIキーを貼る」で貼ります。",
+    "key": "APIキーを貼る",
+    "keyNote": "持っている APIキーなら、どの会社のものでも同じ欄です。",
+    "local": "このデバイスの AI を使う",
+    "localNote": "サインイン不要。AIモデルをダウンロードします。",
+    "now": "{names} は、{model} で話せるようになりました。もう一度送ってください。",
+    "later": "{names} は、次に Yaori を起動した時から {model} で話します。",
+    "failed": "{names} の AIモデルを変えられませんでした。理由は、設定の直近のエラーにあります。"
   }
 }

@@ -39,8 +39,8 @@ const keyEnv = (model: ModelConfig): string => model.apiKeyEnv || (model.provide
  * IC-Source's models that can be used with IC-Source's keys now, in models.json order. v0.8.15.152: and every local LLM
  * (no key; `registered` false until its server URL is written in its [Detailed settings], so that it can be chosen and registered).
  */
-export function sourceModelOptions(sourceDir: string): DefaultModelOption[] {
-    return modelOptionsOf(storedModelsOf(sourceDir), sourceDir); // v0.8.20.13 (R10): the one entry; "models" is the list its owner requires
+export function sourceModelOptions(sourceDir: string, stored: StoredModels = storedModelsOf(sourceDir)): DefaultModelOption[] {
+    return modelOptionsOf(stored, sourceDir); // v0.8.20.13 (R10): the one entry; "models" is the list its owner requires
 }
 /** sourceModelOptions of a models.json already read (v0.8.20.13: read once where "no models.json yet" is asked first). T347: `comingKey` names a key about to be saved: it counts as there. */
 function modelOptionsOf({ checked }: StoredModels, sourceDir: string, comingKey = ""): DefaultModelOption[] {
@@ -116,11 +116,19 @@ export async function firstKeyModel(sourceDir: string, apiKeyEnv: string, noFree
 }
 
 /**
+ * T346: of the AI models that can be chosen now, the one to go on with after an AI was added: of those that were not there before
+ * (`known`), its key's default, else the first; null: none was added.
+ */
+export function addedModel(stored: StoredModels, usable: ReadonlyArray<{ id: string }>, known: ReadonlySet<string>): string | null {
+    const added = new Set(usable.map((model) => model.id).filter((id) => !known.has(id)));
+    return defaultAmong(stored.checked.models.filter((model) => added.has(model.id)))?.id ?? null;
+}
+
+/**
  * v0.8.15.152: whether IC-Source has a local LLM with its server URL (a PC with a local LLM only needs no API key: the
  * first-run setup does not lock the page).
  */
-export function sourceHasLocalModel(sourceDir: string): boolean {
-    const stored = storedModelsIfThere(sourceDir); // v0.8.20.13 (R10): as sourceHasLlm
+export function sourceHasLocalModel(sourceDir: string, stored: StoredModels | null = storedModelsIfThere(sourceDir)): boolean { // v0.8.20.13 (R10): as sourceHasLlm
     return stored !== null && modelOptionsOf(stored, sourceDir).some((model) => model.provider === "local" && model.registered === true);
 }
 

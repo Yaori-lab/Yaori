@@ -1,6 +1,6 @@
 # `models.json` yapılandırma kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.100.1
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.101
 
 ## 0. Başlamadan önce: ekranları kullanın
 
@@ -136,7 +136,7 @@ Yalnızca şu 25 alan kabul edilir. Başka herhangi bir alan (`thinkingLevel` da
 | `baseUrl` | yalnızca local, hayır | OpenAI uyumlu bir sunucunun /v1 URL'si (→ 7.15) | yok (kayıtlı değil) |
 | `searchUrl` | yalnızca local, hayır | Web araması için SearXNG URL'si (→ 7.15) | yok (“Brave Search” API anahtarı varsa onunla aranır, yoksa arama yapılmaz) |
 | `imageModel` | hayır | `imageModels` içindeki bir `id` (bu AI modelinin takımındaki resim modeli; hazır OpenAI, Google ve xAI AI modelleri `auxModel` alanının yanında kendi üreticilerinin ilk modelini belirtir) | `imageModels` içinde aynı `provider` değerine sahip ilk model (local: ilk yerel resim sunucusu; yoksa: çizmez) |
-| `pricing` | hayır | açılır listelerde gösterilen ücret (aşağıdaki “pricing”). Yazılmazsa ücret gösterilmez |
+| `pricing` | hayır | açılır listelerde gösterilen ücret (aşağıdaki “pricing”). Yazılmazsa “Fiyat bilinmiyor” gösterilir |
 | `capabilities` | hayır | modelin aldığı ayarlar (düşünme düzeyleri, düşünme açık ya da kapalı, `temperature`, `verbosity`); yazılırsa ürünün kendi tablosu yerine kullanılır (→ 7.19) | yok (ürünün tablosu) |
 | `imageFallback` | hayır | `imageModels` içindeki `id` dizisi (resim modeli çizemediğinde baştan itibaren denenen resim modelleri; her `id` bir kez; boş dizi yedek yok demektir; API anahtarı olmayan bulut modeli ve URL'si olmayan yerel model atlanır; kaldırılan yerel resim sunucusu diziden çıkar) | varsayılan sıra: tüm yerel resim sunucuları (`imageModels` sırasıyla), ardından OpenAI, Google, xAI ve Meta'nın `imageModels` içindeki ilk (en yeni) modeli |
 | `custom` | hayır | `true` (başka değer olmaz). Gelişmiş ayarlarda başka bir adla kaydedilen özel AI modeli; `label` değeri başka bir AI modelininkiyle aynı olmaz; silinebilir | yok |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Her kimlik `models` içinde bulunmalıdır.
 - Birden çok kez yazılan bir kimlik, yazıldığı sayıda ve yazıldığı sırayla denenir (tekrarlar birleştirilmez). Sık başarısız olan bir modeli art arda birkaç kez yazmak, sonrakine geçmeden önce onu birkaç kez denetir (Gemini üç kez başarısız olup dördüncü ya da beşinci denemede yanıt verebilir).
+- AI hizmetinin API anahtarınızla ücretsiz kullanımına hiç izin vermediği bir model, yaklaşık bir saatliğine sıranın sonuna geçer. Bu ilk modelse ve `auxModel`'i `fallback` içindeyse önce `auxModel` denenir.
 - `selectable: false` olan modeller yedek model olabilir.
 - `disabledProviders` içindeki sağlayıcıların modelleri gönderimden önce çıkarılır.
 - İlk modelin kendisini yazmak onu yol içinde yeniden dener (aslında bir yeniden deneme).
@@ -864,7 +865,7 @@ AI modeli açılır listelerinde gösterilen ücrettir. Birini ya da ikisini yaz
 
 Örnek: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Açılır liste “ad - Girdi $x / Çıktı $y” (kullandıkça öde) ya da “ad - Aylık $a – $b” (sabit ücret) gösterir; ücreti olmayan bir model adını gösterir (Sakana'nın iki sözleşmesi “ad - Kullandıkça öde”, “ad - Aylık abonelik”). `imageModels` ve `embeddingModels` de `pricing` alır (yalnızca `usdPer1MTokens`): açılır listelerde gösterilmez, AI Model Activity'nin kullanım CSV'sindeki `paygCostUsd` için kullanılır (sabit ücretli bir model, aynı üreticinin aynı adlı kullandıkça öde modeli olarak ücretlendirilir).
+Açılır liste “ad - Girdi $x / Çıktı $y” (kullandıkça öde) ya da “ad - Aylık $a – $b” (sabit ücret) gösterir; ücreti olmayan bir model “ad - Fiyat bilinmiyor” gösterir, yönlendirici modelleri ve yerel modeller yalnızca adı gösterir (Sakana'nın iki sözleşmesi “ad - Kullandıkça öde”, “ad - Aylık abonelik”). `imageModels` ve `embeddingModels` de `pricing` alır (yalnızca `usdPer1MTokens`): açılır listelerde gösterilmez, AI Model Activity'nin kullanım CSV'sindeki `paygCostUsd` için kullanılır (sabit ücretli bir model, aynı üreticinin aynı adlı kullandıkça öde modeli olarak ücretlendirilir).
 
 ## visionLimits
 

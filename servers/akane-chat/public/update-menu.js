@@ -90,8 +90,12 @@ export function catalogModelText(model, t) {
     const [name, ...price] = modelChoiceColumns(model, (key, values) => t(`characterEditor.${key}`, values));
     return `${name} - ${model.provider}${price.join("")}`;
 }
-/** Whether the model catalog asks something of the user: an AI model to add, Characters to hand one to again, or Characters on a retired one (the mark shows). */
-export const catalogAsks = (catalog) => ["offered", "unhanded", "retired"].some((list) => catalog?.[list]?.length > 0);
+/** T191: what a service's own AI model has apart from the catalog's ones, for its line while the explanations are shown ("" for the catalog's). */
+function listedNote(model, t) {
+    return model.listed ? [t("update.modelTry"), ...(model.listed.efforts ? [] : [t("update.modelNoEfforts")])].join(" ") : "";
+}
+/** Whether the model catalog asks something of the user: an AI model of Yaori Lab's to add (not one only its service lists), Characters to hand one to again, or Characters on a retired one (the mark shows). */
+export const catalogAsks = (catalog) => ["offered", "unhanded", "retired"].some((list) => catalog?.[list]?.some((model) => !model.listed));
 /** Names in a sentence of the reader's language ("A, B and C"). */
 const namesOf = (list, locale) => new Intl.ListFormat(locale, { type: "conjunction" }).format(list);
 /** T191: the model catalog's note under its list: the retired AI models Characters still use, why the AI models apart cannot be added, or why the catalog was not read. */
@@ -186,6 +190,19 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     // T191: `done` shows a result (an AI model added), not an error
     const message = (text, done = false) => { $("#update-dialog-message").textContent = text || ""; $("#update-dialog-message").hidden = !text; $("#update-dialog-message").classList.toggle("error", !done); };
     let catalog = null; // T191: GET /api/admin/model-catalog
+    // T191: [Show descriptions], the setting all screens share (ui.showHints): what the new AI models' list explains
+    let hintsShown = false, adding = false; // adding: a list line's button is at work (the list drawn meanwhile keeps its buttons off)
+    const drawHints = (show) => {
+        hintsShown = show; $("#update-show-hints").checked = show;
+        for (const note of dialog.querySelectorAll(".form-note[data-i18n]")) note.hidden = !show;
+        renderModels();
+    };
+    const followHints = async () => { let show = false; try { show = (await request("/api/ui/hints")).show === true; } catch { /* not shown */ } drawHints(show); };
+    const saveHints = async () => {
+        const show = $("#update-show-hints").checked;
+        drawHints(show);
+        try { await request("/api/ui/hints", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ show }) }); } catch (error) { message(error.message); }
+    };
     let node = null; // T266: GET /api/admin/update/node
     function renderNode(view) {
         $("#update-node").hidden = !view;
@@ -210,15 +227,16 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     }
     function renderModels() {
         const list = $("#update-models-list"), note = catalogNote(catalog, t, locale());
-        const line = (text, label, act) => {
+        const line = (text, label, act, explained = "") => {
             const item = document.createElement("li"), name = document.createElement("span"), button = document.createElement("button");
             name.textContent = text;
-            Object.assign(button, { type: "button", className: "small-button", textContent: label });
+            if (hintsShown && explained) { const note = document.createElement("div"); Object.assign(note, { className: "form-note", textContent: explained }); name.append(note); }
+            Object.assign(button, { type: "button", className: "small-button", textContent: label, disabled: adding });
             button.addEventListener("click", () => { void act(button); });
             item.append(name, button);
             return item;
         };
-        list.replaceChildren(...(catalog?.offered ?? []).map((model) => line(catalogModelText(model, t), t("update.addModel"), (button) => send("add", model, button))),
+        list.replaceChildren(...(catalog?.offered ?? []).map((model) => line(catalogModelText(model, t), t("update.addModel"), (button) => send("add", model, button), listedNote(model, t))),
             ...(catalog?.unhanded ?? []).map((model) => line(unhandedText(model, t, locale()), t("update.handAgain"), (button) => send("hand", model, button, true))));
         $("#update-models-refused").textContent = note;
         $("#update-models-refused").hidden = !note;
@@ -226,17 +244,17 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     }
     /** [Add] of what the window shows (A51-02: its digest; an AI model changed or added since is refused, and the list is read again) or [Hand again] (A51-01). */
     async function send(action, model, button, again = false) {
-        message(""); button.disabled = true;
+        message(""); button.disabled = adding = true;
         try {
             const answer = await request(`/api/admin/model-catalog/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(again ? { id: model.id } : { id: model.id, digest: model.digest }) });
             catalog = answer.catalog;
+            if (answer.refused) { message(t("update.modelNotAnswered", { label: model.label, provider: model.provider, answer: answer.refused })); return; }
             const said = handOverText(answer, model.label, t, locale(), again);
             message(said.text, said.done);
         } catch (error) {
-            message(error.message); button.disabled = false;
+            message(error.message);
             try { catalog = await request("/api/admin/model-catalog/check", { method: "POST" }); } catch { /* the list stays as it was */ }
-        }
-        render();
+        } finally { adding = false; render(); }
     }
     function render() {
         $("#update-badge").hidden = !state?.available && !catalogAsks(catalog);
@@ -262,6 +280,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     async function checkAgain() {
         message(""); $("#update-dialog-text").textContent = t("update.checking"); $("#update-check").disabled = true;
         try { state = await request("/api/admin/update/check", { method: "POST" }); } catch (error) { message(error.message); }
+        render(); // the version is said while the AI services' lists are still read (T191)
         try { catalog = await request("/api/admin/model-catalog/check", { method: "POST" }); } catch (error) { message(error.message); }
         await refreshNode(message); // T323: the number nodejs.org may have answered meanwhile
         $("#update-check").disabled = false;
@@ -311,7 +330,8 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
     }
     // v0.8.19.232: opening the window checks now (GitHub, else the Downloads folder), as [Check again] does: a ZIP downloaded since
     // the last check (at the start or at 5:00) was not found until [Check again]
-    $("#update-open").addEventListener("click", () => { closeMenu(); render(); dialog.showModal(); void checkAgain(); });
+    $("#update-open").addEventListener("click", () => { closeMenu(); render(); drawHints(hintsShown); void followHints(); dialog.showModal(); void checkAgain(); });
+    $("#update-show-hints").addEventListener("change", () => { void saveHints(); });
     $("#update-check").addEventListener("click", () => { void checkAgain(); });
     $("#update-run").addEventListener("click", () => { void run(); }); // T323: what it runs, from runsWith
     $("#update-node-skip").addEventListener("change", () => { void keepNodeChoice(); });

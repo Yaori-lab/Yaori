@@ -1,6 +1,6 @@
 # `models.json` configuration manual
 
-Applies to: Yaori (working title), formerly AkaneChat v0.9.100.1
+Applies to: Yaori (working title), formerly AkaneChat v0.9.101
 
 ## 0. Before you start: use the screens
 
@@ -136,7 +136,7 @@ Only these 25 fields are accepted. Any other field (including `thinkingLevel`) i
 | `baseUrl` | local only, no | the /v1 URL of an OpenAI-compatible server (→ 7.15) | none (not registered) |
 | `searchUrl` | local only, no | the SearXNG URL for Web search (→ 7.15) | none (with the API key "Brave Search" it searches with that, else no search) |
 | `imageModel` | no | an `id` of `imageModels` (the image model of this AI model's set; the shipped OpenAI, Google and xAI AI models name their maker's first, next to `auxModel`) | the first of `imageModels` with the same `provider` (local: the first local image server; none: it does not draw) |
-| `pricing` | no | the price shown in the pull-downs ("pricing" below). Without it no price is shown |
+| `pricing` | no | the price shown in the pull-downs ("pricing" below). Without it "Price unknown" is shown |
 | `capabilities` | no | what the model takes (thinking levels, thinking on or off, `temperature`, `verbosity`); written, it is used in place of the product's own table (→ 7.19) | none (the product's own table) |
 | `imageFallback` | no | an array of `id`s of `imageModels` (the image models tried from the top when the image model cannot draw; each `id` once; an empty array is no fallback; a cloud one without its API key, a local one without its URL, is passed over; a local image server removed leaves the array) | the default order: every local image server (in the order of `imageModels`), then the first (newest) of `imageModels` of OpenAI, Google, xAI and Meta |
 | `custom` | no | `true` (nothing else). A custom AI model saved under another name in Details; its `label` is not another AI model's; it can be deleted | none |
@@ -256,6 +256,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Every ID must exist in `models`.
 - An ID written more than once is tried as many times as it is written, in the written order (repeats are not merged). Writing a model that fails often several times in a row tries it a few times before moving on (Gemini can fail three times and answer on the fourth or fifth try).
+- A model the AI service gives your API key no free use of at all goes to the end of the order for about an hour. When it is the first model and its `auxModel` is in `fallback`, the `auxModel` is tried first.
 - Models with `selectable: false` can be fallback targets.
 - Models of `disabledProviders` are removed before sending.
 - Writing the first model itself tries it again within the route (in effect a retry).
@@ -872,7 +873,7 @@ Example: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until":
 
 Example (cache read and write prices, and the prices of a long prompt): `"pricing": { "usdPer1MTokens": [{ "input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125, "longPrompt": { "overTokens": 100000, "input": 0.5, "output": 2.5, "cacheRead": 0.05, "cacheWrite": 0.625 } }] }`
 
-A pull-down shows "name - In $x / Out $y" (pay-as-you-go) or "name - Monthly $a – $b" (a flat rate); a model without a price shows its name (Sakana's two contracts "name - Pay-as-you-go", "name - Subscription"). `imageModels` and `embeddingModels` take `pricing` too (`usdPer1MTokens` only): not shown in the pull-downs, used for `paygCostUsd` in AI Model Activity's usage CSV (a flat rate's model is priced as the pay-as-you-go model of the same maker and name).
+A pull-down shows "name - In $x / Out $y" (pay-as-you-go) or "name - Monthly $a – $b" (a flat rate); a model without a price shows "name - Price unknown", a router's and a local model the name alone (Sakana's two contracts "name - Pay-as-you-go", "name - Subscription"). `imageModels` and `embeddingModels` take `pricing` too (`usdPer1MTokens` only): not shown in the pull-downs, used for `paygCostUsd` in AI Model Activity's usage CSV (a flat rate's model is priced as the pay-as-you-go model of the same maker and name).
 
 ## visionLimits
 

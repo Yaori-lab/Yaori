@@ -601,6 +601,7 @@
     "invalid": "{file} n'est pas une fiche de personnage."
   },
   "modelPrice": {
+    "unknown": "Prix inconnu",
     "input": "Entrée ${value}",
     "output": "Sortie ${value}",
     "monthly": "Mensuel ${min} – ${max}",

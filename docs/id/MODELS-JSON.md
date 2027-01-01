@@ -1,6 +1,6 @@
 # Manual pengaturan `models.json`
 
-Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.100.1
+Berlaku untuk: Yaori (nama sementara), sebelumnya AkaneChat, v0.9.101
 
 ## 0. Sebelum mulai: gunakan layar
 
@@ -136,7 +136,7 @@ Hanya 25 field ini yang diterima. Field lain apa pun (termasuk `thinkingLevel`) 
 | `baseUrl` | hanya local, tidak | URL /v1 dari server yang kompatibel dengan OpenAI (→ 7.15) | tidak ada (tidak terdaftar) |
 | `searchUrl` | hanya local, tidak | URL SearXNG untuk pencarian web (→ 7.15) | tidak ada (dengan kunci API "Brave Search", pencarian memakainya; bila tidak, tanpa pencarian) |
 | `imageModel` | tidak | sebuah `id` dari `imageModels` (model gambar dalam set model AI ini; model AI OpenAI, Google, dan xAI bawaan menyebut yang pertama dari pembuatnya, di sebelah `auxModel`) | yang pertama di `imageModels` dengan `provider` yang sama (local: server gambar lokal pertama; tidak ada: tidak menggambar) |
-| `pricing` | tidak | harga yang ditampilkan di menu tarik-turun ("pricing" di bawah). Tanpanya tidak ada harga yang ditampilkan |
+| `pricing` | tidak | harga yang ditampilkan di menu tarik-turun ("pricing" di bawah). Tanpanya "Harga tidak diketahui" ditampilkan |
 | `capabilities` | tidak | apa yang diterima model (tingkat penalaran, penalaran aktif atau tidak, `temperature`, `verbosity`); jika ditulis, dipakai sebagai ganti tabel milik produk (→ 7.19) | tidak ada (tabel produk) |
 | `imageFallback` | tidak | array `id` dari `imageModels` (model gambar yang dicoba dari atas bila model gambar tidak bisa menggambar; setiap `id` sekali; array kosong berarti tanpa fallback; model cloud tanpa kunci API dan model lokal tanpa URL dilewati; server gambar lokal yang dihapus keluar dari array) | urutan bawaan: setiap server gambar lokal (sesuai urutan `imageModels`), lalu yang pertama (terbaru) di `imageModels` dari OpenAI, Google, xAI, dan Meta |
 | `custom` | tidak | `true` (tidak ada nilai lain). Model AI kustom yang disimpan dengan nama lain di Pengaturan lanjutan; `label`-nya bukan milik model AI lain; bisa dihapus | tidak ada |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Setiap ID harus ada di `models`.
 - ID yang ditulis lebih dari sekali dicoba sebanyak ia ditulis, sesuai urutan penulisan (pengulangan tidak digabung). Menulis model yang sering gagal beberapa kali berturut-turut membuatnya dicoba beberapa kali sebelum beralih (Gemini bisa gagal tiga kali lalu menjawab pada percobaan keempat atau kelima).
+- Model yang sama sekali tidak diberi pemakaian gratis oleh layanan AI untuk kunci API Anda dipindahkan ke akhir urutan selama kira-kira satu jam. Jika itu model pertama dan `auxModel`-nya ada di `fallback`, `auxModel` dicoba lebih dulu.
 - Model dengan `selectable: false` bisa menjadi tujuan fallback.
 - Model dari `disabledProviders` dihapus sebelum pengiriman.
 - Menulis model pertama itu sendiri membuatnya dicoba lagi di dalam rute (pada dasarnya percobaan ulang).
@@ -864,7 +865,7 @@ Harga yang ditampilkan di menu tarik-turun model AI. Tulis salah satu atau kedua
 
 Contoh: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Menu tarik-turun menampilkan "nama - Masukan $x / Keluaran $y" (bayar sesuai pemakaian) atau "nama - Bulanan $a – $b" (tarif tetap); model tanpa harga menampilkan namanya (dua kontrak Sakana "nama - Bayar sesuai pemakaian", "nama - Langganan bulanan"). `imageModels` dan `embeddingModels` juga menerima `pricing` (hanya `usdPer1MTokens`): tidak ditampilkan di menu tarik-turun, dipakai untuk `paygCostUsd` di CSV penggunaan AI Model Activity (model bertarif tetap dihargai seperti model bayar sesuai pemakaian dengan pembuat dan nama yang sama).
+Menu tarik-turun menampilkan "nama - Masukan $x / Keluaran $y" (bayar sesuai pemakaian) atau "nama - Bulanan $a – $b" (tarif tetap); model tanpa harga menampilkan "nama - Harga tidak diketahui", model router dan model lokal hanya namanya (dua kontrak Sakana "nama - Bayar sesuai pemakaian", "nama - Langganan bulanan"). `imageModels` dan `embeddingModels` juga menerima `pricing` (hanya `usdPer1MTokens`): tidak ditampilkan di menu tarik-turun, dipakai untuk `paygCostUsd` di CSV penggunaan AI Model Activity (model bertarif tetap dihargai seperti model bayar sesuai pemakaian dengan pembuat dan nama yang sama).
 
 ## visionLimits
 

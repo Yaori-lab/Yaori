@@ -30,9 +30,10 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { SERVER_DIRS, serverDir } from "./install-layout.ts";
-import { keyTakenOut, noAnswerReason, serviceSaid } from "./service-said.ts";
+import { keyTakenOut, noAnswerReason, saysNoFreeUse, serviceSaid } from "./service-said.ts";
 import { StoredDataError } from "./stored-file.ts";
 import { isRouterSlot } from "./router-slots.ts";
+import type { ServiceRouter } from "./service-routers.ts"; // T346
 
 /**
  * Why a key was not saved. `kind`: "refused" (the service answered, and not that it takes the key: `status` and what it
@@ -60,11 +61,11 @@ export type KeyModel = { apiModel: string; baseUrl?: string; /** v0.8.22.50: an 
 type Generation = { url: string; body: Record<string, unknown> };
 /** A request for a small message, and what its answer holds when the message was generated. */
 type SmallMessage = Generation & { made: (answer: Record<string, unknown>) => boolean; /** v0.8.22.50: what was done, for the log, when it is no message */ did?: string };
-type Probe = { service: string; /** T189: the provider its generated calls are recorded with (AI Model Activity) */ provider: string; free?: string; headers: (key: string) => Record<string, string>; incomplete?: Generation; generate?: (model: KeyModel) => SmallMessage; /** T347: whether a refusal's body says the key has no free use of the model at all */ noFreeUse?: (body: string) => boolean };
+type Probe = { service: string; /** T189: the provider its generated calls are recorded with (AI Model Activity) */ provider: string; free?: string; headers: (key: string) => Record<string, string>; incomplete?: Generation; generate?: (model: KeyModel) => SmallMessage; /** how long an answer may take (absent: CHECK_TIMEOUT_MS) */ waitMs?: number; /** T347: its refusal can say that the key has no free use of the model at all (service-said.ts saysNoFreeUse) */ saysFreeUse?: true };
 /** A service's answer: its status, what it said when it is no success, and whether it says what was asked (`took`). */
 type Answer = { status: number; message: string; took: boolean; said?: OwnWords };
 
-const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+export const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 /**
  * v0.8.22.46: what the answer of each kind of request holds when a message was generated (the result itself; the message
  * may be empty or cut at the few tokens asked for).
@@ -93,18 +94,6 @@ function byRouter(model: KeyModel): SmallMessage { return model.embedding ? byEm
 /** A small message by a router's model to talk with (Chat Completions). */
 const byChat = (model: KeyModel): SmallMessage => ({ url: `${model.baseUrl}/chat/completions`, body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat });
 
-/**
- * T347: Google's 429 to a key of its free tier, for a model the free tier does not have: a quota whose `quotaId` ends in "-FreeTier"
- * was exceeded, and the message gives the limit of a free-tier quota as 0. A free quota that is only used up gives its own limit (15, ...), and a paid
- * key's quota is not "-FreeTier": neither is this.
- */
-function googleNoFreeUse(body: string): boolean {
-    const error = answerObject(body)?.error;
-    if (!isObject(error) || !Array.isArray(error.details) || !/_free_tier_\w+, limit: 0(?![.\d])/u.test(String(error.message))) return false;
-    return error.details.filter(isObject).flatMap((detail) => (Array.isArray(detail.violations) ? detail.violations : []))
-        .some((violation) => isObject(violation) && String(violation.quotaId).endsWith("-FreeTier"));
-}
-
 const bearer = (key: string): Record<string, string> => ({ authorization: `Bearer ${key}` });
 const HI = [{ role: "user", content: "Hi" }];
 /** The fewest tokens every service lets a request ask for (OpenAI's Responses takes no fewer than 16). */
@@ -120,7 +109,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
         generate: (model) => ({ url: "https://api.anthropic.com/v1/messages", body: { model: model.apiModel, max_tokens: FEW_TOKENS, messages: HI }, made: GENERATED.messages }) },
     google: { service: "Google Gemini", provider: "google", free: "https://generativelanguage.googleapis.com/v1beta/models", headers: (key) => ({ "x-goog-api-key": key }),
         generate: (model) => ({ url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.apiModel)}:generateContent`,
-            body: { contents: [{ role: "user", parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: FEW_TOKENS } }, made: GENERATED.candidates }), noFreeUse: googleNoFreeUse },
+            body: { contents: [{ role: "user", parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: FEW_TOKENS } }, made: GENERATED.candidates }), saysFreeUse: true },
     meta: { service: "Meta", provider: "meta", free: "https://api.meta.ai/v1/models", headers: bearer,
         generate: (model) => ({ url: "https://api.meta.ai/v1/chat/completions", body: { model: model.apiModel, messages: HI, max_completion_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
     openai: { service: "OpenAI", provider: "openai", free: "https://api.openai.com/v1/models", headers: bearer,
@@ -140,6 +129,8 @@ const PROBES: Readonly<Record<string, Probe>> = {
 };
 /** How long the service is waited for (each request). */
 export const CHECK_TIMEOUT_MS = 15_000;
+/** T191: how long an AI model about to be added may take for its small message (one that reasons can need longer than a key's check). */
+export const ADD_TIMEOUT_MS = 60_000;
 /** The answers of the request that costs nothing that do not tell whether the key can generate: not let at the list, or no such list. */
 const CANNOT_TELL = new Set([401, 403, 404, 405]);
 const MESSAGE_CHARS = 300;
@@ -175,7 +166,7 @@ function unchecked(slot: string, service: string): ApiKeyRefusal {
 
 /** One request with the key (the one that costs nothing; or a JSON body posted: a small message, a short text to embed): the service's answer and its body. */
 async function send(probe: Probe, key: string, generation: Generation | null): Promise<{ response: Response; body: string }> {
-    const headers = { accept: "application/json", ...probe.headers(key) }, signal = AbortSignal.timeout(CHECK_TIMEOUT_MS);
+    const headers = { accept: "application/json", ...probe.headers(key) }, signal = AbortSignal.timeout(probe.waitMs ?? CHECK_TIMEOUT_MS);
     const url = generation ? generation.url : probe.free!;
     try {
         const response = generation
@@ -198,12 +189,12 @@ async function sendGenerating(probe: Probe, key: string, generation: Generation,
     try {
         const sent = await send(probe, key, generation);
         completed = sent.response.ok;
-        record?.answered?.(modelId, saysNoFreeUse(probe, sent));
+        record?.answered?.(modelId, noFreeUseSaid(probe, sent));
         return sent;
     } finally { record?.finish(callId, completed ? "completed" : "failed", { inputTokens: null, outputTokens: null }); }
 }
-/** T347: whether an answer says that the key has no free use of the model asked (Probe.noFreeUse). */
-const saysNoFreeUse = (probe: Probe, { response, body }: { response: Response; body: string }): boolean => response.status === 429 && probe.noFreeUse?.(body) === true;
+/** T347: whether an answer says that the key has no free use of the model asked. */
+const noFreeUseSaid = (probe: Probe, { response, body }: { response: Response; body: string }): boolean => saysNoFreeUse(probe.provider, response.status, body);
 /** The service's status and, of a refusal, what it said (without the key). */
 const answerOf = (response: Response, body: string, key: string): Answer => ({ status: response.status, message: response.ok ? "" : saidWithout(serviceSaid(body), key), took: response.ok });
 /** One request with the key: the service's status and, of a refusal, what it said. */
@@ -306,9 +297,9 @@ export async function checkApiKey(slot: string, key: string, models: () => reado
  */
 export async function hasNoFreeUse(slot: string, key: string, apiModel: string, record: CheckRecorder | null): Promise<boolean> {
     const probe = probeOf(slot);
-    if (!probe.noFreeUse || !probe.generate) return false;
+    if (!probe.saysFreeUse || !probe.generate) return false;
     try {
-        const none = saysNoFreeUse(probe, await sendGenerating(probe, key, probe.generate({ apiModel }), apiModel, record));
+        const none = noFreeUseSaid(probe, await sendGenerating(probe, key, probe.generate({ apiModel }), apiModel, record));
         if (none) console.log(`[ApiKey] ${probe.service}: this key has no free use of ${apiModel} (HTTP 429, a free limit of 0).`);
         return none;
     } catch (error) {
@@ -326,6 +317,65 @@ export async function hasNoFreeUse(slot: string, key: string, apiModel: string, 
 export async function routerModelRefusal(model: KeyModel, key: string, record: CheckRecorder | null = null): Promise<RouterAnswerRefusal | null> {
     try { return refusalOf(await askForMessage(PROBES.router!, key, PROBES.router!.generate!(model), model, record)); }
     catch (error) { return { status: null, message: saidWithout(noAnswerReason(error), key) }; } // v0.8.22.44: why there was no answer, without the key
+}
+/**
+ * T346: the key of a service that is used as a router (service-routers.ts): the first of its models that generates a small
+ * message with it (`model`), or why the key is not taken. The next model is asked only when this one says nothing of the key
+ * (not when the service does not know the key, or gives no answer). A model too busy to answer, or a key whose limit is
+ * reached (429, 5xx), says nothing of the key either: then the service is asked about the key itself (`keyUrl`).
+ */
+export async function serviceRouterModel(slot: string, service: ServiceRouter, key: string, record: CheckRecorder | null = null, where: WhereStopped | null = null): Promise<{ model: string } | ApiKeyRefusal> {
+    const probe: Probe = { ...PROBES.router!, service: service.name, free: service.keyUrl };
+    try {
+        let last: Answer | null = null;
+        for (const apiModel of service.models) {
+            last = await askForMessage(probe, key, byChat({ apiModel, baseUrl: service.url }), { apiModel, baseUrl: service.url }, record);
+            if (taken(last)) return { model: apiModel };
+            if (last.status === 401) break;
+        }
+        const known = tooBusy(last!) && taken(await ask(probe, key, null));
+        return known ? { model: service.models[0]! } : refused(slot, service.name, last!);
+    } catch (error) { return unreachable(slot, service.name, saidWithout(noAnswerReason(error), key), await stoppedOf(error, where)); }
+}
+const tooBusy = (answer: Answer): boolean => answer.status === 429 || answer.status >= 500;
+/**
+ * T191: the list of AI models a slot's service gives the key at `url` (its answer's JSON); an error with the status and what the
+ * service said, or why there was no answer (both without the key).
+ */
+export async function serviceModelList(slot: string, key: string, url: string): Promise<unknown> {
+    const probe = probeOf(slot);
+    let got: { response: Response; body: string };
+    try { got = await send({ ...probe, free: url }, key, null); }
+    catch (error) { throw new Error(`${probe.service}: ${saidWithout(noAnswerReason(error), key)}`); }
+    const { status, message, took } = answerOf(got.response, got.body, key);
+    if (!took) throw new Error(`${probe.service}: ${httpAnswerText(status, message)}`);
+    const answer = answerObject(got.body);
+    if (!answer) throw new Error(`${probe.service}: the answer is no JSON object.`);
+    return answer;
+}
+/** T191: a small message as a Character's turn asks it (model.ts): at the same address, with the service's own search tool. */
+const WEB_SEARCH = [{ type: "web_search" }];
+const withTools = (slot: string, tools: unknown[]) => (model: KeyModel): SmallMessage => { const asked = PROBES[slot]!.generate!(model); return { ...asked, body: { ...asked.body, tools } }; };
+const SEARCHING: Readonly<Record<string, ((model: KeyModel) => SmallMessage) | undefined>> = {
+    anthropic: withTools("anthropic", [{ type: "web_search_20260318", name: "web_search", max_uses: 1, allowed_callers: ["direct"] }]),
+    google: withTools("google", [{ google_search: {} }]),
+    meta: (model) => { const asked = byResponses("https://api.meta.ai/v1/responses")(model); return { ...asked, body: { ...asked.body, tools: WEB_SEARCH } }; }, // its key's check asks at /chat/completions, which has no search
+    openai: withTools("openai", WEB_SEARCH),
+    sakana_payg: withTools("sakana_payg", WEB_SEARCH),
+    sakana_subscription: withTools("sakana_subscription", WEB_SEARCH),
+    xai: withTools("xai", WEB_SEARCH),
+};
+/**
+ * T191: an AI model of a service's own list, asked for one small message with the key before it is added: null when it was generated;
+ * else the service's status and what it said (no status: no answer at all). A 429 to the search tool is asked once more without it,
+ * as a Character's turn with Google does (model.ts, T341: a free key's search quota); here for every service with a search tool.
+ */
+export async function serviceModelRefusal(slot: string, key: string, apiModel: string, record: CheckRecorder | null = null): Promise<RouterAnswerRefusal | null> {
+    const probe = { ...probeOf(slot), waitMs: ADD_TIMEOUT_MS }, model = { apiModel }, searching = SEARCHING[slot];
+    try {
+        const first = await askForMessage(probe, key, (searching ?? probe.generate!)(model), model, record);
+        return refusalOf(searching && first.status === 429 ? await askForMessage(probe, key, probe.generate!(model), model, record) : first);
+    } catch (error) { return { status: null, message: saidWithout(noAnswerReason(error), key) }; }
 }
 /** An answer that does not say the small message was generated; null when it does. */
 const refusalOf = (answer: Answer): RouterAnswerRefusal | null => (taken(answer) ? null : saidOf(answer));

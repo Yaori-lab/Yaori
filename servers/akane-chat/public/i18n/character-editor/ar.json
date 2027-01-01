@@ -604,6 +604,7 @@
     "invalid": "{file} ليس بطاقة شخصية."
   },
   "modelPrice": {
+    "unknown": "السعر غير معروف",
     "input": "مدخلات ${value}",
     "output": "مخرجات ${value}",
     "monthly": "شهريًا ${min} – ${max}",

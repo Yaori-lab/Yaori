@@ -600,6 +600,7 @@
     "invalid": "{file} یک Character Card نیست."
   },
   "modelPrice": {
+    "unknown": "قیمت نامشخص",
     "input": "ورودی ${value}",
     "output": "خروجی ${value}",
     "monthly": "ماهانه ${min} – ${max}",

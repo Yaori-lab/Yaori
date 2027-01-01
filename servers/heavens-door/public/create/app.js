@@ -12,7 +12,7 @@ import { NEW_CHARACTER_COGNITION, alignMemorySwitches, linkMemorySwitches, insta
 import { embeddingLines } from "../model-route.js";
 import { createModelDetailsDialog } from "../model-details.js";
 import { followModelIcons, providerFrom, setUserIconBase } from "../user-icons.js"; // v0.8.19.121: the user's own pictures
-import { alignModelChoices, modelChoiceLabel } from "../model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
+import { alignModelChoices, modelChoiceLabel, unknownPrice } from "../model-price.js"; // v0.8.19.50: the price in the pull-down (v0.8.19.53: its columns lined up)
 import { loadEmbeddingSection } from "../embedding-editor.js";
 import { installVenueEditor } from "../venue-editor.js"; // v0.8.18.10: [Social networks and boards] (the same file as Akane Chat's)
 import { buildCardPng } from "./card-export.js"; // v0.8.18.10: [Export] of the form (the same file as Akane Chat's)
@@ -118,7 +118,7 @@ function renderModels(selected = $("#character-model").value) {
     const select = $("#character-model");
     // v0.8.18.5 (the AI model pull-downs in alphabetical order, the local LLMs among them): by the name shown.
     // v0.8.18.13 (the list: by maker, newest and highest first): in the order the server gives (models.json's, a custom AI model after its base)
-    select.replaceChildren(...options.models.map((model) => { const option = document.createElement("option"); option.value = model.id; option.textContent = modelLabel(model); return option; }));
+    select.replaceChildren(...options.models.map((model) => { const option = document.createElement("option"); option.value = model.id; option.textContent = modelLabel(model) + unknownPrice(model, t); return option; }));
     alignModelChoices(select); // v0.8.19.53
     consultModels.fill(options.models); // v0.8.19.130: the AI models it can consult are those it can use
     if (selected && options.models.some((model) => model.id === selected)) select.value = selected;

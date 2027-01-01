@@ -1,9 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { CHARACTERS } from "./character.ts";
-import { getCharacterCardPathForAdmin, getIndependentCharacterInterfaceConfig, getModelConfig, type IndependentCharacterInterfaceConfig } from "./config.ts";
+import { CHARACTERS, getCharacterApiKey, type CharacterDefinition } from "./character.ts";
+import { getCharacterCardPathForAdmin, getIndependentCharacterInterfaceConfig, getModelConfig, type IndependentCharacterInterfaceConfig, type ModelConfig } from "./config.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-protocol.ts";
+import { ConfiguredFallbackModel } from "./model-router.ts"; // T347
 import { stripPngMetadata } from "./character-card.ts";
 import { ATTACHMENT_REF_ERROR_CODES, type AttachmentRefErrorCode } from "./attachment-ref.ts";
 import { listedCodeOf, refusal } from "./interface-error-code.ts";
@@ -218,15 +219,25 @@ function readAvatar(filePath: string): { revision: string; bytes: Buffer } {
 }
 
 /**
- * The Character's current conversation model, for display only (Akane Chat shows it in the chat header).
+ * The Character's current conversation model (Akane Chat shows it in the chat header, and asks by its `id` which model is in use).
  * Read live from the Character and models.json, so it follows a settings save or a models.json change.
+ * T347: when the API key has no free use of that model, the model that answers in its place is said beside it, as `answeredBy`.
  */
-export function independentCharacterModelInfo(character: { model: { id: string } }): { id: string; label: string; reasoningEffort?: string } {
-    const id = character.model.id;
+export function independentCharacterModelInfo(character: { model: { id: string }; answersInstead?: ModelConfig | null }): ShownModel & { answeredBy?: ShownModel } {
+    return { ...shownModelInfo(character.model.id), ...(character.answersInstead ? { answeredBy: shownModelInfo(character.answersInstead.id) } : {}) };
+}
+type ShownModel = { id: string; label: string; reasoningEffort?: string };
+/** A model's ID, name and thinking effort, as models.json has them now. */
+function shownModelInfo(id: string): ShownModel {
     const config = getModelConfig(id);
     // Reasoning switched off in models.json means no Thinking, even if an effort value is kept there.
     const effort = config?.reasoning?.enabled === false ? undefined : config?.reasoning?.effort;
     return { id, label: config?.label ?? id, ...(effort ? { reasoningEffort: effort } : {}) };
+}
+/** T347: the model that answers in place of the Character's (model-router.ts answersInstead); null: its own does. */
+function answersInstead(character: CharacterDefinition): ModelConfig | null {
+    if (!(character.model instanceof ConfiguredFallbackModel)) return null;
+    return character.model.answersInstead((provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName));
 }
 
 /**
@@ -297,7 +308,7 @@ export async function handleIndependentCharacterHandshakeRequest(
                 id: character.id,
                 name: character.name,
                 avatarRevision: avatar.revision,
-                model: independentCharacterModelInfo(character),
+                model: independentCharacterModelInfo({ model: character.model, answersInstead: answersInstead(character) }),
                 ...independentCharacterBirthDate(character.birthDate),
                 ...independentCharacterDisplaySettings(character.config),
                 // v0.8.13.59: the USER it belongs to for now (its producer), from its own profile (its card). Akane

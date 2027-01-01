@@ -600,6 +600,7 @@
     "invalid": "{file} চরিত্র কার্ড নয়।"
   },
   "modelPrice": {
+    "unknown": "দাম অজানা",
     "input": "ইনপুট ${value}",
     "output": "আউটপুট ${value}",
     "monthly": "মাসিক ${min} – ${max}",

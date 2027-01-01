@@ -1,6 +1,6 @@
 # Handbuch zur Konfiguration von `models.json`
 
-Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.100.1
+Gilt für: Yaori (Arbeitstitel), ehemals AkaneChat v0.9.101
 
 ## 0. Vorab: die Bildschirme verwenden
 
@@ -136,7 +136,7 @@ Nur diese 25 Felder werden akzeptiert. Jedes andere Feld (einschließlich `think
 | `baseUrl` | nur local, nein | die /v1-URL eines OpenAI-kompatiblen Servers (→ 7.15) | keiner (nicht registriert) |
 | `searchUrl` | nur local, nein | die SearXNG-URL für die Websuche (→ 7.15) | keiner (mit dem API-Schlüssel „Brave Search“ wird damit gesucht, sonst keine Suche) |
 | `imageModel` | nein | eine `id` aus `imageModels` (das Bildmodell des Satzes dieses KI-Modells; die mitgelieferten KI-Modelle von OpenAI, Google und xAI nennen neben `auxModel` das erste ihres Herstellers) | das erste aus `imageModels` mit demselben `provider` (local: der erste lokale Bildserver; keiner: es zeichnet nicht) |
-| `pricing` | nein | der in den Auswahlmenüs angezeigte Preis („pricing“ unten). Ohne ihn wird kein Preis angezeigt |
+| `pricing` | nein | der in den Auswahlmenüs angezeigte Preis („pricing“ unten). Ohne ihn steht dort „Preis unbekannt“ |
 | `capabilities` | nein | was das Modell annimmt (Denkstufen, Denken an oder aus, `temperature`, `verbosity`); wenn angegeben, wird es statt der eigenen Tabelle des Produkts verwendet (→ 7.19) | keine (die Tabelle des Produkts) |
 | `imageFallback` | nein | ein Array von `id`s aus `imageModels` (die Bildmodelle, die von oben nach unten versucht werden, wenn das Bildmodell nicht zeichnen kann; jede `id` einmal; ein leeres Array bedeutet kein Fallback; ein Cloud-Modell ohne API-Schlüssel und ein lokales ohne URL werden übergangen; ein entfernter lokaler Bildserver verlässt das Array) | die Standardreihenfolge: alle lokalen Bildserver (in der Reihenfolge von `imageModels`), dann das erste (neueste) aus `imageModels` von OpenAI, Google, xAI und Meta |
 | `custom` | nein | `true` (sonst nichts). Ein benutzerdefiniertes KI-Modell, in den Erweiterten Einstellungen unter einem anderen Namen gespeichert; sein `label` gehört keinem anderen KI-Modell; es kann gelöscht werden | keiner |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Jede ID muss in `models` existieren.
 - Eine mehrfach geschriebene ID wird so oft versucht, wie sie geschrieben ist, in der geschriebenen Reihenfolge (Wiederholungen werden nicht zusammengefasst). Ein Modell, das oft fehlschlägt, mehrmals hintereinander zu schreiben, versucht es einige Male, bevor es weitergeht (Gemini kann dreimal fehlschlagen und beim vierten oder fünften Versuch antworten).
+- Ein Modell, das der KI-Dienst mit Ihrem API-Schlüssel gar nicht kostenlos nutzen lässt, rückt für etwa eine Stunde ans Ende der Reihenfolge. Ist es das erste Modell und steht sein `auxModel` in `fallback`, wird das `auxModel` zuerst versucht.
 - Modelle mit `selectable: false` können Fallback-Ziele sein.
 - Modelle aus `disabledProviders` werden vor dem Senden entfernt.
 - Das erste Modell selbst zu schreiben, versucht es innerhalb der Route erneut (im Grunde eine Wiederholung).
@@ -864,7 +865,7 @@ Der in den Auswahlmenüs der KI-Modelle angezeigte Preis. Schreiben Sie einen od
 
 Beispiel: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Ein Auswahlmenü zeigt „Name - In $x / Out $y“ (nutzungsabhängig) oder „Name - Monatlich $a – $b“ (ein Pauschaltarif); ein Modell ohne Preis zeigt seinen Namen (die beiden Verträge von Sakana „Name - Nutzungsabhängig“, „Name - Abonnement“). `imageModels` und `embeddingModels` nehmen ebenfalls `pricing` (nur `usdPer1MTokens`): nicht in den Auswahlmenüs angezeigt, verwendet für `paygCostUsd` in der Nutzungs-CSV von AI Model Activity (das Modell eines Pauschaltarifs wird wie das nutzungsabhängige Modell desselben Herstellers und Namens bepreist).
+Ein Auswahlmenü zeigt „Name - In $x / Out $y“ (nutzungsabhängig) oder „Name - Monatlich $a – $b“ (ein Pauschaltarif); ein Modell ohne Preis zeigt „Name - Preis unbekannt“, Router- und lokale Modelle nur den Namen (die beiden Verträge von Sakana „Name - Nutzungsabhängig“, „Name - Abonnement“). `imageModels` und `embeddingModels` nehmen ebenfalls `pricing` (nur `usdPer1MTokens`): nicht in den Auswahlmenüs angezeigt, verwendet für `paygCostUsd` in der Nutzungs-CSV von AI Model Activity (das Modell eines Pauschaltarifs wird wie das nutzungsabhängige Modell desselben Herstellers und Namens bepreist).
 
 ## visionLimits
 

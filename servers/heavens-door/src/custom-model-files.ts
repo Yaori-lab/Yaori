@@ -138,6 +138,26 @@ export function handCustomModels(options: { sourceDir: string; characters: reado
     });
 }
 
+/**
+ * T191: the AI models the user added from a service's list or the catalog, brought to the values `valuesOf` gives (null: nothing to
+ * change): those of IC-Source's models.json, `source` as the caller has read it, and each Character's own entry, whether or not
+ * IC-Source's changes now (one that could not take it before takes it at the next call). A Character's own settings of it stay:
+ * `valuesOf` is given the Character's entry, with what waits for it, and its file. The answer is IC-Source's file as it is then.
+ */
+export function followCustomModels(options: { sourceDir: string; source: RawModels; characters: readonly CustomModelCharacter[]; valuesOf: (file: RawModels, entry: Record<string, unknown>) => Record<string, unknown> | null }): RawModels {
+    const changedOf = (raw: RawModels): Record<string, unknown>[] => models(raw).map((entry) => options.valuesOf(raw, entry)).filter((entry) => entry !== null);
+    const changed = changedOf(options.source), next = changed.length ? withCustomModels(options.source, { add: changed, remove: [] }) : options.source;
+    if (changed.length) {
+        replaceFileDurableSync(sourceModelsPath(options.sourceDir), `${JSON.stringify(next, null, 2)}\n`, "utf8");
+        console.log(`[Model] ${changed.map((entry) => String(entry.id)).join(", ")} took the model catalog's values in IC-Source's models.json.`);
+    }
+    handOverEach(options.characters, (read) => {
+        const add = changedOf(read.waiting ? withCustomModels(read.own, read.waiting) : read.own);
+        return add.length ? { add, remove: [] } : null;
+    });
+    return next;
+}
+
 /** A51-01: a Character that has not got an AI model; `reason`, when it could not take it as its files are now (A541-02). */
 export type CharacterWithout = { character: CustomModelCharacter; reason?: string };
 /**

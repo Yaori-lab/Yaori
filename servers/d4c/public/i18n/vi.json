@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana (trả theo mức dùng, Namazu)",
     "sakana_subscription": "Sakana (thuê bao, Fugu)",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "Mỗi cuộc trò chuyện của RisuAI trở thành một trò chuyện nhóm riêng trong Yaori (tên cuộc trò chuyện là tiêu đề). Lời chào đầu tiên (tin nhắn đầu tiên của thẻ nhân vật) cũng được sao chép làm lời nói đầu tiên của cuộc trò chuyện. Trò chuyện riêng của nhân vật đã sao chép bắt đầu trống. Nhà sản xuất là USER của persona có nhiều tin nhắn nhất trong các cuộc trò chuyện của nhân vật đó (nếu bằng nhau thì persona có tin nhắn đầu tiên sớm hơn; nếu không có thì là USER đang chọn trong Akane Chat). Nhân vật đã sao chép bắt đầu với ký ức giai thoại và ký ức dài hạn TẮT, ký ức trọn vẹn BẬT (các cài đặt còn lại giống nhân vật mới tạo), nên việc giữ ký ức không tốn phí AI.",
-      "apiKeysHint": "Khóa API của RisuAI (OpenAI, Anthropic, Google) được lưu giống cách của “Khóa API” trong menu (cho các nhân vật sẽ tạo sau này và vào .env của mọi nhân vật). Khóa API không hiện trên màn hình.",
+      "apiKeysHint": "Khóa API của RisuAI được lưu giống cách của “Khóa API” trong menu (cho các nhân vật sẽ tạo sau này và vào .env của mọi nhân vật). Khóa API không hiện trên màn hình.",
       "chatsHint": "Danh sách theo từng cuộc trò chuyện của RisuAI. Mỗi cuộc trò chuyện trở thành một trò chuyện nhóm. Một cuộc trò chuyện chỉ có thể được sao chép khi nhân vật của nó (với trò chuyện của nhóm: ít nhất một thành viên) và mọi persona nói trong đó đều thuộc đối tượng sao chép. Trò chuyện của nhóm chỉ được sao chép với các thành viên đã chọn; lời nói của các thành viên khác không được đưa vào (kể cả khi sao chép sau này). Thành viên USER là USER của các persona nói trong đó; nếu không có thì là nhà sản xuất của nhân vật (với trò chuyện của nhóm: USER đang chọn trong Akane Chat).",
       "mergeSillyTavernCard": "{name} đã có (nội dung nhân vật RisuAI)",
       "mergeSillyTavernNote": "Hợp nhất: nội dung và ảnh của thẻ nhân vật được thay bằng của nhân vật RisuAI. ID, ngày sinh, loại, mô hình AI, cài đặt ký ức, nhà sản xuất và các cài đặt khác của Yaori giữ nguyên."

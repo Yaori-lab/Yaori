@@ -27,6 +27,7 @@ export const CHAT_SETTINGS_ROUTES: readonly Route[] = [
     { path: "/api/admin/local-file-pick", methods: ["POST"] },
     { path: "/api/admin/router", methods: ["GET", "PUT", "DELETE"] }, // v0.8.19.219: an OpenAI-compatible router (what is set; the models checked); v0.8.22.61: the routers, and [Remove]
     { path: "/api/admin/router/models", methods: ["POST"] }, // v0.8.19.219: its list
+    { path: "/api/admin/first-start", prefix: true, methods: ["POST"] }, // T346: [Start with OpenRouter] of the first screen
     { path: "/api/admin/default-model", prefix: true, methods: ["GET", "PUT", "POST", "DELETE"] },
     { path: "/api/admin/card-budget", methods: ["POST"] },
     { path: "/api/admin/services", prefix: true, methods: ["GET", "POST"] }, // D4C (the migration) is started and found as Akane Chat does

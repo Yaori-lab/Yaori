@@ -1,6 +1,6 @@
 # Hướng dẫn cấu hình `models.json`
 
-Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.100.1
+Áp dụng cho: Yaori (tên tạm), tên cũ AkaneChat, v0.9.101
 
 ## 0. Trước khi bắt đầu: dùng màn hình
 
@@ -136,7 +136,7 @@ Chỉ chấp nhận 25 trường sau. Mọi trường khác (kể cả `thinking
 | `baseUrl` | chỉ local, không | URL /v1 của máy chủ tương thích OpenAI (→ 7.15) | không có (chưa đăng ký) |
 | `searchUrl` | chỉ local, không | URL SearXNG cho tìm kiếm Web (→ 7.15) | không có (nếu có khóa API “Brave Search” thì tìm bằng nó, nếu không thì không tìm) |
 | `imageModel` | không | một `id` của `imageModels` (mô hình hình ảnh trong bộ của mô hình AI này; các mô hình AI OpenAI, Google và xAI kèm sẵn ghi mô hình đầu tiên của hãng mình bên cạnh `auxModel`) | mô hình đầu tiên trong `imageModels` có cùng `provider` (local: máy chủ hình ảnh cục bộ đầu tiên; không có: không vẽ) |
-| `pricing` | không | giá hiển thị trong các danh sách thả xuống (“pricing” bên dưới). Không ghi thì không hiển thị giá |
+| `pricing` | không | giá hiển thị trong các danh sách thả xuống (“pricing” bên dưới). Không ghi thì hiện “Không rõ giá” |
 | `capabilities` | không | những gì mô hình nhận (mức suy luận, bật hay tắt suy luận, `temperature`, `verbosity`); nếu có ghi thì dùng thay cho bảng riêng của sản phẩm (→ 7.19) | không có (bảng của sản phẩm) |
 | `imageFallback` | không | mảng các `id` của `imageModels` (các mô hình hình ảnh được thử từ trên xuống khi mô hình hình ảnh không vẽ được; mỗi `id` một lần; mảng rỗng là không có dự phòng; mô hình đám mây thiếu khóa API và mô hình cục bộ thiếu URL bị bỏ qua; máy chủ hình ảnh cục bộ đã gỡ bỏ sẽ rời khỏi mảng) | thứ tự mặc định: mọi máy chủ hình ảnh cục bộ (theo thứ tự trong `imageModels`), rồi mô hình đầu tiên (mới nhất) của OpenAI, Google, xAI và Meta trong `imageModels` |
 | `custom` | không | `true` (không giá trị nào khác). Mô hình AI tùy chỉnh được lưu dưới tên khác trong Cài đặt chi tiết; `label` của nó không trùng với mô hình AI khác; có thể xóa | không có |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - Mọi ID phải tồn tại trong `models`.
 - Một ID được viết nhiều lần sẽ được thử đúng bấy nhiêu lần, theo thứ tự đã viết (các lần lặp không được gộp lại). Viết một mô hình hay lỗi nhiều lần liên tiếp sẽ thử nó vài lần trước khi chuyển tiếp (Gemini có thể lỗi ba lần rồi trả lời ở lần thứ tư hoặc thứ năm).
+- Mô hình mà dịch vụ AI hoàn toàn không cho khóa API của bạn dùng miễn phí sẽ chuyển xuống cuối thứ tự trong khoảng một giờ. Nếu đó là mô hình đầu tiên và `auxModel` của nó có trong `fallback`, `auxModel` được thử trước.
 - Các mô hình có `selectable: false` có thể làm mô hình dự phòng.
 - Mô hình của `disabledProviders` bị loại bỏ trước khi gửi.
 - Viết chính mô hình đầu tiên sẽ thử lại nó trong đường đi (thực chất là một lần thử lại).
@@ -864,7 +865,7 @@ Giá hiển thị trong các danh sách thả xuống của mô hình AI. Ghi m�
 
 Ví dụ: `"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-Danh sách thả xuống hiển thị “tên - Vào $x / Ra $y” (trả theo mức dùng) hoặc “tên - Hằng tháng $a – $b” (giá cố định); mô hình không có giá chỉ hiển thị tên (hai hợp đồng của Sakana là “tên - Trả theo mức dùng”, “tên - Trả theo tháng”). `imageModels` và `embeddingModels` cũng nhận `pricing` (chỉ `usdPer1MTokens`): không hiển thị trong danh sách thả xuống, dùng cho `paygCostUsd` trong CSV mức sử dụng của AI Model Activity (mô hình giá cố định được tính giá như mô hình trả theo mức dùng cùng hãng và cùng tên).
+Danh sách thả xuống hiển thị “tên - Vào $x / Ra $y” (trả theo mức dùng) hoặc “tên - Hằng tháng $a – $b” (giá cố định); mô hình không có giá hiển thị “tên - Không rõ giá”, còn mô hình của bộ định tuyến và mô hình cục bộ chỉ hiển thị tên (hai hợp đồng của Sakana là “tên - Trả theo mức dùng”, “tên - Trả theo tháng”). `imageModels` và `embeddingModels` cũng nhận `pricing` (chỉ `usdPer1MTokens`): không hiển thị trong danh sách thả xuống, dùng cho `paygCostUsd` trong CSV mức sử dụng của AI Model Activity (mô hình giá cố định được tính giá như mô hình trả theo mức dùng cùng hãng và cùng tên).
 
 ## visionLimits
 

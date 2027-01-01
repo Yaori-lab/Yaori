@@ -139,6 +139,9 @@ const KEY_FIELDS: Array<{ slot: ApiKeySlotHint; label: string; read: (db: RisuDa
     { slot: "openai", label: "OpenAI", read: (db) => clean(db.openAIKey) },
     { slot: "anthropic", label: "Anthropic (Claude)", read: (db) => clean(db.claudeAPIKey) },
     { slot: "google", label: "Google (Gemini)", read: (db) => clean(record(db.google)?.accessToken) },
+    { slot: "mistral", label: "Mistral", read: (db) => clean(db.mistralKey) }, // T346
+    { slot: "deepseek", label: "DeepSeek", read: (db) => clean(record(db.OaiCompAPIKeys)?.deepseek) }, // T346: the keys of its OpenAI-compatible services, by the service's name
+    { slot: "openrouter", label: "OpenRouter", read: (db) => clean(db.openrouterKey) }, // T346
 ];
 const secretId = (slot: string) => `secret-${sha("risuai", slot).slice(0, 16)}`;
 

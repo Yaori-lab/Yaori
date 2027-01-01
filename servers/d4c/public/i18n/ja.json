@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana（従量課金・Namazu）",
     "sakana_subscription": "Sakana（サブスクリプション・Fugu）",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "RisuAI のチャットは 1 つごとに、Yaori のグループチャット 1 つになります（チャットの名前がタイトル）。最初のあいさつ（キャラカードの最初のメッセージ）も、チャットの最初の発言としてコピーします。コピーしたキャラの個別チャットは空で始まります。プロデューサーは、そのキャラのチャットで発言がいちばん多いペルソナの USER です（同数なら最初の発言が早いほう。いなければ Akane Chat で選んでいる USER）。コピーしたキャラは、挿話記憶・長期記憶がオフ、完全記憶がオンで始まり（ほかは新しく作ったキャラと同じ設定です）、記憶の保持に AI の料金はかかりません。",
-      "apiKeysHint": "RisuAI の APIキー（OpenAI・Anthropic・Google）を、メニューの「APIキー」と同じ方法で保存します（これから作るキャラと、すべてのキャラの .env）。APIキーは画面に表示しません。",
+      "apiKeysHint": "RisuAI の APIキーを、メニューの「APIキー」と同じ方法で保存します（これから作るキャラと、すべてのキャラの .env）。APIキーは画面に表示しません。",
       "chatsHint": "RisuAI のチャットごとの一覧です。1 つのチャットが 1 つのグループチャットになります。チャットは、そのキャラ（グループのチャットならメンバーの少なくとも 1 人）と、そのチャットで発言しているペルソナがすべてコピー対象のときだけコピーできます。グループのチャットは選んだメンバーだけでコピーし、それ以外のメンバーの発言は取り込みません（あとでコピーしても取り込まれません）。USER のメンバーは、発言しているペルソナの USER です。いなければ、そのキャラのプロデューサー（グループのチャットなら Akane Chat で選んでいる USER）です。",
       "mergeSillyTavernCard": "既存の {name}（RisuAI のキャラの内容）",
       "mergeSillyTavernNote": "統合: キャラカードの本文と画像を RisuAI のキャラのものに置き換えます。ID・生年月日・種別・AIモデル・記憶の設定・プロデューサーなど、Yaori の設定はそのままです。"

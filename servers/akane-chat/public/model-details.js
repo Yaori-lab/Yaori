@@ -22,7 +22,7 @@
 import { localAddButton, localSetupPanel } from "./image-server-editor.js"; // v0.8.16.3: "Install on this PC" under a local LLM's URLs; v0.8.19.152: [+ Add]
 import { readAgainWhenLocalServersClose } from "./image-server-editor.js"; // A82-02: [+ Add]'s window closed
 import { companyIn, followModelIcons, modelIconButton } from "./user-icons.js"; // v0.8.19.121: the model's own picture (v0.8.19.125: one button); v0.8.19.151: the pull-downs' pictures
-import { alignModelChoices, modelChoiceLabel } from "./model-price.js"; // v0.8.19.51: the choices named as the pull-downs (price or contract; v0.8.19.53: lined up)
+import { alignModelChoices, modelChoiceLabel, unknownPrice } from "./model-price.js"; // v0.8.19.51: the choices named as the pull-downs (price or contract; v0.8.19.53: lined up)
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 // A number field's value (empty: null).
@@ -339,7 +339,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         return { fallback, refill };
     }
     /** The options of a pull-down of AI models: [id, name] of each (made here only: the first fill and refillChoices). */
-    function choiceRows(choices) { return choices.map((item) => [item.id, choiceName(item)]); }
+    function choiceRows(choices) { return choices.map((item) => [item.id, choiceName(item) + unknownPrice(item, t)]); }
     /** A82-02: a pull-down's options made again from `choices`, keeping `value` (shown as it is when no longer among them). */
     function refillChoices(node, choices, value) {
         const kept = value && !choices.some((item) => item.id === value) ? [[value, value]] : [];
@@ -383,7 +383,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
         const on = el("input"); on.type = "checkbox"; on.checked = jurisdiction.on;
         const switchRow = el("label", "checkbox-label model-details-jurisdiction"); switchRow.append(on, el("span", "", t("character.jurisdictionSwitch")));
         const choices = jurisdictionChoices();
-        const model = select([["", t("character.jurisdictionModelAuto")], ...choices.map((item) => [item.id, choiceName(item)])], jurisdiction.model ?? "");
+        const model = select([["", t("character.jurisdictionModelAuto")], ...choices.map((item) => [item.id, choiceName(item) + unknownPrice(item, t)])], jurisdiction.model ?? "");
         alignModelChoices(model);
         followModelIcons(model, companyIn(choices));
         model.disabled = !on.checked;

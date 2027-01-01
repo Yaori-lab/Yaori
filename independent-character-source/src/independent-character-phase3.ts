@@ -465,9 +465,9 @@ function speechFrame(event: StreamEvent, generationId: string): { type: string; 
         case "presentation": return { type: "speech.presentation", payload: {
             generationId, html: event.html, text: event.text, revealed: event.revealed, mode: event.mode, ...(event.edit ? { edit: event.edit } : {}),
         } };
-        case "retry": return { type: "speech.retry", payload: { generationId, attempt: event.attempt, maxAttempts: event.maxAttempts } };
+        case "retry": return { type: "speech.retry", payload: { generationId, attempt: event.attempt, maxAttempts: event.maxAttempts, ...(event.waitUntil ? { waitUntil: event.waitUntil } : {}) } }; // T346
         // v0.8.23.18 (T130): `refused`: the AI service refused the remark for its content (the board says so in its own words)
-        case "error": return { type: "speech.error", payload: { generationId, message: event.message, ...(event.refused ? { refused: true } : {}) } };
+        case "error": return { type: "speech.error", payload: { generationId, message: event.message, ...(event.refused ? { refused: true } : {}), ...(event.limit ? { limit: event.limit } : {}) } };
         case "cancel": return { type: "speech.cancel", payload: { generationId } };
         default: return null;
     }

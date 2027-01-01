@@ -17,6 +17,7 @@ import { installLlmActivity } from "./llm-activity.js"; // v0.8.19.26: LLM Activ
 import { installBackup } from "./backup.js"; // v0.8.19.112: the backup
 import { installLanAccess } from "./lan-access.js"; // T192: [Use from other devices on the LAN]
 import { installMermaid } from "./mermaid.js"; // T322: [Show diagrams (Mermaid) in chats]
+import { installFirstStart } from "./first-start.js"; // T346: the first screen
 import { installUpdateBox } from "./update-box.js"; // v0.8.19.225: [Update Yaori] of the first-run page
 import { installTranslateRest } from "./translate-rest.js"; // T246: [Translate the rest], only for an added language with English words
 import { setUserIconBase } from "../user-icons.js";
@@ -37,10 +38,9 @@ let mode = "detailed"; // v0.8.19.111: always detailed (until 0.8.19.110 ?level=
 let chatUrl = "";
 let d4cInstalled = false;
 let apiKeys = null, defaultModel = null, people = null, imagePartners = null; // v0.8.19.19: imagePartners
-let migrationLower = false; // v0.8.19.198: Akane Chat's migrationInSettings (the move goes low once five Characters are there)
 
 /** The paths that are Akane Chat's (reached through /api/chat); the others are this program's. As chat-settings-proxy.ts. */
-const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/mermaid", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
+const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/first-start", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/mermaid", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
 function chatPathOf(url) {
     const pathname = url.split("?", 1)[0];
     return CHAT_PATHS.some((item) => pathname === item || pathname.startsWith(`${item}/`)) ? `/api/chat${url}` : url;
@@ -78,15 +78,29 @@ function applyStaticTranslations() {
 /** v0.8.19.127: the tab's name: Edit character while it shows the editor of a Character from the burger menu, else Settings */
 function pageTitle() { return singleCharacter() ? t("characterEditor.character.editTitle") : t("settings.title"); }
 function showMessage(text, error = false) { const box = $("#settings-message"); box.textContent = text || ""; box.hidden = !text; box.classList.toggle("error", error); }
-function showSetup(active) { $("#setup-prompt").hidden = !active; focusSetup(active); }
 /**
- * v0.8.19.198 (until an API key or a local LLM is set, only what is to be done first): the page shows the move from SillyTavern /
- * RisuAI and the API keys / local LLMs only, the move at the top, and [Chats] cannot be pressed; once one is set, all of it.
+ * v0.8.19.198, T346: until an API key or a local LLM is set, the page is the first screen (first-start.js) only. Once one is set, a page
+ * opened for the first start goes on to the chat; another (the last key was deleted in Settings) shows Settings again.
  */
-function focusSetup(active) {
+function showSetup(active) {
+    if (ADDING) { document.body.classList.add("setup-only", "setup-add"); firstStart.setActive(true); return; }
+    if (!active && FIRST_RUN && document.body.classList.contains("setup-only")) { goToFirstChat(); return; }
     document.body.classList.toggle("setup-only", active);
-    chatButtons.forEach((button) => { button.disabled = active; });
-    putMigration();
+    firstStart.setActive(active);
+}
+/** To the field a key goes in: the first screen's, or that of the section of the API keys. */
+function focusKeyField() {
+    if (document.body.classList.contains("setup-only")) { $("#first-start-any").focus(); return; }
+    $("#api-key-section").scrollIntoView({ block: "start" });
+    $("#api-key-provider").focus({ preventScroll: true });
+}
+/** T346: from the first screen to the chat page, which opens the Concierge's chat (?firstChat=1); not while a window is still open over it (its end asks again). */
+function goToFirstChat() {
+    if (document.querySelector("dialog[open]")) return;
+    if (SCREEN) { closeScreen(); return; }
+    if (!chatUrl) { firstStart.report(t("settings.chatNotRunning")); return; }
+    const url = new URL(chatUrl); url.searchParams.set("firstChat", "1");
+    window.location.assign(url.href);
 }
 
 /** v0.8.19.111 (the burger menu serves what the simple Settings did): the page is always detailed (no switch). */
@@ -95,22 +109,16 @@ function applyMode() {
 }
 
 /** The migration ([Move API keys and Characters from another system]; v0.8.19.12 and before [Move Characters from another system]) at the top until five Characters are registered (Akane Chat's migrationInSettings), then above the recent errors. */
-function placeMigration(inSettings) {
-    migrationLower = inSettings;
-    putMigration();
-}
-/** v0.8.19.198: the move's place now: at the top while the page shows only what is to be done first. */
-function putMigration() {
-    const lower = migrationLower && !document.body.classList.contains("setup-only");
-    (lower ? $("#migration-lower-slot") : $("#migration-top-slot")).append($("#migration-section"));
-}
+function placeMigration(inSettings) { (inSettings ? $("#migration-lower-slot") : $("#migration-top-slot")).append($("#migration-section")); }
 /**
  * v0.8.19.157 (tabs only for the chat, this page and AI Model Activity; Heaven's Door and D4C over this page, with the
  * hourglass): D4C is started (through Akane Chat) under the hourglass and drawn over this page (until 0.8.19.156 a new tab).
  */
 async function openMigrationOver() {
     const result = $("#migration-result"), button = $("#migrate");
-    const report = (text, error = false) => { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };
+    const report = (text, error = false) => {
+        if (document.body.classList.contains("setup-only")) { firstStart.report(text); return; } // T346
+        result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };
     if (!d4cInstalled) { report(t("settings.noD4c"), true); return; }
     showPopupWaiting(t("tools.waiting"));
     button.disabled = true;
@@ -118,9 +126,14 @@ async function openMigrationOver() {
         const status = await d4cRunning();
         if (!status.running || !status.url) { hidePopupWaiting(); report(t("tools.timeout", { name: t("tools.d4c"), script: status.startScript ?? "" }), true); return; } // T333: this device's start script
         report("");
-        openScreenFrame(`${status.url}?overlay=1`, () => { void apiKeys?.refresh(); }, screenWords()); // v0.8.19.198: keys moved in end the first steps
+        openScreenFrame(`${status.url}?overlay=1`, () => { void afterCopy(); }, screenWords());
     } catch (error) { hidePopupWaiting(); report(t("tools.failed", { name: t("tools.d4c"), message: error.message }), true); }
     finally { button.disabled = false; }
+}
+/** v0.8.19.198: keys moved in end the first steps; T346: Characters copied without a key that can be used leave the first screen, which says so. */
+async function afterCopy() {
+    const status = await apiKeys?.refresh();
+    if (status?.characters?.length && needsApiKeySetup(status)) firstStart.copiedWithoutKey();
 }
 /** v0.8.19.157: D4C started (through Akane Chat) and waited for, at most two minutes: its status (not running: not in time). */
 async function d4cRunning() {
@@ -177,7 +190,9 @@ function afterHeavensDoor(answer) { if (answer?.chat) leaveSettings(); }
  * the two icons stay in the window's bottom corners, the update at the start and the power at the end (body.page-corners), and a press
  * goes back to the chat page, which opens that icon's dialog (?menuIcon=, Akane Chat's app.js); with Akane Chat not answering, it says so. Another page not over the chat page shows none.
  */
-const FIRST_START = !SCREEN && params.get("setup") === "1";
+/** T346: another AI is added, asked from a reply that an AI service's limit stopped (?setup=add, over the chat): the first screen with its key field and the AI of this device alone. */
+const ADDING = SCREEN && params.get("setup") === "add";
+const FIRST_RUN = params.get("setup") === "1", FIRST_START = !SCREEN && FIRST_RUN;
 $("#chat-menu-open").hidden = !SCREEN;
 for (const id of ["#menu-update", "#menu-shutdown"]) $(id).hidden = !SCREEN && !FIRST_START;
 document.body.classList.toggle("page-corners", FIRST_START);
@@ -201,6 +216,27 @@ async function pressMenuIcon(action) {
 $("#menu-update").addEventListener("click", () => { void pressMenuIcon("update"); });
 $("#menu-shutdown").addEventListener("click", () => { void pressMenuIcon("shutdown"); });
 
+/** T346: the first screen; its windows are the page's own. */
+const firstStart = installFirstStart({ t, root: $("#first-start"), location: window.location,
+    save: (slot, key) => request("/api/admin/api-keys", { method: "PUT", body: JSON.stringify({ slot, key }) }),
+    signIn: (path, body) => request(path, { method: "POST", body: JSON.stringify(body) }),
+    onSaved: () => (ADDING ? closeScreen() : apiKeys.refresh()), leave: ADDING ? closeScreen : null,
+    openLocal: () => { window.dispatchEvent(new CustomEvent("yaori-open-local-servers")); },
+    openCopy: () => { void openMigrationOver(); },
+    diagnose: (refresh) => request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`),
+    openRouter: () => { $("#api-key-provider").value = "router"; $("#api-key-button").click(); },
+    leavePage: (url) => { (SCREEN ? window.top : window).location.assign(url); } });
+/** T346: a window over the first screen closed: what it set up may end the first start (app.js goToFirstChat waits for it). */
+$("#local-servers-dialog").addEventListener("close", () => { if (ADDING) closeScreen(); else if (document.body.classList.contains("setup-only")) void apiKeys?.refresh(); });
+/** T346: back from OpenRouter's page (?signIn=, Akane Chat's /openrouter/callback), once: a reload does not ask again. */
+function followSignIn() {
+    const id = params.get("signIn");
+    if (id === null) return;
+    params.delete("signIn");
+    history.replaceState(null, "", `${location.pathname}?${params}`);
+    if (document.body.classList.contains("setup-only")) firstStart.backFromOpenRouter(id);
+}
+
 // the screen settings shared with Akane Chat: the UI language and "Show descriptions"
 const showHints = {
     get: async () => (await request("/api/ui/hints")).show === true,
@@ -211,8 +247,9 @@ function applyShowHints(show) { document.body.classList.toggle("hints-off", !sho
 function changeHints(event) { void showHints.set(event.target.checked).then(applyShowHints).catch(() => undefined); }
 for (const box of document.querySelectorAll("#show-hints, input[data-hints-switch]")) box.addEventListener("change", changeHints);
 // v0.8.19.15: "Auto" first (the browser's language), then the UI languages.
-function renderLocales() {
-    const select = $("#locale-select"); select.replaceChildren();
+function renderLocales() { for (const select of document.querySelectorAll(".locale-select")) renderLocalesOf(select); } // T346: the first screen's too
+function renderLocalesOf(select) {
+    select.replaceChildren();
     const auto = document.createElement("option"); auto.value = AUTO_UI_LOCALE; auto.textContent = "Auto"; auto.selected = localeSetting === AUTO_UI_LOCALE; select.append(auto);
     for (const { code, name } of i18n.locales()) { const option = document.createElement("option"); option.value = code; option.textContent = name; option.selected = localeSetting !== AUTO_UI_LOCALE && code === currentLocale; select.append(option); }
 }
@@ -222,7 +259,7 @@ async function settingLocale(state) {
     return i18n.uiLocaleOfSetting(state, (code) => request("/api/ui/locale/auto", { method: "PUT", body: JSON.stringify({ locale: code }) }));
 }
 async function loadTranslations(locale) { currentLocale = await i18n.load(locale); document.documentElement.lang = currentLocale; applyStaticTranslations(); renderLocales(); translateRest.render(currentLocale); apiKeys?.render(); people?.render(); imagePartners?.render(); }
-$("#locale-select").addEventListener("change", async (event) => {
+for (const select of document.querySelectorAll(".locale-select")) select.addEventListener("change", async (event) => {
     try { await loadTranslations(await settingLocale(await request("/api/ui/locale", { method: "PUT", body: JSON.stringify({ locale: event.target.value }) }))); void defaultModel?.refresh(); }
     catch (error) { showMessage(error.message, true); }
 });
@@ -283,7 +320,7 @@ async function init() {
     showErrorsIfAsked();
     if (!info) return;
     const localServers = installLocalServers({ t, request, showHints, onDone: () => { void apiKeys?.refresh(); void defaultModel?.refresh(); },
-        onApiKeys: () => $("#api-key-section")?.scrollIntoView({ block: "start" }) }); // T305: a device that cannot run a local AI: to the API keys
+        onApiKeys: () => { focusKeyField(); } }); // T305: a device that cannot run a local AI: to the API keys
     apiKeys = installApiKeys({ t, locale: () => currentLocale, openLocalServers: () => { void localServers.open(); }, request, menu: false });
     installLocalAdd(localServers); // v0.8.19.152: [+ Add] of the default AI model and of the AI model's details
     window.addEventListener("yaori-default-model-details-saved", () => { void apiKeys?.refresh(); });
@@ -299,7 +336,8 @@ async function init() {
     // v0.8.19.13 (the default AI model's pull-down showed nothing): its list is read at the start too (0.8.19.6 to 0.8.19.12 read
     // it only when the UI language or a local server changed), and again after a key or a local LLM is saved or removed (request below)
     await Promise.all([apiKeys.refresh(), defaultModel.refresh(), people.reload().catch((error) => showMessage(error.message, true))]);
-    if (params.get("setup") === "1") $("#api-key-provider").focus();
+    if (FIRST_RUN && !document.body.classList.contains("setup-only")) focusKeyField();
+    followSignIn(); // T346
     people.openGroupOf(params.get("group")); // v0.8.19.111: [Edit] / [+ Add] of Group chats in Akane Chat's menu
     followSingleGroup(); // v0.8.19.124
     people.openCharacterOf(params.get("character"), params.get("level"), closeSingleCharacter); // v0.8.19.127: [Edit] of a Character in Akane Chat's menu

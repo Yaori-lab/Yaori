@@ -1,5 +1,6 @@
 import { ragAlwaysBlock, ragLorebookSources, ragSearchBlock, readRagDocuments, type RagDocument } from "./rag.ts";
-import { ragDocumentsOfModel, ragDocumentsSearchedBySome, ragRouteClass } from "./rag-fit.ts";
+import { ragDocumentsOfModel, ragDocumentsSearchedBySome, ragRouteClass, ragWholeLimitTokens } from "./rag-fit.ts";
+import { chooseGuideSections, documentsBesideGuide, guideSection, type GuideOutcome, type GuideSectionsCall } from "./rag-guide.ts"; // T346
 import { LOREBOOK_SCAN_MESSAGES, lorebookLayer, lorebookLimitTokens, type LorebookSource } from "./lorebook.ts";
 import { readOrNone, WakeLorebooks } from "./chat-lorebook-client.ts"; // T330
 import type { LorebookEntry } from "./lorebook-entries.ts";
@@ -54,11 +55,12 @@ import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, ima
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
+import { usageLimitOf, waitForLimit } from "./free-limit.ts"; // T346
 import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
 import { askDecisionModel, decisionModelOf, judgedState, judgedTier } from "./tier-judge.ts"; // T131 (0.9.10.3)
 import { fromTierMark, noteTier, previousTier, replyWriters, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
-import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
+import { auxModelCallFor, auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
 import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
 import { timedStep } from "./reply-timing.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
@@ -455,7 +457,7 @@ async function calledFromOutside(characterId: CharacterId, chatId: ChatId, io: C
     if (!personaComesWhenCalled(characterId)) return null;
     const history = await givenChatHistory(io, chatId);
     const last = [...history].reverse().find((message) => message.speakerId !== characterId);
-    if (last?.content) personaCalled(characterId, last.content, last.speakerName ?? last.speakerId, chatId);
+    if (last?.content) personaCalled(characterId, last.content, chatId);
     return history;
 }
 
@@ -584,6 +586,8 @@ class ReplyRun {
     ragDocuments: RagDocument[] = [];
     /** v0.8.20.9: the documents as they are stored, and the models of the route this input is made for (the others get their own: replySystemFor). */
     ragStored: RagDocument[] = [];
+    /** T346: the sections of its User Guide chosen for this reply (chooseGuide; null: it has no such guide). */
+    guide: GuideOutcome = null;
     ragRoute: readonly ModelConfig[] = [];
     /** v0.8.20.9: what the inputs made for the other models share with this one (never replaced, so a view of the run sees the same). */
     readonly ragShared: { rankings: Promise<RagRanking[]> | null; systems: Map<string, Promise<ModelInput>> } = { rankings: null, systems: new Map() };
@@ -656,6 +660,8 @@ class ReplyRun {
     recallCall: DeliberateRecallCall | undefined;
     /** v0.8.19.109: the decision of the links to open (the comparison of AI models: another AI model's); unset, the Character's own. */
     openCall: DeliberateOpenCall | undefined;
+    /** T346: the choice of the sections of its guide (the comparison of AI models: another AI model's); unset, the Character's own. */
+    guideCall: GuideSectionsCall | undefined;
     /** v0.8.19.108: what the reply's pictures keep, and their image models (the comparison of AI models: nothing, the window's). */
     imageKeeping: ImageKeeping = KEEP_IMAGES;
     /** v0.8.19.115: the AI models it may consult when the choice was offered in this reply's call (null: not offered). */
@@ -688,6 +694,8 @@ class ReplyRun {
     writtenBy: CharacterDefinition["model"] | null = null;
     /** 0.9.24.2 (T230): the model that answered the last rewrite written while typing (its own call told it: onModel). */
     rewrittenBy: string | null = null;
+    /** T346: whether the text written now is waited for when a limit of the AI service that is back within a minute refuses it (writtenByAux). */
+    waitsForLimit = true;
     /** T230: the id a rewrite after the pictures was told by its own call (null: the text was not written so; wroteWith). */
     writtenById: string | null = null;
     made: Awaited<ReturnType<typeof makeImages>> | null = null;
@@ -860,6 +868,7 @@ export async function trialCharacterReply(input: { characterId: CharacterId; cha
         pacing: { mode: "unpaced", intervalMs: 0 }, io, directReply: null, images: [] });
     run.recallCall = auxModelDeliberateRecallCallFor(input.modelId);
     run.openCall = auxModelDeliberateOpenCallFor(input.modelId);
+    run.guideCall = guideSectionsCallFor(input.modelId); // T346
     run.imageKeeping = trialImageKeeping(input.modelId, input.imageModelId); // v0.8.19.153: the window's image model
     run.offersDeliberation = true; // v0.8.19.115: the window's AI model chooses (1A of 0.8.19.107)
     run.comparing = true; // T131: and writes the reply itself
@@ -906,6 +915,7 @@ async function trialReplySteps(run: ReplyRun): Promise<void> {
     addDurableSections(run);
     prepareCardInstructions(run);
     await learnImageFaceUse(run); // v0.8.20.2
+    await chooseGuide(run); // T346
     prepareRag(run);
     await searchRagForReply(run);
     await lorebookForReply(run); // v0.8.19.238
@@ -924,6 +934,7 @@ async function speakReply(run: ReplyRun): Promise<boolean> {
     await timedStep("Reading the chat", () => beginReply(run));
     prepareCardInstructions(run);
     await timedStep("Faces of its images", () => learnImageFaceUse(run)); // v0.8.20.2
+    await timedStep("Sections of its guide", () => chooseGuide(run)); // T346
     prepareRag(run);
     await timedStep("RAG search", () => searchRagForReply(run));
     await timedStep("Lorebook", () => lorebookForReply(run)); // v0.8.19.238
@@ -1153,7 +1164,7 @@ async function intentChat(run: ReplyRun): Promise<void> {
 
 /** Everyday talk chosen before the call (Speech Intent; 0.9.10.3 the decision model): the Aux model writes, told of it; failing, the AI model. */
 async function chatByAux(run: ReplyRun, aux: ConfiguredFallbackModel, choice: TierChoice): Promise<void> {
-    try { await withSpeakingModel(run, aux, () => writeAsChosen(run, choice)); }
+    try { await writtenByAux(run, aux, () => writeAsChosen(run, choice)); }
     catch (error) {
         if (run.signal?.aborted) throw error;
         console.warn(`[ReplyTier] ${run.character.name}: the Aux model did not write (${error instanceof Error ? error.message : String(error)}); the AI model writes`);
@@ -1233,7 +1244,7 @@ async function writeAsChosen(run: ReplyRun, choice: TierChoice): Promise<void> {
 /** T131: the Aux model's answer and the weight it chose; an Aux model that cannot answer is taken as serious (the AI model writes). */
 async function auxTierAnswer(run: ReplyRun, aux: ConfiguredFallbackModel, section: string, canDeliberate: boolean): Promise<TierChoice> {
     try {
-        await withSpeakingModel(run, aux, () => withSystemAdded(run, `\n\n${section}`, () => streamReplyText(run)));
+        await writtenByAux(run, aux, () => withSystemAdded(run, `\n\n${section}`, () => streamReplyText(run)));
         run.assistantText = fromTierMark(run.assistantText); // T209 (A92-03): a line before the mark is neither the reply nor kept
         return tierOf(run.assistantText, canDeliberate);
     } catch (error) {
@@ -1248,6 +1259,12 @@ async function withSpeakingModel<T>(run: ReplyRun, model: CharacterDefinition["m
     const before = run.speakingModel;
     run.speakingModel = model;
     try { return await step(); } finally { run.speakingModel = before; }
+}
+
+/** T346: a step the AI model makes when the Aux model cannot: a limit of the Aux model's is not waited for. */
+async function writtenByAux(run: ReplyRun, aux: ConfiguredFallbackModel, step: () => Promise<void>): Promise<void> {
+    run.waitsForLimit = false;
+    try { await withSpeakingModel(run, aux, step); } finally { run.waitsForLimit = true; }
 }
 
 /** What a step puts after the fitted system prompt for its call (the other models' inputs get it too: replySystemFor). */
@@ -1637,12 +1654,20 @@ function personFrameOf(run: ReplyRun): string | null {
     return currentUserPersonFrameContext(currentInputParticipant(run.history, run.character.id, run.chat)) || null;
 }
 
+/** T346: this reply's documents, read once, and the sections of the User Guide among them, chosen once (rag-guide.ts). */
+async function chooseGuide(run: ReplyRun): Promise<void> {
+    const { character, chatId, history, signal } = run;
+    const documents = readRagDocuments();
+    run.guide = await chooseGuideSections({ characterId: character.id, chatId, name: character.name, documents, history, call: run.guideCall ?? guideSectionsCallFor(null), signal });
+    run.ragStored = documentsBesideGuide(documents, run.guide);
+}
+const guideSectionsCallFor = (primaryModelId: string | null): GuideSectionsCall => auxModelCallFor(primaryModelId, "guide_sections", "GuideSections");
+
 function prepareRag(run: ReplyRun): void {
     const { character, chat, history } = run;
     // v0.8.15.0: RAG. The "always" documents come first in the system prompt, the same text every time, so that the
     // providers' prompt caching reuses them; the "search" passages join the other memory layers (searchRagForReply).
     // v0.8.19.216: a Character of any type that has documents (Heaven's Door gives them to every type).
-    run.ragStored = readRagDocuments();
     run.characterParts = character.systemPromptParts(chat, run.cardInstructions.systemPrompt, history); // T290: its parts kept for replySources
     run.characterSystem = systemPromptText(run.characterParts);
     const route = replyRoute(character.model);
@@ -1666,6 +1691,7 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
     run.ragDocuments = ragDocumentsOfModel(run.ragStored, config);
     const ragAlways = run.ragDocuments.length ? ragAlwaysBlock(run.ragDocuments, Number.POSITIVE_INFINITY) : null;
     run.ragAlways = ragAlways;
+    run.sections.guide = guideSection(run.guide, run.history, ragWholeLimitTokens(config) - (ragAlways?.tokens ?? 0)); // T346: as this model can hold it
     const searched = run.ragStored.filter((document, at) => document.mode === "always" && run.ragDocuments[at]!.mode === "search").map((document) => document.name);
     if (searched.length) console.log(`[RAG] ${character.name}: too large to give ${config?.id ?? character.model.id} whole, searched instead: ${searched.join(", ")}`);
     // v0.8.19.105 (S68-06): the explanation of images, the same every turn, follows the base system prompt.
@@ -2297,10 +2323,10 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     const ownDecisions = restraintEntriesFromLines(await recentLines(chatId), character.id, character.name, chatId);
     leaveOutLearnedClaims(run);
     // v0.9.8 (T49, R15): the section a step puts after it (run.systemAdded: withSystemAdded) is always given too
-    const others = [run.baseSystem, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + run.systemAdded + "\n" + run.messages[0]!.content;
+    const others = [run.baseSystem, sections.guide, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + run.systemAdded + "\n" + run.messages[0]!.content;
     const attachments = sections.attachment, attachment = attachmentsThatFit(run, attachments, others);
     fitLearnedClaims(run, others, attachment);
-    const mustSystem = [run.baseSystem, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
+    const mustSystem = [run.baseSystem, sections.guide, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
     const mustInput = mustSystem + run.systemAdded + "\n" + run.messages[0]!.content;
     const mustTokens = estimateInputTokens(mustInput);
     run.inputOver = mustTokens > inputBudget;
@@ -2530,6 +2556,7 @@ function logInputBudget(run: ReplyRun, fittedNow: FittedReplyLayers, mustTokens:
     }
     if (mustTokens > inputBudget) logInputOverBudget(character.name, character.model.id, inputBudget, [
         ["RAG documents put in every time", run.ragAlways?.text],
+        ["RAG sections of the guide", sections.guide],
         ["system prompt (Character Card, Acquired Identity core, USER, rules)", run.characterSystem],
         ["identity notes, Acquired Identity (contextual), Speech Intent, reply choices, calendar", sections.durable.join("\n\n")],
         ["attachments", sections.attachment],
@@ -2557,6 +2584,7 @@ function logReplyLayers(run: ReplyRun, fittedNow: FittedReplyLayers, conversatio
         ["Long-term Memory + Semantic Knowledge (Unified Recall)", run.unifiedContent],
         ["Complete Memory (Direct Chat Archive)", run.archiveContent],
         ["RAG (every time)", run.ragAlways?.text ?? null],
+        ["RAG (sections of the guide)", run.sections.guide],
         ["RAG (search)", run.ragSearchContent],
         ["Lorebook", run.sections.lorebook],
         ["Attachments", run.turnAttachmentContext],
@@ -2591,10 +2619,25 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
             completed = true;
             break;
         } catch (error) {
-            retryReply(run, error, attempt);
+            if (!await waitedForLimit(run, error, attempt)) retryReply(run, error, attempt);
         }
     }
     if (!completed || !run.assistantText.trim()) throw new Error("Could not obtain a complete response from the model.");
+}
+
+/**
+ * T346: a reply refused for a limit of the AI service that is back within a minute: waited for, then asked again (STREAM_ATTEMPTS in all).
+ * The board is told until when, and when the wait is over. False: it was not waited for.
+ */
+async function waitedForLimit(run: ReplyRun, error: unknown, attempt: number): Promise<boolean> {
+    const limit = run.waitsForLimit && attempt < STREAM_ATTEMPTS ? usageLimitOf(error) : null;
+    if (limit?.span !== "minute") return false;
+    const waitUntil = new Date(limit.until).toISOString(), retry = { type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS } as const;
+    console.warn(`[UsageLimit] ${run.character.name}: the AI service's limit of a minute is used up; the reply goes on after ${waitUntil} (${attempt + 1}/${STREAM_ATTEMPTS}).`);
+    run.onEvent({ ...retry, waitUntil });
+    await waitForLimit(run.chatId, limit, run.signal);
+    run.onEvent(retry);
+    return true;
 }
 
 function replyStreamRequest(run: ReplyRun, filters: () => ReplyStreamFilters, setFilters: (next: ReplyStreamFilters) => void, telemetryRequestId: string): Parameters<CharacterDefinition["model"]["streamText"]>[0] {
@@ -2657,7 +2700,7 @@ function replySources(run: ReplyRun, added: string): PromptSource[] {
     return replyPromptSources({
         timeZone: getUiTimeZone(), now: Date.now(), tagged,
         characterParts: run.characterParts, // made once (prepareRag): its Acquired Identity is not read again
-        rag: [run.ragAlways?.text ?? null, sections.ragSearch],
+        rag: [run.ragAlways?.text ?? null, sections.guide, sections.ragSearch],
         conversation: [sections.conversation, sections.newest],
         attachment: run.attachmentGiven, lorebook: sections.lorebook,
         recentEpisodic: sections.cognition.find((text) => text !== run.activeGiven) ?? null, activeContext: run.activeGiven,
@@ -3235,6 +3278,12 @@ async function requestPublication(run: ReplyRun, stored: { id: string }, uttered
     }
 }
 
+/** T346: the limit of use that failed the reply, for the board's own words. */
+function limitTold(error: unknown): { limit?: { span: "minute" | "day"; until: string; service: string } } {
+    const limit = usageLimitOf(error);
+    return limit ? { limit: { ...limit, until: new Date(limit.until).toISOString() } } : {};
+}
+
 async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
     const { character, chatId, generationId } = run;
     if (isAbortError(error) || run.signal?.aborted) {
@@ -3261,7 +3310,7 @@ async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
             .catch((recordError: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(recordError)}`));
     }
     run.onEvent({ type: "error", speakerId: character.id, speakerName: character.name, message, generationId,
-        ...(refused ? { refused: true } : {}) });
+        ...(refused ? { refused: true } : {}), ...limitTold(error) });
     return false;
 }
 

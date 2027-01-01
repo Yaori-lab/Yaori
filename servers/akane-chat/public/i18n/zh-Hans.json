@@ -136,8 +136,11 @@
     "failedOnPc": "电脑上的更新失败了。请查看电脑的画面或记录（{log}）。",
     "silentOnPc": "Yaori 已超过 10 分钟没有响应。请查看电脑的画面。按 [关闭] 可以关闭此窗口；Yaori 响应后，此画面会重新加载。",
     "modelsTitle": "新的 AI 模型",
-    "modelsNote": "Yaori Lab 目录中有、这里还没有的 AI 模型。点击［添加］后，即可选作角色的 AI 模型。默认 AI 模型和备用模型不会改变。",
+    "modelsNote": "Yaori Lab 目录或您所用服务的列表中有、这里还没有的 AI 模型。点击［添加］后，即可选作角色的 AI 模型。默认 AI 模型和备用模型不会改变。",
     "addModel": "添加",
+    "modelTry": "点击［添加］时，会先向该服务发送一条短消息（可能产生费用）。",
+    "modelNoEfforts": "无法选择思考强度。",
+    "modelNotAnswered": "未添加 {label}：{provider} 没有回答短消息：{answer}",
     "modelAdded": "已添加 {label}。",
     "modelRefused": "{label} 无法添加到当前的 models.json：{reason}",
     "modelsUnknown": "无法检查 AI 模型目录：{error}",
@@ -291,7 +294,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "未设置角色",
-    "independentCharacterConnected": "角色连接 {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "角色连接 {connected}/{total} — {protocol}",
+    "modelInPlace": "此 API 密钥的免费层级不能使用 {chosen}，因此由 {model} 回答。"
   },
   "characterEditor": {
     "notRunning": "已停止",
@@ -695,5 +699,28 @@
   },
   "homeScreenHint": {
     "text": "添加到主屏幕后，可像 App 一样全屏使用：在 Safari 中点按共享（看不到时“⋯”→“共享”）→“添加到主屏幕”（看不到时“查看更多”）→ 打开“作为网页 App 打开”→“添加”。"
+  },
+  "firstChat": {
+    "questions": "可以发送的问题",
+    "preparing": "正在准备礼宾员。准备好后，聊天会自动打开。",
+    "whatCanIDo": "在这里可以做什么？",
+    "makeCharacter": "我想创建一个角色",
+    "howMuchFree": "免费可以聊多少？"
+  },
+  "freeLimit": {
+    "waiting": "每分钟可用的量已用完。{seconds} 秒后会自动继续。",
+    "stop": "停止等待",
+    "minute": "每分钟可用的量仍处于用完状态。请稍等片刻再发送一次。",
+    "day": "目前可用的量已用完。{time} 可再次使用。不想等待的话，可以用以下方法继续。",
+    "credits": "使用 OpenRouter 付费额度",
+    "creditsNote": "充值后，同一个密钥可以用得更多。",
+    "creditsNew": "在 OpenRouter 充值并创建 API 密钥，然后用“粘贴 API 密钥”粘贴。",
+    "key": "粘贴 API 密钥",
+    "keyNote": "已有的密钥，无论哪家公司的，都填在同一栏。",
+    "local": "使用本设备的 AI",
+    "localNote": "无需登录。会下载 AI 模型。",
+    "now": "{names} 现在可以用 {model} 对话了。请再发送一次。",
+    "later": "{names} 将从下次启动 Yaori 起用 {model} 对话。",
+    "failed": "无法更改 {names} 的 AI 模型。原因请看设置中的“最近的错误”。"
   }
 }

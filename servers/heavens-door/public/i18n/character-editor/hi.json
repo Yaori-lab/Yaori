@@ -600,6 +600,7 @@
     "invalid": "{file} पात्र कार्ड नहीं है।"
   },
   "modelPrice": {
+    "unknown": "कीमत अज्ञात",
     "input": "इनपुट ${value}",
     "output": "आउटपुट ${value}",
     "monthly": "मासिक ${min} – ${max}",

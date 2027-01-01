@@ -600,6 +600,7 @@
     "invalid": "{file} bir karakter kartı değil."
   },
   "modelPrice": {
+    "unknown": "Fiyat bilinmiyor",
     "input": "Girdi ${value}",
     "output": "Çıktı ${value}",
     "monthly": "Aylık ${min} – ${max}",

@@ -601,6 +601,7 @@
     "invalid": "{file} no es una tarjeta de personaje."
   },
   "modelPrice": {
+    "unknown": "Precio desconocido",
     "input": "Entrada ${value}",
     "output": "Salida ${value}",
     "monthly": "Mensual ${min} – ${max}",

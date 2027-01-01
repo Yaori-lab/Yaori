@@ -12,7 +12,7 @@ import { getConfiguredTimeZone } from "./time-zone.ts";
 import { llmCallPriority, tokenCountOrNull, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
 import type { LlmLanguageContext } from "./llm-language.ts";
 import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
-import { refusalSaid } from "./service-said.ts"; // T341
+import { refusalSaid, saysNoFreeUse } from "./service-said.ts"; // T341
 import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
 import { contextInputRoom, estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
 import { beginningOf, itemsForCall, promptRoom, type CallOfItems } from "./prompt-fit.ts"; // T210 (R15): a search's results fitted to the context
@@ -2968,7 +2968,7 @@ function applyGeminiCandidate(
  */
 export const WEB_SEARCH_REFUSED_FACT = "# Web search in this answer\n- The AI service refused Web Search for this answer. Nothing was searched, and no search results were given.";
 
-class GeminiHttpError extends Error {
+export class GeminiHttpError extends Error {
     readonly status: number;
     /** T341: the body of the answer, as the service sent it. */
     readonly detail: string;
@@ -3105,10 +3105,10 @@ export class GeminiModel extends LLMModel {
         let response = await this.sendGeminiStream(modelId, options, searching, options.system);
         if (response.status === 429 && searching && options.onWebSearchRefused) {
             // T341: a 429 does not say which quota it is (a free key's search, or the calls a minute): the same call without the
-            // search tool tells them apart. Refused again with 429: the first refusal is the answer, as before.
+            // search tool tells them apart. Refused again with 429: that is the limit of calls, and the answer: the refusal of
+            // the search may name no quota, the one without it says which, until when (T346) and whether the key has no free use at all (T347).
             searchRefused = new GeminiHttpError(response.status, await response.text());
             response = await this.sendGeminiStream(modelId, options, false, `${options.system}\n\n${WEB_SEARCH_REFUSED_FACT}`);
-            if (response.status === 429) throw searchRefused;
         }
 
         if (!response.ok) {

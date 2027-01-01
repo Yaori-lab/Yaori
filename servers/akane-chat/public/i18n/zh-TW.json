@@ -136,8 +136,11 @@
     "failedOnPc": "電腦上的更新失敗了。請查看電腦的畫面或記錄（{log}）。",
     "silentOnPc": "Yaori 已超過 10 分鐘沒有回應。請查看電腦的畫面。按 [關閉] 可以關閉此視窗；Yaori 回應後，此畫面會重新載入。",
     "modelsTitle": "新的 AI 模型",
-    "modelsNote": "Yaori Lab 目錄中有、這裡還沒有的 AI 模型。按下［新增］後，即可選為角色的 AI 模型。預設 AI 模型與備援模型不會改變。",
+    "modelsNote": "Yaori Lab 目錄或您所用服務的清單中有、這裡還沒有的 AI 模型。按下［新增］後，即可選為角色的 AI 模型。預設 AI 模型與備援模型不會改變。",
     "addModel": "新增",
+    "modelTry": "按下［新增］時，會先向該服務傳送一則短訊息（可能產生費用）。",
+    "modelNoEfforts": "無法選擇思考強度。",
+    "modelNotAnswered": "未新增 {label}：{provider} 沒有回答短訊息：{answer}",
     "modelAdded": "已新增 {label}。",
     "modelRefused": "{label} 無法新增到目前的 models.json：{reason}",
     "modelsUnknown": "無法檢查 AI 模型目錄：{error}",
@@ -291,7 +294,8 @@
   },
   "status": {
     "independentCharacterNotConfigured": "未設定角色",
-    "independentCharacterConnected": "角色連線 {connected}/{total} — {protocol}"
+    "independentCharacterConnected": "角色連線 {connected}/{total} — {protocol}",
+    "modelInPlace": "此 API 金鑰的免費層級無法使用 {chosen}，因此由 {model} 回答。"
   },
   "characterEditor": {
     "notRunning": "已停止",
@@ -695,5 +699,28 @@
   },
   "homeScreenHint": {
     "text": "加入主畫面後，可像 App 一樣全螢幕使用：在 Safari 中點一下分享（看不到時「⋯」→「分享」）→「加入主畫面」（看不到時「檢視更多內容」）→ 開啟「打開為網頁 App」→「加入」。"
+  },
+  "firstChat": {
+    "questions": "可以傳送的問題",
+    "preparing": "正在準備禮賓助理。準備好後，聊天會自動開啟。",
+    "whatCanIDo": "在這裡可以做什麼？",
+    "makeCharacter": "我想建立一個角色",
+    "howMuchFree": "免費可以聊多少？"
+  },
+  "freeLimit": {
+    "waiting": "每分鐘可用的量已用完。{seconds} 秒後會自動繼續。",
+    "stop": "停止等待",
+    "minute": "每分鐘可用的量仍處於用完狀態。請稍等一下再傳送一次。",
+    "day": "目前可用的量已用完。{time} 可再次使用。不想等待的話，可以用以下方法繼續。",
+    "credits": "使用 OpenRouter 付費額度",
+    "creditsNote": "儲值後，同一個金鑰可以用得更多。",
+    "creditsNew": "在 OpenRouter 儲值並建立 API 金鑰，然後用「貼上 API 金鑰」貼上。",
+    "key": "貼上 API 金鑰",
+    "keyNote": "已有的金鑰，無論哪家公司的，都填在同一欄。",
+    "local": "使用本裝置的 AI",
+    "localNote": "無需登入。會下載 AI 模型。",
+    "now": "{names} 現在可以用 {model} 對話了。請再傳送一次。",
+    "later": "{names} 將從下次啟動 Yaori 起用 {model} 對話。",
+    "failed": "無法變更 {names} 的 AI 模型。原因請看設定中的「最近的錯誤」。"
   }
 }

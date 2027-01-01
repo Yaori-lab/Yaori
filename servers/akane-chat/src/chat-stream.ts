@@ -12,7 +12,12 @@ export type ChatStreamEvent = {
     edit?: number;
     /** v0.8.23.18 (T130), error only: the AI service refused the remark for its content (the screen says so, not the service's message). */
     refused?: true;
+    /** T346, retry only: it waits until then (ISO) for a limit of the AI service, and goes on by itself. */
+    waitUntil?: string;
+    /** T346, error only: the AI service's limit of use that failed it, and when it is back. */
+    limit?: StreamLimit;
 };
+export type StreamLimit = { span: "minute" | "day"; until: string; service: "google" | "openrouter" | "" };
 
 const MAX_PRESENTATIONS = 64;
 const FRAME_TYPES: Record<string, ChatStreamEvent["type"]> = {
@@ -37,11 +42,24 @@ export function speechStreamEvent(instanceId: string, frameType: string, envelop
         mode: shortText(payload.mode, 20),
         ...frameEdit(type, payload),
         ...(type === "error" && payload.refused === true ? { refused: true as const } : {}),
+        ...frameLimit(type, payload),
     };
 }
 /** How much of the text is revealed (a whole number of 0 or more; 0 otherwise). */
 function frameRevealed(payload: Record<string, unknown>): number {
     return Number.isSafeInteger(payload.revealed) && Number(payload.revealed) >= 0 ? Number(payload.revealed) : 0;
+}
+/** T346: until when a retry waits, and the limit that failed a speech; a frame that does not say a time says neither. */
+function frameLimit(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { waitUntil?: string; limit?: StreamLimit } {
+    if (type === "retry") { const waitUntil = frameTime(payload.waitUntil); return waitUntil ? { waitUntil } : {}; }
+    const limit = type === "error" && payload.limit && typeof payload.limit === "object" ? payload.limit as Record<string, unknown> : {};
+    const until = frameTime(limit.until), { span, service } = limit;
+    if (!until || (span !== "minute" && span !== "day")) return {};
+    return { limit: { span, until, service: service === "google" || service === "openrouter" ? service : "" } };
+}
+function frameTime(value: unknown): string | null {
+    const at = typeof value === "string" ? Date.parse(value) : NaN;
+    return Number.isNaN(at) ? null : new Date(at).toISOString();
 }
 /** v0.8.13.56: a presentation's edit count (1 to 1000), when it has one. */
 function frameEdit(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { edit?: number } {

@@ -4,6 +4,7 @@ import { usableModelRoutes } from "./models-file.ts";
 import type { ApiKeyProvider } from "./model.ts";
 import { characterInternalModelRouteForPurpose } from "./model-router.ts";
 import type { LlmCallPurpose } from "./llm-call-telemetry.ts";
+import { triedOrder } from "./free-use.ts"; // T347
 
 /**
  * v0.8.13.27: the model this Character talks with. Its own model while it can be used (an API key for it, its provider
@@ -33,9 +34,12 @@ function saidStandIn(config: CharacterConfig, fallback: string): void {
     console.warn(`[Model] ${config.name}: ${config.model} cannot be used now (no API key or provider disabled); using the default AI model ${fallback}.`);
 }
 
-/** T333: the models a Character's internal work of `purpose` asks in turn: the route of the model it talks with now. */
+/** T333: the models a Character's internal work of `purpose` asks in turn: the route of the model it talks with now (T347: the models its key has no free use of last). */
 export function characterModelsOf(config: CharacterConfig, purpose: LlmCallPurpose): ModelConfig[] {
-    return characterInternalModelRouteForPurpose(effectiveModelId(config), purpose);
+    const route = characterInternalModelRouteForPurpose(effectiveModelId(config), purpose);
+    return triedOrder(route, (model) => {
+        try { return resolveCharacterApiKey(config.id, model.provider, model.label, model.apiKeyEnv); } catch { return null; }
+    }).map((at) => route[at]!);
 }
 
 /** Worker-safe Character model route: configuration snapshot only, never the live Character registry. */

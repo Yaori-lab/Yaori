@@ -115,9 +115,14 @@
   },
   "slots": {
     "anthropic": "Anthropic",
+    "deepseek": "DeepSeek",
     "google": "Google",
+    "groq": "Groq",
     "meta": "Meta",
+    "mistral": "Mistral AI",
+    "moonshot": "Moonshot AI (Kimi)",
     "openai": "OpenAI",
+    "openrouter": "OpenRouter",
     "sakana_payg": "Sakana (bayar sesuai pemakaian, Namazu)",
     "sakana_subscription": "Sakana (langganan, Fugu)",
     "xai": "xAI"
@@ -272,7 +277,7 @@
     },
     "preview": {
       "onlyAdds": "Setiap chat RisuAI menjadi satu chat grup tersendiri di Yaori, dengan nama chat sebagai judulnya. Sapaan pembuka (pesan pertama di kartu Karakter) juga disalin sebagai pesan pertama chat. Chat pribadi Karakter yang disalin dimulai kosong. Produsernya adalah USER dari persona yang paling banyak mengirim pesan di chat Karakter itu (jika sama banyak: yang pesan pertamanya paling awal; jika tidak ada: USER yang dipilih di Akane Chat). Karakter yang disalin mulai dengan memori episodik dan memori jangka panjang mati serta memori lengkap aktif (pengaturan lainnya sama seperti Karakter yang baru dibuat), sehingga menyimpan memorinya tidak memakan biaya AI.",
-      "apiKeysHint": "Kunci API RisuAI (OpenAI, Anthropic, Google) disimpan dengan cara yang sama seperti menu \"Kunci API\" (untuk Karakter yang dibuat nanti dan di .env semua Karakter). Kunci API tidak pernah ditampilkan.",
+      "apiKeysHint": "Kunci API RisuAI disimpan dengan cara yang sama seperti menu \"Kunci API\" (untuk Karakter yang dibuat nanti dan di .env semua Karakter). Kunci API tidak pernah ditampilkan.",
       "chatsHint": "Satu baris untuk setiap chat RisuAI; setiap chat menjadi satu chat grup tersendiri. Chat hanya bisa disalin bila Karakternya (untuk chat grup: minimal satu anggotanya) dan semua persona yang berbicara di dalamnya ikut disalin. Chat grup hanya disalin bersama anggota yang dipilih; pesan anggota lain tidak diimpor (juga tidak pada penyalinan berikutnya). Anggota USER-nya adalah USER dari persona yang berbicara di chat itu; jika tidak ada, produser Karakter itu (untuk chat grup: USER yang dipilih di Akane Chat).",
       "mergeSillyTavernCard": "{name} yang sudah ada (isi Karakter RisuAI)",
       "mergeSillyTavernNote": "Digabung: teks dan gambar kartu Karakter diganti dengan milik Karakter RisuAI; ID, tanggal lahir, jenis, model AI, pengaturan memori, produser, dan pengaturan Yaori lainnya tetap."

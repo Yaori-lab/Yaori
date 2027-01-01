@@ -1240,6 +1240,7 @@ const characterManagementHooks: CharacterManagementHooks = {
     },
     async updateSettings(characterId, input) {
         const longTermMemoryBefore = characterUsesLongTermMemory(characterId);
+        adoptPendingCustomModels(); // T346: the AI model chosen may be one given just now (a router's, a local LLM's)
         const saved = upsertCharacter(input, characterId);
         const updated = followDefaultModel() ?? saved; // T339: saved as following the default AI model: it has that model at once
         await ownSettingsChanged(characterId);

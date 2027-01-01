@@ -12,7 +12,7 @@
 // "The AI model's own" (the AI model's own image models, as before) or one the Character can call now (the models GET imageModels);
 // sent as trial-reply's imageModel ("": the AI model's own). The pull-down is hidden when the Character can call none.
 import { createI18n } from "./i18n-core.js";
-import { modelChoiceLabel } from "./model-price.js";
+import { modelChoiceLabel, unknownPrice } from "./model-price.js";
 import { renderMessageHtml } from "./message-format.js";
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
 import { followModelIcons, loadUserIcons, providerFrom } from "./user-icons.js"; // v0.8.19.150: the pull-downs' pictures
@@ -135,7 +135,7 @@ function modelSelect(pane) {
     const select = pane.element.querySelector(".compare-model");
     select.append(noneOption());
     for (const model of state.models) {
-        const option = document.createElement("option"); option.value = model.id; option.textContent = modelChoiceLabel(model, editorT); select.append(option);
+        const option = document.createElement("option"); option.value = model.id; option.textContent = modelChoiceLabel(model, editorT) + unknownPrice(model, editorT); select.append(option);
     }
     select.value = pane.model;
     followModelIcons(select, providerFrom(() => state.models)); // v0.8.19.150: the model's picture, else its company's

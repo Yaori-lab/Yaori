@@ -1,6 +1,6 @@
 # `models.json` 設定手冊
 
-適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.100.1
+適用版本：Yaori（暫定名），AkaneChat（舊名）v0.9.101
 
 ## 0. 開始之前：請使用畫面
 
@@ -136,7 +136,7 @@ router
 | `baseUrl` | 僅 local，否 | OpenAI 相容伺服器的 /v1 URL（→ 7.15） | 無（未登錄） |
 | `searchUrl` | 僅 local，否 | 用於網頁搜尋的 SearXNG 的 URL（→ 7.15） | 無（有 API 金鑰「Brave Search」時用它搜尋，否則不搜尋） |
 | `imageModel` | 否 | `imageModels` 的某個 `id`（這個 AI 模型這一組中的圖片模型；附帶的 OpenAI、Google 與 xAI 的 AI 模型在 `auxModel` 旁寫明了自家公司的第一個） | `imageModels` 中 `provider` 相同的第一個（local：第一個本機圖片伺服器；沒有時：不畫圖） |
-| `pricing` | 否 | 在下拉選單中顯示的價格（見下文「pricing」）。沒有時不顯示價格 |
+| `pricing` | 否 | 在下拉選單中顯示的價格（見下文「pricing」）。沒有時顯示「價格未知」 |
 | `capabilities` | 否 | 模型接受的設定（思考層級、思考開或關、`temperature`、`verbosity`）；寫了就用它代替產品自己的表（→ 7.19） | 無（產品的表） |
 | `imageFallback` | 否 | `imageModels` 的 `id` 陣列（圖片模型無法畫圖時由上而下嘗試的圖片模型；每個 `id` 一次；空陣列表示沒有備援；沒有 API 金鑰的雲端模型、沒有 URL 的本機模型會被略過；刪除的本機圖片伺服器會從陣列中移除） | 預設的順序：所有本機圖片伺服器（依 `imageModels` 的順序），接著是 OpenAI、Google、xAI 與 Meta 各自在 `imageModels` 中的第一個（最新的） |
 | `custom` | 否 | `true`（不能是其他值）。在進階設定中以其他名稱儲存的自訂 AI 模型；其 `label` 不與其他 AI 模型重複；可以刪除 | 無 |
@@ -252,6 +252,7 @@ A -> A.fallback[0] -> A.fallback[1] -> ...
 
 - 每個 ID 都必須存在於 `models` 中。
 - 寫了多次的 ID 會依寫的次數、依寫的順序嘗試（重複不會合併）。把經常失敗的模型連續寫幾次，會在轉向下一個之前嘗試幾次（Gemini 可能失敗三次，在第四或第五次時回答）。
+- AI 服務表示您的 API 金鑰在免費層級完全無法使用的模型，會在約一小時內排到順序的最後。如果它是第一個模型，且其 `auxModel` 在 `fallback` 中，則先嘗試 `auxModel`。
 - `selectable: false` 的模型可以作為備援目標。
 - `disabledProviders` 的模型在傳送前會被移除。
 - 寫入第一個模型本身，會在路線中再次嘗試它（實際上就是重試）。
@@ -864,7 +865,7 @@ The 23 entries in the shipped models.json (the names were checked against each c
 
 範例：`"pricing": { "usdPer1MTokens": [{ "input": 0.95, "output": 4, "until": "2026-12-01T01:00:00Z" }, { "input": 1.9, "output": 6 }] }`
 
-下拉選單顯示「名稱 - 輸入 $x / 輸出 $y」（按量計費）或「名稱 - 月費 $a ～ $b」（固定費用）；沒有價格的模型只顯示名稱（Sakana 的兩種合約為「名稱 - 按量計費」「名稱 - 月費制」）。`imageModels` 與 `embeddingModels` 也接受 `pricing`（只有 `usdPer1MTokens`）：不在下拉選單中顯示，用於 AI Model Activity 使用量 CSV 中的 `paygCostUsd`（固定費用的模型以同一廠商、同名的按量計費模型計價）。
+下拉選單顯示「名稱 - 輸入 $x / 輸出 $y」（按量計費）或「名稱 - 月費 $a ～ $b」（固定費用）；沒有價格的模型顯示「名稱 - 價格未知」，路由器與本機模型只顯示名稱（Sakana 的兩種合約為「名稱 - 按量計費」「名稱 - 月費制」）。`imageModels` 與 `embeddingModels` 也接受 `pricing`（只有 `usdPer1MTokens`）：不在下拉選單中顯示，用於 AI Model Activity 使用量 CSV 中的 `paygCostUsd`（固定費用的模型以同一廠商、同名的按量計費模型計價）。
 
 ## visionLimits
 
