@@ -1,6 +1,7 @@
 import { renderMessageHtml } from "./message-format.js";
 import { installFreeLimit } from "./free-limit.js"; // T346: an AI service's limit of use, in the chat
-import { firstChatAsked, installFirstChat } from "./first-chat.js"; // T346: the Concierge's chat opened after the first screen
+import { firstChatAsked, installFirstChat } from "./first-chat.js"; // T346: after the first screen, the Concierge and the Butler to choose from
+import { installStartWait } from "./start-wait.js"; // T346
 import { drawDiagrams } from "./mermaid-diagram.js"; // T322
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
 import { isIssueReport, issueReportCard } from "./issue-report.js"; // 0.9.7 (T212)
@@ -15,7 +16,8 @@ import { followModelIcons, loadUserIcons, companyOfEntry, onUserIconsChange, use
 import { installPartnerIcon } from "./partner-icon.js";
 import { alignModelChoices, COLUMN, priceColumns } from "./model-price.js"; // v0.8.19.133: the image models' prices in [Draw]
 import { installUserDialog, showHintSwitches } from "./editor-dialog.js"; // v0.8.19.129: one look for add and edit; T99: the user dialog
-import { hidePopupWaiting, openPopupFrame, openScreenFrame, showPopupWaiting } from "./popup-frame.js"; // v0.8.19.157: openScreenFrame
+import { sayServerGone } from "./server-words.js"; // T158
+import { closePopupFrame, hidePopupWaiting, openPopupFrame, openScreenFrame, showPopupWaiting } from "./popup-frame.js"; // v0.8.19.157: openScreenFrame
 // v0.8.19.157: // v0.8.19.130: and the hourglass // v0.8.19.128: the menu's [Edit] and [+ Add] over this page
 import { installLocalServers } from "./local-servers.js"; // v0.8.18.5
 import { OPENAI_IMAGE_SIZES, showSizeDefault, sizeOfFields, sizeProblem } from "./image-size.js"; // v0.8.22.65: a picture's size, as every screen takes it
@@ -36,6 +38,7 @@ import { correctionMark, installMessageCorrection, keptAttachmentIds, messageBod
 
 const $ = (selector) => document.querySelector(selector);
 let info = null;
+const startWait = installStartWait({ page: $("#workspace"), card: $("#start-wait"), words: $("#start-wait-words") }); // T346: until init has ended it
 let cognitionHover = null; // v0.8.11.3: the avatar hover (installed at start-up)
 let chats = [];
 let invitations = []; // the active USER's pending invitations (shown at the top of the talk list)
@@ -55,6 +58,7 @@ const folderSelection = new Map(); // v0.8.13.4: talk-list folder key → the ch
 
 const i18n = createI18n({ shared: "/i18n/character-editor", mount: "characterEditor" });
 const t = i18n.t;
+sayServerGone(t);
 // v0.8.23.65 (T193): the USER's newest message edited and sent again
 const corrections = installMessageCorrection({ t, bar: $("#correction-bar"), text: $("#correction-text"), cancelButton: $("#correction-cancel"), input: $("#input"), changed: () => { resizeInput(); updateSendButtonLabel(); } });
 async function loadLocale(code) {
@@ -124,10 +128,12 @@ async function request(url, options = {}) {
     if (!response.ok) throw new Error(Object.hasOwn(ANSWER_TEXTS, String(data.code)) ? t(ANSWER_TEXTS[data.code]) : (data.error || response.statusText));
     return data;
 }
-function showScreen(id) { for (const screen of document.querySelectorAll(".screen")) screen.classList.toggle("active", screen.id === id); if (id === "talk-list-screen") offerConcierges(); }
+function showScreen(id) { for (const screen of document.querySelectorAll(".screen")) screen.classList.toggle("active", screen.id === id); if (id === "talk-list-screen") offerConcierges(); if (id === "shutdown-screen") startWait.end(); }
 // v0.8.14.0: back to the talk list (the menu closed, a chat left): Akane Chat adds the Concierges that should be there
-// (English, and the one of the screen language) in the background. Nothing is waited for or shown.
-function offerConcierges() { if (apiKeys?.inSetup() || !$("#main-menu").hidden) return; void fetch("/api/concierges", { method: "POST" }).catch(() => undefined); }
+// (the one of the screen language, or the English one when it has none) in the background. Nothing is waited for or shown.
+function offerConcierges() { if (apiKeys?.inSetup() || !$("#main-menu").hidden) return; void guidesOffered(); }
+/** T346: has them made, and answers the ids of the Concierge and the Butler the list will have (none when it cannot be asked: nothing is waited for). */
+const guidesOffered = () => request("/api/concierges", { method: "POST" }).then((answer) => answer.ids, () => []);
 // The first-run API key setup keeps the menu open until a key is saved (api-keys.js).
 function closeMenu() { if (apiKeys?.inSetup()) return; $("#main-menu").hidden = true; $("#main-menu-toggle").setAttribute("aria-expanded", "false"); menuBackHome(); offerConcierges(); }
 /**
@@ -568,6 +574,8 @@ function deliberationFoldOf(message) {
 // Speech still being typed by a Character, by speaker (current chat only). Kept across refreshes until the
 // committed message with the same generationId replaces it.
 const streamingRows = new Map();
+/** T346: the row of each Character's reply that could not be made; it goes when that Character begins a reply again. */
+const failedRows = new Map();
 // v0.8.15.114 (E110-02 of the review of v0.8.15.110): what is drawn — the chat, how many messages and the last
 // one's ID. A new message is fetched and drawn alone (appendMessages) instead of the whole chat again; the record is only
 // ever appended to, and the server sends the whole chat when what is drawn no longer matches it.
@@ -672,7 +680,7 @@ function redrawCurrentChat() { shownChat = null; return refreshCurrentChat(); }
 /** v0.8.15.116 (SA115-01 of the review of v0.8.15.115): the rows are emptied and what is drawn is forgotten in one
  * place. Emptying the rows alone kept shownChat, so opening the same chat again asked only for what followed and the
  * earlier messages stayed missing. */
-function clearMessages() { shownChat = null; olderReading = null; streamingRows.clear(); committedGenerations = new Set(); drawnMessageIds = new Set(); $("#messages").replaceChildren(); corrections.cancel(); }
+function clearMessages() { shownChat = null; olderReading = null; streamingRows.clear(); failedRows.clear(); committedGenerations = new Set(); drawnMessageIds = new Set(); $("#messages").replaceChildren(); corrections.cancel(); }
 // v0.8.10.9: live speech (chat-stream). Only the plain text is shown, through the same safe renderer as messages.
 // v0.8.22.57: split by role (it was of complexity 30): a piece taken back or begun again (settledStream), the row of the
 // speech (streamRow), a failure (showStreamFailure), the text that came (tookStreamText), and its drawing (drawStreamText).
@@ -706,17 +714,20 @@ function streamRow(event, current) {
     const container = $("#messages");
     const row = createMessageRow({ speakerId: event.speakerId, speakerName: event.speakerName, timestamp: event.timestamp, content: "", generationId: event.generationId });
     container.querySelector(".empty-chat")?.remove(); container.append(row);
+    failedRows.get(event.speakerId)?.remove(); failedRows.delete(event.speakerId);
     if (event.type !== "error") { current?.remove(); row.querySelector(".bubble").classList.add("streaming"); streamingRows.set(event.speakerId, row); }
     return row;
 }
-/** A failed generation is shown, not silently dropped. */
+/** A failed generation is shown, not silently dropped: what the user can do, not the service's own words (T346; those are in Recent errors). */
 function showStreamFailure(row, event) {
     if (streamingRows.get(event.speakerId) === row) streamingRows.delete(event.speakerId);
     const bubble = row.querySelector(".bubble");
     // v0.8.23.18 (T130): a remark the AI service refused for its content is only left out (the conversation goes on); said in a short line
     bubble.classList.remove("streaming");
     if (event.limit) { freeLimit.stopped(bubble, event); scrollToBottom(); return; } // T346
-    bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.eventPrefix", { message: event.text });
+    if (event.refused !== true) failedRows.set(event.speakerId, row);
+    if (event.busy) { freeLimit.busy(bubble, event); scrollToBottom(); return; }
+    bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.replyFailed");
     scrollToBottom();
 }
 /** The text of a piece taken into the row; false when it is older than what is shown (nothing to draw). */
@@ -931,13 +942,13 @@ function connectEvents() {
     eventSource.addEventListener("character-status-updated", () => { void (async () => { await refreshInfo(); await refreshChats(); })().catch(console.error); });
     // A key was saved (in this menu, another tab or by D4C): refresh the key status; the first-run setup ends with it.
     eventSource.addEventListener("api-keys-updated", () => { void firstRunIfNothingSet(); }); // v0.8.19.6: every key and local LLM removed
-    eventSource.addEventListener("shutdown-start", () => { showShutdownProgress(); });
+    eventSource.addEventListener("shutdown-start", () => { shutdownScope ??= "chat"; showShutdownProgress(); });
     eventSource.addEventListener("shutdown-all-failed", (event) => {
         let logPath = ""; try { logPath = JSON.parse(event.data).logPath || ""; } catch { /* no details */ }
         shutdownScope = null; showScreen("talk-list-screen"); void refreshChats();
         alert(t("shutdown.allFailed", { path: logPath }));
     });
-    eventSource.addEventListener("shutdown-complete", () => { $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllCompleteTitle" : "shutdown.screenCompleteTitle"); $("#shutdown-screen-message").textContent = t("shutdown.screenCompleteMessage"); eventSource.close(); eventSource = null; if (shutdownScope === "all") services?.closeOpenedTabs(); /* v0.8.13.33 */ try { window.close(); } catch { /* normal browser tabs may refuse script-initiated close */ } setTimeout(() => { showScreen("shutdown-screen"); $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllCompleteTitle" : "shutdown.screenCompleteTitle"); $("#shutdown-screen-message").textContent = t("shutdown.screenCompleteMessage"); }, 120); });
+    eventSource.addEventListener("shutdown-complete", showShutdownComplete);
 }
 
 // v0.8.10.3.4: the menu closes with a click outside it or with Esc (dialogs opened from the menu do not close it).
@@ -1296,20 +1307,68 @@ $("#input").addEventListener("keydown", (event) => {
 
 // v0.8.10.3.6: the power button offers "everything" (default; the Launcher stops it all, Akane Chat does not stop
 // Characters itself) and "Akane Chat only".
-let shutdownScope = null;
+// T158: `shutdownScope` is set from the accepted request (or the server's word) on; `shutdownDone` once it has quit.
+let shutdownScope = null, shutdownDone = false, shutdownWatched = false;
+/**
+ * T158 (the power icon of the Settings page: the quitting was shown on this page, under the Settings page drawn over it): what is drawn
+ * over this page (a screen, a popup, the hourglass, a dialog) goes away, so the quitting is what is seen wherever on this page the
+ * power button was pressed. Only when it is pressed here: quitting asked in another tab or device takes no form being edited
+ * here away (the quitting is seen once that is closed). The update's dialog stays: on a phone it follows the update that stops Akane Chat.
+ */
+const COVERS = "dialog[open]:not(#update-dialog)";
+const pageCovered = () => Boolean(document.querySelector(`${COVERS}, .popup-frame`));
+function uncoverPage() {
+    if (!$("#main-menu").hidden) closeMenu(); // over a screen, it goes back to this page before the screen is taken away
+    closePopupFrame(); hidePopupWaiting();
+    for (const dialog of document.querySelectorAll(COVERS)) dialog.close();
+}
 function showShutdownProgress() {
     showScreen("shutdown-screen");
     $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressTitle" : "shutdown.screenProgressTitle");
     $("#shutdown-screen-message").textContent = t(shutdownScope === "all" ? "shutdown.screenAllProgressMessage" : "shutdown.screenProgressMessage");
+    void watchShutdown();
 }
-$("#shutdown-open").addEventListener("click", () => { closeMenu(); $("#shutdown-dialog-message").hidden = true; for (const button of $("#shutdown-dialog").querySelectorAll("button")) button.disabled = false; $("#shutdown-dialog").showModal(); });
+function shutdownCompleteWords() {
+    showScreen("shutdown-screen");
+    $("#shutdown-screen-title").textContent = t(shutdownScope === "all" ? "shutdown.screenAllCompleteTitle" : "shutdown.screenCompleteTitle");
+    $("#shutdown-screen-message").textContent = t("shutdown.screenCompleteMessage");
+}
+function showShutdownComplete() {
+    if (shutdownDone) return;
+    shutdownDone = true;
+    shutdownCompleteWords();
+    eventSource?.close(); eventSource = null;
+    if (shutdownScope === "all") services?.closeOpenedTabs(); // v0.8.13.33
+    try { window.close(); } catch { /* normal browser tabs may refuse script-initiated close */ }
+    setTimeout(() => { if (shutdownDone) shutdownCompleteWords(); }, 120);
+}
+/**
+ * T158: the event stream may be away when Akane Chat quits (a network gap, a phone that slept): while the quitting is shown, Akane Chat
+ * is asked every two seconds, and no answer twice in a row means it has quit (once may be the network).
+ */
+async function watchShutdown() {
+    if (shutdownWatched) return;
+    shutdownWatched = true;
+    for (let silent = 0; shutdownScope && !shutdownDone && silent < 2;) {
+        await new Promise((resolve) => { setTimeout(resolve, 2000); });
+        silent = await fetch("/api/info", { cache: "no-store" }).then(() => 0, () => silent + 1);
+        if (silent === 2 && shutdownScope) showShutdownComplete();
+    }
+    shutdownWatched = false;
+}
+$("#shutdown-open").addEventListener("click", () => {
+    // T158: it is quitting, or has quit under what is drawn over this page: that is shown, not the dialog again
+    if (shutdownScope && (!shutdownDone || pageCovered())) { uncoverPage(); return; }
+    closeMenu(); $("#shutdown-dialog-message").hidden = true; for (const button of $("#shutdown-dialog").querySelectorAll("button")) button.disabled = false; $("#shutdown-dialog").showModal();
+});
 $("#shutdown-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const scope = event.submitter?.value === "chat" ? "chat" : "all";
     const buttons = [...$("#shutdown-dialog").querySelectorAll("button")]; for (const button of buttons) button.disabled = true;
     try {
         await request(scope === "all" ? "/api/admin/shutdown-all" : "/api/admin/shutdown", { method: "POST" });
-        shutdownScope = scope; $("#shutdown-dialog").close(); showShutdownProgress();
+        shutdownScope = scope; shutdownDone = false; uncoverPage(); showShutdownProgress();
+        connectEvents(); // T158: a page left open after an earlier quit had let its stream go
     } catch (e) {
         const message = $("#shutdown-dialog-message"); message.textContent = e.message; message.hidden = false;
         for (const button of buttons) button.disabled = false;
@@ -1324,7 +1383,7 @@ async function init() {
     // v0.8.15.119: the USER pull-down at the top right of the chat screen too.
     installIconSelect($("#chat-user-select"), userPickerIcon, "chat-user-picker");
     installIconSelect($("#menu-group-select"), groupPickerIcon); // v0.8.19.111
-    const firstInfo = await request("/api/info"); await loadLocale(await settingLocale(await request("/api/ui/locale").catch(() => ({ locale: firstInfo.locale || "en" })))); await refreshInfo(firstInfo); await refreshChats(); connectEvents();
+    const firstInfo = await request("/api/info"); await loadLocale(await settingLocale(await request("/api/ui/locale").catch(() => ({ locale: firstInfo.locale || "en" })))); startWait.begin(t("tools.waiting")); await refreshInfo(firstInfo); await refreshChats(); connectEvents();
     void renderGroupPicker(); // v0.8.19.111
     partnerIcon = installPartnerIcon({ t, chat: chatNow }); onUserIconsChange(redrawUserIcons); void loadUserIcons(); syncPartnerIcon(); // v0.8.19.121
     // v0.8.13.24: "Show descriptions" is a screen setting of Akane Chat (ui.showHints); a dialog only gets these two calls.
@@ -1346,11 +1405,10 @@ async function init() {
     // first-run state of before (api-keys.js) is the way in.
     // T317: an icon of the first-start page asked for its dialog: that dialog first
     if (menuAsked) openAskedMenuDialog(menuAsked);
-    firstChat = installFirstChat({ t, messages: $("#messages"), questions: $("#first-chat-questions"), preparing: $("#first-chat-preparing"), chats: () => chats, locale: () => currentLocale,
-        atList: () => $("#talk-list-screen").classList.contains("active"), chat: () => currentChat, fromStart: () => shownChat?.from === 0, openChat,
+    firstChat = installFirstChat({ t, messages: $("#messages"), questions: $("#first-chat-questions"), wait: startWait, offer: guidesOffered, chats: () => chats, chat: () => currentChat, fromStart: () => shownChat?.from === 0,
         send: (text) => { $("#input").value = text; $("#composer").requestSubmit(); } }); // T346
-    if (firstChatWanted) firstChat.open();
-    void firstRunIfNothingSet().then(() => offerConcierges());
+    if (firstChatWanted) void firstChat.open();
+    void firstRunIfNothingSet().catch(console.error).then(() => { if (firstChat.waiting()) return; if (!firstRunOpening) startWait.end(); offerConcierges(); }); // T346: the page is ready
     void services.restorePane();
     void services.refresh();
     // v0.8.19.130 (the menu's [+ Add] has Cognition / Memory and Detailed settings too): Heaven's Door's form that adds a Character over the
@@ -1364,7 +1422,7 @@ async function init() {
         activeUserId: () => info?.activeUserId, unreadOf: individualUnread, markRead: markChatSpeechRead, openFullChat: (id) => void openChat(id), cognition: cognitionHover });
     installConversationLanguage({ getChat: () => currentChat, t, getLocale: () => currentLocale }); installChatTimeZone({ getChat: () => currentChat, t }); installChatSchedule({ getChat: () => currentChat, t, getLocale: () => currentLocale }); installScheduleReminders({ getChat: () => currentChat, t }); installChatLorebook({ getChat: () => currentChat, t });
 }
-void init().catch((error) => { console.error(error); $("#split-status").textContent = String(error?.message || error); });
+void init().catch((error) => { startWait.end(); console.error(error); $("#split-status").textContent = String(error?.message || error); });
 
 /**
  * T317: the first-start Settings page in this tab (not over it) has the two icons too: it comes back here with ?menuIcon=update|shutdown,
@@ -1403,22 +1461,22 @@ async function firstRunIfNothingSet() {
 }
 async function openFirstRunSettings() {
     if (firstRunOpening || menuDialogFromFirstRun) return; // T317: not over a dialog the first-start page asked for
-    firstRunOpening = true;
+    firstRunOpening = true; startWait.begin(t("tools.waiting")); // T346: until the page is left
     let failed = false;
     // T275: the app on an iPhone or iPad cannot come back from another page (no Back of Safari): there Settings is drawn over the chat
     const over = isAppWindow();
     try {
         await services.open("heavensDoor", { name: "Heaven's Door", path: "settings/", query: `level=detailed&setup=1${over ? `&overlay=1${APP_QUERY}` : ""}`, quiet: true,
-            into: over ? (url) => openScreenFrame(url, afterFirstRunScreen, { waiting: t("tools.waiting"), close: t("common.close") }) : (url) => { window.location.replace(url); },
+            into: over ? (url) => { startWait.end(); openScreenFrame(url, afterFirstRunScreen, { waiting: t("tools.waiting"), close: t("common.close") }); } : (url) => { window.location.replace(url); },
             show: (text, error) => { if (error) failed = true; } });
     } catch { failed = true; }
-    if (failed) { firstRunOpening = false; await apiKeys.checkSetup(); }
+    if (failed) { firstRunOpening = false; startWait.end(); await apiKeys.checkSetup(); }
 }
 /** T275: the first Settings drawn over the chat was closed: what it changed is read again, and it opens again while nothing is set (as the page coming back did). */
 function afterFirstRunScreen(answer) {
     afterSettingsScreen(answer);
     firstRunOpening = false;
-    void firstRunIfNothingSet().then(() => { if (!firstRunOpening) firstChat?.open(); }); // T346: something was set
+    void firstRunIfNothingSet().then(() => { if (!firstRunOpening) void firstChat?.open(); }); // T346: something was set
 }
 /** v0.8.19.6: Settings (API keys, AI models, UI language, the migration, recent errors) is Heaven's Door's page. */
 function openSettingsPage() {

@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { storedJson, storedOneOf, storedOrNull, storedProblem, storedShape, type StoredPart } from "./stored-file.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -8,7 +8,7 @@ import { imageOnlyPng, isCompletePng, type CardText } from "./png-card.ts";
 import { groupLedgerKey, type PlanPublic, type ResolvedPlan, type Selections } from "./plan.ts";
 import { changedFiles } from "./sillytavern.ts";
 import { emptyStats, type ConversationStats, type Fingerprint, type MigrationSource, type Problem, type SourceSnapshot } from "./source.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 /**
  * The commit: one job at a time, in the order API keys → USERs → Characters (with their producer) → groups (one per
@@ -121,7 +121,7 @@ export function saveJob(dataDir: string, job: Job): void {
     mkdirSync(dataDir, { recursive: true });
     const file = jobFile(dataDir), temp = `${file}.${process.pid}.tmp`;
     writeFileDurableSync(temp, `${JSON.stringify(job, null, 2)}\n`, "utf8");
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
 }
 const zero = (): Count => ({ done: 0, total: 0 });
 /**

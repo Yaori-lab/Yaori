@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, unlinkSync } from "node:fs";
 import type { BackupSettings } from "./backup.ts"; // v0.8.19.112
 import path from "node:path";
 import { getConfiguredTimeZone, isTimeZoneSetting, resolveTimeZone, setConfiguredTimeZone, zonedDateString, zonedParts } from "./time-zone.ts";
@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { invitationMessage, planGroupPeople, STORED_INVITATION, validateInvitations, type Invitation } from "./group-invitations.ts";
 import { initializeUserCardFromPng, loadUserCardFromPng, replaceUserImageInPng, updateUserCardInPng, writeMetadataFreePng, type UserCardRecord } from "./user-card.ts";
 import type { ChatFolder } from "./types.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedOneOf, storedShape, storedTime, type StoredPart } from "./stored-file.ts";
 import { requiredStoredJson } from "./stored-object.ts";
 import { createChatIndex, removeChatIndexFile, indexFileOfRecord } from "./chat-index.ts";
@@ -75,7 +75,7 @@ function atomicWrite(filePath: string, value: unknown): void {
     mkdirSync(path.dirname(filePath), { recursive: true });
     const temp = `${filePath}.${process.pid}.tmp`;
     writeFileDurableSync(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
-    renameSync(temp, filePath);
+    placeWrittenSync(temp, filePath);
 }
 /** v0.8.23.4.1 (R24: validateUser, 19, by its fields): a USER's name, one line of 1 to 80 characters. */
 function userName(value: unknown): string {

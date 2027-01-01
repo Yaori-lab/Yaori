@@ -6,7 +6,6 @@ import {
     existsSync,
     mkdirSync,
     readdirSync,
-    renameSync,
     rmSync,
     statSync, // T279
 } from "node:fs";
@@ -52,7 +51,7 @@ import {
     type CharacterCardYaoriConfig,
 } from "./character-card.ts";
 import { passStoredDataError, requiredCharacterCard, storedCharacterCard } from "./stored-card.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { personaModels, validatedPersonas, type PersonaCard } from "./persona.ts"; // T132; T227: personaModels
 import { fittedPicture } from "./character-picture.ts"; // v0.8.19.73
 import { embeddingApiKey, resolveCharacterApiKey } from "./api-keys.ts";
@@ -329,7 +328,7 @@ function atomicWrite(filePath: string, value: unknown): void {
     const temp = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
     try {
         writeFileDurableSync(temp, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-        renameSync(temp, filePath);
+        placeWrittenSync(temp, filePath);
     } catch (error) {
         rmSync(temp, { force: true });
         throw error;

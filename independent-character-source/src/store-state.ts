@@ -1,6 +1,6 @@
-import { mkdir, rename } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { writeFileDurable } from "./durable-file.ts";
+import { placeWritten, writeFileDurable } from "./durable-file.ts";
 
 /**
  * v0.8.22.31: the one way a store of the Character writes the state it holds in memory (a temporary file, made durable, put in
@@ -14,7 +14,7 @@ export async function saveStoreState(file: string, state: unknown, forget: () =>
         await mkdir(path.dirname(file), { recursive: true });
         const temp = `${file}.${process.pid}.tmp`;
         await writeFileDurable(temp, `${JSON.stringify(state, null, 2)}\n`, "utf8");
-        await rename(temp, file);
+        await placeWritten(temp, file);
     } catch (error) {
         forget();
         throw error;

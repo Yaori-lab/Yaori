@@ -12,7 +12,8 @@
     "save": "儲存",
     "addSubmit": "新增",
     "backToTalks": "返回對話列表",
-    "close": "關閉"
+    "close": "關閉",
+    "notAnswering": "Akane Chat 沒有回應。它可能已經結束，或者此裝置已無法連線到它。"
   },
   "talk": {
     "manage": "設定",
@@ -447,7 +448,8 @@
   },
   "error": {
     "eventPrefix": "［錯誤］{message}",
-    "refusedRemark": "由於 AI 服務拒絕了這句話，{name} 沒有說出口。對話可以繼續。"
+    "refusedRemark": "由於 AI 服務拒絕了這句話，{name} 沒有說出口。對話可以繼續。",
+    "replyFailed": "無法產生回覆。原因請看設定中的「最近的錯誤」。"
   },
   "cognitionHover": {
     "avatarLabel": "{name}：目前的興趣關注、研究狀態",
@@ -702,7 +704,7 @@
   },
   "firstChat": {
     "questions": "可以傳送的問題",
-    "preparing": "正在準備禮賓助理。準備好後，聊天會自動開啟。",
+    "preparing": "正在準備禮賓助理和管家。準備好後，您可以選擇和誰交談。",
     "whatCanIDo": "在這裡可以做什麼？",
     "makeCharacter": "我想建立一個角色",
     "howMuchFree": "免費可以聊多少？"
@@ -712,6 +714,8 @@
     "stop": "停止等待",
     "minute": "每分鐘可用的量仍處於用完狀態。請稍等一下再傳送一次。",
     "day": "目前可用的量已用完。{time} 可再次使用。不想等待的話，可以用以下方法繼續。",
+    "busyWaiting": "AI 服務正忙碌。{seconds} 秒後會自動重試。",
+    "busy": "AI 服務正忙碌，沒有收到回覆。請稍等一下再傳送一次。不想等待的話，可以用以下方法繼續。",
     "credits": "使用 OpenRouter 付費額度",
     "creditsNote": "儲值後，同一個金鑰可以用得更多。",
     "creditsNew": "在 OpenRouter 儲值並建立 API 金鑰，然後用「貼上 API 金鑰」貼上。",

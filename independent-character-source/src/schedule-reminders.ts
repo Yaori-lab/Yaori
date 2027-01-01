@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, rename, unlink } from "node:fs/promises";
+import { mkdir, open, unlink } from "node:fs/promises";
 import { storedJson } from "./stored-file.ts";
 import path from "node:path";
 import { wallTimeInstant } from "./time-zone.ts";
 import type { ScheduleEntry } from "./chat-schedule.ts";
 import { dataBlock } from "./prompt-trust.ts";
+import { placeWritten } from "./durable-file.ts";
 
 export type ScheduleReminder = {
     id: string; chatId: string; entryId: string; scheduledAt: string;
@@ -96,7 +97,7 @@ export class ScheduleReminderStore {
             const handle = await open(temp, "wx", 0o600);
             try { await handle.writeFile(JSON.stringify(doc, null, 2) + "\n", "utf8"); await handle.sync(); }
             finally { await handle.close(); }
-            await rename(temp, file);
+            await placeWritten(temp, file);
         } catch (error) { await unlink(temp).catch(() => undefined); throw error; }
     }
 }

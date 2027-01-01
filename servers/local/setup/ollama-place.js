@@ -8,6 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const storedFile = require('./stored-file.cjs');
 
 const OLLAMA_FOLDER = 'ollama';
 /** The models' folder as launch.json names it (`${local}` is servers/local of this deployment). */
@@ -73,7 +74,7 @@ function copyFiles(from, to, files) {
         if (fs.existsSync(target)) { if (!sameContent(source, target)) conflicts.push(rel); continue; }
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.copyFileSync(source, target + COPYING);
-        fs.renameSync(target + COPYING, target);
+        storedFile.placeWrittenSync(target + COPYING, target);
     }
     return conflicts;
 }

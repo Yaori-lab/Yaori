@@ -1,7 +1,6 @@
-import { renameSync } from "node:fs";
 import { storedText } from "./stored-file.ts";
 import path from "node:path";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 /**
  * v0.8.10.20: the Character's own .env decides its API keys and identity.
@@ -77,7 +76,7 @@ export function writeOwnEnvValues(values: Readonly<Record<string, string>>, file
     const output = envTextWith(storedText(file) ?? "", values);
     const temp = `${file}.tmp`;
     writeFileDurableSync(temp, output, { encoding: "utf8", mode: 0o600 });
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
     for (const [name, raw] of Object.entries(values)) {
         if (raw.trim()) process.env[name] = raw.trim();
         else delete process.env[name];

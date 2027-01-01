@@ -4,14 +4,14 @@ import { folderPorts } from "./character-folder.ts";
 import { storedFeatures } from "./features-file.ts";
 import { storedRegistryOf } from "./registration-shape.ts";
 import { VenueSettingsError, venueConfigOf, venueKindOf, venueValuesOf, type VenueValues } from "./venues/venue-values.ts"; // v0.8.18.10
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { startScriptShown } from "./console-windows.ts"; // T333
 import { cardTexts, chosenImagePng, provisionCardPng, ProvisionCardError } from "./provision-card.ts";
 import { creationValues, isAdultOn, newCharacterApiKeys, newCharacterOptions, normalizeCreationSettings, reproductiveLifecycleEnabled, SettingsError, type CreationSettings } from "./new-character-settings.ts";
 import { localDateIn } from "./puberty-rules.ts";
 import { heavensDoorTimeZone } from "./time-zone.ts"; // T330
-import { syncTreeSync } from "./durable-file.ts";
+import { placeWrittenSync, syncTreeSync } from "./durable-file.ts";
 import { settleUnsettled, undoPlaced } from "./unsettled-registration.ts"; // v0.8.19.202
 import { serviceSettings } from "./service-settings.ts";
 import { characterTypeProblem } from "./cognition.ts";
@@ -595,7 +595,7 @@ async function placeAndRegister(deps: CreationDeps, folder: NewFolder): Promise<
     let placed = false;
     try {
         writeNewFolder(staging, deps, folder);
-        renameSync(staging, directory);
+        placeWrittenSync(staging, directory);
         placed = true;
         const registered = await registerReliably(deps, input.id, port);
         return { instanceId: input.id, name: input.name, port, directory, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), ...(registered.started ? {} : { startScript: startScriptShown(path.dirname(root), directory) }) };

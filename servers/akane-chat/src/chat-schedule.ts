@@ -1,9 +1,10 @@
-import { mkdir, open, rename, unlink } from "node:fs/promises";
+import { mkdir, open, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { storedJson, storedObject, storedTime } from "./stored-file.ts";
 import { isValidTimeZone, wallTimeInstant, zonedDateString, zonedParts } from "./time-zone.ts";
 import { addDays, firstOccurrenceDate, isCalendarDate, isOccurrence, nextOccurrenceDate, parseRecurrence, RECURRENCE_LOOKAHEAD_DAYS, type ScheduleRecurrence } from "../public/schedule-recurrence.js";
+import { placeWritten } from "./durable-file.ts";
 
 export const MAX_SCHEDULE_ENTRIES = 128;
 const WALL_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
@@ -198,7 +199,7 @@ export class ChatScheduleStore {
             const handle = await open(temp, "wx", 0o600);
             try { await handle.writeFile(JSON.stringify(document, null, 2) + "\n", "utf8"); await handle.sync(); }
             finally { await handle.close(); }
-            await rename(temp, file);
+            await placeWritten(temp, file);
         } catch (error) { await unlink(temp).catch(() => undefined); throw error; }
     }
 }

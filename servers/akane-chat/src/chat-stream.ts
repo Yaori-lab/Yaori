@@ -14,6 +14,8 @@ export type ChatStreamEvent = {
     refused?: true;
     /** T346, retry only: it waits until then (ISO) for a limit of the AI service, and goes on by itself. */
     waitUntil?: string;
+    /** T346: a retry waits for, or an error comes from, an AI service that cannot answer for the moment (not a limit of use). */
+    busy?: true;
     /** T346, error only: the AI service's limit of use that failed it, and when it is back. */
     limit?: StreamLimit;
 };
@@ -43,11 +45,16 @@ export function speechStreamEvent(instanceId: string, frameType: string, envelop
         ...frameEdit(type, payload),
         ...(type === "error" && payload.refused === true ? { refused: true as const } : {}),
         ...frameLimit(type, payload),
+        ...frameBusy(type, payload),
     };
 }
 /** How much of the text is revealed (a whole number of 0 or more; 0 otherwise). */
 function frameRevealed(payload: Record<string, unknown>): number {
     return Number.isSafeInteger(payload.revealed) && Number(payload.revealed) >= 0 ? Number(payload.revealed) : 0;
+}
+/** T346: a retry or an error because the AI service is busy. */
+function frameBusy(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { busy?: true } {
+    return (type === "retry" || type === "error") && payload.busy === true ? { busy: true } : {};
 }
 /** T346: until when a retry waits, and the limit that failed a speech; a frame that does not say a time says neither. */
 function frameLimit(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { waitUntil?: string; limit?: StreamLimit } {

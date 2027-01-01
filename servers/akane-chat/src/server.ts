@@ -83,7 +83,7 @@ import { lanAddressesOfThisPc, lanNetworkCheck, openLanFirewall, openMissingLanR
 import { createMermaidLibrary, MERMAID, mermaidFramePolicy } from "./mermaid-library.ts"; // T322
 import { createScreenPresence, screenSeenLately } from "./screen-presence.ts"; // v0.8.19.158
 import { holdInstanceLockOrEnd } from "./instance-lock.ts";
-import { ensureDefaultCharacters, sharedDefaultCharacterIds, type ConciergeDeps, type CreationResult } from "./concierge.ts";
+import { ensureDefaultCharacters, sharedDefaultCharacterIds, defaultCharactersWaitedFor, CONCIERGE_KIND, BUTLER_KIND, type ConciergeDeps, type CreationResult } from "./concierge.ts";
 // v0.8.15.175 (a report: a download over IPv6 ran at a fraction of IPv4's speed, and Node takes IPv6 first when a
 // name has both): every program of Yaori connects over IPv4 first (the cloud APIs, Hugging Face, Misskey ...); IPv6
 // is still used when a name has no IPv4 address. Set before the first request; the same line is in each server.ts.
@@ -873,7 +873,7 @@ async function startUiTranslation(req: IncomingMessage, res: ServerResponse, pat
 
 /** v0.8.19.83: answers POST /api/concierges. */
 async function postConcierges(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    if (pathname === "/api/concierges" && req.method === "POST") { if (!mutationAllowed(req, res)) return true; offerConcierges(); json(res, 202, { ok: true }); return true; }
+    if (pathname === "/api/concierges" && req.method === "POST") { if (!mutationAllowed(req, res)) return true; offerConcierges(); const deps = conciergeDeps(); json(res, 202, { ok: true, ids: defaultCharactersWaitedFor([[CONCIERGE_KIND, deps], [BUTLER_KIND, conciergeDeps("butler")]], deps.registeredIds()) }); return true; }
     return false;
 }
 

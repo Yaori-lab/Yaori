@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rename } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import {
@@ -13,7 +13,7 @@ import {
     readIndependentCharacterJson,
 } from "./independent-character-handshake.ts";
 import type { StreamEvent } from "./types.ts";
-import { writeFileDurable } from "./durable-file.ts";
+import { placeWritten, writeFileDurable } from "./durable-file.ts";
 import { storedCount, storedJson, storedOneOf, storedProblem, storedShape, storedTime } from "./stored-file.ts";
 
 /** v0.8.15.86: the unsent bytes a stream reader may leave before its stream is closed (broadcast). */
@@ -147,7 +147,7 @@ export class IndependentCharacterPhase3Outbox {
         await mkdir(this.rootDir, { recursive: true });
         const temp = `${this.stateFile}.${process.pid}.${randomUUID()}.tmp`;
         await writeFileDurable(temp, `${JSON.stringify(this.state, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
-        await rename(temp, this.stateFile);
+        await placeWritten(temp, this.stateFile);
     }
 
     /**
@@ -465,9 +465,9 @@ function speechFrame(event: StreamEvent, generationId: string): { type: string; 
         case "presentation": return { type: "speech.presentation", payload: {
             generationId, html: event.html, text: event.text, revealed: event.revealed, mode: event.mode, ...(event.edit ? { edit: event.edit } : {}),
         } };
-        case "retry": return { type: "speech.retry", payload: { generationId, attempt: event.attempt, maxAttempts: event.maxAttempts, ...(event.waitUntil ? { waitUntil: event.waitUntil } : {}) } }; // T346
+        case "retry": return { type: "speech.retry", payload: { generationId, attempt: event.attempt, maxAttempts: event.maxAttempts, ...(event.waitUntil ? { waitUntil: event.waitUntil } : {}), ...(event.busy ? { busy: true } : {}) } }; // T346
         // v0.8.23.18 (T130): `refused`: the AI service refused the remark for its content (the board says so in its own words)
-        case "error": return { type: "speech.error", payload: { generationId, message: event.message, ...(event.refused ? { refused: true } : {}), ...(event.limit ? { limit: event.limit } : {}) } };
+        case "error": return { type: "speech.error", payload: { generationId, message: event.message, ...(event.refused ? { refused: true } : {}), ...(event.limit ? { limit: event.limit } : {}), ...(event.busy ? { busy: true } : {}) } };
         case "cancel": return { type: "speech.cancel", payload: { generationId } };
         default: return null;
     }

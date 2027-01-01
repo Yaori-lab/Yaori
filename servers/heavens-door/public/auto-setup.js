@@ -10,6 +10,12 @@ import { screenTime } from "./screen-clock.js"; // T330: times in the zone of al
 import { embeddingSizesOf, gpusTaking, judgeFits, judgeSetUp, keptOf, KEEP_LOADED, lastOptions, recommendedCandidates, serversHere, speechNeedOf, SPEECH_STEPS } from "./local-llm-choice.js";
 import { deviceName, kindName } from "./llama-build.js";
 
+/** Bytes in the window's words of a size: GB with one decimal ("12.3 GB"), and MB below 0.1 GB ("32 MB", never "0.0 GB" for something). */
+export function gbText(w, bytes) {
+    if (bytes > 0 && bytes < 1e8) return w("autoMb", { mb: Math.ceil(bytes / 1e6) });
+    return w("autoGb", { gb: (Math.round(bytes / 1e8) / 10).toFixed(1) });
+}
+
 /** The speech AI's part of the choices: the first recommended candidate, on every GPU when the window would balance, else alone (null: none fits). */
 function speechChoices(found, current) {
     const entry = recommendedCandidates(found?.llmCatalog, current?.languages)[0];
@@ -76,15 +82,15 @@ function smallestOf(sizes, models) {
 const STEPS_OF = Object.freeze({ llm: SPEECH_STEPS, embedding: ["embedding"], vlEmbedding: ["vlEmbedding"], decision: ["decision"] });
 /**
  * The rows of the box's table: the programs the plan installs (each once; llama.cpp with its build's download when it was told),
- * then each part with what it is for, its download (`downloads`: { label, gb }; null: nothing to download, or not known) and the
+ * then each part with what it is for, its download (`downloads`: { label, bytes }; null: nothing to download, or not known) and the
  * licenses of its step that are not programs.
  */
 export function rowsOf(parts, terms, downloads) {
     const programs = [...new Map(terms.filter((item) => item.program).map((item) => [item.url, item])).values()]
         .map((item) => ({ name: item.name.split(" (")[0], use: "autoUse_program", licenses: [item], ifMissing: item.ifMissing === true }))
-        .map((row) => ({ ...row, size: downloads.find((item) => item.label === row.name)?.gb ?? null })); // llama.cpp's build, when its size was told
+        .map((row) => ({ ...row, size: downloads.find((item) => item.label === row.name)?.bytes ?? null })); // llama.cpp's build, when its size was told
     const models = parts.map((part) => ({
-        name: part.label, part: part.kind, use: `autoUse_${part.kind}`, size: downloads.find((item) => item.label === part.label)?.gb ?? null,
+        name: part.label, part: part.kind, use: `autoUse_${part.kind}`, size: downloads.find((item) => item.label === part.label)?.bytes ?? null,
         licenses: terms.filter((item) => !item.program && STEPS_OF[part.kind].includes(item.step)), ifMissing: false,
     }));
     return [...programs, ...models];
@@ -211,12 +217,31 @@ export function reachCopied(reach, unusable, w) {
 }
 /**
  * The box at the top of the window: [Auto setup], what it does and what this PC has. `w` is the window's words, `el` its maker of elements; `actions` the window's
- * ({ plan, start, apiKeys }). Its views: the start, what it installs with the licenses (one [Agree]), running, done, cannot.
+ * ({ plan, start, back, close, apiKeys }). Its views: the start, running and done in the box; from the press of [Auto setup] until the
+ * run starts, a window over it (`ask`, so that it is seen at once that something is asked): checking, what it installs with the
+ * licenses (one [Agree]), and why nothing can be started.
  */
 export function autoSetupBox({ w, el, actions }) {
     const box = el("section", "local-servers-section local-auto");
     const view = el("div", "local-servers-section");
-    box.append(view);
+    const ask = el("dialog", "editor-dialog wide-dialog local-servers-dialog local-auto-ask"), asked = el("div", "editor-form");
+    ask.append(asked);
+    box.append(view, ask);
+    let canLeave = true; // not while the run is being started: it would start all the same
+    /** The window over the box with these (opened when it is not). */
+    function inAsk(...children) {
+        canLeave = true;
+        asked.replaceChildren(...children);
+        if (!ask.open) ask.showModal();
+        ask.scrollTop = 0;
+    }
+    function closeAsk() { ask.close(); asked.replaceChildren(); }
+    /** The window over the box closed before anything was started: what was planned or agreed to is dropped. */
+    function leaveAsk() {
+        closeAsk();
+        actions.back();
+    }
+    ask.addEventListener("cancel", (event) => { event.preventDefault(); if (canLeave) leaveAsk(); });
     const row = (...children) => { const node = el("div", "dialog-title-row"); node.append(...children); return node; };
     /** A row of buttons at the end of the box. */
     const buttons = (...children) => { const node = el("div", "dialog-actions"); node.append(...children); return node; };
@@ -235,21 +260,43 @@ export function autoSetupBox({ w, el, actions }) {
         text.append(el("p", "form-note", w(some ? "autoIntroRest" : "autoIntro")));
         const build = found?.llama?.system && found.llama.auto ? kindName(found.llama.auto) : ""; // T304's automatic order, its first
         if (found) text.append(el("p", "form-note", w(build ? "autoThisPcBuild" : "autoThisPc", { gpu: gpusOf(found) || w("autoNoGpu"), build })));
-        go.disabled = !found;
         go.addEventListener("click", () => { void actions.plan(); });
         view.replaceChildren(row(go, text));
     }
+    /** Pressed: shown at once, until what it installs is known (this PC, the places it downloads from, the licenses: it may take a minute). */
+    function checking() {
+        const line = el("p", "form-note", w("autoChecking"));
+        line.setAttribute("role", "status");
+        inAsk(el("h3", "local-servers-status", w("autoSetUp")), line, el("progress", "local-auto-bar"), backOnly());
+    }
+    /** Agreed to, until the run has started: this PC is looked at again (it can be left), then the run is started (`sent`: it cannot). */
+    function starting(sent) {
+        const title = el("h3", "local-servers-status", w("autoRunningTitle"));
+        title.setAttribute("role", "status");
+        inAsk(title, el("p", "form-note", w("autoStepPc")), el("progress", "local-auto-bar"), sent ? buttons() : backOnly());
+        canLeave = !sent;
+    }
+    /** [Cancel] alone, which closes the window over the box. */
+    function backOnly() {
+        const no = plain("autoBack");
+        no.addEventListener("click", leaveAsk);
+        return buttons(no);
+    }
     function nothing() {
-        view.replaceChildren(el("p", "form-note", w("autoNothing")));
+        const close = plain("close");
+        close.addEventListener("click", leaveAsk);
+        inAsk(el("p", "form-note", w("autoNothing")), buttons(close));
     }
     function cannot(found) {
         const keys = primary("autoApiKeys"), close = plain("close");
-        keys.addEventListener("click", () => actions.apiKeys());
-        close.addEventListener("click", () => actions.close());
+        keys.addEventListener("click", ownKeys);
+        close.addEventListener("click", leaveAsk);
         const system = found?.memory?.systemMiB;
-        view.replaceChildren(el("h3", "local-servers-status", w("autoCannotTitle")),
+        inAsk(el("h3", "local-servers-status", w("autoCannotTitle")),
             el("p", "form-note", w("autoCannotMessage", { gpu: gpusOf(found) || w("autoGpuNone"), memory: system ? Math.round(system / 1024) : "?" })), buttons(close, keys));
     }
+    /** The way to the API keys, which closes both windows. */
+    function ownKeys() { leaveAsk(); actions.apiKeys(); }
     /**
      * T329: a place the plan takes from cannot be used now (`reach`: each place asked, `at`: when): which, what is taken from it,
      * where the request stopped. [Check again] plans again (nothing is remembered). What can be done: `only` (when something is
@@ -271,11 +318,11 @@ export function autoSetupBox({ w, el, actions }) {
         const detail = reachDetail(reach, unusable);
         more.type = "button"; more.setAttribute("aria-expanded", "false");
         more.addEventListener("click", () => { detail.hidden = !detail.hidden; more.setAttribute("aria-expanded", String(!detail.hidden)); });
-        close.addEventListener("click", () => actions.close());
+        close.addEventListener("click", leaveAsk);
         again.addEventListener("click", () => { void actions.plan([], source); });
         const checked = el("div", "dialog-title-row local-auto-row");
         checked.append(again, more, el("span", "form-note", w("reachChecked", { time: screenTime(at, { hour: "numeric", minute: "numeric", second: "numeric" }), seconds })));
-        view.replaceChildren(el("h3", "local-servers-status error", w("reachTitle")),
+        inAsk(el("h3", "local-servers-status error", w("reachTitle")),
             el("p", "form-note warning local-servers-warnings", w("reachSome", { count: unusable.length, total: reach.length })), table, checked,
             el("h3", "local-servers-status", w("reachDo")), reachCanDo({ reach, unusable, only, source }), detail, buttons(close));
     }
@@ -299,7 +346,7 @@ export function autoSetupBox({ w, el, actions }) {
         if (only) { const go = primary("reachOnly"); go.addEventListener("click", () => { void only(); }); item(w("reachOnlyLine", { left: reachLeftOf(reach, w).join(", ") }), go); }
         if (unusable.some((place) => place.id === "huggingface" || place.id === "other")) item(w("reachOther"), reachSourceRow(source), el("p", "form-note", w("reachOtherNote")));
         const keys = plain("reachOwnUrl");
-        keys.addEventListener("click", () => actions.apiKeys());
+        keys.addEventListener("click", ownKeys);
         item(w("reachOwn"), keys);
         return list;
     }
@@ -322,9 +369,9 @@ export function autoSetupBox({ w, el, actions }) {
     /**
      * What it installs (`parts`), the licenses and terms of the plan (`terms`: name, terms, url, ifMissing, text), the disks (`disks`),
      * each download (`downloads`), the diagnosis (`found`: llama.cpp's build) and llama.cpp's download (`program`, A73-03: here already,
-     * or what is not known before is said, not counted as known).
+     * or what is not known before is said, not counted as known). `lan`: used from other PCs, for which Windows asks during the run.
      */
-    function agree({ parts, terms = [], disks = [], downloads = [], found = null, program = null }) {
+    function agree({ parts, terms = [], disks = [], downloads = [], found = null, program = null, lan = false }) {
         const build = found?.llama?.system ? found.llama.auto : null; // the llama.cpp build of its row (T304's automatic order, its first)
         const texts = licenseTexts(terms);
         const table = el("table", "local-auto-table");
@@ -333,9 +380,13 @@ export function autoSetupBox({ w, el, actions }) {
         const yes = primary("autoAgree"), no = plain("autoBack");
         yes.disabled = disks.some((disk) => disk.level === "short");
         yes.addEventListener("click", () => { void actions.start(); });
-        no.addEventListener("click", () => actions.back());
-        view.replaceChildren(el("h3", "local-servers-status", w("autoPlanTitle")), table, room, el("p", "form-note", w("autoNotIncluded")),
+        no.addEventListener("click", leaveAsk);
+        inAsk(el("h3", "local-servers-status", w("autoPlanTitle")), table, room, ...askedLater(lan, found), el("p", "form-note", w("autoNotIncluded")),
             el("p", "local-servers-field-title", w("autoLicenses")), texts.frame, el("p", "form-note", w("autoLicensesNote")), buttons(no, yes));
+    }
+    /** What is asked after [Agree], said before it: used from other PCs (`lan`), Windows asks for an administrator for its firewall's rule. */
+    function askedLater(lan, found) {
+        return lan && found?.platform === "win32" ? [el("p", "form-note warning", w("autoAdminNote", { lan: w("lan") }))] : [];
     }
     /** The disks' lines, and (A73-03) a line when llama.cpp's download makes the peak larger (unpacked) or unknown. */
     function roomOf(disks, program) {
@@ -354,7 +405,7 @@ export function autoSetupBox({ w, el, actions }) {
         for (const item of row.licenses) licenses.append(texts.linkTo(item));
         const name = el("td", "", row.part ? w("autoPartLine", { part: w(`autoPart_${row.part}`), label: row.name }) : row.name === "llama.cpp" && build ? w("autoProgramBuild", { name: row.name, build: kindName(build) }) : row.name);
         if (row.ifMissing) name.append(el("span", "form-note", ` ${w("termsIfMissing")}`));
-        tr.append(name, el("td", "", w(row.use)), el("td", "", row.size === null ? "-" : w("autoGb", { gb: row.size })), licenses);
+        tr.append(name, el("td", "", w(row.use)), el("td", "local-auto-size", row.size === null ? "-" : gbText(w, row.size)), licenses);
         return tr;
     }
     /**
@@ -392,7 +443,7 @@ export function autoSetupBox({ w, el, actions }) {
     }
     /**
      * Running: looking at this PC (done), each step of the run (`steps`: { title }; `ended`: the exit codes of those that ended,
-     * in order) with the progress line under the one running, setting Yaori, a bar of the whole and [Stop].
+     * in order) with the progress line under the one running, setting Yaori, a bar of the whole and [Stop]. The window over the box closes.
      */
     function running({ found, steps = [], ended = [], progress = "" }) {
         const items = [{ mark: "✓", text: w("autoStepPc"), note: gpusOf(found) }];
@@ -406,19 +457,21 @@ export function autoSetupBox({ w, el, actions }) {
         bar.value = Math.min(ended.length + (ended.length < steps.length ? fractionOf(progress) : 0), bar.max);
         const stop = plain("cancel");
         stop.addEventListener("click", () => { void actions.stop(); });
+        closeAsk();
         view.replaceChildren(el("h3", "local-servers-status", w("autoRunningTitle")), marked(items), bar, el("p", "form-note", w("autoResumeNote")), buttons(stop));
     }
     /**
      * The end: each part with whether it was set up (`parts`, by the run's `steps`; one run by llama-server, as the plan's steps
      * `planned` mark it, with the llama.cpp build it runs: `builds` by part), the builds that did not work and the one it runs instead (`failed`: their ids), then, when it did not
-     * finish, the run's lines; [Close] or, when it did not finish, [Try again]. A run that did not start (no steps): its title and lines.
+     * finish, the run's lines; [Close] or, when it did not finish, [Try again]. Nothing started (the window over the box still open): its title and lines there.
      */
     function done({ title, lines, ok, parts = [], steps = [], planned = [], builds = {}, failed = [] }) {
         const close = plain("close"), again = primary("autoAgain");
-        close.addEventListener("click", () => actions.close());
+        const show = ask.open ? inAsk : (...children) => view.replaceChildren(...children);
+        close.addEventListener("click", ask.open ? leaveAsk : () => actions.close());
         again.addEventListener("click", () => { void actions.plan(); });
         const kept = steps.flatMap((step) => step.kept ?? []); // T329: files of this device that were not the published ones, kept beside by the run
-        view.replaceChildren(...doneShown({ title, lines, ok }, doneItems(parts, steps, builds, planned), failed, builds), ...(kept.length ? [el("p", "form-note", w("updatesKeptOwn", { files: kept.join(", ") }))] : []), buttons(...(ok ? [close] : [close, again])));
+        show(...doneShown({ title, lines, ok }, doneItems(parts, steps, builds, planned), failed, builds), ...(kept.length ? [el("p", "form-note", w("updatesKeptOwn", { files: kept.join(", ") }))] : []), buttons(...(ok ? [close] : [close, again])));
     }
     /** What the end shows above its buttons: its title, the note when it finished, the parts (`items`), the builds that did not work, the run's lines when it did not finish. */
     function doneShown({ title, lines, ok }, items, failed, builds) {
@@ -438,5 +491,5 @@ export function autoSetupBox({ w, el, actions }) {
     }
     /** Whether a part was set up by a step of the run that a llama-server runs (`planned`: the plan's steps, `llama` marking those; the balancer's is Ollama's). */
     const byLlama = (part, steps, planned) => steps.some((step) => step.ok && STEPS_OF[part.kind].includes(step.id) && planned.some((item) => item.id === step.id && item.llama));
-    return { box, start, nothing, cannot, unreached, agree, running, done };
+    return { box, start, checking, starting, nothing, cannot, unreached, agree, running, done };
 }

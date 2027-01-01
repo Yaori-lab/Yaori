@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import type { PreparedResearchSource } from "./semantic-knowledge-ingestion.ts";
 import { EvidenceSnapshotSaveError } from "./semantic-knowledge-evidence.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { sayUnlessSaid, storedCount, StoredDataError, storedJsonOf, storedOneOf, storedOrNull, storedProblem, storedShape, storedText, storedTime } from "./stored-file.ts";
 
 export type EvidenceSaveRetryInput = {
@@ -147,7 +147,7 @@ export class EvidenceSaveRetryQueue {
         try {
             mkdirSync(this.directory, { recursive: true });
             writeFileDurableSync(temp, JSON.stringify(value), { encoding: "utf8", mode: 0o600 });
-            renameSync(temp, target);
+            placeWrittenSync(temp, target);
         } catch (error) {
             try { unlinkSync(temp); } catch { /* The volume may be unavailable. */ }
             throw new EvidenceSnapshotSaveError(error);

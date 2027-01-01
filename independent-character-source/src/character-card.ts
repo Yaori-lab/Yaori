@@ -1,7 +1,7 @@
 import type { CharacterType, CognitionOverrides } from "./cognition.ts";
 import type { PersonaCard } from "./persona.ts";
-import { copyFileSync, readFileSync, renameSync } from "node:fs";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { copyFileSync, readFileSync } from "node:fs";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { validateName } from "./card-rules.ts";
 export { validateId, validateName } from "./card-rules.ts"; // T132 (R13): the one rule of an ID and of a name, shared with Heaven's Door
 import { assetsField, type CardAsset, PNG_DATA_URL } from "./card-assets.ts";
@@ -328,7 +328,7 @@ function writeMetadataChunks(filePath: string, png: Buffer, metadata: CharacterC
     output.push(Buffer.from(png.subarray(chunks.at(-1)!.chunkEnd)));
     const tempPath = `${filePath}.yaori-card-edit.tmp`;
     writeFileDurableSync(tempPath, Buffer.concat(output));
-    renameSync(tempPath, filePath);
+    placeWrittenSync(tempPath, filePath);
 }
 
 /** Prefer ccv3; read the legacy chara metadata only when ccv3 is absent. */

@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { charactersDir } from "./install-layout.ts"; // v0.8.16.0
 import { startScriptDetached } from "./console-windows.ts";
 import {
-    existsSync, mkdirSync, renameSync, rmSync, writeFileSync,
+    existsSync, mkdirSync, rmSync, writeFileSync,
 } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject, storedText } from "./stored-file.ts";
 import { storedRegistryOf } from "./registration-shape.ts";
 import { requiredStoredText } from "./stored-object.ts";
@@ -63,7 +63,7 @@ const icRoot = (paths: LifecyclePaths) => charactersDir(paths.installRoot); // v
 
 function writeAtomic(file: string, text: string): void {
     const temp = `${file}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
-    try { writeFileDurableSync(temp, text, "utf8"); renameSync(temp, file); }
+    try { writeFileDurableSync(temp, text, "utf8"); placeWrittenSync(temp, file); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
 }
 function tokenEnvFor(instanceId: string): string { return `YAORI_CHARACTER_${instanceId.toUpperCase().replace(/[^A-Z0-9]/gu, "_")}_TOKEN`; }

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { cpSync, existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { startScriptShown } from "./console-windows.ts"; // T333
 import { folderIds, folderPorts } from "./character-folder.ts";
@@ -9,7 +9,7 @@ import { storedModelsFile } from "./stored-models.ts";
 import { DatabaseSync } from "node:sqlite";
 import { updateCharacterYaoriConfigInPng, type CharacterCardYaoriConfig } from "./character-card.ts";
 import { characterType, cognitionFamily } from "./cognition.ts";
-import { syncTreeSync } from "./durable-file.ts";
+import { placeWrittenSync, syncTreeSync } from "./durable-file.ts";
 import { settleUnsettled, undoPlaced } from "./unsettled-registration.ts"; // v0.8.19.202
 import { firstFreeCharacterPort } from "./character-ports.ts"; // T256
 import { forkActiveContexts } from "./active-context-owner.ts"; // the 0.9.56.2 audit's A562-01
@@ -214,12 +214,12 @@ export function makeForkFolder(dir: string, source: ForkSource, fork: { id: stri
     // source's producer is not carried over.
     const { producer: _sourceProducer, ...sourceConfig } = structuredClone(source.yaoriConfig);
     updateCharacterYaoriConfigInPng(copiedCard, { ...sourceConfig, id: fork.id, lineage, ...(fork.producer ? { producer: { id: fork.producer.id, name: fork.producer.name } } : {}) }, fork.name);
-    renameSync(copiedCard, path.join(cards, `${fork.id}.png`));
+    placeWrittenSync(copiedCard, path.join(cards, `${fork.id}.png`));
     // The memory database (Semantic Knowledge, LongMemory, Acquired Identity, Active Context, Speech Traffic).
     const memory = path.join(dir, "data", "memory");
     const oldDb = path.join(memory, `${oldId}.sqlite`), newDb = path.join(memory, `${fork.id}.sqlite`);
     if (existsSync(oldDb)) {
-        for (const suffix of ["", "-wal", "-shm"]) if (existsSync(`${oldDb}${suffix}`)) renameSync(`${oldDb}${suffix}`, `${newDb}${suffix}`);
+        for (const suffix of ["", "-wal", "-shm"]) if (existsSync(`${oldDb}${suffix}`)) placeWrittenSync(`${oldDb}${suffix}`, `${newDb}${suffix}`);
         forkMemoryDb(newDb, source, fork.id);
     }
     // Its own body records (keyed by its ID).
@@ -325,7 +325,7 @@ async function placedFork(source: ForkSource, deps: ForkDeps, chat: ChatForkInfo
         cpSync(source.directory, staging, { recursive: true, filter: (from: string) => copiedIntoFork(path.relative(source.directory, from)) });
         makeForkFolder(staging, source, { id, name, port, token: randomBytes(32).toString("hex"), forkedAt: (deps.now?.() ?? new Date()).toISOString(), producer: chat.activeUser });
         syncTreeSync(staging); // v0.8.13.8.4: whole on the disk before it becomes a Character (a power cut)
-        renameSync(staging, target);
+        placeWrittenSync(staging, target);
         placed = true;
         const registered = await registerReliably(deps, id, source.characterId);
         return { id, name, port, started: registered.started, ...(registered.startError ? { startError: registered.startError } : {}), ...(registered.started ? {} : { startScript: startScriptShown(path.dirname(deps.root), target) }), producer: chat.activeUser };

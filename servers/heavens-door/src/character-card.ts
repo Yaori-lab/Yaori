@@ -1,6 +1,6 @@
 import type { CharacterType, CognitionOverrides } from "./cognition.ts";
-import { readFileSync, renameSync } from "node:fs";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { readFileSync } from "node:fs";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { assetsField, type CardAsset } from "./card-assets.ts";
 import { applyCardFieldsUpdate, cardInfoOf, checkCardFieldsUpdate, type CardFieldsUpdate, type CardInfo } from "./card-fields.ts"; // T279: a card's assets (the same file in Heaven's Door and the Character)
 export { cardAssetsOf, replaceCharacterImageInPng } from "./card-assets.ts";
@@ -310,7 +310,7 @@ function writeMetadataChunks(filePath: string, png: Buffer, metadata: CharacterC
     output.push(Buffer.from(png.subarray(chunks.at(-1)!.chunkEnd)));
     const tempPath = `${filePath}.yaori-card-edit.tmp`;
     writeFileDurableSync(tempPath, Buffer.concat(output));
-    renameSync(tempPath, filePath);
+    placeWrittenSync(tempPath, filePath);
 }
 
 /** Prefer ccv3; read the legacy chara metadata only when ccv3 is absent. */

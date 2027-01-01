@@ -81,7 +81,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         actions.append(controls.cancel, controls.close, controls.setUp); // v0.8.19.155: [Stop] [Close] [Set up], as [Cancel] [Save]
         title.append(controls.title, hints, actions);
         // T305: [Auto setup] first; everything the window chose by hand before is under "Choose yourself" (folded)
-        autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: () => autoBox.start(found, current), close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
+        autoBox = autoSetupBox({ w, el, actions: { plan: autoPlan, start: autoStart, stop: () => stop(true), back: autoLeft, close: () => { void close(); }, apiKeys: () => { void close().then(onApiKeys); } } });
         autoBox.start(null);
         controls.manual = el("details", "local-servers-details local-auto-manual"); controls.manual.append(el("summary", "local-servers-section-title", w("autoManual")));
         controls.manual.addEventListener("toggle", () => { showTopButtons(); placeSaid(); });
@@ -805,13 +805,14 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      * by ui-backend.js (made at the first opening, read later); `refresh` ([Diagnose this PC again], and after a setup) makes it again.
      * Meanwhile a blinking red line says it may take minutes, and the button says so.
      */
-    let diagnosing = false;
-    async function diagnose(refresh) {
+    let diagnosing = false, diagnosed = null; // `diagnosed`: the diagnosis running or made last, as what it answers (null, or why it failed)
+    function diagnose(refresh) { diagnosed = diagnosisMade(refresh); return diagnosed; }
+    async function diagnosisMade(refresh) {
         const mine = session;
         diagnosing = true; controls.diagnose.textContent = w("diagnosing");
         controls.found.replaceChildren(el("p", "local-servers-diagnosing", w("diagnosingNote"))); update();
-        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); showStatusList(); if (!running && !auto) autoBox.start(found, current); }
-        catch (error) { if (mine !== session) return; controls.found.replaceChildren(el("p", "form-note error", error.message)); }
+        try { const detected = await request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`); if (mine !== session) return; found = detected; showFound(); showStatusList(); if (!running && !auto) autoBox.start(found, current); return null; }
+        catch (error) { if (mine !== session) return null; controls.found.replaceChildren(el("p", "form-note error", error.message)); return error.message; }
         finally { diagnosing = false; controls.diagnose.textContent = w("rediagnose"); update(); }
     }
     /**
@@ -893,19 +894,37 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
 
     /**
      * T305 [Auto setup]: what it sets up (autoChoices: what is set now is kept), and, when there is something, its plan asked of the
-     * window's terms (the licenses and terms of each thing, the disks' room, the plan's id): the box lists them with one [Agree].
+     * window's terms (the licenses and terms of each thing, the disks' room, the plan's id): listed with one [Agree]. From the press
+     * on, a window over this one says what is going on (autoBox.checking); left meanwhile (`planning`), what comes is not shown.
      */
+    let planning = 0;
     async function autoPlan(without = [], source = autoSource) { // T329: `without`, the steps of the places not reached, left out ([Auto setup with what can be reached]); `source`, the address of another source of the AI model files
         autoSource = source; // kept while the window is open: [Try again] after a run plans with it
-        if (running || !found) return;
-        const mine = session;
+        if (running) return;
+        const mine = session, asked = ++planning, left = () => mine !== session || asked !== planning;
+        auto = null;
+        autoBox.checking();
+        const why = await autoDiagnosed();
+        if (left()) return;
+        if (!found) { autoBox.done({ title: w("failedTitle"), lines: [why ?? ""], ok: false }); return; }
         // A73-02: only on what is set now, read (a failed reading is read again once; still none: nothing is planned, [Try again])
         current = (await currentRead) ?? await (currentRead = readCurrent());
-        if (mine !== session) return;
+        if (left()) return;
         const chosen = autoChosen();
         if (!chosen) return;
         const planned = await autoTerms(withSource(without.length ? withoutSteps(chosen, without) : chosen, source));
-        if (mine === session) autoPlanned(chosen, planned, without, source);
+        if (!left()) autoPlanned(chosen, planned, without, source);
+    }
+    /** [Auto setup] pressed before this PC was looked at: its diagnosis waited for, made again when it failed; why there is none (null: there is one). */
+    async function autoDiagnosed() {
+        if (found) return null;
+        return diagnosing ? diagnosed : diagnose(false);
+    }
+    /** The window of [Auto setup] left before its run: what was planned or agreed to is dropped, the start as it is now. */
+    function autoLeft() {
+        planning += 1;
+        auto = null;
+        autoBox.start(found, current);
     }
     /** What [Auto setup] sets up on what is set now (autoChoices); null once the box has said why nothing is planned (not read, nothing left, a PC that cannot). */
     function autoChosen() {
@@ -921,7 +940,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (planned.error) autoSource = ""; // an address that is none is not asked again by [Try again]
         if (planned.error) { autoBox.done({ title: w("failedTitle"), lines: [planned.error.message], ok: false }); return; }
         auto = { ...chosen, ...planned.asked, plan: planned.answer.plan, steps: planned.answer.steps ?? [], ended: [], failed: [], runId: "" };
-        autoBox.agree({ ...planned.answer, parts: planned.asked.parts, found });
+        autoBox.agree({ ...planned.answer, parts: planned.asked.parts, found, lan: planned.asked.choices.lan });
     }
     /** T329: the plan again without the steps of the places not reached now (and those left out before); null when nothing would be left to set up. */
     function onlyReached({ asked, unreached }, without, source) {
@@ -950,14 +969,16 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (running || !auto || auto.starting) return; // pressed again while it reads the settings again: once
         const mine = session, asked = auto;
         asked.starting = true;
+        autoBox.starting(false); // at once: agreed to, and read again whether it is still so
         const same = await setUnchanged(asked.set).finally(() => { asked.starting = false; });
         if (mine !== session || running || auto !== asked) return; // the window closed or opened again meanwhile: nothing sent
         if (!same) { await autoPlan(); return; } // A73-02: set otherwise since the plan (or not read again): planned again
         controls.log.textContent = ""; showMessage("");
+        autoBox.starting(true);
         try { ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices: auto.choices, agreed: auto.plan }) })); }
         catch (error) { autoBox.done({ title: w("failedTitle"), lines: [error.message], ok: false }); return; }
         auto.runId = runId; auto.ended = []; auto.failed = []; running = true; from = 0; update();
-        autoBox.running({ found, steps: auto.steps, ended: auto.ended, progress: "" });
+        autoBox.running({ found, steps: auto.steps, ended: auto.ended, progress: "" }); // the window over the box closes: nothing is asked any more
         await followRun(mine);
     }
     /** A73-02: whether each role is set as it was when the plan was made (what is set now and the diagnosis read again). */

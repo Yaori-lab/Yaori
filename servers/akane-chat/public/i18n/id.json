@@ -12,7 +12,8 @@
     "save": "Simpan",
     "addSubmit": "Tambah",
     "backToTalks": "Kembali ke daftar obrolan",
-    "close": "Tutup"
+    "close": "Tutup",
+    "notAnswering": "Akane Chat tidak merespons. Aplikasi sudah keluar, atau perangkat ini tidak dapat lagi menjangkaunya."
   },
   "talk": {
     "manage": "Pengaturan",
@@ -447,7 +448,8 @@
   },
   "error": {
     "eventPrefix": "[Galat] {message}",
-    "refusedRemark": "Layanan AI menolak ucapan ini, jadi {name} menahannya. Percakapan tetap bisa berlanjut."
+    "refusedRemark": "Layanan AI menolak ucapan ini, jadi {name} menahannya. Percakapan tetap bisa berlanjut.",
+    "replyFailed": "Balasan tidak bisa dibuat. Alasannya ada di pengaturan, pada “Galat terbaru”."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: minat dan status riset saat ini",
@@ -702,7 +704,7 @@
   },
   "firstChat": {
     "questions": "Pertanyaan yang bisa Anda kirim",
-    "preparing": "Menyiapkan Concierge. Obrolan terbuka setelah siap.",
+    "preparing": "Menyiapkan Concierge dan Kepala Pelayan. Setelah itu Anda bisa memilih ingin berbicara dengan siapa.",
     "whatCanIDo": "Apa yang bisa saya lakukan di sini?",
     "makeCharacter": "Saya ingin membuat Karakter",
     "howMuchFree": "Seberapa banyak saya bisa mengobrol gratis?"
@@ -712,6 +714,8 @@
     "stop": "Berhenti menunggu",
     "minute": "Pemakaian yang diizinkan per menit masih habis. Tunggu sebentar, lalu kirim lagi.",
     "day": "Pemakaian yang diizinkan untuk saat ini sudah habis. Bisa dipakai lagi: {time}. Untuk lanjut tanpa menunggu:",
+    "busyWaiting": "Layanan AI sedang sibuk. Akan dicoba lagi otomatis dalam {seconds} dtk.",
+    "busy": "Layanan AI sedang sibuk dan tidak ada balasan. Tunggu sebentar, lalu kirim lagi. Untuk lanjut tanpa menunggu:",
     "credits": "Pakai OpenRouter dengan kredit",
     "creditsNote": "Dengan kredit, kunci yang sama bisa dipakai lebih banyak.",
     "creditsNew": "Tambahkan kredit dan buat kunci API di OpenRouter, lalu tempel lewat “Tempel kunci API”.",

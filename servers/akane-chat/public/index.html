@@ -17,7 +17,9 @@
 <body>
 <!-- T315: on an iPhone or iPad in Safari, how to add the chat to the home screen (home-screen-hint.js) -->
 <aside id="home-screen-hint" class="home-screen-hint" role="note" hidden><p data-i18n="homeScreenHint.text"></p><button type="button" class="ghost-button" data-i18n="common.close"></button></aside>
-<div id="workspace" class="workspace">
+<!-- T346: nothing here can be used until the page is ready (start-wait.js) -->
+<div id="start-wait" class="popup-waiting start-wait" role="status" aria-live="polite"><div class="popup-waiting-card"><span class="popup-waiting-glass" aria-hidden="true">⏳</span><span id="start-wait-words"></span></div></div>
+<div id="workspace" class="workspace" inert>
 <main class="app">
   <section id="talk-list-screen" class="screen active">
     <header class="header list-header">
@@ -86,7 +88,6 @@
       <div id="app-version" class="status list-version">Akane Chat</div>
     </header>
     <div class="status split-status" id="split-status"></div>
-    <p id="first-chat-preparing" class="status first-chat-preparing" role="status" hidden></p><!-- T346 (first-chat.js) -->
     <div id="talk-list" class="talk-list"></div>
   </section>
 

@@ -51,6 +51,7 @@ import { defaultImageTimeoutSeconds, IMAGE_BASE_URLS, timerSeconds } from "./mod
 import { progressLimit, watchedLocalFetch } from "./local-server-watch.ts"; // v0.8.19.209
 import { isPng, pngDimensions, encodePng, decodePng } from "./png-image.ts";
 import { isJpeg, decodeJpeg, jpegDimensions } from "./jpeg-image.ts";
+import { serviceSaid } from "./service-said.ts";
 
 export type GeneratedImage = { png: Buffer; width: number; height: number; model: string; provider: ImageModelEntry["provider"]; converted: "jpeg" | null; request: ImageRequestRecord };
 /**
@@ -295,7 +296,7 @@ function answeredError(message: string, status: number, body: string): ImageGene
 async function readJson(response: Response, what: string): Promise<Record<string, unknown>> {
     // v0.8.23.0: the answer is read whole, however large (CLAUDE.md 4: no limit on size; it was 48 MiB from v0.8.16.5)
     const text = await response.text();
-    if (response.status !== 200) throw answeredError(`${what}: HTTP ${response.status}${text ? `: ${text.slice(0, 300)}` : ""}`, response.status, text);
+    if (response.status !== 200) throw answeredError([`${what}: HTTP ${response.status}`, serviceSaid(text).slice(0, 300)].filter(Boolean).join(": "), response.status, text); // the service's message, not its JSON
     try { return JSON.parse(text) as Record<string, unknown>; }
     catch { throw new ImageGenerationError(`${what}: the answer is not JSON.`); }
 }

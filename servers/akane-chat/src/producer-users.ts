@@ -1,7 +1,7 @@
-import { existsSync, renameSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { storedRegistryOf } from "./registration-shape.ts";
 import path from "node:path";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 /**
  * The producer of each registered Character: the USER it belongs to for now (its individual chat is that USER's; a
@@ -59,6 +59,6 @@ export function recordDeclaredProducer(instanceId: string, producerUserId: unkno
     if (!entry || entry.producerUserId === producerUserId) return false;
     entry.producerUserId = producerUserId;
     const temp = `${file}.${process.pid}.producer.tmp`;
-    writeFileDurableSync(temp, `${JSON.stringify(registry, null, 2)}\n`, "utf8"); renameSync(temp, file);
+    writeFileDurableSync(temp, `${JSON.stringify(registry, null, 2)}\n`, "utf8"); placeWrittenSync(temp, file);
     return true;
 }

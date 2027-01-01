@@ -13,9 +13,9 @@
  * lock is held, the record names the expected app, and the process on the port confirms that process number (the
  * shutdown request carries it; any other process refuses), so it never asks another application to stop.
  */
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, rmSync, writeSync } from "node:fs";
 import path from "node:path";
-import { replaceFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, replaceFileDurableSync } from "./durable-file.ts";
 import { storedCount, storedJson, storedShape, storedTime } from "./stored-file.ts";
 
 export const INSTANCE_DIRECTORY = path.join("data", "instance");
@@ -111,7 +111,7 @@ function writeHolder(directory: string, app: string): void {
         // On the disk before it takes the record's name (fsync), so a power cut never leaves an empty record.
         const fd = openSync(temporary, "w");
         try { writeSync(fd, `${JSON.stringify({ pid: process.pid, app, since: new Date().toISOString() })}\n`, null, "utf8"); fsyncSync(fd); } finally { closeSync(fd); }
-        renameSync(temporary, record);
+        placeWrittenSync(temporary, record);
     } catch (error) { console.warn(`[Startup] ${path.join(directory, "holder.json")} could not be written: ${error instanceof Error ? error.message : String(error)}`); }
 }
 

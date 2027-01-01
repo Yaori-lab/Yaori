@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, renameSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { getUiTimeZone, getUiTimeZoneSetting } from "./config.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject } from "./stored-file.ts";
 import { hostTimeZone, isTimeZoneSetting, resolveTimeZone } from "./time-zone.ts";
 
@@ -33,7 +33,7 @@ function writeStore(store: Store): void {
     mkdirSync(path.dirname(target), { recursive: true });
     const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
     writeFileDurableSync(temporary, `${JSON.stringify(store, null, 2)}\n`, "utf8");
-    renameSync(temporary, target);
+    placeWrittenSync(temporary, target);
 }
 
 export type ChatTimeZoneState = {

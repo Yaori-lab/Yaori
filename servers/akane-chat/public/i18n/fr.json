@@ -12,7 +12,8 @@
     "save": "Enregistrer",
     "addSubmit": "Ajouter",
     "backToTalks": "Retour à la liste des conversations",
-    "close": "Fermer"
+    "close": "Fermer",
+    "notAnswering": "Akane Chat ne répond pas. Il a déjà été quitté, ou cet appareil ne peut plus le joindre."
   },
   "talk": {
     "manage": "Paramètres",
@@ -451,7 +452,8 @@
   },
   "error": {
     "eventPrefix": "[Erreur] {message}",
-    "refusedRemark": "Le service d’IA a refusé ce propos, alors {name} l’a retenu. La conversation peut continuer."
+    "refusedRemark": "Le service d’IA a refusé ce propos, alors {name} l’a retenu. La conversation peut continuer.",
+    "replyFailed": "La réponse n’a pas pu être créée. La raison figure dans les paramètres, sous « Erreurs récentes »."
   },
   "cognitionHover": {
     "avatarLabel": "{name} : centres d'intérêt actuels et état de la recherche",
@@ -706,7 +708,7 @@
   },
   "firstChat": {
     "questions": "Questions que vous pouvez envoyer",
-    "preparing": "La concierge se prépare. La discussion s'ouvrira dès qu'elle sera prête.",
+    "preparing": "La concierge et le majordome se préparent. Vous pourrez ensuite choisir avec qui parler.",
     "whatCanIDo": "Que puis-je faire ici ?",
     "makeCharacter": "Je veux créer un personnage",
     "howMuchFree": "Combien puis-je discuter gratuitement ?"
@@ -716,6 +718,8 @@
     "stop": "Arrêter d’attendre",
     "minute": "L’utilisation permise par minute est encore épuisée. Patientez un peu, puis renvoyez le message.",
     "day": "L’utilisation permise pour l’instant est épuisée. De nouveau disponible : {time}. Pour continuer sans attendre :",
+    "busyWaiting": "Le service d’IA est surchargé. Nouvel essai automatique dans {seconds} s.",
+    "busy": "Le service d’IA est surchargé et aucune réponse n’est arrivée. Patientez un peu, puis renvoyez le message. Pour continuer sans attendre :",
     "credits": "Utiliser OpenRouter avec des crédits",
     "creditsNote": "Avec des crédits, la même clé peut servir davantage.",
     "creditsNew": "Ajoutez des crédits et créez une clé API chez OpenRouter, puis collez-la avec « Coller une clé API ».",

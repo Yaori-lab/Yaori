@@ -12,7 +12,8 @@
     "save": "Guardar",
     "addSubmit": "Añadir",
     "backToTalks": "Volver a la lista de conversaciones",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "notAnswering": "Akane Chat no responde. Ya se ha cerrado o este dispositivo ya no puede conectarse a él."
   },
   "talk": {
     "manage": "Configuración",
@@ -451,7 +452,8 @@
   },
   "error": {
     "eventPrefix": "[Error] {message}",
-    "refusedRemark": "El servicio de IA rechazó este comentario, así que {name} se lo guardó. La conversación puede continuar."
+    "refusedRemark": "El servicio de IA rechazó este comentario, así que {name} se lo guardó. La conversación puede continuar.",
+    "replyFailed": "No se pudo crear la respuesta. El motivo está en los ajustes, en «Errores recientes»."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: intereses actuales y estado de investigación",
@@ -706,7 +708,7 @@
   },
   "firstChat": {
     "questions": "Preguntas que puede enviar",
-    "preparing": "Preparando al conserje. El chat se abre cuando esté listo.",
+    "preparing": "Preparando al conserje y al mayordomo. Después podrá elegir con quién hablar.",
     "whatCanIDo": "¿Qué puedo hacer aquí?",
     "makeCharacter": "Quiero crear un personaje",
     "howMuchFree": "¿Cuánto puedo hablar gratis?"
@@ -716,6 +718,8 @@
     "stop": "Dejar de esperar",
     "minute": "El uso permitido por minuto sigue agotado. Espera un poco y envíalo de nuevo.",
     "day": "Se ha agotado el uso permitido por ahora. Disponible de nuevo: {time}. Para seguir sin esperar:",
+    "busyWaiting": "El servicio de IA está saturado. Se volverá a intentar solo en {seconds} s.",
+    "busy": "El servicio de IA está saturado y no llegó ninguna respuesta. Espera un poco y envíalo de nuevo. Para seguir sin esperar:",
     "credits": "Usar OpenRouter con créditos",
     "creditsNote": "Con créditos, la misma clave se puede usar más.",
     "creditsNew": "Añade créditos y crea una clave API en OpenRouter; luego pégala con «Pegar una clave API».",

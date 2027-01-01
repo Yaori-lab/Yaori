@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { storedJsonOf, storedShape, storedText } from "./stored-file.ts";
 import path from "node:path";
-import { isTornJsonlLine, writeFileDurableSync } from "./durable-file.ts";
+import { isTornJsonlLine, placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import {
     catchUpChatIndex, closeChatIndex, hasChatIndexFile, storedRecordLine, indexedChatIds, indexedLastMessageBySpeaker, indexedLineCount, indexedLines, indexedLinesByRowid,
     indexedMessageById, indexedMessagesBySpeakerNames, indexedNeighbours, indexedSpeakerNames, indexedTail, readIndexedLines, rebuildAllChatIndexes, rebuildChatIndex, searchLines, type IndexedLine,
@@ -90,7 +90,7 @@ function writeAtomic(directory: string, chatId: string, text: string): void {
     const file = chatFile(directory, chatId);
     mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-    try { writeFileDurableSync(temp, text, "utf8"); renameSync(temp, file); }
+    try { writeFileDurableSync(temp, text, "utf8"); placeWrittenSync(temp, file); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
     rebuildChatIndex(chatDir(directory), chatId);
 }

@@ -453,7 +453,7 @@
     "title": "Commencer gratuitement",
     "lead": "Connectez un service d'IA et commencez à discuter. Aucune information de paiement n'est demandée.",
     "openrouter": "Commencer avec OpenRouter",
-    "openrouterFacts": "Il suffit d'autoriser l'accès · environ 10 échanges par jour",
+    "openrouterFacts": "Il suffit d'autoriser l'accès · environ 5 échanges par jour",
     "openrouterNote": "Certains des modèles gratuits viennent d'entreprises qui entraînent leurs modèles sur vos discussions.",
     "ownKey": "Vous avez déjà une clé API ?",
     "keyPlaceholder": "Collez-la ici",

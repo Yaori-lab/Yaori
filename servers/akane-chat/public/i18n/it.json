@@ -12,7 +12,8 @@
     "save": "Salva",
     "addSubmit": "Aggiungi",
     "backToTalks": "Torna alle conversazioni",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "notAnswering": "Akane Chat non risponde. È già stato chiuso oppure questo dispositivo non riesce più a raggiungerlo."
   },
   "talk": {
     "manage": "Impostazioni",
@@ -451,7 +452,8 @@
   },
   "error": {
     "eventPrefix": "[Errore] {message}",
-    "refusedRemark": "Il servizio di IA ha rifiutato questa frase, quindi {name} l’ha trattenuta. La conversazione può continuare."
+    "refusedRemark": "Il servizio di IA ha rifiutato questa frase, quindi {name} l’ha trattenuta. La conversazione può continuare.",
+    "replyFailed": "Non è stato possibile creare la risposta. Il motivo è nelle impostazioni, in “Errori recenti”."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: interessi e stato della ricerca attuali",
@@ -706,7 +708,7 @@
   },
   "firstChat": {
     "questions": "Domande che puoi inviare",
-    "preparing": "La concierge si sta preparando. La chat si apre quando è pronta.",
+    "preparing": "La concierge e il maggiordomo si stanno preparando. Poi potrai scegliere con chi parlare.",
     "whatCanIDo": "Cosa posso fare qui?",
     "makeCharacter": "Voglio creare un personaggio",
     "howMuchFree": "Quanto posso parlare gratis?"
@@ -716,6 +718,8 @@
     "stop": "Non aspettare più",
     "minute": "L’uso consentito al minuto è ancora esaurito. Aspetta un po’ e invia di nuovo.",
     "day": "L’uso consentito per ora è esaurito. Di nuovo disponibile: {time}. Per continuare senza aspettare:",
+    "busyWaiting": "Il servizio di IA è sovraccarico. Si riprova da solo tra {seconds} s.",
+    "busy": "Il servizio di IA è sovraccarico e non è arrivata nessuna risposta. Aspetta un po’ e invia di nuovo. Per continuare senza aspettare:",
     "credits": "Usare OpenRouter con crediti",
     "creditsNote": "Con dei crediti, la stessa chiave si può usare di più.",
     "creditsNew": "Aggiungi crediti e crea una chiave API su OpenRouter, poi incollala con “Incolla una chiave API”.",

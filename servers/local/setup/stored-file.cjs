@@ -171,4 +171,21 @@ function storedShape(part) {
     };
 }
 
-module.exports = { StoredDataError, sayStoredDataErrors, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };
+/**
+ * T212: what was written beside a place (a temporary file) gets its name there; the JavaScript form of placeWrittenSync of
+ * src/durable-file.ts, the same rule: refused because another program holds the file for a moment (Windows), it is tried again
+ * after each wait; still held then, or any other error: the error, and what was in the place stays.
+ */
+const HELD_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const HELD_WAITS_MS = [10, 30, 60, 100, 200, 400];
+function placeWrittenSync(written, place) {
+    for (let attempt = 0; ; attempt++) {
+        try { return fs.renameSync(written, place); }
+        catch (error) {
+            if (!HELD_CODES.has(error.code) || attempt >= HELD_WAITS_MS.length) throw error;
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, HELD_WAITS_MS[attempt]);
+        }
+    }
+}
+
+module.exports = { HELD_CODES, placeWrittenSync, StoredDataError, sayStoredDataErrors, storedText, storedJsonOf, storedJson, storedObject, storedObjectAt, storedStringAt, requiredStoredObject, requiredStoredText, storedProblem, storedOneOf, storedOrNull, storedTime, storedCount, storedShape };

@@ -1528,7 +1528,7 @@ function answered(choices, strings, disksOf, made) { // T329: `made`, the plan o
 /** The answer of a plan: the question, its lines, its id, each thing as data (the box of [Auto setup] lists them), the disks found (`found`), each download and the steps. */
 function planAnswer(plan, strings, found) {
     const disks = found.map(({ level, needBytes, downloadBytes, freeBytes, dir }) => ({ level, needGb: diskSpace.gb(needBytes), downloadGb: diskSpace.gb(downloadBytes), freeGb: freeBytes === null ? null : diskSpace.gb(freeBytes), dir }));
-    const downloads = found.flatMap((disk) => disk.sizes).map(({ label, bytes }) => ({ label, gb: diskSpace.gb(bytes) })); // each model's own download
+    const downloads = found.flatMap((disk) => disk.sizes); // ({ label, bytes }) each model's own download
     const steps = plan.steps.map((step) => ({ id: step.id, title: stepTitle(step, strings), llama: step.llama === true })); // T305: the box's list while it runs; llama: a llama-server runs it (the steps given llamaArgs mark it)
     return { question: strings.confirm, lines: termsLines(plan.terms, strings), plan: plan.id, terms: plan.terms, disks, downloads, steps };
 }

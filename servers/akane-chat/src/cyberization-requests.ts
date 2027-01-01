@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rename } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { writeFileDurable } from "./durable-file.ts";
+import { placeWritten, writeFileDurable } from "./durable-file.ts";
 import { storedJson, storedObject } from "./stored-file.ts";
 
 /**
@@ -77,7 +77,7 @@ export class CyberizationRequests {
             await mkdir(path.dirname(this.file), { recursive: true });
             const temp = `${this.file}.${randomUUID()}.tmp`;
             await writeFileDurable(temp, `${JSON.stringify(draft, null, 2)}\n`, "utf8");
-            await rename(temp, this.file);
+            await placeWritten(temp, this.file);
             this.state = draft;
             return result;
         });

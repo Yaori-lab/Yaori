@@ -453,7 +453,7 @@
     "title": "무료로 시작하기",
     "lead": "AI 서비스에 연결하면 바로 대화할 수 있습니다. 결제 정보는 필요 없습니다.",
     "openrouter": "OpenRouter로 시작하기",
-    "openrouterFacts": "허용만 누르면 끝 · 하루 약 10번 주고받기",
+    "openrouterFacts": "허용만 누르면 끝 · 하루 약 5번 주고받기",
     "openrouterNote": "무료 모델 중에는 대화를 학습에 사용하는 회사의 모델도 있습니다.",
     "ownKey": "API 키를 이미 가지고 계신가요?",
     "keyPlaceholder": "여기에 붙여넣기",

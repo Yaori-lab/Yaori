@@ -12,7 +12,8 @@
     "save": "저장",
     "addSubmit": "추가",
     "backToTalks": "대화 목록으로 돌아가기",
-    "close": "닫기"
+    "close": "닫기",
+    "notAnswering": "Akane Chat이 응답하지 않습니다. 이미 종료되었거나 이 기기에서 더 이상 연결할 수 없습니다."
   },
   "talk": {
     "manage": "설정",
@@ -447,7 +448,8 @@
   },
   "error": {
     "eventPrefix": "[오류] {message}",
-    "refusedRemark": "AI 서비스가 거절하여 {name}은(는) 이 발언을 삼갔습니다. 대화는 그대로 이어갈 수 있습니다."
+    "refusedRemark": "AI 서비스가 거절하여 {name}은(는) 이 발언을 삼갔습니다. 대화는 그대로 이어갈 수 있습니다.",
+    "replyFailed": "답을 만들지 못했습니다. 이유는 설정의 최근 오류에 있습니다."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: 현재 관심사·연구 상태",
@@ -702,7 +704,7 @@
   },
   "firstChat": {
     "questions": "눌러서 보낼 수 있는 질문",
-    "preparing": "컨시어지를 준비하고 있습니다. 준비되면 채팅이 열립니다.",
+    "preparing": "컨시어지와 집사를 준비하고 있습니다. 준비되면 이야기할 상대를 고를 수 있습니다.",
     "whatCanIDo": "여기서 무엇을 할 수 있나요?",
     "makeCharacter": "캐릭터를 만들고 싶어요",
     "howMuchFree": "무료로 얼마나 대화할 수 있나요?"
@@ -712,6 +714,8 @@
     "stop": "그만 기다리기",
     "minute": "1분 동안 쓸 수 있는 양을 아직 다 쓴 상태입니다. 잠시 기다린 뒤 다시 보내 주세요.",
     "day": "지금 쓸 수 있는 양을 다 썼습니다. {time}에 다시 쓸 수 있습니다. 기다리지 않고 이어 가려면 다음 방법이 있습니다.",
+    "busyWaiting": "AI 서비스가 붐비고 있습니다. {seconds}초 뒤에 자동으로 다시 시도합니다.",
+    "busy": "AI 서비스가 붐벼서 답을 받지 못했습니다. 잠시 기다린 뒤 다시 보내 주세요. 기다리지 않고 이어 가려면 다음 방법이 있습니다.",
     "credits": "OpenRouter 유료로 쓰기",
     "creditsNote": "크레딧을 추가하면 같은 키로 더 많이 쓸 수 있습니다.",
     "creditsNew": "OpenRouter에서 크레딧을 추가하고 API 키를 만든 뒤 ‘API 키 붙여넣기’로 붙여넣습니다.",

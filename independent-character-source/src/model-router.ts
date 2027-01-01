@@ -51,6 +51,7 @@ import { isPolicyError, modelHttpStatus } from "./policy-refusal.ts"; // v0.8.23
 export { isPolicyError, modelHttpStatus };
 import { ofAnotherCulturalSphere } from "./cultural-sphere.ts";
 import { hasNoFreeUse, noteAnswer, noteRefusal, triedOrder, type KeyOf } from "./free-use.ts"; // T347
+import { withoutAccountId } from "./openrouter-companies.ts"; // T346
 
 const INCOMPLETE_ATTEMPTS = 3;
 
@@ -255,7 +256,9 @@ function writeApiFailureDiagnostics(
     diagnostics: readonly ApiCallDiagnostic[],
 ): void {
     if (diagnostics.length === 0) return;
-    const attempts = diagnostics.map(({ requestBody, ...rest }) => ({ ...rest, request: requestSizeAndShape(requestBody) }));
+    const attempts = diagnostics.map(({ requestBody, responseHeaders = {}, ...rest }) => ({ ...rest, rawResponse: withoutAccountId(rest.rawResponse),
+        responseHeaders: Object.fromEntries(Object.entries(responseHeaders).filter(([name]) => name.toLowerCase() !== "set-cookie")), // T346: the log may be handed to others
+        request: requestSizeAndShape(requestBody) }));
     console.log(
         `[ApiFailureDetail] ${logLabel}: ${reason}\n` +
         JSON.stringify({ attempts }, null, 2),

@@ -1,6 +1,6 @@
 // T346: an AI service's limit of use, said where the reply would have been. A limit that is back within a minute is waited for by the Character:
 // the seconds left, and a button that stops the wait. A longer one: when it is back, and three ways to go on
-// at once. An AI added from here is used by the Characters whose AI service reached its limit, without a setting to change.
+// at once. A busy AI service is waited for in the same way; when it stays busy, the same ways but the credits. An AI added from here is used by the Characters whose AI service reached its limit, without a setting to change.
 import { screenDate, screenTime } from "./screen-clock.js"; // times in the zone of all chats and the UI language
 
 const CREDITS = "https://openrouter.ai/settings/credits";
@@ -27,7 +27,7 @@ export function installFreeLimit({ t, locale, request, openKey, openLocal }) {
         const words = element("div", "limit-words"), stop = button(t("freeLimit.stop"), () => { void stopWait(stop, words, chatId, event.speakerId); });
         const tell = () => {
             const seconds = Math.max(0, Math.ceil((Date.parse(event.waitUntil) - Date.now()) / 1000));
-            words.textContent = t("freeLimit.waiting", { seconds: new Intl.NumberFormat(locale()).format(seconds) });
+            words.textContent = t(event.busy ? "freeLimit.busyWaiting" : "freeLimit.waiting", { seconds: new Intl.NumberFormat(locale()).format(seconds) });
             if (!seconds || !bubble.isConnected) clearInterval(timer);
         };
         waitingOver(bubble);
@@ -48,14 +48,20 @@ export function installFreeLimit({ t, locale, request, openKey, openLocal }) {
     /** The bubble of a reply that a limit stopped. */
     function stopped(bubble, { speakerId, limit }) {
         if (limit.span === "minute") { bubble.textContent = t("freeLimit.minute"); return; }
-        const ways = [], result = element("div", "limit-words"), credits = element("a", "small-button", t("freeLimit.credits"));
+        const credits = element("a", "small-button", t("freeLimit.credits"));
         credits.href = CREDITS; credits.target = "_blank"; credits.rel = "noopener";
-        const add = (open) => () => { void goingToAdd(result, speakerId, open); };
-        for (const [control, note] of [[credits, limit.service === "openrouter" ? "creditsNote" : "creditsNew"], [button(t("freeLimit.key"), add(openKey)), "keyNote"], [button(t("freeLimit.local"), add(openLocal)), "localNote"]]) {
+        offer(bubble, speakerId, t("freeLimit.day", { time: backAt(limit.until, locale()) }), [[credits, limit.service === "openrouter" ? "creditsNote" : "creditsNew"]]);
+    }
+    /** The bubble of a reply a busy AI service did not make, although it was asked again: later, or with another AI. */
+    function busy(bubble, { speakerId }) { offer(bubble, speakerId, t("freeLimit.busy"), []); }
+    /** What happened, and the ways to go on: those given (a control and its note), then another AI by its key or on this device. */
+    function offer(bubble, speakerId, words, first) {
+        const ways = [], result = element("div", "limit-words"), add = (open) => () => { void goingToAdd(result, speakerId, open); };
+        for (const [control, note] of [...first, [button(t("freeLimit.key"), add(openKey)), "keyNote"], [button(t("freeLimit.local"), add(openLocal)), "localNote"]]) {
             const way = element("div", "limit-way"); way.append(control, element("span", "limit-note", t(`freeLimit.${note}`))); ways.push(way);
         }
         result.setAttribute("role", "status"); result.hidden = true;
-        bubble.classList.add("limit"); bubble.replaceChildren(element("div", "limit-words", t("freeLimit.day", { time: backAt(limit.until, locale()) })), ...ways, result);
+        bubble.classList.add("limit"); bubble.replaceChildren(element("div", "limit-words", words), ...ways, result);
     }
     function say(result, text) { result.textContent = text; result.hidden = false; }
     async function goingToAdd(result, speakerId, open) {
@@ -86,5 +92,5 @@ export function installFreeLimit({ t, locale, request, openKey, openLocal }) {
     /** The local AI window has closed (its close may be told after it handed over to another: that one goes on). */
     function localEnded() { if (going?.screen === openLocal) ended(); }
     const onward = (open) => opened(open, going);
-    return { waits, waitingOver, stopped, added, ended, localEnded, onward };
+    return { waits, waitingOver, stopped, busy, added, ended, localEnded, onward };
 }

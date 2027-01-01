@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readSync, renameSync, rmSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { isTornJsonlLine } from "./durable-file.ts";
+import { isTornJsonlLine, placeWrittenSync } from "./durable-file.ts";
 import { storedJsonOf, storedObject } from "./stored-file.ts";
 
 /**
@@ -391,6 +391,8 @@ export function openChatIndex(dir: string, chatId?: string): DatabaseSync {
 }
 /** v0.8.15.61: whether the folder has its index file at all (its schema is not checked here; opening it checks). */
 export function hasChatIndexFile(dir: string): boolean { return existsSync(chatIndexPath(dir)); }
+/** T212: whether nothing was recorded yet (no record, so no index: both are made when the first line is written). A record without its index is not this. */
+export function nothingRecordedYet(dir: string): boolean { return !hasChatIndexFile(dir) && recordedChatIds(dir).length === 0; }
 /** Whether the index holds this chat (false when there is no index file, or one of another schema). */
 export function hasChatIndex(dir: string, chatId: string): boolean {
     try { return chatRow(openChatIndex(dir), safeChatId(chatId)) !== undefined; }
@@ -445,7 +447,7 @@ export function rebuildAllChatIndexes(dir: string): string[] {
     // was, and the unfinished new one is not left beside it.
     try { writeIndexFile(temp, dir, chatIds); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
     return chatIds;
 }
 

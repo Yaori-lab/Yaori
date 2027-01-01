@@ -12,7 +12,8 @@
     "save": "Save",
     "addSubmit": "Add",
     "backToTalks": "Back to talks",
-    "close": "Close"
+    "close": "Close",
+    "notAnswering": "Akane Chat does not answer. It has already quit, or this device can no longer reach it."
   },
   "talk": {
     "manage": "Settings",
@@ -450,7 +451,8 @@
   },
   "error": {
     "eventPrefix": "[Error] {message}",
-    "refusedRemark": "The AI service refused this remark, so {name} held it back. The conversation can go on."
+    "refusedRemark": "The AI service refused this remark, so {name} held it back. The conversation can go on.",
+    "replyFailed": "The reply could not be made. The reason is in Recent errors in Settings."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: current attention and research status",
@@ -705,7 +707,7 @@
   },
   "firstChat": {
     "questions": "Questions you can send",
-    "preparing": "Getting the Concierge ready. The chat opens when it is done.",
+    "preparing": "Getting the Concierge and the Butler ready. Then you can choose whom to talk with.",
     "whatCanIDo": "What can I do here?",
     "makeCharacter": "I want to make a Character",
     "howMuchFree": "How much can I talk for free?"
@@ -715,6 +717,8 @@
     "stop": "Stop waiting",
     "minute": "The use allowed per minute is still used up. Wait a little and send it again.",
     "day": "The use allowed for now is used up. It is back at {time}. To go on without waiting:",
+    "busyWaiting": "The AI service is busy. It is tried again by itself in {seconds} s.",
+    "busy": "The AI service is busy and no reply came. Wait a little and send it again. To go on without waiting:",
     "credits": "Use OpenRouter with credits",
     "creditsNote": "With credits added, the same key can be used more.",
     "creditsNew": "Add credits and make an API key at OpenRouter, then paste it with “Paste an API key”.",

@@ -231,7 +231,7 @@ async function putNodeInside(run, state) {
         throw new UpdateFailure('nodeUnpack', unpacked.code !== 0 ? errorOf(unpacked.output) : `${state.download.file} has no ${state.download.folder}.`);
     }
     fs.rmSync(path.join(place, `v${state.version}`), { recursive: true, force: true });
-    fs.renameSync(from, path.join(place, `v${state.version}`));
+    storedFile.placeWrittenSync(from, path.join(place, `v${state.version}`));
     fs.rmSync(work, { recursive: true, force: true });
     return node;
 }

@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, fstatSync, fsyncSync, lstatSync, openSync, readSync, readdirSync, renameSync, rmSync, writeSync } from "node:fs";
-import { open } from "node:fs/promises";
+import { open, rename, rm } from "node:fs/promises";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 /**
  * v0.8.13.8.4: writes that survive a power cut. Windows keeps what is written in memory for a while before it reaches the
@@ -33,14 +35,51 @@ export async function writeFileDurable(file: string, data: string | Uint8Array, 
     } finally { await handle.close(); }
 }
 
+/**
+ * T212: what was written beside a place (a temporary file, a folder) gets its name there. On Windows another program that holds
+ * the file for a moment (an antivirus, a backup, a reader) makes the system refuse the rename with one of HELD_CODES; it is
+ * tried again after each of HELD_WAITS_MS. Still held then, or any other error: the error, and what was in the place stays.
+ */
+const HELD_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+const HELD_WAITS_MS = [10, 30, 60, 100, 200, 400];
+/** How long to wait before the rename is tried again after this refusal (the `attempt`-th); the error itself when it is not to be tried again. */
+function waitWhileHeld(error: unknown, attempt: number): number {
+    const wait = HELD_CODES.has((error as NodeJS.ErrnoException).code ?? "") ? HELD_WAITS_MS[attempt] : undefined;
+    if (wait === undefined) throw error;
+    return wait;
+}
+export function placeWrittenSync(written: string, place: string): void {
+    for (let attempt = 0; ; attempt++) {
+        try { return renameSync(written, place); }
+        catch (error) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitWhileHeld(error, attempt)); }
+    }
+}
+export async function placeWritten(written: string, place: string): Promise<void> {
+    for (let attempt = 0; ; attempt++) {
+        try { return await rename(written, place); }
+        catch (error) { await delay(waitWhileHeld(error, attempt)); }
+    }
+}
+
 /** Replaces a file whole: a temporary file is written to the disk, then renamed over it. */
 export function replaceFileDurableSync(file: string, data: string | Uint8Array, options?: WriteOptions): void {
     const temp = `${file}.${process.pid}.${Date.now().toString(36)}.tmp`;
     try {
         writeFileDurableSync(temp, data, options);
-        renameSync(temp, file);
+        placeWrittenSync(temp, file);
     } catch (error) {
         rmSync(temp, { force: true });
+        throw error;
+    }
+}
+/** replaceFileDurableSync without stopping the program while it writes (each call its own temporary file). */
+export async function replaceFileDurable(file: string, data: string | Uint8Array, options?: WriteOptions): Promise<void> {
+    const temp = `${file}.${randomUUID()}.tmp`;
+    try {
+        await writeFileDurable(temp, data, options);
+        await placeWritten(temp, file);
+    } catch (error) {
+        await rm(temp, { force: true });
         throw error;
     }
 }

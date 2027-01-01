@@ -55,8 +55,8 @@ import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, ima
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
-import { usageLimitOf, waitForLimit } from "./free-limit.ts"; // T346
-import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId } from "./model-router.ts";
+import { serviceBusy, serviceWait, usageLimitOf, waitForLimit } from "./free-limit.ts"; // T346
+import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId, RouteFailedError } from "./model-router.ts";
 import { askDecisionModel, decisionModelOf, judgedState, judgedTier } from "./tier-judge.ts"; // T131 (0.9.10.3)
 import { fromTierMark, noteTier, previousTier, replyWriters, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
 import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
@@ -74,7 +74,7 @@ import { resolveSpeechPacing, revealSpeech, eraseSpeech, sharedRevealedPrefix, i
 import { reconsiderDraft, type DraftReconsideration } from "./speech-intent.ts";
 import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.19.135: the reasoning in the chat's language
 import { consultTitle, deliberateAsked, deliberatedDeed, deliberationOfferLines, deliberationVoices, makesOwnVoices, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, droppedVoice, NO_OWN_VOICES, ownVoiceEntries, ownVoiceUsage, ownWayOf, type ConsultVoice, type Deliberation, type OwnVoice, type OwnVoices, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
-import { ACTION_MARKER, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, SILENT_MARKER, sleepChoiceOf, sleepLine, type DirectReply } from "./direct-reply.ts";
+import { ACTION_MARKER, asksWithNoSuchMark, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, plainMarks, SILENT_MARKER, sleepChoiceOf, sleepLine, type DirectReply } from "./direct-reply.ts";
 import { sleepState } from "./sleep-clock.ts"; // T300
 import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -694,7 +694,7 @@ class ReplyRun {
     writtenBy: CharacterDefinition["model"] | null = null;
     /** 0.9.24.2 (T230): the model that answered the last rewrite written while typing (its own call told it: onModel). */
     rewrittenBy: string | null = null;
-    /** T346: whether the text written now is waited for when a limit of the AI service that is back within a minute refuses it (writtenByAux). */
+    /** T346: whether the text written now is waited for when a limit of the AI service that is back within a minute, or a busy service, refuses it (writtenByAux). */
     waitsForLimit = true;
     /** T230: the id a rewrite after the pictures was told by its own call (null: the text was not written so; wroteWith). */
     writtenById: string | null = null;
@@ -1261,7 +1261,7 @@ async function withSpeakingModel<T>(run: ReplyRun, model: CharacterDefinition["m
     try { return await step(); } finally { run.speakingModel = before; }
 }
 
-/** T346: a step the AI model makes when the Aux model cannot: a limit of the Aux model's is not waited for. */
+/** T346: a step the AI model makes when the Aux model cannot: a limit of the Aux model's, or its service being busy, is not waited for. */
 async function writtenByAux(run: ReplyRun, aux: ConfiguredFallbackModel, step: () => Promise<void>): Promise<void> {
     run.waitsForLimit = false;
     try { await withSpeakingModel(run, aux, step); } finally { run.waitsForLimit = true; }
@@ -2612,30 +2612,31 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
             let answeredBy: string | null = null;
             run.searchRefused = null; // T341: of the text written now
             const request = replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId);
-            run.assistantText = await run.speakingModel.streamText({ ...request, onModel(id) { answeredBy = id; } }); // T131: the model writing now
+            run.assistantText = plainMarks(await run.speakingModel.streamText({ ...request, onModel(id) { answeredBy = id; } })); // T131: the model writing now
+            if (asksWithNoSuchMark(run.assistantText)) throw new NoSuchMarkError("asked for a tool with a mark there is none of"); // T346
             requireReasonOfChoice(run);
             // T230: the first text keeps the id its own call told, also when a rewrite after it comes back empty and it is said as written
             wroteWith(run, run.speakingModel, answeredBy);
             completed = true;
             break;
         } catch (error) {
-            if (!await waitedForLimit(run, error, attempt)) retryReply(run, error, attempt);
+            if (!await waitedForService(run, error, attempt)) retryReply(run, error, attempt);
         }
     }
     if (!completed || !run.assistantText.trim()) throw new Error("Could not obtain a complete response from the model.");
 }
 
 /**
- * T346: a reply refused for a limit of the AI service that is back within a minute: waited for, then asked again (STREAM_ATTEMPTS in all).
- * The board is told until when, and when the wait is over. False: it was not waited for.
+ * T346: a reply refused for a limit of the AI service that is back within a minute, or because the service is busy: waited for, then asked
+ * again (STREAM_ATTEMPTS in all). The board is told until when, and when the wait is over. False: it was not waited for.
  */
-async function waitedForLimit(run: ReplyRun, error: unknown, attempt: number): Promise<boolean> {
-    const limit = run.waitsForLimit && attempt < STREAM_ATTEMPTS ? usageLimitOf(error) : null;
-    if (limit?.span !== "minute") return false;
-    const waitUntil = new Date(limit.until).toISOString(), retry = { type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS } as const;
-    console.warn(`[UsageLimit] ${run.character.name}: the AI service's limit of a minute is used up; the reply goes on after ${waitUntil} (${attempt + 1}/${STREAM_ATTEMPTS}).`);
-    run.onEvent({ ...retry, waitUntil });
-    await waitForLimit(run.chatId, limit, run.signal);
+async function waitedForService(run: ReplyRun, error: unknown, attempt: number): Promise<boolean> {
+    const wait = run.waitsForLimit && attempt < STREAM_ATTEMPTS ? serviceWait(error, attempt) : null;
+    if (!wait) return false;
+    const waitUntil = new Date(wait.until).toISOString(), retry = { type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS } as const;
+    console.warn(`[UsageLimit] ${run.character.name}: ${wait.busy ? "the AI service is busy" : "the AI service's limit of a minute is used up"}; the reply goes on after ${waitUntil} (${attempt + 1}/${STREAM_ATTEMPTS}).`);
+    run.onEvent({ ...retry, waitUntil, ...(wait.busy ? { busy: true } : {}) });
+    await waitForLimit(run.chatId, wait, run.signal);
     run.onEvent(retry);
     return true;
 }
@@ -2714,18 +2715,27 @@ function replySources(run: ReplyRun, added: string): PromptSource[] {
  * still without one, the turn fails: a decision is remembered with its own reason, never with none or a made-up one.
  */
 class ChoiceWithoutReasonError extends Error {}
+/** T346: what it wrote asks for a tool with a mark that nobody reads (direct-reply.ts asksWithNoSuchMark). */
+class NoSuchMarkError extends Error {}
 function requireReasonOfChoice(run: ReplyRun): void {
     // T209 (A92-03): read from the mark of weight, as the answer is read after (a line before "[[silent]]" gives no reason)
     if (run.directReply && choiceWithoutReason(fromTierMark(run.assistantText))) throw new ChoiceWithoutReasonError("chose not to speak without its reason");
 }
-/** A reply that has to be made again: a choice without its reason, or a stream that ended incomplete. Anything else is thrown. */
+/** A reply that has to be made again: a choice without its reason, a mark there is none of, or a stream that ended incomplete. Anything else is thrown. */
 function retryReply(run: ReplyRun, error: unknown, attempt: number): void {
     if (error instanceof ChoiceWithoutReasonError) retryChoiceWithoutReason(run, attempt);
+    else if (error instanceof NoSuchMarkError) retryNoSuchMark(run, error, attempt);
     else retryIncompleteStream(run, error, attempt);
 }
 function retryChoiceWithoutReason(run: ReplyRun, attempt: number): void {
     if (attempt >= STREAM_ATTEMPTS) throw new Error(`The model chose not to speak without giving its reason (${STREAM_ATTEMPTS} times); nothing was said or remembered.`);
     console.warn(`[DirectReply] ${run.character.name}: chose not to speak without its reason. Asking again (${attempt + 1}/${STREAM_ATTEMPTS}).`);
+    run.onEvent({ type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS });
+}
+
+function retryNoSuchMark(run: ReplyRun, error: NoSuchMarkError, attempt: number): void {
+    if (attempt >= STREAM_ATTEMPTS) throw error;
+    console.warn(`[Stream] ${run.character.name}: ${error.message}. Asking again (${attempt + 1}/${STREAM_ATTEMPTS}).`);
     run.onEvent({ type: "retry", speakerId: run.character.id, attempt: attempt + 1, maxAttempts: STREAM_ATTEMPTS });
 }
 
@@ -3278,10 +3288,11 @@ async function requestPublication(run: ReplyRun, stored: { id: string }, uttered
     }
 }
 
-/** T346: the limit of use that failed the reply, for the board's own words. */
-function limitTold(error: unknown): { limit?: { span: "minute" | "day"; until: string; service: string } } {
+/** T346: the limit of use, or the busy AI service, that failed the reply, for the board's own words. */
+function failureTold(error: unknown): { limit?: { span: "minute" | "day"; until: string; service: string }; busy?: true } {
     const limit = usageLimitOf(error);
-    return limit ? { limit: { ...limit, until: new Date(limit.until).toISOString() } } : {};
+    if (limit) return { limit: { ...limit, until: new Date(limit.until).toISOString() } };
+    return serviceBusy(error) ? { busy: true } : {};
 }
 
 async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
@@ -3309,8 +3320,10 @@ async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
             reason: heldBackReason(llmLanguageContextForChat(chatId).conversationLanguage), history: run.given })
             .catch((recordError: unknown) => console.error(`[SpeechRestraint] ${character.name}: could not be remembered: ${String(recordError)}`));
     }
+    // the chat does not show `message`: it says the reason is in Recent errors, so it is there (a route's failure and a refusal are written where they happen)
+    else if (!(error instanceof RouteFailedError)) console.error(`[Reply] ${character.name}: ${message}`);
     run.onEvent({ type: "error", speakerId: character.id, speakerName: character.name, message, generationId,
-        ...(refused ? { refused: true } : {}), ...limitTold(error) });
+        ...(refused ? { refused: true } : {}), ...failureTold(error) });
     return false;
 }
 

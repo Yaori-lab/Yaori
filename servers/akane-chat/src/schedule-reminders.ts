@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, rename, unlink } from "node:fs/promises";
+import { mkdir, open, unlink } from "node:fs/promises";
 import path from "node:path";
 import { storedJson, storedObject } from "./stored-file.ts";
 import { wallTimeInstant } from "./time-zone.ts";
 import { MAX_SCHEDULE_ENTRIES, type ScheduleDocument, type ScheduleEntry } from "./chat-schedule.ts";
+import { placeWritten } from "./durable-file.ts";
 
 export type ScheduleReminder = { id: string; chatId: string; entryId: string; scheduledAt: string; date: string; time: string; timeZone: string; summary: string };
 export const SCHEDULE_REMINDER_LEAD_MS = 180_000;
@@ -65,7 +66,7 @@ class ScheduleReminderStore {
     private file(chatId: string): string { requireId(chatId); return path.join(this.root, chatId + ".json"); }
     /** v0.8.20.13 (R10): read through the one entry; no file is a chat without deliveries, and a file that cannot be read or has another shape is an error that names it. */
     async load(chatId: string): Promise<ReminderDocument> { return storedJson(this.file(chatId), (value) => validate(storedObject(value), chatId)) ?? { schema: 2, chatId, deliveries: [] }; }
-    async save(doc: ReminderDocument): Promise<void> { validate(doc, doc.chatId); const file = this.file(doc.chatId), temp = file + "." + randomUUID() + ".tmp"; await mkdir(this.root, { recursive: true }); try { const handle = await open(temp, "wx", 0o600); try { await handle.writeFile(JSON.stringify(doc, null, 2) + "\n", "utf8"); await handle.sync(); } finally { await handle.close(); } await rename(temp, file); } catch (error) { await unlink(temp).catch(() => undefined); throw error; } }
+    async save(doc: ReminderDocument): Promise<void> { validate(doc, doc.chatId); const file = this.file(doc.chatId), temp = file + "." + randomUUID() + ".tmp"; await mkdir(this.root, { recursive: true }); try { const handle = await open(temp, "wx", 0o600); try { await handle.writeFile(JSON.stringify(doc, null, 2) + "\n", "utf8"); await handle.sync(); } finally { await handle.close(); } await placeWritten(temp, file); } catch (error) { await unlink(temp).catch(() => undefined); throw error; } }
 }
 export type ReminderHooks = { schedules: { list: (chatId: string) => Promise<ScheduleDocument> }; userPresent: (chatId: string) => boolean; userChanged?: (chatId: string) => void; now?: () => number };
 export class ScheduleReminderService {

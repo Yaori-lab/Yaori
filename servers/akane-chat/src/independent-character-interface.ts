@@ -1,5 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rename } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { storedCount, storedJson, storedOneOf, storedShape } from "./stored-file.ts";
 import { urlHasQueryOrFragment } from "./models-file.ts"; // v0.8.22.63: "?" or "#" with nothing after it too
 import { storedRegistryOf, type RegisteredCharacter } from "./registration-shape.ts";
@@ -21,7 +21,7 @@ import { remindersForEntry, SCHEDULE_REMINDER_LEAD_MS } from "./schedule-reminde
 import type { AttachmentRef, ChatDefinition, StoredMessage } from "./types.ts";
 import type { TellerRecordFile } from "./error-notices.ts"; // T294
 import { CyberizationRequestError, cyberizationRequests } from "./cyberization-requests.ts";
-import { writeFileDurable } from "./durable-file.ts";
+import { replaceFileDurable } from "./durable-file.ts";
 import { requestCharacter } from "./management-request.ts"; // v0.8.19.179
 import { unlimitedFetch } from "./image-generation.ts"; // v0.8.19.180: the outbox stream stays open (Node's fetch ends one that is silent for 300 s)
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, keptPost, type PublicReportFacts } from "./public-report.ts"; // 0.9.7 (T212), T53
@@ -308,9 +308,7 @@ export async function storeIndependentCharacterPublicAvatar(instanceId: string, 
     const avatarRevision = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
     await mkdir(directory, { recursive: true });
     const filePath = path.join(directory, `${instanceId}.png`);
-    const temp = `${filePath}.${randomUUID()}.tmp`;
-    await writeFileDurable(temp, bytes, { mode: 0o644 });
-    await rename(temp, filePath);
+    await replaceFileDurable(filePath, bytes, { mode: 0o644 });
     return { avatarRevision, bytes, filePath };
 }
 // Restore only the sanitized public derivative owned by Chat. The Character Card
@@ -422,9 +420,7 @@ const storedInterfaceState = storedShape<InterfaceState>({
 function retriedAgain(pending: readonly PendingMessageDelivery[]): PendingMessageDelivery[] { return pending.map((row) => ({ ...row, retryable: true })); }
 async function atomicState(value: InterfaceState): Promise<void> {
     await mkdir(path.dirname(STATE_FILE), { recursive: true });
-    const temp = `${STATE_FILE}.${randomUUID()}.tmp`;
-    await writeFileDurable(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
-    await rename(temp, STATE_FILE);
+    await replaceFileDurable(STATE_FILE, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
 }
 
 /** v0.8.10.6: the USER currently selected in Akane Chat travels with every committed message (switching USER included). */

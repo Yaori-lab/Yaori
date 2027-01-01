@@ -205,7 +205,7 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .backup-label { flex: 0 0 auto; min-width: 9em; white-space: nowrap; font-size: 13px; color: var(--color-label); }
 .backup-row select { flex: 0 1 auto; }
 .backup-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-label); white-space: nowrap; } /* v0.8.19.114 */
-.manage-api-key .menu-api-key-title, .local-servers-dialog.hints-off .local-servers-hint, body.hints-off .settings-hint, .local-servers-candidate-text:empty, .backup-keep[hidden], body.setup-only :is(.settings-header, .settings-body > :not(#first-start, #update-box, #settings-message, #chat-not-running, .page-corner-icons, .page-bottom-actions), .page-bottom-actions > .back-to-chat), #update-box:not(.open), body:not(.setup-only) #update-box, body.setup-add :is(.first-start-panel:has(> #first-start-openrouter), #first-start-copy, #first-start-update, .page-bottom-actions, .first-start-language) { display: none; }
+.manage-api-key .menu-api-key-title, .local-servers-dialog.hints-off .local-servers-hint, body.hints-off .settings-hint, .local-servers-candidate-text:empty, .backup-keep[hidden], body:is(.setup-only, .setup-reading) :is(.settings-header, .settings-body > :not(#first-start, #update-box, #settings-message, #chat-not-running, .page-corner-icons, .page-bottom-actions), .page-bottom-actions > .back-to-chat), #update-box:not(.open), body:not(.setup-only) #update-box, body.setup-add :is(.first-start-panel:has(> #first-start-openrouter), #first-start-copy, #first-start-update, .page-bottom-actions, .first-start-language) { display: none; }
 .backup-keep input { width: 5em; }
 .backup-folder { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12px; }
 .backup-folder.empty { font-family: var(--font-ui); color: var(--color-note); }
@@ -366,6 +366,9 @@ body.page-corners .page-corner-icons > button { pointer-events: auto; background
 .local-auto .dialog-actions { flex-wrap: wrap; row-gap: 6px; }
 .local-auto .dialog-actions button { white-space: nowrap; flex: 0 0 auto; }
 .local-auto-table { border-collapse: collapse; font-size: 14px; }
+.local-auto-size { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.local-auto-ask .editor-form { padding-block-end: 0; }
+.local-auto-ask .dialog-actions { position: sticky; inset-block-end: 0; padding-block: 10px 18px; background: var(--color-dialog-bg); } /* its buttons are seen without scrolling */
 .local-auto-table td { padding-block: 3px; padding-inline: 0 12px; vertical-align: top; }
 .local-auto-do { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 8px; font-size: 14px; } /* T329: what can be done about a source not reached */
 .local-auto-do li > * + * { margin-block-start: 4px; }

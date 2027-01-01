@@ -6,7 +6,8 @@
 // (`update`, local-servers.js runUpdate), which keeps what it replaces until the new one works and goes back to it when it does
 // not; the box then says what works now and what went back. A program's previous version, kept, goes back by [Go back to the
 // previous version] (/api/admin/local-installed/rollback). The same file in Akane Chat and Heaven's Door. Every text is set as text.
-import { gbText, itemName } from "./local-installed.js";
+import { gbText } from "./auto-setup.js";
+import { itemName } from "./local-installed.js";
 import { itemNames, runTime } from "./local-status.js"; // the window's names of its parts, its times
 
 /** A row's name as the window says it. */

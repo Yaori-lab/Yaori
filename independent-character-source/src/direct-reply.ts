@@ -197,6 +197,20 @@ export function choiceWithoutReason(text: string): boolean {
     return close < 0 || !trimmed.slice(close + 2).trim();
 }
 
+/**
+ * T346: the marks as they are read: a model may write one with other capitals or spaces ("[[ Silent ]]") at the start of a line, and what it means is plain.
+ */
+export function plainMarks(text: string): string {
+    return text.replace(/^([ \t]*)\[\[\s*(silent|action|serious|deliberate)\s*\]\]/gimu, (_whole, before: string, name: string) => `${before}[[${name.toLowerCase()}]]`);
+}
+/**
+ * T346: a line that asks for a tool with a mark there is none of ("[[search]] ..."): a search is asked for by the AI service's own tool call, and nobody
+ * would read this one. It is no utterance: the reply is asked for again (chat.ts streamReplyText).
+ */
+export function asksWithNoSuchMark(text: string): boolean {
+    return /^[ \t]*\[\[\s*(?:(?:web[\s_-]*)?search|(?:tool|function)[\s_-]*calls?)\s*(?:\]\]|:)/imu.test(text.normalize("NFKC"));
+}
+
 /** Splits what the speaking model wrote into silence, or the utterance and its actions. */
 export function parseDirectReply(text: string, characterId: string, chatId: string, choices: DirectReplyChoices): DirectReply {
     const marked = markedReply(text.trim(), choices);

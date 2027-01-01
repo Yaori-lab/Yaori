@@ -12,6 +12,7 @@ import { getConfiguredTimeZone } from "./time-zone.ts";
 import { llmCallPriority, tokenCountOrNull, type LlmCallTelemetryContext } from "./llm-call-telemetry.ts";
 import type { LlmLanguageContext } from "./llm-language.ts";
 import { webSearchLimitOrDefault } from "./cognition.ts"; // T210
+import { askedAwayFrom, OPENROUTER_FREE, withoutAccountId } from "./openrouter-companies.ts"; // T346
 import { refusalSaid, saysNoFreeUse } from "./service-said.ts"; // T341
 import { LOCAL_WEB_SEARCH_RESULTS, LOCAL_WEB_SEARCH_TOOL, searchBrave, searchQueryOf, searchSearxng, searchToolContent, searchToolResults, type LocalSearchResult } from "./local-web-search.ts";
 import { contextInputRoom, estimateInputTokens, recordTokenUsage } from "./token-calibration.ts";
@@ -2296,6 +2297,7 @@ type LocalStreamChunk = {
     }>;
     usage?: LocalUsage;
     error?: { message?: string } | string;
+    model?: unknown; // T346: a router says which model it chose
 };
 type LocalToolCall = { id: string; name: string; arguments: string };
 type LocalChatMessage =
@@ -2630,7 +2632,7 @@ export class LocalModel extends LLMModel {
                 const offerTool = searching && !full && searches < limit && !searchesKeptFailing(attempts, searches) && round < localToolRounds(limit) && invalidCalls < LOCAL_INVALID_TOOL_CALLS;
                 diagnostic.requestBody = JSON.stringify(this.requestBody(messages, offerTool, routing));
                 const reader = await this.openStream(endpoint, key, diagnostic, options);
-                const { text: roundText, reasoning: roundReasoning, finishReason, input: roundInput, calls } = await this.readRound(reader, diagnostic, usage, options);
+                const { text: roundText, reasoning: roundReasoning, finishReason, input: roundInput, calls, model } = await this.readRound(reader, diagnostic, usage, options);
                 this.calibrateRound(messages, roundInput);
                 const toolCalls = [...calls.values()].filter((call) => call.name);
                 if (toolCalls.length && offerTool) {
@@ -2644,7 +2646,7 @@ export class LocalModel extends LLMModel {
                 }
                 const text = this.finalText(roundText, finishReason, sources);
                 options.onText(text);
-                this.reportAnswer(text, { searches, attempts, sources: sources.size, usage }, options);
+                this.reportAnswer(text, { searches, attempts, sources: sources.size, usage, model }, options);
                 reportReasoning(options, [roundReasoning.trim(), localThinkingText(roundText)].filter(Boolean).join("\n\n")); // v0.8.19.122
                 return text;
             }
@@ -2696,7 +2698,7 @@ export class LocalModel extends LLMModel {
         diagnostic.statusText = response.statusText;
         diagnostic.headers = Object.fromEntries(response.headers.entries());
         if (!response.ok) {
-            diagnostic.rawResponse = await response.text();
+            diagnostic.rawResponse = withoutAccountId(await response.text());
             throw new Error(`${this.serverName} API ${response.status} (${this.id} at ${this.baseUrl}): ${diagnostic.rawResponse.slice(0, 2000)}`);
         }
         this.noteAnswer(response, key);
@@ -2738,10 +2740,10 @@ export class LocalModel extends LLMModel {
      * Role: log the finished answer (its size, searches and sources, and the tokens of all its rounds) and report its tokens.
      * v0.8.23.4.3 (T54): from streamText.
      */
-    private reportAnswer(text: string, answer: { searches: number; attempts: number; sources: number; usage: LocalUsageTotals }, options: StreamTextOptions): void {
+    private reportAnswer(text: string, answer: { searches: number; attempts: number; sources: number; usage: LocalUsageTotals; model?: string }, options: StreamTextOptions): void {
         const { usage } = answer;
         const known = usage.seen && !usage.partial; // audit A553-01: the totals only when every round told its counts
-        console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id} completed chars=${text.length} searches=${answer.searches} attempts=${answer.attempts} sources=${answer.sources}` +
+        console.log(`[${this.serverName}] ${options.logLabel ?? "request"}: model=${this.id}${this.provider === "router" && answer.model && answer.model !== this.id ? ` (${answer.model})` : ""} completed chars=${text.length} searches=${answer.searches} attempts=${answer.attempts} sources=${answer.sources}` +
             (known ? ` input=${usage.input}${reusedTotal(usage) === null ? "" : ` reused=${reusedTotal(usage)}`} output=${usage.output}` : ""));
         // T73: what the server did not read again is told for a local LLM only (llama-server; a router or an AI service of the
         // same API that says it is not read: this measures the local speech)
@@ -2751,7 +2753,7 @@ export class LocalModel extends LLMModel {
 
 /** v0.8.23.4.3 (T54): what one round of a local stream delivered (from streamText). */
 /** audit A553-01: `counted`, the round's usage told both its input and its output tokens. */
-type LocalRound = { text: string; reasoning: string; finishReason?: string; done: boolean; input: number | null; counted: boolean; calls: Map<number, LocalToolCall> };
+type LocalRound = { text: string; reasoning: string; finishReason?: string; done: boolean; input: number | null; counted: boolean; calls: Map<number, LocalToolCall>; model?: string };
 /** v0.8.23.4.3 (T54): the token counts of all the rounds of one answer (from streamText). */
 /**
  * T73: `reused`, the rounds' tokens the server did not read again (null while no round said it); `reusedUnsaid`, a round's usage
@@ -2784,6 +2786,7 @@ function consumeLocalEvent(rawEvent: string, round: LocalRound, usage: LocalUsag
  */
 function applyLocalChunk(chunk: LocalStreamChunk, round: LocalRound, usage: LocalUsageTotals, label: string): void {
     if (chunk.error) throw new Error(`${label}: ${typeof chunk.error === "string" ? chunk.error : chunk.error.message ?? "error"}`);
+    if (typeof chunk.model === "string") round.model = chunk.model;
     if (chunk.usage) addLocalUsage(chunk.usage, round, usage);
     applyLocalChoice(chunk.choices?.[0], round);
 }
@@ -2845,7 +2848,10 @@ export class RouterModel extends LocalModel {
     protected override routingFields(): Record<string, string> { return {}; }
     protected override cacheFields(): Record<string, unknown> { return {}; } // T73: a local server's fields only
     protected override noteAnswer(): void {}
-    protected override sendRequest(endpoint: string, init: RequestInit): Promise<Response> { return this.fetchImpl(endpoint, init); }
+    protected override sendRequest(endpoint: string, init: RequestInit): Promise<Response> {
+        const send = (body: RequestInit["body"]) => this.fetchImpl(endpoint, { ...init, body });
+        return this.id === OPENROUTER_FREE && typeof init.body === "string" ? askedAwayFrom(send, init.body) : send(init.body); // T346
+    }
 }
 
 /**

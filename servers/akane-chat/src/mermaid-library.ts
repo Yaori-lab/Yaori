@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { PUBLIC_REPOSITORY } from "./yaori-github.ts";
+import { placeWrittenSync } from "./durable-file.ts";
 
 /**
  * T322: Mermaid, which draws the diagrams of the chat (mermaid-diagram.js, mermaid-frame.html), is not in the product: Akane Chat gets
@@ -141,7 +142,7 @@ export function createMermaidLibrary(dir: string, enabled: () => boolean, deps: 
         mkdirSync(part, { recursive: true });
         for (const [name, bytes] of files) writeFileSync(path.join(part, name), bytes);
         rmSync(home, { recursive: true, force: true });
-        renameSync(part, home);
+        placeWrittenSync(part, home);
         log(`[Mermaid] Mermaid ${pin.version} is kept in ${home} (for the diagrams of the chats).`);
         for (const other of others()) rmSync(path.join(dir, other), { recursive: true, force: true });
         return files.get(pin.files.script.name)!;

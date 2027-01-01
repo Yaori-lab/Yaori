@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
   cpSync, existsSync, lstatSync, mkdirSync, readdirSync, openSync, closeSync,
-  renameSync, rmSync, rmdirSync, statSync, writeFileSync,
+  rmSync, rmdirSync, statSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,7 +19,7 @@ import {
 } from './migration.js';
 // v0.8.20.18 (R10): what is stored is read through the one entry (the same file as the Launcher's): "none" is only a file that is
 // not there; one that cannot be read, is not JSON or has another shape is an error naming it.
-import { storedText, storedJson, storedShape, requiredStoredObject, requiredStoredText } from './stored-file.cjs';
+import { HELD_CODES, placeWrittenSync, storedText, storedJson, storedShape, requiredStoredObject, requiredStoredText } from './stored-file.cjs';
 import { GUIDE_KINDS, LOCALE_FOLDER_PATTERN, offeredOf } from './guide-looks.js';
 
 // Yaori Deploy re-deployment. It never provisions, renames or deletes a Character.
@@ -28,7 +28,7 @@ import { GUIDE_KINDS, LOCALE_FOLDER_PATTERN, offeredOf } from './guide-looks.js'
 // v0.8.9.2.5.3: the new version is read from the release this deploy.js belongs to (the folder above deploy/),
 // and the installed Yaori folder given on the command line is updated from it. The installed folder no
 // longer needs *-source staging folders.
-export const TOOL_VERSION = '0.9.101.1';
+export const TOOL_VERSION = '0.9.101.2';
 const TRANSACTION_FILE = path.join('deploy', 'data', 'active-transaction.json');
 const MANAGED_DIRS = new Set(['src', 'scripts', 'monitor', 'assets', 'docs', 'test', 'i18n']); // v0.8.19.211: i18n (the Launcher's words)
 // Every directory of public/ is the release's (static) but the private ones (PUBLIC_PRIVATE_DIRS, made by the running program).
@@ -691,7 +691,7 @@ function applyDataWrites(step) {
     if (!existsSync(current)) continue;
     const saved = path.join(step.backup, entry);
     mkdirSync(path.dirname(saved), { recursive: true });
-    renameSync(current, saved);
+    placeWrittenSync(current, saved);
   }
   for (const [entry, content] of Object.entries(step.dataWrites ?? {})) {
     writeFileWhole(path.join(step.target, entry), content);
@@ -702,7 +702,7 @@ function rollbackData(step) {
     const dest = path.join(step.target, entry);
     const saved = path.join(step.backup, entry);
     if (step.dataOriginal?.[entry]) {
-      if (existsSync(saved)) { if (existsSync(dest)) rmSync(dest, { recursive: true, force: true }); renameSync(saved, dest); }
+      if (existsSync(saved)) { if (existsSync(dest)) rmSync(dest, { recursive: true, force: true }); placeWrittenSync(saved, dest); }
     } else if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
   }
 }
@@ -739,14 +739,13 @@ function stageUpdates(updates, id) {
  * So an entry is moved whole when it can be, and else, being a folder, one item at a time (the folder itself stays, empty);
  * a release's entry is put into such a folder item by item. The rollback does the same. `ops` (tests) is { rename, rmdir }.
  */
-const FS_OPS = { rename: renameSync, rmdir: rmdirSync };
-const IN_USE = new Set(['EBUSY', 'EPERM', 'EACCES']);
+const FS_OPS = { rename: placeWrittenSync, rmdir: rmdirSync };
 const isRealDirectory = (p) => { try { return lstatSync(p).isDirectory(); } catch { return false; } };
 /** Moves `from` to `to` (which must not exist); a folder in use is emptied into `to` instead. */
 function moveOut(from, to, ops = FS_OPS) {
   try { ops.rename(from, to); }
   catch (error) {
-    if (!IN_USE.has(error?.code) || !isRealDirectory(from)) throw error;
+    if (!HELD_CODES.has(error?.code) || !isRealDirectory(from)) throw error;
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from)) moveOut(path.join(from, name), path.join(to, name), ops);
   }
@@ -762,7 +761,7 @@ function moveIn(from, to, ops = FS_OPS) {
 function removeTree(target, ops = FS_OPS) {
   if (!isRealDirectory(target)) { rmSync(target, { force: true }); return; }
   for (const name of readdirSync(target)) removeTree(path.join(target, name), ops);
-  try { ops.rmdir(target); } catch (error) { if (!IN_USE.has(error?.code) && error?.code !== 'ENOTEMPTY') throw error; }
+  try { ops.rmdir(target); } catch (error) { if (!HELD_CODES.has(error?.code) && error?.code !== 'ENOTEMPTY') throw error; }
 }
 function rollbackOne(update, ops, note) {
   rollbackData(update);

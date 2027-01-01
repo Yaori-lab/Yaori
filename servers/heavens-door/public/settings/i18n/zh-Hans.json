@@ -453,7 +453,7 @@
     "title": "免费开始",
     "lead": "连接 AI 服务后即可开始聊天，无需填写付款信息。",
     "openrouter": "用 OpenRouter 开始",
-    "openrouterFacts": "只需点击允许 · 每天约 10 轮对话",
+    "openrouterFacts": "只需点击允许 · 每天约 5 轮对话",
     "openrouterNote": "部分免费模型来自会用聊天内容进行训练的公司。",
     "ownKey": "已有 API 密钥？",
     "keyPlaceholder": "粘贴到这里",

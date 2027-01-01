@@ -1,8 +1,8 @@
-import { existsSync, renameSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { SemanticKnowledgeDatabase, semanticKnowledgeDbPath } from "./semantic-knowledge-db.ts";
 import type { PerCharacterLongTermMemoryWriteStore } from "./long-term-memory-per-character-db.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedJson } from "./stored-file.ts";
 import { storedMemoryEdits, type IdentityEdit, type KnowledgeEdit, type MemoryEditsFile } from "./memory-edits-file.ts";
 export type { IdentityEdit, KnowledgeEdit, MemoryEditsFile } from "./memory-edits-file.ts";
@@ -40,7 +40,7 @@ export function loadMemoryEdits(file = memoryEditsPath()): MemoryEditsFile {
 function saveRemainingMemoryEdits(remaining: MemoryEditsFile, file = memoryEditsPath()): void {
     const temp = `${file}.${process.pid}.tmp`;
     writeFileDurableSync(temp, `${JSON.stringify(remaining, null, 2)}\n`, "utf8");
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
 }
 
 type IdentityEditStore = Pick<PerCharacterLongTermMemoryWriteStore, "applyUserIdentityEdit" | "addUserIdentity">;

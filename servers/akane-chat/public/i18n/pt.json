@@ -12,7 +12,8 @@
     "save": "Salvar",
     "addSubmit": "Adicionar",
     "backToTalks": "Voltar à lista de conversas",
-    "close": "Fechar"
+    "close": "Fechar",
+    "notAnswering": "O Akane Chat não responde. Ele já foi encerrado ou este dispositivo não consegue mais acessá-lo."
   },
   "talk": {
     "manage": "Configurações",
@@ -451,7 +452,8 @@
   },
   "error": {
     "eventPrefix": "[Erro] {message}",
-    "refusedRemark": "O serviço de IA recusou esta fala, então {name} a guardou para si. A conversa pode continuar."
+    "refusedRemark": "O serviço de IA recusou esta fala, então {name} a guardou para si. A conversa pode continuar.",
+    "replyFailed": "Não foi possível criar a resposta. O motivo está nas configurações, em “Erros recentes”."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: interesses atuais e estado da pesquisa",
@@ -706,7 +708,7 @@
   },
   "firstChat": {
     "questions": "Perguntas que você pode enviar",
-    "preparing": "Preparando o Concierge. O chat abre quando estiver pronto.",
+    "preparing": "Preparando o Concierge e o Mordomo. Depois você poderá escolher com quem falar.",
     "whatCanIDo": "O que posso fazer aqui?",
     "makeCharacter": "Quero criar um personagem",
     "howMuchFree": "Quanto posso conversar de graça?"
@@ -716,6 +718,8 @@
     "stop": "Parar de esperar",
     "minute": "O uso permitido por minuto ainda está esgotado. Espere um pouco e envie de novo.",
     "day": "O uso permitido por agora acabou. Disponível de novo: {time}. Para continuar sem esperar:",
+    "busyWaiting": "O serviço de IA está sobrecarregado. Uma nova tentativa será feita sozinha em {seconds} s.",
+    "busy": "O serviço de IA está sobrecarregado e nenhuma resposta chegou. Espere um pouco e envie de novo. Para continuar sem esperar:",
     "credits": "Usar o OpenRouter com créditos",
     "creditsNote": "Com créditos, a mesma chave pode ser usada mais vezes.",
     "creditsNew": "Adicione créditos e crie uma chave de API no OpenRouter; depois cole-a com “Colar uma chave de API”.",

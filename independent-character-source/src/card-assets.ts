@@ -9,8 +9,8 @@
  * place of the Character's) gives the Character's card that card's assets; a picture only keeps them; a card without
  * assets takes them out.
  */
-import { readFileSync, renameSync } from "node:fs";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { readFileSync } from "node:fs";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import {
     CARD_KEYWORDS, cardData, cardMetadataChunks, decodeJson, loadCharacterCardFromPng, metadataChunk, parsePngChunks, rawCardMetadata,
     type CardKeyword, type CharacterCardMetadata, type CharacterCardRecord,
@@ -63,7 +63,7 @@ export function replaceCharacterImageInPng(filePath: string, replacementPng: Buf
     if (preservedCardChunks.length === 0) throw new Error("Character card metadata is missing.");
     const tempPath = `${filePath}.yaori-image-edit.tmp`;
     writeFileDurableSync(tempPath, pictureWithCardChunks(replacementPng, preservedCardChunks));
-    renameSync(tempPath, filePath);
+    placeWrittenSync(tempPath, filePath);
     return loadCharacterCardFromPng(filePath);
 }
 

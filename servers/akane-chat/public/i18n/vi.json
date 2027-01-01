@@ -12,7 +12,8 @@
     "save": "Lưu",
     "addSubmit": "Thêm",
     "backToTalks": "Về danh sách trò chuyện",
-    "close": "Đóng"
+    "close": "Đóng",
+    "notAnswering": "Akane Chat không phản hồi. Ứng dụng đã thoát hoặc thiết bị này không còn kết nối được tới nó."
   },
   "talk": {
     "manage": "Cài đặt",
@@ -448,7 +449,8 @@
   },
   "error": {
     "eventPrefix": "[Lỗi] {message}",
-    "refusedRemark": "Dịch vụ AI đã từ chối lời này nên {name} đã không nói ra. Cuộc trò chuyện vẫn có thể tiếp tục."
+    "refusedRemark": "Dịch vụ AI đã từ chối lời này nên {name} đã không nói ra. Cuộc trò chuyện vẫn có thể tiếp tục.",
+    "replyFailed": "Không tạo được câu trả lời. Lý do nằm trong phần “Lỗi gần đây” của cài đặt."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: mối quan tâm và trạng thái nghiên cứu hiện tại",
@@ -703,7 +705,7 @@
   },
   "firstChat": {
     "questions": "Câu hỏi bạn có thể gửi",
-    "preparing": "Đang chuẩn bị Lễ tân. Cuộc trò chuyện sẽ mở khi xong.",
+    "preparing": "Đang chuẩn bị Lễ tân và Quản gia. Sau đó bạn có thể chọn người để trò chuyện.",
     "whatCanIDo": "Tôi có thể làm gì ở đây?",
     "makeCharacter": "Tôi muốn tạo một nhân vật",
     "howMuchFree": "Tôi có thể trò chuyện miễn phí bao nhiêu?"
@@ -713,6 +715,8 @@
     "stop": "Dừng chờ",
     "minute": "Lượt được phép mỗi phút vẫn đang hết. Hãy chờ một chút rồi gửi lại.",
     "day": "Đã dùng hết lượt được phép lúc này. Dùng lại được vào: {time}. Để tiếp tục mà không phải chờ:",
+    "busyWaiting": "Dịch vụ AI đang quá tải. Sẽ tự thử lại sau {seconds} giây.",
+    "busy": "Dịch vụ AI đang quá tải nên chưa nhận được câu trả lời. Hãy chờ một chút rồi gửi lại. Để tiếp tục mà không phải chờ:",
     "credits": "Dùng OpenRouter có trả phí",
     "creditsNote": "Khi nạp thêm tín dụng, cùng một khóa sẽ dùng được nhiều hơn.",
     "creditsNew": "Nạp tín dụng và tạo khóa API tại OpenRouter, rồi dán bằng “Dán khóa API”.",

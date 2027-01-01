@@ -7,13 +7,13 @@
  * message with the PNG attached, whether or not a page is open. A job is kept in data/image-jobs.json until it ends; one that
  * a stop of Akane Chat cut is answered at the next start.
  */
-import { existsSync, renameSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { StoredDataError } from "./stored-file.ts";
 import { requiredStoredObject } from "./stored-object.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { partnerLines } from "./image-partner-lines.ts"; // v0.8.19.168
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 // v0.8.22.76 (R13): the sizes an OpenAI image model takes, the screens' one list (v0.8.19.26 to 0.8.22.75: OPENAI_PARTNER_SIZES here, a copy)
 import { OPENAI_IMAGE_SIZES } from "../public/image-size.js";
 
@@ -51,7 +51,7 @@ export const MAX_IMAGE_PARTNERS = 50;
 function writeJson(file: string, value: unknown): void {
     const temp = `${file}.${process.pid}.tmp`;
     writeFileDurableSync(temp, `${JSON.stringify(value, null, 2)}\n`);
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
 }
 
 /** v0.8.23.9.1 (R24: checkedPartner, 27, by its parts): one stored partner of config/image-partners.json, every field checked. */

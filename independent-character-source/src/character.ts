@@ -18,7 +18,7 @@ import {
     type UserProfile,
     getModelConfigs,
 } from "./config.ts";
-import { type ApiKeyProvider, type LLMModel } from "./model.ts";
+import { CHAT_SERVICES, type ApiKeyProvider, type LLMModel } from "./model.ts";
 import { resolveCharacterApiKey, webSearchApiKey } from "./api-keys.ts";
 import { effectiveModelId } from "./character-internal-llm.ts";
 import { ConfiguredFallbackModel } from "./model-router.ts";
@@ -761,13 +761,13 @@ export function characterCognitionCapabilities(config: CharacterConfig): Charact
  * v0.8.19.1 (a review of the speaking model's prompt given as a reference; reproduced on 0.8.19.0): whether the
  * model that answers can search the Web now, for what the prompt says of it. The Character's setting (webSearch) allows it;
  * a local LLM can only when its entry has a search server (searchUrl: SearXNG) or the Character has a Brave Search API key
- * (model.ts LocalModel gives the search tool only then). Until v0.8.19.0 the prompt said "Web Search is available" from the
+ * (model.ts LocalModel gives the search tool only then); T346: so can a router's model and one of CHAT_SERVICES, which are called the same way. Until v0.8.19.0 the prompt said "Web Search is available" from the
  * setting alone, also to a local LLM that was given no search tool. The AI services search by themselves.
  */
 export function webSearchUsableNow(config: CharacterConfig): boolean {
     if (!(config.webSearch ?? true)) return false;
     const model = getModelConfigs().find((item) => item.id === effectiveModelId(config));
-    if (model?.provider !== "local") return true;
+    if (!model || !(model.provider === "local" || model.provider === "router" || CHAT_SERVICES[model.provider])) return true;
     return Boolean(model.searchUrl) || Boolean(webSearchApiKey(config.id));
 }
 

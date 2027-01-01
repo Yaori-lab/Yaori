@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, renameSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { storedCount, storedJson, storedOneOf, storedPartProblem, storedProblem, storedShape } from "./stored-file.ts";
 import path from "node:path";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 /**
  * The migration ledger (data/ledger.json): which source item became which Yaori item. A re-run skips everything
@@ -58,6 +58,6 @@ export class Ledger {
         mkdirSync(path.dirname(this.file), { recursive: true });
         const temp = `${this.file}.${process.pid}.tmp`;
         writeFileDurableSync(temp, `${JSON.stringify(this.data, null, 2)}\n`, "utf8");
-        renameSync(temp, this.file);
+        placeWrittenSync(temp, this.file);
     }
 }

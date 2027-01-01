@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, renameSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedOneOf, storedShape } from "./stored-file.ts";
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -140,7 +140,7 @@ export function writeMetadataFreePng(sourcePath: string, targetPath: string): vo
     mkdirSync(path.dirname(targetPath), { recursive: true });
     const tempPath = `${targetPath}.tmp`;
     writeFileDurableSync(tempPath, stripPngMetadata(readFileSync(sourcePath)));
-    renameSync(tempPath, targetPath);
+    placeWrittenSync(tempPath, targetPath);
 }
 
 export function initializeUserCardFromPng(image: Buffer, targetPath: string, user: UserCardRecord): UserCardRecord {

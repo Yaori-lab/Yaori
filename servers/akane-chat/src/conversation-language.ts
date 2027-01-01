@@ -1,9 +1,9 @@
-import { mkdirSync, openSync, closeSync, fstatSync, readSync, renameSync } from "node:fs";
+import { mkdirSync, openSync, closeSync, fstatSync, readSync } from "node:fs";
 import { storedJson, storedOneOf, storedShape } from "./stored-file.ts";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { ChatId } from "./types.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 export type ConversationLanguage = string;
 export type ConversationLanguageMode = "auto" | "explicit";
@@ -83,7 +83,7 @@ function writeStore(store: StoredLanguageFile): void {
     mkdirSync(path.dirname(target), { recursive: true });
     const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
     writeFileDurableSync(temporary, `${JSON.stringify(store, null, 2)}\n`, "utf8");
-    renameSync(temporary, target);
+    placeWrittenSync(temporary, target);
 }
 
 export function canonicalizeConversationLanguage(value: unknown): ConversationLanguage {

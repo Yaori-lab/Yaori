@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { requiredStoredJson, storedJson, storedOneOf, storedShape } from "./stored-file.ts";
 import { storedRagDocuments } from "./rag-index.ts";
 import path from "node:path";
@@ -14,7 +14,7 @@ import {
 } from "./character-card.ts";
 import { checkCardFieldsUpdate } from "./card-fields.ts"; // T339: the nickname and the greetings, checked as the editor's
 import { characterType, loadedCardCognition, newCharacterCognitionDefaults, normalizeCognitionOverrides } from "./cognition.ts";
-import { replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, replaceFileDurableSync, writeFileDurableSync } from "./durable-file.ts";
 import { lorebookEntries } from "./lorebook-entries.ts";
 import { storedCharacterCard } from "./stored-card.ts";
 import { validatedPersonas } from "./persona.ts"; // T132
@@ -51,7 +51,7 @@ function settleFirstMessageGreeting(root: string, reason: string): void {
     const file = path.join(root, FIRST_MESSAGE_FILE), temp = `${file}.${process.pid}.tmp`;
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileDurableSync(temp, `${JSON.stringify({ schemaVersion: 1, greeted: true, reason }, null, 2)}\n`, "utf8");
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
 }
 // v0.8.18.11: no imageModel (the image model is the AI model's: Gold Experience gives it with the entry's settings, modelDetails)
 const SETTINGS_FIELDS = new Set(["model", "cognition", "webSearch", "reproductive", "cardSystemPrompt", "cardPostHistoryInstructions", "activeContextHover", "cardGreetingChoice", "modelFollowsDefault", "typingSecondsPerCharacter", "values"]);

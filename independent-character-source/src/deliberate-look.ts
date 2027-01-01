@@ -23,7 +23,7 @@ import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose } from "./model-router.ts";
 import { boundedPromptText, dataBlock, promptField, promptRecord, promptTrustBoundary, recordsBlock } from "./prompt-trust.ts";
 import { chatRecordDir, isUserMessage, storedSpeakerName } from "./storage.ts";
-import { chatRecordPath, hasChatIndex, indexedByteCount, indexedChatIds, indexedLastMessageBySpeaker, indexedSpeakerNames, newestLinesHolding, readIndexedLines, type IndexedLine } from "./chat-index.ts"; // v0.8.19.134 (v0.8.19.137: newestLinesHolding)
+import { chatRecordPath, hasChatIndex, indexedByteCount, indexedChatIds, indexedLastMessageBySpeaker, indexedSpeakerNames, newestLinesHolding, nothingRecordedYet, readIndexedLines, type IndexedLine } from "./chat-index.ts"; // v0.8.19.134 (v0.8.19.137: newestLinesHolding)
 import { parseRecordLine } from "./record-line.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
 import { attachmentNameAliases, isImageAttachmentName, normalizeReferenceText, SUPPORTED_ATTACHMENT_EXTENSIONS, type LoadedAttachment } from "./attachments.ts";
@@ -124,13 +124,16 @@ function attachmentsOfLines(dir: string, lines: readonly IndexedLine[], input: R
 }
 /**
  * v0.8.19.134: the pictures and files of its records of its other chats (its memory of them): the newest
- * DELIBERATE_LOOK_REMEMBERED, and up to as many again whose name the conversation mentions. None without a chat index.
+ * DELIBERATE_LOOK_REMEMBERED, and up to as many again whose name the conversation mentions. None before its first record; without the index of its records, an error in the log.
  * T295: and up to as many again of the chats the conversation names (placesNamed).
  */
 export function rememberedAttachmentCandidates(input: RememberedInput): LookCandidate[] {
     const dir = input.dir ?? chatRecordDir();
     let recent: IndexedLine[];
-    try { recent = newestLinesHolding(dir, "attachment", "message", input.chatId, REMEMBERED_LINES); } catch (error) { indexUnreadable(error); return []; }
+    try {
+        if (nothingRecordedYet(dir)) return []; // T212: a Character newly installed: it has nothing to remember, which is no error
+        recent = newestLinesHolding(dir, "attachment", "message", input.chatId, REMEMBERED_LINES);
+    } catch (error) { indexUnreadable(error); return []; }
     const found = attachmentsOfLines(dir, recent, input);
     const said = normalizeReferenceText(input.conversation);
     const named = found.filter((item) => attachmentNameAliases(item.ref.name).some((alias) => said.includes(alias)));

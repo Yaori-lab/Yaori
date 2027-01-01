@@ -25,6 +25,7 @@ const { Readable, Transform } = require('node:stream');
 
 try { dns.setDefaultResultOrder('ipv4first'); } catch { /* an old Node without it keeps its order */ }
 
+const { HELD_CODES } = require('./stored-file.cjs');
 const USER_AGENT = 'Yaori-LocalServers-setup';
 /** A file of this size or more is taken in SEGMENTS ranges at once (when curl does the download and the size is known). */
 const SEGMENT_MIN_BYTES = 256 * 1024 * 1024;
@@ -33,7 +34,6 @@ const DEFAULT_STALL_MS = 60000;
 const DEFAULT_RETRIES = 5;
 const RENAME_RETRIES = 5;
 const RENAME_WAIT_MS = 1000;
-const HELD_CODES = ['EPERM', 'EBUSY', 'EACCES'];
 
 /** GET a JSON document (GitHub's or Hugging Face's API); an Error names the URL and the HTTP status. */
 /** v0.8.19.162: fetch, its failure said with its cause and the address ("fetch failed" alone said nothing). */
@@ -221,7 +221,7 @@ async function downloadWithCurl(curl, url, dest, { expectedSize, headers, fsImpl
                     const turn = appending.then(() => appendFile(fresh, file, fsImpl));
                     appending = turn.catch(() => {});
                     await turn;
-                } else fsImpl.renameSync(fresh, file);
+                } else await renameWhenFree(fresh, file, { fsImpl, sleep });
                 const got = sizeOf(file, fsImpl);
                 if (got !== length) { fsImpl.rmSync(file, { force: true }); throw new Error(url + ': segment ' + (i + 1) + ' of ' + count + ' is ' + got + ' bytes; ' + length + ' were expected. It was removed; run the setup again.'); }
             });
@@ -340,7 +340,7 @@ function segmentCount(expectedSize, segments) {
 }
 
 /** The settings both downloads (curl's and fetch's) use, with their defaults. */
-function transferSettings({ expectedSize = null, headers = {}, fsImpl = fs, retries = DEFAULT_RETRIES, stallMs = DEFAULT_STALL_MS, onProgress = () => {}, now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+function transferSettings({ expectedSize = null, headers = {}, fsImpl = fs, retries = DEFAULT_RETRIES, stallMs = DEFAULT_STALL_MS, onProgress = () => {}, now = Date.now, sleep = require('./local-server-setup.js').delay }) {
     return { expectedSize, headers, fsImpl, retries, stallMs, onProgress, now, sleep };
 }
 
@@ -422,11 +422,11 @@ async function transferBy(method, url, dest, settings) {
  * T274: the checked `part` gets its name. A file held by another program for a moment (an antivirus reading the new file: EPERM,
  * EBUSY or EACCES on Windows) is tried again after RENAME_WAIT_MS, up to RENAME_RETRIES times. Resolves to the times it waited.
  */
-async function renameWhenFree(part, dest, { fsImpl, sleep }) {
+async function renameWhenFree(part, dest, { fsImpl, sleep = require('./local-server-setup.js').delay }) {
     for (let attempt = 0; ; attempt++) {
         try { fsImpl.renameSync(part, dest); return attempt; }
         catch (error) {
-            if (!HELD_CODES.includes(error && error.code) || attempt >= RENAME_RETRIES) throw error;
+            if (!HELD_CODES.has(error && error.code) || attempt >= RENAME_RETRIES) throw error;
             await sleep(RENAME_WAIT_MS);
         }
     }
@@ -457,4 +457,4 @@ function findFile(dir, names, { fsImpl = fs, maxDepth = 4 } = {}) {
     return null;
 }
 
-module.exports = { ANSWER_TIMEOUT_MS /* T329 */, USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, segmentCount, segmentRange, leftOf, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile };
+module.exports = { ANSWER_TIMEOUT_MS /* T329 */, USER_AGENT, SEGMENT_MIN_BYTES, SEGMENTS, segmentCount, segmentRange, leftOf, fetchJson, formatBytes, formatRate, formatLeft, progressLogger, findCurl, fileSha256, downloadFile, zipExtractor, findFile, renameWhenFree };

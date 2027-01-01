@@ -19,12 +19,12 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launcherDir, charactersDir, characterSourceDir, serverDir, SERVER_DIRS } from './install-layout.cjs';
 import { guideLooks as guideLooksOf } from './guide-looks.js';
-import { storedJson, storedJsonOf, storedObject, storedObjectAt, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
+import { placeWrittenSync, storedJson, storedJsonOf, storedObject, storedObjectAt, storedOneOf, storedOrNull, storedShape, storedText } from './stored-file.cjs';
 
 const exists = (p) => existsSync(p);
 const isDir = (p) => exists(p) && statSync(p).isDirectory();
@@ -832,7 +832,7 @@ function replaceWhole(file, fill) {
     fill(temp);
     const fd = openSync(temp, 'r+');
     try { fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
   } catch (error) {
     rmSync(temp, { force: true });
     throw error;

@@ -12,6 +12,7 @@
 // "The AI model's own" (the AI model's own image models, as before) or one the Character can call now (the models GET imageModels);
 // sent as trial-reply's imageModel ("": the AI model's own). The pull-down is hidden when the Character can call none.
 import { createI18n } from "./i18n-core.js";
+import { sayServerGone } from "./server-words.js";
 import { modelChoiceLabel, unknownPrice } from "./model-price.js";
 import { renderMessageHtml } from "./message-format.js";
 import { deliberationFold } from "./deliberation-fold.js"; // v0.8.19.115
@@ -288,6 +289,7 @@ function applyI18n() {
 }
 
 async function start() {
+    sayServerGone(t); // T158
     await i18n.load(await pageLocale());
     applyI18n();
     followOverlayHost(); // v0.8.19.157

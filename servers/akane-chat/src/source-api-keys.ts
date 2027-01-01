@@ -1,6 +1,6 @@
-import { chmodSync, copyFileSync, existsSync, renameSync, rmSync, statSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject, storedText } from "./stored-file.ts";
 import { requiredStoredText } from "./stored-object.ts";
 import { characterDirOf, characterSourceDir } from "./install-layout.ts"; // v0.8.16.0
@@ -114,7 +114,7 @@ function writeEnvFile(envPath: string, text: string, mode: number): void {
     try {
         writeFileDurableSync(temp, text, { encoding: "utf8", mode });
         chmodSync(temp, mode);
-        renameSync(temp, envPath);
+        placeWrittenSync(temp, envPath);
     } catch (error) { rmSync(temp, { force: true }); throw error; }
 }
 
@@ -135,7 +135,7 @@ export function setSourceApiKey(sourceDir: string, slot: string, key: string): b
         if (!existsSync(example)) throw new SourceApiKeyError(`IC-Source's .env.example is missing: ${example}`);
         const temp = `${envPath}.tmp`;
         rmSync(temp, { force: true });
-        copyFileSync(example, temp); chmodSync(temp, 0o600); renameSync(temp, envPath);
+        copyFileSync(example, temp); chmodSync(temp, 0o600); placeWrittenSync(temp, envPath);
     }
     writeEnvFile(envPath, withSlotKey(requiredStoredText(envPath), envName, value), 0o600); // v0.8.19.153: withSlotKey
     return Boolean(value);

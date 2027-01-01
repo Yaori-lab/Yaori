@@ -9,7 +9,7 @@ const localLaunch = require('./local-launch.js'); // v0.8.16.1
 const storedFile = require('./stored-file.cjs'); // v0.8.20.16 (R10): the one entry for reading stored data
 const starting = require('./starting-window.js'); // v0.8.19.168
 
-const VERSION = '0.9.101.1';
+const VERSION = '0.9.101.2';
 function parseArgs(argv) {
     const options = {
         configPath: null,
@@ -887,7 +887,7 @@ function withScreensAgain(config, screens) {
 function writeJsonWhole(file, value) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-    fs.renameSync(`${file}.tmp`, file);
+    storedFile.placeWrittenSync(`${file}.tmp`, file);
 }
 /** The program that holds an item's lock, or null; a lock that could not be asked is a warning (started as before: the program itself refuses a second start). */
 function holderOrNull(item, options, logLines) {

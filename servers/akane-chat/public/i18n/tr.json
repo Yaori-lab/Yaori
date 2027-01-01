@@ -12,7 +12,8 @@
     "save": "Kaydet",
     "addSubmit": "Ekle",
     "backToTalks": "Sohbet listesine dön",
-    "close": "Kapat"
+    "close": "Kapat",
+    "notAnswering": "Akane Chat yanıt vermiyor. Zaten kapanmış ya da bu cihaz artık ona ulaşamıyor."
   },
   "talk": {
     "manage": "Ayarlar",
@@ -448,7 +449,8 @@
   },
   "error": {
     "eventPrefix": "[Hata] {message}",
-    "refusedRemark": "Yapay zekâ hizmeti bu sözü reddettiği için {name} onu söylemekten vazgeçti. Konuşma devam edebilir."
+    "refusedRemark": "Yapay zekâ hizmeti bu sözü reddettiği için {name} onu söylemekten vazgeçti. Konuşma devam edebilir.",
+    "replyFailed": "Yanıt oluşturulamadı. Nedeni ayarlarda, “Son hatalar” bölümünde yazıyor."
   },
   "cognitionHover": {
     "avatarLabel": "{name}: şu anki ilgi alanları ve araştırma durumu",
@@ -703,7 +705,7 @@
   },
   "firstChat": {
     "questions": "Gönderebileceğiniz sorular",
-    "preparing": "Konsiyerj hazırlanıyor. Hazır olunca sohbet açılır.",
+    "preparing": "Konsiyerj ve Kâhya hazırlanıyor. Ardından kiminle konuşacağınızı seçebilirsiniz.",
     "whatCanIDo": "Burada neler yapabilirim?",
     "makeCharacter": "Bir Karakter oluşturmak istiyorum",
     "howMuchFree": "Ücretsiz ne kadar konuşabilirim?"
@@ -713,6 +715,8 @@
     "stop": "Beklemeyi bırak",
     "minute": "Dakika başına izin verilen kullanım hâlâ dolu. Biraz bekleyip yeniden gönderin.",
     "day": "Şimdilik izin verilen kullanım bitti. Yeniden kullanılabilir: {time}. Beklemeden devam etmek için:",
+    "busyWaiting": "Yapay zekâ hizmeti şu anda yoğun. {seconds} sn sonra kendiliğinden yeniden denenecek.",
+    "busy": "Yapay zekâ hizmeti şu anda yoğun, yanıt alınamadı. Biraz bekleyip yeniden gönderin. Beklemeden devam etmek için:",
     "credits": "OpenRouter’ı krediyle kullan",
     "creditsNote": "Kredi eklenince aynı anahtar daha çok kullanılabilir.",
     "creditsNew": "OpenRouter’da kredi ekleyip bir API anahtarı oluşturun, sonra “API anahtarı yapıştır” ile yapıştırın.",

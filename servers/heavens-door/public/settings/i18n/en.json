@@ -453,7 +453,7 @@
     "title": "Start for free",
     "lead": "Connect an AI service and start chatting. No payment details needed.",
     "openrouter": "Start with OpenRouter",
-    "openrouterFacts": "Just allow access · about 10 exchanges a day",
+    "openrouterFacts": "Just allow access · about 5 exchanges a day",
     "openrouterNote": "Some of the free models come from companies that train on your chats.",
     "ownKey": "Already have an API key?",
     "keyPlaceholder": "Paste it here",

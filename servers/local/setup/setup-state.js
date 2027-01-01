@@ -75,7 +75,7 @@ function keepRun(localDir, choices, results, when) {
     const next = stateAfterRun(readSetupState(localDir), choices, results, when);
     fs.mkdirSync(localDir, { recursive: true });
     fs.writeFileSync(file + '.tmp', JSON.stringify(next, null, 2) + '\n', 'utf8');
-    fs.renameSync(file + '.tmp', file);
+    storedFile.placeWrittenSync(file + '.tmp', file);
     return next;
 }
 

@@ -1,9 +1,9 @@
-import { mkdirSync, renameSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { storedJson, storedOneOf, storedShape } from "./stored-file.ts";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { ChatId } from "./types.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { canonicalLanguageTag } from "./card-rules.ts"; // T132 (R13)
 
 export type ConversationLanguage = string;
@@ -67,7 +67,7 @@ function writeStore(store: StoredLanguageFile): void {
     mkdirSync(path.dirname(target), { recursive: true });
     const temporary = `${target}.${process.pid}.${randomUUID()}.tmp`;
     writeFileDurableSync(temporary, `${JSON.stringify(store, null, 2)}\n`, "utf8");
-    renameSync(temporary, target);
+    placeWrittenSync(temporary, target);
 }
 
 /** A chat's conversation language, by the one rule of a language tag (card-rules.ts, shared with a persona's condition: R13). */

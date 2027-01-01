@@ -1,8 +1,9 @@
-import { mkdir, open, rename, unlink } from "node:fs/promises";
+import { mkdir, open, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { storedJson, storedObject } from "./stored-file.ts";
 import { MAX_LOREBOOK_ENTRIES, MAX_LOREBOOK_KEYS } from "../public/lorebook-rules.js";
+import { placeWritten } from "./durable-file.ts";
 
 /**
  * v0.8.19.238 (a lorebook works for the chat, not for a Character, so it belongs to Akane Chat): a chat's lorebook
@@ -88,7 +89,7 @@ export class ChatLorebookStore {
             const handle = await open(temp, "wx", 0o600);
             try { await handle.writeFile(`${JSON.stringify(document, null, 2)}\n`, "utf8"); await handle.sync(); }
             finally { await handle.close(); }
-            await rename(temp, file);
+            await placeWritten(temp, file);
         } catch (error) { await unlink(temp).catch(() => undefined); throw error; }
     }
 }

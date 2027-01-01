@@ -62,9 +62,9 @@ export type ChatDefinition = {
 export type StreamEvent =
     | { type: "start"; speakerId: CharacterId; speakerName: string; timestamp: string; generationId?: string }
     | { type: "delta"; speakerId: CharacterId; text: string }
-    | { type: "retry"; speakerId: CharacterId; attempt: number; maxAttempts: number; waitUntil?: string } // T346: waits until then for a limit of the AI service
+    | { type: "retry"; speakerId: CharacterId; attempt: number; maxAttempts: number; waitUntil?: string; busy?: true } // T346: waits until then for a limit of the AI service (busy: for a service that cannot answer now)
     | { type: "end"; speakerId: CharacterId; timestamp: string; messageId?: string; generationId?: string; content?: string }
-    | { type: "error"; speakerId: CharacterId; speakerName: string; message: string; generationId?: string; refused?: boolean; limit?: { span: "minute" | "day"; until: string; service: string } } // T346: limit, the AI service's limit of use (free-limit.ts)
+    | { type: "error"; speakerId: CharacterId; speakerName: string; message: string; generationId?: string; refused?: boolean; limit?: { span: "minute" | "day"; until: string; service: string }; busy?: true } // T346: limit, the AI service's limit of use; busy, it could not answer for the moment (free-limit.ts)
     | { type: "cancel"; speakerId: CharacterId; generationId: string; reason?: "withheld" }
     | { type: "presentation"; speakerId: CharacterId; speakerName: string; timestamp: string; generationId: string; html: string; text: string; revealed: number; mode: "thinking" | "flow" | "unpaced"; edit?: number }
     | { type: "done" };

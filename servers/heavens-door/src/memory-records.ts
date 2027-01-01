@@ -1,10 +1,10 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { storedJson } from "./stored-file.ts";
 import { IDENTITY_CORE, USER_IDENTITY_START, identityIsCore, storedMemoryEdits, type IdentityEdit, type KnowledgeEdit, type MemoryEditsFile } from "./memory-edits-file.ts";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { pageOf as page } from "./pages.ts"; // 0.9.55.6 (R13): the one paging of Heaven's Door's lists
 import { hasTable } from "./interest-topic-names.ts"; // R13: the one check whether a Character's database has a table
 
@@ -52,7 +52,7 @@ function writeEdits(directory: string, edits: EditsFile): void {
     const file = editsFile(directory);
     mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-    try { writeFileDurableSync(temp, `${JSON.stringify(edits, null, 2)}\n`, "utf8"); renameSync(temp, file); }
+    try { writeFileDurableSync(temp, `${JSON.stringify(edits, null, 2)}\n`, "utf8"); placeWrittenSync(temp, file); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
 }
 const matches = (query: string, ...texts: Array<string | null | undefined>) => !query || texts.some((text) => (text ?? "").toLowerCase().includes(query));

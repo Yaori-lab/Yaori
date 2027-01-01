@@ -248,6 +248,17 @@ export async function ensureDefaultCharacters(deps: ConciergeDeps, butlerDeps?: 
     return result;
 }
 
+/** T346: the ids of the Concierge and the Butler the list of chats has, or will have once they are made: not one the user has BANned. */
+export function defaultCharactersWaitedFor(kinds: ReadonlyArray<readonly [DefaultCharacterKind, ConciergeDeps]>, registered: readonly string[]): string[] {
+    return kinds.flatMap(([kind, deps]) => {
+        const { offered } = readConciergeState(deps.stateFile);
+        return wantedConciergeLocales(deps.uiLocale()).flatMap((locale) => {
+            const made = offered[locale]?.instanceId;
+            return made === undefined ? [kind.idOf(locale)] : registered.filter((id) => id === made);
+        });
+    });
+}
+
 /**
  * Offers one kind's Characters for the languages wanted and not yet offered (each language once), recording each
  * offered one. Gold Experience busy or not reachable: the

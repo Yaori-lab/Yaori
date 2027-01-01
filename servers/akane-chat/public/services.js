@@ -35,7 +35,7 @@ const LOADED_AGAIN = new Set(["llmActivity"]);
 /** v0.8.19.148: how soon the menu asks again while LLM Activity's lamp is red. */
 export const READY_EVERY_MS = 2000;
 
-export function installServices({ t, waitMs = 60_000, pollMs = 1000, pane = null }) {
+export function installServices({ t, waitMs = 60_000, pollMs = 250, pane = null }) {
     const buttons = [...document.querySelectorAll("[data-service]")];
     const result = document.querySelector("#tools-result");
     const show = (text, error = false) => { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); };

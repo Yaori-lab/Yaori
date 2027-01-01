@@ -5,6 +5,7 @@ import {
 import { extractAttachmentTextFor } from "./attachment-pdf.ts";
 import { YAORI_INDEPENDENT_CHARACTER_PROTOCOL } from "./independent-character-handshake.ts";
 import { checkAttachmentRef } from "./attachment-ref.ts";
+import { ISSUE_REPORT_FILE } from "./issue-report.ts";
 
 const REQUEST_TIMEOUT_MS = 5_000;
 
@@ -158,7 +159,9 @@ export class IndependentCharacterPhase5Attachments {
         }
         const ref = await response.json() as AttachmentRef;
         validateRef(ref);
-        if (ref.name !== name || ref.size !== bytes.length || normalizeMimeType(ref.mimeType) !== normalizeMimeType(mimeType)) throw new Error("Akane Chat's attachment reference does not match what was placed.");
+        // T212: a report's size is the one of what Akane Chat kept (it takes what is personal out of it); every other file is kept as given
+        const size = name === ISSUE_REPORT_FILE ? ref.size : bytes.length;
+        if (ref.name !== name || ref.size !== size || normalizeMimeType(ref.mimeType) !== normalizeMimeType(mimeType)) throw new Error("Akane Chat's attachment reference does not match what was placed.");
         return ref;
     }
 

@@ -1,8 +1,8 @@
-import { renameSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { storedJson, storedObject } from "./stored-file.ts";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { installRootFrom } from "./install-layout.ts";
 import { uiLanguageCodes } from "./ui-languages.ts";
 
@@ -101,7 +101,7 @@ export function setServiceUiLocale(locale: string, supported: readonly string[] 
     parsed.ui.locale = value;
     const next = validateServiceSettings(parsed);
     const temp = `${filePath}.${process.pid}.tmp`;
-    try { writeFileDurableSync(temp, `${JSON.stringify(parsed, null, 2)}\n`, "utf8"); renameSync(temp, filePath); }
+    try { writeFileDurableSync(temp, `${JSON.stringify(parsed, null, 2)}\n`, "utf8"); placeWrittenSync(temp, filePath); }
     catch (error) { rmSync(temp, { force: true }); throw error; }
     settings = next;
     return value;

@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { storedJson, storedOneOf, storedShape, storedText } from "./stored-file.ts";
 import net from "node:net";
 import path from "node:path";
 import { startScriptDetached } from "./console-windows.ts";
-import { writeFileDurableSync } from "./durable-file.ts";
+import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 
 /**
  * v0.8.10.5: "Turn into a book" (turn into a book) and "Wake up" (wake up) in Heaven's Door.
@@ -52,7 +52,7 @@ export function writeStopStyle(file: string, characterId: string, style: StopSty
     mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.${process.pid}.tmp`;
     writeFileDurableSync(temp, `${JSON.stringify({ version: 1, styles }, null, 2)}\n`, "utf8");
-    renameSync(temp, file);
+    placeWrittenSync(temp, file);
 }
 export type CharacterState = "running" | "stopped" | "waking" | "stopping";
 

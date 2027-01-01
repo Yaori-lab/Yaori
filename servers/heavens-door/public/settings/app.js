@@ -83,6 +83,7 @@ function showMessage(text, error = false) { const box = $("#settings-message"); 
  * opened for the first start goes on to the chat; another (the last key was deleted in Settings) shows Settings again.
  */
 function showSetup(active) {
+    document.body.classList.remove("setup-reading"); // T346
     if (ADDING) { document.body.classList.add("setup-only", "setup-add"); firstStart.setActive(true); return; }
     if (!active && FIRST_RUN && document.body.classList.contains("setup-only")) { goToFirstChat(); return; }
     document.body.classList.toggle("setup-only", active);
@@ -94,7 +95,7 @@ function focusKeyField() {
     $("#api-key-section").scrollIntoView({ block: "start" });
     $("#api-key-provider").focus({ preventScroll: true });
 }
-/** T346: from the first screen to the chat page, which opens the Concierge's chat (?firstChat=1); not while a window is still open over it (its end asks again). */
+/** T346: from the first screen to the chat page, where the Concierge and the Butler are waited for, to choose from (?firstChat=1); not while a window is still open over it (its end asks again). */
 function goToFirstChat() {
     if (document.querySelector("dialog[open]")) return;
     if (SCREEN) { closeScreen(); return; }
@@ -195,7 +196,7 @@ const ADDING = SCREEN && params.get("setup") === "add";
 const FIRST_RUN = params.get("setup") === "1", FIRST_START = !SCREEN && FIRST_RUN;
 $("#chat-menu-open").hidden = !SCREEN;
 for (const id of ["#menu-update", "#menu-shutdown"]) $(id).hidden = !SCREEN && !FIRST_START;
-document.body.classList.toggle("page-corners", FIRST_START);
+document.body.classList.toggle("page-corners", FIRST_START); document.body.classList.toggle("setup-reading", FIRST_START); // T346 setup-reading: the first start waits for showSetup (init when nothing can be read)
 // the corner icons in a row of their own after the bottom row, which sticks to the bottom of the page that scrolls inside the column: placed
 // by the window's width (position: fixed), a scroll bar that takes room from the page moved them out of line with the column
 if (FIRST_START) {
@@ -208,7 +209,7 @@ $("#chat-menu-open").addEventListener("click", (event) => { tellPopupHost({ menu
 async function pressMenuIcon(action) {
     if (SCREEN) { tellPopupHost({ menuAction: action }); return; }
     // asked when pressed: Akane Chat may have stopped since the page was opened
-    try { await request("/api/info"); } catch (error) { showMessage(error.status === 502 ? t("settings.chatNotRunning") : error.message, true); return; }
+    try { await request("/api/info"); } catch (error) { showMessage(error.status === 502 || error instanceof TypeError ? t("settings.chatNotRunning") : error.message, true); return; }
     if (!chatUrl) { showMessage(t("settings.chatNotRunning"), true); return; }
     const url = new URL(chatUrl); url.searchParams.set("menuIcon", action);
     window.location.assign(url.href);
@@ -414,4 +415,4 @@ markSingleGroup();
 markSingleLocal(); // v0.8.19.152
 installPickRowFit(); // v0.8.19.153
 const afterInit = SCREEN ? showScreen : giveBackPopup; // v0.8.19.214
-void init().catch((error) => showMessage(String(error?.message || error), true)).then(singleLocal() ? giveBackLocal : afterInit); // v0.8.19.128: giveBackPopup (v0.8.19.152: giveBackLocal)
+void init().catch((error) => showMessage(String(error?.message || error), true)).finally(() => document.body.classList.remove("setup-reading")).then(singleLocal() ? giveBackLocal : afterInit); // v0.8.19.128: giveBackPopup (v0.8.19.152: giveBackLocal)

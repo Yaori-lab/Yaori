@@ -5,10 +5,9 @@
 // use, what to use instead; for one Yaori has no record of putting there, a second confirmation), then removes them
 // (/api/admin/local-installed/remove). A file another item shares cannot be chosen alone: it goes with the last item that uses it.
 // [Check for updates] is the updates' (local-updates.js). The same file in Akane Chat and Heaven's Door. Every text is set as text.
+import { gbText } from "./auto-setup.js"; // a size in the window's words, as [Auto setup] says it
 import { namesJoined as joined } from "./local-status.js"; // names joined as the screen's language joins them
 
-/** Bytes as GB with one decimal, in the window's words of a size (autoGb, as [Auto setup] says sizes: "12.3 GB"). */
-export function gbText(w, bytes) { return w("autoGb", { gb: (Math.round(bytes / 1e8) / 10).toFixed(1) }); }
 const sum = (items) => items.reduce((total, item) => total + item.bytes, 0);
 const roleKey = (role) => `installedRole${role[0].toUpperCase()}${role.slice(1)}`;
 

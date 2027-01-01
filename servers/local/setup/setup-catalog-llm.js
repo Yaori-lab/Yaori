@@ -14,7 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { pipeline } = require('node:stream/promises');
-const { downloadFile, formatBytes, progressLogger } = require('./downloads.js');
+const { downloadFile, formatBytes, progressLogger, renameWhenFree } = require('./downloads.js');
 const { consoleLines, programTools, runShown } = require('./local-server-setup.js');
 const llamaCpp = require('./llama-cpp-release.js');
 const qwen = require('./setup-qwen-embedding.js');
@@ -81,7 +81,7 @@ async function concatParts(parts, out, fsImpl = fs) {
     const temp = out + '.part';
     fsImpl.rmSync(temp, { force: true });
     for (const part of parts) await pipeline(fsImpl.createReadStream(part), fsImpl.createWriteStream(temp, { flags: 'a' }));
-    fsImpl.renameSync(temp, out);
+    await renameWhenFree(temp, out, { fsImpl });
 }
 /** v0.8.19.162: the parts of a split GGUF joined by llama.cpp's llama-gguf-split (its latest release, downloaded once). */
 async function mergeGguf(parts, out, deps, log) {

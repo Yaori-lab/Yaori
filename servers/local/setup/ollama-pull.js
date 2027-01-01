@@ -42,7 +42,7 @@ function changePulled(localDir, change, current = null) {
     const tags = [...new Set(change(current || pulledTags(localDir)))].sort();
     fs.mkdirSync(localDir, { recursive: true });
     fs.writeFileSync(file + '.tmp', JSON.stringify({ version: 1, tags }, null, 2) + '\n', 'utf8');
-    fs.renameSync(file + '.tmp', file);
+    storedFile.placeWrittenSync(file + '.tmp', file);
 }
 function keepPulled(localDir, tag) { changePulled(localDir, (tags) => [...tags, String(tag)]); }
 function forgetPulled(localDir, tag, current = null) { const gone = [].concat(tag); changePulled(localDir, (tags) => tags.filter((item) => !gone.includes(item)), current); } // T311: one tag or several, in one write

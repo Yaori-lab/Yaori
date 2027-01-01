@@ -1,13 +1,14 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { getApiCallDiagnostic } from "./model.ts";
 import { RouteFailedError } from "./model-router.ts";
+import { BUSY_STATUSES } from "./openrouter-companies.ts";
 import { modelHttpStatus } from "./policy-refusal.ts";
 import { saysNoFreeUse } from "./service-said.ts";
 
 /**
  * T346: the limits of use that come back by themselves (so many calls a minute, so many a day), as an AI service's refusal (HTTP 429) tells
  * them. A reply refused for a minute's limit is waited for and made; a longer one is told to the user with the time it comes back. Not
- * one of them: a model the key has no free use of at all (service-said.ts saysNoFreeUse), and a service that is busy.
+ * one of them: a model the key has no free use of at all (service-said.ts saysNoFreeUse), and a service that is busy (serviceBusy: waited for too, and asked again).
  * `service`: whose limit it is, for what the user can do about it ("": another router's).
  */
 export type UsageLimit = { span: "minute" | "day"; until: number; service: "google" | "openrouter" | "" };
@@ -86,13 +87,65 @@ function nextPacificMidnight(now: number): number {
     return past < DAY_MS / 2 ? guess - past : guess + DAY_MS - past;
 }
 
-/** The replies waiting for a limit, by chat: the user may stop them (stopWaitingIn). */
+/** The wait before a busy service is asked again when it does not say how long: this, then BUSY_WAIT_GROWTH times as long, and up to a quarter more, so that not all who were refused come back at once. */
+const BUSY_WAIT_MS = 8_000;
+const BUSY_WAIT_GROWTH = 4;
+
+/** An AI service that could not answer for the moment: how long it asks to be left alone (null: it does not say). */
+type Busy = { retryAfterMs: number | null };
+
+/** Whether a reply failed because an AI service was busy for the moment (any model of the route: that one may answer a little later). */
+export function serviceBusy(error: unknown, now = Date.now()): boolean { return busyOf(error, now) !== null; }
+function busyOf(error: unknown, now: number): Busy | null {
+    const all = (error instanceof RouteFailedError ? error.failures : [error]).map((failure) => busyModel(failure, now)).filter((busy) => busy !== null);
+    return all.reduce<Busy | null>((first, busy) => (first && (first.retryAfterMs ?? 0) <= (busy.retryAfterMs ?? 0) ? first : busy), null);
+}
+/**
+ * A busy status, or a router's 429 that is not the account's own limit (the company that runs the model is refusing everyone for now). A 429 that
+ * asks for a longer wait than a minute is a quota, not a busy service. A local server is no AI service: it has its own words (local-server-watch.ts).
+ */
+function busyModel(error: unknown, now: number): Busy | null {
+    const diagnostic = getApiCallDiagnostic(error);
+    if (diagnostic?.provider === "local") return null;
+    const status = refusedStatus(error), retryAfterMs = retryAfter(diagnostic?.responseHeaders, now);
+    if (status !== null && BUSY_STATUSES.has(status)) return { retryAfterMs };
+    if (diagnostic?.provider !== "router" || status !== 429 || limitOf(error, now)) return null;
+    return (retryAfterMs ?? 0) <= MINUTE_MS ? { retryAfterMs } : null;
+}
+/** The HTTP status of a refusal; a router's may come inside a stream already begun (status 200), as the error's code. */
+function refusedStatus(error: unknown): number | null {
+    const diagnostic = getApiCallDiagnostic(error);
+    const inStream = diagnostic?.provider === "router" && diagnostic.responseStatus === 200 ? saidIn(diagnostic.rawResponse)?.error?.code : undefined;
+    return typeof inStream === "number" ? inStream : modelHttpStatus(error);
+}
+/** The Retry-After header: seconds, or a date; null when there is none. */
+function retryAfter(headers: Record<string, string> | undefined, now: number): number | null {
+    const given = headers?.["retry-after"]?.trim();
+    if (!given) return null;
+    const wait = /^\d+(?:\.\d+)?$/u.test(given) ? Number(given) * 1000 : Date.parse(given) - now;
+    return Number.isNaN(wait) ? null : Math.max(0, wait);
+}
+
+/**
+ * Until when a refused reply is waited for, before it is asked again: a minute's limit until it is back; a busy service (`busy`) for as long
+ * as it asks, else longer after each of the `attempt`s. Null: waiting a minute would not help.
+ */
+export function serviceWait(error: unknown, attempt: number, now = Date.now()): { until: number; busy: boolean } | null {
+    const limit = usageLimitOf(error, now);
+    if (limit?.span === "minute") return { until: limit.until, busy: false };
+    const busy = busyOf(error, now);
+    if (!busy) return null;
+    const wait = busy.retryAfterMs ?? BUSY_WAIT_MS * BUSY_WAIT_GROWTH ** (attempt - 1) * (1 + Math.random() / 4);
+    return wait <= MINUTE_MS ? { until: now + wait, busy: true } : null;
+}
+
+/** The replies waiting for a limit or a busy service, by chat: the user may stop them (stopWaitingIn). */
 const waiting = new Map<string, Set<AbortController>>();
-/** Waits until the limit is back; the reply's own signal, or the user, ends the wait with an AbortError. */
-export async function waitForLimit(chatId: string, limit: UsageLimit, signal: AbortSignal | undefined): Promise<void> {
+/** Waits until then; the reply's own signal, or the user, ends the wait with an AbortError. */
+export async function waitForLimit(chatId: string, { until }: { until: number }, signal: AbortSignal | undefined): Promise<void> {
     const stop = new AbortController(), here = waiting.get(chatId) ?? new Set();
     here.add(stop); waiting.set(chatId, here);
-    try { await delay(Math.max(0, limit.until - Date.now()) + AFTER_MS, undefined, { signal: signal ? AbortSignal.any([signal, stop.signal]) : stop.signal }); }
+    try { await delay(Math.max(0, until - Date.now()) + AFTER_MS, undefined, { signal: signal ? AbortSignal.any([signal, stop.signal]) : stop.signal }); }
     finally { here.delete(stop); if (!here.size) waiting.delete(chatId); }
 }
 /** The user stops waiting: the Character's replies that wait in this chat end unsaid. Whether there was one. */
