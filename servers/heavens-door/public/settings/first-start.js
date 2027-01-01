@@ -5,6 +5,8 @@
 import { companiesToAsk, companyOfKey, keyAsCopied } from "./key-company.js";
 import { errorWords } from "../said-words.js";
 
+/** The names of the services used as a router: they have no entry among the companies' names of the dictionary. */
+const ROUTER_NAMES = { openrouter: "OpenRouter", groq: "Groq" };
 const SIGN_IN = "/api/admin/first-start/openrouter";
 /** What kind of failure a refusal of a key is, of those the page has words for. */
 export function failureKind(refused) {
@@ -31,7 +33,7 @@ export function installFirstStart({ t, root, location, save, signIn, onSaved, op
     const note = $("#first-start-note"), noteTitle = $("#first-start-note-title"), noteText = $("#first-start-note-text"), noteActions = $("#first-start-note-actions");
     const local = $("#first-start-local");
     let active = false, busy = false, signInId = "", localAi = null; // localAi: whether this device holds one; null until it was looked at
-    const vendor = (slot) => slot === "openrouter" ? "OpenRouter" : t(`characterEditor.apiKey.providers.${{ sakana_payg: "sakanaPayg", sakana_subscription: "sakanaSubscription" }[slot] ?? slot}`);
+    const vendor = (slot) => ROUTER_NAMES[slot] ?? t(`characterEditor.apiKey.providers.${{ sakana_payg: "sakanaPayg", sakana_subscription: "sakanaSubscription" }[slot] ?? slot}`);
 
     function show(view) {
         for (const part of all("[data-first-start-view]")) part.hidden = part.dataset.firstStartView !== view;

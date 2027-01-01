@@ -5,8 +5,9 @@
  * only some of the lists say more (the context, the pictures, the reasoning efforts, the price); what a list does not say is not
  * assumed: no price is shown, no effort is offered and none is sent (the service's own default), no pictures are given.
  * What is not offered: what Yaori has; what Yaori Lab has looked at and not taken (the model catalog's `listed`: the ids it has
- * seen, the day it looked, the words that name models not to talk with); a name that only points at another (-latest, a dated
- * twin); a model its service is retiring. Without the catalog's `listed` nothing is offered: the lists hold dozens of those.
+ * seen, the day it looked, the words that name models not to talk with); where a list does not say which models talk, a name of
+ * no family Yaori talks with (a video or picture model); a name that only points at another (-latest, a dated twin); a model its
+ * service is retiring. Without the catalog's `listed` nothing is offered: the lists hold dozens of those.
  * Nothing here reads or writes a file.
  */
 import { isObject } from "./api-key-check.ts";
@@ -21,7 +22,7 @@ type Listed = { apiModel: string; name: string; released?: number; contextWindow
 /** What a list may not say, and the user can set in [Detailed settings]. */
 type Unsaid = "contextWindowTokens" | "vision";
 /** A service's list: whose key (the slot), the provider of its AI models, the address, and how a row reads (null: none to talk with, or one being retired). */
-export type ServiceList = { slot: string; provider: string; url: string; read: (row: Row) => Listed | null; /** what its list never says of a model, for model-catalog.ts unsaidValues (a list that says the price has none) */ unsaid: readonly Unsaid[] };
+export type ServiceList = { slot: string; provider: string; url: string; read: (row: Row) => Listed | null; /** what its list never says of a model (model-catalog.ts unsaidValues) */ unsaid: readonly Unsaid[]; /** its list says the price, and as a name only the id */ priced?: true; /** its list holds other kinds of models too and does not say which ones talk */ mixed?: true };
 /** What Yaori Lab has looked at of the services' lists (the model catalog's `listed`). */
 export type LookedAt = { notChat: string[]; services: Record<string, { reviewedAt: string; seen: string[] }> };
 
@@ -76,14 +77,14 @@ const NAMES_ONLY = ["contextWindowTokens", "vision"] as const;
 export const SERVICE_LISTS: readonly ServiceList[] = [
     { slot: "anthropic", provider: "anthropic", url: "https://api.anthropic.com/v1/models?limit=1000", read: anthropicRow, unsaid: [] },
     { slot: "deepseek", provider: "deepseek", url: "https://api.deepseek.com/models", read: deepseekRow, unsaid: [] },
-    { slot: "google", provider: "google", url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", read: googleRow, unsaid: ["vision"] },
-    { slot: "meta", provider: "meta", url: "https://api.meta.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY },
+    { slot: "google", provider: "google", url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", read: googleRow, unsaid: ["vision"], mixed: true },
+    { slot: "meta", provider: "meta", url: "https://api.meta.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
     { slot: "mistral", provider: "mistral", url: "https://api.mistral.ai/v1/models", read: mistralRow, unsaid: [] },
-    { slot: "moonshot", provider: "moonshot", url: "https://api.moonshot.ai/v1/models", read: moonshotRow, unsaid: [] },
-    { slot: "openai", provider: "openai", url: "https://api.openai.com/v1/models", read: namesRow, unsaid: NAMES_ONLY },
-    { slot: "sakana_subscription", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY },
-    { slot: "sakana_payg", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY },
-    { slot: "xai", provider: "xai", url: "https://api.x.ai/v1/language-models", read: xaiRow, unsaid: [] },
+    { slot: "moonshot", provider: "moonshot", url: "https://api.moonshot.ai/v1/models", read: moonshotRow, unsaid: [], mixed: true },
+    { slot: "openai", provider: "openai", url: "https://api.openai.com/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "sakana_subscription", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "sakana_payg", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "xai", provider: "xai", url: "https://api.x.ai/v1/language-models", read: xaiRow, unsaid: ["contextWindowTokens"], priced: true },
 ];
 
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string" && item !== "");
@@ -96,15 +97,23 @@ export function lookedAtOf(value: unknown): LookedAt | null {
 
 /** The name a dated twin or a -latest name points at (the name, a hyphen and a day in four or eight digits, with or without hyphens), or null. */
 const pointsAt = (id: string): string | null => /^(.+)-(?:latest|\d{4}-\d{2}-\d{2}|\d{8}|\d{4})$/u.exec(id)?.[1] ?? null;
-/** The AI models of a service's answer that are new to Yaori: `has` says whether it has one of that name. */
-export function newModelsOf(service: ServiceList, answer: unknown, looked: LookedAt, has: (apiModel: string) => boolean): Listed[] {
+/** The family of a name: its words before the first with a digit ("gpt-6.3-astra": "gpt"; "muse-ember-1.1": "muse-ember"); "" when it begins with one. */
+const familyOf = (id: string): string => { const words = id.toLowerCase().split("-"), at = words.findIndex((word) => /\d/u.test(word)); return (at < 0 ? words : words.slice(0, at)).join("-"); };
+/** Whether a name is of a family of the `known` ones, or of a branch of it ("fugu-mini" of "fugu"). */
+function isKin(id: string, known: readonly string[]): boolean {
+    const family = familyOf(id);
+    return known.map(familyOf).some((of) => of !== "" && (family === of || family.startsWith(`${of}-`)));
+}
+/** The AI models of a service's answer that are new to Yaori: `known` are the names of the service's AI models it has to talk with. */
+export function newModelsOf(service: ServiceList, answer: unknown, looked: LookedAt, known: readonly string[]): Listed[] {
+    const has = (id: string): boolean => known.includes(id);
     const review = looked.services[service.provider], body = rowOf(answer), rows = body.data ?? body.models;
     if (!Array.isArray(rows)) throw new Error("the answer has no list of models");
     if (!review) return [];
     const listed = rows.filter(isObject).map(service.read).filter((item): item is Listed => item !== null && item.apiModel !== "");
     const ids = new Set(listed.map((item) => item.apiModel)), seen = new Set(review.seen), since = dayOf(review.reviewedAt)!;
     const isNew = (item: Listed): boolean => ![item.apiModel, ...item.aliases].some((id) => has(id) || seen.has(id)) && !(item.released !== undefined && item.released <= since);
-    const isChat = (id: string): boolean => !looked.notChat.some((word) => id.toLowerCase().includes(word.toLowerCase()));
+    const isChat = (id: string): boolean => (!service.mixed || isKin(id, known)) && !looked.notChat.some((word) => id.toLowerCase().includes(word.toLowerCase()));
     const isTwin = (id: string): boolean => { const of = pointsAt(id); return of !== null && (id.endsWith("-latest") || ids.has(of) || has(of)); };
     return listed.filter((item, index) => isNew(item) && isChat(item.apiModel) && !isTwin(item.apiModel) && listed.findIndex((other) => other.apiModel === item.apiModel) === index);
 }

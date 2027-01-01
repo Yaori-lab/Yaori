@@ -155,11 +155,13 @@ export function offeredModels(source: RawModels, catalog: readonly CatalogEntry[
 const FOLLOWING = ["pricing", "capabilities"] as const;
 /**
  * The catalog's context and pictures for an added entry, where its service's list never says them (SERVICE_LISTS `unsaid`) and the
- * entry has none: once, while it has no price yet. One that is not there otherwise is the user's choice in [Detailed settings].
+ * entry has none: once, while it has no price yet (where the list says the price: when its name, still the id the list gave,
+ * becomes the catalog's). One that is not there otherwise is the user's choice in [Detailed settings].
  */
-function unsaidValues(entry: CatalogEntry, model: CatalogEntry): Partial<CatalogEntry> {
+function unsaidValues(entry: CatalogEntry, model: CatalogEntry, named: boolean): Partial<CatalogEntry> {
     const service = SERVICE_LISTS.find((item) => item.provider === entry.provider);
-    if (!service || entry.pricing !== undefined) return {};
+    const first = service?.priced ? named && entry.label === entry.apiModel : entry.pricing === undefined;
+    if (!service || !first) return {};
     const fields = service.unsaid.filter((field) => entry[field] === undefined).flatMap((field) => (field === "vision" ? [field, "visionLimits"] : [field]));
     return Object.fromEntries(fields.filter((field) => model[field] !== undefined).map((field) => [field, structuredClone(model[field])]));
 }
@@ -181,7 +183,7 @@ function withCatalogValues(file: RawModels, entry: CatalogEntry, catalog: readon
     const next = structuredClone(entry), label = String(model.label);
     if (!modelList(file).some((item) => item.id !== entry.id && String(item.label).toLowerCase() === label.toLowerCase())) next.label = label;
     for (const field of FOLLOWING) if (model[field] !== undefined) next[field] = structuredClone(model[field]);
-    Object.assign(next, unsaidValues(entry, model));
+    Object.assign(next, unsaidValues(entry, model, next.label !== entry.label));
     if (isDeepStrictEqual(next, entry)) return null;
     try { withCustomModels(file, { add: [next], remove: [] }); return next; }
     catch (error) { console.warn(`[Model] ${String(entry.label)} keeps its values: the model catalog's do not fit (${error instanceof Error ? error.message : String(error)}).`); return null; }
@@ -229,10 +231,10 @@ function listedEntries(source: RawModels, answers: ReadonlyArray<{ service: Serv
     const found = new Map<string, ListedEntry>();
     for (const { service, env, answer } of answers) {
         if (!catalog.looked || isOff(source, service.provider)) continue;
-        const has = (apiModel: string): boolean => [...modelList(source), ...catalog.models, ...[...found.values()].map((item) => item.entry)].some((entry) => entry.provider === service.provider && entry.apiModel === apiModel);
+        const known = [...modelList(source), ...catalog.models, ...[...found.values()].map((item) => item.entry)].filter((entry) => entry.provider === service.provider).map((entry) => String(entry.apiModel));
         const leftOut = (what: string, error: unknown): void => { console.warn(`[Model] ${what} of ${service.provider}'s list: not offered (${error instanceof Error ? error.message : String(error)})`); };
         try {
-            for (const item of newModelsOf(service, answer, catalog.looked, has)) {
+            for (const item of newModelsOf(service, answer, catalog.looked, known)) {
                 try { const entry = listedEntry(source, service, env, item, (id) => found.has(id)); found.set(String(entry.id), { slot: service.slot, entry }); }
                 catch (error) { leftOut(item.apiModel, error); }
             }

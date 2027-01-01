@@ -83,10 +83,12 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 /* T191: the update window's new AI models (update-menu.js): one line each, its [Add] at the end */
 .update-models h3 { margin: 12px 0 4px; font-size: 1rem; }
 .update-models-list { list-style: none; margin: 0; padding: 0; }
-.update-models-list li { padding: 4px 0; }
+.update-models-list li { padding: 4px 0; flex-wrap: wrap; }
+.update-models-list li > span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.update-models-list li > button { flex: 0 0 auto; margin-inline-start: auto; } /* its words on one line; under the text where both do not fit */
 .editor-form .update-node-choice { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
 /* texts of several lines (v0.8.18.9: of a picture test, the small and the full picture, one line each) */
-#update-models-refused, #update-dialog-message, #update-node-note, .default-model-message, .embedding-check, .local-setup-result, .local-setup-licenses, .image-model-test-result, .image-server-result { white-space: pre-line; }
+#update-models-refused, .update-models-list .form-message, #update-dialog-message, #update-node-note, .default-model-message, .embedding-check, .local-setup-result, .local-setup-licenses, .image-model-test-result, .image-server-result { white-space: pre-line; }
 #shutdown-open { margin-inline-start: auto; } /* Settings and update at the left, power at the right (the row spreads its two ends) */
 .talk-list { min-height: 0; padding: 8px 0 32px; overflow: auto; }
 .talk-item { width: 100%; min-height: 74px; border: 0; border-bottom: 1px solid var(--color-divider); background: transparent; color: inherit; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }

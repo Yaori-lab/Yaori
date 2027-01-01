@@ -1,7 +1,7 @@
 // T346: whose API key a pasted one is, by its shape: the first screen asks only that company whether it takes the key (a key is never
 // tried at one company after another). Keys whose shape names no company, and Sakana AI's (one shape for two contracts), are asked of the user.
 
-const SHAPES = [["sk-ant-", "anthropic"], ["sk-or-", "openrouter"], ["sk-proj-", "openai"], ["sk-svcacct-", "openai"], ["AIza", "google"], ["AQ.", "google"], ["xai-", "xai"]];
+const SHAPES = [["sk-ant-", "anthropic"], ["sk-or-", "openrouter"], ["sk-proj-", "openai"], ["sk-svcacct-", "openai"], ["AIza", "google"], ["AQ.", "google"], ["gsk_", "groq"], ["xai-", "xai"]];
 /** The slot a key is saved in (PUT /api/admin/api-keys), or "" when its shape does not say. */
 export function companyOfKey(key) { return SHAPES.find(([start]) => key.startsWith(start))?.[1] ?? ""; }
 

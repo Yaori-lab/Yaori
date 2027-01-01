@@ -105,7 +105,7 @@ Yaori（仮）ライセンス 0.8（案）。非商用の利用に限りソー�
 
 ## Yaori(仮) AkaneChat(旧称) 利用ガイド
 
-対象版: Yaori(仮) AkaneChat(旧称) v0.9.101（Windows・Linux・macOS）。
+対象版: Yaori(仮) AkaneChat(旧称) v0.9.101.1（Windows・Linux・macOS）。
 
 🌐 [yaori.ai](https://yaori.ai/ja/)
 
