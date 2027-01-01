@@ -40,7 +40,7 @@ let d4cInstalled = false;
 let apiKeys = null, defaultModel = null, people = null, imagePartners = null; // v0.8.19.19: imagePartners
 
 /** The paths that are Akane Chat's (reached through /api/chat); the others are this program's. As chat-settings-proxy.ts. */
-const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/first-start", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/mermaid", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
+const CHAT_PATHS = ["/api/info", "/api/ui/settings-mode", "/api/ui/llm-activity-mode", "/api/ui/llm-activity-taste", "/api/ui/languages", "/api/admin/api-keys", "/api/admin/local-llms", "/api/admin/local-remote", "/api/admin/local-file-pick", "/api/admin/router", "/api/admin/router/models", "/api/admin/default-model", "/api/admin/card-budget", "/api/admin/services", "/api/admin/local-installed", "/api/admin/local-installed/remove", "/api/admin/local-installed/updates", "/api/admin/local-installed/rollback", "/api/admin/image-partners", "/api/admin/local-current", "/api/admin/backup", "/api/admin/lan-access", "/api/admin/mermaid", "/api/admin/update/candidates", "/api/admin/update/folder", "/api/admin/update/run"];
 function chatPathOf(url) {
     const pathname = url.split("?", 1)[0];
     return CHAT_PATHS.some((item) => pathname === item || pathname.startsWith(`${item}/`)) ? `/api/chat${url}` : url;
@@ -92,8 +92,7 @@ function showSetup(active) {
 /** To the field a key goes in: the first screen's, or that of the section of the API keys. */
 function focusKeyField() {
     if (document.body.classList.contains("setup-only")) { $("#first-start-any").focus(); return; }
-    $("#api-key-section").scrollIntoView({ block: "start" });
-    $("#api-key-provider").focus({ preventScroll: true });
+    apiKeys.focus();
 }
 /** T346: from the first screen to the chat page, where the Concierge and the Butler are waited for, to choose from (?firstChat=1); not while a window is still open over it (its end asks again). */
 function goToFirstChat() {
@@ -218,25 +217,14 @@ $("#menu-update").addEventListener("click", () => { void pressMenuIcon("update")
 $("#menu-shutdown").addEventListener("click", () => { void pressMenuIcon("shutdown"); });
 
 /** T346: the first screen; its windows are the page's own. */
-const firstStart = installFirstStart({ t, root: $("#first-start"), location: window.location,
-    save: (slot, key) => request("/api/admin/api-keys", { method: "PUT", body: JSON.stringify({ slot, key }) }),
-    signIn: (path, body) => request(path, { method: "POST", body: JSON.stringify(body) }),
+const firstStart = installFirstStart({ t, root: $("#first-start"), request,
     onSaved: () => (ADDING ? closeScreen() : apiKeys.refresh()), leave: ADDING ? closeScreen : null,
     openLocal: () => { window.dispatchEvent(new CustomEvent("yaori-open-local-servers")); },
     openCopy: () => { void openMigrationOver(); },
     diagnose: (refresh) => request(`/api/admin/local-setup/detect${refresh ? "?refresh=1" : ""}`),
-    openRouter: () => { $("#api-key-provider").value = "router"; $("#api-key-button").click(); },
-    leavePage: (url) => { (SCREEN ? window.top : window).location.assign(url); } });
+    openRouter: (key) => apiKeys.openRouter(key) });
 /** T346: a window over the first screen closed: what it set up may end the first start (app.js goToFirstChat waits for it). */
 $("#local-servers-dialog").addEventListener("close", () => { if (ADDING) closeScreen(); else if (document.body.classList.contains("setup-only")) void apiKeys?.refresh(); });
-/** T346: back from OpenRouter's page (?signIn=, Akane Chat's /openrouter/callback), once: a reload does not ask again. */
-function followSignIn() {
-    const id = params.get("signIn");
-    if (id === null) return;
-    params.delete("signIn");
-    history.replaceState(null, "", `${location.pathname}?${params}`);
-    if (document.body.classList.contains("setup-only")) firstStart.backFromOpenRouter(id);
-}
 
 // the screen settings shared with Akane Chat: the UI language and "Show descriptions"
 const showHints = {
@@ -338,7 +326,6 @@ async function init() {
     // it only when the UI language or a local server changed), and again after a key or a local LLM is saved or removed (request below)
     await Promise.all([apiKeys.refresh(), defaultModel.refresh(), people.reload().catch((error) => showMessage(error.message, true))]);
     if (FIRST_RUN && !document.body.classList.contains("setup-only")) focusKeyField();
-    followSignIn(); // T346
     people.openGroupOf(params.get("group")); // v0.8.19.111: [Edit] / [+ Add] of Group chats in Akane Chat's menu
     followSingleGroup(); // v0.8.19.124
     people.openCharacterOf(params.get("character"), params.get("level"), closeSingleCharacter); // v0.8.19.127: [Edit] of a Character in Akane Chat's menu

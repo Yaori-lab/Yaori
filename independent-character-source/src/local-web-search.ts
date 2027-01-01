@@ -135,7 +135,7 @@ async function braveAnswer(apiKey: string, query: string, options: BraveOptions)
     if (language) url.searchParams.set("search_lang", language);
     const timeout = AbortSignal.timeout(SEARCH_TIMEOUT_MS);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-    const response = await (options.fetchImpl ?? fetch)(url, { headers: { accept: "application/json", "x-subscription-token": apiKey }, signal });
+    const response = await (options.fetchImpl ?? fetch)(url, { headers: { accept: "application/json", "x-subscription-token": apiKey }, redirect: "manual", signal });
     return { response, text: await response.text() };
 }
 /**

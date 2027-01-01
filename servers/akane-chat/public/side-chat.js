@@ -16,7 +16,7 @@ export const SHEET_MESSAGES = 30; // the 1:1 chat's last messages in the sheet
 export function sendsOnEnter(event) { return event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229; }
 const MOVE_TOLERANCE_PX = 10; // a finger moving more than this is a scroll, not a press
 
-export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, activeUserId, unreadOf, markRead, openFullChat,
+export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, activeUserId, unreadOf, markRead, openFullChat, sayFailure,
     cognition, document: doc = document, window: win = window }) {
     const part = (selector) => sheet.querySelector(selector);
     const list = part(".side-chat-messages"), note = part(".side-chat-note"), form = part(".side-chat-form");
@@ -50,24 +50,36 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
         else if (!member) showNote(t("sideChat.readOnly"));
         return member;
     }
-    /** The last messages drawn, the newest in view; the note says whether the Character's answer is awaited. */
-    function draw(answer, member) {
-        const messages = (Array.isArray(answer) ? answer : answer.messages ?? []).slice(-SHEET_MESSAGES);
-        list.replaceChildren(...messages.map(messageItem)); drawn = new Set(messages.map((message) => message.id));
-        if (!messages.length) list.append(Object.assign(doc.createElement("p"), { className: "status", textContent: t("sideChat.empty") }));
+    /** T346: a reply that failed: why, where it would have been. */
+    function failureItem(event) {
+        const item = messageItem({ speakerId: event.speakerId, speakerName: event.speakerName });
+        sayFailure(item.children[1], event);
+        return item;
+    }
+    /** The last messages drawn, the newest in view, then the failures; the note says whether the Character's answer is awaited. */
+    function draw(messages, failures, member) {
+        list.replaceChildren(...messages.map(messageItem), ...failures.map(failureItem)); drawn = new Set(messages.map((message) => message.id));
+        if (!list.children.length) list.append(Object.assign(doc.createElement("p"), { className: "status", textContent: t("sideChat.empty") }));
         list.scrollTop = list.scrollHeight;
-        if (messages.length && typeof messages.at(-1).userId !== "string") waiting = false; // the Character answered
+        if (failures.length || answered(messages)) waiting = false;
         if (member) showNote(waiting ? t("sideChat.waiting", { name: characterName }) : "");
+    }
+    const answered = (messages) => messages.length > 0 && typeof messages.at(-1).userId !== "string";
+    /** The last messages of the 1:1 chat, and the failures of the reply to them while there is none. */
+    async function read(id) {
+        const at = `/api/chats/${encodeURIComponent(id)}`, answer = await request(`${at}/messages?last=${SHEET_MESSAGES}`); // 0.9 (T265): only what is shown
+        const messages = (Array.isArray(answer) ? answer : answer.messages ?? []).slice(-SHEET_MESSAGES);
+        return { messages, failures: answered(messages) ? [] : (await request(`${at}/presentations`)).filter((item) => item.type === "error") };
     }
     /** The 1:1 chat's last messages, read again (after a reply too); what is shown is read, as in the chat itself. */
     async function load() {
         const id = characterId, expected = ++generation, chat = individualChat(id), member = access(chat);
         if (!chat) return;
-        let answer;
-        try { answer = await request(`/api/chats/${encodeURIComponent(id)}/messages?last=${SHEET_MESSAGES}`); } // 0.9 (T265): only what is shown
+        let now;
+        try { now = await read(id); }
         catch (error) { if (expected === generation) showNote(t("sideChat.failed", { message: error.message })); return; }
         if (expected !== generation) return;
-        draw(answer, member);
+        draw(now.messages, now.failures, member);
         if (!sheet.hidden && doc.visibilityState === "visible") markRead(id, drawn);
         sync();
     }
@@ -172,7 +184,7 @@ export function installSideChat({ root, sheet, t, request, chatNow, chatsNow, ac
     input.addEventListener("keydown", (event) => { if (sendsOnEnter(event)) { event.preventDefault(); form.requestSubmit(); } });
     part(".side-chat-close").addEventListener("click", close);
     part(".side-chat-open-full").addEventListener("click", () => { const id = characterId; close(); if (id) openFullChat(id); });
-    win.addEventListener("akane-chat-updated", (event) => { if (characterId && event.detail?.chatId === characterId) void load(); });
+    for (const type of ["akane-chat-updated", "yaori-reply-failed"]) win.addEventListener(type, (event) => { if (characterId && event.detail?.chatId === characterId) void load(); });
     win.addEventListener("yaori-current-chat-changed", () => { if (!inGroup()) close(); sync(); });
     win.addEventListener("akane-chats-loaded", () => sync()); // the chats read again: which 1:1 chats are unread
     new win.MutationObserver(() => sync()).observe(root, { childList: true });

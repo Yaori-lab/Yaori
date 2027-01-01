@@ -676,7 +676,7 @@ function appendMessages(messages) {
     keepPlace(container, follow, scroll);
 }
 /** v0.8.15.114: the open chat drawn again in full (what the rows show changed: the time zone, an icon, the USER). */
-function redrawCurrentChat() { shownChat = null; return refreshCurrentChat(); }
+async function redrawCurrentChat() { shownChat = null; await refreshCurrentChat(); if (currentChat) await restoreSpeechPresentations(currentChat.id); }
 /** v0.8.15.116 (SA115-01 of the review of v0.8.15.115): the rows are emptied and what is drawn is forgotten in one
  * place. Emptying the rows alone kept shownChat, so opening the same chat again asked only for what followed and the
  * earlier messages stayed missing. */
@@ -721,14 +721,17 @@ function streamRow(event, current) {
 /** A failed generation is shown, not silently dropped: what the user can do, not the service's own words (T346; those are in Recent errors). */
 function showStreamFailure(row, event) {
     if (streamingRows.get(event.speakerId) === row) streamingRows.delete(event.speakerId);
-    const bubble = row.querySelector(".bubble");
-    // v0.8.23.18 (T130): a remark the AI service refused for its content is only left out (the conversation goes on); said in a short line
-    bubble.classList.remove("streaming");
-    if (event.limit) { freeLimit.stopped(bubble, event); scrollToBottom(); return; } // T346
-    if (event.refused !== true) failedRows.set(event.speakerId, row);
-    if (event.busy || event.tooLarge) { freeLimit[event.busy ? "busy" : "tooLarge"](bubble, event); scrollToBottom(); return; }
-    bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.replyFailed");
+    if (!event.limit && event.refused !== true) failedRows.set(event.speakerId, row);
+    sayFailure(row.querySelector(".bubble"), event);
     scrollToBottom();
+}
+/** Why there is no reply, in its bubble (the chat's, and the side sheet's: side-chat.js). */
+function sayFailure(bubble, event) {
+    bubble.classList.remove("streaming");
+    if (event.limit) { freeLimit.stopped(bubble, event); return; } // T346
+    if (event.busy || event.tooLarge) { freeLimit[event.busy ? "busy" : "tooLarge"](bubble, event); return; }
+    // v0.8.23.18 (T130): a remark the AI service refused for its content is only left out (the conversation goes on); said in a short line
+    bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.replyFailed");
 }
 /** The text of a piece taken into the row; false when it is older than what is shown (nothing to draw). */
 function tookStreamText(row, event) {
@@ -753,7 +756,12 @@ function drawStreamText(row) {
 }
 async function restoreSpeechPresentations(chatId) {
     const snapshots = await request(`/api/chats/${encodeURIComponent(chatId)}/presentations`).catch(() => []);
-    for (const snapshot of Array.isArray(snapshots) ? snapshots : []) receiveSpeechStream(chatId, { ...snapshot, type: "presentation" });
+    for (const snapshot of Array.isArray(snapshots) ? snapshots : []) if (snapshot.type !== "error" || !failureIsOver(snapshot)) receiveSpeechStream(chatId, snapshot);
+}
+/** T346: whether a failure asked for is drawn already, or its speaker began another speech meanwhile. */
+function failureIsOver({ speakerId, generationId }) {
+    const typing = streamingRows.get(speakerId);
+    return typing ? typing.dataset.generationId !== generationId : Boolean($("#messages").querySelector(`[data-generation-id="${CSS.escape(generationId)}"]`));
 }
 // v0.8.15.112 (E110-01 of the review of v0.8.15.110): one reading of the open chat at a time, as refreshChats
 // (v0.8.15.104). Several updates of the same chat arriving together each fetched and drew the whole chat; now one asked
@@ -925,7 +933,7 @@ function connectEvents() {
     eventSource.addEventListener("chat-updated", (event) => { void chatUpdated(event.data).catch(console.error); });
     eventSource.addEventListener("fork-consent-updated", (event) => { void (async () => { const value = JSON.parse(event.data || "{}"); if (currentChat && currentChat.id === value.chatId) await refreshForkConsentBar(); })().catch(console.error); });
     eventSource.addEventListener("cyberization-updated", (event) => { void (async () => { const value = JSON.parse(event.data || "{}"); if (currentChat && currentChat.id === value.chatId) await refreshCyberizationBar(); })().catch(console.error); });
-    eventSource.addEventListener("chat-stream", (event) => { try { const value = JSON.parse(event.data || "{}"); if (value.event) receiveSpeechStream(value.chatId, value.event); } catch (error) { console.error(error); } });
+    eventSource.addEventListener("chat-stream", (event) => { try { const value = JSON.parse(event.data || "{}"); if (value.event) receiveSpeechStream(value.chatId, value.event); if (value.event?.type === "error") window.dispatchEvent(new CustomEvent("yaori-reply-failed", { detail: { chatId: value.chatId } })); } catch (error) { console.error(error); } });
     let openedBefore = false;
     eventSource.addEventListener("open", () => { void (async () => {
         if (openedBefore) await refreshInfo(); // T301: what changed while the stream was away (the window in the background, a network gap): the Characters' states too (the first open follows the page's own read)
@@ -1419,7 +1427,7 @@ async function init() {
     placeMigration();
     cognitionHover = installCognitionHover({ root: $("#messages"), t, isActive: () => $("#chat-screen").classList.contains("active") });
     installSideChat({ root: $("#messages"), sheet: $("#side-chat"), t, request, chatNow: () => currentChat, chatsNow: () => chats, // v0.8.19.237
-        activeUserId: () => info?.activeUserId, unreadOf: individualUnread, markRead: markChatSpeechRead, openFullChat: (id) => void openChat(id), cognition: cognitionHover });
+        activeUserId: () => info?.activeUserId, unreadOf: individualUnread, markRead: markChatSpeechRead, openFullChat: (id) => void openChat(id), sayFailure, cognition: cognitionHover });
     installConversationLanguage({ getChat: () => currentChat, t, getLocale: () => currentLocale }); installChatTimeZone({ getChat: () => currentChat, t }); installChatSchedule({ getChat: () => currentChat, t, getLocale: () => currentLocale }); installScheduleReminders({ getChat: () => currentChat, t }); installChatLorebook({ getChat: () => currentChat, t });
 }
 void init().catch((error) => { startWait.end(); console.error(error); $("#split-status").textContent = String(error?.message || error); });

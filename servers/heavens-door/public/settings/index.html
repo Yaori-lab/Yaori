@@ -33,26 +33,11 @@
         <!-- T346: the first screen, while there is neither an API key nor a local AI (body.setup-only; first-start.js) -->
         <section id="first-start" class="first-start" hidden>
             <div class="first-start-top"><span class="first-start-name">Yaori</span><label class="first-start-language"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg><select class="locale-select" data-i18n-aria-label="menu.uiLanguage"></select></label></div>
-            <div id="first-start-note" class="first-start-note" role="status" hidden><strong id="first-start-note-title"></strong><p id="first-start-note-text"></p><div id="first-start-note-actions" class="first-start-row"></div></div>
-            <div class="first-start-view" data-first-start-view="home">
+            <div class="first-start-view">
                 <button id="first-start-leave" type="button" class="first-start-back" hidden><span aria-hidden="true">‹ </span><span data-i18n="firstStart.back"></span></button><div><h1 id="first-start-title" tabindex="-1" data-i18n="firstStart.title"></h1><p id="first-start-lead" class="first-start-lead" data-i18n="firstStart.lead"></p></div>
-                <div class="first-start-panel"><button id="first-start-openrouter" type="button" class="first-start-big primary"><span class="first-start-big-name" data-i18n="firstStart.openrouter"></span><span data-i18n="firstStart.openrouterFacts"></span></button><p class="first-start-small" data-i18n="firstStart.openrouterNote"></p></div>
-                <form class="first-start-panel" data-first-start-field="any">
-                    <label class="first-start-label" for="first-start-any" data-i18n="firstStart.ownKey"></label>
-                    <div class="first-start-row"><input id="first-start-any" class="first-start-key" type="password" autocomplete="off" spellcheck="false" maxlength="4096" data-i18n-placeholder="firstStart.keyPlaceholder"><button type="submit" class="first-start-take" data-i18n="firstStart.paste"></button></div>
-                    <p class="first-start-small" data-i18n="firstStart.ownKeyNote"></p>
-                </form>
-                <div class="first-start-others"><button id="first-start-local" type="button" class="first-start-other" disabled><span><strong data-i18n="firstStart.local"></strong><span class="first-start-small" data-i18n="firstStart.localNote"></span></span><span aria-hidden="true">›</span></button><button id="first-start-copy" type="button" class="first-start-other"><span><strong data-i18n="firstStart.copy"></strong><span class="first-start-small" data-i18n="firstStart.copyNote"></span></span><span aria-hidden="true">›</span></button></div>
+                <div id="first-start-key" class="key-entry"></div><!-- the field for a key (key-entry.js); the button of the AI of this device is put before the copy (first-start.js) -->
+                <div class="first-start-others"><button id="first-start-copy" type="button" class="first-start-other"><span><strong data-i18n="firstStart.copy"></strong><span class="first-start-small" data-i18n="firstStart.copyNote"></span></span><span aria-hidden="true">›</span></button></div>
                 <button id="first-start-update" type="button" class="first-start-back" aria-expanded="false" aria-controls="update-box" data-i18n="firstStart.update"></button>
-            </div>
-            <div class="first-start-view" data-first-start-view="openrouter" hidden>
-                <button type="button" class="first-start-back" data-first-start-back><span aria-hidden="true">‹ </span><span data-i18n="firstStart.back"></span></button><div><h1 tabindex="-1" data-i18n="firstStart.codeTitle"></h1><p class="first-start-lead" data-i18n="firstStart.codeLead"></p></div>
-                <div class="first-start-panel"><ol class="first-start-steps"><li><strong data-i18n="firstStart.codeAllow"></strong><span class="first-start-small" data-i18n="firstStart.codeAllowNote"></span><a id="first-start-openrouter-page" target="_blank" rel="noopener" data-i18n="firstStart.codePage"></a></li><li><strong data-i18n="firstStart.codeCopy"></strong><span class="first-start-small" data-i18n="firstStart.codeCopyNote"></span></li></ol></div>
-                <form class="first-start-panel" data-first-start-field="code">
-                    <label class="first-start-label" for="first-start-code" data-i18n="firstStart.codeLabel"></label>
-                    <div class="first-start-row"><input id="first-start-code" class="first-start-key" type="password" autocomplete="off" spellcheck="false" maxlength="4096" data-i18n-placeholder="firstStart.keyPlaceholder"><button type="submit" class="first-start-take" data-i18n="firstStart.paste"></button></div>
-                    <p class="first-start-small" data-i18n="firstStart.codeNote"></p>
-                </form>
             </div>
         </section>
         <!-- v0.8.19.225 ([Update Yaori] in place of 0.8.19.224's picture of the steps): a new version started in the folder it was
@@ -70,23 +55,7 @@
         <div id="settings-message" class="form-note settings-message" aria-live="polite" hidden></div>
         <div id="migration-top-slot"></div>
         <section id="api-key-section" class="manage-section"><div class="manage-section-header"><h2 data-i18n="apiKey.title"></h2></div>
-            <div class="manage-api-key"><div class="menu-api-key"><div class="menu-api-key-row">
-                <select id="api-key-provider" data-i18n-aria-label="apiKey.provider">
-                    <option value="anthropic" data-i18n="characterEditor.apiKey.providers.anthropic"></option>
-                    <option value="deepseek" data-i18n="characterEditor.apiKey.providers.deepseek"></option>
-                    <option value="google" data-i18n="characterEditor.apiKey.providers.google"></option>
-                    <option value="meta" data-i18n="characterEditor.apiKey.providers.meta"></option>
-                    <option value="mistral" data-i18n="characterEditor.apiKey.providers.mistral"></option>
-                    <option value="moonshot" data-i18n="characterEditor.apiKey.providers.moonshot"></option>
-                    <option value="openai" data-i18n="characterEditor.apiKey.providers.openai"></option>
-                    <option value="router" data-i18n="characterEditor.apiKey.providers.router"></option><!-- v0.8.19.219: an OpenAI-compatible router -->
-                    <option value="sakana_payg" data-i18n="characterEditor.apiKey.providers.sakanaPayg"></option>
-                    <option value="sakana_subscription" data-i18n="characterEditor.apiKey.providers.sakanaSubscription"></option>
-                    <option value="xai" data-i18n="characterEditor.apiKey.providers.xai"></option>
-                </select>
-                <button id="api-key-button" class="small-button" type="button"></button><button id="api-key-delete" class="small-button danger" type="button" data-i18n="common.delete"></button><!-- v0.8.19.129: the key of the chosen row is deleted here, no longer in the dialog -->
-            </div>
-            <div id="api-key-missing" class="form-note api-key-missing" aria-live="polite" hidden></div>
+            <div class="manage-api-key"><div class="menu-api-key"><div id="api-key-entry" class="key-entry"></div><!-- T350: the field for a key, the keys that are set, the windows of the local AI and of a router (api-keys.js; as the first screen, no pull-down) -->
             <div id="api-key-result" class="form-note" aria-live="polite" hidden></div></div>
         </section>
         <section id="default-model-section" class="manage-section"><div class="manage-section-header"><h2 data-i18n="defaultModel.title"></h2></div><div class="default-model-body"><p class="form-note settings-hint" data-i18n="characterEditor.modelPrice.note"></p><div class="default-model-row"><select id="default-model-select" data-i18n-aria-label="defaultModel.title"></select><button id="default-model-add" class="small-button" type="button" data-i18n="common.add"></button><!-- v0.8.19.152: the window of the local AI models --><button id="default-model-details" class="small-button" type="button" data-i18n="characterEditor.modelDetails.open"></button><button id="default-model-apply-all" class="small-button" type="button" data-i18n="defaultModel.applyAll"></button></div><div id="default-model-message" class="form-note default-model-message" aria-live="polite" hidden></div></div></section>

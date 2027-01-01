@@ -28,7 +28,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     let dialog = null, parts = null, listed = [], chosen = new Set(), saved = [], busy = false, readable = false;
     // v0.8.22.61: the routers saved (GET /api/admin/router), the one chosen ({ slot, url }; slot "" while a new one is added), and
     // whether its URL is being typed ("add": a new router; "edit": the chosen one's again; "": it is the pull-down's)
-    let routers = [], current = { slot: "", url: "" }, typing = "", typed = "", icon = null, urlPopup = null;
+    let routers = [], current = { slot: "", url: "" }, typing = "", typed = "", icon = null, urlPopup = null, brought = ""; // brought (T350): the key pasted into the page's field, for a new router
     // v0.8.22.45: the router's Embedding models, beside the models to talk with: the list's, the ones checked, the ones saved
     let listedEmbeddings = [], chosenEmbeddings = new Set(), savedEmbeddings = [];
     // v0.8.22.48: and the router's image models, the same way
@@ -202,6 +202,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     async function keyStep(key, slot) {
         if (!key) return;
         await send("/api/admin/api-keys", "PUT", { slot, key }); // v0.8.22.61: the slot of the router saved
+        brought = "";
         parts.key.placeholder = t("apiKey.router.keySaved"); // the window may stay open (names refused): the key is saved now
     }
     /** The sentence of a key that was not saved: when the save took the former router's key away, it says so (the key is not "as it was"). */
@@ -294,7 +295,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     }
     /** What a router's window begins with: no list, no filter, no key typed, no names, what it saved checked. */
     function afresh() {
-        listed = []; listedEmbeddings = []; listedImages = []; parts.filter.value = ""; parts.key.value = "";
+        listed = []; listedEmbeddings = []; listedImages = []; parts.filter.value = ""; parts.key.value = typing === "add" ? brought : "";
         parts.names.replaceChildren(); askNames(false);
         checkSaved();
         render();
@@ -337,28 +338,33 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     async function removeChosen() {
         if (busy) return;
         if (!current.slot) { choose(routers[0]); return; }
-        if (!window.confirm(t("apiKey.router.removeConfirm", { url: current.url }))) return;
         busy = true; say(""); parts.remove.disabled = true;
         try {
-            const body = await send("/api/admin/router", "DELETE", { slot: current.slot });
-            routers = body.routers;
-            choose(routers[0]);
-            const text = t("apiKey.router.removed", { url: body.url, count: body.removed });
-            say(text); onDone(text); // the page says it under the row, and its pull-downs are read again
+            const gone = await remove(current);
+            if (gone) { routers = gone.routers; choose(routers[0]); say(gone.text); }
         } catch (error) { say(t("apiKey.router.notRemoved", { error: failureText(error) })); }
         finally { busy = false; showChoice(routerIn(routers, current.slot).keySet); }
     }
-    async function open() {
+    /** A router removed, asked first (null: not wanted): the routers left and what is said; the page says it too, and its pull-downs are read again. */
+    async function remove({ slot, url }) {
+        if (!window.confirm(t("apiKey.router.removeConfirm", { url }))) return null;
+        const body = await send("/api/admin/router", "DELETE", { slot }), text = t("apiKey.router.removed", { url: body.url, count: body.removed });
+        onDone(text);
+        return { routers: body.routers, text };
+    }
+    /** The window: of the router of `slot` ([Edit] in its row), or a new one with the `key` pasted into the page's field (T350). */
+    async function open({ slot = "", key = "" } = {}) {
         if (!dialog) build();
+        brought = key;
         say("");
         try { routers = (await request("/api/admin/router")).routers; readable = true; }
         catch (error) { routers = []; readable = false; say(t("apiKey.router.notRead", { error: failureText(error) })); }
         // v0.8.19.222 (static analysis of 0.8.19.221, 02): what is set could not be read, so nothing is saved from this window (an
         // empty choice would have removed every AI model of the router not in use); the list can still be looked at
         parts.save.disabled = !readable;
-        if (readable && routers.length) choose(routers[0]); else startAdding("");
+        if (readable && slot) choose(routers.find((router) => router.slot === slot)); else startAdding("");
         dialog.showModal();
         if (typing) askUrl("add"); else queueMicrotask(() => parts.update.focus()); // no router yet (or none read): its URL first
     }
-    return { open };
+    return { open, remove };
 }

@@ -12,7 +12,7 @@ import {
     getUserProfile, getUsersConfig, replaceUserCardImage, setActiveUser, setUiLocale, setUiTimeZone, getUiShowHints, setUiShowHints, getUiSettingsMode, setUiSettingsMode, getUiTheme, setUiTheme, getUiLlmActivityMode, setUiLlmActivityMode, getUiLlmActivityTaste, setUiLlmActivityTaste, getBackupSettings, setBackupSettings, getLanAccess, setLanAccess, getMermaidDiagrams, setMermaidDiagrams, getUiMigrationInSettings, markUiMigrationInSettings, getDefaultModel, setDefaultModel, upsertGroup, upsertUser, createFollowUpGroup,
     type GroupInput, type UserProfile,
 } from "./config.ts";
-import { appendImportedHistory, appendIndependentCharacterMessage, appendMessage, chatDigest, CorrectionError, fileSize, findStoredGeneration, forgetChatDigest, HistoryImportError, listStoredChatIds, loadMessages, storedSpeakerName, storedHistory } from "./storage.ts";
+import { appendImportedHistory, appendIndependentCharacterMessage, appendMessage, chatDigest, CorrectionError, fileSize, findStoredGeneration, forgetChatDigest, HistoryImportError, isUserMessage, listStoredChatIds, loadMessages, storedSpeakerName, storedHistory } from "./storage.ts";
 import { chatIndexPath, closeAllChatIndexes, createChatIndex } from "./chat-index.ts";
 import { createMigrationGuard, MIGRATION_ALLOWED_PATHS } from "./migration-guard.ts";
 import { validateHistoryImport } from "./history-import.ts";
@@ -51,7 +51,7 @@ import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages 
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
 import { linkLocalEmbedding } from "./local-set.ts"; // v0.8.18.7: the local LLM's set (its Embedding)
 import { SpeechPresentations, speechStreamEvent } from "./chat-stream.ts";
-import { checkApiKey, serviceRouterModel, type CheckRecorder, hasNoFreeUse, serviceModelList, serviceModelRefusal, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
+import { checkApiKey, sakanaSlotOf, serviceRouterModel, type CheckRecorder, hasNoFreeUse, serviceModelList, serviceModelRefusal, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, NO_REDIRECT, redirectSaid, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
 import { noAnswerReason, serviceSaid, sparseServerLoading } from "./service-said.ts"; // v0.8.22.41; v0.8.22.95 sparseServerLoading
 import { API_KEY_SLOT_ENVS, apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
 import { addedModel, characterDir, firstDefaultModel, firstKeyModel, type FirstLlm, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
@@ -59,7 +59,6 @@ import { cardBudget } from "./card-budget.ts";
 import { addCustomModels, changeCustomModels, followCustomModels, createCustomModel, deleteCustomModel, handCustomModels, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
 import { customModelUsers, ROUTER_EMBEDDING_PROVIDER, ROUTER_IMAGE_PROVIDER } from "./custom-models.ts"; // v0.8.19.219; v0.8.22.45: the router's Embedding models
 import { isRouterModelId, type KeptModel, type ModelUse, ofRouter, ROUTER_PROVIDER, type RouterAt, routerChange, type RouterChange, routerEnvOf, routerEmbeddingChange, routerEmbeddingsOf, routerEmbeddingsUnchanged, routerEntriesUnchanged, routerImageChange, routerImagesOf, routerImagesUnchanged, type RouterImageInfo, routerModelsOf, routerUrlOf, type RouterEmbeddingInfo, type RouterModelInfo } from "./router-models.ts"; // v0.8.19.219; v0.8.19.222 routerEntriesUnchanged
-import { openRouterSignIn, SIGN_IN_CALLBACK, SignInError } from "./openrouter-sign-in.ts"; // T346
 import { SERVICE_ROUTERS, serviceRouterOf, type ServiceRouter } from "./service-routers.ts"; // T346
 import { freeRouterSlot, isRouterSlot, routerKeyOfModel, routerNumber, routerSlotOfEnv } from "./router-slots.ts"; // v0.8.22.61: several routers
 import { candidateLanguages, customEntriesOf, newCandidatesOf } from "./local-llm-catalog.ts"; // v0.8.19.161: the local LLM candidates; v0.8.19.177: customEntriesOf
@@ -1679,25 +1678,25 @@ function routerKeyIn(values: ReadonlyMap<string, string>, env: string): string {
 /** v0.8.19.219: one page of a router's GET /models: its body (a refusal or no answer: a ModelDetailsError that says why). */
 async function routerPage(url: string, key: string): Promise<unknown> {
     let response: Response;
-    try { response = await fetch(url, { headers: { accept: "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, signal: AbortSignal.timeout(30000) }); }
+    try { response = await fetch(url, { headers: { accept: "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, redirect: NO_REDIRECT, signal: AbortSignal.timeout(30000) }); }
     catch (error) { const why = saidWithout(noAnswerReason(error), key); throw new ModelDetailsError(502, `No answer from ${url} (${why}).`, { code: "noAnswer", params: { url, why } }); } // v0.8.22.45: never with the key
     // v0.8.22.46: nor do the router's words of a refusal have the key (taken out before the words are cut, so that no part of it stays)
     if (!response.ok) {
-        const message = saidWithout(serviceSaid(await response.text().catch(() => "")), key);
+        const message = saidWithout(serviceSaid(await response.text().catch(() => "")) || redirectSaid(response), key);
         throw new ModelDetailsError(502, httpFailureText(url, response.status, message), { code: "http", params: { url, status: response.status, message } });
     }
     try { return await response.json(); } catch { throw new ModelDetailsError(502, `${url} did not answer JSON.`, { code: "notJson", params: { url } }); }
 }
 /**
  * v0.8.19.219: a router's models (GET {url}/models with its key), every page of the list (OpenRouter's `links.next`, on the
- * router's own site; a page asked once).
+ * router's own site; a page asked once). T350: `first`, its first page, when the check of the key has received it (R16).
  */
-async function routerList(url: string, key: string): Promise<RouterLists> {
+async function routerList(url: string, key: string, first?: unknown): Promise<RouterLists> {
     const items: unknown[] = [], asked = new Set<string>();
     let next: string | null = `${url}/models`;
     while (next && !asked.has(next)) {
         asked.add(next);
-        const body = await routerPage(next, key) as { data?: unknown; links?: { next?: unknown } } | null;
+        const body = (asked.size === 1 && first || await routerPage(next, key)) as { data?: unknown; links?: { next?: unknown } } | null;
         const page = Array.isArray(body) ? body : body?.data;
         if (!Array.isArray(page)) throw new ModelDetailsError(502, `The answer of ${next} has no list of models (data).`, { code: "noList", params: { url: next } });
         items.push(...page);
@@ -1992,8 +1991,8 @@ function someNotThere(entries: ReadonlyArray<Record<string, unknown>>, field: st
  * list the router does not give fails the save, as before. With only models that are there checked at their own URL (a key
  * changed, a model unchecked), and with models typed by name that generate, a list the router does not give is no list.
  */
-async function routerListFor(url: string, key: string, needed: boolean): Promise<RouterLists> {
-    try { return await routerList(url, key); }
+async function routerListFor(url: string, key: string, needed: boolean, first?: unknown): Promise<RouterLists> {
+    try { return await routerList(url, key, first); }
     catch (error) {
         if (needed || !(error instanceof ModelDetailsError)) throw error;
         return { models: [], embeddings: [], images: [] };
@@ -2338,7 +2337,7 @@ function keySource(): { dir: string; error: string } {
     try { return { dir: independentCharacterSourceDir(INSTALL_ROOT), error: "" }; }
     catch (error) { return { dir: "", error: error instanceof Error ? error.message : String(error) }; }
 }
-type ApiKeyRequest = { slot: string; key: string };
+type ApiKeyRequest = { slot: string; key: string; /** T350: the model the user chose of a service used as a router */ model?: string };
 /** T346: the router there is at the address of a service of service-routers.ts, or null. */
 function routerOfService(sourceDir: string, service: ServiceRouter, stored?: StoredModels): RouterShown | null {
     return routerState(sourceDir, stored).routers.find((router) => router.url === service.url) ?? null;
@@ -2358,11 +2357,11 @@ function serviceRouterStatus(stored: StoredModels | null, keys: ReadonlyMap<stri
  * already (the router at the service's address, else a new one). Answers the router's slot, in which the caller saves the key.
  * Refused: nothing was written.
  */
-async function serviceRouterSlot(sourceDir: string, slot: string, service: ServiceRouter, key: string, calls: KeyCalls): Promise<{ slot: string } | ApiKeyRefusal> {
-    const checked = await serviceRouterModel(slot, service, key, calls.check, whereStopped);
+async function serviceRouterSlot(sourceDir: string, { slot, key, model: chosen }: ApiKeyRequest, service: ServiceRouter, calls: KeyCalls): Promise<{ slot: string } | ApiKeyRefusal> {
+    const checked = await serviceRouterModel(slot, chosen ? { ...service, models: [chosen] } : service, key, Boolean(chosen), calls.check, whereStopped);
     if ("kind" in checked) return checked;
     const { model } = checked;
-    const list = await routerListFor(service.url, key, false); // it tells the model's sizes; the model is saved without them when it is not in the list
+    const list = await routerListFor(service.url, key, false, checked.list); // it tells the model's sizes; the model is saved without them when it is not in the list
     const stored = storedModelsOf(sourceDir), there = routerOfService(sourceDir, service, stored);
     const save: RouterSave = { ...NOTHING_CHECKED, models: idsOf(there?.models).filter((id) => id !== model), named: [model], embeddings: idsOf(there?.embeddings), images: idsOf(there?.images) };
     const at = routerOfSave(stored, there?.slot ?? "", service.url, save);
@@ -2372,12 +2371,15 @@ async function serviceRouterSlot(sourceDir: string, slot: string, service: Servi
 }
 const idsOf = (shown: ReadonlyArray<{ id: string }> | undefined): string[] => (shown ?? []).map((item) => item.id);
 /** T346 (out of acceptedApiKey, by role): a key checked with its service; the slot it is saved in (a service used as a router: its router's), or why it is not taken. `calls` null: a key taken out, which is not checked. */
-async function checkedSlot(sourceDir: string, slot: string, key: string, calls: KeyCalls | null): Promise<{ slot: string } | ApiKeyRefusal> {
+async function checkedSlot(sourceDir: string, asked: ApiKeyRequest, calls: KeyCalls | null): Promise<{ slot: string } | ApiKeyRefusal> {
+    const { slot, key } = asked;
     if (!calls) return { slot };
     const service = serviceRouterOf(slot);
-    if (service) return serviceRouterSlot(sourceDir, slot, service, key, calls);
-    return await apiKeyRefusal(sourceDir, slot, key, calls) ?? { slot };
+    if (service) return serviceRouterSlot(sourceDir, asked, service, calls);
+    return slot === SAKANA_KEY ? sakanaSlotOf(key) : await apiKeyRefusal(sourceDir, slot, key, calls) ?? { slot }; // T350: what told the contract has checked the key
 }
+/** T350: the name of a Sakana key whose contract is not said: a key only (to take one out, its contract is named). */
+const SAKANA_KEY = "sakana";
 /** T346 (out of acceptedApiKey, by role): a key that was taken, saved in IC-Source's .env; the first key chooses the default AI model. */
 async function checkedKeySaved(sourceDir: string, { slot, key }: ApiKeyRequest, calls: KeyCalls): Promise<void> {
     const hadLlm = sourceHasLlm(sourceDir); // v0.8.18.0: the first LLM decides the default AI model
@@ -2385,16 +2387,6 @@ async function checkedKeySaved(sourceDir: string, { slot, key }: ApiKeyRequest, 
     const first = hadLlm ? null : await modelOfFirstKey(sourceDir, slot, key.trim(), calls);
     setSourceApiKey(sourceDir, slot, key);
     adoptFirstDefaultModel(sourceDir, hadLlm, { apiKeyEnv: apiKeySlotEnv(slot)!, ...(first ? { model: first } : {}) });
-}
-/** T346: the key of a service of service-routers.ts that came by another way than a PUT (a sign-in): checked, saved with the service's model and handed to every Character, as a PUT's is. null when it was saved; else why not (nothing was written). */
-async function acceptServiceRouterKey(slot: string, key: string): Promise<ApiKeyRefusal | null> {
-    const sourceDir = independentCharacterSourceDir(INSTALL_ROOT), calls = keyCalls(), taken = await checkedSlot(sourceDir, slot, key, calls);
-    if ("kind" in taken) return taken;
-    const request = { slot: taken.slot, key };
-    await checkedKeySaved(sourceDir, request, calls);
-    await Promise.all(independentCharacterInterface.publicSummary().instances.map((item) => characterKeyStatus(item, request)));
-    publishEvent("api-keys-updated", { slot: request.slot });
-    return null;
 }
 /**
  * v0.8.22.41 (out of requestsForAdminApiKeys, by role): the key a PUT brings, taken when it may be: asked from this page, of
@@ -2404,13 +2396,13 @@ async function acceptServiceRouterKey(slot: string, key: string): Promise<ApiKey
  */
 async function acceptedApiKey(req: IncomingMessage, res: ServerResponse, source: { dir: string; error: string }): Promise<ApiKeyRequest | "answered"> {
     if (!mutationAllowed(req, res)) return "answered";
-    const asked = apiKeyOfBody(res, await readJsonBody(req) as { slot?: unknown; key?: unknown });
+    const asked = apiKeyOfBody(res, await readJsonBody(req) as { slot?: unknown; key?: unknown; model?: unknown });
     if (!asked) return "answered";
     const { slot } = asked, key = asked.key.trim();
     if (source.error) { json(res, 500, { error: source.error }); return "answered"; }
     // T189, T347: one reading of AI Model Activity's settings for the save (R16), before any request; taking a key out asks no service and reads none
     const calls = key ? keyCalls() : null;
-    const taken = await checkedSlot(source.dir, slot, key, calls);
+    const taken = await checkedSlot(source.dir, { ...asked, key }, calls);
     if ("kind" in taken) { json(res, 422, { error: refusalText(taken), refused: taken }); return "answered"; }
     const request = { slot: taken.slot, key: asked.key };
     try { if (calls) await checkedKeySaved(source.dir, request, calls); else setSourceApiKey(source.dir, slot, asked.key); }
@@ -2493,15 +2485,22 @@ async function routerPicture(stored: StoredModels | null, slot: string, key: str
     return { model: entry.model, why: test.ok ? null : saidWithout(test.message, key) };
 }
 /** The slot and the key of a PUT's body; null (answered 400) when the slot is none there is, or the key is not one line. */
-function apiKeyOfBody(res: ServerResponse, body: { slot?: unknown; key?: unknown }): ApiKeyRequest | null {
+function apiKeyOfBody(res: ServerResponse, body: { slot?: unknown; key?: unknown; model?: unknown }): ApiKeyRequest | null {
     const slot = typeof body.slot === "string" ? body.slot.trim() : "";
     // the slots of source-api-keys.ts (v0.8.19.219: router; v0.8.15.163: brave_search; v0.8.19.53: one key per maker again);
     // v0.8.22.61: and every router's (router_2 …)
-    const service = serviceRouterOf(slot) !== null; // T346: or a service used as a router, by its name; its key is taken away as a router's is
+    const service = slot === SAKANA_KEY || serviceRouterOf(slot) !== null; // T346: or a service used as a router, by its name; its key is taken away as a router's is
     if (apiKeySlotEnv(slot) === null && !service) { json(res, 400, { error: "Unsupported API key slot." }); return null; }
     if (service && !String(body.key ?? "").trim()) { json(res, 400, { error: "API key must not be empty." }); return null; }
     if (typeof body.key !== "string" || /[\r\n]/u.test(body.key) || body.key.length > 4096) { json(res, 400, { error: "API key must be a single line of at most 4096 characters." }); return null; }
-    return { slot, key: body.key };
+    const model = modelOfBody(serviceRouterOf(slot), body.model);
+    if (model === null) { json(res, 400, { error: "model must be the name of a model of a service used as a router (needed where the service has no usual model)." }); return null; }
+    return { slot, key: body.key, ...model };
+}
+/** T350: the model that came with a key: of a service used as a router only, which needs one when it has no usual model; null when it is not as it must be. */
+function modelOfBody(service: ServiceRouter | null, model: unknown): { model?: string } | null {
+    if (model === undefined) return service?.models.length === 0 ? null : {};
+    return service && isTypedModelName(model) ? { model: model.trim() } : null;
 }
 /** v0.8.22.41 (out of requestsForAdminApiKeys, by role): which keys a Character has; with a key that was taken, the key is handed to it first (a running one) or written into its .env (a stopped one). */
 async function characterKeyStatus(item: { instanceId: string; characterName?: string | null; connected?: unknown }, request: ApiKeyRequest | null): Promise<Record<string, unknown>> {
@@ -2573,50 +2572,6 @@ async function routerAnswer(method: string, sourceDir: string, body: RouterBody)
     const save = { models: routerIdsOf(body.models), named: routerNamesOf(body.named), embeddings: routerNamesOf(body.embeddings), namedEmbeddings: routerNamesOf(body.namedEmbeddings),
         images: routerNamesOf(body.images), namedImages: routerNamesOf(body.namedImages) }; // v0.8.22.45: the Embedding models; v0.8.22.48: the image models
     return saveRouterModels(sourceDir, slot, url, save, routerKeyOf(body.key));
-}
-/**
- * [Start with OpenRouter] of the first screen (openrouter-sign-in.ts). POST /api/admin/first-start/openrouter ({ sameDevice }):
- * a sign-in begun, its page of permission; on the same device the browser comes back to GET /openrouter/callback, which
- * sends it on to the first screen with the sign-in's id. POST /api/admin/first-start/openrouter/key ({ id, code? }): its key checked and
- * saved as every API key is; not saved: 422 with why, as PUT /api/admin/api-keys.
- */
-const openRouter = openRouterSignIn();
-/** T346: answers the requests of the sign-in to OpenRouter: POST /api/admin/first-start/openrouter[/key], GET /openrouter/callback. */
-async function requestsForOpenRouterSignIn(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    if (pathname === SIGN_IN_CALLBACK && req.method === "GET") { backFromOpenRouter(req, res); return true; }
-    if (pathname === OPENROUTER_START || pathname === OPENROUTER_KEY) { await openRouterSignInStep(req, res, pathname); return true; }
-    return false;
-}
-/** The sign-in begun, or its key fetched and saved. */
-async function openRouterSignInStep(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
-    if (req.method !== "POST") { json(res, 405, { error: "Method not allowed." }); return; }
-    if (!mutationAllowed(req, res)) return;
-    const body = await readJsonBody(req) as { sameDevice?: unknown; id?: unknown; code?: unknown };
-    if (pathname === OPENROUTER_START) { json(res, 200, openRouter.begin(body.sameDevice === true ? `http://localhost:${PORT}${SIGN_IN_CALLBACK}` : null)); return; }
-    const refused = await openRouterKeyRefusal(String(body.id ?? ""), String(body.code ?? "").trim());
-    if (refused) json(res, 422, { error: `No key from OpenRouter was saved (${refused.kind}).`, refused });
-    else json(res, 200, { saved: true });
-}
-const OPENROUTER_START = "/api/admin/first-start/openrouter";
-const OPENROUTER_KEY = "/api/admin/first-start/openrouter/key";
-/** The browser back from OpenRouter: on to the first screen (Heaven's Door's, at this device) with the sign-in's id, or saying that it was not allowed. */
-function backFromOpenRouter(req: IncomingMessage, res: ServerResponse): void {
-    const id = openRouter.cameBack(new URL(req.url!, CHAT_URL).searchParams);
-    const page = new URL(`http://localhost:${siblingPort(SERVER_DIRS.heavensDoor, "heavensDoor")}/settings/?level=detailed&setup=1`);
-    page.searchParams.set("signIn", id ?? "notAllowed");
-    res.writeHead(303, { location: page.href, "cache-control": "no-store", "referrer-policy": "no-referrer" }); res.end();
-}
-/** Why a sign-in's key was not saved; null when it is. */
-async function openRouterKeyRefusal(id: string, code: string): Promise<(Omit<ApiKeyRefusal, "kind"> & { kind: ApiKeyRefusal["kind"] | "notAllowed" }) | null> {
-    let key: string;
-    try { key = await openRouter.key(id, code); }
-    catch (error) {
-        if (!(error instanceof SignInError)) throw error;
-        console.error(`[ERROR] [OpenRouter] ${error.message} No key is saved.`);
-        const at = { slot: "openrouter", status: null, message: error.kind === "unreachable" ? noAnswerReason(error.cause) : error.message };
-        return error.kind === "unreachable" ? { ...at, kind: error.kind, stoppedAt: (await whereStopped(error.askedUrl)).stoppedAt } : { ...at, kind: error.kind };
-    }
-    return acceptServiceRouterKey("openrouter", key);
 }
 /** v0.8.22.61: the router a request is of: a router's slot (router-slots.ts), or "" for a new one. */
 function routerSlotOfBody(value: unknown): string {
@@ -3346,12 +3301,13 @@ async function chatLorebookRequest(req: IncomingMessage, res: ServerResponse, ch
 
 /** v0.8.19.83: answers GET /api/chats/{id}/presentations. */
 async function getChatPresentations(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<boolean> {
-    // v0.8.10.9: speech still being typed, so a reloaded page shows it again.
+    // v0.8.10.9: speech still being typed, so a reloaded page shows it again. T346: and the failure of a reply the user still waits for.
     const presentationMatch = /^\/api\/chats\/([^/?]+)\/presentations$/u.exec(pathname);
     if (presentationMatch && req.method === "GET") {
         reloadChats(true); const chatId = decodePathPart(presentationMatch[1]); if (!chatId || !isChatId(chatId)) { json(res, 404, { error: "Chat not found" }); return true; }
         if (!memberAllowed(res, chatId)) return true;
-        json(res, 200, speechPresentations.list(chatId, CHATS[chatId]!.participantIds)); return true;
+        const participantIds = CHATS[chatId]!.participantIds, { last } = await chatDigest(chatId);
+        json(res, 200, [...speechPresentations.list(chatId, participantIds), ...speechPresentations.failures(chatId, participantIds, last && { timestamp: last.timestamp, byUser: isUserMessage(last) })]); return true;
     }
     return false;
 }
@@ -3798,7 +3754,6 @@ const CHAT_ROUTES: ReadonlyArray<(req: IncomingMessage, res: ServerResponse, pat
     // API keys, the default AI model and image partners
     requestsForAdminApiKeys,
     requestsForAdminRouter,
-    requestsForOpenRouterSignIn,
     requestsForAdminDefaultModel,
     postAdminCardBudget,
     requestsForAdminDefaultModelDetails,

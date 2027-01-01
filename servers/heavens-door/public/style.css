@@ -800,18 +800,6 @@ select:focus, input:focus { border-color: var(--color-focus); }
     font-size: 12px;
 }
 
-.main-menu .menu-api-key-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 0;
-}
-
-.main-menu .menu-api-key-row select {
-    width: 100%;
-    min-width: 0;
-}
-
 .main-menu-divider {
     height: 1px;
     margin: 8px 2px;

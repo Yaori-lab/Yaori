@@ -1,13 +1,18 @@
-import { installKeyIcons } from "./user-icons.js"; // v0.8.19.121: the user's own pictures of the rows and companies
+import { KEY_COMPANIES } from "./key-company.js";
+import { companiesByName, companyName, keyEntry, putKey, wayButton } from "./key-entry.js"; // T350: the field for a key, as on the first screen
+import { companyIconUrl, iconElement, loadUserIcons, onUserIconsChange, userIconButton } from "./user-icons.js"; // v0.8.19.121: the user's own pictures of the companies
 import { installRouterSettings } from "./router-settings.js"; // v0.8.19.219: the row "OpenAI-compatible router"
 import { errorWords, failedAnswer, ownWords } from "./said-words.js"; // v0.8.22.75: the reasons in the reader's language
 
 /**
- * API keys from the main menu, laid out like the monolithic UI: provider + status button → key dialog.
+ * [API keys / local LLM settings] (T350: as the first screen, no pull-down): one field for a key of any company (key-entry.js), the
+ * companies whose key is set and the OpenAI-compatible routers (a row each: its picture, the Characters that lack the key, a router's
+ * [Edit], [Icon picture], [Remove]), and a button for the AI of this device (its own window). A new router is the last of the companies
+ * to choose from.
  * Akane Chat saves the key in IC-Source's .env (Characters created later get it), hands it to every running
  * Character (which writes it into its own .env) and writes it into the own .env of every registered Character that is
  * not running; the key value is never read back into the page. The status covers every Character (a stopped one's
- * from its .env, booleans only); "partial" lists the Characters that lack the key under the button.
+ * from its .env, booleans only); "partial" lists the Characters that lack the key under the company's name.
  *
  * First run: while no API key is configured anywhere (IC-Source's .env has none and no running Character reports one),
  * the menu opens in a setup state where only the language, time zone, API key, "Migrate from SillyTavern" (D4C) and power
@@ -15,16 +20,6 @@ import { errorWords, failedAnswer, ownWords } from "./said-words.js"; // v0.8.22
  * Character is not running so its keys are unknown), the page is never locked.
  */
 
-const PROVIDER_LABEL_KEYS = {
-    anthropic: "characterEditor.apiKey.providers.anthropic", deepseek: "characterEditor.apiKey.providers.deepseek" /* T172 */, google: "characterEditor.apiKey.providers.google",
-    meta: "characterEditor.apiKey.providers.meta", mistral: "characterEditor.apiKey.providers.mistral", // T171: Mistral AI
-    moonshot: "characterEditor.apiKey.providers.moonshot", // T173: Moonshot AI (Kimi)
-    openai: "characterEditor.apiKey.providers.openai",
-    sakana_payg: "characterEditor.apiKey.providers.sakanaPayg", sakana_subscription: "characterEditor.apiKey.providers.sakanaSubscription",
-    xai: "characterEditor.apiKey.providers.xai",
-    brave_search: "characterEditor.apiKey.providers.braveSearch", // v0.8.15.163: a local LLM's Web search
-    router: "characterEditor.apiKey.providers.router", // v0.8.19.219: an OpenAI-compatible router (its own window, router-settings.js)
-};
 /** v0.8.15.163: a key that is not an AI model's (the Web search): it alone does not end the first-run setup. */
 const NOT_AI_SLOTS = new Set(["brave_search"]);
 
@@ -52,17 +47,7 @@ export function needsApiKeySetup(status) {
     return !hasKey(source) && !characters.some((item) => hasKey(item.apiKeyStatus));
 }
 
-/** v0.8.18.5 (the pull-downs in alphabetical order): a select's options by their text (the UI language's collation). */
-export function sortOptions(select, locale = "en") {
-    let collator;
-    try { collator = new Intl.Collator(locale, { sensitivity: "base", numeric: true }); } catch { collator = new Intl.Collator("en", { sensitivity: "base", numeric: true }); }
-    if (!select?.options || typeof select.append !== "function") return;
-    const chosen = select.value;
-    select.append(...[...select.options].sort((a, b) => collator.compare(a.textContent.trim(), b.textContent.trim())));
-    select.value = chosen;
-}
-
-/** The button state for one slot and the names of the Characters that lack the key (only for "partial"). */
+/** The state of one slot and the names of the Characters that lack the key (only for "partial"). */
 export function apiKeySlotState(characters, source, slot) {
     const known = (characters ?? []).filter((item) => item.apiKeyStatus);
     if (!known.length) return { state: source?.[slot] ? "configured" : "notConfigured", missing: [] };
@@ -76,49 +61,66 @@ export function apiKeySlotState(characters, source, slot) {
 // Chat's menu (no first-run state there, nothing moved between the menu and Settings).
 export function installApiKeys({ t, locale = () => globalThis.document?.documentElement?.lang || "en", openLocalServers = () => {}, request = requestJson, menu = true }) {
     const $ = (selector) => document.querySelector(selector);
-    const provider = $("#api-key-provider"), button = $("#api-key-button"), result = $("#api-key-result");
+    const result = $("#api-key-result");
     const dialog = $("#api-key-dialog"), form = $("#api-key-form"), value = $("#api-key-value");
-    const dialogProvider = $("#api-key-dialog-provider"), message = $("#api-key-dialog-message");
-    const save = $("#api-key-save"), remove = $("#api-key-delete"), missingLine = $("#api-key-missing"); // v0.8.19.129: [Remove] beside the row's button
+    const dialogProvider = $("#api-key-dialog-provider"), message = $("#api-key-dialog-message"), save = $("#api-key-save");
     let characters = [], source = null, setup = false, configured = false;
-    // v0.8.18.0: [API keys / local LLM settings]: the local LLMs followed the providers in the pull-down, each
-    // with the setup of one local LLM; a finished setup writes the model's server URL (its details' default values;
-    // /api/admin/local-llms). The key dialog's slot is its own (dialogSlot), as the Brave Search key
-    // is set from the AI model's details (v0.8.18.0: no longer in this pull-down; the event "yaori-open-api-key").
-    // v0.8.18.5 (the pull-down of [API keys / local LLM settings] shows Local LLM as one row, in alphabetical order):
-    // one row "Local LLM" (set when one of IC-Source's local LLMs has its server URL), the rows in alphabetical order; its button
-    // opens the window of servers/local (local-servers.js) instead of one local LLM's setup.
-    let locals = [], dialogSlot = "";
-    const LOCAL = "local";
-    const localOf = (value) => value === LOCAL;
-    const label = (slot) => t(PROVIDER_LABEL_KEYS[slot] ?? slot);
+    let locals = null, routers = null, routersError = null, dialogSlot = ""; // the local LLMs and the routers saved (null: not known, the routers' with why); the slot of the key dialog
+    const label = (slot) => companyName(t, slot);
     const names = (list) => { try { return new Intl.ListFormat(locale(), { type: "conjunction" }).format(list); } catch { return list.join(", "); } };
-    // v0.8.19.121: a picture of the user's own for each row and each company (none: as before)
-    function keySlot() { return dialogSlot; }
-    const renderKeyIcons = installKeyIcons(t, provider, save, keySlot);
-    // v0.8.19.219: the row "OpenAI-compatible router" opens the router's window (its URL, its key, the models to use); what it
-    // saved is said under the row, and the page's AI model pull-downs are told (yaori-router-saved)
-    const router = installRouterSettings({ t, request, failureText: (error) => failureText("router", error), onDone: (text) => { showResult(text); void refresh(); window.dispatchEvent(new CustomEvent("yaori-router-saved")); } });
-    /** v0.8.18.5, v0.8.19.219: the rows whose button opens a window of their own instead of the key dialog. */
-    const OPENERS = { [LOCAL]: openLocalServers, router: () => { void router.open(); } };
+    // v0.8.19.219: an OpenAI-compatible router has a window of its own (its URL, its key, the models to use); what it saved is said
+    // here, and the page's AI model pull-downs are told (yaori-router-saved)
+    const router = installRouterSettings({ t, request, failureText: (error) => failureText("router", error), onDone: (text) => { entry.input.value = ""; showResult(text); void refresh(); window.dispatchEvent(new CustomEvent("yaori-router-saved")); } });
+    const openRouter = (key) => { showResult(""); void router.open({ key }); }, openLocal = () => { showResult(""); openLocalServers(); };
 
-    function render() {
-        const slot = provider.value || "anthropic";
-        if (localOf(slot)) {
-            const registered = locals.some((item) => item.registered === true);
-            button.textContent = t(registered ? "apiKey.configured" : "apiKey.notConfigured");
-            button.classList.toggle("active", registered); button.classList.remove("partial");
-            missingLine.textContent = ""; missingLine.hidden = true;
-            remove.disabled = true; // v0.8.19.129: the local LLMs are removed in their own window
-            return;
-        }
+    // T350: the field of the first screen, the rows of the keys that are set, and the local AI's button
+    const entry = keyEntry({ t, id: "api-key-field", label: "apiKey.value", hint: "characterEditor.apiKey.entry.hint", request, openRouter, locale,
+        withLocal: () => locals?.length !== 0 && [t("apiKey.localGroup"), openLocal], onSaved: (slot, body) => saved(slot, false, body), onBusy: (on) => { if (on) showResult(""); } });
+    const rows = document.createElement("div"); rows.className = "api-key-rows";
+    const localWay = wayButton(t, "api-key-local", "characterEditor.apiKey.entry.local");
+    const ways = document.createElement("div"); ways.className = "first-start-others"; ways.append(localWay.button);
+    $("#api-key-entry").append(entry.form, entry.note, rows, ways);
+    localWay.button.addEventListener("click", openLocal);
+    void loadUserIcons();
+    onUserIconsChange(render, rows);
+
+    /** The Characters without the key of `slot` (every one, when only the template for new Characters has it). */
+    function lacking(slot) {
         const { state, missing } = apiKeySlotState(characters, source, slot);
-        button.textContent = t(`apiKey.${state}`);
-        button.classList.toggle("active", state === "configured");
-        button.classList.toggle("partial", state === "partial");
-        missingLine.textContent = missing.length ? t("apiKey.missing", { names: names(missing) }) : "";
-        missingLine.hidden = !missing.length;
-        remove.disabled = state === "notConfigured"; // v0.8.19.129
+        return state === "notConfigured" && source?.[slot] ? characters.filter((item) => item.apiKeyStatus).map((item) => item.name) : missing;
+    }
+    function smallButton(words, act, kind = "") {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = `small-button${kind}`; button.textContent = words;
+        button.addEventListener("click", () => { void act(button); });
+        return button;
+    }
+    /** A company whose key is set, or a router: its picture and name (the Characters that lack the key under it), its own buttons, [Icon picture], [Remove]. */
+    function keyRow(slot, name, { remove = (button) => removeKey(slot, button), buttons = [], without = "" } = {}) {
+        const row = document.createElement("div"), text = document.createElement("span"), missingLine = document.createElement("span");
+        const missing = lacking(slot);
+        row.className = "key-set-row"; row.dataset.slot = slot;
+        text.className = "api-key-name"; text.textContent = name;
+        missingLine.className = "api-key-missing"; missingLine.textContent = missing.length ? t("apiKey.missing", { names: names(missing) }) : without; missingLine.hidden = !missingLine.textContent;
+        text.append(missingLine);
+        // v0.8.19.126: the picture is the company's (a Sakana contract's own), shown for its key and for its AI models without their own
+        row.append(iconElement(companyIconUrl(slot), name), text, ...buttons, userIconButton({ t, target: () => ({ kind: "provider", key: slot, name }) }).element, smallButton(t("common.delete"), remove, " danger"));
+        return row;
+    }
+    /** A router: named by its URL; [Edit] opens its window. */
+    function routerRow(one) {
+        const edit = smallButton(t("apiKey.router.edit"), () => { showResult(""); return router.open({ slot: one.slot }); });
+        return keyRow(one.slot, one.url, { buttons: [edit], without: one.keySet ? "" : t("apiKey.notConfigured"), remove: (button) => removeRouter(one, button) });
+    }
+    function render() {
+        const set = KEY_COMPANIES.filter((slot) => source?.[slot] || apiKeySlotState(characters, source, slot).state !== "notConfigured");
+        const title = document.createElement("span"); title.className = "first-start-small"; title.textContent = t("apiKey.configured");
+        const all = [...companiesByName(t, set, locale()).map(([slot, name]) => keyRow(slot, name)), ...(routers ?? []).map(routerRow)];
+        if (routersError) { const line = document.createElement("p"); line.className = "api-key-missing"; line.textContent = `${label("router")}: ${errorWords(t, routersError)}`; all.push(line); }
+        rows.replaceChildren(...(all.length ? [title, ...all] : []));
+        rows.hidden = !all.length;
+        localWay.button.hidden = locals?.length === 0;
+        localWay.line.textContent = locals ? t(locals.some((item) => item.registered === true) ? "apiKey.configured" : "apiKey.notConfigured") : "";
     }
     /** Enter or leave the first-run setup state (menu open, everything but language / time zone / API key / power inert). */
     function setSetup(active) {
@@ -142,19 +144,16 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         const section = $("#api-key-section"); if (section) section.hidden = !configured; // v0.8.19.9: Akane Chat has no Settings screen (its slot is a hidden holder)
     }
     function showResult(text, error = false) { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); }
-    /** Reads the status; returns it, or null when it could not be read. Leaves the setup state once a key exists. */
-    /** v0.8.18.5: one "Local LLM" row (when IC-Source has local LLMs), and every row in alphabetical order; the choice kept. */
-    async function loadLocals() {
-        try { locals = (await request("/api/admin/local-llms")).models ?? []; } catch { locals = []; }
-        const chosen = provider.value;
-        provider.querySelector(`option[value="${LOCAL}"]`)?.remove();
-        if (locals.length) { const option = document.createElement("option"); option.value = LOCAL; option.dataset.i18n = "apiKey.localGroup"; option.textContent = t("apiKey.localGroup"); provider.append(option); }
-        sortOptions(provider, locale());
-        if ([...provider.options].some((option) => option.value === chosen)) provider.value = chosen;
+    /** What is set up besides the keys: the local LLMs of IC-Source, the routers (null: not known, it could not be read). */
+    async function loadWays() {
+        const read = (url, list, failed = () => {}) => request(url).then((body) => body[list], (error) => { failed(error); return null; });
+        routersError = null;
+        [locals, routers] = await Promise.all([read("/api/admin/local-llms", "models"), read("/api/admin/router", "routers", (error) => { routersError = error; })]);
     }
+    /** Reads the status; returns it, or null when it could not be read. Leaves the setup state once a key exists. */
     async function refresh() {
         let status = null;
-        await loadLocals();
+        await loadWays();
         try { status = await request("/api/admin/api-keys"); } catch { status = null; }
         characters = status?.characters ?? []; source = status?.source?.apiKeyStatus ?? null;
         if (status) configured = !needsApiKeySetup(status);
@@ -176,17 +175,20 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         if (failed.length) lines.push(t(cleared ? "apiKey.notCleared" : "apiKey.notSaved", { names: names(failed.map((item) => `${item.name}${reason(item) ? ` (${reason(item)})` : ""}`)) }));
         return { text: lines.join(" "), error: failed.length > 0 };
     }
+    async function saved(slot, cleared, body) {
+        const outcome = summary(slot, cleared, body);
+        showResult(outcome.text, outcome.error);
+        await refresh();
+    }
     async function send(key) {
         const slot = dialogSlot;
         message.hidden = true;
         save.disabled = true;
         try {
-            const body = await request("/api/admin/api-keys", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot, key }) });
+            const body = await putKey(request, slot, key);
             value.value = "";
             dialog.close();
-            const outcome = summary(slot, !key, body);
-            showResult(outcome.text, outcome.error);
-            await refresh();
+            await saved(slot, !key, body);
         } catch (error) {
             message.textContent = failureText(slot, error); message.hidden = false;
         } finally { save.disabled = false; }
@@ -203,45 +205,40 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         const stopped = refused.stoppedAt ? `${t(`apiKey.stoppedAt.${refused.stoppedAt}`)} (${refused.message})` : null;
         return t(`apiKey.${refused.kind}`, { vendor: label(slot), status: refused.status, message: stopped ?? (refused.said ? ownWords(t, refused.said) : refused.message) });
     }
-    /** v0.8.19.129 ([Remove] right of the row's button; [Clear API key] no longer in the dialog): the chosen row's key, everywhere */
-    async function removeKey() {
-        const slot = provider.value;
+    /** v0.8.19.129 ([Remove] in the row of a key): the key, everywhere */
+    async function removeKey(slot, remove) {
         if (!confirm(t("apiKey.clearConfirm", { vendor: label(slot) }))) return;
+        showResult("");
         remove.disabled = true;
-        try {
-            const body = await request("/api/admin/api-keys", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot, key: "" }) });
-            const outcome = summary(slot, true, body);
-            showResult(outcome.text, outcome.error);
-        } catch (error) { showResult(errorWords(t, error), true); } // v0.8.22.75: by its name, in the reader's language
-        await refresh();
+        try { await saved(slot, true, await putKey(request, slot, "")); }
+        catch (error) { showResult(errorWords(t, error), true); await refresh(); } // v0.8.22.75: by its name, in the reader's language
     }
 
+    /** [Remove] in the row of a router: its models and its key, everywhere (router-settings.js says it: onDone). */
+    async function removeRouter(one, button) {
+        showResult("");
+        button.disabled = true;
+        try { await router.remove(one); }
+        catch (error) { showResult(t("apiKey.router.notRemoved", { error: failureText("router", error) }), true); }
+        finally { button.disabled = false; }
+    }
+
+    /** The dialog of a key that is not an AI model's: the Brave Search key (a local LLM's Web search), from the AI model's [Detailed settings] and the local servers' window. */
     function openKeyDialog(slot) {
         dialogSlot = slot;
         dialogProvider.textContent = label(slot);
         value.value = ""; message.hidden = true;
-        renderKeyIcons();
         dialog.showModal();
         queueMicrotask(() => value.focus());
     }
-    provider.addEventListener("change", () => { showResult(""); render(); });
-    button.addEventListener("click", async () => {
-        showResult("");
-        await refresh();
-        const opener = OPENERS[provider.value]; // v0.8.18.5: the window of servers/local; v0.8.19.219: the router's
-        if (opener) { opener(); return; }
-        openKeyDialog(provider.value);
-    });
-    // v0.8.18.0: the Brave Search key (a local LLM's Web search) is set from the AI model's [Detailed settings] (model-details.js).
-    window.addEventListener("yaori-open-api-key", (event) => { const slot = event.detail?.slot; if (PROVIDER_LABEL_KEYS[slot]) openKeyDialog(slot); });
+    window.addEventListener("yaori-open-api-key", (event) => { const slot = event.detail?.slot; if (NOT_AI_SLOTS.has(slot)) openKeyDialog(slot); });
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         const key = value.value.trim();
         if (!key) { message.textContent = t("apiKey.empty"); message.hidden = false; return; }
         void send(key);
     });
-    remove.addEventListener("click", () => { showResult(""); void removeKey(); });
     dialog.addEventListener("close", () => { value.value = ""; });
     if (menu) $("#main-menu-toggle").addEventListener("click", () => { if (!$("#main-menu").hidden) { showResult(""); place(); void refresh(); } });
-    return { refresh, render, checkSetup, place, inSetup: () => setup };
+    return { refresh, render, checkSetup, place, openRouter, focus: () => { entry.form.scrollIntoView({ block: "center" }); entry.input.focus({ preventScroll: true }); }, inSetup: () => setup };
 }

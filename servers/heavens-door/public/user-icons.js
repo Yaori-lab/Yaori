@@ -16,8 +16,6 @@ import { routerSlotOfModel } from "./router-slots.js"; // v0.8.22.61: a router's
 export const USER_ICON_SIZE = 96;
 /** The pictures a user may choose: a PNG of any size (v0.8.22.110.1, T87; it was 20 MiB), made a square of USER_ICON_SIZE before it is sent. */
 const EMPTY = () => ({ model: {}, provider: {}, imagePartner: {} }); // v0.8.19.126: a key's row shows its company's
-/** The company of an API key's row. v0.8.19.149: Sakana's two contracts each have their own picture (one company before). */
-const SLOT_PROVIDER = { brave_search: "brave" };
 /** v0.8.19.149: a Sakana AI model's picture is its contract's, by the key it uses. */
 const CONTRACT_OF_KEY = { NAMAZU_API_KEY: "sakana_payg", SAKANA_API_KEY: "sakana_subscription" };
 /** v0.8.19.149: a contract without its own picture shows the one set for Sakana before (no migration). */
@@ -45,7 +43,6 @@ function forgetGone() {
 
 const hex = (text) => [...new TextEncoder().encode(String(text))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 export function userIconFileName(kind, key) { return `${kind}-${hex(key)}.png`; }
-export function slotProvider(slot) { return SLOT_PROVIDER[slot] ?? slot; }
 /** A page to draw in (not a test's stand-in without one). */
 function onPage() { return typeof document !== "undefined" && typeof document.createElement === "function" && typeof MutationObserver === "function"; }
 
@@ -242,25 +239,6 @@ export function modelIconButton(t, details) {
 }
 /** v0.8.19.156: the picture an AI model is shown with in the pull-downs: its own, else its company's (a Sakana contract's). */
 function shownModelIcon(details) { return userIconUrl("model", details.model, companyIn(details.fallbackChoices)(details.model) || details.provider); }
-/**
- * [API keys / local LLM settings]: the pull-down's rows with their company's pictures, and in the key dialog (first among the buttons of
- * `button`) the company's [Icon picture] (`slotOf()`: the dialog's row; v0.8.19.126). Returns what draws it again.
- */
-/** v0.8.19.201: the keys whose company has no picture to set: the ones no AI model or pull-down row shows (the Web search's key). */
-const NO_ICON_SLOTS = new Set(["brave_search"]);
-export function hasIcon(slot) { return Boolean(slot) && !NO_ICON_SLOTS.has(slot); }
-export function installKeyIcons(t, select, button, slotOf) {
-    if (!onPage()) return () => {};
-    void loadUserIcons();
-    followUserIcons(select, (option) => companyIconUrl(slotProvider(option.value))); // v0.8.19.149: a Sakana contract's own
-    const slot = () => slotOf() || null;
-    // v0.8.19.126 (an API key's icon is its company's brand icon): the picture is the company's, shown for its keys and
-    // for its AI models without their own
-    // v0.8.19.201: no [Icon picture] for a key that is not an AI's (Brave Search: its picture is shown nowhere)
-    const picture = userIconButton({ t, target: () => (hasIcon(slot()) ? { kind: "provider", key: slotProvider(slot()), name: slotProvider(slot()) } : null) });
-    button.closest(".dialog-actions")?.prepend(picture.element);
-    return picture.render;
-}
 /** An AI model's company by its ID, from a list of models (`listOf()`: the page's list now); v0.8.19.149: a Sakana model's contract. */
 export function providerFrom(listOf) {
     return (id) => companyOfModel((listOf() ?? []).find((model) => model.id === id));

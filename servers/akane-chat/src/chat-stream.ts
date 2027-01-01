@@ -86,14 +86,18 @@ function textAfter(event: ChatStreamEvent, same: ChatStreamEvent | undefined): s
     return event.type === "retry" || !same ? "" : same.text;
 }
 
-/** The latest in-progress speech per chat and Character, so a reloaded page can show it again. */
+/** The latest in-progress speech per chat and Character, and how the latest one failed (T346), so a page opened later can show it too. */
 export class SpeechPresentations {
     private readonly items = new Map<string, ChatStreamEvent & { chatId: string }>();
+    /** The failures, each until its speaker's next speech begins or is committed; `at`: when it came, by this program's clock (the messages' too). */
+    private readonly failed = new Map<string, { chatId: string; at: number; event: ChatStreamEvent }>();
     record(chatId: string, event: ChatStreamEvent): void {
         const key = `${chatId}\u0000${event.speakerId}`;
         const current = this.items.get(key);
-        if (event.type === "error" || event.type === "cancel") { if (current?.generationId === event.generationId) this.items.delete(key); return; }
         const same = current?.generationId === event.generationId ? current : undefined;
+        if (event.type === "error" && (same || !current)) this.failed.set(key, { chatId, at: Date.now(), event });
+        if (event.type === "error" || event.type === "cancel") { if (same) this.items.delete(key); return; }
+        this.failed.delete(key);
         this.items.delete(key);
         // The name and start time come from speech.start; later frames of the same speech do not carry them.
         this.items.set(key, { ...event, chatId, type: "presentation", text: textAfter(event, same), ...(same ? { speakerName: same.speakerName, timestamp: same.timestamp } : {}),
@@ -103,6 +107,7 @@ export class SpeechPresentations {
     /** The committed message replaces the in-progress one. */
     committed(chatId: string, speakerId: string, generationId: string | undefined): void {
         const key = `${chatId}\u0000${speakerId}`;
+        this.failed.delete(key);
         if (generationId && this.items.get(key)?.generationId === generationId) this.items.delete(key);
     }
     /**
@@ -117,5 +122,14 @@ export class SpeechPresentations {
     list(chatId: string, participantIds: readonly string[]): ChatStreamEvent[] {
         return [...this.items.values()].filter((item) => item.chatId === chatId && participantIds.includes(item.speakerId))
             .map(({ chatId: _chatId, ...event }) => event);
+    }
+    /**
+     * T346: the failures of a chat that left its user without an answer: nothing was said after the user's last message (or in the whole chat).
+     * With a Character's words last there is nothing the user waits for: a page opened later is not told of a failure to add to them (it stays in Recent errors).
+     */
+    failures(chatId: string, participantIds: readonly string[], last: { timestamp: string; byUser: boolean } | null): ChatStreamEvent[] {
+        if (last && !last.byUser) return [];
+        return [...this.failed.values()].filter((item) => item.chatId === chatId && participantIds.includes(item.event.speakerId) && (!last || item.at >= Date.parse(last.timestamp)))
+            .map((item) => item.event);
     }
 }

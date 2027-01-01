@@ -9,17 +9,16 @@
 .manage-section-actions button { white-space: nowrap; } /* v0.8.15.122: on a narrow screen the buttons wrap as wholes, not their words */
 .menu-api-key { margin: 8px 0; }
 .menu-api-key-title { font-size: 12px; color: var(--color-label); margin-bottom: 5px; }
-.menu-api-key-row, .local-installed-foot, .editor-form .local-installed-replace-row, .first-start-top, .first-start-row { display: flex; gap: 8px; align-items: center; }
-.menu-api-key-row select { flex: 1 1 auto; min-width: 150px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
-.menu-api-key-row .small-button { flex: 0 0 auto; min-width: 118px; }
-.menu-api-key-row .icon-select { flex: 1 1 auto; min-width: 150px; } /* v0.8.19.149 (with a picture the row was packed to the left): the pull-down drawn with pictures (icon-select.js) stretches as the <select> */
-.menu-api-key-row .icon-select-button { min-height: 40px; } /* as tall as the <select> (padding 9px) and the buttons beside it */
-.menu-api-key-row .small-button.danger { min-width: auto; } /* v0.8.19.131: [Remove] as wide as the other [Remove] (its text), not the 118px of the button beside it */
-.menu-api-key-row .small-button.active { background: var(--color-button-bg); font-weight: inherit; border-color: var(--color-success-border); color: var(--color-success-text); } /* v0.8.19.13: dark, as in Akane Chat (Heaven's Door's .small-button.active is white) */
-.menu-api-key-row .small-button.active:hover, body.page-corners :is(#menu-update, #menu-shutdown):hover { background: var(--color-button-hover); } /* T317: the corner icons too */
-.menu-api-key-row .small-button.partial { border-color: var(--color-warning-border); color: var(--color-warning-text); }
+.local-installed-foot, .editor-form .local-installed-replace-row, .first-start-top, .first-start-row { display: flex; gap: 8px; align-items: center; }
+body.page-corners :is(#menu-update, #menu-shutdown):hover { background: var(--color-button-hover); } /* T317: the corner icons */
+/* T350: [API keys / local LLM settings] (api-keys.js, key-entry.js): the field for a key, the keys that are set, the windows' buttons */
+.key-entry { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); font-size: 15px; line-height: 1.6; }
+.key-entry-field { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.key-set-row, .key-company-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.api-key-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.api-key-missing:not([hidden]) { display: block; font-size: 13px; color: var(--color-warning-text); }
+@media (max-width: 640px) { .key-set-row { flex-wrap: wrap; } .api-key-name { flex-basis: calc(100% - 40px); } .api-key-name + * { margin-inline-start: auto; } }
 #api-key-result { margin-top: 6px; }
-#api-key-missing { margin-top: 4px; color: var(--color-warning-text); }
 #api-key-result.error { color: var(--color-error-text); }
 .default-model-body { padding: 4px 14px 6px; display: grid; gap: 8px; } /* v0.8.15.122: under its item title, as in GE */
 .default-model-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; } /* v0.8.15.75: [Detailed settings] and [Set for all Characters]; v0.8.19.152: [+ Add] first */
@@ -59,7 +58,7 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .icon-select-option.active { background: var(--color-row-hover); }
 /* the open list over the sections below it (a section clips what overflows it: Heaven's Door's style.css) */
 .manage-section:has(.icon-select-list:not([hidden])) { overflow: visible; position: relative; z-index: 5; }
-.icon-select-icon.avatar { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-small); font-size: 12px; }
+.key-set-row > .avatar, .icon-select-icon.avatar { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-small); font-size: 12px; }
 /* v0.8.19.87: simple also hides LLM Activity, the image partners, the migration and the recent errors (detailed shows them as before) */
 body:not([data-settings-mode="detailed"]) :is(#llm-activity-section, #image-partner-section, #migration-section, #recent-errors-section) { display: none !important; }
 .local-servers-dialog { width: min(820px, calc(100vw - 28px)); }
@@ -73,7 +72,7 @@ body:not([data-settings-mode="detailed"]) :is(#llm-activity-section, #image-part
 .local-servers-field { display: grid; gap: 6px; }
 .local-servers-field.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .local-servers-field-title { font-size: 13px; color: var(--color-label); }
-.local-servers-gpus { display: grid; gap: 4px; }
+.local-servers-gpus, .local-servers-remote, .local-servers-brave, .user-icon-picker, .api-key-rows:not([hidden]), .local-servers-candidate-pick { display: grid; gap: 4px; }
 .local-servers-image-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .local-servers-found p, .local-servers-license, .local-servers-message, .local-servers-hint, .local-auto p { margin: 0; white-space: pre-line; }
 .local-servers-status { margin: 0; font-size: 15px; font-weight: 700; }
@@ -83,7 +82,6 @@ body:not([data-settings-mode="detailed"]) :is(#llm-activity-section, #image-part
 .local-servers-status.error, .local-servers-message.error, .local-servers-found .error { color: var(--color-error-text); }
 .local-servers-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .local-servers-urls { font-family: var(--font-mono); font-size: 12px; }
-.local-servers-remote { display: grid; gap: 4px; }
 .local-servers-remote-row { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .local-servers-message.success { color: var(--color-success-text); }
 .local-servers-places { display: flex; flex-wrap: wrap; gap: 8px 24px; }
@@ -140,7 +138,7 @@ body.settings-page { height: 100%; overflow-y: auto; }
    v0.8.19.153: "narrow" is when the default AI model's row, its picture and words uncut and its three buttons, does
    not fit on one line (pick-row-fit.js: .settings-app.pick-rows-stacked; until 0.8.19.152 480px, which cut the AI model's name) */
 .settings-app.pick-rows-stacked .manage-pick-row, .settings-app.pick-rows-stacked .default-model-row { grid-template-columns: repeat(3, minmax(max-content, 1fr)); }
-.settings-app.pick-rows-stacked .manage-pick-row > :first-child, .settings-app.pick-rows-stacked .default-model-row > :first-child { grid-column: 1 / -1; }
+.settings-app.pick-rows-stacked .manage-pick-row > :first-child, .settings-app.pick-rows-stacked .default-model-row > :first-child, .key-company-choice > :not(label) { grid-column: 1 / -1; }
 /* v0.8.19.153: the hidden copy pick-row-fit.js measures: one line, nothing cut */
 .pick-row-probe { position: absolute; inset-inline-start: 0; top: 0; display: flex !important; gap: 8px; width: max-content !important; white-space: nowrap; visibility: hidden; pointer-events: none; }
 .pick-row-probe * { max-width: none !important; }
@@ -151,7 +149,7 @@ body.settings-page { height: 100%; overflow-y: auto; }
 .settings-row:has(> #locale-select) { flex-wrap: wrap; row-gap: 8px; }
 .manage-pick-row select { min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
 .manage-pick-row button { white-space: nowrap; }
-.icon-select-button:disabled, .icon-select-option[aria-disabled="true"], .manage-pick-row .small-button:disabled, .first-start button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.icon-select-button:disabled, .icon-select-option[aria-disabled="true"], .manage-pick-row .small-button:disabled, .first-start button:disabled, .key-entry button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .manage-pick-detail { overflow-wrap: anywhere; }
 /* v0.8.19.26: the width and the height of an image-generation Character's pictures, side by side (one under the other when narrow) */
 .image-partner-size, .first-start-others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } /* v0.8.22.65: the timeout and the strength (the size is .image-size-fields) */
@@ -176,7 +174,6 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 /* v0.8.19.64: what each part of the Local LLM window is set to now (the list of time-outs under it: until 0.8.19.207) */
 .local-servers-current { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
 .local-servers-current p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.local-servers-brave { display: grid; gap: 4px; }
 .local-servers-brave-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 /* v0.8.19.161: the local LLM candidates of the speech AI's "This PC" (local-servers.js candidatesPart): a framed list,
    the switch at the right of its title (.switch of the page), each candidate a box and its text; one that cannot be installed or does not fit in the warning color */
@@ -186,7 +183,6 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 /* v0.8.19.195: one pull-down at first and [+] under them for another (the line of the languages is gone) */
 .local-servers-candidate-picks { display: grid; gap: 6px; }
 .local-servers-add-pick { justify-self: start; }
-.local-servers-candidate-pick { display: grid; gap: 4px; }
 .local-servers-candidate-pick select { min-width: 0; width: 100%; }
 .local-servers-candidate-text { display: grid; gap: 2px; min-width: 0; padding-inline-start: 4px; }
 .local-servers-candidate-meta.warning { color: var(--color-warning-text); }
@@ -205,7 +201,7 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 .backup-label { flex: 0 0 auto; min-width: 9em; white-space: nowrap; font-size: 13px; color: var(--color-label); }
 .backup-row select { flex: 0 1 auto; }
 .backup-keep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-label); white-space: nowrap; } /* v0.8.19.114 */
-.manage-api-key .menu-api-key-title, .local-servers-dialog.hints-off .local-servers-hint, body.hints-off .settings-hint, .local-servers-candidate-text:empty, .backup-keep[hidden], body:is(.setup-only, .setup-reading) :is(.settings-header, .settings-body > :not(#first-start, #update-box, #settings-message, #chat-not-running, .page-corner-icons, .page-bottom-actions), .page-bottom-actions > .back-to-chat), #update-box:not(.open), body:not(.setup-only) #update-box, body.setup-add :is(.first-start-panel:has(> #first-start-openrouter), #first-start-copy, #first-start-update, .page-bottom-actions, .first-start-language) { display: none; }
+.manage-api-key .menu-api-key-title, .local-servers-dialog.hints-off .local-servers-hint, body.hints-off .settings-hint, .local-servers-candidate-text:empty, .backup-keep[hidden], body:is(.setup-only, .setup-reading) :is(.settings-header, .settings-body > :not(#first-start, #update-box, #settings-message, #chat-not-running, .page-corner-icons, .page-bottom-actions), .page-bottom-actions > .back-to-chat), #update-box:not(.open), body:not(.setup-only) #update-box, body.setup-add :is(#first-start-copy, #first-start-update, .page-bottom-actions, .first-start-language) { display: none; }
 .backup-keep input { width: 5em; }
 .backup-folder { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12px; }
 .backup-folder.empty { font-family: var(--font-ui); color: var(--color-note); }
@@ -222,7 +218,6 @@ body.settings-page .editor-form :is(input, select, textarea) { min-width: 0; max
 
 /* v0.8.19.121: the user's own pictures (user-icons.js): a row to choose, change or remove one */
 .user-icon-rows { display: grid; gap: 6px; margin: 8px 0; }
-.user-icon-picker { display: grid; gap: 4px; }
 .user-icon-title { font-weight: 600; }
 .user-icon-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .user-icon-preview .avatar { width: 32px; height: 32px; border-radius: var(--radius-small); font-size: 13px; }
@@ -258,7 +253,7 @@ html.in-popup, html.in-popup body.settings-page { background: transparent; }
 @keyframes popup-waiting-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 /* T346: until an API key or a local LLM is set (app.js showSetup), the first screen only (first-start.js), with [Update Yaori] when it
    was asked for; the rest of Settings waits */
-.first-start:not([hidden]), .first-start-view:not([hidden]) { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.first-start:not([hidden]), .first-start-view { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .first-start { padding: 8px 14px 14px; font-size: 15px; line-height: 1.6; }
 .first-start-top { justify-content: space-between; min-height: 44px; }
 .first-start-name { font-size: 17px; font-weight: 700; }
@@ -266,24 +261,24 @@ html.in-popup, html.in-popup body.settings-page { background: transparent; }
 .first-start-language select { min-height: 40px; max-width: 60vw; }
 .first-start h1 { margin: 0; font-size: 28px; line-height: 1.35; outline: none; }
 .first-start-small { font-size: 13px; }
-.first-start a, .first-start-back { color: var(--color-link); }
+.first-start-back { color: var(--color-link); }
 .first-start-panel { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); padding: 18px 20px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-panel); background: var(--color-panel-bg); }
-.first-start button { font: inherit; cursor: pointer; }
-.first-start-big { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 16px; min-height: 60px; padding: 10px 20px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-control); background: var(--color-accent-bg); color: var(--color-accent-text); text-align: start; }
-.first-start-big.primary { border-color: var(--color-primary-bg); background: var(--color-primary-bg); color: var(--color-primary-text); }
-.first-start-big-name { font-size: 19px; font-weight: 700; }
+.first-start button, .key-entry :is(.first-start-other, .first-start-take) { font: inherit; cursor: pointer; }
 .first-start-key { flex: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 0 14px; font-size: 16px; }
 .first-start-take { min-height: 46px; padding: 0 18px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-control); background: var(--color-accent-bg); color: var(--color-accent-text); font-weight: 700; white-space: nowrap; }
 .first-start-other { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 9px 18px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); color: var(--color-text); text-align: start; }
 /* T346: another AI added to those there are (app.js ADDING) */
 .first-start-back { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; text-align: start; }
-.first-start-steps { display: grid; gap: 14px; margin: 0; padding-inline-start: 24px; }
-.first-start-other > span > *, .first-start-steps > li > * { display: block; }
+.first-start-other > span > * { display: block; }
 .first-start-note { padding: 14px 18px; border: 1px solid var(--color-banner-border); border-radius: var(--radius-panel); background: var(--color-banner-bg); color: var(--color-banner-text); }
 /* scrolled to (first-start.js): above the two icons at the bottom of the window */
 .first-start-note, body.setup-only #update-box { scroll-margin-bottom: 80px; }
 .first-start-note.failed { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-text); }
 .first-start-note :is(button, select) { min-height: 44px; max-width: 100%; }
+.key-company-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20em), 1fr)); gap: 4px 14px; flex: 1 1 100%; justify-items: start; }
+.key-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; flex-basis: 100%; overflow-wrap: anywhere; }
+.key-page-link { color: inherit; }
+.key-company-choice label { cursor: pointer; }
 @media (max-width: 640px) { .first-start-others { grid-template-columns: minmax(0, 1fr); } .first-start-panel { padding: 14px 16px; } }
 /* T317: the first start (not over the chat page): the update and power icons at the window's bottom, on the page's colour, over what
    scrolls under them; their pictures in line with the page's column (.settings-app, 820px at most, centred), as the title and [Chat] at
@@ -296,7 +291,7 @@ body.page-corners .settings-body { flex: 1 0 auto; display: flex; flex-direction
 body.page-corners .settings-body > *, .local-installed-disk-name, .local-installed-room { flex: none; }
 body.page-corners .page-corner-icons > button { pointer-events: auto; background: var(--color-page-bg); }
 .settings-update-box { white-space: normal; display: grid; gap: 6px; }
-.icon-select-option[aria-selected="true"], .first-start-label, .update-box-title { font-weight: 700; }
+.icon-select-option[aria-selected="true"], .first-start-label, .key-facts dd, .update-box-title { font-weight: 700; }
 .update-box-label { font-weight: 600; margin-top: 4px; }
 .update-box-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 #update-target { flex: 1 1 260px; min-width: 0; }
@@ -314,7 +309,7 @@ body.page-corners .page-corner-icons > button { pointer-events: auto; background
 .local-servers-line > .checkbox-label { flex: none; white-space: nowrap; }
 .local-servers-line { min-width: 0; }
 .local-servers-line > select { flex: 0 1 auto; min-width: 0; width: auto; max-width: 100%; font-size: 13px; padding: 6px 8px; text-overflow: ellipsis; }
-.manage-api-key .menu-api-key, .local-servers-candidates-none, .local-servers-candidate-meta, .first-start p, .settings-update-box p, .local-servers-balancer { margin: 0; }
+.manage-api-key .menu-api-key, .local-servers-candidates-none, .local-servers-candidate-meta, .first-start p, .key-entry :is(p, dl, dd), .first-start :is(dl, dd), .settings-update-box p, .local-servers-balancer { margin: 0; }
 .local-servers-details > * + * { margin-top: 8px; }
 /* v0.8.23.35.2 (T158): over the chat page, Akane Chat's burger button left of the title (the look of Heaven's Door's page's, one rule in
    /style.css) and the burger menu's update and power icons at the left end of the bottom row (their look: /style.css, v0.9.4 T201) */

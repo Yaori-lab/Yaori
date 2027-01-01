@@ -32,7 +32,9 @@ import path from "node:path";
 import { SERVER_DIRS, serverDir } from "./install-layout.ts";
 import { keyTakenOut, noAnswerReason, saysNoFreeUse, serviceSaid } from "./service-said.ts";
 import { StoredDataError } from "./stored-file.ts";
+import { probeSakanaKey } from "./sakana-probe.ts"; // T350
 import { isRouterSlot } from "./router-slots.ts";
+import { COMPANIES } from "../public/key-company.js"; // T350: the address each company's key is sent to, as the page shows it
 import type { ServiceRouter } from "./service-routers.ts"; // T346
 
 /**
@@ -44,7 +46,7 @@ import type { ServiceRouter } from "./service-routers.ts"; // T346
  * (`message` keeps the English sentence for the log and for a reader without the name). The words a service said are not named.
  */
 export type OwnWords = { code: "noMessage" | "noVector" | "nothingToAsk" | "pictureNotMade" | "pictureNotDrawn"; params?: Record<string, string> };
-export type ApiKeyRefusal = { slot: string; kind: "refused" | "unreachable" | "unchecked"; status: number | null; message: string; said?: OwnWords; /** T329: of "unreachable", where the request stopped */ stoppedAt?: StoppedAt };
+export type ApiKeyRefusal = { slot: string; kind: "refused" | "unreachable" | "unchecked" | "unsure"; status: number | null; message: string; said?: OwnWords; /** T329: of "unreachable", where the request stopped */ stoppedAt?: StoppedAt };
 /**
  * T329: where a request that got no answer stopped: the name, the connection, TLS, or the answer (all three went through and no
  * answer came), looked for at that time by the caller's `WhereStopped` (servers/local/setup/reach.js stoppedAt: R13, the one place).
@@ -101,28 +103,28 @@ const FEW_TOKENS = 16;
 /** A small message by the Responses API (OpenAI, Sakana, xAI). */
 const byResponses = (url: string) => (model: KeyModel): SmallMessage => ({ url, body: { model: model.apiModel, input: "Hi", max_output_tokens: FEW_TOKENS }, made: GENERATED.responses });
 /** Sakana: its list, then a request to generate without an input (a subscription's key is refused at the list), then a small message. */
-const sakana = (service: string): Probe => ({ service, provider: "sakana", free: "https://api.sakana.ai/v1/models", headers: bearer,
-    incomplete: { url: "https://api.sakana.ai/v1/responses", body: { model: "fugu", max_output_tokens: 1 } }, generate: byResponses("https://api.sakana.ai/v1/responses") });
+const sakana = (service: string): Probe => ({ service, provider: "sakana", free: `${COMPANIES.sakana.base}/models`, headers: bearer,
+    incomplete: { url: `${COMPANIES.sakana.base}/responses`, body: { model: "fugu", max_output_tokens: 1 } }, generate: byResponses(`${COMPANIES.sakana.base}/responses`) });
 /** Each slot's service (its name in the log), the request that costs nothing, how the key goes with it, and the small message. */
 const PROBES: Readonly<Record<string, Probe>> = {
-    anthropic: { service: "Anthropic", provider: "anthropic", free: "https://api.anthropic.com/v1/models", headers: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
-        generate: (model) => ({ url: "https://api.anthropic.com/v1/messages", body: { model: model.apiModel, max_tokens: FEW_TOKENS, messages: HI }, made: GENERATED.messages }) },
-    google: { service: "Google Gemini", provider: "google", free: "https://generativelanguage.googleapis.com/v1beta/models", headers: (key) => ({ "x-goog-api-key": key }),
-        generate: (model) => ({ url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.apiModel)}:generateContent`,
+    anthropic: { service: "Anthropic", provider: "anthropic", free: `${COMPANIES.anthropic.base}/models`, headers: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01" }),
+        generate: (model) => ({ url: `${COMPANIES.anthropic.base}/messages`, body: { model: model.apiModel, max_tokens: FEW_TOKENS, messages: HI }, made: GENERATED.messages }) },
+    google: { service: "Google Gemini", provider: "google", free: `${COMPANIES.google.base}/models`, headers: (key) => ({ "x-goog-api-key": key }),
+        generate: (model) => ({ url: `${COMPANIES.google.base}/models/${encodeURIComponent(model.apiModel)}:generateContent`,
             body: { contents: [{ role: "user", parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: FEW_TOKENS } }, made: GENERATED.candidates }), saysFreeUse: true },
-    meta: { service: "Meta", provider: "meta", free: "https://api.meta.ai/v1/models", headers: bearer,
-        generate: (model) => ({ url: "https://api.meta.ai/v1/chat/completions", body: { model: model.apiModel, messages: HI, max_completion_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
-    openai: { service: "OpenAI", provider: "openai", free: "https://api.openai.com/v1/models", headers: bearer,
-        incomplete: { url: "https://api.openai.com/v1/responses", body: { max_output_tokens: 1 } }, generate: byResponses("https://api.openai.com/v1/responses") },
+    meta: { service: "Meta", provider: "meta", free: `${COMPANIES.meta.base}/models`, headers: bearer,
+        generate: (model) => ({ url: `${COMPANIES.meta.base}/chat/completions`, body: { model: model.apiModel, messages: HI, max_completion_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
+    openai: { service: "OpenAI", provider: "openai", free: `${COMPANIES.openai.base}/models`, headers: bearer,
+        incomplete: { url: `${COMPANIES.openai.base}/responses`, body: { max_output_tokens: 1 } }, generate: byResponses(`${COMPANIES.openai.base}/responses`) },
     sakana_payg: sakana("Sakana AI (pay as you go)"),
     sakana_subscription: sakana("Sakana AI (subscription)"),
-    xai: { service: "xAI", provider: "xai", free: "https://api.x.ai/v1/api-key", headers: bearer, generate: byResponses("https://api.x.ai/v1/responses") },
-    mistral: { service: "Mistral AI", provider: "mistral", free: "https://api.mistral.ai/v1/models", headers: bearer, // T171
-        generate: (model) => ({ url: "https://api.mistral.ai/v1/chat/completions", body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
-    deepseek: { service: "DeepSeek", provider: "deepseek", free: "https://api.deepseek.com/models", headers: bearer, // T172
-        generate: (model) => ({ url: "https://api.deepseek.com/chat/completions", body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
-    moonshot: { service: "Moonshot AI", provider: "moonshot", free: "https://api.moonshot.ai/v1/models", headers: bearer, // T173: Kimi
-        generate: (model) => ({ url: "https://api.moonshot.ai/v1/chat/completions", body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
+    xai: { service: "xAI", provider: "xai", free: `${COMPANIES.xai.base}/api-key`, headers: bearer, generate: byResponses(`${COMPANIES.xai.base}/responses`) },
+    mistral: { service: "Mistral AI", provider: "mistral", free: `${COMPANIES.mistral.base}/models`, headers: bearer, // T171
+        generate: (model) => ({ url: `${COMPANIES.mistral.base}/chat/completions`, body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
+    deepseek: { service: "DeepSeek", provider: "deepseek", free: `${COMPANIES.deepseek.base}/models`, headers: bearer, // T172
+        generate: (model) => ({ url: `${COMPANIES.deepseek.base}/chat/completions`, body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
+    moonshot: { service: "Moonshot AI", provider: "moonshot", free: `${COMPANIES.moonshot.base}/models`, headers: bearer, // T173: Kimi
+        generate: (model) => ({ url: `${COMPANIES.moonshot.base}/chat/completions`, body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
     brave_search: { service: "Brave Search", provider: "brave_search", free: "https://api.search.brave.com/res/v1/web/search?q=Yaori&count=1", headers: (key) => ({ "x-subscription-token": key }) },
     router: { service: "Router", provider: "openai-compatible", headers: (key) => (key ? bearer(key) : {}), // v0.8.22.43: a router that takes no key is asked without one
         generate: byRouter }, // v0.8.22.50: a router without a model to talk with is asked with its Embedding model
@@ -164,14 +166,18 @@ function unchecked(slot: string, service: string): ApiKeyRefusal {
     return { slot, kind: "unchecked", status: null, message: NOTHING_TO_ASK_WITH, said: { code: "nothingToAsk" } };
 }
 
+/** T350: a key goes to the address it is of and nowhere else: an answer that sends on to another address is a refusal (redirectSaid), not followed. */
+export const NO_REDIRECT = "manual";
+/** Where an answer sends on to, for the words of the refusal ("" when it does not). */
+export const redirectSaid = (response: Response): string => response.headers.get("location") ? `Location: ${response.headers.get("location")}` : "";
 /** One request with the key (the one that costs nothing; or a JSON body posted: a small message, a short text to embed): the service's answer and its body. */
 async function send(probe: Probe, key: string, generation: Generation | null): Promise<{ response: Response; body: string }> {
-    const headers = { accept: "application/json", ...probe.headers(key) }, signal = AbortSignal.timeout(probe.waitMs ?? CHECK_TIMEOUT_MS);
+    const headers = { accept: "application/json", ...probe.headers(key) }, signal = AbortSignal.timeout(probe.waitMs ?? CHECK_TIMEOUT_MS), redirect = NO_REDIRECT;
     const url = generation ? generation.url : probe.free!;
     try {
         const response = generation
-            ? await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(generation.body), signal })
-            : await fetch(url, { headers, signal });
+            ? await fetch(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(generation.body), signal, redirect })
+            : await fetch(url, { headers, signal, redirect });
         return { response, body: await response.text() };
     } catch (error) { throw error instanceof Error ? Object.assign(error, { askedUrl: url }) : error; } // T329: no answer: the address asked goes with the error (stoppedOf)
 }
@@ -196,7 +202,7 @@ async function sendGenerating(probe: Probe, key: string, generation: Generation,
 /** T347: whether an answer says that the key has no free use of the model asked. */
 const noFreeUseSaid = (probe: Probe, { response, body }: { response: Response; body: string }): boolean => saysNoFreeUse(probe.provider, response.status, body);
 /** The service's status and, of a refusal, what it said (without the key). */
-const answerOf = (response: Response, body: string, key: string): Answer => ({ status: response.status, message: response.ok ? "" : saidWithout(serviceSaid(body), key), took: response.ok });
+const answerOf = (response: Response, body: string, key: string): Answer => ({ status: response.status, message: response.ok ? "" : saidWithout(serviceSaid(body) || redirectSaid(response), key), took: response.ok });
 /** One request with the key: the service's status and, of a refusal, what it said. */
 async function ask(probe: Probe, key: string, generation: Generation | null): Promise<Answer> {
     const { response, body } = await send(probe, key, generation);
@@ -290,6 +296,13 @@ export async function checkApiKey(slot: string, key: string, models: () => reado
     return taken(answer) ? null : refused(slot, probe.service, answer);
 }
 
+/** T350: the slot of a Sakana key given without its contract ("sakana"), told by Sakana itself (sakana-probe.ts), which has taken the key then (it is not asked again: R16); or why there is none: a key it does not know, or a contract it did not tell ("unsure": the user is asked). */
+export async function sakanaSlotOf(key: string): Promise<{ slot: string } | ApiKeyRefusal> {
+    const contract = await probeSakanaKey(key, { baseUrl: COMPANIES.sakana.base, timeoutMs: CHECK_TIMEOUT_MS });
+    if (contract === "payg" || contract === "subscription") return { slot: `sakana_${contract}` };
+    return contract === "invalid" ? refused("sakana", "Sakana AI", { status: 401, message: "", took: false }) : { slot: "sakana", kind: "unsure", status: null, message: "" };
+}
+
 /**
  * T347: whether the service gives `key` no free use of `apiModel` at all (every call of it would be refused), asked by one small
  * message. Only for a service whose refusal can say so (Google), else nothing is asked. Any other answer (a message, a free quota used
@@ -318,24 +331,53 @@ export async function routerModelRefusal(model: KeyModel, key: string, record: C
     try { return refusalOf(await askForMessage(PROBES.router!, key, PROBES.router!.generate!(model), model, record)); }
     catch (error) { return { status: null, message: saidWithout(noAnswerReason(error), key) }; } // v0.8.22.44: why there was no answer, without the key
 }
+/** A key that was taken: the model that is saved with it, and the service's list of models when that was what checked the key. */
+type TakenByService = { model: string; list?: unknown };
 /**
  * T346: the key of a service that is used as a router (service-routers.ts): the first of its models that generates a small
  * message with it (`model`), or why the key is not taken. The next model is asked only when this one says nothing of the key
  * (not when the service does not know the key, or gives no answer). A model too busy to answer, or a key whose limit is
  * reached (429, 5xx), says nothing of the key either: then the service is asked about the key itself (`keyUrl`).
+ * T350: with the one model the user chose (`chosen`), the service is asked about the key itself first, which costs nothing; the model is
+ * asked only when there is no such request or its answer does not tell.
  */
-export async function serviceRouterModel(slot: string, service: ServiceRouter, key: string, record: CheckRecorder | null = null, where: WhereStopped | null = null): Promise<{ model: string } | ApiKeyRefusal> {
-    const probe: Probe = { ...PROBES.router!, service: service.name, free: service.keyUrl };
+export async function serviceRouterModel(slot: string, service: ServiceRouter, key: string, chosen: boolean, record: CheckRecorder | null = null, where: WhereStopped | null = null): Promise<TakenByService | ApiKeyRefusal> {
+    const probe: Probe = { ...PROBES.router!, service: service.name };
     try {
-        let last: Answer | null = null;
-        for (const apiModel of service.models) {
-            last = await askForMessage(probe, key, byChat({ apiModel, baseUrl: service.url }), { apiModel, baseUrl: service.url }, record);
-            if (taken(last)) return { model: apiModel };
-            if (last.status === 401) break;
-        }
-        const known = tooBusy(last!) && taken(await ask(probe, key, null));
-        return known ? { model: service.models[0]! } : refused(slot, service.name, last!);
+        const answer: AboutTheKey & { model?: string } = (chosen ? await toldOfTheKey(probe, service, key) : null) ?? await firstModelAnswer(probe, service, key, record);
+        if (taken(answer)) return { model: answer.model ?? service.models[0]!, ...listIn(answer) };
+        const known = !chosen && tooBusy(answer) ? await aboutTheKey(probe, service, key) : null;
+        return known?.took ? { model: service.models[0]!, ...listIn(known) } : refused(slot, service.name, answer);
     } catch (error) { return unreachable(slot, service.name, saidWithout(noAnswerReason(error), key), await stoppedOf(error, where)); }
+}
+/** The answer of the first of the service's models that generates a small message with the key (`model`: that one); else the last answer (a 401 ends it: the service does not know the key). */
+async function firstModelAnswer(probe: Probe, service: ServiceRouter, key: string, record: CheckRecorder | null): Promise<Answer & { model?: string }> {
+    let last: Answer | null = null;
+    for (const apiModel of service.models) {
+        last = await askForMessage(probe, key, byChat({ apiModel, baseUrl: service.url }), { apiModel, baseUrl: service.url }, record);
+        if (taken(last)) return { ...last, model: apiModel };
+        if (last.status === 401) break;
+    }
+    return last!;
+}
+type AboutTheKey = Answer & { /** the body of the answer, where the request is the service's list of models (Groq) */ list?: string };
+/** What a service says of a key itself, by the request that costs nothing (`keyUrl`); null where it has none. */
+async function aboutTheKey(probe: Probe, { url, keyUrl, keyPost }: ServiceRouter, key: string): Promise<AboutTheKey | null> {
+    if (!keyUrl) return null;
+    const { response, body } = await send({ ...probe, free: keyUrl }, key, keyPost ? { url: keyUrl, body: {} } : null);
+    return { ...answerOf(response, body, key), ...(keyUrl === `${url}/models` ? { list: body } : {}) };
+}
+/** The list that came with the check of a key, so that the save does not ask for it again (R16); nothing when the check was no list. */
+function listIn({ list }: { list?: string }): { list?: unknown } {
+    const answer = list === undefined ? null : answerObject(list);
+    return answer ? { list: answer } : {};
+}
+/** The answers that turn the request itself down: nothing of the key. */
+const REQUEST_TURNED_DOWN = new Set([400, 410, 422]);
+/** The same, or null when its answer does not tell whether the key can generate (a 401 does: the service does not know the key). */
+async function toldOfTheKey(probe: Probe, service: ServiceRouter, key: string): Promise<(AboutTheKey & { model?: string }) | null> {
+    const answer = await aboutTheKey(probe, service, key);
+    return answer && (answer.status === 401 || !CANNOT_TELL.has(answer.status) && !REQUEST_TURNED_DOWN.has(answer.status)) ? answer : null;
 }
 const tooBusy = (answer: Answer): boolean => answer.status === 429 || answer.status >= 500;
 /**
@@ -359,7 +401,7 @@ const withTools = (slot: string, tools: unknown[]) => (model: KeyModel): SmallMe
 const SEARCHING: Readonly<Record<string, ((model: KeyModel) => SmallMessage) | undefined>> = {
     anthropic: withTools("anthropic", [{ type: "web_search_20260318", name: "web_search", max_uses: 1, allowed_callers: ["direct"] }]),
     google: withTools("google", [{ google_search: {} }]),
-    meta: (model) => { const asked = byResponses("https://api.meta.ai/v1/responses")(model); return { ...asked, body: { ...asked.body, tools: WEB_SEARCH } }; }, // its key's check asks at /chat/completions, which has no search
+    meta: (model) => { const asked = byResponses(`${COMPANIES.meta.base}/responses`)(model); return { ...asked, body: { ...asked.body, tools: WEB_SEARCH } }; }, // its key's check asks at /chat/completions, which has no search
     openai: withTools("openai", WEB_SEARCH),
     sakana_payg: withTools("sakana_payg", WEB_SEARCH),
     sakana_subscription: withTools("sakana_subscription", WEB_SEARCH),
@@ -423,6 +465,7 @@ export function refusalText(refusal: ApiKeyRefusal): string { return REFUSAL_TEX
 const REFUSAL_TEXTS: Readonly<Record<ApiKeyRefusal["kind"], (refusal: ApiKeyRefusal) => string>> = {
     refused: (refusal) => `The service did not accept this API key (${httpAnswerText(refusal.status, refusal.message)}). The key was not saved.`,
     unreachable: (refusal) => `The service of this API key could not be reached (${refusal.message}). The key was not saved.`,
+    unsure: () => "Sakana did not tell which contract this API key is of (pay as you go or subscription). The key was not saved.",
     unchecked: (refusal) => `This API key could not be checked (${refusal.message}). The key was not saved.`,
 };
 

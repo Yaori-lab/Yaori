@@ -45,7 +45,7 @@ function ownLocale(): { read(): string; save(locale: string): string; codes(): s
  * API keys and the imported chat history. Each Character then takes the imported history into its complete memory
  * (direct chat archive) through its normal chat sync. Its own data: data/ (ledger, plan, job).
  */
-const VERSION = "0.9.102";
+const VERSION = "0.9.103";
 const thisDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(thisDir, "../public");
 const dataDir = path.resolve("data");
@@ -190,7 +190,7 @@ async function postPlan(req: IncomingMessage, res: ServerResponse): Promise<void
         const snapshot = await source.scan(String(body.sourceRoot ?? ""), { timeZone: state.timeZone });
         const plan = await buildPlan(source, snapshot, state, ledger, async (secretId) => {
             const value = await source.secretValue(snapshot, secretId);
-            return value ? probeSakanaKey(value) : "unknown";
+            return value ? probeSakanaKey(value, { baseUrl: process.env.D4C_SAKANA_API_BASE ?? "https://api.sakana.ai/v1" }) : "unknown";
         });
         current = { plan, snapshot };
         json(res, 200, { plan });

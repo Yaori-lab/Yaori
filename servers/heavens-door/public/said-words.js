@@ -9,7 +9,7 @@ export function ownWords(t, said) {
 }
 
 /** An HTTP status with the words a service answered after it (as they came), when it answered any. */
-const httpWords = (status, words) => `HTTP ${status}${words ? `: ${words}` : ""}`;
+export const httpWords = (status, words) => `HTTP ${status}${words ? `: ${words}` : ""}`;
 
 /** What a router's model typed by name answered when it did not do what it was asked (`refused[]` of a save). */
 function answerWords(t, item) {

@@ -31,24 +31,7 @@
                in Settings only (they were here since 0.8.18.5 and 0.8.19.110) -->
           <div class="menu-api-key">
             <div class="menu-api-key-title" data-i18n="apiKey.title"></div>
-            <div class="menu-api-key-row">
-              <select id="api-key-provider" data-i18n-aria-label="apiKey.provider">
-                <option value="anthropic" data-i18n="characterEditor.apiKey.providers.anthropic"></option>
-                <option value="deepseek" data-i18n="characterEditor.apiKey.providers.deepseek"></option>
-                <option value="google" data-i18n="characterEditor.apiKey.providers.google"></option>
-                <option value="meta" data-i18n="characterEditor.apiKey.providers.meta"></option>
-                <option value="mistral" data-i18n="characterEditor.apiKey.providers.mistral"></option>
-                <option value="moonshot" data-i18n="characterEditor.apiKey.providers.moonshot"></option>
-                <option value="openai" data-i18n="characterEditor.apiKey.providers.openai"></option>
-                <option value="router" data-i18n="characterEditor.apiKey.providers.router"></option><!-- v0.8.19.219: an OpenAI-compatible router -->
-                <option value="sakana_payg" data-i18n="characterEditor.apiKey.providers.sakanaPayg"></option>
-                <option value="sakana_subscription" data-i18n="characterEditor.apiKey.providers.sakanaSubscription"></option>
-                <option value="xai" data-i18n="characterEditor.apiKey.providers.xai"></option>
-                <!-- v0.8.18.0: the Brave Search key (a local LLM's Web search) is set in the AI model's [Detailed settings]; the local LLMs follow (api-keys.js) -->
-              </select>
-              <button id="api-key-button" class="small-button" type="button"></button><button id="api-key-delete" class="small-button danger" type="button" data-i18n="common.delete"></button><!-- v0.8.19.129: the key of the chosen row is deleted here, no longer in the dialog -->
-            </div>
-            <div id="api-key-missing" class="form-note api-key-missing" aria-live="polite" hidden></div>
+            <div id="api-key-entry" class="key-entry"></div><!-- T350: the field for a key, the keys that are set, the windows of the local AI and of a router (api-keys.js; as the first screen, no pull-down) -->
             <div id="api-key-result" class="form-note" aria-live="polite" hidden></div>
           </div>
           <!-- v0.8.13.20: in the order a new user sets things up: language, (API key), who you are, who you talk with,

@@ -12,6 +12,7 @@
  */
 import { isObject } from "./api-key-check.ts";
 import { withCustomModels } from "./custom-models.ts";
+import { COMPANIES } from "../public/key-company.js"; // T350: the address each company's key is sent to
 import { CAPABILITY_EFFORTS, type CapabilityEffort } from "./model-capabilities.ts";
 import type { RawModels } from "./model-entry.ts";
 import { maxTokensWithin } from "./models-file.ts";
@@ -75,16 +76,16 @@ const namesRow = (row: Row): Listed | null => (row.shutdown_date ? null : { ...n
 
 const NAMES_ONLY = ["contextWindowTokens", "vision"] as const;
 export const SERVICE_LISTS: readonly ServiceList[] = [
-    { slot: "anthropic", provider: "anthropic", url: "https://api.anthropic.com/v1/models?limit=1000", read: anthropicRow, unsaid: [] },
-    { slot: "deepseek", provider: "deepseek", url: "https://api.deepseek.com/models", read: deepseekRow, unsaid: [] },
-    { slot: "google", provider: "google", url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", read: googleRow, unsaid: ["vision"], mixed: true },
-    { slot: "meta", provider: "meta", url: "https://api.meta.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
-    { slot: "mistral", provider: "mistral", url: "https://api.mistral.ai/v1/models", read: mistralRow, unsaid: [] },
-    { slot: "moonshot", provider: "moonshot", url: "https://api.moonshot.ai/v1/models", read: moonshotRow, unsaid: [], mixed: true },
-    { slot: "openai", provider: "openai", url: "https://api.openai.com/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
-    { slot: "sakana_subscription", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
-    { slot: "sakana_payg", provider: "sakana", url: "https://api.sakana.ai/v1/models", read: namesRow, unsaid: NAMES_ONLY, mixed: true },
-    { slot: "xai", provider: "xai", url: "https://api.x.ai/v1/language-models", read: xaiRow, unsaid: ["contextWindowTokens"], priced: true },
+    { slot: "anthropic", provider: "anthropic", url: `${COMPANIES.anthropic.base}/models?limit=1000`, read: anthropicRow, unsaid: [] },
+    { slot: "deepseek", provider: "deepseek", url: `${COMPANIES.deepseek.base}/models`, read: deepseekRow, unsaid: [] },
+    { slot: "google", provider: "google", url: `${COMPANIES.google.base}/models?pageSize=1000`, read: googleRow, unsaid: ["vision"], mixed: true },
+    { slot: "meta", provider: "meta", url: `${COMPANIES.meta.base}/models`, read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "mistral", provider: "mistral", url: `${COMPANIES.mistral.base}/models`, read: mistralRow, unsaid: [] },
+    { slot: "moonshot", provider: "moonshot", url: `${COMPANIES.moonshot.base}/models`, read: moonshotRow, unsaid: [], mixed: true },
+    { slot: "openai", provider: "openai", url: `${COMPANIES.openai.base}/models`, read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "sakana_subscription", provider: "sakana", url: `${COMPANIES.sakana.base}/models`, read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "sakana_payg", provider: "sakana", url: `${COMPANIES.sakana.base}/models`, read: namesRow, unsaid: NAMES_ONLY, mixed: true },
+    { slot: "xai", provider: "xai", url: `${COMPANIES.xai.base}/language-models`, read: xaiRow, unsaid: ["contextWindowTokens"], priced: true },
 ];
 
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string" && item !== "");

@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: var(--color-page-bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button, .deliberation-fold summary, .corrected-fold summary, .key-company-choice label { cursor: pointer; }
 /* v0.8.18.5 (a button that does nothing when pressed must look inactive; UI-GUIDELINES 4.1): every disabled button, in every screen. */
 button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 /* An element with the hidden attribute is never shown, whatever display its class sets (v0.8.13.4.1). */
@@ -48,7 +48,6 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .menu-pick-row .small-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 /* v0.8.13.19: once a key exists the API key picker lives in Settings (its own heading there). */
 .manage-api-key { padding: 4px 14px 6px; } /* v0.8.15.122: under its item title, as in GE */
-.manage-api-key .menu-api-key { margin: 0; }
 .manage-api-key .menu-api-key-title { display: none; }
 .screen { display: none; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
 .screen.active { display: grid; }
@@ -121,7 +120,6 @@ button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .message-content { min-width: 0; max-width: min(82%, 860px); }
 /* v0.8.19.115: the inner talk of a deliberated reply, folded under it */
 .deliberation-fold { margin-top: 4px; font-size: 12px; color: var(--color-note); }
-.deliberation-fold summary { cursor: pointer; }
 .deliberation-body { margin-top: 4px; padding: 6px 10px; border-inline-start: 2px solid var(--color-panel-border); }
 .deliberation-body p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .deliberation-voice { margin: 6px 0; }
@@ -221,7 +219,6 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .bubble h4.markdown-heading, .bubble h5.markdown-heading, .bubble h6.markdown-heading { font-size: 1em; }
 .bubble .markdown-heading:first-child, .bubble .markdown-list:first-child, .bubble .markdown-quote:first-child, .bubble .markdown-code:first-child, .bubble .markdown-rule:first-child { margin-top: 0; }
 .bubble .markdown-list { margin: 4px 0; padding-inline-start: 1.5em; }
-.bubble .markdown-list .markdown-list { margin: 0; }
 .bubble .markdown-quote { margin: 6px 0; padding-block: 2px; padding-inline: 10px 0; border-inline-start: 3px solid var(--color-panel-border); color: var(--color-label); }
 .bubble .markdown-rule { margin: 8px 0; border: none; border-top: 1px solid var(--color-panel-border); }
 .bubble .markdown-link { color: var(--color-link); text-decoration: underline; overflow-wrap: anywhere; }
@@ -257,7 +254,6 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .correct-button { margin-inline-start: 6px; border: none; background: none; padding: 0; color: var(--color-note); font-size: 11px; text-decoration: underline; cursor: pointer; }
 .corrected-mark { margin-inline-start: 6px; }
 .corrected-fold { font-size: 12px; color: var(--color-note); }
-.corrected-fold summary { cursor: pointer; }
 .attachment-remove { border: 0; background: transparent; color: var(--color-button-text); font-size: 20px; }
 .manage-header h1 { margin: 0; font-size: 20px; }
 .manage-body { min-height: 0; overflow: auto; padding: 12px 4px 24px; } /* 4px + a section's 14px: 18px from the column's edge, as in GE */
@@ -328,7 +324,7 @@ body.placeholder-tab { overflow: auto; padding: 24px; box-sizing: border-box; co
 .lorebook-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .lorebook-list { display: grid; gap: 6px; }
 .lorebook-entry { border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); padding: 8px 10px; }
-.lorebook-entry[open] { display: grid; gap: 8px; }
+.lorebook-entry[open], .first-start-note:not([hidden]), .local-setup-body, .local-servers-section { display: grid; gap: 8px; }
 .lorebook-entry > summary { cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
 .lorebook-entry textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .lorebook-flags { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -406,15 +402,30 @@ body.api-key-setup #new-chat-open { display: none; }
 /* v0.8.10.0: API key entry in the main menu (same layout as the monolithic UI) */
 .menu-api-key { margin: 8px 0; }
 .menu-api-key-title { font-size: 12px; color: var(--color-label); margin-bottom: 5px; }
-.menu-api-key-row select { flex: 1 1 auto; min-width: 150px; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-input-bg); padding: 9px 10px; color: var(--color-input-text); }
-.menu-api-key-row .small-button { flex: 0 0 auto; min-width: 118px; }
-.menu-api-key-row .icon-select { flex: 1 1 auto; min-width: 150px; } /* v0.8.19.149 (with a picture the row was packed to the left): the pull-down drawn with pictures (icon-select.js) stretches as the <select> */
-.menu-api-key-row .icon-select-button { min-height: 40px; } /* as tall as the <select> (padding 9px) and the buttons beside it */
-.menu-api-key-row .small-button.danger { min-width: auto; } /* v0.8.19.131: [Remove] as wide as the other [Remove] (its text), not the 118px of the button beside it */
-.menu-api-key-row .small-button.active { border-color: var(--color-success-border); color: var(--color-success-text); }
-.menu-api-key-row .small-button.partial { border-color: var(--color-warning-border); color: var(--color-warning-text); }
+/* T350: [API keys / local LLM settings] (api-keys.js, key-entry.js): the field for a key, the keys that are set, the windows' buttons */
+.key-entry { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); font-size: 15px; line-height: 1.6; }
+.key-entry-field { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.key-set-row, .key-company-choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.api-key-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.api-key-missing:not([hidden]) { display: block; font-size: 13px; color: var(--color-warning-text); }
+@media (max-width: 640px) { .key-set-row { flex-wrap: wrap; } .api-key-name { flex-basis: calc(100% - 40px); } .api-key-name + * { margin-inline-start: auto; } }
+/* as the first screen's (Heaven's Door's settings/style.css) */
+.first-start-row, .draw-dialog .draw-title, .router-list-row, .router-choice-row, .local-installed-foot, .editor-form .local-installed-replace-row { display: flex; gap: 8px; align-items: center; }
+.first-start-note .first-start-row, .manage-header, .local-servers-dialog .dialog-title-row { flex-wrap: wrap; }
+.first-start-others { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.first-start-label, .key-facts dd, .icon-select-option[aria-selected="true"] { font-weight: 700; }
+.key-entry :is(.first-start-other, .first-start-take) { font: inherit; }
+.first-start-small, .local-servers-field-title { font-size: 13px; color: var(--color-label); }
+.first-start-key { flex: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 0 14px; font-size: 16px; }
+.first-start-take { min-height: 46px; padding: 0 18px; border: 1px solid var(--color-accent-border); border-radius: var(--radius-control); background: var(--color-accent-bg); color: var(--color-accent-text); font-weight: 700; white-space: nowrap; }
+.first-start-other { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 9px 18px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); background: var(--color-panel-bg); color: var(--color-text); text-align: start; }
+.first-start-note { padding: 14px 18px; border: 1px solid var(--color-banner-border); border-radius: var(--radius-panel); background: var(--color-banner-bg); color: var(--color-banner-text); }
+.first-start-note.failed { border-color: var(--color-warning-border); background: var(--color-warning-bg); color: var(--color-warning-text); }
+.first-start-note :is(button, select) { min-height: 44px; max-width: 100%; }
+.key-company-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20em), 1fr)); gap: 4px 14px; flex: 1 1 100%; justify-items: start; }
+.key-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; flex-basis: 100%; overflow-wrap: anywhere; }
+.key-page-link { color: inherit; }
 #api-key-result { margin-top: 6px; }
-#api-key-missing { margin-top: 4px; color: var(--color-warning-text); }
 /* First run: until an API key is saved, the menu stays open and only language / time zone / API key / power are usable. */
 .menu-setup-prompt { margin: 0 0 10px; padding: 9px 11px; border: 1px solid var(--color-warning-border); border-radius: var(--radius-control); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: 13px; line-height: 1.5; }
 body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
@@ -446,7 +457,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .menu-tool[data-service="llmActivity"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: middle; background: var(--color-led-off); box-shadow: none; }
 .menu-tool[data-service="llmActivity"].running.ready { --color-led-on: var(--color-led-green); --color-led-on-glow: var(--color-led-green-glow); --color-led-on-halo: var(--color-led-green-halo); } /* v0.8.19.148: green once the Characters' names are all there (red before) */
 .menu-tool[data-service="llmActivity"].running::before { content: ""; background: var(--color-led-on-shine), var(--color-led-on); box-shadow: 0 0 0 1px var(--color-led-on-ring), 0 0 4px 2px var(--color-led-on-halo), 0 0 10px var(--color-led-on-glow); } /* v0.8.19.140: the ring; v0.8.19.141: the halo and the spot (light mode) */
-.chat-model-note, .menu-tool-wide { grid-column: 1 / -1; } /* T347: the note under the chat header takes the whole width */
+.chat-model-note, .key-company-choice > :not(label), .menu-tool-wide { grid-column: 1 / -1; } /* T347: the note under the chat header takes the whole width */
 #tools-result { margin-top: 6px; }
 #tools-result.error { color: var(--color-error-text); }
 
@@ -564,9 +575,8 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .icon-select-list:focus { outline: none; }
 .icon-select-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-small); cursor: pointer; }
 .icon-select-option.active { background: var(--color-row-hover); }
-.icon-select-option[aria-selected="true"] { font-weight: 700; }
 .icon-select-option[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: default; }
-.icon-select-icon.avatar { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-small); font-size: 12px; }
+.key-set-row > .avatar, .icon-select-icon.avatar { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-small); font-size: 12px; }
 .icon-select-icon.picker-avatar-group { position: relative; width: 26px; height: 26px; flex: 0 0 26px; }
 .picker-avatar-group .avatar { position: absolute; width: 18px; height: 18px; border-radius: var(--radius-tiny); font-size: 10px; border: 1px solid var(--color-page-bg); }
 .picker-avatar-group .avatar:first-child { inset-inline-start: 0; top: 0; }
@@ -578,7 +588,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .chat-user-picker .icon-select-list { inset-inline-start: auto; inset-inline-end: 0; min-width: 14em; font-size: 13px; }
 /* v0.8.15.121: the result of a check (v0.8.19.136: the Embedding model's [Check connection], embedding-editor.js; the SNS dialog is gone). */
 .venue-check { border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); padding: 8px 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-.venue-check p { margin: 0; }
 .venue-check p + p { margin-top: 4px; }
 .venue-check.success { border-color: var(--color-success-border); color: var(--color-success-text); background: var(--color-success-bg); }
 .venue-check.error { border-color: var(--color-error-border); color: var(--color-error-text); background: var(--color-error-bg); }
@@ -604,7 +613,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 
 /* v0.8.15.75: [Detailed settings] of an AI model (model-details.js). */
 .model-details-form { display: grid; gap: 10px; }
-.model-details-row label, .model-details-row > .model-details-field { display: grid; gap: 4px; } /* v0.8.22.76: .model-details-field also when it is a div (a group of fields) */
+.model-details-row label, .model-details-row > .model-details-field, .local-servers-gpus, .local-servers-remote, .local-servers-brave, .user-icon-picker, .api-key-rows:not([hidden]), .local-servers-candidate-pick { display: grid; gap: 4px; } /* v0.8.22.76: .model-details-field also when it is a div (a group of fields) */
 /* v0.8.15.125: the Embedding model at the bottom of the character editor's [Detailed settings] (embedding-editor.js). */
 /* v0.8.15.135 (the title as the other rows'): no line above it, no title style of its own. */
 .model-details-extra { display: grid; gap: 10px; }
@@ -619,7 +628,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-form details.model-details-group[open] > summary { margin-bottom: 8px; }
 .embedding-inner { display: grid; gap: 6px; }
 .embedding-inner > div > .model-details-help { display: none; }
-.model-details-form.show-help .embedding-inner > div > .model-details-help { display: block; }
 .embedding-add-row { margin-top: 4px; }
 .embedding-detail-result.is-error { color: var(--color-error-text); }
 /* v0.8.15.127: the checked Embedding models (several at once) and one line per model when checked. */
@@ -634,14 +642,12 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-form label.model-details-check input { width: auto; margin: 0; padding: 0; }
 /* v0.8.15.131: a kind without an API key is greyed out. */
 .model-details-form label.embedding-choice.unavailable { color: var(--color-label); opacity: 0.6; }
-.embedding-no-key { margin: 0; }
 /* v0.8.15.142: each model's recall floor (v0.8.16.2: in its [Detailed settings] on the right of the row). */
 .embedding-choice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .model-details-form input.embedding-floor { width: 6em; }
 .embedding-actions { display: flex; justify-content: flex-end; }
 .model-details-label { font-weight: 600; }
 .model-details-form .model-details-help { display: none; }
-.model-details-form.show-help .model-details-help { display: block; }
 .model-details-form .dialog-title-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; } /* v0.8.19.155: and [Cancel] [Save] */
 .model-details-form label.model-details-show-help { margin-inline-start: auto; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .model-details-form label.model-details-show-help input { width: auto; margin: 0; }
@@ -667,7 +673,7 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .image-server-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .image-server-result.is-error { color: var(--color-error-text); }
 .model-details-subdialog .model-details-subdialog-body { display: grid; gap: 10px; }
-.model-details-subdialog .model-details-form .model-details-help { display: block; } /* the dialog on top has no "Show explanations": its explanations are shown */
+.first-start-other > span > *, .model-details-form.show-help .embedding-inner > div > .model-details-help, .model-details-form.show-help .model-details-help, .model-details-subdialog .model-details-form .model-details-help { display: block; } /* the dialog on top has no "Show explanations": its explanations are shown */
 .embedding-choice-row > button.small-button { font-size: 13px; padding: 4px 10px; }
 .image-model-fact { display: grid; grid-template-columns: 9em 1fr; gap: 6px; margin: 0; align-items: baseline; }
 .image-model-add-local { font-style: italic; }
@@ -675,7 +681,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 .model-details-form details.local-setup { border: 1px solid var(--color-divider); border-radius: var(--radius-box); padding: 8px 10px; }
 .model-details-form details.local-setup > summary { cursor: pointer; font-weight: 600; color: var(--color-text); user-select: none; }
 .model-details-form details.local-setup[open] > summary { margin-bottom: 8px; }
-.local-setup-body { display: grid; gap: 8px; }
 .local-setup-log { max-height: 16em; overflow: auto; margin: 0; padding: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-panel-border); border-radius: var(--radius-control); }
 .local-setup-result.is-error, .local-setup-progress.is-error, .form-note.is-error { color: var(--color-error-text); }
 
@@ -687,7 +692,6 @@ body.api-key-setup [inert] { opacity: .35; filter: grayscale(.6); }
 /* v0.8.19.0: Settings' switch between simple (the default) and detailed, next to the screen's title as LLM
    Activity's row order switch (first at the top centre of the screen); the default AI model's [Detailed settings] and the Heaven's Door
    button are shown in the detailed Settings only. */
-.manage-header, .local-servers-dialog .dialog-title-row { flex-wrap: wrap; }
 .settings-mode { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; font-size: 13px; color: var(--color-label); }
 .settings-mode-name { white-space: nowrap; }
 body:not([data-settings-mode="detailed"]) #settings-mode-simple, body[data-settings-mode="detailed"] #settings-mode-detailed { color: var(--color-text); font-weight: 600; }
@@ -703,7 +707,6 @@ body:not([data-settings-mode="detailed"]) #settings-mode-simple, body[data-setti
 body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heavens-door) { display: none !important; }
 /* v0.8.19.0: [Move Characters from another system] once it is in Settings (as the API keys': under its item title) */
 .manage-migration { padding: 4px 14px 6px; }
-.manage-migration .menu-tools { margin: 0; }
 .manage-migration .menu-api-key-title { display: none; }
 
 /* v0.8.18.5: the window of servers/local as a dialog, in its order (local-servers.js): sections as the editors'
@@ -711,15 +714,12 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
    "Show descriptions" off (4.4). */
 .local-servers-dialog { width: min(820px, calc(100vw - 28px)); }
 .local-servers-dialog.hints-off .local-servers-hint { display: none; }
-.local-servers-section { display: grid; gap: 8px; }
 .local-servers-section-title { margin: 0; font-size: 13px; font-weight: 400; color: var(--color-label); }
 .local-servers-dialog .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-text); }
 .local-servers-dialog .checkbox-label input, .lorebook-flags input[type="checkbox"], .editor-form .update-node-choice input { width: auto; }
 .local-servers-sub { display: grid; gap: 8px; padding-inline-start: 26px; }
 .local-servers-field { display: grid; gap: 6px; }
 .local-servers-field.inline { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-.local-servers-field-title { font-size: 13px; color: var(--color-label); }
-.local-servers-gpus { display: grid; gap: 4px; }
 .local-servers-image-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .local-servers-found p, .local-servers-license, .local-servers-message, .local-servers-hint, .local-auto p { margin: 0; white-space: pre-line; }
 .local-servers-status { margin: 0; font-size: 15px; font-weight: 700; }
@@ -729,7 +729,6 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .local-servers-status.error, .local-servers-message.error, .local-servers-found .error { color: var(--color-error-text); }
 .local-servers-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .local-servers-urls { font-family: var(--font-mono); font-size: 12px; }
-.local-servers-remote { display: grid; gap: 4px; }
 .local-servers-remote-row { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .local-servers-message.success { color: var(--color-success-text); }
 /* v0.8.18.7: each section's two choices first; a file at hand is shown read-only beside its [Browse...] */
@@ -750,22 +749,18 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 /* v0.8.19.64: what each part of the Local LLM window is set to now (the list of time-outs under it: until 0.8.19.207) */
 .local-servers-current { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
 .local-servers-current p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.local-servers-brave { display: grid; gap: 4px; }
 .local-servers-brave-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 /* v0.8.19.161: the local LLM candidates of the speech AI's "This PC" (local-servers.js candidatesPart): a framed list,
    the switch at the right of its title (.switch of the page), each candidate a box and its text; one that cannot be installed or does not fit in the warning color */
 .local-servers-candidates { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--color-panel-border); border-radius: var(--radius-box); }
 .local-servers-dialog .local-servers-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--color-label); white-space: nowrap; cursor: pointer; }
 /* v0.8.19.162: three pull-downs ("Candidate 1"...), the candidate chosen under each */
-.local-servers-candidates-none { margin: 0; }
 /* v0.8.19.195: one pull-down at first and [+] under them for another (the line of the languages is gone) */
 .local-servers-candidate-picks { display: grid; gap: 6px; }
 .local-servers-add-pick { justify-self: start; }
-.local-servers-candidate-pick { display: grid; gap: 4px; }
 .local-servers-candidate-pick select { min-width: 0; width: 100%; }
 .local-servers-candidate-text { display: grid; gap: 2px; min-width: 0; padding-inline-start: 4px; }
 .local-servers-candidate-text:empty { display: none; }
-.local-servers-candidate-meta { margin: 0; }
 .local-servers-candidate-meta.warning { color: var(--color-warning-text); }
 .local-servers-candidate-more summary { font-size: 12px; color: var(--color-label); cursor: pointer; }
 .local-servers-candidate-more p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
@@ -801,7 +796,6 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 
 /* v0.8.19.121: the user's own pictures (user-icons.js): a row to choose, change or remove one */
 .user-icon-rows { display: grid; gap: 6px; margin: 8px 0; }
-.user-icon-picker { display: grid; gap: 4px; }
 .user-icon-title { font-weight: 600; }
 .user-icon-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .user-icon-preview .avatar { width: 32px; height: 32px; border-radius: var(--radius-small); font-size: 13px; }
@@ -825,11 +819,10 @@ body:not([data-settings-mode="detailed"]) :is(#default-model-details, #open-heav
 .local-servers-line > .checkbox-label { flex: none; white-space: nowrap; }
 .local-servers-line { min-width: 0; }
 .local-servers-line > select { flex: 0 1 auto; min-width: 0; width: auto; max-width: 100%; font-size: 13px; padding: 6px 8px; text-overflow: ellipsis; }
-.local-servers-balancer { margin: 0; }
+.manage-api-key .menu-api-key, .key-entry :is(p, dl, dd), .bubble .markdown-list .markdown-list, .venue-check p, .embedding-no-key, .manage-migration .menu-tools, .local-servers-candidates-none, .local-servers-candidate-meta, .local-servers-balancer { margin: 0; }
 .local-servers-details > * + * { margin-top: 8px; }
 /* v0.8.19.219: the router's window (router-settings.js): the URL, the key, the list of its models with a box each */
 /* v0.8.22.61: the routers' pull-down with [+ Add] [Edit] [Remove] at its right (router-settings.js) */
-.draw-dialog .draw-title, .menu-api-key-row, .router-list-row, .router-choice-row, .local-installed-foot, .editor-form .local-installed-replace-row { display: flex; gap: 8px; align-items: center; }
 .router-choice-row select { flex: 1; min-width: 0; }
 .router-choice-row button, .local-installed-disk-name, .local-installed-room { flex: none; }
 .router-list-row input { flex: 1; min-width: 0; font-size: 13px; padding: 8px 10px; }
