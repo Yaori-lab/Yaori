@@ -1,5 +1,5 @@
 import { KEY_COMPANIES } from "./key-company.js";
-import { companiesByName, companyName, keyEntry, putKey, wayButton } from "./key-entry.js"; // T350: the field for a key, as on the first screen
+import { byName, companyAt, companyName, keyEntry, putKey, wayButton } from "./key-entry.js"; // T350: the field for a key, as on the first screen
 import { companyIconUrl, iconElement, loadUserIcons, onUserIconsChange, userIconButton } from "./user-icons.js"; // v0.8.19.121: the user's own pictures of the companies
 import { installRouterSettings } from "./router-settings.js"; // v0.8.19.219: the row "OpenAI-compatible router"
 import { errorWords, failedAnswer, ownWords } from "./said-words.js"; // v0.8.22.75: the reasons in the reader's language
@@ -107,15 +107,18 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         row.append(iconElement(companyIconUrl(slot), name), text, ...buttons, userIconButton({ t, target: () => ({ kind: "provider", key: slot, name }) }).element, smallButton(t("common.delete"), remove, " danger"));
         return row;
     }
-    /** A router: named by its URL; [Edit] opens its window. */
-    function routerRow(one) {
+    /** A router: named by its company when it is at the address of one (key-company.js), else by its URL; [Edit] opens its window. */
+    function routerRow(one, name = one.url) {
         const edit = smallButton(t("apiKey.router.edit"), () => { showResult(""); return router.open({ slot: one.slot }); });
-        return keyRow(one.slot, one.url, { buttons: [edit], without: one.keySet ? "" : t("apiKey.notConfigured"), remove: (button) => removeRouter(one, button) });
+        return keyRow(one.slot, name, { buttons: [edit], without: one.keySet ? "" : t("apiKey.notConfigured"), remove: (button) => removeRouter(one, button) });
     }
     function render() {
         const set = KEY_COMPANIES.filter((slot) => source?.[slot] || apiKeySlotState(characters, source, slot).state !== "notConfigured");
         const title = document.createElement("span"); title.className = "first-start-small"; title.textContent = t("apiKey.configured");
-        const all = [...companiesByName(t, set, locale()).map(([slot, name]) => keyRow(slot, name)), ...(routers ?? []).map(routerRow)];
+        const known = [], others = []; // the routers that are a company's are among the companies, by name
+        for (const one of routers ?? []) (companyAt(one.url) ? known : others).push(one);
+        const named = byName([...set.map((slot) => [slot, companyName(t, slot)]), ...known.map((one) => [one, companyAt(one.url)])], locale());
+        const all = [...named.map(([of, name]) => (of.slot ? routerRow(of, name) : keyRow(of, name))), ...others.map((one) => routerRow(one))];
         if (routersError) { const line = document.createElement("p"); line.className = "api-key-missing"; line.textContent = `${label("router")}: ${errorWords(t, routersError)}`; all.push(line); }
         rows.replaceChildren(...(all.length ? [title, ...all] : []));
         rows.hidden = !all.length;

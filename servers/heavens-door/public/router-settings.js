@@ -17,6 +17,8 @@
 // request says which (`slot`: "router", "router_2" …; "" for a new one), and the key typed is saved in that router's slot.
 
 import { loadUserIcons, userIconButton } from "./user-icons.js"; // v0.8.19.221: the router's [Icon picture]
+import { companyAt, neverSent } from "./key-entry.js"; // T350: a company's name for its router; the keys that are sent nowhere
+import { keyAsCopied } from "./key-company.js";
 import { usd } from "./model-price.js"; // a price per 1M tokens as the AI model pull-downs show it
 import { keptList, refusedList } from "./said-words.js"; // v0.8.22.75: the reasons in the reader's language
 
@@ -149,10 +151,16 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
         parts.list.replaceChildren(...shown.map(rowOf));
         counted(shown.length);
     }
+    /** Whether the router may be asked: there is a URL, and the key typed is none that is sent nowhere (T350: as in the field for every key); else why not is said. */
+    function mayAsk() {
+        const why = urlNow() ? neverSent(t, keyAsCopied(parts.key.value)) : t("apiKey.router.needUrl");
+        if (why) say(why);
+        return !why;
+    }
     /** [Update list]: the router's list with the key typed (else the one saved). */
     async function receive() {
         if (busy) return;
-        if (!urlNow()) { say(t("apiKey.router.needUrl")); return; }
+        if (!mayAsk()) return;
         busy = true; say(""); parts.update.disabled = true; parts.status.textContent = t("apiKey.router.receiving");
         try {
             const lists = await send("/api/admin/router/models", "POST", { slot: current.slot, url: urlNow(), key: parts.key.value });
@@ -180,7 +188,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
      */
     async function store() {
         if (busy) return;
-        if (!urlNow()) { say(t("apiKey.router.needUrl")); return; }
+        if (!mayAsk()) return;
         busy = true; say(""); parts.save.disabled = true;
         const key = parts.key.value.trim();
         let failed = "apiKey.router.notSaved", refused = "";
@@ -249,7 +257,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
     /** v0.8.22.61: what [Icon picture] sets: the chosen router's picture (none while a new one is added: it has no slot yet). */
     function iconTarget() {
         if (!current.slot) return null;
-        return { kind: "provider", key: current.slot, name: current.url || t("apiKey.router.title") };
+        return { kind: "provider", key: current.slot, name: companyAt(current.url) ?? (current.url || t("apiKey.router.title")) };
     }
     /** v0.8.22.61: the URL the window asks and saves: the one typed (a new router, or the chosen one's typed again), else the chosen router's. */
     const urlNow = () => (typing ? typed : current.url);
@@ -345,10 +353,10 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
         } catch (error) { say(t("apiKey.router.notRemoved", { error: failureText(error) })); }
         finally { busy = false; showChoice(routerIn(routers, current.slot).keySet); }
     }
-    /** A router removed, asked first (null: not wanted): the routers left and what is said; the page says it too, and its pull-downs are read again. */
+    /** A router removed, asked first by the name of its row (null: not wanted): the routers left and what is said; the page says it too, and its pull-downs are read again. */
     async function remove({ slot, url }) {
-        if (!window.confirm(t("apiKey.router.removeConfirm", { url }))) return null;
-        const body = await send("/api/admin/router", "DELETE", { slot }), text = t("apiKey.router.removed", { url: body.url, count: body.removed });
+        if (!window.confirm(t("apiKey.router.removeConfirm", { url: companyAt(url) ?? url }))) return null;
+        const body = await send("/api/admin/router", "DELETE", { slot }), text = t("apiKey.router.removed", { url: companyAt(body.url) ?? body.url, count: body.removed });
         onDone(text);
         return { routers: body.routers, text };
     }

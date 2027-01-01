@@ -40,10 +40,10 @@ import { autoChoices, autoSetupBox, buildsOf, failedBuilds, setNow, withSource, 
 import { localInstalledBox } from "./local-installed.js"; // "On this PC": what the setups put here, its removal
 
 const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-const format = (text, values = {}) => String(text ?? "").replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
+const format = (text, values = {}) => text.replace(/\{(\w+)\}/gu, (whole, key) => (values[key] === undefined ? whole : String(values[key])));
 const POLL_MS = 1000;
 
-export function installLocalServers({ t, request: rawRequest, showHints, onDone = () => {}, onApiKeys = () => {} }) {
+export function installLocalServers({ t, request: rawRequest, showHints, onDone = () => {}, onApiKeys }) {
     const request = (url, options = {}) => rawRequest(url, options.body === undefined ? options : { ...options, headers: { "Content-Type": "application/json", ...(options.headers ?? {}) } });
     const dialog = document.querySelector("#local-servers-dialog");
     const body = document.querySelector("#local-servers-body");
@@ -87,7 +87,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.manual.addEventListener("toggle", () => { showTopButtons(); placeSaid(); });
         controls.statusList = localStatusBox({ w, el, actions: { open: openItem, why: openLogs } }); // T305
         controls.saidOutside = el("div", "local-servers-said"); // T305: what a run says, while "Choose yourself" is closed (placeSaid)
-        controls.installed = localInstalledBox({ w, el, request, showMessage, changed: () => { void loadCurrent(false, false); } /* R16: the list is the one the removal brought */, update: runUpdate });
+        const mine = session;
+        controls.installed = localInstalledBox({ w, el, request, showMessage: (text, error) => showIn(mine, text, error), changed: () => { void loadCurrent(false, false); } /* R16: the list is the one the removal brought */, update: runUpdate });
         body.append(title, autoBox.box, controls.statusList.box, controls.saidOutside, controls.installed.box, controls.manual);
 
         const pc = section("foundLabel");
@@ -285,14 +286,13 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.161: a language's name in the page's language ("multi": the multilingual candidates). */
     function languageName(code) {
         if (code === "multi") return w("candidatesMulti");
-        try { return new Intl.DisplayNames([document.documentElement.lang || "en"], { type: "language" }).of(code) || code; } catch { return code; }
+        return new Intl.DisplayNames([document.documentElement.lang], { type: "language" }).of(code);
     }
     /** v0.8.19.161: the list as it is now (detect and local-current both read); v0.8.19.162: what the pull-downs offer, each choice kept that is still offered. */
     function showCandidates() {
-        if (!controls.candidatePicks) return;
         const languages = current?.languages ?? null;
         if (!found || !languages) return; // v0.8.19.195: "This PC" says it is looking (the line of the languages is gone)
-        candidateList = candidateRows(found.llmCatalog ?? [], languages, allCandidates);
+        candidateList = candidateRows(found.llmCatalog, languages, allCandidates);
         chosenCandidates = keptChoices(chosenCandidates, candidateList);
         showChosen();
         update();
@@ -341,7 +341,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** v0.8.19.161: the pull-downs as the choices allow (not with "every GPU", whose balancer holds Ollama's port: then none is chosen). */
     function updateCandidates(ready) {
-        if (!controls.candidatePicks) return;
         for (const pick of controls.candidatePicks) pick.select.disabled = !ready; // v0.8.19.162: "every GPU" is one shipped model's alone (builtinAlone)
         controls.candidatesAll.disabled = running;
         syncPicks(); // v0.8.19.195: [+]
@@ -357,7 +356,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.201: the GPUs chosen at the top that hold the largest candidate chosen ([] when no candidate is chosen). */
     function balancerGpus() {
         const need = chosenNeedMiB(), use = new Set(controls.gpuBoxes.filter((box) => box.checked).map((box) => Number(box.value)));
-        return gpusTaking((found?.gpus ?? []).filter((gpu) => use.has(gpu.index)), need); // T305: the rule [Auto setup] uses too
+        return gpusTaking(found.gpus.filter((gpu) => use.has(gpu.index)), need); // T305: the rule [Auto setup] uses too
     }
     /** v0.8.19.201: whether the balancer is used, and why not, said with this PC's GPUs. */
     function balancerText() {
@@ -378,7 +377,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.161: whether the speech AI's "This PC" installs anything (v0.8.19.162: a candidate, alone on every GPU or not). */
     function speechChosen() { return balanced() || candidatesChoice().enabled; }
     /** v0.8.19.200: the memory the largest candidate chosen takes (llm-catalog.js needMiB; until 0.8.19.199 all of them together); 0 when none is chosen. */
-    function chosenNeedMiB() { return chosenCandidates.filter(Boolean).reduce((most, id) => Math.max(most, candidateList.find((row) => row.entry.id === id)?.entry.needMiB ?? Infinity), 0); }
+    function chosenNeedMiB() { return chosenCandidates.filter(Boolean).reduce((most, id) => Math.max(most, candidateList.find((row) => row.entry.id === id).entry.needMiB), 0); }
     /** Whether a part was set up on this PC (v0.8.19.161: out of finished; the speech AI's by its model or a candidate). */
     function partDone(kind, done) {
         if (kind === "embedding") return done.has("embedding") || done.has("sparse") || done.has("vlEmbedding"); // T162
@@ -391,23 +390,24 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const box = el("div", "local-servers-path");
         box.append(input, browse);
         browse.addEventListener("click", async () => {
+            const mine = session;
             browse.disabled = true;
             try {
                 const answer = await request("/api/admin/local-file-pick", { method: "POST", body: JSON.stringify({ kind, initial: input.value.trim() }) });
                 if (answer.path) { input.value = answer.path; update(); }
-            } catch (error) { showMessage(error.message, true); }
+            } catch (error) { showIn(mine, error.message, true); }
             finally { update(); }
         });
         return { row: box, input, browse, get value() { return input.value; }, set value(text) { input.value = text; } };
     }
     /** [Check connection] of a section (and the same after a setup on this PC: 127.0.0.1): what answered is set in Yaori. */
-    async function checkRemote(entry, host) {
+    async function checkRemote(entry, host, dense = denseChoice(entry.kind, host)) {
         entry.checking = true; update();
         entry.result.hidden = false; entry.result.classList.remove("error", "success"); entry.result.textContent = w("remoteChecking");
         const lines = [];
         let ok = false;
         try {
-            const answer = await request("/api/admin/local-remote", { method: "POST", body: JSON.stringify({ kind: entry.kind, host, ...denseChoice(entry.kind, host) }) });
+            const answer = await request("/api/admin/local-remote", { method: "POST", body: JSON.stringify({ kind: entry.kind, host, ...dense }) });
             ok = answer.ok;
             lines.push(!answer.ok ? t("localRemote.failed", { url: answer.baseUrl, message: answer.message })
                 : entry.kind === "llm" ? t("localRemote.llmOk", { url: answer.baseUrl, models: answer.models.join(", ") })
@@ -427,7 +427,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const mine = session;
         let status = null;
         try { status = await request("/api/admin/api-keys"); } catch { status = null; }
-        if (mine !== session || !controls.brave) return;
+        if (mine !== session) return;
         if (!status?.source?.apiKeyStatus) { controls.brave.hidden = true; return; }
         const set = el("button", "small-button", t("characterEditor.modelDetails.braveKeySet")); set.type = "button";
         set.addEventListener("click", () => {
@@ -444,7 +444,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const mine = session;
         currentRead = readCurrent(); // T305 (A73-02): [Auto setup] waits for it
         const answer = await currentRead;
-        if (mine !== session || !controls.parts) return;
+        if (mine !== session) return;
         current = answer;
         showCurrent(choose);
         showStatusList(); // T305
@@ -478,8 +478,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** v0.8.19.64: this PC's choices as set now (its Web search), once what this PC has is known (v0.8.19.162: no model chosen at first). */
     function applyCurrentChoices() {
         const llm = current?.llm;
-        if (!found || !llm) return;
-        if (llm.searchUrl && !controls.search.box.disabled) controls.search.box.checked = true;
+        if (!found || !llm || openedItem) return; // a part opened in its row chooses only itself
+        if (llm.searchUrl) controls.search.box.checked = true; // the update() after it takes it out where SearXNG cannot run (the box is still off when the diagnosis has just come)
     }
     /** v0.8.19.201: what is said under a part's address: the speech AI's Web search (SearXNG on that PC, or elsewhere). */
     function remoteNotes(kind) { return kind === "llm" ? [el("p", "form-note", w("remoteSearchNote"))] : []; }
@@ -502,7 +502,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function showStatus(text, kind = "") { controls.status.textContent = text; controls.status.hidden = !text; for (const name of ["success", "warning", "error"]) controls.status.classList.toggle(name, kind === name); }
 
     /** v0.8.19.207: the catalogue's models that fit one of the GPUs typed (T309; until then every one), or (A74-06) of the GPUs "all" draws on (image-server-editor.js; the same in [Detailed settings]'s "Install on this PC"). */
-    const fittingImageModels = () => imageCatalogForGpus(found?.imageCatalog ?? [], found?.gpus ?? [], controls.backend.value, controls.device.value, controls.allGpus.box.checked ? found?.imageEvery : null, found?.imageGpuNumbers); // A74-06: the GPUs "all" draws on; T309 (A77-04): the program's numbers as the diagnosis'
+    const fittingImageModels = () => imageCatalogForGpus(found.imageCatalog, found.gpus, controls.backend.value, controls.device.value, controls.allGpus.box.checked ? found.imageEvery : null, found.imageGpuNumbers); // A74-06: the GPUs "all" draws on; T309 (A77-04): the program's numbers as the diagnosis'
     /** The catalogue's models that fit the chosen GPU, then a URL and a file at hand. */
     function fillImageModels() {
         const before = controls.modelSource.value;
@@ -519,9 +519,10 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function showSparse() {
         const nvidia = nvidiaGpus();
         controls.sparseDevice.replaceChildren(...sparseDevices(nvidia).map(([value, text]) => { const option = el("option", null, text); option.value = value; return option; }));
+        if (openedItem) return; // a part opened in its row chooses only itself
         controls.sparse.box.checked = true; controls.sparseMode.value = "both"; controls.sparseNote.hidden = nvidia.length > 0;
     }
-    function nvidiaGpus() { return (found?.gpus ?? []).filter((gpu) => gpu.vendor === "nvidia"); }
+    function nvidiaGpus() { return found.gpus.filter((gpu) => gpu.vendor === "nvidia"); }
     /** v0.8.19.201: where BGE-M3 can run on this PC: PyTorch's first GPU, each NVIDIA GPU (CUDA's number), the CPU; the CPU alone without an NVIDIA GPU. */
     function sparseDevices(nvidia) {
         const cpu = ["cpu", w("sparseDeviceCpu")];
@@ -545,13 +546,12 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         const entry = imageEntry(controls.modelSource.value);
         if (entry?.size) { setSizeFields(controls.sizeFields, entry.size); showSizeDefault(controls.sizeFields, entry.size); } // v0.8.22.65: the model's size, in grey too
     }
-    function imageEntry(id) { return (found?.imageCatalog ?? []).find((item) => item.id === id); }
+    function imageEntry(id) { return found.imageCatalog.find((item) => item.id === id); }
     /** One model's licenses (or the note of a URL / a file). */
     function licenseText(source) {
         if (source === "file") return w("imageLicenseFileNote");
         if (source === "url") return w("imageLicenseUrlNote");
-        const entry = imageEntry(source);
-        return entry ? (entry.licenses ?? []).map((license) => `${license.name}: ${license.url}`).join("\n") : "";
+        return imageEntry(source).licenses.map((license) => `${license.name}: ${license.url}`).join("\n");
     }
     /** v0.8.19.199: whether a license is to be agreed to (a model of the catalogue or a URL, the first or one added). */
     function needsLicense() { return controls.modelSource.value !== "file" || extraImagePicks().length > 0; }
@@ -592,7 +592,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** What can be chosen now (a control that does nothing is inactive); a section shows what its choice needs. */
     function update() {
-        if (!controls.setUp) return;
         const ready = Boolean(found) && !running;
         syncPlaces();
         showBalancer(ready); // v0.8.19.201
@@ -687,7 +686,6 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (running) return;
         closeItem();
         const choice = openedChoice(id), entry = controls.parts[choice.part], slot = controls.statusList.slot(id);
-        if (!entry || !slot) return;
         const before = choicesNow(); // put back by closeItem: "Choose yourself" as it was
         openedItem = { id, entry, slot, before, home: entry.box.parentNode, next: entry.box.nextSibling, hidden: hideOthers(entry, id, ["none", "failed"].includes(itemStates(found, current)?.[id])) };
         chooseOnly(choice);
@@ -733,7 +731,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     function putBackChoices({ places, boxes, candidates, byHand }) {
         for (const [part, here, remote] of places) { part.thisPc.checked = here; part.remotePc.checked = remote; }
         for (const [name, checked] of boxes) controls[name].box.checked = checked;
-        chosenCandidates = candidates; controls.decisionByHand = byHand; showChosen();
+        chosenCandidates = keptChoices(candidates, candidateList); /* the candidates offered may have been switched in the row */ controls.decisionByHand = byHand; showChosen();
     }
     /** T305: the part opened goes back where it was in "Choose yourself", its lines shown again. */
     function closeItem() {
@@ -748,7 +746,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** [Open the log folder], and (T305) the one in [See why]'s row of a part whose last setup failed: the folder of the setups' logs. */
     async function openLogs() {
-        try { await request("/api/admin/local-setup/open-logs", { method: "POST", body: "{}" }); } catch (error) { showMessage(error.message, true); }
+        const mine = session;
+        try { await request("/api/admin/local-setup/open-logs", { method: "POST", body: "{}" }); } catch (error) { showIn(mine, error.message, true); }
     }
     /** [Set up] at the top with "Choose yourself" open; [Stop] then, and while a run goes on (a part's [Set up this part] runs with it closed). */
     function showTopButtons() { controls.setUp.hidden = !controls.manual.open; controls.cancel.hidden = !controls.manual.open && !running; }
@@ -770,30 +769,30 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** What this PC has, and the window's starting point for it. */
     function showFound() {
-        controls.found.replaceChildren(...(found.summary ?? []).map((line) => el("p", "form-note", line)));
+        controls.found.replaceChildren(...found.summary.map((line) => el("p", "form-note", line)));
         controls.llama.show(found); // T304
-        const advice = found.recommended ?? {};
+        const advice = found.recommended;
         showEmbeddingSizes(advice); // T162: with Qwen3-VL-Embedding's
         // v0.8.19.199: BGE-M3 starts with sparse and dense (the CPU's sparse only where PyTorch's GPU build, CUDA's, cannot run)
         showSparse(); // v0.8.19.201
-        controls.embedding.box.checked = true; // v0.8.18.7: Embedding on this PC starts with both (each can be unchecked)
+        if (!openedItem) controls.embedding.box.checked = true; // a part opened in its row chooses only itself; v0.8.18.7: Embedding on this PC starts with both (each can be unchecked)
         controls.gpus.replaceChildren();
-        controls.gpuBoxes = (found.gpus ?? []).map((gpu) => {
+        controls.gpuBoxes = found.gpus.map((gpu) => {
             const label = el("label", "checkbox-label"); const box = el("input"); box.type = "checkbox"; box.value = String(gpu.index); box.checked = true; // v0.8.19.201: every GPU unless one is taken out (for another program, say)
             label.append(box, el("span", "", `${gpu.index}: ${gpu.name}`)); controls.gpus.append(label); return box;
         });
         rememberedOptions(); // T305: the [Detailed settings] of the last run, else the installer found
         if (found.imageProgram) controls.program.value = found.imageProgram;
         controls.programSource.value = found.imageProgram ? "file" : "download";
-        controls.backend.replaceChildren(...(found.imageBackends ?? []).map((name) => { const option = el("option", null, name); option.value = name; return option; }));
+        controls.backend.replaceChildren(...found.imageBackends.map((name) => { const option = el("option", null, name); option.value = name; return option; }));
         if ([...controls.backend.options].some((option) => option.value === advice.imageBackend)) controls.backend.value = advice.imageBackend;
-        controls.device.value = String(advice.imageDevice ?? 0);
+        controls.device.value = String(advice.imageDevice);
         // v0.8.19.4 (the report's fix 7): what the image server of this PC holds; its GPUs as they are (several: every GPU)
         showImageServer(); // v0.8.19.207: with [Remove] and [Draw a test picture]
         if (found.imageServer) controls.allGpus.box.checked = found.imageServer.devices.length > 1;
         fillImageModels(); openImageFile();
         controls.gpusFound.textContent = imageGpusText(); // v0.8.19.199: with the diagnosis
-        const size = advice.imageSize ?? "1024x1024"; setSizeFields(controls.sizeFields, size); showSizeDefault(controls.sizeFields, size); // v0.8.22.65
+        setSizeFields(controls.sizeFields, advice.imageSize); showSizeDefault(controls.sizeFields, advice.imageSize); // v0.8.22.65
         showLicense();
         applyCurrentChoices(); // v0.8.19.64
         showCandidates(); // v0.8.19.161: the candidates and this PC's memory are known now
@@ -860,28 +859,30 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     async function imageServerAction(action, value, question) {
         if (imageServerBusy || running || (question && !confirm(question))) return;
         const mine = session;
+        let said = null;
         imageServerBusy = true; imageServerSaid = { text: w("imageServerWorking"), error: false };
         showImageServerSaid(); update();
         try {
             const answer = await request("/api/admin/local-setup/image-server", { method: "POST", body: JSON.stringify({ action, value }) });
-            imageServerSaid = { text: (answer.lines ?? []).join("\n"), error: !answer.ok };
-        } catch (error) { imageServerSaid = { text: error.message, error: true }; }
+            said = { text: (answer.lines ?? []).join("\n"), error: !answer.ok };
+        } catch (error) { said = { text: error.message, error: true }; }
         finally { imageServerBusy = false; }
-        if (mine !== session || !controls.parts) return;
+        if (mine === session) imageServerSaid = said; // nothing is said in a window opened again: its buttons can be pressed again, and what was removed is gone from it too
         showImageServerSaid(); update();
-        if (action === "remove" && !imageServerSaid.error) void diagnose(true); // what the server holds changed
+        if (action === "remove" && !said.error) void diagnose(true); // what the server holds changed
     }
     /** v0.8.19.199: the GPUs the image server's program sees (the diagnosis), or how to know them. */
     function imageGpusText() {
         const gpus = found?.imageGpus ?? [];
         if (gpus.length) return w("imageGpusFound", { list: gpus.map((item) => [item.name, item.description].filter(Boolean).join(" ")).join(", ") });
-        const pc = found?.gpus ?? []; // without the program yet: the GPUs the diagnosis found
+        const pc = found.gpus; // without the program yet: the GPUs the diagnosis found
         return pc.length ? w("imagePcGpus", { list: pc.map((gpu) => `${gpu.index}: ${gpu.name}`).join(", ") }) : w("imageDiagnoseHint");
     }
 
     async function open() {
         const mine = ++session;
-        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; autoSource = ""; auto = null; lanRun = null; // no run goes on (close stopped it)
+        running = false; runId = ""; from = 0; found = null; current = null; currentRead = null; autoSource = ""; auto = null; lanRun = null; laterRuns = null; // no run goes on (close stopped it)
+        chosenCandidates = [""]; allCandidates = false; candidateList = []; controls.decisionByHand = false; imageServerSaid = null; // nothing chosen in the window before is left in this one
         try { words = await request("/api/admin/local-setup/strings"); }
         catch (error) { words = {}; body.replaceChildren(el("p", "form-note error", error.message)); const close = button("close", "ghost-button"); close.textContent = t("common.close"); close.addEventListener("click", () => dialog.close()); body.append(close); dialog.showModal(); return; }
         build();
@@ -906,10 +907,11 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         autoBox.checking();
         const why = await autoDiagnosed();
         if (left()) return;
-        if (!found) { autoBox.done({ title: w("failedTitle"), lines: [why ?? ""], ok: false }); return; }
+        if (!found) { autoBox.done({ title: w("failedTitle"), lines: [why], ok: false }); return; }
         // A73-02: only on what is set now, read (a failed reading is read again once; still none: nothing is planned, [Try again])
-        current = (await currentRead) ?? await (currentRead = readCurrent());
+        const now = (await currentRead) ?? await (currentRead = readCurrent());
         if (left()) return;
+        current = now;
         const chosen = autoChosen();
         if (!chosen) return;
         const planned = await autoTerms(withSource(without.length ? withoutSteps(chosen, without) : chosen, source));
@@ -939,7 +941,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (planned.unreached) { autoBox.unreached({ ...planned.unreached, only: onlyReached(planned, without, source), source }); return; }
         if (planned.error) autoSource = ""; // an address that is none is not asked again by [Try again]
         if (planned.error) { autoBox.done({ title: w("failedTitle"), lines: [planned.error.message], ok: false }); return; }
-        auto = { ...chosen, ...planned.asked, plan: planned.answer.plan, steps: planned.answer.steps ?? [], ended: [], failed: [], runId: "" };
+        auto = { ...chosen, ...planned.asked, plan: planned.answer.plan, steps: planned.answer.steps, ended: [], failed: [], runId: "" };
         autoBox.agree({ ...planned.answer, parts: planned.asked.parts, found, lan: planned.asked.choices.lan });
     }
     /** T329: the plan again without the steps of the places not reached now (and those left out before); null when nothing would be left to set up. */
@@ -953,7 +955,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      */
     async function autoTerms(chosen) {
         let first = null, reached = false; // T329: the places are asked once for the press (R16): a lighter choice takes from the same places
-        for (const asked of [chosen, ...(chosen.lighter ?? [])]) {
+        for (const asked of [chosen, ...chosen.lighter]) {
             try {
                 const answer = await request("/api/admin/local-setup/terms", { method: "POST", body: JSON.stringify({ choices: asked.choices, room: true, ...(reached ? { reached: true } : {}) }) });
                 if (typeof answer.plan === "string") return { asked, answer };
@@ -975,7 +977,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (!same) { await autoPlan(); return; } // A73-02: set otherwise since the plan (or not read again): planned again
         controls.log.textContent = ""; showMessage("");
         autoBox.starting(true);
-        try { ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices: auto.choices, agreed: auto.plan }) })); }
+        try { if (!await runBegun(mine, { choices: auto.choices, agreed: auto.plan })) return; }
         catch (error) { autoBox.done({ title: w("failedTitle"), lines: [error.message], ok: false }); return; }
         auto.runId = runId; auto.ended = []; auto.failed = []; running = true; from = 0; update();
         autoBox.running({ found, steps: auto.steps, ended: auto.ended, progress: "" }); // the window over the box closes: nothing is asked any more
@@ -983,9 +985,11 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     }
     /** A73-02: whether each role is set as it was when the plan was made (what is set now and the diagnosis read again). */
     async function setUnchanged(planned) {
+        const mine = session;
         currentRead = readCurrent();
         const [now, detected] = await Promise.all([currentRead, request("/api/admin/local-setup/detect").catch(() => null)]);
         if (!detected) return false; // the diagnosis not read again: planned again, never run on the old one
+        if (mine !== session) return false; // the window closed meanwhile: one opened again waits for its own
         found = detected;
         current = now;
         const set = setNow(found, current);
@@ -999,6 +1003,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (said) {
             const { diagnosed, ...rest } = said, ran = auto;
             await diagnosed;
+            if (auto !== ran) return; // the window closed meanwhile, or [Auto setup] begun again
             autoBox.done({ ...rest, parts: ran.parts, planned: ran.steps, failed: ran.failed, builds: buildsOf(found?.llama?.roles, found?.llama?.anyGpu) });
         }
         else if (state.cancelled) autoBox.done({ title: w("cancelledTitle"), lines: [w("cancelledMessage")], ok: false });
@@ -1007,10 +1012,17 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
 
     /** [Set up]: the window's checks, its question, then the run. v0.8.22.65 (R24: worked on, at 19; split by role): the choices (setupChoices) and the following of the run (followRun). */
     async function setUp() {
-        if (running || !found) return;
-        const here = (kind) => controls.parts[kind].thisPc.checked;
+        if (asking?.session === session) return; // pressed again before its question: asked and started once
+        const press = asking = { session };
+        try { await setUpChosen(); } finally { if (asking === press) asking = null; }
+    }
+    let asking = null; // the press of [Set up] whose run has not started yet, with the session of its window
+    async function setUpChosen() {
+        const mine = session, here = (kind) => controls.parts[kind].thisPc.checked;
         if (here("image") && !imageReady()) return; // v0.8.19.152: imageReady
-        current = (await currentRead) ?? await (currentRead = readCurrent()); // T309 (R10): what is set up is counted on the GPUs; not read: nothing is set up
+        const now = (await currentRead) ?? await (currentRead = readCurrent());
+        if (mine !== session) return; // the window closed meanwhile: nothing asked
+        current = now; // T309 (R10): what is set up is counted on the GPUs; not read: nothing is set up
         if (!current) { showMessage(w("autoCurrentUnknown", { again: w("setUp") }), true); return; }
         const choices = setupChoices(here);
         const agreed = await agreedTo(choices); // v0.8.22.96 (T77); T104: the plan agreed to, the run's `agreed`
@@ -1032,8 +1044,8 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         if (!plan) return;
         const left = lanNotes(plan);
         if (!plan.choices) { showMessage(left); return; }
-        const agreed = await agreedTo(plan.choices);
-        if (!agreed) { controls.lan.box.checked = !controls.lan.box.checked; return; }
+        const box = controls.lan.box, agreed = await agreedTo(plan.choices);
+        if (!agreed) { box.checked = !box.checked; return; } // the box of this window, not of one opened meanwhile
         lanRun = { parts: itemNames(w, plan.ids), left };
         await startRun(plan.choices, agreed, w("lanApplying", { parts: lanRun.parts }));
     }
@@ -1051,7 +1063,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     async function runUpdate(rows) {
         if (running || openedItem || !found) return null;
         const updated = [], batches = updateBatches(rows); // two models of one part: one run each (local-status.js updateBatches)
-        laterRuns = batches.length > 1 ? { steps: [], kinds: [], more: true } : null;
+        const later = laterRuns = batches.length > 1 ? { steps: [], kinds: [], more: true, from: windowNow() } : null;
         for (const [at, batch] of batches.entries()) {
             if (laterRuns) laterRuns.more = at < batches.length - 1; // the last run's end sets in Yaori and diagnoses for all of them
             const plan = updateChoices(found, batch);
@@ -1062,7 +1074,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (!said?.updated) break;
             updated.push(...said.updated);
         }
-        await settledLaterRuns();
+        await settledLaterRuns(later);
         return updated.length ? updated : null;
     }
     /**
@@ -1073,19 +1085,30 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
     /** What a run's end sets in Yaori (setHere of `steps`): its lines and whether this PC is diagnosed now; nothing yet for a run of an [Update] before its last. */
     async function settledHere(steps, kinds) {
         if (laterRuns && laterRuns.more) { laterRuns.steps.push(...steps); laterRuns.kinds.push(...kinds); return { lines: [], diagnose: false }; }
-        const all = laterRuns ? { steps: [...laterRuns.steps, ...steps], kinds: [...new Set([...laterRuns.kinds, ...kinds])] } : { steps, kinds };
+        const all = laterRuns ? { steps: [...laterRuns.steps.splice(0), ...steps] /* taken: nothing left for settledLaterRuns */, kinds: [...new Set([...laterRuns.kinds, ...kinds])] } : { steps, kinds };
         laterRuns = null;
         return { lines: await setHere(all.steps, all.kinds), diagnose: true };
     }
+    /** A message of this window while it is the same one (`mine`): one opened again meanwhile does not say what the one before did. */
+    function showIn(mine, text, error = false) {
+        if (mine === session) showMessage(text, error);
+    }
     /** An [Update] that stopped before its last run: what its runs set up, set in Yaori and diagnosed now (settledHere). */
-    async function settledLaterRuns() {
-        if (!laterRuns) return;
-        const left = laterRuns;
-        laterRuns = null;
-        if (!left.steps.length) return;
-        const lines = await setHere(left.steps, [...new Set(left.kinds)]);
-        if (lines.length) showMessage([controls.message.textContent, ...lines].filter(Boolean).join("\n"));
+    async function settledLaterRuns(later) {
+        if (laterRuns === later) laterRuns = null; // not those of an [Update] of the window opened again
+        if (!later?.steps.length) return;
+        const lines = await setHere(later.steps, [...new Set(later.kinds)], later.from);
+        if (lines.length) showIn(later.from.session, [controls.message.textContent, ...lines].filter(Boolean).join("\n"));
         void diagnose(true);
+    }
+    /** A run asked for (`asked`: its choices, the plan agreed to): whether it goes on in this window (`mine`); closed before the answer, the run is stopped, as closing stops every run, and nothing is said. */
+    async function runBegun(mine, asked) {
+        let id;
+        try { ({ id } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify(asked) })); }
+        catch (error) { if (mine !== session) return false; throw error; }
+        if (mine === session) { runId = id; return true; }
+        await request("/api/admin/local-setup/cancel", { method: "POST", body: JSON.stringify({ id }) }).catch(() => undefined);
+        return false;
     }
     /** The run of `choices` (agreed to: `agreed`) started and followed, `status` said while it runs; what its end said (followRun). */
     async function startRun(choices, agreed, status) {
@@ -1093,9 +1116,9 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.log.textContent = "";
         controls.warnings.textContent = ""; controls.warnings.hidden = true;
         showStatus(status); showMessage("");
-        try { ({ id: runId } = await request("/api/admin/local-setup/run", { method: "POST", body: JSON.stringify({ choices, agreed }) })); }
+        try { if (!await runBegun(mine, { choices, agreed })) return; }
         catch (error) { lanRun = null; showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return; }
-        running = true; from = 0; update();
+        running = true; from = 0; asking = null; update();
         return followRun(mine);
     }
     /**
@@ -1105,8 +1128,10 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
      * answered yes, or when the list cannot be had. T104: the plan agreed to (agreedToTerms), else null.
      */
     async function agreedTo(choices) {
-        try { return await agreedToTerms(request, "/api/admin/local-setup", choices); }
-        catch (error) { showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return null; }
+        const mine = session;
+        const whileOpen = async (...asked) => { const answer = await request(...asked); if (mine !== session) throw new Error("The window was closed."); return answer; }; // closed meanwhile: no question over another window
+        try { return await agreedToTerms(whileOpen, "/api/admin/local-setup", choices); }
+        catch (error) { if (mine !== session) return null; showStatus(w("failedTitle"), "error"); showMessage(error.message, true); return null; }
     }
     /** The window's choices for the setup (`here`: whether a part is set up on this PC). */
     function setupChoices(here) {
@@ -1134,22 +1159,27 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         while (mine === session) {
             let state;
             try { state = await request(`/api/admin/local-setup/status?id=${encodeURIComponent(runId)}&from=${from}`); }
-            catch (error) { showMessage(error.message, true); await new Promise((resolve) => setTimeout(resolve, POLL_MS * 3)); continue; }
+            catch (error) { if (mine !== session) return null; showMessage(error.message, true); await new Promise((resolve) => setTimeout(resolve, POLL_MS * 3)); continue; }
             if (mine !== session) return;
             if (state.lines.length) { controls.log.textContent += `${state.lines.join("\n")}\n`; controls.log.scrollTop = controls.log.scrollHeight; noteWarnings(state.lines); }
             from = state.next;
             if (auto?.runId === runId) autoFollow(state); // T305
             if (state.running) { showMessage(state.progress ?? ""); await new Promise((resolve) => setTimeout(resolve, POLL_MS)); continue; }
             if (state.lines.length) continue; // the rest of the log first
-            running = false;
-            const said = await finished(state, registeredNow()); // with the choices of the run (a part opened in its row: its own)
-            closeItem(); showStatusList(); // T305: then the part opened goes back, and the list shows its state again
-            if (auto?.runId === runId) void autoEnded(state, said); // T305
-            if (lanRun) lanEnded(said);
-            update();
-            return said;
+            return runEnded(mine, state);
         }
         return null;
+    }
+    /** The end of a run (`state`: its last answer), of the window `mine`: its result said and set (finished), the part opened put back; what its end said. */
+    async function runEnded(mine, state) {
+        running = false;
+        const said = await finished(state, registeredNow()); // with the choices of the run (a part opened in its row: its own)
+        if (mine !== session) return said; // the window closed meanwhile: one opened again keeps its own list and the part open in it
+        closeItem(); showStatusList(); // T305: then the part opened goes back, and the list shows its state again
+        if (auto?.runId === runId) void autoEnded(state, said); // T305
+        if (lanRun) lanEnded(said);
+        update();
+        return said;
     }
     /** T305: the end of the run that set the usable parts up again with the LAN box: said so when it ended well (its failure as any run's). */
     function lanEnded(said) {
@@ -1172,19 +1202,20 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         controls.warnings.textContent = [controls.warnings.textContent, ...found].filter(Boolean).join("\n");
         controls.warnings.hidden = false;
     }
-    /** v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC), of the parts `kinds`; the lines it says. */
-    async function setHere(steps, kinds) {
+    /** The window as it is now, for what goes on when it may have been closed and opened again: its session, its parts, and BGE-M3's dense as chosen in it. */
+    const windowNow = () => ({ session, parts: controls.parts, dense: { embedding: denseChoice("embedding", "127.0.0.1") } });
+    /** v0.8.18.7: what was set up on this PC is set in Yaori at once, as a server PC's is (its address: this PC), of the parts `kinds` in the window the run was of (windowNow); the lines it says. */
+    async function setHere(steps, kinds, { parts, dense } = windowNow()) {
         const done = new Set(steps.filter((step) => step.ok).map((step) => step.id));
         const lines = [];
         for (const kind of kinds) {
             if (!partDone(kind, done)) continue; // v0.8.19.161: out of finished, with the candidates
-            lines.push(...(await checkRemote(controls.parts[kind], "127.0.0.1")).lines);
+            lines.push(...(await checkRemote(parts[kind], "127.0.0.1", dense[kind])).lines);
         }
         return lines;
     }
     /** T311 (R16): "On this PC" read once at the end of every run (what it installed, or left); an update's run brings it (not read again). */
     function installedAfter(result) {
-        if (!controls.installed) return;
         if (result && result.list) controls.installed.show(result.list); else void controls.installed.refresh();
     }
     /**
@@ -1200,19 +1231,20 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
         showStatus(result.title, result.ok ? "success" : result.again ? "warning" : "error");
         const lines = [result.message, ...(result.logFile ? [w("logFileLabel", { logFile: result.logFile })] : [])];
         const steps = result.steps ?? [];
+        const mine = session;
         const here = await settledHere(steps, kinds);
         lines.push(...here.lines);
-        showMessage(lines.join("\n"), !result.ok && !result.again);
+        showIn(mine, lines.join("\n"), !result.ok && !result.again);
         onDone();
         const diagnosed = here.diagnose ? diagnose(true) : null; // v0.8.19.199: what this PC has changed (Ollama, the image server)
         return { title: result.title, lines, ok: result.ok, steps, diagnosed, updated: result.updated ?? null }; // T305: what [Auto setup]'s box says too (after the diagnosis: the build); T311: an update's `updated`
     }
     /** [Stop]: asked first; the run and every process it started stop (a .part stays for the next run). */
     async function stop(ask) {
-        if (!running || !runId) return true;
-        if (ask && !confirm(w("cancelConfirm"))) return false;
-        try { await request("/api/admin/local-setup/cancel", { method: "POST", body: JSON.stringify({ id: runId }) }); } catch (error) { showMessage(error.message, true); }
-        return true;
+        if (!running) return; // the box of [Auto setup] has its [Stop] until this PC was looked at again after the run
+        if (ask && !confirm(w("cancelConfirm"))) return;
+        const mine = session;
+        try { await request("/api/admin/local-setup/cancel", { method: "POST", body: JSON.stringify({ id: runId }) }); } catch (error) { showIn(mine, error.message, true); }
     }
     /** T317: the stop is asked for and the window closes without waiting for its answer (a setup's server that does not answer kept it open). */
     async function close() {

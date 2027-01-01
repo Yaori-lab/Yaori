@@ -10,10 +10,16 @@ import { errorWords, httpWords, ownWords } from "./said-words.js";
 const COMPANY_WORDS = { sakana_payg: "sakanaPayg", sakana_subscription: "sakanaSubscription", brave_search: "braveSearch" };
 /** The name of a key's company; of what is no company of key-company.js (a contract of Sakana's, a router, Brave Search), in the reader's language. */
 export function companyName(t, slot) { return COMPANIES[slot]?.name ?? t(`characterEditor.apiKey.providers.${COMPANY_WORDS[slot] ?? slot}`); }
-/** `slots` with their names ([slot, name]), by name (the UI language's collation). */
-export function companiesByName(t, slots, locale) {
-    return slots.map((slot) => [slot, companyName(t, slot)]).sort((a, b) => a[1].localeCompare(b[1], locale, { sensitivity: "base", numeric: true }));
+/** Why a key is sent nowhere, by its shape: it is of a service that is no AI, or none of its company's that an AI answers to; "" for every other key. */
+export function neverSent(t, key) {
+    const { unusable, secretOf } = judgeKey(key);
+    if (secretOf) return t(`${WORDS}.secret`, { vendor: secretOf });
+    return unusable ? t(`${WORDS}.unusable`, { vendor: unusable.map((one) => companyName(t, one)).join(" / ") }) : "";
 }
+/** [slot, name] pairs by name (the UI language's collation). */
+export function byName(pairs, locale) { return [...pairs].sort((a, b) => a[1].localeCompare(b[1], locale, { sensitivity: "base", numeric: true })); }
+/** The company of key-company.js whose address a router has, by its name; undefined for every other router (it has its URL only). */
+export const companyAt = (url) => Object.values(COMPANIES).find(({ base }) => base === url)?.name;
 
 const sendJson = (request, url, method, body) => request(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 /** A key saved everywhere, or (an empty one) taken out; `model`: the one chosen of a service used as a router. */
@@ -173,7 +179,7 @@ export function keyEntry({ t, id, label, hint, request, onSaved, openRouter, wit
         return choice;
     }
     /** Every company there is, by name, then any other OpenAI-compatible service. */
-    const everyCompany = () => [...companiesByName(t, Object.keys(COMPANIES), locale()).map(([slot]) => slot), ROUTER];
+    const everyCompany = () => [...byName(Object.keys(COMPANIES).map((slot) => [slot, companyName(t, slot)]), locale()).map(([slot]) => slot), ROUTER];
     /** What choosing `slot` leads to: the other companies, the router's window with the key, or the company itself, asked. */
     function go(key, slot) {
         if (slot === OTHER) askCompany(key, everyCompany());
@@ -215,9 +221,8 @@ export function keyEntry({ t, id, label, hint, request, onSaved, openRouter, wit
         const key = keyAsCopied(text);
         if (!key || busy) return;
         input.value = key;
-        const { slot, mark, unusable, secretOf, noKey, like } = judgeKey(key);
-        if (secretOf) say(words("unusableTitle"), words("secret", { vendor: secretOf }), [pasteAgain()]);
-        else if (unusable) say(words("unusableTitle"), words("unusable", { vendor: unusable.map((one) => companyName(t, one)).join(" / ") }), [pasteAgain(), ...unusable.map(keysLink)]);
+        const { slot, mark, unusable, noKey, like } = judgeKey(key), never = neverSent(t, key);
+        if (never) say(words("unusableTitle"), never, [pasteAgain(), ...(unusable ?? []).map(keysLink)]);
         else if (noKey) go(key, ROUTER);
         else if (slot) confirmCompany(key, slot, mark);
         else askCompany(key, like.length ? [...like, OTHER] : everyCompany());

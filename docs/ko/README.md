@@ -105,7 +105,7 @@ Yaori(가칭) 라이선스 0.8(안). 비상업적 이용에 한한 소스 공개
 
 ## Yaori(가칭), 옛 이름 AkaneChat 이용 가이드
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.104(Windows·Linux·macOS).
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.104.1(Windows·Linux·macOS).
 
 🌐 [yaori.ai](https://yaori.ai/ko/)
 
