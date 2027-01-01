@@ -85,7 +85,7 @@ export function linkCandidates(history: readonly StoredMessage[], selfId?: strin
 }
 
 /** The last `count` messages as records, the newest kept first within the characters a private call reads of a conversation. */
-export function conversationRecords(history: readonly StoredMessage[], count: number): PromptRecord[] {
+function conversationRecords(history: readonly StoredMessage[], count: number): PromptRecord[] {
     const records: PromptRecord[] = [];
     let left = CONVERSATION_CHARS;
     for (const message of [...history.slice(-count)].reverse()) {
@@ -139,20 +139,16 @@ export function parseOpenChoices(text: string, candidates: readonly LinkCandidat
 
 /** The Character's Aux model, on the route of its own purpose (one call, no web search); of another AI model when given (the comparison of AI models). */
 export function auxModelDeliberateOpenCallFor(primaryModelId: string | null): DeliberateOpenCall {
-    return auxModelCallFor(primaryModelId, "deliberate_open", "DeliberateOpen");
-}
-/** T346: the same for another private decision before a reply (the sections of the guide), under its own purpose and name in the log. */
-export function auxModelCallFor(primaryModelId: string | null, purpose: "deliberate_open" | "guide_sections", label: string): DeliberateOpenCall {
     return async ({ characterId, chatId, system, user, signal }) => {
         const character = CHARACTERS[characterId];
         if (!character) throw new Error(`Character ${characterId} is not configured.`);
         const effectivePrimaryId = primaryModelId ?? (character.model instanceof ConfiguredFallbackModel ? character.model.id : character.config.model);
-        const route = characterInternalModelRouteForPurpose(effectivePrimaryId, purpose);
+        const route = characterInternalModelRouteForPurpose(effectivePrimaryId, "deliberate_open");
         const model = new ConfiguredFallbackModel(route[0]!.id, undefined, route.map((entry) => entry.id), { advanceOnPolicyRefusal: true });
         return model.streamText({
             getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system, messages: [{ role: "user", content: user }], allowWebSearch: false, logLabel: `${label}:${character.name}`,
-            telemetry: { characterId: character.id, purpose }, onText() {}, signal,
+            system, messages: [{ role: "user", content: user }], allowWebSearch: false, logLabel: `DeliberateOpen:${character.name}`,
+            telemetry: { characterId: character.id, purpose: "deliberate_open" }, onText() {}, signal,
             languageContext: llmLanguageContextForChat(chatId),
         });
     };

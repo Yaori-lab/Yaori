@@ -12,7 +12,7 @@ import { shutdownStage } from "./shutdown-stage.ts"; // T297
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path"; // v0.8.18.10
-import { recognizeCanonicalIndependentCharacterMessage, speechBusy, nudgeCanonicalIndependentCharacterSpeech, attachSpeechIntentIndependentCharacter, trialCharacterReply, greetEmptyIndividualChat, openEstablishedChat, cancelCanonicalIndependentCharacterSpeech, beginSpeechIntentShutdown, waitForSpeechQueuesIdle, forgetSpeechChat, type ExternalSpeechCommitDraft } from "./chat.ts";
+import { recognizeCanonicalIndependentCharacterMessage, speechBusy, nudgeCanonicalIndependentCharacterSpeech, attachSpeechIntentIndependentCharacter, trialCharacterReply, greetEmptyIndividualChat, greetingFailed, openEstablishedChat, cancelCanonicalIndependentCharacterSpeech, beginSpeechIntentShutdown, waitForSpeechQueuesIdle, forgetSpeechChat, type ExternalSpeechCommitDraft } from "./chat.ts";
 import { CognitionLaneCoordinator } from "./cognition-lanes.ts";
 import {
     updateCharacterCardInPng,
@@ -961,7 +961,7 @@ function greetIfFirstMeeting(chatId: string, history: readonly StoredMessage[]):
     // T280: first_mes, or one of it and alternate_greetings when the Character's setting says so (card-greetings.ts)
     const greeting = cardGreeting(card, CHATS[chatId]!, getCharacterConfigs().find((item) => item.id === characterId)?.cardGreetingChoice === true);
     void greetEmptyIndividualChat(chatId, characterId, history, greeting, cognitionLanes)
-        ?.catch((error) => console.error(`[FirstMessage] greeting in ${chatId} failed: ${error instanceof Error ? error.message : String(error)}`));
+        ?.catch(greetingFailed(chatId));
 }
 
 /**

@@ -30,7 +30,7 @@ import { listStoredChatIds, messagesBetween, messagesById, storedSpeakerName } f
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 import { formatZonedTimestampFromIso } from "./time-zone.ts";
 import { dataBlock, promptField, promptRecord, promptTrustBoundary, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
-import { restraintMemoryEntries, SELF_UNSPOKEN_RULE, speechRestraints } from "./speech-restraint.ts";
+import { restraintMemoryEntries, speechRestraints, withRecordRule } from "./speech-restraint.ts";
 
 const MAX_BATCH_CHARS = 32_000;
 // v0.8.22.82 (R27): no limit of the memories and the changes of acquired identity a batch gives (5 and 3 before, the rest dropped)
@@ -501,7 +501,6 @@ export function extractionSystemPrompt(characterName: string, languageContext: L
         `${promptTrustBoundary(1, "en")}\n` +
         `Gaps in chat records are not evidence of absence, going out, or loss of contact. Do not create memories of actions or whereabouts that were not explicitly established.\n` +
         `Strictly differentiate SELF and PARTICIPANT speaker types. SELF is the target character's own past utterance, including the same-origin individual before a Fork split; PARTICIPANT is any other person. Preserve person names and do not merge identities.\n` +
-        `${SELF_UNSPOKEN_RULE}\n` +
         `Do not identify PARTICIPANT people by name alone. If identity information is present, use it as a clue and keep different people's experiences separate.\n` +
         `Normally do not store Character Card defaults, general information merely mentioned as a topic, greetings, meal details, or pure agreement/summary/paraphrase.\n` +
         `Store new facts, events that actually happened, promises, decisions, relationship changes, continuing states, and changes in the character's own judgments or emotions.\n` +
@@ -1021,7 +1020,7 @@ export class LongTermMemoryExtractor {
         const { character, batch } = call;
         const languageContext = llmLanguageContextForChat(batch.chatId);
         // v0.8.22.83: the existing memories and identities, whole, fitted into what this model's input budget leaves.
-        const head = `${extractionSystemPrompt(character.name, languageContext, call.withIdentity)}\n\n${extractionRecordHead(character.id, character.name, batch)}`;
+        const head = withRecordRule(`${extractionSystemPrompt(character.name, languageContext, call.withIdentity)}\n\n${extractionRecordHead(character.id, character.name, batch)}`);
         const room = promptRoom(cognitionInputBudget({ id: modelId, maxTokens: 0 }), head, LONG_TERM_MEMORY_EXTRACTION_TRIGGER); // v0.8.22.86 (R13: the one margin)
         return streamConfiguredModel(modelId, {
             getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),

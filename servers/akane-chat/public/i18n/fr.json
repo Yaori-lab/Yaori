@@ -720,6 +720,7 @@
     "day": "L’utilisation permise pour l’instant est épuisée. De nouveau disponible : {time}. Pour continuer sans attendre :",
     "busyWaiting": "Le service d’IA est surchargé. Nouvel essai automatique dans {seconds} s.",
     "busy": "Le service d’IA est surchargé et aucune réponse n’est arrivée. Patientez un peu, puis renvoyez le message. Pour continuer sans attendre :",
+    "tooLarge": "Ce service d’IA n’accepte pas en une seule requête tout ce qu’il faut pour la réponse. Attendre n’y change rien. Pour continuer :",
     "credits": "Utiliser OpenRouter avec des crédits",
     "creditsNote": "Avec des crédits, la même clé peut servir davantage.",
     "creditsNew": "Ajoutez des crédits et créez une clé API chez OpenRouter, puis collez-la avec « Coller une clé API ».",

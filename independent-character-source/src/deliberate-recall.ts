@@ -85,7 +85,8 @@ export function deliberateRecallPrompt(input: {
         left -= Array.from(text).length;
         if (left <= 0) break;
     }
-    const inMind = input.inMind.slice(0, IN_MIND_ITEMS).map((text) => `- ${promptField(text, IN_MIND_CHARS)}`).join("\n");
+    const inMind = [...new Set(input.inMind)].slice(0, IN_MIND_ITEMS) // T349: a memory found two ways is listed once
+        .map((text) => `- ${promptField(text, IN_MIND_CHARS)}`).join("\n");
     const system = [
         `You are the private memory of ${input.name}. ${input.name} is about to speak in this conversation.`,
         `Decide, as ${input.name}, whether there is something you want to remember before you speak: something that happened, something someone said or promised, a person, a place, a plan, something you learned or did. Only you know what you want to remember; nobody writes it for you.`,

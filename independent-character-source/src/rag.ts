@@ -247,21 +247,6 @@ function lexicalRanking(all: readonly RagPassage[], query: string): RagPassage[]
     }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score).map((item) => item.passage);
 }
 
-/** T346: the passages of one text that match the query best, within `budgetTokens`, in the order they are written (none match: from its beginning). */
-export function ragPassagesWithin(document: { name: string; text: string }, query: string, budgetTokens: number): string {
-    const all = ragPassages(document).map((passage, index) => ({ ...passage, key: String(index) }));
-    const ranked = lexicalRanking(all, query);
-    const chosen = new Set<RagPassage>();
-    let left = budgetTokens;
-    for (const passage of ranked.length ? ranked : all) {
-        const cost = estimateInputTokens(passage.text);
-        if (cost > left) continue;
-        chosen.add(passage);
-        left -= cost;
-    }
-    return all.filter((passage) => chosen.has(passage)).map((passage) => passage.text).join("\n\n");
-}
-
 /**
  * The "search" passages that best match the query (the latest conversation), within budgetTokens. v0.8.19.216: `rankings`
  * are the Embedding models' rankings of the passages (their keys, the best first; rag-vectors.ts); with the ranking by

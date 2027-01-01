@@ -720,6 +720,7 @@
     "day": "L’uso consentito per ora è esaurito. Di nuovo disponibile: {time}. Per continuare senza aspettare:",
     "busyWaiting": "Il servizio di IA è sovraccarico. Si riprova da solo tra {seconds} s.",
     "busy": "Il servizio di IA è sovraccarico e non è arrivata nessuna risposta. Aspetta un po’ e invia di nuovo. Per continuare senza aspettare:",
+    "tooLarge": "Questo servizio di IA non accetta in una sola richiesta quanto serve per la risposta. Aspettare non cambia nulla. Per continuare:",
     "credits": "Usare OpenRouter con crediti",
     "creditsNote": "Con dei crediti, la stessa chiave si può usare di più.",
     "creditsNew": "Aggiungi crediti e crea una chiave API su OpenRouter, poi incollala con “Incolla una chiave API”.",

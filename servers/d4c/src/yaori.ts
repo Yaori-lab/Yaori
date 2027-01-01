@@ -159,6 +159,8 @@ export class Yaori {
     /** v0.8.19.0: a migration finished without a failure; Akane Chat moves its button from the menu to Settings. */
     async migrationCompleted(): Promise<void> { await this.ok(this.chatUrl(), "/api/admin/migration-completed", { method: "POST", body: {}, timeoutMs: 10_000 }); }
     async createUser(user: { id: string; name: string; birthDate?: string; sex?: string; profile?: string }): Promise<void> { await this.ok(this.chatUrl(), "/api/admin/users", { method: "POST", body: user }); }
+    /** T348: the USER selected in Akane Chat, as its menu selects one. */
+    async selectUser(id: string): Promise<void> { await this.ok(this.chatUrl(), "/api/active-user", { method: "POST", body: { userId: id } }); }
     async putUserImage(id: string, png: Buffer): Promise<void> {
         let response: Response;
         try { response = await fetch(`${this.chatUrl()}/api/admin/users/${encodeURIComponent(id)}/image`, { method: "PUT", headers: { "content-type": "image/png" }, body: new Uint8Array(png), signal: AbortSignal.timeout(30_000) }); }

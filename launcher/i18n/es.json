@@ -6,6 +6,7 @@
   "license": {
     "title": "Iniciar Yaori",
     "intro": "Para usar Yaori debes aceptar la siguiente licencia. Léela completa antes de elegir.",
+    "fees": "Cuando usas servicios de IA, las conversaciones y lo que los personajes hacen en segundo plano pueden generar cargos de esos servicios. Tu aceptación incluye tu consentimiento a ello.",
     "changed": "El texto de la licencia ha cambiado desde que la aceptaste. Lee el nuevo texto y vuelve a elegir.",
     "node": "Yaori funciona con Node.js. Este dispositivo no lo tiene, así que se descarga Node.js {version} de nodejs.org en la carpeta de Yaori (comprobado con SHA-256). La licencia de Node.js:",
     "nodeNewer": "Yaori funciona con Node.js. El Node.js disponible aquí es anterior al que se usó para probar este Yaori, así que se descarga Node.js {version} de nodejs.org en la carpeta de Yaori, y Yaori funciona con él (comprobado con SHA-256; el Node.js propio de este dispositivo no se cambia). La licencia de Node.js:",

@@ -720,6 +720,7 @@
     "day": "Se ha agotado el uso permitido por ahora. Disponible de nuevo: {time}. Para seguir sin esperar:",
     "busyWaiting": "El servicio de IA está saturado. Se volverá a intentar solo en {seconds} s.",
     "busy": "El servicio de IA está saturado y no llegó ninguna respuesta. Espera un poco y envíalo de nuevo. Para seguir sin esperar:",
+    "tooLarge": "Este servicio de IA no admite en una sola petición todo lo que necesita la respuesta. Esperar no lo cambia. Para seguir:",
     "credits": "Usar OpenRouter con créditos",
     "creditsNote": "Con créditos, la misma clave se puede usar más.",
     "creditsNew": "Añade créditos y crea una clave API en OpenRouter; luego pégala con «Pegar una clave API».",

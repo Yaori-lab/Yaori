@@ -1,6 +1,6 @@
 import { parseScheduleOperations } from "./chat-schedule.ts";
 import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
-import { SCHEDULE_DIRECT_REPLY_RULES, SCHEDULE_REQUEST_RULE, scheduleNowLine, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
+import { SCHEDULE_DIRECT_REPLY_RULES, scheduleNowLine, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
 import type { CyberizationRequestChoice, KnownPerson, PendingChat, SpeechIntentDecision } from "./speech-intent.ts";
 import { parseCreateChat } from "./speech-intent.ts";
 import { promptJson } from "./prompt-trust.ts";
@@ -109,11 +109,10 @@ function actionChoices(chatId: string, choices: DirectReplyChoices, now: Date): 
             // v0.8.19.1: the rules in the direct reply's own wording (chat-schedule-runtime.ts SCHEDULE_DIRECT_REPLY_RULES), and the
             // calendar itself is not repeated here: the speech gives it once (chat.ts, the canonical records of the same chat;
             // until v0.8.19.0 the same calendar was in the prompt twice).
-            "Shared calendar of this chat (its records are given below as canonical shared calendar records) — you may also ask Akane Chat to change it. Rules:",
+            "Shared calendar of this chat (its records are given below):",
             SCHEDULE_DIRECT_REPLY_RULES,
-            SCHEDULE_REQUEST_RULE,
             scheduleNowLine(now, choices.schedule.timeZone),
-            `To ask for a change add: ${ACTION_MARKER} {"scheduleOperations":[...]} (the request is sent after you have spoken; it is saved only when Akane Chat confirms it, so do not say it is already saved).`,
+            `To ask for a change add: ${ACTION_MARKER} {"scheduleOperations":[...]} (the request is sent after you have spoken, so do not say it is already saved).`,
         ].join("\n"));
     }
     if (choices.cyberization?.chatId === chatId) {

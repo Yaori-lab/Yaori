@@ -716,6 +716,7 @@
     "day": "Pemakaian yang diizinkan untuk saat ini sudah habis. Bisa dipakai lagi: {time}. Untuk lanjut tanpa menunggu:",
     "busyWaiting": "Layanan AI sedang sibuk. Akan dicoba lagi otomatis dalam {seconds} dtk.",
     "busy": "Layanan AI sedang sibuk dan tidak ada balasan. Tunggu sebentar, lalu kirim lagi. Untuk lanjut tanpa menunggu:",
+    "tooLarge": "Layanan AI ini tidak dapat menerima sebanyak yang dibutuhkan balasan dalam satu permintaan. Menunggu tidak mengubahnya. Untuk lanjut:",
     "credits": "Pakai OpenRouter dengan kredit",
     "creditsNote": "Dengan kredit, kunci yang sama bisa dipakai lebih banyak.",
     "creditsNew": "Tambahkan kredit dan buat kunci API di OpenRouter, lalu tempel lewat “Tempel kunci API”.",

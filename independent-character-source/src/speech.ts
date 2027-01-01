@@ -19,11 +19,14 @@ import { didSomething, directReplyDeeds, speechIntentAccountOf, unspokenDeeds, t
 import type { ChatDefinition, StoredMessage } from "./types.ts";
 import type { SelfContinuationContext } from "./speech-self-continuation.ts";
 import { noteSpokenChat, noteWaited, timedStep } from "./reply-timing.ts";
+import { guidesUsers } from "./rag-guide.ts"; // T348
 import { CALLS_TO_WAKE, callsInRow, fallAsleep, sleepState, wakeUp } from "./sleep-clock.ts"; // T300
 import { GROUP_OTHER_CHATS_MIN_CONTEXT_TOKENS, OTHER_CHATS_MAX, otherWaitingChat, sleepChoiceOf, type DirectReplyActions, type DirectReplyChoices, type OtherWaitingChat } from "./direct-reply.ts";
 
 /** What became of one public utterance: spoken, or not (refused: an AI service declined to generate it). */
 export type SpeechGenerationOutcome = { spoken: boolean; refused?: boolean; error?: string;
+    /** T346: it failed because the AI service was busy or its limit used up: when that limit is back (0: not said). */
+    backAt?: number;
     /** v0.8.13.60: a 1:1 reply (no Speech Intent): the speaking model chose not to speak, with its own reason. */
     silent?: { reason: string | null };
     /** v0.8.13.60: a 1:1 reply: what the speaking model asked for with its utterance (carried out after it spoke). */
@@ -157,6 +160,18 @@ function answersDirectly(stimulus: SpeechStimulus): boolean {
     const chat = CHATS[stimulus.chatId];
     return chat?.kind === "individual" || Boolean(chat && groupDirectReplyEnabled(CHARACTERS[stimulus.characterId]?.config));
 }
+/** Whether something of the Character's own woke it. T348: a late recall alone does not wake a Concierge or a Butler (what it recalls is there for its next reply). */
+function wokenByItsOwn(reminders: readonly ScheduleReminder[], wake: SpeechWake): boolean {
+    return reminders.length > 0 || (wake.lateRecall && !guidesUsers()) || wake.actionCompletion;
+}
+/**
+ * T348: a user's new message to a Concierge or a Butler is answered first, with its one call; a reminder that waits meanwhile stays waiting
+ * and wakes it after the reply (decided on together, a refusal for the usage limit left the message without an answer).
+ */
+function messageBeforeReminders(stimulus: SpeechStimulus, wake: SpeechWake): boolean {
+    return !wake.actionCompletion && guidesUsers() && answersDirectly(stimulus);
+}
+const nudgeKey = (characterId: string, chatId: string): string => `${characterId}\n${chatId}`;
 /** v0.8.19.96 (from Speech.handle): the account of a decision (what woke it, why, what it did); a person it invited must be one it knows */
 function accountOfDecision(stimulus: SpeechStimulus, decision: SpeechIntentDecision, wake: SpeechWake,
     externalSchedule: { document: ScheduleView; timeZone: string } | null, knownPeople: KnownPerson[] | null): SpeechIntentAccount {
@@ -219,6 +234,8 @@ export class Speech {
     private readonly states = new Map<string, Promise<SpeechTraffic>>();
     private readonly stateWrites = new Map<string, Promise<void>>();
     private readonly handled = new Map<string, Map<string, string | undefined>>();
+    /** T348: the chats (nudgeKey) where a user asked for an utterance with nothing written, until their wake is answered. */
+    private readonly nudged = new Set<string>();
     private readonly queue = new ChatSpeechQueue();
     private readonly decisionsAbort = new AbortController();
     private stopping = false;
@@ -321,10 +338,11 @@ export class Speech {
         if (this.outOfChat(stimulus)) return;
         const revision = stimulus.history.at(-1)?.id;
         const wake = speechWakeOf(stimulus);
-        const ownStimulus = reminders.length > 0 || wake.lateRecall || wake.actionCompletion;
-        if (!ownStimulus && revisions.has(stimulus.chatId) && revisions.get(stimulus.chatId) === revision) return;
+        const ownStimulus = wokenByItsOwn(reminders, wake);
+        const taken = revisions.has(stimulus.chatId) && revisions.get(stimulus.chatId) === revision;
+        if (!ownStimulus && taken) return;
         revisions.set(stimulus.chatId, revision);
-        return { reminders, wake, externalSchedule, ownStimulus };
+        return { reminders, wake, externalSchedule, ownStimulus: ownStimulus && (taken || !messageBeforeReminders(stimulus, wake)) };
     }
     /**
      * T54 (from handle, by role): the Character answers a wake taken up: within its character-wide allowance, it replies
@@ -342,6 +360,9 @@ export class Speech {
         // v0.8.13.55: the allowance is character-wide and stops monologue. A chat where someone else has the last word
         // (e.g. a question asked there while the Character was answering two other chats) is still considered.
         if (state.consecutiveSelfSpeechCount >= MAX_CONSECUTIVE_SELF_SPEECH && !awaitsReply(stimulus.history, stimulus.characterId)) return;
+        const nudged = this.nudged.delete(nudgeKey(stimulus.characterId, stimulus.chatId));
+        // T348: a Concierge or a Butler with the last word is not asked whether it goes on (a user who presses send with nothing written asks it to)
+        if (!ownStimulus && !nudged && guidesUsers() && !awaitsReply(stimulus.history, stimulus.characterId)) return;
         const selfContinuation = selfContinuationOf(stimulus, state);
         const cyberizationRequest = await this.cyberizationRequestOf(stimulus);
         if (sleep === "asleep" || (!ownStimulus && answersDirectly(stimulus))) {
@@ -679,10 +700,11 @@ export class Speech {
      * Same queue, stop handling and generation as a "speak" decision; nothing happens once the chat has a message.
      * Returns the generation's outcome (null: nothing was generated).
      */
-    async greet(characterId: string, chatId: string, topic: string, onlyIfEmpty = true): Promise<SpeechGenerationOutcome | null> {
+    // T348: `words`: what it says, as it is written (the greeting of a Concierge or a Butler); none: it says it in its own words.
+    async greet(characterId: string, chatId: string, topic: string, onlyIfEmpty = true, words?: string): Promise<SpeechGenerationOutcome | null> {
         if (this.stopping || !CHATS[chatId]?.participantIds.includes(characterId)) return null;
         if (sleepState(characterId).asleep) return null; // T300: asleep, it greets nobody and opens no chat it created (A74-05)
-        const decision: SpeechIntentDecision = { id: randomUUID(), characterId, action: "speak", targetChatId: chatId, topic };
+        const decision: SpeechIntentDecision = { id: randomUUID(), characterId, action: "speak", targetChatId: chatId, topic, ...(words ? { words } : {}) };
         let generation: Promise<SpeechGenerationOutcome | void> | undefined;
         await this.queue.enqueue(chatId, async () => {
             if (this.stopping || !CHATS[chatId]?.participantIds.includes(characterId) || !CHARACTERS[characterId]) return;
@@ -719,7 +741,7 @@ export class Speech {
     }
     /** Empty-send asks for consideration again but never fabricates another person's message. */
     nudge(chatId: string): void {
-        for (const characterId of CHATS[chatId]?.participantIds ?? []) this.handled.get(characterId)?.delete(chatId);
+        for (const characterId of CHATS[chatId]?.participantIds ?? []) { this.handled.get(characterId)?.delete(chatId); this.nudged.add(nudgeKey(characterId, chatId)); }
     }
     private wait(milliseconds: number): Promise<boolean> {
         if (this.stopping) return Promise.resolve(false);

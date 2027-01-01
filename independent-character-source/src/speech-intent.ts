@@ -3,7 +3,7 @@ import { ownReason } from "./own-reason.ts"; // v0.8.22.82 (R13)
 import { consultTitle, deliberationVoices } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: the voices with their ways of thinking; T49: deliberationVoices
 import { intentSeenSection, intentTierLine, intentTierOf, type IntentTier } from "./reply-tier.ts"; // v0.9.10 (T131); 0.9.52: intentSeenSection
 import type { ActionCompletion } from "./action-completion.ts";
-import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
+import { scheduleContext, scheduleNowLine, SCHEDULE_INTENT_RULES, SCHEDULE_ROWS_RULE, parseSchedulePlan, type SchedulePlan, type ScheduleOutcome, type ScheduleView } from "./chat-schedule-runtime.ts";
 import { getUiTimeZone } from "./config.ts";
 import { randomUUID } from "node:crypto";
 import { CHARACTERS, chatParticipantNames, getCharacterApiKey } from "./character.ts";
@@ -11,11 +11,11 @@ import { CHATS } from "./chats.ts";
 import { characterWasGroupMemberAt } from "./config.ts";
 import { resolveCognitionProfile } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens } from "./cognition-context.ts";
-import { fitRecordText, promptRoom, wholeItemsThatFit } from "./prompt-fit.ts";
+import { ACTIVE_CONTEXT_POINTER, fitRecordText, namedWhenGiven, pointToRecordsShownElsewhere, promptRoom, wholeItemsThatFit } from "./prompt-fit.ts";
 import { lorebookLimitTokens } from "./lorebook.ts"; // T330
 import { ConfiguredFallbackModel, characterInternalModelRouteForPurpose, isPolicyError } from "./model-router.ts";
 import { recentLines } from "./storage.ts";
-import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
+import { restraintEntriesFromLines, SELF_UNSPOKEN_RULE, withRecordRule } from "./speech-restraint.ts";
 import type { CognitionPromptSnapshot } from "./cognition-lanes.ts";
 import type { ChatDefinition, StoredMessage } from "./types.ts";
 import { dataBlock, promptTrustBoundary, externalMaterial, promptField, promptJson } from "./prompt-trust.ts";
@@ -36,6 +36,8 @@ export type SpeechIntentDecision = {
     targetChatId?: string;
     targetMessageId?: string;
     topic?: string;
+    /** T348: what is said, as it is written (speech.ts greet): no AI model writes it. */
+    words?: string;
     activeContextKey?: string;
     schedulePlan?: SchedulePlan;
     scheduleOutcome?: ScheduleOutcome;
@@ -175,11 +177,11 @@ export function createChatOption(knownPeople: readonly KnownPerson[], pendingCha
  * made is said.
  */
 /**
- * v0.8.15.36: said once in each Speech Intent prompt. The memory sections and the conversation
- * records no longer repeat the SELF_UNSPOKEN rule, and their times no longer carry the zone name.
+ * v0.8.15.36: said once in each Speech Intent prompt: the records' times do not carry the zone name. T349: what a SELF_UNSPOKEN
+ * record is follows a prompt that holds one (speech-restraint.ts withRecordRule).
  */
 function recordRules(): string {
-    return `${SELF_UNSPOKEN_RULE}\nEvery date/time on a conversation message or memory record is in the application time zone (${getUiTimeZone()}).`;
+    return `Every date/time on a conversation message or memory record is in the application time zone (${getUiTimeZone()}).`;
 }
 
 export function consultationSpeechIntentControls(name: string, chatTitle: string, canSpeakElsewhere: boolean, canCreateChat: boolean): string {
@@ -304,7 +306,7 @@ async function askConsultation(state: RefusalState, consultation: Consultation):
     try {
         const text = await asking.streamText({
             getApiKey: (provider, configuredEnvName) => getCharacterApiKey(character, provider, configuredEnvName),
-            system: consultationSystem(state, consultation) + "\n\n" + sections.join("\n\n"),
+            system: withRecordRule(consultationSystem(state, consultation) + "\n\n" + sections.join("\n\n")),
             messages: [{ role: "user", content: `[Not a participant utterance]\nDecide only whether ${character.name} stays silent or talks it over with someone trusted. Return only the JSON specified above.` }],
             allowWebSearch: false, signal: input.signal, logLabel: `SpeechIntent:${character.name}`,
             languageContext: llmLanguageContextForChat(input.triggerChatId),
@@ -352,8 +354,21 @@ function takeReceipts(result: SpeechIntentDecision, text: string, state: { chara
     }
 }
 
+/**
+ * T349: woken by nothing but its own utterance just before (speech.ts selfContinuationOf): whether to add a word is the whole decision.
+ * What it may do beside speaking (a change of the calendar, a new chat, the hospital) was offered with that utterance, and is offered
+ * again with the next message; a reminder, a late recall or its finished research offers it too.
+ */
+function speakingOnly(input: SpeechIntentInput): boolean {
+    return Boolean(input.selfContinuation) && !input.lateRecall && !input.actionCompletion && !input.scheduleReminders?.length;
+}
+/** T349: the decision's input without what it may do beside speaking, when it is not offered (speakingOnly). */
+function offeredInput(input: SpeechIntentInput): SpeechIntentInput {
+    return speakingOnly(input) ? { ...input, knownPeople: [], pendingChats: [], cyberizationRequest: null, scheduleFiles: undefined } : input;
+}
+
 /** One owner's private decision, not a ranking/comparison of different personalities. */
-export async function decideSpeechIntent(input: {
+export async function decideSpeechIntent(asked: {
     characterId: string; triggerChatId: string; snapshot: CognitionPromptSnapshot;
     /** v0.8.15.19: the chats Akane Chat has given the Character, their remembered histories and who reads what (no local chat). */
     candidateChats: readonly ChatDefinition[];
@@ -381,6 +396,7 @@ export async function decideSpeechIntent(input: {
     /** T330: a chat's lorebook for this conversation, the entries its reply gets, within `maxTokens` (null: none; absent: no chat has one). */
     lorebook?: (chat: ChatDefinition, history: readonly StoredMessage[], maxTokens: number) => Promise<string | null>;
 }): Promise<SpeechIntentDecision> {
+    const input = offeredInput(asked);
     const character = CHARACTERS[input.characterId];
     const candidates = [...input.candidateChats];
     const silent: SpeechIntentDecision = { id: randomUUID(), characterId: input.characterId, action: "silent" };
@@ -399,23 +415,26 @@ export async function decideSpeechIntent(input: {
     if (reminders.length && ownerHasLeft(character.id, input.triggerChatId)) return silent;
     let text: string;
     try {
-        text = await askSpeechIntent(model, character, input, fixed + "\n\n" + sections.join("\n\n"));
+        text = await askSpeechIntent(model, character, input, withRecordRule(fixed + "\n\n" + sections.join("\n\n")));
     } catch (error) {
+        // T349: whom it may turn to after a refusal is not narrowed with what is offered beside speaking (offeredInput)
         if (!isPolicyError(error) || input.signal?.aborted) throw error;
-        return consultAfterRefusal({ input, character, model, candidates, catalog, cognition, sections, latest, silent });
+        return consultAfterRefusal({ input: { ...input, knownPeople: asked.knownPeople, pendingChats: asked.pendingChats }, character, model, candidates, catalog, cognition, sections, latest, silent });
     }
     const result = parsedSpeechIntent(text, character.id, candidates, input, base.cyberizationChoice);
-    takeReceipts(result, text, { characterId: character.id, triggerChatId: input.triggerChatId, reminders, schedule, latestInTrigger: latest.get(input.triggerChatId) });
+    takeReceipts(result, text, { characterId: character.id, triggerChatId: input.triggerChatId, reminders, schedule: speakingOnly(input) ? null : schedule, latestInTrigger: latest.get(input.triggerChatId) });
     if (result.targetChatId) result.targetMessageId = latest.get(result.targetChatId);
     return result;
 }
 
 type SpeechIntentInput = Parameters<typeof decideSpeechIntent>[0];
 type SpeechIntentCharacter = NonNullable<(typeof CHARACTERS)[string]>;
+/** T349: a memory layer of the prompt, by what it is (the recent episodes and what came to mind may repeat what a layer before them gives). */
+type IntentLayer = { layer: "recent" | "noticed" | null; text: string | null | undefined };
 /** (from decideSpeechIntent) what the prompt says before the calendar, the reminders and the budget are known. */
 type SpeechIntentPromptBase = {
     profile: ReturnType<typeof resolveCognitionProfile>; cyberizationChoice: CyberizationRequestChoice | null; controls: string;
-    cognitionParts: (string | null | undefined)[]; cognition: string;
+    cognitionParts: IntentLayer[]; cognition: string;
     catalog: { id: string; kind: ChatDefinition["kind"]; title: ChatDefinition["title"]; participants: ReturnType<typeof chatParticipantNames> }[];
     lateRecallCue: string | null;
 };
@@ -426,8 +445,8 @@ function speechIntentRoute(character: SpeechIntentCharacter): ReturnType<typeof 
     return characterInternalModelRouteForPurpose(effectivePrimaryId, "speech_intent");
 }
 
-/** (from decideSpeechIntent) the private Speech Intent instructions for this Character. */
-function speechIntentControls(character: SpeechIntentCharacter): string {
+/** (from decideSpeechIntent) the private Speech Intent instructions for this Character. `acts`: whether it may do something beside speaking (speakingOnly). */
+function speechIntentControls(character: SpeechIntentCharacter, acts: boolean): string {
     return `You are the private Speech Intent cognition of ${character.name}, not a moderator.
 This call is only for deciding whether you should speak now. Never generate, draft, simulate, or quote your actual utterance.
 Decide only whether YOU have something to say now, and choose ONE of YOUR listed membership chats.
@@ -437,7 +456,7 @@ When something in a group chat is addressed to you (your name, or a question or 
 ${promptTrustBoundary(1, "en")}
 ${recordRules()}
 Return JSON only: {"action":"speak","chatId":"exact listed id","topic":"brief private speaking purpose","reason":"why you decided to speak now, briefly, in your own words"} or {"action":"silent","reason":"why you are not speaking now, briefly, in your own words"}.
-The reason is private and your own: when you speak, you will know as you speak why you decided to; when you stay silent, you will remember that you decided not to speak, and why. Whatever else you do here (a calendar change you ask for, a new chat you start) you will also know and remember as your own act, with what became of it.
+The reason is private and your own: when you speak, you will know as you speak why you decided to; when you stay silent, you will remember that you decided not to speak, and why.${acts ? " Whatever else you do here (a calendar change you ask for, a new chat you start) you will also know and remember as your own act, with what became of it." : ""}
 The topic is an intention, not a spoken reply. Never invent a destination or another participant's utterance.
 When your chosen topic directly concerns a listed Active Context item, add "activeContextKey":"exact listed key".
 Otherwise omit activeContextKey. Do not select an unrelated item merely because its activation is high.${intentTierLine(deliberationVoices(character.config.cognition)?.map((voice) => consultTitle(voice, character.name)) ?? null)}`;
@@ -463,20 +482,20 @@ function speechIntentPromptBase(input: SpeechIntentInput, character: SpeechInten
     const cyberizationChoice = input.cyberizationRequest && candidates.some((chat) => chat.id === input.cyberizationRequest!.chatId) ? input.cyberizationRequest : null;
     // T131 (0.9.52): after its choices of weight, how it sees each chat it may choose and what it chose with that view before
     const seen = intentSeenSection(character.id, candidates.map((chat) => chat.id));
-    const controls = seen ? `${speechIntentControls(character)}\n${seen}` : speechIntentControls(character);
+    const own = speechIntentControls(character, !speakingOnly(input)), controls = seen ? `${own}\n${seen}` : own;
     const snapshot = input.snapshot;
-    const cognitionParts = [snapshot.activeContext, snapshot.recentEpisodicMemory, snapshot.longMemory,
-        profile.family === "ai" ? null : snapshot.semanticKnowledge?.content, noticedWhileSpeakingPart(snapshot.noticedWhileSpeaking)];
-    const cognition = cognitionParts.filter(Boolean).join("\n\n");
+    const cognitionParts: IntentLayer[] = [{ layer: null, text: snapshot.activeContext }, { layer: "recent", text: snapshot.recentEpisodicMemory }, { layer: null, text: snapshot.longMemory },
+        { layer: null, text: profile.family === "ai" ? null : snapshot.semanticKnowledge?.content }, { layer: "noticed", text: noticedWhileSpeakingPart(snapshot.noticedWhileSpeaking) }];
+    const cognition = cognitionLayers(cognitionParts, (text) => text);
     // Every participant is listed the same way, by name (who is a Character and who is not is not told).
     const catalog = candidates.map((chat) => ({ id: chat.id, kind: chat.kind, title: chat.title, participants: chatParticipantNames(chat) }));
     const lateRecallCue = lateRecallCueOf(input.lateRecall);
     return { profile, cyberizationChoice, controls, cognitionParts, cognition, catalog, lateRecallCue };
 }
 
-/** (from decideSpeechIntent) the calendar's rules, its present time, its content and the newest files (T278) (no calendar: null). */
-function scheduleInputOf(schedule: ScheduleView | null, timeZone: string | undefined, files: string | null): string | null {
-    return schedule ? [SCHEDULE_INTENT_RULES, SCHEDULE_REQUEST_RULE,
+/** (from decideSpeechIntent) the calendar's rules (T349: `rules`), its present time, its content and the newest files (T278) (no calendar: null). */
+function scheduleInputOf(schedule: ScheduleView | null, rules: string, timeZone: string | undefined, files: string | null): string | null {
+    return schedule ? [rules,
         scheduleNowLine(new Date(), timeZone ?? getUiTimeZone()), scheduleContext(schedule), files].filter(Boolean).join("\n\n") : null;
 }
 
@@ -506,15 +525,33 @@ function perChatIdentityOf(character: SpeechIntentCharacter, candidates: readonl
         : new Map<string, string>();
 }
 
-/** (from decideSpeechIntent) the memory layers fitted by whole records into what is left (each keeps 16 tokens of room). */
-function fitCognitionLayers(cognitionParts: readonly (string | null | undefined)[], available: number): string {
-    let left = available;
-    const kept: string[] = [];
-    for (const part of cognitionParts) {
-        const fitted = fitRecordText(part, Math.max(0, left - 16));
-        if (fitted.text) { kept.push(fitted.text); left -= fitted.tokens + 16; }
+/**
+ * T349: the memory layers in their order, each as `fit` gives it. What a layer before (as given) holds word for word is not given a
+ * second time, as in the reply (chat.ts fitReplyLayers): a recent episode points to Active Context, a memory that came to mind is named by its beginning.
+ */
+function cognitionLayers(parts: readonly IntentLayer[], fit: (text: string) => string | null): string {
+    const given: string[] = [];
+    for (const { layer, text } of parts) {
+        if (!text) continue;
+        const fitted = fit(layerBeside(layer, text, given.join("\n\n")));
+        if (fitted) given.push(fitted);
     }
-    return kept.join("\n\n");
+    return given.join("\n\n");
+}
+function layerBeside(layer: IntentLayer["layer"], text: string, given: string): string {
+    if (layer === "recent") return pointToRecordsShownElsewhere(text, given, ACTIVE_CONTEXT_POINTER).text ?? text;
+    if (layer === "noticed") return text.split("\n").map((line) => line.startsWith("- ") ? `- ${namedWhenGiven(line.slice(2), given)}` : line).join("\n");
+    return text;
+}
+
+/** (from decideSpeechIntent) the memory layers fitted by whole records into what is left (each keeps 16 tokens of room). */
+function fitCognitionLayers(cognitionParts: readonly IntentLayer[], available: number): string {
+    let left = available;
+    return cognitionLayers(cognitionParts, (text) => {
+        const fitted = fitRecordText(text, Math.max(0, left - 16));
+        if (fitted.text) left -= fitted.tokens + 16;
+        return fitted.text;
+    });
 }
 
 /**
@@ -526,14 +563,14 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     const { controls, cognitionParts, catalog, lateRecallCue, cyberizationChoice } = base;
     let cognition = base.cognition;
     const schedule = input.scheduleDocument;
-    const scheduleInput = scheduleInputOf(schedule, input.scheduleTimeZone, scheduleFilesInput(input.scheduleFiles, cognitionInputBudget(model)));
+    const scheduleInput = scheduleInputOf(schedule, speakingOnly(input) ? SCHEDULE_ROWS_RULE : SCHEDULE_INTENT_RULES, input.scheduleTimeZone, scheduleFilesInput(input.scheduleFiles, cognitionInputBudget(model)));
     const reminders = triggerRemindersOf(input.scheduleReminders, input.triggerChatId, candidates);
     const perChatIdentity = perChatIdentityOf(character, candidates);
     let cue = actionCompletionCue;
     const fixedWith = (cognitionText: string): string => [controls, speechIntentSelfContinuationContext(input.selfContinuation), scheduleInput, character.hasChatDependentParticipantMacros ? null : character.semanticInterpretationContext, acquiredIdentityCoreContext(character.id), cognitionText, lateRecallCue, cue, reminderContext(reminders),
         "Trigger chat: " + input.triggerChatId, "Membership chats:\n" + promptJson(catalog), createChatOption(input.knownPeople ?? [], input.pendingChats ?? []),
         cyberizationChoice ? cyberizationRequestOption(cyberizationChoice.chatId, cyberizationChoice.lastDeclinedAt) : null,
-        "Your current Active Context items (reference data):\n" + promptJson(input.activeTopics ?? [])].filter(Boolean).join("\n\n");
+        "Your current Active Context items (reference data):\n" + promptJson((input.activeTopics ?? []).map((item) => ({ ...item, text: namedWhenGiven(item.text, cognitionText) })))].filter(Boolean).join("\n\n");
     let fixed = fixedWith(cognition);
     const identitySectionsCost = [...perChatIdentity.entries()].reduce((sum, [chatId, identity]) =>
         sum + estimateInputTokens("CHAT " + chatId + "\nCHARACTER IDENTITY FOR THIS CHAT:\n" + identity + "\n"), 0);
@@ -541,15 +578,15 @@ function fitSpeechIntentPrompt(input: SpeechIntentInput, character: SpeechIntent
     // v0.8.15.156 (an error on exceeding the budget would end the conversation): the memory layers are fitted by whole records into
     // what the rest leaves, keeping room for each chat's conversation (512 tokens a chat at least); never an error (until
     // 155 an excess stopped the Speech Intent, so the Character did not speak).
-    if (estimateInputTokens(fixed) + identitySectionsCost + 512 * candidates.length > budget) {
+    if (estimateInputTokens(fixed + SELF_UNSPOKEN_RULE) + identitySectionsCost + 512 * candidates.length > budget) {
         // 0.9.18 (T217, R15): the Claims its research just added before the memory layers, by whole records into what the rest leaves
         cue = null;
-        cue = fittedActionCompletionCue(input.actionCompletion, budget - estimateInputTokens(fixedWith("")) - identitySectionsCost - 512 * candidates.length);
-        cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("")) - identitySectionsCost - 512 * candidates.length);
+        cue = fittedActionCompletionCue(input.actionCompletion, budget - estimateInputTokens(fixedWith("") + SELF_UNSPOKEN_RULE) - identitySectionsCost - 512 * candidates.length);
+        cognition = fitCognitionLayers(cognitionParts, budget - estimateInputTokens(fixedWith("") + SELF_UNSPOKEN_RULE) - identitySectionsCost - 512 * candidates.length);
         fixed = fixedWith(cognition);
         console.log(`[InputBudget] SpeechIntent:${character.name}: the memory layers were fitted into ${budget} tokens (estimated) of ${model.id}`);
     }
-    const fixedCost = estimateInputTokens(fixed) + identitySectionsCost;
+    const fixedCost = estimateInputTokens(fixed + "\n\n" + SELF_UNSPOKEN_RULE) + identitySectionsCost; // T349: with room for the rule of its records
     const share = Math.max(512, Math.floor((budget - fixedCost) / candidates.length));
     return { schedule, reminders, perChatIdentity, cognition, fixed, share };
 }
@@ -675,13 +712,13 @@ async function reconsiderSystem(character: SpeechIntentCharacter, chat: ChatDefi
     const controls = reconsiderControls(character.name, input.bySpeakingModel === true);
     const fixed = [controls, identity, acquiredIdentityCoreContext(character.id)].filter(Boolean).join("\n\n");
     const lorebook = fitRecordText(input.lorebook, lorebookLimitTokens(budget)); // T330: within the lorebooks' share, by whole entries
-    const share = Math.max(0, budget - estimateInputTokens(fixed) - estimateInputTokens(input.draft) - lorebook.tokens - 512);
+    const share = Math.max(0, budget - estimateInputTokens(`${fixed}\n\n${SELF_UNSPOKEN_RULE}`) - estimateInputTokens(input.draft) - lorebook.tokens - 512);
     const newerIds = new Set(input.newer.map((message) => message.id));
     const before = input.history.filter((message) => !newerIds.has(message.id));
     const ownDecisions = restraintEntriesFromLines(await recentLines(input.chatId), character.id, character.name, input.chatId);
     const context = buildCognitionConversationContext(before, character.id, profile, "", Math.floor(share * 0.7), ownDecisions);
     const newContext = buildCognitionConversationContext(input.newer, character.id, profile, "", Math.floor(share * 0.3));
-    return `${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${lorebook.text ? lorebook.text + "\n\n" : ""}${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`;
+    return withRecordRule(`${fixed}\n\nCHAT ${chat.id} (${promptField(chat.title)})\n${lorebook.text ? lorebook.text + "\n\n" : ""}${context.content ?? "(no earlier conversation)"}\n\nNEW (said while you were typing):\n${newContext.content ?? "(none)"}`);
 }
 
 /** T54 (from reconsiderDraft): the call itself, its unsent draft as data (a failure is thrown to the caller). */

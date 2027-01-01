@@ -1,6 +1,6 @@
 import { ragAlwaysBlock, ragLorebookSources, ragSearchBlock, readRagDocuments, type RagDocument } from "./rag.ts";
 import { ragDocumentsOfModel, ragDocumentsSearchedBySome, ragRouteClass, ragWholeLimitTokens } from "./rag-fit.ts";
-import { chooseGuideSections, documentsBesideGuide, guideSection, type GuideOutcome, type GuideSectionsCall } from "./rag-guide.ts"; // T346
+import { documentsBesideGuide, guideForReply, guideSection, guidesUsers, readAsked, withoutReadMark, withSectionsAsked, type GuideForReply, type ReadAsked } from "./rag-guide.ts"; // T346, T348
 import { LOREBOOK_SCAN_MESSAGES, lorebookLayer, lorebookLimitTokens, type LorebookSource } from "./lorebook.ts";
 import { readOrNone, WakeLorebooks } from "./chat-lorebook-client.ts"; // T330
 import type { LorebookEntry } from "./lorebook-entries.ts";
@@ -8,10 +8,10 @@ import { ragVectorIndex, type RagRanking } from "./rag-vectors.ts";
 import { emptySpeechSections, orderedSpeechSections, type SpeechSections } from "./speech-sections.ts";
 import { researchRemarkContext, type ResearchRemarkStore } from "./research-remark.ts";
 import type { ScheduleReminder } from "./schedule-reminders.ts";
-import { scheduleContext, type ScheduleOutcome, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
+import { SCHEDULE_DIRECT_REPLY_RULES, scheduleContext, type ScheduleOutcome, type SchedulePlan, type ScheduleView } from "./chat-schedule-runtime.ts";
 import { resolveCognitionProfile, resolveWebSearchLimit, type ConsultEntry } from "./cognition.ts";
 import { buildCognitionConversationContext, cognitionInputBudget, estimateInputTokens, inputBudgetLimiter, NEWEST_PART_ROOM } from "./cognition-context.ts";
-import { externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
+import { ACTIVE_CONTEXT_POINTER, externalMaterialBeginnings, fitRecordText, fittedByLength, keptRecordIds, promptRoom, pointToRecordsShownElsewhere, splitResearchReferences, type FittedLayer } from "./prompt-fit.ts";
 import { DirectChatArchiveRetriever, DIRECT_ARCHIVE_DEFAULT_CURRENT_TAIL_MESSAGES, type DirectArchiveExcerpt, type RecallCueHit } from "./direct-chat-archive.ts";
 import type { PromptSource } from "./prompt-sources.ts"; // T290
 import { replyPromptSources } from "./reply-prompt-sources.ts"; // T290
@@ -28,6 +28,8 @@ import {
     currentUserPersonFrameContext,
     currentUserRecallHint,
     firstMessageGreetingTopic,
+    firstMessageLacksName,
+    firstMessageWords,
     getCharacterApiKey,
     reloadCharacters, // v0.9.2 (T49): after it made a voice of its own
     expandChatMacros,
@@ -55,12 +57,13 @@ import { BlockStreamFilter, ImageBlockStreamFilter, imageEditingPromptLines, ima
 import { DEFAULT_IMAGE_SIZE, defaultImageTimeoutSeconds, promptStyleField, type ImageModelEntry } from "./models-file.ts"; // v0.8.19.116: how the image model reads a prompt; v0.8.22.64: the entry type
 import { decodePng, encodePng, pngTexts, type RgbaImage } from "./png-image.ts";
 import { isImageAttachmentName, rememberAkaneChatAttachment, rememberedAttachmentText, rememberedSource } from "./attachments.ts";
-import { serviceBusy, serviceWait, usageLimitOf, waitForLimit } from "./free-limit.ts"; // T346
+import { requestTooLarge, serviceBusy, serviceWait, usageLimitOf, waitForLimit } from "./free-limit.ts"; // T346
+import { requestLimit } from "./token-calibration.ts"; // T346
 import { characterInternalModelRouteForPurpose, ConfiguredFallbackModel, isPolicyError, modelHttpStatus, resolveDeliberationModelId, RouteFailedError } from "./model-router.ts";
 import { askDecisionModel, decisionModelOf, judgedState, judgedTier } from "./tier-judge.ts"; // T131 (0.9.10.3)
 import { fromTierMark, noteTier, previousTier, replyWriters, tierChoiceSection, tierNote, tierOf, type IntentTier, type TierChoice } from "./reply-tier.ts"; // T131
-import { allLookCandidates, deliberateLookNote, nearPictureCandidates, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
-import { auxModelCallFor, auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
+import { allLookCandidates, deliberateLookNote, nearPictureCandidates, openableLines, openLooks, ownFaceLoaded, ownPictureHere, runDeliberateLook, type LookCandidate, type LookOutcome } from "./deliberate-look.ts"; // v0.8.19.61; v0.8.19.71 LookOutcome; v0.8.19.134 allLookCandidates
+import { auxModelDeliberateOpenCallFor, deliberateOpenNote, deliberateOpenRules, linkCandidates, openedImages, OPENED_TEXT_SHARE, runDeliberateOpen, type DeliberateOpenCall } from "./deliberate-open.ts"; // v0.8.19.109
 import { beginLlmCallTelemetry, createLlmTelemetryRequestId, finishLlmCallTelemetry } from "./llm-call-telemetry.ts";
 import { timedStep } from "./reply-timing.ts";
 import { llmLanguageContextForChat } from "./llm-language.ts";
@@ -76,7 +79,7 @@ import { reasoningInChatLanguage } from "./inner-talk-translation.ts"; // v0.8.1
 import { consultTitle, deliberateAsked, deliberatedDeed, deliberationOfferLines, deliberationVoices, makesOwnVoices, innerTalkLanguage, judgeSection, againAsked, MAX_ROUNDS, modelLabel, newDeliberationIn, newVoiceEntry, reasoningField, recordDeliberation, talkOf, splitDecided, voiceInstruction, droppedVoice, NO_OWN_VOICES, ownVoiceEntries, ownVoiceUsage, ownWayOf, type ConsultVoice, type Deliberation, type OwnVoice, type OwnVoices, type VoiceModel } from "./deliberation.ts"; // v0.8.19.115; v0.8.19.132: voices with ways of thinking
 import { ACTION_MARKER, asksWithNoSuchMark, choiceWithoutReason, directReplyContext, DirectReplyStreamFilter, ELSEWHERE_MARKER, parseDirectReply, plainMarks, SILENT_MARKER, sleepChoiceOf, sleepLine, type DirectReply } from "./direct-reply.ts";
 import { sleepState } from "./sleep-clock.ts"; // T300
-import { heldBackReason, recordActed, recordUnspoken, restraintEntriesFromLines } from "./speech-restraint.ts";
+import { heldBackReason, recordActed, recordRuleFor, recordUnspoken, restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Speech, type SpeechGenerationOutcome } from "./speech.ts";
 import type { KnownPerson, PendingChat, SpeechIntentDecision } from "./speech-intent.ts";
@@ -515,11 +518,13 @@ export function keywordRecallText(history: readonly StoredMessage[], selfId: Cha
 
 /** v0.8.13.60 / v0.8.15.24: a 1:1 reply without Speech Intent (the choices offered, what the speaking model chose, the stored reply). */
 // T131: v0.9.10, group: the group chat's title of a group reply without Speech Intent (null: a reply in the 1:1 chat).
-type DirectReplyRequest = { context: string; parse: (text: string) => DirectReply; group: string | null; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string; personaId?: string } }; // T132: and the persona that wrote it
+// T348: awake, whether it is not spoken to in its sleep; openable, the pictures and files attached earlier that it may ask for, given the chat and the attachments of the turn.
+type DirectReplyRequest = { awake: boolean; openable: (history: ChatHistory, given: readonly string[]) => Promise<OpenableFiles>; context: string; parse: (text: string) => DirectReply; group: string | null; result?: DirectReply; readUpTo?: string; uttered?: { id: string; timestamp: string; personaId?: string } }; // T132: and the persona that wrote it
 // v0.8.19.115: deliberate (Speech Intent chose it). T124: readUpTo, the chat's last message it read before writing (rereadBeforeSpeech).
 // T126: wokenBy, the message its wake decided on (Speech Intent's target, or the message a 1:1 reply answers).
 // v0.9.10 (T131): tier, the weight Speech Intent chose for the utterance (reply-tier.ts intentTierOf).
-type ReplyTrace = { turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; tier?: IntentTier; readUpTo?: string; wokenBy?: string };
+// T348: words, an utterance whose words are there already (sayAsWritten).
+type ReplyTrace = { words?: string; turnId: string; selectorRunId?: string; speechIntentId?: string; deliberate?: { reason: string | null }; tier?: IntentTier; readUpTo?: string; wokenBy?: string };
 type FittedReplyLayers = { layers: Array<[string, FittedLayer]>; lorebook: string | null; active: string | null; episodes: string | null; unified: string | null; complete: string | null; research: string | null; rag: string | null };
 /** T341: an AI service refused a call for its Web search alone, and answered it without (model.ts onWebSearchRefused). */
 type SearchRefused = Parameters<NonNullable<Parameters<CharacterDefinition["model"]["streamText"]>[0]["onWebSearchRefused"]>>[0];
@@ -586,8 +591,19 @@ class ReplyRun {
     ragDocuments: RagDocument[] = [];
     /** v0.8.20.9: the documents as they are stored, and the models of the route this input is made for (the others get their own: replySystemFor). */
     ragStored: RagDocument[] = [];
-    /** T346: the sections of its User Guide chosen for this reply (chooseGuide; null: it has no such guide). */
-    guide: GuideOutcome = null;
+    /** T348: a Concierge or a Butler (rag-guide.ts guidesUsers): its replies are made with the fewest AI calls. */
+    readonly fewestCalls = guidesUsers();
+    /** T346, T348: its User Guide with the parts that match the conversation (chooseGuide; null: it has no such guide), and how much of it the input takes (fitRagToModel). */
+    guide: GuideForReply | null = null;
+    guideLimit = 0;
+    /** T348: it may ask, instead of its reply, to read sections of the guide or earlier files first; once (readBeforeWriting). */
+    mayRead = false;
+    /** T348: the earlier pictures and files it may ask for (listOpenable; null: none are offered). */
+    openable: OpenableFiles | null = null;
+    /** T348: the attachments given with the turn (takeGivenAttachments). */
+    givenRefIds: readonly string[] = [];
+    /** T348: the reply's input as made again with what it asked to read (null: it asked for nothing); withSystemAdded goes back to it. */
+    inputRead: { system: string; images: ModelImageInput[] } | null = null;
     ragRoute: readonly ModelConfig[] = [];
     /** v0.8.20.9: what the inputs made for the other models share with this one (never replaced, so a view of the run sees the same). */
     readonly ragShared: { rankings: Promise<RagRanking[]> | null; systems: Map<string, Promise<ModelInput>> } = { rankings: null, systems: new Map() };
@@ -660,8 +676,6 @@ class ReplyRun {
     recallCall: DeliberateRecallCall | undefined;
     /** v0.8.19.109: the decision of the links to open (the comparison of AI models: another AI model's); unset, the Character's own. */
     openCall: DeliberateOpenCall | undefined;
-    /** T346: the choice of the sections of its guide (the comparison of AI models: another AI model's); unset, the Character's own. */
-    guideCall: GuideSectionsCall | undefined;
     /** v0.8.19.108: what the reply's pictures keep, and their image models (the comparison of AI models: nothing, the window's). */
     imageKeeping: ImageKeeping = KEEP_IMAGES;
     /** v0.8.19.115: the AI models it may consult when the choice was offered in this reply's call (null: not offered). */
@@ -868,7 +882,6 @@ export async function trialCharacterReply(input: { characterId: CharacterId; cha
         pacing: { mode: "unpaced", intervalMs: 0 }, io, directReply: null, images: [] });
     run.recallCall = auxModelDeliberateRecallCallFor(input.modelId);
     run.openCall = auxModelDeliberateOpenCallFor(input.modelId);
-    run.guideCall = guideSectionsCallFor(input.modelId); // T346
     run.imageKeeping = trialImageKeeping(input.modelId, input.imageModelId); // v0.8.19.153: the window's image model
     run.offersDeliberation = true; // v0.8.19.115: the window's AI model chooses (1A of 0.8.19.107)
     run.comparing = true; // T131: and writes the reply itself
@@ -915,7 +928,7 @@ async function trialReplySteps(run: ReplyRun): Promise<void> {
     addDurableSections(run);
     prepareCardInstructions(run);
     await learnImageFaceUse(run); // v0.8.20.2
-    await chooseGuide(run); // T346
+    chooseGuide(run); // T346, T348
     prepareRag(run);
     await searchRagForReply(run);
     await lorebookForReply(run); // v0.8.19.238
@@ -932,9 +945,10 @@ async function trialReplySteps(run: ReplyRun): Promise<void> {
 // T122: each step measured for the wake's timing (reply-timing.ts); the AI models' calls inside them are added by their telemetry.
 async function speakReply(run: ReplyRun): Promise<boolean> {
     await timedStep("Reading the chat", () => beginReply(run));
+    if (run.trace?.words) return await sayAsWritten(run, run.trace.words); // T348
     prepareCardInstructions(run);
     await timedStep("Faces of its images", () => learnImageFaceUse(run)); // v0.8.20.2
-    await timedStep("Sections of its guide", () => chooseGuide(run)); // T346
+    chooseGuide(run); // T346, T348
     prepareRag(run);
     await timedStep("RAG search", () => searchRagForReply(run));
     await timedStep("Lorebook", () => lorebookForReply(run)); // v0.8.19.238
@@ -944,6 +958,7 @@ async function speakReply(run: ReplyRun): Promise<boolean> {
     announceReply(run); // T174: its reply before is out
     if (!(await timedStep("Reading the chat again", () => rereadBeforeSpeech(run)))) return false; // T124
     await timedStep("Waiting for the attachments", () => takeGivenAttachments(run)); // T124
+    await timedStep("Listing the earlier files", () => listOpenable(run)); // T348
     await timedStep("What came to mind", () => useNoticed(run)); // T125
     await timedStep("Complete memory search", () => searchCompleteMemory(run));
     await timedStep("Recalled memories", () => unifiedRecallForReply(run));
@@ -955,8 +970,20 @@ async function speakReply(run: ReplyRun): Promise<boolean> {
     await timedStep("Reports of Yaori's errors", () => placeIssueReports(run)); // 0.9.7 (T212)
     addArchiveFooter(run);
     releaseSpeechTurn(); // T126: written; the next wake prepares while it is typed and published
+    return await typeAndPublish(run);
+}
+async function typeAndPublish(run: ReplyRun): Promise<boolean> {
     if (isPacedSpeech(run.pacing) && !(await timedStep("Typing", () => typeReply(run)))) return false;
     return await timedStep("Publishing", () => publishReply(run));
+}
+/** T348: an utterance whose words are there already (the greeting of a Concierge or a Butler, as its card has it): no AI model writes it. */
+async function sayAsWritten(run: ReplyRun, words: string): Promise<boolean> {
+    if (earlierReplyPending(run)) await afterEarlierReply(run);
+    announceReply(run);
+    run.assistantText = words;
+    if (!isPacedSpeech(run.pacing)) run.onEvent({ type: "delta", speakerId: run.character.id, text: words });
+    releaseSpeechTurn();
+    return await typeAndPublish(run);
 }
 
 /**
@@ -966,6 +993,7 @@ async function speakReply(run: ReplyRun): Promise<boolean> {
 async function takeGivenAttachments(run: ReplyRun): Promise<void> {
     if (!run.look) return;
     const given = await run.look.given;
+    run.givenRefIds = run.look.refs.refIds;
     run.look = null;
     run.turnAttachmentContext = given.attachments;
     run.newestAttachments = given.newest;
@@ -1085,6 +1113,7 @@ function takeChatAsItIs(run: ReplyRun, latest: ChatHistory): void {
     run.history = sinceSleep(run.character.id, run.profile, latest);
     run.recentHistory = recentConversationMessages(run.history, run.profile.liveMessages);
     run.sections.personFrame = personFrameOf(run);
+    chooseGuide(run); // T348
 }
 
 /**
@@ -1277,7 +1306,8 @@ async function withSystemAdded<T>(run: ReplyRun, added: string, step: () => Prom
     const input = await inputBeside(run, added);
     run.system = `${input.system}${added}`;
     run.images = input.images;
-    try { return await step(); } finally { run.system = base; run.images = images; run.systemAdded = ""; }
+    // T348: an input made again in the step, with what the reply asked to read, is the reply's from then on
+    try { return await step(); } finally { run.system = run.inputRead?.system ?? base; run.images = run.inputRead?.images ?? images; run.systemAdded = ""; }
 }
 /** v0.9.8 (T49, R15): the reply's input as it is when `added` fits beside it in its budget, else fitted again with `added` counted. */
 async function inputBeside(run: ReplyRun, added: string): Promise<{ system: string; images: ReplyRun["images"] }> {
@@ -1345,7 +1375,7 @@ function intentTrace(decision: SpeechIntentDecision): Pick<ReplyTrace, "delibera
     // T131 (0.9.52): what it chose is kept with its perception of the chat it speaks in, as a direct reply's choice is (chooseTier)
     if (decision.tier && decision.targetChatId) noteTier(decision.characterId, decision.targetChatId, perceptionOf(decision.characterId, decision.targetChatId), decision.tier);
     if (decision.tierProblem) console.log(`[ReplyTier] ${CHARACTERS[decision.characterId]?.name ?? decision.characterId}: Speech Intent chose no weight (${decision.tierProblem}); the AI model writes`);
-    return { ...(decision.deliberate ? { deliberate: decision.deliberate } : {}), ...(decision.tier ? { tier: decision.tier } : {}) };
+    return { ...(decision.words ? { words: decision.words } : {}), ...(decision.deliberate ? { deliberate: decision.deliberate } : {}), ...(decision.tier ? { tier: decision.tier } : {}) };
 }
 
 /**
@@ -1609,7 +1639,9 @@ async function addScheduleSection(run: ReplyRun): Promise<void> {
     try {
         const schedule = run.io.schedule ? (await run.io.schedule(run.chatId))?.document ?? null : null;
         if (schedule) run.contextSections.push(scheduleContext(schedule)
-            + "\nThese are canonical shared calendar records received from Akane Chat, not due notifications. Schedule reminders arrive only as separate system events. A submitted change request is not saved until a later canonical schedule update confirms it; do not print internal operations JSON."
+            // T349: where the reply's own choices hold the calendar's rules (direct-reply.ts; asleep they do not), these are not said again here
+            + (run.directReply?.context.includes(SCHEDULE_DIRECT_REPLY_RULES) ? "\nIn what you say, do not print internal operations JSON."
+                : "\nThese are canonical shared calendar records received from Akane Chat, not due notifications. Schedule reminders arrive only as separate system events. A submitted change request is not saved until a later canonical schedule update confirms it; do not print internal operations JSON.")
             // v0.8.15.24: in a chat with Speech Intent, the Character's own decision before it speaks is where a change
             // is requested; the speaking model never saw that and told people it could not change the schedule. What it
             // asked for this time and what became of it is in that decision (speech-intent-account.ts). Only the fact is
@@ -1654,14 +1686,47 @@ function personFrameOf(run: ReplyRun): string | null {
     return currentUserPersonFrameContext(currentInputParticipant(run.history, run.character.id, run.chat)) || null;
 }
 
-/** T346: this reply's documents, read once, and the sections of the User Guide among them, chosen once (rag-guide.ts). */
-async function chooseGuide(run: ReplyRun): Promise<void> {
-    const { character, chatId, history, signal } = run;
+/**
+ * T346, T348: this reply's documents, and the parts of the User Guide among them that match the conversation (rag-guide.ts; no AI call). It may
+ * ask to read more before it writes when its answer is read for control lines and it has no choice to think the reply over (whose calls
+ * are read for that choice), and it is awake.
+ */
+function chooseGuide(run: ReplyRun): void {
     const documents = readRagDocuments();
-    run.guide = await chooseGuideSections({ characterId: character.id, chatId, name: character.name, documents, history, call: run.guideCall ?? guideSectionsCallFor(null), signal });
+    run.guide = guideForReply(documents, run.history);
     run.ragStored = documentsBesideGuide(documents, run.guide);
+    run.mayRead = run.fewestCalls && run.directReply?.awake === true && offeredVoices(run) === null;
 }
-const guideSectionsCallFor = (primaryModelId: string | null): GuideSectionsCall => auxModelCallFor(primaryModelId, "guide_sections", "GuideSections");
+/** The guide as this input gives it, with what the reply may ask to read (rag-guide.ts). */
+function giveGuide(run: ReplyRun): void {
+    run.sections.guide = guideSection(run.guide, run.guideLimit, run.mayRead, run.openable?.lines);
+}
+/** T348: the earlier pictures and files it may ask for, known once the attachments of the turn are. */
+async function listOpenable(run: ReplyRun): Promise<void> {
+    if (!run.mayRead) return;
+    run.openable = await run.directReply!.openable(run.given, run.givenRefIds);
+    giveGuide(run);
+}
+/**
+ * T348: it asked to read before it writes: the reply's input is made again with the sections and the files it asked for, and without the offer to
+ * ask (streamReplyText writes the reply from it, whichever step it is written in: systemAdded).
+ */
+async function readBeforeWriting(run: ReplyRun, asked: ReadAsked): Promise<void> {
+    run.mayRead = false;
+    run.guide = withSectionsAsked(run.guide, asked);
+    const opened = asked.files.length ? await run.openable?.open(asked.files) : undefined;
+    console.log(`[Guide] ${run.character.name}: reads before it answers: ${[...asked.sections.map((section) => `S${section + 1}`), ...(opened?.names ?? [])].join(", ") || "nothing there is"}`);
+    if (opened) {
+        run.images = [...run.images, ...opened.images];
+        run.sections.attachment = [run.sections.attachment, opened.section].filter(Boolean).join("\n\n") || null;
+    }
+    run.ragShared.systems.clear(); // the inputs made for the other models of the route: made again from the same
+    const route = replyRoute(run.character.model);
+    fitRagToModel(run, route, route[0]);
+    await fitReplyInput(run);
+    run.inputRead = { system: run.system, images: run.images };
+    run.system += run.systemAdded;
+}
 
 function prepareRag(run: ReplyRun): void {
     const { character, chat, history } = run;
@@ -1691,7 +1756,6 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
     run.ragDocuments = ragDocumentsOfModel(run.ragStored, config);
     const ragAlways = run.ragDocuments.length ? ragAlwaysBlock(run.ragDocuments, Number.POSITIVE_INFINITY) : null;
     run.ragAlways = ragAlways;
-    run.sections.guide = guideSection(run.guide, run.history, ragWholeLimitTokens(config) - (ragAlways?.tokens ?? 0)); // T346: as this model can hold it
     const searched = run.ragStored.filter((document, at) => document.mode === "always" && run.ragDocuments[at]!.mode === "search").map((document) => document.name);
     if (searched.length) console.log(`[RAG] ${character.name}: too large to give ${config?.id ?? character.model.id} whole, searched instead: ${searched.join(", ")}`);
     // v0.8.19.105 (S68-06): the explanation of images, the same every turn, follows the base system prompt.
@@ -1702,6 +1766,10 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
     const issueRules = issueRulesFor(run); // 0.9.7 (T212): the same text while it holds, after the rest of the base system prompt
     if (issueRules) run.baseSystem += `\n\n${issueRules}`;
     run.inputBudget = cognitionInputBudget(run.ragRoute.length ? { id: character.model.id, maxTokens: character.model.maxTokens, route: run.ragRoute } : character.model);
+    // T346: as this model can hold it, and at most half of what the input leaves (the other half: the conversation and the memories)
+    const left = promptRoom(run.inputBudget, run.baseSystem, run.sections.durable.join("\n\n"), run.messages[0]!.content);
+    run.guideLimit = Math.min(ragWholeLimitTokens(config) - (ragAlways?.tokens ?? 0), Math.floor(left / 2));
+    giveGuide(run);
     if (ragAlways?.text) console.log(`[RAG] ${character.name}: every time=${ragAlways.included.length} tokens~${ragAlways.tokens}`);
 }
 /**
@@ -1712,9 +1780,16 @@ function fitRagToModel(run: ReplyRun, route: readonly ModelConfig[], config: Mod
 function replyClass(run: ReplyRun, route: readonly ModelConfig[], config: ModelConfig | undefined): ModelConfig[] {
     const documents = ragRouteClass(route, run.ragStored, config);
     if (!config) return documents;
-    const budgetOf = (entry: ModelConfig): number => cognitionInputBudget({ id: entry.id, maxTokens: run.character.model.maxTokens, route: [entry] });
-    const own = budgetOf(config);
-    return documents.filter((entry) => budgetOf(entry) === own);
+    const own = replyBudgetOf(run, config);
+    return documents.filter((entry) => replyBudgetOf(run, entry) === own);
+}
+/** The input budget of this reply at one model of a route. */
+function replyBudgetOf(run: ReplyRun, entry: ModelConfig): number {
+    return cognitionInputBudget({ id: entry.id, maxTokens: run.character.model.maxTokens, route: [entry] });
+}
+/** T346: whether the reply's input was made before the AI service of `entry` said how much it takes in one request (it is then made again for it). */
+function madeTooLarge(run: ReplyRun, entry: ModelConfig | undefined): boolean {
+    return entry !== undefined && requestLimit(entry.id) !== null && replyBudgetOf(run, entry) < run.inputBudget;
 }
 /** v0.8.20.9: the Embedding models' rankings of the passages, asked once for a reply (the same for every model's input). */
 function ragRankingsOnce(run: ReplyRun, query: string): Promise<RagRanking[]> {
@@ -1727,8 +1802,9 @@ function ragRankingsOnce(run: ReplyRun, query: string): Promise<RagRanking[]> {
  * budget; made once for the models that get the same documents whole.
  */
 async function replySystemFor(run: ReplyRun, route: readonly ModelConfig[], config: { id: string; contextWindowTokens?: number }): Promise<ModelInput | undefined> {
-    if (run.ragRoute.some((entry) => entry.id === config.id)) return undefined;
-    const key = replyClass(run, route, route.find((entry) => entry.id === config.id)).map((entry) => entry.id).join("\n");
+    const own = route.find((entry) => entry.id === config.id);
+    if (run.ragRoute.some((entry) => entry.id === config.id) && !madeTooLarge(run, own)) return undefined;
+    const key = [own && replyBudgetOf(run, own), ...replyClass(run, route, own).map((entry) => entry.id)].join("\n");
     let made = run.ragShared.systems.get(key);
     if (!made) { made = replySystemMadeFor(run, route, config, ""); run.ragShared.systems.set(key, made); }
     const input = await made;
@@ -1940,7 +2016,7 @@ function runSeesImages(run: ReplyRun): boolean {
  * the Character chose to open go with this turn: a PDF's notes and a page's text in the attachment section, a picture as an image.
  */
 async function openLinksForReply(run: ReplyRun): Promise<void> {
-    const candidates = opensLinks(run) ? linkCandidates(run.history, run.character.id) : [];
+    const candidates = opensLinks(run) ? linkCandidates(run.fewestCalls ? sinceItSpoke(run) : run.history, run.character.id) : [];
     if (!candidates.length) return;
     const outcome = await runDeliberateOpen({ characterId: run.character.id, chatId: run.chatId, name: run.character.name,
         identity: run.character.semanticInterpretationContextForChat(run.chat), history: run.history, candidates, seesImages: runSeesImages(run),
@@ -1948,6 +2024,12 @@ async function openLinksForReply(run: ReplyRun): Promise<void> {
     run.images.push(...openedImages(outcome));
     const note = deliberateOpenNote(outcome, candidates, Math.floor(run.inputBudget * OPENED_TEXT_SHARE));
     run.sections.attachment = [run.sections.attachment, note].filter(Boolean).join("\n\n") || null;
+}
+
+/** T348: what was said since its own last utterance: only links in it are worth a call to choose which to open, for the fewest calls. */
+function sinceItSpoke(run: ReplyRun): readonly StoredMessage[] {
+    const back = [...run.history].reverse().findIndex((message) => isSelfSpeech(message, run.character.id));
+    return back < 0 ? run.history : run.history.slice(run.history.length - back);
 }
 
 /** The recall of a trial reply: what it wants to remember, decided and searched before it speaks. */
@@ -1977,7 +2059,7 @@ function keywordRecallForReply(run: ReplyRun): void {
  */
 async function deliberateRecallFor(run: ReplyRun): Promise<NoticedWhileSpeaking["recalled"]> {
     const longMemoryOn = run.profile.longTermMemory && Boolean(run.cognitionLanes);
-    if (!longMemoryOn && !run.completeMemoryOn) return null;
+    if (run.fewestCalls || (!longMemoryOn && !run.completeMemoryOn)) return null; // T348: what its memories are searched for without a call stays
     let situationNow: SituationKind | null = null, topicNow: string | null = null, expectNow: string | null = null;
     const outcome = await runDeliberateRecall(deliberateRecallInput(run, longMemoryOn, (situation, topic, expect) => { situationNow = situation; topicNow = topic; expectNow = expect; }));
     return { ...outcome, situationNow, topicNow, expectNow };
@@ -2323,10 +2405,10 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     const ownDecisions = restraintEntriesFromLines(await recentLines(chatId), character.id, character.name, chatId);
     leaveOutLearnedClaims(run);
     // v0.9.8 (T49, R15): the section a step puts after it (run.systemAdded: withSystemAdded) is always given too
-    const others = [run.baseSystem, sections.guide, ...sections.durable, sections.personFrame].filter(Boolean).join("\n\n") + run.systemAdded + "\n" + run.messages[0]!.content;
+    const others = [run.baseSystem, sections.guide, ...sections.durable, sections.personFrame, SELF_UNSPOKEN_RULE].filter(Boolean).join("\n\n") + run.systemAdded + "\n" + run.messages[0]!.content;
     const attachments = sections.attachment, attachment = attachmentsThatFit(run, attachments, others);
     fitLearnedClaims(run, others, attachment);
-    const mustSystem = [run.baseSystem, sections.guide, ...sections.durable, attachment, sections.personFrame].filter(Boolean).join("\n\n");
+    const mustSystem = [run.baseSystem, sections.guide, ...sections.durable, attachment, sections.personFrame, SELF_UNSPOKEN_RULE].filter(Boolean).join("\n\n"); // T349: room for recordRule
     const mustInput = mustSystem + run.systemAdded + "\n" + run.messages[0]!.content;
     const mustTokens = estimateInputTokens(mustInput);
     run.inputOver = mustTokens > inputBudget;
@@ -2351,6 +2433,7 @@ async function fitReplyInput(run: ReplyRun): Promise<void> {
     // the attachments as fitted (again only when the newest message's left them: leaveOutNewestOutOfConversation)
     const given = sections.attachment === attachments ? attachment : attachmentsThatFit(run, sections.attachment, others);
     run.attachmentGiven = given; // A69-02
+    sections.recordRule = recordRuleFor(orderedSpeechSections({ ...sections, recordRule: null, attachment: null }).join("\n\n")); // T349
     run.system = [run.baseSystem, ...orderedSpeechSections({ ...sections, attachment: given })].join("\n\n");
     logReplyLayers(run, fittedNow, conversation);
 }
@@ -2413,9 +2496,6 @@ function leaveOutNewestOutOfConversation(run: ReplyRun, given: readonly string[]
     if (newest.section && run.sections.attachment) run.sections.attachment = run.sections.attachment.replace(newest.section, "").replace(/^\n+|\n+$/gu, "").replace(/\n{3,}/gu, "\n\n") || null;
     console.log(`[Image] ${run.character.name}: the newest USER message is not in the live conversation of this reply, so its attachments (${newest.imageCount} picture(s)) are not given with it`);
 }
-
-/** v0.8.19.83 (S68-04): the text of a Recent Episodic record whose summary Active Context gives word for word. */
-export const ACTIVE_CONTEXT_POINTER = "(This summary is given in Active Context, with its attention.)";
 
 /** The memory layers fitted, in order, into what the budget leaves (`unifiedText`: Unified Recall as given). */
 function fitReplyLayers(run: ReplyRun, leftForLayers: number, recent: ReturnType<typeof splitResearchReferences>, unifiedText: string | null): FittedReplyLayers {
@@ -2556,7 +2636,7 @@ function logInputBudget(run: ReplyRun, fittedNow: FittedReplyLayers, mustTokens:
     }
     if (mustTokens > inputBudget) logInputOverBudget(character.name, character.model.id, inputBudget, [
         ["RAG documents put in every time", run.ragAlways?.text],
-        ["RAG sections of the guide", sections.guide],
+        ["RAG parts of the guide", sections.guide],
         ["system prompt (Character Card, Acquired Identity core, USER, rules)", run.characterSystem],
         ["identity notes, Acquired Identity (contextual), Speech Intent, reply choices, calendar", sections.durable.join("\n\n")],
         ["attachments", sections.attachment],
@@ -2584,7 +2664,7 @@ function logReplyLayers(run: ReplyRun, fittedNow: FittedReplyLayers, conversatio
         ["Long-term Memory + Semantic Knowledge (Unified Recall)", run.unifiedContent],
         ["Complete Memory (Direct Chat Archive)", run.archiveContent],
         ["RAG (every time)", run.ragAlways?.text ?? null],
-        ["RAG (sections of the guide)", run.sections.guide],
+        ["RAG (parts of the guide)", run.sections.guide],
         ["RAG (search)", run.ragSearchContent],
         ["Lorebook", run.sections.lorebook],
         ["Attachments", run.turnAttachmentContext],
@@ -2601,7 +2681,29 @@ function freshStreamFilters(run: ReplyRun): ReplyStreamFilters {
         issue: run.writesIssues ? new BlockStreamFilter(ISSUE_OPEN, ISSUE_CLOSE) : null };
 }
 
+/**
+ * The utterance written by the speaking model. T348: a Concierge or a Butler that asks to read first is given what it asked for, and
+ * writes then: the one second call of a reply.
+ */
 async function streamReplyText(run: ReplyRun): Promise<void> {
+    await writeReplyText(run);
+    const asked = run.mayRead ? readAsked(run.assistantText) : null;
+    if (!asked) return;
+    run.onEvent({ type: "retry", speakerId: run.character.id, attempt: 2, maxAttempts: STREAM_ATTEMPTS }); // a word before the line, shown already, goes
+    await timedStep("Reading before it answers", () => readBeforeWriting(run, asked));
+    await writeReplyText(run);
+}
+/** What it wrote, read as a reply: T348: where no reading is offered (any more), a line that asks for it is no part of the reply; alone, it is no reply. */
+function takenAsReply(run: ReplyRun, text: string): string {
+    const plain = plainMarks(text);
+    if (asksWithNoSuchMark(plain)) throw new NoSuchMarkError("asked for a tool with a mark there is none of"); // T346
+    if (!run.fewestCalls || run.mayRead) return plain;
+    const reply = withoutReadMark(plain);
+    if (plain.trim() && !reply.trim()) throw new NoSuchMarkError("asked to read again where nothing more is offered");
+    return reply;
+}
+
+async function writeReplyText(run: ReplyRun): Promise<void> {
     let completed = false;
     const telemetryRequestId = createLlmTelemetryRequestId();
     let filters = freshStreamFilters(run);
@@ -2611,9 +2713,8 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
         try {
             let answeredBy: string | null = null;
             run.searchRefused = null; // T341: of the text written now
-            const request = replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId);
-            run.assistantText = plainMarks(await run.speakingModel.streamText({ ...request, onModel(id) { answeredBy = id; } })); // T131: the model writing now
-            if (asksWithNoSuchMark(run.assistantText)) throw new NoSuchMarkError("asked for a tool with a mark there is none of"); // T346
+            const ask = () => run.speakingModel.streamText({ ...replyStreamRequest(run, () => filters, (next) => { filters = next; }, telemetryRequestId), onModel(id) { answeredBy = id; } }); // T131: the model writing now
+            run.assistantText = takenAsReply(run, await answerWithinLimit(run, ask));
             requireReasonOfChoice(run);
             // T230: the first text keeps the id its own call told, also when a rewrite after it comes back empty and it is said as written
             wroteWith(run, run.speakingModel, answeredBy);
@@ -2626,6 +2727,19 @@ async function streamReplyText(run: ReplyRun): Promise<void> {
     if (!completed || !run.assistantText.trim()) throw new Error("Could not obtain a complete response from the model.");
 }
 
+/**
+ * T346: one answer; when the AI service refused the request for its size and said how much it takes, asked once more at once (`ask` makes the
+ * request again: the input is then made within that, replySystemFor). Nothing of a refused request was written.
+ */
+async function answerWithinLimit(run: ReplyRun, ask: () => Promise<string>): Promise<string> {
+    try { return await ask(); }
+    catch (error) {
+        const learned = requestTooLarge(error) && replyRoute(run.speakingModel).some((entry) => requestLimit(entry.id) !== null);
+        if (!learned || run.signal?.aborted) throw error;
+        console.warn(`[RequestSize] ${run.character.name}: the reply is asked for once more, with an input the AI service takes.`);
+        return await ask();
+    }
+}
 /**
  * T346: a reply refused for a limit of the AI service that is back within a minute, or because the service is busy: waited for, then asked
  * again (STREAM_ATTEMPTS in all). The board is told until when, and when the wait is over. False: it was not waited for.
@@ -2967,8 +3081,9 @@ function startTyping(run: ReplyRun): ReplyTyping {
         // v0.8.13.56: a person typing a reply glances at the chat. When someone says something
         // meanwhile, it reads that and its draft, and decides once (keeps typing while it reads): keep, revise,
         // rewrite or withhold. A direct local reply (no Speech Intent) is typed as before.
-        reconsiderable: Boolean(run.trace?.speechIntentId),
-        watching: Boolean(run.trace?.speechIntentId),
+        // T348: nor are words that are there already (run.trace.words): what is said meanwhile gets its own reply.
+        reconsiderable: Boolean(run.trace?.speechIntentId) && !run.trace?.words,
+        watching: Boolean(run.trace?.speechIntentId) && !run.trace?.words,
         typingStop,
         typingSignal: AbortSignal.any([...(signal ? [signal] : []), typingStop.signal, typingHurry.signal]),
         draft: run.assistantText,
@@ -3289,10 +3404,11 @@ async function requestPublication(run: ReplyRun, stored: { id: string }, uttered
 }
 
 /** T346: the limit of use, or the busy AI service, that failed the reply, for the board's own words. */
-function failureTold(error: unknown): { limit?: { span: "minute" | "day"; until: string; service: string }; busy?: true } {
+function failureTold(error: unknown): { limit?: { span: "minute" | "day"; until: string; service: string }; busy?: true; tooLarge?: true } {
     const limit = usageLimitOf(error);
     if (limit) return { limit: { ...limit, until: new Date(limit.until).toISOString() } };
-    return serviceBusy(error) ? { busy: true } : {};
+    if (serviceBusy(error)) return { busy: true };
+    return requestTooLarge(error) ? { tooLarge: true } : {};
 }
 
 async function replyFailed(run: ReplyRun, error: unknown): Promise<boolean> {
@@ -3607,6 +3723,12 @@ async function givenAttachments(hooks: SpeechIntentHooks, io: CharacterReplyIo, 
     return { attachments, images, newest };
 }
 
+/** The earlier files looked at, as the reply is given them: their texts, the note about them, and the pictures. */
+function lookedWith(looked: readonly LoadedAttachment[], note: string | null, seesImages: boolean): LookedAlongside {
+    const section = [historicalAttachmentPromptContext(looked.filter((item) => !item.image), seesImages), note].filter(Boolean).join("\n\n") || null;
+    return { section, images: modelImagesOf(looked), names: looked.map((item) => item.ref.name) };
+}
+
 /**
  * T125 (v0.8.19.61 Deliberate Look, chosen alongside the speech): the pictures and files attached earlier that it chooses to look
  * at (v0.8.19.134: the files it chose, by their text), with its note (also when it chose none). Null when there was nothing to choose.
@@ -3622,8 +3744,21 @@ async function lookAlongside(hooks: SpeechIntentHooks, decision: SpeechIntentDec
         exclude: given, titleOf: (id) => CHATS[id]?.title, listed }) : [];
     const { looked, lookFrom, lookOutcome } = await deliberatelyLooked(hooks, decision, chatId, chat, history, [...listed.filter((item) => !ownPictureHere(item)), ...near]);
     if (!lookFrom.length) return null;
-    const section = [historicalAttachmentPromptContext(looked.filter((item) => !item.image), seesImages), deliberateLookNote(looked, lookFrom, lookOutcome)].filter(Boolean).join("\n\n") || null;
-    return { section, images: modelImagesOf(looked), names: looked.map((item) => item.ref.name) };
+    return lookedWith(looked, deliberateLookNote(looked, lookFrom, lookOutcome), seesImages);
+}
+
+/** T348: the pictures and files attached earlier that a reply may ask to open itself (no AI call chooses them): their lines, and the opening of those it named. */
+type OpenableFiles = { lines: readonly string[]; open: (numbers: readonly number[]) => Promise<LookedAlongside> };
+async function openableFiles(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition, history: ChatHistory, given: readonly string[]): Promise<OpenableFiles> {
+    const speaker = CHARACTERS[decision.characterId]!, seesImages = speakerSeesImages(decision.characterId);
+    await takeErrorRecord(hooks, decision.characterId, chatId); // T294: before the candidates, which offer it
+    const candidates = lookCandidates(hooks, decision, chatId, history, seesImages, given).filter((item) => !ownPictureHere(item));
+    return { lines: openableLines(candidates), open: async (numbers) => {
+        const chosen = numbers.flatMap((number) => candidates[number] ?? []);
+        const { looked, note } = await openLooks({ characterId: decision.characterId, chatId, name: speaker.name, identity: speaker.semanticInterpretationContextForChat(chat),
+            history, candidates, load: (ref, from) => hooks.externalAttachment!(lookedChat(from, chatId), ref) }, chosen);
+        return lookedWith(looked, note, seesImages);
+    } };
 }
 
 /**
@@ -3682,15 +3817,20 @@ function speechIntentSection(decision: SpeechIntentDecision, after: string | nul
 function replyNoticing(hooks: SpeechIntentHooks, lanes: CognitionLaneCoordinator, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition,
     history: ChatHistory, given: readonly string[]): ReplyNoticing {
     const before = lanes.takeNoticedWhileSpeaking(decision.characterId, chatId);
-    if (decision.account?.triggers.some((trigger) => trigger.kind === "late-recall")) return new ReplyNoticing(before, null, false);
+    // T348: nor a Concierge or a Butler: it names itself what it wants to open (openableFiles), but for one the user lets think a reply
+    // over, whose answer is read for that choice (chooseGuide)
+    const opensItself = guidesUsers() && deliberationVoices(CHARACTERS[decision.characterId]?.config.cognition) === null;
+    if (opensItself || decision.account?.triggers.some((trigger) => trigger.kind === "late-recall")) return new ReplyNoticing(before, null, false);
     const look = timedStep("Deliberate look (alongside the speech)", () => lookAlongside(hooks, decision, chatId, chat, history, given));
     look.catch(() => undefined); // its failure is logged where it is taken (ReplyNoticing.begin)
     return new ReplyNoticing(before, look, true);
 }
 
 /** A 1:1 reply's context and how its answer is read (null: not a 1:1 reply). */
-function directReplyRequest(decision: SpeechIntentDecision, chatId: ChatId): DirectReplyRequest | null {
+function directReplyRequest(hooks: SpeechIntentHooks, decision: SpeechIntentDecision, chatId: ChatId, chat: ChatDefinition): DirectReplyRequest | null {
     return decision.direct ? {
+        awake: decision.direct.sleep !== "asleep",
+        openable: (history, given) => openableFiles(hooks, decision, chatId, chat, history, given),
         context: directReplyContext(CHARACTERS[decision.characterId]?.name ?? decision.characterId, chatId, decision.direct),
         parse: (text: string) => parseDirectReply(text, decision.characterId, chatId, decision.direct!),
         group: decision.direct.group?.title ?? null, // T131
@@ -3709,19 +3849,24 @@ async function markRemarksSaid(hooks: SpeechIntentHooks, spoken: boolean, { reco
     }
 }
 
+/** Why an utterance failed. T346: `backAt`, when the AI service was only busy or its limit used up: when that limit is back (0: not said). */
+type GenerationFailure = { message: string; refused: boolean; backAt?: number };
+function generationFailure(event: Extract<StreamEvent, { type: "error" }>): GenerationFailure {
+    return { message: event.message, refused: event.refused === true, ...(event.limit ? { backAt: Date.parse(event.limit.until) } : event.busy ? { backAt: 0 } : {}) };
+}
 /** What the utterance came to: spoken (with a 1:1 reply's actions), or not, and why. */
 // T124: readUpTo, what the reply read after its wake (the wake those messages started is not run again for them).
-function speechGenerationOutcome(spoken: boolean, direct: DirectReplyRequest | null, failed: { message: string; refused: boolean } | null, readUpTo?: string): SpeechGenerationOutcome {
+function speechGenerationOutcome(spoken: boolean, direct: DirectReplyRequest | null, failed: GenerationFailure | null, readUpTo?: string): SpeechGenerationOutcome {
     if (spoken) return { spoken: true, ...(direct?.result ? { actions: direct.result.actions } : {}), ...(direct?.uttered ? { reply: direct.uttered } : {}), ...(readUpTo ? { readUpTo } : {}) };
     return unspokenOutcome(direct, failed);
 }
 
 /** Why it did not speak: a 1:1 reply's choice (silent, elsewhere, read up to), or the failure, if any. */
-function unspokenOutcome(direct: DirectReplyRequest | null, failed: { message: string; refused: boolean } | null): SpeechGenerationOutcome {
+function unspokenOutcome(direct: DirectReplyRequest | null, failed: GenerationFailure | null): SpeechGenerationOutcome {
     if (direct?.result?.silent) return { spoken: false, silent: direct.result.silent };
     if (direct?.result?.elsewhere) return { spoken: false, elsewhere: direct.result.elsewhere }; // v0.8.15.168
     return direct?.readUpTo ? { spoken: false, readUpTo: direct.readUpTo }
-        : { spoken: false, ...(failed ? { error: failed.message, ...(failed.refused ? { refused: true } : {}) } : {}) };
+        : { spoken: false, ...(failed ? { error: failed.message, ...(failed.refused ? { refused: true } : {}), ...(failed.backAt === undefined ? {} : { backAt: failed.backAt }) } : {}) };
 }
 
 export async function attachSpeechIntentIndependentCharacter(
@@ -3787,7 +3932,7 @@ export async function attachSpeechIntentIndependentCharacter(
             const chat = CHATS[chatId];
             if (!chat || !chat.participantIds.includes(decision.characterId)) return { spoken: false };
             // The utterance's outcome (a refusal by an AI service is reported by the error event).
-            let failure: { message: string; refused: boolean } | null = null;
+            let failure: GenerationFailure | null = null;
             const release = hooks.activity?.(chatId);
             try {
                 const history = await timedStep("Reading the chat", () => givenChatHistory(io, chatId));
@@ -3798,12 +3943,12 @@ export async function attachSpeechIntentIndependentCharacter(
                 const generationStartedMs = Date.now();
                 const intent = await timedStep("Speech Intent context", () => speechIntentContextFor(hooks, decision, chatId, generationStartedMs));
                 const independentCharacterController = beginGenerationIn(chatId);
-                const direct = directReplyRequest(decision, chatId);
+                const direct = directReplyRequest(hooks, decision, chatId, chat);
                 const trace: ReplyTrace = { turnId: hooks.turnId?.(chatId) ?? randomUUID(), speechIntentId: decision.id, wokenBy: decision.targetMessageId, ...intentTrace(decision) };
                 try {
                     const spoken = await generateCharacterReply(chatId, chat, decision.characterId,
                         (event) => {
-                            if (event.type === "error") failure = { message: event.message, refused: event.refused === true };
+                            if (event.type === "error") failure = generationFailure(event);
                             independentCharacterEventNotifier?.(chatId, event);
                         }, independentCharacterController.signal, lanes,
                         // v0.8.10.5.6: Complete Memory (Direct Chat Archive) also for Characters connected to Akane Chat.
@@ -3813,7 +3958,7 @@ export async function attachSpeechIntentIndependentCharacter(
                         resolveSpeechPacing(CHARACTERS[decision.characterId]!.config, decision.activeContextKey,
                             rankResearchActiveTopics(CHARACTERS[decision.characterId]!.config, lanes.researchSnapshot(decision.characterId)), false, generationStartedMs),
                         io, direct, noticing, decision.account?.learnedClaimIds);
-                    const failed = failure as { message: string; refused: boolean } | null;
+                    const failed = failure as GenerationFailure | null;
                     await markRemarksSaid(hooks, spoken, intent, chatId);
                     return speechGenerationOutcome(spoken, direct, failed, trace.readUpTo);
                 } finally { endGenerationIn(chatId, independentCharacterController); }
@@ -3846,16 +3991,22 @@ export async function recognizeCanonicalIndependentCharacterMessage(
 
 /** Each chat's greeting so far: true once it was said. */
 const firstMessageGreetings = new Map<ChatId, Promise<boolean>>();
+/** T346: how long after a greeting the AI service did not give it is tried again: a minute's limit is back after the first. */
+const GREETING_AGAIN_MS: readonly number[] = [60_000, 4 * 60_000, 15 * 60_000];
+const greetingsAgain = new Map<ChatId, ReturnType<typeof setTimeout>>();
 
 /**
  * v0.8.10.13: an individual chat (only this Character) with no message at all — the Character speaks first, once per
  * process, in its own words. The card's first_mes is only a reference in the private speaking intention; only the
- * actual utterance becomes conversation and memory. Group chats and an empty first_mes: no greeting.
+ * actual utterance becomes conversation and memory. T348: a Concierge or a Butler says its card's greeting as it is written (no AI call). Group chats and an empty first_mes: no greeting.
  *
  * v0.8.15.29: the greeting is done only when it was said. A new Character's first connection starts it, then Akane Chat
  * learns the Character's producer from it and its USER joins the individual chat: that change cancels the speech in
  * progress and the Character connects again. Before, the cancelled greeting counted as given, and it came only after a
  * restart (often after the first conversation). Now the next connection gives it; one already said is not given again.
+ *
+ * T346: a greeting the AI service was too busy for, or a used-up limit stopped, is tried again by itself after each of `againMs` (later, when the
+ * limit is back later), while the chat is empty (speech.ts greet looks). One timer a chat.
  */
 export function greetEmptyIndividualChat(
     chatId: ChatId,
@@ -3863,6 +4014,7 @@ export function greetEmptyIndividualChat(
     history: readonly StoredMessage[],
     firstMes: string,
     lanes: CognitionLaneCoordinator,
+    againMs: readonly number[] = GREETING_AGAIN_MS,
 ): Promise<SpeechGenerationOutcome | null> | null {
     const chat = CHATS[chatId];
     const character = CHARACTERS[characterId];
@@ -3873,11 +4025,25 @@ export function greetEmptyIndividualChat(
     const attempt = earlier.then((said) => {
         if (said) return null;
         console.log(`[FirstMessage] ${character.name}: greeting in ${chatId}`);
-        return runtime.greet(characterId, chatId, firstMessageGreetingTopic(chat, characterId, character.name, firstMes));
+        if (!guidesUsers()) return runtime.greet(characterId, chatId, firstMessageGreetingTopic(chat, characterId, character.name, firstMes));
+        // T348: words said as written never show the mark of a name; before the USER's name is heard, the next connection greets.
+        if (firstMessageLacksName(firstMes)) { console.log(`[FirstMessage] ${character.name}: the USER's name is not known yet; no greeting in ${chatId} for now`); return null; }
+        return runtime.greet(characterId, chatId, "", true, firstMessageWords(chat, characterId, character.name, firstMes));
     });
     firstMessageGreetings.set(chatId, attempt.then((outcome) => outcome?.spoken === true, () => false));
+    attempt.then((outcome) => {
+        const [wait, ...after] = againMs;
+        if (outcome?.backAt === undefined || wait === undefined) return;
+        clearTimeout(greetingsAgain.get(chatId));
+        const timer = setTimeout(() => { greetEmptyIndividualChat(chatId, characterId, history, firstMes, lanes, after)?.catch(greetingFailed(chatId)); },
+            Math.max(wait, outcome.backAt - Date.now()));
+        (timer as { unref?: () => void }).unref?.();
+        greetingsAgain.set(chatId, timer);
+    }, () => undefined); // said by the caller
     return attempt;
 }
+/** What a greeting that could not be given is said with in the log. */
+export const greetingFailed = (chatId: ChatId) => (error: unknown): void => console.error(`[FirstMessage] greeting in ${chatId} failed: ${error instanceof Error ? error.message : String(error)}`);
 
 /**
  * A chat this Character created was established: it opens the conversation once, in its own words (a "speak" decision

@@ -34,6 +34,7 @@ import {
     type RecentActiveContextSource,
     type RecentEpisodicMemoryContext,
 } from "./recent-episodic-memory.ts";
+import { isSelfSpeech } from "./speech-traffic.ts";
 import { isUserMessage, recentConversationMessages, storedMessageContentForModel } from "./storage.ts";
 import { sinceSleep } from "./sleep-boundary.ts"; // v0.8.22.81 (T32)
 import { CHATS } from "./chats.ts";
@@ -140,6 +141,8 @@ type LaneQueue = {
 
 type CharacterLaneState = {
     nextSequence: number;
+    /** T349: the newest message the Active Context is to be made for (its own utterance is not one: weighsFor): one made for an older message is outdated. */
+    activeSequence: number;
     interestEpoch: number;
     latestByChat: Map<ChatId, CognitionStimulus>;
     recentLane: LaneQueue;
@@ -277,6 +280,7 @@ function emptyLane(): LaneQueue {
 function emptyState(): CharacterLaneState {
     return {
         nextSequence: 0,
+        activeSequence: 0,
         interestEpoch: 0,
         latestByChat: new Map(),
         recentLane: emptyLane(),
@@ -749,7 +753,10 @@ export class CognitionLaneCoordinator {
         if (profile.activeChunks === 0) this.dropActiveContext(input.characterId, state);
 
         this.queueSemanticLane(input.characterId, state, stimulus, profile);
-        if (activeWanted) this.deferActive(input.characterId, state, input.chatId);
+        if (activeWanted && this.weighsFor(input.characterId, state, character, stimulus)) {
+            state.activeSequence = sequence;
+            this.deferActive(input.characterId, state, input.chatId);
+        }
         this.refreshRecentResearch(input.characterId, state);
         this.wakeSpeechIntent(input);
         return sequence;
@@ -1105,7 +1112,7 @@ export class CognitionLaneCoordinator {
                         // Compression itself already runs in the background. The lane merely kicks it
                         // after its read snapshot so generation is never made to wait for summarization.
                         scheduleRecentEpisodicMemoryConsolidation(characterId, stimulus.chatId);
-                        this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
+                        this.reweigh(characterId, state, character, stimulus);
                     } catch (error) {
                         console.warn(`[CognitionLane] ${CHARACTERS[characterId]?.name ?? characterId} Recent Episodic failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
                     }
@@ -1173,7 +1180,7 @@ export class CognitionLaneCoordinator {
             console.log(`[CognitionLane] ${character.name}: LongMemory completed after speech cutoff; retained as follow-up motive; waking Speech Intent.`);
             this.wakeSpeechIntent({ characterId, chatId: stimulus.chatId, history: stimulus.history, speechWakeReason: "late-recall" });
         }
-        this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
+        this.reweigh(characterId, state, character, stimulus);
     }
 
     private startLongLane(characterId: CharacterId, state: CharacterLaneState): void {
@@ -1384,7 +1391,7 @@ export class CognitionLaneCoordinator {
     /** A result the persisted Active Context must not take: a newer message came, or the Character or its interest profile changed meanwhile. */
     private activeResultOutdated(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, character: CharacterDefinition): boolean {
         const currentCharacter = CHARACTERS[characterId];
-        return stimulus.sequence < state.nextSequence || !currentCharacter
+        return stimulus.sequence < state.activeSequence || !currentCharacter
             || researchProfileKey(currentCharacter.config) !== researchProfileKey(character.config)
             || interestProfileHash(interestProfileContext(currentCharacter))
                 !== interestProfileHash(interestProfileContext(character));
@@ -1495,7 +1502,8 @@ export class CognitionLaneCoordinator {
             // v0.8.15.8: the query texts and recalled claims are conversation content: only with detailed logs.
             if (result.diagnostics && detailedDiagnosticsEnabled()) logSemanticRecallDiagnostics(character.name, result.diagnostics);
             if ((previous?.result.content ?? null) !== result.content) {
-                this.rescheduleKnowledgeDependents(characterId, state, stimulus.chatId);
+                // T349: with no reading kept before (the first, or its knowledge changed: invalidateSemantic) also for its own utterance
+                this.rescheduleKnowledgeDependents(characterId, state, stimulus, !previous);
             }
         } catch (error) {
             console.warn(`[CognitionLane] ${character.name} Semantic Recall failed; keeping previous snapshot: ${error instanceof Error ? error.message : String(error)}`);
@@ -1531,18 +1539,43 @@ export class CognitionLaneCoordinator {
         }
     }
 
-    private rescheduleKnowledgeDependents(characterId: CharacterId, state: CharacterLaneState, chatId: ChatId): void {
+    private rescheduleKnowledgeDependents(characterId: CharacterId, state: CharacterLaneState, stimulus: CognitionStimulus, firstReading: boolean): void {
         if (this.shuttingDown) return;
-        const latest = state.latestByChat.get(chatId);
+        const latest = state.latestByChat.get(stimulus.chatId);
         const character = CHARACTERS[characterId];
         if (!latest || !character) return;
         const cognition = characterCognitionCapabilities(character.config);
         if (cognition.episodicMemory) {
             enqueueLatest(state.recentLane, latest); this.startRecentLane(characterId, state);
         }
-        this.rescheduleActiveFromLatest(characterId, state, chatId);
+        if (firstReading || this.weighsFor(characterId, state, character, stimulus)) this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
         // LongMemory and Semantic Knowledge use the same stimulus query. Knowledge completion must
         // never mutate or requeue LongMemory retrieval, otherwise Unified Recall would form a feedback loop.
+    }
+
+    /**
+     * T349: whether a message has the Active Context made again. The Character's own utterance does not when its model weighs its
+     * interests (with episodic memory; activeContextRequest) and they are made already: what it said is read with the next message, so
+     * they are weighed once for a message and its reply, not twice. An utterance that turned its view does (T47: the interests of the
+     * view it is in now come to the front at once, before the next message).
+     */
+    private weighsFor(characterId: CharacterId, state: CharacterLaneState, character: CharacterDefinition, stimulus: CognitionStimulus): boolean {
+        const latest = stimulus.history.at(-1);
+        // of the memory in front (T132): those made from another persona's memory are not its interests now (currentActiveResult)
+        const made = ofMemory(state.activeSnapshot ?? undefined, { memory: frontMemoryOf(characterId) });
+        return !latest || !isSelfSpeech(latest, characterId) || !made || Boolean(made.restored)
+            || !characterCognitionCapabilities(character.config).episodicMemory || this.viewToTurn(characterId, stimulus, character);
+    }
+
+    /** T349: whether there is a view to turn to; also when that cannot be read (the Active Context's own reading says the error: viewTurnedOrNone). */
+    private viewToTurn(characterId: CharacterId, stimulus: CognitionStimulus, character: CharacterDefinition): boolean {
+        if (frontMemoryOf(characterId) !== undefined) return false;
+        try { return this.readPerceivedView(characterId, stimulus, character) !== null; } catch { return true; }
+    }
+
+    /** T349: the Active Context again after a memory lane read for this message, when the message has it made (weighsFor). */
+    private reweigh(characterId: CharacterId, state: CharacterLaneState, character: CharacterDefinition, stimulus: CognitionStimulus): void {
+        if (this.weighsFor(characterId, state, character, stimulus)) this.rescheduleActiveFromLatest(characterId, state, stimulus.chatId);
     }
 
     private rescheduleActiveFromLatest(characterId: CharacterId, state: CharacterLaneState, chatId: ChatId): void {

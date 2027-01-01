@@ -717,6 +717,7 @@
     "day": "Đã dùng hết lượt được phép lúc này. Dùng lại được vào: {time}. Để tiếp tục mà không phải chờ:",
     "busyWaiting": "Dịch vụ AI đang quá tải. Sẽ tự thử lại sau {seconds} giây.",
     "busy": "Dịch vụ AI đang quá tải nên chưa nhận được câu trả lời. Hãy chờ một chút rồi gửi lại. Để tiếp tục mà không phải chờ:",
+    "tooLarge": "Dịch vụ AI này không nhận được trong một lần yêu cầu đủ lượng mà câu trả lời cần. Chờ cũng không thay đổi. Để tiếp tục:",
     "credits": "Dùng OpenRouter có trả phí",
     "creditsNote": "Khi nạp thêm tín dụng, cùng một khóa sẽ dùng được nhiều hơn.",
     "creditsNew": "Nạp tín dụng và tạo khóa API tại OpenRouter, rồi dán bằng “Dán khóa API”.",

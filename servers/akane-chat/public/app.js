@@ -726,7 +726,7 @@ function showStreamFailure(row, event) {
     bubble.classList.remove("streaming");
     if (event.limit) { freeLimit.stopped(bubble, event); scrollToBottom(); return; } // T346
     if (event.refused !== true) failedRows.set(event.speakerId, row);
-    if (event.busy) { freeLimit.busy(bubble, event); scrollToBottom(); return; }
+    if (event.busy || event.tooLarge) { freeLimit[event.busy ? "busy" : "tooLarge"](bubble, event); scrollToBottom(); return; }
     bubble.classList.add("error"); bubble.textContent = event.refused === true ? t("error.refusedRemark", { name: event.speakerName }) : t("error.replyFailed");
     scrollToBottom();
 }

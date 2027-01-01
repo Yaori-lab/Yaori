@@ -6,6 +6,7 @@
   "license": {
     "title": "Yaori 시작",
     "intro": "Yaori를 쓰려면 다음 라이선스에 동의해야 합니다. 고르기 전에 전문을 읽어 주세요.",
+    "fees": "AI 서비스를 사용하면 대화와 캐릭터의 백그라운드 처리에 해당 서비스의 이용 요금이 발생할 수 있습니다. 동의에는 이에 대한 승낙도 포함됩니다.",
     "changed": "동의하신 뒤로 라이선스 문구가 바뀌었습니다. 새 전문을 읽고 다시 선택하세요.",
     "node": "Yaori는 Node.js로 동작합니다. 이 기기에는 없으므로 Node.js {version}을 nodejs.org에서 Yaori 폴더로 받습니다(SHA-256으로 확인). Node.js 라이선스:",
     "nodeNewer": "Yaori는 Node.js로 동작합니다. 여기서 쓸 수 있는 Node.js는 이 Yaori를 시험한 버전보다 오래되었으므로, Node.js {version}을 nodejs.org에서 Yaori 폴더로 받아 그것으로 동작합니다(SHA-256으로 확인. 이 기기의 Node.js는 바꾸지 않습니다). Node.js 라이선스:",

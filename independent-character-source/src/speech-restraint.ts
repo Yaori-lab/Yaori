@@ -292,5 +292,14 @@ export function heldBackReason(language: string): string {
     return characterWords(language).heldBackReason;
 }
 
-/** The line every memory organizer prompt adds, so SELF_UNSPOKEN is read as what it is. */
-export const SELF_UNSPOKEN_RULE = "SELF_UNSPOKEN is the target character's own decision not to speak (with its own reason when given): an experience of its own, not an utterance. Nobody else heard it; never treat it as something said. When it names what it was taken on (a schedule reminder, a late recall, its own research), the character did receive that, privately. When it names what the character did instead (a calendar change it asked Akane Chat for, a new chat it chose to start, speaking in another chat), the character itself did that, with the outcome stated there. A SELF_UNSPOKEN record that says the character replied and, with that reply, did something is what it itself did together with its SELF utterance just before (a calendar change with its outcome, asking to go to the hospital, a new chat); that part was not said aloud.";
+/** What a SELF_UNSPOKEN record is, for a prompt that holds one (withRecordRule). */
+export const SELF_UNSPOKEN_RULE = "A SELF_UNSPOKEN record is the target character's own private decision not to speak, with its own reason when given: an experience, never something said, and nobody else heard it. What it names as its occasion (a schedule reminder, a late recall, its own research) did reach the character, privately. What it names as done instead, or together with the SELF utterance just before it (a calendar change, a new chat, speaking in another chat, asking to go to the hospital), the character itself did, with the outcome stated there, without saying so aloud.";
+/** T349: that rule when `text` holds a SELF_UNSPOKEN record (its header: prompt-trust.ts promptRecordHeader), else null: a prompt without one is not told of them. */
+export function recordRuleFor(text: string): string | null {
+    return text.includes("| SELF_UNSPOKEN |") ? SELF_UNSPOKEN_RULE : null;
+}
+/** T349: a whole prompt with that rule after it, when it holds such a record. */
+export function withRecordRule(prompt: string): string {
+    const rule = recordRuleFor(prompt);
+    return rule ? `${prompt}\n\n${rule}` : prompt;
+}

@@ -6,6 +6,7 @@
   "license": {
     "title": "Khởi động Yaori",
     "intro": "Để dùng Yaori, bạn cần đồng ý với giấy phép sau. Hãy đọc hết trước khi chọn.",
+    "fees": "Khi bạn dùng dịch vụ AI, các cuộc trò chuyện và những việc nhân vật làm ngầm có thể phát sinh phí của dịch vụ đó. Việc bạn đồng ý bao gồm cả sự chấp thuận này.",
     "changed": "Nội dung giấy phép đã thay đổi kể từ khi bạn đồng ý. Hãy đọc nội dung mới và chọn lại.",
     "node": "Yaori chạy trên Node.js. Thiết bị này chưa có, nên Node.js {version} được tải từ nodejs.org vào thư mục Yaori (kiểm tra bằng SHA-256). Giấy phép của Node.js:",
     "nodeNewer": "Yaori chạy trên Node.js. Node.js hiện có ở đây cũ hơn bản đã dùng để thử Yaori này, nên Node.js {version} được tải từ nodejs.org vào thư mục Yaori và Yaori chạy bằng bản đó (kiểm tra bằng SHA-256; Node.js của chính thiết bị này không bị thay đổi). Giấy phép của Node.js:",

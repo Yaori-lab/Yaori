@@ -717,6 +717,7 @@
     "day": "Şimdilik izin verilen kullanım bitti. Yeniden kullanılabilir: {time}. Beklemeden devam etmek için:",
     "busyWaiting": "Yapay zekâ hizmeti şu anda yoğun. {seconds} sn sonra kendiliğinden yeniden denenecek.",
     "busy": "Yapay zekâ hizmeti şu anda yoğun, yanıt alınamadı. Biraz bekleyip yeniden gönderin. Beklemeden devam etmek için:",
+    "tooLarge": "Bu yapay zekâ hizmeti, yanıt için gereken miktarı tek istekte alamıyor. Beklemek bunu değiştirmez. Devam etmek için:",
     "credits": "OpenRouter’ı krediyle kullan",
     "creditsNote": "Kredi eklenince aynı anahtar daha çok kullanılabilir.",
     "creditsNew": "OpenRouter’da kredi ekleyip bir API anahtarı oluşturun, sonra “API anahtarı yapıştır” ile yapıştırın.",

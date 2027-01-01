@@ -52,6 +52,7 @@ export { isPolicyError, modelHttpStatus };
 import { ofAnotherCulturalSphere } from "./cultural-sphere.ts";
 import { hasNoFreeUse, noteAnswer, noteRefusal, triedOrder, type KeyOf } from "./free-use.ts"; // T347
 import { withoutAccountId } from "./openrouter-companies.ts"; // T346
+import { noteRefusedSize } from "./request-size.ts"; // T346
 
 const INCOMPLETE_ATTEMPTS = 3;
 
@@ -83,7 +84,6 @@ export const AUX_MODEL_PURPOSES = [
     "speech_intent",
     "deliberate_recall", // v0.8.19.7
     "deliberate_open", // v0.8.19.109
-    "guide_sections", // T346
     "inner_talk_translation", // v0.8.19.135
     "recent_episodic",
     "active_context",
@@ -149,12 +149,12 @@ function characterInternalModelRoute(primaryModelId: string): ModelConfig[] {
 /**
  * v0.8.19.219 (a router's models beside the local LLMs; a table, so that providerModel stays as simple): the models called at their
  * entry's URL. A local LLM's Web search: its SearXNG (searchUrl) or the Brave Search key; its counts calibrate its size estimate.
- * A router's model: the Brave Search key only (it has no SearXNG of its own); nothing to calibrate (its service counts the tokens).
+ * A router's model: the Brave Search key only (it has no SearXNG of its own); its counts calibrate too (T346: a request limit is counted through them).
  * T210 (R15): each gets the entry's contextWindowTokens, which its searches' results are fitted to.
  */
 const SERVED_MODELS: Partial<Record<ModelConfig["provider"], (config: ModelConfig, maxTokens: number) => LLMModel>> = {
     local: (config, maxTokens) => new LocalModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchUrl: config.searchUrl, searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, reasoning: config.reasoning, calibrationId: config.id, contextWindowTokens: config.contextWindowTokens }),
-    router: (config, maxTokens) => new RouterModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, contextWindowTokens: config.contextWindowTokens }),
+    router: (config, maxTokens) => new RouterModel(config.apiModel, maxTokens, config.baseUrl ?? "", { searchKey: () => webSearchApiKey(ownCharacterId()), temperature: config.temperature, calibrationId: config.id, contextWindowTokens: config.contextWindowTokens }),
 };
 function providerModel(config: ModelConfig, maxTokensOverride?: number): LLMModel {
     const maxTokens = maxTokensOverride ?? config.maxTokens ?? 8192;
@@ -355,6 +355,7 @@ async function streamOnceWithIdleTimeout(
     let usage: StreamTokenUsage = { inputTokens: null, outputTokens: null };
     const telemetryCallId = beginCallTelemetry(options, config);
     const abortFromCaller = (): void => controller.abort();
+    let sent = "";
 
     if (options.signal?.aborted) abortFromCaller();
     else options.signal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -366,7 +367,8 @@ async function streamOnceWithIdleTimeout(
         // T290: and by where its parts come from (A69-02: of the input made for this model; a call that tells none goes on at once;
         // R16: asked only while AI Model Activity hears the call)
         const sources = options.promptSourcesFor && progress.heard() ? await options.promptSourcesFor(config) : undefined;
-        progress.input(promptText(system, options.messages), sources);
+        sent = promptText(system, options.messages);
+        progress.input(sent, sources);
         const text = await model.streamText({
             ...options,
             system,
@@ -400,6 +402,7 @@ async function streamOnceWithIdleTimeout(
         }
         finishLlmCallTelemetry(telemetryCallId, failedCallStatus(error, options), usage);
         noteRefusal(config, keysOf(options.getApiKey), modelHttpStatus(error), refusedBody(error)); // T347
+        noteRefusedSize(config.id, modelHttpStatus(error), refusedBody(error), sent); // T346
         sayClientError(error, config, options); // v0.8.22.41: an AI service's 4xx is an error in the log (the one place every call of an AI model passes)
         throw error;
     } finally {

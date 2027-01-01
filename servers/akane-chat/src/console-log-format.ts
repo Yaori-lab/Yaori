@@ -118,10 +118,11 @@ export function errorRecordOf(text: string): ErrorRecordEntry[] {
 }
 
 /**
- * What a service makes anew for each call, in an error's first line: a request's ID (`req_…`, as OpenAI and Anthropic name it).
+ * What a service makes anew for each call, in an error's first line: a request's ID (`req_…`, as OpenAI and Anthropic name it), and, of a
+ * usage limit, what was used of it, what this request asked for and the wait (T346: every refusal for one limit was a new error).
  * (Not any UUID: Yaori's own, such as an attachment's, tell different errors apart.)
  */
-const PER_CALL = [/\breq_[A-Za-z0-9]{8,}\b/gu];
+const PER_CALL = [/\breq_[A-Za-z0-9]{8,}\b/gu, /\b(?:Used|Requested) \d[\d,]*/gu, /\b(?:try again|retry) in \d[\d.a-z]*/gu];
 /** A time as the logs write it (`2026/12/10 09:00:00 UTC`), comparable as text: its date and time (without its zone). */
 export const wallTime = (at: string): string => at.slice(0, 19);
 /** T294: an error's first line as the same error has it at every call (what PER_CALL matches is "…"): two errors are the same when theirs are. */

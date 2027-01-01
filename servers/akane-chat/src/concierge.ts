@@ -183,11 +183,12 @@ export function conciergeCreationInput(locale: string, material: ConciergeMateri
         // T340: a Synthetic (until then an AI), which has what Yaori's Characters have (interests, an acquired identity, memories).
         id: conciergeId(locale), name: material.name, birthDate: "", sex: "synthetic",
         description: material.description, firstMes: material.firstMes,
-        // T340: nothing of its own in the settings: Heaven's Door gives it the default AI model and what a new Character of its
-        // type starts with (new-character-settings.ts normalizeCreationSettings), as the form "Add a Character" does.
+        // T340: Heaven's Door gives it the default AI model (new-character-settings.ts normalizeCreationSettings), as the form "Add a
+        // Character" does. T348: what a new Character starts with, and in a group it answers with its one reply (no AI call before it
+        // to decide whether to speak), for the fewest AI calls; the user may change it in Heaven's Door.
         // v0.8.15.0: the User Guide and Roadmap are RAG documents put in every time (no longer the
         // card's system_prompt, which stays the user's).
-        settings: {},
+        settings: { cognition: { jsonlDirectAccess: true, groupDirectReply: true } },
         rag: [
             { id: GUIDE_RAG_ID, name: "USER-GUIDE.md", mode: "always", content: material.guide },
             { id: ROADMAP_RAG_ID, name: "ROADMAP.md", mode: "always", content: material.roadmap },

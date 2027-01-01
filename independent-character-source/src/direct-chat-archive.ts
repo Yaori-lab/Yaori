@@ -383,7 +383,7 @@ function archiveHeader(): string {
         "# Complete Memory (Direct Chat Archive)",
         "- Retrieved excerpts from preserved chat history relevant to the current conversation.",
         "- The archive is searched across chats that this character actually participated in; other characters' private individual chats are not accessible.",
-        // v0.8.15.36-37: the trust rules, the SELF_UNSPOKEN rule and the speaker labels are said once
+        // v0.8.15.36-37: the trust rules, the SELF_UNSPOKEN rule (T349: recordRule) and the speaker labels are said once
         // in the prompt (# Data trust, # Conversation); not mixing up people is in the current person frame.
     ].join("\n");
 }

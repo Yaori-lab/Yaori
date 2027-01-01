@@ -3,6 +3,7 @@ import { getApiCallDiagnostic } from "./model.ts";
 import { RouteFailedError } from "./model-router.ts";
 import { BUSY_STATUSES } from "./openrouter-companies.ts";
 import { modelHttpStatus } from "./policy-refusal.ts";
+import { refusedForSize } from "./request-size.ts";
 import { saysNoFreeUse } from "./service-said.ts";
 
 /**
@@ -55,8 +56,13 @@ function routerLimit(endpoint: string, status: number | undefined, headers: Reco
     const error = said?.error, metadata = error?.metadata;
     if ((status !== 429 && error?.code !== 429) || metadata?.provider_code) return null;
     const reset = Number(headers?.["x-ratelimit-reset"] ?? namedIn(metadata?.headers, "x-ratelimit-reset"));
-    if (!timeNear(reset, now)) return null;
+    if (!timeNear(reset, now)) return longWait(headers, now);
     return spanned(reset, now, new URL(endpoint).hostname === "openrouter.ai" ? "openrouter" : "");
+}
+/** A router that names no such time but asks for a longer wait than a minute (Retry-After): a quota that is back then. */
+function longWait(headers: Record<string, string> | undefined, now: number): UsageLimit | null {
+    const wait = retryAfter(headers, now);
+    return wait !== null && wait > MINUTE_MS ? spanned(now + wait, now, "") : null;
 }
 /** A number that is no time in milliseconds (seconds or nanoseconds, as some routers send) tells nothing. */
 const timeNear = (at: number, now: number): boolean => at > now - DAY_MS && at < now + 366 * DAY_MS;
@@ -109,7 +115,7 @@ function busyModel(error: unknown, now: number): Busy | null {
     if (diagnostic?.provider === "local") return null;
     const status = refusedStatus(error), retryAfterMs = retryAfter(diagnostic?.responseHeaders, now);
     if (status !== null && BUSY_STATUSES.has(status)) return { retryAfterMs };
-    if (diagnostic?.provider !== "router" || status !== 429 || limitOf(error, now)) return null;
+    if (diagnostic?.provider !== "router" || status !== 429 || limitOf(error, now) || tooLarge(error)) return null;
     return (retryAfterMs ?? 0) <= MINUTE_MS ? { retryAfterMs } : null;
 }
 /** The HTTP status of a refusal; a router's may come inside a stream already begun (status 200), as the error's code. */
@@ -117,6 +123,14 @@ function refusedStatus(error: unknown): number | null {
     const diagnostic = getApiCallDiagnostic(error);
     const inStream = diagnostic?.provider === "router" && diagnostic.responseStatus === 200 ? saidIn(diagnostic.rawResponse)?.error?.code : undefined;
     return typeof inStream === "number" ? inStream : modelHttpStatus(error);
+}
+/** Whether a reply failed because the service takes less in one request than it was sent (any model of the route; request-size.ts). */
+export function requestTooLarge(error: unknown): boolean {
+    return (error instanceof RouteFailedError ? error.failures : [error]).some(tooLarge);
+}
+function tooLarge(error: unknown): boolean {
+    const detail = (error as { detail?: unknown } | null)?.detail;
+    return refusedForSize(refusedStatus(error), getApiCallDiagnostic(error)?.rawResponse || (typeof detail === "string" ? detail : ""));
 }
 /** The Retry-After header: seconds, or a date; null when there is none. */
 function retryAfter(headers: Record<string, string> | undefined, now: number): number | null {

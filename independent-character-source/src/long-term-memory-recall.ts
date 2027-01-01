@@ -25,6 +25,7 @@ import { memoryFadings } from "./recall-firing.ts"; // T35
 import { promptRecord, promptRecordHeader, recordsBlock, type PromptRecord } from "./prompt-trust.ts";
 import { earlierViewKey, earlierViewsFor, withEarlierViewsBelow } from "./memory-correction.ts"; // T35
 import { topicBlocks, topicKey } from "./perception.ts";
+import { guidesUsers } from "./rag-guide.ts"; // T348
 
 const RECALL_QUERY_MESSAGES = 6;
 export const RECALL_QUERY_MAX_CHARS = EMBEDDING_INPUT_MAX_CHARS; // v0.8.22.83 (R13): the one length
@@ -583,6 +584,9 @@ function attentionContentOf(chosen: ChosenActiveContext, characterName: string, 
     const externalCognitiveLine = domainWeighting?.external
         ? `- Treat the current attachment/reopened source as an external stimulus that does not consume one of the ${activeChunks} interest slots. attention=${domainWeighting.external.attentionWeight.toFixed(3)}. Together with selected interests, attention sums to 1.\n`
         : "";
+    // T349: what a label of activeContextRecord means is said when a record here has it
+    const inherited = selected.some((candidate) => candidate.layer === "long" && candidate.ownerCharacterId !== chosen.input.characterId);
+    const conflicting = selected.some((candidate) => candidate.layer === "long" && candidate.hasUnresolvedConflict);
     const hasLiveDerived = selected.some((candidate) => candidate.layer === "recent" && candidate.origin === "live-conversation");
     // v0.8.15.36: how attention is selected and how it decays is not told to the speaking model;
     // who the current person is, the time zone and the trust rules are said once elsewhere in the prompt.
@@ -594,8 +598,8 @@ function attentionContentOf(chosen: ChosenActiveContext, characterName: string, 
             : "") +
         (domainWeighting ? `- When the cognition profile enables LLM evaluation of Active Context, the Character LLM re-evaluates interests with source provenance. attention represents current psychological occupancy.\n` : "") +
         externalCognitiveLine +
-        `- EPISODIC-PREFORK-SHARED is self-history inherited from the same origin before a Fork split. Even if a source-branch person name remains, treat the pre-fork experience as your own past while preserving the recorded historical name and acting/speaking agent.\n` +
-        `- EPISODIC-CONFLICT / EPISODIC-PREFORK-SHARED-CONFLICT indicates an unresolved contradiction with another ACTIVE memory. Do not state it alone as settled fact; treat it as uncertain until current conversation or an explicit correction resolves it.\n` +
+        (inherited ? `- EPISODIC-PREFORK-SHARED is self-history inherited from the same origin before a Fork split. Even if a source-branch person name remains, treat the pre-fork experience as your own past while preserving the recorded historical name and acting/speaking agent.\n` : "") +
+        (conflicting ? `- EPISODIC-CONFLICT / EPISODIC-PREFORK-SHARED-CONFLICT indicates an unresolved contradiction with another ACTIVE memory. Do not state it alone as settled fact; treat it as uncertain until current conversation or an explicit correction resolves it.\n` : "") +
         (chunks.some((chunk) => chunk.topic) ? `- The records are grouped by the topics you gave them (each block's label); the topic in front of your mind now comes first.\n` : "") +
         topicBlocks("active-context", chunks, chosen.input.frontTopic);
 }
@@ -1004,8 +1008,9 @@ export class LongTermMemoryRecall {
      * The candidates the model is given (18 at most, the largest Active Context it weighs), or null when it is not asked.
      * T47: with the candidates of the topic in front of the Character after the most active ones (shortlistWithFrontTopic).
      */
+    // T348: a Concierge's or a Butler's Active Context always keeps the deterministic ranking (the fewest AI calls).
     private weighingShortlist(input: ActiveContextInput, characterConfig: Parameters<typeof activeContextLlmEnabled>[0], scored: readonly ScoredCandidate[], eligible: readonly ScoredCandidate[], activeChunks: number): ScoredCandidate[] | null {
-        if (input.memoryOnly || input.domainWeighting === false || !activeContextLlmEnabled(characterConfig) || !this.domainWeighter) return null;
+        if (input.memoryOnly || input.domainWeighting === false || !activeContextLlmEnabled(characterConfig) || !this.domainWeighter || guidesUsers()) return null;
         const shortlist = shortlistWithFrontTopic(input, scored, eligible, activeChunks, Math.min(18, Math.max(activeChunks, activeChunks * 2)));
         return shortlist.length > 0 || Boolean(input.externalAttentionContext?.trim()) ? shortlist : null;
     }

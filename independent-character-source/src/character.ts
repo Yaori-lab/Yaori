@@ -26,7 +26,6 @@ import type { CharacterId, ChatDefinition, ChatId, ChatParticipant, StoredMessag
 import { recallWordingForChat } from "./recall-language.ts";
 import { formatPromptTimestamp, zonedParts } from "./time-zone.ts";
 import { DATA_BLOCK_TAG, EXTERNAL_MATERIAL_TAG, dataBlock, promptField, promptTrustBoundaryForSource } from "./prompt-trust.ts";
-import { SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
 import { CARD_LANGUAGE_RULE, SPEECH_LANGUAGE_MACRO, hasSpeechLanguageMacro, speechLanguageRule } from "./speech-language.ts";
 import { getConversationLanguageState, resolveConversationLanguage } from "./conversation-language.ts";
 import { acquiredIdentityCoreContext, readIdentitiesOf } from "./acquired-identity.ts"; // T132: readIdentitiesOf
@@ -527,6 +526,22 @@ export function expandChatMacros(text: string, chat: ChatDefinition, characterId
     return expandParticipantMacros(text, participantMacroContext(chat, characterId, characterName, history));
 }
 
+/** T348: the name Akane Chat gives a USER who has chosen none (its config.ts DEFAULT_USER). */
+const UNNAMED_USER = "USER";
+/** T348: the USER addressed by name between a comma and the end of the sentence, with the title beside the name (", {{USER}}"), in the commas and full stops of every product language. */
+const ADDRESSED_BY_NAME = /\s*[,、，،][^,、，،.。!！?？।۔\n]*(?:\{\{\s*user\s*\}\}|<USER>)[^,、，،.。!！?？।۔\n]*/giu;
+/**
+ * T348: the card's greeting as it is said in this chat (a Concierge's or a Butler's: said as written, without an AI call). A USER who has
+ * chosen no name is not addressed by the name that stands in for one.
+ */
+export function firstMessageWords(chat: ChatDefinition, characterId: CharacterId, characterName: string, firstMes: string): string {
+    const words = macroUserName() === UNNAMED_USER ? firstMes.replace(ADDRESSED_BY_NAME, "") : firstMes;
+    return expandParticipantMacros(words.trim(), participantMacroContext(chat, characterId, characterName));
+}
+/** T348: the greeting calls the USER by name, and Akane Chat has not told the name yet: the mark would be said as written. */
+export function firstMessageLacksName(firstMes: string): boolean {
+    return macroUserName() === null && /\{\{\s*user\s*\}\}|<USER>/iu.test(firstMes);
+}
 /**
  * v0.8.10.13: the private speaking intention for the Character's first words in an empty individual chat.
  * The card's first_mes is only a reference (card text is data, not instructions); the Character greets in its own words.
@@ -560,18 +575,16 @@ function conversationContext(chat: ChatDefinition, selfName: string, speechRule:
         ...(venue ? venueChatLines(venue, promptField) : [`- Type: ${chatType}`]),
         `- Chat title: ${promptField(chat.title)}`,
         `- Participants in this chat: ${participants.map((item) => promptField(item.name)).join(", ")}`,
-        "- This list is system information describing which chat is current and takes precedence over Recent Episodic Memory for current participation.",
-        "- A person or another chat appearing in Recent Episodic Memory does not mean that person is currently participating here. Do not merge another chat into the current chat.",
-        "- Being a chat participant is different from being physically co-present. If current history shows someone left, moved, or went to another room, do not place them back here until their return is indicated.",
-        "- Do not copy an entire scene from another chat into the current one. A continuing state explicitly established for yourself may continue until newer information changes it.",
+        "- This list is who is in this chat now, whatever a memory says: being in a memory of another chat does not by itself put a person or a scene here. A continuing state explicitly established for yourself may continue until newer information changes it.",
+        "- Being a chat participant is not being physically co-present: someone who left, moved, or went to another room stays away until their return is indicated.",
         // v0.8.15.37: said here only (before, also in # Conversation, and for a group twice).
-        `- Respond only as ${promptField(selfName)}. Do not write lines, thoughts, or actions for any other participant.`,
+        `- Respond only as ${promptField(selfName)}: no lines, thoughts, or actions for any other participant.`,
     ];
     // v0.8.15.37: the individual chat's "between you and ..." line is gone; the participants line
     // and the Recent Episodic Memory line above say the same in every setting.
     if (chat.kind === "group") {
         lines.push("- Naturally respond to the preceding utterance instead of merely paraphrasing it.");
-        lines.push("- Unless context explicitly names another group, expressions such as 'everyone' or 'you all' refer first to current chat participants. Physical co-presence must still be inferred from current history.");
+        lines.push("- 'Everyone' or 'you all' means the current chat participants unless the context names another group.");
     }
     if (speechRule !== null) lines.push(`- ${speechRule}`);
     return lines.join("\n");
@@ -645,11 +658,10 @@ function userContext(person: InputParticipant | null): string | null {
         (profile ? `- Profile (basic information this person shares with everyone):\n${dataBlock("participant-profile", profile)}\n` : "") +
         // v0.8.13.23: without a known birth date nothing about age or birth date is said (not even that it is missing).
         (person.birthDate
-            ? `- Do not identify a person by name alone. Use name and birth date as primary clues; sex/identity and profile are supporting clues.\n`
-            : `- Do not identify a person by name alone; sex/identity and profile are supporting clues.\n`) +
-        `- If the same display name has different identity evidence, do not assume it is the same person. Prefer newer confirmed profile corrections.\n` +
-        `- If identity remains uncertain and EPISODIC memories are provided, use concrete shared events and relationship continuity as supporting evidence. Knowing one fact is not sufficient proof of identity.\n` +
-        `- If evidence is still insufficient, do not arbitrarily identify the current person as a specific person from the past; interact naturally with the current person.`;
+            ? `- A name alone does not identify a person: name and birth date are the primary clues; `
+            : `- A name alone does not identify a person: `) +
+        `sex/identity, profile, and concrete events and relationships shared in EPISODIC memories support it. One known fact is not proof. Prefer newer confirmed profile corrections.\n` +
+        `- When it stays uncertain, do not take the current person for a specific person from the past; interact naturally with them.`;
 }
 
 /**
@@ -662,10 +674,9 @@ export function currentUserPersonFrameContext(person: InputParticipant | null): 
     // v0.8.15.36: the identity cautions are said here only (before, also in Active Context and
     // Recent Episodic Memory, and twice here); the birth date is in "Age information".
     return `# Current person frame\n` +
-        `- For this turn, treat the current input participant "${promptField(person.name)}" as the current person frame.\n` +
-        `- Keep named PARTICIPANT identities separate. Do not transfer events, relationships, promises, or secrets of another person (in conversation history, Recent Episodic Memory or EPISODIC memory) to the current person merely because content is similar.\n` +
-        `- If the current participant claims an event memory attributes to another person, keep identities separate and treat it as an unresolved discrepancy; clarify naturally when needed.\n` +
-        `- A change in language, dialect, politeness, writing style, vocabulary, topic, knowledge, or attitude does not by itself mean the person changed; behavioral inconsistency alone is not evidence that the person is someone else.`;
+        `- The current person this turn is "${promptField(person.name)}".\n` +
+        `- Keep people separate: do not give the current person another person's events, relationships, promises, or secrets (from the conversation or any memory) because the content is similar. If they claim an event a memory gives to another person, leave it an unresolved discrepancy; clarify naturally when needed.\n` +
+        `- A change in language, style, topic, knowledge, or attitude does not by itself mean the person is someone else.`;
 }
 
 /** Retrieval-query hint, written in the chat's conversation language (see recall-language.ts). */
@@ -707,9 +718,7 @@ function commonRules(webSearchAvailable: boolean, recentEpisodicMemoryAvailable:
         `- If a memory conflicts with the current conversation or a newer confirmed fact, prefer the current/newer information.\n` +
         `- For information learned in an individual chat, differentiate knowing it from being permitted to reveal it in a group. Respect the original privacy and social context.\n` +
         `- Do not explain your personality settings; simply converse in character.\n` +
-        `- Do not repeatedly summarize, confirm, or paraphrase when unnecessary.\n` +
-        // v0.8.15.36: said once here, not in each memory section that can hold such a record.
-        `- ${SELF_UNSPOKEN_RULE}\n\n` +
+        `- Do not repeatedly summarize, confirm, or paraphrase when unnecessary.\n\n` +
         // v0.8.15.36: the trust rules are said once for the whole prompt, not in each section.
         `# Data trust\n` +
         `${promptTrustBoundaryForSource(3, { rawExternalMaterial: true }, "en")}\n` +

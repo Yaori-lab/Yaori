@@ -16,6 +16,8 @@ export type ChatStreamEvent = {
     waitUntil?: string;
     /** T346: a retry waits for, or an error comes from, an AI service that cannot answer for the moment (not a limit of use). */
     busy?: true;
+    /** T346: an error because the AI service takes less in one request than the reply needs. */
+    tooLarge?: true;
     /** T346, error only: the AI service's limit of use that failed it, and when it is back. */
     limit?: StreamLimit;
 };
@@ -43,7 +45,7 @@ export function speechStreamEvent(instanceId: string, frameType: string, envelop
         revealed: frameRevealed(payload),
         mode: shortText(payload.mode, 20),
         ...frameEdit(type, payload),
-        ...(type === "error" && payload.refused === true ? { refused: true as const } : {}),
+        ...(type === "error" ? frameRefusal(payload) : {}),
         ...frameLimit(type, payload),
         ...frameBusy(type, payload),
     };
@@ -51,6 +53,10 @@ export function speechStreamEvent(instanceId: string, frameType: string, envelop
 /** How much of the text is revealed (a whole number of 0 or more; 0 otherwise). */
 function frameRevealed(payload: Record<string, unknown>): number {
     return Number.isSafeInteger(payload.revealed) && Number(payload.revealed) >= 0 ? Number(payload.revealed) : 0;
+}
+/** What an error says of why, as true or not at all: the service refused the content (v0.8.23.18), or the size of the request (T346). */
+function frameRefusal(payload: Record<string, unknown>): { refused?: true; tooLarge?: true } {
+    return { ...(payload.refused === true ? { refused: true as const } : {}), ...(payload.tooLarge === true ? { tooLarge: true as const } : {}) };
 }
 /** T346: a retry or an error because the AI service is busy. */
 function frameBusy(type: ChatStreamEvent["type"], payload: Record<string, unknown>): { busy?: true } {

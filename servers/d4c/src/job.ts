@@ -5,7 +5,7 @@ import path from "node:path";
 import { Yaori, YaoriError, NeighbourSettingsError, type KeyRefusal } from "./yaori.ts";
 import { Ledger } from "./ledger.ts";
 import { imageOnlyPng, isCompletePng, type CardText } from "./png-card.ts";
-import { groupLedgerKey, type PlanPublic, type ResolvedPlan, type Selections } from "./plan.ts";
+import { chooseProducerUser, groupLedgerKey, type PlanPublic, type ResolvedPlan, type Selections } from "./plan.ts";
 import { changedFiles } from "./sillytavern.ts";
 import { emptyStats, type ConversationStats, type Fingerprint, type MigrationSource, type Problem, type SourceSnapshot } from "./source.ts";
 import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
@@ -239,6 +239,8 @@ function jobFailure(job: Job, error: unknown): Job["error"] {
     return { code: "unexpected", params: { message }, message };
 }
 
+/** T348: the name of the USER Akane Chat starts with (its config.ts DEFAULT_USER). */
+const UNNAMED_USER = "USER";
 type ChatConfig = Awaited<ReturnType<Yaori["chatConfig"]>>;
 type ChatTarget = { key: string; chatId: string; title: string; kind: "character" | "group"; members: Map<string, string> };
 type ResolvedCharacter = ResolvedPlan["characters"][number];
@@ -365,6 +367,22 @@ class MigrationRun {
             await this.finishUserImage(user.key, id, user.name);
             job.progress.users.done += 1;
         }
+        await this.selectCopiedUser();
+    }
+
+    /**
+     * T348: who begins Yaori with this copy (no Character there yet, and the USER selected is the one Yaori starts with, whose name nobody
+     * has chosen) is the copied USER from here on: the one who spoke most in the source's chats with its Characters (as a producer is
+     * chosen), else the first. The Concierge and the Butler, added after the copy, then call the person by that name.
+     */
+    private async selectCopiedUser(): Promise<void> {
+        const { config, job } = this;
+        const selected = config.users.find((user) => user.id === config.activeUserId);
+        if (config.characters.length || selected?.name !== UNNAMED_USER) return;
+        const copied = chooseProducerUser(job.plan.characters.flatMap((character) => character.personaActivity), (key) => this.userIds.get(key)) ?? [...this.userIds.values()][0];
+        if (!copied || copied === selected.id) return;
+        await this.ctx.yaori.selectUser(copied);
+        config.activeUserId = copied;
     }
 
     private async createUser(user: ResolvedPlan["users"][number]): Promise<void> {

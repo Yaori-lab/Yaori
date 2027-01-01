@@ -17,8 +17,6 @@ export const LLM_CALL_PURPOSES = [
     "deliberate_look",
     // v0.8.19.109 Deliberate Open: the Character chooses which links of the conversation it opens (on the auxModel).
     "deliberate_open",
-    // T346: the sections of the User Guide a Concierge or a Butler answers from, chosen before its reply (rag-guide.ts, on the auxModel).
-    "guide_sections",
     // v0.8.19.115 the inner voices: the AI models a Character consults in its own mind before it replies (deliberation.ts).
     "deliberation_voice",
     // v0.8.19.135: the reasoning of a reply's AI model translated into the chat's language (inner-talk-translation.ts, on the auxModel).
@@ -64,7 +62,7 @@ export type LlmCallPurpose = typeof LLM_CALL_PURPOSES[number];
  * service_tier "priority" (model.ts LocalModel).
  */
 export type LlmCallPriority = "high" | "medium" | "low";
-const HIGH_PURPOSES = new Set<string>(["speech", "speech_intent", "deliberate_recall", "deliberate_look", "deliberate_open", "guide_sections", "deliberation_voice"]); // v0.8.19.115: deliberation_voice // v0.8.19.109: deliberate_open // v0.8.19.61: deliberate_look // v0.8.19.7: part of the reply
+const HIGH_PURPOSES = new Set<string>(["speech", "speech_intent", "deliberate_recall", "deliberate_look", "deliberate_open", "deliberation_voice"]); // v0.8.19.115: deliberation_voice // v0.8.19.109: deliberate_open // v0.8.19.61: deliberate_look // v0.8.19.7: part of the reply
 export function llmCallPriority(purpose: LlmCallPurpose | undefined): LlmCallPriority {
     return purpose && HIGH_PURPOSES.has(purpose) ? "high" : "medium";
 }

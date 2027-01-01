@@ -5,7 +5,7 @@
  * that to the estimate of the same input is kept per model, and the input budget is counted in estimated tokens through
  * it (with a margin), so a model that reads Japanese at about one token for 1.5 characters gets twice the room. Until a
  * local LLM has answered once, and for the cloud models (whose reported input may leave cached parts out), the estimate
- * stays as it is (conservative). Kept in memory only: a new start begins conservative again.
+ * stays as it is (conservative); T346: but for one that refused a request for its size, and said both sizes (request-size.ts). Kept in memory only: a new start begins conservative again.
  */
 import { INPUT_MARGIN_TOKENS } from "./models-file.ts"; // T210: models-file.ts imports nothing that imports a model (no cycle with model.ts)
 
@@ -43,6 +43,19 @@ export function estimatedBudget(modelId: string, realTokens: number): number {
     return ratio === null ? realTokens : Math.floor((realTokens * CALIBRATED_MARGIN) / ratio);
 }
 
+/** T346: how long a limit counts once it was said (a plan may change: the next request is then sized as before, and a refusal says it anew). */
+const REQUEST_LIMIT_MS = 60 * 60 * 1000;
+/** T346: the largest request the AI service of a model takes, as its last refusal said it, and when. In memory only. */
+const requestLimits = new Map<string, { tokens: number; at: number }>();
+export function noteRequestLimit(modelId: string, tokens: number): void {
+    requestLimits.set(modelId, { tokens, at: Date.now() });
+}
+/** T346: the tokens the AI service of a model takes in one request; null when it has refused none for its size. */
+export function requestLimit(modelId: string): number | null {
+    const said = requestLimits.get(modelId);
+    return said && Date.now() - said.at < REQUEST_LIMIT_MS ? said.tokens : null;
+}
+
 /**
  * T288: the size estimate of a text in the model's real tokens (estimateInputTokens, through the model's ratio once it has answered;
  * as it is before): what AI Model Activity's graph shows of a running call. Never a count of the calls (those are the model's own).
@@ -58,9 +71,11 @@ export const UNSTATED_CONTEXT_TOKENS = 65536;
  * T210 (R13, R15: the one rule, from cognition-context.ts budgetOfModel, so that model.ts can use it too): what a model's context
  * leaves for its input beside an answer of `answerTokens` and INPUT_MARGIN_TOKENS, and at most `share` of the context, in estimated
  * tokens (a local LLM through its ratio, estimatedBudget). A model that states no context has UNSTATED_CONTEXT_TOKENS.
+ * T346: and at most `share` of the request its service takes (requestLimit: the answer is not counted in it), through the model's ratio too.
  */
 export function contextInputRoom(model: { id: string; provider?: string; contextWindowTokens?: number }, answerTokens: number, share = 1): number {
     const limit = model.contextWindowTokens ?? UNSTATED_CONTEXT_TOKENS;
-    const real = Math.floor(Math.min(limit * share, limit - answerTokens - INPUT_MARGIN_TOKENS));
-    return model.provider === "local" ? estimatedBudget(model.id, real) : real;
+    const taken = requestLimit(model.id);
+    const real = Math.floor(Math.min(limit * share, limit - answerTokens - INPUT_MARGIN_TOKENS, (taken ?? Infinity) * share));
+    return model.provider === "local" || taken !== null ? estimatedBudget(model.id, real) : real;
 }

@@ -1,6 +1,6 @@
 // T346: an AI service's limit of use, said where the reply would have been. A limit that is back within a minute is waited for by the Character:
 // the seconds left, and a button that stops the wait. A longer one: when it is back, and three ways to go on
-// at once. A busy AI service is waited for in the same way; when it stays busy, the same ways but the credits. An AI added from here is used by the Characters whose AI service reached its limit, without a setting to change.
+// at once. A busy AI service is waited for in the same way; when it stays busy, or takes less in one request than the reply needs, the same ways but the credits. An AI added from here is used by the Characters whose AI service reached its limit, without a setting to change.
 import { screenDate, screenTime } from "./screen-clock.js"; // times in the zone of all chats and the UI language
 
 const CREDITS = "https://openrouter.ai/settings/credits";
@@ -54,6 +54,8 @@ export function installFreeLimit({ t, locale, request, openKey, openLocal }) {
     }
     /** The bubble of a reply a busy AI service did not make, although it was asked again: later, or with another AI. */
     function busy(bubble, { speakerId }) { offer(bubble, speakerId, t("freeLimit.busy"), []); }
+    /** The bubble of a reply that needs more than the AI service takes in one request: waiting does not help, another AI does. */
+    function tooLarge(bubble, { speakerId }) { offer(bubble, speakerId, t("freeLimit.tooLarge"), []); }
     /** What happened, and the ways to go on: those given (a control and its note), then another AI by its key or on this device. */
     function offer(bubble, speakerId, words, first) {
         const ways = [], result = element("div", "limit-words"), add = (open) => () => { void goingToAdd(result, speakerId, open); };
@@ -92,5 +94,5 @@ export function installFreeLimit({ t, locale, request, openKey, openLocal }) {
     /** The local AI window has closed (its close may be told after it handed over to another: that one goes on). */
     function localEnded() { if (going?.screen === openLocal) ended(); }
     const onward = (open) => opened(open, going);
-    return { waits, waitingOver, stopped, busy, added, ended, localEnded, onward };
+    return { waits, waitingOver, stopped, busy, tooLarge, added, ended, localEnded, onward };
 }

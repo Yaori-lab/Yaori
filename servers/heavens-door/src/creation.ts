@@ -364,26 +364,6 @@ function ragPdfOf(name: string, encoded: unknown): Buffer {
     if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") throw invalid(`RAG document ${name} must be a PDF.`);
     return pdf;
 }
-/** The same local estimate as the Character (cognition-context.ts estimateInputTokens) and Heaven's Door. */
-export function estimateTokens(text: string): number {
-    let ascii = 0, other = 0;
-    for (const c of text) { if (c.codePointAt(0)! < 128) ascii++; else other++; }
-    return Math.ceil(ascii / 3 + other * 1.5);
-}
-/**
- * v0.8.15.13: the "always" documents in their order, as long as their total fits limitTokens (the rule the Character
- * applies when it speaks); one that does not fit is kept as a "search" document, as Heaven's Door adds it.
- */
-export function fitRagDocuments(documents: readonly RagInput[], limitTokens: number): RagInput[] {
-    let used = 0;
-    return documents.map((document) => {
-        if (document.mode !== "always") return document;
-        const cost = estimateTokens(document.content);
-        if (used + cost > limitTokens) return { ...document, mode: "search" as const };
-        used += cost;
-        return document;
-    });
-}
 function writeRagDocuments(folder: string, documents: readonly RagInput[], now: string): void {
     if (!documents.length) return;
     const dir = path.join(folder, "data", "rag");
@@ -490,18 +470,6 @@ function formRequests(rawInput: unknown, deps: CreationDeps, template: string, i
         embedding = creationEmbeddingPending(deps.paths, raw.embedding);
     } catch (error) { asCreationError(error); }
     return { settings, modelEntries, embedding, imageServers };
-}
-
-/** v0.8.15.13: the documents always read, fitted to the RAG limit of the new Character's model (the chosen one, else the new-Character default). */
-function fittedRagDocuments(documents: RagInput[], settings: CreationSettings | undefined, deps: CreationDeps): RagInput[] {
-    if (!documents.some((document) => document.mode === "always")) return documents;
-    let limitTokens: number;
-    try {
-        const modelOptions = newCharacterOptions(deps.paths, deps.env);
-        const modelId = settings?.model ?? modelOptions.defaultModelId;
-        limitTokens = modelOptions.models.find((model) => model.id === modelId)?.ragLimitTokens ?? Math.floor(0.3 * 65536);
-    } catch (error) { throw sourceUnreadable(error); }
-    return fitRagDocuments(documents, limitTokens);
 }
 
 /** v0.8.13.59: whose Character it will be (the one given, else the USER active in Akane Chat now); one of Akane Chat's USERs. */
@@ -625,14 +593,13 @@ export async function createCharacter(rawInput: unknown, deps: CreationDeps): Pr
         // v0.8.13.27: aged 18 or over in the time zone of all chats (T330).
         const adult = Boolean(input.birthDate) && isAdultOn(input.birthDate, localDateIn(new Date(), deps.timeZone ?? heavensDoorTimeZone()));
         const requests = formRequests(rawInput, deps, template, input, adult);
-        const ragDocuments = fittedRagDocuments(request.ragDocuments, requests.settings, deps);
         if (registry(paths).some((entry) => entry.instanceId.toLowerCase() === input.id.toLowerCase())) throw conflict(`Character ID ${input.id} is already registered.`, [{ code: "idInUse", params: { id: input.id } }]);
         if (existsSync(directory)) throw conflict(`A folder for ${input.id} already exists: ${directory}`, [{ code: "idInUse", params: { id: input.id } }]);
         if (!(await deps.chatRunning())) throw conflict("Akane Chat is not running.", [{ code: "chatNotRunning" }]);
         const producer = await producerOf(deps, request.producerUserId);
         const port = await freePort(deps);
         const envText = newCharacterEnv(deps, template, input.id, port, request.venueValues);
-        return await placeAndRegister(deps, { template, envText, input, port, adult, requests, producer, provisionCard, ragDocuments });
+        return await placeAndRegister(deps, { template, envText, input, port, adult, requests, producer, provisionCard, ragDocuments: request.ragDocuments });
     } finally { busy = false; }
 }
 

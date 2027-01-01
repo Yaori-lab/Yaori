@@ -421,6 +421,14 @@ async function decideLooks(input: LookInput, log: (line: string) => void): Promi
 async function loadLook(input: LookInput, item: LookCandidate): Promise<LoadedAttachment> {
     return item.face ? ownFaceLoaded(input.characterId) : input.load(item.ref, item.chatId);
 }
+/** T348: the earlier pictures and files as a reply that may ask for them itself is told of them (rag-guide.ts guideSection): F1, F2, ... */
+export function openableLines(candidates: readonly LookCandidate[]): string[] { return candidates.map((item, index) => `F${listLine(item, index)}`); }
+/** T348: those a reply asked for (`chosen`), loaded, with what the reply is told of them. */
+export async function openLooks(input: LookInput, chosen: readonly LookCandidate[]): Promise<{ looked: LoadedAttachment[]; note: string | null }> {
+    const outcome: LookOutcome = { failed: false, unreadable: [] };
+    const looked = await loadLooks({ ...input, outcome }, chosen, input.log ?? ((line: string) => console.log(line)));
+    return { looked, note: deliberateLookNote(looked, chosen, outcome) };
+}
 /** v0.8.20.4 (out of runDeliberateLook): each chosen picture or file loaded; one that cannot be read is logged, noted, and left out. */
 async function loadLooks(input: LookInput, chosen: readonly LookCandidate[], log: (line: string) => void): Promise<LoadedAttachment[]> {
     const looked: LoadedAttachment[] = [];

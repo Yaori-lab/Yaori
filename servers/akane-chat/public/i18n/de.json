@@ -717,6 +717,7 @@
     "day": "Die derzeit erlaubte Nutzung ist aufgebraucht. Wieder verfügbar: {time}. So geht es ohne Warten weiter:",
     "busyWaiting": "Der KI-Dienst ist gerade überlastet. In {seconds} s wird es von selbst noch einmal versucht.",
     "busy": "Der KI-Dienst ist gerade überlastet, es kam keine Antwort. Warte kurz und sende es noch einmal. So geht es ohne Warten weiter:",
+    "tooLarge": "Dieser KI-Dienst nimmt in einer Anfrage nicht so viel an, wie die Antwort braucht. Warten ändert daran nichts. So geht es weiter:",
     "credits": "OpenRouter mit Guthaben nutzen",
     "creditsNote": "Mit Guthaben lässt sich derselbe Schlüssel öfter nutzen.",
     "creditsNew": "Lade bei OpenRouter Guthaben auf, erstelle einen API-Schlüssel und füge ihn über „API-Schlüssel einfügen“ ein.",

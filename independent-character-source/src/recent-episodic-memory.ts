@@ -36,7 +36,7 @@ import { routeInputBudget } from "./cognition-context.ts";
 import { itemsForCall } from "./prompt-fit.ts";
 import { llmLanguageContextForChat, type LlmLanguageContext } from "./llm-language.ts";
 import { isChatFileRecord, isUserMessage, linesSinceUnkept, recentLines, recentMessages, storedSpeakerName } from "./storage.ts";
-import { isRestraintRecord, restraintEntriesFromLines, SELF_UNSPOKEN_RULE } from "./speech-restraint.ts";
+import { isRestraintRecord, restraintEntriesFromLines, withRecordRule } from "./speech-restraint.ts";
 import { detailedDiagnosticsEnabled } from "./detailed-diagnostics.ts";
 import type { CharacterId, ChatId, StoredMessage } from "./types.ts";
 
@@ -705,13 +705,12 @@ function transcriptForBatch(batch: PlannedRecentEpisodeBatch, characterId: Chara
 }
 
 function recentEpisodePrompt(characterId: CharacterId, characterName: string, batch: PlannedRecentEpisodeBatch, languageContext: LlmLanguageContext): string {
-    return `You are Akane Chat's Recent Episodic Memory organizer. Target character: "${characterName}".\n` +
+    return withRecordRule(`You are Akane Chat's Recent Episodic Memory organizer. Target character: "${characterName}".\n` +
         `This is not a long-term-memory admission filter. Compress recent experience into episode-level units so events, flow, and unfinished matters remain naturally available after the raw conversation buffer advances.\n` +
         `Assign importance from 0 to 1 to each episode. This is not for deleting low-importance episodes; it is a shared importance signal that prevents important topics from sinking unnaturally in Active Context before LongMemory consolidation. As a guide: 0.0-0.2 trivial, 0.3-0.5 ordinary, 0.6-0.8 important for future continuity, 0.9-1.0 extremely important matters such as people, relationships, strong promises, or major decisions.\n` +
         `Do not invent facts, actions, or emotions that are not present in the record.\n` +
         `${promptTrustBoundary(1, "en")}\n` +
         `Strictly differentiate SELF and PARTICIPANT speaker types. SELF is the target character's own experience, including the same-origin individual before a Fork split; PARTICIPANT is any other person's utterance. Preserve person names and do not merge identities.\n` +
-        `${SELF_UNSPOKEN_RULE}\n` +
         `Do not identify PARTICIPANT people by name alone. When identity information is shown, use it as a clue. Do not mix experiences of different people; if names alone are insufficient, retain necessary identity information in the summary.\n` +
         `Even for ordinary conversation with little long-term value, preserve decisions, promises, current location, movement, work, emotional changes, topic flow, and unfinished matters needed for immediate continuity.\n` +
         `Do not prioritize only physical events. Definitions, rules, settings, specifications, classifications, technical information, corrections, validation results, preferences, reasons, and other newly shared knowledge explained by PARTICIPANT are also recent experience.\n` +
@@ -720,7 +719,7 @@ function recentEpisodePrompt(characterId: CharacterId, characterName: string, ba
         `sourceMessageIds are not merely processed markers. Attach only messageIds whose substance is actually preserved by that summary. Every input messageId must appear in at least one episode's sourceMessageIds.\n` +
         `Return JSON only, with no explanation or Markdown: {"episodes":[{"summary":"...","sourceMessageIds":["..."],"importance":0.7}]}\n\n` +
         `Conversation location: ${promptField(batch.chatTitle)} (${batch.chatKind === "group" ? "group" : "individual"})\n` +
-        `CONVERSATION RECORD:\n${recordsBlock("conversation-record", transcriptForBatch(batch, characterId))}`;
+        `CONVERSATION RECORD:\n${recordsBlock("conversation-record", transcriptForBatch(batch, characterId))}`);
 }
 
 export const RECENT_EPISODE_EXTRACTION_TRIGGER =

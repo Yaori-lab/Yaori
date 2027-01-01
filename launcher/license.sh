@@ -109,6 +109,8 @@ echo "To use Yaori, please read its license and agree to it. The license follows
 echo
 ${PAGER:-more} "$LICENSE_FILE"
 echo
+echo "When you use AI services, conversations and what Characters do in the background may incur the fees of those services."
+echo "Your agreement includes your consent to this."
 if [ "${1:-}" = newer ]; then echo "The Node.js Yaori uses here is older than the one this Yaori was tested on (this device's own Node.js is not changed)."; fi
 if [ -n "${1:-}" ]; then
     version=$(node_runtime_version)

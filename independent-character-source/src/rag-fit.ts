@@ -1,6 +1,7 @@
 import { estimateInputTokens } from "./cognition-context.ts";
 import type { ModelConfig } from "./config.ts";
 import { RAG_ALWAYS_SHARE, type RagDocument } from "./rag.ts";
+import { requestLimit } from "./token-calibration.ts";
 
 /**
  * v0.8.20.9: which of the documents set to "every time, whole" the model that answers really gets whole. A document that
@@ -14,14 +15,17 @@ import { RAG_ALWAYS_SHARE, type RagDocument } from "./rag.ts";
  * later, smaller one may still fit.
  */
 const UNSPECIFIED_CONTEXT_TOKENS = 65536; // as cognitionInputBudget counts a model without contextWindowTokens
-type ContextOf = Pick<ModelConfig, "contextWindowTokens"> | undefined;
+type ContextOf = Pick<ModelConfig, "contextWindowTokens"> & Partial<Pick<ModelConfig, "id">> | undefined;
 
+// T346: or of the request its service takes, when that is less (token-calibration.ts requestLimit)
 export function ragWholeLimitTokens(config: ContextOf): number {
-    return Math.floor(RAG_ALWAYS_SHARE * (config?.contextWindowTokens ?? UNSPECIFIED_CONTEXT_TOKENS));
+    const taken = config?.id === undefined ? null : requestLimit(config.id);
+    return Math.floor(RAG_ALWAYS_SHARE * Math.min(config?.contextWindowTokens ?? UNSPECIFIED_CONTEXT_TOKENS, taken ?? Infinity));
 }
 
 const costs = new WeakMap<RagDocument, number>();
-function costOf(document: RagDocument): number {
+/** A document's size as the limits count it. */
+function ragCost(document: RagDocument): number {
     let cost = costs.get(document);
     if (cost === undefined) { cost = estimateInputTokens(document.text); costs.set(document, cost); }
     return cost;
@@ -32,8 +36,8 @@ export function ragWholeIds(documents: readonly RagDocument[], limitTokens: numb
     const ids: string[] = [];
     let tokens = 0;
     for (const document of documents) {
-        if (document.mode !== "always" || tokens + costOf(document) > limitTokens) continue;
-        tokens += costOf(document);
+        if (document.mode !== "always" || tokens + ragCost(document) > limitTokens) continue;
+        tokens += ragCost(document);
         ids.push(document.id);
     }
     return ids;

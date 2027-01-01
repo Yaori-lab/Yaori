@@ -298,6 +298,15 @@ function recordBody(record: string): string {
     return at < 0 ? "" : record.slice(at + 1);
 }
 
+/** v0.8.19.83 (S68-04): the text of a Recent Episodic record whose summary Active Context gives word for word. */
+export const ACTIVE_CONTEXT_POINTER = "(This summary is given in Active Context, with its attention.)";
+
+/** T349: a text that `given` (what the prompt gives before it) holds whole is named by its beginning, not given a second time. */
+export function namedWhenGiven(text: string, given: string): string {
+    const beginning = Array.from(text).slice(0, 60).join("");
+    return text.length > 120 && given.includes(text) ? `${beginning}… (given whole above)` : text;
+}
+
 /**
  * v0.8.19.83 (S68-04 of the speech prompt review of 0.8.19.68): the records of `text` whose text is word for word that of a record
  * in `shown` (another layer, as it is given) keep their header (where they stand in time) and give `pointer` for their text, so

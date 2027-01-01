@@ -180,10 +180,14 @@ function Ask([string]$licenseText, [string]$node, [string]$skip, $words) {
     $intro = New-Object System.Windows.Forms.Label
     $intro.Text = if ($script:agreedBefore) { $w.changed + "`n" + $w.intro } else { $w.intro }; $intro.AutoSize = $true; $intro.MaximumSize = $wrap
     $layout.Controls.Add($intro)
+    $fees = New-Object System.Windows.Forms.Label # T351: the fees of the AI services, in the screen's language (the LICENSE is in English and Japanese)
+    $fees.Text = $w.fees; $fees.AutoSize = $true; $fees.MaximumSize = $wrap
+    $layout.Controls.Add($fees)
     $box = New-Object System.Windows.Forms.TextBox
     $box.Multiline = $true; $box.ReadOnly = $true; $box.ScrollBars = 'Vertical'; $box.Dock = 'Fill'; $box.BackColor = [System.Drawing.Color]::White
     $box.Text = $licenseText -replace "`r?`n", "`r`n"
     $layout.Controls.Add($box)
+    $layout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('AutoSize'))) | Out-Null
     $layout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('AutoSize'))) | Out-Null
     $layout.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Percent', 100))) | Out-Null
     if ($node) {

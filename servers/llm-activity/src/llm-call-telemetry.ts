@@ -13,7 +13,7 @@ export const LLM_CALL_PURPOSES = [
     "deliberate_look",
     // v0.8.19.109 Deliberate Open: the Character chooses which links of the conversation it opens (on the auxModel).
     "deliberate_open",
-    // T346: the sections of the User Guide a Concierge or a Butler answers from, chosen before its reply (rag-guide.ts, on the auxModel).
+    // T346: the choice of the sections of the User Guide for a Concierge or a Butler. No longer made (T348); the record of calls holds those made.
     "guide_sections",
     // v0.8.19.115 the inner voices: the AI models a Character consults in its own mind before it replies (deliberation.ts).
     "deliberation_voice",

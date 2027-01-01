@@ -719,6 +719,7 @@
     "day": "The use allowed for now is used up. It is back at {time}. To go on without waiting:",
     "busyWaiting": "The AI service is busy. It is tried again by itself in {seconds} s.",
     "busy": "The AI service is busy and no reply came. Wait a little and send it again. To go on without waiting:",
+    "tooLarge": "This AI service cannot take in one request as much as the reply needs. Waiting does not change this. To go on:",
     "credits": "Use OpenRouter with credits",
     "creditsNote": "With credits added, the same key can be used more.",
     "creditsNew": "Add credits and make an API key at OpenRouter, then paste it with “Paste an API key”.",
