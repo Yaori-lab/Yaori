@@ -60,7 +60,7 @@ export type KeyModel = { apiModel: string; baseUrl?: string; /** v0.8.22.50: an 
 type Generation = { url: string; body: Record<string, unknown> };
 /** A request for a small message, and what its answer holds when the message was generated. */
 type SmallMessage = Generation & { made: (answer: Record<string, unknown>) => boolean; /** v0.8.22.50: what was done, for the log, when it is no message */ did?: string };
-type Probe = { service: string; /** T189: the provider its generated calls are recorded with (AI Model Activity) */ provider: string; free?: string; headers: (key: string) => Record<string, string>; incomplete?: Generation; generate?: (model: KeyModel) => SmallMessage };
+type Probe = { service: string; /** T189: the provider its generated calls are recorded with (AI Model Activity) */ provider: string; free?: string; headers: (key: string) => Record<string, string>; incomplete?: Generation; generate?: (model: KeyModel) => SmallMessage; /** T347: whether a refusal's body says the key has no free use of the model at all */ noFreeUse?: (body: string) => boolean };
 /** A service's answer: its status, what it said when it is no success, and whether it says what was asked (`took`). */
 type Answer = { status: number; message: string; took: boolean; said?: OwnWords };
 
@@ -93,6 +93,18 @@ function byRouter(model: KeyModel): SmallMessage { return model.embedding ? byEm
 /** A small message by a router's model to talk with (Chat Completions). */
 const byChat = (model: KeyModel): SmallMessage => ({ url: `${model.baseUrl}/chat/completions`, body: { model: model.apiModel, messages: HI, max_tokens: FEW_TOKENS }, made: GENERATED.chat });
 
+/**
+ * T347: Google's 429 to a key of its free tier, for a model the free tier does not have: a quota whose `quotaId` ends in "-FreeTier"
+ * was exceeded, and the message gives the limit of a free-tier quota as 0. A free quota that is only used up gives its own limit (15, ...), and a paid
+ * key's quota is not "-FreeTier": neither is this.
+ */
+function googleNoFreeUse(body: string): boolean {
+    const error = answerObject(body)?.error;
+    if (!isObject(error) || !Array.isArray(error.details) || !/_free_tier_\w+, limit: 0(?![.\d])/u.test(String(error.message))) return false;
+    return error.details.filter(isObject).flatMap((detail) => (Array.isArray(detail.violations) ? detail.violations : []))
+        .some((violation) => isObject(violation) && String(violation.quotaId).endsWith("-FreeTier"));
+}
+
 const bearer = (key: string): Record<string, string> => ({ authorization: `Bearer ${key}` });
 const HI = [{ role: "user", content: "Hi" }];
 /** The fewest tokens every service lets a request ask for (OpenAI's Responses takes no fewer than 16). */
@@ -108,7 +120,7 @@ const PROBES: Readonly<Record<string, Probe>> = {
         generate: (model) => ({ url: "https://api.anthropic.com/v1/messages", body: { model: model.apiModel, max_tokens: FEW_TOKENS, messages: HI }, made: GENERATED.messages }) },
     google: { service: "Google Gemini", provider: "google", free: "https://generativelanguage.googleapis.com/v1beta/models", headers: (key) => ({ "x-goog-api-key": key }),
         generate: (model) => ({ url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.apiModel)}:generateContent`,
-            body: { contents: [{ role: "user", parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: FEW_TOKENS } }, made: GENERATED.candidates }) },
+            body: { contents: [{ role: "user", parts: [{ text: "Hi" }] }], generationConfig: { maxOutputTokens: FEW_TOKENS } }, made: GENERATED.candidates }), noFreeUse: googleNoFreeUse },
     meta: { service: "Meta", provider: "meta", free: "https://api.meta.ai/v1/models", headers: bearer,
         generate: (model) => ({ url: "https://api.meta.ai/v1/chat/completions", body: { model: model.apiModel, messages: HI, max_completion_tokens: FEW_TOKENS }, made: GENERATED.chat }) },
     openai: { service: "OpenAI", provider: "openai", free: "https://api.openai.com/v1/models", headers: bearer,
@@ -173,7 +185,8 @@ async function send(probe: Probe, key: string, generation: Generation | null): P
     } catch (error) { throw error instanceof Error ? Object.assign(error, { askedUrl: url }) : error; } // T329: no answer: the address asked goes with the error (stoppedOf)
 }
 /** T189: what a check generates is recorded with these (Akane Chat's calls in AI Model Activity: server.ts); null: none. */
-export type CheckRecorder = { begin(provider: string, modelId: string): unknown; finish(callId: unknown, status: "completed" | "failed", usage: { inputTokens: null; outputTokens: null }): void };
+export type CheckRecorder = { begin(provider: string, modelId: string): unknown; finish(callId: unknown, status: "completed" | "failed", usage: { inputTokens: null; outputTokens: null }): void;
+    /** T347: told of each answer: whether it said that the key has no free use of the model at all */ answered?(modelId: string, noFreeUse: boolean): void };
 /**
  * T189 (audit 0.8.23.52 MA-04): a request that generates (a small message, a short text embedded: what may be paid for) is one
  * call, with the model asked by its name as sent; its tokens are not known here (null, not guessed). The requests that cost
@@ -185,9 +198,12 @@ async function sendGenerating(probe: Probe, key: string, generation: Generation,
     try {
         const sent = await send(probe, key, generation);
         completed = sent.response.ok;
+        record?.answered?.(modelId, saysNoFreeUse(probe, sent));
         return sent;
     } finally { record?.finish(callId, completed ? "completed" : "failed", { inputTokens: null, outputTokens: null }); }
 }
+/** T347: whether an answer says that the key has no free use of the model asked (Probe.noFreeUse). */
+const saysNoFreeUse = (probe: Probe, { response, body }: { response: Response; body: string }): boolean => response.status === 429 && probe.noFreeUse?.(body) === true;
 /** The service's status and, of a refusal, what it said (without the key). */
 const answerOf = (response: Response, body: string, key: string): Answer => ({ status: response.status, message: response.ok ? "" : saidWithout(serviceSaid(body), key), took: response.ok });
 /** One request with the key: the service's status and, of a refusal, what it said. */
@@ -281,6 +297,24 @@ export async function checkApiKey(slot: string, key: string, models: () => reado
     }
     if (!answer) return await checkedByPicture(slot, probe.service, picture);
     return taken(answer) ? null : refused(slot, probe.service, answer);
+}
+
+/**
+ * T347: whether the service gives `key` no free use of `apiModel` at all (every call of it would be refused), asked by one small
+ * message. Only for a service whose refusal can say so (Google), else nothing is asked. Any other answer (a message, a free quota used
+ * up, the service failing) and no answer say no such thing: false. The key has been checked already (checkApiKey).
+ */
+export async function hasNoFreeUse(slot: string, key: string, apiModel: string, record: CheckRecorder | null): Promise<boolean> {
+    const probe = probeOf(slot);
+    if (!probe.noFreeUse || !probe.generate) return false;
+    try {
+        const none = saysNoFreeUse(probe, await sendGenerating(probe, key, probe.generate({ apiModel }), apiModel, record));
+        if (none) console.log(`[ApiKey] ${probe.service}: this key has no free use of ${apiModel} (HTTP 429, a free limit of 0).`);
+        return none;
+    } catch (error) {
+        console.warn(`[ApiKey] ${probe.service}: whether the key may use ${apiModel} is not known (${saidWithout(noAnswerReason(error), key)}).`);
+        return false;
+    }
 }
 
 /**

@@ -42,14 +42,14 @@ const keyEnv = (model: ModelConfig): string => model.apiKeyEnv || (model.provide
 export function sourceModelOptions(sourceDir: string): DefaultModelOption[] {
     return modelOptionsOf(storedModelsOf(sourceDir), sourceDir); // v0.8.20.13 (R10): the one entry; "models" is the list its owner requires
 }
-/** sourceModelOptions of a models.json already read (v0.8.20.13: read once where "no models.json yet" is asked first). */
-function modelOptionsOf({ checked }: StoredModels, sourceDir: string): DefaultModelOption[] {
+/** sourceModelOptions of a models.json already read (v0.8.20.13: read once where "no models.json yet" is asked first). T347: `comingKey` names a key about to be saved: it counts as there. */
+function modelOptionsOf({ checked }: StoredModels, sourceDir: string, comingKey = ""): DefaultModelOption[] {
     const disabled = new Set<string>(checked.disabledProviders);
     const env = envFileValues(path.join(sourceDir, ".env"));
     // v0.8.18.13: in the order of models.json, a custom AI model after its base (models-file.ts inPullDownOrder)
     // v0.8.22.14: of the file as its check returns it (every entry is what that check says: nothing is passed over here)
     return inPullDownOrder(checked.models).filter((model) => model.selectable !== false && !disabled.has(model.provider)
-        && (model.provider === "local" || isUsableKey(env.get(keyEnv(model)))))
+        && (model.provider === "local" || keyEnv(model) === comingKey || isUsableKey(env.get(keyEnv(model)))))
         .map((model) => ({ id: model.id, label: shownModelLabel(model), provider: model.provider, apiKeyEnv: keyEnv(model), /* v0.8.19.31: a local model as "(local:<address>)" */
             ...(model.pricing ? { pricing: model.pricing } : {}), // v0.8.19.50: the price the pull-down shows
             ...(model.provider === "local" ? { registered: localModelRegistered(model) } : {}) }));
@@ -85,13 +85,34 @@ export function sourceHasLlm(sourceDir: string): boolean {
     const stored = storedModelsIfThere(sourceDir);
     return stored !== null && modelOptionsOf(stored, sourceDir).some((model) => model.provider !== "local" || model.registered === true);
 }
-export function firstDefaultModel(sourceDir: string, first: { apiKeyEnv: string } | { localModel: string }): string | null {
-    const options = sourceModelOptions(sourceDir);
-    if ("localModel" in first) return options.some((model) => model.id === first.localModel && model.provider === "local" && model.registered === true) ? first.localModel : null;
-    const usable = options.filter((model) => model.provider !== "local" && model.apiKeyEnv === first.apiKeyEnv);
-    if (!usable.length) return null;
-    const marked = new Set(storedModelsOf(sourceDir).checked.models.filter((model) => model.defaultCharacterModel === true).map((model) => model.id));
-    return (usable.find((model) => marked.has(model.id)) ?? usable[0]!).id;
+/** The first LLM: a key (T347: `model`, the AI model firstKeyModel chose for it before it was saved), or a local LLM. */
+export type FirstLlm = { apiKeyEnv: string; model?: string } | { localModel: string };
+export function firstDefaultModel(sourceDir: string, first: FirstLlm): string | null {
+    if ("localModel" in first) return sourceModelOptions(sourceDir).some((model) => model.id === first.localModel && model.provider === "local" && model.registered === true) ? first.localModel : null;
+    return first.model ?? defaultAmong(modelsOfKey(storedModelsOf(sourceDir), sourceDir, first.apiKeyEnv))?.id ?? null;
+}
+/** Of a key's usable models: the one models.json marks as its provider's default, else the first. */
+function defaultAmong(usable: readonly ModelConfig[]): ModelConfig | null {
+    return usable.find((model) => model.defaultCharacterModel === true) ?? usable[0] ?? null;
+}
+/** The usable models of a key that is in IC-Source's .env, or (`comingKey`, the same name) is about to be saved there; none while it is neither. */
+function modelsOfKey(stored: StoredModels, sourceDir: string, apiKeyEnv: string, comingKey = ""): ModelConfig[] {
+    const byId = new Map(stored.checked.models.map((model) => [model.id, model]));
+    return modelOptionsOf(stored, sourceDir, comingKey).filter((model) => model.provider !== "local" && model.apiKeyEnv === apiKeyEnv).map((model) => byId.get(model.id)!);
+}
+/**
+ * T347: the AI model the first key makes the default, chosen before the key is saved. It is the key's default (defaultAmong),
+ * unless `noFreeUse` says the service gives this key no free use of that model at all: every call of it would be refused, so it
+ * is that model's own Aux model (which the Character calls with the same key anyway), when that one can be chosen. null: the key
+ * has no AI model (or IC-Source no models.json).
+ */
+export async function firstKeyModel(sourceDir: string, apiKeyEnv: string, noFreeUse: (apiModel: string) => Promise<boolean>): Promise<string | null> {
+    const stored = storedModelsIfThere(sourceDir);
+    const usable = stored === null ? [] : modelsOfKey(stored, sourceDir, apiKeyEnv, apiKeyEnv);
+    const model = defaultAmong(usable);
+    if (!model) return null;
+    const aux = usable.find((item) => item.id === model.auxModel && item.id !== model.id);
+    return aux && await noFreeUse(model.apiModel) ? aux.id : model.id;
 }
 
 /**

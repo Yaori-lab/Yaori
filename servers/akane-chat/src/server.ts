@@ -43,7 +43,7 @@ import { FileDialogError, pickFile } from "./file-dialog.ts"; // v0.8.18.7: [Bro
 import { FolderDialogError, pickFolder } from "./folder-dialog.ts"; // v0.8.19.112: [Settings] of the backup folder (D4C's, the same file)
 import { BackupError, backupFolderProblem, checkedBackup, installBackupSchedule, readBackupStatus, startBackup, BACKUP_FIELDS } from "./backup.ts"; // v0.8.19.112
 import { ISSUE_REPORT_FILE, ISSUE_REPORT_MIME, issueReportLink, issueText, readIssueReport } from "./public-report.ts"; // 0.9.7 (T212)
-import { PUBLIC_REPOSITORY, UpdateError, createUpdateCheck, nodeRuntimeState, startUpdate, updateCandidates, updateRun, updateTargetProblem } from "./update.ts"; // v0.8.19.225
+import { PUBLIC_REPOSITORY, UpdateError, createNodeReleaseCheck, createUpdateCheck, nodeRuntimeState, startUpdate, updateCandidates, updateRun, updateTargetProblem } from "./update.ts"; // v0.8.19.225
 import { ModelCatalogError, createModelCatalogCheck, waitingHere } from "./model-catalog.ts"; // T191; A541-01: waitingHere
 import { scheduleChangeAllowed, scheduleOperation } from "./schedule-request.ts"; // T191 (R24/T54: scheduleRequest by its parts)
 import { acceptLanguageUiLocale, uiLocaleCodes } from "./ui-locale.ts"; // v0.8.19.15: [UI language] "Auto"
@@ -51,10 +51,10 @@ import { uiLanguageAnswer } from "./ui-languages.ts"; // T164: the UI languages 
 import { UiTranslationError, addUiLanguage, createUiTranslationRunner, languageToTranslate, uiLanguagesWithUntranslated } from "./ui-language-translation.ts"; // T165: [Add language] / [Translate the rest]
 import { linkLocalEmbedding } from "./local-set.ts"; // v0.8.18.7: the local LLM's set (its Embedding)
 import { SpeechPresentations, speechStreamEvent } from "./chat-stream.ts";
-import { checkApiKey, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
+import { checkApiKey, type CheckRecorder, hasNoFreeUse, whereStoppedOf, forgetRouterKeyProven, httpAnswerText, type RouterAnswerRefusal, noteRouterKeyProven, refusalText, routerEmbeddingAnswer, routerModelRefusal, saidWithout, takeRouterKeyProven, type ApiKeyRefusal, type KeyModel, type PictureCheck } from "./api-key-check.ts"; // v0.8.22.41
 import { noAnswerReason, serviceSaid, sparseServerLoading } from "./service-said.ts"; // v0.8.22.41; v0.8.22.95 sparseServerLoading
 import { apiKeySlotEnv, characterEnvApiKeyStatus, characterEnvPath, envValues, independentCharacterSourceDir, isUsableKey, setCharacterEnvApiKey, setSourceApiKey, sourceApiKeyStatus, SourceApiKeyError } from "./source-api-keys.ts";
-import { characterDir, firstDefaultModel, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
+import { characterDir, firstDefaultModel, firstKeyModel, type FirstLlm, sourceHasLlm, sourceHasLocalModel, sourceModelOptions, sourceModelRoutes, writePendingDefaultModel, writePendingModel, writeSettingsDefaultModel } from "./default-model.ts";
 import { cardBudget } from "./card-budget.ts";
 import { addCustomModels, changeCustomModels, createCustomModel, deleteCustomModel, handCustomModels, type CustomModelCharacter } from "./custom-model-files.ts"; // v0.8.18.11; v0.8.19.161: addCustomModels; v0.8.19.219: changeCustomModels
 import { customModelUsers, ROUTER_EMBEDDING_PROVIDER, ROUTER_IMAGE_PROVIDER } from "./custom-models.ts"; // v0.8.19.219; v0.8.22.45: the router's Embedding models
@@ -623,7 +623,7 @@ async function askedDefaultModel(instanceId: string, model: string): Promise<str
  * once it is decided, the Concierge and the Butler of the screen language are made in the background. Only when there was no
  * LLM before (`hadLlm`) and no default AI model is chosen: a later key or local LLM changes nothing.
  */
-function adoptFirstDefaultModel(sourceDir: string, hadLlm: boolean, first: { apiKeyEnv: string } | { localModel: string }): string | null {
+function adoptFirstDefaultModel(sourceDir: string, hadLlm: boolean, first: FirstLlm): string | null {
     if (hadLlm || getDefaultModel()) return null;
     // The key or the URL is already saved: when the default cannot be decided (IC-Source's models.json unreadable), the save
     // still succeeds and the settings' choice is still there to make.
@@ -1024,6 +1024,7 @@ async function requestsForLanAccess(req: IncomingMessage, res: ServerResponse, p
  * that folder from this one; without: the latest release downloaded into this one). `back`: the page to go back to.
  */
 const updateCheck = createUpdateCheck({ current: VERSION });
+const nodeReleases = createNodeReleaseCheck(); // T323: the newest Node.js that is not LTS yet
 /** T191: the model catalog Yaori Lab publishes (model-catalog.ts), checked with the update; [Add] of the update window. */
 const modelCatalog = createModelCatalogCheck({ sourceDir: sourceDirIfThere, characters: customModelCharacters,
     retire: (retire, source) => { changeCustomModels({ sourceDir: sourceDirIfThere()!, characters: customModelCharacters(), add: [], remove: [], retire, source }); } });
@@ -1063,11 +1064,11 @@ async function startedUpdate(req: IncomingMessage): Promise<Record<string, unkno
 }
 const UPDATE_ANSWERS: ReadonlyArray<{ method: string; path: string; answer: (req: IncomingMessage) => Promise<Record<string, unknown>> }> = [
     { method: "GET", path: "/api/admin/update", answer: async () => updateCheck.state() },
-    { method: "POST", path: "/api/admin/update/check", answer: async () => updateCheck.check() },
+    { method: "POST", path: "/api/admin/update/check", answer: async () => { nodeReleases.askIfUnknown(); return updateCheck.check(); } }, // T323: the window does not wait for nodejs.org
     { method: "GET", path: "/api/admin/update/candidates", answer: async () => ({ candidates: updateCandidates(INSTALL_ROOT) }) },
     { method: "POST", path: "/api/admin/update/folder", answer: pickedUpdateFolder },
     { method: "POST", path: "/api/admin/update/run", answer: startedUpdate },
-    { method: "GET", path: "/api/admin/update/node", answer: async () => ({ node: nodeRuntimeState(INSTALL_ROOT) }) }, // T266
+    { method: "GET", path: "/api/admin/update/node", answer: async () => ({ node: nodeRuntimeState(INSTALL_ROOT, nodeReleases.newer()) }) }, // T266
     { method: "GET", path: "/api/admin/update/run", answer: async () => ({ run: updateRun(INSTALL_ROOT) }) }, // T275: followed from a phone or a tablet
     { method: "GET", path: "/api/admin/model-catalog", answer: async () => modelCatalog.state() }, // T191
     { method: "POST", path: "/api/admin/model-catalog/check", answer: async () => modelCatalog.check() },
@@ -2319,15 +2320,28 @@ async function acceptedApiKey(req: IncomingMessage, res: ServerResponse, source:
     if (!asked) return "answered";
     const { slot, key } = asked;
     if (source.error) { json(res, 500, { error: source.error }); return "answered"; }
-    const refused = key.trim() ? await apiKeyRefusal(source.dir, slot, key.trim()) : null;
+    const calls = keyCalls(); // T189, T347: one reading for the save (R16), before any request
+    const refused = key.trim() ? await apiKeyRefusal(source.dir, slot, key.trim(), calls) : null;
     if (refused) { json(res, 422, { error: refusalText(refused), refused }); return "answered"; }
     const hadLlm = sourceHasLlm(source.dir); // v0.8.18.0: the first LLM decides the default AI model
+    // T347: asked before the key is saved, so that nothing starts on a default that is not decided yet
+    const first = key.trim() && !hadLlm && !getDefaultModel() ? await modelOfFirstKey(source.dir, slot, key.trim(), calls) : null;
     try { setSourceApiKey(source.dir, slot, key); }
     catch (error) { json(res, 500, { error: `Could not save the API key in IC-Source's .env: ${error instanceof Error ? error.message : String(error)}` }); return "answered"; }
-    if (key.trim()) adoptFirstDefaultModel(source.dir, hadLlm, { apiKeyEnv: apiKeySlotEnv(slot)! });
+    if (key.trim()) adoptFirstDefaultModel(source.dir, hadLlm, { apiKeyEnv: apiKeySlotEnv(slot)!, ...(first ? { model: first } : {}) });
     // An open page refreshes the key status (and leaves the first-run setup), also when D4C saved the key.
     res.once("finish", () => publishEvent("api-keys-updated", { slot }));
     return asked;
+}
+/** T347: the AI model the first key is to make the default (default-model.ts firstKeyModel), its service asked with the key. */
+async function modelOfFirstKey(sourceDir: string, slot: string, key: string, calls: KeyCalls): Promise<string | null> {
+    return firstKeyModel(sourceDir, apiKeySlotEnv(slot)!, async (apiModel) => calls.noFreeUse.get(apiModel) ?? await hasNoFreeUse(slot, key, apiModel, calls.check));
+}
+/** T347: the recorders of one key's save, and what the services said of each model asked with the key (a model is not asked twice: R16). */
+type KeyCalls = { check: CheckRecorder; picture: ImageCallRecorder; noFreeUse: Map<string, boolean> };
+function keyCalls(): KeyCalls {
+    const { check, picture } = akaneChatCallsOf(), noFreeUse = new Map<string, boolean>();
+    return { check: { ...check, answered: (modelId, none) => { noFreeUse.set(modelId, none); } }, picture, noFreeUse };
 }
 /**
  * v0.8.22.42: the AI models of a slot's key in IC-Source's models.json (what a small message is generated with when the
@@ -2361,8 +2375,7 @@ function routerPictureModel(stored: StoredModels | null, slot: string): ImageMod
  * when the router has neither, one picture (an image model: image-generation.ts testImageModel, as the test picture of an
  * image model typed by name). A picture that was not made says nothing certain of the key: the key is not saved.
  */
-async function checkedKey(stored: () => StoredModels | null, slot: string, key: string): Promise<ApiKeyRefusal | null> {
-    const calls = akaneChatCallsOf(); // T189: one reading for the check (R16)
+async function checkedKey(stored: () => StoredModels | null, slot: string, key: string, calls: KeyCalls): Promise<ApiKeyRefusal | null> {
     return checkApiKey(slot, key, () => keyModels(stored(), slot), () => routerPicture(stored(), slot, key, calls.picture), calls.check, whereStopped);
 }
 /** T329: where a request that got no answer stopped, looked for at that time by the one place that does (servers/local/setup/reach.js). */
@@ -2373,11 +2386,11 @@ const whereStopped = whereStoppedOf(INSTALL_ROOT);
  * asked of the router a second time; every other key is checked with its service (checkedKey). IC-Source's models.json is
  * read when first asked for, and once (R16).
  */
-async function apiKeyRefusal(sourceDir: string, slot: string, key: string): Promise<ApiKeyRefusal | null> {
+async function apiKeyRefusal(sourceDir: string, slot: string, key: string, calls: KeyCalls): Promise<ApiKeyRefusal | null> {
     let read: { stored: StoredModels | null } | null = null;
     const stored = (): StoredModels | null => (read ??= { stored: storedModelsIfThere(sourceDir) }).stored;
     if (routerKeyProvenBySave(stored, slot, key)) return null;
-    return checkedKey(stored, slot, key);
+    return checkedKey(stored, slot, key, calls);
 }
 /** Whether `key` is the router's key the save just before proved, at the URL of the router that is saved now. */
 function routerKeyProvenBySave(stored: () => StoredModels | null, slot: string, key: string): boolean {
@@ -3707,6 +3720,7 @@ server.listen(PORT, listenHost(CHAT_HOST), async () => { // T192: every address 
     await independentCharacterInterface.start();
     // v0.8.19.112: the backup at the time set in Settings (backup.ts; the minute started is kept in data/backup-slot.txt)
     updateCheck.schedule(); // v0.8.19.225: the latest release asked for now and every day at 5:00 (the update icon's mark)
+    nodeReleases.schedule(); // T323: nodejs.org's list of releases, at the same times
     modelCatalog.schedule(); // T191: the model catalog, at the same times (the update icon's mark, the update window's new AI models)
     installBackupSchedule({ slotFile: path.resolve(moduleDir, "..", "data", "backup-slot.txt"), settings: getBackupSettings, timeZone: getUiTimeZone, start: () => startBackup(INSTALL_ROOT, getBackupSettings(), undefined, undefined, true) }); // v0.8.19.114: marked as scheduled
     consoleVisible(`[UI] Akane Chat ${VERSION} listening on ${CHAT_URL}`);

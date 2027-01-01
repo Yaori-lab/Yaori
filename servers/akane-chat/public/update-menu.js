@@ -124,9 +124,17 @@ export function unhandedText(model, t, locale) {
     return t("update.modelUnhanded", { label: model.label, characters: namesOf(model.characters.map(withReason), locale) });
 }
 /**
+ * T323: why the newest Node.js of nodejs.org is not the one here: Yaori uses an LTS release, and not a newer one before it becomes LTS
+ * (its number when known); "" while Yaori runs on one of this PC that is not LTS (the sentence would not be true).
+ */
+function ltsText(node, t) {
+    if (!node.lts) return "";
+    return node.notLts ? t("update.nodeLtsNot", { version: node.notLts }) : t("update.nodeLts");
+}
+/**
  * T266: the window's Node.js (GET /api/admin/update/node). `text`: whether there is a newer one than the one Yaori runs on, in the
- * words of Yaori's own line (T323: the folder it lies in says nothing to most people), and nothing else; `note`: the small line
- * under it ("": none); `button` (null: none) and `license`, the button its license line names (null: no license line).
+ * words of Yaori's own line (T323: the folder it lies in says nothing to most people), and nothing else; `lts`: the small line next
+ * to it (ltsText); `note`: the small line under that ("": none); `button` (null: none) and `license`, the button its license line names (null: no license line).
  * T323: the Node.js inside the Yaori folder goes with [Update] (no button of its own): an older one is updated by it (`withUpdate`:
  * [Update] may run for it alone), and one in step is put in step with a newer Yaori (`yaoriNewer`) when that one names a newer
  * Node.js. An older one of this PC keeps [Put it in the Yaori folder and switch] (its Node.js is not changed), which [Update]
@@ -136,7 +144,7 @@ export function nodeView(node, t, yaoriNewer = false) {
     if (!node) return null;
     const newer = !node.current && node.older; // older: the server compares the versions (update.ts)
     const text = newer ? t("update.available", { latest: node.version, current: node.running }) : t("update.upToDate", { current: node.running });
-    const none = { text, note: "", button: null, license: null, withUpdate: false };
+    const none = { text, lts: ltsText(node, t), note: "", button: null, license: null, withUpdate: false };
     if (!newer) return node.inside && yaoriNewer ? { ...none, note: t("update.nodeWithYaori"), license: t("update.run") } : none;
     if (!node.installed && !node.download) return { ...none, note: t("update.nodeNoDownload") };
     if (node.inside) return { ...none, license: t("update.run"), withUpdate: true };
@@ -179,6 +187,8 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-node").hidden = !view;
         if (!view) return;
         $("#update-node-text").textContent = view.text;
+        $("#update-node-lts").hidden = !view.lts;
+        $("#update-node-lts").textContent = view.lts;
         $("#update-node-note").hidden = !view.note;
         $("#update-node-note").textContent = view.note;
         $("#update-node-run").hidden = !view.button;
@@ -234,10 +244,13 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-dialog-checked").textContent = state?.checkedAt ? t("update.checkedAt", { time: screenTime(state.checkedAt, undefined, locale()) }) : "";
         $("#update-run").disabled = Boolean(updatingOnPc) || !runsWith(state, nodeNow);
     }
+    async function refreshNode() {
+        try { ({ node } = await request("/api/admin/update/node")); } catch { /* the Node.js line stays as it was */ }
+    }
     async function refresh() {
         try { state = await request("/api/admin/update"); } catch { /* the mark stays as it was */ }
         try { catalog = await request("/api/admin/model-catalog"); } catch { /* the list stays as it was */ }
-        try { ({ node } = await request("/api/admin/update/node")); } catch { /* the Node.js line stays as it was */ }
+        await refreshNode();
         await askScreenTimeZone(); // T330: the check's time in the zone of all chats as it is now
         render();
     }
@@ -245,6 +258,7 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         message(""); $("#update-dialog-text").textContent = t("update.checking"); $("#update-check").disabled = true;
         try { state = await request("/api/admin/update/check", { method: "POST" }); } catch (error) { message(error.message); }
         try { catalog = await request("/api/admin/model-catalog/check", { method: "POST" }); } catch (error) { message(error.message); }
+        await refreshNode(); // T323: the number nodejs.org may have answered meanwhile
         $("#update-check").disabled = false;
         render();
     }

@@ -241,14 +241,59 @@ export async function startUpdate(installRoot: string, how: UpdateHow, deps: Sta
     return screenOf(installRoot, since, deps);
 }
 
-/** T266: the update window's Node.js (launcher/node-runtime.js): the one running and the one node-runtime.txt names. */
-export type NodeRuntimeState = { running: string; inside: boolean; version: string; installed: boolean; current: boolean; older: boolean; download: { url: string } | null; license: string };
+/** T323: nodejs.org's list of every Node.js release: its version, its date and its LTS name (false: not an LTS release). */
+const NODE_RELEASES = "https://nodejs.org/dist/index.json";
+type NodeRelease = { version: string; date: string; lts: string | false };
+function isNodeRelease(value: unknown): value is NodeRelease {
+    if (typeof value !== "object" || value === null) return false;
+    const { version, date, lts } = value as Partial<Record<keyof NodeRelease, unknown>>;
+    return typeof version === "string" && /^v\d+\.\d+\.\d+/u.test(version) && typeof date === "string" && (lts === false || typeof lts === "string");
+}
+/** A release's three numbers, for compareVersions ("v27.0.0-alpha.0.6.0": 27.0.0). */
+const numbersOf = (release: NodeRelease): string => /\d+\.\d+\.\d+/u.exec(release.version)![0];
+/** The newest first: by the numbers, then by the date (the alphas of one version). */
+const newestFirst = (a: NodeRelease, b: NodeRelease): number => compareVersions(numbersOf(b), numbersOf(a)) || b.date.localeCompare(a.date);
+/** The newest release after the newest LTS one (an alpha, or a release before it becomes LTS); null when there is none. An Error for a list of another form. */
+function newerThanLts(list: unknown): string | null {
+    if (!Array.isArray(list) || !list.every(isNodeRelease)) throw new Error("the list has another form");
+    const newest = [...list].sort(newestFirst), lts = newest.find((release) => release.lts !== false);
+    if (!lts) throw new Error("the list has no LTS release");
+    return newest.find((release) => release.lts === false && compareVersions(numbersOf(release), numbersOf(lts)) > 0)?.version.slice(1) ?? null;
+}
+/**
+ * T323: the number of the newest Node.js that is not LTS yet, for the update window's sentence on why Yaori does not use it. Asked of
+ * nodejs.org at the start and each day at 5:00 (dailyCheck), and by askIfUnknown (the window's check) while the last question failed.
+ * Nothing waits for it: without an answer `newer` is null and the sentence has no number (a device without the internet too).
+ */
+export function createNodeReleaseCheck(deps: { fetchImpl?: typeof fetch; now?: () => Date } = {}): { newer: () => string | null; askIfUnknown: () => void; schedule: (everyMs?: number) => void } {
+    const now = deps.now ?? (() => new Date());
+    const state: { newer: string | null; known: boolean; checkedAt: string | null } = { newer: null, known: false, checkedAt: null };
+    const run = async (): Promise<void> => {
+        try {
+            const res = await (deps.fetchImpl ?? fetch)(NODE_RELEASES, { headers: { Accept: "application/json", "User-Agent": "Yaori-update" }, signal: AbortSignal.timeout(30_000) });
+            if (!res.ok) throw new Error(`nodejs.org answered ${res.status}`);
+            Object.assign(state, { newer: newerThanLts(await res.json()), known: true });
+        } catch (error) {
+            Object.assign(state, { newer: null, known: false });
+            console.log(`[Update] the list of Node.js releases was not read (the update window names no number): ${error instanceof Error ? error.message : String(error)}`);
+        }
+        state.checkedAt = now().toISOString();
+    };
+    const { check, schedule } = dailyCheck(run, () => state.checkedAt, now, () => {}); // run() keeps its error: nothing is thrown out of it
+    return { newer: () => state.newer, askIfUnknown: () => { if (!state.known) void check(); }, schedule };
+}
+
+/**
+ * T266: the update window's Node.js (launcher/node-runtime.js): the one running and the one node-runtime.txt names. T323: `lts`,
+ * whether the one running is an LTS release (Node.js says it of itself), and `notLts`, the newest one that is not LTS yet (null: not known, or none).
+ */
+export type NodeRuntimeState = { running: string; inside: boolean; version: string; installed: boolean; current: boolean; older: boolean; download: { url: string } | null; license: string; lts: boolean; notLts: string | null };
 /** T266: the Node.js of the update window; null when this installation's Launcher has no node-runtime.js (nothing shown then). */
-export function nodeRuntimeState(installRoot: string): NodeRuntimeState | null {
+export function nodeRuntimeState(installRoot: string, notLts: string | null = null): NodeRuntimeState | null {
     const file = path.join(installRoot, "launcher", "node-runtime.js");
     if (!existsSync(file)) return null;
-    const runtime = createRequire(import.meta.url)(file) as { nodeState: (root: string) => Omit<NodeRuntimeState, "older"> };
+    const runtime = createRequire(import.meta.url)(file) as { nodeState: (root: string) => Omit<NodeRuntimeState, "older" | "lts" | "notLts"> };
     const { running, inside, version, installed, current, download, license } = runtime.nodeState(installRoot);
     // older: the Node.js running is before the one named (compareVersions: 26.9 before 26.15), so the window offers it
-    return { running, inside, version, installed, current, older: compareVersions(running, version) < 0, download: download && { url: download.url }, license };
+    return { running, inside, version, installed, current, older: compareVersions(running, version) < 0, download: download && { url: download.url }, license, lts: Boolean(process.release.lts), notLts };
 }

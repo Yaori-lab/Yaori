@@ -153,6 +153,8 @@
     "nodeNoDownload": "Tidak ada Node.js untuk diunduh bagi PC ini.",
     "nodeSwitch": "Taruh di folder Yaori dan beralih",
     "nodeLicense": "Berkas resmi nodejs.org diunduh dan diperiksa (SHA-256). Dengan menekan [{button}], Anda menyetujui lisensi Node.js:",
+    "nodeLts": "Yaori memakai versi LTS (Long Term Support: dukungan jangka panjang) dari Node.js. Versi yang lebih baru tidak dipakai sebelum menjadi LTS.",
+    "nodeLtsNot": "Yaori memakai versi LTS (Long Term Support: dukungan jangka panjang) dari Node.js. Versi yang lebih baru (saat ini v{version}) tidak dipakai sebelum menjadi LTS.",
     "nodeWithYaori": "Jika versi baru Yaori memakai Node.js yang lebih baru, [Perbarui] juga memperbaruinya.",
     "notes": "Apa yang berubah:",
     "notesLatest": "catatan rilis v{latest}",

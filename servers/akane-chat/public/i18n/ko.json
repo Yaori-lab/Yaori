@@ -153,6 +153,8 @@
     "nodeNoDownload": "이 PC용으로 내려받을 Node.js가 없습니다.",
     "nodeSwitch": "Yaori 폴더에 넣고 전환",
     "nodeLicense": "nodejs.org의 공식 파일을 내려받아 SHA-256으로 확인해 넣습니다. [{button}]을 누르면 Node.js 라이선스에 동의한 것이 됩니다:",
+    "nodeLts": "Yaori는 Node.js의 LTS(Long Term Support: 장기 지원) 버전을 사용합니다. LTS가 되기 전의 더 새로운 버전은 사용하지 않습니다.",
+    "nodeLtsNot": "Yaori는 Node.js의 LTS(Long Term Support: 장기 지원) 버전을 사용합니다. LTS가 되기 전의 더 새로운 버전(현재 v{version})은 사용하지 않습니다.",
     "nodeWithYaori": "새 버전의 Yaori가 더 새로운 Node.js를 쓰면 [업데이트]로 함께 업데이트합니다.",
     "notes": "무엇이 바뀌나:",
     "notesLatest": "v{latest} 릴리스 노트",

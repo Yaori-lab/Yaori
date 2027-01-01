@@ -153,6 +153,8 @@
     "nodeNoDownload": "Non c'è un Node.js da scaricare per questo PC.",
     "nodeSwitch": "Mettilo nella cartella di Yaori e passa a quello",
     "nodeLicense": "Viene scaricato il file ufficiale di nodejs.org e controllato (SHA-256). Premendo [{button}] accetti la licenza di Node.js:",
+    "nodeLts": "Yaori usa una versione LTS (Long Term Support: supporto a lungo termine) di Node.js. Non usa le versioni più recenti prima che diventino LTS.",
+    "nodeLtsNot": "Yaori usa una versione LTS (Long Term Support: supporto a lungo termine) di Node.js. Non usa le versioni più recenti (ora v{version}) prima che diventino LTS.",
     "nodeWithYaori": "Se la nuova versione di Yaori usa un Node.js più recente, [Aggiorna] aggiorna anche quello.",
     "notes": "Cosa cambia:",
     "notesLatest": "note di rilascio di v{latest}",

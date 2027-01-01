@@ -153,6 +153,8 @@
     "nodeNoDownload": "برای این رایانه Node.js قابل دانلودی وجود ندارد.",
     "nodeSwitch": "گذاشتن در پوشهٔ Yaori و تعویض",
     "nodeLicense": "فایل رسمی nodejs.org دانلود و بررسی (SHA-256) می‌شود. زدن [{button}] یعنی با مجوز Node.js موافقید:",
+    "nodeLts": "Yaori از نسخهٔ LTS (Long Term Support: پشتیبانی بلندمدت) Node.js استفاده می‌کند. از نسخه‌های جدیدتر پیش از آنکه LTS شوند استفاده نمی‌کند.",
+    "nodeLtsNot": "Yaori از نسخهٔ LTS (Long Term Support: پشتیبانی بلندمدت) Node.js استفاده می‌کند. از نسخه‌های جدیدتر (اکنون v{version}) پیش از آنکه LTS شوند استفاده نمی‌کند.",
     "nodeWithYaori": "اگر نسخهٔ جدید Yaori از Node.js جدیدتری استفاده کند، [به‌روزرسانی] آن را هم به‌روز می‌کند.",
     "notes": "چه چیزی تغییر می‌کند:",
     "notesLatest": "یادداشت‌های انتشار v{latest}",

@@ -153,6 +153,8 @@
     "nodeNoDownload": "Không có Node.js để tải cho máy này.",
     "nodeSwitch": "Đặt vào thư mục Yaori và chuyển sang",
     "nodeLicense": "Tệp chính thức của nodejs.org được tải về và kiểm tra (SHA-256). Nhấn [{button}] nghĩa là bạn đồng ý với giấy phép của Node.js:",
+    "nodeLts": "Yaori dùng bản LTS (Long Term Support: hỗ trợ dài hạn) của Node.js. Yaori không dùng các phiên bản mới hơn khi chúng chưa thành LTS.",
+    "nodeLtsNot": "Yaori dùng bản LTS (Long Term Support: hỗ trợ dài hạn) của Node.js. Yaori không dùng các phiên bản mới hơn (hiện tại là v{version}) khi chúng chưa thành LTS.",
     "nodeWithYaori": "Khi phiên bản mới của Yaori dùng Node.js mới hơn, [Cập nhật] cũng cập nhật nó.",
     "notes": "Có gì thay đổi:",
     "notesLatest": "ghi chú phát hành v{latest}",

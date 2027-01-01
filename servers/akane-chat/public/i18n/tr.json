@@ -153,6 +153,8 @@
     "nodeNoDownload": "Bu bilgisayar için indirilecek Node.js yok.",
     "nodeSwitch": "Yaori klasörüne koy ve geç",
     "nodeLicense": "nodejs.org'un resmî dosyası indirilip doğrulanır (SHA-256). [{button}] düğmesine basarak Node.js lisansını kabul etmiş olursunuz:",
+    "nodeLts": "Yaori, Node.js'in LTS (Long Term Support: uzun süreli destek) sürümünü kullanır. Daha yeni sürümleri LTS olmadan önce kullanmaz.",
+    "nodeLtsNot": "Yaori, Node.js'in LTS (Long Term Support: uzun süreli destek) sürümünü kullanır. Daha yeni sürümleri (şu anda v{version}) LTS olmadan önce kullanmaz.",
     "nodeWithYaori": "Yaori'nin yeni sürümü daha yeni bir Node.js kullanıyorsa, [Güncelle] onu da günceller.",
     "notes": "Neler değişiyor:",
     "notesLatest": "v{latest} sürüm notları",

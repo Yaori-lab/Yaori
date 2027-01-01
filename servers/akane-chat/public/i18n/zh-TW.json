@@ -153,6 +153,8 @@
     "nodeNoDownload": "沒有適用於這台電腦的 Node.js 可下載。",
     "nodeSwitch": "放入 Yaori 資料夾並切換",
     "nodeLicense": "將下載 nodejs.org 的官方檔案並以 SHA-256 確認。按下［{button}］即表示同意 Node.js 的授權條款：",
+    "nodeLts": "Yaori 使用 Node.js 的 LTS（Long Term Support：長期支援）版本，不使用尚未成為 LTS 的較新版本。",
+    "nodeLtsNot": "Yaori 使用 Node.js 的 LTS（Long Term Support：長期支援）版本，不使用尚未成為 LTS 的較新版本（目前為 v{version}）。",
     "nodeWithYaori": "新版 Yaori 使用較新的 Node.js 時，［更新］會一併更新它。",
     "notes": "變更內容：",
     "notesLatest": "v{latest} 的版本資訊",

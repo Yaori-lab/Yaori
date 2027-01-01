@@ -153,6 +153,8 @@
     "nodeNoDownload": "এই PC-র জন্য ডাউনলোড করার মতো কোনো Node.js নেই।",
     "nodeSwitch": "Yaori ফোল্ডারে রেখে বদলান",
     "nodeLicense": "nodejs.org-এর অফিসিয়াল ফাইল ডাউনলোড করে যাচাই করা হয় (SHA-256)। [{button}] চাপলে আপনি Node.js-এর লাইসেন্সে সম্মত হন:",
+    "nodeLts": "Yaori Node.js-এর LTS (Long Term Support: দীর্ঘমেয়াদি সহায়তা) সংস্করণ ব্যবহার করে। নতুনতর সংস্করণ LTS হওয়ার আগে ব্যবহার করা হয় না।",
+    "nodeLtsNot": "Yaori Node.js-এর LTS (Long Term Support: দীর্ঘমেয়াদি সহায়তা) সংস্করণ ব্যবহার করে। নতুনতর সংস্করণ (এখন v{version}) LTS হওয়ার আগে ব্যবহার করা হয় না।",
     "nodeWithYaori": "Yaori-এর নতুন সংস্করণ নতুন Node.js ব্যবহার করলে [আপডেট করুন] সেটিও আপডেট করে।",
     "notes": "কী বদলাবে:",
     "notesLatest": "v{latest}-এর রিলিজ নোট",

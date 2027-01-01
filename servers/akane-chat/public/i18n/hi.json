@@ -153,6 +153,8 @@
     "nodeNoDownload": "इस PC के लिए डाउनलोड करने को कोई Node.js नहीं है।",
     "nodeSwitch": "Yaori फ़ोल्डर में रखकर बदलें",
     "nodeLicense": "nodejs.org की आधिकारिक फ़ाइल डाउनलोड करके जाँची जाती है (SHA-256)। [{button}] दबाने का अर्थ है कि आप Node.js के लाइसेंस से सहमत हैं:",
+    "nodeLts": "Yaori, Node.js का LTS (Long Term Support: लंबे समय तक सहायता वाला) संस्करण इस्तेमाल करता है। नए संस्करण LTS बनने से पहले इस्तेमाल नहीं किए जाते।",
+    "nodeLtsNot": "Yaori, Node.js का LTS (Long Term Support: लंबे समय तक सहायता वाला) संस्करण इस्तेमाल करता है। नए संस्करण (अभी v{version}) LTS बनने से पहले इस्तेमाल नहीं किए जाते।",
     "nodeWithYaori": "जब Yaori का नया संस्करण नया Node.js इस्तेमाल करे, तो [अपडेट करें] उसे भी अपडेट करता है।",
     "notes": "क्या बदलेगा:",
     "notesLatest": "v{latest} के रिलीज़ नोट्स",

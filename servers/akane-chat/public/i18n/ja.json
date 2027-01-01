@@ -153,6 +153,8 @@
     "nodeNoDownload": "この PC 用の Node.js はダウンロードできません。",
     "nodeSwitch": "Yaori のフォルダに入れて切り替える",
     "nodeLicense": "nodejs.org の公式のファイルを落とし、SHA-256 で確かめて入れます。［{button}］を押すと、Node.js のライセンスに同意したことになります：",
+    "nodeLts": "Yaori は、Node.js の LTS（Long Term Support：長期サポート版）を使います。LTS になる前の新しい版は使いません。",
+    "nodeLtsNot": "Yaori は、Node.js の LTS（Long Term Support：長期サポート版）を使います。LTS になる前の新しい版（いまは v{version}）は使いません。",
     "nodeWithYaori": "新しい版の Yaori が新しい Node.js を使うときは、［更新する］で一緒に更新します。",
     "notes": "何が変わるか：",
     "notesLatest": "v{latest} のリリースノート",
