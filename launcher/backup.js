@@ -357,7 +357,6 @@ function settingsUrl(config) {
 function pageFile(pathname, config) {
     if (pathname === '/' || pathname === '/index.html') return path.join(PAGE_DIR, 'index.html');
     if (['/ui-theme.css', '/ui-theme.js', '/i18n-core.js'].includes(pathname)) return path.join(config.paths.heavensDoor, 'public', pathname.slice(1));
-    if (pathname === '/screen-language.js') return path.join(__dirname, 'public', 'screen-language.js'); // T274: the language with Auto
     const match = /^\/((?:i18n\/)?[a-z0-9-]+\.(?:js|css|json))$/iu.exec(pathname);
     return match ? path.join(PAGE_DIR, match[1]) : null;
 }
@@ -417,7 +416,7 @@ function backupRun(options) {
     const progress = { bytes: 0, files: 0, totalBytes: 0, totalFiles: 0, current: '' };
     const status = { state: 'running', stage: 'starting-page', scheduled, startedAt: now.toISOString(), settingsUrl: settingsUrl(config) };
     const look = pageLook(config);
-    const state = { status, progress, look, ran: new Set(), seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress }, look }) };
+    const state = { status, progress, look, ran: new Set(), seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress } }) };
     return { baseDir, installRoot: path.resolve(baseDir, '..'), config, logLines, state };
 }
 /** 0. The screen: served, its address recorded, opened (schedule) or waited for (at once: the Settings tab moves to it). */

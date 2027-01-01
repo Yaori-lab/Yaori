@@ -393,7 +393,6 @@ function pageFiles(root) {
     for (const name of ['index.html', 'page.js', 'page.css']) add(`/${name}`, path.join(PAGE_DIR, name));
     for (const name of fs.readdirSync(path.join(PAGE_DIR, 'i18n'))) add(`/i18n/${name}`, path.join(PAGE_DIR, 'i18n', name));
     for (const name of ['ui-theme.css', 'ui-theme.js', 'i18n-core.js', 'recent-errors.js']) add(`/${name}`, path.join(root, 'servers', 'heavens-door', 'public', name));
-    add('/screen-language.js', path.join(__dirname, 'public', 'screen-language.js')); // T274: the language with Auto
     files.set('/', files.get('/index.html'));
     return files;
 }
@@ -426,7 +425,7 @@ function updateRun(options) {
     const nodeState = args.node ? nodeRuntime.nodeState(ownRoot) : null; // T266: node-runtime.txt read once for the whole update
     const status = { state: 'running', stage: 'starting-page', ...modeOf(args, nodeState), target, startedAt: new Date().toISOString(), backUrl: args.back };
     const look = pageLook(target, ownRoot);
-    const state = { status, progress, look, seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress }, look }) };
+    const state = { status, progress, look, seen: false, seenEnd: false, view: () => ({ ...shownFields(status, SHOWN), progress: { ...progress } }) };
     const logLines = [`[${status.startedAt}] Yaori Launcher v${launcher.VERSION} update (${status.mode}) of ${target}`];
     // A58-01: the Node.js Yaori ran on before (Akane Chat's, YAORI_UPDATE_NODE_FROM), to start on again when the new one fails
     const nodeFrom = process.env.YAORI_UPDATE_NODE_FROM || process.execPath;

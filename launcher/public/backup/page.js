@@ -2,18 +2,17 @@
 // error, the screen says as exactly as it can why). The Launcher's backup.js serves this page and GET /status while it runs.
 const $ = (id) => document.getElementById(id);
 let words = {}, english = {};
-let numberLocale = "en"; // T291: the screen's language with ASCII digits (screen-language.js formatLocale), set with its words
+let numberLocale = "en"; // T291: the screen's language with ASCII digits (i18n-core.js formatLocale), set with its words
 const started = Date.now();
 
-async function loadWords(look) {
-    const screen = await import("/screen-language.js");
-    const locale = screen.screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
+/** The words of the language the page was sent in (<html lang>, with its direction: status-page.js, the one place that decides it). */
+async function loadWords() {
+    const { formatLocale } = await import("/i18n-core.js"); // T291: the other screens' numbers and dates
+    const locale = document.documentElement.lang;
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;
-    document.documentElement.lang = locale;
-    document.documentElement.dir = screen.screenDirection(look, locale); // T291: Arabic, Urdu, Persian and Hebrew right to left
-    numberLocale = screen.formatLocale(locale);
+    numberLocale = formatLocale(locale);
     for (const item of document.querySelectorAll("[data-i18n]")) item.textContent = t(item.dataset.i18n);
 }
 function t(key, values = {}) {
@@ -107,7 +106,7 @@ async function poll() {
     try {
         const res = await fetch("/status", { cache: "no-store" });
         const status = await res.json();
-        if (!Object.keys(words).length) await loadWords(status.look); // v0.8.19.117: the look (its "auto")
+        if (!Object.keys(words).length) await loadWords();
         show(status);
         finished = status.stage === "finished";
     } catch { /* the backup has ended and its server closed: the last state stays */ finished = Boolean($("result") && !$("result").hidden); }

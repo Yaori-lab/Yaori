@@ -4,14 +4,12 @@ const $ = (id) => document.getElementById(id);
 let words = {};
 const started = Date.now();
 
-async function loadWords(look) {
-    const screen = await import("/screen-language.js");
-    const locale = screen.screenLocale(look, navigator); // T274: one of the files of i18n/ (status-page.js pageLanguage, screen-language.js)
+/** The words of the language the page was sent in (<html lang>, with its direction: status-page.js, the one place that decides it). */
+async function loadWords() {
+    const locale = document.documentElement.lang;
     const get = async (name) => { try { const res = await fetch(`/i18n/${name}.json`); return res.ok ? await res.json() : {}; } catch { return {}; } };
     const english = await get("en");
     words = locale !== "en" ? { ...english, ...(await get(locale)) } : english;
-    document.documentElement.lang = locale;
-    document.documentElement.dir = screen.screenDirection(look, locale); // T291: Arabic, Urdu, Persian and Hebrew right to left
     for (const item of document.querySelectorAll("[data-i18n]")) item.textContent = t(item.dataset.i18n);
 }
 export function t(key, values = {}, from = words) {
@@ -149,7 +147,7 @@ async function poll() {
     let finished = false;
     try {
         const status = await (await fetch("/status", { cache: "no-store" })).json();
-        if (!Object.keys(words).length) await loadWords(status.look);
+        if (!Object.keys(words).length) await loadWords();
         show(status);
         finished = status.stage === "finished";
     } catch { finished = !$("result").hidden; /* the update has ended and its server closed: the last state stays */ }

@@ -124,20 +124,23 @@ export function unhandedText(model, t, locale) {
     return t("update.modelUnhanded", { label: model.label, characters: namesOf(model.characters.map(withReason), locale) });
 }
 /**
- * T266: the window's Node.js (GET /api/admin/update/node): its line, its button (null: none) and the button its license line names
- * (null: no license line). T323: the Node.js inside the Yaori folder goes with [Update] (no button of its own): an older one is
- * updated by it (`withUpdate`: [Update] may run for it alone), and one in step is put in step with a newer Yaori (`yaoriNewer`)
- * when that one names a newer Node.js. An older one of this PC keeps [Put it in the Yaori folder and switch] (its Node.js is not
- * changed), which [Update] does not do.
+ * T266: the window's Node.js (GET /api/admin/update/node). `text`: whether there is a newer one than the one Yaori runs on, in the
+ * words of Yaori's own line (T323: the folder it lies in says nothing to most people), and nothing else; `note`: the small line
+ * under it ("": none); `button` (null: none) and `license`, the button its license line names (null: no license line).
+ * T323: the Node.js inside the Yaori folder goes with [Update] (no button of its own): an older one is updated by it (`withUpdate`:
+ * [Update] may run for it alone), and one in step is put in step with a newer Yaori (`yaoriNewer`) when that one names a newer
+ * Node.js. An older one of this PC keeps [Put it in the Yaori folder and switch] (its Node.js is not changed), which [Update]
+ * does not do.
  */
 export function nodeView(node, t, yaoriNewer = false) {
     if (!node) return null;
-    const text = t(node.inside ? "update.nodeInside" : "update.nodePc", { running: node.running, version: node.version });
-    const none = { text, button: null, license: null, withUpdate: false };
-    if (node.current || !node.older) return node.inside && yaoriNewer ? { ...none, text: `${text} ${t("update.nodeWithYaori")}`, license: t("update.run") } : none; // older: the server compares the versions (update.ts)
-    if (!node.installed && !node.download) return { ...none, text: `${text} ${t("update.nodeNoDownload")}` };
-    if (node.inside) return { ...none, text: `${text} ${t("update.nodeNewerWithUpdate", { version: node.version })}`, license: t("update.run"), withUpdate: true };
-    return { ...none, text: `${text} ${t("update.nodeNewerPc", { version: node.version })}`, button: t("update.nodeSwitch"), license: t("update.nodeSwitch") };
+    const newer = !node.current && node.older; // older: the server compares the versions (update.ts)
+    const text = newer ? t("update.available", { latest: node.version, current: node.running }) : t("update.upToDate", { current: node.running });
+    const none = { text, note: "", button: null, license: null, withUpdate: false };
+    if (!newer) return node.inside && yaoriNewer ? { ...none, note: t("update.nodeWithYaori"), license: t("update.run") } : none;
+    if (!node.installed && !node.download) return { ...none, note: t("update.nodeNoDownload") };
+    if (node.inside) return { ...none, license: t("update.run"), withUpdate: true };
+    return { ...none, note: t("update.nodeNewerPc", { version: node.version }), button: t("update.nodeSwitch"), license: t("update.nodeSwitch") };
 }
 /** T323: the release notes of the newer version (GET /api/admin/update `notes`, update.ts): its page's words and address, and the list's; null: none newer. */
 export function notesView(state, t) {
@@ -176,6 +179,8 @@ export function installUpdateMenu({ t, request, closeMenu, locale }) {
         $("#update-node").hidden = !view;
         if (!view) return;
         $("#update-node-text").textContent = view.text;
+        $("#update-node-note").hidden = !view.note;
+        $("#update-node-note").textContent = view.note;
         $("#update-node-run").hidden = !view.button;
         $("#update-node-run").textContent = view.button ?? "";
         $("#update-node-license").hidden = !view.license;
