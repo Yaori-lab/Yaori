@@ -1,6 +1,6 @@
 # Yaori (نام موقت)، با نام پیشین AkaneChat: راهنمای کاربر
 
-برای: Yaori (نام موقت)، با نام پیشین AkaneChat، نسخهٔ v0.9.104.5 (Windows، Linux، macOS).
+برای: Yaori (نام موقت)، با نام پیشین AkaneChat، نسخهٔ v0.9.104.6 (Windows، Linux، macOS).
 
 🌐 [yaori.ai](https://yaori.ai/fa/)
 

@@ -105,7 +105,7 @@
 
 ## Yaori (שם זמני), לשעבר AkaneChat: מדריך למשתמש
 
-חל על: Yaori (שם זמני), לשעבר AkaneChat, גרסה v0.9.104.5 (Windows, Linux, macOS).
+חל על: Yaori (שם זמני), לשעבר AkaneChat, גרסה v0.9.104.6 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/he/)
 

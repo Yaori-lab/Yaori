@@ -1,6 +1,6 @@
 # Yaori (geçici ad), eski adıyla AkaneChat Kullanım Kılavuzu
 
-Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.104.5 (Windows, Linux, macOS).
+Geçerli sürüm: Yaori (geçici ad), eski adıyla AkaneChat v0.9.104.6 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/tr/)
 

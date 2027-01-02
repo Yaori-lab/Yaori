@@ -452,13 +452,19 @@ export function autoSetupBox({ w, el, actions }) {
             else items.push({ mark: index === ended.length ? "●" : "○", text: step.title, note: index === ended.length && progress !== step.title ? progress : "" });
         });
         items.push({ mark: ended.length >= steps.length ? "●" : "○", text: w("autoStepSet"), note: "" });
-        const bar = el("progress", "local-auto-bar");
-        bar.max = steps.length + 1;
-        bar.value = Math.min(ended.length + (ended.length < steps.length ? fractionOf(progress) : 0), bar.max);
-        const stop = plain("cancel");
-        stop.addEventListener("click", () => { void actions.stop(); });
         closeAsk();
-        view.replaceChildren(el("h3", "local-servers-status", w("autoRunningTitle")), marked(items), bar, el("p", "form-note", w("autoResumeNote")), buttons(stop));
+        if (!view.contains(shownRun?.bar)) shownRun = runView();
+        shownRun.list.replaceChildren(...marked(items).children);
+        shownRun.bar.max = steps.length + 1;
+        shownRun.bar.value = Math.min(ended.length + (ended.length < steps.length ? fractionOf(progress) : 0), shownRun.bar.max);
+    }
+    let shownRun = null; // the list and the bar of the run the box shows
+    /** The box of a run, put up once: its state comes again every second, and [Stop] stays the same button (a press is not lost, nor its place for the keys). */
+    function runView() {
+        const list = marked([]), bar = el("progress", "local-auto-bar"), stop = plain("cancel");
+        stop.addEventListener("click", () => { void actions.stop(); });
+        view.replaceChildren(el("h3", "local-servers-status", w("autoRunningTitle")), list, bar, el("p", "form-note", w("autoResumeNote")), buttons(stop));
+        return { list, bar };
     }
     /**
      * The end: each part with whether it was set up (`parts`, by the run's `steps`; one run by llama-server, as the plan's steps

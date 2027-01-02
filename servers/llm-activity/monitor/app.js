@@ -466,10 +466,17 @@ const telltales = new Map(); // a meter's key (a Character and an axis, and its 
 const telltaleDay = { date: null, startedAt: null };
 // the grid is drawn anew at each poll: the meter or graph (a button) that had the keyboard's focus gets it back in the new drawing
 const telltaleButtons = new WeakMap(); // a meter's or a graph's element -> its tell-tale's key
-const telltaleFocus = { key: null, meter: null };
-/** Before a drawing of the grid: the key of the meter or graph that has the focus. After it: its new element focused. */
-function telltaleFocusBefore() { Object.assign(telltaleFocus, { key: telltaleButtons.get(document.activeElement) ?? null, meter: document.activeElement === orderHold ? orderHold : null }); } // T345: or the button that holds the order
-function telltaleFocusAfter() { telltaleFocus.meter?.focus?.({ preventScroll: true }); }
+const telltaleFocus = { key: null, meter: null, colors: null };
+/** Before a drawing of the grid: the key of the meter or graph that has the focus, or what the button of [Model colors] with it opens. After it: its new element focused. */
+function telltaleFocusBefore() { Object.assign(telltaleFocus, { key: telltaleButtons.get(document.activeElement) ?? null, meter: document.activeElement === orderHold ? orderHold : null, colors: colorsOpenedBy(document.activeElement) }); } // T345: or the button that holds the order
+function telltaleFocusAfter() {
+    const { meter, colors } = telltaleFocus;
+    (colors === null ? meter : [...grid.querySelectorAll("button")].find((button) => colorsOpenedBy(button) === colors))?.focus?.({ preventScroll: true });
+}
+/** What a button of a taste's own place opens [Model colors] at: a model's ID, "" for the list (colorsOpener); null: it is no such button of the grid. */
+function colorsOpenedBy(node) {
+    return node?.getAttribute?.("aria-controls") === "model-colors-panel" && grid.contains(node) ? node.dataset.modelId ?? "" : null;
+}
 /** The number of notches (of SEGMENT_COUNT) a meter's level (0 to 1) fills. */
 function notchesOf(level) { return Math.max(0, Math.min(SEGMENT_COUNT, Math.round(level * SEGMENT_COUNT))); }
 /** The tell-tale of `key` after a value `level` of the model `modelId`: pushed up when the value is above it, else held. */
@@ -562,6 +569,7 @@ function resetTelltale(key, now) {
     telltales.set(key, { level: now.level, modelId: now.modelId });
     const gauge = gauges.get(key);
     if (gauge) gauge.telltaleShown = null; // holdTelltale shows it in this drawing
+    gridPressed = null; // a key does it while it is down: the press is done, and its drawing is not kept back
     if (lastState) renderGrid(lastState);
 }
 
@@ -797,12 +805,19 @@ function inHeldOrder(characters) {
 /**
  * T345: the button that holds the order, one element: in the table's corner \u25BC while the order follows the calls and \u25B2 while it is
  * held; in the 2020s and the 2030s, which have no such corner, a pin right of the first Character's name (in the line their drawing
- * answers), an outline aslant and then upright and filled. The grid is drawn anew at each poll: not while the button is pressed (a press between two
- * drawings would be lost: renderGrid), and it gets the keyboard's focus back after one.
+ * answers), an outline aslant and then upright and filled. It gets the keyboard's focus back after a drawing of the grid.
  */
 const PIN_SHAPE = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.8 1.6h6.4L10.2 3.2v3.6l2.4 2.7H3.4l2.4-2.7V3.2zM8 9.5v5"/></svg>';
 const orderHold = orderHoldButton();
-let orderHoldPressed = false;
+/**
+ * The grid is drawn anew at each poll, its buttons and meters too: not while one of them is pressed (a press that began before a
+ * drawing and ends after it would be lost: renderGrid). `gridPressed`: the one pressed now, by the pointer or a key; null: none.
+ */
+let gridPressed = null;
+for (const name of ["pointerdown", "keydown"]) grid.addEventListener?.(name, (event) => { if (!event.button) gridPressed = event.target.closest("button, [role='button']"); }, true);
+for (const name of ["pointerup", "pointercancel", "contextmenu", "keyup", "click"]) document.addEventListener?.(name, () => { gridPressed = null; }, true);
+// its own focus gone (a key's release goes elsewhere then); another element loses its focus at every press of the mouse, which goes on
+document.addEventListener?.("focusout", (event) => { if (event.target === gridPressed) gridPressed = null; }, true);
 /** T345: the Character a taste's drawing puts first whatever the order is (the 2030s' large one; null: the order's first stands first). */
 let firstShown = null;
 function orderHoldButton() {
@@ -811,9 +826,8 @@ function orderHoldButton() {
     button.type = "button";
     button.setAttribute("aria-label", t("order.label"));
     // in the 2030s it stands on a Character, a button too: what is done here is not done there
-    for (const name of ["pointerdown", "keydown"]) button.addEventListener(name, (event) => { event.stopPropagation(); orderHoldPressed = true; });
-    for (const name of ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"]) button.addEventListener(name, () => { orderHoldPressed = false; });
-    button.addEventListener("click", (event) => { event.stopPropagation(); orderHoldPressed = false; toggleHeldOrder(); });
+    for (const name of ["pointerdown", "keydown"]) button.addEventListener(name, (event) => event.stopPropagation());
+    button.addEventListener("click", (event) => { event.stopPropagation(); toggleHeldOrder(); });
     return button;
 }
 // A press begun on the button and let go beside it is no press of the Character it stands on, to which the browser gives the click
@@ -925,7 +939,7 @@ function characterNameCell(character, state) {
 }
 
 function renderGrid(state) {
-    if (orderHoldPressed) { drawnAnswer = ""; return; } // T345: this answer is not drawn: the next one is, the same or not
+    if (gridPressed?.isConnected) { drawnAnswer = ""; return; } // T345: this answer is not drawn: the next one is, the same or not
     firstShown = null;
     const axes = state.monitor.axes;
     telltaleFocusBefore(); // T289

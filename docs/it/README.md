@@ -105,7 +105,7 @@ I diagrammi della chat sono disegnati con [Mermaid](https://mermaid.js.org/) (li
 
 ## Yaori (nome provvisorio), già AkaneChat: guida utente
 
-Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.104.5 (Windows, Linux, macOS).
+Si applica a: Yaori (nome provvisorio), già AkaneChat, v0.9.104.6 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/it/)
 
