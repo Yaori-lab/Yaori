@@ -1163,6 +1163,7 @@ export function installLocalServers({ t, request: rawRequest, showHints, onDone 
             if (mine !== session) return;
             if (state.lines.length) { controls.log.textContent += `${state.lines.join("\n")}\n`; controls.log.scrollTop = controls.log.scrollHeight; noteWarnings(state.lines); }
             from = state.next;
+            if (state.running && state.cancelled) state.progress = w("cancelledTitle"); // stopped: the run ends once an update's files are put back (local-setup.ts)
             if (auto?.runId === runId) autoFollow(state); // T305
             if (state.running) { showMessage(state.progress ?? ""); await new Promise((resolve) => setTimeout(resolve, POLL_MS)); continue; }
             if (state.lines.length) continue; // the rest of the log first

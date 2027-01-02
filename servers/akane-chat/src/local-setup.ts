@@ -14,8 +14,9 @@
  *   GET  <route>/status?id=&from=  → { id, running, lines, from, progress, result } (the log from `from`; result once it ended)
  *   GET  <route>/strings           → the setup window's words in the UI language (servers/local/setup/i18n, English filling in;
  *                                    v0.8.18.5: Akane Chat's "Local LLM" screen is the window's layout and words)
- *   POST <route>/cancel { id }     → { cancelled } (v0.8.18.5: the window's [Stop]: the run and every process it started)
- *   POST <route>/open-logs         → { opened } (v0.8.18.5: the window's [Open the log folder], on this PC)
+ *   POST <route>/cancel { id }     → { cancelled } (v0.8.18.5: the window's [Stop]: the run and every process it started; the run ends once an
+ *                                    update's files are put back)
+ *   POST <route>/open-logs         → { opened, folder } (v0.8.18.5: the window's [Open the log folder], on this PC; 500 with the folder when it cannot be opened)
  *   POST <route>/devices { program } → { ok, program, devices, text } (v0.8.19.4: the window's [Find GPUs]: the GPUs the stable-diffusion.cpp
  *                                    program sees, ui-backend.js devices; "" = the image server's own program; nothing is changed)
  *   POST <route>/image-server { action, value } → { ok, action, lines } (v0.8.19.207: this PC's image server: action "remove" takes the
@@ -162,26 +163,26 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
     function notWhileRunning(): void {
         if (current && current.exitCode === null && !current.error) throw new LocalSetupError(409, `A setup is running (started ${current.startedAt}); wait until it ends.`);
     }
-    /** ui-backend.js <mode> <args...> <result.json> <language>, the result file read. */
+    /** ui-backend.js <mode> <args...> <result.json> <language>, the result file read; its folder is removed however it ended. */
     async function ask(mode: string, args: string[]): Promise<Record<string, unknown>> {
         requireBackend();
-        const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "akanechat-local-setup-")), `${mode}.json`);
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "akanechat-local-setup-")), file = path.join(folder, `${mode}.json`);
+        try {
+            const ended = await endOf([backend, mode, ...args, file, languageNow()]).catch((error: Error) => { throw new LocalSetupError(500, `ui-backend.js ${mode} could not be started: ${error.message}`); });
+            if (!fs.existsSync(file)) throw new LocalSetupError(500, `ui-backend.js ${mode} failed: ${ended}`);
+            try { return JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>; }
+            catch (error) { throw new LocalSetupError(500, `ui-backend.js ${mode} failed: ${(error as Error).message}`); }
+        } finally { try { fs.rmSync(folder, { recursive: true, force: true }); } catch { /* temp */ } }
+    }
+    /** The program run to its end (ended itself after LOCAL_SETUP_DETECT_TIMEOUT_MS): its exit code and the last line it wrote to stderr. One that does not start is an error. */
+    function endOf(args: string[]): Promise<string> {
         return new Promise((resolve, reject) => {
-            const child = spawnImpl(node, [backend, mode, ...args, file, languageNow()], { cwd: path.dirname(backend), stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+            const child = spawnImpl(node, args, { cwd: path.dirname(backend), stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
             let stderr = "";
             child.stderr?.on("data", (chunk) => { stderr = (stderr + String(chunk)).slice(-2000); });
             const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, LOCAL_SETUP_DETECT_TIMEOUT_MS);
-            child.on("error", (error) => { clearTimeout(timer); reject(new LocalSetupError(500, `ui-backend.js ${mode} could not be started: ${error.message}`)); });
-            child.on("close", (code) => {
-                clearTimeout(timer);
-                try {
-                    if (!fs.existsSync(file)) throw new Error(`exit code ${code}${stderr.trim() ? `: ${stderr.trim().split(/\r?\n/u).at(-1)}` : ""}`);
-                    const found = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
-                    resolve(found);
-                } catch (error) {
-                    reject(new LocalSetupError(500, `ui-backend.js ${mode} failed: ${error instanceof Error ? error.message : String(error)}`));
-                } finally { try { fs.rmSync(path.dirname(file), { recursive: true, force: true }); } catch { /* temp */ } }
-            });
+            child.on("error", (error) => { clearTimeout(timer); reject(error); });
+            child.on("close", (code) => { clearTimeout(timer); resolve(`exit code ${code}${stderr.trim() ? `: ${stderr.trim().split(/\r?\n/u).at(-1)}` : ""}`); });
         });
     }
 
@@ -211,9 +212,14 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
             child.stderr?.on("data", (chunk) => { stderr = (stderr + String(chunk)).slice(-2000); });
             child.on("error", (error) => { run.error = `ui-backend.js run could not be started: ${error.message}`; run.exitCode = 1; });
             child.on("close", (code) => {
-                run.exitCode = code === null ? 1 : code;
-                if (code !== 0 && code !== 1 && stderr.trim()) run.error = stderr.trim().split(/\r?\n/u).at(-1) ?? null;
-                if (run.cancelled) recoverAfterStop(); // T311: an update stopped in the middle leaves its model files kept beside
+                const ended = () => {
+                    run.exitCode = code === null ? 1 : code;
+                    if (code !== 0 && code !== 1 && stderr.trim()) run.error = stderr.trim().split(/\r?\n/u).at(-1) ?? null;
+                };
+                // T311: an update stopped in the middle leaves its model files kept beside. The run goes on until they are put back: an update, a removal
+                // or a setup begun meanwhile would change the same files (notWhileRunning). The program is gone: nothing is left to end (cancel)
+                run.child = null;
+                if (run.cancelled) void recoverAfterStop().then(ended); else ended();
             });
         } catch (error) {
             run.error = `ui-backend.js run could not be started: ${error instanceof Error ? error.message : String(error)}`;
@@ -237,11 +243,8 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
         let result: Record<string, unknown> | null = null;
         const running = run.exitCode === null && !run.error;
         if (!running) { try { result = JSON.parse(fs.readFileSync(run.resultFile, "utf8")) as Record<string, unknown>; } catch { result = null; } }
-        return { id: run.id, running, lines: slice, from: start, next: start + slice.length, progress: running ? progress : null, result, exitCode: run.exitCode, error: run.error, cancelled: run.cancelled === true };
+        return { id: run.id, running, lines: slice, from: start, next: start + slice.length, progress: running && !run.cancelled ? progress : null, result, exitCode: run.exitCode, error: run.error, cancelled: run.cancelled === true };
     }
-
-    /** For the tests and a server's shutdown: the run going on, if any. */
-    function currentRun(): LocalSetupRun | null { return current; }
 
     /**
      * v0.8.18.5: the window's words in the UI language (ui-backend.js loadStrings: the language's file over English; zh by its
@@ -262,33 +265,43 @@ export function createLocalSetupRunner({ installRoot, language = "en", node = pr
     }
 
     /** T311: after a run stopped from the window, the model files an update kept beside put back and their servers started (ui-backend.js recover). */
-    function recoverAfterStop(): void {
-        ask("recover", []).then((said) => { if ((said.restored as string[] | undefined)?.length) console.log(`[LocalSetup] the update was stopped: put back the files before it (${(said.restored as string[]).join(", ")}).`); },
+    function recoverAfterStop(): Promise<void> {
+        return ask("recover", []).then((said) => { if ((said.restored as string[] | undefined)?.length) console.log(`[LocalSetup] the update was stopped: put back the files before it (${(said.restored as string[]).join(", ")}).`); },
             (error: Error) => console.error(`[LocalSetup] the files before the stopped update could not be put back: ${error.message}`));
     }
     /** v0.8.18.5: the window's [Stop]: the run and every process it started (taskkill /T on Windows, else its process group); a .part stays for the next run. */
     function cancel(id: string): { cancelled: boolean } {
         if (!current || current.id !== id) throw new LocalSetupError(404, "No such setup run (this server was started again, or the id is wrong).");
         const run = current;
-        if (run.exitCode !== null || run.error || !run.child) return { cancelled: false };
+        if (run.exitCode !== null || run.error) return { cancelled: false };
         run.cancelled = true;
-        const pid = run.child.pid;
-        if (process.platform === "win32" && pid) {
-            try { spawnImpl("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }); } catch { try { run.child.kill(); } catch { /* gone */ } }
-        } else if (!endGroup(pid)) { try { run.child.kill("SIGTERM"); } catch { /* gone */ } }
+        if (run.child) endProgram(run.child);
         console.log(`[LocalSetup] the setup of the local servers was stopped from the screen (log ${run.logFile}).`);
         return { cancelled: true };
     }
-
-    /** v0.8.18.5: the window's [Open the log folder]: the logs folder in this PC's file manager. */
-    function openLogs(): { opened: boolean; folder: string } {
-        fs.mkdirSync(logsDir, { recursive: true });
-        const opener = process.platform === "win32" ? "explorer.exe" : process.platform === "darwin" ? "open" : "xdg-open";
-        try { const child = spawnImpl(opener, [logsDir], { stdio: "ignore", detached: true, windowsHide: false }); child.on("error", () => undefined); child.unref?.(); return { opened: true, folder: logsDir }; }
-        catch { return { opened: false, folder: logsDir }; }
+    /** The run's program and every process it started ended. */
+    function endProgram(child: ChildProcess): void {
+        const pid = child.pid;
+        const endIt = () => { try { child.kill("SIGTERM"); } catch { /* gone */ } };
+        if (process.platform === "win32" && pid) {
+            try { spawnImpl("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", endIt); } catch { endIt(); } // a program that is not there is told later, as an event
+        } else if (!endGroup(pid)) endIt();
     }
 
-    return { detect, devices, imageServer, installed, remove, notWhileRunning, updates, rollBack, terms, start, status, currentRun, strings, cancel, openLogs, localDir, backend };
+    /** v0.8.18.5: the window's [Open the log folder]: the logs folder in this PC's file manager; when that cannot be started, the error says where the folder is. */
+    async function openLogs(): Promise<{ opened: boolean; folder: string }> {
+        fs.mkdirSync(logsDir, { recursive: true });
+        const opener = process.platform === "win32" ? "explorer.exe" : process.platform === "darwin" ? "open" : "xdg-open";
+        try {
+            await new Promise<void>((resolve, reject) => {
+                const child = spawnImpl(opener, [logsDir], { stdio: "ignore", detached: true, windowsHide: false });
+                child.once("spawn", () => resolve()); child.on("error", reject); child.unref();
+            });
+        } catch (error) { throw new LocalSetupError(500, `The log folder could not be opened (${(error as Error).message}): ${logsDir}`); }
+        return { opened: true, folder: logsDir };
+    }
+
+    return { detect, devices, imageServer, installed, remove, notWhileRunning, updates, rollBack, terms, start, status, strings, cancel, openLogs, localDir, backend };
 }
 
 export type LocalSetupRunner = ReturnType<typeof createLocalSetupRunner>;
@@ -402,7 +415,7 @@ async function handleWindowRoute(req: { method?: string }, res: unknown, route: 
     if ((route === LOCAL_SETUP_CANCEL || route === LOCAL_SETUP_OPEN_LOGS) && req.method === "POST") {
         if (!localSetupAllowed(req, res, tools)) return true;
         await answerOrFail(res, json, async () => {
-            if (route === LOCAL_SETUP_OPEN_LOGS) { json(res, 200, runner.openLogs()); return; }
+            if (route === LOCAL_SETUP_OPEN_LOGS) { json(res, 200, await runner.openLogs()); return; }
             const body = await localSetupBody(req, tools);
             json(res, 200, runner.cancel(String(body.id ?? "")));
         });
