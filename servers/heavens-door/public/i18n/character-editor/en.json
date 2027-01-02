@@ -394,10 +394,10 @@
   },
   "embedding": {
     "title": "Embedding model",
-    "note": "The Embedding models that settle long-term memories and the results of autonomous research while this AI model is used (also while a fallback model answers); recalling searches the memories settled here. A change takes effect from the next start: the memories are settled again (this takes time by the amount of memories, and costs money with an API). What the Embedding models before the change settled is kept, so going back settles nothing again. Choosing several Embedding models makes recalling easier (and takes more time and money).",
+    "note": "The Embedding models that settle long-term memories and the results of autonomous research while this AI model is used (also while a fallback model answers); recalling searches the memories settled here. A change takes effect from the next start: the memories are settled again (this takes time by the amount of memories). What the Embedding models before the change settled is kept, so going back settles nothing again. Choosing several Embedding models makes recalling easier (and takes more time).",
     "pendingNote": "Saved; used from the Character's next start.",
     "savedOnly": "The Embedding model was saved; the AI model's settings were not: {message}",
-    "chooseNote": "Each checked model gives the conversation memories and Semantic Knowledge its own vectors, and recall searches with all of them (an item found by any of them is recalled). Each model adds its time and cost.",
+    "chooseNote": "Each checked model gives the conversation memories and Semantic Knowledge its own vectors, and recall searches with all of them (an item found by any of them is recalled). Each model adds its time.",
     "noneNote": "With none checked, no Embedding model is used: recall is by text search only.",
     "useDefault": "Use the default",
     "defaultIs": "The default now: {models}",

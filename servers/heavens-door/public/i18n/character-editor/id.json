@@ -394,10 +394,10 @@
   },
   "embedding": {
     "title": "Model Embedding",
-    "note": "Model Embedding yang memantapkan memori jangka panjang dan memori riset selama model AI ini dipakai (juga saat fallback). Saat mengingat, pencarian dilakukan pada memori yang dimantapkan di sini. Bila diubah, pemantapan memori diulang mulai dijalankan berikutnya (memakan waktu sesuai banyaknya memori, dan berbiaya bila memakai API). Hasil pemantapan dengan model Embedding sebelumnya tetap disimpan, jadi bila dikembalikan tidak perlu diulang. Memilih beberapa model Embedding membuat memori lebih mudah diingat (tetapi lebih lama dan lebih mahal).",
+    "note": "Model Embedding yang memantapkan memori jangka panjang dan memori riset selama model AI ini dipakai (juga saat fallback). Saat mengingat, pencarian dilakukan pada memori yang dimantapkan di sini. Bila diubah, pemantapan memori diulang mulai dijalankan berikutnya (memakan waktu sesuai banyaknya memori). Hasil pemantapan dengan model Embedding sebelumnya tetap disimpan, jadi bila dikembalikan tidak perlu diulang. Memilih beberapa model Embedding membuat memori lebih mudah diingat (tetapi lebih lama).",
     "pendingNote": "Sudah disimpan; dipakai mulai Karakter dijalankan berikutnya.",
     "savedOnly": "Model Embedding sudah disimpan, tetapi pengaturan model AI tidak bisa disimpan: {message}",
-    "chooseNote": "Setiap model yang dicentang membuat vektor sendiri untuk memori percakapan dan memori riset, dan saat mengingat pencarian dilakukan dengan semua model (bila ditemukan oleh salah satunya, akan diingat). Setiap model menambah waktu dan biaya.",
+    "chooseNote": "Setiap model yang dicentang membuat vektor sendiri untuk memori percakapan dan memori riset, dan saat mengingat pencarian dilakukan dengan semua model (bila ditemukan oleh salah satunya, akan diingat). Setiap model menambah waktu.",
     "noneNote": "Bila tidak ada yang dicentang, model Embedding tidak dipakai dan ingatan hanya memakai pencarian teks.",
     "useDefault": "Pakai bawaan",
     "defaultIs": "Bawaan saat ini: {models}",

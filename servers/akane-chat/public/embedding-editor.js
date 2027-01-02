@@ -72,7 +72,7 @@ function denseFields(t, item) {
     const row = el("label", "embedding-choice"); row.append(item.dense, el("span", "", t("embedding.dense")));
     const help = el("p", "form-note", t("embedding.denseHint"));
     const floor = subField(t, "embedding.denseFloor", item.denseFloor, "embedding.denseFloorHint");
-    const shown = () => { floor.hidden = !item.dense.checked; };
+    const shown = () => { floor.hidden = item.denseFloor.disabled = !item.dense.checked; }; // T336: not seen, it is off: a value out of its limits there does not stop [OK]
     item.dense.onchange = shown; shown(); // one listener, whichever dialog shows it
     return [row, help, floor];
 }
@@ -81,12 +81,6 @@ function denseFloorProblem(t, item, name) {
     if (!item?.dense?.checked) return null;
     const value = item.denseFloor.value.trim() === "" ? Number.NaN : Number(item.denseFloor.value);
     return Number.isFinite(value) && value >= 0 && value <= 1 ? null : t("embedding.denseFloorInvalid", { name });
-}
-/** The dense fields put back as they were before [Detailed settings] (cancelled). */
-function restoreDense(item, was) {
-    if (!item.dense) return;
-    item.dense.checked = was.dense === true;
-    item.denseFloor.value = String(was.denseRecallFloor ?? item.entry.denseRecallFloor ?? DEFAULT_RECALL_FLOOR);
 }
 /** The name of a sparse model using its dense vector, with "+ dense" (embedding.withDense); another model's name as it is. */
 const denseName = (entry, name, t) => (isSparse(entry) && entry.dense === true ? t("embedding.withDense", { name }) : name);
@@ -220,9 +214,12 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
              * v0.8.16.2: [Detailed settings] of one Embedding model (a dialog on top): its floor; a local LLM's URL and dimensions; [Check connection]
              * for it alone. Cancelled, the fields go back to what they were.
              */
-            const openDetails = async (entry, item = null) => {
-                const before = item ? JSON.stringify({ ...localEntryOf(item), floor: floorInput(entry).value }) : floorInput(entry).value;
-                const timeoutBefore = timeoutInput(entry).value; // v0.8.19.74
+            const openDetails = async (id) => {
+                await again.settled(); // T336: the list read again first: its rows are other ones then
+                const entry = entries().find((one) => one.id === id), item = locals.find((one) => one.entry.id === id) ?? null;
+                if (!entry || stale()) return;
+                const fields = [floorInput(entry), timeoutInput(entry), ...(item ? [item.baseUrl, item.dimensions, item.dense, item.denseFloor] : [])].filter((node) => node);
+                const before = fields.map((node) => ({ value: node.value, checked: node.checked })); // T336: every field as it stood, seen or not
                 const ok = await openSubDialog({ t, id: "embedding-details-dialog", title: t("embedding.detailsTitle", { name: nameOf(entry) }), okLabel: t("common.ok"), build(body) {
                     if (item) {
                         if (isSparse(item.entry)) body.append(subField(t, "embedding.baseUrl", item.baseUrl, "embedding.sparseUrlHint"));
@@ -240,7 +237,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                     const line = el("p", "form-note embedding-detail-result"); line.hidden = true;
                     const check = el("button", "small-button", t("embedding.check")); check.type = "button";
                     check.addEventListener("click", async () => {
-                        const current = item ? localEntries().find((one) => one.id === item.entry.id) ?? { ...localEntryOf(item), available: registered(item) } : entry;
+                        const current = item ? localEntries().find((one) => one.id === entry.id) : entry;
                         if (item && !registered(item)) { line.hidden = false; line.classList.add("is-error"); line.textContent = t("embedding.notRegistered"); return; }
                         check.disabled = true; line.hidden = false; line.classList.remove("is-error"); line.textContent = t("embedding.checking");
                         const answer = await checkOne(current);
@@ -252,11 +249,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                     body.append(actions, line);
                     return { submit: () => detailsProblem(entry, item) ?? true };
                 } });
-                if (!ok) {
-                    if (item) { const was = JSON.parse(before); item.baseUrl.value = was.baseUrl ?? ""; item.dimensions.value = was.dimensions === undefined ? "" : String(was.dimensions); floorInput(entry).value = was.floor; restoreDense(item, was); }
-                    else floorInput(entry).value = before;
-                    timeoutInput(entry).value = timeoutBefore;
-                }
+                if (!ok) fields.forEach((node, at) => Object.assign(node, before[at]));
                 sync(false);
             };
             const renderList = () => {
@@ -271,8 +264,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                         label.append(el("span", "form-note embedding-no-key", t(isLocal(entry) ? "embedding.notRegistered" : "embedding.noKey")));
                     }
                     const details = el("button", "small-button", t("modelDetails.open")); details.type = "button";
-                    const item = locals.find((one) => one.entry.id === entry.id) ?? null;
-                    details.addEventListener("click", () => openDetails(entry, item));
+                    details.addEventListener("click", () => openDetails(entry.id));
                     row.append(label, details);
                     listBox.append(row);
                 }
@@ -295,19 +287,20 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
             // v0.8.15.140 (SA139-03): the default as the server worked it out for this AI model (also when it names its own).
             let defaultIds = defaultIdsOf(start); // A85-03: taken again when the window of the local AI models closes
             const tried = () => (useDefault.checked ? entries().filter((entry) => defaultIds.includes(entry.id)) : entries().filter((entry) => boxes.get(entry.id)?.checked));
+            let checking = 0; // T336: the check on its way; a choice changed since, or another check, ends it (its answers are of other models)
             check.addEventListener("click", async () => {
-                const list = tried();
+                const list = tried(), mine = ++checking, over = () => stale() || mine !== checking;
                 check.disabled = true; show(t("embedding.checking"), true); result.classList.remove("success");
                 const lines = [];
                 let allOk = true;
                 for (const entry of list) {
                     // v0.8.15.128 (E1271-01): the dialog closed meanwhile — the models not tried yet are not asked.
-                    if (stale()) return;
+                    if (over()) return;
                     const answer = await checkOne(entry);
                     allOk &&= answer.ok;
                     lines.push(list.length > 1 ? t("embedding.checkLine", { name: nameOf(entry), result: answer.line }) : answer.line);
                 }
-                if (stale()) return;
+                if (over()) return;
                 show(lines.join("\n"), allOk);
                 refresh(false);
             });
@@ -325,7 +318,7 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                 listBox.hidden = useDefault.checked;
                 renderList();
                 check.disabled = tried().length === 0;
-                if (hideResult) result.hidden = true;
+                if (hideResult) { result.hidden = true; checking++; }
             };
             const sync = (hideResult = true) => refresh(hideResult);
             /**
@@ -379,9 +372,9 @@ export async function loadEmbeddingSection({ t, apiJson, url, model, setupUrl = 
                 takeEntries(now);
                 takeChoice(now);
                 if (untouched) initial = JSON.stringify(typed());
-                sync(false);
+                sync(); // T336: a check, on its way or done, was of the models as they were before
             };
-            const again = readAgainWhenLocalServersClose({ stale, read: () => savedList(apiJson, url, model), take: takeSaved, said: (error) => show(error.message, false) });
+            const again = readAgainWhenLocalServersClose({ stale, read: () => savedList(apiJson, url, model), take: takeSaved, said: (reason) => { show(reason, false); result.hidden = !reason; } });
             for (const box of boxes.values()) box.onchange = () => sync();
             useDefault.addEventListener("change", () => sync());
             // v0.8.16.2: the section is a collapsible, like ▶ Cognition / Memory of the Character's editor (closed at first; its title is the summary).

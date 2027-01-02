@@ -394,10 +394,10 @@
   },
   "embedding": {
     "title": "Embedding-Modell",
-    "note": "Die Embedding-Modelle, die Langzeitgedächtnis und Forschungsgedächtnis verankern, solange dieses KI-Modell verwendet wird (auch während ein Fallback antwortet); beim Erinnern wird in den hier verankerten Erinnerungen gesucht. Eine Änderung wirkt ab dem nächsten Start: Die Erinnerungen werden neu verankert (das dauert je nach Menge der Erinnerungen und kostet bei einer API Geld). Was mit den Embedding-Modellen vor der Änderung verankert wurde, bleibt erhalten; beim Zurückwechseln wird also nichts neu verankert. Mehrere Embedding-Modelle machen das Erinnern leichter (kosten aber entsprechend mehr Zeit und Geld).",
+    "note": "Die Embedding-Modelle, die Langzeitgedächtnis und Forschungsgedächtnis verankern, solange dieses KI-Modell verwendet wird (auch während ein Fallback antwortet); beim Erinnern wird in den hier verankerten Erinnerungen gesucht. Eine Änderung wirkt ab dem nächsten Start: Die Erinnerungen werden neu verankert (das dauert je nach Menge der Erinnerungen). Was mit den Embedding-Modellen vor der Änderung verankert wurde, bleibt erhalten; beim Zurückwechseln wird also nichts neu verankert. Mehrere Embedding-Modelle machen das Erinnern leichter (kosten aber entsprechend mehr Zeit).",
     "pendingNote": "Gespeichert; wird ab dem nächsten Start des Charakters verwendet.",
     "savedOnly": "Das Embedding-Modell wurde gespeichert, die Einstellungen des KI-Modells nicht: {message}",
-    "chooseNote": "Für jedes markierte Modell werden eigene Vektoren der Gesprächserinnerungen und des Forschungsgedächtnisses erstellt, und beim Erinnern wird mit allen gesucht (was eines davon findet, wird abgerufen). Jedes Modell kostet zusätzlich Zeit und Geld.",
+    "chooseNote": "Für jedes markierte Modell werden eigene Vektoren der Gesprächserinnerungen und des Forschungsgedächtnisses erstellt, und beim Erinnern wird mit allen gesucht (was eines davon findet, wird abgerufen). Jedes Modell kostet zusätzlich Zeit.",
     "noneNote": "Ist keines markiert, wird kein Embedding-Modell verwendet: Erinnert wird nur per Textsuche.",
     "useDefault": "Standard verwenden",
     "defaultIs": "Aktueller Standard: {models}",

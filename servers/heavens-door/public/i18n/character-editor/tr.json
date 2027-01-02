@@ -394,10 +394,10 @@
   },
   "embedding": {
     "title": "Embedding modeli",
-    "note": "Bu AI modeli kullanılırken (yedek model yanıt verirken de) uzun süreli belleği ve araştırma belleğini pekiştiren Embedding modelleridir. Hatırlarken burada pekiştirilen anılar arasında arama yapılır. Değiştirirseniz bir sonraki başlatmadan itibaren anılar yeniden pekiştirilir (anıların miktarına göre zaman alır; API kullanılıyorsa ücreti de olur). Önceki Embedding modelleriyle pekiştirilenler kaldığı için eskisine dönerseniz yeniden pekiştirme yapılmaz. Birden çok Embedding modeli seçerseniz hatırlamak kolaylaşır (buna göre zaman ve ücret de artar).",
+    "note": "Bu AI modeli kullanılırken (yedek model yanıt verirken de) uzun süreli belleği ve araştırma belleğini pekiştiren Embedding modelleridir. Hatırlarken burada pekiştirilen anılar arasında arama yapılır. Değiştirirseniz bir sonraki başlatmadan itibaren anılar yeniden pekiştirilir (anıların miktarına göre zaman alır). Önceki Embedding modelleriyle pekiştirilenler kaldığı için eskisine dönerseniz yeniden pekiştirme yapılmaz. Birden çok Embedding modeli seçerseniz hatırlamak kolaylaşır (buna göre zaman da artar).",
     "pendingNote": "Kaydedildi; Karakterin bir sonraki başlatılmasından itibaren kullanılacak ayar.",
     "savedOnly": "Embedding modeli kaydedildi. AI modelinin ayarları kaydedilemedi: {message}",
-    "chooseNote": "İşaretlenen her model için konuşma anılarının ve araştırma belleğinin vektörleri oluşturulur; hatırlarken tüm modellerle arama yapılır (herhangi biriyle bulunan hatırlanır). Model sayısı kadar zaman ve ücret gerekir.",
+    "chooseNote": "İşaretlenen her model için konuşma anılarının ve araştırma belleğinin vektörleri oluşturulur; hatırlarken tüm modellerle arama yapılır (herhangi biriyle bulunan hatırlanır). Model sayısı kadar zaman gerekir.",
     "noneNote": "Hiçbiri işaretlenmezse Embedding modeli kullanılmaz; yalnızca metin aramasıyla hatırlanır.",
     "useDefault": "Varsayılanı kullan",
     "defaultIs": "Şu anki varsayılan: {models}",

@@ -383,7 +383,7 @@ export function createModelDetailsDialog({ t, request, id = "model-details-dialo
                 extraSection?.followChosen?.(read.imageModel, saved.imageModel);
                 read = saved;
             },
-            said: (error) => { message.textContent = error.message; message.hidden = false; },
+            said: (reason) => { message.textContent = reason; message.hidden = !reason; },
         });
     }
     /**

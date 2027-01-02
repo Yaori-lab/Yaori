@@ -105,7 +105,7 @@ Diagrams in the chat are drawn with [Mermaid](https://mermaid.js.org/) (MIT Lice
 
 ## Yaori (working title), formerly AkaneChat: User Guide
 
-Applies to: Yaori (working title), formerly AkaneChat, v0.9.104.4 (Windows, Linux, macOS).
+Applies to: Yaori (working title), formerly AkaneChat, v0.9.104.5 (Windows, Linux, macOS).
 
 🌐 [yaori.ai](https://yaori.ai/en/)
 

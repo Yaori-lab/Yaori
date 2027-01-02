@@ -395,10 +395,10 @@
   },
   "embedding": {
     "title": "Modelo de Embedding",
-    "note": "Os modelos de Embedding que fixam a memória de longo prazo e a memória de pesquisa enquanto este modelo de IA é usado (inclusive durante o fallback). Ao lembrar, a busca é feita nas memórias fixadas aqui. Se mudar, a fixação das memórias é refeita a partir do próximo início (leva um tempo proporcional à quantidade de memórias e, com uma API, também é cobrado). O que foi fixado com os modelos de Embedding anteriores é mantido, então, ao voltar para eles, nada é refeito. Escolher vários modelos de Embedding facilita lembrar (e leva mais tempo e custa mais).",
+    "note": "Os modelos de Embedding que fixam a memória de longo prazo e a memória de pesquisa enquanto este modelo de IA é usado (inclusive durante o fallback). Ao lembrar, a busca é feita nas memórias fixadas aqui. Se mudar, a fixação das memórias é refeita a partir do próximo início (leva um tempo proporcional à quantidade de memórias). O que foi fixado com os modelos de Embedding anteriores é mantido, então, ao voltar para eles, nada é refeito. Escolher vários modelos de Embedding facilita lembrar (e leva mais tempo).",
     "pendingNote": "Configuração salva; será usada a partir do próximo início do personagem.",
     "savedOnly": "O modelo de Embedding foi salvo. As configurações do modelo de IA não puderam ser salvas: {message}",
-    "chooseNote": "Para cada modelo marcado, são criados vetores das memórias de conversa e da memória de pesquisa; ao lembrar, a busca é feita com todos os modelos (o que for encontrado por qualquer um deles é lembrado). Cada modelo acrescenta tempo e custo.",
+    "chooseNote": "Para cada modelo marcado, são criados vetores das memórias de conversa e da memória de pesquisa; ao lembrar, a busca é feita com todos os modelos (o que for encontrado por qualquer um deles é lembrado). Cada modelo acrescenta tempo.",
     "noneNote": "Sem nenhum marcado, não é usado modelo de Embedding: a lembrança é feita só por busca de texto.",
     "useDefault": "Usar o padrão",
     "defaultIs": "Padrão atual: {models}",

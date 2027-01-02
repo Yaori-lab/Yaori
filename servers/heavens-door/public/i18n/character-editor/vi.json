@@ -394,10 +394,10 @@
   },
   "embedding": {
     "title": "Mô hình Embedding",
-    "note": "Các mô hình Embedding dùng để củng cố ký ức dài hạn và ký ức nghiên cứu trong khi dùng mô hình AI này (kể cả khi đang dự phòng). Khi nhớ lại, nhân vật tìm trong những ký ức đã củng cố ở đây. Nếu thay đổi, từ lần khởi động tiếp theo việc củng cố ký ức sẽ được làm lại (mất thời gian tùy lượng ký ức, và tốn phí nếu dùng API). Phần đã củng cố bằng mô hình Embedding trước khi đổi vẫn được giữ, nên nếu đổi lại thì không phải làm lại. Chọn nhiều mô hình Embedding giúp dễ nhớ lại hơn (nhưng cũng tốn thêm thời gian và chi phí).",
+    "note": "Các mô hình Embedding dùng để củng cố ký ức dài hạn và ký ức nghiên cứu trong khi dùng mô hình AI này (kể cả khi đang dự phòng). Khi nhớ lại, nhân vật tìm trong những ký ức đã củng cố ở đây. Nếu thay đổi, từ lần khởi động tiếp theo việc củng cố ký ức sẽ được làm lại (mất thời gian tùy lượng ký ức). Phần đã củng cố bằng mô hình Embedding trước khi đổi vẫn được giữ, nên nếu đổi lại thì không phải làm lại. Chọn nhiều mô hình Embedding giúp dễ nhớ lại hơn (nhưng cũng tốn thêm thời gian).",
     "pendingNote": "Cài đặt đã lưu, sẽ được dùng từ lần khởi động tiếp theo của nhân vật.",
     "savedOnly": "Đã lưu mô hình Embedding. Không lưu được cài đặt của mô hình AI: {message}",
-    "chooseNote": "Với mỗi mô hình được đánh dấu, vectơ của ký ức hội thoại và ký ức nghiên cứu được tạo riêng, và khi nhớ lại thì tìm bằng tất cả các mô hình (tìm thấy ở mô hình nào thì nhớ lại). Mỗi mô hình tốn thêm thời gian và chi phí.",
+    "chooseNote": "Với mỗi mô hình được đánh dấu, vectơ của ký ức hội thoại và ký ức nghiên cứu được tạo riêng, và khi nhớ lại thì tìm bằng tất cả các mô hình (tìm thấy ở mô hình nào thì nhớ lại). Mỗi mô hình tốn thêm thời gian.",
     "noneNote": "Nếu không đánh dấu mô hình nào, sẽ không dùng mô hình Embedding mà chỉ nhớ lại bằng tìm kiếm văn bản.",
     "useDefault": "Dùng mặc định",
     "defaultIs": "Mặc định hiện tại: {models}",

@@ -395,10 +395,10 @@
   },
   "embedding": {
     "title": "Modelo de Embedding",
-    "note": "Los modelos de Embedding que consolidan la Memoria a largo plazo y la Memoria de investigación mientras se usa este modelo de IA (también mientras responde un modelo de respaldo). Al recordar, se busca entre los recuerdos consolidados aquí. Si se cambia, a partir del próximo inicio los recuerdos se vuelven a consolidar (tarda según la cantidad de recuerdos y, si se usa una API, también tiene coste). Lo consolidado con los modelos de Embedding anteriores al cambio se conserva, así que si vuelve atrás no se repite. Elegir varios modelos de Embedding hace más fácil recordar (y cuesta más tiempo y dinero).",
+    "note": "Los modelos de Embedding que consolidan la Memoria a largo plazo y la Memoria de investigación mientras se usa este modelo de IA (también mientras responde un modelo de respaldo). Al recordar, se busca entre los recuerdos consolidados aquí. Si se cambia, a partir del próximo inicio los recuerdos se vuelven a consolidar (tarda según la cantidad de recuerdos). Lo consolidado con los modelos de Embedding anteriores al cambio se conserva, así que si vuelve atrás no se repite. Elegir varios modelos de Embedding hace más fácil recordar (y lleva más tiempo).",
     "pendingNote": "Configuración guardada que se usará a partir del próximo inicio del personaje.",
     "savedOnly": "Se guardó el modelo de Embedding. No se pudo guardar la configuración del modelo de IA: {message}",
-    "chooseNote": "Cada modelo marcado crea sus propios vectores de los recuerdos de conversación y de la Memoria de investigación, y al recordar se busca con todos ellos (lo que encuentre cualquiera se recuerda). Cada modelo añade su tiempo y su coste.",
+    "chooseNote": "Cada modelo marcado crea sus propios vectores de los recuerdos de conversación y de la Memoria de investigación, y al recordar se busca con todos ellos (lo que encuentre cualquiera se recuerda). Cada modelo añade su tiempo.",
     "noneNote": "Si no marca ninguno, no se usa ningún modelo de Embedding y se recuerda solo por búsqueda de texto.",
     "useDefault": "Usar el predeterminado",
     "defaultIs": "Predeterminado actual: {models}",

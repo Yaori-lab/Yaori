@@ -395,10 +395,10 @@
   },
   "embedding": {
     "title": "Modello di embedding",
-    "note": "I modelli di embedding che consolidano la memoria a lungo termine e la memoria di ricerca mentre si usa questo modello IA (anche durante un fallback); il richiamo cerca nei ricordi consolidati qui. Se li cambi, dal prossimo avvio il consolidamento dei ricordi viene rifatto (richiede tempo in base alla quantità di ricordi e, con un'API, ha anche un costo). Ciò che è stato consolidato con i modelli di embedding precedenti resta, quindi tornando indietro non si rifà nulla. Scegliendo più modelli di embedding diventa più facile ricordare (con più tempo e costi).",
+    "note": "I modelli di embedding che consolidano la memoria a lungo termine e la memoria di ricerca mentre si usa questo modello IA (anche durante un fallback); il richiamo cerca nei ricordi consolidati qui. Se li cambi, dal prossimo avvio il consolidamento dei ricordi viene rifatto (richiede tempo in base alla quantità di ricordi). Ciò che è stato consolidato con i modelli di embedding precedenti resta, quindi tornando indietro non si rifà nulla. Scegliendo più modelli di embedding diventa più facile ricordare (ma richiede più tempo).",
     "pendingNote": "Impostazione salvata; verrà usata dal prossimo avvio del personaggio.",
     "savedOnly": "Il modello di embedding è stato salvato; le impostazioni del modello IA no: {message}",
-    "chooseNote": "Per ogni modello selezionato vengono creati vettori propri dei ricordi delle conversazioni e della memoria di ricerca, e il richiamo cerca con tutti (un elemento trovato da uno qualsiasi viene ricordato). Ogni modello aggiunge il suo tempo e il suo costo.",
+    "chooseNote": "Per ogni modello selezionato vengono creati vettori propri dei ricordi delle conversazioni e della memoria di ricerca, e il richiamo cerca con tutti (un elemento trovato da uno qualsiasi viene ricordato). Ogni modello aggiunge il suo tempo.",
     "noneNote": "Se non ne selezioni nessuno, non viene usato alcun modello di embedding e il richiamo avviene solo con la ricerca testuale.",
     "useDefault": "Usa il predefinito",
     "defaultIs": "Predefinito attuale: {models}",

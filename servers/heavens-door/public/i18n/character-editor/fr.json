@@ -395,10 +395,10 @@
   },
   "embedding": {
     "title": "Modèle d'embedding",
-    "note": "Les modèles d'embedding qui ancrent la mémoire à long terme et la mémoire de recherche tant que ce modèle d'IA est utilisé (y compris pendant un repli) ; le rappel cherche parmi les souvenirs ancrés ici. Un changement prend effet au prochain démarrage : les souvenirs sont ancrés de nouveau (cela prend un temps proportionnel à la quantité de souvenirs, et coûte de l'argent avec une API). Ce qui a été ancré avec les modèles d'embedding d'avant le changement est conservé : revenir en arrière n'oblige pas à tout refaire. Choisir plusieurs modèles d'embedding facilite le rappel (mais prend plus de temps et coûte plus cher).",
+    "note": "Les modèles d'embedding qui ancrent la mémoire à long terme et la mémoire de recherche tant que ce modèle d'IA est utilisé (y compris pendant un repli) ; le rappel cherche parmi les souvenirs ancrés ici. Un changement prend effet au prochain démarrage : les souvenirs sont ancrés de nouveau (cela prend un temps proportionnel à la quantité de souvenirs). Ce qui a été ancré avec les modèles d'embedding d'avant le changement est conservé : revenir en arrière n'oblige pas à tout refaire. Choisir plusieurs modèles d'embedding facilite le rappel (mais prend plus de temps).",
     "pendingNote": "Réglage enregistré, utilisé au prochain démarrage du personnage.",
     "savedOnly": "Le modèle d'embedding a été enregistré ; les réglages du modèle d'IA n'ont pas pu l'être : {message}",
-    "chooseNote": "Pour chaque modèle coché, des vecteurs sont créés pour les souvenirs de conversation et la mémoire de recherche, et le rappel cherche avec tous les modèles (un élément trouvé par l'un d'eux est rappelé). Chaque modèle ajoute son temps et son coût.",
+    "chooseNote": "Pour chaque modèle coché, des vecteurs sont créés pour les souvenirs de conversation et la mémoire de recherche, et le rappel cherche avec tous les modèles (un élément trouvé par l'un d'eux est rappelé). Chaque modèle ajoute son temps.",
     "noneNote": "Si aucun n'est coché, aucun modèle d'embedding n'est utilisé : le rappel se fait uniquement par recherche textuelle.",
     "useDefault": "Utiliser le modèle par défaut",
     "defaultIs": "Par défaut actuellement : {models}",

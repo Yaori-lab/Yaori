@@ -26,8 +26,10 @@ export const LOCAL_SERVERS_CLOSED = "yaori-local-servers-closed";
  * A82-02 (T320's list of the Embedding models was not the only one: the image models' list and the Aux model's pull-down stayed as read
  * too): what an open [Detailed settings] does when that window closes, the one way for every list there that a [+ Add] of the window
  * feeds. `read()` what is saved now and `take(it)`: only the newest read's answer, and only while the dialog shows the list
- * (`stale()`); a failed read is `said(error)`. `ready()`, awaited by a save before it sends anything: the read still on its way ends
- * first, and a failed one refuses the save with its reason (the rows on the screen may be older than what is saved).
+ * (`stale()`); a failed read is `said(reason)`, and `said("")` once one went well after it (T336: the reason stayed on the screen).
+ * `ready()`, awaited by a save before it sends anything: the read still on its way ends first, and a failed one refuses the save with
+ * its reason (the rows on the screen may be older than what is saved). `settled()`, awaited by a [Detailed settings] of a row before it
+ * opens: the read still on its way ends first, failed or not (T336: a row it replaced took what was typed in the dialog with it).
  */
 export function readAgainWhenLocalServersClose({ stale, read, take, said }) {
     let newest = 0, unread = null, reading = Promise.resolve();
@@ -37,19 +39,18 @@ export function readAgainWhenLocalServersClose({ stale, read, take, said }) {
         reading = (async () => {
             let now;
             try { now = await read(); }
-            catch (error) { if (run === newest) { unread = error; if (!stale()) said(error); } return; }
+            catch (error) { if (run === newest) { unread = error; if (!stale()) said(error.message); } return; }
             if (run !== newest) return;
+            const failedBefore = unread !== null;
             unread = null;
-            if (!stale()) take(now);
+            if (stale()) return;
+            take(now);
+            if (failedBefore) said("");
         })();
     };
     window.addEventListener(LOCAL_SERVERS_CLOSED, listener);
-    return {
-        async ready() {
-            for (let waited = null; waited !== reading;) { waited = reading; await waited; }
-            if (unread) throw unread;
-        },
-    };
+    const settled = async () => { for (let waited = null; waited !== reading;) { waited = reading; await waited; } };
+    return { settled, async ready() { await settled(); if (unread) throw unread; } };
 }
 /**
  * v0.8.19.152: a button of the AI model's [Detailed settings] that opens the window of the local AI models: [+ Add] of the Aux
@@ -497,11 +498,13 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                 const item = localOf(value);
                 if (item) await localDetails(item);
             };
+            /** T336: `node` opens the [Detailed settings] of `valueNow()` once the servers being read again are read. */
+            const opensDetails = (node, valueNow) => node.addEventListener("click", async () => { await again?.settled(); if (!stale()) await openDetailsOf(valueNow()); });
             /** v0.8.22.66: a fallback's [Detailed settings] (disabled for one the Character cannot use now: no API key, marked so in the list). */
             const fallbackDetailsButton = (id) => {
                 const node = el("button", "ghost-button", t("modelDetails.open")); node.type = "button";
                 node.disabled = !usableIds().has(id);
-                node.addEventListener("click", () => openDetailsOf(id));
+                opensDetails(node, () => id);
                 return node;
             };
             const renderFallback = () => {
@@ -547,10 +550,9 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                 lastRead = readTexts(now.local.map((entry) => localItem(t, entry)));
                 savedLocals = savedLocalsText(now);
                 if (chosenItem) chosen = localValue(chosenItem);
-                readError.hidden = true;
                 renderOptions();
             };
-            const again = locals ? readAgainWhenLocalServersClose({ stale, read: () => apiJson(serversUrl), take: takeSavedLocals, said: (error) => { readError.textContent = error.message; readError.hidden = false; } }) : null;
+            const again = locals ? readAgainWhenLocalServersClose({ stale, read: () => apiJson(serversUrl), take: takeSavedLocals, said: (reason) => { readError.textContent = reason; readError.hidden = !reason; } }) : null;
 
             /** The local servers written (PUT); the ids the server gave are taken over, so a new one can be chosen and tested. */
             const saveLocals = async () => {
@@ -700,7 +702,7 @@ export async function loadImageModelSection({ t, apiJson, url, serversUrl, setup
                     return ok;
                 });
             };
-            details.addEventListener("click", () => openDetailsOf(select.value || defaultId));
+            opensDetails(details, () => select.value || defaultId);
             select.addEventListener("change", async () => {
                 if (select.value === ADD_LOCAL) { await localDetails(localItem(t), { isNew: true }); return; }
                 if (select.value.startsWith(`${FOUND_LOCAL}:`)) { const at = Number(select.value.slice(FOUND_LOCAL.length + 1)); const item = localItem(t, founds[at]); locals.push(item); founds = founds.filter((_, i) => i !== at); chosen = localValue(item); renderOptions(); return; }
