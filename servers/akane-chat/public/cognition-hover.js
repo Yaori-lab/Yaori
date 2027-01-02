@@ -11,6 +11,7 @@ export function installCognitionHover({ root, t, isActive = () => true, document
     panel.hidden = true;
     doc.body.appendChild(panel);
     let anchor = null, generation = 0, request = null, openTimer = null, closeTimer = null, refreshTimer = null;
+    let inWindow = false; // T336: a pointer that hovers (not a finger) is in the window
     let previousDescription = null;
     const listeners = [];
     const listen = (element, event, handler, options) => {
@@ -35,7 +36,7 @@ export function installCognitionHover({ root, t, isActive = () => true, document
             if (previousDescription === null) anchor.removeAttribute("aria-describedby");
             else anchor.setAttribute("aria-describedby", previousDescription);
         }
-        anchor = null; previousDescription = null;
+        anchor = null; previousDescription = null; inWindow = false;
         panel.hidden = true;
         panel.replaceChildren();
     }
@@ -171,21 +172,30 @@ export function installCognitionHover({ root, t, isActive = () => true, document
     }
     function show(element, immediate = false) {
         if (!element || !isActive() || doc.hidden) return;
-        if (element === anchor) { if (closeTimer !== null) win.clearTimeout(closeTimer); closeTimer = null; return; }
-        hide(); anchor = element; const expected = generation;
+        if (element === anchor) {
+            if (closeTimer !== null) win.clearTimeout(closeTimer);
+            closeTimer = null;
+            if (immediate && openTimer !== null) openNow(); // T336: the focus came while the pointer's time had not
+            return;
+        }
+        hide(); anchor = element;
         previousDescription = element.getAttribute("aria-describedby");
-        const open = () => {
-            openTimer = null;
-            if (expected !== generation || !element.isConnected || !isActive() || doc.hidden) { hide(); return; }
-            element.setAttribute("aria-describedby", [previousDescription, panel.id].filter(Boolean).join(" "));
-            panel.replaceChildren(textNode("div", tr("loading"), "cognition-hover-detail"));
-            panel.setAttribute("aria-busy", "true"); panel.hidden = false; position(); void refresh(expected);
-        };
-        if (immediate) open(); else openTimer = win.setTimeout(open, hoverMs);
+        if (immediate) openNow(); else openTimer = win.setTimeout(openNow, hoverMs);
+    }
+    /** The window of the anchor, now (the timer of the pointer is cleared whenever the anchor changes: hide). */
+    function openNow() {
+        if (openTimer !== null) win.clearTimeout(openTimer);
+        openTimer = null;
+        if (!anchor.isConnected || !isActive() || doc.hidden) { hide(); return; }
+        anchor.setAttribute("aria-describedby", [previousDescription, panel.id].filter(Boolean).join(" "));
+        panel.replaceChildren(textNode("div", tr("loading"), "cognition-hover-detail"));
+        panel.setAttribute("aria-busy", "true"); panel.hidden = false; position(); void refresh(generation);
     }
     function leave(event) {
-        if (doc.activeElement === anchor && event.type !== "focusout") return;
         if (inside(anchor, event.relatedTarget) || inside(panel, event.relatedTarget)) return;
+        if (openTimer !== null) { hide(); return; } // T336: gone before the window was due: it does not open
+        // what still holds it open: the focus on the avatar, or (T336: a press in the window takes the focus) the pointer in the window
+        if (event.type === "focusout" ? inWindow : doc.activeElement === anchor) return;
         if (closeTimer !== null) win.clearTimeout(closeTimer);
         closeTimer = win.setTimeout(hide, 160);
     }
@@ -194,9 +204,9 @@ export function installCognitionHover({ root, t, isActive = () => true, document
     const notFinger = (handler) => (event) => { if (event.pointerType !== "touch") handler(event); };
     listen(root, "pointerout", notFinger(event => { if (inside(anchor, event.target)) leave(event); }));
     listen(root, "focusin", event => show(targetAvatar(event.target), true));
-    listen(root, "focusout", leave);
-    listen(panel, "pointerover", () => { if (closeTimer !== null) win.clearTimeout(closeTimer); closeTimer = null; });
-    listen(panel, "pointerout", notFinger(leave));
+    listen(root, "focusout", event => { if (inside(anchor, event.target)) leave(event); }); // T336: of its own avatar, as the pointerout above
+    listen(panel, "pointerover", event => { inWindow = event.pointerType !== "touch"; if (closeTimer !== null) win.clearTimeout(closeTimer); closeTimer = null; });
+    listen(panel, "pointerout", notFinger(event => { inWindow = inside(panel, event.relatedTarget); leave(event); }));
     listen(doc, "keydown", event => {
         if (!anchor) return;
         if (event.key === "Escape") { event.preventDefault(); hide(); }
