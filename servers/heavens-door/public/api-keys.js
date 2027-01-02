@@ -15,8 +15,8 @@ import { errorWords, failedAnswer, ownWords } from "./said-words.js"; // v0.8.22
  * from its .env, booleans only); "partial" lists the Characters that lack the key under the company's name.
  *
  * First run: while no API key is configured anywhere (IC-Source's .env has none and no running Character reports one),
- * the menu opens in a setup state where only the language, time zone, API key, "Migrate from SillyTavern" (D4C) and power
- * controls are usable. It ends as soon as a key is saved (here, or by D4C: Akane Chat then sends api-keys-updated). When the status cannot be read (request failed, IC-Source not found, or a registered
+ * the menu opens in a setup state (when Heaven's Door's first page cannot be opened) where what SETUP_LOCKED names cannot be used:
+ * the API keys, [Copy from SillyTavern / RisuAI] (D4C), Settings, the update and power can. It ends as soon as a key is saved (here, or by D4C: Akane Chat then sends api-keys-updated). When the status cannot be read (request failed, IC-Source not found, or a registered
  * Character is not running so its keys are unknown), the page is never locked.
  */
 
@@ -65,12 +65,14 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
     const dialog = $("#api-key-dialog"), form = $("#api-key-form"), value = $("#api-key-value");
     const dialogProvider = $("#api-key-dialog-provider"), message = $("#api-key-dialog-message"), save = $("#api-key-save");
     let characters = [], source = null, setup = false, configured = false;
-    let locals = null, routers = null, routersError = null, dialogSlot = ""; // the local LLMs and the routers saved (null: not known, the routers' with why); the slot of the key dialog
+    let locals = null, routers = null; // the local LLMs and the routers saved (null: not known)
+    let unread = []; // [what could not be read, why]: said among the rows, so that a key that is set does not seem to be gone
+    let dialogSlot = "", openings = 0; // the slot of the key dialog, and how many times it was opened (send)
     const label = (slot) => companyName(t, slot);
     const names = (list) => { try { return new Intl.ListFormat(locale(), { type: "conjunction" }).format(list); } catch { return list.join(", "); } };
     // v0.8.19.219: an OpenAI-compatible router has a window of its own (its URL, its key, the models to use); what it saved is said
-    // here, and the page's AI model pull-downs are told (yaori-router-saved)
-    const router = installRouterSettings({ t, request, failureText: (error) => failureText("router", error), onDone: (text) => { entry.input.value = ""; showResult(text); void refresh(); window.dispatchEvent(new CustomEvent("yaori-router-saved")); } });
+    // here, and the page's AI model pull-downs are told (yaori-router-saved); the field for a key loses only the key that was saved there
+    const router = installRouterSettings({ t, request, failureText: (error) => failureText("router", error), onDone: (text, savedKey = "") => { if (savedKey && entry.input.value.trim() === savedKey) entry.input.value = ""; showResult(text); void refresh(); window.dispatchEvent(new CustomEvent("yaori-router-saved")); } });
     const openRouter = (key) => { showResult(""); void router.open({ key }); }, openLocal = () => { showResult(""); openLocalServers(); };
 
     // T350: the field of the first screen, the rows of the keys that are set, and the local AI's button
@@ -119,13 +121,13 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         for (const one of routers ?? []) (companyAt(one.url) ? known : others).push(one);
         const named = byName([...set.map((slot) => [slot, companyName(t, slot)]), ...known.map((one) => [one, companyAt(one.url)])], locale());
         const all = [...named.map(([of, name]) => (of.slot ? routerRow(of, name) : keyRow(of, name))), ...others.map((one) => routerRow(one))];
-        if (routersError) { const line = document.createElement("p"); line.className = "api-key-missing"; line.textContent = `${label("router")}: ${errorWords(t, routersError)}`; all.push(line); }
+        for (const [what, why] of unread) { const line = document.createElement("p"); line.className = "api-key-missing"; line.textContent = `${t(what)}: ${errorWords(t, why)}`; all.push(line); }
         rows.replaceChildren(...(all.length ? [title, ...all] : []));
         rows.hidden = !all.length;
         localWay.button.hidden = locals?.length === 0;
         localWay.line.textContent = locals ? t(locals.some((item) => item.registered === true) ? "apiKey.configured" : "apiKey.notConfigured") : "";
     }
-    /** Enter or leave the first-run setup state (menu open, everything but language / time zone / API key / power inert). */
+    /** Enter or leave the first-run setup state (menu open, what SETUP_LOCKED names inert). */
     function setSetup(active) {
         setup = active;
         if (!menu) return;
@@ -147,22 +149,29 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         const section = $("#api-key-section"); if (section) section.hidden = !configured; // v0.8.19.9: Akane Chat has no Settings screen (its slot is a hidden holder)
     }
     function showResult(text, error = false) { result.textContent = text; result.hidden = !text; result.classList.toggle("error", error); }
-    /** What is set up besides the keys: the local LLMs of IC-Source, the routers (null: not known, it could not be read). */
-    async function loadWays() {
-        const read = (url, list, failed = () => {}) => request(url).then((body) => body[list], (error) => { failed(error); return null; });
-        routersError = null;
-        [locals, routers] = await Promise.all([read("/api/admin/local-llms", "models"), read("/api/admin/router", "routers", (error) => { routersError = error; })]);
+    /** What is set: the local LLMs of IC-Source, the routers and the keys; what could not be read is null, with why (`unread`). */
+    async function readAll() {
+        const read = (url) => request(url).then((body) => ({ body }), (why) => ({ body: null, why }));
+        const [local, router, keys] = await Promise.all(["/api/admin/local-llms", "/api/admin/router", "/api/admin/api-keys"].map(read));
+        const noKeys = keys.why ?? (keys.body.source?.error ? new Error(keys.body.source.error) : null); // IC-Source itself was not found
+        return { status: keys.body, locals: local.body?.models ?? null, routers: router.body?.routers ?? null,
+            unread: [["apiKey.value", noKeys], ["characterEditor.apiKey.providers.router", router.why]].filter(([, why]) => why) };
     }
-    /** Reads the status; returns it, or null when it could not be read. Leaves the setup state once a key exists. */
-    async function refresh() {
-        let status = null;
-        await loadWays();
-        try { status = await request("/api/admin/api-keys"); } catch { status = null; }
+    /** Shows what was read; returns the status of the keys (null: it could not be read). Leaves the setup state once a key exists. */
+    function show({ status, ...read }) {
+        ({ locals, routers, unread } = read);
         characters = status?.characters ?? []; source = status?.source?.apiKeyStatus ?? null;
         if (status) configured = !needsApiKeySetup(status);
         render();
         if (setup && !needsApiKeySetup(status)) setSetup(false);
         return status;
+    }
+    let newest = null;
+    /** Reads what is set again. Of several readings under way (a save during one that waits for a Character) only the one begun last is shown, and each returns what that one read. */
+    function refresh() {
+        const mine = readAll().then((read) => (newest === mine ? show(read) : newest));
+        newest = mine;
+        return mine;
     }
     /**
      * T346: whether a key or a local AI of IC-Source alone says that something is set (no Character is asked: right after a start they
@@ -193,18 +202,20 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
         showResult(outcome.text, outcome.error);
         await refresh();
     }
+    /** The key typed into the dialog, saved. An answer that comes after the dialog was closed is said on the page, and leaves a dialog opened again as it is. */
     async function send(key) {
-        const slot = dialogSlot;
+        const slot = dialogSlot, opening = openings, stays = () => dialog.open && opening === openings;
         message.hidden = true;
         save.disabled = true;
-        try {
-            const body = await putKey(request, slot, key);
-            value.value = "";
-            dialog.close();
-            await saved(slot, !key, body);
-        } catch (error) {
-            message.textContent = failureText(slot, error); message.hidden = false;
+        let body = null;
+        try { body = await putKey(request, slot, key); }
+        catch (error) {
+            if (stays()) { message.textContent = failureText(slot, error); message.hidden = false; }
+            else showResult(failureText(slot, error), true);
         } finally { save.disabled = false; }
+        if (!body) return;
+        if (stays()) { value.value = ""; dialog.close(); }
+        await saved(slot, !key, body);
     }
     /**
      * v0.8.22.41: why a key was not saved. A key its AI service refused, whose service gave no answer, or (v0.8.22.42) that
@@ -238,7 +249,7 @@ export function installApiKeys({ t, locale = () => globalThis.document?.document
 
     /** The dialog of a key that is not an AI model's: the Brave Search key (a local LLM's Web search), from the AI model's [Detailed settings] and the local servers' window. */
     function openKeyDialog(slot) {
-        dialogSlot = slot;
+        dialogSlot = slot; openings += 1;
         dialogProvider.textContent = label(slot);
         value.value = ""; message.hidden = true;
         dialog.showModal();

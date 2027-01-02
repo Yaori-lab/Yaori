@@ -1,6 +1,6 @@
 # Yaori(가칭), 옛 이름 AkaneChat 이용 가이드
 
-대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.104.7(Windows·Linux·macOS).
+대상 버전: Yaori(가칭), 옛 이름 AkaneChat v0.9.104.8(Windows·Linux·macOS).
 
 🌐 [yaori.ai](https://yaori.ai/ko/)
 

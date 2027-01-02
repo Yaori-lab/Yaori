@@ -4,7 +4,7 @@ import { placeWrittenSync, writeFileDurableSync } from "./durable-file.ts";
 import { storedJson, storedObject, storedText } from "./stored-file.ts";
 import { requiredStoredText } from "./stored-object.ts";
 import { characterDirOf, characterSourceDir } from "./install-layout.ts"; // v0.8.16.0
-import { routerKeyEnv } from "./router-slots.ts";
+import { routerKeyEnv, routerSlotOfEnv } from "./router-slots.ts";
 
 /**
  * API keys kept in IC-Source's .env (independent-character-source/.env): the keys entered in the menu are saved there
@@ -66,10 +66,15 @@ export function isUsableKey(value: string | undefined): boolean {
     return Boolean(trimmed && trimmed !== "PASTE_KEY_HERE");
 }
 
+/** Whether the values of a .env have a real key for each slot, and for each router there is a key's name of ("router_2" …). */
+function slotStatusOf(values: ReadonlyMap<string, string>): Record<string, boolean> {
+    const routers = [...values.keys()].flatMap((name) => { const slot = routerSlotOfEnv(name); return slot ? [[slot, name] as const] : []; });
+    return Object.fromEntries([...Object.entries(API_KEY_SLOT_ENVS), ...routers].map(([slot, name]) => [slot, isUsableKey(values.get(name))]));
+}
 /** Whether IC-Source's .env has a real key for each slot (no .env: none). */
 export function sourceApiKeyStatus(sourceDir: string, values: ReadonlyMap<string, string> = envValues(storedText(path.join(sourceDir, ".env")) ?? "")): Record<string, boolean> {
     // v0.8.20.12: no .env yet: no keys; one that cannot be read is an error
-    return Object.fromEntries(Object.entries(API_KEY_SLOT_ENVS).map(([slot, name]) => [slot, isUsableKey(values.get(name))]));
+    return slotStatusOf(values);
 }
 
 /** Replace (or with an empty value, remove) one NAME="value" line of an existing .env text; all other lines are kept. */
@@ -152,8 +157,7 @@ export function characterEnvApiKeyStatus(envPath: string): Record<string, boolea
     if (!envPath) return null;
     const text = storedText(envPath);
     if (text === null) return null;
-    const values = envValues(text);
-    return Object.fromEntries(Object.entries(API_KEY_SLOT_ENVS).map(([slot, name]) => [slot, isUsableKey(values.get(name))]));
+    return slotStatusOf(envValues(text));
 }
 
 /** Save (or with an empty key, remove) one slot's key in a stopped Character's existing .env, keeping its mode. */

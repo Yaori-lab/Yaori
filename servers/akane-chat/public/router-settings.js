@@ -201,7 +201,7 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
             refused = keepRefused(body);
             showChoice(routerIn(routers, current.slot).keySet); icon.render(); // v0.8.22.61: the router saved is the pull-down's (and its picture's), whether its key's step goes or not
             await keyStep(key, body.slot);
-            finish(body, refused);
+            finish(body, refused, key);
         } catch (error) { say(sentences(t(failed, { error: failureText(error) }), refused)); }
         finally { busy = false; parts.save.disabled = !readable; }
     }
@@ -244,9 +244,9 @@ export function installRouterSettings({ t, request, failureText, onDone }) {
         saved = router.models; savedEmbeddings = router.embeddings; savedImages = router.images;
         checkSaved();
     }
-    /** v0.8.22.43: after a save. The window closes and the page says what was saved; with names that were refused it stays open and says them. */
-    function finish(body, refused) {
-        if (!refused) { dialog.close(); onDone(outcomeWithKey(body)); return; }
+    /** v0.8.22.43: after a save. The window closes and the page says what was saved (and is given the `key` that was saved, "" when none was typed); with names that were refused it stays open and says them. */
+    function finish(body, refused, key) {
+        if (!refused) { dialog.close(); onDone(outcomeWithKey(body), key); return; }
         say(sentences(outcomeWithKey(body), refused));
     }
     /** v0.8.22.61: the router of `slot` among `list` (as saved; none there: one with nothing saved). */

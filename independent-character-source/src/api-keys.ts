@@ -2,7 +2,7 @@ import { storedText } from "./stored-file.ts";
 import path from "node:path";
 import type { ApiKeyProvider } from "./model.ts";
 import { usableApiKeyValue, writeOwnEnvValues } from "./own-env.ts";
-import { routerKeyEnv } from "./router-slots.ts";
+import { routerKeyEnv, routerSlotOfEnv } from "./router-slots.ts";
 
 export const GLOBAL_API_KEY_ENVS: Record<ApiKeyProvider, string> = {
     sakana: "SAKANA_API_KEY",
@@ -112,9 +112,11 @@ export function apiKeyStatusLine(status: Record<ApiKeySlot, boolean> = apiKeySlo
         .map((slot) => `${API_KEY_SLOT_LABELS[slot]}: ${status[slot] ? "configured" : "not configured"}`).join(" / ");
 }
 
+/** Whether there is a key for each slot, and for each router there is a key's name of ("router_2" …: Akane Chat shows which Characters lack it). */
 export function apiKeySlotStatus(): Record<ApiKeySlot, boolean> {
+    const routers = Object.keys(process.env).flatMap((name) => { const slot = routerSlotOfEnv(name); return slot ? [[slot, name]] : []; });
     return Object.fromEntries(
-        (Object.entries(API_KEY_SLOT_ENVS) as Array<[ApiKeySlot, string]>).map(([slot, envName]) => [slot, usable(process.env[envName])]),
+        [...Object.entries(API_KEY_SLOT_ENVS), ...routers].map(([slot, envName]) => [slot, usable(process.env[envName!])]),
     ) as Record<ApiKeySlot, boolean>;
 }
 
